@@ -38,6 +38,6 @@ revision.
 
 - `sol-prompt-app-layout.md` (this folder) — the prompt that failed.
 - `sol-output-sidebar-nav.md` (this folder) — the sidebar navigation
-  code that landed (its retry pasted the code in).
+ code that landed (its retry pasted the code in).
 - `DESIGN-SPEC.md` (this folder) — the layout specification the
-  AppLayout revision implements.
+ AppLayout revision implements.

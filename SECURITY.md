@@ -34,7 +34,7 @@ Never publish any of the following, in an issue, a pull request, a screenshot, a
 - private keys;
 - xprv/zprv or other private extended keys;
 - recovery data keys;
-- production .env files;
+- production.env files;
 - wallet backup artifacts;
 - credentials or API secrets.
 
@@ -48,7 +48,7 @@ To report, open a private vulnerability report on GitHub, describe what you foun
 
 ## What happens after you report
 
-The report is triaged against the maintained branches. A confirmed issue is fixed on `main` (and `panel-rebuild/token-gaps` where it applies) and recorded in [CHANGELOG.md](CHANGELOG.md) and the findings register ([docs/SECURITY-FINDINGS.md](docs/SECURITY-FINDINGS.md)). A deferral — an accepted residual risk — is recorded in the root [SECURITY-FINDINGS.md](SECURITY-FINDINGS.md) with its reason, owner and review date, not silently dropped. If your report turns out to describe intended behaviour, the answer says which documented decision covers it and where that decision lives.
+The report is triaged against the maintained branches. A confirmed issue is fixed on `main` (and `panel-rebuild/token-gaps` where it applies) and recorded in [CHANGELOG.md](CHANGELOG.md) and the findings register ([docs/SECURITY-FINDINGS.md](docs/SECURITY-FINDINGS.md)). A deferral, an accepted residual risk, is recorded in the root [SECURITY-FINDINGS.md](SECURITY-FINDINGS.md) with its reason, owner and review date, not silently dropped. If your report turns out to describe intended behaviour, the answer says which documented decision covers it and where that decision lives.
 
 ## Where the detail lives
 

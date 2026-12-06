@@ -75,4 +75,4 @@ Use this for experience and explanation, not as a specification. Community writi
 
 ## Next step
 
-For the specifications Bawa relies on as canonical references — the same BIPs plus the SLIPs, EIPs, and the Trust Wallet registry pins — see [References](REFERENCES.md). For how the BIPs above are applied to derivation paths, see [guide 04, Wallet Generation](04-wallet-generation/README.md).
+For the specifications Bawa relies on as canonical references, the same BIPs plus the SLIPs, EIPs, and the Trust Wallet registry pins, see [References](REFERENCES.md). For how the BIPs above are applied to derivation paths, see [guide 04, Wallet Generation](04-wallet-generation/README.md).

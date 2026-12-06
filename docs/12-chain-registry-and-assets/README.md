@@ -72,7 +72,7 @@ This chapter is for a maintainer who prepares chain or asset metadata changes an
 Next: the Trust Wallet Core registry.
 ## Trust Wallet Core registry
 
-In this section you will learn to read the Trust Wallet Core registry — the field map, what belongs where, and the nine-chain pins — without collapsing the four different identifiers into one.
+In this section you will learn to read the Trust Wallet Core registry, the field map, what belongs where, and the nine-chain pins, without collapsing the four different identifiers into one.
 
 The field inventory in this section was verified against the four original Bawa entries (Bitcoin, Ethereum, TRON, TON) on 2026-11-08; the eighteen additional chains are covered in [Bawa's own chain support](#bawas-own-chain-support) below.
 
@@ -167,7 +167,7 @@ Keep `coinId`, optional `slip44`, EVM `chainId` and the literal derivation path 
 Next: Bawa's four original chains in the registry.
 ## Bawa's four original chains in the registry
 
-In this section you will learn how Bawa's four original chains — BTC, ETH, TRX and TON — appear in the registry, including TON's native registry entry.
+In this section you will learn how Bawa's four original chains, BTC, ETH, TRX and TON, appear in the registry, including TON's native registry entry.
 
 The table gives Core's `registry.json` values at tag `4.9.2`, commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, fetched 2026-11-08. These are the registry's values, not Bawa's derivation policy. For Bawa's pinned selections at repo commit `e3b65fb832db287fdc8d54794980dd0b3456cc12`, use docs/02's [Derivation and network policy](../02-chains/README.md#derivation-and-network-policy). The table covers the four original chains only; the eighteen additional chains are listed with their derivation paths in [Bawa's own chain support](#bawas-own-chain-support) below, and the nine newer chains have their registry pins in the [nine-chain pins table](#nine-chain-pins-core-493) above — their entries also live in `registry/capabilities.json`.
 
@@ -295,14 +295,14 @@ are single-address: their paths ignore account and index. The fifty-five EVM cha
 
 - **Fully verified** = all 10 operations `IMPLEMENTED_AND_VERIFIED`.
 - **Extended (5/10 or 6/10)** = create, derive, restore, receive, balance
-  `IMPLEMENTED_AND_VERIFIED` in the registry for all 18 extended chains, plus
-  history `IMPLEMENTED_AND_VERIFIED` for 15 of them (the three without history —
-  opbnb, metis, fantom — stay 5/10). The n/10 label is the registry's
-  operation count: in the app, history is verified for the same 15 of the
-  18 extended chains (see the note above — Gnosis since `d06a224`; BSC and Base since 2026-12-04 via keyed indexers), while
-  fee-quote, plan-transfer, local-sign and verify-signature remain
-  `NOT_SUPPORTED`. An extended chain has no signing support in the repo — do not present it as a
-  working wallet chain.
+ `IMPLEMENTED_AND_VERIFIED` in the registry for all 18 extended chains, plus
+ history `IMPLEMENTED_AND_VERIFIED` for 15 of them (the three without history —
+ opbnb, metis, fantom — stay 5/10). The n/10 label is the registry's
+ operation count: in the app, history is verified for the same 15 of the
+ 18 extended chains (see the note above — Gnosis since `d06a224`; BSC and Base since 2026-12-04 via keyed indexers), while
+ fee-quote, plan-transfer, local-sign and verify-signature remain
+ `NOT_SUPPORTED`. An extended chain has no signing support in the repo — do not present it as a
+ working wallet chain.
 - Mainnet broadcast is implemented for EVM chains via the single Send tap; the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx 0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05, block 160,185,250). Non-EVM chains still cannot broadcast.
 
 Note (resolved 2026-11-26 by the registry v4 update, commit `2a0fa75`): history is now `IMPLEMENTED_AND_VERIFIED` in the registry for SOL, LTC and DOGE and 14 further chains (17 total); only bsc, gnosis, opbnb, metis and fantom still read `NOT_SUPPORTED` in the registry. **Update 2026-11-28 (Lane A docs audit):** Gnosis history is verified in the app since `d06a224` (`chains.ts:913`, 10 real transactions rendered) — the app now has history on 18 chains while the registry still records 17. The two sources disagree on Gnosis until the registry is regenerated (registry lag, data not docs); the four genuinely blocked chains are bsc, opbnb, metis and fantom. (Correction 2026-12-01, Phase 4 Lane 4E: the app now has history on 26 chains; the blocked set is seven — bsc, opbnb, metis, fantom, mode, hemi, base; Gnosis `historyBaseUrl` is `chains.ts:913`.) (Correction 2026-12-01, Lane C docs refresh: the registry has since been regenerated and now records history `IMPLEMENTED_AND_VERIFIED` for 26 chains, matching the app — the 17-total figure above is superseded; 61 chains read `NOT_SUPPORTED`, of which the seven with no working keyless indexer are bsc, opbnb, metis, fantom, mode, hemi, base.)
@@ -449,7 +449,7 @@ Fallback chain — what happens when a logo is missing (real logo →
 chain logo → honest empty state, never a yellow text square):
 a registered logo renders as the image; a chain with no chain
 logo falls back to its symbol's token logo; anything still
-missing — or an image that fails to load — renders an honest
+missing, or an image that fails to load, renders an honest
 empty state (a plain ring, no fill, no ticker text), never a
 broken image and never a yellow text square. Lane B (2026-11-24)
 removed the yellow ticker badge the fallback used to render: it
@@ -614,37 +614,37 @@ Use this checklist to prepare and review an addition. Do not rely on it as a ver
 
 1. **Chain: Wallet Core registry**
 
-   List the fields and proposed values for the `registry.json` entry. Check them against the field reference and the registry. Mark unconfirmed values as unknown rather than guessing paths, prefixes or identifiers.
+ List the fields and proposed values for the `registry.json` entry. Check them against the field reference and the registry. Mark unconfirmed values as unknown rather than guessing paths, prefixes or identifiers.
 
-   For chain or engine changes, check Wallet Core's documentation and confirm integration and testing requirements with its maintainers. The Assets token procedure is not a Core chain-registration procedure. Do not apply Assets' `make check` to registry changes by assumption.
+ For chain or engine changes, check Wallet Core's documentation and confirm integration and testing requirements with its maintainers. The Assets token procedure is not a Core chain-registration procedure. Do not apply Assets' `make check` to registry changes by assumption.
 
-   **Expected result:** Registry, coin and network identifiers kept distinct, with metadata for wallet policy, key formats and address encoding recorded.
+ **Expected result:** Registry, coin and network identifiers kept distinct, with metadata for wallet policy, key formats and address encoding recorded.
 
 2. **Asset: Trust Wallet Assets**
 
-   Confirm the network, canonical contract address and verified decimals before preparing token metadata.
+ Confirm the network, canonical contract address and verified decimals before preparing token metadata.
 
-   For Trust Wallet Assets additions, start with the Assets README's How to add token section (`https://github.com/trustwallet/assets/blob/master/README.md#how-to-add-token`) and use the Assets web app (`https://assets.trustwallet.com`) as directed there. Follow the README's documented `make add-token` and `make check` instructions.
+ For Trust Wallet Assets additions, start with the Assets README's How to add token section (`https://github.com/trustwallet/assets/blob/master/README.md#how-to-add-token`) and use the Assets web app (`https://assets.trustwallet.com`) as directed there. Follow the README's documented `make add-token` and `make check` instructions.
 
-   The developer contribution guide linked by that README was unavailable at its published URL when checked on 2026-11-08: it redirected to the Trust Wallet marketing homepage rather than the guide. Use the working entry points above while that link remains unavailable.
+ The developer contribution guide linked by that README was unavailable at its published URL when checked on 2026-11-08: it redirected to the Trust Wallet marketing homepage rather than the guide. Use the working entry points above while that link remains unavailable.
 
-   The Assets web app is the preferred route; use it with a GitHub account. Brand new tokens are not accepted: projects must have non-minimal circulation.
+ The Assets web app is the preferred route; use it with a GitHub account. Brand new tokens are not accepted: projects must have non-minimal circulation.
 
-   The [add-token guide](https://github.com/trustwallet/assets/blob/master/knowledge/guides/add-token.md), updated 2026-07-22, documents the following commands, fields and artefacts. Check which files are required for the addition; do not assume every file type is mandatory.
+ The [add-token guide](https://github.com/trustwallet/assets/blob/master/knowledge/guides/add-token.md), updated 2026-07-22, documents the following commands, fields and artefacts. Check which files are required for the addition; do not assume every file type is mandatory.
 
-   - For manual scaffolding, use `make add-token` with a verified asset ID. This upstream README example creates an `info.json` asset template; its asset ID is not a value to reuse for an arbitrary new asset:
+ - For manual scaffolding, use `make add-token` with a verified asset ID. This upstream README example creates an `info.json` asset template; its asset ID is not a value to reuse for an arbitrary new asset:
 
      ```sh
      make add-token asset_id=c60_t0x4Fabb145d64652a948d72533023f6E7A623C7C53
      ```
 
-   - Fill the generated `info.json`, following the guide for Name, Symbol, Type, Decimals, Website, Explorer, Status, ID, Links and Tags.
-   - For the logo, use the documented path: `blockchains/<chain>/assets/<address>/logo.png`.
-   - Token-list preparation is optional: use `make add-tokenlist` or `make add-tokenlist-extended` where needed.
-   - Run `make check` in the Assets repository. It validates the entire repository and must pass in CI.
-   - Use `make fix` for automatic logo resizing and JSON formatting fixes.
+ - Fill the generated `info.json`, following the guide for Name, Symbol, Type, Decimals, Website, Explorer, Status, ID, Links and Tags.
+ - For the logo, use the documented path: `blockchains/<chain>/assets/<address>/logo.png`.
+ - Token-list preparation is optional: use `make add-tokenlist` or `make add-tokenlist-extended` where needed.
+ - Run `make check` in the Assets repository. It validates the entire repository and must pass in CI.
+ - Use `make fix` for automatic logo resizing and JSON formatting fixes.
 
-   **Expected result:** A token identity that includes its network as well as the symbol.
+ **Expected result:** A token identity that includes its network as well as the symbol.
 
 The exact JSON schemas, complete field rules, full asset directory layout, validation outputs and submission steps remain unresolved here. The registry-change runbook also remains unresolved: schemas, required/optional rules, submission steps, review requirements and the engine integration/testing hand-off. The Assets instructions do not cover that registry-change procedure.
 

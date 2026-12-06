@@ -24,21 +24,21 @@ the rules the guards exist to enforce, and they apply to every mainnet
 lane, not just to the guard module itself:
 
 - Temporary unfunded test credentials ONLY; never reuse
-  personal/production credentials; keep credentials isolated from the
-  repository and source control.
+ personal/production credentials; keep credentials isolated from the
+ repository and source control.
 - NEVER print, log, upload or expose private keys or seed phrases.
 - Do NOT fund these wallets.
 - Securely destroy temporary credentials after testing and verify no
-  copies remain.
+ copies remain.
 - STOP BEFORE BROADCASTING. ABSOLUTELY DO NOT broadcast transactions,
-  transfer funds, send tokens/coins, execute smart-contract transactions,
-  approve token allowances, sign/submit with personal/funded wallets, or
-  perform any operation changing mainnet state or creating financial
-  obligations.
+ transfer funds, send tokens/coins, execute smart-contract transactions,
+ approve token allowances, sign/submit with personal/funded wallets, or
+ perform any operation changing mainnet state or creating financial
+ obligations.
 - Transactions may be constructed and locally signed using temporary,
-  unfunded test credentials, but they must NEVER be broadcast.
+ unfunded test credentials, but they must NEVER be broadcast.
 - M-35 execution is NOT authorised. Do NOT claim transaction execution
-  or end-to-end payment is verified.
+ or end-to-end payment is verified.
 
 Implementation: `tools/mainnet-guards/mainnet-guards.mjs`. Tests:
 `tests/mainnet-guards.test.mjs` (35 tests — see the test count note in
@@ -60,22 +60,22 @@ exposed to exactly the failure that guard exists to prevent.
 `redactText(text)` replaces secret-shaped material with `[REDACTED]`:
 
 - `xprv` / `zprv` literals (100+ base58 characters). An *xprv* is an
-  extended private key in Base58Check form; a *zprv* is the same thing
-  for segwit (BIP-84) keys. Either one, on its own, controls every
-  address derived from it.
+ extended private key in Base58Check form; a *zprv* is the same thing
+ for segwit (BIP-84) keys. Either one, on its own, controls every
+ address derived from it.
 - WIF-shaped strings (51–52 base58 characters starting `5`, `K` or
-  `L`). *WIF* (Wallet Import Format) is the standard encoding of a
-  single private key; a string of that shape is treated as a key until
-  proven otherwise.
+ `L`). *WIF* (Wallet Import Format) is the standard encoding of a
+ single private key; a string of that shape is treated as a key until
+ proven otherwise.
 - The value of a secret assignment: a field named `mnemonic`,
-  `private_key` / `private-key`, `seed` / `seed_phrase`, `wif`,
-  `xprv` / `zprv`, followed by `=` or `:`, then a quoted value, an
-  unquoted multi-word mnemonic value, or a single token. Only the
-  value is redacted; the field name stays, so a log line still shows
-  *which* field was present, just not its secret content.
+ `private_key` / `private-key`, `seed` / `seed_phrase`, `wif`,
+ `xprv` / `zprv`, followed by `=` or `:`, then a quoted value, an
+ unquoted multi-word mnemonic value, or a single token. Only the
+ value is redacted; the field name stays, so a log line still shows
+ *which* field was present, just not its secret content.
 - A 64-hex string is redacted ONLY as such an assignment value — never
-  as bare free text. The reason is in the "deliberately NOT redacted"
-  paragraph below.
+ as bare free text. The reason is in the "deliberately NOT redacted"
+ paragraph below.
 
 `containsSecret(text)` reports whether redaction would change the
 text — it is the testable form of the same check, useful for
@@ -106,7 +106,7 @@ mainnet operation in a lane. A thrown `MainnetGuardError` is a hard
 stop for that lane step, not something to catch and continue past —
 catching it and proceeding would defeat the entire purpose of the gate.
 
-The read-only allowlist — the only operations that may proceed — is:
+The read-only allowlist, the only operations that may proceed, is:
 `getBalance`, `getChainId`, `call` (unsigned, non-persistent only),
 `estimateGas` (unsigned RPC simulation only: no signing, no
 broadcasting, no persistent state change). Each of these reads state
@@ -198,7 +198,7 @@ error in the sweep itself outranks a finding, because a broken sweep
 cannot be trusted to have found everything). Success is silent;
 findings and errors print locations only (`path:line`), never secret
 material. The manifest (`--manifest-out` / `--manifest`) holds only
-the destroyed file's SHA-256, length and format — never a secret —
+the destroyed file's SHA-256, length and format, never a secret,
 and `verify` additionally flags any in-scope file whose bytes hash
 equals the destroyed file's hash, which catches an exact byte-for-byte
 copy even if its contents do not match any secret pattern.
@@ -226,29 +226,29 @@ step, record the block and continue with other work — do not weaken a
 control, widen a scope, or invent a workaround to make the step pass:
 
 - The sweep establishes scoped detection results, not universal
-  absence. Declare the scope completely (lane work dir, log files,
-  temp dirs, any path a credential touched). Copies outside the
-  declared scope are not covered — and a scope that omits a directory
-  a credential touched is a gap in the evidence, not a clean result.
+ absence. Declare the scope completely (lane work dir, log files,
+ temp dirs, any path a credential touched). Copies outside the
+ declared scope are not covered — and a scope that omits a directory
+ a credential touched is a gap in the evidence, not a clean result.
 - Destruction cannot certify physical erasure on SSD, copy-on-write,
-  journaled or snapshotted storage. Where the storage may retain
-  blocks, note it in the lane report as erasure-unverified.
+ journaled or snapshotted storage. Where the storage may retain
+ blocks, note it in the lane report as erasure-unverified.
 - Bare BIP-39 phrases are not pattern-matched as free text (no
-  wordlist is bundled; word runs false-positive). Cover them via the
-  mnemonic/seed assignment form and via `verifyNoCopies` with the
-  phrase supplied in memory.
+ wordlist is bundled; word runs false-positive). Cover them via the
+ mnemonic/seed assignment form and via `verifyNoCopies` with the
+ phrase supplied in memory.
 - Bare 64-hex private keys are never redacted (indistinguishable
-  from transaction hashes). Never handle one as bare free text.
+ from transaction hashes). Never handle one as bare free text.
 - The guards do not weaken any security control to make a test pass.
-  If a guard blocks a lane step, the step is blocked: record it and
-  continue with other work.
+ If a guard blocks a lane step, the step is blocked: record it and
+ continue with other work.
 
 ## Where to go next
 
 - For the unsigned-transaction builders the guards protect, read
-  `docs/mainnet/MAINNET-UNSIGNED-TX.md` (T33).
+ `docs/mainnet/MAINNET-UNSIGNED-TX.md` (T33).
 - For the local-signing module that runs inside the isolation the
-  guards enforce, read `docs/mainnet/MAINNET-SIGNING.md` (T35).
+ guards enforce, read `docs/mainnet/MAINNET-SIGNING.md` (T35).
 - For the full mainnet procedure, including the rehearsal steps and
-  the safety rules in their operational context, read
-  `docs/mainnet/MAINNET-GUIDE.md`.
+ the safety rules in their operational context, read
+ `docs/mainnet/MAINNET-GUIDE.md`.

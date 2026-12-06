@@ -33,14 +33,14 @@ layout has one phone width and one desktop frame, with the content widths
 pinned so the wallet reads the same on every desktop.
 
 - **Phone: 430px.** The phone frame is 430px wide. Below the desktop
-  breakpoint the wallet renders its mobile layout: a single column, a
-  bottom navigation, and no sidebar.
+ breakpoint the wallet renders its mobile layout: a single column, a
+ bottom navigation, and no sidebar.
 - **Sidebar: 224px.** On desktop the sidebar is 224px wide, fixed on the
-  left, holding the navigation links.
+ left, holding the navigation links.
 - **Content: 1024px and 1152px.** The content area is 1024px wide on the
-  narrower desktop frame and 1152px on the wider one. The two widths are
-  the content caps: content never stretches wider, so line lengths stay
-  readable and the wallet never looks empty on a very wide monitor.
+ narrower desktop frame and 1152px on the wider one. The two widths are
+ the content caps: content never stretches wider, so line lengths stay
+ readable and the wallet never looks empty on a very wide monitor.
 
 ## Shell
 
@@ -50,17 +50,17 @@ desktop screen, so a user who learns one screen has learned the frame for
 all of them.
 
 - **Sidebar.** The navigation, 224px wide, with 14 links (see the
-  sidebar-nav output in this folder for the link list) and a "More" group
-  holding the less-used links. The Receive link uses the `ArrowDownToLine`
-  icon — not `ArrowDownLeft`, which a Sol output invented (see the
-  README in this folder and the archive's correction L10).
+ sidebar-nav output in this folder for the link list) and a "More" group
+ holding the less-used links. The Receive link uses the `ArrowDownToLine`
+ icon — not `ArrowDownLeft`, which a Sol output invented (see the
+ README in this folder and the archive's correction L10).
 - **Workspace.** The content area, capped at 1024px or 1152px as above,
-  holding the screen's content. The workspace scrolls independently of
-  the sidebar, so navigation stays visible while content scrolls.
+ holding the screen's content. The workspace scrolls independently of
+ the sidebar, so navigation stays visible while content scrolls.
 - **Narrow cap.** Below 480px the layout applies a narrow cap: the
-  content is constrained so that no element overflows the phone frame.
-  The cap list names the elements the cap applies to (see the app-layout
-  prompt in this folder).
+ content is constrained so that no element overflows the phone frame.
+ The cap list names the elements the cap applies to (see the app-layout
+ prompt in this folder).
 
 ## Screens
 
@@ -69,12 +69,12 @@ proportions. The proportions are given as ratios, so they scale with the
 content width.
 
 - **Dashboard: 7:5 / 2:1.** The dashboard's main grid is 7:5 (the balance
-  and assets area against the side area), and its lower grid is 2:1 (the
-  activity area against its side area).
+ and assets area against the side area), and its lower grid is 2:1 (the
+ activity area against its side area).
 - **Create: 3 columns.** The create flow uses three columns: the step
-  indicator, the form, and the supporting copy.
+ indicator, the form, and the supporting copy.
 - **Track: 7:5 / 2:1.** The track screen uses the same grids as the
-  dashboard: 7:5 for the main area, 2:1 for the lower area.
+ dashboard: 7:5 for the main area, 2:1 for the lower area.
 
 The other screens (asset detail, receive, send, settings) follow the
 same shell and the same content caps, with their own grids recorded in
@@ -90,19 +90,19 @@ The layout work carried a performance budget, and the lane measured
 against it:
 
 - **Logos as WebP: −86%.** Chain logos were converted to WebP, cutting
-  their total size by 86%. A logo is a small image, but 87 of them add
-  up, and the saving is in the initial load.
+ their total size by 86%. A logo is a small image, but 87 of them add
+ up, and the saving is in the initial load.
 - **`assetsInlineLimit: 0`.** No asset is inlined as a data URL into the
-  JavaScript bundle. Inlining small assets into the bundle makes the
-  bundle bigger and slower to parse; the limit of 0 forces every asset
-  to load as its own file.
+ JavaScript bundle. Inlining small assets into the bundle makes the
+ bundle bigger and slower to parse; the limit of 0 forces every asset
+ to load as its own file.
 - **First Contentful Paint (FCP): 320ms → 216ms on home.** The time from
-  navigation to the first visible content on the home screen fell from
-  320 milliseconds to 216 milliseconds.
+ navigation to the first visible content on the home screen fell from
+ 320 milliseconds to 216 milliseconds.
 - **`dist/` size: 32,885,752 → 32,735,399 bytes.** The built output
-  shrank by about 150 kilobytes. (Correction, 2026-12-02, C-M36: the
-  earlier recorded figure for the new size was wrong; 32,735,399 bytes
-  is the correct figure.)
+ shrank by about 150 kilobytes. (Correction, 2026-12-02, C-M36: the
+ earlier recorded figure for the new size was wrong; 32,735,399 bytes
+ is the correct figure.)
 
 ## Verification
 
@@ -131,9 +131,9 @@ layout measured when it was built.
 ## Where to look next
 
 - `README.md` (this folder) — the evidence index, including the C-M31
-  and C-M33 notes and the Receive-icon correction.
+ and C-M33 notes and the Receive-icon correction.
 - `sol-output-design-spec.md` (this folder) — the Sol design
-  specification this file was built from.
+ specification this file was built from.
 - `sol-output-sidebar-nav.md` (this folder) — the sidebar navigation
-  code.
+ code.
 - `apps/web/UI-UX-REFERENCE.md` — the current per-screen specification.

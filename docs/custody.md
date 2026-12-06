@@ -4,7 +4,7 @@
 >
 > **What you will be able to do after reading this page:** explain where the recovery phrase lives and in what form, name the four guarantees the app makes and the four it does not, and describe exactly what happens on unlock and on lock.
 >
-> **Terms used here.** *Self-custodial* means the user — and only the user — holds the keys: no server, no account, and no other party holds a copy. The *recovery phrase* (also called the mnemonic) is the 24-word phrase from which all keys are derived. The *vault* is the encrypted envelope that stores the phrase in the browser. *AES-GCM-256* is the authenticated encryption used for that envelope; *PBKDF2* is the password-based key derivation that turns the user's password into the encryption key.
+> **Terms used here.** *Self-custodial* means the user, and only the user, holds the keys: no server, no account, and no other party holds a copy. The *recovery phrase* (also called the mnemonic) is the 24-word phrase from which all keys are derived. The *vault* is the encrypted envelope that stores the phrase in the browser. *AES-GCM-256* is the authenticated encryption used for that envelope; *PBKDF2* is the password-based key derivation that turns the user's password into the encryption key.
 
 ## Contents
 
@@ -37,7 +37,7 @@ There is no password reset, no support desk that can restore access, and no back
 
 ## Unlock behaviour
 
-- Unlocking requires the vault password, when one was set at creation — the password is optional (owner order 2026-11-28; a passwordless vault unlocks without one) — and the BIP-39 passphrase, if one was used at creation. A wrong password and a tampered ciphertext produce the same single fixed message by design. (Corrected by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F17.) The single fixed message is deliberate: distinguishing "wrong password" from "tampered ciphertext" would tell an attacker which of the two they got wrong, so the wallet refuses to say.
+- Unlocking requires the vault password, when one was set at creation, the password is optional (owner order 2026-11-28; a passwordless vault unlocks without one), and the BIP-39 passphrase, if one was used at creation. A wrong password and a tampered ciphertext produce the same single fixed message by design. (Corrected by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F17.) The single fixed message is deliberate: distinguishing "wrong password" from "tampered ciphertext" would tell an attacker which of the two they got wrong, so the wallet refuses to say.
 - Locking is explicit (lock action, auto-lock timer) and drops the mnemonic. It also hides derived addresses and clears balances and history from app state until the vault is unlocked again.
 - The password re-prompt on the backup screen verifies the password before unlocking: a wrong password never unlocks anything. A correct password unlocks the vault for the reveal, and hiding the phrase locks it again.
 
@@ -49,4 +49,4 @@ The rule is absolute: a test mnemonic that ever held real funds stops being a te
 
 ## Next step
 
-For the vault envelope's design — format, versioning, and key derivation — see [vault design](vault-design.md). For the order of operations the vault participates in (create, unlock, sign, broadcast), see [wallet lifecycle](wallet-lifecycle.md). For the signing boundary itself, see `apps/web/src/wallet/core.ts` and `apps/web/src/wallet/send.ts`.
+For the vault envelope's design, format, versioning, and key derivation, see [vault design](vault-design.md). For the order of operations the vault participates in (create, unlock, sign, broadcast), see [wallet lifecycle](wallet-lifecycle.md). For the signing boundary itself, see `apps/web/src/wallet/core.ts` and `apps/web/src/wallet/send.ts`.

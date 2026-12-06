@@ -151,29 +151,29 @@ operation.)
 ### Where the statuses live
 
 - Every profile in `registry/profiles.json` carries an `operations`
-  object with all 10 operations. The status is the MINIMUM across the
-  profile's chains: an operation is only claimed at a status if it holds
-  for every chain the profile lists. (Example: web-wallet `fee-quote` is
-  `DOCUMENTED_NOT_TESTED` because TON fee-quote is blocked, even though
-  BTC/ETH/TRX fee-quote is verified.) The minimum rule is what stops a
-  profile from claiming an operation it can only do on three of its
-  four chains.
+ object with all 10 operations. The status is the MINIMUM across the
+ profile's chains: an operation is only claimed at a status if it holds
+ for every chain the profile lists. (Example: web-wallet `fee-quote` is
+ `DOCUMENTED_NOT_TESTED` because TON fee-quote is blocked, even though
+ BTC/ETH/TRX fee-quote is verified.) The minimum rule is what stops a
+ profile from claiming an operation it can only do on three of its
+ four chains.
 - `registry/capabilities.json` carries a top-level `chainSupport` object
-  keyed by chain id (`btc`, `eth`, `trx`, `ton`). Each entry is
-  `{ "profiles": [<profile ids listing this chain>], "operations": {...} }`.
-  The operations status is the BEST status demonstrated for that operation
-  on that specific chain by any profile listing it. (Example:
-  `chainSupport.btc.fee-quote` is `IMPLEMENTED_AND_VERIFIED` from the web
-  wallet, while `chainSupport.ton.fee-quote` is `DOCUMENTED_NOT_TESTED`.)
-  The best-status rule here is the mirror image of the minimum rule
-  above: per-chain, the registry records the strongest demonstration
-  anyone has achieved on that chain, so a reader can see what is
-  possible on BTC even if one particular profile cannot do it.
+ keyed by chain id (`btc`, `eth`, `trx`, `ton`). Each entry is
+ `{ "profiles": [<profile ids listing this chain>], "operations": {...} }`.
+ The operations status is the BEST status demonstrated for that operation
+ on that specific chain by any profile listing it. (Example:
+ `chainSupport.btc.fee-quote` is `IMPLEMENTED_AND_VERIFIED` from the web
+ wallet, while `chainSupport.ton.fee-quote` is `DOCUMENTED_NOT_TESTED`.)
+ The best-status rule here is the mirror image of the minimum rule
+ above: per-chain, the registry records the strongest demonstration
+ anyone has achieved on that chain, so a reader can see what is
+ possible on BTC even if one particular profile cannot do it.
 - `chainSupport.profiles` must list exactly the profiles whose `chains`
-  include that chain. The validator enforces this, plus version 2, plus
-  that every `operations` map has exactly the 10 operations with a known
-  status. If a profile adds a chain and `chainSupport` is not updated to
-  match, validation fails — the two files cannot drift apart silently.
+ include that chain. The validator enforces this, plus version 2, plus
+ that every `operations` map has exactly the 10 operations with a known
+ status. If a profile adds a chain and `chainSupport` is not updated to
+ match, validation fails — the two files cannot drift apart silently.
 
 ### Status vocabulary for operations
 
@@ -212,31 +212,31 @@ the next edit. They are recorded here because a future editor who
 does not know about them will re-introduce the same over-claims:
 
 - TON `fee-quote` is blocked: send preview reports unavailable; signing
-  still works with a seqno. No fee is invented. A send preview that
-  cannot quote a fee must say so, not guess one.
+ still works with a seqno. No fee is invented. A send preview that
+ cannot quote a fee must say so, not guess one.
 - TON `verify-signature` is partial only: no-error + 32-byte hash + BOC
-  magic, no BOC re-parse (no BOC parser vendored). Lane E's independent
-  TON verification covers the cryptography through repo tooling, not
-  inside the app.
+ magic, no BOC re-parse (no BOC parser vendored). Lane E's independent
+ TON verification covers the cryptography through repo tooling, not
+ inside the app.
 - TRX index-1 HDWallet-path address does not match the published xpub
-  fixture (`TWuKAx5ibV2fa65UL4Rg4W4hke3LdE2G8B` via xpub); the
-  discrepancy is unresolved and recorded, not claimed.
-  RESOLVED 2026-12-03, fix-remainders R2 (P2-173): re-derived first-hand
-  from the published test-vector mnemonic (ripple scissors ...): the xpub
-  route and the HDWallet route (getKey at m/44'/195'/0'/0/1, compressed
-  key, .uncompressed(), deriveAddressFromPublicKey) BOTH give
-  TWuKAx5ibV2fa65UL4Rg4W4hke3LdE2G8B, and both agree at index 0
-  (TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c). The fixture was correct; the
-  discrepancy was never a defect. Probe run under Node 22 against
-  wallet-core 4.9.3 in apps/web; probe script kept at
-  ~/workspace/bawa-fix-remainders-r2/probe-trx173.cjs.
+ fixture (`TWuKAx5ibV2fa65UL4Rg4W4hke3LdE2G8B` via xpub); the
+ discrepancy is unresolved and recorded, not claimed.
+ RESOLVED 2026-12-03, fix-remainders R2 (P2-173): re-derived first-hand
+ from the published test-vector mnemonic (ripple scissors...): the xpub
+ route and the HDWallet route (getKey at m/44'/195'/0'/0/1, compressed
+ key,.uncompressed(), deriveAddressFromPublicKey) BOTH give
+ TWuKAx5ibV2fa65UL4Rg4W4hke3LdE2G8B, and both agree at index 0
+ (TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c). The fixture was correct; the
+ discrepancy was never a defect. Probe run under Node 22 against
+ wallet-core 4.9.3 in apps/web; probe script kept at
+ ~/workspace/bawa-fix-remainders-r2/probe-trx173.cjs.
 - Balances/history are verified in Node (Lane D, two-source cross-checks);
-  the app's own CSP (`connect-src 'self'`) blocks the adapter fetches in
-  a served browser preview, so no lane verified balances inside a real
-  browser. Widening `connect-src` to the four pinned provider origins is
-  a later code change.
+ the app's own CSP (`connect-src 'self'`) blocks the adapter fetches in
+ a served browser preview, so no lane verified balances inside a real
+ browser. Widening `connect-src` to the four pinned provider origins is
+ a later code change.
 - No live non-zero balance was ever checked; all fixture addresses are
-  exact-zero. Non-zero rendering is covered by stubbed unit tests only.
+ exact-zero. Non-zero rendering is covered by stubbed unit tests only.
 
 **Correction (2026-11-28, Lane A docs audit):** the two caveats above
 no longer hold. Balances and history have been verified inside a real
@@ -303,30 +303,30 @@ any step stops the procedure — do not commit a registry change that
 has not passed all of them.
 
 1. Edit the relevant JSON against the schemas. Check the resource, supported scope
-   and usage instructions against repository evidence. Apply the lifecycle and
-   licence rules above, and record any inspection, test or build findings.
+ and usage instructions against repository evidence. Apply the lifecycle and
+ licence rules above, and record any inspection, test or build findings.
 
 2. From the repository root, run `node scripts/validate-registry.mjs`.
-   The current baseline prints `OK: 10 files, 148 entries validated` and exits `0`. (Corrected 2026-12-03, final re-pin pass; was "8 files, 146 entries", corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F56; was "7 files, 37 entries".)
-   An intentional addition may change the totals; investigate unexplained changes. A total that moved without an intentional addition means something else changed the registry — find out what before committing.
+ The current baseline prints `OK: 10 files, 148 entries validated` and exits `0`. (Corrected 2026-12-03, final re-pin pass; was "8 files, 146 entries", corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F56; was "7 files, 37 entries".)
+ An intentional addition may change the totals; investigate unexplained changes. A total that moved without an intentional addition means something else changed the registry — find out what before committing.
 
 3. Run `node --test tests/registry.test.mjs`. The current suite contains 44 tests (corrected 2026-12-03, final re-pin pass; was 39);
-   require all tests to pass. Do not weaken checks to hide an unsupported entry. If a test fails because your entry is genuinely unsupported, the correct response is to fix the entry, not the test.
+ require all tests to pass. Do not weaken checks to hide an unsupported entry. If a test fails because your entry is genuinely unsupported, the correct response is to fix the entry, not the test.
 
 4. Run `node ai/detect-capabilities.mjs`. Review the result against the edited
-   records and check that research-only resources cannot become selectable.
-   Successful execution alone is not evidence of supported wallet behaviour — it proves the detector runs, not that its routing decisions are right.
+ records and check that research-only resources cannot become selectable.
+ Successful execution alone is not evidence of supported wallet behaviour — it proves the detector runs, not that its routing decisions are right.
 
 5. Set `reviewed_at` to today's date (`YYYY-MM-DD`) for every entry reviewed or
-   changed. Every entry must carry a date. Do not refresh untouched entries merely
-   to make the registry look current. A date on an entry is a claim that someone
-   reviewed it on that date; refreshing untouched entries fabricates that claim.
+ changed. Every entry must carry a date. Do not refresh untouched entries merely
+ to make the registry look current. A date on an entry is a claim that someone
+ reviewed it on that date; refreshing untouched entries fabricates that claim.
 
 6. Review the diff and commit the JSON with any supporting repository changes.
-   Put the evidence in the commit message: affected entries, old and new statuses,
-   review date, commands and results, inspected paths and findings, and references
-   to recorded licence or pin decisions. For `IMPLEMENTED_AND_VERIFIED`, include
-   behavioural evidence separately from the registry check results. The commit message is the audit trail: a future reader should be able to reconstruct why each status changed without asking anyone.
+ Put the evidence in the commit message: affected entries, old and new statuses,
+ review date, commands and results, inspected paths and findings, and references
+ to recorded licence or pin decisions. For `IMPLEMENTED_AND_VERIFIED`, include
+ behavioural evidence separately from the registry check results. The commit message is the audit trail: a future reader should be able to reconstruct why each status changed without asking anyone.
 
 ## Current state
 
@@ -348,9 +348,9 @@ chains (60 with native send; Filecoin, `evmChainId` 314, has no native send).)
 ## Where to go next
 
 - For the chain coverage the registry records, read
-  `docs/CAPABILITY-MAP.md`.
+ `docs/CAPABILITY-MAP.md`.
 - For the wallet profiles the registry catalogues, read the profile
-  definitions in `registry/profiles.json` and the guide in
-  `docs/12-chain-registry-and-assets/README.md`.
+ definitions in `registry/profiles.json` and the guide in
+ `docs/12-chain-registry-and-assets/README.md`.
 - For the engine pin and its verification, read
-  `docs/wallet-reference-map.md`.
+ `docs/wallet-reference-map.md`.

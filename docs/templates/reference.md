@@ -9,9 +9,9 @@ explanation docs this page links to._
 
 ## How to use this template
 
-Use this template when a reader needs to **look up a fact** — a value, a field, a limit, a default — and get back to work. A reference page is not read top to bottom; it is searched. That decides its shape: tables and short fact bullets, no narrative, no steps, no reasoning. Procedure lives in a [how-to](how-to.md) and rationale in an [explanation](explanation.md); this page links to both and duplicates neither, because a fact copied into two places will be updated in one of them and go stale in the other.
+Use this template when a reader needs to **look up a fact**, a value, a field, a limit, a default, and get back to work. A reference page is not read top to bottom; it is searched. That decides its shape: tables and short fact bullets, no narrative, no steps, no reasoning. Procedure lives in a [how-to](how-to.md) and rationale in an [explanation](explanation.md); this page links to both and duplicates neither, because a fact copied into two places will be updated in one of them and go stale in the other.
 
-Fill in the two lines at the top before writing anything else. The **Evidence** line records which evidence label the page carries under `AGENTS.md` §5. The **Verified at commit** line records the exact commit the facts were checked against, with the date. Reference facts go stale silently — a default changes, a limit moves, a chain is added — so the commit line is what lets a later reader tell whether the table below is current or whether it needs re-checking against the code.
+Fill in the two lines at the top before writing anything else. The **Evidence** line records which evidence label the page carries under `AGENTS.md` §5. The **Verified at commit** line records the exact commit the facts were checked against, with the date. Reference facts go stale silently, a default changes, a limit moves, a chain is added, so the commit line is what lets a later reader tell whether the table below is current or whether it needs re-checking against the code.
 
 Every fact on the page carries its source: a file and line, or a commit. A fact without a source cannot be re-checked, and a reference that cannot be re-checked is a rumour with formatting.
 

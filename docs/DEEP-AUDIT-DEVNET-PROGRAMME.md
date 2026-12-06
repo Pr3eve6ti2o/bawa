@@ -295,18 +295,18 @@ from this machine regardless of its CORS policy.
 ## Merges
 
 - `9fa1df6` — devnet-temp merged into the programme branch (1
-  conflict, `docs/DECISIONS.md`: devnet side added nothing in that
-  hunk, kept the token-discovery record).
+ conflict, `docs/DECISIONS.md`: devnet side added nothing in that
+ hunk, kept the token-discovery record).
 - `53e6e24` — token-gaps `71326e1` (reverify-pro) merged in, clean.
 - Lane cherry-picks, all clean except one: C `e3a9318` →
-  `4d12c6c`; A `7167e0a` → `f7693c7`, `699f874` → `4a9dfea`
-  (header fix composed with Lane C's — both headers now use
-  `accountName(vaultAccount.account)`); B `7b6e4c0` → `dc4ceec`;
-  D `b29932b` → `a194982`; E `b990318` → `c64db66`, `68dbe62` →
-  `9f11417` (1 conflict, `docs/index.md`: kept reverify-pro's two
-  entries plus Lane E's gap-analysis entry).
+ `4d12c6c`; A `7167e0a` → `f7693c7`, `699f874` → `4a9dfea`
+ (header fix composed with Lane C's — both headers now use
+ `accountName(vaultAccount.account)`); B `7b6e4c0` → `dc4ceec`;
+ D `b29932b` → `a194982`; E `b990318` → `c64db66`, `68dbe62` →
+ `9f11417` (1 conflict, `docs/index.md`: kept reverify-pro's two
+ entries plus Lane E's gap-analysis entry).
 - Coordinator follow-up: Lane B gaps 21–24 appended to
-  `docs/GAP-ANALYSIS.md`, "Awaiting Lane B input" closed.
+ `docs/GAP-ANALYSIS.md`, "Awaiting Lane B input" closed.
 
 The merge record is a cherry-pick log: each lane's commits were
 cherry-picked onto the programme branch, and the two resulting hashes
@@ -321,19 +321,19 @@ the devnet side had added nothing in that hunk.
 ## Gates (merged tree, run by the coordinator first-hand)
 
 - `tsc --noEmit`: 0 errors. Build: pass (palette audit passed).
-  Vitest: **91 files, 1,738 passed / 5 skipped, 0 failed**.
-  ESLint: 0. `npm audit`: **0 vulnerabilities**. Root suite
-  (`npm test`): exit 0 after `npm ci` in `tools/hdwallet-gen`
-  (before it, `MODULE_NOT_FOUND` for `@trustwallet/wallet-core`
-  — the known fresh-worktree environment gap, not a code
-  failure). E2E on the root-base build (Lane E harness,
-  `build:e2e` + `preview:e2e`, port 4221): **23/24 passed** in
-  the full run; the 1 failure (Jetton MY, TonAPI price) passed
-  in 3.1 s on an isolated re-run — live-network pressure on the
-  shared egress, not a code defect. 24/24 across runs.
+ Vitest: **91 files, 1,738 passed / 5 skipped, 0 failed**.
+ ESLint: 0. `npm audit`: **0 vulnerabilities**. Root suite
+ (`npm test`): exit 0 after `npm ci` in `tools/hdwallet-gen`
+ (before it, `MODULE_NOT_FOUND` for `@trustwallet/wallet-core`
+ — the known fresh-worktree environment gap, not a code
+ failure). E2E on the root-base build (Lane E harness,
+ `build:e2e` + `preview:e2e`, port 4221): **23/24 passed** in
+ the full run; the 1 failure (Jetton MY, TonAPI price) passed
+ in 3.1 s on an isolated re-run — live-network pressure on the
+ shared egress, not a code defect. 24/24 across runs.
 
 The E2E result is recorded as "23/24 in the full run, 24/24 across
-runs" — not as a flat 24/24 — because the one failure (Jetton MY,
+runs", not as a flat 24/24, because the one failure (Jetton MY,
 TonAPI price) failed in the full run and passed on an isolated
 re-run in 3.1 seconds. The diagnosis is live-network pressure on the
 shared egress (a price fetch that timed out under load), not a code
@@ -344,20 +344,20 @@ presented as the other.
 ## Preview
 
 - Fresh preview (hash-verified by the coordinator just now, both
-  roots 200 at `/bawa/`): primary
-  https://fktri-2a04-4e41-8-9c4--bbb8-9c4.run.pinggy-free.link/bawa/
-  — alt
-  https://bdtev-2a04-4e41-8-9c4--bbb8-9c4.free.pinggy.net/bawa/
-  (use the alt — the `.run.pinggy-free.link` domain resolves
-  IPv6-only and the owner's DNS cannot resolve it). Live until
-  ~15:45 IST (free tunnel, ~60 min from mint) — expired 2026-11-23;
-  these URLs no longer resolve, do not follow them (annotated
-  2026-11-29, bughunt fix-phase Lane D). Served JS
-  `index-BjMt1q_R.js` sha256
-  `d9a65a40b9c1974c21121f085b8a077504df2cf35e09ce46d31549dd80665ca7`
-  — matches the dist build exactly. Served from gray-pinee :4261
-  (static server with SPA fallback) via a sandbox socat bridge,
-  tunnel minted from the sandbox through the proxy forwarder.
+ roots 200 at `/bawa/`): primary
+ https://fktri-2a04-4e41-8-9c4--bbb8-9c4.run.pinggy-free.link/bawa/
+ — alt
+ https://bdtev-2a04-4e41-8-9c4--bbb8-9c4.free.pinggy.net/bawa/
+ (use the alt — the `.run.pinggy-free.link` domain resolves
+ IPv6-only and the owner's DNS cannot resolve it). Live until
+ ~15:45 IST (free tunnel, ~60 min from mint) — expired 2026-11-23;
+ these URLs no longer resolve, do not follow them (annotated
+ 2026-11-29, bughunt fix-phase Lane D). Served JS
+ `index-BjMt1q_R.js` sha256
+ `d9a65a40b9c1974c21121f085b8a077504df2cf35e09ce46d31549dd80665ca7`
+ — matches the dist build exactly. Served from gray-pinee:4261
+ (static server with SPA fallback) via a sandbox socat bridge,
+ tunnel minted from the sandbox through the proxy forwarder.
 
 The preview section is a dead link by design: the tunnel expired on
 2026-11-23, and the annotation (2026-11-29) says so explicitly so
@@ -380,33 +380,33 @@ remaining items below are as recorded 2026-11-23 unless noted.
 **Update (2026-12-01, docs-refresh Lane D):** item 6 is decided — the owner tapped 'Keep the 40 px fix' 2026-11-23 ~14:17 (smaller buttons; restored in `receive.tsx`, see `docs/REVERIFY-CHECKLIST.md` item R-14). The review/sign part of item 11 is closed — the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250); the live-camera scan, non-zero DOGE watch-row and 1919-widths parts of item 11 remain open. Items 1, 2, 4, 5, 7, 8, 9 and 10 remain owner decisions.
 
 1. Faucets: complete the captchas in the owner's own browser
-   (wallet-A addresses in the Lane B report) — until then
-   BTC/ETH/TRX stay NOT PROVEN on devnet.
+ (wallet-A addresses in the Lane B report) — until then
+ BTC/ETH/TRX stay NOT PROVEN on devnet.
 2. TonCenter keyed key (or accept off-peak retries) for reliable
-   devnet TON testing.
+ devnet TON testing.
 3. Watch-only in devnet mode: thread devnet through validation +
-   derivation + balance adapters, or keep mainnet-only and accept
-   the devnet watch row untestable.
-   ✓ CLOSED 2026-11-23 (see "Resolved since" above): the owner decided watch-only stays mainnet-only; devnet is not threaded through watch-only. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
+ derivation + balance adapters, or keep mainnet-only and accept
+ the devnet watch row untestable.
+ ✓ CLOSED 2026-11-23 (see "Resolved since" above): the owner decided watch-only stays mainnet-only; devnet is not threaded through watch-only. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 4. DOGE second CORS-friendly source (Blockchair with a key, or
-   accept the outage when SoChain is rate-limited).
+ accept the outage when SoChain is rate-limited).
 5. Fantom price: widen the freshness window, switch source or id,
-   or reword "Price expired".
+ or reword "Price expired".
 6. Receive details full no-scroll: smaller buttons (tap-target
-   trade-off) or top-stack rework.
-   ✓ DECIDED 2026-11-23 ~14:17 (see the 2026-12-01 update above): the owner tapped 'Keep the 40 px fix' (smaller buttons; restored in `receive.tsx`, see `docs/REVERIFY-CHECKLIST.md` item R-14). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
+ trade-off) or top-stack rework.
+ ✓ DECIDED 2026-11-23 ~14:17 (see the 2026-12-01 update above): the owner tapped 'Keep the 40 px fix' (smaller buttons; restored in `receive.tsx`, see `docs/REVERIFY-CHECKLIST.md` item R-14).
 7. ETH history dual state: pick which state wins.
 8. Networks "Mainnet only" copy above the devnet switch.
 9. The four Lane C derivation decisions to confirm as final
-   (SOL multi-address, TON one address, CELO shared path, LTC
-   zpub rejection).
+ (SOL multi-address, TON one address, CELO shared path, LTC
+ zpub rejection).
 10. Etherscan key vs another indexer for EVM history; E1
-    renewal/removal by 2027-02-20.
+ renewal/removal by 2027-02-20.
 11. Review/sign steps CDP-unverified (vitest-covered only);
-    live-camera scan unverified (needs the owner's phone);
-    non-zero DOGE watch-row render unproven; 1919
-    settled-dashboard widths not captured.
-    ✓ PARTLY RESOLVED (see the 2026-12-01 update above): the review/sign part is closed — the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b…682a05`); the live-camera scan, non-zero DOGE watch-row and 1919-widths parts remain open. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
+ live-camera scan unverified (needs the owner's phone);
+ non-zero DOGE watch-row render unproven; 1919
+ settled-dashboard widths not captured.
+ ✓ PARTLY RESOLVED (see the 2026-12-01 update above): the review/sign part is closed — the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b…682a05`); the live-camera scan, non-zero DOGE watch-row and 1919-widths parts remain open.
 
 Each open item names the decision it needs and who needs to make it.
 Items 1 and 2 are about test infrastructure (faucets, a keyed

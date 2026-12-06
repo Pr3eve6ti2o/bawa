@@ -41,14 +41,14 @@ Authorship section at the end. Evidence log: RUN-LOG.jsonl (6 calls).
 In this section you will learn the evidence labels this plan uses — what IMPLEMENTED_AND_VERIFIED, DOCUMENTED_NOT_TESTED, PROPOSED, OPEN, EXTERNALLY_DEPENDENT and UNVERIFIED each mean.
 
 - IMPLEMENTED_AND_VERIFIED — demonstrated by inspected files or a recorded
-  test/build run, within the stated scope only. It never extends a repository
-  observation into proof of network operation.
+ test/build run, within the stated scope only. It never extends a repository
+ observation into proof of network operation.
 - DOCUMENTED_NOT_TESTED — written in a guide or draft, with no execution
-  evidence behind it.
+ evidence behind it.
 - PROPOSED — a plan recommendation, not a decision or a completion.
 - OPEN — unresolved; a decision or evidence is still needed.
 - EXTERNALLY_DEPENDENT — needs someone or something outside this lane
-  (maintainer word, reviewer, desktop machine, upstream availability).
+ (maintainer word, reviewer, desktop machine, upstream availability).
 - UNVERIFIED — a claim not established by the evidence supplied.
 
 ## Contents
@@ -64,7 +64,7 @@ In this section you will learn the evidence labels this plan uses — what IMPLE
 
 This plan is for a reader who implements the AI Wallet Builder — the system that turns one plain-language request into a real, buildable wallet project. After reading it you will be able to state the frozen baseline and what exists and works, follow the phased implementation sequence from Phase 2 to Phase 10, apply the security, compatibility, reproducibility and testing gates, and judge the open decisions, risks and acceptance criteria.
 
-**How to read the statuses.** This is the Phase 0/1 record from 2026-11-10, retained as written. Phases 2–10 have since been implemented on owner orders — the builder, the registries and the starters all exist in the tree — so read the phase table's PROPOSED statuses as the proposal, not as today's state. The status addendum and the further supersessions in the front matter above state exactly which gate statuses are superseded. Sections 1–6 are reproduced verbatim from the six section drafts; assembler notes are confined to the front matter and the Authorship section.
+**How to read the statuses.** This is the Phase 0/1 record from 2026-11-10, retained as written. Phases 2–10 have since been implemented on owner orders, the builder, the registries and the starters all exist in the tree, so read the phase table's PROPOSED statuses as the proposal, not as today's state. The status addendum and the further supersessions in the front matter above state exactly which gate statuses are superseded. Sections 1–6 are reproduced verbatim from the six section drafts; assembler notes are confined to the front matter and the Authorship section.
 
 **Prerequisites.** Familiarity with the Bawa repository layout and the one-prompt builder concept (`scripts/build-wallet.mjs`, `AGENTS.md`, `WALLET_BUILDER.md`). The standing approval (owner, 2026-11-10): proceed through ALL phases (0–10) without stopping for approval between phases.
 
@@ -88,42 +88,42 @@ These correct points that changed between the section drafts and this plan.
 They supersede the corresponding statements in sections 1–6 where noted.
 
 1. Phase gating superseded. Section 3 stop conditions and section 6.1/6.6
-   ("STOP before Phase 2", "blocked pending explicit maintainer approval")
-   were written under the Phase 0+1-only restriction. That restriction was
-   LIFTED by the owner on 2026-11-10 about 03:49 IST: proceed through all
-   phases without stopping for approval between phases; fix failures with
-   best engineering judgment and document significant decisions.
+ ("STOP before Phase 2", "blocked pending explicit maintainer approval")
+ were written under the Phase 0+1-only restriction. That restriction was
+ LIFTED by the owner on 2026-11-10 about 03:49 IST: proceed through all
+ phases without stopping for approval between phases; fix failures with
+ best engineering judgment and document significant decisions.
 2. Daemon fix landed (H7, b438d3a7, pushed 2026-11-10). Section 1.3, section
-   5.1 and the Phase 4 "do not touch derive_daemon.js" instruction are now
-   stale: derive_daemon.js validates extended keys through the shared
-   extended-key.js module before any WASM call; the inline helpers are
-   removed; the JSONL protocol and per-request catch are unchanged. Suite
-   80 to 92 checks, 0 fail — verified first-hand in a fresh H7 clone
-   (npm run check exit 0; npm test 92 ok, exit 0; daemon derives after bad
-   requests with no WASM abort or allocation attempt). The "do not touch"
-   restriction no longer applies. Known limit unchanged: BTC/ETH/TRX xpubs
-   share version 0488b21e, so cross-chain misuse among those three is still
-   undetectable from serialisation alone.
+ 5.1 and the Phase 4 "do not touch derive_daemon.js" instruction are now
+ stale: derive_daemon.js validates extended keys through the shared
+ extended-key.js module before any WASM call; the inline helpers are
+ removed; the JSONL protocol and per-request catch are unchanged. Suite
+ 80 to 92 checks, 0 fail — verified first-hand in a fresh H7 clone
+ (npm run check exit 0; npm test 92 ok, exit 0; daemon derives after bad
+ requests with no WASM abort or allocation attempt). The "do not touch"
+ restriction no longer applies. Known limit unchanged: BTC/ETH/TRX xpubs
+ share version 0488b21e, so cross-chain misuse among those three is still
+ undetectable from serialisation alone.
 3. Testing keys corrected (owner, 2026-11-10 about 03:51 IST). Fresh test
-   seed phrases and private keys MAY be generated for testing (real,
-   functional ones, not placeholders) wherever tests need them. Guardrails:
-   test-only material only, never funded with real mainnet funds, never
-   production or existing keys; do not expose secrets or weaken security
-   controls to make tests pass; all real-funds gates remain mandatory.
-   Section 5.5 already states this corrected rule.
+ seed phrases and private keys MAY be generated for testing (real,
+ functional ones, not placeholders) wherever tests need them. Guardrails:
+ test-only material only, never funded with real mainnet funds, never
+ production or existing keys; do not expose secrets or weaken security
+ controls to make tests pass; all real-funds gates remain mandatory.
+ Section 5.5 already states this corrected rule.
 4. Foundations pre-approved (owner, 2026-11-10 about 03:32 IST). Web:
-   token-ui (WEB-01). Android: Tether WDK Starter Kotlin, UI layer only
-   (AND-01). Default visual direction: Bawa Balanced (STYLE-04). [Superseded by the owner style-B pick 2026-11-27 (polished financial style; ADR-0002 amendment 2026-11-28) — noted by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F16.] Phase 5
-   confirms these by inspection (exact pins, licences, buildability) and
-   re-decides only if inspection surfaces a problem.
+ token-ui (WEB-01). Android: Tether WDK Starter Kotlin, UI layer only
+ (AND-01). Default visual direction: Bawa Balanced (STYLE-04). [Superseded by the owner style-B pick 2026-11-27 (polished financial style; ADR-0002 amendment 2026-11-28) — noted by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F16.] Phase 5
+ confirms these by inspection (exact pins, licences, buildability) and
+ re-decides only if inspection surfaces a problem.
 5. API credit failover (owner, 2026-11-10 about 04:03 IST). If API 2 credit
-   goes below $1, switch to API 1 on the VM. The VM keys file currently
-   holds KEY_2 only; executing the switch means copying KEY_1 from the
-   local keys file and re-pinning the lane clients to API 1.
+ goes below $1, switch to API 1 on the VM. The VM keys file currently
+ holds KEY_2 only; executing the switch means copying KEY_1 from the
+ local keys file and re-pinning the lane clients to API 1.
 6. Section 6.5 addendum — master plan section 11.2 fields. The section
-   draft could not quote the authoritative final-status-report table; the
-   assembler retrieved it from the master plan. The final handoff report
-   must include these areas:
+ draft could not quote the authoritative final-status-report table; the
+ assembler retrieved it from the master plan. The final handoff report
+ must include these areas:
 
    | Area | Required report |
    |---|---|
@@ -140,44 +140,44 @@ They supersede the corresponding statements in sections 1–6 where noted.
    | Decisions | Open maintainer questions and recommended answers. |
    | Remaining work | Concrete blockers only, with owners or required approvals. |
 
-   Never mark a feature VERIFIED just because its guide says how to
-   implement it. Never mark a Web or Android application complete if it
-   only contains screens and mock data.
+ Never mark a feature VERIFIED just because its guide says how to
+ implement it. Never mark a Web or Android application complete if it
+ only contains screens and mock data.
 7. Hands-on wallet test (Orion, 2026-11-10). Two fresh test wallets were
-   created with the repository tools in fresh clones at H6: generate.js
-   20/20 internal checks; make_wallet.py 10/10 artifact checks; derive.js
-   6/6 exact; compare.js exit 0 matching derive.js; recovery decrypt and
-   re-derive 9/9 pass; TON cross-checked with the ton library (exact
-   address match); npm test 80/80; differential test (bip_utils) pass. The
-   one live defect found was the daemon wrong-chain issue, now fixed at H7.
-   Not tested: send/sign/broadcast, Web draft UI, Android. Report:
-   WALLET-TEST-REPORT.md in the bawa-wallet-test working area. This is
-   additional engine evidence for sections 1.2 and 4.1.
+ created with the repository tools in fresh clones at H6: generate.js
+ 20/20 internal checks; make_wallet.py 10/10 artifact checks; derive.js
+ 6/6 exact; compare.js exit 0 matching derive.js; recovery decrypt and
+ re-derive 9/9 pass; TON cross-checked with the ton library (exact
+ address match); npm test 80/80; differential test (bip_utils) pass. The
+ one live defect found was the daemon wrong-chain issue, now fixed at H7.
+ Not tested: send/sign/broadcast, Web draft UI, Android. Report:
+ WALLET-TEST-REPORT.md in the bawa-wallet-test working area. This is
+ additional engine evidence for sections 1.2 and 4.1.
 8. M-31/M-15 reviewer: DESIGNATED (owner, 2026-11-10 ~14:30 IST) — Astra,
-   max reasoning. It runs AFTER the acceptance coordinator finishes, so it
-   reviews the final state. The Opus independent audit was dropped by
-   owner decision 2026-11-10 ~14:28 IST ("Stop it — Astra only"); the
-   Opus audit lane had already ended BLOCKED (8 consecutive HTTP 503
-   "no available channel under current group probation", 2026-11-10).
-   MODEL RESTRICTION (owner, 2026-11-10): Astra is the only authorised
-   AI model for this project, for every remaining phase. Opus is out
-   completely — no Opus re-run, no other Claude model, no fallback, and
-   no Opus mention as a future reviewer. [Superseded — noted 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F48: the owner ordered hands-on Muse only (2026-12-01/02, "Ignore both models, muse is best for now") — Astra (gpt-6-astra) and Sol 6.1 (gpt-6.1-sol) are both delisted on AgentRouter; do not substitute gpt-6.2-sol, deepseek-v4.1-flash or Gemini without the owner's explicit pick. The M-31/M-15 reviewer designation in this item is separately CLOSED — see §5, commit `18ce692`.] The Phase 9 audit is an Astra
-   second-pass review, labelled as such — never presented as an
-   independent audit. The M-31/M-15 review is likewise a second-pass
-   review by the same model that authored the implementation, and its
-   report must state that plainly — not a fully independent audit.
-   Independent verification in this programme means Orion's first-hand
-   verification (probes, test runs, fresh-clone read-backs), not a
-   second model. (Front-matter item 8 updated 2026-11-10 in the
-   acceptance programme; section 6.1/6.5 now carry the same record.)
-   SUPERSEDED (owner, 2026-12-01): the Astra-only restriction above is
-   unexecutable — Astra (gpt-6-astra) and Sol (gpt-6.1-sol) both left
-   AgentRouter's catalogue on 2026-12-01, so no Astra run can be
-   commissioned. The programme is hands-on Muse only ("Ignore both
-   models, muse is best for now"); no external model is substituted
-   without the owner's explicit pick. The 2026-11-10 order stands as
-   the record of what it replaced.
+ max reasoning. It runs AFTER the acceptance coordinator finishes, so it
+ reviews the final state. The Opus independent audit was dropped by
+ owner decision 2026-11-10 ~14:28 IST ("Stop it — Astra only"); the
+ Opus audit lane had already ended BLOCKED (8 consecutive HTTP 503
+ "no available channel under current group probation", 2026-11-10).
+ MODEL RESTRICTION (owner, 2026-11-10): Astra is the only authorised
+ AI model for this project, for every remaining phase. Opus is out
+ completely — no Opus re-run, no other Claude model, no fallback, and
+ no Opus mention as a future reviewer. [Superseded, noted 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F48: the owner ordered hands-on Muse only (2026-12-01/02, "Ignore both models, muse is best for now"), Astra (gpt-6-astra) and Sol 6.1 (gpt-6.1-sol) are both delisted on AgentRouter; do not substitute gpt-6.2-sol, deepseek-v4.1-flash or Gemini without the owner's explicit pick. The M-31/M-15 reviewer designation in this item is separately CLOSED — see §5, commit `18ce692`.] The Phase 9 audit is an Astra
+ second-pass review, labelled as such — never presented as an
+ independent audit. The M-31/M-15 review is likewise a second-pass
+ review by the same model that authored the implementation, and its
+ report must state that plainly — not a fully independent audit.
+ Independent verification in this programme means Orion's first-hand
+ verification (probes, test runs, fresh-clone read-backs), not a
+ second model. (Front-matter item 8 updated 2026-11-10 in the
+ acceptance programme; section 6.1/6.5 now carry the same record.)
+ SUPERSEDED (owner, 2026-12-01): the Astra-only restriction above is
+ unexecutable — Astra (gpt-6-astra) and Sol (gpt-6.1-sol) both left
+ AgentRouter's catalogue on 2026-12-01, so no Astra run can be
+ commissioned. The programme is hands-on Muse only ("Ignore both
+ models, muse is best for now"); no external model is substituted
+ without the owner's explicit pick. The 2026-11-10 order stands as
+ the record of what it replaced.
 
 
 
@@ -480,7 +480,7 @@ Next: the phased implementation sequence.
 
 In this section you will learn the phased implementation sequence from Phase 2 to Phase 10, and what each phase delivers.
 
-Phase 0 (reconnaissance) and Phase 1 (this plan) are complete — this plan was written and executed (see the status addendum at the top of this file). **IMPLEMENTED_AND_VERIFIED — baseline only:** inspection at HEAD `aab79dab`, H6, 2026-11-10 found a clean tree and 50 files. `npm ci` installed 14 packages; `npm run check` exited 0; `npm test` reported 80 ok; the differential test reported PASS, exit 0. Environment: Node v24.22.2, Python 3.12.3, cryptography 50.0.2 and bip-utils 2.12.2.
+Phase 0 (reconnaissance) and Phase 1 (this plan) are complete, this plan was written and executed (see the status addendum at the top of this file). **IMPLEMENTED_AND_VERIFIED, baseline only:** inspection at HEAD `aab79dab`, H6, 2026-11-10 found a clean tree and 50 files. `npm ci` installed 14 packages; `npm run check` exited 0; `npm test` reported 80 ok; the differential test reported PASS, exit 0. Environment: Node v24.22.2, Python 3.12.3, cryptography 50.0.2 and bip-utils 2.12.2.
 
 The repository contains 27 documentation files, `tools/` with wallet-core 4.9.3, smoke/differential tests and one CI workflow using Node 22/Python 3.13. CI has no registry validation or Android job. `AGENTS.md`, `WALLET_BUILDER.md`, `ai/`, `registry/`, `templates/`, `apps/`, `packages/`, `chains/`, `research/`, general `scripts/` and a root lockfile are absent.
 
@@ -560,8 +560,8 @@ The repository contains 27 documentation files, `tools/` with wallet-core 4.9.3,
 - **Files:** OPEN allocations: `scripts/quality-gates.mjs`, `tests/chain-fixtures.test.mjs`, `tests/failure-modes.test.mjs`, `tests/stale-data.test.mjs`, `docs/accessibility-review.md` and `docs/SECURITY-RELEASE-GATES.md`. The existing CI workflow’s exact filename is OPEN; extending it must not imply registry or Android coverage already exists.
 - **Dependencies:** Phase 6–8 evidence for the platforms and capabilities claimed.
 - **Exit gate:** internal checks must pass for the declared handoff scope, with results recorded rather than inferred from the baseline. Real-value use requires independent external review; the maintainer must designate the M-31/M-15 reviewer, currently OPEN. Mainnet activation requires separate approval.
-  
-  M-35 rehearsal execution also requires separate approval: amounts are approved for review only, and OI-097’s QR-scan step is undrafted. M-39 remains OPEN; its GUI watch-only route needs the maintainer’s word and a desktop machine. Uncompleted external gates remain release/use blockers in any handoff.
+ 
+ M-35 rehearsal execution also requires separate approval: amounts are approved for review only, and OI-097’s QR-scan step is undrafted. M-39 remains OPEN; its GUI watch-only route needs the maintainer’s word and a desktop machine. Uncompleted external gates remain release/use blockers in any handoff.
 - **Not included:** reopening the otherwise-complete gates programme or treating its evidence as starter verification. OI-096 was pushed at `d2f0960c`; M-38 is resolved. Neither fact closes M-39, authorises M-35 execution or completes the daemon-fix lane.
 
 ### Phase 10 — Documentation, handoff and maintenance
@@ -602,39 +602,39 @@ Evidence baseline: fresh inspection at HEAD `aab79dab`, H6, **2026-11-10**. Upst
 
 Recommendations are **PROPOSED**, conditional on Phase 5 acceptance.
 
-- **WEB-01 — imToken Wallet UI Starter Kit: recommended Web foundation.**  
-  Source: `consenlabs/token-ui`. **REVIEW PIN (2026-11-10):** `6380d5d4dfeebf89704c0527e3c552be6ee2d231`. **Licence:** MIT. **Stack:** React + Vite + pnpm workspace.  
-  **Provides:** wallet-style dashboard, reusable components, design tokens, light/dark themes, `DESIGN.md`, `AGENTS.md` and mock wallet data.  
-  **Does not provide:** engine, derivation, vault, custody, signing, RPC or indexing. No screenshot assets were in its inspected tree. Recommend it as a UI foundation, not as a wallet implementation.
+- **WEB-01 — imToken Wallet UI Starter Kit: recommended Web foundation.** 
+ Source: `consenlabs/token-ui`. **REVIEW PIN (2026-11-10):** `6380d5d4dfeebf89704c0527e3c552be6ee2d231`. **Licence:** MIT. **Stack:** React + Vite + pnpm workspace.
+ **Provides:** wallet-style dashboard, reusable components, design tokens, light/dark themes, `DESIGN.md`, `AGENTS.md` and mock wallet data.
+ **Does not provide:** engine, derivation, vault, custody, signing, RPC or indexing. No screenshot assets were in its inspected tree. Recommend it as a UI foundation, not as a wallet implementation.
 
-- **WEB-02 — shadcn/ui: component-foundation alternative.**  
-  Source: `shadcn-ui/ui`. **REVIEW PIN (2026-11-10):** `8ab27715521cbd4f87ae6886cd989cbb678f6de7`. **Licence:** MIT.  
-  **Provides:** a component library only. **Does not provide:** a wallet application. Recommend it where component-led construction is preferable; wallet-screen coverage and build compatibility remain **OPEN**.
+- **WEB-02 — shadcn/ui: component-foundation alternative.** 
+ Source: `shadcn-ui/ui`. **REVIEW PIN (2026-11-10):** `8ab27715521cbd4f87ae6886cd989cbb678f6de7`. **Licence:** MIT.
+ **Provides:** a component library only. **Does not provide:** a wallet application. Recommend it where component-led construction is preferable; wallet-screen coverage and build compatibility remain **OPEN**.
 
-- **WEB-03 — Custom React UI, Bawa specification: no-fetch fallback.**  
-  **Upstream/pin:** none. **Licence for resulting code:** **OPEN**.  
-  **Provides:** a specification-led route built from `docs/13` + `docs/14`. **Does not provide:** an upstream application to fetch. Recommend this route when no external source should be fetched; implemented capability remains **UNVERIFIED** until built and tested.
+- **WEB-03 — Custom React UI, Bawa specification: no-fetch fallback.** 
+ **Upstream/pin:** none. **Licence for resulting code:** **OPEN**.
+ **Provides:** a specification-led route built from `docs/13` + `docs/14`. **Does not provide:** an upstream application to fetch. Recommend this route when no external source should be fetched; implemented capability remains **UNVERIFIED** until built and tested.
 
 ### 4.3 Android foundations
 
 Recommendations are **PROPOSED**. “Provides” describes the reviewed foundation; exclusion boundaries do not imply that unwanted behaviour is absent from upstream code.
 
-- **AND-01 — Tether WDK Starter Kotlin: recommended Android foundation, UI LAYER ONLY.**  
-  Source: `tetherto/wdk-starter-kotlin`. **REVIEW PIN (2026-11-10):** `a4fa21729ba621c095d8638bc8c50de541008214`. **Licence:** Apache-2.0. **Stack:** Kotlin + Jetpack Compose + Material 3.  
-  **Provides:** welcome/create/import/home/send/receive/sign screens, components and a dark theme. No screenshot files were in its inspected tree.  
-  **Excluded from adoption:** its WDK engine, 12-word phrase policy, vault, derivation and signing. Replace these with Bawa ports and rebuild the **protected 24-word ceremony**. Bawa engine or security compatibility is not established by the UI review.
+- **AND-01 — Tether WDK Starter Kotlin: recommended Android foundation, UI LAYER ONLY.** 
+ Source: `tetherto/wdk-starter-kotlin`. **REVIEW PIN (2026-11-10):** `a4fa21729ba621c095d8638bc8c50de541008214`. **Licence:** Apache-2.0. **Stack:** Kotlin + Jetpack Compose + Material 3.
+ **Provides:** welcome/create/import/home/send/receive/sign screens, components and a dark theme. No screenshot files were in its inspected tree.
+ **Excluded from adoption:** its WDK engine, 12-word phrase policy, vault, derivation and signing. Replace these with Bawa ports and rebuild the **protected 24-word ceremony**. Bawa engine or security compatibility is not established by the UI review.
 
-- **AND-02 — BDK DevKit Wallet app-ui-only: legacy secondary reference.**  
-  Source: `thunderbiscuit/devkit-wallet`. **REVIEW PIN (2026-11-10):** `36392bfcea2fab8e772a4e89d5f8e465ab3da439`. **Licence:** Apache-2.0.  
-  **Provides:** a legacy app-UI reference. It is **archived**, with last push **2025-02-12**. **Does not establish:** current Gradle/Compose compatibility; that remains **OPEN**. Recommend secondary-reference use only, with compatibility checked before adoption.
+- **AND-02 — BDK DevKit Wallet app-ui-only: legacy secondary reference.** 
+ Source: `thunderbiscuit/devkit-wallet`. **REVIEW PIN (2026-11-10):** `36392bfcea2fab8e772a4e89d5f8e465ab3da439`. **Licence:** Apache-2.0.
+ **Provides:** a legacy app-UI reference. It is **archived**, with last push **2025-02-12**. **Does not establish:** current Gradle/Compose compatibility; that remains **OPEN**. Recommend secondary-reference use only, with compatibility checked before adoption.
 
-- **AND-03 — Android Jetpack Compose Samples: generic foundation.**  
-  Source: `android/compose-samples`. **REVIEW PIN (2026-11-10):** `25631e8f544a9a1e3f01e296eaf1b4c28428196c`. **Licence:** Apache-2.0.  
-  **Provides:** a generic Compose foundation. **Does not provide:** a wallet template. Recommend consideration as a generic foundation, subject to wallet-screen and state-coverage review.
+- **AND-03 — Android Jetpack Compose Samples: generic foundation.** 
+ Source: `android/compose-samples`. **REVIEW PIN (2026-11-10):** `25631e8f544a9a1e3f01e296eaf1b4c28428196c`. **Licence:** Apache-2.0.
+ **Provides:** a generic Compose foundation. **Does not provide:** a wallet template. Recommend consideration as a generic foundation, subject to wallet-screen and state-coverage review.
 
-- **AND-04 — Custom Jetpack Compose UI, Bawa specification: custom route.**  
-  **Upstream/pin:** none. **Licence for resulting code:** **OPEN**.  
-  **Provides:** a specification-led build from the Android guide + `docs/14`. **Does not provide:** upstream wallet code. Recommend consideration where a custom implementation is selected; completed coverage remains **UNVERIFIED**.
+- **AND-04 — Custom Jetpack Compose UI, Bawa specification: custom route.** 
+ **Upstream/pin:** none. **Licence for resulting code:** **OPEN**.
+ **Provides:** a specification-led build from the Android guide + `docs/14`. **Does not provide:** upstream wallet code. Recommend consideration where a custom implementation is selected; completed coverage remains **UNVERIFIED**.
 
 ### 4.4 Visual directions
 

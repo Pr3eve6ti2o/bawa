@@ -18,7 +18,7 @@
 
 ## Context
 
-A wallet that shows a fiat total — "your portfolio is worth $X" — needs a
+A wallet that shows a fiat total, "your portfolio is worth $X", needs a
 price for every asset it holds. Prices come from providers: public APIs
 that answer "what is the current USD price of this token?" Bawa had to
 choose one provider as the default, decide what happens when that provider
@@ -47,22 +47,22 @@ all, and the wallet says so rather than inventing one.
 ## Decision
 
 - **Default provider: CoinGecko.** All price lookups go to CoinGecko
-  first, using its batched `/simple/price` endpoint, which returns prices
-  for many tokens in a single call.
+ first, using its batched `/simple/price` endpoint, which returns prices
+ for many tokens in a single call.
 - **Fallback providers, in order: CoinLore, DexScreener, TonAPI, and
-  Coinbase.** A fallback is used only when the default cannot answer —
-  because it is unreachable, rate-limited, or does not list the token.
-  The fallbacks were added on 2026-11-23.
+ Coinbase.** A fallback is used only when the default cannot answer —
+ because it is unreachable, rate-limited, or does not list the token.
+ The fallbacks were added on 2026-11-23.
 - **Keyless by default.** The default configuration uses no API key.
-  An optional `VITE_COINGECKO_DEMO_KEY` environment variable can raise
-  the rate limit for a self-hosted build; it is never required and never
-  shipped with a value.
+ An optional `VITE_COINGECKO_DEMO_KEY` environment variable can raise
+ the rate limit for a self-hosted build; it is never required and never
+ shipped with a value.
 - **Freshness: 10 minutes.** A price older than 10 minutes
-  (`MAX_QUOTE_AGE_MS`) is stale and is not shown as current. The wallet
-  refetches rather than displaying an old price as if it were live.
+ (`MAX_QUOTE_AGE_MS`) is stale and is not shown as current. The wallet
+ refetches rather than displaying an old price as if it were live.
 - **Attribution: "Powered by CoinGecko".** The wallet credits the default
-  provider wherever it shows a CoinGecko price, as CoinGecko's terms
-  require.
+ provider wherever it shows a CoinGecko price, as CoinGecko's terms
+ require.
 
 ## How the feed works
 
@@ -156,59 +156,59 @@ already provide.
 ## Options considered
 
 - **CoinGecko default with the four fallbacks above (chosen).** Keyless
-  by default, batched requests, full 87-chain coverage, and a fallback
-  for every token except the seven CoinGecko-only chains.
+ by default, batched requests, full 87-chain coverage, and a fallback
+ for every token except the seven CoinGecko-only chains.
 - **A single provider with no fallback.** Rejected. A single provider is
-  a single point of failure: when it is down or rate-limited, every fiat
-  value in the wallet disappears at once.
+ a single point of failure: when it is down or rate-limited, every fiat
+ value in the wallet disappears at once.
 - **A paid provider with an API key as the default.** Rejected. A key
-  would have to live in client-side code, where anyone can read it and
-  spend the quota, and it would make the wallet unusable for anyone who
-  did not supply their own key.
+ would have to live in client-side code, where anyone can read it and
+ spend the quota, and it would make the wallet unusable for anyone who
+ did not supply their own key.
 - **CoinPaprika or DexPaprika as the default or a fallback.** Rejected
-  for the reasons in the section above.
+ for the reasons in the section above.
 
 ## Consequences
 
 - The wallet shows live fiat values for 87 chains by default, with no
-  configuration and no key. A user who opens the wallet sees prices
-  immediately.
+ configuration and no key. A user who opens the wallet sees prices
+ immediately.
 - A price older than 10 minutes is treated as stale and refetched, so a
-  displayed price is never silently hours old.
+ displayed price is never silently hours old.
 - When no provider can price a token, the wallet shows no fiat value for
-  it and says the total is unavailable. It never invents a price, and it
-  never shows a stale price as current.
+ it and says the total is unavailable. It never invents a price, and it
+ never shows a stale price as current.
 - The seven CoinGecko-only chains (Fraxtal, Velas, Telos, Songbird,
-  Rootstock, PulseChain, XDC) have no fallback. Their prices depend on
-  CoinGecko being reachable.
+ Rootstock, PulseChain, XDC) have no fallback. Their prices depend on
+ CoinGecko being reachable.
 - The CSP pins 209 price-feed and service origins explicitly, with no
-  wildcard. Adding a new price origin means updating the CSP, not just
-  the feed code.
+ wildcard. Adding a new price origin means updating the CSP, not just
+ the feed code.
 - Attribution "Powered by CoinGecko" is shown with CoinGecko prices, as
-  required by CoinGecko's terms.
+ required by CoinGecko's terms.
 
 ## Amendments
 
 - **2026-11-20:** Coverage tracking begins; the record starts counting
-  chains covered (13 at the time).
+ chains covered (13 at the time).
 - **2026-11-23:** The four fallback providers (CoinLore, DexScreener,
-  TonAPI, Coinbase) are added.
+ TonAPI, Coinbase) are added.
 - **2026-11-24:** Coverage reaches 84 chains.
 - **2026-11-26:** Coverage reaches 87 chains, the full supported set;
-  64 unique CoinGecko identifiers.
+ 64 unique CoinGecko identifiers.
 - **2026-11-28:** The record is corrected to state that the seven
-  CoinGecko-only chains have no fallback, and the fiat call site is
-  confirmed live (this also corrects ADR-0005, which had said no fiat
-  call site existed).
+ CoinGecko-only chains have no fallback, and the fiat call site is
+ confirmed live (this also corrects ADR-0005, which had said no fiat
+ call site existed).
 - **2026-12-02:** The CSP note is corrected: `connect-src` pins 209
-  origins; there is no wildcard for price-feed hosts.
+ origins; there is no wildcard for price-feed hosts.
 
 ## Related records
 
 - [ADR-0005](0005-adopted-libraries.md) — the adopted-libraries record
-  this decision corrects on the fiat call site.
+ this decision corrects on the fiat call site.
 - `apps/web/src/wallet/prices.ts` (and the price-feed code in
-  `apps/web/src/wallet/`) — the implementation of the default and
-  fallback calls, the 10-minute freshness rule, and the attribution.
+ `apps/web/src/wallet/`) — the implementation of the default and
+ fallback calls, the 10-minute freshness rule, and the attribution.
 - `apps/web/src/wallet/chains.ts` — the chain registry, including which
-  chains are CoinGecko-only.
+ chains are CoinGecko-only.

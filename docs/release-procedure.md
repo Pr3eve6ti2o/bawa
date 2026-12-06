@@ -18,7 +18,7 @@
 
 - The baseline is the latest published non-draft semver GitHub Release, verified by its tag. A version number in a file is not a baseline; a tag is. A number in a file can be edited without releasing anything; a tag is the act of releasing.
 - A new version is strictly greater by semver than the baseline. A version that is not greater is not a release, it is a re-tag, and it does not happen.
-- Before drafting, reconcile net changes against the baseline: inspect the endpoint diff, not commit wording. Changes introduced and fully undone in-cycle are omitted. The notes describe only the final outcome versus the baseline. The endpoint diff — baseline tree versus release tree — is the truth; commit messages describe intent, and intent that was later undone is not a change.
+- Before drafting, reconcile net changes against the baseline: inspect the endpoint diff, not commit wording. Changes introduced and fully undone in-cycle are omitted. The notes describe only the final outcome versus the baseline. The endpoint diff, baseline tree versus release tree, is the truth; commit messages describe intent, and intent that was later undone is not a change.
 - Update version files and generated history via a script, never by hand-editing generated files. A hand-edited generated file is a drift bug, not a release step: the next regeneration will either overwrite the edit or conflict with it.
 
 ## 2. Pre-release gates (all must pass)

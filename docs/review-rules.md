@@ -19,7 +19,7 @@
 
 ## 1. Per-path rules
 
-Rules are checked at the path, not the topic. A file is reviewed against the rules of its path first; general quality judgement comes second. The path decides what can go wrong in that file — a secret in a log line is a wallet-path failure, a bypassed engine boundary is an engine-path failure — and the reviewer checks the path's rules before forming any general opinion.
+Rules are checked at the path, not the topic. A file is reviewed against the rules of its path first; general quality judgement comes second. The path decides what can go wrong in that file, a secret in a log line is a wallet-path failure, a bypassed engine boundary is an engine-path failure, and the reviewer checks the path's rules before forming any general opinion.
 
 | Path | Rules |
 | --- | --- |

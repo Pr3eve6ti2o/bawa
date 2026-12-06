@@ -63,26 +63,26 @@ The plan has six steps. Steps 1–5 were executed on 2026-11-10/11. Step 6
 was not yet done on 2026-12-02 (see the note at the end).
 
 1. **Add the new names.** Introduce `BAWA_ENV_FILE` and
-   `BAWA_SECRETS_DIR` alongside the old names, in the code and the
-   documentation. Nothing reads them yet.
+ `BAWA_SECRETS_DIR` alongside the old names, in the code and the
+ documentation. Nothing reads them yet.
 2. **Add the guarded dual-read.** Change the code to read the new name
-   first and fall back to the old name, logging a warning when the
-   fallback is used. The warning is the mechanism that finds every
-   remaining old-name user: each warning names a place that still sets
-   the old variable.
+ first and fall back to the old name, logging a warning when the
+ fallback is used. The warning is the mechanism that finds every
+ remaining old-name user: each warning names a place that still sets
+ the old variable.
 3. **Update the known users.** Change the shell profiles, scripts, CI
-   configuration, and documentation that set the old names to set the new
-   ones. Each change is verified by watching the fallback warnings stop
-   for that user.
+ configuration, and documentation that set the old names to set the new
+ ones. Each change is verified by watching the fallback warnings stop
+ for that user.
 4. **Verify no fallback remains in normal operation.** Run the full test
-   suite and the normal operating flows, and confirm no fallback warning
-   appears. A warning that still appears names a user that step 3 missed.
+ suite and the normal operating flows, and confirm no fallback warning
+ appears. A warning that still appears names a user that step 3 missed.
 5. **Record the rename.** Write this plan file, so the rename, its
-   reason, and its frozen exception are all findable.
+ reason, and its frozen exception are all findable.
 6. **Remove the dual-read.** Once the fallback has been silent for long
-   enough that no outside user still sets the old names, remove the
-   fallback and read only the new names. This step was not yet done on
-   2026-12-02.
+ enough that no outside user still sets the old names, remove the
+ fallback and read only the new names. This step was not yet done on
+ 2026-12-02.
 
 ## Execution record
 
@@ -95,7 +95,7 @@ touched, as the plan requires.
 
 ## Note, 2026-12-02: step 6 not yet done
 
-As of 2026-12-02, step 6 — removing the dual-read — had not been done.
+As of 2026-12-02, step 6, removing the dual-read, had not been done.
 The dual-read is still present in the code: the old names still work as a
 fallback, with a warning. This is safe but untidy: the old names remain
 usable indefinitely, and the rename is incomplete until the fallback is
@@ -107,7 +107,7 @@ open at step 6.
 ## Where to look next
 
 - The code that performs the dual-read, and the warning it logs, is the
-  authority for the current state — not this plan, which records the
-  intent.
+ authority for the current state — not this plan, which records the
+ intent.
 - `README.md` (this directory) — the archive's corrections, including
-  any that touch this plan.
+ any that touch this plan.

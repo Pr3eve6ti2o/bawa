@@ -22,7 +22,7 @@
 
 ## Who this chapter is for
 
-This chapter is for the person who generates a Bawa wallet — once, on a trusted offline machine — and needs every step, check, refusal and failure mode stated before the secrets appear on screen. After reading it you will be able to run `make_wallet.py` safely, explain what each of the ten generation steps does, verify what was written to disk (and what was deliberately not written), handle every launch refusal correctly, and prove recovery separately before funding the wallet.
+This chapter is for the person who generates a Bawa wallet, once, on a trusted offline machine, and needs every step, check, refusal and failure mode stated before the secrets appear on screen. After reading it you will be able to run `make_wallet.py` safely, explain what each of the ten generation steps does, verify what was written to disk (and what was deliberately not written), handle every launch refusal correctly, and prove recovery separately before funding the wallet.
 
 **Prerequisites.** A Unix-like environment with a usable `/dev/tty` is required — there is no PowerShell activation, and generation refuses to proceed without a controlling terminal. You need Node matching the `engines` requirement in `package.json`, npm, Python 3.11+ and a venv. Read [docs/01](../01-fundamentals/README.md) first: generation is the moment the foundations (entropy, mnemonic, seed, derivation paths, empty passphrase) become a real wallet, and this chapter does not re-teach them.
 
@@ -40,7 +40,7 @@ This chapter is for the person who generates a Bawa wallet — once, on a truste
 
 ## 1. What generation is
 
-In this section you will learn what generation does in ten steps, which tool owns each part of the job, and which two policies — empty passphrase, 24-word mnemonic — are fixed and why.
+In this section you will learn what generation does in ten steps, which tool owns each part of the job, and which two policies, empty passphrase, 24-word mnemonic, are fixed and why.
 
 Generation is a one-time trusted operation. When you generate a wallet, Bawa’s `generate.js` performs ten steps:
 
@@ -197,29 +197,29 @@ In this section you will learn the full session in six steps, including the 120-
 
 1. **Prepare the machine.**
 
-   Use your trusted machine offline, with an interactive `/dev/tty` available.
+ Use your trusted machine offline, with an interactive `/dev/tty` available.
 
 2. **Establish the launch procedure.**
 
-   Follow the launch procedure defined by `make_wallet.py`. It uses Node.js to run `tools/hdwallet-gen/generate.js`.
+ Follow the launch procedure defined by `make_wallet.py`. It uses Node.js to run `tools/hdwallet-gen/generate.js`.
 
-   If a wallet already exists, the launcher refuses to proceed unless you use `--force` or `--regenerate`. Verify a backup before using either option.
+ If a wallet already exists, the launcher refuses to proceed unless you use `--force` or `--regenerate`. Verify a backup before using either option.
 
-   `tools/make_wallet.py` does not implement `--help`: that argument is ignored and the launcher attempts normal wallet generation. Do not use it merely to inspect usage. The recognised regeneration flags are `--force` and `--regenerate`; the usual existing-wallet refusal still applies.
+ `tools/make_wallet.py` does not implement `--help`: that argument is ignored and the launcher attempts normal wallet generation. Do not use it merely to inspect usage. The recognised regeneration flags are `--force` and `--regenerate`; the usual existing-wallet refusal still applies.
 
 3. **Start and check the ordering.**
 
-   Start through that launch procedure and check the order:
+ Start through that launch procedure and check the order:
 
-   Open `/dev/tty` → initialise Core → run deterministic checks → generate a fresh 256-bit BIP-39 wallet with an empty BIP-39 passphrase → produce public exports → run public round trips → encrypt with AES-256-GCM → show the mnemonic plus data key on the terminal only → request your confirmations → atomically write the encrypted seed bundle at `0600`.
+ Open `/dev/tty` → initialise Core → run deterministic checks → generate a fresh 256-bit BIP-39 wallet with an empty BIP-39 passphrase → produce public exports → run public round trips → encrypt with AES-256-GCM → show the mnemonic plus data key on the terminal only → request your confirmations → atomically write the encrypted seed bundle at `0600`.
 
-   No seed material appears in the generator’s stdout; `make_wallet.py` checks this. Silence is not proof that the checks passed: use the completion check in step 6.
+ No seed material appears in the generator’s stdout; `make_wallet.py` checks this. Silence is not proof that the checks passed: use the completion check in step 6.
 
 4. **Verify what is exported.**
 
-   Check the BTC, ETH and TRON public roots and the configured TON address. For TON, verify the address; do not expect a fourth public-root export.
+ Check the BTC, ETH and TRON public roots and the configured TON address. For TON, verify the address; do not expect a fourth public-root export.
 
-   Match the four public environment entries to the generator’s exports:
+ Match the four public environment entries to the generator’s exports:
 
    | `.env` entry | Export field |
    | --- | --- |
@@ -230,23 +230,23 @@ In this section you will learn the full session in six steps, including the 120-
 
 5. **Record recovery data before confirming.**
 
-   Record your mnemonic and the separate data key from `/dev/tty` only. Keep both offline.
+ Record your mnemonic and the separate data key from `/dev/tty` only. Keep both offline.
 
-   Your BIP-39 passphrase is **EMPTY**. The data key is a separate recovery key, not that passphrase.
+ Your BIP-39 passphrase is **EMPTY**. The data key is a separate recovery key, not that passphrase.
 
-   Check your records before answering the confirmation prompts. Re-enter the full mnemonic (all words, in order), then re-enter the data key. If either re-entry does not match, `seed.enc.json` is not written (`generate.js:727` full re-entry confirmation; `:730` data-key re-entry). The 120-second limit applies to the entire generator subprocess, including time spent recording, checking and answering confirmations. If it expires, the generator is killed and generation fails, even if the mnemonic and data key have already been displayed.
+ Check your records before answering the confirmation prompts. Re-enter the full mnemonic (all words, in order), then re-enter the data key. If either re-entry does not match, `seed.enc.json` is not written (`generate.js:727` full re-entry confirmation; `:730` data-key re-entry). The 120-second limit applies to the entire generator subprocess, including time spent recording, checking and answering confirmations. If it expires, the generator is killed and generation fails, even if the mnemonic and data key have already been displayed.
 
-   **Scrollback risk (M-10).** The seed phrase and data key appear on the controlling terminal, and the generator clears the screen and scrollback before showing them and again after the bundle is written. Clearing cannot retract what a session recorder already captured: scrollback, tmux logs and `script` recordings keep a copy of both secrets together. Confirm a private, unrecorded session with screen sharing off before the secrets appear, and never run generation in a recorded or shared terminal.
+ **Scrollback risk (M-10).** The seed phrase and data key appear on the controlling terminal, and the generator clears the screen and scrollback before showing them and again after the bundle is written. Clearing cannot retract what a session recorder already captured: scrollback, tmux logs and `script` recordings keep a copy of both secrets together. Confirm a private, unrecorded session with screen sharing off before the secrets appear, and never run generation in a recorded or shared terminal.
 
 6. **Confirm, then inspect the write.**
 
-   After confirming, check these locations and conditions:
+ After confirming, check these locations and conditions:
 
-   - **Secrets directory:** the directory set by `BAWA_SECRETS_DIR`, or `secrets/` at the repository root, has mode `0700`. It contains the seed bundle, `seed.enc.json`, at `0600`. Symlinked paths are refused.
-   - **Backup directory:** the directory set by `BAWA_BACKUP_DIR`, or `seed-backup/` at the repository root, has mode `0700`. It contains a `0600` copy of `seed.enc.json`, plus `decrypt_seed.py` and `RECOVERY.md`; the latter is copied from `docs/RECOVERY.md` to the backup directory's top level.
-   - **Public environment file:** the file set by `BAWA_ENV_FILE`, or the repository-root `.env`, is written atomically with mode 0600. The four public wallet values from step 4 are updated; all other lines from the existing file, or from `.env.example` when the target file does not exist, are preserved.
+ - **Secrets directory:** the directory set by `BAWA_SECRETS_DIR`, or `secrets/` at the repository root, has mode `0700`. It contains the seed bundle, `seed.enc.json`, at `0600`. Symlinked paths are refused.
+ - **Backup directory:** the directory set by `BAWA_BACKUP_DIR`, or `seed-backup/` at the repository root, has mode `0700`. It contains a `0600` copy of `seed.enc.json`, plus `decrypt_seed.py` and `RECOVERY.md`; the latter is copied from `docs/RECOVERY.md` to the backup directory's top level.
+ - **Public environment file:** the file set by `BAWA_ENV_FILE`, or the repository-root `.env`, is written atomically with mode 0600. The four public wallet values from step 4 are updated; all other lines from the existing file, or from `.env.example` when the target file does not exist, are preserved.
 
-   For completion, check for the message below **plus** all four public values, the seed bundle’s artefact path with mode `0600` and the backup bundle path:
+ For completion, check for the message below **plus** all four public values, the seed bundle’s artefact path with mode `0600` and the backup bundle path:
 
    > Wallet generation and public configuration update completed.
 
@@ -314,12 +314,12 @@ In this section you will learn the launch sequence step by step — terminal che
    > The generator checks terminal access first. With a usable terminal, it proceeds to the self-checks; without one, it refuses. That refusal is a security boundary, not something to bypass.
 
 2. **Let the wallet-core self-checks finish.** These include:
-   - `coin_tron_195` and `coin_ton_607`;
-   - the published BTC fixture `bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd`;
-   - the published ETH fixture `0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7`;
-   - `zpub`/`xpub` prefix checks and public round-trip checks for BTC, ETH and TRX.
+ - `coin_tron_195` and `coin_ton_607`;
+ - the published BTC fixture `bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd`;
+ - the published ETH fixture `0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7`;
+ - `zpub`/`xpub` prefix checks and public round-trip checks for BTC, ETH and TRX.
 
-   The published addresses are **test fixtures, not your new wallet’s addresses**.
+ The published addresses are **test fixtures, not your new wallet’s addresses**.
 
 3. **Let wallet creation and mnemonic validation finish.** Generation uses 256-bit BIP-39 with an empty BIP-39 passphrase. Mnemonic validation must finish before public-root export. Keep your mnemonic private.
 
@@ -335,7 +335,7 @@ In this section you will learn the launch sequence step by step — terminal che
 Next: §9 lists the four exports and the three launch refusals.
 ## 9. Generation exports and launch refusals
 
-In this section you will learn the four exports (BTC, ETH, TRON public roots plus the TON address), the launch guards, and the three refusals — missing terminal, existing wallet, failed guard — with the exact evidence for each.
+In this section you will learn the four exports (BTC, ETH, TRON public roots plus the TON address), the launch guards, and the three refusals, missing terminal, existing wallet, failed guard, with the exact evidence for each.
 
 | Chain | Field | .env name | What it is |
 | --- | --- | --- | --- |
@@ -372,23 +372,23 @@ Next: §10 gives the five checks to run after generation.
 In this section you will learn the five checks to run after generation: recovery record, both confirmations, seed bundle and backup, public environment file, and the completion report.
 
 1. **Make your recovery record before confirming.** Record:
-   - your mnemonic;
-   - the BIP-39 passphrase policy: **empty**;
-   - the exact derivation path and policy for each chain;
-   - the chain-specific wallet configuration;
-   - the intended location of the `seed.enc.json` seed bundle.
+ - your mnemonic;
+ - the BIP-39 passphrase policy: **empty**;
+ - the exact derivation path and policy for each chain;
+ - the chain-specific wallet configuration;
+ - the intended location of the `seed.enc.json` seed bundle.
 
-   Your recovery set needs that seed bundle and its separately stored data key. Save the key now. The seed bundle is written only after both terminal confirmations.
+ Your recovery set needs that seed bundle and its separately stored data key. Save the key now. The seed bundle is written only after both terminal confirmations.
 
 2. **Complete both terminal confirmations.** Re-enter the full mnemonic, then re-enter the data key (`generate.js:727`, `:730`). Do not confirm storage until you have stored and checked your recovery material. If either re-entry does not match, no write happens.
 
 3. **Check the seed bundle and backup bundle.** Check that:
-   - the secrets directory has mode `0700`;
-   - `seed.enc.json` has mode `0600`;
-   - the backup directory has mode `0700`;
-   - the backup bundle contains a `0600` copy of the seed bundle, plus `decrypt_seed.py` and `RECOVERY.md`; the latter is copied from `docs/RECOVERY.md` to the backup directory's top level.
+ - the secrets directory has mode `0700`;
+ - `seed.enc.json` has mode `0600`;
+ - the backup directory has mode `0700`;
+ - the backup bundle contains a `0600` copy of the seed bundle, plus `decrypt_seed.py` and `RECOVERY.md`; the latter is copied from `docs/RECOVERY.md` to the backup directory's top level.
 
-   Symlinked paths are refused. The seed bundle uses AES-256-GCM, and the generator never writes the plaintext mnemonic to disk. Store the data key separately. Treat this as application-specific encryption at rest, not a universal backup standard.
+ Symlinked paths are refused. The seed bundle uses AES-256-GCM, and the generator never writes the plaintext mnemonic to disk. Store the data key separately. Treat this as application-specific encryption at rest, not a universal backup standard.
 
 4. **Check the public environment file.** The `.env` write is atomic, with mode `0600`. Check that XPUB_BTC, XPUB_ETH, XPUB_TRX and TON_DEPOSIT_ADDRESS contain the generated public values. Comments, blank lines and other preserved content may also be present.
 
@@ -399,14 +399,14 @@ In this section you will learn the five checks to run after generation: recovery
    TON_DEPOSIT_ADDRESS=<ton-deposit-address>
    ```
 
-   It must contain no mnemonic, private key or data key. An xpub is a watch-only capability, **not a wallet backup**.
+ It must contain no mnemonic, private key or data key. An xpub is a watch-only capability, **not a wallet backup**.
 
 5. **Read the completion report and keep recovery material private.** Look for `Wallet generation and public configuration update completed.` together with:
-   - the four public values;
-   - the seed bundle path with mode `0600`;
-   - the backup bundle path.
+ - the four public values;
+ - the seed bundle path with mode `0600`;
+ - the backup bundle path.
 
-   Compare the reported paths with your recorded locations. Keep the data key separate from both the seed bundle and the backup bundle. Never put secret recovery material in source control, issues, chat, CI logs or test fixtures.
+ Compare the reported paths with your recorded locations. Keep the data key separate from both the seed bundle and the backup bundle. Never put secret recovery material in source control, issues, chat, CI logs or test fixtures.
 
 
 Next: §11 states the five acceptance rules and the failure classes.
@@ -433,14 +433,14 @@ In this section you will learn the recovery drill that must be run before fundin
 **This drill has NEVER been executed. It remains an open item.** (V1's decrypt round trip on 2026-11-08 is not this drill.) It must also be runnable on a clean install with disposable fixtures drawn only from published test vectors, with expected addresses, a testnet signing check, pass criteria and a sanitised record.
 
 1. **Gather your recovery pack.** You need:
-   - the BIP-39 mnemonic, or the `seed.enc.json` seed bundle plus its separate 32-byte data key;
-   - the exact BIP-39 passphrase policy, currently **empty**;
-   - the chain derivation paths and address policy;
-   - the network and chain configuration;
-   - the TON wallet configuration, where applicable;
-   - the recorded original public addresses for comparison.
+ - the BIP-39 mnemonic, or the `seed.enc.json` seed bundle plus its separate 32-byte data key;
+ - the exact BIP-39 passphrase policy, currently **empty**;
+ - the chain derivation paths and address policy;
+ - the network and chain configuration;
+ - the TON wallet configuration, where applicable;
+ - the recorded original public addresses for comparison.
 
-   An xpub or zpub cannot recover the wallet.
+ An xpub or zpub cannot recover the wallet.
 
 2. **Recover on a clean, trusted machine.** Keep screen sharing and terminal recording off. From the repository root in an interactive terminal, run the following command and enter the recorded path to your seed bundle:
 
@@ -452,11 +452,11 @@ In this section you will learn the recovery drill that must be run before fundin
    >
    > After you enter the file path, `decrypt_seed.py` can take the data key from the `BAWA_DATA_KEY` environment variable instead of prompting for it. Treat `BAWA_DATA_KEY` as secret material: keep it out of the public .env and logged or saved configuration. Prefer the interactive prompt. With a valid seed bundle and matching key, it displays the mnemonic on the controlling terminal by default.
 
-   Use `--stdout` only for an explicit, controlled pipeline. The `--output` option writes an atomic plaintext file at `0600`; keep any such file offline, outside shared folders and the development tree. If you backed up the mnemonic directly, use that offline copy instead.
+ Use `--stdout` only for an explicit, controlled pipeline. The `--output` option writes an atomic plaintext file at `0600`; keep any such file offline, outside shared folders and the development tree. If you backed up the mnemonic directly, use that offline copy instead.
 
 3. **Restore the original settings.** Verify the mnemonic and BIP-39 passphrase policy against your recovery records. The BIP-39 passphrase is empty: do not add one during the drill or substitute a vault unlock passphrase.
 
-   Apply the recorded derivation paths, address policy, and network and chain configuration. For TON, preserve the original wallet contract and version, derivation convention, workchain, network presentation, wallet ID and subwallet ID.
+ Apply the recorded derivation paths, address policy, and network and chain configuration. For TON, preserve the original wallet contract and version, derivation convention, workchain, network presentation, wallet ID and subwallet ID.
 
 4. **Compare public outputs.** Derive known public addresses from the restored wallet for each chain. Compare them with your recorded originals using the original address and network presentation. Investigate any mismatch. Do not fund the wallet until the public outputs match.
 
@@ -500,7 +500,7 @@ are generated by the existing generator — they are not hand-placed copies.
 | Merchant / receive-only (T3) | `web-merchant-receive` | 22 curated | 22 curated | Send, Swap, Price alerts, Address book, Wallets |
 | Power user (T4) | `web-power-user` | All 87 | All 87 | None |
 
-The T1–T4 tags are the template labels used in the guide (§1); the definitions are the nested `template` objects in `registry/profiles.json` (T1 :747, T2 :876, T3 :999, T4 :1194).
+The T1–T4 tags are the template labels used in the guide (§1); the definitions are the nested `template` objects in `registry/profiles.json` (T1:747, T2:876, T3:999, T4:1194).
 
 Generate one with:
 

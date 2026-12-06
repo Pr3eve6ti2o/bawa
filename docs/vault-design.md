@@ -49,47 +49,47 @@ The vault is one JSON envelope in `localStorage` under the key
 Each field has a job, and the envelope holds nothing else:
 
 - `version` is the envelope format version (currently 1). It is what
-  the migration dispatcher reads — see "Migration" below.
+ the migration dispatcher reads — see "Migration" below.
 - `kdf` records the key-derivation parameters that were used to derive
-  the encryption key from the password: the algorithm name (PBKDF2),
-  the hash (SHA-256), the iteration count (600,000), and the salt
-  (base64, random 16 bytes per envelope). The iteration count is
-  stored in the envelope so an unlock honours the count the vault was
-  created with, rather than assuming the current default — a vault
-  created with a different count still unlocks correctly.
+ the encryption key from the password: the algorithm name (PBKDF2),
+ the hash (SHA-256), the iteration count (600,000), and the salt
+ (base64, random 16 bytes per envelope). The iteration count is
+ stored in the envelope so an unlock honours the count the vault was
+ created with, rather than assuming the current default — a vault
+ created with a different count still unlocks correctly.
 - `ivB64` is the initialisation vector (base64, random 12 bytes per
-  envelope). The IV is what makes the same plaintext encrypt to
-  different ciphertext each time; it is public and is stored alongside
-  the ciphertext.
+ envelope). The IV is what makes the same plaintext encrypt to
+ different ciphertext each time; it is public and is stored alongside
+ the ciphertext.
 - `ciphertextB64` is the encrypted mnemonic (base64).
 - `profileIds` lists the recovery profiles the vault covers (the
-  derivation-path profiles, such as `bawa-evm-bip44-v1` for Ethereum
-  and `bawa-btc-bip84-v1` for Bitcoin). These are needed at restore
-  time so the wallet knows which derivation paths to use; they are
-  recovery metadata, not secrets.
+ derivation-path profiles, such as `bawa-evm-bip44-v1` for Ethereum
+ and `bawa-btc-bip84-v1` for Bitcoin). These are needed at restore
+ time so the wallet knows which derivation paths to use; they are
+ recovery metadata, not secrets.
 - `provenance` records where the vault's key came from. `source` is
-  `'created'` (generated in this app), `'imported'` (restored from
-  words), `'test'` (a test-only identity), or `'unknown'` (an envelope
-  written before provenance existed). `isTesting` marks a test-only
-  identity.
+ `'created'` (generated in this app), `'imported'` (restored from
+ words), `'test'` (a test-only identity), or `'unknown'` (an envelope
+ written before provenance existed). `isTesting` marks a test-only
+ identity.
 
 Two facts about the envelope matter most, and both are deliberate:
 
 - **Encryption is AES-GCM-256 with a random 12-byte IV per envelope.**
-  AES-GCM is an *authenticated* encryption mode: it does not just
-  encrypt, it also produces an authentication tag that proves the
-  ciphertext has not been tampered with. A wrong password and a
-  tampered ciphertext are indistinguishable by design, and both fail
-  with one fixed message. There is no oracle that tells an attacker
-  which one happened — and that matters, because an oracle that
-  distinguished "wrong password" from "tampered ciphertext" would leak
-  information an attacker could use to test password guesses.
+ AES-GCM is an *authenticated* encryption mode: it does not just
+ encrypt, it also produces an authentication tag that proves the
+ ciphertext has not been tampered with. A wrong password and a
+ tampered ciphertext are indistinguishable by design, and both fail
+ with one fixed message. There is no oracle that tells an attacker
+ which one happened — and that matters, because an oracle that
+ distinguished "wrong password" from "tampered ciphertext" would leak
+ information an attacker could use to test password guesses.
 - **The envelope holds only version, KDF parameters, salt, IV,
-  ciphertext, recovery `profileIds`, and provenance metadata — never a
-  mnemonic, seed, key, or password.** If you read the raw
-  `localStorage` value, you will find nothing that can spend funds.
-  That is the whole point of the envelope: the secret is inside the
-  ciphertext, and the ciphertext is useless without the password.
+ ciphertext, recovery `profileIds`, and provenance metadata — never a
+ mnemonic, seed, key, or password.** If you read the raw
+ `localStorage` value, you will find nothing that can spend funds.
+ That is the whole point of the envelope: the secret is inside the
+ ciphertext, and the ciphertext is useless without the password.
 
 The KDF is PBKDF2-SHA-256 with 600,000 iterations and a random 16-byte
 salt per envelope. A *KDF* (key derivation function) is the function
@@ -112,33 +112,33 @@ A threat boundary is a statement of what a mechanism protects against
 and what it does not. The vault's boundary is:
 
 - **It protects** the mnemonic at rest in this browser against anyone
-  who can read `localStorage` but does not know the password. That is
-  the realistic attacker for a browser vault: someone (or some other
-  origin's code, or a stolen profile) who can read the stored data but
-  cannot run code in the wallet's page.
+ who can read `localStorage` but does not know the password. That is
+ the realistic attacker for a browser vault: someone (or some other
+ origin's code, or a stolen profile) who can read the stored data but
+ cannot run code in the wallet's page.
 - **It does not protect** against code running in the page (a
-  compromised script or extension with page access can read the
-  mnemonic while the vault is unlocked), against a compromised device,
-  or against the user giving the password or the words away. No
-  browser-side encryption can protect against code that runs inside
-  the page while the vault is unlocked — that code can simply read the
-  decrypted mnemonic from memory. If you need protection against
-  those attackers, you need a different mechanism (a hardware wallet,
-  a separate device), not a stronger vault password.
+ compromised script or extension with page access can read the
+ mnemonic while the vault is unlocked), against a compromised device,
+ or against the user giving the password or the words away. No
+ browser-side encryption can protect against code that runs inside
+ the page while the vault is unlocked — that code can simply read the
+ decrypted mnemonic from memory. If you need protection against
+ those attackers, you need a different mechanism (a hardware wallet,
+ a separate device), not a stronger vault password.
 - **The password, when one was set, is the only secret that unlocks
-  the vault** — the password is optional (owner order 2026-11-28); a
-  passwordless vault has no password to require or forget. There is
-  no password recovery: a forgotten password means the vault can only
-  be replaced by restoring from the 24 words. (Corrected by
-  fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F17.) That
-  means the 24 words are the ultimate recovery path, and losing both
-  the password and the words loses the wallet permanently.
+ the vault** — the password is optional (owner order 2026-11-28); a
+ passwordless vault has no password to require or forget. There is
+ no password recovery: a forgotten password means the vault can only
+ be replaced by restoring from the 24 words. (Corrected by
+ fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F17.) That
+ means the 24 words are the ultimate recovery path, and losing both
+ the password and the words loses the wallet permanently.
 - **The backup (below) is a second copy of the same encrypted envelope
-  in the same browser's `localStorage`.** It protects against a
-  damaged primary envelope, not against whole-profile loss, device
-  loss, or theft of the browser profile. A backup in the same browser
-  cannot help if the browser profile itself is gone — for that, the
-  user needs the 24 words written down somewhere safe.
+ in the same browser's `localStorage`.** It protects against a
+ damaged primary envelope, not against whole-profile loss, device
+ loss, or theft of the browser profile. A backup in the same browser
+ cannot help if the browser profile itself is gone — for that, the
+ user needs the 24 words written down somewhere safe.
 
 ## Plaintext lifetime
 
@@ -164,26 +164,26 @@ was removed 2026-11-28.)
 ## Backup and restore
 
 - The backup key is `bawa-vault-backup` and holds a verbatim copy of
-  the primary envelope string — the same encrypted envelope, never
-  plaintext. The backup is a copy of the *ciphertext*, so it is no
-  more useful to an attacker than the primary: it still needs the
-  password.
+ the primary envelope string — the same encrypted envelope, never
+ plaintext. The backup is a copy of the *ciphertext*, so it is no
+ more useful to an attacker than the primary: it still needs the
+ password.
 - `createVault` and `changePassword` refresh the backup after the
-  primary write succeeds, so the backup always matches the current
-  primary. The order matters: the backup is refreshed *after* the
-  primary write succeeds, so a failed primary write never leaves a
-  backup that claims to be current when it is not.
+ primary write succeeds, so the backup always matches the current
+ primary. The order matters: the backup is refreshed *after* the
+ primary write succeeds, so a failed primary write never leaves a
+ backup that claims to be current when it is not.
 - `restoreVaultFromBackup(password)` first proves the backup decrypts
-  with the given password without touching the primary or changing
-  locked state. Only on success does it overwrite the primary envelope
-  with the backup and unlock. A wrong password, a missing backup, or a
-  corrupt backup leaves the primary exactly as it was. That
-  verify-before-overwrite order is what makes restore safe to attempt:
-  a failed restore cannot damage a working primary.
+ with the given password without touching the primary or changing
+ locked state. Only on success does it overwrite the primary envelope
+ with the backup and unlock. A wrong password, a missing backup, or a
+ corrupt backup leaves the primary exactly as it was. That
+ verify-before-overwrite order is what makes restore safe to attempt:
+ a failed restore cannot damage a working primary.
 - Restoring from backup does not change the password: the backup was
-  encrypted under the same password as the primary it copies. If the
-  user changed their password after the backup was written, the backup
-  is refreshed by `changePassword` (above), so the two stay in sync.
+ encrypted under the same password as the primary it copies. If the
+ user changed their password after the backup was written, the backup
+ is refreshed by `changePassword` (above), so the two stay in sync.
 
 ## Migration
 
@@ -193,15 +193,15 @@ this function, so no read can accidentally skip the version check:
 
 - Version 1 passes through after the existing shape checks.
 - Any other version number fails loudly with error code 1006
-  (`UNKNOWN_VERSION`, "Vault version is not supported."). It is never
-  silently treated as version 1, and never coerced. A future envelope
-  format might be incompatible in ways a silent fallback would hide,
-  so the failure is loud and explicit.
+ (`UNKNOWN_VERSION`, "Vault version is not supported."). It is never
+ silently treated as version 1, and never coerced. A future envelope
+ format might be incompatible in ways a silent fallback would hide,
+ so the failure is loud and explicit.
 - A malformed envelope fails with code 1002 (`CORRUPTED`).
 - A future version adds one migrator function to `VAULT_MIGRATORS`,
-  keyed by version number. Version 1 needs no migrator. The design is
-  deliberately boring: one function per version, keyed by the version
-  number, so adding a format version is a small, reviewable change.
+ keyed by version number. Version 1 needs no migrator. The design is
+ deliberately boring: one function per version, keyed by the version
+ number, so adding a format version is a small, reviewable change.
 
 ## Errors
 
@@ -261,24 +261,24 @@ legitimate user's device.
 Decision: **keep PBKDF2-600,000 / AES-GCM-256; do not switch.**
 
 - The `StoredKey` Default preset maps to Weak scrypt, which measured
-  faster than the current PBKDF2 — adopting it would weaken the vault.
-  The wallet-core default is tuned for a different trade-off (fast
-  unlock on mobile) and is not a security upgrade for Bawa.
+ faster than the current PBKDF2 — adopting it would weaken the vault.
+ The wallet-core default is tuned for a different trade-off (fast
+ unlock on mobile) and is not a security upgrade for Bawa.
 - Standard scrypt is genuinely stronger (~9x CPU, memory-hard), but
-  at +261 MB per unlock it risks tab out-of-memory failures and
-  multi-second unlocks on low-memory phones, and it was measured in
-  Node, not in a real browser tab. Adoption would require in-browser
-  benchmarking on representative phones first. A vault that crashes
-  the tab on unlock is worse than a vault that unlocks in 90 ms.
+ at +261 MB per unlock it risks tab out-of-memory failures and
+ multi-second unlocks on low-memory phones, and it was measured in
+ Node, not in a real browser tab. Adoption would require in-browser
+ benchmarking on representative phones first. A vault that crashes
+ the tab on unlock is worse than a vault that unlocks in 90 ms.
 - N=2^15 is a wash on CPU for a small memory-hardness gain; not worth
-  a format migration on its own. Migrating the envelope format is a
-  real cost (migration code, testing, the risk of locking users out),
-  and a wash does not justify it.
+ a format migration on its own. Migrating the envelope format is a
+ real cost (migration code, testing, the risk of locking users out),
+ and a wash does not justify it.
 - Argon2 was not measured: no argon2 implementation is available in
-  the app without a new dependency, which would need its own audit.
-  It is not adopted by this evaluation. Argon2 is the current
-  best-practice KDF, but adopting it means adding and auditing a new
-  dependency, and that work has not been done.
+ the app without a new dependency, which would need its own audit.
+ It is not adopted by this evaluation. Argon2 is the current
+ best-practice KDF, but adopting it means adding and auditing a new
+ dependency, and that work has not been done.
 
 The `StoredKey` format is not adopted either: Bawa's authenticated
 AES-GCM envelope is the better cipher choice, and the vault keeps its
@@ -292,8 +292,8 @@ it is accepted.
 ## Where to go next
 
 - For the send boundary that enforces the test-identity rule the vault
-  flag alone does not enforce, read `docs/custody.md`.
+ flag alone does not enforce, read `docs/custody.md`.
 - For the wallet lifecycle (creation, unlock, lock, restore) in the
-  user's terms, read `docs/wallet-lifecycle.md`.
+ user's terms, read `docs/wallet-lifecycle.md`.
 - For the derivation profiles listed in the envelope (`profileIds`),
-  read `docs/wallet-reference-map.md`.
+ read `docs/wallet-reference-map.md`.

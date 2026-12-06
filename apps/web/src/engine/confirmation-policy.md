@@ -34,39 +34,39 @@ rewrite, verified first-hand against the code at main `5937f5d4`).
 ## Terms
 
 - **Confirmation.** The wallet's judgement that a transaction is final
-  enough to show as confirmed. It is a policy decision, not a property of
-  the network: different wallets can apply different confirmation rules to
-  the same chain.
+ enough to show as confirmed. It is a policy decision, not a property of
+ the network: different wallets can apply different confirmation rules to
+ the same chain.
 - **Solidified block (Tron).** A Tron block that 19 of the 27
-  Super Representatives (SRs) have agreed on. Super Representatives are
-  the 27 elected block producers that run the Tron network; when 19 of
-  them have signed off on a block, the network treats it as irreversible
-  for practical purposes.
+ Super Representatives (SRs) have agreed on. Super Representatives are
+ the 27 elected block producers that run the Tron network; when 19 of
+ them have signed off on a block, the network treats it as irreversible
+ for practical purposes.
 - **Masterchain (TON).** TON's main chain, which coordinates the
-  workchains. A masterchain sequence number (seqno) is a height on that
-  chain: a higher seqno means a later state.
+ workchains. A masterchain sequence number (seqno) is a height on that
+ chain: a higher seqno means a later state.
 - **Out-message (TON).** A message a TON transaction sends out — for
-  example, the transfer to the recipient. A delivered out-message proves
-  the transaction's effect happened, not just that the transaction was
-  recorded.
+ example, the transfer to the recipient. A delivered out-message proves
+ the transaction's effect happened, not just that the transaction was
+ recorded.
 - **`contractRet` (Tron).** A field in Tron's transaction info that
-  reports the contract execution result. The value `SUCCESS` means the
-  contract call (for example, a transfer) executed without error.
+ reports the contract execution result. The value `SUCCESS` means the
+ contract call (for example, a transfer) executed without error.
 
 ## Tron confirmation policy
 
 A Tron transaction counts as confirmed when both of these hold:
 
 1. **The block containing it is solidified.** 19 of the 27 Super
-   Representatives have agreed on the block. The wallet checks the
-   solidified block number against the block that contains the
-   transaction: the transaction is in a solidified block when its block
-   number is at or below the solidified height.
+ Representatives have agreed on the block. The wallet checks the
+ solidified block number against the block that contains the
+ transaction: the transaction is in a solidified block when its block
+ number is at or below the solidified height.
 2. **`contractRet` is `SUCCESS`.** The contract call executed without
-   error. A transaction in a solidified block whose contract call failed
-   is not confirmed as a successful transfer — it is confirmed as a
-   failed one, and the screens must say so rather than showing it as a
-   completed payment.
+ error. A transaction in a solidified block whose contract call failed
+ is not confirmed as a successful transfer — it is confirmed as a
+ failed one, and the screens must say so rather than showing it as a
+ completed payment.
 
 Both conditions are required. Solidification alone proves the transaction
 is on the chain; it does not prove the transfer happened. `SUCCESS` alone
@@ -78,15 +78,15 @@ Together they prove a successful, irreversible transfer.
 A TON transaction counts as confirmed when both of these hold:
 
 1. **A masterchain sequence-number anchor exists.** The wallet records
-   the masterchain seqno at the time the transaction is observed, then
-   requires one later seqno: the anchor proves the network has moved past
-   the state in which the transaction was seen. One anchor plus one later
-   seqno is the rule — not a count of workchain blocks, which would be
-   the wrong chain to measure on.
+ the masterchain seqno at the time the transaction is observed, then
+ requires one later seqno: the anchor proves the network has moved past
+ the state in which the transaction was seen. One anchor plus one later
+ seqno is the rule — not a count of workchain blocks, which would be
+ the wrong chain to measure on.
 2. **A delivered out-message exists.** The transaction's out-message —
-   the transfer itself — is observed as delivered. This proves the
-   transaction's effect happened, not merely that the transaction was
-   recorded in a block.
+ the transfer itself — is observed as delivered. This proves the
+ transaction's effect happened, not merely that the transaction was
+ recorded in a block.
 
 Both conditions are required, for the same reason as on Tron: the anchor
 proves finality, the out-message proves effect.
@@ -121,21 +121,21 @@ must say what each of those means rather than leaving it to the caller.
 The rules are:
 
 - **A missing block number is not a confirmation.** If the wallet cannot
-  tell which block contains the transaction, it cannot tell whether that
-  block is solidified, so the transaction is unconfirmed — not "probably
-  confirmed".
+ tell which block contains the transaction, it cannot tell whether that
+ block is solidified, so the transaction is unconfirmed — not "probably
+ confirmed".
 - **A missing `contractRet` is not `SUCCESS`.** The absence of a result
-  is not a successful result. A Tron transaction with no `contractRet`
-  field is unconfirmed.
+ is not a successful result. A Tron transaction with no `contractRet`
+ field is unconfirmed.
 - **A missing masterchain seqno is not an anchor.** A TON observation
-  with no seqno cannot anchor anything, so it is unconfirmed.
+ with no seqno cannot anchor anything, so it is unconfirmed.
 - **A missing out-message list is not a delivered out-message.** No
-  observed out-message means the effect is unproven, so the transaction
-  is unconfirmed.
+ observed out-message means the effect is unproven, so the transaction
+ is unconfirmed.
 - **Zero is a value, not a missing field.** A block number of 0, or a
-  seqno of 0, means the genesis state, not "unknown". The code must
-  distinguish null and missing from zero, and the tests cover the
-  distinction.
+ seqno of 0, means the genesis state, not "unknown". The code must
+ distinguish null and missing from zero, and the tests cover the
+ distinction.
 
 In every case the direction is the same: when the evidence is absent, the
 wallet says "not confirmed" and keeps waiting. It never treats missing
@@ -172,24 +172,24 @@ payment as confirmed while the policy is still waiting.
 ## What is not in this document
 
 - **No Kotlin mirror exists.** An earlier note suggested the policy might
-  be mirrored in the Android (Kotlin) code. That was corrected on
-  2026-12-02: there is no Kotlin mirror, and this document is the only
-  statement of the policy. Any Android confirmation logic must be written
-  against this document, not against a mirror that does not exist.
+ be mirrored in the Android (Kotlin) code. That was corrected on
+ 2026-12-02: there is no Kotlin mirror, and this document is the only
+ statement of the policy. Any Android confirmation logic must be written
+ against this document, not against a mirror that does not exist.
 - **The profiles' stale notes.** Some profile documents carry older notes
-  about this policy. Where a profile note disagrees with this document,
-  this document wins: it is the policy's home, and the profiles are
-  stale. The stale notes are recorded here so a reader who finds them
-  knows they are stale, not authoritative.
+ about this policy. Where a profile note disagrees with this document,
+ this document wins: it is the policy's home, and the profiles are
+ stale. The stale notes are recorded here so a reader who finds them
+ knows they are stale, not authoritative.
 - **EVM and Bitcoin confirmation.** Covered by their own logic, not by
-  this document (see Scope above).
+ this document (see Scope above).
 
 ## Where to look next
 
 - `src/engine/confirmation-policy.ts` — the implementation.
 - `src/engine/confirmation-policy.test.ts` — the 65 tests that pin the
-  policy.
+ policy.
 - `docs/adr/0003-mainnet-first.md` — the mainnet decision this policy
-  serves.
+ serves.
 - `docs/adr/0009-fetchjson-no-retry.md` — the single-attempt fetch rule
-  the policy's network calls follow.
+ the policy's network calls follow.

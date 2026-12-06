@@ -39,7 +39,7 @@ calls; its code changes merged into `panel-rebuild/token-gaps` at `9585647` (P3-
 
 ## Who this document is for
 
-This document is for a reader who redesigns or builds a Bawa screen and needs the shared foundation: the principles, the colour and type and spacing tokens as actually built, the component inventory, the layout shells, the wallet-provider patterns, and the per-section placement guidance. After reading it you will be able to apply the one test — is it where a user reaches for it, the way real wallet providers put it — to every element, restyle from the existing inventory instead of rebuilding, and verify a screen against the checklist before calling it done.
+This document is for a reader who redesigns or builds a Bawa screen and needs the shared foundation: the principles, the colour and type and spacing tokens as actually built, the component inventory, the layout shells, the wallet-provider patterns, and the per-section placement guidance. After reading it you will be able to apply the one test, is it where a user reaches for it, the way real wallet providers put it, to every element, restyle from the existing inventory instead of rebuilding, and verify a screen against the checklist before calling it done.
 
 **Authority and status.** Lane 0 foundation document, rewritten for style B by Lane P3-B (2026-11-28). Style authority (owner, 2026-11-27): style B — polished financial style everywhere, illustration only for brand moments. The 2026-11-22 mobile UI/UX lock is LIFTED for this programme only. Rule for every lane: this file is the shared foundation. If a section needs something that contradicts it, do not improvise — record it as an owner decision and keep building to this file until the owner rules.
 
@@ -58,50 +58,50 @@ This document is for a reader who redesigns or builds a Bawa screen and needs th
 Next: the principles.
 ## 1. Principles — convenience first
 
-In this section you will learn the redesign's one test — is it where a user reaches for it, the way real wallet providers put it — and the principles that follow from it.
+In this section you will learn the redesign's one test, is it where a user reaches for it, the way real wallet providers put it, and the principles that follow from it.
 
 The redesign's one test, applied to every element: **is it where a user
 reaches for it, the way real wallet providers put it?** Everything else
 follows from that.
 
 1. **Balance first, actions second, detail third.** Every wallet home
-   (Bitget, OKX, Coinbase Wallet, MetaMask, Rabby) opens with the total,
-   then the four money actions, then the list. Bawa already does this
-   (dashboard: Portfolio balance → Send / Receive / Scan / Activity →
-   Assets). Keep that order on every screen that shows money; never put
-   settings, marketing, or secondary lists above the balance or the
-   primary action.
+ (Bitget, OKX, Coinbase Wallet, MetaMask, Rabby) opens with the total,
+ then the four money actions, then the list. Bawa already does this
+ (dashboard: Portfolio balance → Send / Receive / Scan / Activity →
+ Assets). Keep that order on every screen that shows money; never put
+ settings, marketing, or secondary lists above the balance or the
+ primary action.
 2. **One primary action per screen, in coral, at thumb height.** The
-   primary action is the only coral-filled element on its screen. On
-   mobile it sits where the thumb rests: bottom of the content or sticky
-   above the bottom nav — never at the top, never hidden behind a menu.
+ primary action is the only coral-filled element on its screen. On
+ mobile it sits where the thumb rests: bottom of the content or sticky
+ above the bottom nav — never at the top, never hidden behind a menu.
 3. **No dead controls.** A control that cannot act in the current state
-   must not look tappable. No wallet + no amount = show `0` / an honest
-   empty state, never a Retry button (standing owner correction; see §9).
+ must not look tappable. No wallet + no amount = show `0` / an honest
+ empty state, never a Retry button (standing owner correction; see §9).
 4. **Real assets, never placeholders.** Real chain/token logos, real
-   balances from a real source, real prices. A missing logo gets the
-   redesigned paper-disc fallback — never a yellow square with a ticker,
-   never an emoji, never a grey box.
+ balances from a real source, real prices. A missing logo gets the
+ redesigned paper-disc fallback — never a yellow square with a ticker,
+ never an emoji, never a grey box.
 5. **Polished financial style, flat, hairline, tabular (style B,
-   owner-picked 2026-11-27).** Money screens are flat: uniform
-   8/10/12 px radii, 1 px hairline ink borders, no hard shadow, no
-   wobbly radius, no squiggle underline, no dashed connector, no
-   highlighter on money. Status uses real semantic colour (green
-   success / up, red error / down, grey secondary — §2.1) with the
-   label and sign always present, so colour is never the only signal.
-   Figures are tabular Inter; Baloo 2 is headings/brand only, never
-   money. Nothing glossy, no gradients, no glass, no purple/blue
-   AI-default palettes. Illustration survives only as brand moments:
-   the Welcome illustration, at most one small touch per screen. (The
-   QR card templates were paper/comic until Lane B flattened them to
-   style B on 2026-11-28, `fec71be`.)
+ owner-picked 2026-11-27).** Money screens are flat: uniform
+ 8/10/12 px radii, 1 px hairline ink borders, no hard shadow, no
+ wobbly radius, no squiggle underline, no dashed connector, no
+ highlighter on money. Status uses real semantic colour (green
+ success / up, red error / down, grey secondary — §2.1) with the
+ label and sign always present, so colour is never the only signal.
+ Figures are tabular Inter; Baloo 2 is headings/brand only, never
+ money. Nothing glossy, no gradients, no glass, no purple/blue
+ AI-default palettes. Illustration survives only as brand moments:
+ the Welcome illustration, at most one small touch per screen. (The
+ QR card templates were paper/comic until Lane B flattened them to
+ style B on 2026-11-28, `fec71be`.)
 6. **Every screen works at 390 px first.** Mobile is the primary surface
-   (the owner judges on their phone). Desktop is the same content laid
-   out wider — never a different app.
+ (the owner judges on their phone). Desktop is the same content laid
+ out wider — never a different app.
 7. **State is visible, not implied.** Loading = skeleton, never blank.
-   Error = inline at the field + a focusable summary, never toast-only.
-   Success = confirmed in place with the hash/amount shown. Pending =
-   labelled pending, with the hash linkable.
+ Error = inline at the field + a focusable summary, never toast-only.
+ Success = confirmed in place with the hash/amount shown. Pending =
+ labelled pending, with the hash linkable.
 
 ---
 
@@ -189,116 +189,116 @@ do NOT silently add it.
 ### 2.3 Type
 
 - **Display / headings:** Inter (`--font-heading`), weights 600/700.
-  `h1` = 24 px / 32 px lh (700), `h2` = 20 px / 28 px (600),
-  `h3` = 16 px / 24 px (600) — the S4 rescale (2026-11-28): the
-  desktop type scale is 12 / 14 / 16 / 20 / 24, so h1 was 28 px and
-  h2 24 px, both above the scale. (Corrected 2026-11-29, Lane 3: the
-  35/30/25 px figures this section used to state were never in
-  `globals.css` — the base `h1/h2/h3` rules read
-  `--text-title-lg/md/sm`.) Headings render in Inter, not Baloo 2;
-  Baloo 2 stays ONLY as `--font-display` for the one brand touch
-  per screen.
+ `h1` = 24 px / 32 px lh (700), `h2` = 20 px / 28 px (600),
+ `h3` = 16 px / 24 px (600) — the S4 rescale (2026-11-28): the
+ desktop type scale is 12 / 14 / 16 / 20 / 24, so h1 was 28 px and
+ h2 24 px, both above the scale. (Corrected 2026-11-29, Lane 3: the
+ 35/30/25 px figures this section used to state were never in
+ `globals.css` — the base `h1/h2/h3` rules read
+ `--text-title-lg/md/sm`.) Headings render in Inter, not Baloo 2;
+ Baloo 2 stays ONLY as `--font-display` for the one brand touch
+ per screen.
 - **Body / UI:** Inter (`--font-sans`), weights 400/500/600/700.
-  Fallback stack: `"Inter", "Noto Sans SC" (latin subsets only),
-  ui-sans-serif, system-ui, -apple-system, sans-serif`.
+ Fallback stack: `"Inter", "Noto Sans SC" (latin subsets only),
+ ui-sans-serif, system-ui, -apple-system, sans-serif`.
 - **Mono (addresses, hashes, amounts-as-code):** JetBrains Mono
-  (`--font-mono`), fallback `ui-monospace, SFMono-Regular, Menlo`.
+ (`--font-mono`), fallback `ui-monospace, SFMono-Regular, Menlo`.
 - **Type scale in use** (`--text-*`): display-lg 36/40, title-lg 28/36,
-  title-md 24/32, title-sm 20/28, body-lg 16/24, body-md 14/20,
-  caption 12/16. (Corrected 2026-11-29, Lane 3: display-lg is
-  36/40, not 40/48; there is no `--text-body-sm` and no `--text-2xs`
-  token in `globals.css` — the 13 px and 11 px steps this section
-  used to list do not exist as tokens.) **Floors (huashu-design
-  readability rule, adopted): body ≥ 14 px, labels ≥ 12 px, nothing
-  below 11 px anywhere.** The mobile bottom-nav labels are 12 px
-  (`text-xs` in `app.tsx`), not 11 px as this section used to state —
-  12 px is the smallest text in the app; do not go smaller.
+ title-md 24/32, title-sm 20/28, body-lg 16/24, body-md 14/20,
+ caption 12/16. (Corrected 2026-11-29, Lane 3: display-lg is
+ 36/40, not 40/48; there is no `--text-body-sm` and no `--text-2xs`
+ token in `globals.css` — the 13 px and 11 px steps this section
+ used to list do not exist as tokens.) **Floors (huashu-design
+ readability rule, adopted): body ≥ 14 px, labels ≥ 12 px, nothing
+ below 11 px anywhere.** The mobile bottom-nav labels are 12 px
+ (`text-xs` in `app.tsx`), not 11 px as this section used to state —
+ 12 px is the smallest text in the app; do not go smaller.
 - **Input size (already in `globals.css`, keep it):** `input /
-  textarea / select` are 16 px everywhere, not only on coarse
-  pointers — the coarse-pointer-only form was retired (Lane T) and
-  the 16 px size is now the size at every width. Never disable zoom.
+ textarea / select` are 16 px everywhere, not only on coarse
+ pointers — the coarse-pointer-only form was retired (Lane T) and
+ the 16 px size is now the size at every width. Never disable zoom.
 - **Tracking:** tight −0.4 px (h1), snug −0.2 px (h2), normal 0 (h3).
 - **Line length:** body copy caps with the content column (§4); never
-  run body text edge-to-edge on desktop.
+ run body text edge-to-edge on desktop.
 
 ### 2.4 Spacing, radii, stroke, shadow, motion
 
 - **Spacing scale:** 4 px base (`--spacing: 0.25rem`). Section rhythm
-  16 / 24 / 32 / 48. (Corrected 2026-11-29, Lane 3: the density
-  presets this section used to list — compact 8×12, comfortable
-  16×24, spacious 24×32, airy 32×48 — do not exist in
-  `globals.css`; there is no density-preset rule anywhere in the
-  app. Spacing is the 4 px base + the section rhythm, nothing else.)
-  Use the 8 px rhythm for gaps between touch targets (minimum 8 px
-  gap, ui-ux-pro-max `touch-spacing`).
+ 16 / 24 / 32 / 48. (Corrected 2026-11-29, Lane 3: the density
+ presets this section used to list — compact 8×12, comfortable
+ 16×24, spacious 24×32, airy 32×48 — do not exist in
+ `globals.css`; there is no density-preset rule anywhere in the
+ app. Spacing is the 4 px base + the section rhythm, nothing else.)
+ Use the 8 px rhythm for gaps between touch targets (minimum 8 px
+ gap, ui-ux-pro-max `touch-spacing`).
 - **Stroke:** 1 px hairline ink border on every card, input, button
-  and nav item (style B). The old 2 px ink border and the dashed
-  variant for disabled/empty states are gone from money screens —
-  disabled is 40% opacity + `not-allowed` cursor, never a dashed
-  border. Borderless controls are still a defect in this style.
-  (Two tokens still define the old stroke — `--bawa-border: 2px
-  solid` and `--bawa-border-dashed: 2px dashed` in `globals.css` —
-  but they have zero call sites anywhere in `src/`; they are dead
-  tokens, recorded here so a later lane removes them rather than
-  reusing them. The Button variants still emit `border-2`, but the
-  `.btn-flat` utility every Button gets by default overrides it to
-  the 1 px hairline — the rendered stroke is 1 px.)
+ and nav item (style B). The old 2 px ink border and the dashed
+ variant for disabled/empty states are gone from money screens —
+ disabled is 40% opacity + `not-allowed` cursor, never a dashed
+ border. Borderless controls are still a defect in this style.
+ (Two tokens still define the old stroke — `--bawa-border: 2px
+ solid` and `--bawa-border-dashed: 2px dashed` in `globals.css` —
+ but they have zero call sites anywhere in `src/`; they are dead
+ tokens, recorded here so a later lane removes them rather than
+ reusing them. The Button variants still emit `border-2`, but the
+ `.btn-flat` utility every Button gets by default overrides it to
+ the 1 px hairline — the rendered stroke is 1 px.)
 - **Radii (flat, geometric — style B):** `--radius-flat-sm 8px`,
-  `--radius-flat 10px`, `--radius-flat-lg 12px` (P3-A tokens, now the
-  app-wide default). `rounded-flat*` everywhere on money screens.
-  The old hand-drawn wobble radii (`--bawa-radius`,
-  `--bawa-radius-sm`) survive ONLY in the Welcome illustration,
-  which owns them (it applies `rounded-bawa` directly) — the QR card
-  no longer uses them (Lane B, `fec71be`, 2026-11-28: clean 24/20/16
-  px radii). The Card's `radius="bawa"` opt-in has 0 call sites
-  (verified 2026-11-29, Lane 3) — it is a dead branch kept for the
-  illustration's sake, not a live option. (The `radius="xl"` branch
-  was removed as dead code at `734cfef`, 2026-11-28 — it had 0 call
-  sites.) `Button size="pill"` (22 px) is gone with the old size
-  set — see §2.5.
+ `--radius-flat 10px`, `--radius-flat-lg 12px` (P3-A tokens, now the
+ app-wide default). `rounded-flat*` everywhere on money screens.
+ The old hand-drawn wobble radii (`--bawa-radius`,
+ `--bawa-radius-sm`) survive ONLY in the Welcome illustration,
+ which owns them (it applies `rounded-bawa` directly) — the QR card
+ no longer uses them (Lane B, `fec71be`, 2026-11-28: clean 24/20/16
+ px radii). The Card's `radius="bawa"` opt-in has 0 call sites
+ (verified 2026-11-29, Lane 3) — it is a dead branch kept for the
+ illustration's sake, not a live option. (The `radius="xl"` branch
+ was removed as dead code at `734cfef`, 2026-11-28 — it had 0 call
+ sites.) `Button size="pill"` (22 px) is gone with the old size
+ set — see §2.5.
 - **Shadow:** none on money screens — flat + hairline only.
-  `--bawa-shadow: 4px 4px 0 ink` is still defined in `globals.css`
-  but is gone from the QR card (Lane B, `fec71be`, 2026-11-28 — the
-  card root and the tiles over coloured fields use the soft
-  `shadow-lg`); do not re-apply the hard offset shadow to money
-  screens or the QR card. The one soft exception is the
-  chain-picker dropdown's `shadow-lg` (one blurred tier, pre-existing,
-  audit-passing) — do not spread it.
+ `--bawa-shadow: 4px 4px 0 ink` is still defined in `globals.css`
+ but is gone from the QR card (Lane B, `fec71be`, 2026-11-28 — the
+ card root and the tiles over coloured fields use the soft
+ `shadow-lg`); do not re-apply the hard offset shadow to money
+ screens or the QR card. The one soft exception is the
+ chain-picker dropdown's `shadow-lg` (one blurred tier, pre-existing,
+ audit-passing) — do not spread it.
 - **Motion:** `--duration-fast 150ms`, `--duration-normal 240ms`,
-  `--duration-soft 360ms`, `--duration-hero 500ms`;
-  `--ease-emphasis: cubic-bezier(0.16, 1, 0.3, 1)`. Press feedback
-  80–150 ms (opacity/scale, never layout shift). `active:scale-[0.98]`
-  on primary buttons (existing). Respect
-  `prefers-reduced-motion: reduce` — the draw/dot animations already
-  switch off; any new animation must too.
+ `--duration-soft 360ms`, `--duration-hero 500ms`;
+ `--ease-emphasis: cubic-bezier(0.16, 1, 0.3, 1)`. Press feedback
+ 80–150 ms (opacity/scale, never layout shift). `active:scale-[0.98]`
+ on primary buttons (existing). Respect
+ `prefers-reduced-motion: reduce` — the draw/dot animations already
+ switch off; any new animation must too.
 - **Focus (visible, always):** `:focus-visible` = solid 2 px ink
-  outline, 2 px offset — everywhere (P3-B decision, `DECISIONS.md`
-  §42). The old wavy coral underline on focus is GONE (the
-  `.bawa-squiggle-underline` utility is deleted); amount-input groups
-  on Send/Swap signal focus with a coral ring on `focus-within`
-  instead, and an invalid amount turns the group border red. Never
-  remove focus rings. Focus order = visual order.
+ outline, 2 px offset — everywhere (P3-B decision, `DECISIONS.md`
+ §42). The old wavy coral underline on focus is GONE (the
+ `.bawa-squiggle-underline` utility is deleted); amount-input groups
+ on Send/Swap signal focus with a coral ring on `focus-within`
+ instead, and an invalid amount turns the group border red. Never
+ remove focus rings. Focus order = visual order.
 - **Selection:** sun background, ink text (`::selection`).
 
 ### 2.5 Touch targets — the rule, and the gap that closed
 
 - **Rule (adopted from ui-ux-pro-max / Apple HIG): primary actions and
-  nav items ≥ 44 × 44 px; icon-only controls ≥ 44 px hit area even if
-  the visible icon is smaller; ≥ 8 px gap between adjacent targets;
-  mobile inputs ≥ 44 px tall.**
+ nav items ≥ 44 × 44 px; icon-only controls ≥ 44 px hit area even if
+ the visible icon is smaller; ≥ 8 px gap between adjacent targets;
+ mobile inputs ≥ 44 px tall.**
 - **The gap is CLOSED (verified 2026-11-29, Lane 3):** the `Button`
-  sizes this section used to list as below the rule — `sm h-8`
-  (32 px), `xs h-7` (28 px), `icon-sm size-8` (32 px), `default
-  h-10`, `icon size-10`, `hero`, `pill` (22 px) — no longer exist.
-  The current sizes are all ≥ 44 px: `sm h-11` (44 px, the default,
-  for inline/row/filter buttons), `md h-12` (48 px, a screen's main
-  action), `lg h-14` (56 px, hero actions), `wrap` / `wrap-start`
-  (min-h 44 px, the multi-line form of `sm`). The variants are
-  `primary` / `secondary` / `ghost` only. There is no sub-44 px
-  Button size left to misuse — a lane that needs a smaller-looking
-  control must shrink the visible content, never the hit area.
+ sizes this section used to list as below the rule — `sm h-8`
+ (32 px), `xs h-7` (28 px), `icon-sm size-8` (32 px), `default
+ h-10`, `icon size-10`, `hero`, `pill` (22 px) — no longer exist.
+ The current sizes are all ≥ 44 px: `sm h-11` (44 px, the default,
+ for inline/row/filter buttons), `md h-12` (48 px, a screen's main
+ action), `lg h-14` (56 px, hero actions), `wrap` / `wrap-start`
+ (min-h 44 px, the multi-line form of `sm`). The variants are
+ `primary` / `secondary` / `ghost` only. There is no sub-44 px
+ Button size left to misuse — a lane that needs a smaller-looking
+ control must shrink the visible content, never the hit area.
 - **No hover-only interaction.** Everything hover does, tap/keyboard
-  must also do. `touch-action: manipulation` is already global; keep it.
+ must also do. `touch-action: manipulation` is already global; keep it.
 
 ---
 
@@ -342,53 +342,53 @@ In this section you will learn the layout: the breakpoints as built, the mobile 
 ### 4.2 Mobile shell (below 980 px)
 
 - **Frame:** centred 430 px column on paper; `sm:` (640 px) it becomes a
-  bordered phone card (`rounded-flat-lg`, 1 px hairline border, min-height 720).
+ bordered phone card (`rounded-flat-lg`, 1 px hairline border, min-height 720).
 - **Header (mobile):** wallet icon tile (36 px, 1 px hairline border) +
-  "Bawa Web Wallet" (16 px bold, `text-base`) + account name link (12 px, plain
-  underline on hover) on the left; Mainnet/Devnet pill on the right.
-  Height ~72 px total. (Corrected 2026-11-29, Lane 3: the title is
-  16 px, not 15 px as this section used to state.)
+ "Bawa Web Wallet" (16 px bold, `text-base`) + account name link (12 px, plain
+ underline on hover) on the left; Mainnet/Devnet pill on the right.
+ Height ~72 px total. (Corrected 2026-11-29, Lane 3: the title is
+ 16 px, not 15 px as this section used to state.)
 - **Bottom nav (mobile):** sticky bottom, `border-t ink` (1 px), paper bg,
-  `pb-[env(safe-area-inset-bottom)]`. Exactly **5 items** (ui-ux-pro-max
-  bottom-nav limit): Home, Assets, Receive, Send, Activity. Each: 24 px
-  icon tile (1 px hairline border; active = sun fill) + 12 px semibold label,
-  `py-3`. Active item is marked by its sun tile alone — no squiggle
-  underline (P3-B). Content gets `pb-24` so the last ~30 px never
-  slides under the nav. (Corrected 2026-11-29, Lane 3: the fifth slot
-  is Activity, not More — the More button and its sheet are gone.
-  The More menu's remaining items live under the header account link
-  → Wallets screen, and Track lives in the sidebar and inside
-  Transactions. A new mobile destination does not get a sixth slot:
-  it is reached from a screen that owns it — Price alerts from the
-  asset detail screen and the Assets filter bar, for example.)
+ `pb-[env(safe-area-inset-bottom)]`. Exactly **5 items** (ui-ux-pro-max
+ bottom-nav limit): Home, Assets, Receive, Send, Activity. Each: 24 px
+ icon tile (1 px hairline border; active = sun fill) + 12 px semibold label,
+ `py-3`. Active item is marked by its sun tile alone — no squiggle
+ underline (P3-B). Content gets `pb-24` so the last ~30 px never
+ slides under the nav. (Corrected 2026-11-29, Lane 3: the fifth slot
+ is Activity, not More — the More button and its sheet are gone.
+ The More menu's remaining items live under the header account link
+ → Wallets screen, and Track lives in the sidebar and inside
+ Transactions. A new mobile destination does not get a sixth slot:
+ it is reached from a screen that owns it — Price alerts from the
+ asset detail screen and the Assets filter bar, for example.)
 - **Network pill:** sun fill, 1 px hairline border (P3-B), 12 px bold
-  label ("Mainnet" / "Devnet test mode"; 10 px was below the
-  readability floor — UX-major Lane 2). It is a BUTTON that toggles
-  mode — never a static label. Disabled with no vault.
+ label ("Mainnet" / "Devnet test mode"; 10 px was below the
+ readability floor — UX-major Lane 2). It is a BUTTON that toggles
+ mode — never a static label. Disabled with no vault.
 - **Focused flows hide the nav:** `/send`, `/create-wallet` and `/lock` hide
-  both the sidebar and the bottom nav (and take `pb-0`); the desktop
-  header stays for account context. Any new focused flow (e.g. a
-  multi-step send review) follows the same rule — full attention, one
-  job, back is explicit.
+ both the sidebar and the bottom nav (and take `pb-0`); the desktop
+ header stays for account context. Any new focused flow (e.g. a
+ multi-step send review) follows the same rule — full attention, one
+ job, back is explicit.
 
 ### 4.3 Desktop shell (980 px and up)
 
 - **Sidebar:** 224 px expanded / 72 px collapsed (shell-owned width,
-  `transition-[width] 200ms`), sticky full-height, `border-r ink`
-  (1 px, P3-B), paper. Logo tile (40 px, flat + hairline) top; nav list
-  `space-y-1 px-3`; active item = sun fill + semibold (the flat coral
-  square marker this section used to list was removed — polish lane
-  F1, S13: the sun highlight alone marks the active item); hover =
-  sun; collapse button in the footer. 14 nav links in four groups (Money: Home, Assets, Receive, Send, Swap, Activity, Track, Price alerts; Wallets: Wallets, Address book; Settings: Security, Networks, Mnemonic backup; Project: Development activity), plus the account link in the header — 15 destinations in the sidebar area. (Corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F47: was 13 links in three groups — the Project group with "Development activity" was added by the second deep-audit programme's Lane H.) Collapsed = icons only, labels `sr-only`, `title` tooltips. (Corrected 2026-11-29, Lane 3: this section used to say 11 links with no Track in Money — Track joined Money under the watch-only display programme, and Price alerts joined under the repo-survey follow-through, Lane 3.)
+ `transition-[width] 200ms`), sticky full-height, `border-r ink`
+ (1 px, P3-B), paper. Logo tile (40 px, flat + hairline) top; nav list
+ `space-y-1 px-3`; active item = sun fill + semibold (the flat coral
+ square marker this section used to list was removed — polish lane
+ F1, S13: the sun highlight alone marks the active item); hover =
+ sun; collapse button in the footer. 14 nav links in four groups (Money: Home, Assets, Receive, Send, Swap, Activity, Track, Price alerts; Wallets: Wallets, Address book; Settings: Security, Networks, Mnemonic backup; Project: Development activity), plus the account link in the header — 15 destinations in the sidebar area. (Corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F47: was 13 links in three groups — the Project group with "Development activity" was added by the second deep-audit programme's Lane H.) Collapsed = icons only, labels `sr-only`, `title` tooltips. (Corrected 2026-11-29, Lane 3: this section used to say 11 links with no Track in Money — Track joined Money under the watch-only display programme, and Price alerts joined under the repo-survey follow-through, Lane 3.)
 - **Desktop header:** 72 px, `border-b ink` (1 px, P3-B), `px-6` (`xl:px-8`):
-  account name link left ("No wallet" or account ›), NetworkModePill
-  right.
+ account name link left ("No wallet" or account ›), NetworkModePill
+ right.
 - **Content:** `px-5` mobile → `desktop:px-6 desktop:py-6` →
-  `xl:px-8`. Two-column grids at `lg:` for dashboard-class screens
-  (`lg:grid-cols-[7fr_5fr]`, `xl:[2fr_1fr]`); single 480 px column for
-  narrow task screens (§4.1).
+ `xl:px-8`. Two-column grids at `lg:` for dashboard-class screens
+ (`lg:grid-cols-[7fr_5fr]`, `xl:[2fr_1fr]`); single 480 px column for
+ narrow task screens (§4.1).
 - **No horizontal scroll, ever.** `overflow-x-hidden` on the sidebar
-  wrapper; content columns are `min-w-0` flex children.
+ wrapper; content columns are `min-w-0` flex children.
 
 ### 4.4 The Bitget reference — what "real wallet providers" means here
 
@@ -398,11 +398,11 @@ first-hand). Its placement, in order, top to bottom:
 
 1. Centred token icon (large, circular, chain glyph + small badge).
 2. Title "Receive ETH" (large bold) + one-line network warning
-   ("Only supports receiving Ethereum network assets" — network name
-   bolded inside the sentence).
+ ("Only supports receiving Ethereum network assets" — network name
+ bolded inside the sentence).
 3. QR in a rounded card, generous padding, centre mark.
 4. Address block BELOW the QR: label "Receiving address", mono
-   address (wrapped to 2 lines), copy button at the right edge.
+ address (wrapped to 2 lines), copy button at the right edge.
 5. "Deposit from Bitget Exchange ›" as a single chevron row.
 6. Brand footer ("Bitget Wallet") pinned at the bottom.
 
@@ -454,183 +454,183 @@ the current placement is already right — restyle it, don't move it.
 
 ### Dashboard (`screens/dashboard.tsx`, `/`)
 - Keep: Portfolio balance card first (label 13 px medium, hero number
-  40 px bold in tabular Inter — the sun marker is OFF the number
-  under style B, P3-B — 20 px subtitle, price-attribution
-  + partial-total + error lines in 12 px below). Eye toggle (36 px
-  flat tile) at the card's top-right. The card is flat + hairline,
-  no shadow.
+ 40 px bold in tabular Inter — the sun marker is OFF the number
+ under style B, P3-B — 20 px subtitle, price-attribution
+ + partial-total + error lines in 12 px below). Eye toggle (36 px
+ flat tile) at the card's top-right. The card is flat + hairline,
+ no shadow.
 - Keep: 4 action tiles in one row (Send / Receive / Scan / Activity),
-  56 px sun disc icon tile (flat + hairline) + 12 px label, `py-1`,
-  hover sun/50. Scan goes to `/send?scan=1`.
+ 56 px sun disc icon tile (flat + hairline) + 12 px label, `py-1`,
+ hover sun/50. Scan goes to `/send?scan=1`.
 - Keep: Assets section below with "Assets" h2 left + controls right;
-  asset rows are the list, not cards-per-token. The breakdown
-  disclosure is a flat + hairline card.
+ asset rows are the list, not cards-per-token. The breakdown
+ disclosure is a flat + hairline card.
 - Desktop: `lg:grid-cols-[7fr_5fr]` — balance + assets left, secondary
-  (recent activity / info) right. Mobile: single column, same order.
+ (recent activity / info) right. Mobile: single column, same order.
 - Fix in this programme: "Popular chains" is REMOVED from the homepage
-  (owner order, finish-product Lanes G–J). Do not re-add any chain
-  marketing strip to the dashboard.
+ (owner order, finish-product Lanes G–J). Do not re-add any chain
+ marketing strip to the dashboard.
 
 ### Assets (`screens/asset-list.tsx`, `asset-detail.tsx`, `asset-rows.tsx`, `/assets`, `/assets/:chain[/:token]`)
 - List: one row per asset — logo left (real logo, paper-disc fallback),
-  name + ticker, balance + fiat value right. Row height ≥ 56 px, full
-  row tappable, chevron or press feedback. Zero balance shows `0`,
-  never Retry. Rows live in flat cards with hairline dividers (P3-B)
-  — the wobbly card chrome is gone, the real logos and the 24h
-  change stay.
+ name + ticker, balance + fiat value right. Row height ≥ 56 px, full
+ row tappable, chevron or press feedback. Zero balance shows `0`,
+ never Retry. Rows live in flat cards with hairline dividers (P3-B)
+ — the wobbly card chrome is gone, the real logos and the 24h
+ change stay.
 - 24h change (P0/P3-B): rendered on the same detail line as the
-  balance, after a ` · ` separator, in semantic colour — green + `+`
-  for up, red + `-` for down, grey for flat/stale — never colour
-  alone, never as part of the plain detail string.
+ balance, after a ` · ` separator, in semantic colour — green + `+`
+ for up, red + `-` for down, grey for flat/stale — never colour
+ alone, never as part of the plain detail string.
 - Detail (`/assets/:chain` is a narrow 480 px screen): token header
-  (logo + name + balance), Send / Receive actions immediately under
-  the header, then holdings / transactions. The sticky Refresh on
-  `/assets/btc` stays (existing test design) — flag it if the owner
-  calls it dead, don't remove silently.
+ (logo + name + balance), Send / Receive actions immediately under
+ the header, then holdings / transactions. The sticky Refresh on
+ `/assets/btc` stays (existing test design) — flag it if the owner
+ calls it dead, don't remove silently.
 - Search/filter: the visible Filters panel is a feature (owner) — keep
-  it on the list, restyle around it, never remove it.
+ it on the list, restyle around it, never remove it.
 
 ### Send (`screens/send.tsx`, `send-review.tsx`, `/send`)
 - Focused flow: nav hidden (§4.2). Steps, in order, one per viewport:
-  **chain → token → recipient + amount (one step) → review → sign →
-  result.** Each step fits the viewport without scrolling to reach the
-  next control; chain step is chips only. The step indicator is flat
-  squares joined by a solid 1 px line (P3-B) — no wobbly step
-  squares, no dashed connectors.
+ **chain → token → recipient + amount (one step) → review → sign →
+ result.** Each step fits the viewport without scrolling to reach the
+ next control; chain step is chips only. The step indicator is flat
+ squares joined by a solid 1 px line (P3-B) — no wobbly step
+ squares, no dashed connectors.
 - Details step: recipient input (16 px on touch, `inputmode`
-  appropriate, paste + scan buttons beside it) ABOVE the amount input;
-  amount input large (balance + "Max" beside it) in a flat + hairline
-  group with a coral ring on `focus-within` and a red border when
-  invalid; fiat equivalent under the amount; fee line before the
-  primary button. Fee-tier buttons (Slow/Standard/Fast, P2-A) and
-  the ENS field stay functional — restyled flat, never removed.
-  Warning banners are flat + hairline; errors are red text
-  (`text-error`, `role="alert"`), never a squiggle underline.
+ appropriate, paste + scan buttons beside it) ABOVE the amount input;
+ amount input large (balance + "Max" beside it) in a flat + hairline
+ group with a coral ring on `focus-within` and a red border when
+ invalid; fiat equivalent under the amount; fee line before the
+ primary button. Fee-tier buttons (Slow/Standard/Fast, P2-A) and
+ the ENS field stay functional — restyled flat, never removed.
+ Warning banners are flat + hairline; errors are red text
+ (`text-error`, `role="alert"`), never a squiggle underline.
 - Review step: recipient, amount (tabular Inter, never Baloo 2),
-  network, fee — each on its own labelled row, then ONE coral "Send"
-  button (one tap signs offline and broadcasts; there is no separate
-  sign step and no "Sign & send" button — the review's only action is "Send", `send-review.tsx:6` (corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F47). Broadcast is implemented for EVM only (first live mainnet send 2026-11-29); other chains stay disabled
-  (safety rule — absolute for non-EVM).
+ network, fee — each on its own labelled row, then ONE coral "Send"
+ button (one tap signs offline and broadcasts; there is no separate
+ sign step and no "Sign & send" button — the review's only action is "Send", `send-review.tsx:6` (corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F47). Broadcast is implemented for EVM only (first live mainnet send 2026-11-29); other chains stay disabled
+ (safety rule — absolute for non-EVM).
 - Result step: success/failure in place, hash shown + copy + explorer
-  link, "Done" returns home. Errors preserve the entered values
-  (never `form.reset()`), mark only the failing fields, focus the
-  error summary.
+ link, "Done" returns home. Errors preserve the entered values
+ (never `form.reset()`), mark only the failing fields, focus the
+ error summary.
 
 ### Receive / QR (`screens/receive.tsx`, `qr-card.tsx`, `/receive`)
 - Narrow 480 px screen. Order (Bitget pattern, §4.4): chain picker
-  first (sleek search picker — search replaces
-  sections with a flat filtered list; NOT a grid of every chain), then
-  token picker, then the QR card. All chrome around the card is flat
-  + hairline (P3-B): the Buy select, token row, template picker,
-  QR-type picker and details card. Errors are red text, never a
-  squiggle.
+ first (sleek search picker — search replaces
+ sections with a flat filtered list; NOT a grid of every chain), then
+ token picker, then the QR card. All chrome around the card is flat
+ + hairline (P3-B): the Buy select, token row, template picker,
+ QR-type picker and details card. Errors are red text, never a
+ squiggle.
 - QR card: the seven templates A–G (default B) via the "Card style —
-  tap to switch" picker (`aria-pressed`, active = sun). The card is
-  the shareable object: title, network subtitle (network name bolded),
-  QR, address + copy. Share / Download / Copy-link sit directly under
-  the card, in that order. **The QR card itself was flattened to style
-  B by Lane B (`fec71be`, 2026-11-28)** — clean 24/20/16 px radii,
-  1 px hairlines, soft `shadow-lg`; its templates keep only the
-  `--qr-*` palette (§2.2). The wobble radii, 2 px ink frames and hard
-  offset shadow are gone from it.
+ tap to switch" picker (`aria-pressed`, active = sun). The card is
+ the shareable object: title, network subtitle (network name bolded),
+ QR, address + copy. Share / Download / Copy-link sit directly under
+ the card, in that order. **The QR card itself was flattened to style
+ B by Lane B (`fec71be`, 2026-11-28)** — clean 24/20/16 px radii,
+ 1 px hairlines, soft `shadow-lg`; its templates keep only the
+ `--qr-*` palette (§2.2). The wobble radii, 2 px ink frames and hard
+ offset shadow are gone from it.
 - In-app/PNG band difference (Lane B, 2026-11-28): template A's
-  in-app band is stacked — the address gets the full band width on
-  its own row — while the PNG export keeps its measured single-row
-  band (see `CREATE-THIS-SPEC.md` §8). Do not "fix" the difference by
-  shrinking the address font below design size or widening the card
-  past the locked layout.
+ in-app band is stacked — the address gets the full band width on
+ its own row — while the PNG export keeps its measured single-row
+ band (see `CREATE-THIS-SPEC.md` §8). Do not "fix" the difference by
+ shrinking the address font below design size or widening the card
+ past the locked layout.
 - The `--qr-*` palette lives ONLY inside the card (§2.2).
 
 ### Track (`screens/track-transaction.tsx`, `/track`)
 - Single purpose: paste hash → status. Input + "Track" coral button
-  at the top; result card below with status (label + marker, never
-  colour alone), confirmations, explorer link. `pb-24` clearance for
-  the "Show recent activity" button above the bottom nav (known
-  past bug — keep the clearance).
+ at the top; result card below with status (label + marker, never
+ colour alone), confirmations, explorer link. `pb-24` clearance for
+ the "Show recent activity" button above the bottom nav (known
+ past bug — keep the clearance).
 - Recent activity list below the result, not above it.
 
 ### Create / Import (`screens/create-wallet.tsx`, `import-wallet.tsx`, `welcome.tsx`, `/create-wallet`, `/import-wallet`, `/welcome`)
 - Exactly ONE "Create wallet" button in the whole app (owner order).
-  It opens the create flow and carries a small message saying what it
-  is and that creating it gives access to 87 chains (finish-product
-  Lane I; app is at 87 chains as of the 2026-11-26 guide-update pass). No duplicate create entry anywhere (sidebar,
-  welcome — one each, same target). (Corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F47: was "sidebar, More sheet, welcome" — the More button and its sheet are gone, §4.2.)
+ It opens the create flow and carries a small message saying what it
+ is and that creating it gives access to 87 chains (finish-product
+ Lane I; app is at 87 chains as of the 2026-11-26 guide-update pass). No duplicate create entry anywhere (sidebar,
+ welcome — one each, same target). (Corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F47: was "sidebar, More sheet, welcome" — the More button and its sheet are gone, §4.2.)
 - Create flow: one choice visible at a time; the multichain/HD choice
-  is explicit (one 24-word phrase, one account, each chain's address
-  derived from it; EVM chains share one address — the honest copy,
-  already agreed). Mnemonic display: words in a numbered grid, copy +
-  "I wrote it down" confirmation before proceeding; Backup is a
-  settings screen, not a focused flow — it keeps the sidebar and the
-  bottom nav (polish F3, S4 I-06). The Lock screen is the focused
-  gate: it hides both, and its header account name is plain text.
+ is explicit (one 24-word phrase, one account, each chain's address
+ derived from it; EVM chains share one address — the honest copy,
+ already agreed). Mnemonic display: words in a numbered grid, copy +
+ "I wrote it down" confirmation before proceeding; Backup is a
+ settings screen, not a focused flow — it keeps the sidebar and the
+ bottom nav (polish F3, S4 I-06). The Lock screen is the focused
+ gate: it hides both, and its header account name is plain text.
 - Import: accepts 12/15/18/21/24-word mnemonics (BIP-39; the 15-word
-  gate bug is fixed — keep all five counts). Paste field + word-count
-  feedback live, error inline at the field.
+ gate bug is fixed — keep all five counts). Paste field + word-count
+ feedback live, error inline at the field.
 - Welcome (no-vault home): single sleek entry — Create wallet primary
-  (coral), Import secondary, Watch-only tertiary. No separate
-  login/create-account split, no password anywhere (passwordless
-  decision is Wulu's, not Bawa's — Bawa's vault is password-protected
-  local encryption; keep the vault password flow exactly as built).
+ (coral), Import secondary, Watch-only tertiary. No separate
+ login/create-account split, no password anywhere (passwordless
+ decision is Wulu's, not Bawa's — Bawa's vault is password-protected
+ local encryption; keep the vault password flow exactly as built).
 
 ### Watch-only (`screens/wallet-management.tsx`, `/wallets`)
 - One watch-only address detects balances from ALL its chains in real
-  time (mainnet only — devnet is never threaded through watch-only,
-  owner decision 2026-11-23). Add-watch flow: address input → chain
-  auto-detection shown explicitly ("Detected: Ethereum") → confirm.
-  (Detection UI lives in `import-wallet.tsx:975` — "Detected: {chainConfig(detectedChain).displayName}" — and `wallet/address-detection.ts`, not in `wallet-management.tsx`; corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F47.)
-  Watch-only rows are visually distinct (labelled "Watch-only", no
-  Send action on them — sending from a watch-only address is
-  impossible and must not be offered).
+ time (mainnet only — devnet is never threaded through watch-only,
+ owner decision 2026-11-23). Add-watch flow: address input → chain
+ auto-detection shown explicitly ("Detected: Ethereum") → confirm.
+ (Detection UI lives in `import-wallet.tsx:975`, "Detected: {chainConfig(detectedChain).displayName}", and `wallet/address-detection.ts`, not in `wallet-management.tsx`; corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F47.)
+ Watch-only rows are visually distinct (labelled "Watch-only", no
+ Send action on them — sending from a watch-only address is
+ impossible and must not be offered).
 
 ### Add Token (`screens/add-token.tsx`)
 - Two paths, both visible: add a whole chain, or add a single token by
-  contract address. Contract path: chain picker → contract input →
-  fetched real name/symbol/icon/price preview → confirm. A token is
-  verified by contract address (CoinGecko → Jupiter Strict → 1inch →
-  Uniswap Default → PancakeSwap Extended), never by name/symbol: a
-  copycat shows "Unverified" and never gets the real logo.
+ contract address. Contract path: chain picker → contract input →
+ fetched real name/symbol/icon/price preview → confirm. A token is
+ verified by contract address (CoinGecko → Jupiter Strict → 1inch →
+ Uniswap Default → PancakeSwap Extended), never by name/symbol: a
+ copycat shows "Unverified" and never gets the real logo.
 - The Add Token button lives on Assets and on Receive's token step —
-  same button, same target, both places.
+ same button, same target, both places.
 
 ### Networks (`screens/network-selection.tsx`, `/networks`)
 - List of 87 chains, searchable, grouped alphabetically. Each row: logo, name, chain ID, current RPC status. (Corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F47: was "grouped (Popular first, then alphabetical)" — there is no Popular grouping in the code; "Popular" has zero hits in `apps/web/src/` outside tests about the removed strip.)
-  Devnet toggle lives here AND on the header pill — same flag, both
-  places, same failure copy. Selecting a network never navigates away
-  silently; it confirms in place.
+ Devnet toggle lives here AND on the header pill — same flag, both
+ places, same failure copy. Selecting a network never navigates away
+ silently; it confirms in place.
 
 ### Price alerts (`screens/price-alerts.tsx`, `/alerts` — repo-survey follow-through, Lane 3, 2026-11-29)
 - Narrow task screen (480 px cap, §4.1). Order: the foreground-only
-  notice first (an alert fires only while Bawa is open — no server,
-  no background push), then the Notifications card (browser
-  permission state + enable button), then the Watch-a-price form
-  (chain picker → asset buttons → above/below → price), then the
-  alert list. One alert per asset + direction; the list shows the
-  condition, the live price beside it, on/paused, and last fired.
-  Entry points: the sidebar (Money), the Assets filter bar, and the
-  asset detail screen's "Set alert" button (prefills the asset via
-  `?asset=`). A fired alert notifies in-app with a toast that stays
-  until dismissed, plus a system notification where allowed. No new
-  colour, no new dependency, no new network call — the checker
-  evaluates the prices the money screens already fetch.
+ notice first (an alert fires only while Bawa is open — no server,
+ no background push), then the Notifications card (browser
+ permission state + enable button), then the Watch-a-price form
+ (chain picker → asset buttons → above/below → price), then the
+ alert list. One alert per asset + direction; the list shows the
+ condition, the live price beside it, on/paused, and last fired.
+ Entry points: the sidebar (Money), the Assets filter bar, and the
+ asset detail screen's "Set alert" button (prefills the asset via
+ `?asset=`). A fired alert notifies in-app with a toast that stays
+ until dismissed, plus a system notification where allowed. No new
+ colour, no new dependency, no new network call — the checker
+ evaluates the prices the money screens already fetch.
 
 ### Settings / Security (`screens/security-settings.tsx`, `auto-lock-setting.tsx`, `devnet-setting.tsx`, `/security`)
 - Desktop two-column, mobile single column (480 px cap below desktop,
-  §4.1). Sections in order: vault lock (auto-lock toggle + duration),
-  mnemonic backup, connected wallets, devnet mode, about/version.
+ §4.1). Sections in order: vault lock (auto-lock toggle + duration),
+ mnemonic backup, connected wallets, devnet mode, about/version.
 - Auto-lock is OFF by default with a toggle + duration picker; there
-  is no stored derived key — the password-only vault (`a606beb`,
-  2026-11-28) removed it entirely; the vault unlocks by password
-  only (a lock is real when enabled — owner-corrected 2026-11-25).
+ is no stored derived key — the password-only vault (`a606beb`,
+ 2026-11-28) removed it entirely; the vault unlocks by password
+ only (a lock is real when enabled — owner-corrected 2026-11-25).
 - Destructive actions (delete wallet, reset) sit last, in their own
-  section, with a confirm step — never beside primary actions.
+ section, with a confirm step — never beside primary actions.
 
 ### History (`screens/transaction-history.tsx`, `transaction-detail.tsx`, `recent-activity.tsx`, `tx-row.tsx`, `/transactions`, `/transactions/:id`)
 - List: newest first, one row per transaction — direction icon, counterparty
-  (shortened address), amount + fiat, status label, time. Row ≥ 56 px,
-  tappable to detail. Detail: full hash + copy, status timeline
-  (submitted → confirmed), explorer link, amount breakdown.
+ (shortened address), amount + fiat, status label, time. Row ≥ 56 px,
+ tappable to detail. Detail: full hash + copy, status timeline
+ (submitted → confirmed), explorer link, amount breakdown.
 - Empty state: "No transactions yet" + "Your history will appear here
-  after your first transaction" + Receive action. No Retry column.
+ after your first transaction" + Receive action. No Retry column.
 
 ---
 
@@ -641,41 +641,41 @@ Next: what the redesign must not do.
 In this section you will learn what the redesign must not do — the boundaries that protect the foundation.
 
 - No new colours (except via an owner decision recorded in
-  DECISIONS.md — the semantic colours in §2.1 were added that way,
-  §42). No gradients, no glass, no dark mode (Bawa is a
-  light-paper app; the QR Template A dark teal is inside the card
-  only — it is not a dark-mode precedent).
+ DECISIONS.md — the semantic colours in §2.1 were added that way,
+ §42). No gradients, no glass, no dark mode (Bawa is a
+ light-paper app; the QR Template A dark teal is inside the card
+ only — it is not a dark-mode precedent).
 - No wobbly radii, no 2 px ink borders, no hard shadows, no squiggle
-  underlines, no dashed connectors, no highlighter on money — on any
-  money screen or shared chrome (style B, P3-B). The Welcome
-  illustration is the only place the drawing style survives. (The QR
-  card was flattened to style B by Lane B, `fec71be`, 2026-11-28.)
+ underlines, no dashed connectors, no highlighter on money — on any
+ money screen or shared chrome (style B, P3-B). The Welcome
+ illustration is the only place the drawing style survives. (The QR
+ card was flattened to style B by Lane B, `fec71be`, 2026-11-28.)
 - No emoji as icons; no grey placeholder boxes where a real asset
-  belongs; no Lorem ipsum; no invented balances, prices or fees.
+ belongs; no Lorem ipsum; no invented balances, prices or fees.
 - No hover-only controls; no focus-ring removal; no zoom disabling.
 - No second "Create wallet" button; no "Popular chains" on the
-  homepage; no Retry where there is nothing to retry.
+ homepage; no Retry where there is nothing to retry.
 - No new npm dependency without an owner decision (bundle budget).
 - No maker-claims copy anywhere (Bawa is a wallet, not a maker —
-  the reseller rule is Wulu's, but the same honesty applies: describe
-  what the app does, not a studio story).
+ the reseller rule is Wulu's, but the same honesty applies: describe
+ what the app does, not a studio story).
 - **ui-ux-pro-max's `--design-system` output for "crypto wallet"
-  is NOT adopted:** it proposed a dark slate background with gold
-  primary + purple accent and Orbitron/Exo 2 type. That contradicts
-  the 4-colour cap, the paper/ink drawing style, and the Baloo 2 +
-  Inter pairing — all owner-set. The skill's domain rules (touch
-  targets, contrast, forms, navigation) ARE adopted; its palette
-  and type suggestions are not.
+ is NOT adopted:** it proposed a dark slate background with gold
+ primary + purple accent and Orbitron/Exo 2 type. That contradicts
+ the 4-colour cap, the paper/ink drawing style, and the Baloo 2 +
+ Inter pairing — all owner-set. The skill's domain rules (touch
+ targets, contrast, forms, navigation) ARE adopted; its palette
+ and type suggestions are not.
 - **huashu-design's three-direction gate does NOT apply here:** the
-  direction is already chosen by the owner — style B since 2026-11-27
-  (it was drawing-illustration, 4 colours, Baloo 2 + Inter, before
-  that). What IS adopted from huashu-design:
-  real assets before layout, the readability floors (§2.3), no
-  template decoration (no all-caps micro-label above every title,
-  no `01/02/03` numbering, no `→` on buttons, no one-word
-  colour-swap titles), and the polish loop — screenshot your screen
-  at 390/820/1440/1919 and fix the worst three things before
-  calling it done.
+ direction is already chosen by the owner — style B since 2026-11-27
+ (it was drawing-illustration, 4 colours, Baloo 2 + Inter, before
+ that). What IS adopted from huashu-design:
+ real assets before layout, the readability floors (§2.3), no
+ template decoration (no all-caps micro-label above every title,
+ no `01/02/03` numbering, no `→` on buttons, no one-word
+ colour-swap titles), and the polish loop — screenshot your screen
+ at 390/820/1440/1919 and fix the worst three things before
+ calling it done.
 
 ---
 
@@ -686,28 +686,28 @@ Next: the verification checklist.
 In this section you will find the verification checklist every lane must pass before calling a screen done.
 
 - [ ] Viewed at 390, 820, 1440 and 1919 px in the live preview; worst
-      three issues fixed (huashu-design polish loop).
+ three issues fixed (huashu-design polish loop).
 - [ ] All touch targets ≥ 44 px hit area (or hit area expanded to
-      44 px); ≥ 8 px gaps; no content under the bottom nav (`pb-24`)
-      or under safe areas.
+ 44 px); ≥ 8 px gaps; no content under the bottom nav (`pb-24`)
+ or under safe areas.
 - [ ] Contrast: ink-on-paper, ink-on-sun, ink-on-coral text, plus
-      the semantic pairs in §2.1 (green/red/grey/deep-coral on paper,
-      green on the success tint); no paper-on-coral; no green text on
-      sun; no `--qr-*` outside the QR card.
+ the semantic pairs in §2.1 (green/red/grey/deep-coral on paper,
+ green on the success tint); no paper-on-coral; no green text on
+ sun; no `--qr-*` outside the QR card.
 - [ ] Style B on money screens: flat radii, 1 px hairline borders,
-      no hard shadow, no wobbly radius, no squiggle, no dashed
-      connector, no highlighter on money; Baloo 2 off money figures.
+ no hard shadow, no wobbly radius, no squiggle, no dashed
+ connector, no highlighter on money; Baloo 2 off money figures.
 - [ ] No new hex literals (palette audit passes); no new dependency.
 - [ ] Focus visible on every control; focus order = visual order;
-      errors inline + focusable summary; entered values preserved
-      after a failed submit.
+ errors inline + focusable summary; entered values preserved
+ after a failed submit.
 - [ ] Loading = skeleton; empty = honest empty state + at most one
-      action; error = labelled, never a dead Retry.
+ action; error = labelled, never a dead Retry.
 - [ ] `prefers-reduced-motion` respected; no horizontal scroll;
-      inputs 16 px on touch; zoom not disabled.
+ inputs 16 px on touch; zoom not disabled.
 - [ ] Real logos, real numbers, real copy. Nothing invented.
 - [ ] Screen works with no vault, with a locked vault, and with a
-      watch-only-only wallet — not just the happy path.
+ watch-only-only wallet — not just the happy path.
 
 ---
 
@@ -718,33 +718,33 @@ Next: the decisions for the owner.
 In this section you will find the decisions this document records for the owner.
 
 1. **Style B + semantic colour (owner, 2026-11-27; P3-B, 2026-11-28,
-   `DECISIONS.md` §42).** Polished financial style everywhere;
-   illustration only for brand moments. The semantic colours in §2.1
-   (green `#177245`, red `#B42318`, grey `#5B5850`, tint `#E7F3EA`)
-   are the one lift of the 4-colour cap, each contrast-computed
-   first-hand; the palette audit and the palette test allowlist
-   exactly those four. Nothing further is requested.
+ `DECISIONS.md` §42).** Polished financial style everywhere;
+ illustration only for brand moments. The semantic colours in §2.1
+ (green `#177245`, red `#B42318`, grey `#5B5850`, tint `#E7F3EA`)
+ are the one lift of the 4-colour cap, each contrast-computed
+ first-hand; the palette audit and the palette test allowlist
+ exactly those four. Nothing further is requested.
 2. **Rejected:** ui-ux-pro-max's dark/gold/purple palette + Orbitron
-   type (§7). No owner action needed — recorded so a later lane
-   doesn't "fix" it back.
+ type (§7). No owner action needed — recorded so a later lane
+ doesn't "fix" it back.
 3. **Known gap — CLOSED 2026-11-29 (Lane 3):** the `Button`
-   `sm`/`xs`/`icon-sm` sizes below the 44 px touch rule (§2.5) no
-   longer exist — the smallest Button size is now `sm h-11`
-   (44 px). No lane action remains; this item stays as the record
-   that the gap was real and is now closed by the size-set change,
-   not by per-screen hit-area expansion.
+ `sm`/`xs`/`icon-sm` sizes below the 44 px touch rule (§2.5) no
+ longer exist — the smallest Button size is now `sm h-11`
+ (44 px). No lane action remains; this item stays as the record
+ that the gap was real and is now closed by the size-set change,
+ not by per-screen hit-area expansion.
 4. **Known QR contrast note — RETIRED 2026-11-29 (Lane 3):**
-   `--qr-muted` on `--qr-teal` was 4.31:1 (below AA normal) when this
-   note was written. The QR-colour fix (DECISIONS §57) lightened
-   `--qr-muted` to `#A7C4C1`, which is 9.20:1 on `--qr-teal-deep`
-   (AA normal, §2.1 table) — the failing pairing no longer exists.
-   The rule stands for the new pairing all the same: never reuse any
-   `--qr-*` pairing outside the QR card.
+ `--qr-muted` on `--qr-teal` was 4.31:1 (below AA normal) when this
+ note was written. The QR-colour fix (DECISIONS §57) lightened
+ `--qr-muted` to `#A7C4C1`, which is 9.20:1 on `--qr-teal-deep`
+ (AA normal, §2.1 table) — the failing pairing no longer exists.
+ The rule stands for the new pairing all the same: never reuse any
+ `--qr-*` pairing outside the QR card.
 5. **Focus = solid 2 px ink outline, no wavy underline (P3-B,
-   `DECISIONS.md` §42).** The `:focus-visible` wavy coral underline
-   is replaced by the solid outline everywhere; amount-input groups
-   use a coral `focus-within` ring. The `.bawa-squiggle-underline`
-   utility is deleted.
+ `DECISIONS.md` §42).** The `:focus-visible` wavy coral underline
+ is replaced by the solid outline everywhere; amount-input groups
+ use a coral `focus-within` ring. The `.bawa-squiggle-underline`
+ utility is deleted.
 6. **Remaining wobble — CLOSED (wobbly-cards lane, `67c7610`, + web follow-ups `734cfef`, 2026-11-28):** the 19 explicit `radius="xl"` Cards and the Lock screen's `radius="bawa"` are flipped flat; transaction-history and track-transaction are flat too; the dead `radius="xl"` branch was removed from `card.tsx` (0 call sites). Wobble radii now survive only where they belong: the Welcome illustration, which owns them. (The QR card templates were flattened to style B by Lane B, `fec71be`, 2026-11-28 — clean 24/20/16 px radii, 1 px hairlines, soft `shadow-lg`.)
 
 ---
@@ -825,17 +825,17 @@ In this appendix you will find the wallet sources actually used.
 
 - `~/workspace/wallet-repos/SURVEY.md` + per-org reports (read).
 - Bitget developer skill `dapp-common-skill/references/layout.md` +
-  `ux-patterns.md` (read — header/layout, skeletons, toast lifecycle,
-  empty states, ENS).
+ `ux-patterns.md` (read — header/layout, skeletons, toast lifecycle,
+ empty states, ENS).
 - Owner's Bitget Receive screenshot
-  (`~/workspace/user/media_library/image/1795475406544.jpg`, viewed —
-  §4.4).
+ (`~/workspace/user/media_library/image/1795475406544.jpg`, viewed —
+ §4.4).
 - Coinbase `cbpay-js` README (read — onramp button/preset-amount
-  pattern).
+ pattern).
 - WalletConnect / OKX / Privy survey reports (read for the licence and
-  placement notes in §5; no app UI exists in those repos to study).
+ placement notes in §5; no app UI exists in those repos to study).
 - No wallet-app repo exists anywhere — stated in the survey and
-  re-confirmed; there is no app source to copy, only patterns.
+ re-confirmed; there is no app source to copy, only patterns.
 
 
 Next: Appendix C, the installs on loud-stone.
@@ -858,18 +858,18 @@ Next: Appendix D, what could not be verified.
 In this appendix you will find, honestly, what could not be verified.
 
 - **Live rendering of the current app in a browser.** This lane read
-  code and measured tokens; it did not run the dev server or
-  screenshot the app. Section lanes must do the live-preview loop
-  (§8) — a code reading is not proof a screen looks right.
+ code and measured tokens; it did not run the dev server or
+ screenshot the app. Section lanes must do the live-preview loop
+ (§8) — a code reading is not proof a screen looks right.
 - **OKX / Bitget app UI beyond the one Bitget screenshot.** Both apps
-  are closed source; the survey found no app repo, no screenshots
-  beyond the owner's, and no QR/share-card code in either org. The
-  placement guidance in §5 is therefore patterns-from-docs, not
-  measured from the apps themselves.
+ are closed source; the survey found no app repo, no screenshots
+ beyond the owner's, and no QR/share-card code in either org. The
+ placement guidance in §5 is therefore patterns-from-docs, not
+ measured from the apps themselves.
 - **Whether the owner's phone renders the 980 px shell breakpoint as
-  intended.** The breakpoint exists in code with a recorded rationale
-  (Chrome/Brave desktop-site mode); first-hand phone confirmation is
-  still the owner's, per the standing rule.
+ intended.** The breakpoint exists in code with a recorded rationale
+ (Chrome/Brave desktop-site mode); first-hand phone confirmation is
+ still the owner's, per the standing rule.
 - **Font rendering of Baloo 2 on loud-stone** — VERIFIED during this
-  lane: `fc-list` on loud-stone shows `Baloo2-Variable.ttf` (Baloo 2)
-  and `Inter-Variable.ttf` both installed.
+ lane: `fc-list` on loud-stone shows `Baloo2-Variable.ttf` (Baloo 2)
+ and `Inter-Variable.ttf` both installed.

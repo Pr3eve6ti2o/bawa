@@ -42,15 +42,15 @@ only.**
 ## Status vocabulary used in this report
 
 - **Completed and verified** — the work was done and independently checked
-  first-hand on the verification VM (by the lane that did it and, where
-  stated, by a verification lane).
+ first-hand on the verification VM (by the lane that did it and, where
+ stated, by a verification lane).
 - **Completed but not independently reverified** — the lane's own
-  verification claims (typically test runs) were recorded but not
-  re-executed by C1–C3.
+ verification claims (typically test runs) were recorded but not
+ re-executed by C1–C3.
 - **Not performed** — the step was in scope and was not done; the reason
-  is stated.
+ is stated.
 - **Still outstanding** — an open item carried forward; it is listed, not
-  closed.
+ closed.
 
 ## Executive summary
 
@@ -121,16 +121,16 @@ their bases. **Nothing was pushed anywhere in this run.**
 
 ## 2. Branch-by-branch findings
 
-### 2.1 `main` — lane M1 — commit `16c074e` — 14 files, +51/−38 — Completed and verified
+### 2.1 `main`, lane M1, commit `16c074e`, 14 files, +51/−38, Completed and verified
 
 Outdated items found:
 
 - False 1.2.0 claim (×3: README, docs/10, Android guide — CHANGELOG heads
-  `[Unreleased]` then `[1.1.0]`).
+ `[Unreleased]` then `[1.1.0]`).
 - wallet-core 4.9.2 presented as "the release pin" / "pinned reference"
-  next to installed 4.8.4.
+ next to installed 4.8.4.
 - docs/13+14 claimed "both platform drafts pin 4.8.4" (false — Web pins
-  4.9.2, Android AAR tag 4.9.2).
+ 4.9.2, Android AAR tag 4.9.2).
 - Broken link docs/10:1383 (78/79).
 - bip-utils 2.12.2 one patch behind.
 - MAINNET-GUIDE:3008 "4.9.1, the latest stable" stale.
@@ -172,7 +172,7 @@ Still outstanding on main: wallet-core re-pin 4.8.4 → 4.9.3 NOT done
 readiness gates unchanged (recovery rehearsal, full vector coverage,
 scanning, reproducible releases, external review still FAIL).
 
-### 2.2 `docs-usecase-split` — lane M2 — commit `c0be1eb` — 10 files, +71/−63 — Completed and verified
+### 2.2 `docs-usecase-split`, lane M2, commit `c0be1eb`, 10 files, +71/−63, Completed and verified
 
 Docs-only branch (12 Markdown files; no tools/test/package/requirements/
 lockfiles/workflows/CI).
@@ -180,15 +180,15 @@ lockfiles/workflows/CI).
 Outdated items found:
 
 - Wrong link/identifier: `@ton/core` → `ton-org/ton` (correct
-  `ton-org/ton-core`); tool-map `xrpl/xrpl.js` → `XRPLF/xrpl.js`.
+ `ton-org/ton-core`); tool-map `xrpl/xrpl.js` → `XRPLF/xrpl.js`.
 - Stale "current implementation" wording + root `npm install` (docs 04/10).
 - False release-gate claim "missing production lockfile as a release
-  blocker" (lockfile IS committed on main, pins 4.8.4).
+ blocker" (lockfile IS committed on main, pins 4.8.4).
 - Provider pricing drift: Alchemy PAYG $0.525 → $0.52 (only drift;
-  Infura/Helius/Moralis/Chainstack/Ankr confirmed live).
+ Infura/Helius/Moralis/Chainstack/Ankr confirmed live).
 - Technical wording: BIP-39 256-bit + NFKD, "spendable" → "unspent", viem
-  internals, Solana registry/web3.js, descriptor wording, passphrase
-  recovery, "$0" headings, BIP-321, duplicate-delivery, SLIP-0010.
+ internals, Solana registry/web3.js, descriptor wording, passphrase
+ recovery, "$0" headings, BIP-321, duplicate-delivery, SLIP-0010.
 
 Files updated (10): docs/01, 02, 03, 04, 05, 06, 07, 08, 09, 10 (3339→3347
 lines). Root README.md and docs/README.md unchanged, no findings.
@@ -215,24 +215,24 @@ The docs/02:257 mapping (`@ton/ton` → `ton-org/ton`) is correct, so
 docs/03:124 now conflicts with docs/02. Flagged as a follow-up wording
 item, not a verification failure.
 
-### 2.3 `feat/trust-wallet-reference-implementation` — lane M3 — commit `44ea253` — 17 files, +257/−48 — Completed and verified
+### 2.3 `feat/trust-wallet-reference-implementation`, lane M3, commit `44ea253`, 17 files, +257/−48, Completed and verified
 
 Outdated items found:
 
 - `tools/make_wallet.py` referenced in 5 places but never existed on this
-  branch (CI could not pass).
+ branch (CI could not pass).
 - `test/smoke.test.js` referenced but never existed (`npm test` failed).
 - CHANGELOG `1.2.0` vs both package.json `1.1.0`.
 - wallet-core pinned 4.8.4 (npm latest 4.9.3); bip-utils 2.12.2 (PyPI latest
-  2.12.3).
+ 2.12.3).
 - docs/README omitted guides 11+12.
 - `.env.example` documented unused vars, omitted used ones (`NOVA_ENV`,
-  `BAWA_DATA_KEY`).
+ `BAWA_DATA_KEY`).
 - **Committed syntax breakage since 2ff0021**: derive.js,
-  derive_daemon.js, compare.js contained escaped backticks in template
-  literals (`node --check` failed on all three).
+ derive_daemon.js, compare.js contained escaped backticks in template
+ literals (`node --check` failed on all three).
 - docs/04+10 told users to run root `npm install` (installs nothing);
-  docs/04+10 claimed the lockfile was missing (it exists).
+ docs/04+10 claimed the lockfile was missing (it exists).
 
 Files updated (17): IMPLEMENTATION.md, CONTRIBUTING.md,
 `.github/workflows/ci.yml`, `.env.example`, docs/04, docs/10, docs/README,
@@ -276,19 +276,19 @@ CHANGELOG down). A package version + CHANGELOG heading do not establish
 that 1.2.0 was released, so a release-history contradiction is unproven;
 versions are reported branch-by-branch.
 
-### 2.4 `hd-wallet-professional` — lane M4b — commit `680c721` — 1 file, +10/−4 — Completed and verified
+### 2.4 `hd-wallet-professional`, lane M4b, commit `680c721`, 1 file, +10/−4, Completed and verified
 
 Docs-only branch (exactly ONE file: README.md, 2,828 lines; no docs/,
-tools/, test/, package.json, requirements.txt, .env.example, workflows,
+tools/, test/, package.json, requirements.txt,.env.example, workflows,
 CHANGELOG, IMPLEMENTATION, CONTRIBUTING, SECURITY).
 
 Outdated items found:
 
 - No branch-scope disclosure — guide presented tools/`npm install`/`npm
-  run check/test`/`python3 tools/make_wallet.py` as runnable here (none
-  exists on this branch).
+ run check/test`/`python3 tools/make_wallet.py` as runnable here (none
+ exists on this branch).
 - Broken external link: `trustwallet/developer/tree/master/wallet-core` →
-  HTTP 404 (verified).
+ HTTP 404 (verified).
 - Stale version context: `^4.8.4` caret example read as current.
 - Typo: generation steps 8 and 9 run together on one line.
 
@@ -327,19 +327,19 @@ removed (replaced by repo-root links); branch-scope notice present at line
 3, citing audited commit `7631d00`; all 47 TOC anchors resolve (link check
 §5.3: 47 checked, 0 broken).
 
-### 2.5 `feature/ai-wallet-builder` — lane M5 — commit `42e765a` — 15 files, +47/−39 — Completed and verified
+### 2.5 `feature/ai-wallet-builder`, lane M5, commit `42e765a`, 15 files, +47/−39, Completed and verified
 
 Outdated items found:
 
 - WEB-GUIDE pin table presented 4.9.2 as the declared Core pin (added 4.9.3
-  qualifier).
+ qualifier).
 - handoff.md said M-31/M-15 OPEN in 3 places (stale after `18ce692` closed
-  them).
+ them).
 - CHANGELOG "awaits its first GitHub Actions run" (stale — CI has 51 runs,
-  latest at `27ff384` success 2026-11-13, API-verified).
+ latest at `27ff384` success 2026-11-13, API-verified).
 - security-audit.yml used floating `@v4`/`@v5` tags.
 - 6 broken relative links (5 `.png` catalogue links pointing at existing
-  `.svg` files, 1 root-relative `docs/10` → `docs/15`).
+ `.svg` files, 1 root-relative `docs/10` → `docs/15`).
 - bip-utils 2.12.2 → 2.12.3 (PyPI latest).
 
 Files updated (15): `.github/workflows/security-audit.yml`, CHANGELOG.md,
@@ -569,32 +569,32 @@ do not upgrade simply because newer versions exist).
 ### 3.4 crcmod removal — confirmed safe
 
 - bip-utils 2.12.3 package metadata (`Requires-Dist`) contains NO crcmod
-  requirement (deps: cbor2, coincurve, ecdsa, ed25519-blake2b-fork,
-  pycryptodome, pynacl, py-sr25519-bindings, pytoniq-core-fork,
-  typing_extensions + dev extras).
+ requirement (deps: cbor2, coincurve, ecdsa, ed25519-blake2b-fork,
+ pycryptodome, pynacl, py-sr25519-bindings, pytoniq-core-fork,
+ typing_extensions + dev extras).
 - Zero `crcmod` references anywhere in the feature worktree (grep,
-  excluding .git/node_modules).
+ excluding.git/node_modules).
 - Fresh hash-checked lock install succeeds without crcmod; `pip check`
-  clean. No re-addition warranted.
+ clean. No re-addition warranted.
 
 ### 3.5 Dependency gaps and items NOT verified (do not close silently)
 
 1. Python installs/tests on CI Python 3.13 / 3.13.18 (feature lock generated
-   on Python 3.12; VM has no Python 3.13). Close with fresh-venv logs on
-   3.13.
+ on Python 3.12; VM has no Python 3.13). Close with fresh-venv logs on
+ 3.13.
 2. Actual GitHub Actions runs of ci.yml at these HEADs (main/feat/feature)
-   and of security-audit.yml (never run). Close with Actions logs.
+ and of security-audit.yml (never run). Close with Actions logs.
 3. `apps/web` `npm ci` + build/test and apps/android build — no web/Android
-   job in ci.yml; web install was not run by this lane (lock consistency
-   only, statically verified). M5's manual web results (vitest 144/144)
-   were cited, not re-run here.
+ job in ci.yml; web install was not run by this lane (lock consistency
+ only, statically verified). M5's manual web results (vitest 144/144)
+ were cited, not re-run here.
 4. Whole-graph necessity audit (check 5, full scope) — would need a
-   usage/import audit.
+ usage/import audit.
 5. Strict Python reproducibility hardening (recommendation, not a break):
-   add/maintain requirements.lock for main/feat, make feature CI consume
-   its existing hashed lock, switch main/feat CI to `npm ci`. None of these
-   is a dependency change and none was applied — they need owner/coordinator
-   direction, since the lanes were verification-only.
+ add/maintain requirements.lock for main/feat, make feature CI consume
+ its existing hashed lock, switch main/feat CI to `npm ci`. None of these
+ is a dependency change and none was applied — they need owner/coordinator
+ direction, since the lanes were verification-only.
 
 **C1 summary:** dependency consistency holds on all five branches: every
 declared-vs-locked pair that exists agrees (tools wallet-core 4.8.4 on main,
@@ -631,36 +631,36 @@ this lane.
 Additional checks, all confirmed on the VM:
 
 - **One-commit advance:** each range base..lane-commit contains exactly
-  one commit (`git log --oneline` per range — 1 line each).
+ one commit (`git log --oneline` per range — 1 line each).
 - **No branch overwritten (local refs):** bare-repo `refs/heads/*` still
-  point at the bases: main `0b2aa29`, docs-usecase-split `d265204`, feat
-  `c95e0f3`, hd-wallet-professional `7631d00`, feature `27ff384`. No lane
-  commit is on any branch ref; all five sit as detached-HEAD commits
-  reachable only from the worktrees. (Re-confirmed by lane C4: bare refs
-  unchanged at consolidation time.)
+ point at the bases: main `0b2aa29`, docs-usecase-split `d265204`, feat
+ `c95e0f3`, hd-wallet-professional `7631d00`, feature `27ff384`. No lane
+ commit is on any branch ref; all five sit as detached-HEAD commits
+ reachable only from the worktrees. (Re-confirmed by lane C4: bare refs
+ unchanged at consolidation time.)
 - **Rejected M4 commit absent:** `ea03893`
-  (`ea038930ecf5c8c9577476332216c14c0ccf78bd`) is NOT in the VM bare repo
-  (`git cat-file -t` fails). The rejection stands.
+ (`ea038930ecf5c8c9577476332216c14c0ccf78bd`) is NOT in the VM bare repo
+ (`git cat-file -t` fails). The rejection stands.
 - **Lane dirs present on VM:** all five `*-lane/` dirs exist with
-  `REPORT.md` + `RUN-LOG.jsonl` (main 8,416/1,753 bytes; docs 18,714/1,760;
-  feat 8,515/2,498; hd 11,021/672; feature 12,264/1,582).
+ `REPORT.md` + `RUN-LOG.jsonl` (main 8,416/1,753 bytes; docs 18,714/1,760;
+ feat 8,515/2,498; hd 11,021/672; feature 12,264/1,582).
 - **Feature working copy:** already fast-forwarded to `42e765a`, clean,
-  when C2 checked (coordinator's fast-forward; see §4.3).
+ when C2 checked (coordinator's fast-forward; see §4.3).
 
 ### 4.2 C2 observations (do not change any PASS verdict)
 
 - **A — docs/03:124 `ton-org/ton` row.** Pre-existing base content,
-  untouched by the lane commit, outside the report's claimed docs/02 fix.
-  Flagged as a possible follow-up wording item, not a verification failure.
-  (See §2.2 and residual F-C3-2.)
+ untouched by the lane commit, outside the report's claimed docs/02 fix.
+ Flagged as a possible follow-up wording item, not a verification failure.
+ (See §2.2 and residual F-C3-2.)
 - **B — hd README snapshot vs main's bump.** The snapshot line ("Main uses
-  ... bip-utils==2.12.2") disagrees with post-lane main (2.12.3) but may
-  describe pre-lane or remote main, which was not advanced — the date alone
-  does not resolve the ambiguity. Record as a documentation caveat: the
-  snapshot should name the revision it describes, or be corrected. It does
-  not invalidate the hd commit or its listed changes, and it does not
-  support an unqualified claim of post-run cross-branch version
-  consistency. (See §2.4 and residual F-C3-3.)
+... bip-utils==2.12.2") disagrees with post-lane main (2.12.3) but may
+ describe pre-lane or remote main, which was not advanced — the date alone
+ does not resolve the ambiguity. Record as a documentation caveat: the
+ snapshot should name the revision it describes, or be corrected. It does
+ not invalidate the hd commit or its listed changes, and it does not
+ support an unqualified claim of post-run cross-branch version
+ consistency. (See §2.4 and residual F-C3-3.)
 
 ### 4.3 Feature working copy fast-forward (brief §3 item f)
 
@@ -740,7 +740,7 @@ Structural: **0 files with unbalanced fenced code blocks** on every
 branch. Trailing-whitespace lines: main 105, docs 0, feat 0, hd 0, feature
 124 (pre-existing style; not treated as failure).
 
-Base-vs-lane violations on lane-changed .md files only:
+Base-vs-lane violations on lane-changed.md files only:
 
 | Branch | Changed .md files | Base | Lane | Delta |
 | --- | --- | --- | --- | --- |
@@ -763,7 +763,7 @@ was evidenced.
 
 ### 5.3 Internal documentation links — main FAIL, feature FAIL (strict gate); all PASS (no-lane-introduced gate)
 
-Checker: Python, all .md files per worktree excluding `.git` and
+Checker: Python, all.md files per worktree excluding `.git` and
 `node_modules`; inline links + reference definitions; anchors checked with
 the GitHub slug algorithm (lowercase, drop punctuation except word chars /
 spaces / hyphens, replace EACH space with one hyphen, duplicate headings
@@ -783,15 +783,15 @@ The 8 broken are **4 shared source locations, 3 distinct missing anchors,
 identical on main and feature**:
 
 1. `docs/web-wallet/WEB-GUIDE.md:43,49` —
-   `#b-prerequisites-and-project-setup` (×2). The heading is `## B.
-   Prerequisites and toolchain` (line 74), slug
-   `b-prerequisites-and-toolchain`. GitHub keeps no alias for the old
-   heading title.
+ `#b-prerequisites-and-project-setup` (×2). The heading is `## B.
+ Prerequisites and toolchain` (line 74), slug
+ `b-prerequisites-and-toolchain`. GitHub keeps no alias for the old
+ heading title.
 2. `docs/12-chain-registry-and-assets/README.md:39` —
-   `../GLOSSARY.md#trust-wallet-core-registry`. GLOSSARY.md has exactly
-   one heading (`# Glossary`) and no HTML anchors or ids.
+ `../GLOSSARY.md#trust-wallet-core-registry`. GLOSSARY.md has exactly
+ one heading (`# Glossary`) and no HTML anchors or ids.
 3. `docs/12-chain-registry-and-assets/README.md:56` —
-   `../GLOSSARY.md#hrp`. Same cause.
+ `../GLOSSARY.md#hrp`. Same cause.
 
 **All four are pre-existing**: verified present with identical text in the
 base revisions (main `0b2aa29`, feature `4a072fc`); neither lane's diff
@@ -869,7 +869,7 @@ Whole-tree `git grep` counts at base vs lane, plus the lane diff, for AAD
 Every diff hit was read back and is a **context line only**, not a change:
 the `m/44'/195'/0'/0/i` hunk-header line on docs-usecase-split (the changed
 line below it is prose); the "Filesystem rules: secrets/ 0700; seed.enc.json
-0600; ..." context line on main and feature; the TON fixture context line
+0600;..." context line on main and feature; the TON fixture context line
 on feature.
 
 No Git file-mode changes on any branch except feat's two new files created
@@ -888,35 +888,35 @@ security-contract pass.
 ### 5.7 C3 findings (residual items)
 
 - **F-C3-1 (minor, pre-existing) — 4 stale anchors survive at main +
-  feature lane HEADs** (§5.3: WEB-GUIDE `#b-prerequisites-and-project-setup`
-  ×2; docs/12 → GLOSSARY.md `#trust-wallet-core-registry`, `#hrp`).
-  Strict link gate fails main and feature on these; no-lane-introduced
-  gate passes everywhere. List; do not hold the report.
+ feature lane HEADs** (§5.3: WEB-GUIDE `#b-prerequisites-and-project-setup`
+ ×2; docs/12 → GLOSSARY.md `#trust-wallet-core-registry`, `#hrp`).
+ Strict link gate fails main and feature on these; no-lane-introduced
+ gate passes everywhere. List; do not hold the report.
 - **F-C3-2 (minor, lane missed an instance) — docs-usecase-split
-  docs/03:124 still maps "TON low-level SDK" to `ton-org/ton`.** The lane
-  fixed the same wrong identifier in docs/02:256 only (→
-  `ton-org/ton-core`). Line identical at base and lane; no TON lines in
-  the docs/03 lane diff. The docs/02:257 mapping (`@ton/ton` →
-  `ton-org/ton`) is correct, so docs/03:124 now conflicts with docs/02.
-  List; do not hold.
+ docs/03:124 still maps "TON low-level SDK" to `ton-org/ton`.** The lane
+ fixed the same wrong identifier in docs/02:256 only (→
+ `ton-org/ton-core`). Line identical at base and lane; no TON lines in
+ the docs/03 lane diff. The docs/02:257 mapping (`@ton/ton` →
+ `ton-org/ton`) is correct, so docs/03:124 now conflicts with docs/02.
+ List; do not hold.
 - **F-C3-3 (minor, lane-introduced) — hd README:2151 version snapshot,
-  added by the lane, says "Main uses ... bip-utils==2.12.2".** False after
-  the main lane bumped main to 2.12.3 the same day; the same sentence
-  correctly lists latest stable 2.12.3. Correct it or anchor it to a
-  historical main SHA. List if unresolved; not a report blocker when
-  disclosed.
+ added by the lane, says "Main uses ... bip-utils==2.12.2".** False after
+ the main lane bumped main to 2.12.3 the same day; the same sentence
+ correctly lists latest stable 2.12.3. Correct it or anchor it to a
+ historical main SHA. List if unresolved; not a report blocker when
+ disclosed.
 - **F-C3-4 (note, cross-branch) — feat records package version 1.2.0;
-  main records 1.1.0 ("1.2.0 was never released").** Each branch is
-  internally consistent (feat bumped package.json up; main corrected
-  CHANGELOG down). A package version + CHANGELOG heading do not establish
-  that 1.2.0 was released, so a release-history contradiction is unproven;
-  report the versions branch-by-branch. List; do not hold.
+ main records 1.1.0 ("1.2.0 was never released").** Each branch is
+ internally consistent (feat bumped package.json up; main corrected
+ CHANGELOG down). A package version + CHANGELOG heading do not establish
+ that 1.2.0 was released, so a release-history contradiction is unproven;
+ report the versions branch-by-branch. List; do not hold.
 - **F-C3-5 (note) — feature handoff M-31/M-15 OPEN statements (3 places)
-  resolved by an added header note (line 3)** framing them as 2026-11-10
-  time-of-writing state, not by editing them. The framing is accurate and
-  verified present; it resolves the temporal framing, not M-31/M-15 itself,
-  and a skim reader can still misread the rows as current. List; do not
-  hold; do not claim the issues are closed from the header alone.
+ resolved by an added header note (line 3)** framing them as 2026-11-10
+ time-of-writing state, not by editing them. The framing is accurate and
+ verified present; it resolves the temporal framing, not M-31/M-15 itself,
+ and a skim reader can still misread the rows as current. List; do not
+ hold; do not claim the issues are closed from the header alone.
 
 None of F-C3-1 – F-C3-5 is a demonstrated blocker to publishing a
 **qualified** consolidated report. F-C3-2 and F-C3-3 do prevent an
@@ -926,39 +926,39 @@ unqualified claim that all relevant documentation errors were eliminated.
 
 - External (http/https) links live: 1,363 counted, none fetched.
 - Live-browser verification (for example, TronScan Approval tab) and test
-  re-runs: out of C3 scope. Lane test claims (smoke 217 ok, vitest 144/144,
-  14/14 unit tests, differential PASS) were NOT re-executed, except feat
-  `node --check` 3/3 PASS hands-on.
+ re-runs: out of C3 scope. Lane test claims (smoke 217 ok, vitest 144/144,
+ 14/14 unit tests, differential PASS) were NOT re-executed, except feat
+ `node --check` 3/3 PASS hands-on.
 - "Latest stable" version claims, live provider pricing, and the 51-run CI
-  record were verified only as text present in the files, not against live
-  sources.
+ record were verified only as text present in the files, not against live
+ sources.
 - C1's dependency conclusions: C1's report was not yet written when C3 ran
-  — C4 compared the completed C1 report (§3) with C3's spot-check (§5.4):
-  they agree (no spec/lock mismatch; crcmod non-requirement established by
-  C1 §3.4; main/feat missing Python lock is a reproducibility limitation in
-  both).
+ — C4 compared the completed C1 report (§3) with C3's spot-check (§5.4):
+ they agree (no spec/lock mismatch; crcmod non-requirement established by
+ C1 §3.4; main/feat missing Python lock is a reproducibility limitation in
+ both).
 - Remote-head verification is C2's; C3's `ls-remote` result is best-effort
-  corroboration only.
+ corroboration only.
 - The rejected M4 commit `ea03893` (present only in the stale local
-  sandbox, not on the VM) was not used for anything.
+ sandbox, not on the VM) was not used for anything.
 
 ## 6. F4 items — all 5 CLOSED (feature branch, lane M5)
 
 1. **S04 row 28** — handoff.md:18 "npm 10.9.9" dropped (lockfiles do not
-   record it; no source in the handoff). Verified: 0 occurrences.
+ record it; no source in the handoff). Verified: 0 occurrences.
 2. **S04 row 29** — AGP 8.2.2 + SDK 35 note added to
-   `apps/android/README.md`: AGP 8.2.2 below Google's 8.6.0 minimum for API
-   35; builds only via `android.suppressUnsupportedCompileSdk=35`; recorded
-   `assembleDebug` exit 0; other AGP requirements met; upgrade path stated.
+ `apps/android/README.md`: AGP 8.2.2 below Google's 8.6.0 minimum for API
+ 35; builds only via `android.suppressUnsupportedCompileSdk=35`; recorded
+ `assembleDebug` exit 0; other AGP requirements met; upgrade path stated.
 3. **S04 row 30** — Kotlin 1.9.22 caveat in the same note (KGP 1.9.20–1.9.25
-   fully-supported Gradle ≤8.1.1 / AGP ≤8.1.0; repo exceeds both; "usually
-   work").
+ fully-supported Gradle ≤8.1.1 / AGP ≤8.1.0; repo exceeds both; "usually
+ work").
 4. **S04 row 31** — scope note before ANDROID-GUIDE:756 (B.1 pins are the
-   upstream Core build, not the `apps/android` starter); :1037 left
-   unchanged (already says "upstream").
-5. **S02 E5** — ANDROID-GUIDE:1607 (now :1609): prescribed ", by BIP-39's
-   construction," substitution. The other three occurrences were already
-   fixed in `4a072fc` (verified present).
+ upstream Core build, not the `apps/android` starter);:1037 left
+ unchanged (already says "upstream").
+5. **S02 E5** — ANDROID-GUIDE:1607 (now:1609): prescribed ", by BIP-39's
+ construction," substitution. The other three occurrences were already
+ fixed in `4a072fc` (verified present).
 
 Verified by C2 (§2.5) and C3 (§2.5): F4-1 0 occurrences of `10.9.9` in
 docs/handoff.md; F4-2/3 AGP + Kotlin notes in apps/android/README.md:14,16;
@@ -967,39 +967,39 @@ F4-5 ANDROID-GUIDE:1609 wording present; scope note at ANDROID-GUIDE:756.
 ## 7. Incidents and their resolutions
 
 1. **M4 completion rejected (unverifiable).** Lane M4
-   (hd-wallet-professional) reported completion with commit `ea03893`, 6
-   Sol calls, report + RUN-LOG — none of it exists on the VM (commit not
-   in the bare repo, worktree still clean at `7631d00`, no lane dir, no
-   REPORT.md/RUN-LOG.jsonl). It apparently worked in its own sandbox, not
-   on the verification VM. Result rejected; M4's SHA and findings were NOT
-   reused. Re-dispatched as M4b from scratch (2 Sol calls, 2 landed),
-   which produced the verified `680c721` commit. C2 re-confirmed
-   `ea03893` is absent from the VM bare repo (`git cat-file -t` fails).
+ (hd-wallet-professional) reported completion with commit `ea03893`, 6
+ Sol calls, report + RUN-LOG — none of it exists on the VM (commit not
+ in the bare repo, worktree still clean at `7631d00`, no lane dir, no
+ REPORT.md/RUN-LOG.jsonl). It apparently worked in its own sandbox, not
+ on the verification VM. Result rejected; M4's SHA and findings were NOT
+ reused. Re-dispatched as M4b from scratch (2 Sol calls, 2 landed),
+ which produced the verified `680c721` commit. C2 re-confirmed
+ `ea03893` is absent from the VM bare repo (`git cat-file -t` fails).
 2. **Location correction (root cause of #1).** The lane briefs gave VM
-   paths but never said to reach the VM via boxd. M1, M2, M3, and M5 all
-   began in their local sandboxes (stale mirrors). The correction was sent
-   mid-run: all work via `boxd machine exec muse-vm` / `boxd machine cp`;
-   verify worktree HEAD on the VM first; no local substitutes; commits must
-   be visible in the bare repo on the VM. Every lane re-verified its
-   findings and re-applied its fixes on the VM; nothing in any commit rests
-   on local-only files. M4b was clean from the start. Lanes C1–C4 all
-   worked on the VM first-hand; C2/C3 explicitly record their local
-   sandboxes as stale and unused.
+ paths but never said to reach the VM via boxd. M1, M2, M3, and M5 all
+ began in their local sandboxes (stale mirrors). The correction was sent
+ mid-run: all work via `boxd machine exec muse-vm` / `boxd machine cp`;
+ verify worktree HEAD on the VM first; no local substitutes; commits must
+ be visible in the bare repo on the VM. Every lane re-verified its
+ findings and re-applied its fixes on the VM; nothing in any commit rests
+ on local-only files. M4b was clean from the start. Lanes C1–C4 all
+ worked on the VM first-hand; C2/C3 explicitly record their local
+ sandboxes as stale and unused.
 3. **Coordinator's own finding — P1-C5 (not a report item, carried from
-   the audit-fixes run).** WEB-GUIDE:254 and ANDROID-GUIDE:1708
-   misattribute program `01c252d7…` to Bawa's address (it encodes to
-   `tb1qq8p994…`, not `tb1qpsp72…`); the correct program is `0c03e507…`. A
-   qualification clause was applied in the audit-fixes run (commit
-   `4a072fc`); the feature lane verified it present and did not re-do it.
+ the audit-fixes run).** WEB-GUIDE:254 and ANDROID-GUIDE:1708
+ misattribute program `01c252d7…` to Bawa's address (it encodes to
+ `tb1qq8p994…`, not `tb1qpsp72…`); the correct program is `0c03e507…`. A
+ qualification clause was applied in the audit-fixes run (commit
+ `4a072fc`); the feature lane verified it present and did not re-do it.
 4. **Gateway rate limit (M1).** One Sol call failed with gateway
-   `rate_limit_exceeded` (concurrent sibling lanes); retried and landed.
-   No other gateway failures in the run.
+ `rate_limit_exceeded` (concurrent sibling lanes); retried and landed.
+ No other gateway failures in the run.
 5. **C3 checker error (corrected in-lane).** C3's first link checker
-   reported 383 broken links — checker error (vendored `node_modules`
-   READMEs counted, footnote definitions counted as links, heading-slug
-   space runs collapsed to one hyphen). All three bugs were fixed and each
-   fix confirmed by direct grep/read-back; the corrected v2 count is 8
-   broken at 4 locations (§5.3).
+ reported 383 broken links — checker error (vendored `node_modules`
+ READMEs counted, footnote definitions counted as links, heading-slug
+ space runs collapsed to one hyphen). All three bugs were fixed and each
+ fix confirmed by direct grep/read-back; the corrected v2 count is 8
+ broken at 4 locations (§5.3).
 
 ## 8. Outstanding items checklist
 
@@ -1047,40 +1047,40 @@ Additional residuals carried forward (from C2/C3, also open):
 > is superseded — pushes and merges have since happened (see §8).
 
 - **No pushes.** All 5 lane commits are local only; this report is
-  committed locally only. Pushing needs the owner's word (main is
-  protected; the feature commit needs a merge with the diverged remote
-  head first — §10).
+ committed locally only. Pushing needs the owner's word (main is
+ protected; the feature commit needs a merge with the diverged remote
+ head first — §10).
 - **No merges, no branch deletions, no consolidation** (owner order
-  2026-11-11 stands).
+ 2026-11-11 stands).
 - **No mainnet or production readiness marked PASS anywhere.** Main's §18
-  gates remain FAIL; no release tags exist.
+ gates remain FAIL; no release tags exist.
 - **Test re-runs not done by the verification lanes:** C2 did not
-  re-execute any test suite (npm/vitest/Python); C3 did not re-execute lane
-  test claims (smoke 217 ok, vitest 144/144, 14/14 unit tests, differential
-  PASS), except feat `node --check` 3/3 PASS hands-on. Those results are
-  the lanes' own claims, recorded in §2 as "completed but not independently
-  reverified".
+ re-execute any test suite (npm/vitest/Python); C3 did not re-execute lane
+ test claims (smoke 217 ok, vitest 144/144, 14/14 unit tests, differential
+ PASS), except feat `node --check` 3/3 PASS hands-on. Those results are
+ the lanes' own claims, recorded in §2 as "completed but not independently
+ reverified".
 - **External links not live-checked:** 1,363 external links counted by C3,
-  none fetched. Live-browser verification (TronScan Approval tab) not done.
+ none fetched. Live-browser verification (TronScan Approval tab) not done.
 - **CI not verified:** actual GitHub Actions runs at these HEADs not
-  inspected; security-audit.yml never run on GitHub; Python installs on CI
-  Python 3.13/3.13.18 not tested (no Python 3.13 on the VM); feature lock
-  generated on Python 3.12 while feature CI targets 3.13.18.
+ inspected; security-audit.yml never run on GitHub; Python installs on CI
+ Python 3.13/3.13.18 not tested (no Python 3.13 on the VM); feature lock
+ generated on Python 3.12 while feature CI targets 3.13.18.
 - **apps/web and apps/android builds not re-run by C1/C3:** web install not
-  run by C1 (lock consistency only, statically verified); M5's manual web
-  results (vitest 144/144) cited, not re-run; Android Gradle build /
-  live-browser Web run NOT re-run by M5 (no code/config under
-  `apps/android` changed; recorded `assembleDebug` exit 0 cited).
+ run by C1 (lock consistency only, statically verified); M5's manual web
+ results (vitest 144/144) cited, not re-run; Android Gradle build /
+ live-browser Web run NOT re-run by M5 (no code/config under
+ `apps/android` changed; recorded `assembleDebug` exit 0 cited).
 - **Whole-graph necessity audit** (every transitive package used) not done
-  — would need a usage/import audit.
+ — would need a usage/import audit.
 - **"Latest stable" version claims, live provider pricing, and the 51-run
-  CI record** were verified by C3 only as text present in the files, not
-  against live sources (C1 did live-check current stable releases, §3.3).
+ CI record** were verified by C3 only as text present in the files, not
+ against live sources (C1 did live-check current stable releases, §3.3).
 - **Crypto check scope:** C3's check is narrow (checked literals + file
-  modes unchanged); it does not establish complete security-behavior
-  equivalence.
+ modes unchanged); it does not establish complete security-behavior
+ equivalence.
 - **No dependency changes were made by C1/C2/C3/C4.** No lockfile was
-  regenerated; no version was upgraded for freshness.
+ regenerated; no version was upgraded for freshness.
 
 ## 10. Push and release status — exact commands (commands only, DO NOT execute)
 
@@ -1305,45 +1305,45 @@ was confirmed on the VM, so no M4 figure enters the total.
 ### This report's commit (lane C4, locally only — NOT pushed)
 
 - File: `MULTIBRANCH-REPORT.md` at the repo root of
-  `/home/boxd/workspace/bawa-builder/bawa`.
+ `/home/boxd/workspace/bawa-builder/bawa`.
 - Branch: local `feature/ai-wallet-builder` (created at `42e765a` in that
-  working copy; the working copy's pre-existing local branch `main` was
-  left untouched at `42e765a`).
+ working copy; the working copy's pre-existing local branch `main` was
+ left untouched at `42e765a`).
 - Message: `docs: consolidated multi-branch audit report (Sol,
-  2026-11-14)`.
+ 2026-11-14)`.
 - Commit SHA: recorded in the C4 lane report
-  (`bawa-consolidate/C4/C4-REPORT.md`) after first-hand verification with
-  `git log --oneline -1` and `git status` clean. (The SHA cannot be
-  printed inside the committed file itself: it is a hash of the file's
-  contents.)
+ (`bawa-consolidate/C4/C4-REPORT.md`) after first-hand verification with
+ `git log --oneline -1` and `git status` clean. (The SHA cannot be
+ printed inside the committed file itself: it is a hash of the file's
+ contents.)
 - A copy of this report also lives in the consolidation lane dir:
-  `/home/boxd/workspace/bawa-consolidate/MULTIBRANCH-REPORT.md`.
+ `/home/boxd/workspace/bawa-consolidate/MULTIBRANCH-REPORT.md`.
 
 ## Appendix — evidence index
 
 - Handoff report: `/home/boxd/workspace/bawa-multibranch/MULTIBRANCH-REPORT.md`
-  (the complete multi-branch audit results; superseded by this consolidated
-  report, which incorporates and extends it).
+ (the complete multi-branch audit results; superseded by this consolidated
+ report, which incorporates and extends it).
 - Lane reports (audit): `bawa-multibranch/main-lane/REPORT.md`,
-  `docs-usecase-split-lane/REPORT.md`,
-  `feat-trust-wallet-reference-implementation-lane/REPORT.md`,
-  `hd-wallet-professional-lane/REPORT.md`,
-  `feature-ai-wallet-builder-lane/REPORT.md` (each with RUN-LOG.jsonl).
+ `docs-usecase-split-lane/REPORT.md`,
+ `feat-trust-wallet-reference-implementation-lane/REPORT.md`,
+ `hd-wallet-professional-lane/REPORT.md`,
+ `feature-ai-wallet-builder-lane/REPORT.md` (each with RUN-LOG.jsonl).
 - Lane reports (verification): `bawa-consolidate/C1/C1-REPORT.md` (+
-  `evidence/`, `prompts/`, `answers/`, `RUN-LOG.jsonl`),
-  `bawa-consolidate/C2/C2-REPORT.md` (+ `evidence/`, `prompts/`, `answers/`,
-  `RUN-LOG.jsonl`), `bawa-consolidate/C3/C3-REPORT.md` (+ `evidence/`,
-  `prompts/`, `answers/`, `RUN-LOG.jsonl`).
+ `evidence/`, `prompts/`, `answers/`, `RUN-LOG.jsonl`),
+ `bawa-consolidate/C2/C2-REPORT.md` (+ `evidence/`, `prompts/`, `answers/`,
+ `RUN-LOG.jsonl`), `bawa-consolidate/C3/C3-REPORT.md` (+ `evidence/`,
+ `prompts/`, `answers/`, `RUN-LOG.jsonl`).
 - Lane C4 (assembly): `bawa-consolidate/C4/C4-REPORT.md`,
-  `bawa-consolidate/C4/NOTES.md`, `bawa-consolidate/C4/RUN-LOG.jsonl`,
-  `bawa-consolidate/C4/prompts/`, `bawa-consolidate/C4/answers/`,
-  `bawa-consolidate/C4/runner-c4.mjs`.
+ `bawa-consolidate/C4/NOTES.md`, `bawa-consolidate/C4/RUN-LOG.jsonl`,
+ `bawa-consolidate/C4/prompts/`, `bawa-consolidate/C4/answers/`,
+ `bawa-consolidate/C4/runner-c4.mjs`.
 - Coordinator notes: `bawa-consolidate/NOTES.md`.
 - Brief: `bawa-consolidate-brief.md`.
 - Bare repo: `bawa-multibranch/repo.git`. Worktrees:
-  `bawa-multibranch/<branch>/` (main, docs-usecase-split,
-  feat-trust-wallet-reference-implementation, hd-wallet-professional,
-  feature-ai-wallet-builder).
+ `bawa-multibranch/<branch>/` (main, docs-usecase-split,
+ feat-trust-wallet-reference-implementation, hd-wallet-professional,
+ feature-ai-wallet-builder).
 
 ## How to read this audit
 
@@ -1358,10 +1358,10 @@ this audit is the history of how the figure looked before it was corrected.
 ## Where to look next
 
 - `branch-audit.md` (this directory) — the branch snapshot from
-  2026-11-14, the day after this audit's first day.
+ 2026-11-14, the day after this audit's first day.
 - `archival-tags.md` (this directory) — the tags that preserve the states
-  this audit checked.
+ this audit checked.
 - `programme-reports-2026-11-20/FINAL-REPORT.md` — the finalisation report
-  for the programme that followed this audit.
+ for the programme that followed this audit.
 - `README.md` (this directory) — the archive's corrections, including any
-  that touch this audit.
+ that touch this audit.

@@ -40,63 +40,63 @@ with 3 Retry buttons. Burst evidence: ~230 external requests in one session,
 36 failed (sochain/Blockscout 429s, solana publicnode 403, BlockCypher CORS).
 
 - **Partial:** unlock fires ~50 requests in the first second across 14
-  `*.publicnode.com` hosts; `portfolioTotal` returned `{partial, "$0.00"}`
-  when all loaded balances were zero. Fix: shared refresh limiter, cap 4
-  concurrent network calls across all three refreshers, retries inside the
-  slot (`wallet-context.tsx`); all-loaded-zero now returns the zero state and
-  the dashboard shows clean `$0.00` + quiet note "Some balances or prices
-  couldn't be checked just now." (`prices.ts`, `dashboard.tsx`). Non-zero
-  partial totals unchanged.
+ `*.publicnode.com` hosts; `portfolioTotal` returned `{partial, "$0.00"}`
+ when all loaded balances were zero. Fix: shared refresh limiter, cap 4
+ concurrent network calls across all three refreshers, retries inside the
+ slot (`wallet-context.tsx`); all-loaded-zero now returns the zero state and
+ the dashboard shows clean `$0.00` + quiet note "Some balances or prices
+ couldn't be checked just now." (`prices.ts`, `dashboard.tsx`). Non-zero
+ partial totals unchanged.
 - **Retry:** `eth.blockscout.com/api` returns HTTP 429 from this egress; no
-  keyless history source exists to adopt. Fix is state handling: history
-  Retry appears only when the wallet/chain has activity
-  (`recent-activity.tsx`, `transaction-history.tsx`, `asset-detail.tsx`).
-  Indexer gap recorded for the gap analysis (keyed/paid indexer or
-  owner-hosted Blockscout is an owner decision).
+ keyless history source exists to adopt. Fix is state handling: history
+ Retry appears only when the wallet/chain has activity
+ (`recent-activity.tsx`, `transaction-history.tsx`, `asset-detail.tsx`).
+ Indexer gap recorded for the gap analysis (keyed/paid indexer or
+ owner-hosted Blockscout is an owner decision).
 - Verified on the fixed build: clean `$0.00` hero at 390/1440, 0
-  "history unavailable", 0 Retry on Activity/Transactions/asset detail —
-  even in a run with CoinGecko fully 429'd.
+ "history unavailable", 0 Retry on Activity/Transactions/asset detail —
+ even in a run with CoinGecko fully 429'd.
 - **Residual (honest):** exactly one Retry remains on the settled dashboard
-  — the Dogecoin row (sochain 429s on every attempt, BlockCypher fallback
-  CORS-blocked in-browser). It is a live retry for a real failed fetch.
-  Decisions needed: keep the DOGE row Retry or remove per-row balance
-  Retries entirely; DOGE provider path.
+ — the Dogecoin row (sochain 429s on every attempt, BlockCypher fallback
+ CORS-blocked in-browser). It is a live retry for a real failed fetch.
+ Decisions needed: keep the DOGE row Retry or remove per-row balance
+ Retries entirely; DOGE provider path.
 
 
 Next: Lane 2.
-## Lane 2 — Fix the found bugs (14 commits, `7fcc978`..`693dcf5`)
+## Lane 2 — Fix the found bugs (14 commits, `7fcc978`.`693dcf5`)
 
 In this section you will find Lane 2: fixing the found bugs in 14 commits.
 
 - **(a) Unused dependencies — DONE.** All 8 removed (`@radix-ui/react-avatar`,
-  `react-popover`, `react-progress`, `react-radio-group`, `react-select`,
-  `react-separator`, `react-toggle`, `react-hook-form`). Knip: 0 unused deps.
+ `react-popover`, `react-progress`, `react-radio-group`, `react-select`,
+ `react-separator`, `react-toggle`, `react-hook-form`). Knip: 0 unused deps.
 - **(b) Duplicates — DONE in part: 63 of 78 groups, 1,149 lines.**
-  jscpd 78 prod-prod groups / 1,332 lines → 15 groups / 183 lines. Biggest
-  first: prices/token-prices/dex-prices helpers, UTXO adapter pieces
-  (`adapters/utxo-shared.ts`), live-price wiring (`screens/use-live-prices.ts`),
-  address codecs (`engine/address-codecs.ts`), coin-type table. 15 groups
-  remain with reasons recorded (hook scaffolding differs in inputs; rows
-  differ in labelling; `fetchJson` cannot be used for the broadcast POST).
+ jscpd 78 prod-prod groups / 1,332 lines → 15 groups / 183 lines. Biggest
+ first: prices/token-prices/dex-prices helpers, UTXO adapter pieces
+ (`adapters/utxo-shared.ts`), live-price wiring (`screens/use-live-prices.ts`),
+ address codecs (`engine/address-codecs.ts`), coin-type table. 15 groups
+ remain with reasons recorded (hook scaffolding differs in inputs; rows
+ differ in labelling; `fetchJson` cannot be used for the broadcast POST).
 - **(c1) send.ts/core.ts split — DONE** (`ec68303`). New
-  `wallet/signing-intent.ts` holds the pure, secret-free model moved
-  byte-for-byte from core.ts; `createPartialSigner`/`withSigningKey` stay in
-  core.ts (mnemonic, raw key bytes).
+ `wallet/signing-intent.ts` holds the pure, secret-free model moved
+ byte-for-byte from core.ts; `createPartialSigner`/`withSigningKey` stay in
+ core.ts (mnemonic, raw key bytes).
 - **(c2) wallet-refresh.ts re-wire — NOT done; proved infeasible without
-  behaviour change.** Six first-hand reasons in the lane report: 4 hardcoded
-  chains vs 21 registry chains; mainnet-only vs devnet-aware; different
-  retry policy (observable under 429s); `refreshing`/`stale` flags the
-  context sets and the UI renders; `bawa:balances-cache:v1` the context
-  writes; token balances not covered at all. Safe part done: canonical
-  `BalanceState`/`BalanceStatus` shared. Decision needed: redesign
-  `createRefresh` + rewrite its characterisation tests, keep it as a
-  tested-but-unused module, or delete it.
+ behaviour change.** Six first-hand reasons in the lane report: 4 hardcoded
+ chains vs 21 registry chains; mainnet-only vs devnet-aware; different
+ retry policy (observable under 429s); `refreshing`/`stale` flags the
+ context sets and the UI renders; `bawa:balances-cache:v1` the context
+ writes; token balances not covered at all. Safe part done: canonical
+ `BalanceState`/`BalanceStatus` shared. Decision needed: redesign
+ `createRefresh` + rewrite its characterisation tests, keep it as a
+ tested-but-unused module, or delete it.
 - **(d) Deep-audit check — DONE.** Deep-audit had landed by then; reviewed
-  its full src diff first-hand. None of its fixed bugs is in Lane 2's scope.
+ its full src diff first-hand. None of its fixed bugs is in Lane 2's scope.
 - **D-02 (Lane 8 referral) — DONE** (`68c3d66`). `/lock` rendered two
-  `<main>` landmarks (fixed in `lock.tsx` and `transaction-detail.tsx`);
-  manual lock was genuinely missing — "Lock now" button added to
-  `AutoLockSetting` on /security, calling existing `lockVault()`.
+ `<main>` landmarks (fixed in `lock.tsx` and `transaction-detail.tsx`);
+ manual lock was genuinely missing — "Lock now" button added to
+ `AutoLockSetting` on /security, calling existing `lockVault()`.
 
 
 Next: Lane 3.
@@ -209,13 +209,13 @@ are not there as asked. Verified first-hand in CDP before touching anything —
 the owner was right:
 
 1. Opening Receive shows no QR at all (step 1 is a network picker; templates
-   live on step 3, two taps away).
+ live on step 3, two taps away).
 2. On the details step the alternates were 40 px (spec: 64 px), below the fold
-   at 390 px (row y 786–862, viewport 844, tab bar from 770), with no heading.
+ at 390 px (row y 786–862, viewport 844, tab bar from 770), with no heading.
 3. For a token with no amount, Payment request was a disabled greyed-out
-   "Not available" box — a third of the feature visibly missing.
+ "Not available" box — a third of the feature visibly missing.
 4. The shown template was never named, and a selected payment template that
-   lost its value silently fell back to the address QR.
+ lost its value silently fell back to the address QR.
 
 Fixed in place (`receive.tsx` + `qr-card.tsx`): small QRs 40 → 64 px with a
 heading naming the shown template ("QR type: Payment request — tap another to
@@ -248,15 +248,15 @@ of 39" is replaced — mostly because code, merges and process answers no
 longer count as "implemented". Five genuinely wrong old verdicts:
 
 - **W-1 C-16:** 980 px breakpoint — the fix exists only on unmerged
-  `desktop-layout-v2`, not in this tree. Decision needed: port just the
-  breakpoint, merge desktop-layout-v2's breakpoint, or accept the mobile
-  layout at 980 px.
+ `desktop-layout-v2`, not in this tree. Decision needed: port just the
+ breakpoint, merge desktop-layout-v2's breakpoint, or accept the mobile
+ layout at 980 px.
 - **W-2 C-25:** 15–17 of 21 items seen working; Web Share files path, live
-  RPC failover, balance-aware ordering and QR templates not shown working.
+ RPC failover, balance-aware ordering and QR templates not shown working.
 - **W-3 C-34:** Receive amount+QR step scrolls at 390×844; template buttons
-  below the fold.
+ below the fold.
 - **W-4 C-21:** DOGE row renders "Balance unavailable" (sochain + BlockCypher
-  both 429 the shared VM IP — environmental, adapter path verified correct).
+ both 429 the shared VM IP — environmental, adapter path verified correct).
 - **W-5 C-13:** P1–P10 not individually re-proven.
 
 The checklist doc (`docs/REVERIFY-CHECKLIST.md`, 322 lines) carries the
@@ -280,16 +280,16 @@ The parallel deep-audit programme merged into token-gaps first
 Two conflicts, both resolved by the coordinator:
 
 1. **`receive.tsx`** (Lane 7 vs deep-audit Lane A): deep-audit put the action
-   row directly under the card (fold fix); Lane 7 put the template heading
-   there. Resolution: heading + small QRs first (the templates own the
-   above-fold slot — the owner's explicit correction), the action row
-   immediately after them (before the amount input). The trade-off is
-   recorded in-code: the actions sit one short scroll below the templates
-   instead of at the card bottom.
+ row directly under the card (fold fix); Lane 7 put the template heading
+ there. Resolution: heading + small QRs first (the templates own the
+ above-fold slot — the owner's explicit correction), the action row
+ immediately after them (before the amount input). The trade-off is
+ recorded in-code: the actions sit one short scroll below the templates
+ instead of at the card bottom.
 2. **`wallet/core.test.ts`** (Lane 2 c1 vs deep-audit): deep-audit imports
-   the moved intent names from `'./core'`; Lane 2 moved them to
-   `'./signing-intent'`. Resolution exactly as Lane 2 prescribed: split the
-   import, keeping `getAccountExtendedPublicKey` in the `'./core'` import.
+ the moved intent names from `'./core'`; Lane 2 moved them to
+ `'./signing-intent'`. Resolution exactly as Lane 2 prescribed: split the
+ import, keeping `getAccountExtendedPublicKey` in the `'./core'` import.
 
 **Coordinator merge verification (rebased tree, CDP, screenshots viewed):**
 fresh disposable wallet — dashboard hero clean `$0.00` at 390 (no Partial),
@@ -313,10 +313,10 @@ In this section you will find the gates on the rebased tree, run first-hand by t
 - `tsc --noEmit`: 0. Build: pass (palette audit passed).
 - Vitest: **90 files, 1,748 passed / 5 skipped**.
 - ESLint: 25 errors, all pre-existing in the 3 unmodified
-  `apps/web/scripts/*.mjs` files (identical on baseline).
+ `apps/web/scripts/*.mjs` files (identical on baseline).
 - `npm audit`: 0 vulnerabilities. Root `npm test`: 0.
 - E2E: not run on this tree (deep-audit fixed the harness and ran 23/24
-  on its own tree; this tree's changes are covered by vitest + CDP above).
+ on its own tree; this tree's changes are covered by vitest + CDP above).
 
 
 Next: the skills and repos actually used.
@@ -326,19 +326,19 @@ In this section you will find the skills and repos actually used.
 
 - Lane 1: `cdp-visual-verification` (read in full on the VM).
 - Lane 2: `repo-hygiene-scan`, `dead-code-cleanup`,
-  `code-review-and-quality` (read in full on the VM).
+ `code-review-and-quality` (read in full on the VM).
 - Lane 3: `product-marketing` (read in full on the VM); competitor
-  presentation mined from MetaMask, Trust Wallet and BlueWallet public
-  homepages/listings.
+ presentation mined from MetaMask, Trust Wallet and BlueWallet public
+ homepages/listings.
 - Lane 4: `copywriting`, `writing-guidelines`, `documentation-and-adrs`,
-  `markdown-mermaid-writing`, `cdp-visual-verification` (read in full on
-  the VM); READMEs mined live from MetaMask, Trust Wallet, BlueWallet,
-  RainbowKit, shadcn-ui.
+ `markdown-mermaid-writing`, `cdp-visual-verification` (read in full on
+ the VM); READMEs mined live from MetaMask, Trust Wallet, BlueWallet,
+ RainbowKit, shadcn-ui.
 - Lane 5: `markdown-mermaid-writing`, `diagram-design` (read in full on
-  the VM).
+ the VM).
 - Lane 7: `cdp-visual-verification` (read in full on the VM).
 - Lane 8: `order-traceability-checklist`, `cdp-visual-verification`
-  (read in full on the VM; both fixed on the VM and synced to the sandbox).
+ (read in full on the VM; both fixed on the VM and synced to the sandbox).
 
 
 Next: what is still open.
@@ -372,33 +372,33 @@ camera scan; review/sign CDP-unverified) are still open, as is the
 keyed-indexer decision in item 8.
 
 1. Main QR 136 px vs the 192 px spec (see merge note).
-   ✓ SUPERSEDED (see "Resolved since" above): the QR card was flattened to polished style B with 7 templates A–G and QR codes at 60–62% of card width (QR-card programme). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
+ ✓ SUPERSEDED (see "Resolved since" above): the QR card was flattened to polished style B with 7 templates A–G and QR codes at 60–62% of card width (QR-card programme). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 2. DOGE row Retry — keep it or remove per-row balance Retries entirely;
-   DOGE provider path (no working browser fallback when SoChain rate-limits).
-   ✓ RESOLVED (see "Resolved since" above): the DOGE row Retry is gone — zero per-row Retry buttons, one list-level Retry only when at least one balance failed (P0, `3db591e`). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
+ DOGE provider path (no working browser fallback when SoChain rate-limits).
+ ✓ RESOLVED (see "Resolved since" above): the DOGE row Retry is gone — zero per-row Retry buttons, one list-level Retry only when at least one balance failed (P0, `3db591e`).
 3. 980 px breakpoint (D-01): port it, merge desktop-layout-v2's breakpoint,
-   or accept the mobile layout at 980 px.
-   ✓ RESOLVED (see "Resolved since" above): the 980 px breakpoint is merged (shell-only, `34849a2`). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
+ or accept the mobile layout at 980 px.
+ ✓ RESOLVED (see "Resolved since" above): the 980 px breakpoint is merged (shell-only, `34849a2`).
 4. Refresh re-wire: redesign `createRefresh` + rewrite its characterisation
-   tests, keep it as a tested-but-unused module, or delete it.
-   ✓ RESOLVED (see "Resolved since" above): moot — `wallet-refresh.ts` was deleted by fix-all Lane H (823 lines). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
+ tests, keep it as a tested-but-unused module, or delete it.
+ ✓ RESOLVED (see "Resolved since" above): moot — `wallet-refresh.ts` was deleted by fix-all Lane H (823 lines).
 5. Token rows devnet fiat suppression — deliberate or bug?
-   (`getTokenRowModel` passes `devnet=false`.)
-   ✓ RESOLVED (see "Resolved since" above): it was a bug, fixed by fix-all Lane H. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
+ (`getTokenRowModel` passes `devnet=false`.)
+ ✓ RESOLVED (see "Resolved since" above): it was a bug, fixed by fix-all Lane H.
 6. Receive: surface the QR on step 1, or leave the flow as is (Lane 7).
 7. Lane 3: confirm the Create card back on Welcome stands (reverses Lane C
-   `2e8d708`); the quiet "couldn't be checked" note under a fresh wallet's
-   $0.00; "Coming soon" cards dominating Create (4 of 6).
-   ✓ PARTLY RESOLVED (see "Resolved since" above): the /create hub is deleted (P0, `33f1ff1`) — one "Create wallet" button straight to `/create-wallet`, so the "Coming soon" cards question is gone with it. The Create-card and "couldn't be checked" note parts are not covered by that resolution and stay open. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
+ `2e8d708`); the quiet "couldn't be checked" note under a fresh wallet's
+ $0.00; "Coming soon" cards dominating Create (4 of 6).
+ ✓ PARTLY RESOLVED (see "Resolved since" above): the /create hub is deleted (P0, `33f1ff1`) — one "Create wallet" button straight to `/create-wallet`, so the "Coming soon" cards question is gone with it. The Create-card and "couldn't be checked" note parts are not covered by that resolution and stay open.
 8. History indexer gap (keyed/paid indexer or owner-hosted Blockscout);
-   Fantom price always "Price expired" (CoinGecko quote ~6.2 h stale vs
-   10-min window); refresh-burst staggering design.
-   ✓ PARTLY RESOLVED (see "Resolved since" above): Gnosis and Linea history are fixed (keyless gnosisscan.io `d06a224`, Linea Etherscan V2 with retry) and Fantom pricing now has a CoinLore leg. Blocked history chains are now 7 (bsc, base, opbnb, metis, fantom, mode, hemi) — Mode and Hemi joined in Phase 1A, Base was blocked 2026-12-02 (M-26); the keyed-indexer decision for them stays open. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18/F42.)
+ Fantom price always "Price expired" (CoinGecko quote ~6.2 h stale vs
+ 10-min window); refresh-burst staggering design.
+ ✓ PARTLY RESOLVED (see "Resolved since" above): Gnosis and Linea history are fixed (keyless gnosisscan.io `d06a224`, Linea Etherscan V2 with retry) and Fantom pricing now has a CoinLore leg. Blocked history chains are now 7 (bsc, base, opbnb, metis, fantom, mode, hemi) — Mode and Hemi joined in Phase 1A, Base was blocked 2026-12-02 (M-26); the keyed-indexer decision for them stays open. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18/F42.)
 9. Reference-repo link for the README showcase — still missing; nothing
-   from it was used or invented.
+ from it was used or invented.
 10. Live camera scan path — unverified on a real device; needs the owner's
-    phone. Review/sign steps — CDP-unverified (vitest-covered only).
-    ✓ PARTLY RESOLVED 2026-11-29: the review/sign part is closed — the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b…682a05`, block 160,185,250), proving review, sign and broadcast for a funded flow. The live-camera scan part remains open (needs the owner's phone). (Marked by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F42.)
+ phone. Review/sign steps — CDP-unverified (vitest-covered only).
+ ✓ PARTLY RESOLVED 2026-11-29: the review/sign part is closed — the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b…682a05`, block 160,185,250), proving review, sign and broadcast for a funded flow. The live-camera scan part remains open (needs the owner's phone). (Marked by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F42.)
 
 
 Next: the programme record locations.
@@ -407,9 +407,9 @@ Next: the programme record locations.
 In this section you will find where the programme records live.
 
 - Lane reports: `/home/boxd/workspace/bawa-marketing-fix/LANE{1,2,3,4,5,7,8}-REPORT.md`
-  on gray-pinee (Lane 6 in the merge note below).
+ on gray-pinee (Lane 6 in the merge note below).
 - CDP evidence: Lane 1 `/home/boxd/workspace/bawa-mkt-l1/cdp/`, Lane 7
-  `cdp-l7/` in its worktree, Lane 8 `/home/boxd/workspace/bawa-mkt-l8/cdp/`,
-  coordinator merge probe `/home/boxd/workspace/bawa-marketing-fix/cdp-merge/`.
+ `cdp-l7/` in its worktree, Lane 8 `/home/boxd/workspace/bawa-mkt-l8/cdp/`,
+ coordinator merge probe `/home/boxd/workspace/bawa-marketing-fix/cdp-merge/`.
 - Worktrees: `bawa-marketing-fix-worktree` (programme branch),
-  `bawa-mkt-l1/l2/l3/l4/l5/l7/l8-worktree` (lanes, detached).
+ `bawa-mkt-l1/l2/l3/l4/l5/l7/l8-worktree` (lanes, detached).

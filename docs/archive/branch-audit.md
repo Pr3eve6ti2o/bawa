@@ -45,20 +45,20 @@ is reproducible from either side.
 ## What the audit found
 
 - **Five branches, five purposes.** Each branch had a distinct job, and
-  no two branches duplicated each other's work. The audit found no
-  branch that was a pure copy of another.
+ no two branches duplicated each other's work. The audit found no
+ branch that was a pure copy of another.
 - **The main line was behind the feature lines.** `main` at `16c074e`
-  did not contain the work on the other four branches. That was expected:
-  the branches were lanes in progress, not yet merged.
+ did not contain the work on the other four branches. That was expected:
+ the branches were lanes in progress, not yet merged.
 - **The AI wallet-builder line was the most active.** The
-  `feature/ai-wallet-builder` branch carried the pivot work (ADR-0002)
-  and the mainnet gap assessment's base (see
-  `mainnet-gap-assessment.md`, which was assessed at the `85b8d47` tip).
+ `feature/ai-wallet-builder` branch carried the pivot work (ADR-0002)
+ and the mainnet gap assessment's base (see
+ `mainnet-gap-assessment.md`, which was assessed at the `85b8d47` tip).
 - **The recommendation was to keep all five.** On 2026-11-14, with all
-  five lanes in progress, deleting any branch would have lost work in
-  progress. That recommendation was correct on its date and was
-  superseded on 2026-11-20, when the lanes landed and the deletions
-  became safe (see the status note above).
+ five lanes in progress, deleting any branch would have lost work in
+ progress. That recommendation was correct on its date and was
+ superseded on 2026-11-20, when the lanes landed and the deletions
+ became safe (see the status note above).
 
 ## How to read this snapshot
 
@@ -72,11 +72,11 @@ is in `docs/DECISIONS.md` §20 and in the archival programme reports in
 ## Where to look next
 
 - `branch-doc-status.md` (this directory) — the documentation lane's
-  status on 2026-11-20, including the ADR numbering collision and the
-  quality-gate failures.
+ status on 2026-11-20, including the ADR numbering collision and the
+ quality-gate failures.
 - `multibranch-report.md` (this directory) — the consolidated audit of
-  the same five branches, with the lane-by-lane verification.
+ the same five branches, with the lane-by-lane verification.
 - `docs/DECISIONS.md` §20 — the decision that superseded this audit's
-  recommendation.
+ recommendation.
 - `programme-reports-2026-11-20/FINAL-REPORT.md` — the finalisation
-  report for the 2026-11-20 programme that deleted the branches.
+ report for the 2026-11-20 programme that deleted the branches.

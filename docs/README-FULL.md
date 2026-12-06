@@ -576,11 +576,11 @@ Next: wallet generation.
 
 In this section you will learn to generate a wallet — the command, the two confirmations, and the completion output.
 
-### Step 1 — Prepare.
+### Step 1 — Prepare
 
 Work from the repository root in a Unix-like shell on an interactive terminal, with the virtual environment from §7 active. Use an isolated working copy on a trusted machine. The generator refuses to run without a controlling terminal.
 
-### Step 2 — Run the generation command.
+### Step 2 — Run the generation command
 
 From the repository root, run this command with no flags for a first wallet:
 
@@ -588,7 +588,7 @@ From the repository root, run this command with no flags for a first wallet:
 python3 tools/make_wallet.py
 ```
 
-### Step 3 — Answer the two confirmations on the terminal.
+### Step 3 — Answer the two confirmations on the terminal
 
 The mnemonic and the data key are shown only on the controlling terminal (`/dev/tty`), never in subprocess stdout. Do not record the terminal session.
 
@@ -596,7 +596,7 @@ The first prompt is `Type the first word of the seed phrase to confirm you wrote
 
 The second prompt is `Type SAVED to confirm you stored the data key: `. After storing the data key, enter `SAVED`. Anything other than `SAVED` stops the run with `Data key confirmation failed — not writing seed.enc.json`, and no seed bundle is written.
 
-### Step 4 — Read the completion output.
+### Step 4 — Read the completion output
 
 A successful run prints:
 
@@ -691,7 +691,7 @@ PY
 >
 > With overrides, the paths change but the required modes do not. A failed check prints `STOP:` and exits with status 1. Do not continue.
 
-Never put mnemonics, passphrases—including your vault unlock passphrase—seed bytes, xprv/zprv, or the AES recovery data key in `.env`.
+Never put mnemonics, passphrases,including your vault unlock passphrase,seed bytes, xprv/zprv, or the AES recovery data key in `.env`.
 
 **Step 6 — Check completion output**
 
@@ -804,9 +804,9 @@ The path's purpose, coin and account levels remain the caller's responsibility: 
 The public-version allow-lists are:
 
 - `btc`: `zpub` (`04b24746`) only (M-02: BIP-84 policy — a `ypub`
-  (`049d7cb2`) or legacy `xpub` (`0488b21e`) is rejected, because
-  `derive.js` would otherwise return `bc1q` addresses a BIP-49/legacy
-  wallet does not track).
+ (`049d7cb2`) or legacy `xpub` (`0488b21e`) is rejected, because
+ `derive.js` would otherwise return `bc1q` addresses a BIP-49/legacy
+ wallet does not track).
 - `eth` and `trx`: `xpub` (`0488b21e`) only.
 
 Every version-distinguishable chain mismatch is rejected by `derive.js` with exit status 2. However, BTC, ETH and TRX `xpub` keys share version `0488b21e`: an `xpub` carries no chain tag, so a cross-chain `xpub` swap between those three is undetectable from serialisation alone. In that shared-version case, `derive.js` can still return a valid-looking wrong-chain address with exit status 0. Successful address validation does not establish the key's chain or account provenance.
@@ -883,7 +883,7 @@ node compare.js
 >
 > At `e3b65fb832db287fdc8d54794980dd0b3456cc12`, the command runs with exit status 0 and prints the three comparison lines (verified 2026-11-08: compare.js 9/9 against an independent bip_utils re-derivation). At the former pin `082f7915` parsing failed with exit status 1.
 >
-> The intended successful output is three lines—BTC, ETH and TRX—with addresses at indexes 0, 1 and 2 in that order on each line. Compare those addresses with §9 using the same keys and paths.
+> The intended successful output is three lines,BTC, ETH and TRX,with addresses at indexes 0, 1 and 2 in that order on each line. Compare those addresses with §9 using the same keys and paths.
 
 Runtime failures write `FATAL: ...` to stderr and exit with status 1. If you see `FATAL: missing <chain> xpub in <envPath>`, check the corresponding XPUB entry and confirm that you selected the intended environment file. At the former pin 082f7915, the parsing failure occurred before these runtime checks.
 
@@ -1205,7 +1205,7 @@ Do not casually overwrite your seed bundle (the encrypted `seed.enc.json` file) 
 
 **Step 1 — Fetch and record the new commit (§4).**
 
-From the original directory (the one you cloned into), fetch and update it. That directory was never detached — §4 pins the code in a separate worktree — so `git pull` applies here. Require a clean tree in both directories first (`git status --short` prints nothing in each); stop and resolve any reported changes.
+From the original directory (the one you cloned into), fetch and update it. That directory was never detached, §4 pins the code in a separate worktree, so `git pull` applies here. Require a clean tree in both directories first (`git status --short` prints nothing in each); stop and resolve any reported changes.
 
 ```sh
 git fetch origin
@@ -1330,17 +1330,17 @@ Bawa is a wallet reference project. It is not a hosted wallet, a custodian, an e
 
 What Bawa protects, and what it does not: Bawa's trusted, offline side creates the mnemonic, seed, private material and account-level public roots. The online RPC and indexer receive only the public information needed to watch accounts. Treat that online environment as something an attacker might inspect, collect logs from, repeatedly restart or take over; it must not receive seed material. The generator sends the mnemonic and data-encryption key to its controlling terminal rather than ordinary subprocess stdout/stderr — this reduces incidental logging; it does not defeat a hostile OS or terminal, a debugger, crash dumps, swap or memory snapshots. JavaScript and WebAssembly cannot promise that every secret copy has been securely erased; encrypting saved material also leaves plaintext exposed while a mnemonic is created or recovered.
 
-Assets: the mnemonic (24 words, BIP-39), the seed (64 bytes), the data key (256-bit random), private keys and account-level public roots, the encrypted seed bundle (seed.enc.json), the .env file with public roots, and the vault unlock passphrase. Highest sensitivity: the mnemonic, the seed, the data key, private keys. Privacy-sensitive public material: account-level public roots (xpubs/zpubs) — they reveal addresses and balances, so keep them out of public commits, issues, screenshots and support logs; use placeholders in examples and redact diagnostic material.
+Assets: the mnemonic (24 words, BIP-39), the seed (64 bytes), the data key (256-bit random), private keys and account-level public roots, the encrypted seed bundle (seed.enc.json), the.env file with public roots, and the vault unlock passphrase. Highest sensitivity: the mnemonic, the seed, the data key, private keys. Privacy-sensitive public material: account-level public roots (xpubs/zpubs) — they reveal addresses and balances, so keep them out of public commits, issues, screenshots and support logs; use placeholders in examples and redact diagnostic material.
 
-Filesystem rules: secrets/ 0700; seed.enc.json 0600; seed-backup/ 0700; backup copy 0600; .env 0600. The seed bundle is verified with tools/decrypt_seed.py plus the separate offline data key — never with a vault unlock passphrase. Keep seed words, private signing keys and their extended forms out of public commits, issues, screenshots and support logs; the same applies to keys used to decrypt recovery data, .env files used in production, wallet-backup artefacts, account/service credentials.
+Filesystem rules: secrets/ 0700; seed.enc.json 0600; seed-backup/ 0700; backup copy 0600;.env 0600. The seed bundle is verified with tools/decrypt_seed.py plus the separate offline data key — never with a vault unlock passphrase. Keep seed words, private signing keys and their extended forms out of public commits, issues, screenshots and support logs; the same applies to keys used to decrypt recovery data,.env files used in production, wallet-backup artefacts, account/service credentials.
 
 Dependency rules: every dependency is pinned exactly — @trustwallet/wallet-core 4.9.3, cryptography==50.0.2, bip-utils==2.12.3, Node >=22 <23, Python >=3.11. Wallet Core 4.9.2 was demonstrated (D21, 2026-11-08) but the repository has since been re-pinned to 4.9.3 (E02, 2026-11-13). Live verification in this guide used Node v24.22.2, outside the declared `>=22 <23` range — the suite was re-run on Node v22.23.4 on 2026-11-08 with identical results (D22). Version pins are not a lockfile; a root `package-lock.json` now exists (added 2026-11-23, commit `7328f93`), and `apps/web/package-lock.json` and `tools/hdwallet-gen/package-lock.json` are committed project lockfiles whose existence alone proves neither clean-install provenance nor reproduction of the exact tested dependency graph. Review every dependency change; do not add a dependency without a stated reason and a pinned version.
 
-Limitations, stated plainly: no zeroisation guarantee; no protection from a compromised OS, debugger, core dump, swap or memory capture, or a malicious terminal; no claim that the Android vault, Keystore or signing flows are verified on device (335 unit tests — see §18; was 57 on 2026-11-28); no claim that any pinned dependency graph or lockfile exists that the repo does not have; never describe a value, timeout or policy as "repository-defined" without a cited file:line — auto-lock in the web wallet is now an optional setting, off by default, with a duration choice on /security (`apps/web/src/wallet/auto-lock.ts`); never claim the repo broadcasts transactions or sends funds on non-EVM chains — the example web wallet broadcasts EVM transactions (first live send 2026-11-29, OP Mainnet) and offline signing is the limit elsewhere; never claim TON compatibility with any specific wallet; never claim recovery is tested until a rehearsal has been executed on a clean install and recorded (see §18 — the rehearsal is still open).
+Limitations, stated plainly: no zeroisation guarantee; no protection from a compromised OS, debugger, core dump, swap or memory capture, or a malicious terminal; no claim that the Android vault, Keystore or signing flows are verified on device (335 unit tests, see §18; was 57 on 2026-11-28); no claim that any pinned dependency graph or lockfile exists that the repo does not have; never describe a value, timeout or policy as "repository-defined" without a cited file:line, auto-lock in the web wallet is now an optional setting, off by default, with a duration choice on /security (`apps/web/src/wallet/auto-lock.ts`); never claim the repo broadcasts transactions or sends funds on non-EVM chains, the example web wallet broadcasts EVM transactions (first live send 2026-11-29, OP Mainnet) and offline signing is the limit elsewhere; never claim TON compatibility with any specific wallet; never claim recovery is tested until a rehearsal has been executed on a clean install and recorded (see §18, the rehearsal is still open).
 
-Never publish: seed words, private keys, data keys, vault unlock passphrases, .env files used in production, wallet-backup artefacts, account/service credentials. Never claim "secure", "safe", "secure because encrypted", "production-ready", "ready" or "ready for real money" about anything unverified. Never claim "audited" or "reviewed" without scope, reviewer, date and evidence. Never claim mainnet send from this guide set: the guide set does not cover it — the example web wallet's live EVM send is recorded in SEND-FLOW.md §§11–12 and DECISIONS.md §73, not in this set; any further mainnet-send work is a separate, reviewed change outside this set, and passing the gates does not authorise it.
+Never publish: seed words, private keys, data keys, vault unlock passphrases,.env files used in production, wallet-backup artefacts, account/service credentials. Never claim "secure", "safe", "secure because encrypted", "production-ready", "ready" or "ready for real money" about anything unverified. Never claim "audited" or "reviewed" without scope, reviewer, date and evidence. Never claim mainnet send from this guide set: the guide set does not cover it — the example web wallet's live EVM send is recorded in SEND-FLOW.md §§11–12 and DECISIONS.md §73, not in this set; any further mainnet-send work is a separate, reviewed change outside this set, and passing the gates does not authorise it.
 
-Incident response (per-scenario playbook): lost or stolen device — revoke the device's access, change the vault unlock passphrase, and move funds to a fresh wallet if the device held signing ability; a changed vault password cannot secure an exposed phrase — only a fresh seed and migration can. Compromised vault — treat the phrase as exposed: create a fresh wallet, move everything, retire the old wallet. Disclosed phrase — the same: fresh wallet, move everything, retire the old wallet. In every case, record what happened, what was moved, and what was retired, without recording secrets.
+Incident response (per-scenario playbook): lost or stolen device, revoke the device's access, change the vault unlock passphrase, and move funds to a fresh wallet if the device held signing ability; a changed vault password cannot secure an exposed phrase, only a fresh seed and migration can. Compromised vault — treat the phrase as exposed: create a fresh wallet, move everything, retire the old wallet. Disclosed phrase — the same: fresh wallet, move everything, retire the old wallet. In every case, record what happened, what was moved, and what was retired, without recording secrets.
 
 Disclosure: OPEN ITEM, owned by the maintainers — no vulnerability-disclosure channel is documented. Send vulnerability reports to the repository maintainers through a private reporting route; do not invent one here, and keep exploit-enabling details out of public issues.
 
@@ -1387,7 +1387,7 @@ Pin note: this rewrite is pinned to e3b65fb832db287fdc8d54794980dd0b3456cc12. Th
 
 What passing does NOT prove: passing the readiness gates does not prove the guide is safe; passing the release gates does not prove it is production-ready; passing any gate does not authorise mainnet use; a successful build or testnet send does not replace the release gates. No gate may be marked passed on the basis of a check that was not run, a file that does not exist in the pinned tree, or a count that combines test layers (never combine counts — no "86/86").
 
-Platform gates (mapped from the Web and Android guides): Web fixture gate — enforced in-engine plus offline engine tests; no live-network gate run (the integrated browser flow was run end to end on 2026-11-08: 14 PASS, 0 FAIL, 3 INFO across 17 steps; send, sign and broadcast were not exercised — no testnet funds). Android fixture gate — defined, pure-logic half checked (335 unit tests); the on-device gate ran and PASSED (Phase 1C, emulator AVD p1c — ETH index-0 from the repo test xpub = published fixture `0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7`; see `docs/14`, DECISIONS §80, `docs/android-evidence.md`). The Core 4.8.4 AAR is in-tree (Step 4, commit `f9f312b`, 2026-11-28; `ENGINE_BINDING_AVAILABLE` is `true` — see `apps/android/TWC-AAR.md`). Android debug APK — a debug APK has been built: `./gradlew assembleDebug` succeeded on 2026-11-27 (1m 49s, 33 tasks) on loud-stone, so the build steps are a verified path for a debug APK; the debug APK has since been installed and launched on an emulator (Step 3, `e20cee6`) and the on-device fixture gate has run and passed (Phase 1C). (Corrected 2026-12-02, fix-audit-3 C-H04: this paragraph previously said the on-device gate had never run.)
+Platform gates (mapped from the Web and Android guides): Web fixture gate, enforced in-engine plus offline engine tests; no live-network gate run (the integrated browser flow was run end to end on 2026-11-08: 14 PASS, 0 FAIL, 3 INFO across 17 steps; send, sign and broadcast were not exercised, no testnet funds). Android fixture gate, defined, pure-logic half checked (335 unit tests); the on-device gate ran and PASSED (Phase 1C, emulator AVD p1c, ETH index-0 from the repo test xpub = published fixture `0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7`; see `docs/14`, DECISIONS §80, `docs/android-evidence.md`). The Core 4.8.4 AAR is in-tree (Step 4, commit `f9f312b`, 2026-11-28; `ENGINE_BINDING_AVAILABLE` is `true` — see `apps/android/TWC-AAR.md`). Android debug APK — a debug APK has been built: `./gradlew assembleDebug` succeeded on 2026-11-27 (1m 49s, 33 tasks) on loud-stone, so the build steps are a verified path for a debug APK; the debug APK has since been installed and launched on an emulator (Step 3, `e20cee6`) and the on-device fixture gate has run and passed (Phase 1C). (Corrected 2026-12-02, fix-audit-3 C-H04: this paragraph previously said the on-device gate had never run.)
 
 
 Next: about this guide and the builder programme.

@@ -31,50 +31,50 @@ preserves its conclusions, which are in the checks and findings below.
 ## Checks
 
 - **Python pins versus lockfile.** The Python pins (the versions the
-  requirements files state) were compared against the lockfile (the
-  versions actually installed). A pin and a lockfile that disagree mean
-  two different installs from the same repository, which is how "works
-  on my machine" starts.
+ requirements files state) were compared against the lockfile (the
+ versions actually installed). A pin and a lockfile that disagree mean
+ two different installs from the same repository, which is how "works
+ on my machine" starts.
 - **The `requests` floor pin.** The `requests` library carries a floor
-  pin — a minimum version, not an exact one — and the lane verified the
-  floor is justified: it exists because `pytoniq-core-fork` needs a
-  `requests` version at or above the floor, and a lower version would
-  break that fork. A floor pin without a justification is a guess; this
-  one has a reason, recorded here.
+ pin, a minimum version, not an exact one, and the lane verified the
+ floor is justified: it exists because `pytoniq-core-fork` needs a
+ `requests` version at or above the floor, and a lower version would
+ break that fork. A floor pin without a justification is a guess; this
+ one has a reason, recorded here.
 - **Licences.** Every dependency's licence was checked and recorded. A
-  dependency without a known licence is a risk the programme carries
-  silently, so the check names the licence for each one.
+ dependency without a known licence is a risk the programme carries
+ silently, so the check names the licence for each one.
 - **Web dependencies: 60 verified used.** The web wallet declares 60
-  dependencies, and the lane verified each one is actually imported by
-  something in the tree. A declared-but-unused dependency is dead weight
-  that must keep building and keep being audited.
+ dependencies, and the lane verified each one is actually imported by
+ something in the tree. A declared-but-unused dependency is dead weight
+ that must keep building and keep being audited.
 - **Wallet Core 4.9.3.** The Wallet Core pin (ADR-0001) was verified:
-  exactly 4.9.3, in the manifest and in the lockfile, with the WASM
-  binary's size and hash matching the verified values.
+ exactly 4.9.3, in the manifest and in the lockfile, with the WASM
+ binary's size and hash matching the verified values.
 - **Gradle: AGP 8.2.2, Kotlin 1.9.22.** The Android Gradle Plugin version
-  (8.2.2) and the Kotlin version (1.9.22) were verified against the
-  Gradle files.
+ (8.2.2) and the Kotlin version (1.9.22) were verified against the
+ Gradle files.
 - **`.npmrc` inconsistency.** The two `.npmrc` files (root and
-  `apps/web/`) disagreed with each other. The inconsistency was found
-  here and fixed as part of the fixes below — and it matters beyond
-  tidiness, because the `ignore-scripts=true` setting in those files is
-  what later disabled the WASM prebuild hook (see ADR-0001's consequences
-  note).
+ `apps/web/`) disagreed with each other. The inconsistency was found
+ here and fixed as part of the fixes below — and it matters beyond
+ tidiness, because the `ignore-scripts=true` setting in those files is
+ what later disabled the WASM prebuild hook (see ADR-0001's consequences
+ note).
 
 ## Fixes
 
 Five files were fixed as a result of the checks:
 
 - **`jsqr`, `long`, and `viem` pinned.** Three JavaScript dependencies
-  were pinned to exact versions where they had been ranges. `long` is
-  needed explicitly because the signing code's `SigningInput` int64
-  fields require `Long` values and plain numbers fail the typecheck;
-  `viem` is the Ethereum library the adapter uses; `jsqr` is the QR
-  decoder.
+ were pinned to exact versions where they had been ranges. `long` is
+ needed explicitly because the signing code's `SigningInput` int64
+ fields require `Long` values and plain numbers fail the typecheck;
+ `viem` is the Ethereum library the adapter uses; `jsqr` is the QR
+ decoder.
 - **Licences recorded.** The licence for each dependency was recorded
-  where it had been missing.
+ where it had been missing.
 - **`.npmrc` inconsistency fixed.** The two `.npmrc` files were made
-  consistent with each other.
+ consistent with each other.
 
 ## Findings per branch
 
@@ -113,15 +113,15 @@ Read this report as the record of the dependency files' state on
 2026-11-20: 60 web dependencies verified used, Wallet Core pinned at
 4.9.3, Gradle at AGP 8.2.2 and Kotlin 1.9.22, five files fixed, and the
 `.npmrc` inconsistency found and fixed. The dependency files have changed
-since — new adapters, new chains, new versions — and the current state is
+since, new adapters, new chains, new versions, and the current state is
 in the manifests and lockfiles themselves. This report is the evidence
 that the files were checked, not a substitute for reading them.
 
 ## Where to look next
 
 - `DIAGNOSTICS.md` (this folder) — the health measurements, including
-  the dependency health this lane's work feeds into.
+ the dependency health this lane's work feeds into.
 - `../lane-evidence-2026-11-20/report-b.md` — the Lane B registry
-  report, whose catalogue sources this lane's dependency checks support.
+ report, whose catalogue sources this lane's dependency checks support.
 - `docs/adr/0001-wallet-core-pin.md` — the Wallet Core pin.
 - `docs/adr/0005-adopted-libraries.md` — the adopted libraries.

@@ -40,8 +40,8 @@ registry itself (`apps/web/src/wallet/chains.ts`) and its current sources.
 ## Where to look next
 
 - `report-b.md` (this folder) — the Lane B report this evidence
-  supports.
+ supports.
 - `../programme-reports-2026-11-20/LANE-C-REPORT.md` — the Lane C
-  requirements report, which verified the dependency files the registry
-  rests on.
+ requirements report, which verified the dependency files the registry
+ rests on.
 - `README.md` (in `docs/archive/`) — the archive's corrections.

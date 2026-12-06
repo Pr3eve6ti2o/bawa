@@ -3,20 +3,20 @@
 ## Scope and status
 
 - **Lane:** UI/UX research + spec, `panel-rebuild/fix-perf-ui-b`,
-  worktree `/home/boxd/workspace/bawa-panel-rebuild/fix-perf-b/`
-  (removed with the programme; the worktree no longer exists), base
-  `f9512b4` (`panel-rebuild/fix-preview`).
+ worktree `/home/boxd/workspace/bawa-panel-rebuild/fix-perf-b/`
+ (removed with the programme; the worktree no longer exists), base
+ `f9512b4` (`panel-rebuild/fix-preview`).
 - **Date:** 2026-11-19. **Model:** gpt-6.1-sol, API 1 only, max reasoning.
-  **Status:** research + specification only — no `apps/web` code was
-  edited in this lane. Lane C implements from this file.
-- **Owner order:** 2026-11-19 ~15:19 IST — "UI/UX is garbage — scrape
-  some of the wallets UI UX and use it in ours" and "check Trust Wallet
-  GitHub — you might find something interesting there".
+ **Status:** research + specification only — no `apps/web` code was
+ edited in this lane. Lane C implements from this file.
+- **Owner order:** 2026-11-19 ~15:19 IST, "UI/UX is garbage, scrape
+ some of the wallets UI UX and use it in ours" and "check Trust Wallet
+ GitHub — you might find something interesting there".
 - **Governs:** all eight screens — Welcome/generator, create-wallet
-  flow, import, dashboard, asset list / asset detail, receive (address +
-  QR), send (+ review), lock (+ security settings). Each section is
-  precise enough to build from: layout, spacing, type, colour tokens,
-  behaviour, states, and a REMOVE list.
+ flow, import, dashboard, asset list / asset detail, receive (address +
+ QR), send (+ review), lock (+ security settings). Each section is
+ precise enough to build from: layout, spacing, type, colour tokens,
+ behaviour, states, and a REMOVE list.
 
 **Status (2026-11-28 docs-audit-b, HEAD `ceade79`):** this spec is a
 dated 2026-11-19 research record. Its visual direction (Bawa Balanced /
@@ -59,26 +59,26 @@ screens; the app now has 23.
 ## How to read this spec
 
 - **VERIFIED FIRST-HAND** — read from the live source (GitHub API / raw
-  file, Help Center article, or this repo's own code) on 2026-11-19.
-  Lane C may rely on these.
+ file, Help Center article, or this repo's own code) on 2026-11-19.
+ Lane C may rely on these.
 - **SOL** — a gpt-6.1-sol section (calls B1–B7, prompts in
-  `lane/fix-perf-ui-b/b*-*.md`, outputs in `lane/fix-perf-ui-b/b*-out.md`).
-  Sol has no browsing in-session; every Sol section was written against
-  verified facts supplied in its prompt, and Sol marked anything beyond
-  them "not specified". Where Sol proposed dimensions, they are labelled
-  as proposals, not measured wallet values.
+ `lane/fix-perf-ui-b/b*-*.md`, outputs in `lane/fix-perf-ui-b/b*-out.md`).
+ Sol has no browsing in-session; every Sol section was written against
+ verified facts supplied in its prompt, and Sol marked anything beyond
+ them "not specified". Where Sol proposed dimensions, they are labelled
+ as proposals, not measured wallet values.
 - **COORDINATOR PROPOSAL** — a value the coordinator (not a real wallet)
-  proposes so Lane C does not have to guess, with its provenance stated.
-  The owner / Lane C may change it; it is not a verified wallet fact.
+ proposes so Lane C does not have to guess, with its provenance stated.
+ The owner / Lane C may change it; it is not a verified wallet fact.
 - **NOT SPECIFIED** — no source states it. Lane C confirms before
-  building that detail; it must not be invented silently.
+ building that detail; it must not be invented silently.
 - **Licence key.** *Code reuse* — only code/assets under a permitting
-  licence may be copied (Trust Wallet `assets` MIT; Rabby MIT with brand
-  reservation; token-ui MIT). *Pattern inspiration* — layout ideas from a
-  closed or non-commercially licensed UI are re-implemented in our own
-  code, with no copied assets, text, branding or code. MetaMask's licence
-  forbids commercial derivative use; Phantom / Trust Wallet / Coinbase /
-  OKX publish no wallet UI code at all.
+ licence may be copied (Trust Wallet `assets` MIT; Rabby MIT with brand
+ reservation; token-ui MIT). *Pattern inspiration* — layout ideas from a
+ closed or non-commercially licensed UI are re-implemented in our own
+ code, with no copied assets, text, branding or code. MetaMask's licence
+ forbids commercial derivative use; Phantom / Trust Wallet / Coinbase /
+ OKX publish no wallet UI code at all.
 
 ## What the prior research missed (why it did not translate)
 
@@ -121,18 +121,18 @@ What IS public and interesting, each verified HTTP 200 on 2026-11-19:
 Read first-hand at `f9512b4`, the app runs THREE palettes at once:
 
 1. Light Bawa Balanced tokens in `apps/web/src/ui/styles/globals.css`
-   (`--primary` rgb(98 88 217), `--background` rgb(244 246 251),
-   `--card` white, `--foreground` rgb(27 39 66), `--muted-foreground`
-   rgb(100 113 140), `--border` rgb(214 222 237), `--ring`
-   rgb(139 124 255), `--destructive` rgb(243 99 111), Inter 400–700).
-   The light theme exists; the screens do not use it.
+ (`--primary` rgb(98 88 217), `--background` rgb(244 246 251),
+ `--card` white, `--foreground` rgb(27 39 66), `--muted-foreground`
+ rgb(100 113 140), `--border` rgb(214 222 237), `--ring`
+ rgb(139 124 255), `--destructive` rgb(243 99 111), Inter 400–700).
+ The light theme exists; the screens do not use it.
 2. Hardcoded dark-navy hex per screen: shell gradient `#11172b` →
-   `#18264a`, cards `#243454`, panels `#0b1326`, borders `#263454`,
-   accent `#b4aaff`, muted text `#aab5d1`, gradient buttons
-   `#8b7cff` → `#4f7cff`, success pill `#224f45` / `#94e1c3`.
-   Every screen re-invents the same dark theme slightly differently.
+ `#18264a`, cards `#243454`, panels `#0b1326`, borders `#263454`,
+ accent `#b4aaff`, muted text `#aab5d1`, gradient buttons
+ `#8b7cff` → `#4f7cff`, success pill `#224f45` / `#94e1c3`.
+ Every screen re-invents the same dark theme slightly differently.
 3. Tailwind slate on the lock screen only (`slate-950` / `slate-900` /
-   `slate-800` / `sky-400` links) — a third palette no other screen uses.
+ `slate-800` / `sky-400` links) — a third palette no other screen uses.
 
 That is the mock look: not one bad screen, but no shared surface. **The
 fix, before any screen is rebuilt:** Lane C first adds ONE dark token
@@ -179,23 +179,23 @@ weights 400/500/600/700.
 Components (`apps/web/src/ui/components/`, all read first-hand):
 
 - Button: h-10 (40px), px-4, rounded-full, body-md, focus ring 3px
-  (`--ring` at 50%). Primary shadow `--shadow-cta`.
+ (`--ring` at 50%). Primary shadow `--shadow-cta`.
 - Input: h-12 (48px), px-4, rounded-md, body-md, `bg-input-background`.
 - Card: rounded-xl, gap-6, header px-6/pt-6, title `text-title-sm`
-  semibold; small variant gap-4, px-4/pt-4. Shadow `--shadow-card`.
+ semibold; small variant gap-4, px-4/pt-4. Shadow `--shadow-card`.
 - StepCard: flex gap-3, rounded-xl, p-4, 40px number circle (done:
-  success bg; todo: `surface-blue-dim` bg + primary text), label
-  semibold, detail muted, relaxed leading.
+ success bg; todo: `surface-blue-dim` bg + primary text), label
+ semibold, detail muted, relaxed leading.
 - ActionBar: h-12, rounded-full, text-sm semibold, grid gap-3, 2 or 4 cols.
 - Tabs: container h-9, rounded-xl, p-1, bg-muted; tab px-2 py-1,
-  text-sm medium, rounded-xl; active tab bg-card.
+ text-sm medium, rounded-xl; active tab bg-card.
 - Skeleton: bg-accent, animate-pulse, rounded-md.
 - AssetRow: symbol 16px semibold, amount 14px muted, value 16px semibold.
 - HoldingCard: rounded-20, p-5, shadow-card; label 14px muted, amount
-  text-2xl (24px) bold, value 14px semibold.
+ text-2xl (24px) bold, value 14px semibold.
 - ChecklistCard: rounded-lg, p-4.
 - BottomSheetModal: rounded-t-32px, max-w 560px, drag handle h-1.5 w-14,
-  backdrop `bg-foreground/28` + blur 2px, close button 40px circle.
+ backdrop `bg-foreground/28` + blur 2px, close button 40px circle.
 
 Current screens — keep unless a section says REMOVE:
 
@@ -203,12 +203,12 @@ Current screens — keep unless a section says REMOVE:
 - QR 192px on a white rounded-20 card with p-4 (receive).
 - Asset avatar 40px circle; skeleton row 68px high (asset-rows).
 - Shell (Lane F, 2026-11-20, responsive — see `src/app/app.tsx`):
-  below lg a 430px max-width panel, main px-5 pb-6, header px-5 pt-5
-  pb-4, bottom tab bar; at lg+ a 1440px app frame with a 224px sidebar
-  (72px brand area) and a 72px workspace header, content frame
-  max-width 1024px (lg) / 1152px (xl), narrow task screens capped at
-  480px. Header icon tile 36px rounded-xl, title 15px bold, Mainnet
-  pill h-6 px-3 10px bold (unchanged).
+ below lg a 430px max-width panel, main px-5 pb-6, header px-5 pt-5
+ pb-4, bottom tab bar; at lg+ a 1440px app frame with a 224px sidebar
+ (72px brand area) and a 72px workspace header, content frame
+ max-width 1024px (lg) / 1152px (xl), narrow task screens capped at
+ 480px. Header icon tile 36px rounded-xl, title 15px bold, Mainnet
+ pill h-6 px-3 10px bold (unchanged).
 
 ### 1.3 Screen map — primary pattern per screen
 
@@ -243,22 +243,22 @@ values, not tokens.
 **Layout, top-to-bottom:**
 
 1. Shell header (existing: wallet icon tile, "Bawa Web Wallet",
-   "Account 01" link, Mainnet pill).
+ "Account 01" link, Mainnet pill).
 2. Welcome brand block, reusing the existing Bawa wallet-icon tile,
    "BAWA", "Welcome to Bawa Web Wallet" (title 30px/700 — keep the
-   current size; it maps to title-lg 28px/36px, so use title-lg), and
-   the paragraph (body-md, `--panel-text-muted` on the dark surface).
+ current size; it maps to title-lg 28px/36px, so use title-lg), and
+ the paragraph (body-md, `--panel-text-muted` on the dark surface).
 3. Network row with MAINNET pill (keep; pill is h-6 px-3 10px bold,
-   `--panel-success-pill-bg` / `--panel-success-pill-text`).
+ `--panel-success-pill-bg` / `--panel-success-pill-text`).
 4. **Four-step preview (NEW, COORDINATOR PROPOSAL):** password, 24-word
-   backup, three-word confirmation, success — the same four steps as the
-   create flow, shown as a numbered list reusing StepCard circles
-   (40px). Copy: "1 Set a vault password · 2 Write down 24 words ·
-   3 Confirm 3 words · 4 See your addresses". Geometry follows
-   StepCard (gap-3, p-4, rounded-xl).
+ backup, three-word confirmation, success — the same four steps as the
+ create flow, shown as a numbered list reusing StepCard circles
+ (40px). Copy: "1 Set a vault password · 2 Write down 24 words ·
+ 3 Confirm 3 words · 4 See your addresses". Geometry follows
+ StepCard (gap-3, p-4, rounded-xl).
 5. Create a wallet / Import a wallet Cards, retaining descriptions and
-   full-width Buttons (Button h-10, Card rounded-xl, header px-6/pt-6).
-   Use `--card` consistently for content surfaces.
+ full-width Buttons (Button h-10, Card rounded-xl, header px-6/pt-6).
+ Use `--card` consistently for content surfaces.
 6. Mainnet-only, offline-signing, broadcast-disabled aside (keep words).
 
 **Colour:** `--panel-*` tokens for the dark brand block;
@@ -285,7 +285,7 @@ read first-hand). Password-entry reference only:
 reference only: `trustwallet/tw-agent-skills` — `skills/wallet/SKILL.md`
 (create wallet, keychain); no Trust Wallet app UI exists.
 
-**Current state — what is wrong:** 4 steps via a StepCard list — 1 set
+**Current state, what is wrong:** 4 steps via a StepCard list, 1 set
 a vault password (minimum 8 characters, plus confirm, plus an optional
 BIP-39 passphrase), 2 write down 24 words shown once, 3 re-enter 3
 randomly chosen words, 4 success showing all 4 chain addresses. The
@@ -298,20 +298,20 @@ a success state; colours are hardcoded hex values.
 in order:
 
 1. Vault password, minimum 8 characters; confirmation field; optional
-   BIP-39 passphrase field (Input h-12, Label above, body-md).
+ BIP-39 passphrase field (Input h-12, Label above, body-md).
 2. Once-only, ordered **24-word write-down grid**, containing the actual
-   mnemonic. **COORDINATOR PROPOSAL:** 3 columns × 8 rows of numbered
-   word chips; chip h-12, rounded-md, border `--border`, number muted
-   body-sm + word semibold body-md. The grid is the one place the phrase
-   ever appears on screen.
+ mnemonic. **COORDINATOR PROPOSAL:** 3 columns × 8 rows of numbered
+ word chips; chip h-12, rounded-md, border `--border`, number muted
+ body-sm + word semibold body-md. The grid is the one place the phrase
+ ever appears on screen.
 3. **Three randomly selected word-position prompts** with inputs for
-   answers from the written copy (same chip/input styling; prompt shows
-   the position, e.g. "Word 7").
+ answers from the written copy (same chip/input styling; prompt shows
+ the position, e.g. "Word 7").
 4. Success acknowledgement FIRST ("Your wallet is ready" — title-md),
-   then all four actual chain addresses as secondary content, then the
-   backup-checklist link. Success wording and address arrangement:
-   COORDINATOR PROPOSAL as stated; Lane C confirms the exact success
-   copy.
+ then all four actual chain addresses as secondary content, then the
+ backup-checklist link. Success wording and address arrangement:
+ COORDINATOR PROPOSAL as stated; Lane C confirms the exact success
+ copy.
 
 **Progress (COORDINATOR PROPOSAL):** numbered circles 40px joined by a
 track (reuse StepCard circles: done = success bg, current = primary
@@ -361,20 +361,20 @@ hardcoded hex values.
 
 1. "Import wallet" title (title-md 24px semibold, as now).
 2. Labelled tabs: **Restore full wallet** (default) / **Watch-only**
-   (Tabs component: container h-9, rounded-xl, p-1; tab text-sm medium).
+ (Tabs component: container h-9, rounded-xl, p-1; tab text-sm medium).
 3. Active `Card` containing the current `StepCard`, fields and inline
-   `Alert`:
-   - **Restore:** recovery-phrase field (12/24 words) → derived-address
-     preview → Saved → vault password, confirmation and optional BIP-39
-     passphrase. Preserve the existing step sequence; the "Saved
-     persistence semantics" point Sol flagged as UNCERTAIN is a property
-     of the existing flow logic, which Lane C keeps — it is not a spec
-     gap.
-   - **Watch-only:** persistent warning, "Watch-only accounts cannot
-     sign transactions. Import one chain at a time." (Sol B2 copy, keep)
-     → chain choice → account label → xpub.
+ `Alert`:
+ - **Restore:** recovery-phrase field (12/24 words) → derived-address
+ preview → Saved → vault password, confirmation and optional BIP-39
+ passphrase. Preserve the existing step sequence; the "Saved
+ persistence semantics" point Sol flagged as UNCERTAIN is a property
+ of the existing flow logic, which Lane C keeps — it is not a spec
+ gap.
+ - **Watch-only:** persistent warning, "Watch-only accounts cannot
+ sign transactions. Import one chain at a time." (Sol B2 copy, keep)
+ → chain choice → account label → xpub.
 4. Current-step primary action (full-width Button h-10) and applicable
-   edit control.
+ edit control.
 5. **Backup checklist** link; tap opens `/mnemonic-backup`.
 
 All stages remain within this screen.
@@ -394,27 +394,27 @@ needs it: `--panel-surface-raised` (§1.1). No new hex values.
 
 - Mode taps select the corresponding form without saving.
 - Existing vault blocks phrase restore. Alert: "A vault already exists.
-  Phrase restore is unavailable." (Sol B2 copy.)
+ Phrase restore is unavailable." (Sol B2 copy.)
 - **Preview addresses** requires 12/24 words; otherwise: "Enter a 12-
-  or 24-word recovery phrase." Before any save, show actual chain
-  identifiers and full derived addresses, grouped by chain. Never show
-  the phrase or fabricated results.
+ or 24-word recovery phrase." Before any save, show actual chain
+ identifiers and full derived addresses, grouped by chain. Never show
+ the phrase or fabricated results.
 - **Edit** returns to phrase entry and invalidates the preview.
-  **Confirm import** requests saving; show Saved only on actual success,
-  with the imported-address summary.
+ **Confirm import** requests saving; show Saved only on actual success,
+ with the imported-address summary.
 - **Set vault password** opens password, confirmation and
-  optional-passphrase fields. **Save password** completes only on
-  success. Mismatch: "Passwords do not match." (existing copy.)
+ optional-passphrase fields. **Save password** completes only on
+ success. Mismatch: "Passwords do not match." (existing copy.)
 - **Import watch-only** imports one selected chain's xpub with its
-  label. Empty xpub: "Enter an xpub for the selected chain." Preserve
-  the warning in Saved and watch-only labelling in the account list.
+ label. Empty xpub: "Enter an xpub for the selected chain." Preserve
+ the warning in Saved and watch-only labelling in the account list.
 - Empty: blank fields, no samples; block incomplete submissions. Empty
-  preview: "No addresses to review." Block saving. Loading: busy action,
-  prevent duplicate taps. Error: remain on step; "Could not complete
-  this step. Try again." **Retry** repeats the failed action.
+ preview: "No addresses to review." Block saving. Loading: busy action,
+ prevent duplicate taps. Error: remain on step; "Could not complete
+ this step. Try again." **Retry** repeats the failed action.
 - Phrase-entry instructions refer only to the restore field. No agent
-  sharing, no digital-storage advice, no demo data, no testnet, no
-  broadcast.
+ sharing, no digital-storage advice, no demo data, no testnet, no
+ broadcast.
 
 **REMOVE:** watch-only default, unlabelled switch, unexplained
 watch-only / per-chain presentation, hardcoded hex styling. Retain both
@@ -457,11 +457,11 @@ activity right 7:5 — 2:1 at xl):**
 
 1. sr-only "Portfolio" heading.
 2. Dark hero (`--panel-surface-raised`, radius 16px, padding 20px —
-   SOL B3a proposal): label → prominent value → explanation → outline
-   Refresh/Retry button.
+ SOL B3a proposal): label → prominent value → explanation → outline
+ Refresh/Retry button.
 3. Equal-width Send / Receive / Activity actions (56px circles, 24px
-   icons, labels 12px/16px weight 500 — SOL B3a proposal; current
-   labels are 11px, raise to 12px).
+ icons, labels 12px/16px weight 500 — SOL B3a proposal; current
+ labels are 11px, raise to 12px).
 4. Tokens / Activity pill tabs (Tabs component, §1.2).
 5. Selected panel.
 
@@ -500,14 +500,14 @@ currency-labelled fiat total; explicitly identify incomplete pricing
 coverage and stale data.
 
 - **Initial loading:** skeletonise uncached panel rows; retain the known
-  no-feed hero message.
+ no-feed hero message.
 - **Refreshing with cache:** retain settled hero text and rows; show
-  "Refreshing" and prevent duplicate requests.
+ "Refreshing" and prevent duplicate requests.
 - **Error:** preserve cached data; show scoped error/Retry, including
-  per-chain history failures. Never replace an error with zero.
+ per-chain history failures. Never replace an error with zero.
 - **Confirmed empty holdings:** "No tokens yet"; Receive remains
-  available. Empty history: "No activity yet". The unpriced hero remains
-  "Unavailable".
+ available. Empty history: "No activity yet". The unpriced hero remains
+ "Unavailable".
 
 **Tap behaviour:** Send/Receive open their flows; transaction rows open
 details. Activity selects the Activity tab; tab taps switch panels.
@@ -532,13 +532,13 @@ demo/fake data, no testnet, no dashboard broadcasting.
 **Primary patterns (SOL B3b):**
 
 - **List:** `MetaMask/metamask-extension`,
-  `ui/components/app/assets/token-list/token-list.tsx`: TokenCell
-  tap-to-detail, skeleton rows, genuine empty/collapse states.
-  ConsenSys non-commercial licence; patterns only.
+ `ui/components/app/assets/token-list/token-list.tsx`: TokenCell
+ tap-to-detail, skeleton rows, genuine empty/collapse states.
+ ConsenSys non-commercial licence; patterns only.
 - **Detail:** Phantom Help Center (verified 2026-11-18): detail owns
-  asset-scoped Send/Receive/Swap. Vendor documentation only; reuse no
-  vendor code, copy or branding. Only the MIT logos below are permitted
-  assets.
+ asset-scoped Send/Receive/Swap. Vendor documentation only; reuse no
+ vendor code, copy or branding. Only the MIT logos below are permitted
+ assets.
 
 **Current state — what is wrong:** `apps/web/src/screens/asset-rows.tsx`
 (125 lines) + `asset-list.tsx` (48 lines), read first-hand. One row per
@@ -566,32 +566,32 @@ Headings 24px/600. Detail cards 16px padding; list Card: no padding
 outside rows.
 
 - **List order:** Assets heading → filter → Card containing native rows
-  or an empty state. Keep BTC/ETH/TRX/TON order. Rows: minimum 68px
-  high; 12px vertical / 16px horizontal padding; 12px avatar/text gap.
-  `symbol`: native ticker, 16px/600. `amount`: actual native quantity
-  plus ticker, 14px/400. `detail`: existing network name, 12px/400,
-  separately aligned right. Omit `value`: no fiat, unit price,
-  percentage or monetary placeholder. (This remaps the AssetRow props:
-  symbol ← ticker, amount ← native quantity + ticker, detail ← network
-  name, value ← omitted.)
+ or an empty state. Keep BTC/ETH/TRX/TON order. Rows: minimum 68px
+ high; 12px vertical / 16px horizontal padding; 12px avatar/text gap.
+ `symbol`: native ticker, 16px/600. `amount`: actual native quantity
+ plus ticker, 14px/400. `detail`: existing network name, 12px/400,
+ separately aligned right. Omit `value`: no fiat, unit price,
+ percentage or monetary placeholder. (This remaps the AssetRow props:
+ symbol ← ticker, amount ← native quantity + ticker, detail ← network
+ name, value ← omitted.)
 - **Avatar:** 40px circular native-chain logo replaces both ticker disc
-  and duplicated badge. No native overlay; the caption provides network
-  context. Use `trustwallet/assets`,
-  `blockchains/<bitcoin|ethereum|tron|ton>/info/logo.png`, **MIT**;
-  retain attribution, copyright and licence notice (see §11).
+ and duplicated badge. No native overlay; the caption provides network
+ context. Use `trustwallet/assets`,
+ `blockchains/<bitcoin|ethereum|tron|ton>/info/logo.png`, **MIT**;
+ retain attribution, copyright and licence notice (see §11).
 - **Filter:** "Hide zero balances" as a Button/chip (44px high, 12px
-  horizontal padding, 22px radius, 14px/500), toggling with
-  `aria-pressed`, not a checkbox. Collapse confirmed zeros only. Do not
-  expose dust filtering: threshold/support NOT SPECIFIED; no price feed
-  exists.
+ horizontal padding, 22px radius, 14px/500), toggling with
+ `aria-pressed`, not a checkbox. Collapse confirmed zeros only. Do not
+ expose dust filtering: threshold/support NOT SPECIFIED; no price feed
+ exists.
 - **Detail order:** 44px Back target → dark holding-card → asset-scoped
-  actions → chain-breakdown Card. Hero order: 48px native logo → asset
-  name 24px/600 and network 14px/400 → actual native quantity plus
-  ticker 32px/600. Action buttons 44px high, 12px gaps. Breakdown sits
-  below actions and shows only the selected chain's actual native
-  amount/network; no invented multichain total. The xpub/derivation
-  card stays below the breakdown (honest technical detail; never show a
-  full xpub on screen).
+ actions → chain-breakdown Card. Hero order: 48px native logo → asset
+ name 24px/600 and network 14px/400 → actual native quantity plus
+ ticker 32px/600. Action buttons 44px high, 12px gaps. Breakdown sits
+ below actions and shows only the selected chain's actual native
+ amount/network; no invented multichain total. The xpub/derivation
+ card stays below the breakdown (honest technical detail; never show a
+ full xpub on screen).
 
 **Colour:** canvas `--background`; cards `--card`; text `--foreground`;
 captions `--muted-foreground`; dividers / unpressed filter border
@@ -603,23 +603,23 @@ focus `--ring`; errors `--destructive`. Dark hero background:
 **Behaviour and states:**
 
 - Row content is a full-width keyboard-accessible link to
-  `/assets/<chain>`. Error Retry is a separate button, never nested
-  inside the link. Back returns to the list. No list quick Send/Swap
-  (COORDINATOR DECISION: rows tap to detail; detail owns the actions —
-  the Rabby quick-action pattern is deliberately not adopted, to keep
-  rows unambiguous). Interactive targets at least 44px.
+ `/assets/<chain>`. Error Retry is a separate button, never nested
+ inside the link. Back returns to the list. No list quick Send/Swap
+ (COORDINATOR DECISION: rows tap to detail; detail owns the actions —
+ the Rabby quick-action pattern is deliberately not adopted, to keep
+ rows unambiguous). Interactive targets at least 44px.
 - **Loading:** 68px skeleton rows; structural detail skeletons, never a
-  spinner covering the list.
+ spinner covering the list.
 - **Zero:** "Zero balance" in the amount line. Hide only confirmed
-  successful zeros, never loading/errors. If all rows are filtered, show
-  "No non-zero balances" and "Show all", which clears the filter.
+ successful zeros, never loading/errors. If all rows are filtered, show
+ "No non-zero balances" and "Show all", which clears the filter.
 - **Error:** retain asset identity, "Balance unavailable" / "Could not
-  load balance" and 44px Retry. Never substitute zero; Retry refetches
-  that chain.
+ load balance" and 44px Retry. Never substitute zero; Retry refetches
+ that chain.
 - Send/Receive/Swap capabilities and routing: expose only verified
-  existing asset-scoped flows; omit unsupported actions. **ADD an
-  asset-scoped Send button to detail — only Receive exists today; Swap
-  stays omitted from detail.** These screens broadcast only through the asset-scoped Send tap (EVM only; non-EVM chains report unsupported).
+ existing asset-scoped flows; omit unsupported actions. **ADD an
+ asset-scoped Send button to detail — only Receive exists today; Swap
+ stays omitted from detail.** These screens broadcast only through the asset-scoped Send tap (EVM only; non-EVM chains report unsupported).
 
 **REMOVE:** ticker disc / repeated badge; chain display name in the
 symbol slot; network wording in the amount slot; bare checkbox. Do not
@@ -656,16 +656,16 @@ typed; no network warning; colours are hardcoded hex values.
 
 1. **Receive** heading (keep 24px semibold).
 2. BTC / ETH / TRX / TON network pills; selected network clearly
-   distinguished (solid `--primary`, not the gradient — see REMOVE).
+ distinguished (solid `--primary`, not the gradient — see REMOVE).
 3. Network-warning Alert ("Send only on the selected network — the
-   sender must use the network you selected, even where addresses look
-   the same").
+ sender must use the network you selected, even where addresses look
+ the same").
 4. Watch-only Alert, when applicable to the displayed address's account.
 5. **Amount (optional)** field and inline validation — **above the QR**,
-   not below it (Input h-12, Label above, body-md).
+ not below it (Input h-12, Label above, body-md).
 6. One Card containing: QR; for TRX/TON, entered amount as separate
-   plain text beside the QR; full address, centred and untruncated;
-   **Copy address** and **Share** Buttons.
+ plain text beside the QR; full address, centred and untruncated;
+ **Copy address** and **Share** Buttons.
 
 No separate QR screen or receive modal.
 
@@ -690,27 +690,27 @@ for this screen.
 **Behaviour + states:**
 
 - **Network warning:** tell the sender to use the selected network.
-  Identical address text does not establish network compatibility.
+ Identical address text does not establish network compatibility.
 - **QR updates:** chain or amount changes must refresh the displayed QR
-  from current validated inputs; never expose an earlier amount-bearing
-  payload for sharing.
+ from current validated inputs; never expose an earlier amount-bearing
+ payload for sharing.
 - **Amounts:** BTC encodes a BIP-21 amount; ETH encodes value in wei.
-  TRX/TON retain an address-only QR, with amount shown separately as
-  text — no standard payment URI is claimed.
+ TRX/TON retain an address-only QR, with amount shown separately as
+ text — no standard payment URI is claimed.
 - **Copy:** copy the complete displayed receiving address, not an
-  amount-bearing QR URI.
+ amount-bearing QR URI.
 - **Share:** NOT SPECIFIED in detail (payload, QR attachment, platform
-  integration, fallback, feedback) — Lane C confirms. Any QR-sharing
-  implementation must share the current QR.
+ integration, fallback, feedback) — Lane C confirms. Any QR-sharing
+ implementation must share the current QR.
 - **Validation error:** retain "Enter a valid amount." Do not offer a
-  stale amount-bearing QR while the current amount is invalid.
+ stale amount-bearing QR while the current amount is invalid.
 - **Watch-only:** retain the Alert explaining that receiving is possible
-  but this wallet cannot sign; receiving actions remain available.
+ but this wallet cannot sign; receiving actions remain available.
 - **Zero / no address:** show "No receiving address available" with the
-  existing import link instead of the amount field, QR, address and
-  actions. Do not substitute fabricated data.
+ existing import link instead of the amount field, QR, address and
+ actions. Do not substitute fabricated data.
 - **Loading / copy feedback / zero-amount acceptance:** NOT SPECIFIED.
-  Never display stale account data during transitions.
+ Never display stale account data during transitions.
 
 **REMOVE:** the dark-navy wrapper and redundant nested QR-card surface,
 the below-QR amount placement, hardcoded colour values, selected-pill
@@ -771,49 +771,49 @@ step needs one: `--panel-surface-raised` (§1.1).
 **Steps and states:**
 
 1. **Chain.** Chain selector → selection feedback → actions. Require a
-   selection before Next.
+ selection before Next.
 2. **Recipient.** Labelled address input and QR scanner → validation →
-   recipient alerts → actions. Retain address validation; validate
-   scanned addresses too. Invalid addresses block Next. Show a
-   new-address caution only when supported by real first-use
-   information (**COORDINATOR NOTE:** derive first-use from real
-   per-chain history if Lane C can; otherwise omit the caution rather
-   than guessing); show poisoning and sorted risk findings only from
-   actual checks. Prompt independent verification of the full address
-   and network; explain that a transaction, if later broadcast, is
-   irreversible. Detection/history and warning acknowledgement/blocking
-   policy: NOT SPECIFIED. Never invent a "safe" verdict. Back → Chain.
+ recipient alerts → actions. Retain address validation; validate
+ scanned addresses too. Invalid addresses block Next. Show a
+ new-address caution only when supported by real first-use
+ information (**COORDINATOR NOTE:** derive first-use from real
+ per-chain history if Lane C can; otherwise omit the caution rather
+ than guessing); show poisoning and sorted risk findings only from
+ actual checks. Prompt independent verification of the full address
+ and network; explain that a transaction, if later broadcast, is
+ irreversible. Detection/history and warning acknowledgement/blocking
+ policy: NOT SPECIFIED. Never invent a "safe" verdict. Back → Chain.
 3. **Amount.** Asset and amount → Max → estimated fee and native-token
-   fee reserve → inline feedback → actions. Run `previewSendAmount`,
-   retain "Checking…" and show the actual preview failure reason inline.
-   Label the fee **Estimated fee**, with a note that it may change.
-   Block progression while checking, on invalid input, preview failure
-   or confirmed insufficient fee funds. Explain insufficient native
-   token for fees explicitly. Max must preserve the fee reserve;
-   non-native asset balance does not replace native-fee funding. Balance
-   inputs and reserve/Max calculation: NOT SPECIFIED — disable Max if
-   the required calculation is unavailable. Back → Recipient.
+ fee reserve → inline feedback → actions. Run `previewSendAmount`,
+ retain "Checking…" and show the actual preview failure reason inline.
+ Label the fee **Estimated fee**, with a note that it may change.
+ Block progression while checking, on invalid input, preview failure
+ or confirmed insufficient fee funds. Explain insufficient native
+ token for fees explicitly. Max must preserve the fee reserve;
+ non-native asset balance does not replace native-fee funding. Balance
+ inputs and reserve/Max calculation: NOT SPECIFIED — disable Max if
+ the required calculation is unavailable. Back → Recipient.
 4. **Review / confirm.** Selected chain → full destination → asset →
-   amount → estimated fee → total with explicit units → fee note →
-   reserve and active warnings → actions. Back → Amount. Changed inputs
-   invalidate stale previews and signatures. Recheck validity and fee
-   sufficiency before enabling **Send**. This is review before
-   signing, not network confirmation; the Send tap signs offline and
-   broadcasts (EVM only).
+ amount → estimated fee → total with explicit units → fee note →
+ reserve and active warnings → actions. Back → Amount. Changed inputs
+ invalidate stale previews and signatures. Recheck validity and fee
+ sufficiency before enabling **Send**. This is review before
+ signing, not network confirmation; the Send tap signs offline and
+ broadcasts (EVM only).
 5. **Sign.** Transaction recap → local signing status. Enter only
-   through **Send**; prevent duplicate signing. Back → Review
-   while idle; unavailable whilst signing.
+ through **Send**; prevent duplicate signing. Back → Review
+ while idle; unavailable whilst signing.
 6. **Result.** Status → details → actions.
-   - **Pending:** local offline-signing operation only; busy
-     indicator/skeleton, no payload or copy action.
-   - **Submitted → confirmed:** transaction hash at submit, explorer
-     link once confirmed; failure shows the actual error, never a
-     success claim.
-   - **Failed:** failure state and actual available signing error; no
-     success claim or copyable signature.
-   
-   Back → Review once settled; disabled whilst pending. Back never
-   automatically signs.
+ - **Pending:** local offline-signing operation only; busy
+ indicator/skeleton, no payload or copy action.
+ - **Submitted → confirmed:** transaction hash at submit, explorer
+ link once confirmed; failure shows the actual error, never a
+ success claim.
+ - **Failed:** failure state and actual available signing error; no
+ success claim or copyable signature.
+ 
+ Back → Review once settled; disabled whilst pending. Back never
+ automatically signs.
 
 **REMOVE:** hardcoded hex styling (replace with tokens). Delete no
 functional stages. Retain validation, QR scanning, preview busy/error
@@ -825,15 +825,15 @@ testnet. **Broadcast is live for EVM chains via the single Send tap (§73): spec
 **Primary patterns (SOL B6):**
 
 - **Unlock:** MetaMask, `MetaMask/metamask-extension`,
-  `ui/pages/unlock-page/unlock-page.component.tsx`: branded password
-  entry, restoration and post-unlock redirect. Borrow the
-  dedicated-screen presentation; `/lock` remains **a route, not an
-  app-wide gate**.
+ `ui/pages/unlock-page/unlock-page.component.tsx`: branded password
+ entry, restoration and post-unlock redirect. Borrow the
+ dedicated-screen presentation; `/lock` remains **a route, not an
+ app-wide gate**.
 - **Settings:** Phantom Help Center article 28951350406803, "Turn on
-  auto-lock": timer settings and bottom manual-lock action. Rabby,
-  `RabbyHub/Rabby`, `src/background/service/autoLock.ts` and
-  `src/background/service/preference.ts`: minutes preference, activity
-  reset and persisted deadline.
+ auto-lock": timer settings and bottom manual-lock action. Rabby,
+ `RabbyHub/Rabby`, `src/background/service/autoLock.ts` and
+ `src/background/service/preference.ts`: minutes preference, activity
+ reset and persisted deadline.
 
 Patterns only; use our own implementation, wording and Bawa assets.
 
@@ -867,20 +867,20 @@ auto-lock control below is new.**
 Card (max-w-md, p-6 as now, but in tokens). Vault-present order:
 
 1. Bawa brand mark and "Bawa Web Wallet". **COORDINATOR DECISION:** the
-   brand mark is the existing header wallet-icon tile (36px rounded-xl,
-   `--panel-accent-gradient`, Wallet lucide icon) — our own existing
-   asset; no new mark is designed in this lane.
+ brand mark is the existing header wallet-icon tile (36px rounded-xl,
+ `--panel-accent-gradient`, Wallet lucide icon) — our own existing
+ asset; no new mark is designed in this lane.
 2. "Unlock your wallet", followed by: "Locked means derived addresses
-   are hidden and signing is unavailable. Watch-only remains usable."
-   (Sol B6 copy.)
+ are hidden and signing is unavailable. Watch-only remains usable."
+ (Sol B6 copy.)
 3. Password field (Input h-12); optional BIP-39 passphrase field
-   **only** when the vault was created with one.
+ **only** when the vault was created with one.
 4. Error line (`--destructive`, role=alert).
 5. Full-width Unlock button (Button h-10).
 6. "Forgotten password? Restore wallet" link (→ import/restore flow;
-   do not promise password recovery).
+ do not promise password recovery).
 7. Helper: "Auto-lock affects signing access, not watch-only use.
-   Configure it in Security settings."
+ Configure it in Security settings."
 
 **`security-settings.tsx`:** "Lock after inactivity" Label and select;
 helper explaining activity reset and watch-only availability; manual
@@ -902,32 +902,32 @@ content on the light surface.
 **Behaviour and states:**
 
 - **Wrong password:** display the vault's message and clear both
-  password and passphrase fields.
+ password and passphrase fields.
 - **Busy:** action reads "Unlocking…".
 - **No vault:** show "Set up your wallet"; do not attempt to unlock a
-  missing vault.
+ missing vault.
 - **Success:** redirect to `/` (existing behaviour, keep).
-  **COORDINATOR CORRECTION to Sol B6:** Sol wrote "unlock alone never
-  authorises signing" (Rabby's pending-approval rule). In OUR app,
-  unlocking restores vault access — decrypted phrase/keys return to
-  memory and signing becomes possible (see security-settings copy:
-  "Private keys are held in memory only while the vault is unlocked").
-  The correct rule here is: unlocking restores vault access; it does
-  not by itself sign or broadcast anything — each send still needs its
-  own explicit review + **Send** tap. No implicit broadcast.
+ **COORDINATOR CORRECTION to Sol B6:** Sol wrote "unlock alone never
+ authorises signing" (Rabby's pending-approval rule). In OUR app,
+ unlocking restores vault access — decrypted phrase/keys return to
+ memory and signing becomes possible (see security-settings copy:
+ "Private keys are held in memory only while the vault is unlocked").
+ The correct rule here is: unlocking restores vault access; it does
+ not by itself sign or broadcast anything — each send still needs its
+ own explicit review + **Send** tap. No implicit broadcast.
 - **Locked:** keep watch-only usable; hide vault-derived addresses and
-  block vault-backed signing. Never force watch-only routes through
-  `/lock`.
+ block vault-backed signing. Never force watch-only routes through
+ `/lock`.
 - **Auto-lock:** use the documented range **Immediately–1 day**
-  (Phantom). **COORDINATOR PROPOSAL for the choices (not from a real
-  wallet):** Immediately, 1 minute, 5 minutes, 15 minutes, 1 hour,
-  1 day; default 5 minutes. Adopt Rabby's minutes preference, activity
-  reset and restart-persisted deadline. (Rabby's code default is 0 in
-  `preference.ts`, read first-hand; the settings UI choices were not
-  read — do not copy numbers from Rabby.)
+ (Phantom). **COORDINATOR PROPOSAL for the choices (not from a real
+ wallet):** Immediately, 1 minute, 5 minutes, 15 minutes, 1 hour,
+ 1 day; default 5 minutes. Adopt Rabby's minutes preference, activity
+ reset and restart-persisted deadline. (Rabby's code default is 0 in
+ `preference.ts`, read first-hand; the settings UI choices were not
+ read — do not copy numbers from Rabby.)
 - **Manual lock:** applies the same vault restrictions while preserving
-  watch-only access. Do not promise lock-on-close; Bawa browser-close
-  handling is NOT SPECIFIED.
+ watch-only access. Do not promise lock-on-close; Bawa browser-close
+ handling is NOT SPECIFIED.
 
 **REMOVE:** lock-screen slate-950/slate-900/slate-800 styling, "Back to
 dashboard", and the bottom locked/no-vault banners in
@@ -937,31 +937,31 @@ another dashboard banner or an app-wide gate.
 ## 10. Consolidated REMOVE list (all screens)
 
 - **Three palettes → one token set.** Every inline hex value
-  (`#11172b`, `#18264a`, `#243454`, `#0b1326`, `#263454`, `#b4aaff`,
-  `#aab5d1`, `#8b7cff`, `#4f7cff`, `#224f45`, `#94e1c3`, `#d6deed`,
-  and the lock screen's slate-950/900/800 + sky-400) is deleted and
-  replaced by §1 tokens. No screen keeps its own colours.
+ (`#11172b`, `#18264a`, `#243454`, `#0b1326`, `#263454`, `#b4aaff`,
+ `#aab5d1`, `#8b7cff`, `#4f7cff`, `#224f45`, `#94e1c3`, `#d6deed`,
+ and the lock screen's slate-950/900/800 + sky-400) is deleted and
+ replaced by §1 tokens. No screen keeps its own colours.
 - **Home-screen lock / no-vault banners** (dashboard bottom) — gone;
-  no-vault is the Welcome screen, locked is the `/lock` route.
+ no-vault is the Welcome screen, locked is the `/lock` route.
 - **"Back to dashboard" on the lock screen** — gone.
 - **Watch-only as the import default** — restore is the default;
-  watch-only is a labelled secondary tab, always labelled where it
-  appears.
+ watch-only is a labelled secondary tab, always labelled where it
+ appears.
 - **Ticker-letter avatar + duplicated ticker badge** (asset rows) —
-  replaced by the real MIT chain logo (§6).
+ replaced by the real MIT chain logo (§6).
 - **Chain display name in the symbol slot; network wording in the
-  amount slot** (asset rows) — remapped per §6.
+ amount slot** (asset rows) — remapped per §6.
 - **Bare "Hide zero balances" checkbox** — replaced by an
-  `aria-pressed` Button/chip (§6).
+ `aria-pressed` Button/chip (§6).
 - **Dark-navy receive wrapper + nested QR card + below-QR amount field
-  + gradient selected pill** (§7).
+ + gradient selected pill** (§7).
 - **Step list as the only create progress cue; address-dump success**
-  (§3).
+ (§3).
 - **Any priced column, fiat total, unit price or percent change** —
-  there is no price feed; never render one (§5, §6).
+ there is no price feed; never render one (§5, §6).
 - **Any demo/fake data, testnet label, or disabled-looking send** —
-  the Send tap broadcasts on EVM chains (§8); never render a broadcast
-  affordance for non-EVM chains.
+ the Send tap broadcasts on EVM chains (§8); never render a broadcast
+ affordance for non-EVM chains.
 - **Copied branding, text or code** from any wallet (see §11).
 
 ## 11. Licences — what may be reused, what is reference-only
@@ -984,35 +984,35 @@ kits, no open extension kit.
 ## 12. Open / not specified (Lane C confirms before building)
 
 - Welcome: loading/empty/error presentation — the screen has no async
-  state; confirm none is added.
+ state; confirm none is added.
 - Create: button labels, transition gates, normalisation, focus
-  movement, success exit destination — keep the existing flow's
-  behaviour unless §3 states otherwise.
+ movement, success exit destination — keep the existing flow's
+ behaviour unless §3 states otherwise.
 - Import: mode-switch input retention; "Done" destination after a
-  successful import — keep existing behaviour; confirm.
+ successful import — keep existing behaviour; confirm.
 - Dashboard: destination availability for the gated lock/no-vault
-  states — Welcome for no-vault, `/lock` for locked (§5).
+ states — Welcome for no-vault, `/lock` for locked (§5).
 - Receive: Share payload/attachment/fallback/feedback; loading
-  presentation; copy feedback; zero-amount acceptance.
+ presentation; copy feedback; zero-amount acceptance.
 - Send: Back's entry destination from the Chain step; warning
-  acknowledgement/blocking policy; reserve/Max calculation inputs;
-  signer mechanics and cancellation support.
+ acknowledgement/blocking policy; reserve/Max calculation inputs;
+ signer mechanics and cancellation support.
 - Lock: setup fields/actions and local restore route for the no-vault
-  state; brand-mark asset (resolved in §9 as the existing header tile);
-  auto-lock intermediate choices and default (coordinator proposal in
-  §9 — owner/Lane C confirm); browser-close lock behaviour.
+ state; brand-mark asset (resolved in §9 as the existing header tile);
+ auto-lock intermediate choices and default (coordinator proposal in
+ §9 — owner/Lane C confirm); browser-close lock behaviour.
 - Asset detail: Back target is the list (§6); detail-internal copy
-  beyond the inventory in §6 was not specified by Sol — the inventory
-  is in §6, use it.
+ beyond the inventory in §6 was not specified by Sol — the inventory
+ is in §6, use it.
 - MetaMask onboarding paths: `ui/pages/onboarding` and
-  `ui/pages/first-time-flow` both returned **404 from the GitHub API on
-  2026-11-19** — the paths moved; no MetaMask onboarding path is cited
-  in this spec.
+ `ui/pages/first-time-flow` both returned **404 from the GitHub API on
+ 2026-11-19** — the paths moved; no MetaMask onboarding path is cited
+ in this spec.
 - Backpack: no live source (GitHub API 404, 2026-11-18, prior lane).
-  Excluded until reachable again.
+ Excluded until reachable again.
 - Phantom loading/error states and header-address display, Rabby ENS in
-  header, Rabby auto-lock settings UI choices, MetaMask default
-  auto-lock timeout: unverified (prior lane §9); not used as patterns.
+ header, Rabby auto-lock settings UI choices, MetaMask default
+ auto-lock timeout: unverified (prior lane §9); not used as patterns.
 
 ## Appendix A — Verification log (first-hand, 2026-11-19)
 
@@ -1056,10 +1056,10 @@ seed phrases, no demo/fake data.
 ## Where to look next
 
 - `README.md` (this directory) — the current web wallet guide: setup,
-  what works, what is mock, what is unavailable, the file map, and the
-  dated evidence blocks.
+ what works, what is mock, what is unavailable, the file map, and the
+ dated evidence blocks.
 - `AGENTS.md` (this directory) — the package-local agent rules and
-  gates.
+ gates.
 - `UI-UX-REFERENCE.md` source in the archive — the original 2026-11-19
-  lane file, preserved as the historical record.
+ lane file, preserved as the historical record.
 - `src/ui/NOTICE.md` — the vendored token-ui provenance and licence.

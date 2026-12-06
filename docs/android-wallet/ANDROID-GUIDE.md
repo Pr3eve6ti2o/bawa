@@ -78,16 +78,16 @@ In this section you will find Contents.
 - **B. Prerequisites and toolchain** — Verify the JDKs, Android SDK, native toolchain, Core pin, Gradle and the wrapper, and project setup in one ordered pass.
 - **C. Building the Core AAR from source** — Check out Core 4.9.2, run code generation, build the AAR and protobuf JAR, check the entry points, stage the artefacts and compile Bawa. (Superseded as the shipped-AAR procedure by Step 4's 4.8.4 build — see the §C note; retained as the 2026-11-08 prescription.)
 - **D. Engine integration** — Implement the WalletEngine boundary, fixed derivation policy, mnemonic handling, the empty BIP-39 passphrase policy, public-only boundaries, TON integration, the mandatory offline fixture gate using only published test vectors, signing and native lifetime management.
-- **E. Vault and backup — DRAFT (unbuilt feature, see the §E banner)** — Set up the AES-256-GCM envelope, Android Keystore protection, backup confirmation with one mnemonic reveal followed by full re-entry, screen protection, auto-lock and backup exclusions.
+- **E. Vault and backup, DRAFT (unbuilt feature, see the §E banner)**, Set up the AES-256-GCM envelope, Android Keystore protection, backup confirmation with one mnemonic reveal followed by full re-entry, screen protection, auto-lock and backup exclusions.
 - **F. Connectivity** — Connect only to the four testnets, with per-adapter network-identity checks, request discipline and confirmation thresholds.
-- **G. Send and signing — DRAFT (unbuilt feature, see the §G banner)** — Run the seven-step frozen-payload sequence, recover interrupted operations, and apply the chain notes.
+- **G. Send and signing, DRAFT (unbuilt feature, see the §G banner)**, Run the seven-step frozen-payload sequence, recover interrupted operations, and apply the chain notes.
 - **H. UI contract** — Build the fourteen screens against the screen-to-implementation traceability matrix, with the vault-owned ceremonies.
 - **I. Testing** — Run the offline host harness, the fixture gate, import and recovery checks, approval and watch-only tests, and the testnet and device passes.
 - **J. Security documentation** — Apply the trust-boundary rules, vault and key integrity, import and backup confirmation, transaction validation, endpoint trust, the threat slice, the review gate and the incident playbook.
 - **K. Deployment, setup, environment, and implemented versus unimplemented** — Set up the project, configure the environment, install on a device or emulator, complete the release work, and pass the mandatory gates.
 - **L. Recovery by symptom** — Diagnose a failure by its symptom, with the cause, the fix and the check.
-- **Consolidated open-items register — Docs 1–3** — The single canonical register for all three guides.
-- **Appendix — Optional pre-existing UI templates: no drop-in fit** — Ranked templates and the vetting checklist; using one is optional.
+- **Consolidated open-items register, Docs 1–3**, The single canonical register for all three guides.
+- **Appendix, Optional pre-existing UI templates: no drop-in fit**, Ranked templates and the vetting checklist; using one is optional.
 - **Improve this guide / Need help?**
 - **Prose credit**
 
@@ -112,7 +112,7 @@ In this section you will find A. Scope and boundaries.
 
 Use this guide with the Bawa repository pinned at `75429bb9b7ce3875904e94e24547d7f987b9334e`. (Pin updated 2026-11-29, bughunt fix-phase Lane D (docs) — was `0b787f8af5807fc44fe401cf61edd59db921ba15`, the 2026-11-29 polish-programme tip; the dated verification records elsewhere in this guide keep the 2026-11-08 pin `e3b65fb832db287fdc8d54794980dd0b3456cc12`.) The guide covers the engine and derivation behaviour, the vault (the encrypted store) and its unlock lifecycle, watch-only connectivity, transaction construction, review and signing, tests and the UI contract for a non-custodial, testnet-only Android wallet. Supply the application around those parts, the toolchain, testnet access and a device or emulator for the later device checks. Use published test vectors only.
 
-(Correction 2026-11-30, external-audit fix A-01/A-03: read the sentence above with the 2026-11-30 status block at the top of this guide. The shipped app is watch-only — the vault and the transaction construction/review/signing parts are DRAFTS of unbuilt features (sections E and G), not coverage of shipped behaviour — and the shipped data layer covers 87 mainnet chains plus 4 testnets, mainnet-first per ADR-0003. The "testnet-only" scope above is the 2026-11-08 demonstration scope.)
+(Correction 2026-11-30, external-audit fix A-01/A-03: read the sentence above with the 2026-11-30 status block at the top of this guide. The shipped app is watch-only, the vault and the transaction construction/review/signing parts are DRAFTS of unbuilt features (sections E and G), not coverage of shipped behaviour, and the shipped data layer covers 87 mainnet chains plus 4 testnets, mainnet-first per ADR-0003. The "testnet-only" scope above is the 2026-11-08 demonstration scope.)
 
 Non-custodial means the user controls signing and recovery material, with no operator-held recovery copy.
 
@@ -727,7 +727,7 @@ Follow this sequence for the wrapper route. Complete the provenance and configur
    GRADLE_USER_HOME="$(mktemp -d)" && export GRADLE_USER_HOME
    ```
 
-   **Expected result:** `GRADLE_USER_HOME` names a newly created, empty directory and is exported for subsequent commands.
+ **Expected result:** `GRADLE_USER_HOME` names a newly created, empty directory and is exported for subsequent commands.
 
 5. From the project you created, ensure `gradlew` is executable, then trigger the fresh download and confirm the version:
 
@@ -735,7 +735,7 @@ Follow this sequence for the wrapper route. Complete the provenance and configur
    ./gradlew --version
    ```
 
-   **Expected result:** The distribution downloads into the fresh user home, passes the configured SHA-256 verification, and reports Gradle 8.9.
+ **Expected result:** The distribution downloads into the fresh user home, passes the configured SHA-256 verification, and reports Gradle 8.9.
 
 After these checks pass, commit the complete wrapper together in that project: `gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar` and `gradle/wrapper/gradle-wrapper.properties`.
 
@@ -763,13 +763,13 @@ Permit working localhost TCP between the Gradle client and daemon, typically thr
    java -version
    ```
 
-   **Expected result:** The runtime matches the module's B.1 pin; for the fixture, it reports Java 17.
+ **Expected result:** The runtime matches the module's B.1 pin; for the fixture, it reports Java 17.
 
    ```sh
    javac -version
    ```
 
-   **Expected result:** The compiler matches the module's B.1 pin; for the fixture, it reports Java 17.
+ **Expected result:** The compiler matches the module's B.1 pin; for the fixture, it reports Java 17.
 
 2. **Check the SDK packages.** Put `sdkmanager` from the SDK selected for the build on `PATH`.
 
@@ -777,7 +777,7 @@ Permit working localhost TCP between the Gradle client and daemon, typically thr
    sdkmanager --list
    ```
 
-   **Expected result:** The installed packages include Android SDK platform 34 and build-tools 34.0.0. An entry under available packages does not count as installed.
+ **Expected result:** The installed packages include Android SDK platform 34 and build-tools 34.0.0. An entry under available packages does not count as installed.
 
 3. **Check the CMake binary.** Put the CMake binary selected for the module on `PATH`.
 
@@ -785,7 +785,7 @@ Permit working localhost TCP between the Gradle client and daemon, typically thr
    cmake --version
    ```
 
-   **Expected result:** The selected binary runs and reports its version. Compare that version against the applicable module pin before continuing.
+ **Expected result:** The selected binary runs and reports its version. Compare that version against the applicable module pin before continuing.
 
 4. **Create and run the hello-world Android library fixture.** Set its inputs explicitly from the B.1 pin table:
 
@@ -799,11 +799,11 @@ Permit working localhost TCP between the Gradle client and daemon, typically thr
    | `ANDROID_JAVA_MAJOR` | `17` |
    | `GRADLE_JAVA_HOME` | Set to the actual home of your local Java 17 JDK and record that choice. |
 
-   Set `JAVA_HOME` to the same JDK home; do not assume Gradle reads `GRADLE_JAVA_HOME` automatically. Set Android Java source and target compatibility to 17.
+ Set `JAVA_HOME` to the same JDK home; do not assume Gradle reads `GRADLE_JAVA_HOME` automatically. Set Android Java source and target compatibility to 17.
 
-   Include Android Java source and a task that prints `Hello, world.`. Using the validated Gradle route with the daemon enabled, run the greeting task and build the debug AAR.
+ Include Android Java source and a task that prints `Hello, world.`. Using the validated Gradle route with the daemon enabled, run the greeting task and build the debug AAR.
 
-   **Expected result:** The fixture prints `Hello, world.`, executes Android Java compilation rather than reporting `NO-SOURCE`, and produces a non-empty debug AAR.
+ **Expected result:** The fixture prints `Hello, world.`, executes Android Java compilation rather than reporting `NO-SOURCE`, and produces a non-empty debug AAR.
 
 A complete fixture pass establishes daemon, loopback and SDK wiring only; it does not validate wallet compilation. Reject a partial pass. Never weaken a version pin or skip a later gate.
 
@@ -854,17 +854,17 @@ Run the following checks in order. Make the selected B.1 tools available on your
    java -version
    ```
 
-   **Expected result:** Reports Java 21 from the selected app JDK.
+ **Expected result:** Reports Java 21 from the selected app JDK.
 
-   Select the B.1 Core JDK in the same way, then run:
+ Select the B.1 Core JDK in the same way, then run:
 
    ```sh
    java -version
    ```
 
-   **Expected result:** Reports Java 17 from the selected Core JDK.
+ **Expected result:** Reports Java 17 from the selected Core JDK.
 
-   Restore the app JDK before continuing.
+ Restore the app JDK before continuing.
 
 2. **Check the SDK packages.** Use `sdkmanager` from the SDK selected for this project:
 
@@ -872,7 +872,7 @@ Run the following checks in order. Make the selected B.1 tools available on your
    sdkmanager --list_installed
    ```
 
-   **Expected result:** The installed packages include `platforms;android-34` and `build-tools;34.0.0`.
+ **Expected result:** The installed packages include `platforms;android-34` and `build-tools;34.0.0`.
 
 3. **Check CMake.**
 
@@ -880,7 +880,7 @@ Run the following checks in order. Make the selected B.1 tools available on your
    cmake --version
    ```
 
-   **Expected result:** Reports CMake 3.18.1.
+ **Expected result:** Reports CMake 3.18.1.
 
 4. **Run the daemon smoke build.** Confirm that the empty project uses the approved B.1 wrapper, plugin and SDK pins. Configure the Gradle daemon to use the app JDK and ensure that the daemon is enabled. Run from the Android project root:
 
@@ -888,15 +888,15 @@ Run the following checks in order. Make the selected B.1 tools available on your
    ./gradlew :app:assembleDebug
    ```
 
-   **Expected result:** The Gradle daemon builds the empty project successfully and produces `app-debug.apk`.
+ **Expected result:** The Gradle daemon builds the empty project successfully and produces `app-debug.apk`.
 
-   Check that the APK is non-empty:
+ Check that the APK is non-empty:
 
    ```sh
    test -n "$(find app -type f -name app-debug.apk -exec test -s {} \; -print)"
    ```
 
-   **Expected result:** Exits successfully with no output. The check fails if no non-empty `app-debug.apk` is found under `app`.
+ **Expected result:** Exits successfully with no output. The check fails if no non-empty `app-debug.apk` is found under `app`.
 
 5. **Check out and verify Core.** Follow the B.6 fresh-directory procedure to obtain the upstream Core repository outside the Android project. Do not reuse a working tree. Run inside that checkout and select the tag ref explicitly:
 
@@ -904,19 +904,19 @@ Run the following checks in order. Make the selected B.1 tools available on your
    git checkout --detach refs/tags/4.9.2
    ```
 
-   **Expected result:** HEAD is detached at tag 4.9.2; the checkout still requires the hash and clean-tree checks below.
+ **Expected result:** HEAD is detached at tag 4.9.2; the checkout still requires the hash and clean-tree checks below.
 
    ```sh
    git rev-parse 'refs/tags/4.9.2^{commit}' HEAD
    ```
 
-   **Expected result:** Both output lines equal `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`. Reject any mismatch.
+ **Expected result:** Both output lines equal `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`. Reject any mismatch.
 
    ```sh
    git status --porcelain --untracked-files=all
    ```
 
-   **Expected result:** Exits successfully with no output, confirming a clean tree.
+ **Expected result:** Exits successfully with no output, confirming a clean tree.
 
 Mark B.8 complete only when every check passes, including the daemon smoke build, the non-empty APK check and the B.6 Core checkout gate. Record the pins used, command results and passing run. A blocked or failed check leaves B.8 incomplete.
 
@@ -947,7 +947,7 @@ Use this section for the Bawa testnet wallet only. Treat it as your first build 
 
 No downloadable Android AAR exists for any Wallet Core release, including `4.9.2`. The release assets carry kdoc, `Package.swift`, a Swift tarball and xcframeworks — no AAR.
 
-**Open item (OI-005):** The source build in this section has never been completed; no locally built AAR exists. (CLOSED 2026-11-28, docs-audit-b, Step 4 f9f312b: the 4.8.4 AAR was built from source and wired into :core — see apps/android/TWC-AAR.md. The 4.9.2 source build prescribed here was not the version built.)
+**Open item (OI-005):** The source build in this section has never been completed; no locally built AAR exists. (CLOSED 2026-11-28, docs-audit-b, Step 4 f9f312b: the 4.8.4 AAR was built from source and wired into:core — see apps/android/TWC-AAR.md. The 4.9.2 source build prescribed here was not the version built.)
 
 Wallet Core's GitHub Packages Maven registry, `https://maven.pkg.github.com/trustwallet/wallet-core`, is the official Android distribution route for `com.trustwallet:wallet-core` and `com.trustwallet:wallet-core-proto`. It requires authentication; see the [GitHub Docs Gradle registry guidance](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-gradle-registry). The bare registry URL returns HTTP 404 anonymously because authentication is required; that 404 is not evidence that the registry is dead.
 
@@ -1655,11 +1655,11 @@ Core returns the mainnet presentation and exposes no TON testnet selector; the t
 
 In this Core version, appending `/0/0` to that path yields the same deposit address. This is exactly why you must not treat the application slot number as a path component: two different inputs must not silently conflate into one address.
 
-**Resolved (OI-013 — canonical record: Doc 1, docs/11, 'TON fixture (V3, 2026-11-08)'):** The TON fixture record is complete — contract version, wallet ID / subwallet and workchain are now recorded above (V3, 8 November 2026). The wallet ID was the missing configuration parameter: V4R2 with wallet ID `0` gives a different address (`0:7bd45095ff0d2ba510e995932e83d77dcf1795e5b2dbb04d2f4165e415381b0f`), measured in the same verification run.
+**Resolved (OI-013, canonical record: Doc 1, docs/11, 'TON fixture (V3, 2026-11-08)'):** The TON fixture record is complete, contract version, wallet ID / subwallet and workchain are now recorded above (V3, 8 November 2026). The wallet ID was the missing configuration parameter: V4R2 with wallet ID `0` gives a different address (`0:7bd45095ff0d2ba510e995932e83d77dcf1795e5b2dbb04d2f4165e415381b0f`), measured in the same verification run.
 
 The draft `TonConfig` names `contractVersion`, `walletId`, `workchain` (`0` or `-1`), `network` (`"testnet"`), `tonPath` and `depositAddress`, and requires all of them before storage. Fill them from the verified record above: contract version Wallet V4 R2, wallet ID `698983191`, workchain `0`. The draft comment's `"v4r2"` example happens to match the verified contract version, but the pinned value is the verified record above, not the comment.
 
-TON is generation-only in this repository. Core's TON result was confirmed by an independent derivation (SLIP-0010 public key identical; @ton/ton V4R2 with wallet ID `698983191` reproduces the address exactly), but cross-wallet compatibility — importing this address into another TON wallet — is still unverified: the deposit address depends on contract version, wallet ID / subwallet, workchain and network, and no other TON wallet has been used to reproduce it.
+TON is generation-only in this repository. Core's TON result was confirmed by an independent derivation (SLIP-0010 public key identical; @ton/ton V4R2 with wallet ID `698983191` reproduces the address exactly), but cross-wallet compatibility, importing this address into another TON wallet, is still unverified: the deposit address depends on contract version, wallet ID / subwallet, workchain and network, and no other TON wallet has been used to reproduce it.
 
 The intended TON wallet for cross-checking is unnamed; the gate stays **FAIL** until it is named.
 
@@ -1722,49 +1722,49 @@ A check that fails must report `FAILED` and keep the gate closed; never substitu
 
 - **BIP-84 account-0 zpub round trip.** Use the published BIP-84 vector (`abandon` repeated 11 times, then `about`) to derive the account public key at `m/84'/0'/0'`. Serialise it as a zpub and compare it with the expected value.
 
-  **Expected result:** The zpub equals `zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZYs`. This expected zpub is quoted from BIP-84, not derived by this project.
+ **Expected result:** The zpub equals `zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZYs`. This expected zpub is quoted from BIP-84, not derived by this project.
 
 - **BIP-84 second receiving address.** Use the same BIP-84 vector to derive the receiving address at `m/84'/0'/0'/0/1`.
 
-  **Expected result:** The address equals `bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g`.
+ **Expected result:** The address equals `bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g`.
 
 - **BIP-84 first change address.** Use the same BIP-84 vector to derive the change address at `m/84'/0'/0'/1/0`.
 
-  **Expected result:** The address equals `bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el`.
+ **Expected result:** The address equals `bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el`.
 
 - **Hardhat anchor.** Use the Hardhat default vector (`test` repeated 11 times, then `junk`) to derive the ETH address at `m/44'/60'/0'/0/0`. Use this as a cross-check only, not a wallet fixture.
 
-  **Expected result:** The ETH address equals `0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266`.
+ **Expected result:** The ETH address equals `0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266`.
 
 - **BIP-32 TV1.** Use the published BIP-32 TV1 input `000102030405060708090a0b0c0d0e0f` directly. Derive the account key at `m/0'/1/2'/2/1000000000` and compare the resulting extended public key with the published value for that path.
 
-  **Expected result:** The extended public key equals ``xpub6H1LXWLaKsWFhvm6RVpEL9P4KfRZSW7abD2ttkWP3SSQvnyA8FSVqNTEcYFgJS2UaFcxupHiYkro49S8yGasTvXEYBVPamhGW6cFJodrTHy``.
+ **Expected result:** The extended public key equals ``xpub6H1LXWLaKsWFhvm6RVpEL9P4KfRZSW7abD2ttkWP3SSQvnyA8FSVqNTEcYFgJS2UaFcxupHiYkro49S8yGasTvXEYBVPamhGW6cFJodrTHy``.
 
 **Rejection checks**
 
 - **BIP-84 private account key (zprv).** Submit the published private account key for the same BIP-84 `abandon` vector at `m/84'/0'/0'` to the public-only boundary.
 
-  **Key:** ``zprvAdG4iTXWBoARxkkzNpNh8r6Qag3irQB8PzEMkAFeTRXxHpbF9z4QgEvBRmfvqWvGp42t42nvgGpNgYSJA9iefm1yYNZKEm7z6qUWCroSQnE``
+ **Key:** ``zprvAdG4iTXWBoARxkkzNpNh8r6Qag3irQB8PzEMkAFeTRXxHpbF9z4QgEvBRmfvqWvGp42t42nvgGpNgYSJA9iefm1yYNZKEm7z6qUWCroSQnE``
 
-  **Expected result:** The gate rejects it as a private key at a public-only boundary.
+ **Expected result:** The gate rejects it as a private key at a public-only boundary.
 
 - **BIP-32 TV1 extended private key.** Submit the published extended private key for the BIP-32 TV1 input `000102030405060708090a0b0c0d0e0f` at `m/0'/1/2'/2/1000000000` to the public-only boundary.
 
-  **Key:** ``xprvA41z7zogVVwxVSgdKUHDy1SKmdb533PjDz7J6N6mV6uS3ze1ai8FHa8kmHScGpWmj4WggLyQjgPie1rFSruoUihUZREPSL39UNdE3BBDu76``
+ **Key:** ``xprvA41z7zogVVwxVSgdKUHDy1SKmdb533PjDz7J6N6mV6uS3ze1ai8FHa8kmHScGpWmj4WggLyQjgPie1rFSruoUihUZREPSL39UNdE3BBDu76``
 
-  **Expected result:** The gate rejects it as a private key at a public-only boundary.
+ **Expected result:** The gate rejects it as a private key at a public-only boundary.
 
 - **Invalid-checksum extended private key (BIP-32 TV5).** Submit the published BIP-32 TV5 invalid-checksum extended private key to the gate.
 
-  **Key:** ``xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHL``
+ **Key:** ``xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHL``
 
-  **Expected result:** The gate rejects it for a bad checksum.
+ **Expected result:** The gate rejects it for a bad checksum.
 
 - **Version-mismatch extended public key (BIP-32 TV5).** Submit the published BIP-32 TV5 version-mismatch extended public key to the gate.
 
-  **Key:** `xpub661MyMwAqRbcEYS8w7XLSVeEsBXy79zSzH1J8vCdxAZningWLdN3zgtU6LBpB85b3D2yc8sfvZU521AAwdZafEz7mnzBBsz4wKY5fTtTQBm`
+ **Key:** `xpub661MyMwAqRbcEYS8w7XLSVeEsBXy79zSzH1J8vCdxAZningWLdN3zgtU6LBpB85b3D2yc8sfvZU521AAwdZafEz7mnzBBsz4wKY5fTtTQBm`
 
-  **Expected result:** The gate rejects it for an unknown version.
+ **Expected result:** The gate rejects it for an unknown version.
 
 A first-hand Core 4.8.4 WASM run on 8 November 2026 confirmed the ripple BTC, ETH and TRX addresses and the TON address from the same test vector.
 
@@ -2032,7 +2032,7 @@ Reject fallback to mainnet, another testnet or an SDK’s unspecified default ne
 
 Treat the operations below as an integration contract. As of 2026-11-08, Bawa contains no transaction construction or signing implementation. Keep the engine offline and keep key handling out of the network layer.
 
-As of 2026-11-08, Trust Wallet Core **4.9.2**, published 2026-11-06, is the version the live EIP-1559 proof was demonstrated on, for signing only in the built applications. The live EIP-1559 proof against this pin was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08); the in-browser proof, send, sign and broadcast have since closed: in-browser EIP-1559 signing (send.ts signEvmOffline), single-tap Send, and live EVM broadcast (first send 2026-11-29, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250). (Correction 2026-12-01, Phase 4 Lane 4E.) `4.9.2` is a GitHub prerelease; it is the testnet-build pin for that demonstrated scope, not the repository pin (`4.9.3`, upgrade complete — E02, 2026-11-13 — Doc 4 section 21 M-21). See Doc 3, Consolidated open-items register, `OI-004`.
+As of 2026-11-08, Trust Wallet Core **4.9.2**, published 2026-11-06, is the version the live EIP-1559 proof was demonstrated on, for signing only in the built applications. The live EIP-1559 proof against this pin was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08); the in-browser proof, send, sign and broadcast have since closed: in-browser EIP-1559 signing (send.ts signEvmOffline), single-tap Send, and live EVM broadcast (first send 2026-11-29, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250). (Correction 2026-12-01, Phase 4 Lane 4E.) `4.9.2` is a GitHub prerelease; it is the testnet-build pin for that demonstrated scope, not the repository pin (`4.9.3`, upgrade complete, E02, 2026-11-13, Doc 4 section 21 M-21). See Doc 3, Consolidated open-items register, `OI-004`.
 
 ### F.1 — Boundary and adapter contract
 
@@ -2055,8 +2055,8 @@ Pass no mnemonics, 64-byte BIP-39 seeds, private keys, data-encryption keys, xpu
 
 Keep these boundaries explicit:
 
-> Coordinator → adapter → testnet provider  
-> Coordinator → offline engine in the built application → signed transaction  
+> Coordinator → adapter → testnet provider 
+> Coordinator → offline engine in the built application → signed transaction 
 > Coordinator → adapter.`broadcastSigned` → testnet provider
 
 Require each built-app adapter to implement the following contract:
@@ -2271,17 +2271,17 @@ Preserve the documented BTC testnet4 deviation, OI-032: use `m/84'/0'/0'/0/i` wi
 
 1. **Select the validated endpoint or endpoint pair for the network.**
 
-   Enter each test environment through endpoint selection: use the testnet4 API for Bitcoin, the Sepolia RPC and indexer for Ethereum, the Nile API for TRON, and the testnet API for TON. Obtain the first public address through the existing offline engine, not through a provider or adapter.
+ Enter each test environment through endpoint selection: use the testnet4 API for Bitcoin, the Sepolia RPC and indexer for Ethereum, the Nile API for TRON, and the testnet API for TON. Obtain the first public address through the existing offline engine, not through a provider or adapter.
 
-   **OPEN** — As of 2026-11-08, no Core AAR, Gradle build, APK or device/emulator run exists. The committed `gradlew` serves as a launcher note, and the project lacks a wrapper JAR. Blocked pending OI-005 and OI-035.
+ **OPEN** — As of 2026-11-08, no Core AAR, Gradle build, APK or device/emulator run exists. The committed `gradlew` serves as a launcher note, and the project lacks a wrapper JAR. Blocked pending OI-005 and OI-035.
 
 2. **Obtain test funds from the chain's public faucet.**
 
-   Use the first public address for the selected testnet. **OPEN** — Blocked pending OI-036: no verified faucet procedure yet.
+ Use the first public address for the selected testnet. **OPEN** — Blocked pending OI-036: no verified faucet procedure yet.
 
 3. **Check the first derived address and the visible funded balance.**
 
-   Require the wallet’s displayed address and the adapter’s queried address to equal the first public address returned by the offline engine. Require the visible native balance to match a successfully decoded `Refreshed` result for that address.
+ Require the wallet’s displayed address and the adapter’s queried address to equal the first public address returned by the offline engine. Require the visible native balance to match a successfully decoded `Refreshed` result for that address.
 
    | Testnet | Required setup check |
    |---|---|
@@ -2290,7 +2290,7 @@ Preserve the documented BTC testnet4 deviation, OI-032: use `m/84'/0'/0'/0/i` wi
    | TRON Nile | Match the displayed and queried first address, then match the funded TRX balance to the checked Nile account response and its declared chain anchor. |
    | TON testnet | Match the displayed and queried first address, then match the funded TON balance to the checked account response and its masterchain anchor. |
 
-   **OPEN** — As of 2026-11-08, live wallet creation, live restore and live testnet spend remain unexecuted. Blocked pending OI-031.
+ **OPEN** — As of 2026-11-08, live wallet creation, live restore and live testnet spend remain unexecuted. Blocked pending OI-031.
 
 TESTNET-only does not mean testnet-tested. Until then, treat this as a testnet guide for a testnet wallet.
 
@@ -2349,21 +2349,21 @@ Require UTXOs, nonce, resources, account state and the fee quote to satisfy thei
 
 1. **Retain the exact signed bytes and locally calculated protocol identifier.**
 
-   Keep the unknown broadcast outcome separate from refresh failures and from confirmed rejection.
+ Keep the unknown broadcast outcome separate from refresh failures and from confirmed rejection.
 
 2. **Look for that transaction or message on the intended testnet.**
 
-   Account for provider coverage and indexer lag before interpreting “not found”.
+ Account for provider coverage and indexer lag before interpreting “not found”.
 
 > **Warning** — Changing or re-signing a payload can create a different transaction. Retry only the original payload while it remains valid; check chain-specific validity and return expired payloads to preparation and approval.
 
 3. **Retry only the same signed payload while it remains valid.**
 
-   Submit the original bytes without changing their network binding, nonce, inputs or other signed fields.
+ Submit the original bytes without changing their network binding, nonce, inputs or other signed fields.
 
 4. **Reject automatic rebuilds, input reselection, nonce changes and re-signing.**
 
-   Require a new preparation and approval cycle for an expired TRON or TON transaction. Do not hide that cycle inside a rebroadcast workaround.
+ Require a new preparation and approval cycle for an expired TRON or TON transaction. Do not hide that cycle inside a rebroadcast workaround.
 
 ### Sources
 
@@ -2494,7 +2494,7 @@ Handle a reorganisation as a reversible state transition, including after the th
 ### Sources
 
 - [mempool.space testnet4 tip-height endpoint](https://mempool.space/testnet4/api/blocks/tip/height) — checked 2026-11-08.
-- [Draft Blockstream endpoint — testnet3, rejected for testnet4](https://blockstream.info/testnet/api/) — checked 2026-11-08; defect at NetworkConfig.kt:36-38 (OI-033).
+- [Draft Blockstream endpoint, testnet3, rejected for testnet4](https://blockstream.info/testnet/api/), checked 2026-11-08; defect at NetworkConfig.kt:36-38 (OI-033).
 - BUILD-LOG Stage 2 / `NetworkConfig.kt`, `confirmationsRequired` — BTC threshold of 6 confirmations; check date: 2026-11-08.
 
 ### F.6 — Ethereum Sepolia
@@ -2751,7 +2751,7 @@ For each relevant transaction:
 3. Record the anchor’s **masterchain seqno and block identity**.
 4. Apply the guide’s TON threshold of **1 masterchain seqno** and any explicit additional buffer.
 
-   Consult BUILD-LOG Stage 2 and `NetworkConfig.kt` during implementation verification. **APPROVED BUT UNEXECUTED** — As of 2026-11-08, no live wallet testnet spend has demonstrated this confirmation procedure. Live-workflow verification: Blocked pending OI-031. TESTNET-only does not mean testnet-tested.
+ Consult BUILD-LOG Stage 2 and `NetworkConfig.kt` during implementation verification. **APPROVED BUT UNEXECUTED** — As of 2026-11-08, no live wallet testnet spend has demonstrated this confirmation procedure. Live-workflow verification: Blocked pending OI-031. TESTNET-only does not mean testnet-tested.
 
 Use API evidence or proofs that the SDK verifies, according to your declared trust model. Do not mark a transaction final without an established masterchain anchor.
 
@@ -2788,7 +2788,7 @@ Until then, treat this as a testnet guide for a testnet wallet. TESTNET-only doe
 
 ### Sources
 
-- [BIP-94 — testnet4](https://github.com/bitcoin/bips/blob/master/bip-0094.mediawiki) — checked 2026-11-08.
+- [BIP-94, testnet4](https://github.com/bitcoin/bips/blob/master/bip-0094.mediawiki), checked 2026-11-08.
 - [Esplora API](https://github.com/Blockstream/esplora/blob/master/API.md) — checked 2026-11-08.
 - [Electrum protocol](https://electrum-protocol.readthedocs.io/en/latest/) — checked 2026-11-08.
 - [Ethereum JSON-RPC documentation](https://ethereum.org/developers/docs/apis/json-rpc/) — checked 2026-11-08.
@@ -2797,7 +2797,7 @@ Until then, treat this as a testnet guide for a testnet wallet. TESTNET-only doe
 - [TRON developer documentation](https://developers.tron.network/) — checked 2026-11-08.
 - [TON official documentation](https://docs.ton.org/) — checked 2026-11-08.
 - [Toncenter API reference](https://toncenter.com/api/v2/) — checked 2026-11-08.
-- [TEP-0074 — jettons standard](https://github.com/ton-blockchain/TEPs/blob/master/text/0074-jettons-standard.md) — checked 2026-11-08.
+- [TEP-0074, jettons standard](https://github.com/ton-blockchain/TEPs/blob/master/text/0074-jettons-standard.md), checked 2026-11-08.
 
 
 Next: G — Send and signing.
@@ -2813,7 +2813,7 @@ Repository pin: `e3b65fb832db287fdc8d54794980dd0b3456cc12` (Doc 1, section 4, 'C
 
 Bawa contains no transaction construction or signing implementation. Signing exists only in the built apps, via Trust Wallet Core 4.9.2.
 
-As of 2026-11-08, Trust Wallet Core 4.9.2 is the version the live EIP-1559 proof was demonstrated on, for signing in built apps. `4.9.2` is a GitHub prerelease and the testnet-build pin for that demonstrated scope, not the repository pin (`4.9.3`, upgrade complete — E02, 2026-11-13 — Doc 4 section 21 M-21). The live EIP-1559 proof against this pin was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08); the in-browser proof, send, sign and broadcast remain open (OI-004).
+As of 2026-11-08, Trust Wallet Core 4.9.2 is the version the live EIP-1559 proof was demonstrated on, for signing in built apps. `4.9.2` is a GitHub prerelease and the testnet-build pin for that demonstrated scope, not the repository pin (`4.9.3`, upgrade complete, E02, 2026-11-13, Doc 4 section 21 M-21). The live EIP-1559 proof against this pin was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08); the in-browser proof, send, sign and broadcast remain open (OI-004).
 
 As of 2026-11-08, live validation of wallet creation, restore and testnet spending remains **OPEN** (Blocked pending OI-031). TESTNET-only does not mean testnet-tested. Until then, treat this as a testnet guide for a testnet wallet. Mainnet is absent from this guide set; any mainnet work is a separate, reviewed change outside this set, and passing the gates does not authorise it.
 
@@ -2831,32 +2831,32 @@ Applies: shared security baseline (repository guide, Doc 1, section 5.1); suppor
 
 1. **Validate the app data before review.**
 
-   Require the app to complete all six checks before presenting a signing request:
+ Require the app to complete all six checks before presenting a signing request:
 
-   - **Check the chain and network.** Establish the selected chain and testnet, and the sending account’s identity. Check that the network adapter agrees with that selection.
-   - **Validate the address format and network.** Check the complete destination, including its encoding and checksum where applicable. Reject wrong-network addresses and conflicting network information. An ETH address does not encode its network: a valid address or checksum alone cannot establish the intended network.
-   - **Check for address poisoning.** Reject known or suspected poisoned addresses, including history entries offered because they resemble a familiar address. Do not treat a matching prefix, suffix, label or transaction-history row as evidence of the intended recipient.
-   - **Validate amounts and asset identity.** Confirm the asset’s identity and precision, and express amounts in exact integer base units. Reject malformed or out-of-range amounts. Do not use floating-point rounding to make a payment fit.
-   - **Check spendable funds.** Apply the existing chain policy and account for pending or unresolved spends. Do not assume that the headline balance is spendable. Check both the asset you intend to send and the native asset needed for fees.
-   - **Check fees.** Obtain an estimate and calculate maximum fee exposure before review. Distinguish the likely fee from the authorised upper bound.
+ - **Check the chain and network.** Establish the selected chain and testnet, and the sending account’s identity. Check that the network adapter agrees with that selection.
+ - **Validate the address format and network.** Check the complete destination, including its encoding and checksum where applicable. Reject wrong-network addresses and conflicting network information. An ETH address does not encode its network: a valid address or checksum alone cannot establish the intended network.
+ - **Check for address poisoning.** Reject known or suspected poisoned addresses, including history entries offered because they resemble a familiar address. Do not treat a matching prefix, suffix, label or transaction-history row as evidence of the intended recipient.
+ - **Validate amounts and asset identity.** Confirm the asset’s identity and precision, and express amounts in exact integer base units. Reject malformed or out-of-range amounts. Do not use floating-point rounding to make a payment fit.
+ - **Check spendable funds.** Apply the existing chain policy and account for pending or unresolved spends. Do not assume that the headline balance is spendable. Check both the asset you intend to send and the native asset needed for fees.
+ - **Check fees.** Obtain an estimate and calculate maximum fee exposure before review. Distinguish the likely fee from the authorised upper bound.
 
-   Require the app to supply the evidence needed for signing review. Missing, inconsistent or invalid evidence is a stop condition, not permission for the signer to fetch a replacement or trust a displayed label.
+ Require the app to supply the evidence needed for signing review. Missing, inconsistent or invalid evidence is a stop condition, not permission for the signer to fetch a replacement or trust a displayed label.
 
-   Do not treat these app checks as a replacement for the signer’s checks.
+ Do not treat these app checks as a replacement for the signer’s checks.
 
 > **Warning** A mutable review draft can show one operation while the app signs another. Freeze every required field before review, then check that review and subsequent verification use the same frozen request.
 
 2. **Compose once, then freeze.**
 
-   Have the transaction preparer build an **immutable unsigned transaction from the validated app data**.
+ Have the transaction preparer build an **immutable unsigned transaction from the validated app data**.
 
-   Resolve every required field before freezing the transaction: recipients, amounts, fees, nonce and other chain-specific fields. For a future UTXO composer, also resolve selected inputs, output order and change. Leave no placeholder to fill after approval.
+ Resolve every required field before freezing the transaction: recipients, amounts, fees, nonce and other chain-specific fields. For a future UTXO composer, also resolve selected inputs, output order and change. Leave no placeholder to fill after approval.
 
-   Bind the unsigned transaction and its review context to one request. Keep chain-defined signing bytes distinct from supporting evidence and display metadata. Do not assume that the transaction signature protects an asset label or RPC URL.
+ Bind the unsigned transaction and its review context to one request. Keep chain-defined signing bytes distinct from supporting evidence and display metadata. Do not assume that the transaction signature protects an asset label or RPC URL.
 
-   Use the frozen request as the **sole source for review and subsequent verification**. Do not render the review from a mutable draft while signing another object.
+ Use the frozen request as the **sole source for review and subsequent verification**. Do not render the review from a mutable draft while signing another object.
 
-   **Any change to an approved field restarts review from scratch.** This includes a nonce refresh, fee adjustment, different network, changed recipient, altered calldata or revised change output. Carry no approval or signature over to the revised request. Continue tracking the original separately if you cannot rule out an earlier submission.
+ **Any change to an approved field restarts review from scratch.** This includes a nonce refresh, fee adjustment, different network, changed recipient, altered calldata or revised change output. Carry no approval or signature over to the revised request. Continue tracking the original separately if you cannot rule out an earlier submission.
 
 > **Warning** — Blind signing can authorise an operation you do not understand. Refuse unknown or undecodable operations; never blind-sign them. Check that an implemented, validated decoding route explains the operation; otherwise stop.
 
@@ -2942,7 +2942,7 @@ Never automatically create a replacement, fee bump or cancellation transaction. 
 
 ### Sources
 
-- EIP-1559 — [eips.ethereum.org/EIPS/eip-1559](https://eips.ethereum.org/EIPS/eip-1559) — check date: 2026-11-08.
+- EIP-1559, [eips.ethereum.org/EIPS/eip-1559](https://eips.ethereum.org/EIPS/eip-1559), check date: 2026-11-08.
 - [Wallet Core 4.9.2 tree](https://github.com/trustwallet/wallet-core/tree/4.9.2) — check date: 2026-11-08.
 - Requirements provenance: section G requirements (Bawa-specific boundaries, change policy and declared implementation status) — check date: 2026-11-08.
 
@@ -2970,38 +2970,38 @@ Allow observations to skip intermediate states. Use evidence-based transitions f
 
 **Recovery rules**
 
-> **Warning**  
+> **Warning** 
 > Reusing restored approval would bypass fresh review. Discard that approval; require fresh review and explicit approval before requesting signatures.
 
 1. **Restart review after an interruption or restart.**
 
-   Discard approval state after Activity recreation, process death or signing-session loss interrupts review. You may show a restored draft again, but never let a saved UI flag authorise signing.
+ Discard approval state after Activity recreation, process death or signing-session loss interrupts review. You may show a restored draft again, but never let a saved UI flag authorise signing.
 
-   Repeat review after a restart even if the previous review completed but the work remains unsigned. Do not ask the signer to finish an interrupted request using stale approval.
+ Repeat review after a restart even if the previous review completed but the work remains unsigned. Do not ask the signer to finish an interrupted request using stale approval.
 
 2. **Revalidate restored drafts.**
 
-   Check balances, spendability, fees and evidence again. Treat any revised transaction as a new immutable request.
+ Check balances, spendability, fees and evidence again. Treat any revised transaction as a new immutable request.
 
-> **Warning**  
+> **Warning** 
 > Current form fields can differ from the signed request. Recover signed work from its durable record; reverify its binding before further action.
 
 3. **Recover signed work from the durable record.**
 
-   Reverify its binding to the frozen payload, final bytes and local transaction ID. Do not reconstruct it from current form fields.
+ Reverify its binding to the frozen payload, final bytes and local transaction ID. Do not reconstruct it from current form fields.
 
-> **Warning**  
+> **Warning** 
 > A crash can hide a completed network hand-off. Treat the uncertain outcome as unknown; reconcile the retained transaction with network evidence.
 
 4. **Classify uncertain network hand-off as unknown.**
 
-   Never interpret a crash between submission and recording the reply as “not broadcast”.
+ Never interpret a crash between submission and recording the reply as “not broadcast”.
 
 5. **Handle reorganisations explicitly.**
 
-   Allow an included transaction to return to pending or unknown when the evidence requires it. Apply the chain’s actual confirmation policy rather than treating a local confirmation flag as irreversible.
+ Allow an included transaction to return to pending or unknown when the evidence requires it. Apply the chain’s actual confirmation policy rather than treating a local confirmation flag as irreversible.
 
-> **Warning**  
+> **Warning** 
 > Creating another payment after one empty lookup can duplicate the payment. Retain spend reservations; reconcile the original transaction before treating it as absent.
 
 Keep the transaction **unknown** unless evidence supports a stronger classification.
@@ -3016,43 +3016,43 @@ As of 2026-11-08, Bawa contains no transaction construction or signing implement
 
 **VERIFIED** — As of 2026-11-08, the live EIP-1559 proof covers Core 4.8.4 (Requirements provenance, R04 F25/F27).
 
-**SUPERSEDED** — As of 2026-11-08, Trust Wallet Core **4.9.2** was the approved-but-unexecuted pin, with publication blocked pending OI-004 (re-run the live EIP-1559 proof against 4.9.2). That pin was never executed — no 4.9.2 AAR was ever built — and it is superseded for the shipped app by **4.8.4** (Step 4, `f9f312b`; the live EIP-1559 proof was demonstrated on 4.8.4).
+**SUPERSEDED** — As of 2026-11-08, Trust Wallet Core **4.9.2** was the approved-but-unexecuted pin, with publication blocked pending OI-004 (re-run the live EIP-1559 proof against 4.9.2). That pin was never executed, no 4.9.2 AAR was ever built, and it is superseded for the shipped app by **4.8.4** (Step 4, `f9f312b`; the live EIP-1559 proof was demonstrated on 4.8.4).
 
-> **Warning**  
+> **Warning** 
 > Returning secret inputs exposes signing material beyond the signing boundary. Keep those inputs inside it; check the returned data against the G.1 contract.
 
 1. **Use Wallet Core `AnySigner` with Ethereum protobuf inputs and EIP-1559 fields.**
 
-   Keep the protobuf signing wrapper inside the app’s signing boundary. Supply Core’s secret inputs there under the existing account policy.
+ Keep the protobuf signing wrapper inside the app’s signing boundary. Supply Core’s secret inputs there under the existing account policy.
 
-> **Warning**  
+> **Warning** 
 > Replacing the fee caps with `gas_price` changes the frozen EIP-1559 signing parameters. Preserve the transaction mode and both caps; check them in the decoded candidate.
 
 2. **Freeze every signed field in the EIP-1559 input.**
 
-   Preserve the EIP-1559 transaction mode, `chain_id`, `nonce`, `gas_limit`, `max_fee_per_gas` and `max_inclusion_fee_per_gas` — Core’s priority-fee-cap field — together with recipient, value, data and every other signed field. Do not replace the two fee caps with a legacy `gas_price`.
+ Preserve the EIP-1559 transaction mode, `chain_id`, `nonce`, `gas_limit`, `max_fee_per_gas` and `max_inclusion_fee_per_gas`, Core’s priority-fee-cap field, together with recipient, value, data and every other signed field. Do not replace the two fee caps with a legacy `gas_price`.
 
-   For an ordinary EIP-1559 ETH transfer, calculate:
+ For an ordinary EIP-1559 ETH transfer, calculate:
 
-   - **Maximum network fee:** `gas_limit × max_fee_per_gas`
-   - **Maximum native debit:** `value + maximum network fee`
+ - **Maximum network fee:** `gas_limit × max_fee_per_gas`
+ - **Maximum native debit:** `value + maximum network fee`
 
-   Treat these as upper bounds, not fee estimates or a promise of execution success.
+ Treat these as upper bounds, not fee estimates or a promise of execution success.
 
 3. **Return one of the result forms allowed by G.1.**
 
-   Return either the required signature components or the chain-specific signed transaction representation with public metadata. The contract permits `SigningOutput.encoded` as a candidate signed transaction representation; it does not exempt that candidate from verification.
+ Return either the required signature components or the chain-specific signed transaction representation with public metadata. The contract permits `SigningOutput.encoded` as a candidate signed transaction representation; it does not exempt that candidate from verification.
 
-   Check Core’s error result before accepting either return form, and handle its recovery-value representation correctly for the type-2 envelope.
+ Check Core’s error result before accepting either return form, and handle its recovery-value representation correctly for the type-2 envelope.
 
-> **Warning**  
+> **Warning** 
 > A complete signed transaction does not establish that it matches the frozen request. Treat either return form as a candidate; complete the G.1 checks before broadcast.
 
 4. **Verify the candidate in the app under the G.1 contract.**
 
-   If the signer returns signature components, assemble a candidate transaction in the app. For either return form, decode the candidate, check all fields, signing parameters and chain context against the frozen scope, and independently verify every signature. Validate the final transaction before broadcast.
+ If the signer returns signature components, assemble a candidate transaction in the app. For either return form, decode the candidate, check all fields, signing parameters and chain context against the frozen scope, and independently verify every signature. Validate the final transaction before broadcast.
 
-   Block the route if the pinned binding cannot meet this contract.
+ Block the route if the pinned binding cannot meet this contract.
 
 **Explicitly unimplemented until built**
 
@@ -3140,7 +3140,7 @@ Use text and accessible status labels. **Never communicate status by colour alon
 
 Observe wallet state through `WalletViewModel`, including balances, history and gate state. For network-backed surfaces, also observe network state through `WalletViewModel` and the relevant `ChainAdapter` implementation: `BtcEsploraAdapter`, `EthSepoliaAdapter`, `TronNileAdapter` or `TonTestnetAdapter`.
 
-Carry the wallet, network and context revision on every request and result. Reject results that no longer match the current context so that late results cannot update the current screen. As of 2026-11-08, a single surface-level observation API is **OPEN** — NO DRAFT API — adapter requirement.
+Carry the wallet, network and context revision on every request and result. Reject results that no longer match the current context so that late results cannot update the current screen. As of 2026-11-08, a single surface-level observation API is **OPEN**, NO DRAFT API, adapter requirement.
 
 Apply each rule wherever the relevant action appears:
 
@@ -3148,67 +3148,67 @@ Apply each rule wherever the relevant action appears:
 
 1. **Require authentication before signing and backup reveal.**
 
-   Make the vault boundary, through `WalletSession`, own Android’s biometric or device-credential prompt and enforce the gate. Route signing through `SigningCoordinator.signApproved(review, currentPayload)` and keep the `WalletEngine.signFrozenPayload(FrozenPayload)` hand-off behind that gate.
+ Make the vault boundary, through `WalletSession`, own Android’s biometric or device-credential prompt and enforce the gate. Route signing through `SigningCoordinator.signApproved(review, currentPayload)` and keep the `WalletEngine.signFrozenPayload(FrozenPayload)` hand-off behind that gate.
 
-   Do not accept an earlier `WalletSession.unlock()`, an unlocked screen or a UI boolean as action authorisation. Keep device-credential entry in Android’s system prompt, never a Bawa text field. Fail closed on unsupported authentication configurations.
+ Do not accept an earlier `WalletSession.unlock()`, an unlocked screen or a UI boolean as action authorisation. Keep device-credential entry in Android’s system prompt, never a Bawa text field. Fail closed on unsupported authentication configurations.
 
-   As of 2026-11-08, action-specific authorisation and backup reveal are **OPEN** — NO DRAFT API — adapter requirement.
+ As of 2026-11-08, action-specific authorisation and backup reveal are **OPEN**, NO DRAFT API, adapter requirement.
 
 > **Warning** — A shortened or altered address can conceal a recipient mismatch. Preserve the complete engine-produced value, and check that the full display and copied value agree.
 
 2. **Keep full addresses available.**
 
-   Obtain wallet addresses through `WalletEngine.deriveAddress()` or `WalletEngine.tonDepositAddress()`, as appropriate. Allow a shortened address in a compact row only when you also make the complete engine-produced address available without requiring the user to copy it elsewhere.
+ Obtain wallet addresses through `WalletEngine.deriveAddress()` or `WalletEngine.tonDepositAddress()`, as appropriate. Allow a shortened address in a compact row only when you also make the complete engine-produced address available without requiring the user to copy it elsewhere.
 
-   Show the full recipient address in send review and copy the full value. Do not change case, strip prefixes or otherwise normalise addresses outside the engine’s existing rules.
+ Show the full recipient address in send review and copy the full value. Do not change case, strip prefixes or otherwise normalise addresses outside the engine’s existing rules.
 
 > **Warning** — Raw frames and unfiltered scans can expose secret input. Keep capture and parsing behind a guard, and check that only validated public fields or non-sensitive errors reach surface state.
 
 3. **Guard QR, camera and sharing operations.**
 
-   Require an explicit user action before camera access, follow Android’s runtime permission flow and bind capture to the surface lifecycle. Stop capture when the surface leaves the foreground.
+ Require an explicit user action before camera access, follow Android’s runtime permission flow and bind capture to the surface lifecycle. Stop capture when the surface leaves the foreground.
 
-   Keep raw frames and unfiltered scan payloads out of template state, including `WalletViewModel`. Require the guard to pass scan data through an engine-backed payment-request parser and return only validated public fields or a non-sensitive error. Use Android’s primitives for camera access and permissions, not as wallet-aware address validation.
+ Keep raw frames and unfiltered scan payloads out of template state, including `WalletViewModel`. Require the guard to pass scan data through an engine-backed payment-request parser and return only validated public fields or a non-sensitive error. Use Android’s primitives for camera access and permissions, not as wallet-aware address validation.
 
-   As of 2026-11-08, the QR, camera and sharing guard and payment-request parser are **OPEN** — NO DRAFT API — adapter requirement.
+ As of 2026-11-08, the QR, camera and sharing guard and payment-request parser are **OPEN**, NO DRAFT API, adapter requirement.
 
 > **Warning** — Overlapping address formats can leave the network ambiguous despite a valid checksum. Withhold QR sharing until you compare the engine address, selected testnet and decoded output; reject any unresolved mismatch.
 
 4. **Verify the actual QR output before displaying or sharing it.**
 
-   Require the engine-issued address, selected permitted testnet and actual QR payload to agree. Decode the generated QR output itself, rather than checking only the input supplied to the encoder. Check every supported asset, amount or reference field in that output.
+ Require the engine-issued address, selected permitted testnet and actual QR payload to agree. Decode the generated QR output itself, rather than checking only the input supplied to the encoder. Check every supported asset, amount or reference field in that output.
 
-   Do not offer an ambiguous QR share when the supported format cannot establish the required match.
+ Do not offer an ambiguous QR share when the supported format cannot establish the required match.
 
-   As of 2026-11-08, actual-output QR decoding and agreement checks are **OPEN** — NO DRAFT API — adapter requirement.
+ As of 2026-11-08, actual-output QR decoding and agreement checks are **OPEN**, NO DRAFT API, adapter requirement.
 
 > **Warning** — Other software may access clipboard contents. Copy only public values, and check the full pasted address and network before using them.
 
 5. **Guard every clipboard action.**
 
-   Display a warning that other software may access clipboard contents, and tell the user to check the full pasted address and network. Use the complete public value for copying.
+ Display a warning that other software may access clipboard contents, and tell the user to check the full pasted address and network. Use the complete public value for copying.
 
-   Suppress clipboard previews where supported. Clear an owned clip only under an approved policy and after checking that no newer user clip has replaced it. Do not claim that clearing a clip removes clipboard history or third-party copies. Do not offer a mnemonic or private-key copy action.
+ Suppress clipboard previews where supported. Clear an owned clip only under an approved policy and after checking that no newer user clip has replaced it. Do not claim that clearing a clip removes clipboard history or third-party copies. Do not offer a mnemonic or private-key copy action.
 
-   As of 2026-11-08, guarded clipboard access and ownership-aware clearing are **OPEN** — NO DRAFT API — adapter requirement.
+ As of 2026-11-08, guarded clipboard access and ownership-aware clearing are **OPEN**, NO DRAFT API, adapter requirement.
 
 > **Warning** — A familiar symbol or token-provided “verified” badge can make untrusted metadata appear trustworthy. Keep that metadata labelled as untrusted unless the engine supplies an explicit trust result, and check that result before showing a trusted status.
 
 6. **Treat token presentation data as untrusted.**
 
-   Treat names, symbols, logos and descriptive links as untrusted unless `WalletEngine` supplies an explicit trust result. Label untrusted metadata accordingly. Do not treat a successful `ChainAdapter.getTokenBalances()` call as that trust result.
+ Treat names, symbols, logos and descriptive links as untrusted unless `WalletEngine` supplies an explicit trust result. Label untrusted metadata accordingly. Do not treat a successful `ChainAdapter.getTokenBalances()` call as that trust result.
 
-   As of 2026-11-08, an explicit engine trust-result API for token metadata is **OPEN** — NO DRAFT API — adapter requirement.
+ As of 2026-11-08, an explicit engine trust-result API for token metadata is **OPEN**, NO DRAFT API, adapter requirement.
 
 > **Warning** — A context change can make an earlier approval refer to a different transaction. Invalidate that approval, and check that fresh review and authorisation match the current wallet, network and payload.
 
 7. **Invalidate approval whenever the context changes.**
 
-   Invalidate the review and its authorisation whenever the wallet, network or any signing-relevant transaction field changes. Clear obsolete review state from `WalletViewModel` and invalidate the associated authorisation at the vault boundary.
+ Invalidate the review and its authorisation whenever the wallet, network or any signing-relevant transaction field changes. Clear obsolete review state from `WalletViewModel` and invalidate the associated authorisation at the vault boundary.
 
-   Rebuild the review and obtain fresh approval and action-specific authorisation before calling `SigningCoordinator.signApproved(review, currentPayload)`. Never silently reuse an earlier signature approval.
+ Rebuild the review and obtain fresh approval and action-specific authorisation before calling `SigningCoordinator.signApproved(review, currentPayload)`. Never silently reuse an earlier signature approval.
 
-   As of 2026-11-08, context-change invalidation and review rebuilding are **OPEN** — NO DRAFT API — adapter requirement.
+ As of 2026-11-08, context-change invalidation and review rebuilding are **OPEN**, NO DRAFT API, adapter requirement.
 
 Do not provide **private-key export** on any surface, in diagnostics, through an intent or behind an advanced setting.
 
@@ -3304,7 +3304,7 @@ The owner decided on 2026-11-08 to keep both receive-QR and scanning in scope.
 
 As of 2026-11-08, **VERIFIED** — the cited draft paths contain the named symbols. Apply the shared contract boundaries to every row. Treat the verification criteria as requirements, not demonstrated outcomes.
 
-As of 2026-11-08, Trust Wallet Core 4.9.2 is the version the live EIP-1559 proof was demonstrated on, for signing in built apps. The live EIP-1559 proof against this pin was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08); the in-browser proof, send, sign and broadcast have since closed: in-browser EIP-1559 signing (send.ts signEvmOffline), single-tap Send, and live EVM broadcast (first send 2026-11-29, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250). (Correction 2026-12-01, Phase 4 Lane 4E.) `4.9.2` is a GitHub prerelease and the testnet-build pin for that demonstrated scope, not the repository pin (`4.9.3`, upgrade complete — E02, 2026-11-13 — Doc 4 section 21 M-21). See Doc 3, Consolidated open-items register, `OI-004`.
+As of 2026-11-08, Trust Wallet Core 4.9.2 is the version the live EIP-1559 proof was demonstrated on, for signing in built apps. The live EIP-1559 proof against this pin was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08); the in-browser proof, send, sign and broadcast have since closed: in-browser EIP-1559 signing (send.ts signEvmOffline), single-tap Send, and live EVM broadcast (first send 2026-11-29, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250). (Correction 2026-12-01, Phase 4 Lane 4E.) `4.9.2` is a GitHub prerelease and the testnet-build pin for that demonstrated scope, not the repository pin (`4.9.3`, upgrade complete, E02, 2026-11-13, Doc 4 section 21 M-21). See Doc 3, Consolidated open-items register, `OI-004`.
 
 As of 2026-11-08, Bawa contains no transaction construction or signing implementation. **OPEN** — No Core AAR, Gradle build, APK or device/emulator run exists; the committed `gradlew` is a launcher note without a wrapper JAR. Runtime verification: Blocked pending OI-005 and OI-035. Live testnet spend verification: Blocked pending OI-031.
 
@@ -3381,39 +3381,39 @@ Implement the adapter operation in this order. Do not switch by assigning a UI p
 
 1. Check the target against the permitted non-mainnet configuration.
 
-   Apply the same restrictions to visible entries and incoming selections.
+ Apply the same restrictions to visible entries and incoming selections.
 
 > **Warning** — A wrong-chain endpoint can make wallet operations use the wrong network. Verify network identity; stop if the identity does not match or you cannot establish it.
 
 2. Verify the target’s network identity using the project’s network-identity checks.
 
-   Implement these checks at the adapter boundary. Do not accept an endpoint’s display name as identity evidence.
+ Implement these checks at the adapter boundary. Do not accept an endpoint’s display name as identity evidence.
 
-   **VERIFIED** — As of 2026-11-08, the draft BTC endpoint serves testnet3 (`core/src/main/java/com/bawa/wallet/core/NetworkConfig.kt`). **OPEN** — BTC network-identity acceptance: Blocked pending OI-033.
+ **VERIFIED** — As of 2026-11-08, the draft BTC endpoint serves testnet3 (`core/src/main/java/com/bawa/wallet/core/NetworkConfig.kt`). **OPEN** — BTC network-identity acceptance: Blocked pending OI-033.
 
 > **Warning** — Committing a switch with an unresolved signing outcome can lose its association with the original network. Resolve and record any possible completion before committing; stop the transition while the outcome remains unresolved.
 
 3. Cancel incomplete vault authorisations and invalidate existing review references.
 
-   If signing may already have completed, resolve and record its outcome against the original network before committing the switch. Keep previously submitted transactions associated with their original network; they do not move networks.
+ If signing may already have completed, resolve and record its outcome against the original network before committing the switch. Keep previously submitted transactions associated with their original network; they do not move networks.
 
 > **Warning** — Old subscriptions can deliver evidence for the previous network. Separate contexts by revision and stop those subscriptions; check that late updates cannot repopulate the new context.
 
 4. Advance the context revision and stop old subscriptions.
 
-   Reject late updates from the previous context.
+ Reject late updates from the previous context.
 
 > **Warning** — Retained public data can still refer to the previous network. Revalidate it before reuse; reject incompatible references.
 
 5. Revalidate addresses, receive requests, asset references and retained public drafts.
 
-   Keep signing and sharing unavailable while revalidation remains incomplete.
+ Keep signing and sharing unavailable while revalidation remains incomplete.
 
 > **Warning** — Resuming an old review would carry approval across a context change. Rebuild the review for the new context; require fresh approval before any protected action proceeds.
 
 6. Restart connectivity subscriptions and rebuild any in-flight review for the new context.
 
-   Obtain fresh approval for every interrupted review. Do not automatically resume a cancelled or failed protected operation.
+ Obtain fresh approval for every interrupted review. Do not automatically resume a cancelled or failed protected operation.
 
 ### H.13 Wallet management
 
@@ -3455,7 +3455,7 @@ Apply the shared contract boundaries throughout. Treat the cited methods as draf
 - `core/src/main/java/com/bawa/wallet/core/WalletEngine.kt:37` — checked 2026-11-08.
 - `app/src/main/java/com/bawa/wallet/ui/screens/Screens.kt:53` and `app/src/main/java/com/bawa/wallet/ui/screens/Screens.kt:629-643` — check date: 2026-11-08.
 - `core/src/main/java/com/bawa/wallet/core/WalletEngine.kt:37` — check date: 2026-11-08.
-- V4 QR audit — H.8 QR rendering, H.8/H.9 camera-permission defect and QR payload-format findings; OI-060 and OI-061 — check date: 2026-11-08.
+- V4 QR audit, H.8 QR rendering, H.8/H.9 camera-permission defect and QR payload-format findings; OI-060 and OI-061, check date: 2026-11-08.
 - Receive-QR and scanning scope decision, 2026-11-08 — check date: 2026-11-08.
 - `app/src/main/java/com/bawa/wallet/ui/screens/Screens.kt:53` — `Screens.Send`; checked 2026-11-08.
 - `core/src/main/java/com/bawa/wallet/core/WalletEngine.kt:37` — `WalletEngine.signFrozenPayload`; checked 2026-11-08.
@@ -3533,47 +3533,47 @@ Keep result statuses separate from verification labels. Attach exactly one verif
 
 1. **Use testnets only; never mainnet.** **APPROVED BUT UNEXECUTED**
 
-   Use explicitly allow-listed testnet endpoints and network identities for live tests. Test mainnet rejection with mocked responses, without connecting to mainnet. Use wrong-network identifiers and addresses only as inert rejection inputs.
+ Use explicitly allow-listed testnet endpoints and network identities for live tests. Test mainnet rejection with mocked responses, without connecting to mainnet. Use wrong-network identifiers and addresses only as inert rejection inputs.
 
 > **Warning** — **APPROVED BUT UNEXECUTED**: Gradle’s `--offline` does not block test-code sockets. Disable harness transport and sandbox network access; check both controls before running offline tests.
 
 2. **Deny offline tests all network access.** **APPROVED BUT UNEXECUTED**
 
-   Disable transport in the harness and deny network access at the sandbox level. Use Gradle’s `--offline` option to prevent dependency resolution, not to stop test code opening sockets.
+ Disable transport in the harness and deny network access at the sandbox level. Use Gradle’s `--offline` option to prevent dependency resolution, not to stop test code opening sockets.
 
 > **Warning** — **APPROVED BUT UNEXECUTED**: Copying personal or operational secrets into fixtures puts them in test artefacts. Use published test vectors only; check each fixture’s provenance.
 
 3. **Source secret-bearing fixtures only from published test vectors.** **APPROVED BUT UNEXECUTED**
 
-   Record the source, pinned revision, case identifier and file digest. Never copy a mnemonic, private key, seed or data key from a personal wallet, support ticket, screenshot, production record or exploratory session.
+ Record the source, pinned revision, case identifier and file digest. Never copy a mnemonic, private key, seed or data key from a personal wallet, support ticket, screenshot, production record or exploratory session.
 
 > **Warning** — **APPROVED BUT UNEXECUTED**: Funding a fixture crosses the offline-only boundary. Keep fixtures unfunded; check that the on-device gate excludes them from registration as user wallets.
 
 4. **Keep fixture wallets unfunded, including with test coins.** **APPROVED BUT UNEXECUTED**
 
-   Treat them as offline test objects. Do not use them as faucet destinations, integration accounts or sources of spendable outputs. Prevent the on-device gate from registering them as user wallets.
+ Treat them as offline test objects. Do not use them as faucet destinations, integration accounts or sources of spendable outputs. Prevent the on-device gate from registering them as user wallets.
 
 > **Warning** — **APPROVED BUT UNEXECUTED**: Exporting runtime secrets places them outside normal app storage. Keep them inside that storage; check that they never enter runner output, commits or fixtures.
 
 5. **Use separate disposable testnet accounts for live spending.** **APPROVED BUT UNEXECUTED**
 
-   Create these accounts at runtime through the normal wallet-creation path. Keep their secrets inside normal app storage; never export them to the runner, commit them or turn them into fixtures. Never reuse these accounts on mainnet.
+ Create these accounts at runtime through the normal wallet-creation path. Keep their secrets inside normal app storage; never export them to the runner, commit them or turn them into fixtures. Never reuse these accounts on mainnet.
 
-   **OPEN** — As of 2026-11-08, runtime account creation: Blocked pending OI-005 and OI-035.
+ **OPEN** — As of 2026-11-08, runtime account creation: Blocked pending OI-005 and OI-035.
 
 > **Warning** — **APPROVED BUT UNEXECUTED**: A match under a changed derivation policy does not validate the approved policy. Preserve the approved policy; check every derivation setting before accepting equality.
 
 6. **Preserve the approved derivation policy unchanged.** **APPROVED BUT UNEXECUTED**
 
-   Use its complete paths, meaning of “index”, account and change rules, address formats and BIP-39 passphrase handling. Keep the BIP-39 passphrase empty by policy. Do not adopt a `bip_utils` default, change a coin type or substitute another path to make a comparison pass.
+ Use its complete paths, meaning of “index”, account and change rules, address formats and BIP-39 passphrase handling. Keep the BIP-39 passphrase empty by policy. Do not adopt a `bip_utils` default, change a coin type or substitute another path to make a comparison pass.
 
 7. **Treat missing coverage as an acceptance failure.** **APPROVED BUT UNEXECUTED**
 
-   Count every skipped, uncollected, quarantined or environment-blocked required case as an acceptance failure. Never count missing coverage as a pass.
+ Count every skipped, uncollected, quarantined or environment-blocked required case as an acceptance failure. Never count missing coverage as a pass.
 
 **APPROVED BUT UNEXECUTED** — Run the offline and differential suites on every change.
 
-**APPROVED BUT UNEXECUTED** — Run device tests whenever Core, the binding, packaging or relevant Android behaviour changes, and against every release candidate. **OPEN** — As of 2026-11-08, device-test execution: Blocked pending OI-005 and OI-035.
+**APPROVED BUT UNEXECUTED**, Run device tests whenever Core, the binding, packaging or relevant Android behaviour changes, and against every release candidate. **OPEN**, As of 2026-11-08, device-test execution: Blocked pending OI-005 and OI-035.
 
 **APPROVED BUT UNEXECUTED** — Complete the testnet and phone/tablet passes before release. As of 2026-11-08, the live-procedure evidence gate: Blocked pending OI-031.
 
@@ -3597,7 +3597,7 @@ Limit that baseline to Keccak vectors, derivation policy, address validation, re
 
 1. Run the host harness with kotlinc 2.1.0 and JDK 21.
 
-   Use Bash with those tools on `PATH`. Enter absolute paths to the validation draft’s `app-android` directory, its core Kotlin source directory and the toolchain directory containing `kotlinc/lib/kotlin-stdlib.jar`. Keep both classpath entries absolute: the shell does not expand `~` after `:` in `-cp`.
+ Use Bash with those tools on `PATH`. Enter absolute paths to the validation draft’s `app-android` directory, its core Kotlin source directory and the toolchain directory containing `kotlinc/lib/kotlin-stdlib.jar`. Keep both classpath entries absolute: the shell does not expand `~` after `:` in `-cp`.
 
    ```bash
    (
@@ -3627,15 +3627,15 @@ Limit that baseline to Keccak vectors, derivation policy, address validation, re
    )
    ```
 
-   **Expected result**
+ **Expected result**
 
-   After compilation, the harness prints one `ok - <name>` line per check, ending with:
+ After compilation, the harness prints one `ok - <name>` line per check, ending with:
 
    ```text
    PURE TESTS PASSED (55 checks)
    ```
 
-   If checks fail, expect `PURE TESTS FAILED: $failures/$checks` instead, with the run’s failure and check counts substituted.
+ If checks fail, expect `PURE TESTS FAILED: $failures/$checks` instead, with the run’s failure and check counts substituted.
 
 **OPEN** — As of 2026-11-08, no Core AAR, Gradle build, APK or device/emulator run exists. The committed `gradlew` is a launcher note without a wrapper JAR. Android build and runtime validation: Blocked pending OI-005 and OI-035.
 
@@ -3665,7 +3665,7 @@ Follow this procedure to run `app-android/jvmtests/PureModuleTests.kt`, the vali
 1. Use a clean checkout with pinned toolchains, dependencies and vector sources already available.
 2. Run the draft harness inside a network-disabled environment. Run the checked-in host-test entry points for every native and JVM module in the same environment once the repository provides them.
 
-   **OPEN** — As of 2026-11-08, the Bawa repository has no Android project and no checked-in host-test entry points. Repository-backed module execution: Blocked pending OI-005 and OI-035.
+ **OPEN** — As of 2026-11-08, the Bawa repository has no Android project and no checked-in host-test entry points. Repository-backed module execution: Blocked pending OI-005 and OI-035.
 
 3. Run the differential job described in §I.3 in its pinned Python environment.
 4. Require reports that identify the modules and required cases the run collected. Reject an empty report or a partly skipped run.
@@ -3760,9 +3760,9 @@ As of 2026-11-08, **VERIFIED** — Trust Wallet Core 4.8.4 established this fixt
 
 6. Derive the ed25519 public key at `m/44'/607'/0'` from the recorded mnemonic with an empty BIP-39 passphrase.
 
-   Compare the complete public key with the fixture. Build Wallet V4 R2 using `TONWallet.buildV4R2StateInit`, wallet ID `698983191`, workchain `0` and seqno `0`. Reproduce the construction independently with `@ton/ton`, using the same configuration, and compare the complete raw addresses.
+ Compare the complete public key with the fixture. Build Wallet V4 R2 using `TONWallet.buildV4R2StateInit`, wallet ID `698983191`, workchain `0` and seqno `0`. Reproduce the construction independently with `@ton/ton`, using the same configuration, and compare the complete raw addresses.
 
-   Compare `getAddressForCoin(ton)` with the recorded non-bounceable mainnet address. Generate and compare every recorded friendly encoding exactly. Run `validate` on the complete derived TON address and require acceptance.
+ Compare `getAddressForCoin(ton)` with the recorded non-bounceable mainnet address. Generate and compare every recorded friendly encoding exactly. Run `validate` on the complete derived TON address and require acceptance.
 
 Use the following recorded fixture. Interpret the `passphrase` field as the BIP-39 passphrase.
 
@@ -3798,37 +3798,37 @@ Reject private extended keys wherever the policy requires a public extended key.
 
 - **Test vector — BIP-84 account-0 `zprv`.**
 
-  `zprvAdG4iTXWBoARxkkzNpNh8r6Qag3irQB8PzEMkAFeTRXxHpbF9z4QgEvBRmfvqWvGp42t42nvgGpNgYSJA9iefm1yYNZKEm7z6qUWCroSQnE`
+ `zprvAdG4iTXWBoARxkkzNpNh8r6Qag3irQB8PzEMkAFeTRXxHpbF9z4QgEvBRmfvqWvGp42t42nvgGpNgYSJA9iefm1yYNZKEm7z6qUWCroSQnE`
 
-  Exercise rejection of private extended-key material at a public-only input boundary. The vector itself is a valid account-level private extended key; its use as a public-key input is the defect.
+ Exercise rejection of private extended-key material at a public-only input boundary. The vector itself is a valid account-level private extended key; its use as a public-key input is the defect.
 
-  Source: BIP-84, account-0 test vector; R18 F6. Checked 2026-11-08.
+ Source: BIP-84, account-0 test vector; R18 F6. Checked 2026-11-08.
 
 - **Test vector — BIP-32 test vector 1 root `xprv`.**
 
-  BIP-32 derivation input bytes: `000102030405060708090a0b0c0d0e0f`.
+ BIP-32 derivation input bytes: `000102030405060708090a0b0c0d0e0f`.
 
-  `xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHi`
+ `xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHi`
 
-  Exercise rejection of a valid root private extended key at a public-only input boundary.
+ Exercise rejection of a valid root private extended key at a public-only input boundary.
 
-  Source: BIP-32, test vector 1; R18 F6. Checked 2026-11-08.
+ Source: BIP-32, test vector 1; R18 F6. Checked 2026-11-08.
 
 - **Test vector — BIP-32 test vector 5, invalid checksum.**
 
-  `xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHL`
+ `xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHL`
 
-  Exercise rejection of an invalid Base58Check checksum.
+ Exercise rejection of an invalid Base58Check checksum.
 
-  Source: BIP-32, test vector 5; R18 F6. Checked 2026-11-08.
+ Source: BIP-32, test vector 5; R18 F6. Checked 2026-11-08.
 
 - **Test vector — BIP-32 test vector 5, version mismatch.**
 
-  `xpub661MyMwAqRbcEYS8w7XLSVeEsBXy79zSzH1J8vCdxAZningWLdN3zgtU6LBpB85b3D2yc8sfvZU521AAwdZafEz7mnzBBsz4wKY5fTtTQBm`
+ `xpub661MyMwAqRbcEYS8w7XLSVeEsBXy79zSzH1J8vCdxAZningWLdN3zgtU6LBpB85b3D2yc8sfvZU521AAwdZafEz7mnzBBsz4wKY5fTtTQBm`
 
-  Exercise rejection of public-key version bytes paired with a private-key payload. Do not accept the `xpub` prefix as sufficient evidence of a public extended key.
+ Exercise rejection of public-key version bytes paired with a private-key payload. Do not accept the `xpub` prefix as sufficient evidence of a public extended key.
 
-  Source: BIP-32, test vector 5; R18 F6. Checked 2026-11-08.
+ Source: BIP-32, test vector 5; R18 F6. Checked 2026-11-08.
 
 ### Reproduce the differential test
 
@@ -3836,7 +3836,7 @@ As of 2026-11-08, **VERIFIED** — the recorded reference run at `082f7915` retu
 
 1. Clone Bawa, check out the recorded commit and run the reference checks.
 
-   Start in an empty directory that will become the repository root. Clone and pin the repository with the canonical procedure in the repository guide (Doc 1, §4: clone, separate detached worktree at `e3b65fb832db287fdc8d54794980dd0b3456cc12`, `git rev-parse HEAD`, clean-tree check), then run the remaining commands inside the pinned worktree (`../bawa-pinned`), not in the original directory.
+ Start in an empty directory that will become the repository root. Clone and pin the repository with the canonical procedure in the repository guide (Doc 1, §4: clone, separate detached worktree at `e3b65fb832db287fdc8d54794980dd0b3456cc12`, `git rev-parse HEAD`, clean-tree check), then run the remaining commands inside the pinned worktree (`../bawa-pinned`), not in the original directory.
 
    ```sh
    python3 -m venv .venv &&
@@ -3845,13 +3845,13 @@ As of 2026-11-08, **VERIFIED** — the recorded reference run at `082f7915` retu
    python3 test/differential_test.py
    ```
 
-   **Expected result**
+ **Expected result**
 
    ```text
    bip_utils reference checks: PASS
    ```
 
-   Git leaves the original directory at the commit you cloned and the pinned worktree at `e3b65fb832db287fdc8d54794980dd0b3456cc12`; pip installs the requirements into `.venv`. The final command exits with status `0`.
+ Git leaves the original directory at the commit you cloned and the pinned worktree at `e3b65fb832db287fdc8d54794980dd0b3456cc12`; pip installs the requirements into `.venv`. The final command exits with status `0`.
 
 ### Per-case checks
 
@@ -3865,7 +3865,7 @@ Apply these checks to every required case.
 - Confirm that indices 1 and 2 produce their independently expected results, rather than merely differing from index 0.
 - Use secret-safe assertion reporting.
 
-  Report the case identifier and failing check without disclosing secret values. Do not add a private-key export interface just to make a comparison.
+ Report the case identifier and failing check without disclosing secret values. Do not add a private-key export interface just to make a comparison.
 
 Do not lowercase addresses, strip prefixes or compare only shortened forms to hide a mismatch. Configure both engines to produce the representation required by the existing policy.
 
@@ -3908,29 +3908,29 @@ Keep every wallet action blocked on failure. Provide no “continue anyway”, w
 
 1. Install the candidate artefact in a dedicated test profile on each required ABI/runtime target.
 
-   Use the release packaging and minification configuration. **OPEN** — As of 2026-11-08, no Gradle build or APK exists, including a debug APK; the committed `gradlew` is a launcher note without a wrapper JAR. Blocked pending OI-005 and OI-035.
+ Use the release packaging and minification configuration. **OPEN** — As of 2026-11-08, no Gradle build or APK exists, including a debug APK; the committed `gradlew` is a launcher note without a wrapper JAR. Blocked pending OI-005 and OI-035.
 
 2. Launch the app through its normal entry point.
 
-   Observe a successful gate result before any wallet action becomes available.
+ Observe a successful gate result before any wallet action becomes available.
 
 3. Repeat the check through deep links, services, background entry points, external requests and process restart.
 
-   Require every new process to establish its own successful gate result.
+ Require every new process to establish its own successful gate result.
 
 > **Warning** — A fault-injection hook that can force success would bypass the gate. Permit failure injection only; check that the hook cannot open a wallet entry point.
 
 4. Inject failure at a loader or result boundary.
 
-   Assert that every wallet entry point remains blocked. Fault injection may force failure, but must never provide a way to force success.
+ Assert that every wallet entry point remains blocked. Fault injection may force failure, but must never provide a way to force success.
 
 5. Repeat the failure check after a successful run.
 
-   Confirm that stale success cannot survive a failed gate.
+ Confirm that stale success cannot survive a failed gate.
 
 6. Record the installed app, loaded Core and binding fingerprints with the target and result.
 
-   Retain enough evidence to distinguish the installed artefact from a host-side or mocked run.
+ Retain enough evidence to distinguish the installed artefact from a host-side or mocked run.
 
 Treat a gate failure as an artefact or binding failure for that target. Quarantine the candidate, correct it and rerun. Never edit a fixture, relax an assertion or change derivation policy to obtain a pass.
 
@@ -3944,7 +3944,7 @@ TESTNET-only does not mean testnet-tested.
 
 **VERIFIED** — As of 2026-11-08, repository-level V1 evidence records creation and restore end to end: generation under a real pty, a byte-identical decrypt round trip and 9/9 re-derivation on the repaired copy (V1 live verification, 2026-11-08). Use this as related repository-level evidence only; it does not demonstrate Android creation or restore and does not close OI-031.
 
-**VERIFIED** — As of 2026-11-08, related web-draft evidence from the V2 live browser run (Playwright 1.65.0 + Chromium 158, 14 PASS / 0 FAIL / 3 INFO across 17 steps): the vault round-tripped through reload and unlock — a reload lands on the lock screen and unlocking restores the portfolio from the IndexedDB vault. Use this as related web-draft evidence only; it does not demonstrate Android creation, restore or vault behaviour and does not close OI-031. Send, signing and broadcast were NOT exercised in the browser (no testnet funds). All live runs cited in this section (V1 and V2) used Node v24.22.2, outside the repo’s declared >=22 <23 range — a recorded deviation, not a failure; no run on Node 22 was provisioned.
+**VERIFIED**, As of 2026-11-08, related web-draft evidence from the V2 live browser run (Playwright 1.65.0 + Chromium 158, 14 PASS / 0 FAIL / 3 INFO across 17 steps): the vault round-tripped through reload and unlock, a reload lands on the lock screen and unlocking restores the portfolio from the IndexedDB vault. Use this as related web-draft evidence only; it does not demonstrate Android creation, restore or vault behaviour and does not close OI-031. Send, signing and broadcast were NOT exercised in the browser (no testnet funds). All live runs cited in this section (V1 and V2) used Node v24.22.2, outside the repo’s declared >=22 <23 range — a recorded deviation, not a failure; no run on Node 22 was provisioned.
 
 ### Import and interruption criteria
 
@@ -3968,33 +3968,33 @@ Mark a required parser case **OPEN** if the pinned published corpus lacks a suit
 
 1. Prepare a clean installation of the candidate app in the dedicated test profile.
 
-   Remove only disposable fixture state. Run the §I.4 gate in the new process before starting recovery, and repeat it after any process restart. Stop unless the gate passes. Blocked pending OI-005 and OI-066.
+ Remove only disposable fixture state. Run the §I.4 gate in the new process before starting recovery, and repeat it after any process restart. Stop unless the gate passes. Blocked pending OI-005 and OI-066.
 
 > **Warning** — BIP-39 derivation with a different passphrase can produce another valid seed and different identities rather than signal an error. Restore only disposable fixtures with the policy-required empty value; check the result against the ripple fixture pair.
 
 2. Restore from the disposable test fixtures through the app’s normal import/recovery flow.
 
-   Keep the device offline and leave the BIP-39 passphrase empty. Do not substitute the vault unlock passphrase, app PIN or device credential for it. Blocked pending OI-031.
+ Keep the device offline and leave the BIP-39 passphrase empty. Do not substitute the vault unlock passphrase, app PIN or device credential for it. Blocked pending OI-031.
 
 3. Compare the restored account identities and public addresses at the required indices with the ripple fixture pair.
 
-   Use the pair’s expected account/address values as the reference. Record each expected public identity beside the observed value and require an exact match. Import-screen completion alone does not pass this check.
+ Use the pair’s expected account/address values as the reference. Record each expected public identity beside the observed value and require an exact match. Import-screen completion alone does not pass this check.
 
 > **Warning** — Broadcasting would leave the offline rehearsal and could change on-chain state. Keep this check to offline testnet fixture signing; verify the fixture assertions without submitting a transaction.
 
 4. Run the post-restore testnet signing check through the app’s real binding to Trust Wallet Core 4.9.2.
 
-   Use the restored disposable fixture identities and compare the signing result with the required fixture assertions. Do not broadcast. Blocked pending OI-031.
+ Use the restored disposable fixture identities and compare the signing result with the required fixture assertions. Do not broadcast. Blocked pending OI-031.
 
 > **Warning** — Copying secrets into the evidence record would disclose key material or credentials. Record only public fixture identities and test metadata; inspect the record for mnemonic, seed, private-key and credential values before retaining it.
 
 5. Record the rehearsal in sanitised form.
 
-   Include the target, app/Core/binding fingerprints, expected and observed public identities, signing-fixture result and overall outcome. Keep execution evidence pending until you perform the rehearsal; do not turn a planned procedure into a result.
+ Include the target, app/Core/binding fingerprints, expected and observed public identities, signing-fixture result and overall outcome. Keep execution evidence pending until you perform the rehearsal; do not turn a planned procedure into a result.
 
 6. Accept the rehearsal only after every required recovery check passes.
 
-   Require a successful on-device gate in the current process, a clean-install restore that reproduces the ripple fixture pair, a passing post-restore testnet signing check through the real app/Core path and a complete sanitised record. Record **FAIL** for an unexecuted, incomplete or failing rehearsal. Repository README §18 requires **FAIL** for an unexecuted gate (OI-072).
+ Require a successful on-device gate in the current process, a clean-install restore that reproduces the ripple fixture pair, a passing post-restore testnet signing check through the real app/Core path and a complete sanitised record. Record **FAIL** for an unexecuted, incomplete or failing rehearsal. Repository README §18 requires **FAIL** for an unexecuted gate (OI-072).
 
 **Recovery rehearsal record — As of 2026-11-08**
 
@@ -4170,17 +4170,17 @@ Require a repeatable, chain-specific reset procedure before you run a local stag
 
 1. Install the candidate and complete its on-device fixture gate after you resolve the build blockers.
 
-   **APPROVED BUT UNEXECUTED** — As of 2026-11-08, Trust Wallet Core **4.9.2** is the approved pin. Rerun the EIP-1559 proof against this pin before publication. Blocked pending OI-004.
+ **APPROVED BUT UNEXECUTED** — As of 2026-11-08, Trust Wallet Core **4.9.2** is the approved pin. Rerun the EIP-1559 proof against this pin before publication. Blocked pending OI-004.
 
-   **OPEN** — As of 2026-11-08, no Core AAR, Gradle build, APK or device/emulator run exists. No debug APK has ever been built. The committed `gradlew` is a launcher note without a wrapper JAR. This layer has no runnable procedure in this guide yet. Blocked pending OI-005 and OI-035.
+ **OPEN** — As of 2026-11-08, no Core AAR, Gradle build, APK or device/emulator run exists. No debug APK has ever been built. The committed `gradlew` is a launcher note without a wrapper JAR. This layer has no runnable procedure in this guide yet. Blocked pending OI-005 and OI-035.
 
 > **Warning** — Deleting wallet data can remove access to funds. Always back up mainnet wallets before performing dangerous operations such as deleting wallet data. Check that backups exist and that the reset targets only the intended disposable local-test data.
 
 2. Complete each supported local stage before that chain’s public testnet pass.
 
-   Use a verified chain-specific procedure, including its reset procedure, and check the restored starting state. Record unsupported local modes as explicit exclusions.
+ Use a verified chain-specific procedure, including its reset procedure, and check the restored starting state. Record unsupported local modes as explicit exclusions.
 
-   Run reorganisation cases in a controllable testnet environment. Waiting for a public reorganisation does not give you a repeatable test. Keep mocked RPC replay results as offline coverage; do not report them as completed node integration cases. Blocked pending OI-081.
+ Run reorganisation cases in a controllable testnet environment. Waiting for a public reorganisation does not give you a repeatable test. Keep mocked RPC replay results as offline coverage; do not report them as completed node integration cases. Blocked pending OI-081.
 
 > **Warning** — An endpoint on the wrong network can invalidate testnet isolation. Reject an identity mismatch; correct the configuration and recheck the endpoint before proceeding.
 
@@ -4190,21 +4190,21 @@ Require a repeatable, chain-specific reset procedure before you run a local stag
 
 4. Create disposable operational testnet accounts through the wallet.
 
-   Fund only those accounts with test coins. Keep funding tools separate from fixture inputs.
+ Fund only those accounts with test coins. Keep funding tools separate from fixture inputs.
 
 > **Warning** — Broadcasting a transaction that differs from your approval can make an unintended payment. Block broadcast on any mismatch; independently check the signature and transaction details against the approval.
 
 5. Run the BTC, ETH and TRX cases on public testnet, including the interruption and approval checks above.
 
-   Use the controlled-environment evidence from step 2 for reorganisation coverage.
+ Use the controlled-environment evidence from step 2 for reorganisation coverage.
 
-   **OPEN** — As of 2026-11-08: This layer has no runnable procedure in this guide yet. Blocked pending OI-031.
+ **OPEN** — As of 2026-11-08: This layer has no runnable procedure in this guide yet. Blocked pending OI-031.
 
 > **Warning** — Test artefacts can expose account secrets. Keep evidence secret-free; check each artefact for secrets before you retain or share it.
 
 6. Retain secret-free evidence: artefact identifiers, network identities, scenario results and relevant public transaction identifiers.
 
-   Retire the operational accounts after the run.
+ Retire the operational accounts after the run.
 
 **Failure meaning:** Investigate the chain adapter, transaction state machine, signing/broadcast binding or test infrastructure. An unavailable node or faucet makes the case **not run**, not passed. Never fall back to mainnet or weaken approval checks.
 
@@ -4352,31 +4352,31 @@ Keep these procedures on testnet; passing these checks does not authorise mainne
 
 1. Encrypt wallet material in the seed bundle (`seed.enc.json`) using AES-256-GCM.
 
-   - Generate a dedicated 256-bit data key using platform cryptographic randomness; never derive it from a wallet key, mnemonic or app PIN.
-   - Generate a fresh nonce for every encryption under that data key, including rewrites and retries; never reuse a nonce under the same data key.
-   - Check the full authentication tag before you parse or use any plaintext.
-   - Authenticate the seed bundle version and security-relevant metadata.
-   - Wrap the data key with a non-exportable Android Keystore wrapping key, using available KeyMint-backed protection and the device policy in J-05.
+ - Generate a dedicated 256-bit data key using platform cryptographic randomness; never derive it from a wallet key, mnemonic or app PIN.
+ - Generate a fresh nonce for every encryption under that data key, including rewrites and retries; never reuse a nonce under the same data key.
+ - Check the full authentication tag before you parse or use any plaintext.
+ - Authenticate the seed bundle version and security-relevant metadata.
+ - Wrap the data key with a non-exportable Android Keystore wrapping key, using available KeyMint-backed protection and the device policy in J-05.
 
-   **Check:** Tamper with the ciphertext, tag, nonce, wrapped data key and authenticated metadata. Confirm that the wallet rejects every invalid seed bundle without exposing partial plaintext or generating replacement wallet material. Exercise nonce handling across failed writes, rewrites and retries.
+ **Check:** Tamper with the ciphertext, tag, nonce, wrapped data key and authenticated metadata. Confirm that the wallet rejects every invalid seed bundle without exposing partial plaintext or generating replacement wallet material. Exercise nonce handling across failed writes, rewrites and retries.
 
 > **Warning** — Plaintext artefacts and backup copies can move wallet material outside its intended storage boundary. Restrict persistence and exclude backup routes; inspect local stores and backup rules for unintended copies.
 
 2. Persist only the encrypted seed bundle, wrapped data key and necessary non-secret metadata.
 
-   Do not write wallet plaintext to temporary files, database journals or preference entries. Do not create recovery drafts.
+ Do not write wallet plaintext to temporary files, database journals or preference entries. Do not create recovery drafts.
 
-   Exclude the vault, seed bundle and wrapping envelopes from Android backup and device-transfer mechanisms. Do not add a separate cloud-backup route to this workflow.
+ Exclude the vault, seed bundle and wrapping envelopes from Android backup and device-transfer mechanisms. Do not add a separate cloud-backup route to this workflow.
 
-   **Check:** Inspect all stores, temporary files and backup rules. Confirm that storage contains only the permitted artefacts and metadata, and that backup and device-transfer exclusions cover every wallet-material store and wrapping envelope.
+ **Check:** Inspect all stores, temporary files and backup rules. Confirm that storage contains only the permitted artefacts and metadata, and that backup and device-transfer exclusions cover every wallet-material store and wrapping envelope.
 
 > **Warning** — An unspecified lock deadline leaves the lifetime of unlocked access undefined. Choose and record the timeout; check that the wallet locks at the chosen deadline.
 
 3. Lock using an inactivity timeout that the builder must explicitly choose and record for this implementation; the repository defines no timeout.
 
-   Record your chosen value in the build log and use the same value for J-06. Add an acceptance test that locks at that deadline.
+ Record your chosen value in the build log and use the same value for J-06. Add an acceptance test that locks at that deadline.
 
-   **OPEN** — Timeout selection remains outstanding. Blocked pending OI-011.
+ **OPEN** — Timeout selection remains outstanding. Blocked pending OI-011.
 
 ### J-05 — Check the protection you obtain and enforce an explicit device policy
 
@@ -4384,29 +4384,29 @@ Keep these procedures on testnet; passing these checks does not authorise mainne
 
 1. Define and record the supported-device policy.
 
-   State the minimum acceptable security level and authentication requirements. Choose whether an unmet protection requirement must cause refusal or explicit report-and-continue behaviour, and state that choice in the policy.
+ State the minimum acceptable security level and authentication requirements. Choose whether an unmet protection requirement must cause refusal or explicit report-and-continue behaviour, and state that choice in the policy.
 
-   **OPEN** — The refuse-versus-report-and-continue decision remains unresolved in E.2. Blocked pending OI-086.
+ **OPEN** — The refuse-versus-report-and-continue decision remains unresolved in E.2. Blocked pending OI-086.
 
 > **Warning** — Trusting a hardware-protection request can hide missing protection. Inspect the realised key properties before import; test the policy’s response when the device cannot provide the required protection.
 
 2. Check the wrapping key’s realised protection before accepting a mnemonic for import.
 
-   Use Android Keystore and available KeyMint-backed protection. Request StrongBox where offered. Check hardware placement through `KeyInfo.isInsideSecureHardware`, and inspect the security-level and authentication properties through the appropriate platform APIs. Compare the results with your recorded policy; a request for hardware protection does not establish that the device provided it.
+ Use Android Keystore and available KeyMint-backed protection. Request StrongBox where offered. Check hardware placement through `KeyInfo.isInsideSecureHardware`, and inspect the security-level and authentication properties through the appropriate platform APIs. Compare the results with your recorded policy; a request for hardware protection does not establish that the device provided it.
 
-   Apply the chosen failure response:
-   - Refuse wallet creation, import, unlock and signing when the policy selects refusal.
-   - Report the unmet protection before allowing continuation when the policy selects report-and-continue.
+ Apply the chosen failure response:
+ - Refuse wallet creation, import, unlock and signing when the policy selects refusal.
+ - Report the unmet protection before allowing continuation when the policy selects report-and-continue.
 
-   Do not silently downgrade wrapping protection. Do not substitute plaintext storage, obfuscation or application-managed wrapping. Retain watch-only functions only where they require no wallet secrets.
+ Do not silently downgrade wrapping protection. Do not substitute plaintext storage, obfuscation or application-managed wrapping. Retain watch-only functions only where they require no wallet secrets.
 
 > **Warning** — Replacing the vault after key invalidation can discard existing encrypted material. Preserve it and report the unlock or recovery requirement; check invalidation and failed-unwrap paths.
 
 3. Preserve the existing vault and seed bundle when the wrapping key becomes invalid or unavailable.
 
-   Report that unlocking or recovery is required. Do not treat a failed unwrap as an empty vault or initialise replacement wallet material.
+ Report that unlocking or recovery is required. Do not treat a failed unwrap as an empty vault or initialise replacement wallet material.
 
-   **Check:** Exercise supported security levels, unavailable hardware, missing required device authentication, key invalidation and failed unwrap operations. Confirm the chosen refusal or report-and-continue behaviour, and confirm that no fallback writes secret material or replaces the vault.
+ **Check:** Exercise supported security levels, unavailable hardware, missing required device authentication, key invalidation and failed unwrap operations. Confirm the chosen refusal or report-and-continue behaviour, and confirm that no fallback writes secret material or replaces the vault.
 
 ### J-06 — Keep plaintext short-lived and secret entry masked
 
@@ -4414,29 +4414,29 @@ Keep these procedures on testnet; passing these checks does not authorise mainne
 
 1. Mask import and backup-confirmation entry from first render.
 
-   Do not echo entered mnemonic words in validation errors. Disable app-controlled autofill, input history, prediction and personalised-learning paths for secret fields.
+ Do not echo entered mnemonic words in validation errors. Disable app-controlled autofill, input history, prediction and personalised-learning paths for secret fields.
 
-   Apply supported window protections before showing secret screens, including restrictions on ordinary screenshots and recent-app thumbnails. Do not rely on keyboard hints or window flags to control a hostile keyboard or compromised OS.
+ Apply supported window protections before showing secret screens, including restrictions on ordinary screenshots and recent-app thumbnails. Do not rely on keyboard hints or window flags to control a hostile keyboard or compromised OS.
 
 > **Warning** — Persisted entry text creates another stored copy of the mnemonic. Keep raw text out of every persistence path; inspect saved state, files and job payloads after interruption.
 
 2. Exclude raw import and confirmation text from persistent storage.
 
-   Do not retain it as saved UI state, an encrypted draft, a background-job argument or any additional stored copy. After you confirm an import, commit only the canonical wallet material specified by the seed bundle design.
+ Do not retain it as saved UI state, an encrypted draft, a background-job argument or any additional stored copy. After you confirm an import, commit only the canonical wallet material specified by the seed bundle design.
 
-   Abandon interrupted entry rather than serialising it.
+ Abandon interrupted entry rather than serialising it.
 
 > **Warning** — Managed strings, native allocations and JNI copies prevent a claim of complete memory erasure. Minimise plaintext lifetime and clear mutable buffers; document the clean-up limitations.
 
 3. Lock using an inactivity timeout that the builder must explicitly choose and record for this implementation; the repository defines no timeout.
 
-   Use the same value and deadline acceptance test as J-04; do not introduce a separate timeout.
+ Use the same value and deadline acceptance test as J-04; do not introduce a separate timeout.
 
-   **OPEN** — Timeout-dependent acceptance remains blocked until you choose and record the value. Blocked pending OI-011.
+ **OPEN** — Timeout-dependent acceptance remains blocked until you choose and record the value. Blocked pending OI-011.
 
-   Keep decrypted material within its trusted operation and for the shortest practical lifetime. Clear mutable buffers on completion, cancellation and locking. Do not claim complete memory erasure.
+ Keep decrypted material within its trusted operation and for the shortest practical lifetime. Clear mutable buffers on completion, cancellation and locking. Do not claim complete memory erasure.
 
-   **Check:** Exercise backgrounding, rotation, recreation and process termination during entry and unlocking. Inspect saved UI state, files, job payloads and app-owned UI metadata. Confirm masking and supported capture restrictions across the device matrix. Check that interruptions abandon uncommitted entry, that the wallet locks at the recorded deadline, and that completion, cancellation and locking trigger mutable-buffer clean-up. Document the remaining memory-clean-up limitations.
+ **Check:** Exercise backgrounding, rotation, recreation and process termination during entry and unlocking. Inspect saved UI state, files, job payloads and app-owned UI metadata. Confirm masking and supported capture restrictions across the device matrix. Check that interruptions abandon uncommitted entry, that the wallet locks at the recorded deadline, and that completion, cancellation and locking trigger mutable-buffer clean-up. Document the remaining memory-clean-up limitations.
 
 ### J.3 Import, recovery and backup confirmation
 
@@ -4452,7 +4452,7 @@ Complete these checks locally before deriving wallet material:
 
 1. Apply the scheme’s specified Unicode and word-separator normalisation.
 
-   For BIP-39, follow the normalisation specified by BIP-39.
+ For BIP-39, follow the normalisation specified by BIP-39.
 
 2. Preserve word order.
 3. Check the permitted word count.
@@ -4571,15 +4571,15 @@ Keep every adapter on testnet. Passing these checks does not authorise mainnet w
    | TRON | Use Nile and check the endpoint against section F’s Nile checkpoint. | A provider can repeat the expected checkpoint while misreporting current state. |
    | TON | Use TON testnet and run section F’s masterchain seqno check. | A masterchain seqno alone does not prove testnet origin or honest chain-state reporting. |
 
-   Fail closed if a required check fails, cannot complete or lacks its required reference. Stop the affected adapter and reject that endpoint’s data for balance, fee and transaction decisions. Do not bypass the check or silently switch networks.
+ Fail closed if a required check fails, cannot complete or lacks its required reference. Stop the affected adapter and reject that endpoint’s data for balance, fee and transaction decisions. Do not bypass the check or silently switch networks.
 
 **Warning** — Sending wallet secrets to an endpoint exposes key material. Keep secrets local; check that requests contain no secret material before transmission.
 
 2. **Keep endpoint responses outside signing authority.**
 
-   Use TLS for transport, validate responses and apply section G’s frozen-payload review before signing. Send no mnemonic, seed, private key or vault unlock passphrase to an endpoint.
+ Use TLS for transport, validate responses and apply section G’s frozen-payload review before signing. Send no mnemonic, seed, private key or vault unlock passphrase to an endpoint.
 
-   Treat successful identity checks as evidence of consistency with section F’s checks, not general RPC authentication. You still rely on provider honesty for balances, fees and chain state. TLS does not prove which chain produced a response or whether the response describes that chain truthfully.
+ Treat successful identity checks as evidence of consistency with section F’s checks, not general RPC authentication. You still rely on provider honesty for balances, fees and chain state. TLS does not prove which chain produced a response or whether the response describes that chain truthfully.
 
 ### J-13 — Pin dependencies, verify integrity and lock the graph
 
@@ -4587,15 +4587,15 @@ Keep every adapter on testnet. Passing these checks does not authorise mainnet w
 
 1. **Pin dependencies and verify their artefacts before use.**
 
-   Check provenance and integrity separately from the version label. A matching version does not replace an integrity check.
+ Check provenance and integrity separately from the version label. A matching version does not replace an integrity check.
 
-   **APPROVED BUT UNEXECUTED** — As of 2026-11-08, use Trust Wallet Core **4.9.2** (published 2026-11-06). Re-run the EIP-1559 proof against this pin before publication. Blocked pending OI-004.
+ **APPROVED BUT UNEXECUTED** — As of 2026-11-08, use Trust Wallet Core **4.9.2** (published 2026-11-06). Re-run the EIP-1559 proof against this pin before publication. Blocked pending OI-004.
 
 **Warning** — Dependency-graph drift can invalidate compatibility evidence from an earlier run. Generate and commit a lockfile from a clean install; check subsequent installs against the committed graph.
 
 2. **Generate and commit the dependency lockfile from a clean install.**
 
-   **OPEN** — As of 2026-11-08, no lockfile exists for the Android app. Version pins are not a lockfile. Until you generate a lockfile from a clean install and commit it, no install reproduces the exact dependency graph you test. Reproducible installation: Blocked pending OI-008.
+ **OPEN** — As of 2026-11-08, no lockfile exists for the Android app. Version pins are not a lockfile. Until you generate a lockfile from a clean install and commit it, no install reproduces the exact dependency graph you test. Reproducible installation: Blocked pending OI-008.
 
 ### J.6 Threat model — Android platform slice
 
@@ -4624,24 +4624,24 @@ Consult README §18 for the independent-review gate and its status. **OPEN** —
 Define the Android-specific scope:
 
 - **Identify the versioned targets.**
-  
-  Record the Android wallet build, source revision and dependency identifiers. Include the vault and seed bundle implementation, pinned Trust Wallet Core integration, adapters and release tooling in that versioned target. Reject a report for a different target as satisfying this gate.
+ 
+ Record the Android wallet build, source revision and dependency identifiers. Include the vault and seed bundle implementation, pinned Trust Wallet Core integration, adapters and release tooling in that versioned target. Reject a report for a different target as satisfying this gate.
 
 - **Map the trust boundaries.**
-  
-  Trace secret entry into encrypted storage, device key handling, wallet-to-Core native/JNI calls, adapter inputs through transaction review to signing results, diagnostics and third-party SDK data access, and release-tooling inputs into wallet artefacts.
+ 
+ Trace secret entry into encrypted storage, device key handling, wallet-to-Core native/JNI calls, adapter inputs through transaction review to signing results, diagnostics and third-party SDK data access, and release-tooling inputs into wallet artefacts.
 
 - **Require the full integration coverage.**
-  
-  Cover derivation-policy compliance and native/JNI boundaries; seed bundle encryption, wrapping-key lifecycle and device refusal behaviour; secret entry, diagnostics and third-party SDK configuration; section G’s review-to-signature binding; import, backup confirmation, atomic writes and interrupted-operation handling; and supported transaction encodings and signing-result validation.
+ 
+ Cover derivation-policy compliance and native/JNI boundaries; seed bundle encryption, wrapping-key lifecycle and device refusal behaviour; secret entry, diagnostics and third-party SDK configuration; section G’s review-to-signature binding; import, backup confirmation, atomic writes and interrupted-operation handling; and supported transaction encodings and signing-result validation.
 
 - **Declare exclusions.**
-  
-  Exclude mainnet from this testnet-only scope. Record every other exclusion explicitly without removing the required Android integration coverage.
+ 
+ Exclude mainnet from this testnet-only scope. Record every other exclusion explicitly without removing the required Android integration coverage.
 
 - **Require completion evidence.**
-  
-  Obtain an independent report that identifies the versioned targets. Fix and retest every blocking finding, retain remediation and retest evidence, and document the disposition of residual risks before clearing the gate.
+ 
+ Obtain an independent report that identifies the versioned targets. Fix and retest every blocking finding, retain remediation and retest evidence, and document the disposition of residual risks before clearing the gate.
 
 Reopen affected review work after relevant changes to Core, storage, signing, diagnostics or transaction construction.
 
@@ -4665,25 +4665,25 @@ Changing the vault unlock passphrase cannot protect funds controlled by an expos
 
 1. **Contain access to the missing device.**
 
-   Use previously configured device-lock controls, if available, from another device you control. If you regain the missing device, stop using it for wallet activity until you assess possible compromise.
+ Use previously configured device-lock controls, if available, from another device you control. If you regain the missing device, stop using it for wallet activity until you assess possible compromise.
 
 > **Warning** — Entering your mnemonic into an untrusted wallet can disclose it, while incompatible recovery settings can produce different addresses. Check the replacement device, wallet provenance and recovery compatibility; compare restored testnet addresses with independent records before relying on them.
 
 2. **Recover on a trusted device or choose fresh-seed migration.**
 
-   Restore the existing mnemonic only if you can rule out key exposure. Keep the BIP-39 passphrase empty, as this guide’s policy requires. If you suspect exposure or cannot rule it out, follow **Disclosed mnemonic** below rather than continuing to use the original keys.
+ Restore the existing mnemonic only if you can rule out key exposure. Keep the BIP-39 passphrase empty, as this guide’s policy requires. If you suspect exposure or cannot rule it out, follow **Disclosed mnemonic** below rather than continuing to use the original keys.
 
 3. **Revoke sessions associated with the missing device.**
 
-   End affected account sessions and any external wallet sessions through the relevant services’ controls, where available. Check the resulting session state. Do not treat logout as revocation of mnemonic-derived keys.
+ End affected account sessions and any external wallet sessions through the relevant services’ controls, where available. Check the resulting session state. Do not treat logout as revocation of mnemonic-derived keys.
 
 4. **Prepare the incident for escalation.**
 
-   Record when you last controlled the device and whether the vault was unlocked. Follow **Vulnerability disclosure** below for suspected wallet defects; retain the report locally while private submission remains blocked.
+ Record when you last controlled the device and whether the vault was unlocked. Follow **Vulnerability disclosure** below for suspected wallet defects; retain the report locally while private submission remains blocked.
 
 5. **Notify affected testnet counterparties.**
 
-   Ask them to pause transfers to the affected addresses. After migration, communicate replacement public addresses and authenticate them with each recipient before use.
+ Ask them to pause transfers to the affected addresses. After migration, communicate replacement public addresses and authenticate them with each recipient before use.
 
 **Suspected vault compromise**
 
@@ -4691,25 +4691,25 @@ Changing the vault unlock passphrase cannot protect funds controlled by an expos
 
 1. **Contain the suspect device.**
 
-   Stop entering the vault unlock passphrase, approving unlock requests or authorising transactions. Preserve the encrypted vault and any seed bundle (`seed.enc.json`) without uploading them or deleting recovery material.
+ Stop entering the vault unlock passphrase, approving unlock requests or authorising transactions. Preserve the encrypted vault and any seed bundle (`seed.enc.json`) without uploading them or deleting recovery material.
 
 > **Warning** — Changing local credentials does not revoke exposed keys. Use fresh-seed migration when you cannot exclude key exposure; verify the replacement addresses and migration results before retiring the original recovery material.
 
 2. **Recover only as needed to migrate.**
 
-   Treat uncertain vault exposure as possible key exposure and follow **Disclosed mnemonic** below. Restore the original keys on a trusted device only as needed to move remaining testnet funds. Re-encrypting the original mnemonic does not create a fresh seed.
+ Treat uncertain vault exposure as possible key exposure and follow **Disclosed mnemonic** below. Restore the original keys on a trusted device only as needed to move remaining testnet funds. Re-encrypting the original mnemonic does not create a fresh seed.
 
 3. **Revoke affected service sessions.**
 
-   End relevant account sessions and any external wallet sessions from the trusted device. Check each service’s session state where that control exists. Do not assume session revocation removes copied key material.
+ End relevant account sessions and any external wallet sessions from the trusted device. Check each service’s session state where that control exists. Do not assume session revocation removes copied key material.
 
 4. **Prepare compromise evidence for escalation.**
 
-   Record the observed behaviour, the actions that preceded it and any suspected access to the vault or seed bundle. Keep secrets out of the record and follow **Vulnerability disclosure** below.
+ Record the observed behaviour, the actions that preceded it and any suspected access to the vault or seed bundle. Keep secrets out of the record and follow **Vulnerability disclosure** below.
 
 5. **Notify affected testnet counterparties.**
 
-   Ask them to stop using the affected addresses. Announce replacement public addresses only after you verify them on the trusted device.
+ Ask them to stop using the affected addresses. Announce replacement public addresses only after you verify them on the trusted device.
 
 **Disclosed mnemonic**
 
@@ -4717,27 +4717,27 @@ Changing the vault unlock passphrase cannot protect funds controlled by an expos
 
 1. **Contain further exposure.**
 
-   Stop authorising ordinary transactions with the original keys. Remove disclosed copies wherever you control access, without assuming that removal retracts copies others already hold. Do not send the mnemonic to anyone offering recovery assistance.
+ Stop authorising ordinary transactions with the original keys. Remove disclosed copies wherever you control access, without assuming that removal retracts copies others already hold. Do not send the mnemonic to anyone offering recovery assistance.
 
 > **Warning** — Losing the new mnemonic or transferring to the wrong destination can make funds inaccessible. Verify the new recovery material, testnet selection and destination before authorising migration; check the on-chain result before retiring the original recovery material.
 
 2. **Migrate to a fresh seed on a trusted device.**
 
-   Generate a new mnemonic and derive a fresh seed with an empty BIP-39 passphrase. Keep the new mnemonic away from the suspect device. Check that recovery reproduces the replacement testnet addresses.
+ Generate a new mnemonic and derive a fresh seed with an empty BIP-39 passphrase. Keep the new mnemonic away from the suspect device. Check that recovery reproduces the replacement testnet addresses.
 
-   Restore the original keys only as needed to transfer remaining testnet funds to the verified replacement addresses. Check each transfer’s destination, value and fees before signing, then verify its on-chain result. Treat the original mnemonic and its addresses as compromised after migration.
+ Restore the original keys only as needed to transfer remaining testnet funds to the verified replacement addresses. Check each transfer’s destination, value and fees before signing, then verify its on-chain result. Treat the original mnemonic and its addresses as compromised after migration.
 
 3. **Revoke affected sessions.**
 
-   End relevant account sessions and any external wallet sessions through their own controls. Do not reconnect using the original keys or interpret logout as invalidation of the exposed mnemonic.
+ End relevant account sessions and any external wallet sessions through their own controls. Do not reconnect using the original keys or interpret logout as invalidation of the exposed mnemonic.
 
 4. **Prepare an exposure timeline for escalation.**
 
-   Record where the disclosure occurred, when you discovered it and which public addresses or transactions it affected. Do not reproduce the mnemonic in the timeline. Follow **Vulnerability disclosure** below if you suspect a wallet defect.
+ Record where the disclosure occurred, when you discovered it and which public addresses or transactions it affected. Do not reproduce the mnemonic in the timeline. Follow **Vulnerability disclosure** below if you suspect a wallet defect.
 
 5. **Notify affected testnet counterparties.**
 
-   Identify the retired public addresses and ask recipients to stop using them. Supply replacement public addresses only after verification; keep mnemonic and seed material out of every notification.
+ Identify the retired public addresses and ask recipients to stop using them. Supply replacement public addresses only after verification; keep mnemonic and seed material out of every notification.
 
 **Suspected malicious transaction**
 
@@ -4745,27 +4745,27 @@ Changing the vault unlock passphrase cannot protect funds controlled by an expos
 
 1. **Contain the suspicious request.**
 
-   Reject any unsigned request and stop interacting with its originating service. Do not broadcast signed material you still control. If you already submitted the transaction, retain its public identifier and do not assume that rejecting a later prompt cancels it.
+ Reject any unsigned request and stop interacting with its originating service. Do not broadcast signed material you still control. If you already submitted the transaction, retain its public identifier and do not assume that rejecting a later prompt cancels it.
 
 > **Warning** — Restoring compromised keys on another device does not invalidate an attacker’s copy. Inspect the incident from a trusted device and choose fresh-seed migration if you cannot exclude key exposure; verify the affected testnet state before relying on a recovery decision.
 
 2. **Inspect the transaction and choose the recovery route.**
 
-   Compare the request and any on-chain record with your intended recipient, value, fees and authorisations. Use same-key recovery only when you can rule out key exposure. Otherwise, follow **Disclosed mnemonic** above. Do not treat restoration as reversal of an already submitted transaction.
+ Compare the request and any on-chain record with your intended recipient, value, fees and authorisations. Use same-key recovery only when you can rule out key exposure. Otherwise, follow **Disclosed mnemonic** above. Do not treat restoration as reversal of an already submitted transaction.
 
 > **Warning** — Disconnecting a session does not itself revoke on-chain authorisations, and a proposed revocation can contain unintended effects. Check the exact revocation payload before signing; verify the resulting testnet authorisations afterwards.
 
 3. **Revoke sessions and assess on-chain authorisations separately.**
 
-   End related external service sessions through their own controls. Check affected on-chain authorisations separately and authorise a revocation only when you can establish its exact effects. Reject any proposed revocation or cancellation whose effects you cannot verify.
+ End related external service sessions through their own controls. Check affected on-chain authorisations separately and authorise a revocation only when you can establish its exact effects. Reject any proposed revocation or cancellation whose effects you cannot verify.
 
 4. **Prepare transaction evidence for escalation.**
 
-   Record the originating service, intended action, approval sequence and public transaction identifier, where one exists. Distinguish what you observed from what you suspect. Follow **Vulnerability disclosure** below for maintainer escalation.
+ Record the originating service, intended action, approval sequence and public transaction identifier, where one exists. Distinguish what you observed from what you suspect. Follow **Vulnerability disclosure** below for maintainer escalation.
 
 5. **Notify affected testnet counterparties.**
 
-   Describe the transaction state you have established and any addresses you have retired. Do not present session disconnection, restoration or a revocation request as proof that funds have returned.
+ Describe the transaction state you have established and any addresses you have retired. Do not present session disconnection, restoration or a revocation request as proof that funds have returned.
 
 ### Vulnerability disclosure
 
@@ -4773,13 +4773,13 @@ Changing the vault unlock passphrase cannot protect funds controlled by an expos
 
 1. **Prepare a redacted report locally.**
 
-   Describe the affected component, observed behaviour, preceding actions and expected behaviour. Include public testnet transaction identifiers where relevant. Keep secrets and exploit-enabling details out of public issue trackers.
+ Describe the affected component, observed behaviour, preceding actions and expected behaviour. Include public testnet transaction identifiers where relevant. Keep secrets and exploit-enabling details out of public issue trackers.
 
 2. **Hold private submission until the maintainers establish a monitored channel.**
 
-   **OPEN** — As of 2026-11-08, the maintainers have not established a monitored private vulnerability-disclosure channel for Bawa. The maintainers own OI-065; private submission is Blocked pending OI-065.
+ **OPEN** — As of 2026-11-08, the maintainers have not established a monitored private vulnerability-disclosure channel for Bawa. The maintainers own OI-065; private submission is Blocked pending OI-065.
 
-   Confirm the channel’s provenance and monitoring arrangement before sending the redacted report. Do not treat an upstream repository or an unsolicited contact address as a Bawa disclosure channel.
+ Confirm the channel’s provenance and monitoring arrangement before sending the redacted report. Do not treat an upstream repository or an unsolicited contact address as a Bawa disclosure channel.
 
 ### Sources
 
@@ -4787,11 +4787,11 @@ Changing the vault unlock passphrase cannot protect funds controlled by an expos
 - Android: [Keystore system](https://developer.android.com/privacy-and-security/keystore) — check date: 2026-11-08.
 - Android: [AOSP Keystore/KeyMint](https://source.android.com/docs/security/features/keystore) — check date: 2026-11-08.
 - Android: Biometric authentication — check date: 2026-11-08.
-- [Trust Wallet Core repository](https://github.com/trustwallet/wallet-core) — check date: 2026-11-08. **VERIFIED** — As of 2026-11-08, the URL returned HTTP 200.
+- [Trust Wallet Core repository](https://github.com/trustwallet/wallet-core), check date: 2026-11-08. **VERIFIED**, As of 2026-11-08, the URL returned HTTP 200.
 - Bitcoin BIPs: [BIP-39](https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki) — check date: 2026-11-08.
 - Bitcoin BIPs: BIP-44 — check date: 2026-11-08.
 - Bitcoin BIPs: BIP-84 — check date: 2026-11-08.
-- NIST: [SP 800-38D — GCM](https://csrc.nist.gov/pubs/sp/800/38/d/final) — check date: 2026-11-08.
+- NIST: [SP 800-38D, GCM](https://csrc.nist.gov/pubs/sp/800/38/d/final), check date: 2026-11-08.
 - Wallet Core: [TransactionCompiler API](https://github.com/trustwallet/wallet-core/blob/4.9.2/include/TrustWalletCore/TWTransactionCompiler.h) — check date: 2026-11-08.
 
 
@@ -4802,7 +4802,7 @@ In this section you will find K — Deployment, setup, environment, and implemen
 
 Use the toolchain pins in section B and the Core source-build procedure in section C to attempt the Android build. Treat K.5, “Supplied by this guide”, as a description of supplied material, not evidence of an executed build.
 
-**OPEN** — As of 2026-11-08, the operator has not built a Core AAR, run a Gradle build, produced any APK—including a debug APK—or run this wallet on a device or emulator (OI-005, OI-035). The live wallet creation, restore and testnet-spend procedures specify work that the operator has not performed (OI-031). TESTNET-only does not mean testnet-tested. Until then, treat this as a testnet guide for a testnet wallet.
+**OPEN**, As of 2026-11-08, the operator has not built a Core AAR, run a Gradle build, produced any APK,including a debug APK,or run this wallet on a device or emulator (OI-005, OI-035). The live wallet creation, restore and testnet-spend procedures specify work that the operator has not performed (OI-031). TESTNET-only does not mean testnet-tested. Until then, treat this as a testnet guide for a testnet wallet.
 
 Keep all work in this guide on testnet. Passing the gates does not authorise mainnet work; any mainnet work requires a separate, reviewed change outside this guide set. Do not change a fixed derivation path, coin type, curve or branch because a build targets testnet.
 
@@ -4814,7 +4814,7 @@ Replace any `<ANGLE_BRACKETS>` placeholders before running commands. Treat comma
 
 1. **Install the section B toolchain.**
 
-   **APPROVED BUT UNEXECUTED** — As of 2026-11-08, use these pinned inputs. The pins do not establish demonstrated toolchain compatibility.
+ **APPROVED BUT UNEXECUTED** — As of 2026-11-08, use these pinned inputs. The pins do not establish demonstrated toolchain compatibility.
 
    | Component | Pin |
    |---|---|
@@ -4829,29 +4829,29 @@ Replace any `<ANGLE_BRACKETS>` placeholders before running commands. Treat comma
    | Java | 17 |
    | `protoc` | 3.20.3 |
 
-   Check the environment before continuing:
+ Check the environment before continuing:
 
-   - Check that `JAVA_HOME` points to the intended Java 17 JDK.
-   - Check that the Android SDK location is correct.
-   - Check that you can obtain the required SDK packages and accept their licences.
-   - Check that the wrapper files match their recorded generation inputs and authenticated references.
-   - Check that you can obtain the dependencies specified in sections B and C.
+ - Check that `JAVA_HOME` points to the intended Java 17 JDK.
+ - Check that the Android SDK location is correct.
+ - Check that you can obtain the required SDK packages and accept their licences.
+ - Check that the wrapper files match their recorded generation inputs and authenticated references.
+ - Check that you can obtain the dependencies specified in sections B and C.
 
-   As of 2026-11-08, the validation draft records Gradle 8.9: **Validation baseline, not project pin**. Do not substitute that setting for the upstream 8.10.2 pin.
+ As of 2026-11-08, the validation draft records Gradle 8.9: **Validation baseline, not project pin**. Do not substitute that setting for the upstream 8.10.2 pin.
 
-   **OPEN** — As of 2026-11-08, the committed `gradlew` is a launcher note, and the checkout lacks a wrapper JAR. Wrapper execution: Blocked pending OI-035.
+ **OPEN** — As of 2026-11-08, the committed `gradlew` is a launcher note, and the checkout lacks a wrapper JAR. Wrapper execution: Blocked pending OI-035.
 
-   Establish the following wrapper-validation procedure before any Gradle invocation:
+ Establish the following wrapper-validation procedure before any Gradle invocation:
 
-   - Pin `distributionUrl` to the authenticated Gradle distribution URL for the stated version.
-   - Require `distributionSha256Sum` and compare its value with an authenticated Gradle reference for that exact distribution.
-   - Compute the wrapper JAR’s SHA-256 and compare it with an authenticated Gradle reference for that JAR.
-   - Verify the distribution download in a fresh `GRADLE_USER_HOME` against `distributionSha256Sum`.
-   - Check the Gradle and Java versions with `./gradlew --version`.
+ - Pin `distributionUrl` to the authenticated Gradle distribution URL for the stated version.
+ - Require `distributionSha256Sum` and compare its value with an authenticated Gradle reference for that exact distribution.
+ - Compute the wrapper JAR’s SHA-256 and compare it with an authenticated Gradle reference for that JAR.
+ - Verify the distribution download in a fresh `GRADLE_USER_HOME` against `distributionSha256Sum`.
+ - Check the Gradle and Java versions with `./gradlew --version`.
 
-   If no wrapper exists, create one from an authenticated upstream Gradle 8.10.2 distribution. Record the generator version and provenance, then apply the checks to the generated wrapper before using it.
+ If no wrapper exists, create one from an authenticated upstream Gradle 8.10.2 distribution. Record the generator version and provenance, then apply the checks to the generated wrapper before using it.
 
-   After you establish the distribution pin and authenticate the wrapper JAR, run the download and version check from the Android project root:
+ After you establish the distribution pin and authenticate the wrapper JAR, run the download and version check from the Android project root:
 
    ```sh
    GRADLE_USER_HOME="$(mktemp -d)" ./gradlew --version
@@ -4865,7 +4865,7 @@ Replace any `<ANGLE_BRACKETS>` placeholders before running commands. Treat comma
 
 2. **Check out and pin the Bawa repository.**
 
-   Follow the repository guide’s canonical clone-and-pin procedure in Doc 1 §4 for **the Bawa repository only**, `Pr3eve6ti2o/bawa`. Clone Bawa through that procedure, then run these commands from inside the pinned worktree (`../bawa-pinned`):
+ Follow the repository guide’s canonical clone-and-pin procedure in Doc 1 §4 for **the Bawa repository only**, `Pr3eve6ti2o/bawa`. Clone Bawa through that procedure, then run these commands from inside the pinned worktree (`../bawa-pinned`):
 
    ```sh
    git rev-parse HEAD
@@ -4876,34 +4876,34 @@ Replace any `<ANGLE_BRACKETS>` placeholders before running commands. Treat comma
    >
    > `git rev-parse HEAD` prints the full commit ID beginning with `e3b65fb832db287fdc8d54794980dd0b3456cc12`. `git status --short`: No output. The original directory stays at the commit you cloned, so the corrected guide is still readable there.
 
-   Record the full commit ID. Stop if the revision differs or the status command reports changes. Initialise only the recorded submodule revisions if the checkout uses submodules; do not follow their latest branches.
+ Record the full commit ID. Stop if the revision differs or the status command reports changes. Initialise only the recorded submodule revisions if the checkout uses submodules; do not follow their latest branches.
 
-   As of 2026-11-08, the Android project lives in the unpushed validation draft at `app-android/` in the working copy, not in that pinned Bawa checkout. Do not use the Bawa commit as the Android project’s revision.
+ As of 2026-11-08, the Android project lives in the unpushed validation draft at `app-android/` in the working copy, not in that pinned Bawa checkout. Do not use the Bawa commit as the Android project’s revision.
 
-   **OPEN** — Android-project publication: Blocked pending OI-069, awaiting the owner’s decision on whether and where to publish the validation draft.
+ **OPEN** — Android-project publication: Blocked pending OI-069, awaiting the owner’s decision on whether and where to publish the validation draft.
 
-   Bawa contains no transaction construction or signing implementation. Keep signing in the built apps, via Trust Wallet Core 4.9.2.
+ Bawa contains no transaction construction or signing implementation. Keep signing in the built apps, via Trust Wallet Core 4.9.2.
 
 **Warning** — A different, empty or misidentified AAR changes or omits the Core implementation your app needs. Use the section C source pin and compare the resulting artefact with the approved acquisition record; stop if the artefact is missing or the comparison fails.
 
 3. **Build and stage the Core AAR through section C.**
 
-   As of 2026-11-08, Trust Wallet Core offers no downloadable Android AAR for any release, including 4.9.2, and no Maven Central acquisition route exists. Build the AAR from source using section C; do not substitute a newer version.
+ As of 2026-11-08, Trust Wallet Core offers no downloadable Android AAR for any release, including 4.9.2, and no Maven Central acquisition route exists. Build the AAR from source using section C; do not substitute a newer version.
 
-   **OPEN** — As of 2026-11-08, the source-build route has not produced an AAR for this guide. AAR staging and integration: Blocked pending OI-005. Reject stubs, empty AARs and unrelated binaries.
+ **OPEN** — As of 2026-11-08, the source-build route has not produced an AAR for this guide. AAR staging and integration: Blocked pending OI-005. Reject stubs, empty AARs and unrelated binaries.
 
-   After the source build produces an AAR, check and record its identity and contents:
+ After the source build produces an AAR, check and record its identity and contents:
 
-   - Record the Core source revision and version.
-   - Compute the AAR digest, compare it with the approved acquisition record, and record its provenance and the comparison result.
-   - Inspect and record the generated Java bindings packaged in the AAR.
-   - Inspect and record the native libraries and ABIs packaged in the AAR.
+ - Record the Core source revision and version.
+ - Compute the AAR digest, compare it with the approved acquisition record, and record its provenance and the comparison result.
+ - Inspect and record the generated Java bindings packaged in the AAR.
+ - Inspect and record the native libraries and ABIs packaged in the AAR.
 
-   Compare the actual artefact. A filename does not establish its identity, and setting a checksum variable does not perform an integrity check.
+ Compare the actual artefact. A filename does not establish its identity, and setting a checksum variable does not perform an integrity check.
 
-   Stage the checked artefact as `wallet-core-4.9.2.aar` in the Android project’s `core/libs/` only at section C’s copy step. Do not treat that staging directory as a download location or the source-build output location.
+ Stage the checked artefact as `wallet-core-4.9.2.aar` in the Android project’s `core/libs/` only at section C’s copy step. Do not treat that staging directory as a download location or the source-build output location.
 
-   **APPROVED BUT UNEXECUTED** — As of 2026-11-08, the Core 4.9.2 pin still needs its live EIP-1559 proof. Re-run the proof against 4.9.2 before publication; do not carry forward evidence from 4.8.4 as validation of this pin. Publication: Blocked pending OI-004.
+ **APPROVED BUT UNEXECUTED** — As of 2026-11-08, the Core 4.9.2 pin still needs its live EIP-1559 proof. Re-run the proof against 4.9.2 before publication; do not carry forward evidence from 4.8.4 as validation of this pin. Publication: Blocked pending OI-004.
 
 > **Warning** — Loopback restrictions can prevent Gradle processes from communicating locally. Use a host that permits the required loopback TCP traffic without exposing Gradle services to the network or broadly disabling security controls; confirm that Gradle can bind and connect locally.
 
@@ -4995,30 +4995,30 @@ As of 2026-11-08, the Trust Wallet Core 4.9.2 pin was **APPROVED BUT UNEXECUTED*
 
 1. Check how the build configuration consumes each input.
 
-   As of 2026-11-08, Gradle does not automatically read `.env`. Check the configuration mapping before supplying values.
+ As of 2026-11-08, Gradle does not automatically read `.env`. Check the configuration mapping before supplying values.
 
-   Use `TONCENTER_TESTNET_API_KEY`, the name in `env.example`. As of 2026-11-08, `NetworkConfig.kt` instead names the TON key `TONCENTER_API_KEY`. **OPEN** — TON key-name alignment: Blocked pending OI-088.
+ Use `TONCENTER_TESTNET_API_KEY`, the name in `env.example`. As of 2026-11-08, `NetworkConfig.kt` instead names the TON key `TONCENTER_API_KEY`. **OPEN** — TON key-name alignment: Blocked pending OI-088.
 
 **Warning** — APK inspection can recover compiled credentials. Keep package credentials builder-side and wallet key material out of build inputs; check tracked files, artefacts and logs for accidental inclusion.
 
 2. Supply `GITHUB_USER` and `GITHUB_TOKEN` through the builder’s secret store, CI secret injection or access-restricted user-level Gradle configuration.
 
-   Grant only the access needed for the selected package. Keep package credentials out of:
+ Grant only the access needed for the selected package. Keep package credentials out of:
 
-   - tracked project properties and Gradle scripts;
-   - `BuildConfig`, Android resources and the manifest;
-   - APKs, test artefacts, reports and logs;
-   - committed environment files and examples.
+ - tracked project properties and Gradle scripts;
+ - `BuildConfig`, Android resources and the manifest;
+ - APKs, test artefacts, reports and logs;
+ - committed environment files and examples.
 
-   Treat `TONCENTER_TESTNET_API_KEY` as recoverable if you compile it into the wallet. An environment file does not make an embedded API credential confidential.
+ Treat `TONCENTER_TESTNET_API_KEY` as recoverable if you compile it into the wallet. An environment file does not make an embedded API credential confidential.
 
-   Do not create environment variables for a mnemonic, seed, private key or vault data key. Reserve that material for the specified vault and signing flows. Do not pass it through Gradle properties, instrumentation arguments or CI configuration.
+ Do not create environment variables for a mnemonic, seed, private key or vault data key. Reserve that material for the specified vault and signing flows. Do not pass it through Gradle properties, instrumentation arguments or CI configuration.
 
 **Warning** — Ignore rules do not remove tracked files or erase Git history. Exclude local files before adding values; check tracked files and revoke and replace any exposed package credential.
 
 3. Exclude local configuration from Git.
 
-   Apply these ignore rules while keeping `env.example` in version control:
+ Apply these ignore rules while keeping `env.example` in version control:
 
    ```gitignore
    .env
@@ -5026,15 +5026,15 @@ As of 2026-11-08, the Trust Wallet Core 4.9.2 pin was **APPROVED BUT UNEXECUTED*
    local.properties
    ```
 
-   Copy only applicable non-credential settings into local configuration and replace their placeholders. Reject unresolved placeholders rather than treating them as defaults.
+ Copy only applicable non-credential settings into local configuration and replace their placeholders. Reject unresolved placeholders rather than treating them as defaults.
 
 **Warning** — An endpoint change does not enforce testnet operation, and URL fields can expose credentials. Use testnet endpoints without embedded credentials; check the connectivity contract and URL contents before use.
 
 4. Restrict environment configuration to testnet.
 
-   Keep endpoint URLs free of credentials in user-info, paths and query strings. Do not introduce derivation-policy switches.
+ Keep endpoint URLs free of credentials in user-info, paths and query strings. Do not introduce derivation-policy switches.
 
-   Do not treat these checks as authorisation for mainnet work. Require a separate change and review outside this guide set for any mainnet work.
+ Do not treat these checks as authorisation for mainnet work. Require a separate change and review outside this guide set for any mainnet work.
 
 ### K.3 Install on a device or emulator for testing
 
@@ -5046,17 +5046,17 @@ Use a controlled test device or emulator with no personal or mainnet wallet data
 
 1. Enable and authorise Android debugging on your physical test device, or create an emulator with the required SDK level and an ABI present in the Core AAR.
 
-   Blocked pending OI-005 for emulator compatibility checks.
+ Blocked pending OI-005 for emulator compatibility checks.
 
 2. Build the debug variant (`./gradlew :app:assembleDebug`). No testnet-only build variant exists (OI-025); testnet-only is enforced by endpoint selection and the fixture gate, not by the build variant.
 
-   Blocked pending OI-005 and OI-035.
+ Blocked pending OI-005 and OI-035.
 
 **Warning** — `install -r` preserves existing application data; it does not test clean installation or recovery. Do not clear a populated vault to bypass an installation problem. Check the target and APK identities, and use a separate controlled procedure for clean-install and recovery exercises.
 
 3. Install the debug APK on the intended target.
 
-   Blocked pending OI-035. Once an APK exists, enter the intended target’s serial from the device list and the path to the APK you built.
+ Blocked pending OI-035. Once an APK exists, enter the intended target’s serial from the device list and the path to the APK you built.
 
    ```sh
    adb devices
@@ -5067,21 +5067,21 @@ Use a controlled test device or emulator with no personal or mainnet wallet data
    adb -s "$target_serial" install -r "$apk_path"
    ```
 
-   **Expected result**
+ **Expected result**
 
    > `adb devices` lists your intended device or emulator. After you enter its serial and the APK path, `adb` reports a successful installation on that target and retains existing application data.
 
 4. Launch the installed wallet from its launcher entry.
 
-   Check the installed application ID and build identity against the intended build so you do not mistake an older APK for the new one. Blocked pending OI-035.
+ Check the installed application ID and build identity against the intended build so you do not mistake an older APK for the new one. Blocked pending OI-035.
 
 5. Run the UI and runtime test plan on both phone and tablet targets.
 
-   Check native-library loading, launch behaviour and actual testnet restrictions. Do not rely on the displayed build label. Blocked pending OI-035.
+ Check native-library loading, launch behaviour and actual testnet restrictions. Do not rely on the displayed build label. Blocked pending OI-035.
 
 6. Run the fixture gate from K.1 against the intended target and retain its report.
 
-   Blocked pending OI-035.
+ Blocked pending OI-035.
 
 Use Android’s normal debug signing for these development builds. This guide provides no release-signing procedure.
 
@@ -5099,69 +5099,69 @@ Establish the following release procedure before considering testnet distributio
 
 1. **Reconcile version metadata and define the tagging sequence.**
 
-   **VERIFIED** — As of 2026-11-08, `CHANGELOG` says **1.2.0**, while `package.json` says **1.1.0** (R16 F2). `git tag` is empty: zero tags exist (R16 F4).
+ **VERIFIED** — As of 2026-11-08, `CHANGELOG` says **1.2.0**, while `package.json` says **1.1.0** (R16 F2). `git tag` is empty: zero tags exist (R16 F4).
 
-   Choose and record the release version, then align the metadata. Do not treat 1.2.0 as a reconciled release version. Place tag creation after the required build and runtime gates in the release procedure you establish.
+ Choose and record the release version, then align the metadata. Do not treat 1.2.0 as a reconciled release version. Place tag creation after the required build and runtime gates in the release procedure you establish.
 
 **Warning** — A proof on another Core version does not establish compatibility with the selected pin. Require a rerun before publication; check that the resulting evidence covers the pinned version.
 
 2. **Establish dependency locking and validate the Core pin.**
 
-   **OPEN** — As of 2026-11-08, no lockfile exists for the Android app. Establish and validate lockfile-based installs before relying on dependency locking. Blocked pending OI-008.
+ **OPEN** — As of 2026-11-08, no lockfile exists for the Android app. Establish and validate lockfile-based installs before relying on dependency locking. Blocked pending OI-008.
 
-   **APPROVED BUT UNEXECUTED** — As of 2026-11-08, the Trust Wallet Core pin is **4.9.2**. Re-run the EIP-1559 proof against this pin before publication. Blocked pending OI-004.
+ **APPROVED BUT UNEXECUTED** — As of 2026-11-08, the Trust Wallet Core pin is **4.9.2**. Re-run the EIP-1559 proof against this pin before publication. Blocked pending OI-004.
 
 **Warning** — Lost or misused signing credentials can disrupt release control. Establish protected custody, access controls and recovery arrangements before configuring release signing; check them against the distribution platform’s requirements.
 
 3. **Assign release-signing ownership.**
 
-   Define who controls release signing, who may access the signing credentials, and how you will handle backup or recovery. Establish the signing configuration through that process.
+ Define who controls release signing, who may access the signing credentials, and how you will handle backup or recovery. Establish the signing configuration through that process.
 
-   As of 2026-11-08, this section supplies no release keystore, signing credentials, key-generation procedure or release-signing configuration.
+ As of 2026-11-08, this section supplies no release keystore, signing credentials, key-generation procedure or release-signing configuration.
 
 **Warning** — Incorrect binding assumptions or removal of required Core classes can break the release integration. Inspect the real AAR and its generated code before choosing integration and keep rules; check compilation and the minified candidate against the test plan.
 
 4. **Validate the Core bindings and ProGuard/R8 rules.**
 
-   Compile the engine against the real Core AAR in an environment where loopback TCP works. Confirm the assumed `HDWallet.create` static factory name and signature, the actual `CoinType.validate` API, and whether generated `HDWallet` exposes an explicit `delete()`. Do not invent missing methods or infer cleanup behaviour from an unconfirmed API.
+ Compile the engine against the real Core AAR in an environment where loopback TCP works. Confirm the assumed `HDWallet.create` static factory name and signature, the actual `CoinType.validate` API, and whether generated `HDWallet` exposes an explicit `delete()`. Do not invent missing methods or infer cleanup behaviour from an unconfirmed API.
 
-   Inspect the AAR’s consumer rules and generated code. Preserve the classes and members that generated bindings, JNI and relevant serialisation machinery require. Assess this conservative starting rule:
+ Inspect the AAR’s consumer rules and generated code. Preserve the classes and members that generated bindings, JNI and relevant serialisation machinery require. Assess this conservative starting rule:
 
    ```proguard
    -keep class wallet.core.** { *; }
    ```
 
-   **Expected result**
+ **Expected result**
 
    > R8 retains the matching `wallet.core` classes and members, including subpackages. This expected behaviour does not establish release compatibility.
 
-   Establish any additional rules the integration needs, then exercise the minified candidate through the fixture gate and test plan, including phone and tablet launch checks. A successful unminified debug build would not prove that R8 preserves the release integration.
+ Establish any additional rules the integration needs, then exercise the minified candidate through the fixture gate and test plan, including phone and tablet launch checks. A successful unminified debug build would not prove that R8 preserves the release integration.
 
-   **OPEN** — Treat the rule as a candidate, not a validated release rule set. Binding and minification validation: Blocked pending OI-005 and OI-035.
+ **OPEN** — Treat the rule as a candidate, not a validated release rule set. Binding and minification validation: Blocked pending OI-005 and OI-035.
 
 **Warning** — Publishing an ABI without its required native library leaves that architecture without the Core integration. Match ABI claims to the AAR and delivery settings; check the candidate at runtime on every published ABI.
 
 5. **Align ABI support with the release artefact.**
 
-   Match your supported ABIs to:
+ Match your supported ABIs to:
 
-   - the native libraries in the selected Core AAR;
-   - the Gradle ABI filters;
-   - the APK splits or app-bundle delivery configuration;
-   - the supported physical devices and emulator targets;
-   - the runtime evidence for each published ABI.
+ - the native libraries in the selected Core AAR;
+ - the Gradle ABI filters;
+ - the APK splits or app-bundle delivery configuration;
+ - the supported physical devices and emulator targets;
+ - the runtime evidence for each published ABI.
 
-   Reject an ABI claim if the required native library is missing. Do not infer support for another architecture from a successful installation on one architecture.
+ Reject an ABI claim if the required native library is missing. Do not infer support for another architecture from a successful installation on one architecture.
 
-   **OPEN** — ABI validation: Blocked pending OI-005 and OI-035.
+ **OPEN** — ABI validation: Blocked pending OI-005 and OI-035.
 
 6. **Record release evidence before creating a tag.**
 
-   Collect the build and runtime results alongside the signing, versioning, dependency and ABI decisions. Check that the candidate satisfies the required gates before creating a tag under the procedure you establish.
+ Collect the build and runtime results alongside the signing, versioning, dependency and ABI decisions. Check that the candidate satisfies the required gates before creating a tag under the procedure you establish.
 
-   Consider testnet distribution only after you satisfy the release tasks, dependency-pin checks and acceptance-evidence requirements.
+ Consider testnet distribution only after you satisfy the release tasks, dependency-pin checks and acceptance-evidence requirements.
 
-   **OPEN** — Release build and runtime evidence: Blocked pending OI-005 and OI-035.
+ **OPEN** — Release build and runtime evidence: Blocked pending OI-005 and OI-035.
 
 ### K.5 Supplied by this guide
 
@@ -5246,12 +5246,12 @@ Check that you can:
 
 - Requirements provenance: section K requirements — checked 2026-11-08.
 - This guide: sections B and C, and the fixed-policy, fixture, vault/signing, connectivity, test-plan and UI contracts — checked 2026-11-08.
-- [Android Developers — build variants](https://developer.android.com/build/build-variants) — checked 2026-11-08.
-- [Android Developers — app signing](https://developer.android.com/studio/publish/app-signing) — checked 2026-11-08.
+- [Android Developers, build variants](https://developer.android.com/build/build-variants), checked 2026-11-08.
+- [Android Developers, app signing](https://developer.android.com/studio/publish/app-signing), checked 2026-11-08.
 - [Gradle User Manual](https://docs.gradle.org/current/userguide/userguide.html) — Gradle wrapper, build environment and daemon behaviour; checked 2026-11-08.
-- [GitHub Packages — working with the Gradle registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-gradle-registry) — package authentication; checked 2026-11-08.
-- [Android Developers — R8](https://developer.android.com/build/shrink-code) — checked 2026-11-08.
-- [Android Developers — native ABIs](https://developer.android.com/ndk/guides/abis) — checked 2026-11-08.
+- [GitHub Packages, working with the Gradle registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-gradle-registry), package authentication; checked 2026-11-08.
+- [Android Developers, R8](https://developer.android.com/build/shrink-code), checked 2026-11-08.
+- [Android Developers, native ABIs](https://developer.android.com/ndk/guides/abis), checked 2026-11-08.
 
 
 Next: L. Recovery by symptom.
@@ -5277,13 +5277,13 @@ Passing these checks does not authorise mainnet work; any mainnet work requires 
 
 1. Close and reopen the wallet, enter the mnemonic exactly, and leave the BIP-39 passphrase empty.
 
-   Check account `0`, receiving branch `0`, and the fixed paths:
+ Check account `0`, receiving branch `0`, and the fixed paths:
 
-   - Use `m/84'/0'/0'/0/i` for BTC.
-   - Use `m/44'/60'/0'/0/i` for ETH.
-   - Use `m/44'/195'/0'/0/i` for TRX.
+ - Use `m/84'/0'/0'/0/i` for BTC.
+ - Use `m/44'/60'/0'/0/i` for ETH.
+ - Use `m/44'/195'/0'/0/i` for TRX.
 
-   **Check:** Run the §J-08 preview with the published fixture vectors and confirm that it shows the expected public address for the fixture.
+ **Check:** Run the §J-08 preview with the published fixture vectors and confirm that it shows the expected public address for the fixture.
 
 ### Why does the balance show zero or the history look empty after a failed refresh?
 
@@ -5291,9 +5291,9 @@ Passing these checks does not authorise mainnet work; any mainnet work requires 
 
 1. Retain the last successful balance, mark it stale, and retry the request.
 
-   If no successful observation exists, show “Not refreshed” or “Unavailable”, never `0`. Do not turn a failed history request into an empty history.
+ If no successful observation exists, show “Not refreshed” or “Unavailable”, never `0`. Do not turn a failed history request into an empty history.
 
-   **Check:** Confirm that the screen shows either the stale label with its observation time or a fresh `Refreshed` result with the source, fetch time and chain anchor.
+ **Check:** Confirm that the screen shows either the stale label with its observation time or a fresh `Refreshed` result with the source, fetch time and chain anchor.
 
 ### Why does the wallet report the wrong network or an endpoint mismatch?
 
@@ -5303,14 +5303,14 @@ Passing these checks does not authorise mainnet work; any mainnet work requires 
 
 1. Run the §F.2 network-identity check for the chain, then correct the endpoint in `NetworkConfig` or the environment override.
 
-   - Check the testnet4 tip height.
-   - Check Sepolia `eth_chainId` against `11155111`.
-   - Check the Nile checkpoint.
-   - Check the TON masterchain seqno.
+ - Check the testnet4 tip height.
+ - Check Sepolia `eth_chainId` against `11155111`.
+ - Check the Nile checkpoint.
+ - Check the TON masterchain seqno.
 
-   **OPEN** — BTC testnet4 endpoint correction is Blocked pending OI-033.
+ **OPEN** — BTC testnet4 endpoint correction is Blocked pending OI-033.
 
-   **Check:** Repeat the §F.2 check and confirm that its command returns the expected identity for the intended testnet.
+ **Check:** Repeat the §F.2 check and confirm that its command returns the expected identity for the intended testnet.
 
 ### Did my transaction send if the broadcast timed out?
 
@@ -5322,9 +5322,9 @@ As of 2026-11-08, Bawa contains no transaction construction or signing implement
 
 1. Show “status unknown”, retain the exact signed bytes and locally calculated transaction ID, and look for that transaction.
 
-   Retry only the same signed payload where valid. Never silently rebuild the transaction, change the nonce, select different inputs or sign again.
+ Retry only the same signed payload where valid. Never silently rebuild the transaction, change the nonce, select different inputs or sign again.
 
-   **Check:** Confirm that reconciliation by the local transaction ID finds the transaction or confirms it absent before any rebroadcast. Keep “status unknown” while reconciliation remains inconclusive.
+ **Check:** Confirm that reconciliation by the local transaction ID finds the transaction or confirms it absent before any rebroadcast. Keep “status unknown” while reconciliation remains inconclusive.
 
 ### What should I do if my device is lost or my mnemonic may be exposed?
 
@@ -5334,7 +5334,7 @@ As of 2026-11-08, Bawa contains no transaction construction or signing implement
 
 1. Follow the §J.8 incident playbook: contain the incident, choose trusted-device recovery or fresh-seed migration, revoke sessions, escalate, and notify.
 
-   **Check:** Confirm that you have retired the compromised material. After migration, verify the new seed’s addresses against the fixed derivation policy.
+ **Check:** Confirm that you have retired the compromised material. After migration, verify the new seed’s addresses against the fixed derivation policy.
 
 ### What should I do when a guide link fails?
 
@@ -5342,9 +5342,9 @@ As of 2026-11-08, Bawa contains no transaction construction or signing implement
 
 1. Check the affected section’s Sources for the replacement URL and its **VERIFIED** check record, dated “As of 2026-11-08”.
 
-   If the replacement still fails, use the stated alternative: for example, the GitHub source behind a DeepWiki mirror or the repo README behind a dead developer-docs deep link. Never guess a replacement URL. Report the failure through “Improve this guide” at the end of the document.
+ If the replacement still fails, use the stated alternative: for example, the GitHub source behind a DeepWiki mirror or the repo README behind a dead developer-docs deep link. Never guess a replacement URL. Report the failure through “Improve this guide” at the end of the document.
 
-   **Check:** Confirm that the replacement or stated alternative opens the intended source.
+ **Check:** Confirm that the replacement or stated alternative opens the intended source.
 
 ### Why will Gradle not run, or why does it stall before build logic?
 
@@ -5356,15 +5356,15 @@ As of 2026-11-08, Bawa contains no transaction construction or signing implement
 
 1. Complete §K.1 in an environment where Gradle can use loopback TCP, obtaining and verifying the wrapper JAR before invoking `./gradlew`.
 
-   Wrapper preparation is Blocked pending OI-035.
+ Wrapper preparation is Blocked pending OI-035.
 
-   **Check:** Run the version check only after completing §K.1:
+ **Check:** Run the version check only after completing §K.1:
 
    ```sh
    ./gradlew --version
    ```
 
-   **Expected result**
+ **Expected result**
 
    > The command reports the pinned Gradle version.
 
@@ -5378,11 +5378,11 @@ As of 2026-11-08, Bawa contains no transaction construction or signing implement
 
 1. Complete the §C AAR build first, then run the §I.4 gate procedure on the device.
 
-   The AAR build is Blocked pending OI-005; the on-device gate is Blocked pending OI-066.
+ The AAR build is Blocked pending OI-005; the on-device gate is Blocked pending OI-066.
 
-   **APPROVED BUT UNEXECUTED** — As of 2026-11-08, use the Trust Wallet Core 4.9.2 pin. Re-run the live EIP-1559 proof against that pin before publication; this check is Blocked pending OI-004.
+ **APPROVED BUT UNEXECUTED** — As of 2026-11-08, use the Trust Wallet Core 4.9.2 pin. Re-run the live EIP-1559 proof against that pin before publication; this check is Blocked pending OI-004.
 
-   **Check:** Require the gate to complete on the device with every required assertion reported as passing.
+ **Check:** Require the gate to complete on the device with every required assertion reported as passing.
 
 ### Sources
 
@@ -5576,31 +5576,31 @@ As of 2026-11-08, the search found no free Figma Community crypto-wallet kit. Do
 
 1. **Check the frozen BDK `ui-only` sample for useful non-secret screens.**
 
-   Compare its screens with section H. Account for its early-2025 Compose/Material versions rather than assuming compatibility with your build.
+ Compare its screens with section H. Account for its early-2025 Compose/Material versions rather than assuming compatibility with your build.
 
 2. **Use Compose Samples or Now in Android for structure if the BDK sample does not fit.**
 
-   Use Compose Samples as the fallback foundation and Now in Android only as an architecture reference. Neither choice removes the wallet-specific implementation work.
+ Use Compose Samples as the fallback foundation and Now in Android only as an architecture reference. Neither choice removes the wallet-specific implementation work.
 
 > **Warning** — Copying a template’s secret handling can carry secret material into template state. Implement vault-owned ceremonies instead; trace their state paths before integration.
 
 3. **Reject every template’s secret handling.**
 
-   Implement creation, import, mnemonic display, lock and signing screens as vault-owned ceremonies under section H. Keep secret material out of template state, including when you reuse surrounding layouts or components.
+ Implement creation, import, mnemonic display, lock and signing screens as vault-owned ceremonies under section H. Keep secret material out of template state, including when you reuse surrounding layouts or components.
 
 > **Warning** — Copying unchecked state code can introduce secret material into the adapted UI. Exclude secret-handling flows from reuse; inspect the exact revision and confirm that its template state contains no secret material before copying.
 
 4. **Verify the licence, last push and state paths before copying.**
 
-   Re-check the selected source rather than relying on the dated assessment. Record its exact version or commit and inspect the code you intend to reuse.
+ Re-check the selected source rather than relying on the dated assessment. Record its exact version or commit and inspect the code you intend to reuse.
 
-   Retain notices when you reuse MIT or Apache-2.0 code. Meet GPL-3.0 and EUPL-1.2 source-sharing obligations where they apply. Naming a project does not change its licence.
+ Retain notices when you reuse MIT or Apache-2.0 code. Meet GPL-3.0 and EUPL-1.2 source-sharing obligations where they apply. Naming a project does not change its licence.
 
-   Do not treat an audit of a source project as an audit of your adaptation: it covers that project’s code, not your reuse.
+ Do not treat an audit of a source project as an audit of your adaptation: it covers that project’s code, not your reuse.
 
 5. **Build the UI from section H if no candidate survives these checks.**
 
-   Treat direct implementation as a complete choice. The guide remains complete without a template.
+ Treat direct implementation as a complete choice. The guide remains complete without a template.
 
 ### Requirements no template replaces
 

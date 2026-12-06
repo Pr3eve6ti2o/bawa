@@ -41,16 +41,16 @@ tabs, toast.
 ## Rules for working with vendored components
 
 - **Do not re-vendor a removed component without a reason.** The 12
-  removals were deliberate. If a removed component is needed again, record
-  why, and re-vendor it from the pinned commit above — not from current
-  upstream, which may have changed its API.
+ removals were deliberate. If a removed component is needed again, record
+ why, and re-vendor it from the pinned commit above — not from current
+ upstream, which may have changed its API.
 - **Do not hand-edit a component to match upstream.** A vendored
-  component is Bawa's code now. Change it when Bawa needs the change, and
-  record the change as a Bawa change, not as an upstream sync.
+ component is Bawa's code now. Change it when Bawa needs the change, and
+ record the change as a Bawa change, not as an upstream sync.
 - **New components go through the same judgement.** A new component
-  belongs in the vendored set only if the wallet uses it; an unused
-  component is removed, as the 12 above were.
+ belongs in the vendored set only if the wallet uses it; an unused
+ component is removed, as the 12 above were.
 - **The count in this file is a fact, not a target.** If the component
-  count changes, update the count here and date the update. A stale count
-  is worse than no count, because it tells a reader the set is stable
-  when it is not.
+ count changes, update the count here and date the update. A stale count
+ is worse than no count, because it tells a reader the set is stable
+ when it is not.

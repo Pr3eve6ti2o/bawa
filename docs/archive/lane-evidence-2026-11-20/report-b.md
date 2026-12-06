@@ -57,7 +57,7 @@ The EVM chains share the Ethereum derivation path because they are
 Ethereum-compatible: the same coin type (60) and the same path shape.
 The UTXO chains (Litecoin, Dogecoin, Bitcoin) each have their own coin
 type under BIP-44. Solana uses its own path and its own key type
-(Ed25519), and — like TON — cannot derive children from an extended
+(Ed25519), and, like TON, cannot derive children from an extended
 public key.
 
 ## The derivation probe
@@ -83,16 +83,16 @@ The registry was built from four catalogue sources, each pinned to a
 commit so its contents are reproducible:
 
 - **Trust Wallet registry, commit `d40d24a…`.** The chain and token
-  records: names, symbols, and the asset data the wallet's logos and
-  metadata come from.
+ records: names, symbols, and the asset data the wallet's logos and
+ metadata come from.
 - **ethereum-lists, commit `428cd0b…`.** The chain records for the EVM
-  chains: chain ids, names, native currencies, and RPC endpoints.
+ chains: chain ids, names, native currencies, and RPC endpoints.
 - **SLIP-44.** The coin-type registry: the numbers that assign each chain
-  its derivation coin type (Bitcoin 0, Litecoin 2, Dogecoin 3, Ethereum
-  60, Tron 195, Solana 501, TON 607).
+ its derivation coin type (Bitcoin 0, Litecoin 2, Dogecoin 3, Ethereum
+ 60, Tron 195, Solana 501, TON 607).
 - **Blockchair genesis hashes.** The genesis block hashes used to confirm
-  that a chain's identity matches its network: the hash of the first
-  block is a fingerprint no two chains share.
+ that a chain's identity matches its network: the hash of the first
+ block is a fingerprint no two chains share.
 
 A registry entry whose source cannot be named is an entry that cannot be
 checked. Every entry in the 13-chain registry names its source in one of
@@ -110,20 +110,20 @@ changed: this lane is data and verification, not UI.
 ## Design decisions
 
 - **One registry, one shape.** Every chain has one entry in the same
-  shape: identifiers, path builder, endpoints, history indexer, and
-  capability table. A chain that needs a special case states it in its
-  entry; it does not get a second registry.
+ shape: identifiers, path builder, endpoints, history indexer, and
+ capability table. A chain that needs a special case states it in its
+ entry; it does not get a second registry.
 - **The registry is the source of truth.** Screens, adapters, and the
-  guide read the registry; they do not carry their own copies of chain
-  facts. A chain fact that exists in two places will disagree, and the
-  registry is the place that wins.
+ guide read the registry; they do not carry their own copies of chain
+ facts. A chain fact that exists in two places will disagree, and the
+ registry is the place that wins.
 - **Capabilities carry evidence.** A capability (balance, history,
-  fee-quote) is marked verified only with its evidence named — the
-  adapter and the live cross-check that proved it. A capability without
-  evidence is blocked or unsupported, never silently verified.
+ fee-quote) is marked verified only with its evidence named — the
+ adapter and the live cross-check that proved it. A capability without
+ evidence is blocked or unsupported, never silently verified.
 - **Derivation is probed, not assumed.** Every chain's derivation is
-  checked against known addresses before its registry entry is trusted.
-  The probe is the proof; the entry is the claim.
+ checked against known addresses before its registry entry is trusted.
+ The probe is the proof; the entry is the claim.
 
 ## Verification
 
@@ -133,11 +133,11 @@ The lane verified its work with the gates that existed on 2026-11-20:
 - `npm run build` — exit 0.
 - `npx vitest run` — 473 of 473 tests passed.
 - `validate-registry` — the registry validation script passed, confirming
-  the registry's shape and its entries.
+ the registry's shape and its entries.
 - Root suite: 95 of 96 checks passed, with one pre-existing failure — the
-  M-31 test, which was failing before this lane and was not this lane's
-  to fix. (M-31 was fixed later, at `9f06e41`; see
-  `programme-reports-2026-11-20/ORG-FINALISATION.md`.)
+ M-31 test, which was failing before this lane and was not this lane's
+ to fix. (M-31 was fixed later, at `9f06e41`; see
+ `programme-reports-2026-11-20/ORG-FINALISATION.md`.)
 
 ## Sol calls
 
@@ -145,19 +145,19 @@ The lane made 10 Sol calls. 8 landed (their output was used), 1 did not
 land (its output was unusable), and 2 failed as content-blocked (the
 model refused the request). The 8 that landed produced registry entries,
 probe code, and documentation that were then verified hands-on. The
-verification above — not the call count — is what makes the registry
+verification above, not the call count, is what makes the registry
 trustworthy.
 
 ## Open items
 
 - **ChainId unification — CLOSED 2026-12-02.** The open item about
-  unifying the chain identifier type across the codebase was closed on
-  2026-12-02. The identifiers are unified; the item is recorded here as
-  closed so it is not reopened.
+ unifying the chain identifier type across the codebase was closed on
+ 2026-12-02. The identifiers are unified; the item is recorded here as
+ closed so it is not reopened.
 - **The registry has since grown.** The 13 chains in this report are a
-  snapshot. The registry now covers 87 chains (see
-  `apps/web/src/wallet/chains.ts`). A reader who wants the current
-  registry should read the code, not this report.
+ snapshot. The registry now covers 87 chains (see
+ `apps/web/src/wallet/chains.ts`). A reader who wants the current
+ registry should read the code, not this report.
 
 ## How to read this report
 
@@ -172,5 +172,5 @@ counts describe that day. For the current registry, read
 
 - `README.md` (this folder) — the index of this lane's evidence.
 - `../programme-reports-2026-11-20/LANE-C-REPORT.md` — the Lane C
-  report, which verified the dependency files the registry rests on.
+ report, which verified the dependency files the registry rests on.
 - `apps/web/src/wallet/chains.ts` — the current registry.

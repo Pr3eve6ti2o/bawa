@@ -71,49 +71,49 @@ reader who finds the error in the file can find the correction here. The
 entries are numbered L1–L20, in the order they were found.
 
 - **L1 — Verify F hit count.** `web-verification-2026-11-20/verify-f-secrets.md`
-  says the source grep found 196 hits in 24 files. The correct file count
-  is 22 files, not 24. The hit count (196) and the classification (zero
-  leaks) are unchanged.
+ says the source grep found 196 hits in 24 files. The correct file count
+ is 22 files, not 24. The hit count (196) and the classification (zero
+ leaks) are unchanged.
 - **L2 — Verify F mislabelled block.** In the same file, a grep output
-  block is mislabelled. The block shows the results of the secrets grep,
-  not of the fetch-site grep as its heading says.
+ block is mislabelled. The block shows the results of the secrets grep,
+ not of the fetch-site grep as its heading says.
 - **L3 — JavaScript bundle size.** Two figures disagree: the
-  implementation report says the JS chunk is 3,770.40 kB and another note
-  says 3,772.36 kB. The correct figure is 3,770.40 kB.
+ implementation report says the JS chunk is 3,770.40 kB and another note
+ says 3,772.36 kB. The correct figure is 3,770.40 kB.
 - **L4 — EIP-155 yParity formula.** The formula for deriving yParity from
-  v is given incorrectly in one place. The correct formula is
-  yParity = v − 35 − 2 × chainId.
+ v is given incorrectly in one place. The correct formula is
+ yParity = v − 35 − 2 × chainId.
 - **L5 — Placeholder timestamps.** Some log entries carry placeholder
-  timestamps (midnight or round-hour values) rather than the real time
-  of the run. The runs happened; the timestamps are not reliable.
+ timestamps (midnight or round-hour values) rather than the real time
+ of the run. The runs happened; the timestamps are not reliable.
 - **L6 — 14-byte dist mismatch.** A recorded `dist/` size differs by 14
-  bytes from the size measured on re-check. The re-checked size is the
-  correct one; the 14-byte difference is a measurement artefact, not a
-  code change.
+ bytes from the size measured on re-check. The re-checked size is the
+ correct one; the 14-byte difference is a measurement artefact, not a
+ code change.
 - **L7 — Baseline log and JSON timing mismatch.** A baseline log and its
-  JSON record disagree about timing by a small amount. The JSON record is
-  the authoritative one.
+ JSON record disagree about timing by a small amount. The JSON record is
+ the authoritative one.
 - **L8 — Duplicate logs and screenshots.** Some lane evidence contains
-  duplicate log files and screenshots (the same run captured twice under
-  different names). The duplicates are redundant, not contradictory.
+ duplicate log files and screenshots (the same run captured twice under
+ different names). The duplicates are redundant, not contradictory.
 - **L9 — Two pinggy URLs.** Two different pinggy tunnel URLs are
-  recorded for the same preview. Both were live at different times; the
-  later one supersedes the earlier.
+ recorded for the same preview. Both were live at different times; the
+ later one supersedes the earlier.
 - **L10 — Receive icon.** One place says the Receive icon is
-  `ArrowDownLeft`; the sidebar-nav code says `ArrowDownToLine`. The code
-  is right: Receive uses `ArrowDownToLine`. The `ArrowDownLeft` mention
-  comes from a Sol output that contradicted the prompt it was answering.
+ `ArrowDownLeft`; the sidebar-nav code says `ArrowDownToLine`. The code
+ is right: Receive uses `ArrowDownToLine`. The `ArrowDownLeft` mention
+ comes from a Sol output that contradicted the prompt it was answering.
 - **L16 — Test count.** A verification note says 380 of 382 tests passed.
-  The correct figures are 381 of 382. One test was miscounted, not
-  missing.
+ The correct figures are 381 of 382. One test was miscounted, not
+ missing.
 - **L18 — Stale lane and evidence path.** A note cites a lane path and an
-  evidence path that have since moved. The material exists at its new
-  path; the old citation is stale.
+ evidence path that have since moved. The material exists at its new
+ path; the old citation is stale.
 - **L19 — Placeholder timestamps.** As L5: further log entries carry
-  placeholder timestamps rather than real ones.
+ placeholder timestamps rather than real ones.
 - **L20 — Backticked citations exempt.** Citations inside backticks are
-  exempt from the link checker: they are code references, not links, and
-  the checker correctly ignores them.
+ exempt from the link checker: they are code references, not links, and
+ the checker correctly ignores them.
 
 Entries L11–L15 and L17 are not listed because they were found to be
 non-errors on re-check: the text as written was correct, and no correction

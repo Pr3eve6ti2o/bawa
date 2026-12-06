@@ -10,7 +10,7 @@ Evidence baseline: 2026-11-09 (research slices M01–M36; live checks dated 2026
 
 ## Who this guide is for
 
-This guide is for a reader who creates a non-custodial wallet on mainnet with real funds — Bitcoin, Ethereum, TRON and TON — and needs every warning, stop condition, law and record rule, task choice, clone and pin step, generation step, watch-only derivation, comparison, vault, endpoint, fee and security rule written down before anything moves. After reading it you will be able to choose your task, clone and pin the repository, install Node and Python, generate a wallet, derive watch-only addresses, compare public derivations, run the differential test, build the vault and the backup, choose endpoints, track payments, send and sign within the capability boundaries, review fees, apply the security posture, run the tests and the review gates, troubleshoot, update, and read the open-items register (§21, M-01–M-46) — and you will know what is still open before any real funds move.
+This guide is for a reader who creates a non-custodial wallet on mainnet with real funds, Bitcoin, Ethereum, TRON and TON, and needs every warning, stop condition, law and record rule, task choice, clone and pin step, generation step, watch-only derivation, comparison, vault, endpoint, fee and security rule written down before anything moves. After reading it you will be able to choose your task, clone and pin the repository, install Node and Python, generate a wallet, derive watch-only addresses, compare public derivations, run the differential test, build the vault and the backup, choose endpoints, track payments, send and sign within the capability boundaries, review fees, apply the security posture, run the tests and the review gates, troubleshoot, update, and read the open-items register (§21, M-01–M-46) — and you will know what is still open before any real funds move.
 
 **Read the warnings first.** The three mainnet warnings (real-money loss, non-custodial responsibility, no inherited assurance) appear in full above and in §2, and before every wallet or recovery-material creation or import route; §§7 and 10 use short-form reminders. If another warning in this guide conflicts with §2, §2 governs. "Complete" in this guide means the prose is done and checked — never authorisation for real-fund use.
 
@@ -43,7 +43,7 @@ The three warnings below appear in full here and in §2, and are presented befor
 
 ### Non-custodial responsibility
 
-> **Warning** When creating, importing or using a wallet, keep its recovery material private and test restoration before funding. Anyone who obtains the seed — or its mnemonic together with any required BIP-39 passphrase (empty under Bawa policy) — can spend all funds controlled by its derived keys on every chain. There is no reset and no support desk that can recreate lost keys or undo theft. Missing recovery material strands funds.
+> **Warning** When creating, importing or using a wallet, keep its recovery material private and test restoration before funding. Anyone who obtains the seed, or its mnemonic together with any required BIP-39 passphrase (empty under Bawa policy), can spend all funds controlled by its derived keys on every chain. There is no reset and no support desk that can recreate lost keys or undo theft. Missing recovery material strands funds.
 
 > **Stop** If recovery material has been disclosed, is missing or has not been tested, stop the mainnet procedure. Do not fund addresses derived from disclosed material or commit real funds with missing or untested recovery material. Ignoring this stop can enable theft or strand funds.
 
@@ -158,7 +158,7 @@ Clipboard swappers can replace a correctly copied address with a lookalike match
 
 ### Non-custodial responsibility
 
-> **Warning** When creating, importing or using a wallet, keep its recovery material private and test restoration before funding. Anyone who obtains the seed — or its mnemonic together with any required BIP-39 passphrase (empty under Bawa policy) — can spend all funds controlled by its derived keys on every chain. There is no reset and no support desk that can recreate lost keys or undo theft. Missing recovery material strands funds.
+> **Warning** When creating, importing or using a wallet, keep its recovery material private and test restoration before funding. Anyone who obtains the seed, or its mnemonic together with any required BIP-39 passphrase (empty under Bawa policy), can spend all funds controlled by its derived keys on every chain. There is no reset and no support desk that can recreate lost keys or undo theft. Missing recovery material strands funds.
 
 > **Stop** If recovery material has been disclosed, is missing or has not been tested, stop the mainnet procedure. Do not fund addresses derived from disclosed material or commit real funds with missing or untested recovery material. Ignoring this stop can enable theft or strand funds.
 
@@ -347,7 +347,7 @@ Use a separate worktree so pinning the code does not replace the guide you are r
    MAIN_HEAD="$(git rev-parse HEAD)"
    ```
 
-   Before installing, require a clean tree:
+ Before installing, require a clean tree:
 
    ```sh
    git status --short
@@ -359,13 +359,13 @@ Use a separate worktree so pinning the code does not replace the guide you are r
 
 2. **Create a separate detached worktree at the current repair pin.**
 
-   **Forbidden — F4:** do not use this form inside the directory you cloned into. It would silently replace the corrected README with the older README:
+ **Forbidden — F4:** do not use this form inside the directory you cloned into. It would silently replace the corrected README with the older README:
 
    ```sh
    git checkout --detach <repair-commit>
    ```
 
-   Use the separate worktree instead:
+ Use the separate worktree instead:
 
    ```sh
    git worktree add --detach ../bawa-pinned e3b65fb832db287fdc8d54794980dd0b3456cc12
@@ -385,7 +385,7 @@ Use a separate worktree so pinning the code does not replace the guide you are r
    > test "$(git rev-parse --abbrev-ref HEAD)" = HEAD
    > ```
 
-   Record the full commit ID:
+ Record the full commit ID:
 
    ```sh
    git rev-parse HEAD
@@ -496,37 +496,37 @@ Carry out this procedure without funding an address. Behaviour that requires spe
 
 1. **Complete the prerequisites.**
 
-   Complete the prerequisites in §4, §5 and §6 before running the generator. Check the filesystem modes against the shared contract above.
+ Complete the prerequisites in §4, §5 and §6 before running the generator. Check the filesystem modes against the shared contract above.
 
 2. **Generate the wallet bundle.**
 
-   Run `tools/make_wallet.py` with a **120-second generation timeout**. Nothing in the generation code changes for mainnet. [M03]
+ Run `tools/make_wallet.py` with a **120-second generation timeout**. Nothing in the generation code changes for mainnet. [M03]
 
    > **Stop**
    >
    > By default, the generator refuses an existing `seed.enc.json`. If that refusal occurs, stop generation and preserve the existing bundle. An existing-file refusal is not an instruction to replace the backup. [M03]
 
-   The generator writes `XPUB_BTC`, `XPUB_ETH`, `XPUB_TRX` and `TON_DEPOSIT_ADDRESS` into `.env`, with mode `0600`. [M03]
+ The generator writes `XPUB_BTC`, `XPUB_ETH`, `XPUB_TRX` and `TON_DEPOSIT_ADDRESS` into `.env`, with mode `0600`. [M03]
 
-   Generation performs **no signing, no broadcast and no wallet import**. Writing these values is not a transaction or a wallet-import check. [M16-F09]
+ Generation performs **no signing, no broadcast and no wallet import**. Writing these values is not a transaction or a wallet-import check. [M16-F09]
 
 3. **Back up the bundle and its matching data key as a pair.**
 
-   Keep backup copies of the seed bundle, the decrypt script and `RECOVERY.md` in `seed-backup/`. The directory must have mode `0700`, and each copied file must have mode `0600`. [M03]
+ Keep backup copies of the seed bundle, the decrypt script and `RECOVERY.md` in `seed-backup/`. The directory must have mode `0700`, and each copied file must have mode `0600`. [M03]
 
-   Back up the matching AES data key as well, and retain its association with this bundle. The encrypted bundle and its data key are a **paired recovery dependency**: `seed.enc.json` without its matching data key is not a recoverable backup. The copies of the script and recovery instructions do not replace that dependency. [M16-F25]
+ Back up the matching AES data key as well, and retain its association with this bundle. The encrypted bundle and its data key are a **paired recovery dependency**: `seed.enc.json` without its matching data key is not a recoverable backup. The copies of the script and recovery instructions do not replace that dependency. [M16-F25]
 
 4. **Verify the backup with a decrypt round trip.**
 
-   Use `tools/decrypt_seed.py` to decrypt the backup copy of the bundle with its matching data key. Supply the data key through `BAWA_DATA_KEY` as hex encoding exactly **32 bytes**, or enter it at the prompt `Bawa data key (hex): `. That prompt asks for the AES data key, not the BIP-39 passphrase. [M16-F10, M16-F12]
+ Use `tools/decrypt_seed.py` to decrypt the backup copy of the bundle with its matching data key. Supply the data key through `BAWA_DATA_KEY` as hex encoding exactly **32 bytes**, or enter it at the prompt `Bawa data key (hex): `. That prompt asks for the AES data key, not the BIP-39 passphrase. [M16-F10, M16-F12]
 
-   Use the default output for this check: the mnemonic is written only to `/dev/tty`. The alternatives `--stdout` and `--output` are mutually exclusive. `--output` writes atomically with mode `0600` and refuses symlinked outputs; neither alternative is needed for the default terminal check. Most decryption refusals appear as Python tracebacks with exit status `1`. Treat a refusal as a failed check. [M16-F10, M16-F12]
+ Use the default output for this check: the mnemonic is written only to `/dev/tty`. The alternatives `--stdout` and `--output` are mutually exclusive. `--output` writes atomically with mode `0600` and refuses symlinked outputs; neither alternative is needed for the default terminal check. Most decryption refusals appear as Python tracebacks with exit status `1`. Treat a refusal as a failed check. [M16-F10, M16-F12]
 
-   For a newly generated bundle, check that the decrypted result has the policy’s 24 words. Do not overstate what this proves: the decryptor accepts 12, 15, 18, 21 or 24 words and checks the word count only. It does not check the BIP-39 word list or checksum. Successful decryption therefore does **not** establish BIP-39 validity or that this is the correct wallet. [M02, M01, M16-F02, M16-F10, M16-F12]
+ For a newly generated bundle, check that the decrypted result has the policy’s 24 words. Do not overstate what this proves: the decryptor accepts 12, 15, 18, 21 or 24 words and checks the word count only. It does not check the BIP-39 word list or checksum. Successful decryption therefore does **not** establish BIP-39 validity or that this is the correct wallet. [M02, M01, M16-F02, M16-F10, M16-F12]
 
-   The BIP-39 passphrase remains empty under this policy. A wrong BIP-39 passphrase yields a different valid wallet with no error; successful bundle decryption cannot detect that mistake. [M02, M01, M16-F02]
+ The BIP-39 passphrase remains empty under this policy. A wrong BIP-39 passphrase yields a different valid wallet with no error; successful bundle decryption cannot detect that mistake. [M02, M01, M16-F02]
 
-   This round trip checks decryption of the backup bundle with its matching data key. **It is not the recovery rehearsal in README §18 (README.md:1160-1192 at 56396a20).** Watch-only derivation belongs in §8, and wallet comparison belongs in §9.
+ This round trip checks decryption of the backup bundle with its matching data key. **It is not the recovery rehearsal in README §18 (README.md:1160-1192 at 56396a20).** Watch-only derivation belongs in §8, and wallet comparison belongs in §9.
 
 ### Offline regression fixtures
 
@@ -809,10 +809,10 @@ Recovery reproduces the preserved wallet from its original material and settings
 
 6. **Apply the recorded derivation and wallet configuration.** Restore the recorded address indices as well as the curves, complete paths, address policy, network settings and all TON fields. These paths are already mainnet paths; the testnet4 deviation does not apply on mainnet. Do not retain testnet defaults or silently substitute wallet defaults.
 
-   - **BTC:** `m/84'/0'/0'/0/i`, with native SegWit. A `tb1q` result is not the required mainnet `bc1q` result. Editing the prefix does not repair the derivation.
-   - **ETH:** `m/44'/60'/0'/0/i`, with Ethereum mainnet selected explicitly. An Ethereum address alone does not identify the network. Verify the chain ID, RPC endpoint, network name, native currency and explorer separately.
-   - **TRX:** `m/44'/195'/0'/0/i`, with explicit TRON mainnet configuration.
-   - **TON:** reproduce all five recorded fields: **contract/version, derivation convention, workchain, network presentation and wallet/subwallet ID**. The path `m/44'/607'/0'` is generation-only, not an evidenced mainnet restoration recipe. TON mainnet restore remains unevidenced: do not fill missing settings with guessed defaults or claim a completed TON rehearsal.
+ - **BTC:** `m/84'/0'/0'/0/i`, with native SegWit. A `tb1q` result is not the required mainnet `bc1q` result. Editing the prefix does not repair the derivation.
+ - **ETH:** `m/44'/60'/0'/0/i`, with Ethereum mainnet selected explicitly. An Ethereum address alone does not identify the network. Verify the chain ID, RPC endpoint, network name, native currency and explorer separately.
+ - **TRX:** `m/44'/195'/0'/0/i`, with explicit TRON mainnet configuration.
+ - **TON:** reproduce all five recorded fields: **contract/version, derivation convention, workchain, network presentation and wallet/subwallet ID**. The path `m/44'/607'/0'` is generation-only, not an evidenced mainnet restoration recipe. TON mainnet restore remains unevidenced: do not fill missing settings with guessed defaults or claim a completed TON rehearsal.
 
 7. **Derive and compare the public outputs.** Present BTC, ETH, TRX and TON in that order for the assets included. Require whole-address equality against the independent, pre-existing records—not matching prefixes, suffixes or shortened displays. Public fixtures are not evidence of your wallet’s identity. Apply the verification-tool requirements below. Repeat the recovery and address comparison independently where practical, using the pre-existing records rather than newly generated “expected” outputs. **HARD STOP:** any mismatch; enter the ordered decision tree below.
 
@@ -1103,7 +1103,7 @@ Before any prospective send, check all five loss modes: **wrong network, wrong a
 
 #### Manual TRX txid investigation procedure (M-28)
 
-When a TRX broadcast outcome is unknown — a timeout, no receipt, or a still-pending state — investigate by transaction ID before any retry. This procedure is **read-only**: it sends no transaction and moves no funds. Verified live from `muse-vm` on **12 November 2026** (TronGrid `getnowblock` returned block 87,932,266; TronScan API reachable, reversing the 2026-11-09 "unverified-from-VM" note for the API).
+When a TRX broadcast outcome is unknown, a timeout, no receipt, or a still-pending state, investigate by transaction ID before any retry. This procedure is **read-only**: it sends no transaction and moves no funds. Verified live from `muse-vm` on **12 November 2026** (TronGrid `getnowblock` returned block 87,932,266; TronScan API reachable, reversing the 2026-11-09 "unverified-from-VM" note for the API).
 
 1. **Look up the transaction.** `POST https://api.trongrid.io/wallet/gettransactionbyid` with body `{"value": "<txid>"}`. A known txid returns `raw_data` (contracts, owner address, `fee_limit`) and `ret` (for example `OUT_OF_ENERGY`). An unknown txid returns an **empty object `{}`** — that means the node knows no such transaction, not that it failed.
 2. **Look up the receipt.** `POST https://api.trongrid.io/wallet/gettransactioninfobyid` with the same body. A confirmed transaction returns `blockNumber`, `result` (`SUCCESS` or `FAILED`), `receipt.result`, and `resMessage` as hex (decode it: it is a human-readable reason). No `blockNumber` yet means not yet included — wait; do not resend.
@@ -1140,14 +1140,14 @@ Before issuing receiving instructions or considering a send, check all five loss
 
 This checklist covers the local-only Web validation draft (`app-web/`), which is in no repository and is not part of `Pr3eve6ti2o/bawa@56396a20`; it was checked **2026-11-09** on `muse-vm`. Its `file:line` paths are draft locations, not repository paths. It describes the changes needed, not a completed mainnet retarget.
 
-1. **Change the endpoint defaults — `src/connectivity.js:53-58`.**  
-   At that check, all defaults in this block selected testnet. Mainnet endpoint edits must be made in `src/connectivity.js`: `.env.example` is **not a working override** for this draft. Editing the example environment file does not retarget the Web lane.
+1. **Change the endpoint defaults — `src/connectivity.js:53-58`.** 
+ At that check, all defaults in this block selected testnet. Mainnet endpoint edits must be made in `src/connectivity.js`: `.env.example` is **not a working override** for this draft. Editing the example environment file does not retarget the Web lane.
 
-2. **Inventory metadata consumers before changing labels.**  
-   Trace `testnet4`, `sepolia`, `nile` and `ton-testnet` to their consumers. Record what each use controls and whether it needs changing for mainnet. Do not blanket-rename these labels. Changing metadata alone does not activate mainnet.
+2. **Inventory metadata consumers before changing labels.** 
+ Trace `testnet4`, `sepolia`, `nile` and `ton-testnet` to their consumers. Record what each use controls and whether it needs changing for mainnet. Do not blanket-rename these labels. Changing metadata alone does not activate mainnet.
 
-3. **Keep the existing derivation prefixes.**  
-   These prefixes are already mainnet:
+3. **Keep the existing derivation prefixes.** 
+ These prefixes are already mainnet:
 
    | Network | Existing prefix |
    |---|---|
@@ -1156,10 +1156,10 @@ This checklist covers the local-only Web validation draft (`app-web/`), which is
    | TRX | `m/44'/195'` |
    | TON | `m/44'/607'` |
 
-   The scope here is generation only: a single deposit address, with no xpub workflow. **The testnet4 derivation deviation disappears on mainnet.** Do not “fix” these paths as part of the retarget.
+ The scope here is generation only: a single deposit address, with no xpub workflow. **The testnet4 derivation deviation disappears on mainnet.** Do not “fix” these paths as part of the retarget.
 
-4. **Bypass `toTestnetAddress()` on mainnet BTC flows.**  
-   The draft’s conversion re-encodes the address to `tb1q`. A mainnet `bc1q` address must stay `bc1q`; bypass the conversion rather than altering an address prefix by hand.
+4. **Bypass `toTestnetAddress()` on mainnet BTC flows.** 
+ The draft’s conversion re-encodes the address to `tb1q`. A mainnet `bc1q` address must stay `bc1q`; bypass the conversion rather than altering an address prefix by hand.
 
 **Money-movement boundary.** The loss modes are **wrong network, wrong address, wrong amount, stuck transaction and theft**. Before any money movement, cross-check the intended mainnet against the edited endpoints and their metadata consumers; verify the complete destination address against the intended recipient and check the exact amount. A label or address prefix alone is not enough. Keep mnemonics and keys undisclosed, and establish how transaction status will be checked. Stop if the network, address or amount is uncertain, if status cannot be established, or if key exposure is suspected. Do not use a transfer as a connectivity test, or retry a stuck or unresolved transaction to see whether the endpoint works.
 
@@ -1440,7 +1440,7 @@ On **2026-11-09, `muse-vm`**, Toncenter `getMasterchainInfo` returned `ok:true` 
 
 The presence of `last_transaction_id` was **not verified history**. It establishes neither a complete transaction list nor receipt of a particular payment. Likewise, `ok:true` reports a successful API response, not payment acceptance. TonAPI’s masterchain-head route is a **head check only**, not account, history or payment verification.
 
-The confirmation policy is **1 masterchain seqno**: a TON payment is treated as confirmed once a masterchain block references the shardchain block containing the transaction, and the transaction's outgoing message is verified as successful (delivered, not bounced, not failed). Count masterchain seqno progression from inclusion, not the wallet's account seqno — which advances on every outgoing message the wallet sends — and not wall-clock time. Observing a masterchain head alone does not establish that a payment is anchored. This is a confirmation policy, not a finality guarantee. TON confirmation tracking is not implemented in the drafts, so this check is manual.
+The confirmation policy is **1 masterchain seqno**: a TON payment is treated as confirmed once a masterchain block references the shardchain block containing the transaction, and the transaction's outgoing message is verified as successful (delivered, not bounced, not failed). Count masterchain seqno progression from inclusion, not the wallet's account seqno, which advances on every outgoing message the wallet sends, and not wall-clock time. Observing a masterchain head alone does not establish that a payment is anchored. This is a confirmation policy, not a finality guarantee. TON confirmation tracking is not implemented in the drafts, so this check is manual.
 
 **TON reconciliation can never be automatic in this draft:** tx.js:320 leaves `txid` as `null`. A live head, a balance response or a present `last_transaction_id` does not remove that blocker. Leave an unverified payment unresolved rather than treating these observations as a receipt or a reason to resend.
 
@@ -1719,7 +1719,7 @@ This section states what sending and signing Bawa and the drafts can and cannot 
 
 ### 13.0 Mainnet wallet flow — what exists, what does not, and where the gates sit
 
-This guide previously carried no diagram: the flow below is the first one, added 2026-11-12 (T08 diagram audit) and traced to code that exists at `981d0ba`. Read it as the boundary map for the rest of this section. Every box names its scope — in-repo code, local-only draft, or external service — so that no testnet pass and no draft claim reads as mainnet assurance (M-32). The hard gate in the middle is the whole point: everything above it exists and is read-only; everything below it is absent, unexercised, or separately gated.
+This guide previously carried no diagram: the flow below is the first one, added 2026-11-12 (T08 diagram audit) and traced to code that exists at `981d0ba`. Read it as the boundary map for the rest of this section. Every box names its scope, in-repo code, local-only draft, or external service, so that no testnet pass and no draft claim reads as mainnet assurance (M-32). The hard gate in the middle is the whole point: everything above it exists and is read-only; everything below it is absent, unexercised, or separately gated.
 
 ```text
 MAINNET WALLET FLOW — what exists, what does not, and where the gates sit
@@ -1731,8 +1731,8 @@ MAINNET WALLET FLOW — what exists, what does not, and where the gates sit
   │ 24 words, BIP-39, empty pass    │  .json     │  derive.js / derive-daemon.js│
   │ AES-256-GCM, AAD nova-shop-     │ ──────────>│  validate the xpub BEFORE    │
   │ seed-v1; .env gets XPUB_*,      │  (paired   │  WASM: xpub in, address out. │
-  │ TON_DEPOSIT_ADDRESS.            │   + key)   │  BTC/ETH/TRX only.           │
-  │ NO signing / NO broadcast.      │            │  NO TON derivation.          │
+  │ TON_DEPOSIT_ADDRESS. │   + key)   │  BTC/ETH/TRX only. │
+  │ NO signing / NO broadcast. │            │  NO TON derivation. │
   └─────────────────────────────────┘            │  compare.js does NOT enforce │
                                                  │  public-only: it accepts     │
           ▲ POLICY, not a demonstrated ──────────│  private keys (OI-096). The  │
@@ -1742,7 +1742,7 @@ MAINNET WALLET FLOW — what exists, what does not, and where the gates sit
           │ key in practice — hence the          │  Independent bip_utils cross-│
           │ bip_utils cross-check (§9, §13.10). │  check required (§9, §13.10).│
                                                  │  derive.js: valid-looking    │
-                                                 │  wrong-branch addresses.    │
+                                                 │  wrong-branch addresses. │
                                                  └──────────────┬───────────────┘
                                                                 │ read-only
                                                                 ▼
@@ -1754,7 +1754,7 @@ MAINNET WALLET FLOW — what exists, what does not, and where the gates sit
                                     │ endpoint + recent block) · TON            │
                                     │ toncenter.com/api/v2 (wallet ID          │
                                     │ 698983191, NOT draft 0). HTTP 200 is    │
-                                    │ NOT proof of network selection.           │
+                                    │ NOT proof of network selection. │
                                     └───────────────────────────────────────────┘
                                                                 │
                           ══════════ HARD GATE — NOTHING BELOW EXISTS ══════════
@@ -1764,7 +1764,7 @@ MAINNET WALLET FLOW — what exists, what does not, and where the gates sit
                           │ ever exercised on any network; execution NOT       │
                           │ authorised; rung 4 needs a separately reviewed +   │
                           │ authorised small-amount procedure (tiny amounts    │
-                          │ approved FOR REVIEW ONLY, 2026-11-10).             │
+                          │ approved FOR REVIEW ONLY, 2026-11-10). │
                           ══════════════════════════════════════════════════════
                                                                 │
                                                                 ▼
@@ -1773,27 +1773,27 @@ MAINNET WALLET FLOW — what exists, what does not, and where the gates sit
   │ Web draft app-web/ (tx.js, connectivity.js, main.js) and Android draft     │
   │ (SigningCoordinator.kt, EthSepoliaAdapter.kt, EthSendComposer.kt,           │
   │ NetworkConfig.kt, TonConfig.kt). WEB-GUIDE: "local-only, in no repository".│
-  │ Absent from git ls-tree 56396a20 and from all repo history at 981d0ba.     │
+  │ Absent from git ls-tree 56396a20 and from all repo history at 981d0ba. │
   │ Draft claims in §13 (Sepolia chainId 11155111, txMode 1, TRX feeLimit      │
   │ 1,000,000 SUN, reconcileTx table, TonTestnetAdapter silent zero) are       │
   │ DOCUMENTED_NOT_TESTED from this repo. Do NOT cite their file:line paths    │
-  │ as repo locations.                                                          │
+  │ as repo locations. │
   ├─────────────────────────────────────────────────────────────────────────────┤
   │ IN-REPO STARTERS (present at 981d0ba, send DISABLED by construction)        │
   │ apps/web (TS): Send screen disabled — preventDefault + disabled fieldset   │
   │ (send.tsx); watch-only derivation only, BTC/ETH/TRX (boundary.ts);         │
-  │ network-selection defaults testnet.                                         │
+  │ network-selection defaults testnet. │
   │ apps/android (UI starter): "no signing, broadcast or transaction-          │
-  │ construction code" (ManagementScreens.kt). No SigningCoordinator.           │
+  │ construction code" (ManagementScreens.kt). No SigningCoordinator. │
   ├─────────────────────────────────────────────────────────────────────────────┤
   │ EXTERNAL SIGNER — NONE NAMED (M-39; §14 boundary table: all four chains   │
   │ "Not established by the evidence — blocked"). TON: @ton/ton is the         │
-  │ documented expert-assisted route only; NO GUI withdrawal demonstrated.     │
+  │ documented expert-assisted route only; NO GUI withdrawal demonstrated. │
   │ Per-chain send capability (§13.7): BTC/ETH/TRX draft-only, TON             │
-  │ generation-only (single deposit address, no xpub, no send).                │
+  │ generation-only (single deposit address, no xpub, no send). │
   │ Confirmation policy (M-13/M-38 values): BTC 6 · ETH finalised (+12 extra  │
-  │ minimum, unsourced) · TRX 19 distinct SRs · TON 1 masterchain seqno.      │
-  │ Values resolved; ENFORCEMENT not demonstrated in any draft; see §11.     │
+  │ minimum, unsourced) · TRX 19 distinct SRs · TON 1 masterchain seqno. │
+  │ Values resolved; ENFORCEMENT not demonstrated in any draft; see §11. │
   └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -1815,7 +1815,7 @@ Traced references (all verified first-hand at `981d0ba`): generation —
 (§7); derivation — `tools/hdwallet-gen/derive.js` (paths `m/84'/0'/0'/0/i`,
 `m/44'/60'/0'/0/i`, `m/44'/195'/0'/0/i`; `MAX_INDEX 2147483647`),
 `derive-daemon.js` (`MAX_XPUB_LENGTH 200`, `MAX_LINE_LENGTH 4096`) (§8);
-OI-096 — M-01/M-02, §8 STOP box, §13.10, §17; Web starter —
+OI-096, M-01/M-02, §8 STOP box, §13.10, §17; Web starter,
 `apps/web/src/engine/boundary.ts` (`ChainId` `btc`/`eth`/`trx`; Core 4.8.4),
 `apps/web/src/screens/send.tsx` (Send disabled), `network-selection.tsx`
 (testnet defaults); Android starter —
@@ -1900,8 +1900,8 @@ The Web change-and-fee path is **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**. That
 
 This is the documented change policy for a mainnet BTC send. It is a policy, not a send procedure: no composer, signing or broadcast path exists in the drafts, and no send procedure is presented here.
 
-- **Destination.** Change goes to a fresh address on the change branch of the reader's own wallet, never to the recipient and never to an address supplied by anyone else. The Web draft's current behaviour — returning change to the sending address — is **not** this policy; it reuses one address and must not be presented as change handling.
-- **Derivation.** Change addresses derive from the same BIP-84 account as receiving addresses: `m/84'/0'/0'/1/i`, starting at `m/84'/0'/0'/1/0`. The watch-only tool derives them from the account `zpub` (`derive.js btc-change <index>`), with the same validation as receiving derivation and no private input. Change index `i` is fresh per send; an already-used change address is not reused. A bare change address carries no branch marker — the address alone cannot tell you it is change — so record the mode and full path alongside any change address you write down; `derive.js btc-change` prints the branch to stderr for exactly this reason.
+- **Destination.** Change goes to a fresh address on the change branch of the reader's own wallet, never to the recipient and never to an address supplied by anyone else. The Web draft's current behaviour, returning change to the sending address, is **not** this policy; it reuses one address and must not be presented as change handling.
+- **Derivation.** Change addresses derive from the same BIP-84 account as receiving addresses: `m/84'/0'/0'/1/i`, starting at `m/84'/0'/0'/1/0`. The watch-only tool derives them from the account `zpub` (`derive.js btc-change <index>`), with the same validation as receiving derivation and no private input. Change index `i` is fresh per send; an already-used change address is not reused. A bare change address carries no branch marker, the address alone cannot tell you it is change, so record the mode and full path alongside any change address you write down; `derive.js btc-change` prints the branch to stderr for exactly this reason.
 - **Signer control.** The signer verifies every output, including the change output, against its own derived change address and the intended amounts. A "change" label from the coordinator, the draft or any other party is not proof. **Stop before signing if any output is unreviewed, or if a proposed change output cannot be verified as the reader's own change address.**
 - **Discovery.** A wallet that holds change must scan the change branch (`/1/*`) as well as the receiving branch (`/0/*`). Checking receiving addresses alone can miss change funds and make a funded wallet look empty. The gap limit applies per branch.
 - **Recovery.** Change addresses come from the same seed and account as receiving addresses, so the same recovery material restores them — provided recovery scans the change branch. A recovery that checks only receiving addresses has not established the full balance. **Stop before treating a recovery as complete until both branches have been scanned.**
@@ -1968,7 +1968,7 @@ The Android draft instead records wallet ID `0`. Create defaults `walletIdText` 
 
 `UQ` non-bounceable and `EQ` bounceable addresses are friendly encodings of the same account; that encoding difference alone is not an account mismatch. Reject test-only `kQ` and `0Q` forms for mainnet.
 
-**Stop if the accounts do not match. Do not send mainnet TON — not even a small test deposit — before resolving the mismatch.** Do not destroy the phrase backup on the strength of an apparently empty import.
+**Stop if the accounts do not match. Do not send mainnet TON, not even a small test deposit, before resolving the mismatch.** Do not destroy the phrase backup on the strength of an apparently empty import.
 
 ### 13.9 Reconciliation: timeouts, missing lookups, silent zeroes
 
@@ -2146,7 +2146,7 @@ As a node alternative, `estimatesmartfee 2` and `estimatesmartfee 6` return rate
 
 This example uses **one P2WPKH input and two P2WPKH outputs**, with an estimated signed size of **141 vB**. The dollar conversions use the evidence’s BTC price estimate of **$74,399 per BTC**.
 
-**Source and check for those example assumptions:** m12 §1, **2026-11-09 ~11:54 UTC, muse-vm**.  
+**Source and check for those example assumptions:** m12 §1, **2026-11-09 ~11:54 UTC, muse-vm**.
 **Status:** **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**. Neither the layout nor the price is an assumption to carry into another transaction.
 
 **Source and check for every rate, total and dollar estimate in the table:** m12 §1 / m07 F12–F16; rates from the mempool.space recommended response, totals and conversions from the dated example; **2026-11-09 ~11:54 UTC, muse-vm**.
@@ -2217,72 +2217,72 @@ These notes apply to the Web draft at `Pr3eve6ti2o/bawa @ 56396a20`. All figures
 
 **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL** means that a figure’s applicability to the intended transaction or node has not been established. A separately authorised, reviewed small-amount rehearsal is required before relying on it. This section neither authorises nor describes that rehearsal.
 
-**Before signing a Bitcoin payment**, compare the destination and amount with the intended payment to prevent a **wrong address** or **wrong amount**. A payment to a valid wrong address loses the entire payment and its confirmed fee; RBF cannot undo a confirmed transaction. Check **both sat/vB and total fee**, then check change handling: underpayment can leave a **stuck transaction**, while overpayment or omitted change can become a **lost fee**. To prevent **theft**, do not disclose a mnemonic or private key for fee assistance or authorise unexpected spending. Stop if the destination, amount, change or fee is wrong or unclear, or if assistance requires wallet secrets.  
+**Before signing a Bitcoin payment**, compare the destination and amount with the intended payment to prevent a **wrong address** or **wrong amount**. A payment to a valid wrong address loses the entire payment and its confirmed fee; RBF cannot undo a confirmed transaction. Check **both sat/vB and total fee**, then check change handling: underpayment can leave a **stuck transaction**, while overpayment or omitted change can become a **lost fee**. To prevent **theft**, do not disclose a mnemonic or private key for fee assistance or authorise unexpected spending. Stop if the destination, amount, change or fee is wrong or unclear, or if assistance requires wallet secrets.
 *Source: m12 §1; check: 2026-11-09 ~11:54 UTC, `muse-vm`.*
 
-**Overpayment and change deserve separate checks.** Once a transaction confirms, the miner keeps its actual fee. In the dated worked example, each unnecessary **+1 sat/vB** on a **140 vB** transaction adds approximately **140 sats ≈ $0.10**. The recorded P2WPKH dust threshold was **294 sats**, using Core’s default dust relay fee of **3,000 sat/kvB**. Omitting change turns the remainder into fee; it does not leave that remainder in the wallet. **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL** applies to the worked cost for a proposed transaction and to the dust setting used by a particular node.  
+**Overpayment and change deserve separate checks.** Once a transaction confirms, the miner keeps its actual fee. In the dated worked example, each unnecessary **+1 sat/vB** on a **140 vB** transaction adds approximately **140 sats ≈ $0.10**. The recorded P2WPKH dust threshold was **294 sats**, using Core’s default dust relay fee of **3,000 sat/kvB**. Omitting change turns the remainder into fee; it does not leave that remainder in the wallet. **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL** applies to the worked cost for a proposed transaction and to the dust setting used by a particular node.
 *Source: m12 §1; check: 2026-11-09 ~11:54 UTC, `muse-vm`.*
 
-The stuck-transaction decision tree is **wait → RBF bump if signalled → CPFP if you control an output → stop; never re-send blindly**.  
+The stuck-transaction decision tree is **wait → RBF bump if signalled → CPFP if you control an output → stop; never re-send blindly**.
 *Source: m07 F20; check: 2026-11-09 ~11:54 UTC, `muse-vm`.*
 
-1. **Wait and inspect the original transaction.**  
-   Underpayment delays settlement; it does not destroy the principal. Check the original payment’s destination, amount and confirmation status rather than treating the delay as permission to make another payment. Stop before further spending if the original status or payment details cannot be reconciled.  
-   *Source: m12 §1; m07 F20; check: 2026-11-09 ~11:54 UTC, `muse-vm`.*
+1. **Wait and inspect the original transaction.** 
+ Underpayment delays settlement; it does not destroy the principal. Check the original payment’s destination, amount and confirmation status rather than treating the delay as permission to make another payment. Stop before further spending if the original status or payment details cannot be reconciled.
+ *Source: m12 §1; m07 F20; check: 2026-11-09 ~11:54 UTC, `muse-vm`.*
 
-2. **Consider the signalled-RBF branch—but not as a Web feature.**  
-   BIP-125 opt-in is set before signing, using `nSequence < 0xfffffffe`. Full-RBF policies can permit replacement without opt-in: signalling is neither a universal prerequisite nor a guarantee of replacement. **This Web draft implements no RBF and no fee-bump flow.**  
-   *Sources: m12 §1; m07 F18; check: 2026-11-09 ~11:54 UTC, `muse-vm`.*
+2. **Consider the signalled-RBF branch—but not as a Web feature.** 
+ BIP-125 opt-in is set before signing, using `nSequence < 0xfffffffe`. Full-RBF policies can permit replacement without opt-in: signalling is neither a universal prerequisite nor a guarantee of replacement. **This Web draft implements no RBF and no fee-bump flow.**
+ *Sources: m12 §1; m07 F18; check: 2026-11-09 ~11:54 UTC, `muse-vm`.*
 
-   The stated replacement-fee requirement is:
+ The stated replacement-fee requirement is:
 
-   `replacement fee ≥ evicted fees + replacement vsize × incremental relay fee rate`
+ `replacement fee ≥ evicted fees + replacement vsize × incremental relay fee rate`
 
-   At the dated check, Core’s default incremental relay reference was **100 sat/kvB = 0.1 sat/vB**. The worked replacement example used **140 vB**, moving from **1 to 3 sat/vB**: approximately **140 → 420 sats**, an increase of **280 sats ≈ $0.21**. That dollar figure is the increase, not the replacement’s total fee. Whether this satisfies any particular node’s policy is **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**.  
-   *Source: m12 §1; check: 2026-11-09 ~11:54 UTC, `muse-vm`.*
+ At the dated check, Core’s default incremental relay reference was **100 sat/kvB = 0.1 sat/vB**. The worked replacement example used **140 vB**, moving from **1 to 3 sat/vB**: approximately **140 → 420 sats**, an increase of **280 sats ≈ $0.21**. That dollar figure is the increase, not the replacement’s total fee. Whether this satisfies any particular node’s policy is **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**.
+ *Source: m12 §1; check: 2026-11-09 ~11:54 UTC, `muse-vm`.*
 
-   Before any replacement approval, recheck the intended recipient, amount and change for **wrong address** and **wrong amount**; check the replacement’s rate, total fee and accepting-node policy to avoid another **stuck transaction** or an unnecessary **lost fee**. Disclose no wallet secrets to prevent **theft**. Stop if those checks remain unresolved. The RBF branch ends in this Web draft: do not substitute a new payment for a missing bump flow.
+ Before any replacement approval, recheck the intended recipient, amount and change for **wrong address** and **wrong amount**; check the replacement’s rate, total fee and accepting-node policy to avoid another **stuck transaction** or an unnecessary **lost fee**. Disclose no wallet secrets to prevent **theft**. Stop if those checks remain unresolved. The RBF branch ends in this Web draft: do not substitute a new payment for a missing bump flow.
 
-3. **Consider CPFP only where an output is controlled.**  
-   A sender can spend unconfirmed change, or a recipient can spend the stuck payment output, in a high-fee child. Both transactions confirm, and **both fees are paid**.
+3. **Consider CPFP only where an output is controlled.** 
+ A sender can spend unconfirmed change, or a recipient can spend the stuck payment output, in a high-fee child. Both transactions confirm, and **both fees are paid**.
 
-   The dated package illustration uses a parent and child of approximately **140 vB each**, with a target package rate of **3 sat/vB**. Keeping the parent at the original fee above gives a combined fee of approximately **840 sats ≈ $0.62**, of which the child pays approximately **700 sats ≈ $0.52**. This is derived package arithmetic, not a live recommendation: **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL** for an actual package.  
-   *Source: m12 §1; check: 2026-11-09 ~11:54 UTC, `muse-vm`.*
+ The dated package illustration uses a parent and child of approximately **140 vB each**, with a target package rate of **3 sat/vB**. Keeping the parent at the original fee above gives a combined fee of approximately **840 sats ≈ $0.62**, of which the child pays approximately **700 sats ≈ $0.52**. This is derived package arithmetic, not a live recommendation: **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL** for an actual package.
+ *Source: m12 §1; check: 2026-11-09 ~11:54 UTC, `muse-vm`.*
 
-   Before any child approval, establish control of its input and check parent and child payment details for **wrong address** and **wrong amount**. Review both fees together, including change handling, to prevent a further **stuck transaction** or excessive **lost fee**. Do not disclose signing secrets to prevent **theft**. Stop if output control, the combined budget or an available reviewed signing flow is unresolved. This mechanism and its arithmetic do not establish a CPFP feature in the Web draft.
+ Before any child approval, establish control of its input and check parent and child payment details for **wrong address** and **wrong amount**. Review both fees together, including change handling, to prevent a further **stuck transaction** or excessive **lost fee**. Do not disclose signing secrets to prevent **theft**. Stop if output control, the combined budget or an available reviewed signing flow is unresolved. This mechanism and its arithmetic do not establish a CPFP feature in the Web draft.
 
-4. **Stop rather than re-send blindly.**  
-   Disappearance from mempools is not cancellation. If the original never confirms, no fee is collected and its inputs remain unspent. The recorded Core default `mempoolexpiry` was **336 hours (14 days)**; the setting on a particular node is **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**, not a universal cancellation deadline. Re-creating the payment while the original may still confirm risks a duplicate payment. Stop further spending until the original’s status is resolved.  
-   *Source: m12 §1; m07 F20; check: 2026-11-09 ~11:54 UTC, `muse-vm`.*
+4. **Stop rather than re-send blindly.** 
+ Disappearance from mempools is not cancellation. If the original never confirms, no fee is collected and its inputs remain unspent. The recorded Core default `mempoolexpiry` was **336 hours (14 days)**; the setting on a particular node is **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**, not a universal cancellation deadline. Re-creating the payment while the original may still confirm risks a duplicate payment. Stop further spending until the original’s status is resolved.
+ *Source: m12 §1; m07 F20; check: 2026-11-09 ~11:54 UTC, `muse-vm`.*
 
 ### Ethereum procedure and dated baseline table
 
 Start with read-only network and fee checks. The table below is a historical estimate, not a set of values to carry unchanged into approval.
 
-1. **Confirm the network and freshness.** Query `eth_chainId`; mainnet is `0x1`. Record the UTC time, endpoint, latest block number and hash, and block timestamp. Compare the head with an independent explorer. An unresolved network or head mismatch is a reason to stop before approval.  
-   *Sources: m12 §2; m08 F2.1–F2.9; check: 2026-11-09 ~11:54 UTC, `muse-vm`.*
+1. **Confirm the network and freshness.** Query `eth_chainId`; mainnet is `0x1`. Record the UTC time, endpoint, latest block number and hash, and block timestamp. Compare the head with an independent explorer. An unresolved network or head mismatch is a reason to stop before approval. 
+ *Sources: m12 §2; m08 F2.1–F2.9; check: 2026-11-09 ~11:54 UTC, `muse-vm`.*
 
-2. **Read the base fee from fee history.** Request recent `eth_feeHistory`, for example **5 blocks** ending at `"latest"` with reward percentiles **[10, 50, 90]**. For a request covering **N** blocks, `baseFeePerGas` contains **N+1** entries: the **last entry is the calculated base fee for the following block**. Convert wei to gwei by dividing by **10⁹**. Reward values are gas-used-weighted percentiles of past effective priority fees, not guaranteed future inclusion prices.  
-   *Sources: m12 §2; m08 F2.1–F2.9; check: 2026-11-09 ~11:54 UTC, `muse-vm`.*
+2. **Read the base fee from fee history.** Request recent `eth_feeHistory`, for example **5 blocks** ending at `"latest"` with reward percentiles **[10, 50, 90]**. For a request covering **N** blocks, `baseFeePerGas` contains **N+1** entries: the **last entry is the calculated base fee for the following block**. Convert wei to gwei by dividing by **10⁹**. Reward values are gas-used-weighted percentiles of past effective priority fees, not guaranteed future inclusion prices. 
+ *Sources: m12 §2; m08 F2.1–F2.9; check: 2026-11-09 ~11:54 UTC, `muse-vm`.*
 
-3. **Cross-check the suggestions.** Compare `eth_maxPriorityFeePerGas`, `eth_gasPrice` and Etherscan’s gas tracker. `eth_gasPrice` is a legacy suggestion, **not a base-fee measurement**. Do not add a tip to it as though it were the base fee.  
-   *Sources: m12 §2; m08 F2.1–F2.9; check: 2026-11-09 ~11:54 UTC, `muse-vm`.*
+3. **Cross-check the suggestions.** Compare `eth_maxPriorityFeePerGas`, `eth_gasPrice` and Etherscan’s gas tracker. `eth_gasPrice` is a legacy suggestion, **not a base-fee measurement**. Do not add a tip to it as though it were the base fee. 
+ *Sources: m12 §2; m08 F2.1–F2.9; check: 2026-11-09 ~11:54 UTC, `muse-vm`.*
 
 4. **Calculate caps in integer wei.** With **B** as the chosen current or next-block base-fee estimate and **T** as the priority cap, the wallet heuristic is:
 
-   `maxFeePerGas = 2 × B + T`
+ `maxFeePerGas = 2 × B + T`
 
-   The **2×** factor is not an EIP-1559 requirement. At the stated maximum base-fee increase of **12.5% per full block**, doubling B preserves room for the full selected tip through **five** maximum increases. It does not double gas usage, does not mean twice the base fee will be charged, and does not cover an ETH/USD move.  
-   *Sources: m12 §2; m08 F2.1–F2.9; check: 2026-11-09 ~11:54 UTC, `muse-vm`.*
+ The **2×** factor is not an EIP-1559 requirement. At the stated maximum base-fee increase of **12.5% per full block**, doubling B preserves room for the full selected tip through **five** maximum increases. It does not double gas usage, does not mean twice the base fee will be charged, and does not cover an ETH/USD move.
+ *Sources: m12 §2; m08 F2.1–F2.9; check: 2026-11-09 ~11:54 UTC, `muse-vm`.*
 
-5. **Estimate gas separately for the exact proposed transaction.** Use `eth_estimateGas`. The **21,000 gas** baseline applies only to a plain ETH transfer with no calldata, no access list and no recipient-code execution—not to every transfer or any contract call.  
-   *Sources: m12 §2; m08 F2.1–F2.9; check: 2026-11-09 ~11:54 UTC, `muse-vm`.*
+5. **Estimate gas separately for the exact proposed transaction.** Use `eth_estimateGas`. The **21,000 gas** baseline applies only to a plain ETH transfer with no calldata, no access list and no recipient-code execution—not to every transfer or any contract call. 
+ *Sources: m12 §2; m08 F2.1–F2.9; check: 2026-11-09 ~11:54 UTC, `muse-vm`.*
 
 For an eligible transaction, let **Bᵢ** be the inclusion-block base fee, **T** the priority cap and **F** the maximum fee cap:
 
 `effective gas price = Bᵢ + min(T, F − Bᵢ)`
 
-If the base fee exceeds the cap, the transaction is **not eligible for inclusion**; that condition is not itself a paid on-chain failure. The charge is gas actually used multiplied by the effective gas price. Unused budget stays in the account or is released automatically, without a separate refund transaction. **The base fee actually paid is burnt, not refunded.**  
+If the base fee exceeds the cap, the transaction is **not eligible for inclusion**; that condition is not itself a paid on-chain failure. The charge is gas actually used multiplied by the effective gas price. Unused budget stays in the account or is released automatically, without a separate refund transaction. **The base fee actually paid is burnt, not refunded.**
 *Sources: m12 §2; m08 F2.1–F2.9; check: 2026-11-09 ~11:54 UTC, `muse-vm`.*
 
 **Dated baseline — estimates, not standing fees**
@@ -2316,7 +2316,7 @@ The figures below are **dated estimates for the Web-lane review of `Pr3eve6ti2o/
 
 An included transaction that reverts still pays for the gas used. Contract changes and any attached ETH transfer roll back; the fee debit and consumed nonce do not.
 
-A realistic gas range for a failed ERC-20 transfer or failed approval is **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**. The evidence did not establish a defensible empirical range. Do not substitute a successful transfer estimate for a failed-call estimate.  
+A realistic gas range for a failed ERC-20 transfer or failed approval is **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**. The evidence did not establish a defensible empirical range. Do not substitute a successful transfer estimate for a failed-call estimate.
 *Sources: m12 §2; m08 F2.1–F2.9.*
 
 Before any retry, match the recipient or contract to the intended destination to prevent a **wrong address**; check the value for a **wrong amount**; resolve the previous transaction and nonce to avoid a **stuck transaction**; understand the failure and fee budget to limit a **lost fee**; and reject unexpected spender or permission requests to prevent **theft**. Stop if the failure cause, transaction status or intended operation remains unclear.
@@ -2325,23 +2325,23 @@ Before any retry, match the recipient or contract to the intended destination to
 
 Setting `maxFeePerGas` far above the market does not, by itself, increase the fee when the base fee and priority cap are unchanged. Unused headroom is not paid.
 
-The risks are different: a high maximum permits inclusion after the base fee rises, while an unnecessarily high **priority** cap can genuinely overpay. A generous maximum is not the same thing as a generous tip.  
+The risks are different: a high maximum permits inclusion after the base fee rises, while an unnecessarily high **priority** cap can genuinely overpay. A generous maximum is not the same thing as a generous tip.
 *Sources: m12 §2; m08 F2.1–F2.9.*
 
 #### Stuck transactions: replacement is competition, not reversal
 
 A transaction whose cap is below a block’s base fee cannot be included in that block. While its nonce remains pending, it blocks later transactions from the same account.
 
-A speed-up is a **same-nonce replacement** with policy-compliant higher fees. A cancellation is a zero-ETH, empty-data self-transfer using that same nonce and sufficient replacement fees. The dated plain-cancellation estimate was **≈21,000 gas, ≈$0.0066**. It is a paid competing transaction, not an undo: only one transaction per sender/nonce can be included, and the original can win the race.  
+A speed-up is a **same-nonce replacement** with policy-compliant higher fees. A cancellation is a zero-ETH, empty-data self-transfer using that same nonce and sufficient replacement fees. The dated plain-cancellation estimate was **≈21,000 gas, ≈$0.0066**. It is a paid competing transaction, not an undo: only one transaction per sender/nonce can be included, and the original can win the race.
 *Sources: m12 §2; m08 F2.1–F2.9. Check: 2026-11-09 ~11:54 UTC, muse-vm.*
 
-Before authorising either replacement, verify the intended destination—including your own address for cancellation—to prevent a **wrong address**; inspect the replacement value for a **wrong amount**; confirm the original nonce and status for a **stuck transaction**; review the replacement fees for a **lost fee**; and reject unexpected call data or permissions that could enable **theft**. Stop if the original is already included, the nonce is uncertain or the replacement charge is not understood.
+Before authorising either replacement, verify the intended destination,including your own address for cancellation,to prevent a **wrong address**; inspect the replacement value for a **wrong amount**; confirm the original nonce and status for a **stuck transaction**; review the replacement fees for a **lost fee**; and reject unexpected call data or permissions that could enable **theft**. Stop if the original is already included, the nonce is uncertain or the replacement charge is not understood.
 
 #### Approve: allowance is authority, not a transfer
 
 An on-chain ERC-20 `approve` changes an allowance. It does not transfer the approved token amount. Typical approval gas is **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**.
 
-Unlimited approval is a risk, not a fee. A malicious or compromised spender may use `transferFrom` against the permitted balance, including tokens received later.  
+Unlimited approval is a risk, not a fee. A malicious or compromised spender may use `transferFrom` against the permitted balance, including tokens received later.
 *Sources: m12 §2; m08 F2.1–F2.9.*
 
 Before approving, verify both token and spender addresses against the intended operation to prevent a **wrong address**; check and bound the allowance to prevent a **wrong amount**; resolve pending nonce status to avoid a **stuck transaction**; review the fee basis to limit a **lost fee**; and reject an unrecognised spender or unjustified unlimited allowance to prevent **theft**. Stop unless the spender, allowance and fee basis have been reviewed.
@@ -2355,15 +2355,15 @@ The outcome depends on what was actually broadcast and executed:
 - **A valid but wrong address receives the transfer:** the entire amount and gas are at risk; there is no protocol chargeback.
 - **An invalid address is rejected before broadcast:** there is no on-chain fee.
 
-Address-format acceptance does not establish that a contract can return ETH.  
+Address-format acceptance does not establish that a contract can return ETH.
 *Sources: m12 §2; m08 F2.1–F2.9.*
 
 Before an ETH send, independently match the destination to prevent a **wrong address**, compare the displayed value with the intended amount to prevent a **wrong amount**, resolve earlier pending transactions to avoid a **stuck transaction**, review execution behaviour and fees to limit a **lost fee**, and reject unexpected contract calls or permissions that could enable **theft**. Stop if the destination, amount, contract behaviour or transaction status cannot be established.
 
-### USDC
+### Usdc
 
-At the baseline check, Ethereum mainnet contract  
-`0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48`  
+At the baseline check, Ethereum mainnet contract
+`0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48`
 was verified on-chain with symbol **USDC**, name **USD Coin** and **six decimal places**.
 
 Conversion must be explicit in both directions:
@@ -2375,19 +2375,19 @@ Conversion must be explicit in both directions:
 
 Do not smooth over the Web draft’s self-transfer mismatch. Its plain self-transfer estimate was **29,060 gas**, against the review’s **21,000 gas** plain-transfer reference. An estimate is not a receipt showing gas actually used. The supplied evidence does not establish why the estimate was higher, so its use as a plain-transfer cost is **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**; the gap must not be presented as a demonstrated extra charge.
 
-The separate **zero-amount self-transfer at 37,973 gas** also cannot stand in for a real transfer. It understates a real transfer and must not be quoted as its gas requirement or cost.  
+The separate **zero-amount self-transfer at 37,973 gas** also cannot stand in for a real transfer. It understates a real transfer and must not be quoted as its gas requirement or cost.
 *Source: m08 F2.8. Check for both comparisons: 2026-11-09 ~11:54 UTC, muse-vm.*
 
-A verified third-party mainnet USDC transfer—not our own send—used 40,348 gas (0x9d9c), with a 65,000 gas limit: transaction `0xb57bf3aca3305caaf5ef7cb4bfa2dd83fb9ad656ed17fef15b16d737f7dc44f9`, block `0x192cb59` (26,397,529), status `0x1`, checked 12 November 2026 at about 08:03 UTC. It was classified as a plain transfer because its destination is the USDC contract, its value is zero and its 68-byte input has selector `0xa9059cbb`. The receipt was read on both publicnode and drpc with identical gasUsed—consistency, not independence. This dated observation is not a standing fee; gas used varies with warm versus cold storage.
+A verified third-party mainnet USDC transfer,not our own send,used 40,348 gas (0x9d9c), with a 65,000 gas limit: transaction `0xb57bf3aca3305caaf5ef7cb4bfa2dd83fb9ad656ed17fef15b16d737f7dc44f9`, block `0x192cb59` (26,397,529), status `0x1`, checked 12 November 2026 at about 08:03 UTC. It was classified as a plain transfer because its destination is the USDC contract, its value is zero and its 68-byte input has selector `0xa9059cbb`. The receipt was read on both publicnode and drpc with identical gasUsed—consistency, not independence. This dated observation is not a standing fee; gas used varies with warm versus cold storage.
 
-**Real USDC transfer gas: one dated observed receipt (40,348 gas, see above); the cost of a USDC send remains UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL.** A genuine ERC-20 transfer procedure is still needed before this guide can support a USDC send or quote its cost as a standing figure.  
+**Real USDC transfer gas: one dated observed receipt (40,348 gas, see above); the cost of a USDC send remains UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL.** A genuine ERC-20 transfer procedure is still needed before this guide can support a USDC send or quote its cost as a standing figure.
 *Source: m08 F3.*
 
 Before any USDC authorisation, verify the Ethereum token contract and recipient to prevent a **wrong address**; check the six-decimal conversion and displayed amount to prevent a **wrong amount**; establish the transaction and nonce status to avoid a **stuck transaction**; require a reviewed transfer path and fee basis to limit a **lost fee**; and reject unexpected approvals or spender permissions that could enable **theft**. Stop while the ERC-20 procedure or fee basis remains unverified.
 
 **No receipt plus a still-pending nonce means UNRESOLVED—not “send it again”.** Resolve that state before considering another money-moving operation.
 
-### TRON
+### Tron
 
 #### Model: bandwidth, energy and the scope of `feeLimit`
 
@@ -2397,14 +2397,14 @@ Freezing allocates renewable resources by **stake share**. There is no fixed sta
 
 `feeLimit` is the **smart-contract energy budget only**. It is not an upfront flat fee and does not cover native bandwidth or account activation. Only unused portions of the native fee and fee-limit budget are returnable; resources already consumed are not restored merely because execution failed.
 
-There was an internal rate conflict in the evidence. The m12 summary assigns **0.001 TRX per energy unit**, but the measured chain parameters distinguish the energy price from the bandwidth price. That shorthand is **REFUTED**: a live re-check on 2026-11-12 returned `getEnergyFee: 100` SUN per energy unit (0.0001 TRX) and `getTransactionFee: 1000` SUN per bandwidth point — the 0.001 TRX figure is the bandwidth price, not the energy price. TRON's own documentation confirms the same rate ("EnergyPrice ... is governed by the chain parameter `getEnergyFee`. The current value is 100 sun per Energy"). The dated arithmetic below uses the measured energy parameter, not that shorthand.  
+There was an internal rate conflict in the evidence. The m12 summary assigns **0.001 TRX per energy unit**, but the measured chain parameters distinguish the energy price from the bandwidth price. That shorthand is **REFUTED**: a live re-check on 2026-11-12 returned `getEnergyFee: 100` SUN per energy unit (0.0001 TRX) and `getTransactionFee: 1000` SUN per bandwidth point — the 0.001 TRX figure is the bandwidth price, not the energy price. TRON's own documentation confirms the same rate ("EnergyPrice... is governed by the chain parameter `getEnergyFee`. The current value is 100 sun per Energy"). The dated arithmetic below uses the measured energy parameter, not that shorthand.
 *Sources: m12 §3; m09 F07–F10. Check: 2026-11-09 ~11:54 UTC, muse-vm. Re-check: 2026-11-12, muse-vm — `wallet/getchainparameters`; developers.tron.network/docs/set-feelimit.*
 
 #### Procedure: establish the resource position before signing
 
 1. **Check activation and available resources.** Use `wallet/getaccount` and `wallet/getaccountresource`, or inspect the corresponding account information in TronScan. Do not assume that a new address is activated or that a nominal free-bandwidth limit is available.
-2. **Calculate only the uncovered resource burn.** At the dated measured rates, uncovered bandwidth of `B` bytes (equivalent to `B` Bandwidth points) gives `B × 0.001 TRX`, at 1,000 SUN per byte (TRON docs, “Paying for resources”; live probe: `getTransactionFee` = `1000`); uncovered energy of `E` units gives `E × 100 SUN`. These are separate calculations. Add applicable charges outside the contract-energy budget, including activation.  
-   *Sources: m09 F07–F10; m12 §3. Check: 2026-11-09 ~11:54 UTC, muse-vm.*
+2. **Calculate only the uncovered resource burn.** At the dated measured rates, uncovered bandwidth of `B` bytes (equivalent to `B` Bandwidth points) gives `B × 0.001 TRX`, at 1,000 SUN per byte (TRON docs, “Paying for resources”; live probe: `getTransactionFee` = `1000`); uncovered energy of `E` units gives `E × 100 SUN`. These are separate calculations. Add applicable charges outside the contract-energy budget, including activation. 
+ *Sources: m09 F07–F10; m12 §3. Check: 2026-11-09 ~11:54 UTC, muse-vm.*
 3. **Estimate contract execution.** `estimateenergy` was unavailable on TronGrid mainnet at the check, returning “this node does not support estimate energy”, and a re-test on 2026-11-12 returned the same `CONTRACT_VALIDATE_ERROR`. A `triggerconstantcontract` dry run is the working method: a first-hand dry run on 2026-11-12 simulated a 1 USDT transfer from a funded holder and returned `result: true` with `energy_used: 64285` and `energy_penalty: 49635` (base energy 14,650). A reverted dry run is not a successful-transfer estimate. The penalty is part of the total, not additional: the dynamic energy model raises consumption, not the per-unit price, so uncovered energy is priced at the live `getEnergyFee` (100 SUN per unit at the check). See M-08 for the exact recorded procedure.
 4. **Recheck close to signing.** Activation, available resources, the live burn parameters and the intended budget must still match the proposed operation.
 
@@ -2435,30 +2435,30 @@ The source’s stated multiplier between the draft budget and the network ceilin
 
 There is no single verified USDT transfer cost to quote from this evidence.
 
-- **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL — existing-holder estimates.** Tronsave, dated **28 October 2026**, supplied **64,285 energy**, corresponding to **≈6.43 TRX ≈$2.04** under the baseline arithmetic. Dwellir, dated **3 November 2026**, quoted **$2.07**. These are secondary-source estimates, not a verified Bawa transfer receipt or an all-in fee promise. The Tronsave figure is now reproduced first-hand: a `triggerconstantcontract` dry run on 2026-11-12 returned the same **64,285 energy** for a 1 USDT transfer (see M-08). The energy figure is reproduced; the all-in fee still needs the small-amount rehearsal.  
-  *Source record: m09 F07–F10. Check: 2026-11-09 ~11:54 UTC, muse-vm. Dry-run reproduction: 2026-11-12, muse-vm.*
+- **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL — existing-holder estimates.** Tronsave, dated **28 October 2026**, supplied **64,285 energy**, corresponding to **≈6.43 TRX ≈$2.04** under the baseline arithmetic. Dwellir, dated **3 November 2026**, quoted **$2.07**. These are secondary-source estimates, not a verified Bawa transfer receipt or an all-in fee promise. The Tronsave figure is now reproduced first-hand: a `triggerconstantcontract` dry run on 2026-11-12 returned the same **64,285 energy** for a 1 USDT transfer (see M-08). The energy figure is reproduced; the all-in fee still needs the small-amount rehearsal. 
+ *Source record: m09 F07–F10. Check: 2026-11-09 ~11:54 UTC, muse-vm. Dry-run reproduction: 2026-11-12, muse-vm.*
 
-- **Base-energy claims reconciled.** Secondary sources quoted **65,000** and **14,650 energy**, both described as base energy for a USDT transfer. They measure different quantities, not conflicting ones: the 2026-11-12 dry run returned **14,650 base energy** and **49,635 dynamic-energy penalty**, totalling **64,285 energy** — the penalty is part of the total (TRON docs: "Subtract `energy_penalty` from `energy_used` if you want only the base Energy"). The proposed **13,000–65,000 energy** range spans base to penalised total and must not be presented as an empirical operating range.  
-  *Sources: m09 F07–F10; m12 §3. Check: 2026-11-09 ~11:54 UTC, muse-vm. Reconciliation: 2026-11-12 dry run, muse-vm; developers.tron.network/docs/set-feelimit.*
+- **Base-energy claims reconciled.** Secondary sources quoted **65,000** and **14,650 energy**, both described as base energy for a USDT transfer. They measure different quantities, not conflicting ones: the 2026-11-12 dry run returned **14,650 base energy** and **49,635 dynamic-energy penalty**, totalling **64,285 energy** — the penalty is part of the total (TRON docs: "Subtract `energy_penalty` from `energy_used` if you want only the base Energy"). The proposed **13,000–65,000 energy** range spans base to penalised total and must not be presented as an empirical operating range. 
+ *Sources: m09 F07–F10; m12 §3. Check: 2026-11-09 ~11:54 UTC, muse-vm. Reconciliation: 2026-11-12 dry run, muse-vm; developers.tron.network/docs/set-feelimit.*
 
-- **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL — new-holder cost.** A defensible total is now established: **130,285 energy ≈ 13.03 TRX (+ ~0.35 TRX bandwidth)**, from Dwellir’s 365 on-chain receipts, TronSave and two fresh dry runs. The total remains dated and pre-rehearsal; a small-amount rehearsal remains prudent before a real transfer. Extra bandwidth and activation must be accounted for; the existing-holder estimate cannot be carried across.  
-  *Sources: m09 F07–F10; m12 §3.*
+- **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL — new-holder cost.** A defensible total is now established: **130,285 energy ≈ 13.03 TRX (+ ~0.35 TRX bandwidth)**, from Dwellir’s 365 on-chain receipts, TronSave and two fresh dry runs. The total remains dated and pre-rehearsal; a small-amount rehearsal remains prudent before a real transfer. Extra bandwidth and activation must be accounted for; the existing-holder estimate cannot be carried across. 
+ *Sources: m09 F07–F10; m12 §3.*
 
-The record also contains a **reverted dry run for 1 USDT**, reporting **8,624 energy** and **6,640 penalty**. These are failed-simulation readings, not a transfer receipt. They must never be quoted as a USDT transfer cost.  
+The record also contains a **reverted dry run for 1 USDT**, reporting **8,624 energy** and **6,640 penalty**. These are failed-simulation readings, not a transfer receipt. They must never be quoted as a USDT transfer cost.
 *Source: m09 F07–F10. Check: 2026-11-09 ~11:54 UTC, muse-vm.*
 
 The record now also contains a **successful dry run for 1 USDT**, dated **2026-11-12**: `wallet/triggerconstantcontract` on the USDT contract, simulating a transfer from a holder with 15,395,989,209 units to an existing holder, returned `result: {"result": true}` with `energy_used: 64285`, `energy_penalty: 49635` and a Transfer log of 1,000,000 units. That is a simulated energy estimate, not a transfer receipt: it prices the energy of the simulated call (64,285 × 100 SUN = 6,428,500 SUN = 6.4285 TRX if all energy is uncovered), before bandwidth and any other charges. See M-08 for the exact procedure.
 
 #### Mistakes: failed calls, extra charges and locked funds
 
-An included failed or reverted call still consumes resources. A normal `REVERT` does **not** automatically burn the whole `feeLimit`, but an out-of-energy failure can exhaust the budget. At the Web draft limit, that exposure was **up to approximately 1 TRX**, before separate bandwidth or activation charges.  
+An included failed or reverted call still consumes resources. A normal `REVERT` does **not** automatically burn the whole `feeLimit`, but an out-of-energy failure can exhaust the budget. At the Web draft limit, that exposure was **up to approximately 1 TRX**, before separate bandwidth or activation charges.
 *Sources: m12 §3; m09 F10. Check: 2026-11-09 ~11:54 UTC, muse-vm.*
 
 Before considering a retry, verify the destination to prevent a **wrong address**; confirm the intended amount to prevent a **wrong amount**; establish the earlier transaction’s status to avoid a **stuck transaction**; understand the failure and revised resource budget to limit a **lost fee**; and reject unexpected contract authority or permissions that could enable **theft**. Stop on an unexplained failure, unresolved status or unsupported budget.
 
 Memo and multisignature charges are additions to the resource calculation; the multisignature charge is per transaction, not per signature. A wrong address can lose the entire amount plus fees. Adequate resources do not correct a destination mistake.
 
-Freezing also has an availability cost. The documented check of **chain parameter #70** recorded a **14-day unfreeze delay**: funds are locked, not automatically lost. At the dated bandwidth burn rate, **600 frozen bandwidth points** replace **0.6 TRX** of otherwise uncovered bandwidth burn. That arithmetic says nothing about the stake amount required or the energy it will allocate; weigh freezing against the energy actually needed.  
+Freezing also has an availability cost. The documented check of **chain parameter #70** recorded a **14-day unfreeze delay**: funds are locked, not automatically lost. At the dated bandwidth burn rate, **600 frozen bandwidth points** replace **0.6 TRX** of otherwise uncovered bandwidth burn. That arithmetic says nothing about the stake amount required or the energy it will allocate; weigh freezing against the energy actually needed.
 *Source: m12 §3, including the documented parameter check. Check: 2026-11-09 ~11:54 UTC, muse-vm.*
 
 A resource-yield estimate for a proposed stake is **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**; there is no fixed conversion rate to copy.
@@ -2508,16 +2508,16 @@ The following checks remain unsigned:
 
 2. **Simulate the exact proposed message.** Call `estimateFee` with the exact unsigned body. Include `init_code` and `init_data` if the account is undeployed, and record the `ignore_chksig` value used. Stop if the proposed body or deployment inputs differ from those reviewed.
 
-3. **Retain and account for the complete response.** Record all four fee fields, their sum, the source and the check time. Convert nanoTON explicitly using **1 TON = 10⁹ nanoTON**; this is a unit conversion, not a tariff. Stop if any required field or Jetton leg is missing rather than treating it as having no cost.  
-   *Unit basis and procedure: m12 §4; m10 F9/F10, TON check 2026-11-09 ~11:57 UTC, muse-vm.*
+3. **Retain and account for the complete response.** Record all four fee fields, their sum, the source and the check time. Convert nanoTON explicitly using **1 TON = 10⁹ nanoTON**; this is a unit conversion, not a tariff. Stop if any required field or Jetton leg is missing rather than treating it as having no cost. 
+ *Unit basis and procedure: m12 §4; m10 F9/F10, TON check 2026-11-09 ~11:57 UTC, muse-vm.*
 
-4. **Apply the balance rule and refresh the estimate.** “Enough” means the intended total—value plus the complete estimated fee—is covered where the balance is consulted, with all Jetton deployment and forwarding obligations funded. Re-estimate on any change to the message, inputs or relevant account state, and check again immediately before sending. Stop if the complete balance test cannot be made or does not pass.
+4. **Apply the balance rule and refresh the estimate.** “Enough” means the intended total,value plus the complete estimated fee,is covered where the balance is consulted, with all Jetton deployment and forwarding obligations funded. Re-estimate on any change to the message, inputs or relevant account state, and check again immediately before sending. Stop if the complete balance test cannot be made or does not pass.
 
 The historical capture below is not a substitute for this review: its complete fee response was not retained.
 
 #### Dated baseline table
 
-The transfer scenario was a **0.1 TON self-transfer with a comment**. USD equivalents used the dated TON price estimate of **$1.031 per TON**.  
+The transfer scenario was a **0.1 TON self-transfer with a comment**. USD equivalents used the dated TON price estimate of **$1.031 per TON**.
 *Source and check: m12 §4; m10 F9/F10, 2026-11-09 ~11:57 UTC, muse-vm.*
 
 Only `in_fwd_fee` and `gas_fee` were retained for the transfer estimates. The sums and increment below therefore describe **recorded components, not verified all-in costs**. Complete totals and the all-in deployment increment remain **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL** under G8; omitted fields must not be assumed absent.
@@ -2548,14 +2548,14 @@ Any proposed correction needs its own local review for **wrong address, wrong am
 
 - **Wrong amount and lost fee.** Too little value can consume fees before delivery fails. Check both the intended amount and whether value plus the complete fee obligation is covered—not merely whether the nominal transfer amount fits the balance. Stop if the amount is wrong, the balance is insufficient or the complete cost is unknown.
 
-- **Bounce and lost fee.** Delivery fees are usually lost, and paying them can reduce the value returned. Do not budget for a full bounce refund. A bounce returns to the **immediate sender**: for a Jetton transfer, that is the Jetton wallet, not the user’s wallet. Stop if the plan depends on a full refund or an automatic return to the user’s wallet. A numeric bounce quote is **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**.  
-  *Source and check: m12 §4; m10 F9/F10, 2026-11-09 ~11:57 UTC, muse-vm.*
+- **Bounce and lost fee.** Delivery fees are usually lost, and paying them can reduce the value returned. Do not budget for a full bounce refund. A bounce returns to the **immediate sender**: for a Jetton transfer, that is the Jetton wallet, not the user’s wallet. Stop if the plan depends on a full refund or an automatic return to the user’s wallet. A numeric bounce quote is **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**. 
+ *Source and check: m12 §4; m10 F9/F10, 2026-11-09 ~11:57 UTC, muse-vm.*
 
 - **Stuck transaction.** The available review here is to re-read balance, deployment status and `seqno`, then re-estimate any changed message. It is not a general resend rule. Stop while the earlier transaction’s outcome or the applicable recovery route remains unresolved; do not repeat the payment merely because an estimate is available.
 
 - **Theft.** Keep the reviewed destination, amount and body tied to the signing decision, and keep signing material out of the fee-estimation process. Stop on an unexpected recipient, a changed body or a request for a mnemonic or private key.
 
-Storage also accrues on idle accounts. Its formula uses configuration parameter `18`; the annual amount is **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**. The dated separate-recipient-charge estimate above does not remove storage accrual.  
+Storage also accrues on idle accounts. Its formula uses configuration parameter `18`; the annual amount is **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**. The dated separate-recipient-charge estimate above does not remove storage accrual.
 *Source and check: m12 §4; m10 F9/F10, 2026-11-09 ~11:57 UTC, muse-vm.*
 
 #### Confirmation
@@ -2585,27 +2585,27 @@ A transfer delivered to a wrong valid address is irreversible on all four chains
 
 ### Draft warnings
 
-- **TRX `feeLimit`:** the draft confuses a smart-contract budget with the mainnet maximum. At the dated review, **1,000,000 SUN** was a smart-contract budget only; the reported mainnet ceiling estimate was **15,000,000,000 SUN**. Neither is a quote for actual expenditure or a recommended setting. The smaller value must not be presented as the maximum accepted on mainnet.  
-  *Source and check: m12 §7, baseline 2026-11-09 ~11:54 UTC, muse-vm.*
+- **TRX `feeLimit`:** the draft confuses a smart-contract budget with the mainnet maximum. At the dated review, **1,000,000 SUN** was a smart-contract budget only; the reported mainnet ceiling estimate was **15,000,000,000 SUN**. Neither is a quote for actual expenditure or a recommended setting. The smaller value must not be presented as the maximum accepted on mainnet. 
+ *Source and check: m12 §7, baseline 2026-11-09 ~11:54 UTC, muse-vm.*
 
-- **TON estimation timing:** the draft’s broadcast-only wording is misleading. `estimateFee` simulation exists **before signing**, using the exact unsigned body and deployment inputs where applicable. The procedure above is not dependent on first broadcasting a transaction.  
-  *Sources: m12 §7; m12 §4; m10 F9/F10.*
+- **TON estimation timing:** the draft’s broadcast-only wording is misleading. `estimateFee` simulation exists **before signing**, using the exact unsigned body and deployment inputs where applicable. The procedure above is not dependent on first broadcasting a transaction. 
+ *Sources: m12 §7; m12 §4; m10 F9/F10.*
 
-- **BTC fee sources:** the draft’s examples derive from mempool.space **testnet** fee data. Re-point the examples to **mainnet** data and retain the source and check time with each replacement figure. No draft fee example is established as a mainnet fact merely by appearing in the Web text.  
-  *Source: m12 §7.*
+- **BTC fee sources:** the draft’s examples derive from mempool.space **testnet** fee data. Re-point the examples to **mainnet** data and retain the source and check time with each replacement figure. No draft fee example is established as a mainnet fact merely by appearing in the Web text. 
+ *Source: m12 §7.*
 
 ### Gaps to register — M-register candidates
 
-- **G1** — BTC congested rate — **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**.
-- **G2** — BTC node-specific relay/dust values — **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**.
-- **G3** — ETH failed ERC-20/approval gas ranges — **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**.
-- **G4** — BTC change-branch derivation — review outstanding.
-- **G5** — TRX USDT new-holder energy — **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**. A defensible, dated, pre-rehearsal total is now established: **130,285 energy ≈ 13.03 TRX (+ ~0.35 TRX bandwidth)**, from Dwellir’s 365 on-chain receipts, TronSave and two fresh dry runs. The small-amount rehearsal gate still stands before a real transfer.
+- **G1**, BTC congested rate, **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**.
+- **G2**, BTC node-specific relay/dust values, **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**.
+- **G3**, ETH failed ERC-20/approval gas ranges, **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**.
+- **G4**, BTC change-branch derivation, review outstanding.
+- **G5**, TRX USDT new-holder energy, **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**. A defensible, dated, pre-rehearsal total is now established: **130,285 energy ≈ 13.03 TRX (+ ~0.35 TRX bandwidth)**, from Dwellir’s 365 on-chain receipts, TronSave and two fresh dry runs. The small-amount rehearsal gate still stands before a real transfer.
 - **G6** — TRX `getUnfreezeDelayDays` live value — **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**.
-- **G7** — TON Jetton transfer fee and new-recipient increment — **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**.
+- **G7**, TON Jetton transfer fee and new-recipient increment, **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**.
 - **G8** — TON complete `estimateFee` accounting and V4R2 versus Jetton totals — **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**.
-- **G9** — Web draft source inspection — review outstanding.
-- **G10** — Repo capability claims — evidence outstanding.
+- **G9**, Web draft source inspection, review outstanding.
+- **G10**, Repo capability claims, evidence outstanding.
 
 ### Read-only mainnet fee retrieval (T32, 2026-11-12)
 
@@ -2915,31 +2915,31 @@ Keep the `docs/10` sequence: **local → public-testnet rehearsal → small-amou
 
 1. **LOCAL — Bitcoin Core regtest**
 
-   Keep the Bitcoin Core regtest stage, including the documented “generate 101 blocks in under a second” example. This is a local exercise, not a mainnet timing or confirmation claim. Local Ethereum, TRON and TON testing remain excluded from the documented sequence.
+ Keep the Bitcoin Core regtest stage, including the documented “generate 101 blocks in under a second” example. This is a local exercise, not a mainnet timing or confirmation claim. Local Ethereum, TRON and TON testing remain excluded from the documented sequence.
 
-   **Deletion warning: deleting the wrong directory can remove mainnet wallet data — always back up mainnet wallets before dangerous operations.**
+ **Deletion warning: deleting the wrong directory can remove mainnet wallet data — always back up mainnet wallets before dangerous operations.**
 
-   **Pass criteria:** complete and record the retained local exercise, with every required recorded public-output target matching in full under §9.
+ **Pass criteria:** complete and record the retained local exercise, with every required recorded public-output target matching in full under §9.
 
-   **Stop conditions:** an incomplete check, a mismatch, missing independent originals, or uncertainty about a directory targeted for deletion. Do not proceed with the deletion while its target is uncertain. (M28-055; M28-056; M16-F36; M16-F42.)
+ **Stop conditions:** an incomplete check, a mismatch, missing independent originals, or uncertainty about a directory targeted for deletion. Do not proceed with the deletion while its target is uncertain. (M28-055; M28-056; M16-F36; M16-F42.)
 
 2. **PUBLIC TESTNET — retain the rehearsal stage**
 
-   Retain the public-testnet stage from `docs/10`. For this mainnet guide’s endpoint checks, preserve the structure **`curl` request → `jq` extraction → expected-result comparison**, but use **mainnet expectations**. In particular, query `eth_chainId` against the mainnet RPC and expect **`0x1` (= `1`)**. That request contacts mainnet; it must not be described as a testnet result or evidence of a transfer.
+ Retain the public-testnet stage from `docs/10`. For this mainnet guide’s endpoint checks, preserve the structure **`curl` request → `jq` extraction → expected-result comparison**, but use **mainnet expectations**. In particular, query `eth_chainId` against the mainnet RPC and expect **`0x1` (= `1`)**. That request contacts mainnet; it must not be described as a testnet result or evidence of a transfer.
 
-   **Pass criteria:** the retained rehearsal checks have completed with recorded results, the endpoint observations match their expected values, and the selected network and configuration match the record independently of the address comparison.
+ **Pass criteria:** the retained rehearsal checks have completed with recorded results, the endpoint observations match their expected values, and the selected network and configuration match the record independently of the address comparison.
 
-   **Stop conditions:** a missing runnable check or dated record, a failed probe, or a network/configuration mismatch. Provider-published expectations are not observed results. No endpoint pass is established by the evidence supplied here. (M28-055; M28-056; M28-OI-02; M16-F42.)
+ **Stop conditions:** a missing runnable check or dated record, a failed probe, or a network/configuration mismatch. Provider-published expectations are not observed results. No endpoint pass is established by the evidence supplied here. (M28-055; M28-056; M28-OI-02; M16-F42.)
 
 3. **SMALL-AMOUNT MAINNET REHEARSAL — UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**
 
-   This stage comes after the public-testnet stage. The offline half still uses a disposable fixture. Follow §10 for the clean-install restore, using expected addresses written down beforehand, stated pass criteria and a sanitised record. Use §9 for the public-output comparison rather than repeating that procedure here.
+ This stage comes after the public-testnet stage. The offline half still uses a disposable fixture. Follow §10 for the clean-install restore, using expected addresses written down beforehand, stated pass criteria and a sanitised record. Use §9 for the public-output comparison rather than repeating that procedure here.
 
-   The other half is a **small-amount mainnet signing check**. Disposable-fixture testing does not replace it.
+ The other half is a **small-amount mainnet signing check**. Disposable-fixture testing does not replace it.
 
-   **Pass criteria:** both halves have been executed, their pass criteria have been met, and the results are recorded.
+ **Pass criteria:** both halves have been executed, their pass criteria have been met, and the results are recorded.
 
-   **Stop conditions:** missing independent originals, an output or network mismatch, or any unmet rehearsal criterion. Missing originals block funding, including funding for the rehearsal. The current rehearsal status is **FAIL (unexecuted)**; the mainnet signing half remains **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**. (M27; M16-F14; M16-F36; M16-F42; M28-012.)
+ **Stop conditions:** missing independent originals, an output or network mismatch, or any unmet rehearsal criterion. Missing originals block funding, including funding for the rehearsal. The current rehearsal status is **FAIL (unexecuted)**; the mainnet signing half remains **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**. (M27; M16-F14; M16-F36; M16-F42; M28-012.)
 
 ### Recorded suite results
 
@@ -3226,7 +3226,7 @@ Unperformed operational checks may remain open when the writing is complete, but
 #### Nine writing-completion checks
 
 1. **Coverage.** Every required section (§§1–22) has substantive finished prose, with an explicit coverage check of §2 as well. No placeholder stands in for a procedure, warning or criterion.
-2. **Before-creation coverage.** Every setup, creation and import entry point—including recovery and FAQ routes—is preceded by the required warnings.
+2. **Before-creation coverage.** Every setup, creation and import entry point,including recovery and FAQ routes,is preceded by the required warnings.
 3. **Action-level coverage.** Every money-movement instruction locally names its loss modes, teaches prevention and states when to stop.
 4. **Consistency and navigation.** Warning copies agree with §2, links reach their sections, and no shortcut bypasses a prerequisite or stop condition.
 5. **Evidence and wording.** Every value, count and date is checked against cited evidence. Repository facts are attributed to `56396a20` without presenting that head as an approved mainnet revision. There are no “safe”, “secure” or “production-ready” claims, and no legal or tax advice.
@@ -3329,7 +3329,7 @@ Check the possible causes below in this exact order, **one item at a time**. Cor
 
 #### A forgotten vault passphrase blocks opening, deletion or replacement import
 
-**Cause:** a forgotten vault passphrase blocks authenticated opening and UI deletion. On Web, deletion requires `openVault` first. Android import refuses while a bundle exists—“delete it first to import another”—so deletion is a prerequisite to replacement import, not a passphrase-recovery mechanism. (M16-F22–M16-F29)
+**Cause:** a forgotten vault passphrase blocks authenticated opening and UI deletion. On Web, deletion requires `openVault` first. Android import refuses while a bundle exists,“delete it first to import another”,so deletion is a prerequisite to replacement import, not a passphrase-recovery mechanism. (M16-F22–M16-F29)
 
 **Action — destructive-reset warning:** clearing browser storage is a destructive reset, **not passphrase recovery**. Do not present it as recovery or use it as a troubleshooting shortcut. Establish whether complete independent recovery material exists before considering any destructive reset or deletion. Android’s delete-first requirement is not, by itself, a recovery procedure. (M16-F22–M16-F29)
 
@@ -3359,7 +3359,7 @@ No. No current balance does not mean “never received funds”; earlier receipt
 
 **What should I do when the seed is lost?**
 
-Complete seed loss—no mnemonic, no bundle, no device and no surviving signing access—is **TOTAL and IRREVERSIBLE loss of spending access**. No support desk, recovery service, reset or reconstruction from an xpub/zpub can restore it. Any offer to recover a lost mnemonic or passphrase for a fee is a scam. (M16-F22–M16-F29)
+Complete seed loss,no mnemonic, no bundle, no device and no surviving signing access,is **TOTAL and IRREVERSIBLE loss of spending access**. No support desk, recovery service, reset or reconstruction from an xpub/zpub can restore it. Any offer to recover a lost mnemonic or passphrase for a fee is a scam. (M16-F22–M16-F29)
 
 **What should I do when the seed is exposed?**
 
@@ -3406,10 +3406,10 @@ After **any update**, re-run the recorded suite before trusting the new tree. Th
 - [ ] Decrypt round trip — **4/4**.
 - [ ] Differential test — **byte-identical**.
 - [ ] Re-check the published fixtures exactly:
-  - **BTC:** `bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd`
-  - **ETH:** `0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7`
-  - **TRX:** `TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c`
-  - **TON:** `UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn`
+ - **BTC:** `bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd`
+ - **ETH:** `0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7`
+ - **TRX:** `TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c`
+ - **TON:** `UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn`
 
 **Re-verification 2026-11-12 (T07).** Retain the 2026-11-09 checklist above as the dated baseline; the current tip `981d0ba` re-runs differently: `npm test` passes 130/130 assertions and `derive.js` matches 3/3 index-0 BTC/ETH/TRX fixture addresses (both exit 0). `differential_test.py` passes BTC+ETH; a `bip_utils` extension passes TRX. TON had no repository derivation tool at `981d0ba`.
 
@@ -3473,7 +3473,7 @@ For BIP-32, cite the [verified raw text](https://raw.githubusercontent.com/bitco
 
 #### Wallet core and related tooling
 
-**Wallet-core tally: 36 links — 35 LIVE and 1 DEAD-404 by design.**  
+**Wallet-core tally: 36 links — 35 LIVE and 1 DEAD-404 by design.**
 **Tooling/install tally: 17 links — 14 LIVE, 1 LIVE-via-registry, 1 DEAD-404 template and 1 EXISTS-VM-BLOCKED.** [M31]
 
 Use the **Trust Wallet Core repository and `registry.json` at 4.9.3**, the Bawa repo pin. The release tagged **4.9.2** is a GitHub prerelease: it is **not the pin** (**4.9.3** is the pin, upgraded 2026-11-13 — M-21, E02); do not use it as evidence for the pinned version’s behaviour. [M31; M28]
@@ -3511,7 +3511,7 @@ The [TON JSON-RPC endpoint](https://toncenter.com/api/v2/jsonRPC) is **LIVE (POS
 
 #### Security references
 
-**Security-vendor tally: 8 links — all LIVE.**  
+**Security-vendor tally: 8 links — all LIVE.**
 **Security-education tally: 25 links — 22 LIVE and 3 UNVERIFIED.** [M31]
 
 The vendor checks establish link availability, **not current prices**. D17’s price evidence is dated **2026-11-08**; M31 did not re-check those prices on **2026-11-09**. Re-check and re-date prices before using them rather than carrying them forward blindly. [M31; D17]
@@ -3520,7 +3520,7 @@ Keep the unresolved sources visible in the evidence record:
 
 - **CoinsPaid hot-wallet page — LIVE on re-check 2026-11-12** (non-VM route: HTTP 200, title "Hot Wallet Hacks & Risks: How to Protect Your Crypto Assets | Coinspaid"). At the baseline it was UNVERIFIED (403 from `muse-vm`; the VM still returns 403 on re-check). Hot-wallet claims may now be sourced to it, with the check date. [M31 F12; T04 re-check 2026-11-12]
 - **CISA backup PDF — LIVE on re-check 2026-11-12** (non-VM route: HTTP 200, `application/pdf`, Title "Data Backup Options", authors Paul Ruggiero and Matthew A. Heckathorn). At the baseline it was UNVERIFIED (403 from `muse-vm`; the VM still returns 403 on re-check). The [NCSC small-organisations guide to cyber security](https://www.ncsc.gov.uk/collection/small-organisations-guide-to-cyber-security) was **LIVE** at the baseline and remains a supplementary source; verify its scope against the intended claim before substituting it for the PDF. [M31 F13; T04 re-check 2026-11-12]
-- **Medium SIM-swap article — LIVE on re-check 2026-11-12** (browser text fetch: full article verified — "SIM-Swap Attacks on Crypto Accounts: How They Work and How to Prevent One", Oct 7 2026, Terpin/Pinsky case and prevention). Direct curl returns 403 from both egresses (bot protection; a 403 is inconclusive, never proof of dead). The checked replacements are [Own Your Online’s SIM-swapping guide](https://www.ownyouronline.govt.nz/personal/get-protected/guides/protect-yourself-against-sim-swapping/) and [CryptoWatchdog’s SIM-swap article](https://cryptowatchdog.net/blog/sim-swap-scams-the-phone-based-threat-that-can-empty-your-crypto-wallet-2026-05-20), both **LIVE** at the baseline check. [M31 F14; T04 re-check 2026-11-12]
+- **Medium SIM-swap article, LIVE on re-check 2026-11-12** (browser text fetch: full article verified, "SIM-Swap Attacks on Crypto Accounts: How They Work and How to Prevent One", Oct 7 2026, Terpin/Pinsky case and prevention). Direct curl returns 403 from both egresses (bot protection; a 403 is inconclusive, never proof of dead). The checked replacements are [Own Your Online’s SIM-swapping guide](https://www.ownyouronline.govt.nz/personal/get-protected/guides/protect-yourself-against-sim-swapping/) and [CryptoWatchdog’s SIM-swap article](https://cryptowatchdog.net/blog/sim-swap-scams-the-phone-based-threat-that-can-empty-your-crypto-wallet-2026-05-20), both **LIVE** at the baseline check. [M31 F14; T04 re-check 2026-11-12]
 
 ### Exclusions
 
@@ -3686,7 +3686,7 @@ T08 evidence, 2026-11-12 (Muse-drafted; both Astra drafting attempts 600s-killed
 
 **Blocks writing completion:** No.
 
-**Clearance condition:** Per-gap disposition (2026-11-12, T01 lane): chain-ID check claim — documented, unfixed; ETH-only send path — documented, unfixed; UNKNOWN broadcast timeout — documented, unfixed; TON silent zero — documented, unfixed; zero-amount sends allowed — documented, unfixed; fee estimation incomplete on three chains and unit-confused on the fourth — documented, unfixed; `TonSeqnoTracker` does not exist — documented, unfixed. Code fixes for every listed missing control are still required; documentation is not code remediation. No code fix is possible in this repository: the Android validation draft is local-only, was never compiled into an APK and never ran on a device, and the in-repo Android starter states "Sending is not implemented in this starter" and contains no `SigningCoordinator`, send composer or fee code. Each gap must be demonstrated as addressed on the actual build or explicitly excluded from scope.
+**Clearance condition:** Per-gap disposition (2026-11-12, T01 lane): chain-ID check claim, documented, unfixed; ETH-only send path, documented, unfixed; UNKNOWN broadcast timeout, documented, unfixed; TON silent zero, documented, unfixed; zero-amount sends allowed, documented, unfixed; fee estimation incomplete on three chains and unit-confused on the fourth, documented, unfixed; `TonSeqnoTracker` does not exist — documented, unfixed. Code fixes for every listed missing control are still required; documentation is not code remediation. No code fix is possible in this repository: the Android validation draft is local-only, was never compiled into an APK and never ran on a device, and the in-repo Android starter states "Sending is not implemented in this starter" and contains no `SigningCoordinator`, send composer or fee code. Each gap must be demonstrated as addressed on the actual build or explicitly excluded from scope.
 
 **Update note (2026-11-20, docs lane):** the "never compiled into an APK and never ran on a device" claim is now stale: a debug APK was built (`app-debug.apk`, 52,456,212 bytes) and installed and launched on an emulator. The send/sign gaps themselves remain: the Android starter still states sending is not implemented.
 
@@ -3712,7 +3712,7 @@ T08 evidence, 2026-11-12 (Muse-drafted; both Astra drafting attempts 600s-killed
 
 **Clearance condition:** Met 2026-11-12 — the primary Esplora API documentation plus the live re-check at 2026-11-12 ~07:59 UTC resolve the units/interpretation (see Evidence). Standing rule retained: show both sources with check time; pause signing on a material unexplained disagreement.
 
-**Gate/source links:** Register addendum, 2026-11-09 — M07 F3; OI-M07-1; OI-M07-3; [mempool.space recommended fees](https://mempool.space/api/v1/fees/recommended); [blockstream.info fee estimates](https://blockstream.info/api/fee-estimates); [Esplora API — GET /fee-estimates returns sat/vB](https://github.com/Blockstream/esplora/blob/HEAD/API.md); T01 live re-check 2026-11-12 ~07:59 UTC (lane evidence/m07-*.json).
+**Gate/source links:** Register addendum, 2026-11-09, M07 F3; OI-M07-1; OI-M07-3; [mempool.space recommended fees](https://mempool.space/api/v1/fees/recommended); [blockstream.info fee estimates](https://blockstream.info/api/fee-estimates); [Esplora API, GET /fee-estimates returns sat/vB](https://github.com/Blockstream/esplora/blob/HEAD/API.md); T01 live re-check 2026-11-12 ~07:59 UTC (lane evidence/m07-*.json).
 
 ### M-08 — TRON energy estimation: prescribed method is unavailable on the primary endpoint
 
@@ -3766,7 +3766,7 @@ T08 evidence, 2026-11-12 (Muse-drafted; both Astra drafting attempts 600s-killed
 
 **Clearance condition:** Met 2026-11-12 — the re-check against the primary Uniswap Permit2 documentation covers expiry, the two-path model, the token-approval prerequisite and re-approval; invalidation and revocation behaviour are verified against the primary Permit2 source code, since the docs overview pages do not describe them.
 
-**Gate/source links:** Register addendum, 2026-11-09 — M13 F11 and §6.1; M15 F8/F9; primary re-check 2026-11-12 — [Permit2 overview](https://docs.uniswap.org/contracts/permit2/overview); [Allowance Transfer](https://developers.uniswap.org/docs/protocols/permit2/concepts/allowance-transfer); [Signature Transfer](https://developers.uniswap.org/docs/protocols/permit2/concepts/signature-transfer); [IAllowanceTransfer.sol](https://github.com/Uniswap/permit2/blob/cc56ad0f3439c502c246fc5cfcc3db92bb8b7219/src/interfaces/IAllowanceTransfer.sol); [AllowanceTransfer.sol](https://github.com/Uniswap/permit2/blob/main/src/AllowanceTransfer.sol); [SignatureTransfer.sol](https://github.com/Uniswap/permit2/blob/main/src/SignatureTransfer.sol).
+**Gate/source links:** Register addendum, 2026-11-09, M13 F11 and §6.1; M15 F8/F9; primary re-check 2026-11-12, [Permit2 overview](https://docs.uniswap.org/contracts/permit2/overview); [Allowance Transfer](https://developers.uniswap.org/docs/protocols/permit2/concepts/allowance-transfer); [Signature Transfer](https://developers.uniswap.org/docs/protocols/permit2/concepts/signature-transfer); [IAllowanceTransfer.sol](https://github.com/Uniswap/permit2/blob/cc56ad0f3439c502c246fc5cfcc3db92bb8b7219/src/interfaces/IAllowanceTransfer.sol); [AllowanceTransfer.sol](https://github.com/Uniswap/permit2/blob/main/src/AllowanceTransfer.sol); [SignatureTransfer.sol](https://github.com/Uniswap/permit2/blob/main/src/SignatureTransfer.sol).
 
 ### M-11 — TRON approval mechanics differ from EVM revocation tooling
 
@@ -3774,7 +3774,7 @@ T08 evidence, 2026-11-12 (Muse-drafted; both Astra drafting attempts 600s-killed
 
 **Affected section:** §15.
 
-**Evidence or uncertainty:** M15's TRX row describes TRC-20 approvals as mechanically identical to ERC-20, with the same unlimited-approval risk. The TRC-20 mechanics are now verified against the primary TRON documentation: the TRC-20 protocol interface (developers.tron.network, updated 2026-09-18) requires `approve(address _spender, uint _value)`, `allowance(address _owner, address _spender)` and `transferFrom(address _from, address _to, uint _value)`; `approve` authorises a spender to transfer up to the stated value, `transferFrom` requires a prior `approve`, and a successful `approve` fires the `Approval` event. The TRC-20 contract-interaction page adds the nonzero-to-nonzero rule: first submit `approve(spender, 0)`, wait until that transaction is solidified and succeeds, then submit the new allowance, else the spender may use the old allowance before the update is confirmed and then the new allowance after it takes effect. `AccountPermissionUpdateContract`, ID 46, is verified against the TRON Account Permission Management documentation (developers.tron.network, updated 2026-09-18): it updates all permission structures at once (all-or-nothing, the full set must be resubmitted); it is normally authorised by the current owner permission, or by an active permission whose `operations` bitmap enables ID 46; the fee is 100 TRX per update plus a 1 TRX multi-signature surcharge; if the owner permission cannot meet its threshold and no usable active permission enables ID 46, the account's permissions cannot be changed again. The reported figure of approximately $129M relates to the November 2024 address-poisoning theft (TRM Labs via Zelcore), not an account-permission-update case. The victim sent a 100-USDT test first, then the large transfer went to the poisoned address "THc...bu8" instead of the intended "TMS...bu8"; the attacker later returned the funds. The supplied TRON revocation route — TronScan's account-page **Approval** tab → **Cancel Contract Approval** — is STILL unverified: the TronScan homepage loads (live blocks visible in a text fetch on 2026-11-12), but the account page is a JavaScript app, so the Approval tab and its Cancel button cannot be verified by a text fetch; that step needs a live browser session. Independent secondary sources (Zelcore; direct route `tronscan.org/#/tokenapproval`) describe exactly this route, but no live-browser render was performed, so the live-browser re-check remains explicitly unmet. Revocation costs Bandwidth and Energy: keep a TRX buffer without inventing a required amount. M13 F20's TRON items are therefore verified except for the TronScan UI route; EVM or Permit2 wording must not be copied across without that verification.
+**Evidence or uncertainty:** M15's TRX row describes TRC-20 approvals as mechanically identical to ERC-20, with the same unlimited-approval risk. The TRC-20 mechanics are now verified against the primary TRON documentation: the TRC-20 protocol interface (developers.tron.network, updated 2026-09-18) requires `approve(address _spender, uint _value)`, `allowance(address _owner, address _spender)` and `transferFrom(address _from, address _to, uint _value)`; `approve` authorises a spender to transfer up to the stated value, `transferFrom` requires a prior `approve`, and a successful `approve` fires the `Approval` event. The TRC-20 contract-interaction page adds the nonzero-to-nonzero rule: first submit `approve(spender, 0)`, wait until that transaction is solidified and succeeds, then submit the new allowance, else the spender may use the old allowance before the update is confirmed and then the new allowance after it takes effect. `AccountPermissionUpdateContract`, ID 46, is verified against the TRON Account Permission Management documentation (developers.tron.network, updated 2026-09-18): it updates all permission structures at once (all-or-nothing, the full set must be resubmitted); it is normally authorised by the current owner permission, or by an active permission whose `operations` bitmap enables ID 46; the fee is 100 TRX per update plus a 1 TRX multi-signature surcharge; if the owner permission cannot meet its threshold and no usable active permission enables ID 46, the account's permissions cannot be changed again. The reported figure of approximately $129M relates to the November 2024 address-poisoning theft (TRM Labs via Zelcore), not an account-permission-update case. The victim sent a 100-USDT test first, then the large transfer went to the poisoned address "THc...bu8" instead of the intended "TMS...bu8"; the attacker later returned the funds. The supplied TRON revocation route, TronScan's account-page **Approval** tab → **Cancel Contract Approval**, is STILL unverified: the TronScan homepage loads (live blocks visible in a text fetch on 2026-11-12), but the account page is a JavaScript app, so the Approval tab and its Cancel button cannot be verified by a text fetch; that step needs a live browser session. Independent secondary sources (Zelcore; direct route `tronscan.org/#/tokenapproval`) describe exactly this route, but no live-browser render was performed, so the live-browser re-check remains explicitly unmet. Revocation costs Bandwidth and Energy: keep a TRX buffer without inventing a required amount. M13 F20's TRON items are therefore verified except for the TronScan UI route; EVM or Permit2 wording must not be copied across without that verification.
 
 **Status:** OPEN — TRC-20 mechanics and `AccountPermissionUpdateContract` verified 2026-11-12; TronScan Approval-tab route still unverified.
 
@@ -3784,7 +3784,7 @@ T08 evidence, 2026-11-12 (Muse-drafted; both Astra drafting attempts 600s-killed
 
 **Clearance condition:** Cite a live browser re-check of TronScan's account-page **Approval → Cancel Contract Approval** route. (The verified TRC-20 approval, allowance and delegated-transfer mechanics above meet the second half of the original condition.)
 
-**Gate/source links:** Register addendum, 2026-11-09 — M15 TRX row; M13 F20; TRC-20 + permission verification 2026-11-12 — [TRC-20 protocol interface](https://developers.tron.network/docs/trc20-protocol-interface); [TRC-20 contract interaction](https://developers.tron.network/docs/trc20-contract-interaction); [Account Permission Management](https://developers.tron.network/docs/multi-signature); [TronScan — Approval-tab route awaiting live browser re-check](https://tronscan.org/).
+**Gate/source links:** Register addendum, 2026-11-09, M15 TRX row; M13 F20; TRC-20 + permission verification 2026-11-12, [TRC-20 protocol interface](https://developers.tron.network/docs/trc20-protocol-interface); [TRC-20 contract interaction](https://developers.tron.network/docs/trc20-contract-interaction); [Account Permission Management](https://developers.tron.network/docs/multi-signature); [TronScan, Approval-tab route awaiting live browser re-check](https://tronscan.org/).
 
 ### M-12 — Address-poisoning taxonomy; the test-payment habit is defeated
 
@@ -3810,7 +3810,7 @@ T08 evidence, 2026-11-12 (Muse-drafted; both Astra drafting attempts 600s-killed
 
 **Affected sections:** §12, §14.
 
-**Evidence/uncertainty:** M30 O1 reports that a grep for TON confirmation statements found nothing: ‘NOT this slice’s to invent — it is open item O1’. M24 J21 records retained thresholds of BTC 6 / ETH 12 / TRX 19 / TON 1 masterchain seqno, but explicitly qualifies them: ‘confirmation policy ≠ finality guarantee; cited mainnet history required (none supplied — documentary gap)’. That retained list does not clear the missing TON threshold or establish its finality meaning. TON Docs verification 2026-11-10 (checked first-hand), https://docs.ton.org/applications/payments/overview: ‘Payment Processing on TON — Overview Guide’ — ‘TON achieves transaction finality after a single masterchain block confirmation, typically within 1 second. Once a transaction from a shardchain appears in a masterchain block, it becomes irreversible’; ‘TON Messages and Transactions Overview’ — ‘a transaction becomes final when the first masterchain block references it’. The documentary gap on the threshold’s finality meaning is closed; the remaining gap is exercising the check in the authorised small-amount rehearsal (M-35).
+**Evidence/uncertainty:** M30 O1 reports that a grep for TON confirmation statements found nothing: ‘NOT this slice’s to invent — it is open item O1’. M24 J21 records retained thresholds of BTC 6 / ETH 12 / TRX 19 / TON 1 masterchain seqno, but explicitly qualifies them: ‘confirmation policy ≠ finality guarantee; cited mainnet history required (none supplied — documentary gap)’. That retained list does not clear the missing TON threshold or establish its finality meaning. TON Docs verification 2026-11-10 (checked first-hand), https://docs.ton.org/applications/payments/overview: ‘Payment Processing on TON, Overview Guide’, ‘TON achieves transaction finality after a single masterchain block confirmation, typically within 1 second. Once a transaction from a shardchain appears in a masterchain block, it becomes irreversible’; ‘TON Messages and Transactions Overview’ — ‘a transaction becomes final when the first masterchain block references it’. The documentary gap on the threshold’s finality meaning is closed; the remaining gap is exercising the check in the authorised small-amount rehearsal (M-35).
 
 **Status:** RESOLVED 2026-11-10 — the user approved the recommended threshold (1 masterchain seqno after inclusion, with the outgoing-message outcome checked) and the proposed §12/§14 wording; the TON Docs check in Evidence confirms the threshold’s finality meaning.
 
@@ -4011,7 +4011,7 @@ The audit also records 103 exclusions: 26 testnet, 18 refchain, 40 Android, 7 De
 - **M23:** there is no downloadable AAR, including for `4.9.2`; JitPack is unusable.
 - **M24 K18 / OI-090:** the Core `4.9.2` target is unproven on Android and remains a release blocker.
 
-**Status:** RESOLVED 2026-11-12 — the `4.9.1` qualification run specified in M05 O3 completed with recorded results (see Evidence). The repository pin is now `4.9.3` — the 4.9.1 upgrade was approved by the owner on 2026-11-12 and applied, and the 4.9.3 upgrade was approved by the owner on 2026-11-13 (R08 qualification, E02 application); qualification is not promotion — each pin move was the separate maintainer decision, and the repository's wrapper, build and runtime were exercised with `4.9.1` and then with `4.9.3`.
+**Status:** RESOLVED 2026-11-12 — the `4.9.1` qualification run specified in M05 O3 completed with recorded results (see Evidence). The repository pin is now `4.9.3`, the 4.9.1 upgrade was approved by the owner on 2026-11-12 and applied, and the 4.9.3 upgrade was approved by the owner on 2026-11-13 (R08 qualification, E02 application); qualification is not promotion, each pin move was the separate maintainer decision, and the repository's wrapper, build and runtime were exercised with `4.9.1` and then with `4.9.3`.
 
 **2026-11-12 (T10):** the guide prescriptions of `4.9.2` as the pin were corrected (ANDROID-GUIDE §B.6 and §§E/K, docs/11, Doc 4 §20).
 
@@ -4137,9 +4137,9 @@ At `5e7eb1d`, the lock has been removed: there is no lock screen and no auto-loc
 - The “Mainnet” glossary row at `docs/GLOSSARY.md:45` was false for the mainnet guide ("Mainnet is outside this guide's scope"). **Fixed 2026-11-12 (T11):** the row now states that whether a guide covers mainnet is stated in that guide's own scope, and names Doc 4 as a mainnet guide. Regression-guarded in `test/smoke.test.js` (§5c).
 - The text itself breaks the “wallet” terminology rule at `docs/RECOVERY.md:423`, and two vaults share one glossary row.
 - The terms **BIP-39 passphrase** and **vault unlock passphrase** must be used in full, never reduced to the unqualified final word. Re-counted 2026-11-12 (T11): 18 lines in MAINNET-GUIDE.md use "passphrase" without the full "BIP-39 passphrase" or "vault unlock passphrase" qualification — not the ~173 previously recorded. The 173 figure does not reproduce against the current guide and must not be cited. (A further "vault passphrase" form appears in §16 troubleshooting, e.g. L2948; whether it counts as unqualified is for the re-grading pass to adjudicate.)
-- The callout taxonomy has three tiers — Never, Stop and Warning — written as `> **NAME**`, without a colon. Every callout must contain its trigger, required action and consequence.
+- The callout taxonomy has three tiers, Never, Stop and Warning, written as `> **NAME**`, without a colon. Every callout must contain its trigger, required action and consequence.
 - Re-counted 2026-11-12 (T11): `> **Warning**` callouts number **21 in MAINNET-GUIDE.md and 118 repo-wide across docs/** (MAINNET-GUIDE.md + ANDROID-GUIDE.md only) — not the 195 previously recorded. The 195 figure does not reproduce and must not be cited. All 21 in this guide still need re-grading.
-- Re-counted 2026-11-12 (T11): "Never use real funds" occurs **8 times repo-wide** — 6 in real prose (docs/09 ×4, RECOVERY.md:459, FAQ.md:57) and 2 mentions inside this register row itself — not the 9 previously recorded. **Zero occur in MAINNET-GUIDE.md prose** (outside §21). The replacement rule stands: any such warning in mainnet prose must be replaced for mainnet, not deleted.
+- Re-counted 2026-11-12 (T11): "Never use real funds" occurs **8 times repo-wide**, 6 in real prose (docs/09 ×4, RECOVERY.md:459, FAQ.md:57) and 2 mentions inside this register row itself, not the 9 previously recorded. **Zero occur in MAINNET-GUIDE.md prose** (outside §21). The replacement rule stands: any such warning in mainnet prose must be replaced for mainnet, not deleted.
 - The 81 testnet-scope sentences require individual review, not bulk deletion. The “four secrets” map is missing.
 
 **Status:** OPEN (writing-phase work).
@@ -4164,7 +4164,7 @@ At `5e7eb1d`, the lock has been removed: there is no lock screen and no auto-loc
 - M07 F11 requires verification that change returns to the reader’s own wallet, identifying `m/84'/0'/0'/1/0`.
 - M07 F16 records that omitted change becomes fee. The absolute fee and change output must be verified before signing.
 - M24 K21 / OI-097 step (D) requires the rehearsal to include a BTC change-output spend.
-- **Fixed in part 2026-11-12 (T11):** the change policy is now documented in §13.5 ("Mainnet change policy (M-27)"), covering destinations, derivation (`m/84'/0'/0'/1/i`), signer control, discovery (scan both branches) and recovery. Tool support added: `derive.js btc-change <index>` derives the change branch watch-only from the account `zpub` (same validation, no private input; ETH/TRX change modes rejected). Change addresses verified against two independent implementations (Trust Wallet Core WASM and Python bip_utils): index 0 `bc1qx3hncnu3lknuejrmzse4nf2yjwpaskgn6tpnve`, index 1 `bc1q2musnpmapynlze7lsq4jva8qf58acgkmd4txhs`, both distinct from the receiving addresses. Astra second-pass review (P02c) found one defect — a bare change address carries no branch marker and could be mistaken for a receiving address — fixed by printing the branch to stderr (stdout stays bare for scripts) and recording the no-marker rule in §13.5. Regression tests in `test/smoke.test.js` (§5b), including the stderr-marker check; full suite passes.
+- **Fixed in part 2026-11-12 (T11):** the change policy is now documented in §13.5 ("Mainnet change policy (M-27)"), covering destinations, derivation (`m/84'/0'/0'/1/i`), signer control, discovery (scan both branches) and recovery. Tool support added: `derive.js btc-change <index>` derives the change branch watch-only from the account `zpub` (same validation, no private input; ETH/TRX change modes rejected). Change addresses verified against two independent implementations (Trust Wallet Core WASM and Python bip_utils): index 0 `bc1qx3hncnu3lknuejrmzse4nf2yjwpaskgn6tpnve`, index 1 `bc1q2musnpmapynlze7lsq4jva8qf58acgkmd4txhs`, both distinct from the receiving addresses. Astra second-pass review (P02c) found one defect, a bare change address carries no branch marker and could be mistaken for a receiving address, fixed by printing the branch to stderr (stdout stays bare for scripts) and recording the no-marker rule in §13.5. Regression tests in `test/smoke.test.js` (§5b), including the stderr-marker check; full suite passes.
 
 **Status:** OPEN — narrowed. The documented policy and tool support are done (evidence above). What remains is the rehearsal evidence: a BTC change-output spend under M24 K21 step (D), which belongs to the separately authorised small-amount rehearsal (M-35), not to this row's documentation work.
 
@@ -4272,7 +4272,7 @@ At `5e7eb1d`, the lock has been removed: there is no lock screen and no auto-loc
 
 **Clearance condition (superseded by the 2026-11-13 closure in the verification note below):** M-31 remained OPEN until the separate-context Astra audit of the clean snapshot covering lanes T40–T49 was complete, all actionable findings had been addressed, the corrected code had been re-audited, and the review evidence had been documented and accepted by the owner. Satisfying these conditions did not automatically close M-31; only the owner could close it. Recorded scope, owners, criteria, result matrix, failure disposition and sign-off under OI-102 remain required. Any status change must cite that review evidence. Registering this gap does not clear it.
 
-**Verification note (2026-11-12):** Astra authored the implementation; its same-model second-pass review — not a fully independent audit — was delivered in 22 calls: FIT FOR ITS STATED PURPOSE, WITH FINDINGS. All 44 findings (0 Critical, 5 High, 29 Medium, 10 Low) were fixed at tip `981d0ba`. The owner accepted the handoff on 2026-11-11, not M-31 closure; the handoff requires the owner's word for closure, and the review does not imply mainnet approval. The owner then ordered a new separate-context AI-led Astra audit, with no human reviewer, in progress on 2026-11-12 as fan-out workstream 4, lane T50. M-31 remains OPEN. Closure requires T50 completion, its findings addressed and its evidence accepted (T50 acceptance), plus explicit owner acceptance of M-31 closure.
+**Verification note (2026-11-12):** Astra authored the implementation; its same-model second-pass review, not a fully independent audit, was delivered in 22 calls: FIT FOR ITS STATED PURPOSE, WITH FINDINGS. All 44 findings (0 Critical, 5 High, 29 Medium, 10 Low) were fixed at tip `981d0ba`. The owner accepted the handoff on 2026-11-11, not M-31 closure; the handoff requires the owner's word for closure, and the review does not imply mainnet approval. The owner then ordered a new separate-context AI-led Astra audit, with no human reviewer, in progress on 2026-11-12 as fan-out workstream 4, lane T50. M-31 remains OPEN. Closure requires T50 completion, its findings addressed and its evidence accepted (T50 acceptance), plus explicit owner acceptance of M-31 closure.
 
 **Verification note (2026-11-13, E01 — R02 re-audit evidence):** the separate-context AI-led re-audit ordered above is complete as lane R02: clean-context audit of snapshot `3cfd5d2` (all 10 areas), pass-1 findings R-01–R-38 all confirmed fixed or verified, and 11 new findings (F01, F02, F03, F04, F05, F06, F08, F09, F10, F11, F12 — numbering skips F07; R02's '12' is a miscount, verified first-hand by E01: no F07 exists in R02/REPORT.md or R02/RUN-LOG.jsonl) all fixed and re-audited twice (round 1: 9 ADDRESSED, 2 PARTIAL F04/F06; round 2: both ADDRESSED), merged as `e324130`. Verified at the tip: Python 200 OK, tools 217 ok, web vitest 144/144, gates 15/15 PASS, test:all exit 0. Evidence: `E01-REPORT.md` (lane E01 acceptance package) and `R02/REPORT.md`. Material caveat: R02 used Sol (gpt-6.1-sol) under the owner's 2026-11-12 order, not Astra as this row names — accepting the evidence means accepting Sol's re-audit in place of an Astra audit. Residuals (TOCTOU/local-trust boundary, vendored-vs-pin diff open, no hydration-specific regression test, xpub-only test gap, ecdsa PYSEC-2026-1325 with no fix) are listed in the package. **Closure (owner, 2026-11-13):** the owner accepted Sol's (gpt-6.1-sol, API 2) fresh-context re-audit (lane R02) as the evidence for this row, in place of the separate-context Astra audit the row names. R02 audited snapshot `3cfd5d2` (all 10 areas); pass-1 findings R-01–R-38 all confirmed fixed or verified; 11 new findings (F01, F02, F03, F04, F05, F06, F08, F09, F10, F11, F12 — numbering skips F07) all fixed and re-audit-ed twice (round 1: 9 ADDRESSED, 2 PARTIAL F04/F06; round 2: both ADDRESSED), merged as `e324130`. Evidence: `E01-REPORT.md` and `R02/REPORT.md`. Residuals (TOCTOU/local-trust boundary, vendored-vs-pin diff open, no hydration-specific regression test, xpub-only test gap, ecdsa PYSEC-2026-1325 with no fix) are recorded and remain open as stated risks. Closure covers the review gate only; it does not authorise funding, rehearsal, or any real-funds use, which still need separate explicit owner approval.
 
@@ -4280,7 +4280,7 @@ At `5e7eb1d`, the lock has been removed: there is no lock screen and no auto-loc
 
 ### M-32 — Borrowed testnet assurance (most likely structural failure mode)
 
-**Question/risk:** Testnet evidence — passing mocked tests, derivation conformance and browser creation/restore — is borrowed as mainnet spending evidence. The guide reads as verified where it is only specified.
+**Question/risk:** Testnet evidence, passing mocked tests, derivation conformance and browser creation/restore, is borrowed as mainnet spending evidence. The guide reads as verified where it is only specified.
 
 **Affected sections:** §1, §2 and document-wide writing discipline, enforced by the merge operator.
 
@@ -4291,7 +4291,7 @@ At `5e7eb1d`, the lock has been removed: there is no lock screen and no auto-loc
 - M20 records that V2/D21 stop at construction/signing. Send/sign/broadcast/confirmation remains UNVERIFIED.
 - M19 records the verification-block contradiction between L13–L19 and L70–L72.
 
-T08 evidence, 2026-11-12 (Muse-drafted; both Astra drafting attempts 600s-killed, see T08 RUN-LOG.jsonl): the new §13.0 diagram labels every box with its scope — in-repo code, local-only draft, testnet-default starter, or mainnet read-only — so no testnet pass and no draft claim in it reads as mainnet assurance. The discipline itself is unchanged.
+T08 evidence, 2026-11-12 (Muse-drafted; both Astra drafting attempts 600s-killed, see T08 RUN-LOG.jsonl): the new §13.0 diagram labels every box with its scope, in-repo code, local-only draft, testnet-default starter, or mainnet read-only, so no testnet pass and no draft claim in it reads as mainnet assurance. The discipline itself is unchanged.
 
 **Status:** OPEN (standing discipline).
 
@@ -4303,7 +4303,7 @@ T08 evidence, 2026-11-12 (Muse-drafted; both Astra drafting attempts 600s-killed
 
 **Verification note (2026-11-12, repo tip `981d0ba`):** Scoped re-check covered M-30–M-34 plus a scope-label scan. All 97 uppercase `VERIFIED` occurrences were inside `UNVERIFIED-*` labels (zero bare-VERIFIED lines); approximately 30 sampled lowercase "verified" uses had explicit scope. No borrowed-assurance violation was found within this scope. Section 16 QR staleness was fixed under M-30. This does not complete the all-36-row §21 re-check. M-32 stays OPEN pending the merge operator’s done-gate check and the remaining register-lane and coordinator re-checks.
 
-**Gate/source links:** M24 I17 and M27 (scope); M36 F8 and M35 (completion checks); [M-31 — independent security review gate](#m-31--independent-security-review-gate-before-any-real-funds-use); re-checked register — M-32, 2026-11-09.
+**Gate/source links:** M24 I17 and M27 (scope); M36 F8 and M35 (completion checks); [M-31, independent security review gate](#m-31--independent-security-review-gate-before-any-real-funds-use); re-checked register, M-32, 2026-11-09.
 
 ### M-33 — Doc 4 pin decision + §5 proof form (decided 2026-11-10)
 
@@ -4525,7 +4525,7 @@ R01 re-check 2026-11-12 (Sol, API 2; base tip `3cfd5d2`): the in-app TON watch-o
 
 **Status:** OPEN — partially cleared 2026-11-12 (Etherscan Free–Professional primary-verified as a dated snapshot; TronGrid custom-only terms and TonAPI rates await a direct live primary-page check; Etherscan Pro Plus primary-unverified).
 
-**Operational restriction:** Link only, never quote prices as standing rates. Guide prose links to official pricing/contact pages; any retained figures belong only in explicitly dated evidence snapshots identifying the source and verification level. Do not promote secondary-only claims to primary-verified facts. Re-check official pricing — or obtain a current custom quote — before budgeting or purchasing.
+**Operational restriction:** Link only, never quote prices as standing rates. Guide prose links to official pricing/contact pages; any retained figures belong only in explicitly dated evidence snapshots identifying the source and verification level. Do not promote secondary-only claims to primary-verified facts. Re-check official pricing, or obtain a current custom quote, before budgeting or purchasing.
 
 **Blocks writing completion:** No.
 
@@ -4634,7 +4634,7 @@ Next: Appendix — UI templates (pointer).
 
 In this section you will find Appendix — UI templates (pointer).
 
-Doc 4 carries no UI appendix of its own. For UI guidance, see the appendices of Doc 2 (WEB-GUIDE.md, Appendix — Optional pre-existing UI templates, L1032) and Doc 3 (ANDROID-GUIDE.md, Appendix — Optional pre-existing UI templates, L5384). Those appendices are vetted for testnet; mainnet vetting open. No template coverage is claimed here, and no UI is created in this guide: UI comes from a pre-existing template only, and if none is available, no UI is created.
+Doc 4 carries no UI appendix of its own. For UI guidance, see the appendices of Doc 2 (WEB-GUIDE.md, Appendix, Optional pre-existing UI templates, L1032) and Doc 3 (ANDROID-GUIDE.md, Appendix, Optional pre-existing UI templates, L5384). Those appendices are vetted for testnet; mainnet vetting open. No template coverage is claimed here, and no UI is created in this guide: UI comes from a pre-existing template only, and if none is available, no UI is created.
 
 
 Next: 22. Prose credit.

@@ -32,38 +32,38 @@ unreproducible.
 Repo facts the toolchain is sized for (snapshot `981d0ba`):
 
 - JS: Node `>=22 <23` (VM: Node v22.23.4), plain JS in
-  `tools/hdwallet-gen` (one dependency, `@trustwallet/wallet-core`
-  4.9.3, WASM), React 19 + Vite 8 + TypeScript 5.9 + Vitest 4.1.3 in
-  `apps/web`. Lockfiles in both projects. Lint configs exist now (flat
-  `eslint.config.mjs` at the root and in `apps/web`; eslint 0 errors
-  at token-gaps `734cfef`, 2026-11-28); no SAST config in the repo.
-  *SAST* (static application security testing) is the class of tools
-  that read source code and flag suspect patterns without running it.
+ `tools/hdwallet-gen` (one dependency, `@trustwallet/wallet-core`
+ 4.9.3, WASM), React 19 + Vite 8 + TypeScript 5.9 + Vitest 4.1.3 in
+ `apps/web`. Lockfiles in both projects. Lint configs exist now (flat
+ `eslint.config.mjs` at the root and in `apps/web`; eslint 0 errors
+ at token-gaps `734cfef`, 2026-11-28); no SAST config in the repo.
+ *SAST* (static application security testing) is the class of tools
+ that read source code and flag suspect patterns without running it.
 - Python: `>=3.11` (VM: 3.12.3), `requirements.txt` pins
-  `cryptography==50.0.2`, `bip-utils==2.12.3`. No pyproject.
-  `requirements.lock` (R02, 2026-11-12) freezes the full transitive
-  graph with hashes (pip-compile --generate-hashes, 23 packages);
-  install it with `pip install --require-hashes -r requirements.lock`.
-  Code: `tools/make_wallet.py`, `tools/decrypt_seed.py`, `test/*.py`.
+ `cryptography==50.0.2`, `bip-utils==2.12.3`. No pyproject.
+ `requirements.lock` (R02, 2026-11-12) freezes the full transitive
+ graph with hashes (pip-compile --generate-hashes, 23 packages);
+ install it with `pip install --require-hashes -r requirements.lock`.
+ Code: `tools/make_wallet.py`, `tools/decrypt_seed.py`, `test/*.py`.
 - Android: AGP 8.2.2, Kotlin 1.9.22, Compose BOM 2024.02.00,
-  compileSdk 35, minSdk 33, JDK 17, ZXing core 3.5.3. Watch-only
-  testnet app: no signing, no broadcast, no Trust Wallet Core AAR.
-  Update 2026-11-28 (Lane A docs audit): the AAR line above is the
-  2026-11-12 snapshot — the Trust Wallet Core 4.8.4 AAR is now built
-  from source and in-tree (Step 4, `f9f312b`, 2026-11-28),
-  `ENGINE_BINDING_AVAILABLE` is `true`, on-device derivation is
-  bound, not stubbed; on-device execution is still unverified.
-  (Correction 2026-12-01, docs-refresh Lane D: on-device execution is
-  now verified — Phase 1C fixture gate PASSED on-device, emulator
-  AVD p1c.)
+ compileSdk 35, minSdk 33, JDK 17, ZXing core 3.5.3. Watch-only
+ testnet app: no signing, no broadcast, no Trust Wallet Core AAR.
+ Update 2026-11-28 (Lane A docs audit): the AAR line above is the
+ 2026-11-12 snapshot — the Trust Wallet Core 4.8.4 AAR is now built
+ from source and in-tree (Step 4, `f9f312b`, 2026-11-28),
+ `ENGINE_BINDING_AVAILABLE` is `true`, on-device derivation is
+ bound, not stubbed; on-device execution is still unverified.
+ (Correction 2026-12-01, docs-refresh Lane D: on-device execution is
+ now verified — Phase 1C fixture gate PASSED on-device, emulator
+ AVD p1c.)
 - CI today (`.github/workflows/ci.yml`, 2026-11-30, token-gaps
-  `177d4b0b`) runs eight jobs — `node-tests`, `root-tests` (root lint
-  + `node --test tests/*.test.mjs`), `python-tests`, `secret-scan`
-  (the repo's own `scripts/secret-scan.mjs`, on every push/PR),
-  `docs-checks`, `web` (typecheck, lint, vitest, build, bundle-size
-  gate, `npm audit`), `e2e` and `floor-guard` — and the manual
-  `.github/workflows/security-audit.yml` runs `npm audit`, `pip-audit`,
-  Bandit, Ruff, Semgrep and OSV-Scanner. No fuzzer in CI.
+ `177d4b0b`) runs eight jobs — `node-tests`, `root-tests` (root lint
+ + `node --test tests/*.test.mjs`), `python-tests`, `secret-scan`
+ (the repo's own `scripts/secret-scan.mjs`, on every push/PR),
+ `docs-checks`, `web` (typecheck, lint, vitest, build, bundle-size
+ gate, `npm audit`), `e2e` and `floor-guard` — and the manual
+ `.github/workflows/security-audit.yml` runs `npm audit`, `pip-audit`,
+ Bandit, Ruff, Semgrep and OSV-Scanner. No fuzzer in CI.
 
 ## 1. Dependency-vulnerability scanning (run first — minutes, no new deps)
 
@@ -196,17 +196,17 @@ so that a failure in an early step does not waste days of work in a
 later one.
 
 1. Dependency scans (Section 1): minutes, no new repo dependencies.
-   Record the baseline before any fix.
+ Record the baseline before any fix.
 2. Semgrep + Bandit + Ruff `--select S` + Android Lint: minutes,
-   source-only, no build needed (except Android Lint, which needs a
-   Gradle build).
+ source-only, no build needed (except Android Lint, which needs a
+ Gradle build).
 3. ESLint + security plugin (new config first) + MobSF (needs a
-   built APK) + Dependency-Check (needs NVD key; first DB sync is
-   slow) + CodeQL (needs GHAS or a local CLI run).
+ built APK) + Dependency-Check (needs NVD key; first DB sync is
+ slow) + CodeQL (needs GHAS or a local CLI run).
 4. Property tests (fast-check / Hypothesis), differential expansion,
-   Jazzer.js targets: days of implementation work, not a scan. Do not
-   schedule this step as if it were a scan; it is engineering work,
-   and it needs its own lane and its own time.
+ Jazzer.js targets: days of implementation work, not a scan. Do not
+ schedule this step as if it were a scan; it is engineering work,
+ and it needs its own lane and its own time.
 
 ## 5. Applicability limits (read before claiming coverage)
 
@@ -215,42 +215,42 @@ found" or "the audit proves". Each limit below is a boundary on what
 the toolchain can claim:
 
 - No tool here verifies cryptographic CORRECTNESS. Only known test
-  vectors + differential testing do that. SAST finds patterns, not
-  logic bugs in derivation. A clean SAST run says nothing about
-  whether a derived address is the right address.
+ vectors + differential testing do that. SAST finds patterns, not
+ logic bugs in derivation. A clean SAST run says nothing about
+ whether a derived address is the right address.
 - No tool sees inside `@trustwallet/wallet-core` 4.9.3 WASM. It is an
-  npm artifact; auditing wallet-core itself is out of scope for T38.
-  Audit lanes may cite the upstream Trust Wallet Core audit, but must
-  not claim this repo's review covers it.
+ npm artifact; auditing wallet-core itself is out of scope for T38.
+ Audit lanes may cite the upstream Trust Wallet Core audit, but must
+ not claim this repo's review covers it.
 - Scanners need network (OSV.dev, PyPI, NVD, GitHub Advisory DB).
-  Offline CI must use `--offline` plus pre-downloaded databases —
-  otherwise the scan fails, or worse, silently reports a stale
-  database as current.
+ Offline CI must use `--offline` plus pre-downloaded databases —
+ otherwise the scan fails, or worse, silently reports a stale
+ database as current.
 - Semgrep releases weekly: rule behaviour moves between pins. Re-pin
-  and re-baseline at each audit pass, or you will compare two runs
-  that used different rules and call the difference a finding.
+ and re-baseline at each audit pass, or you will compare two runs
+ that used different rules and call the difference a finding.
 - `npm audit` / `pip-audit` / OSV-Scanner report KNOWN
-  vulnerabilities only. A clean result is not proof of safety; a
-  finding needs a reachability judgement (is the vulnerable code path
-  reachable in Bawa?) before it becomes a severity. A vulnerable
-  dependency that Bawa never calls is not a Bawa vulnerability.
+ vulnerabilities only. A clean result is not proof of safety; a
+ finding needs a reachability judgement (is the vulnerable code path
+ reachable in Bawa?) before it becomes a severity. A vulnerable
+ dependency that Bawa never calls is not a Bawa vulnerability.
 - Dependency-Check CPE matching is noisy for Android/Compose
-  artifacts — expect false positives; OSV-Scanner is the
-  cross-check. The repo has no Gradle lockfile, so OSV-Scanner
-  cannot resolve Gradle versions from a lockfile; Dependency-Check
-  (or Gradle dependency locking, a T40+ decision) covers Android.
+ artifacts — expect false positives; OSV-Scanner is the
+ cross-check. The repo has no Gradle lockfile, so OSV-Scanner
+ cannot resolve Gradle versions from a lockfile; Dependency-Check
+ (or Gradle dependency locking, a T40+ decision) covers Android.
 - MobSF dynamic analysis is effectively unavailable for our API 33–35
-  target on an emulator; do not claim dynamic coverage. Static APK
-  analysis is the usable part.
+ target on an emulator; do not claim dynamic coverage. Static APK
+ analysis is the usable part.
 - Jazzer.js cannot fuzz the WASM boundary. Fuzzing wallet-core
-  internals would need a native harness against Trust Wallet Core
-  source — out of scope.
+ internals would need a native harness against Trust Wallet Core
+ source — out of scope.
 - Adding these tools as repo devDependencies would change lockfiles
-  and widen the supply-chain surface (cf. the July 2025
-  `eslint-config-prettier` compromise). Run them from pinned CI
-  installs, not from the repo's dependency tree. The exceptions are
-  fast-check and Hypothesis, which ARE test dependencies and must be
-  added by the implementation lanes with exact pins.
+ and widen the supply-chain surface (cf. the July 2025
+ `eslint-config-prettier` compromise). Run them from pinned CI
+ installs, not from the repo's dependency tree. The exceptions are
+ fast-check and Hypothesis, which ARE test dependencies and must be
+ added by the implementation lanes with exact pins.
 
 ## 6. Baseline scan results (evidence, 2026-11-12, snapshot 981d0ba)
 
@@ -264,95 +264,95 @@ afterwards, and the baseline figures stay as the dated record.
 
 - `npm audit` on `tools/hdwallet-gen`: **0 vulnerabilities**.
 - `npm audit` on `apps/web`: **4 vulnerabilities (2 moderate,
-  2 high)** — `@vitest/mocker` (GHSA-82fw-gwwq-j7x9,
-  GHSA-qxg6-89mg-rqv8); `react-router` 7.14.0 (9 advisories incl.
-  GHSA-49rj-9fvp-4h2h, GHSA-8x6r-g9mw-2r78); `vite` 8.0.7
-  (7 advisories incl. GHSA-9jrq-w75r-8gcw). Fixes need bumps
-  (vitest 4.1.12, react-router 7.18.5, vite 8.3.8) — for the
-  implementation lanes, not T38. Scope note: the vite /
-  react-router advisories are dev-server / SSR scoped; the shipped
-  web starter is a static Vite build. Reachability must be
-  adjudicated by T40+, not assumed. A dev-server vulnerability in a
-  static build is not automatically a shipped vulnerability — but it
-  is not automatically harmless either, which is why adjudication,
-  not assumption, is the required step.
-  Update 2026-11-28 (Lane A docs audit): the bumps landed and
-  `npm audit` for the web app is 0 vulnerabilities at token-gaps
-  `734cfef`, re-verified first-hand on loud-stone 2026-11-28; the
-  4-vulnerability figure above is the 2026-11-12 baseline. (Update
-  2026-12-01, docs-refresh Lane D: still 0 vulnerabilities at main
-  `41091d58`, Phase 11.) (Update 2026-12-02, fix-audit-3 Lane F,
-  audit-redo finding 1F-F35: the 0 figure does not reproduce against
-  the live advisory DB — at main `0a1963f2` the web audit is 4 high,
-  one `ws` advisory (GHSA-37g9-w4hg-h9qr) via 4 paths; the
-  `41091d58` lockfile audits 4 high against the live advisory DB
-  today, so the 0 figure does not reproduce now — see
-  `docs/CAPABILITY-MAP.md`. Remediation is a separate owner decision;
-  see the exception recorded in `docs/release-procedure.md` §2,
-  audit-redo finding 1F-F30.) The lesson of that chain of updates is
-  worth stating plainly: an `npm audit` result is a statement about a
-  lockfile *against the advisory database on the day it ran*. The
-  advisory database moves, so a 0 from last week is not a 0 today,
-  and the correct response is to re-run and adjudicate, not to cite
-  the old number.
+ 2 high)** — `@vitest/mocker` (GHSA-82fw-gwwq-j7x9,
+ GHSA-qxg6-89mg-rqv8); `react-router` 7.14.0 (9 advisories incl.
+ GHSA-49rj-9fvp-4h2h, GHSA-8x6r-g9mw-2r78); `vite` 8.0.7
+ (7 advisories incl. GHSA-9jrq-w75r-8gcw). Fixes need bumps
+ (vitest 4.1.12, react-router 7.18.5, vite 8.3.8) — for the
+ implementation lanes, not T38. Scope note: the vite /
+ react-router advisories are dev-server / SSR scoped; the shipped
+ web starter is a static Vite build. Reachability must be
+ adjudicated by T40+, not assumed. A dev-server vulnerability in a
+ static build is not automatically a shipped vulnerability — but it
+ is not automatically harmless either, which is why adjudication,
+ not assumption, is the required step.
+ Update 2026-11-28 (Lane A docs audit): the bumps landed and
+ `npm audit` for the web app is 0 vulnerabilities at token-gaps
+ `734cfef`, re-verified first-hand on loud-stone 2026-11-28; the
+ 4-vulnerability figure above is the 2026-11-12 baseline. (Update
+ 2026-12-01, docs-refresh Lane D: still 0 vulnerabilities at main
+ `41091d58`, Phase 11.) (Update 2026-12-02, fix-audit-3 Lane F,
+ audit-redo finding 1F-F35: the 0 figure does not reproduce against
+ the live advisory DB — at main `0a1963f2` the web audit is 4 high,
+ one `ws` advisory (GHSA-37g9-w4hg-h9qr) via 4 paths; the
+ `41091d58` lockfile audits 4 high against the live advisory DB
+ today, so the 0 figure does not reproduce now — see
+ `docs/CAPABILITY-MAP.md`. Remediation is a separate owner decision;
+ see the exception recorded in `docs/release-procedure.md` §2,
+ audit-redo finding 1F-F30.) The lesson of that chain of updates is
+ worth stating plainly: an `npm audit` result is a statement about a
+ lockfile *against the advisory database on the day it ran*. The
+ advisory database moves, so a 0 from last week is not a 0 today,
+ and the correct response is to re-run and adjudicate, not to cite
+ the old number.
 - `pip-audit -r requirements.txt`: **1 distinct advisory, 2
-  entries** — `ecdsa` 0.19.2, PYSEC-2026-1325 (CVE-2024-23342,
-  GHSA-wj6h-64fc-37mp), Minerva timing attack on P-256
-  (`sign_digest()` leaks the nonce; private-key discovery).
-  `fix_versions` is EMPTY: upstream considers side channels out
-  of scope and there is no planned fix. `ecdsa` is a transitive
-  dependency via `bip-utils` 2.12.2. Reachability in Bawa is TBD:
-  `bip-utils` uses `ecdsa` for secp256k1, the advisory is
-  P-256-specific. T40+ must adjudicate; do not present this as a
-  confirmed exploitable finding in Bawa.
-  Adjudicated 2026-11-19/20 (diagnostics lane, re-verified first-hand
-  by Lane D): `bip_utils` selects the coincurve backend at runtime
-  (`EccConf.USE_COINCURVE` true), the ecdsa-backend wrapper exposes no
-  signing method, and our tools never sign — verdict: accepted residual
-  risk, no fix version exists. See `docs/SECURITY-FINDINGS.md` §1.
-  (Also: the pinned `bip-utils` version is 2.12.3, not 2.12.2 as
-  written above.)
+ entries** — `ecdsa` 0.19.2, PYSEC-2026-1325 (CVE-2024-23342,
+ GHSA-wj6h-64fc-37mp), Minerva timing attack on P-256
+ (`sign_digest()` leaks the nonce; private-key discovery).
+ `fix_versions` is EMPTY: upstream considers side channels out
+ of scope and there is no planned fix. `ecdsa` is a transitive
+ dependency via `bip-utils` 2.12.2. Reachability in Bawa is TBD:
+ `bip-utils` uses `ecdsa` for secp256k1, the advisory is
+ P-256-specific. T40+ must adjudicate; do not present this as a
+ confirmed exploitable finding in Bawa.
+ Adjudicated 2026-11-19/20 (diagnostics lane, re-verified first-hand
+ by Lane D): `bip_utils` selects the coincurve backend at runtime
+ (`EccConf.USE_COINCURVE` true), the ecdsa-backend wrapper exposes no
+ signing method, and our tools never sign — verdict: accepted residual
+ risk, no fix version exists. See `docs/SECURITY-FINDINGS.md` §1.
+ (Also: the pinned `bip-utils` version is 2.12.3, not 2.12.2 as
+ written above.)
 - Bandit (`bandit -r tools test`, 1,123 lines): **18 issues — 6
-  Low, 12 Medium, 0 High**. All Medium are B108 hardcoded `/tmp`
-  strings in test fixtures; Low are B101 asserts in tests and
-  B404/B603 subprocess use in tests and in
-  `tools/make_wallet.py:19,361`. No High. The Mediums are test-fixture
-  paths, not production secrets — but they are still recorded, because
-  a future reader should not have to re-derive that judgement.
+ Low, 12 Medium, 0 High**. All Medium are B108 hardcoded `/tmp`
+ strings in test fixtures; Low are B101 asserts in tests and
+ B404/B603 subprocess use in tests and in
+ `tools/make_wallet.py:19,361`. No High. The Mediums are test-fixture
+ paths, not production secrets — but they are still recorded, because
+ a future reader should not have to re-derive that judgement.
 - Ruff default: **18 errors** (style: EXE001, I001, SIM117,
-  TRY004, SIM115, BLE001 incl. `make_wallet.py:282` blind
-  `except Exception` around decrypt verification). Ruff
-  `--select S`: **16 errors**, same classes as Bandit.
+ TRY004, SIM115, BLE001 incl. `make_wallet.py:282` blind
+ `except Exception` around decrypt verification). Ruff
+ `--select S`: **16 errors**, same classes as Bandit.
 - OSV-Scanner v2.7.1 (built via `go install`, toolchain
-  auto-switched to go1.27.4; system Go is 1.22.2): **7 packages,
-  22 vulnerabilities (1 Critical, 6 High, 13 Medium, 2 Low), 21
-  fixable** across the three lockfiles. npm matches `npm audit`
-  exactly (19 advisories: react-router 9, vite 7,
-  @vitest/mocker 2, vitest 1). Python adds 3: `certifi`
-  2026.7.22 PYSEC-2026-4320 (CVSS 9.1, fixed 2026.10.18),
-  `ecdsa` 0.19.2 PYSEC-2026-1325 (CVSS 7.4, no fix — the
-  unfixable one), `idna` 3.9.0 PYSEC-2026-215 (CVSS 6.9, fixed
-  3.15). RESOLVER WARNING: `pip-audit` against the actually
-  installed tree found ONLY `ecdsa` — a fresh
-  `pip install -r requirements.txt` today installs certifi
-  2026.10.23 and idna 3.20 (both clean), while OSV-Scanner's
-  manifest resolution picked older transitive versions
-  (2026.7.22 / 3.9.0). The certifi 9.1 and idna 6.9 are therefore
-  resolution-dependent, not installed-tree facts. T40+ must pin
-  the actual installed tree (`pip freeze`) before adjudicating,
-  and the repo should gain a Python lockfile (PEP 751
-  `pylock.toml` or `pip-compile`) so scans are deterministic.
-  This is the single most important toolchain gap after the
-  missing configs: `requirements.txt` without a lockfile makes
-  Python results resolver-dependent. Two scanners disagreeing is
-  not, on its own, evidence that either is wrong — here the
-  disagreement is explained by resolution: one scanned the
-  installed tree, the other resolved the manifest fresh, and the
-  manifest resolution picked older transitive versions than the
-  installed tree actually has.
-  Update 2026-11-20 (Lane D): `requirements.lock` now exists
-  (pip-compile style, hashed pins, `ecdsa==0.19.2` via `bip-utils`),
-  so scans against the lockfile are deterministic.
+ auto-switched to go1.27.4; system Go is 1.22.2): **7 packages,
+ 22 vulnerabilities (1 Critical, 6 High, 13 Medium, 2 Low), 21
+ fixable** across the three lockfiles. npm matches `npm audit`
+ exactly (19 advisories: react-router 9, vite 7,
+ @vitest/mocker 2, vitest 1). Python adds 3: `certifi`
+ 2026.7.22 PYSEC-2026-4320 (CVSS 9.1, fixed 2026.10.18),
+ `ecdsa` 0.19.2 PYSEC-2026-1325 (CVSS 7.4, no fix — the
+ unfixable one), `idna` 3.9.0 PYSEC-2026-215 (CVSS 6.9, fixed
+ 3.15). RESOLVER WARNING: `pip-audit` against the actually
+ installed tree found ONLY `ecdsa` — a fresh
+ `pip install -r requirements.txt` today installs certifi
+ 2026.10.23 and idna 3.20 (both clean), while OSV-Scanner's
+ manifest resolution picked older transitive versions
+ (2026.7.22 / 3.9.0). The certifi 9.1 and idna 6.9 are therefore
+ resolution-dependent, not installed-tree facts. T40+ must pin
+ the actual installed tree (`pip freeze`) before adjudicating,
+ and the repo should gain a Python lockfile (PEP 751
+ `pylock.toml` or `pip-compile`) so scans are deterministic.
+ This is the single most important toolchain gap after the
+ missing configs: `requirements.txt` without a lockfile makes
+ Python results resolver-dependent. Two scanners disagreeing is
+ not, on its own, evidence that either is wrong — here the
+ disagreement is explained by resolution: one scanned the
+ installed tree, the other resolved the manifest fresh, and the
+ manifest resolution picked older transitive versions than the
+ installed tree actually has.
+ Update 2026-11-20 (Lane D): `requirements.lock` now exists
+ (pip-compile style, hashed pins, `ecdsa==0.19.2` via `bip-utils`),
+ so scans against the lockfile are deterministic.
 
 ## 7. Reproducible commands (copy-paste, repo root)
 
@@ -393,8 +393,8 @@ rules, which is the one rule set this repo most needs.
 ## Where to go next
 
 - For the findings these tools produced and their adjudication, read
-  `docs/SECURITY-FINDINGS.md`.
+ `docs/SECURITY-FINDINGS.md`.
 - For the release gates that decide whether a finding blocks a
-  release, read `docs/SECURITY-RELEASE-GATES.md`.
+ release, read `docs/SECURITY-RELEASE-GATES.md`.
 - For the overall security posture and the standing security rules,
-  read `docs/SECURITY.md`.
+ read `docs/SECURITY.md`.

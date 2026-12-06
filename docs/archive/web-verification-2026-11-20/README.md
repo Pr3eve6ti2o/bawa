@@ -21,18 +21,18 @@ The verification programme proved, hands-on and against the live network
 where the claim required it, that the web wallet:
 
 - **Builds and tests (Verify A).** The build passes, the typecheck passes,
-  and the test suite passes.
+ and the test suite passes.
 - **Derives correctly (Verify B).** Wallet creation, recovery, and
-  derivation reproduce the published vectors.
+ derivation reproduce the published vectors.
 - **Produces valid mainnet addresses (Verify C).** The addresses are
-  valid, checksummed, and on the right network — checked three ways each.
+ valid, checksummed, and on the right network — checked three ways each.
 - **Reads real balances and history (Verify D).** Balances and history come
-  from live mainnet endpoints and are cross-checked against a second source.
+ from live mainnet endpoints and are cross-checked against a second source.
 - **Signs offline and verifies (Verify E).** Transactions are constructed
-  and signed offline for all four chains, and the signatures verify.
+ and signed offline for all four chains, and the signatures verify.
 - **Keeps secrets out of requests, logs, and storage (Verify F).** No
-  mnemonic, seed, or private key appears in any request, log, or plaintext
-  storage.
+ mnemonic, seed, or private key appears in any request, log, or plaintext
+ storage.
 
 Each verify is a separate report in this folder. Each one says PASS or
 FAIL, and each one records its evidence — the commands, the outputs, and
@@ -59,19 +59,19 @@ amendment notes attached to the affected files. The ones a reader of this
 folder is most likely to trip over:
 
 - **L1 — Verify F hit count.** `verify-f-secrets.md` says the secrets
-  grep found 196 hits in 24 files. The correct file count is 22, not 24.
-  The hit count and the classification (zero leaks) are unchanged.
+ grep found 196 hits in 24 files. The correct file count is 22, not 24.
+ The hit count and the classification (zero leaks) are unchanged.
 - **L2 — Verify F mislabelled block.** A grep output block in
-  `verify-f-secrets.md` is mislabelled: it shows the secrets grep's
-  results under a heading that says it is the fetch-site grep.
+ `verify-f-secrets.md` is mislabelled: it shows the secrets grep's
+ results under a heading that says it is the fetch-site grep.
 - **L3 — JS chunk size.** The implementation report says 3,770.40 kB;
-  another note says 3,772.36 kB. The correct figure is 3,770.40 kB.
+ another note says 3,772.36 kB. The correct figure is 3,770.40 kB.
 - **L4 — EIP-155 yParity formula.** The correct formula is
-  yParity = v − 35 − 2 × chainId.
+ yParity = v − 35 − 2 × chainId.
 - **Rebuild evidence, §6 item 9.** The file count is wrong: it says 22
-  test files where the implementation report says 29. The correct count
-  is 29 (counted first-hand from `fe6fd76`). The amendment at the end of
-  `rebuild-evidence.md` records this.
+ test files where the implementation report says 29. The correct count
+ is 29 (counted first-hand from `fe6fd76`). The amendment at the end of
+ `rebuild-evidence.md` records this.
 
 ## How to read this evidence
 
@@ -92,5 +92,5 @@ proof, and the corrections above are the proof's own corrections.
 - `implementation-report.md` (this folder) — start here.
 - `README.md` (in `docs/archive/`) — the full corrections list.
 - `../programme-reports-2026-11-20/FINAL-REPORT.md` — the programme
-  this verification belonged to.
+ this verification belonged to.
 - `apps/web/README.md` — the current state of the web wallet.

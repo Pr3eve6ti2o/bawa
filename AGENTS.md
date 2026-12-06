@@ -14,7 +14,7 @@
 
 ## 1. Purpose and baseline
 
-Bawa (`Pr3eve6ti2o/bawa`, `main` line, tip `5937f5d4` (receive-fit merged 2026-12-07; timeline-regen commit `5937f5d4`)) is the AI Wallet Builder’s wallet-engine and canonical-guide repository: one plain request should produce a real, buildable project. It is not a demonstrated full transaction wallet. (The `panel-rebuild/adopt-proper` line no longer exists on the remote — verified 2026-11-30: the remote also carries short-lived programme branches — `docs-followups`, `g02-presend-simulation`, `payment-allowlist-bscbase`, `registry-regen`, `starknet-poll-10s` (verified 2026-12-05, docs-completeness audit) — alongside `main`, `panel-rebuild/token-gaps`, `survey-followthrough-merge`, `gh-pages` and `dependabot/*`; the Dec 6–7 programme branches (`deep-audit-4`, `receive-fit`) were likewise deleted after their merges; this rewrite runs on `docs-rewrite-w1`. The `panel-rebuild/token-gaps` line was fully merged into `main` (tip `f386105f`, zero unique commits — verified 2026-12-02, fix-audit-2 Lane E) and is kept only as a remote branch by owner order. Its saved mobile UI is preserved as tag `save/mobile-2026-11-26` (`f5a5f19`); this file tracks the `main` line the guide is written against.)
+Bawa (`Pr3eve6ti2o/bawa`, `main` line, tip `5937f5d4` (receive-fit merged 2026-12-07; timeline-regen commit `5937f5d4`)) is the AI Wallet Builder’s wallet-engine and canonical-guide repository: one plain request should produce a real, buildable project. It is not a demonstrated full transaction wallet. (The `panel-rebuild/adopt-proper` line no longer exists on the remote, verified 2026-11-30: the remote also carries short-lived programme branches, `docs-followups`, `g02-presend-simulation`, `payment-allowlist-bscbase`, `registry-regen`, `starknet-poll-10s` (verified 2026-12-05, docs-completeness audit) — alongside `main`, `panel-rebuild/token-gaps`, `survey-followthrough-merge`, `gh-pages` and `dependabot/*`; the Dec 6–7 programme branches (`deep-audit-4`, `receive-fit`) were likewise deleted after their merges; this rewrite runs on `docs-rewrite-w1`. The `panel-rebuild/token-gaps` line was fully merged into `main` (tip `f386105f`, zero unique commits — verified 2026-12-02, fix-audit-2 Lane E) and is kept only as a remote branch by owner order. Its saved mobile UI is preserved as tag `save/mobile-2026-11-26` (`f5a5f19`); this file tracks the `main` line the guide is written against.)
 
 **Honesty state:** As of 2026-12-07, offline signing for BTC/ETH/TRX/TON/SOL exists in `apps/web/src/wallet/send.ts` (`signBtcOffline`, `signTrxOffline`, `signTonOffline`, `signSolOffline` + `signSplOffline`), and the generalised EVM signer covers all 60 EVM chains; unsigned-transaction builders exist in `tools/mainnet-tx/unsigned-tx.mjs`. `broadcastSigned` submits for EVM chains when the user taps Send (single-tap flow, §73 — the two-step "Sign offline" → "Send now" is gone); non-EVM chains still cannot broadcast. The first two live mainnet attempts on OP Mainnet (2026-11-29) were both refused by the node; the third attempt (2026-11-29 ~21:52 IST) SUCCEEDED — 0.000048964274351392 ETH sent, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250, receipt status 1 (see `docs/DECISIONS.md` §73 "Live validation" and `docs/SEND-FLOW.md` §11.7). Swap execution is now implemented (§74, 2026-11-30): LI.FI + Velora quotes, exact-amount ERC-20 approval, offline signing, broadcast → submitted → confirmed with explorer link; gas.zip refuel and the Add Token rebuild are live too. Survey follow-through (§75, 2026-11-29) added the Kenning lookalike defence in Send and price alerts V1 (foreground only — no server, no background push). (Devnet TON test sends have run: `DEVNET-ISSUES.md:50-66` — repo root, not `docs/`.) A debug APK was built, installed and launched on an emulator at Step 3; welcome and import screens were verified visually. The current Step 6 debug APK has not been installed or launched. The on-device Add-button acceptance path remains **NOT VERIFIED** (taps were swallowed under TCG emulation). Android Steps 3–6 are done: the Step 3 data layer over the Step 1 JSON export (87 chains, 174 RPCs, 4 testnets, 23 tokens, 381 unit tests (re-counted and re-executed 2026-12-03 on the merged fix-audit-3 tree — 354 app + 27 core across 32 files, testDebugUnitTest 354/354 + testReleaseUnitTest 354/354 + core testDebugUnitTest 27/27 + testReleaseUnitTest 27/27, 0 failures; was 318 at main `0a1963f2`, fix-audit-2 Lane A — 303 app + 15 core; 295 at `41091d58` after the Lane 4C merge; 267 at the audit base + 28 new Lane 4C tests)); Step 4 Trust Wallet Core 4.8.4 AAR built from source, commit `f9f312b`, 2026-11-28 — `apps/android/core/libs/wallet-core-4.8.4.aar`, `ENGINE_BINDING_AVAILABLE` is `true`, on-device derivation is bound, not stubbed (see `apps/android/TWC-AAR.md`); Steps 5–6 live balances, prices and history over keyless sources, on-device derivation behind the fixture gate, Receive QR + scanner. The on-device fixture gate has run on-device on emulator AVD `p1c` and PASSED (Phase 1C, 2026-12-01; ETH index-0 from the repo test xpub = published fixture `0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7`); it has not run on physical hardware. Recovery rehearsal has never been executed. Deep Audit 4 (merged 2026-12-07 at `de0b2624`) fixed 11 new findings, including the A-F13 transaction-list repeat calls (42 → 18 calls) and the E-F4 hero/watch divergence (unified, max divergence ≤ $1.28 on ~$20,950); the Receive-fit rebuild (merged 2026-12-07 at `5937f5d4`) rebuilt Receive so Share fits at 1.00 viewports at 1280, 390 and 412 px widths. Existing helpers do not establish end-to-end transaction capability. Never describe documentation as implemented or untested features as working. Never mark mainnet/production readiness **PASS**.
 
@@ -36,7 +36,7 @@ Follow: **parse → plan → profile → engine → chains → template → insp
 
 **Routing precedence:** Follow the mainnet-first direction (ADR-0003): mainnet is the **PRIMARY** target; testnet is secondary/testing. Do not delete testnet code or restrictions.
 
-## 3. THE ROUTING TABLE
+## 3. The Routing Table
 
 Resolve validated profiles and supported capability/engine/UI choices through `registry/profiles.json`, `registry/capabilities.json`, `registry/engines.json`, `registry/ui.json` and `registry/schemas/`. For profile requests, read `ai/profiles/<profile>.md` and the matching `ai/prompts/create-*.md`. Check expected outcomes against `docs/sample-requests.md`.
 
@@ -141,21 +141,21 @@ Before starting a phase of work, check this table and read the skill it names. A
 A change is done when all of these hold:
 
 - The checks in `CONSTRAINTS.md` pass on its files (types, lint,
-  tests, build, audit, bundle-size gate, E2E where applicable).
+ tests, build, audit, bundle-size gate, E2E where applicable).
 - No test was skipped or deleted without a reason in the commit
-  message; no suppression comment was added; no threshold was moved.
+ message; no suppression comment was added; no threshold was moved.
 - Every code change lists its affected docs (`docs:affected`), and
-  those docs are current (drift check green).
+ those docs are current (drift check green).
 - The report states what was verified (with counts and commands),
-  what was not run, and what remains open. A green suite on an
-  unreviewed scope is not done.
+ what was not run, and what remains open. A green suite on an
+ unreviewed scope is not done.
 - No broadcast was performed during verification on any network; no real crypto was moved; no NEW broadcast path was built or enabled (mainnet broadcast for EVM exists behind the user's explicit Send tap — Send-fix merge `9d0344b`, single-tap flow §73; nothing auto-sends, signing stays offline);
-  (Exception E1, CONSTRAINTS.md, owner 2026-11-22, expires 2027-02-20: a devnet-only broadcast path exists behind gates. See docs/CREATE-THIS-SPEC.md §0.1 and §10.)
-  no fake data was introduced; no secret entered source, logs, or
-  fixtures.
+ (Exception E1, CONSTRAINTS.md, owner 2026-11-22, expires 2027-02-20: a devnet-only broadcast path exists behind gates. See docs/CREATE-THIS-SPEC.md §0.1 and §10.)
+ no fake data was introduced; no secret entered source, logs, or
+ fixtures.
 - The change is on a local-only branch until verified and the owner
-  gives the go-ahead (fix-review rule). Nothing is pushed on the
-  strength of this file alone.
+ gives the go-ahead (fix-review rule). Nothing is pushed on the
+ strength of this file alone.
 
 The last bullet is the one most often misunderstood: a green suite proves the checks that ran, not the change. The owner gives the go-ahead when the report shows what was verified, what was not run, and what remains open — and only then does the change move. A change pushed on the strength of this file alone has skipped the only gate that cannot be automated.
 

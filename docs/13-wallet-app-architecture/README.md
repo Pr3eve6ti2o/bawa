@@ -79,7 +79,7 @@ Application records and order reconciliation
 Next: the web wallet components and data flow.
 ### Web wallet components and data flow (`apps/web`)
 
-In this subsection you will learn how the web wallet realises the conceptual stack — screens, one state provider, a vault, Core and read-only chain adapters — and where secrets live inside it.
+In this subsection you will learn how the web wallet realises the conceptual stack, screens, one state provider, a vault, Core and read-only chain adapters, and where secrets live inside it.
 
 The conceptual stack above is realised in the web starter as screens, one
 state provider, a vault, Core, and read-only chain adapters. Secrets live only
@@ -369,7 +369,7 @@ Record any retained recovery route as an explicit exception, not completed destr
 Next: the signing and network/indexer layers.
 ## Signing layer and network/indexer layer
 
-In this section you will learn the signing, watch-only and network boundaries, the live services the app is built from — RPC endpoints, buy-provider keys and the Relay proxy, history indexers — and the rate limits the app enforces on itself.
+In this section you will learn the signing, watch-only and network boundaries, the live services the app is built from, RPC endpoints, buy-provider keys and the Relay proxy, history indexers, and the rate limits the app enforces on itself.
 
 Keep address derivation, transaction preparation, signing and chain access as separate responsibilities. Keep screens and navigation separate from wallet services; never let a screen controller become the network client and signing authority.
 
@@ -387,7 +387,7 @@ Use the worker’s recognised request fields, `chain`, `xpub` and `index`. Do no
 
 ### Signing boundary
 
-Keep the implementation boundary explicit: offline transaction construction and local signing exist in the web app (`apps/web/src/wallet/send.ts` — signers for BTC/ETH/TRX/TON/SOL + the generalised EVM signer for 61 EVM chains; `broadcastSigned` submits for EVM chains via the single Send tap (DECISIONS.md §73) — the first live mainnet send succeeded 2026-11-29 — and non-EVM chains still cannot broadcast; devnet TON sends ran on `panel-rebuild/devnet-temp`). The repository tooling and the web app pin Trust Wallet Core version `4.9.3`; the Android Step 4 AAR build pins `4.8.4` (`DerivationPolicy.ENGINE_VERSION` is `4.8.4`, corrected when the AAR landed at `f9f312b`). Allow only the separate signer to create spending signatures. Require review of the destination, amount, change and fee on the signer’s own screen before it signs.
+Keep the implementation boundary explicit: offline transaction construction and local signing exist in the web app (`apps/web/src/wallet/send.ts` — signers for BTC/ETH/TRX/TON/SOL + the generalised EVM signer for 61 EVM chains; `broadcastSigned` submits for EVM chains via the single Send tap (DECISIONS.md §73), the first live mainnet send succeeded 2026-11-29, and non-EVM chains still cannot broadcast; devnet TON sends ran on `panel-rebuild/devnet-temp`). The repository tooling and the web app pin Trust Wallet Core version `4.9.3`; the Android Step 4 AAR build pins `4.8.4` (`DerivationPolicy.ENGINE_VERSION` is `4.8.4`, corrected when the AAR landed at `f9f312b`). Allow only the separate signer to create spending signatures. Require review of the destination, amount, change and fee on the signer’s own screen before it signs.
 
 Give the signer an immutable unsigned transaction, an explicit chain/network context and the minimum evidence needed to validate the proposed spend. For Bitcoin, include previous-output information sufficient to check input values and scripts. Identify signing keys through a locally authorised key reference, not by passing private keys through application messages.
 
@@ -422,7 +422,7 @@ In this subsection you will find the live-services record: the RPC endpoints, th
 
 > Lane C, FIX-ALL programme, 2026-11-24. Every endpoint below is taken from the registry in `apps/web/src/wallet/chains.ts` (`CHAINS[...].rpcEndpoints`, `historyBaseUrl`) and the adapters in `apps/web/src/wallet/adapters/`; nothing is listed that the code does not call. Free and paid limits were re-checked against each provider's own pages on 2026-11-24 and are cited per provider; where a provider publishes no number, the entry says so instead of guessing. Lane A is re-verifying every backup RPC in parallel — if its probes disagree with this table, the probe wins and this table must be corrected.
 >
-> How to read an entry: **Title** — what the service is and how the wallet uses it, in short — then the direct links, then one short line per thing it does for the wallet, then **Free** / **Paid**. Explorers that only supply transaction links (Tronscan, Tonviewer, Solana Explorer, Dogechain, Etherscan Sepolia, Litecoinspace) are named in the per-chain table but get no provider entry: the wallet never reads data from them, it only links out to them.
+> How to read an entry: **Title**, what the service is and how the wallet uses it, in short, then the direct links, then one short line per thing it does for the wallet, then **Free** / **Paid**. Explorers that only supply transaction links (Tronscan, Tonviewer, Solana Explorer, Dogechain, Etherscan Sepolia, Litecoinspace) are named in the per-chain table but get no provider entry: the wallet never reads data from them, it only links out to them.
 
 #### RPC endpoints
 
@@ -433,7 +433,7 @@ In this subsection you will find the live-services record: the RPC endpoints, th
 
 **1RPC (Automata)** — a privacy relay that strips request metadata before forwarding to an RPC provider. The wallet no longer uses it: no chain has a 1rpc.io endpoint configured (the Ethereum and Aurora backups moved to DRPC). Links: <https://1rpc.io>, <https://docs.1rpc.io>. (Correction 2026-12-01, Phase 4 Lane 4E.)
 
-- Free: Public plan 200 requests/day, keyless; Starter plan 1,000 requests/day with a free key. The wallet uses none of these plans — no chain has a 1rpc.io endpoint configured (see the correction above) — so no 1RPC quota constrains it. These are the provider's published tiers, kept here as reference.
+- Free: Public plan 200 requests/day, keyless; Starter plan 1,000 requests/day with a free key. The wallet uses none of these plans, no chain has a 1rpc.io endpoint configured (see the correction above), so no 1RPC quota constrains it. These are the provider's published tiers, kept here as reference.
 - Paid: Personal $9.90/month, 40,000 requests/day, adds WebSocket and a 99.9% SLA; Developer $29.90/month, 100,000 requests/day, adds testnets. Source: 1rpc.io pricing, reviewed 2026-11-18.
 
 **Binance public dataseed** — Binance's public BSC endpoint. The wallet uses it as the BNB Smart Chain backup — second of three endpoints (primary PublicNode, then this, then DeFiBit's dataseed `https://bsc-dataseed1.defibit.io`, added 2026-11-28 after the first two 429d the shared sandbox egress and Add Token by contract failed on CAKE).
@@ -458,7 +458,7 @@ In this subsection you will find the live-services record: the RPC endpoints, th
 
 **TonAPI (Tonkeeper / TON Console)** — the indexed TON REST API. The wallet uses it only as a TON balance fallback (`https://tonapi.io` — `/v2/accounts/{address}` when TonCenter fails) and for TON Jetton rates (`/v2/rates`). Links: <https://tonapi.io>, <https://console.tonapi.io>.
 
-- Free: keyless default 1 request/second (the docs disagree with each other — 1 request per 4 seconds in one place, 1 per second in another — unresolved); a free key (Start plan) gives 1 request/second. TonAPI is also the price fallback for TON; its tiers are listed in full in [ADR-0007](../adr/0007-price-feed-provider.md).
+- Free: keyless default 1 request/second (the docs disagree with each other, 1 request per 4 seconds in one place, 1 per second in another, unresolved); a free key (Start plan) gives 1 request/second. TonAPI is also the price fallback for TON; its tiers are listed in full in [ADR-0007](../adr/0007-price-feed-provider.md).
 - Paid: Lite $9.90/month, 10 requests/second; Standard $95/month, 100; Plus $290/month, 300; Heavy $890/month, 1,000. Source: console.tonapi.io pricing.
 
 **Solana PublicNode** — a public Solana RPC. The wallet uses it only as the Solana backup (`https://solana.publicnode.com`).
@@ -488,7 +488,7 @@ In this subsection you will find the live-services record: the RPC endpoints, th
 
 **BlockCypher** — a multi-chain blockchain API. The wallet uses it only as a fallback: Dogecoin balance/history (`https://api.blockcypher.com/v1/doge/main`) and Litecoin balance/history (`https://api.blockcypher.com/v1/ltc/main`). Links: <https://www.blockcypher.com>, <https://www.blockcypher.com/pricing.html>, <https://www.blockcypher.com/dev/>.
 
-- Free: read-only GETs need no token; 3 requests/second and 100 requests/hour (confirmed in the rate-limit docs). The daily figure conflicts on BlockCypher's own pages — the pricing card says 1,000 requests/day, the FAQ says 2,000 — so do not rely on either.
+- Free: read-only GETs need no token; 3 requests/second and 100 requests/hour (confirmed in the rate-limit docs). The daily figure conflicts on BlockCypher's own pages, the pricing card says 1,000 requests/day, the FAQ says 2,000, so do not rely on either.
 - Paid: the pricing page lists Prototype at $150/month (5,000 requests/day); the docs say paid plans start at $119/month. Both figures are on BlockCypher's own pages and they disagree — report both, rely on neither.
 
 Per-chain endpoint table (registry order is primary first; the adapter tries them in order and reports which one answered):
@@ -606,7 +606,7 @@ env var name for them.
 
 #### History indexers — summary
 
-The full per-chain history table and the indexer provider entries live in [docs/06](../06-tracking/README.md#3-rpc-is-not-an-indexer) ("RPC is not an indexer"), where a reader of history looks. The summary: 30 of 87 chains have verified history — 28 via verified keyless indexers and 2 via keyed ones. The keyless 28 are Bitcoin (mempool.space / Blockstream), Ethereum, Polygon, Arbitrum, Optimism, Celo, Scroll, Aurora (Blockscout instances), Avalanche and Mantle (Routescan), TRON (TronGrid), TON (TonCenter), Solana (Solana RPC), Litecoin (Litecoinspace / BlockCypher), Dogecoin (SoChain / BlockCypher), Linea (Etherscan V2, wired 2026-11-24), Gnosis (gnosisscan.io keyless, `d06a224`, 2026-11-28), Manta, Ronin, Fuse, Syscoin, Songbird, PulseChain, Ethereum Classic, Flare and ZetaChain (Blockscout v2 primary, probed live 2026-12-01, Phase 1A), Aptos (Aptos Labs indexer, live 2026-12-04) and Starknet (Starkscan keyless JSON-RPC, live 2026-12-04). The keyed 2 are BNB Smart Chain (NodeReal MegaNode) and Base (Ankr Advanced API), both live 2026-12-04. Five chains have **no** working indexer and their history stays blocked, never faked: **opBNB, Metis, Fantom, Mode, Hemi** — an Etherscan API key or another indexer is an owner decision, not a code fix. (Base was corrected from verified to blocked 2026-12-02, fix-audit-3 Lane D — its Blockscout instance stopped answering browser fetches and Etherscan V2 refuses chain 8453 — then went live 2026-12-04 via Ankr; BSC went live the same day via NodeReal.)
+The full per-chain history table and the indexer provider entries live in [docs/06](../06-tracking/README.md#3-rpc-is-not-an-indexer) ("RPC is not an indexer"), where a reader of history looks. The summary: 30 of 87 chains have verified history — 28 via verified keyless indexers and 2 via keyed ones. The keyless 28 are Bitcoin (mempool.space / Blockstream), Ethereum, Polygon, Arbitrum, Optimism, Celo, Scroll, Aurora (Blockscout instances), Avalanche and Mantle (Routescan), TRON (TronGrid), TON (TonCenter), Solana (Solana RPC), Litecoin (Litecoinspace / BlockCypher), Dogecoin (SoChain / BlockCypher), Linea (Etherscan V2, wired 2026-11-24), Gnosis (gnosisscan.io keyless, `d06a224`, 2026-11-28), Manta, Ronin, Fuse, Syscoin, Songbird, PulseChain, Ethereum Classic, Flare and ZetaChain (Blockscout v2 primary, probed live 2026-12-01, Phase 1A), Aptos (Aptos Labs indexer, live 2026-12-04) and Starknet (Starkscan keyless JSON-RPC, live 2026-12-04). The keyed 2 are BNB Smart Chain (NodeReal MegaNode) and Base (Ankr Advanced API), both live 2026-12-04. Five chains have **no** working indexer and their history stays blocked, never faked: **opBNB, Metis, Fantom, Mode, Hemi** — an Etherscan API key or another indexer is an owner decision, not a code fix. (Base was corrected from verified to blocked 2026-12-02, fix-audit-3 Lane D, its Blockscout instance stopped answering browser fetches and Etherscan V2 refuses chain 8453, then went live 2026-12-04 via Ankr; BSC went live the same day via NodeReal.)
 
 One flag on the Blockscout and Scrollscan hosts: Blockscout moved all API traffic to its keyed Pro API on 1 July 2026 and retired the per-instance APIs the wallet calls keyless — but Lane B probed those same per-instance hosts live on 2026-11-23 and they returned real transactions with no key. The keyless calls work today and are documented as they are; if they stop answering, history on those chains needs a Pro key (free tier: 100,000 credits/day at 5 requests/second, key required; Builder $49/month). See docs/06 for the full note.
 
@@ -614,7 +614,7 @@ One flag on the Blockscout and Scrollscan hosts: Blockscout moved all API traffi
 
 The providers above are all free tiers with unpublished or tight limits, so the app throttles itself — this is why the wallet behaves the way it does under load.
 
-**Refresh limiter — 4 concurrent network calls.** One shared limiter caps balances + history + token balances together at 4 concurrent calls (`REFRESH_CONCURRENCY_LIMIT`, `apps/web/src/state/wallet-context.tsx:796`). Before it, unlocking fired the whole 43-row dashboard at once — about 50 requests in the first second, most of them JSON-RPC against the same free-tier hosts — the free tiers 429'd and the hero read "$0.00 (Partial)". Pure promise queueing, no timers; raise the cap only with a live 429 measurement behind the change.
+**Refresh limiter — 4 concurrent network calls.** One shared limiter caps balances + history + token balances together at 4 concurrent calls (`REFRESH_CONCURRENCY_LIMIT`, `apps/web/src/state/wallet-context.tsx:796`). Before it, unlocking fired the whole 43-row dashboard at once, about 50 requests in the first second, most of them JSON-RPC against the same free-tier hosts, the free tiers 429'd and the hero read "$0.00 (Partial)". Pure promise queueing, no timers; raise the cap only with a live 429 measurement behind the change.
 
 **Read retries — 3 attempts, then stop.** `fetchWithRetry` (wallet-context) retries a failed read-only fetch 3 times with 1s then 2s delays, honouring the provider's `Retry-After` capped at 30s. `withRetry` (`apps/web/src/wallet/retry.ts`) retries 3 attempts inside a 30-second total budget, base delay 200 ms, max 5 s, full jitter, `Retry-After` honoured for rate-limit errors. Only transient failures retry: 429, 5xx, timeouts and network errors. A failed refresh never blanks data — the last good value stays and the failure is reported.
 
@@ -655,7 +655,7 @@ Adopt the Android guide's 14 numbered screens, H.1 to H.14, as the wallet app's 
 
 Use docs/14 section 5.1 as the wallet app's sole canonical fourteen-screen list and permitted-data reference. Review is a required state of the Send flow; Lock is a required app state. Both platform guides must link to this contract instead of restating the full screen list. Platform-specific guidance must refer to the relevant canonical screen or state without defining an alternative inventory.
 
-> **Currency note (updated 2026-12-02, fix-audit-3 C-M16/C-M21; re-verified against `apps/web/src/app/app.tsx`):** the app now also ships Swap, Track and Address book as screens beyond the 14 (`/swap`, `/track`, `/address-book`), Pay and Pay create (`/pay` — the public payer page, outside the AppLayout shell — and `/pay/create`, the merchant create form; S6 payment pages, merged 2026-12-02), Price alerts (`/alerts`) and Activity timeline (`/activity-timeline`), and Lock as a screen as well as a state (`/lock`), plus a catch-all NotFound (`*`) route and a `backup-shares` redirect. In total the app has 25 routes (23 leaf screen routes + the layout parent + the catch-all). See the docs/14 §5.1 update.
+> **Currency note (updated 2026-12-02, fix-audit-3 C-M16/C-M21; re-verified against `apps/web/src/app/app.tsx`):** the app now also ships Swap, Track and Address book as screens beyond the 14 (`/swap`, `/track`, `/address-book`), Pay and Pay create (`/pay`, the public payer page, outside the AppLayout shell, and `/pay/create`, the merchant create form; S6 payment pages, merged 2026-12-02), Price alerts (`/alerts`) and Activity timeline (`/activity-timeline`), and Lock as a screen as well as a state (`/lock`), plus a catch-all NotFound (`*`) route and a `backup-shares` redirect. In total the app has 25 routes (23 leaf screen routes + the layout parent + the catch-all). See the docs/14 §5.1 update.
 
 ### Backup gate and mnemonic handling
 

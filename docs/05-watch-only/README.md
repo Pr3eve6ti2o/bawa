@@ -411,7 +411,7 @@ These limits are the daemon's: the one-shot `derive.js` accepts 21 chain argumen
 
 The daemon trims your `xpub`, Base58-decodes it and separates the final four decoded bytes as the checksum. It hashes the preceding payload twice with SHA-256. The checksum bytes must equal the first four bytes of the second hash before a listed private version triggers rejection.
 
-The eight recognised private version prefixes—the first four decoded bytes, in hex—are:
+The eight recognised private version prefixes,the first four decoded bytes, in hex,are:
 
 - `0488ade4`
 - `049d7878`

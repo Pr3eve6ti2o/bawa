@@ -55,26 +55,26 @@ Run on the merged tree (commit `5da29a8`), Node 22.23.4,
 - `npm run lint`: 0
 - `npm audit`: 0 vulnerabilities
 - Root `npm test`: 0 — after `npm ci` in `tools/hdwallet-gen`. The
-  first attempt in the fresh worktree failed only because
-  `node_modules` was absent there (`MODULE_NOT_FOUND`
-  `@trustwallet/wallet-core`); not a code failure, and not waived —
-  installed and re-run green.
+ first attempt in the fresh worktree failed only because
+ `node_modules` was absent there (`MODULE_NOT_FOUND`
+ `@trustwallet/wallet-core`); not a code failure, and not waived —
+ installed and re-run green.
 - CDP re-verification of the merged tree (Lane E, scripts
-  `cdp-lane-e-verify.mjs`, `cdp-lane-e-compare.mjs`,
-  `cdp-lane-e-devnet.mjs`; results in `cdp/lane-e-results.json`):
-  every item checked and passing at 390 and 1440, including the
-  deep-link runs V1 to V5, the subpath build, the devnet price
-  re-probe after a CoinGecko 429 storm, and a mobile-layout
-  comparison against the saved tag `67c48e2` (no horizontal overflow
-  anywhere; every scroll-height difference is programme scope or
-  inherited).
+ `cdp-lane-e-verify.mjs`, `cdp-lane-e-compare.mjs`,
+ `cdp-lane-e-devnet.mjs`; results in `cdp/lane-e-results.json`):
+ every item checked and passing at 390 and 1440, including the
+ deep-link runs V1 to V5, the subpath build, the devnet price
+ re-probe after a CoinGecko 429 storm, and a mobile-layout
+ comparison against the saved tag `67c48e2` (no horizontal overflow
+ anywhere; every scroll-height difference is programme scope or
+ inherited).
 - E2E (affected specs only): **2 failed** —
-  `item4-qr-share.spec.ts` and `send-disabled.spec.ts`, both failing
-  at wallet creation because `vite preview` 404s
-  `/bawa/assets/*.js` under the new `base: '/bawa/'` (see "Merge
-  notes"). The E2E harness needs to serve the bawa-layout static
-  server or build with `--base /` for E2E runs. That change was not
-  made here; it needs a decision.
+ `item4-qr-share.spec.ts` and `send-disabled.spec.ts`, both failing
+ at wallet creation because `vite preview` 404s
+ `/bawa/assets/*.js` under the new `base: '/bawa/'` (see "Merge
+ notes"). The E2E harness needs to serve the bawa-layout static
+ server or build with `--base /` for E2E runs. That change was not
+ made here; it needs a decision.
 
 
 Next: the merge notes.
@@ -83,28 +83,28 @@ Next: the merge notes.
 In this section you will find the merge notes from Lane E.
 
 - Cherry-pick order from the base `4d8afff`: A2 `95cad71` (clean),
-  C2 `30e2819` (1 conflict), B `c6b1a5e` (2 conflicts), D2 `d370c58`
-  (3 files, 7 conflicts). Every conflict was resolved keeping both
-  lanes' features: C2's item-5 wording on the shared branches, B's
-  pending-link handling plus A2's no-wallet note, D2's compact
-  structure rendering A2's QrCard (never the plain QR), and D2's
-  stepped flow with the item-9 scan icon button on the details step.
-  `tsc` 0 after every pick, plus targeted vitest per pick.
+ C2 `30e2819` (1 conflict), B `c6b1a5e` (2 conflicts), D2 `d370c58`
+ (3 files, 7 conflicts). Every conflict was resolved keeping both
+ lanes' features: C2's item-5 wording on the shared branches, B's
+ pending-link handling plus A2's no-wallet note, D2's compact
+ structure rendering A2's QrCard (never the plain QR), and D2's
+ stepped flow with the item-9 scan icon button on the details step.
+ `tsc` 0 after every pick, plus targeted vitest per pick.
 - Two merge defects found by first-hand `tsc` and vitest and fixed
-  in `d01a603`: Lane D's mnemonic-density work was missing (a
-  cherry-pick carries only the diff, so `d5093f6` never landed) and
-  was ported onto the merged tree keeping C2's copy; D2's
-  `scannerError` plumbing was stale against item 9's QrScanner
-  rewrite and broke `tsc`, so it was removed (the failure message
-  still surfaces inside QrScanner).
+ in `d01a603`: Lane D's mnemonic-density work was missing (a
+ cherry-pick carries only the diff, so `d5093f6` never landed) and
+ was ported onto the merged tree keeping C2's copy; D2's
+ `scannerError` plumbing was stale against item 9's QrScanner
+ rewrite and broke `tsc`, so it was removed (the failure message
+ still surfaces inside QrScanner).
 - Pages-base reconciliation (`5da29a8`): `apps/web/vite.config.ts`
-  is now byte-identical to `panel-rebuild/pages-base` (`cd39306`):
-  `base: '/bawa/'` plus the build-only `<base>` rewrite. Lane B's
-  router basename now resolves to `/bawa`, so routing and asset
-  paths match on a `/bawa/` deployment. Both serves verified: root
-  build and `/bawa/` build, each 200 with matching JS hashes.
+ is now byte-identical to `panel-rebuild/pages-base` (`cd39306`):
+ `base: '/bawa/'` plus the build-only `<base>` rewrite. Lane B's
+ router basename now resolves to `/bawa`, so routing and asset
+ paths match on a `/bawa/` deployment. Both serves verified: root
+ build and `/bawa/` build, each 200 with matching JS hashes.
 - The redundant `panel-rebuild/uiux-r2-mnemonic-watch` branch
-  (`d5093f6`) was deleted after the port, on content equivalence.
+ (`d5093f6`) was deleted after the port, on content equivalence.
 
 
 Next: the branch state.
@@ -139,17 +139,17 @@ Next: the preview and Pages pointers.
 In this section you will find the preview and Pages pointers.
 
 - Durable preview: GitHub Pages — https://pr3eve6ti2o.github.io/bawa/
-  — serves the saved adopt-proper-based build. It does **not** include
-  this programme: the UI/UX work lives on `panel-rebuild/token-gaps`
-  only. To preview the programme, check out `panel-rebuild/token-gaps`
-  and run the web starter locally (`apps/web`: `npm ci`, `npm run dev`).
+ — serves the saved adopt-proper-based build. It does **not** include
+ this programme: the UI/UX work lives on `panel-rebuild/token-gaps`
+ only. To preview the programme, check out `panel-rebuild/token-gaps`
+ and run the web starter locally (`apps/web`: `npm ci`, `npm run dev`).
 - Lane E minted a hash-verified Pinggy tunnel for the merged tree
-  (alt host `ktqtv-2a04-4e41-4c-4e97--1373-4e97.free.pinggy.net`,
-  JS hashes matched dist). Free tunnels expire within about an hour
-  (this one ~18:05 IST 2026-11-23 — expired; the URLs no longer resolve,
-  annotated 2026-11-29, bughunt fix-phase Lane D) and resolve IPv6-only; the owner's
-  DNS cannot resolve them. Do not rely on a tunnel link as the durable
-  preview.
+ (alt host `ktqtv-2a04-4e41-4c-4e97--1373-4e97.free.pinggy.net`,
+ JS hashes matched dist). Free tunnels expire within about an hour
+ (this one ~18:05 IST 2026-11-23 — expired; the URLs no longer resolve,
+ annotated 2026-11-29, bughunt fix-phase Lane D) and resolve IPv6-only; the owner's
+ DNS cannot resolve them. Do not rely on a tunnel link as the durable
+ preview.
 
 
 Next: what is still open.
@@ -171,60 +171,60 @@ Pages preview now serves the token-gaps build (`1a85258`,
 recorded 2026-11-23 unless noted.
 
 - E2E harness versus `base: '/bawa/'` — needs a decision (see Gates).
-  ✓ RESOLVED (see "Resolved since" above): the E2E harness was fixed by deep-audit Lane E (root-base `build:e2e` + `preview:e2e`) and E2E has run on later merged trees. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
+ ✓ RESOLVED (see "Resolved since" above): the E2E harness was fixed by deep-audit Lane E (root-base `build:e2e` + `preview:e2e`) and E2E has run on later merged trees. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 - The camera path itself is unverified on a real device (items 1
-  and 9): headless Chromium denies `getUserMedia`, so the live camera
-  loop was verified only at unit level and through the image-upload
-  path. Needs the owner's phone to confirm a real scan.
+ and 9): headless Chromium denies `getUserMedia`, so the live camera
+ loop was verified only at unit level and through the image-upload
+ path. Needs the owner's phone to confirm a real scan.
 - Receive tagline removed in item 8 — restore it somewhere if the
-  owner misses it.
-  ✓ RESOLVED 2026-11-28 (see "Resolved since" above): restored by fix-all Lane H ("This is your address — share the drawing, keep the keys."). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
+ owner misses it.
+ ✓ RESOLVED 2026-11-28 (see "Resolved since" above): restored by fix-all Lane H ("This is your address — share the drawing, keep the keys.").
 - Token contract tail truncated on one-line rows (item 8): name,
-  symbol and the verified tick stay readable; the full contract stays
-  in the DOM and in Add Token.
+ symbol and the verified tick stay readable; the full contract stays
+ in the DOM and in Add Token.
 - Review and sign steps not CDP-verified (item 8): a fresh disposable
-  wallet holds no funds, so any positive amount is honestly stopped
-  at the details step. Vitest covers the flow with mocked balances.
-  ✓ RESOLVED 2026-11-29 (see the 2026-12-01 update in "Resolved since" above): review + sign proven by the first live mainnet send (OP Mainnet, tx `0x51fb1b…682a05`, block 160,185,250). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
+ wallet holds no funds, so any positive amount is honestly stopped
+ at the details step. Vitest covers the flow with mocked balances.
+ ✓ RESOLVED 2026-11-29 (see the 2026-12-01 update in "Resolved since" above): review + sign proven by the first live mainnet send (OP Mainnet, tx `0x51fb1b…682a05`, block 160,185,250).
 - CoinGecko keyless feed is rate-limited on the shared VM IP (429s
-  seen during probes). The app retries and degrades honestly ("Price
-  error", "Partial total").
+ seen during probes). The app retries and degrades honestly ("Price
+ error", "Partial total").
 - Word grid at exactly 1024 px has about 34 px slack for the worst
-  case word (item 4). Worth one glance if the owner checks a 1024 px
-  viewport.
+ case word (item 4). Worth one glance if the owner checks a 1024 px
+ viewport.
 - `--font-mono` names "JetBrains Mono", which is not bundled
-  (pre-existing, out of scope for items 4 and 5).
-  ✓ RESOLVED: JetBrains Mono IS bundled — `@fontsource/jetbrains-mono/400.css` is imported in `apps/web/src/ui/styles/globals.css:24`. (Marked by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F37.)
+ (pre-existing, out of scope for items 4 and 5).
+ ✓ RESOLVED: JetBrains Mono IS bundled — `@fontsource/jetbrains-mono/400.css` is imported in `apps/web/src/ui/styles/globals.css:24`. (Marked by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F37.)
 - The import-wallet path has no "Continue to your send" button (item
-  2). After importing, the user returns through the Send tab, where
-  the stored link resumes. Verified in unit tests, not end to end in
-  CDP.
-  ✓ RESOLVED: the button exists — `apps/web/src/screens/wallet-ready-actions.tsx:22`, tested in `import-wallet.test.tsx:886`. (Marked by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F37.)
+ 2). After importing, the user returns through the Send tab, where
+ the stored link resumes. Verified in unit tests, not end to end in
+ CDP.
+ ✓ RESOLVED: the button exists — `apps/web/src/screens/wallet-ready-actions.tsx:22`, tested in `import-wallet.test.tsx:886`.
 - External wallet apps were not tested for deep links (item 2). This
-  lane covers the Bawa web link only.
+ lane covers the Bawa web link only.
 - Mobile Receive screen 40 px shorter than the saved mobile build —
-  DECIDED 2026-11-23 ~14:17 IST: the owner tapped "Keep the 40 px
-  fix". The P8 dead-space removal stays; do not re-ask. (Reverify
-  lane 1, 2026-11-23: the fix itself had been lost from the token-gaps
-  tree by the Receive rework — restored in `receive.tsx`, see
-  `docs/REVERIFY-CHECKLIST.md` item R-14.)
+ DECIDED 2026-11-23 ~14:17 IST: the owner tapped "Keep the 40 px
+ fix". The P8 dead-space removal stays; do not re-ask. (Reverify
+ lane 1, 2026-11-23: the fix itself had been lost from the token-gaps
+ tree by the Receive rework — restored in `receive.tsx`, see
+ `docs/REVERIFY-CHECKLIST.md` item R-14.)
 - Devnet exception E1 expires 2027-02-20 — renew or remove devnet by
-  then (removal checklist in `docs/DECISIONS.md` §9).
+ then (removal checklist in `docs/DECISIONS.md` §9).
 - TON Issue 5 (first send from a fresh wallet cannot deploy — no
-  state init in the signed BOC) and Issue 6 (`/track` cannot resolve
-  the TON message hash shown as "Transaction") — see
-  `DEVNET-ISSUES.md`. Both block mainnet TON behaviour too, not just
-  devnet.
-  ✓ RESOLVED 2026-11-28 (see "Resolved since" above): Issue 5 CLOSED with live proof, Issue 6 FIXED. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
+ state init in the signed BOC) and Issue 6 (`/track` cannot resolve
+ the TON message hash shown as "Transaction") — see
+ `DEVNET-ISSUES.md`. Both block mainnet TON behaviour too, not just
+ devnet.
+ ✓ RESOLVED 2026-11-28 (see "Resolved since" above): Issue 5 CLOSED with live proof, Issue 6 FIXED.
 - Out of scope, unchanged: M-39 (GUI TON withdrawal), broadcast
-  authorisation (mainnet broadcast still disabled), Android Gradle
-  build (no SDK/JDK on gray-pinee).
+ authorisation (mainnet broadcast still disabled), Android Gradle
+ build (no SDK/JDK on gray-pinee).
 
-  Correction (2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F14):
-  "mainnet broadcast still disabled" no longer holds — EVM broadcast is
-  implemented via the single Send tap (DECISIONS.md §73); the first live
-  mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b…682a05`).
-  Non-EVM chains still cannot broadcast.
+ Correction (2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F14):
+ "mainnet broadcast still disabled" no longer holds — EVM broadcast is
+ implemented via the single Send tap (DECISIONS.md §73); the first live
+ mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b…682a05`).
+ Non-EVM chains still cannot broadcast.
 
 
 Next: safety.

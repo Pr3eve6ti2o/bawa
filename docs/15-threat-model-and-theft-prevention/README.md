@@ -29,7 +29,7 @@ Explanation.
 
 ## Who this chapter is for
 
-This chapter is for a holder of a self-custody wallet who needs the threats named plainly — phishing, fake apps, SIM swap, address poisoning, malware, supply-chain compromise, weak generation — and the free and paid fixes that answer them. After reading it you will be able to establish your threat model and trust boundary, respond to recovery-material exposure, recognise the attack patterns that actually steal funds, apply the fixes mapped to each threat, work the personal security checklist for your risk level, and run the incident-response playbook when something goes wrong.
+This chapter is for a holder of a self-custody wallet who needs the threats named plainly, phishing, fake apps, SIM swap, address poisoning, malware, supply-chain compromise, weak generation, and the free and paid fixes that answer them. After reading it you will be able to establish your threat model and trust boundary, respond to recovery-material exposure, recognise the attack patterns that actually steal funds, apply the fixes mapped to each threat, work the personal security checklist for your risk level, and run the incident-response playbook when something goes wrong.
 
 **Prerequisites.** Read [docs/01](../01-fundamentals/README.md) (what the recovery material is and why it matters) and [docs/08](../08-security-recovery/README.md) (backup, recovery, incident response) first. Read [SECURITY.md](../SECURITY.md) for the wider threat model, trust boundaries, secret-handling rules and known limitations — this chapter is the explanation around it, not a replacement.
 
@@ -324,7 +324,7 @@ Prices change; check the vendor's current pricing before choosing.
 Next: the personal security checklist by risk level.
 ## Personal security checklist by risk level
 
-In this section you will learn the personal security checklist by risk level — small holder, serious holder, business or treasury — so you do what your risk level requires and nothing you do not need.
+In this section you will learn the personal security checklist by risk level, small holder, serious holder, business or treasury, so you do what your risk level requires and nothing you do not need.
 
 The levels are cumulative. The small-holder baseline is mandatory, regardless of balance.
 

@@ -7,9 +7,9 @@
 ## Contents
 
 - [Known failure modes](#known-failure-modes)
-  - [1. Rate limiting (HTTP 429)](#1-rate-limiting-http-429)
-  - [2. Slow first load](#2-slow-first-load)
-  - [3. `seqno` / validity edge cases](#3-seqno--validity-edge-cases)
+ - [1. Rate limiting (HTTP 429)](#1-rate-limiting-http-429)
+ - [2. Slow first load](#2-slow-first-load)
+ - [3. `seqno` / validity edge cases](#3-seqno--validity-edge-cases)
 - [What not to do](#what-not-to-do)
 
 ## Known failure modes
@@ -29,11 +29,11 @@ TON is the slowest adapter on a cold start. A balance that takes several seconds
 - **Symptom:** "Loading TON balance…" for more than ~10 seconds.
 - **Triage:** check whether the state moves to `zero` / `available` (healthy, just slow) or to `error` (see §1). A whole-dashboard "Balance unavailable" episode that clears on its own after ~10 seconds without action is the sequenced-retry behaviour, not a bug — the dashboard briefly shows the pre-settlement state and then the real values arrive. The failure mode here is misdiagnosis: treating a slow-but-healthy load as a bug and "fixing" it by changing the sequencing that §1 depends on.
 
-### 3. `seqno` / validity edge cases
+### 3`seqno` / validity edge cases
 
 The TON adapter validates TonCenter payloads with shape checks (`getAddressBalance`, `getAddressState`, seqno stack). A malformed payload is reported as `error`, never accepted silently. If a TON history entry shows an impossible timestamp or a seqno of 0 with a bogus validity, that is a payload-validation failure: record the sanitised reason and the payload shape (never the address or balance), and treat it as an adapter bug, not a network blip.
 
-The distinction matters because the fix is different: a network blip is fixed by waiting and retrying, while a payload-validation failure means the adapter's assumptions about TonCenter's response shape are wrong and the adapter code needs changing. `seqno` is TON's sequence number for an account — it increments with each transaction — so a seqno of 0 on an account with history is impossible, and an impossible timestamp is the same class of signal: the payload does not mean what the adapter thinks it means.
+The distinction matters because the fix is different: a network blip is fixed by waiting and retrying, while a payload-validation failure means the adapter's assumptions about TonCenter's response shape are wrong and the adapter code needs changing. `seqno` is TON's sequence number for an account, it increments with each transaction, so a seqno of 0 on an account with history is impossible, and an impossible timestamp is the same class of signal: the payload does not mean what the adapter thinks it means.
 
 ## What not to do
 

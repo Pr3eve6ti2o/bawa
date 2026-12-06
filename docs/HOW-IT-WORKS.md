@@ -23,7 +23,7 @@ belong in the diagram.
 
 ## Who this page is for
 
-This page is for a reader who wants the whole repository in plain terms — how it works, how it starts, and what it can do — before diving into any single guide. After reading it you will be able to explain the repository in one paragraph, read the three diagrams (system map, keys and vault, balances/prices/flows), run the wallet, and trace every box in every diagram to a real file.
+This page is for a reader who wants the whole repository in plain terms, how it works, how it starts, and what it can do, before diving into any single guide. After reading it you will be able to explain the repository in one paragraph, read the three diagrams (system map, keys and vault, balances/prices/flows), run the wallet, and trace every box in every diagram to a real file.
 
 **Two formats, one architecture.** The same architecture is drawn as hand-crafted SVG at the top of the [README](../README.md) — those diagrams render everywhere, including the GitHub mobile app. This page carries the same content as Mermaid text: editable, diffable, and rendered by github.com in a browser. The diagrams are kept small on purpose: nine nodes at most per diagram, so they stay readable and inside GitHub's rendering limits. Known trade-off, stated plainly: the GitHub mobile app shows Mermaid blocks as raw code, not as a rendered diagram. The diagrams render on github.com in a browser (desktop and mobile web). That is why both formats exist, and the owner ordered both (2026-11-23).
 
@@ -42,7 +42,7 @@ Next: the repository in one paragraph.
 In this section you will learn the repository in one paragraph: the guide, the example web wallet, and what each one is for.
 
 The **guide** (`docs/`, sixteen sections, plus the machine-readable
-`registry/`) tells a person — or an AI agent — how to build a complete
+`registry/`) tells a person, or an AI agent, how to build a complete
 professional wallet from resources that actually exist. The **example
 web wallet** (`apps/web/`) is the working proof of that guide: a fully
 functional example wallet built using it. It creates a real HD wallet in
@@ -144,80 +144,80 @@ removable without touching mainnet behaviour.
 What each part means, in the wallet's own terms:
 
 - **Guide and registry** — sixteen sections (`docs/01-fundamentals/`
-  through `docs/16-security-decision-guide/`) plus four machine-readable
-  registries (`capabilities.json`, `engines.json`, `profiles.json`,
-  `ui.json`). The builder (`scripts/build-wallet.mjs`, or the menu
-  launcher `tools/bawa_cli.py`) turns one plain request — "Create a Web
-  wallet" — into a real project from those resources. The guide covers
-  the full Trust Wallet Core registry of 168 chains; the example wallet
-  ships with 87 in the registry, 22 enabled by default.
+ through `docs/16-security-decision-guide/`) plus four machine-readable
+ registries (`capabilities.json`, `engines.json`, `profiles.json`,
+ `ui.json`). The builder (`scripts/build-wallet.mjs`, or the menu
+ launcher `tools/bawa_cli.py`) turns one plain request — "Create a Web
+ wallet" — into a real project from those resources. The guide covers
+ the full Trust Wallet Core registry of 168 chains; the example wallet
+ ships with 87 in the registry, 22 enabled by default.
 - **Wallet Core 4.9.3** — Trust Wallet Core as WASM, loaded by
-  `loadCore`. It owns the mnemonic, the derivation and the address
-  checks; the app never implements cryptography itself.
+ `loadCore`. It owns the mnemonic, the derivation and the address
+ checks; the app never implements cryptography itself.
 - **24-word phrase** — `createWallet` takes 32 random bytes from the
-  browser's secure random source and opens one HD wallet from them; the
-  mnemonic is exactly 24 words. One phrase, one account, one wallet
-  identity: there is no keypair per token and no single address that
-  works on every chain.
+ browser's secure random source and opens one HD wallet from them; the
+ mnemonic is exactly 24 words. One phrase, one account, one wallet
+ identity: there is no keypair per token and no single address that
+ works on every chain.
 - **87 addresses** — `deriveAddresses` opens the one HD wallet and
-  derives one address per chain. 57 chains share the
-  `m/44'/60'/0'/0/0` key — 56 EVM chains, which render it as the same
-  0x address, plus Injective (Cosmos, same key, bech32 address).
-  Ronin shares the key with a `ronin:` prefix. The rest have their own
-  paths: Bitcoin `m/84'/0'/0'/0/0`, Litecoin `m/84'/2'/0'/0/0`, TRON
-  `m/44'/195'/0'/0/0`, Dogecoin `m/44'/3'/0'/0/0`, TON `m/44'/607'/0'`
-  (Wallet V4 R2, workchain 0), Solana `m/44'/501'/0'`. Both are
-  account-0 paths: per-account derivation rotates them — Solana to a
-  fresh address per account, TON to a second address — while the phrase
-  stays the same (`deriveAddressesAt`, `core.ts:535`; `pathFor`,
-  `chains.ts:76`).
+ derives one address per chain. 57 chains share the
+ `m/44'/60'/0'/0/0` key — 56 EVM chains, which render it as the same
+ 0x address, plus Injective (Cosmos, same key, bech32 address).
+ Ronin shares the key with a `ronin:` prefix. The rest have their own
+ paths: Bitcoin `m/84'/0'/0'/0/0`, Litecoin `m/84'/2'/0'/0/0`, TRON
+ `m/44'/195'/0'/0/0`, Dogecoin `m/44'/3'/0'/0/0`, TON `m/44'/607'/0'`
+ (Wallet V4 R2, workchain 0), Solana `m/44'/501'/0'`. Both are
+ account-0 paths: per-account derivation rotates them — Solana to a
+ fresh address per account, TON to a second address — while the phrase
+ stays the same (`deriveAddressesAt`, `core.ts:535`; `pathFor`,
+ `chains.ts:76`).
 - **Vault** — the phrase is stored in `bawa-vault` as an envelope
-  (`version`, `kdf`, `saltB64`, `ivB64`, `ciphertextB64`) encrypted with
-  AES-GCM-256 under a key derived by PBKDF2 with 600,000 iterations
-  (SHA-256). No plaintext secret is stored anywhere. There is no auto-unlock and no stored key (owner order 2026-11-28, `a606beb`): the vault unlocks by password only, the password is optional, and the derived key lives in memory only while the vault is open; any legacy `bawa-vault-key` entry is deleted on boot, never read. Backups live in `bawa-vault-backup`, accounts in
-  `bawa-vault-accounts:v1`.
+ (`version`, `kdf`, `saltB64`, `ivB64`, `ciphertextB64`) encrypted with
+ AES-GCM-256 under a key derived by PBKDF2 with 600,000 iterations
+ (SHA-256). No plaintext secret is stored anywhere. There is no auto-unlock and no stored key (owner order 2026-11-28, `a606beb`): the vault unlocks by password only, the password is optional, and the derived key lives in memory only while the vault is open; any legacy `bawa-vault-key` entry is deleted on boot, never read. Backups live in `bawa-vault-backup`, accounts in
+ `bawa-vault-accounts:v1`.
 - **Watch-only** — instead of a phrase, the wallet stores only public
-  extended keys (`bawa-watch-only-xpubs`) and derives addresses from
-  them, so it can show balances without ever holding a secret.
-  Watch-only is mainnet-only.
+ extended keys (`bawa-watch-only-xpubs`) and derives addresses from
+ them, so it can show balances without ever holding a secret.
+ Watch-only is mainnet-only.
 - **14 adapter modules** — one per family (Bitcoin, Ethereum, TRON,
-  TON, Solana, Litecoin, Dogecoin, Aptos, Starknet) plus the generic EVM adapter
-  (`evm.ts`), which serves all 61 EVM chains (every chain carrying an
-  `evmChainId`, Filecoin included — the transaction signer covers 60,
-  `EVM_TX_CHAINS`, Filecoin excluded), `token-balances`
-  for token reads, the shared UTXO helpers (`utxo-shared.ts`), and the
-  keyed history adapters (`ankr.ts` for Base, `nodereal.ts` for BNB Smart
-  Chain) — each talking to public RPC endpoints
-  (up to three per chain in the registry, with fallbacks; a custom
-  endpoint can be added per chain, at most three in total). The full
-  per-chain endpoint table, the history indexers and the rate limits the
-  app enforces on itself are in [docs/13](13-wallet-app-architecture/README.md#live-services-the-app-is-built-from)
-  and [docs/06](06-tracking/README.md#3-rpc-is-not-an-indexer).
+ TON, Solana, Litecoin, Dogecoin, Aptos, Starknet) plus the generic EVM adapter
+ (`evm.ts`), which serves all 61 EVM chains (every chain carrying an
+ `evmChainId`, Filecoin included — the transaction signer covers 60,
+ `EVM_TX_CHAINS`, Filecoin excluded), `token-balances`
+ for token reads, the shared UTXO helpers (`utxo-shared.ts`), and the
+ keyed history adapters (`ankr.ts` for Base, `nodereal.ts` for BNB Smart
+ Chain) — each talking to public RPC endpoints
+ (up to three per chain in the registry, with fallbacks; a custom
+ endpoint can be added per chain, at most three in total). The full
+ per-chain endpoint table, the history indexers and the rate limits the
+ app enforces on itself are in [docs/13](13-wallet-app-architecture/README.md#live-services-the-app-is-built-from)
+ and [docs/06](06-tracking/README.md#3-rpc-is-not-an-indexer).
 - **Balances from public RPCs** — the dashboard refreshes every enabled
-  chain's balance from its adapter. A failed fetch shows as unavailable,
-  never as zero or as a made-up number.
+ chain's balance from its adapter. A failed fetch shows as unavailable,
+ never as zero or as a made-up number.
 - **Prices** — CoinGecko first for listed assets, with a 10-minute
-  cache. When a CoinGecko quote is stale or missing, native assets fall
-  back to CoinLore and Coinbase (LTC only); unlisted tokens fall back to
-  DexScreener (EVM, Solana, TRON) and TonAPI rates (TON Jettons). When
-  no source has a price, the wallet says the price is unavailable. The
-  full per-provider entries, with free and paid tiers, are in
-  [ADR-0007](adr/0007-price-feed-provider.md).
+ cache. When a CoinGecko quote is stale or missing, native assets fall
+ back to CoinLore and Coinbase (LTC only); unlisted tokens fall back to
+ DexScreener (EVM, Solana, TRON) and TonAPI rates (TON Jettons). When
+ no source has a price, the wallet says the price is unavailable. The
+ full per-provider entries, with free and paid tiers, are in
+ [ADR-0007](adr/0007-price-feed-provider.md).
 - **Receive and Send** — Receive shows the address and QR code for any
-  chain. Send builds the transaction offline and signs it
-  (`createTransactionIntent`), then broadcasts on EVM chains via the single Send tap (`broadcastSigned`, `send.ts:2093`) — the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`). Non-EVM chains still cannot broadcast.
-  (Test-only sending lives in devnet mode, above.)
+ chain. Send builds the transaction offline and signs it
+ (`createTransactionIntent`), then broadcasts on EVM chains via the single Send tap (`broadcastSigned`, `send.ts:2093`) — the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`). Non-EVM chains still cannot broadcast.
+ (Test-only sending lives in devnet mode, above.)
 - **Track transactions** — look up a transaction by hash on Bitcoin,
-  Ethereum, TRON, and TON (and other chains through their adapters) and
-  see its confirmations and status.
+ Ethereum, TRON, and TON (and other chains through their adapters) and
+ see its confirmations and status.
 - **Add Token by contract address** — add any token, listed or not: the
-  wallet reads its real name, symbol, and balance from the chain, and
-  its price where a source has one. Custom tokens are stored in
-  `bawa:custom-tokens:v1`.
-- **Networks — connections** — the Networks screen (`/networks`) is the
-  one place to see and change how the wallet connects: every chain's
-  RPC endpoints, the price sources, and the history source per chain.
-  See "Networks: connections, prices and history" below.
+ wallet reads its real name, symbol, and balance from the chain, and
+ its price where a source has one. Custom tokens are stored in
+ `bawa:custom-tokens:v1`.
+- **Networks, connections**, the Networks screen (`/networks`) is the
+ one place to see and change how the wallet connects: every chain's
+ RPC endpoints, the price sources, and the history source per chain.
+ See "Networks: connections, prices and history" below.
 
 ### Networks: connections, prices and history
 
@@ -226,55 +226,55 @@ Security screen, which is about the vault and the recovery phrase.
 Everything here is plain language, one screen, no jargon.
 
 - **RPC endpoints** — for each chain, the addresses the wallet asks for
-  balances, in the order it tries them. The first one is labelled
-  Primary, the next ones Backup. When one is down the wallet tries the
-  next on its own. Dogecoin keeps its built-in pair and takes no custom
-  address.
+ balances, in the order it tries them. The first one is labelled
+ Primary, the next ones Backup. When one is down the wallet tries the
+ next on its own. Dogecoin keeps its built-in pair and takes no custom
+ address.
 - **Use backup** — switches one chain to its backup address, and
-  refreshes the balance straight away so you can see it work. **Switch
-  all to backup** does the same for every chain that has a backup.
+ refreshes the balance straight away so you can see it work. **Switch
+ all to backup** does the same for every chain that has a backup.
 - **Use this one** — makes any listed address the one the wallet tries
-  first. This is how a custom address you added becomes the one in use.
+ first. This is how a custom address you added becomes the one in use.
 - **Add RPC** — add your own address for the chosen chain. It must be
-  `https`, with no key or password in it. Only addresses on the wallet's
-  built-in allowed list can be used — the browser blocks any other
-  address, so the screen says so instead of storing an entry that could
-  never work. The well-known public addresses that are allowed
-  (Flashbots and dRPC for Ethereum) are offered as one-tap buttons.
+ `https`, with no key or password in it. Only addresses on the wallet's
+ built-in allowed list can be used — the browser blocks any other
+ address, so the screen says so instead of storing an entry that could
+ never work. The well-known public addresses that are allowed
+ (Flashbots and dRPC for Ethereum) are offered as one-tap buttons.
 - **Check / Check all connections** — asks each address, live from this
-  browser, whether it answers for the right chain, and shows the answer
-  next to it: "Working · block 26,480,090 · 74 ms", or "Not answering"
-  with the reason. A dead backup shows up here honestly instead of
-  hiding behind its Backup label.
+ browser, whether it answers for the right chain, and shows the answer
+ next to it: "Working · block 26,480,090 · 74 ms", or "Not answering"
+ with the reason. A dead backup shows up here honestly instead of
+ hiding behind its Backup label.
 - **Last balance from …** — under each chain, the address that actually
-  answered the last balance, with the time. This is the proof a switch
-  worked, not just the label.
+ answered the last balance, with the time. This is the proof a switch
+ worked, not just the label.
 - **History** — under each chain, the source the wallet reads past
-  transactions from, or "no working source — history unavailable for
-  this chain" where none is wired. Six chains have no working history
-  source (BNB Chain, opBNB, Metis, Fantom, Mode, Hemi); their
-  history stays unavailable, never faked. Gnosis was the fifth — fixed
-  2026-11-28 via keyless gnosisscan.io (`d06a224`); the owner ordered
-  the fix for the remaining four on 2026-11-28 (~13:56 IST) — they need
-  a keyed source, and no key is invented. (Update 2026-12-01, Lane C docs refresh: Mode and Hemi joined the blocked set in Phase 1A, so six chains are blocked now; the keyed-source decision for them still needs the owner's word.)
+ transactions from, or "no working source — history unavailable for
+ this chain" where none is wired. Six chains have no working history
+ source (BNB Chain, opBNB, Metis, Fantom, Mode, Hemi); their
+ history stays unavailable, never faked. Gnosis was the fifth — fixed
+ 2026-11-28 via keyless gnosisscan.io (`d06a224`); the owner ordered
+ the fix for the remaining four on 2026-11-28 (~13:56 IST) — they need
+ a keyed source, and no key is invented. (Update 2026-12-01, Lane C docs refresh: Mode and Hemi joined the blocked set in Phase 1A, so six chains are blocked now; the keyed-source decision for them still needs the owner's word.)
 - **Prices** — the order the wallet tries for prices: CoinGecko first
-  for every chain, then CoinLore (75 chains), DexScreener (13 chains,
-  from the on-chain price of the wrapped coin), Coinbase (47 chains)
-  and TonAPI for TON (`priceFallbackSourcesFor`,
-  `apps/web/src/wallet/price-fallbacks.ts:382`). Twelve chains have no
-  CoinLore id — fraxtal, ltc, matic, monad, pulsechain, rootstock,
-  songbird, telos, ton, velas, xdc, zetachain — and are covered by the
-  other legs; seven chains (fraxtal, pulsechain, rootstock, songbird,
-  telos, velas, xdc) are CoinGecko-only, with no fallback source, so
-  their price shows unavailable when CoinGecko fails. Pulsechain and
-  telos declare a DexScreener chain id in their chain records but have
-  no wrapped-token entry, so their DexScreener leg cannot run as
-  written. The card also counts, from the prices already on this device,
-  which source is pricing each chain right now; each asset row names the
-  source that priced it.
+ for every chain, then CoinLore (75 chains), DexScreener (13 chains,
+ from the on-chain price of the wrapped coin), Coinbase (47 chains)
+ and TonAPI for TON (`priceFallbackSourcesFor`,
+ `apps/web/src/wallet/price-fallbacks.ts:382`). Twelve chains have no
+ CoinLore id — fraxtal, ltc, matic, monad, pulsechain, rootstock,
+ songbird, telos, ton, velas, xdc, zetachain — and are covered by the
+ other legs; seven chains (fraxtal, pulsechain, rootstock, songbird,
+ telos, velas, xdc) are CoinGecko-only, with no fallback source, so
+ their price shows unavailable when CoinGecko fails. Pulsechain and
+ telos declare a DexScreener chain id in their chain records but have
+ no wrapped-token entry, so their DexScreener leg cannot run as
+ written. The card also counts, from the prices already on this device,
+ which source is pricing each chain right now; each asset row names the
+ source that priced it.
 - **Reset all to defaults** — puts every chain back to the addresses the
-  wallet ships with. Changes are stored on this device only
-  (`bawa-rpc-overrides:v1`).
+ wallet ships with. Changes are stored on this device only
+ (`bawa-rpc-overrides:v1`).
 
 
 Next: running it.
@@ -287,22 +287,22 @@ The full step-by-step version, verified from a clean checkout, is
 
 1. **Clone** — `git clone https://github.com/Pr3eve6ti2o/bawa.git`.
 2. **Install** — `cd apps/web && npm ci`. Node 22 is required
-   (`apps/web/.npmrc` sets `engine-strict=true`, so any other Node
-   fails here).
+ (`apps/web/.npmrc` sets `engine-strict=true`, so any other Node
+ fails here).
 3. **Build** — `npm run build`. This type-checks, builds with Vite,
-   copies the wallet-core WASM file, and checks its SHA-256 against the
-   pinned `@trustwallet/wallet-core` 4.9.3 release.
+ copies the wallet-core WASM file, and checks its SHA-256 against the
+ pinned `@trustwallet/wallet-core` 4.9.3 release.
 4. **Run** — `npm run preview` serves the built app at
-   `http://localhost:4173` (`npm run dev` instead for hot reload on
-   `http://localhost:5173`). Note (2026-11-28): wallet creation under `npm run dev` was broken —
-   the wallet-core WASM 404d in dev — and is fixed at token-gaps `ae07a45`
-   (2026-11-28); `npm run dev` now serves the WASM under `/bawa/` and wallet
-   creation works.
+ `http://localhost:4173` (`npm run dev` instead for hot reload on
+ `http://localhost:5173`). Note (2026-11-28): wallet creation under `npm run dev` was broken —
+ the wallet-core WASM 404d in dev — and is fixed at token-gaps `ae07a45`
+ (2026-11-28); `npm run dev` now serves the WASM under `/bawa/` and wallet
+ creation works.
 5. **Welcome screen** — create a wallet, import one, or add a
-   watch-only wallet.
+ watch-only wallet.
 6. **Dashboard** — a fresh wallet opens on 22 native assets plus 22
-   default tokens, grouped by token across chains into 22 rows. A balance shows as unavailable when its
-   provider cannot be reached; it is never shown as an invented figure.
+ default tokens, grouped by token across chains into 22 rows. A balance shows as unavailable when its
+ provider cannot be reached; it is never shown as an invented figure.
 
 No account, no API key, and no funds are needed. Everything runs
 locally; balances come from public read-only endpoints.
@@ -354,18 +354,18 @@ Next: how this page was verified.
 In this section you will find how this page was verified — what was checked, and what the check covered.
 
 - All three Mermaid blocks were rendered to SVG with
-  `@mermaid-js/mermaid-cli` 12.2.0, installed persistently at
-  `/home/boxd/node22/bin/mmdc` on the development VM (Node v22.23.4,
-  headless Chromium from the Puppeteer cache) — see `docs/TOOLS.md`.
-  A successful render proves the syntax is valid Mermaid that
-  GitHub's renderer can also parse. The rendered SVGs contain every
-  node label from all three diagrams.
+ `@mermaid-js/mermaid-cli` 12.2.0, installed persistently at
+ `/home/boxd/node22/bin/mmdc` on the development VM (Node v22.23.4,
+ headless Chromium from the Puppeteer cache) — see `docs/TOOLS.md`.
+ A successful render proves the syntax is valid Mermaid that
+ GitHub's renderer can also parse. The rendered SVGs contain every
+ node label from all three diagrams.
 - Both hand-crafted SVGs in `docs/diagrams/` were rendered in headless
-  Chromium and viewed as screenshots at README width (900 px) and at
-  mobile width (390 px). The architecture SVG is legible at README
-  width; the explainer SVG stays legible at mobile width.
+ Chromium and viewed as screenshots at README width (900 px) and at
+ mobile width (390 px). The architecture SVG is legible at README
+ width; the explainer SVG stays legible at mobile width.
 - Every box was checked against the file listed for it in the trace
-  table above, in the `panel-rebuild/finish-product` tree at the time of
-  writing. No module or flow in any diagram is invented.
+ table above, in the `panel-rebuild/finish-product` tree at the time of
+ writing. No module or flow in any diagram is invented.
 - The README embeds both SVGs at the top, right after the one-line
-  description; this page is linked from there.
+ description; this page is linked from there.

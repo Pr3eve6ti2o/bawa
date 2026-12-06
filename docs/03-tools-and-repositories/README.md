@@ -36,7 +36,7 @@ This document is for a reader who needs to pick the right repository or tool for
 
 ## 1. What this document decides
 
-In this section you will learn the one rule that governs the whole document — one owner per job — and what 'recommended' does and does not mean.
+In this section you will learn the one rule that governs the whole document, one owner per job, and what 'recommended' does and does not mean.
 
 Choose one owner per job. “Recommended” means a sensible place to start for this specific job, not the only valid choice.
 
@@ -142,7 +142,7 @@ Next: §6 snapshots the current infrastructure providers.
 
 In this section you will find a dated snapshot (5 October 2026) of the infrastructure providers in use, and where the free-or-paid decision tables live.
 
-Snapshot: 5 October 2026. See §10 for the pricing rule. For the Free/Paid decision tables per chain and per service — which option is free, which is paid, what the limit is, and what to do when the free tier runs out — see [Free or Paid](../FREE-PAID-GUIDE.md).
+Snapshot: 5 October 2026. See §10 for the pricing rule. For the Free/Paid decision tables per chain and per service, which option is free, which is paid, what the limit is, and what to do when the free tier runs out, see [Free or Paid](../FREE-PAID-GUIDE.md).
 
 | Provider | Entry point | Typical reason |
 | --- | --- | --- |
@@ -171,7 +171,7 @@ Keep it in the test/reference layer only — not as a second production wallet e
 Next: §8 separates the Assets metadata repository from the wallet.
 ## 8. Trust Wallet Assets is a metadata repository, not a wallet
 
-In this section you will learn why Trust Wallet Assets must never be confused with a wallet, and how the four responsibilities — keys, metadata, state, application records — stay separate.
+In this section you will learn why Trust Wallet Assets must never be confused with a wallet, and how the four responsibilities, keys, metadata, state, application records, stay separate.
 
 Trust Wallet Assets (`trustwallet/assets`) holds token metadata, logos, and token lists. Do not use it for wallet derivation, key management, signing, or transaction handling.
 
@@ -223,9 +223,9 @@ In this section you will learn the pricing rule for the whole guide set: price f
 
 Prices appear in exactly ONE place in this guide set: the costs reference in `docs/08-security-recovery`, labelled as an indicative snapshot dated 30 October 2026, recheck-required, not current quotations, with the recheck warning kept verbatim. No price figure is copied anywhere else in the guide set. No pricing page is cited anywhere. Before relying on any figure, re-check it against the vendor's current published pricing and re-date the snapshot; never supply a revised price without a source check. Review trigger: any figure older than its stated snapshot date, or any vendor pricing change, triggers a re-check. `docs/06` and `docs/16` point here, not at figures.
 
-Lane C note, 2026-11-24 (owner order, FIX-ALL programme): this rule is scoped, not broken, by the service entries added the same day. The owner ordered every provider the wallet is built from documented with its free tier and what its paid tier gives, verified from the provider's own pages. Those tier figures — with their source pages and the 2026-11-24 check date — live only in the service entries in docs/13, docs/06 and ADR-0007, and nowhere else. This section still governs every other cost figure in the guide set: no other price figure is added anywhere, and a tier figure older than its stated check date (or changed on the vendor's page) triggers the same re-check.
+Lane C note, 2026-11-24 (owner order, FIX-ALL programme): this rule is scoped, not broken, by the service entries added the same day. The owner ordered every provider the wallet is built from documented with its free tier and what its paid tier gives, verified from the provider's own pages. Those tier figures, with their source pages and the 2026-11-24 check date, live only in the service entries in docs/13, docs/06 and ADR-0007, and nowhere else. This section still governs every other cost figure in the guide set: no other price figure is added anywhere, and a tier figure older than its stated check date (or changed on the vendor's page) triggers the same re-check.
 
-Amendment 2026-12-05 (UI + Docs 20h programme, Lane D, owner order §4): the rule is scoped a second time. The per-chain and per-service Free/Paid decision tables — the tables the owner ordered in §4 of the programme prompt — now live in the [Free or Paid guide](../FREE-PAID-GUIDE.md), which is the canonical home for Free/Paid tier figures alongside the service entries in docs/13, docs/06 and ADR-0007. The guide summarises those entries and links to them; it does not copy their numbers a second time. The same re-check rule applies to every figure in the guide: a figure older than its stated check date, or changed on the vendor's page, triggers a re-check. No price or limit figure is added anywhere else in the guide set.
+Amendment 2026-12-05 (UI + Docs 20h programme, Lane D, owner order §4): the rule is scoped a second time. The per-chain and per-service Free/Paid decision tables, the tables the owner ordered in §4 of the programme prompt, now live in the [Free or Paid guide](../FREE-PAID-GUIDE.md), which is the canonical home for Free/Paid tier figures alongside the service entries in docs/13, docs/06 and ADR-0007. The guide summarises those entries and links to them; it does not copy their numbers a second time. The same re-check rule applies to every figure in the guide: a figure older than its stated check date, or changed on the vendor's page, triggers a re-check. No price or limit figure is added anywhere else in the guide set.
 
 
 Next: §11 lists the canonical sources for everything named in this document.
@@ -257,7 +257,7 @@ Next: §12 lists only the repositories and services the wallet and guide verifia
 
 In this section you will find only the repositories and services the wallet code or the guide verifiably draws from — with the licence and what was taken. Anything merely considered and rejected lives in the ADRs and module headers, not here.
 
-> Lane C, FIX-ALL programme, 2026-11-24. This section lists only repos and services the wallet code or the guide verifiably draws from — with the licence and what was taken. Anything merely considered and rejected lives in the ADRs and the module headers, not here. The live-service entries (RPCs, indexers, price feeds, logos, derivation) live in their own homes — docs/13, docs/06, ADR-0007, docs/12, docs/11 — and are summarised here by link, not copied.
+> Lane C, FIX-ALL programme, 2026-11-24. This section lists only repos and services the wallet code or the guide verifiably draws from — with the licence and what was taken. Anything merely considered and rejected lives in the ADRs and the module headers, not here. The live-service entries (RPCs, indexers, price feeds, logos, derivation) live in their own homes, docs/13, docs/06, ADR-0007, docs/12, docs/11, and are summarised here by link, not copied.
 
 ### Wallet-provider repositories
 
@@ -283,7 +283,7 @@ Full research (13 sources, all fetched and read, 2026-11-23) was recorded in a V
 
 **ui-ux-pro-max-skill** — `nextlevelbuilder/ui-ux-pro-max-skill`, MIT. The Fintech/Crypto reasoning rule and the pre-delivery checklist (SVG icons only, 4.5:1 contrast, 375 px responsive check) adopted as the gate for the UI lanes. Rules reference, not components.
 
-**instalanding.ai — Linework, Oishi, Fortix design systems** — MIT. Linework's token structure (paper / ink / accent / mono annotation) is the template for Bawa's own design tokens; Oishi's cream paper + ink borders + hard offset shadows is the card treatment; Fortix's stat-card ring is the dashboard-hero model. Tokens and patterns taken; no page copied whole.
+**instalanding.ai, Linework, Oishi, Fortix design systems**, MIT. Linework's token structure (paper / ink / accent / mono annotation) is the template for Bawa's own design tokens; Oishi's cream paper + ink borders + hard offset shadows is the card treatment; Fortix's stat-card ring is the dashboard-hero model. Tokens and patterns taken; no page copied whole.
 
 **Ivy Wallet** — `Ivy-Apps/ivy-wallet`, GPL-3.0, archived. Patterns only, no code: the dashboard hero (one total, then rows), the row anatomy (icon + name + balance + one status line, no Retry button), search-over-list for the 22-chain picker. GPL-3.0 code must not be copied into this MIT-licensed app.
 

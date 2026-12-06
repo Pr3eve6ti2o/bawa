@@ -24,7 +24,7 @@ This record was originally written as ADR-0001 on the
 imported into the main ADR sequence, the record was renumbered to 0006
 because the numbers 0001–0005 were already taken. The content is unchanged
 by the renumbering; only the number moved. (A numbering collision from
-that import — two records briefly claiming the same number — was found and
+that import, two records briefly claiming the same number, was found and
 fixed on the `panel-rebuild/multichain-adr0007` branch at `b0365ba`; see
 `docs/archive/branch-doc-status.md` for the contemporaneous note.)
 
@@ -47,16 +47,16 @@ current scope should read ADR-0010.
 ## Consequences (as recorded at the time)
 
 - Each guide topic has its own directory, so a change to one topic touches
-  one directory and a reader looking for one topic opens one directory.
+ one directory and a reader looking for one topic opens one directory.
 - The numbered order gives the guide a reading order: section 01 first,
-  section 10 last, with later sections allowed to assume the earlier ones.
+ section 10 last, with later sections allowed to assume the earlier ones.
 - Cross-references between sections name the target section explicitly,
-  so a moved section is findable rather than silently dangling.
+ so a moved section is findable rather than silently dangling.
 
 ## Related records
 
 - [ADR-0010](0010-guide-scope-extension.md) — the superseding record:
-  the guide scope is now `docs/01`–`docs/16` plus the web, Android, and
-  mainnet guides and the implementation plan.
+ the guide scope is now `docs/01`–`docs/16` plus the web, Android, and
+ mainnet guides and the implementation plan.
 - `docs/archive/branch-doc-status.md` — the contemporaneous note on the
-  ADR numbering collision from the branch import and its fix.
+ ADR numbering collision from the branch import and its fix.

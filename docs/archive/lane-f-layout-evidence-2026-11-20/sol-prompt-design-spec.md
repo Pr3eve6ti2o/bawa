@@ -12,17 +12,17 @@ layout, in ten required sections:
 
 1. **Scope** — what the specification covers and what it does not.
 2. **Breakpoints** — the widths at which the layout changes shape,
-   including the 430px phone frame and the desktop content caps.
+ including the 430px phone frame and the desktop content caps.
 3. **Shell and navigation** — the sidebar, the workspace, and the 14
-   navigation links with their icons.
+ navigation links with their icons.
 4. **Screen grids** — the dashboard, create, and track screens, with
-   their column ratios.
+ their column ratios.
 5. **Other screens** — the remaining screens' grids, in table form.
 6. **Mobile fallback** — what renders below the desktop breakpoint.
 7. **Performance** — the budget and the measured numbers (WebP logos,
-   `assetsInlineLimit`, FCP, `dist/` size).
+ `assetsInlineLimit`, FCP, `dist/` size).
 8. **Accessibility** — the keyboard, focus, labelling, colour, and zoom
-   requirements.
+ requirements.
 9. **Acceptance checklist** — the criteria the built layout must meet.
 10. **References** — the wallets the shell's conventions are modelled on.
 
@@ -56,6 +56,6 @@ and the specification disagree, the specification wins.
 
 - `sol-output-design-spec.md` (this folder) — the output.
 - `DESIGN-SPEC.md` (this folder) — the verified specification built
-  from it.
+ from it.
 - `sol-prompt-sidebar-nav.md` (this folder) — the companion prompt for
-  the sidebar code.
+ the sidebar code.

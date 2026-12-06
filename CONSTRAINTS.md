@@ -105,6 +105,6 @@ A change that lowers the bar is reviewed as a bar change, not as a code change. 
 
 Tightening the bar should be silent; loosening it should be loud. A loosening without a tracked exception is a failed check.
 
-The CI job checks roads 2–4 on code files only (`*.ts`, `*.tsx`, `*.js`, `*.mjs`, `*.py`, and the other compiled-language extensions): a document describing a suppression — this file names every marker — is not a suppression.
+The CI job checks roads 2–4 on code files only (`*.ts`, `*.tsx`, `*.js`, `*.mjs`, `*.py`, and the other compiled-language extensions): a document describing a suppression, this file names every marker, is not a suppression.
 
 The reason roads 1 and 5 are not checked by that job is that they are judgement calls, not patterns: a budget change or a new exception row can be legitimate, and only a reviewer comparing the diff against the branch point can tell whether it was discussed and owned. That is why the review rule exists alongside the automation — the job catches the mechanical evasions, and the reviewer catches the deliberate ones.

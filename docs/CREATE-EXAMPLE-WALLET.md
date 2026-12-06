@@ -31,7 +31,7 @@
 
 A running copy of the Bawa example web wallet on your machine. It is a fully functional example wallet built using this guide, and it runs entirely in the browser. You can create a wallet, import one, or add a watch-only wallet, and see real balances for its 22 curated chains (66 chains have balance adapters). Broadcast is live for EVM chains via the single Send tap, so the wallet can send funds on EVM chains; non-EVM chains still cannot broadcast. Never fund it with real money.
 
-"Fully functional example wallet" means the wallet works end to end on real mainnet data — real balances from public providers, real signing offline — but it is an example built from the guide, not a production product with support. The 22 curated chains are the ones shown by default; the 66 with balance adapters are the ones the wallet can read balances for, whether or not they are on the default dashboard.
+"Fully functional example wallet" means the wallet works end to end on real mainnet data, real balances from public providers, real signing offline, but it is an example built from the guide, not a production product with support. The 22 curated chains are the ones shown by default; the 66 with balance adapters are the ones the wallet can read balances for, whether or not they are on the default dashboard.
 
 ## Prerequisites
 

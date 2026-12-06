@@ -17,24 +17,24 @@ longer held at that commit.
 ## What was done
 
 - **Cases 2 and 3 were re-baselined.** "Re-baselined" means the expected
-  output the script compares against was updated to match the current,
-  correct state of the diagrams. The diagrams had changed legitimately
-  since the audit — the old baseline described diagrams that no longer
-  existed — so the fix was to update the baseline, not to change the
-  diagrams back. After re-baselining, cases 2 and 3 pass.
+ output the script compares against was updated to match the current,
+ correct state of the diagrams. The diagrams had changed legitimately
+ since the audit — the old baseline described diagrams that no longer
+ existed — so the fix was to update the baseline, not to change the
+ diagrams back. After re-baselining, cases 2 and 3 pass.
 - **Case 1 is a known SKIP.** Case 1 is skipped, deliberately and
-  permanently, because the check it performs does not apply to this
-  repository's diagrams. A skip is not a failure: it is a recorded
-  decision that the check is out of scope. The skip is known, which is to
-  say it is written down and expected, not a silent pass.
+ permanently, because the check it performs does not apply to this
+ repository's diagrams. A skip is not a failure: it is a recorded
+ decision that the check is out of scope. The skip is known, which is to
+ say it is written down and expected, not a silent pass.
 - **Case 4 is unchanged.** Case 4 passed before and still passes; nothing
-  about it was touched.
+ about it was touched.
 - **The Mermaid render step is skipped when the binary is absent.** The
-  script renders Mermaid diagrams with the `mmdc` binary. When `mmdc`
-  is not installed, the render step is skipped rather than failing the
-  run: a missing optional tool is not a diagram failure. The skip is
-  recorded in the run's output so a reader can tell a skipped render from
-  a passed one.
+ script renders Mermaid diagrams with the `mmdc` binary. When `mmdc`
+ is not installed, the render step is skipped rather than failing the
+ run: a missing optional tool is not a diagram failure. The skip is
+ recorded in the run's output so a reader can tell a skipped render from
+ a passed one.
 
 ## Current state after this amendment
 
@@ -48,4 +48,4 @@ stated plainly.
 
 - `AUDIT.md` (this folder) — the Lane D diagrams audit this file amends.
 - `README.md` (in `docs/archive/`) — the archive's corrections, including
-  any that touch the diagrams.
+ any that touch the diagrams.

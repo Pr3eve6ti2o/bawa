@@ -88,19 +88,19 @@ Run on the merged tree (merge commit `4eb0242`), Node 22.23.4,
 - `npm run lint`: 0
 - `npm audit`: 0 vulnerabilities
 - Root `npm test`: 0 — after `npm ci` in `tools/hdwallet-gen`. The
-  first attempt in the fresh worktree failed only because
-  `node_modules` was absent there (`MODULE_NOT_FOUND`
-  `@trustwallet/wallet-core`); not a code failure, and not waived —
-  installed and re-run green. The distinction is recorded because a
-  `MODULE_NOT_FOUND` in a fresh worktree is an environment gap (the
-  dependencies were never installed there), not a code failure — and
-  the correct response is to install and re-run, not to waive the
-  gate.
+ first attempt in the fresh worktree failed only because
+ `node_modules` was absent there (`MODULE_NOT_FOUND`
+ `@trustwallet/wallet-core`); not a code failure, and not waived —
+ installed and re-run green. The distinction is recorded because a
+ `MODULE_NOT_FOUND` in a fresh worktree is an environment gap (the
+ dependencies were never installed there), not a code failure — and
+ the correct response is to install and re-run, not to waive the
+ gate.
 - CDP re-verification (1919/1440/820/390, screenshots viewed) was done
-  by the coordinator on `ui-ux-fixes` before the merge and passed; Lane
-  E did not re-run CDP. The CDP verification was done on the programme
-  branch before the merge, not on the merged tree — which is a gap in
-  the record, stated honestly here rather than implied away.
+ by the coordinator on `ui-ux-fixes` before the merge and passed; Lane
+ E did not re-run CDP. The CDP verification was done on the programme
+ branch before the merge, not on the merged tree — which is a gap in
+ the record, stated honestly here rather than implied away.
 
 ## Branch state (2026-11-23, after the merge)
 
@@ -127,13 +127,13 @@ change a tree nobody reads and nobody merges.
 ## Preview / Pages pointers
 
 - Durable preview: GitHub Pages — https://pr3eve6ti2o.github.io/bawa/
-  — serves the saved adopt-proper-based build. It does **not** include
-  this programme: the UI/UX work lives on `panel-rebuild/token-gaps`
-  only. To preview the programme, check out `panel-rebuild/token-gaps`
-  and run the web starter locally (`apps/web`: `npm ci`, `npm run dev`).
+ — serves the saved adopt-proper-based build. It does **not** include
+ this programme: the UI/UX work lives on `panel-rebuild/token-gaps`
+ only. To preview the programme, check out `panel-rebuild/token-gaps`
+ and run the web starter locally (`apps/web`: `npm ci`, `npm run dev`).
 - Pinggy free tunnels expire within about an hour and resolve
-  IPv6-only; the owner's DNS cannot resolve them. Do not rely on a
-  tunnel link as the durable preview.
+ IPv6-only; the owner's DNS cannot resolve them. Do not rely on a
+ tunnel link as the durable preview.
 
 The preview note is a warning against a mistake that was made
 repeatedly in this period: a Pinggy tunnel link looks like a preview
@@ -166,58 +166,58 @@ section is the dated record of the site as it stood after each
 refresh.
 
 - E2E-03/06 need a stable-network run; non-zero DOGE watch-row render
-  unproven; 1919 settled widths not captured (open from token-gaps).
+ unproven; 1919 settled widths not captured (open from token-gaps).
 - TON Issue 5 (first send from a fresh wallet cannot deploy — no state
-  init in the signed BOC) and Issue 6 (`/track` cannot resolve the TON
-  message hash shown as "Transaction") — see `DEVNET-ISSUES.md`. Both
-  block mainnet TON behaviour too, not just devnet.
-  ✓ RESOLVED 2026-11-28 (see "Resolved since" above): Issue 5 CLOSED with live proof, Issue 6 FIXED. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
+ init in the signed BOC) and Issue 6 (`/track` cannot resolve the TON
+ message hash shown as "Transaction") — see `DEVNET-ISSUES.md`. Both
+ block mainnet TON behaviour too, not just devnet.
+ ✓ RESOLVED 2026-11-28 (see "Resolved since" above): Issue 5 CLOSED with live proof, Issue 6 FIXED. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 - Devnet exception E1 expires 2027-02-20 — renew or remove devnet by
-  then (removal checklist in `docs/DECISIONS.md` §9).
+ then (removal checklist in `docs/DECISIONS.md` §9).
 - Mobile Receive screen 40 px shorter than the saved mobile build —
-  DECIDED 2026-11-23 ~14:17 IST: the owner tapped "Keep the 40 px
-  fix". The P8 dead-space removal stays; do not re-ask. (Reverify
-  lane 1, 2026-11-23: the fix itself had been lost from the token-gaps
-  tree by the Receive rework — restored in `receive.tsx`, see
-  `docs/REVERIFY-CHECKLIST.md` item R-14.)
+ DECIDED 2026-11-23 ~14:17 IST: the owner tapped "Keep the 40 px
+ fix". The P8 dead-space removal stays; do not re-ask. (Reverify
+ lane 1, 2026-11-23: the fix itself had been lost from the token-gaps
+ tree by the Receive rework — restored in `receive.tsx`, see
+ `docs/REVERIFY-CHECKLIST.md` item R-14.)
 - Item 14 — chains added and why the rest were not (recorded by
-  reverify lane 1, 2026-11-23; this closes the "not recorded in the
-  repo" gap). Trust Wallet Core 4.9.3 lists 168 chains; the wallet
-  enables 22. The 9 added by this programme, each with two
-  independent keyless endpoints verified live (see
-  `apps/web/src/wallet/chains.ts`):
-  Scroll 534352 (scroll-rpc.publicnode.com, rpc.scroll.io), Mantle
-  5000 (mantle-rpc.publicnode.com, rpc.mantle.xyz), Metis 1088
-  (metis-rpc.publicnode.com, andromeda.metis.io), opBNB 204
-  (opbnb-rpc.publicnode.com, opbnb-mainnet-rpc.bnbchain.org), Aurora
-  1313161554 (mainnet.aurora.dev, 1rpc.io/aurora), Fantom 250
-  (rpc.fantom.network, rpc2.fantom.network), Linea 59144
-  (linea-rpc.publicnode.com, rpc.linea.build), Celo 42220
-  (celo-rpc.publicnode.com, forno.celo.org), Gnosis 100
-  (gnosis-rpc.publicnode.com, rpc.gnosischain.com). A chain was added
-  only on that bar — two keyless endpoints, both answering live. The
-  remaining Core chains were not added because they failed it: a
-  single keyless endpoint, no keyless endpoint, a 403/401, or a dead
-  provider (per the 2026-11-23 ~09:29 completion record). No
-  per-chain enumeration of all 146 remaining chains was preserved in
-  the repo, and none is invented here; re-auditing the full Core list
-  is a separate job if the owner wants more chains. The bar is worth
-  stating plainly: two *independent* keyless endpoints, both
-  answering live. One endpoint is a single point of failure; a keyed
-  endpoint is a credential the wallet would have to store; an endpoint
-  that answers with a 403 is not an endpoint. The 146 remaining chains
-  were not enumerated per chain in the repo, and this document does not
-  invent that enumeration — the failure categories above are the
-  record, and a full re-audit is a separate job.
+ reverify lane 1, 2026-11-23; this closes the "not recorded in the
+ repo" gap). Trust Wallet Core 4.9.3 lists 168 chains; the wallet
+ enables 22. The 9 added by this programme, each with two
+ independent keyless endpoints verified live (see
+ `apps/web/src/wallet/chains.ts`):
+ Scroll 534352 (scroll-rpc.publicnode.com, rpc.scroll.io), Mantle
+ 5000 (mantle-rpc.publicnode.com, rpc.mantle.xyz), Metis 1088
+ (metis-rpc.publicnode.com, andromeda.metis.io), opBNB 204
+ (opbnb-rpc.publicnode.com, opbnb-mainnet-rpc.bnbchain.org), Aurora
+ 1313161554 (mainnet.aurora.dev, 1rpc.io/aurora), Fantom 250
+ (rpc.fantom.network, rpc2.fantom.network), Linea 59144
+ (linea-rpc.publicnode.com, rpc.linea.build), Celo 42220
+ (celo-rpc.publicnode.com, forno.celo.org), Gnosis 100
+ (gnosis-rpc.publicnode.com, rpc.gnosischain.com). A chain was added
+ only on that bar — two keyless endpoints, both answering live. The
+ remaining Core chains were not added because they failed it: a
+ single keyless endpoint, no keyless endpoint, a 403/401, or a dead
+ provider (per the 2026-11-23 ~09:29 completion record). No
+ per-chain enumeration of all 146 remaining chains was preserved in
+ the repo, and none is invented here; re-auditing the full Core list
+ is a separate job if the owner wants more chains. The bar is worth
+ stating plainly: two *independent* keyless endpoints, both
+ answering live. One endpoint is a single point of failure; a keyed
+ endpoint is a credential the wallet would have to store; an endpoint
+ that answers with a 403 is not an endpoint. The 146 remaining chains
+ were not enumerated per chain in the repo, and this document does not
+ invent that enumeration — the failure categories above are the
+ record, and a full re-audit is a separate job.
 - Out of scope, unchanged: M-39 (GUI TON withdrawal), broadcast
-  authorisation (mainnet broadcast still disabled), Android Gradle
-  build (no SDK/JDK on gray-pinee).
+ authorisation (mainnet broadcast still disabled), Android Gradle
+ build (no SDK/JDK on gray-pinee).
 
-  Correction (2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F14):
-  "mainnet broadcast still disabled" no longer holds — EVM broadcast is
-  implemented via the single Send tap (DECISIONS.md §73); the first live
-  mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b…682a05`).
-  Non-EVM chains still cannot broadcast.
+ Correction (2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F14):
+ "mainnet broadcast still disabled" no longer holds — EVM broadcast is
+ implemented via the single Send tap (DECISIONS.md §73); the first live
+ mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b…682a05`).
+ Non-EVM chains still cannot broadcast.
 
 ## Safety
 

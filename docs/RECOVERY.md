@@ -21,7 +21,7 @@ This guide is for a reader who has lost access to a wallet and needs to recover 
 - **Mnemonic:** the recovery phrase — the words that, with the passphrase policy, rebuild the wallet.
 - **Encrypted seed bundle:** the encrypted backup artefact; the 32-byte data key unlocks it.
 - **Funding gate:** the rule that nothing is funded until the recovery has been rehearsed and the derived addresses match the known public addresses.
-- **Recovery record:** the written result of a recovery — what was recovered, what was compared, what matched — with transient secrets removed afterwards.
+- **Recovery record:** the written result of a recovery, what was recovered, what was compared, what matched, with transient secrets removed afterwards.
 - **Watch-only derivation:** deriving public addresses from the seed without exposing it, used to check that a recovery produced the right wallet.
 
 > **Scope note (2026-11-27):** this procedure covers the tools'
@@ -71,9 +71,9 @@ Preserve the BIP-39 mnemonic, or preserve the generated encrypted seed bundle, s
 In either case, preserve:
 
 - the exact BIP-39 passphrase policy (currently empty for the reference
-  policy — but a web wallet created with a non-empty BIP-39 passphrase
-  MUST be recovered with that exact passphrase: the same 24 words with
-  the empty passphrase derive different addresses);
+ policy — but a web wallet created with a non-empty BIP-39 passphrase
+ MUST be recovered with that exact passphrase: the same 24 words with
+ the empty passphrase derive different addresses);
 - the chain derivation paths and address policy;
 - the network/chain configuration;
 - the TON wallet configuration, where applicable.
@@ -90,8 +90,8 @@ Use derivation policy bawa-derivation-policy-v1, with BIP-39 256-bit entropy, a 
 - ETH: m/44'/60'/0'/0/i
 - TRX: m/44'/195'/0'/0/i
 - TON: m/44'/607'/0' (generation-only under this tools reference policy;
-  the example web wallet is not generation-only for TON — it has a full
-  TON adapter with balance and history)
+ the example web wallet is not generation-only for TON — it has a full
+ TON adapter with balance and history)
 
 Departure: the web app offers an optional non-empty BIP-39 passphrase
 ("BIP-39 passphrase (optional)" on the create/import screens; see
@@ -186,8 +186,8 @@ Use **bawa-derivation-policy-v1** as the current Bawa reference policy: BIP-39 w
 - ETH: m/44'/60'/0'/0/i
 - TRX: m/44'/195'/0'/0/i
 - TON: m/44'/607'/0' (generation-only under this tools reference policy;
-  the example web wallet is not generation-only for TON — it has a full
-  TON adapter with balance and history)
+ the example web wallet is not generation-only for TON — it has a full
+ TON adapter with balance and history)
 
 For this reference policy, set the BIP-39 passphrase to **zero characters**. Do not enter a space, a word describing the empty policy, the artefact's data key or an application password.
 
@@ -210,28 +210,28 @@ Treat the following entries as **recovery guidance for your own backup**, not as
 Use this per-asset checklist for **bawa-derivation-policy-v1**:
 
 - **BTC (theoretical)**
-  - **Derivation path:** Apply m/84'/0'/0'/0/i with the recorded address index i.
-  - **Expected account-0 address form:** Retain the form recorded for the independent original BTC address at that index.
-  - **Verification method:** Derive the public address from the recovered material using the selected passphrase and recorded settings, then compare it with the pre-existing original.
+ - **Derivation path:** Apply m/84'/0'/0'/0/i with the recorded address index i.
+ - **Expected account-0 address form:** Retain the form recorded for the independent original BTC address at that index.
+ - **Verification method:** Derive the public address from the recovered material using the selected passphrase and recorded settings, then compare it with the pre-existing original.
 
 - **ETH (theoretical)**
-  - **Derivation path:** Apply m/44'/60'/0'/0/i with the recorded address index i.
-  - **Expected account-0 address form:** Retain the form recorded for the independent original ETH address at that index.
-  - **Verification method:** Derive the public address from the recovered material using the selected passphrase and recorded settings, then compare it with the pre-existing original.
+ - **Derivation path:** Apply m/44'/60'/0'/0/i with the recorded address index i.
+ - **Expected account-0 address form:** Retain the form recorded for the independent original ETH address at that index.
+ - **Verification method:** Derive the public address from the recovered material using the selected passphrase and recorded settings, then compare it with the pre-existing original.
 
 - **TRX (theoretical)**
-  - **Derivation path:** Apply m/44'/195'/0'/0/i with the recorded address index i.
-  - **Expected account-0 address form:** Retain the form recorded for the independent original TRX address at that index.
-  - **Verification method:** Derive the public address from the recovered material using the selected passphrase and recorded settings, then compare it with the pre-existing original.
+ - **Derivation path:** Apply m/44'/195'/0'/0/i with the recorded address index i.
+ - **Expected account-0 address form:** Retain the form recorded for the independent original TRX address at that index.
+ - **Verification method:** Derive the public address from the recovered material using the selected passphrase and recorded settings, then compare it with the pre-existing original.
 
 - **TON (theoretical recovery, generation-only under this tools policy)**
-  - **Derivation path:** Restrict the policy claim to generation from m/44'/607'/0'. (The example web wallet is not generation-only for TON — it has a full TON adapter with balance and history.)
-  - **Expected account-0 address form:** Retain the form recorded for the independent original TON output.
-  - **Verification method:** Compare the generated public output with the pre-existing original using its recorded configuration. Do not describe this generation comparison as evidence of a tested TON recovery procedure.
+ - **Derivation path:** Restrict the policy claim to generation from m/44'/607'/0'. (The example web wallet is not generation-only for TON — it has a full TON adapter with balance and history.)
+ - **Expected account-0 address form:** Retain the form recorded for the independent original TON output.
+ - **Verification method:** Compare the generated public output with the pre-existing original using its recorded configuration. Do not describe this generation comparison as evidence of a tested TON recovery procedure.
 
 > **Expected result:** Explicit chain, derivation and address settings tied to independent original account-0 outputs, with verification claims limited to recorded evidence. Keep missing address-form information or an incomplete comparison unresolved; do not treat either as a successful recovery.
 
-This procedure was demonstrated end to end on a generated test wallet (V1, 8 November 2026, pushed head 082f7915); it is not a test of your backup. V1 records verification at 082f7915. That run does not establish verification of any later change — including the symlink-guard changes, the decryption-code changes at pinned head e3b65fb832db287fdc8d54794980dd0b3456cc12, and the T41 confirmation and key-handoff changes — so re-demonstrate the procedure end to end at the head you use before relying on it. Never paste a real mnemonic or data key anywhere.
+This procedure was demonstrated end to end on a generated test wallet (V1, 8 November 2026, pushed head 082f7915); it is not a test of your backup. V1 records verification at 082f7915. That run does not establish verification of any later change, including the symlink-guard changes, the decryption-code changes at pinned head e3b65fb832db287fdc8d54794980dd0b3456cc12, and the T41 confirmation and key-handoff changes, so re-demonstrate the procedure end to end at the head you use before relying on it. Never paste a real mnemonic or data key anywhere.
 
 ### 6. Restore the TON configuration exactly, where applicable
 
@@ -540,57 +540,57 @@ Note that the rehearsal procedure was demonstrated end to end on a generated tes
 
 1. **Start on a fresh machine.**
 
-   Use a known-clean environment independent of the original wallet installation. Have the public recovery record ready, with the expected accounts and addresses, network and derivation policy written down before the drill. Do not erase your only working device to create the test environment.
+ Use a known-clean environment independent of the original wallet installation. Have the public recovery record ready, with the expected accounts and addresses, network and derivation policy written down before the drill. Do not erase your only working device to create the test environment.
 
    > **Expected result:** A clean recovery environment and reference values recorded before the drill, not generated during it.
 
 2. **Name and prepare a clean wallet recovery setup.**
 
-   Bawa's Node tools generate and decrypt seed material; they do not import a mnemonic into a wallet. The example web wallet does: its Import flow restores a pasted mnemonic into the vault. For a tools-based rehearsal, name the external wallet software or hardware recovery setup you will use and record its software and firmware versions, as applicable. Independently verify testnet compatibility for that setup and those versions. Obtain and install clean software using that wallet provider's own acquisition and release-verification instructions. For hardware recovery, use a trusted device with verified firmware. Keep mnemonic entry on the hardware device where that is the intended recovery method.
+ Bawa's Node tools generate and decrypt seed material; they do not import a mnemonic into a wallet. The example web wallet does: its Import flow restores a pasted mnemonic into the vault. For a tools-based rehearsal, name the external wallet software or hardware recovery setup you will use and record its software and firmware versions, as applicable. Independently verify testnet compatibility for that setup and those versions. Obtain and install clean software using that wallet provider's own acquisition and release-verification instructions. For hardware recovery, use a trusted device with verified firmware. Keep mnemonic entry on the hardware device where that is the intended recovery method.
 
    > **Expected result:** A named external wallet recovery setup with the intended software and firmware versions recorded as applicable, provenance checked and testnet compatibility independently verified, with no existing wallet state mistaken for a recovery.
 
 3. **Recover the test wallet from its mnemonic backup.**
 
-   Use the backup intended for recovery of the disposable test wallet after a loss. Do not substitute an export from the still-working wallet. Enter the mnemonic recovered from that backup into the named wallet's recovery interface. Never enter a mnemonic into a website, support chat or remote-access session.
+ Use the backup intended for recovery of the disposable test wallet after a loss. Do not substitute an export from the still-working wallet. Enter the mnemonic recovered from that backup into the named wallet's recovery interface. Never enter a mnemonic into a website, support chat or remote-access session.
 
    > **Expected result:** Acceptance of the recovered mnemonic by the named wallet's recovery interface. Treat this as an intermediate result, not a passed drill.
 
 4. **Apply the exact passphrase.**
 
-   Match its characters, case and spacing. If the test wallet was created without a passphrase, use the empty-passphrase setting explicitly. Do not confuse the device PIN with the mnemonic passphrase. Do not rely on an error to identify a different passphrase, because it can produce a valid but different wallet without an error.
+ Match its characters, case and spacing. If the test wallet was created without a passphrase, use the empty-passphrase setting explicitly. Do not confuse the device PIN with the mnemonic passphrase. Do not rely on an error to identify a different passphrase, because it can produce a valid but different wallet without an error.
 
    > **Expected result:** The intended passphrase setting applied, with its correctness still to be proved by address comparison.
 
 5. **Apply the exact derivation policy.**
 
-   Match the recorded network, derivation path, account, address or script type, receive/change branch and address index, together with any wallet-specific settings. Do not assume that the recovery software's defaults match the original wallet.
+ Match the recorded network, derivation path, account, address or script type, receive/change branch and address index, together with any wallet-specific settings. Do not assume that the recovery software's defaults match the original wallet.
 
    > **Expected result:** Every setting needed to reproduce the expected addresses matches the recovery record.
 
 6. **Derive the expected addresses.**
 
-   Derive each address at its recorded account and location using the recovered wallet. Do not import a reference address as a watch-only entry and mistake its appearance for successful key recovery.
+ Derive each address at its recorded account and location using the recovered wallet. Do not import a reference address as a watch-only entry and mistake its appearance for successful key recovery.
 
    > **Expected result:** Addresses derived afresh from the recovered wallet using the recorded policy.
 
 7. **Compare the derived addresses with the previously recorded values.**
 
-   Compare every complete address and confirm the network. Do not check only a few leading or trailing characters. On any mismatch, stop and investigate the backup, passphrase and policy without disclosing secrets. Mark a mismatch or an omitted comparison as **FAIL**.
+ Compare every complete address and confirm the network. Do not check only a few leading or trailing characters. On any mismatch, stop and investigate the backup, passphrase and policy without disclosing secrets. Mark a mismatch or an omitted comparison as **FAIL**.
 
    > **Expected result:** Complete matches for all expected addresses on the intended network. Do not pass a drill that stops at 'restore' without these comparisons.
 
 8. **Check signing with a tiny testnet amount.**
 
-   After the address comparisons pass, receive a tiny testnet amount and make an outgoing testnet transfer using the recovered wallet. Check both transactions on the intended testnet to test signing as well as address derivation.
+ After the address comparisons pass, receive a tiny testnet amount and make an outgoing testnet transfer using the recovered wallet. Check both transactions on the intended testnet to test signing as well as address derivation.
 
    > **Expected result:** A confirmed testnet receipt and a confirmed outgoing transaction signed by the recovered wallet, not merely a transaction prepared by the interface.
 
 9. **Record the result and repeat the routine.**
 
-   Keep a sanitised record containing the date, procedure version, **PASS** or **FAIL**, software and firmware versions, network, policy reference, compared addresses and testnet transaction references. Record failures too. Show **FAIL** for any unexecuted gate. Keep mnemonics, passphrases, private keys and data keys out of the record.
+ Keep a sanitised record containing the date, procedure version, **PASS** or **FAIL**, software and firmware versions, network, policy reference, compared addresses and testnet transaction references. Record failures too. Show **FAIL** for any unexecuted gate. Keep mnemonics, passphrases, private keys and data keys out of the record.
 
-   Repeat the full routine quarterly, using only a tiny testnet amount. Repeat it after firmware updates, using the updated firmware, before resuming normal use.
+ Repeat the full routine quarterly, using only a tiny testnet amount. Repeat it after firmware updates, using the updated firmware, before resuming normal use.
 
    > **Expected result:** A dated recovery record with enough non-secret detail to reproduce the check, a next quarterly due date and a fresh result after each firmware update.
 
@@ -598,23 +598,23 @@ Note that the rehearsal procedure was demonstrated end to end on a generated tes
 
 1. **Prepare disposable test fixtures and reference values.**
 
-   Use disposable test fixtures only. Write down the expected accounts and complete addresses, together with the network and derivation policy, before beginning the restore. Do not replace these expectations with addresses generated during the rehearsal.
+ Use disposable test fixtures only. Write down the expected accounts and complete addresses, together with the network and derivation policy, before beginning the restore. Do not replace these expectations with addresses generated during the rehearsal.
 
 2. **Restore on a clean install.**
 
-   Complete steps 1 through 7 of the backup-testing routine in order, using an environment independent of the original wallet installation. Recover the test mnemonic from its backup, apply the exact passphrase and derivation policy, and derive the addresses for the expected accounts. Compare every complete derived address with its pre-recorded expected value and confirm the network.
+ Complete steps 1 through 7 of the backup-testing routine in order, using an environment independent of the original wallet installation. Recover the test mnemonic from its backup, apply the exact passphrase and derivation policy, and derive the addresses for the expected accounts. Compare every complete derived address with its pre-recorded expected value and confirm the network.
 
 3. **Run the testnet signing check after the restore.**
 
-   After the address comparisons pass, complete step 8 with a tiny testnet amount. Confirm both the receipt and the outgoing transaction on the intended testnet. Require the outgoing transaction to be signed by the recovered wallet, not merely prepared by the interface.
+ After the address comparisons pass, complete step 8 with a tiny testnet amount. Confirm both the receipt and the outgoing transaction on the intended testnet. Require the outgoing transaction to be signed by the recovered wallet, not merely prepared by the interface.
 
 4. **Apply the pass criteria and record the result.**
 
-   Mark **PASS** only when the disposable test fixtures have been restored on a clean install, the expected accounts and addresses were written down before the restore, every derived address matches its expected value on the intended network, and the testnet signing check succeeds.
+ Mark **PASS** only when the disposable test fixtures have been restored on a clean install, the expected accounts and addresses were written down before the restore, every derived address matches its expected value on the intended network, and the testnet signing check succeeds.
 
-   Mark **FAIL** for any mismatch, unsuccessful check or unexecuted gate. Do not pass an incomplete or unexecuted rehearsal.
+ Mark **FAIL** for any mismatch, unsuccessful check or unexecuted gate. Do not pass an incomplete or unexecuted rehearsal.
 
-   Record the date, procedure version and **PASS** or **FAIL** in a sanitised record, together with the non-secret details required by step 9. Exclude mnemonics, passphrases, private keys and data keys.
+ Record the date, procedure version and **PASS** or **FAIL** in a sanitised record, together with the non-secret details required by step 9. Exclude mnemonics, passphrases, private keys and data keys.
 
    > **Expected result:** **PASS** only after all pass criteria are met and the result is recorded. Show **FAIL** for an unexecuted gate.
 
@@ -628,39 +628,39 @@ Follow Bawa's rule of replacement, not repair. Distinguish recovery on a trusted
 
 1. **Generate a new wallet on a fresh trusted device.**
 
-   Never generate the replacement on a device that may carry malware. Use an independent new seed, back it up, protect the backup and verify its receiving addresses for the relevant networks. Keep the new seed off the suspect device.
+ Never generate the replacement on a device that may carry malware. Use an independent new seed, back it up, protect the backup and verify its receiving addresses for the relevant networks. Keep the new seed off the suspect device.
 
-   Do not treat another account or address under the old seed as a replacement. Do not treat a PIN change as a replacement either.
+ Do not treat another account or address under the old seed as a replacement. Do not treat a PIN change as a replacement either.
 
    > **Expected result:** A separately backed-up wallet with an independent seed and verified destination addresses. The new seed has never entered the suspect device.
 
 2. **Move every asset and token, then verify every receipt.**
 
-   Work from a clean signing environment. Inventory every account and network used by the old wallet, including tokens and NFTs that its default balance screen may omit. Prioritise the highest-value non-native assets rather than emptying convenient accounts first.
+ Work from a clean signing environment. Inventory every account and network used by the old wallet, including tokens and NFTs that its default balance screen may omit. Prioritise the highest-value non-native assets rather than emptying convenient accounts first.
 
-   On each network, retain enough native gas coin for outgoing token transfers. Move the remaining spendable native gas coin last, allowing for the final transaction's own fee, especially where a sweeper bot may be watching.
+ On each network, retain enough native gas coin for outgoing token transfers. Move the remaining spendable native gas coin last, allowing for the final transaction's own fee, especially where a sweeper bot may be watching.
 
-   Do not assume a fee top-up will remain available. Bots can take incoming funds within seconds, so do not keep feeding an address that is being swept.
+ Do not assume a fee top-up will remain available. Bots can take incoming funds within seconds, so do not keep feeding an address that is being swept.
 
-   Verify receipt of each asset and token at the new wallet's address on the correct network. Do not treat a 'sent' banner or a submitted transaction as confirmation.
+ Verify receipt of each asset and token at the new wallet's address on the correct network. Do not treat a 'sent' banner or a submitted transaction as confirmation.
 
    > **Expected result:** Every inventoried asset and token confirmed under the new wallet's control, with transaction fees accounted for. Treat any missing receipt as an incomplete evacuation.
 
 3. **Revoke old token approvals where useful and without risking further funds.**
 
-   After evacuation, revoke outstanding approvals only where doing so serves a useful purpose and does not put further funds at risk. Do not replenish a compromised address merely to tidy up permissions.
+ After evacuation, revoke outstanding approvals only where doing so serves a useful purpose and does not put further funds at risk. Do not replenish a compromised address merely to tidy up permissions.
 
-   Do not mistake revocation for a repair. A holder of the leaked seed can sign new transactions and re-approve allowances. Never use revocation as a reason to keep using the wallet.
+ Do not mistake revocation for a repair. A holder of the leaked seed can sign new transactions and re-approve allowances. Never use revocation as a reason to keep using the wallet.
 
-   Confirm any useful revocations, or record the reason for taking no action. Keep the old seed marked as compromised regardless.
+ Confirm any useful revocations, or record the reason for taking no action. Keep the old seed marked as compromised regardless.
 
    > **Expected result:** Any useful revocations confirmed, or a recorded reason for taking no action. The old seed remains marked as compromised.
 
 4. **Retire the old wallet permanently.**
 
-   Remove its addresses from payment instructions, saved destinations, automated deposit arrangements and routine account selection. Keep a non-secret incident record so the retirement is not forgotten.
+ Remove its addresses from payment instructions, saved destinations, automated deposit arrangements and routine account selection. Keep a non-secret incident record so the retirement is not forgotten.
 
-   Never reuse the wallet, whether for an empty account, a new account derived from the same seed or a future deposit. An attacker can wait for that deposit.
+ Never reuse the wallet, whether for an empty account, a new account derived from the same seed or a future deposit. An attacker can wait for that deposit.
 
    > **Expected result:** The replacement wallet holds every recovered asset and token, with no active arrangement directing deposits to the old wallet. The old seed is retired, not treated as repaired.
 
@@ -678,29 +678,29 @@ Treat device loss and seed compromise as different incidents. Remember that a lo
 
 1. **Classify the loss before restoring.**
 
-   Use the restore path below only if the mnemonic backup and passphrase remain available and you have no reason to suspect seed exposure or signing-key extraction. If the seed may have been seen, copied or taken, or its signing keys may have been extracted, follow Part 2 instead.
+ Use the restore path below only if the mnemonic backup and passphrase remain available and you have no reason to suspect seed exposure or signing-key extraction. If the seed may have been seen, copied or taken, or its signing keys may have been extracted, follow Part 2 instead.
 
-   Treat a device stolen together with a backup copy as a seed-compromise incident. Do not treat another intact backup at home as cancelling that exposure. Do not rely on a device PIN to protect a stolen paper backup.
+ Treat a device stolen together with a backup copy as a seed-compromise incident. Do not treat another intact backup at home as cancelling that exposure. Do not rely on a device PIN to protect a stolen paper backup.
 
-   Revoke sessions associated with the lost device where the service allows it.
+ Revoke sessions associated with the lost device where the service allows it.
 
    > **Expected result:** A clear choice between device-only recovery and seed-compromise handling. Suspected seed exposure or signing-key extraction leads to Part 2, not a simple restore.
 
 2. **For device-only loss, restore on a clean, trusted replacement machine and verify addresses before use.**
 
-   Restore the existing wallet from the preserved mnemonic backup, applying the exact passphrase and derivation policy. Follow Part 1's restore-and-compare sequence for account 0 and any other accounts you intend to use.
+ Restore the existing wallet from the preserved mnemonic backup, applying the exact passphrase and derivation policy. Follow Part 1's restore-and-compare sequence for account 0 and any other accounts you intend to use.
 
-   Verify the derived account-0 addresses against the independent comparison targets (the previously recorded addresses). Compare the recovered addresses for any other intended accounts with their previously recorded addresses as well. Complete these checks before funding, receiving or spending. Do not rely on a balance display or a successful restore message. Stop on any mismatch.
+ Verify the derived account-0 addresses against the independent comparison targets (the previously recorded addresses). Compare the recovered addresses for any other intended accounts with their previously recorded addresses as well. Complete these checks before funding, receiving or spending. Do not rely on a balance display or a successful restore message. Stop on any mismatch.
 
-   Record the dated result. Use only a tiny testnet amount for any transaction exercise.
+ Record the dated result. Use only a tiny testnet amount for any transaction exercise.
 
    > **Expected result:** The existing wallet's recorded addresses are reproduced on the replacement machine. This is recovery of the same wallet, not creation of a different empty one.
 
 3. **Keep the seed and device apart.**
 
-   Never store the seed backup together with the device, whether in the same bag, drawer or safe. Use separate, independently protected locations.
+ Never store the seed backup together with the device, whether in the same bag, drawer or safe. Use separate, independently protected locations.
 
-   Arrange storage so that one theft does not hand over both the device and the material needed to reconstruct its wallet without the device's PIN. Use this separation to reduce the chance that one fire or accident destroys both access and recovery.
+ Arrange storage so that one theft does not hand over both the device and the material needed to reconstruct its wallet without the device's PIN. Use this separation to reduce the chance that one fire or accident destroys both access and recovery.
 
    > **Expected result:** The device and backup are stored and protected independently, so loss of one does not automatically expose or destroy the other.
 

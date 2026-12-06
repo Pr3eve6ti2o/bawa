@@ -57,7 +57,7 @@ The gating principle: a chain is enabled when it is verified, not when it is tec
 
 ## Observations (not fixed here — out of scope)
 
-1. Devnet-mode Send crash (pre-existing, found during this fix): in devnet mode the chain picker still offered non-devnet chains (BSC clickable), but the details step calls `devnetChainConfig(chain)`, which throws for non-devnet chains — the screen unmounts. **Fixed separately the same day — see [DEVNET-SEND-CRASH-FIX.md](DEVNET-SEND-CRASH-FIX.md).**
+1. Devnet-mode Send crash (pre-existing, found during this fix): in devnet mode the chain picker still offered non-devnet chains (BSC clickable), but the details step calls `devnetChainConfig(chain)`, which throws for non-devnet chains, the screen unmounts. **Fixed separately the same day, see [DEVNET-SEND-CRASH-FIX.md](DEVNET-SEND-CRASH-FIX.md).**
 2. Watch-only wallets are not switchable accounts (by design): the Wallets screen lists them separately for balances/history only; Send only ever sends from the vault account. That is why the review step cannot be reached in CDP without a funded vault wallet.
 
 ## Skills read

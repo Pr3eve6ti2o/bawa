@@ -32,7 +32,7 @@ Boundaries: merge into `panel-rebuild/token-gaps` only (never merge into main's 
 
 Correction (2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F14): "no mainnet broadcast (stays disabled)" no longer holds — EVM broadcast is implemented via the single Send tap (DECISIONS.md §73); the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b…682a05`). Non-EVM chains still cannot broadcast.
 
-The order's core rule — verification by contract address, never by name or symbol — is what the whole programme hangs on: a fake token can copy a name and a symbol exactly, but it cannot copy a contract address, so the address is the only identity that cannot be faked.
+The order's core rule, verification by contract address, never by name or symbol, is what the whole programme hangs on: a fake token can copy a name and a symbol exactly, but it cannot copy a contract address, so the address is the only identity that cannot be faked.
 
 ## Lanes (all based on 6c93e66, all committed, none pushed — merged, not pushed separately)
 

@@ -14,7 +14,7 @@
 
 ## Guide map
 
-Each numbered README is organised around a job, not around a topic. Read only what you need for the job in front of you, then follow the links inside that guide when you need to go deeper. A guide never teaches a prerequisite that belongs to an earlier guide — it links to it instead — so starting in the middle works, but starting at 01 and reading in order is faster when you are new, because each guide builds on terms the previous one defined.
+Each numbered README is organised around a job, not around a topic. Read only what you need for the job in front of you, then follow the links inside that guide when you need to go deeper. A guide never teaches a prerequisite that belongs to an earlier guide, it links to it instead, so starting in the middle works, but starting at 01 and reading in order is faster when you are new, because each guide builds on terms the previous one defined.
 
 | # | Guide | The job it does |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ Each numbered README is organised around a job, not around a topic. Read only wh
 
 Fundamentals → Chains → Tool Map → Generation → Watch-Only → Tracking → Payment Tracking → Security/Recovery → Signing → Operations/Testing → Trust Wallet Verification → Chain Registry → Wallet App Architecture → Wallet App Implementation → Threat Model → Security Decision Guide.
 
-The order is deliberate: first understand the rule, then choose software, then run it, then watch the network, then build application logic around what the network reports. Concretely, that means you learn what a key is (01) before you generate one (04), you generate one before you derive watch-only addresses from it (05), and you watch the network (06, 07) before you build an app on top of it (13, 14). Skipping ahead is possible — every guide links its prerequisites — but skipping 01 and 08 is the most common way to make a mistake that costs funds: 01 defines the terms the rest of the docs use without redefining them, and 08 is the guide that tells you what to do when something goes wrong.
+The order is deliberate: first understand the rule, then choose software, then run it, then watch the network, then build application logic around what the network reports. Concretely, that means you learn what a key is (01) before you generate one (04), you generate one before you derive watch-only addresses from it (05), and you watch the network (06, 07) before you build an app on top of it (13, 14). Skipping ahead is possible, every guide links its prerequisites, but skipping 01 and 08 is the most common way to make a mistake that costs funds: 01 defines the terms the rest of the docs use without redefining them, and 08 is the guide that tells you what to do when something goes wrong.
 
 If your task is a single job, ignore the order and go straight to that guide's row in the table above. If your task spans several guides, read them in the order listed here.
 
@@ -68,4 +68,4 @@ If your task is a single job, ignore the order and go straight to that guide's r
 
 ## Next step
 
-If you have not chosen a guide yet, go to [index.md](index.md) — the full documentation map, grouped by reader task — and pick from there. If you know your job, open its row in the [Guide map](#guide-map) above.
+If you have not chosen a guide yet, go to [index.md](index.md), the full documentation map, grouped by reader task, and pick from there. If you know your job, open its row in the [Guide map](#guide-map) above.

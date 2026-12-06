@@ -1,7 +1,7 @@
 # Bawa UI/UX Catalogue and AI Template Selection Guide
 
-**Version:** 1.0  
-**Reviewed:** 10 November 2026  
+**Version:** 1.0
+**Reviewed:** 10 November 2026
 
 > **Update (2026-12-01, docs-refresh Lane D):** the 'Bawa Balanced' default visual direction recommended below (STYLE-04) is superseded — owner style-B pick 2026-11-27: polished financial style everywhere, illustration only for brand moments (see ADR-0002's 2026-11-28 amendment). The direction entries below remain the 2026-11-10 record.
 **Purpose:** A source-backed, bounded choice catalogue for any AI agent building a wallet with Bawa.
@@ -14,7 +14,7 @@ This file is designed to become the canonical UI/UX entry point for Bawa. It is 
 
 ## Who this catalogue is for
 
-This catalogue is for a reader — human or AI agent — who needs to choose a UI foundation and a visual direction for a wallet built with Bawa, without confusing a design reference with working wallet code. After reading it you will be able to ask the user the right questions in the right order, choose from the only template choices to show (Web, Android, and the sources not offered as normal templates), pick a visual direction, check the canonical 14-screen coverage, apply the states and behaviours that must appear, respect the security boundaries, follow the mandatory AI implementation workflow, use the exact menu text, and maintain the registry.
+This catalogue is for a reader, human or AI agent, who needs to choose a UI foundation and a visual direction for a wallet built with Bawa, without confusing a design reference with working wallet code. After reading it you will be able to ask the user the right questions in the right order, choose from the only template choices to show (Web, Android, and the sources not offered as normal templates), pick a visual direction, check the canonical 14-screen coverage, apply the states and behaviours that must appear, respect the security boundaries, follow the mandatory AI implementation workflow, use the exact menu text, and maintain the registry.
 
 **Version 1.0, reviewed 10 November 2026.** Update (2026-12-01, docs-refresh Lane D): the 'Bawa Balanced' default visual direction recommended below (STYLE-04) is superseded — owner style-B pick 2026-11-27: polished financial style everywhere, illustration only for brand moments (see ADR-0002's 2026-11-28 amendment). The direction entries below remain the 2026-11-10 record.
 

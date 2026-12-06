@@ -162,11 +162,11 @@ Before any broadcast, the owner names **one return address per chain**
 address must be:
 
 - an address the owner controls (or a second fresh temporary address
-  generated in the same isolated run, if the owner so instructs);
+ generated in the same isolated run, if the owner so instructs);
 - **different** from the rehearsal (sender) address;
 - format-validated by the repo tools (BTC bech32 `bc1q` P2WPKH,
-  ETH EIP-55, TRON Base58Check `T…`) and checked against the approval
-  by preflight check 3 (DESTINATION).
+ ETH EIP-55, TRON Base58Check `T…`) and checked against the approval
+ by preflight check 3 (DESTINATION).
 
 If a return address is not named for a chain, that chain's send
 **does not execute** — funds stay in the rehearsal address until the
@@ -200,25 +200,25 @@ Run in the snapshot with Node 22
 (`PATH=/home/boxd/workspace/android-tooling/node22/bin`):
 
 1. Install wallet-core 4.9.3 in `tools/hdwallet-gen`
-   (`npm ci`, exit 0) and verify the installed version is `4.9.3`
-   and `dist/lib/wallet-core.wasm` sha256 is
-   `13a18a380202879c6877bccd38621e1af58f65b923dbe4d438dbffdd32c77217`.
+ (`npm ci`, exit 0) and verify the installed version is `4.9.3`
+ and `dist/lib/wallet-core.wasm` sha256 is
+ `13a18a380202879c6877bccd38621e1af58f65b923dbe4d438dbffdd32c77217`.
 2. `node --test tests/mainnet-signing.test.mjs` — recorded E04:
-   **19 pass, 0 fail, exit 0**.
-   `node --test tests/mainnet-guards.test.mjs` — **28 pass, 0 fail,
-   exit 0**. `node --test tests/mainnet-unsigned-tx.test.mjs` —
-   **25 pass, 0 fail, exit 0**. `node --test tests/mainnet-fees.test.mjs`
-   — **28 pass, 0 fail, exit 0**.
-   (Update 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F21: the E04 figures above are the 2026-11-13 record. Re-counted at main `4f9b33d9` the suites now hold signing 26, guards 31, unsigned-tx 25, fees 30 — the suites grew after E04; unsigned-tx is unchanged at 25. Update 2026-12-03, final re-pin pass: re-counted at the merged fix-audit-3 tip `9a8c5477` the suites now hold signing 31, guards 35, unsigned-tx 25, fees 33. Update 2026-12-04, fix-remainders R1-pins lane: re-verified at main `d436dfe3` — signing 31, guards 35, unsigned-tx 25, fees 33, unchanged; the four suite files are byte-identical between `9a8c5477` and `d436dfe3`, verified by `git diff`.) Update 2026-12-04, docs-refresh-2: re-verified at main `a3a9a246` — signing 31, guards 35, unsigned-tx 25, fees 33, unchanged; the only mainnet change in the range is a re-verification note added to MAINNET-SIGNING.md. Update 2026-12-05, docs-refresh-3: re-verified at main `1f8bcb64` — signing 31, guards 35, unsigned-tx 25, fees 33, unchanged; the four suite files are unchanged since `a3a9a246` (no commits in range).
+ **19 pass, 0 fail, exit 0**.
+ `node --test tests/mainnet-guards.test.mjs` — **28 pass, 0 fail,
+ exit 0**. `node --test tests/mainnet-unsigned-tx.test.mjs` —
+ **25 pass, 0 fail, exit 0**. `node --test tests/mainnet-fees.test.mjs`
+ — **28 pass, 0 fail, exit 0**.
+ (Update 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F21: the E04 figures above are the 2026-11-13 record. Re-counted at main `4f9b33d9` the suites now hold signing 26, guards 31, unsigned-tx 25, fees 30 — the suites grew after E04; unsigned-tx is unchanged at 25. Update 2026-12-03, final re-pin pass: re-counted at the merged fix-audit-3 tip `9a8c5477` the suites now hold signing 31, guards 35, unsigned-tx 25, fees 33. Update 2026-12-04, fix-remainders R1-pins lane: re-verified at main `d436dfe3` — signing 31, guards 35, unsigned-tx 25, fees 33, unchanged; the four suite files are byte-identical between `9a8c5477` and `d436dfe3`, verified by `git diff`.) Update 2026-12-04, docs-refresh-2: re-verified at main `a3a9a246` — signing 31, guards 35, unsigned-tx 25, fees 33, unchanged; the only mainnet change in the range is a re-verification note added to MAINNET-SIGNING.md. Update 2026-12-05, docs-refresh-3: re-verified at main `1f8bcb64` — signing 31, guards 35, unsigned-tx 25, fees 33, unchanged; the four suite files are unchanged since `a3a9a246` (no commits in range).
 3. Module load check: `WALLET_CORE_VERSION` is `'4.9.3'`,
-   `assertNoNetworkCapability()` returns `true`,
-   `PREFLIGHT_CHECKS` is the 11 checks
-   (1 ISOLATION, 2 NETWORK, 3 DESTINATION, 4 AMOUNT, 5 FEE,
-   6 CHANGE, 7 NONCE-SEQUENCE-EXPIRY, 8 REPLAY,
-   9 SIGNED-MATCHES-APPROVED, 10 SIGNATURE-VALID, 11 NO-BROADCAST).
+ `assertNoNetworkCapability()` returns `true`,
+ `PREFLIGHT_CHECKS` is the 11 checks
+ (1 ISOLATION, 2 NETWORK, 3 DESTINATION, 4 AMOUNT, 5 FEE,
+ 6 CHANGE, 7 NONCE-SEQUENCE-EXPIRY, 8 REPLAY,
+ 9 SIGNED-MATCHES-APPROVED, 10 SIGNATURE-VALID, 11 NO-BROADCAST).
 4. Record the results in the execution record. If any step fails,
-   **STOP** — the pipeline is not prepared and no execution is
-   attempted.
+ **STOP** — the pipeline is not prepared and no execution is
+ attempted.
 
 
 Next: 6. Execution steps (one move per chain, in.
@@ -253,22 +253,22 @@ reason to improvise a fee.)
 Build with the T33 builders in isolation:
 
 - BTC: `buildBtcP2wpkhUnsignedTx({ utxos, toAddress, amountSats:
-  '20000', feeSats, maxFeeSats: '10000', changeAddress })` — one
-  funded UTXO as input, payment 20,000 sats to the §3 return address,
-  change to `m/84'/0'/0'/1/0`. The funded UTXO set comes from the
-  read-only lookup in step A; the builder rejects inputs that do not
-  cover amount + fee and change below the 294-sat dust floor.
+ '20000', feeSats, maxFeeSats: '10000', changeAddress })` — one
+ funded UTXO as input, payment 20,000 sats to the §3 return address,
+ change to `m/84'/0'/0'/1/0`. The funded UTXO set comes from the
+ read-only lookup in step A; the builder rejects inputs that do not
+ cover amount + fee and change below the 294-sat dust floor.
 - ETH: `buildEth1559UnsignedTx` (chainId 1, type 2), value
-  `1000000000000000` wei (0.001 ETH), gas 21,000, maxFee/priority
-  from the step B quote, nonce from the live read-only account state,
-  `to` the §3 return address.
+ `1000000000000000` wei (0.001 ETH), gas 21,000, maxFee/priority
+ from the step B quote, nonce from the live read-only account state,
+ `to` the §3 return address.
 - TRX: `buildTronMainnetUnsignedTransfer` — amount 1,000,000 SUN to
-  the §3 return address, `refBlockId` from a **live** mainnet block
-  (the T33 fixture `refBlockId` is synthetic and format-only; a live
-  rehearsal must use a live block — record the block number and the
-  `refBlockId` used), `feeLimitSun` as quoted in step B.
+ the §3 return address, `refBlockId` from a **live** mainnet block
+ (the T33 fixture `refBlockId` is synthetic and format-only; a live
+ rehearsal must use a live block — record the block number and the
+ `refBlockId` used), `feeLimitSun` as quoted in step B.
 - TON: **no unsigned transaction is built.** The TON move is a
-  receipt (§7).
+ receipt (§7).
 
 ### Step D — BTC change-output spend (OI-097 / M-27)
 
@@ -344,7 +344,7 @@ a broadcast endpoint can time out after the transaction has already
 propagated. If confirmation cannot be established after re-checks
 over 24 hours (or the chain's threshold window, whichever is longer),
 or if the broadcast outcome is indeterminate for any reason, the move
-is recorded as **INDETERMINATE** — neither confirmed nor failed —
+is recorded as **INDETERMINATE**, neither confirmed nor failed,
 and everything stops for that chain: do **not** re-broadcast, do not
 assume success or failure, do not spend any output of the
 indeterminate transaction, and seek a new explicit instruction. An
@@ -357,13 +357,13 @@ Reconcile the actual fee from the confirmed on-chain record, not
 from the quote:
 
 - BTC: fee = total inputs − total outputs (must equal the signed
-  fee and be ≤ the §2 cap).
+ fee and be ≤ the §2 cap).
 - ETH: fee = `gasUsed × effectiveGasPrice` from the receipt (must
-  be ≤ the §2 gas cap).
+ be ≤ the §2 gas cap).
 - TRX: fee + bandwidth/resource consumed + any activation cost from
-  the transaction info (must be ≤ the §2 cap).
+ the transaction info (must be ≤ the §2 cap).
 - TON: n/a for the send (no send); the receipt's message trace is
-  recorded in §7.
+ recorded in §7.
 
 Record quoted fee vs actual fee per chain. A mismatch beyond the
 cap, or an unreconcilable fee, is recorded as a finding and the
@@ -376,25 +376,25 @@ Next: 7. TON receive-only step (OI-097, no send).
 In this section you will learn 7. TON receive-only step (OI-097, no send).
 
 1. Record the fresh V4R2 wallet address (workchain 0, wallet ID
-   698983191) from §1.2.
+ 698983191) from §1.2.
 2. **Read-only deployment/state check (before receipt):** query the
-   account state via a public TON endpoint (toncenter or equivalent)
-   and record whether the wallet is deployed (code present) or
-   undeployed, plus `seqno` if deployed. A receive to an **undeployed**
-   V4R2 address is valid — deployment is not required to receive —
-   so "undeployed" is an expected observation, not a failure. This
-   is the OI-097 TON V4 R2 deployment check, exercised read-only.
+ account state via a public TON endpoint (toncenter or equivalent)
+ and record whether the wallet is deployed (code present) or
+ undeployed, plus `seqno` if deployed. A receive to an **undeployed**
+ V4R2 address is valid, deployment is not required to receive,
+ so "undeployed" is an expected observation, not a failure. This
+ is the OI-097 TON V4 R2 deployment check, exercised read-only.
 3. The owner sends **0.05 TON** to the address (§2). The lane sends
-   nothing.
+ nothing.
 4. **Receipt confirmation:** re-query the balance and the message
-   trace; record the incoming message hash, amount (50,000,000
-   nanotons), sender, and the new `seqno`/state. Finality per TON
-   Docs (verified 2026-11-10): final after a single masterchain
-   block confirmation — record the masterchain block that references
-   the transaction (1 masterchain seqno step).
+ trace; record the incoming message hash, amount (50,000,000
+ nanotons), sender, and the new `seqno`/state. Finality per TON
+ Docs (verified 2026-11-10): final after a single masterchain
+ block confirmation — record the masterchain block that references
+ the transaction (1 masterchain seqno step).
 5. **No TON send is constructed, signed, or broadcast.** The 0.05
-   TON remains in the temporary wallet until the owner instructs
-   its return (§8).
+ TON remains in the temporary wallet until the owner instructs
+ its return (§8).
 
 
 Next: 8. Close-out.
@@ -403,48 +403,48 @@ Next: 8. Close-out.
 In this section you will learn 8. Close-out.
 
 1. **No further moves.** After the four moves (BTC, ETH, TRX sends;
-   TON receipt), the rehearsal is over. Any further transaction —
-   including returning change, sweeping remainders, or a retry —
-   needs a new separate authorisation and is recorded as a separate
-   execution, not as part of this rehearsal.
+ TON receipt), the rehearsal is over. Any further transaction —
+ including returning change, sweeping remainders, or a retry —
+ needs a new separate authorisation and is recorded as a separate
+ execution, not as part of this rehearsal.
 2. **Remainders:** record the closing balance of each rehearsal
-   address (BTC change + unspent fee allowance, ETH remainder, TRX
-   remainder, TON 0.05). Return of remainders to the owner is by the
-   owner's instruction, under a new authorisation if it involves a
-   send from a rehearsal address. Residual funds are **not**
-   permission for another move (Astra review 2026-11-13, Medium):
-   the single-move scope in §6 ends with the four moves, and any
-   recovery of remainders is a separately authorised step — the
-   credentials stay retained until that authorisation clears the
-   balances (see (3)).
+ address (BTC change + unspent fee allowance, ETH remainder, TRX
+ remainder, TON 0.05). Return of remainders to the owner is by the
+ owner's instruction, under a new authorisation if it involves a
+ send from a rehearsal address. Residual funds are **not**
+ permission for another move (Astra review 2026-11-13, Medium):
+ the single-move scope in §6 ends with the four moves, and any
+ recovery of remainders is a separately authorised step — the
+ credentials stay retained until that authorisation clears the
+ balances (see (3)).
 3. **Credential destruction:** only once **no funds remain** under a
-   temporary credential, proven by a zero balance confirmed by a
-   read-only lookup on **every** address derived from that
-   credential — the rehearsal address, the BTC change address
-   (`m/84'/0'/0'/1/0`), the TON address, and any other derived
-   address — not the funding address alone (Astra review 2026-11-13,
-   Medium: spending the funded BTC UTXO can empty its funding
-   address while change remains at the change address, so a
-   funding-address-only zero check would strand funds). Funds
-   returned under (2) must be re-confirmed zero on all of those
-   addresses before destruction. Then destroy
-   its credential file with T25 `destroyCredentialFile` (3-pass
-   overwrite + fsync + unlink + dir fsync) and run `verifyNoCopies`
-   over the declared scope (isolated directory + lane directory,
-   excluding `.git` and `node_modules`). Record per-file destruction
-   results (`destroyed: true, bytes, passes: 3`) and the
-   `verifyNoCopies` result (`passed: true`, scanned-file count).
-   **Never destroy a credential while funds remain under it** — that
-   would strand the funds (cf. the 2026-10-08 stranded-deposit
-   lesson). If funds remain and no return instruction arrives, the
-   credentials are retained in isolation, the state is reported as
-   retained, and destruction is deferred — never improvised.
+ temporary credential, proven by a zero balance confirmed by a
+ read-only lookup on **every** address derived from that
+ credential — the rehearsal address, the BTC change address
+ (`m/84'/0'/0'/1/0`), the TON address, and any other derived
+ address — not the funding address alone (Astra review 2026-11-13,
+ Medium: spending the funded BTC UTXO can empty its funding
+ address while change remains at the change address, so a
+ funding-address-only zero check would strand funds). Funds
+ returned under (2) must be re-confirmed zero on all of those
+ addresses before destruction. Then destroy
+ its credential file with T25 `destroyCredentialFile` (3-pass
+ overwrite + fsync + unlink + dir fsync) and run `verifyNoCopies`
+ over the declared scope (isolated directory + lane directory,
+ excluding `.git` and `node_modules`). Record per-file destruction
+ results (`destroyed: true, bytes, passes: 3`) and the
+ `verifyNoCopies` result (`passed: true`, scanned-file count).
+ **Never destroy a credential while funds remain under it** — that
+ would strand the funds (cf. the 2026-10-08 stranded-deposit
+ lesson). If funds remain and no return instruction arrives, the
+ credentials are retained in isolation, the state is reported as
+ retained, and destruction is deferred — never improvised.
 4. **Execution record:** a single `M35-EXECUTION-RECORD.md` (or the
-   lane report) carrying §2 funding txids, §3 return addresses, the
-   step A–H artifacts and evidence records, the confirmation links,
-   the §H reconciliation, the §8 destruction results, and the
-   verdict. The record states the STOP conditions met and that no
-   further moves occurred.
+ lane report) carrying §2 funding txids, §3 return addresses, the
+ step A–H artifacts and evidence records, the confirmation links,
+ the §H reconciliation, the §8 destruction results, and the
+ verdict. The record states the STOP conditions met and that no
+ further moves occurred.
 
 
 Next: 9. STOP conditions (any one stops the.
@@ -453,30 +453,30 @@ Next: 9. STOP conditions (any one stops the.
 In this section you will learn 9. STOP conditions (any one stops the affected move; §9.6 stops all).
 
 1. Funding below the §2 total for any chain, or an unexpected prior
-   transaction on any rehearsal address (§6 step A).
+ transaction on any rehearsal address (§6 step A).
 2. A live fee quote fails closed (T32) or exceeds the §2 cap
-   (§6 step B). For ETH, a failed-closed quote is a stop, never a
-   reason to guess a fee.
+ (§6 step B). For ETH, a failed-closed quote is a stop, never a
+ reason to guess a fee.
 3. Any preflight check fails, or any independent verification is
-   invalid (§6 step E). A `PreflightError` names its check id —
-   record it.
+ invalid (§6 step E). A `PreflightError` names its check id —
+ record it.
 4. The broadcast-returned txid differs from the locally computed
-   txid (§6 step F).
+ txid (§6 step F).
 5. A return address is not named for a chain (§3).
 6. **Any doubt about which network, address, amount, or credential
-   is in use; any secret material appearing in a log, file, or
-   output; any isolation-handle failure; any instruction to move
-   funds beyond the four rehearsal amounts.** Stop everything,
-   record the cause, and seek a new explicit instruction.
+ is in use; any secret material appearing in a log, file, or
+ output; any isolation-handle failure; any instruction to move
+ funds beyond the four rehearsal amounts.** Stop everything,
+ record the cause, and seek a new explicit instruction.
 7. The owner withdraws approval at any point — stop immediately,
-   including mid-sequence; moves already confirmed on-chain stand
-   as recorded facts, unconfirmed moves are not retried.
+ including mid-sequence; moves already confirmed on-chain stand
+ as recorded facts, unconfirmed moves are not retried.
 8. **Indeterminate settlement (§6 step G):** confirmation cannot be
-   established after re-checks over 24 hours, or the broadcast
-   outcome is indeterminate (e.g. endpoint timeout after possible
-   propagation) — record the move as INDETERMINATE, do not
-   re-broadcast, do not spend any of its outputs, and seek a new
-   explicit instruction.
+ established after re-checks over 24 hours, or the broadcast
+ outcome is indeterminate (e.g. endpoint timeout after possible
+ propagation) — record the move as INDETERMINATE, do not
+ re-broadcast, do not spend any of its outputs, and seek a new
+ explicit instruction.
 
 
 Next: 10. OI-097 QR-scan step — reviewer decision.
@@ -534,30 +534,30 @@ Next: Appendix — procedure metadata.
 In this section you will learn Appendix — procedure metadata.
 
 - Base: Bawa at `decad63` (82 commits on H9 `0b2aa295`), wallet-core
-  4.9.3, WASM sha256
-  `13a18a380202879c6877bccd38621e1af58f65b923dbe4d438dbffdd32c77217`.
+ 4.9.3, WASM sha256
+ `13a18a380202879c6877bccd38621e1af58f65b923dbe4d438dbffdd32c77217`.
 - Sources: M-35 row (Doc 4 §21); M-20 / OI-097; M-27 (change policy);
-  M-07/M-08/M-09/M-44 (fees, T32); M-24 J21 (confirmation thresholds);
-  T25 guards; T33 unsigned builders; T35 local signing
-  (`docs/mainnet/MAINNET-SIGNING.md`); T36 mainnet verification
-  report; owner decision 2026-11-10 (amounts, review only); owner
-  order 2026-11-13 ~14:08 IST (M-35 execution programme, E04 lane).
+ M-07/M-08/M-09/M-44 (fees, T32); M-24 J21 (confirmation thresholds);
+ T25 guards; T33 unsigned builders; T35 local signing
+ (`docs/mainnet/MAINNET-SIGNING.md`); T36 mainnet verification
+ report; owner decision 2026-11-10 (amounts, review only); owner
+ order 2026-11-13 ~14:08 IST (M-35 execution programme, E04 lane).
 - Authorship: drafted first-hand by lane E04 (Muse subagent) from the
-  cited sources; second-pass review by Astra (gpt-6-astra, max
-  reasoning, 1 call landed 2026-11-13, 575,487 ms, 2,292 chars):
-  7 findings — 1 Medium (TRX cap adequacy not established by the
-  cited evidence), 1 Medium (missing STOP for indeterminate
-  post-broadcast settlement), 2 Medium (zero-balance proof must
-  cover all derived addresses; no zero-balance teardown — residuals
-  are not permission for another move), 1 Low (QR omission leaves
-  that interface unrehearsed), 1 Low (BTC/ETH caps defensible),
-  1 Low (no duplicate-spend hole in the broadcast controls). All
-  four Medium findings were applied to the procedure (§2 TRX caveat,
-  §6 step G indeterminate settlement + §9 condition 8, §8 steps 2–3);
-  the QR Low is recorded in §10; the BTC/ETH and broadcast Lows
-  required no change. Prompt and answer saved verbatim in the lane
-  dir (`astra-review-prompt.md`, `astra-review-answer.md`).
+ cited sources; second-pass review by Astra (gpt-6-astra, max
+ reasoning, 1 call landed 2026-11-13, 575,487 ms, 2,292 chars):
+ 7 findings — 1 Medium (TRX cap adequacy not established by the
+ cited evidence), 1 Medium (missing STOP for indeterminate
+ post-broadcast settlement), 2 Medium (zero-balance proof must
+ cover all derived addresses; no zero-balance teardown — residuals
+ are not permission for another move), 1 Low (QR omission leaves
+ that interface unrehearsed), 1 Low (BTC/ETH caps defensible),
+ 1 Low (no duplicate-spend hole in the broadcast controls). All
+ four Medium findings were applied to the procedure (§2 TRX caveat,
+ §6 step G indeterminate settlement + §9 condition 8, §8 steps 2–3);
+ the QR Low is recorded in §10; the BTC/ETH and broadcast Lows
+ required no change. Prompt and answer saved verbatim in the lane
+ dir (`astra-review-prompt.md`, `astra-review-answer.md`).
 - History: the 2026-11-10 rehearsal-procedure draft (review only,
-  nothing executed) is absent from the repo; this document replaces
-  it as the draft of record. No transaction has been broadcast under
-  M-35.
+ nothing executed) is absent from the repo; this document replaces
+ it as the draft of record. No transaction has been broadcast under
+ M-35.

@@ -67,7 +67,7 @@ The 30th is the one real collision: **chain 999 — Bawa `HyperEVM`, upstream `W
 
 **Symbols (2).** `252 fraxtal`: Bawa `frxETH`, upstream `FRAX` — Fraxtal's native gas token is frxETH, so upstream is wrong for the gas token; Bawa is right. `999 hyperevm`: Bawa `HYPE`, upstream `WAN` — same 999 collision as above. No change.
 
-**Explorers — null in Bawa (6):** `56 bsc` (upstream: bscscan.com), `43114 avax` (snowscan.xyz / snowtrace.io), `5000 mantle` (mantlescan.xyz), `204 opbnb` (opbnbscan.com), `1088 metis` (andromeda-explorer.metis.io), `250 fantom` (ftmscan.com). **Not fixed, by design:** Bawa's `historyExplorerBase` is not a generic explorer link — `tracker.ts` calls `${explorerBase}/api/v2/transactions/${hash}`, i.e. it must be a **Blockscout v2 API base**. None of the six has a Blockscout v2 instance, so setting an Etherscan-family URL there would break `/track` lookups for those chains. The nulls are the honest value under the current schema. (Side effect worth knowing: the Android registry also gets `explorerUrl: null` for these six, so there is no explorer link for them on Android either. Fixing that needs a separate explorer-link field — a schema change, out of this lane's data-only remit — recorded as a follow-up.)
+**Explorers — null in Bawa (6):** `56 bsc` (upstream: bscscan.com), `43114 avax` (snowscan.xyz / snowtrace.io), `5000 mantle` (mantlescan.xyz), `204 opbnb` (opbnbscan.com), `1088 metis` (andromeda-explorer.metis.io), `250 fantom` (ftmscan.com). **Not fixed, by design:** Bawa's `historyExplorerBase` is not a generic explorer link — `tracker.ts` calls `${explorerBase}/api/v2/transactions/${hash}`, i.e. it must be a **Blockscout v2 API base**. None of the six has a Blockscout v2 instance, so setting an Etherscan-family URL there would break `/track` lookups for those chains. The nulls are the honest value under the current schema. (Side effect worth knowing: the Android registry also gets `explorerUrl: null` for these six, so there is no explorer link for them on Android either. Fixing that needs a separate explorer-link field, a schema change, out of this lane's data-only remit, recorded as a follow-up.)
 
 **Explorers — differ from upstream (7):** `137 matic`, `42161 arb`, `10 op`, `592 astar` — Bawa uses `*.blockscout.com` instances where upstream lists the Etherscan-family explorer first. Deliberate: the tracker reads the Blockscout v2 API, and those Blockscout hosts are the API bases. `999 hyperevm` — upstream lists `testnet.wanscan.org` (the 999 collision again); Bawa's `hyperevmscan.io` is correct. `369 pulsechain` — Bawa `scan.pulsechain.com`, upstream `ipfs.scan.pulsechain.com` / `otter.pulsechain.com`; Bawa's is the canonical PulseChain explorer. `2020 ronin` — Bawa `explorer.roninchain.com`, upstream `app.roninchain.com`; Bawa's host was **verified live** serving Blockscout v2 (`/api/v2/stats` → 200 with a browser UA; `app.roninchain.com` 403s from this egress, so it could not be confirmed as an API base). No change.
 
@@ -161,15 +161,15 @@ Next: the clear-signing switch.
 
 In this section you will learn the clear-signing switch to upstream.
 
-The survey's claim — "zero code, just do it" — is **verified**.
+The survey's claim, "zero code, just do it", is **verified**.
 
 - Upstream cloned shallow 2026-11-29: `ethereum/clear-signing-erc7730-registry`, HEAD `4754709c888d56175e2184252a8017239a8fa8c9` (2026-11-26, "feat(propeller-heads): add Tycho Router V3 calldata descriptor (#3281)"). Licence read first-hand: `LICENSE.md` is CC0 1.0 Universal.
 - `node scripts/generate-clear-signing-snapshot.mjs --check <upstream-checkout>` from `apps/web`: **passes — "snapshot matches the registry checkout (2 generic functions, 1 contracts)"**. The committed snapshot is byte-identical against upstream, so no snapshot regeneration was needed and no runtime behaviour changed.
 - What changed (reference-only, 4 files, +32/−19):
-  - `apps/web/scripts/generate-clear-signing-snapshot.mjs` — header: source is now upstream `@ 4754709c`; the okxlabs fork `@ 3d60345` is recorded as the former surveyed checkout.
-  - `apps/web/src/wallet/clear-signing.ts` — header comment, same switch.
-  - `.github/workflows/ci.yml` — the "Clear-signing snapshot drift check" now clones `ethereum/clear-signing-erc7730-registry` and checks out `4754709c888d56175e2184252a8017239a8fa8c9` (was the okxlabs fork `@ 3d60345850337de3507c172db8d25b25052e6966`). The drift check itself is unchanged and still guards the snapshot.
-  - `docs/CREATE-THIS-SPEC.md` (§14) — data source now "ethereum, upstream", pinned at `4754709c`; the fork is recorded as history.
+ - `apps/web/scripts/generate-clear-signing-snapshot.mjs` — header: source is now upstream `@ 4754709c`; the okxlabs fork `@ 3d60345` is recorded as the former surveyed checkout.
+ - `apps/web/src/wallet/clear-signing.ts` — header comment, same switch.
+ - `.github/workflows/ci.yml` — the "Clear-signing snapshot drift check" now clones `ethereum/clear-signing-erc7730-registry` and checks out `4754709c888d56175e2184252a8017239a8fa8c9` (was the okxlabs fork `@ 3d60345850337de3507c172db8d25b25052e6966`). The drift check itself is unchanged and still guards the snapshot.
+ - `docs/CREATE-THIS-SPEC.md` (§14) — data source now "ethereum, upstream", pinned at `4754709c`; the fork is recorded as history.
 - Deliberately untouched: the `sonar` (okxlabs, MIT) dev-tool reference in the same spec section — a different repo, not part of this switch. No other `okxlabs` references remain outside historical notes.
 - Verification: generator `--check` passes against upstream (above); `clear-signing.test.ts` + `send-review-clear-signing.test.tsx` pass (see Gates).
 

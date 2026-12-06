@@ -8,7 +8,7 @@ _One paragraph: what this concept is and why it matters here._
 
 ## How to use this template
 
-Use this template when a reader needs to **understand** something — why a decision was made, why a mechanism works the way it does, what the trade-offs are — rather than to **do** something. If the reader's goal is to run a procedure, use [how-to.md](how-to.md) instead; if the goal is to look up a fact, use [reference.md](reference.md); if the goal is to learn by doing from scratch, use [tutorial.md](tutorial.md). One page, one reader, one purpose: an explanation never also teaches the procedure.
+Use this template when a reader needs to **understand** something, why a decision was made, why a mechanism works the way it does, what the trade-offs are, rather than to **do** something. If the reader's goal is to run a procedure, use [how-to.md](how-to.md) instead; if the goal is to look up a fact, use [reference.md](reference.md); if the goal is to learn by doing from scratch, use [tutorial.md](tutorial.md). One page, one reader, one purpose: an explanation never also teaches the procedure.
 
 Before you write, fill in the two lines at the top. The **Evidence** line records which evidence label the page carries under `AGENTS.md` §5 — the vocabulary that says whether the claims below were verified by running something or only documented. The **Verified at commit** line records the exact commit the claims were checked against, with the date, so a later reader can tell whether the explanation still matches the code. An explanation with no commit is a claim nobody can check; an explanation with a stale commit is a claim that may have quietly become wrong.
 

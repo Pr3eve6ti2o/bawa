@@ -110,7 +110,7 @@ Until the recorded ownership-contract review establishes explicit ownership and 
 
 ### Open signing proof
 
-Treat the Trust Wallet Core 4.8.4 demonstration as evidence for that release only. D21 (8 November 2026) completed the EIP-1559 construction/signing demonstration with txMode: 1 against Trust Wallet Core 4.9.2 in a work copy of the Web draft upgraded to @trustwallet/wallet-core@4.9.2. The full suite recorded 31 pass / 0 fail; the dedicated demonstration produced a 0x02 envelope with exactly 12 RLP fields, and independent Python sender recovery matched the published fixture address exactly. The demonstration was re-run on 4.9.3 (D31). In-browser offline signing is implemented (`apps/web/src/wallet/send.ts` signers for BTC/ETH/TRX/TON/SOL + generalised EVM signer for 61 EVM chains; devnet TON sends ran on `panel-rebuild/devnet-temp`); mainnet broadcast is implemented for EVM chains via the single Send tap (DECISIONS.md §73) — the first live mainnet send succeeded 2026-11-29 — and non-EVM chains still cannot broadcast.
+Treat the Trust Wallet Core 4.8.4 demonstration as evidence for that release only. D21 (8 November 2026) completed the EIP-1559 construction/signing demonstration with txMode: 1 against Trust Wallet Core 4.9.2 in a work copy of the Web draft upgraded to @trustwallet/wallet-core@4.9.2. The full suite recorded 31 pass / 0 fail; the dedicated demonstration produced a 0x02 envelope with exactly 12 RLP fields, and independent Python sender recovery matched the published fixture address exactly. The demonstration was re-run on 4.9.3 (D31). In-browser offline signing is implemented (`apps/web/src/wallet/send.ts` signers for BTC/ETH/TRX/TON/SOL + generalised EVM signer for 61 EVM chains; devnet TON sends ran on `panel-rebuild/devnet-temp`); mainnet broadcast is implemented for EVM chains via the single Send tap (DECISIONS.md §73), the first live mainnet send succeeded 2026-11-29, and non-EVM chains still cannot broadcast.
 
 
 Next: the derivation module.
@@ -398,14 +398,14 @@ Keep offline tests separate from disposable local-node and testnet runs. Never u
 
 - **Unit tests by module.** Use published vectors only for cryptographic assertions, with mocks for failure paths. Test key generation and validation, randomness failure and handle cleanup; derivation paths, networks and index bounds; storage authentication, tampering, wrong credentials and atomic migrations; signing serialisation, signature verification, chain IDs, fees and amounts. Require public-import interfaces to reject private material.
 
-  This layer has no runnable procedure in this guide yet.
+ This layer has no runnable procedure in this guide yet.
 
 - **Differential tests.** Pin Trust Wallet Core to `4.9.3`, matching the repository tools and both platform drafts, and compare public derivation against independently pinned `bip_utils`. Supply `XPUB_BTC`, `XPUB_ETH` and `XPUB_TRX` through the root `.env` read by `compare.js`, or through the path selected by `BAWA_ENV_FILE` (`NOVA_ENV` is a deprecated alias for the same selection).
 
-  Use `test/differential_test.py` to independently check these published index-zero fixtures:
+ Use `test/differential_test.py` to independently check these published index-zero fixtures:
 
-  - BTC `m/84'/0'/0'/0/0`: `bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd`
-  - ETH `m/44'/60'/0'/0/0`: `0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7`
+ - BTC `m/84'/0'/0'/0/0`: `bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd`
+ - ETH `m/44'/60'/0'/0/0`: `0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7`
 
   > **Expected result:**
   >
@@ -413,23 +413,23 @@ Keep offline tests separate from disposable local-node and testnet runs. Never u
   >
   > `test/differential_test.py` independently checks the BTC and ETH fixtures above and prints `PASS`.
 
-  Exception at 754721cd (corrected 2026-12-01, Phase 4 Lane 4E): `compare.js` DOES reject private extended keys — it validates every env xpub via `validateAccountKey` (`compare.js:129`), which rejects private keys (`extended-key.js:257-262`), throws, and exits 1. Do not feed `compare.js` anything but a verified account public root.
+ Exception at 754721cd (corrected 2026-12-01, Phase 4 Lane 4E): `compare.js` DOES reject private extended keys — it validates every env xpub via `validateAccountKey` (`compare.js:129`), which rejects private keys (`extended-key.js:257-262`), throws, and exits 1. Do not feed `compare.js` anything but a verified account public root.
 
-  Assert exact equality in CI. Track the extension of independent coverage to TRX and indices `1` and `2` as an open item. Treat these checks as public-derivation coverage, not custody or signing coverage. Treat the addresses as fixtures, not payment destinations, and label the BTC vector as mainnet-formatted.
+ Assert exact equality in CI. Track the extension of independent coverage to TRX and indices `1` and `2` as an open item. Treat these checks as public-derivation coverage, not custody or signing coverage. Treat the addresses as fixtures, not payment destinations, and label the BTC vector as mainnet-formatted.
 
-  This layer has no runnable procedure in this guide yet.
+ This layer has no runnable procedure in this guide yet.
 
 - **Integration tests.** Exercise balance, UTXO/nonce handling, fees, signing, broadcasting and receipts against a local node or explicitly selected testnet. Include reorgs and duplicate requests. Verify chain identity before signing, and prevent a timeout from creating a second payment.
 
-  This layer has no runnable procedure in this guide yet.
+ This layer has no runnable procedure in this guide yet.
 
 - **UI tests.** Match the confirmation’s network, asset, destination, amount and fees to the transaction actually signed. Ensure that cancellation prevents signing. Exercise backup verification and restore with test-only inputs, and exclude sensitive screens from snapshots.
 
-  This layer has no runnable procedure in this guide yet.
+ This layer has no runnable procedure in this guide yet.
 
 - **Negative tests.** Reject private keys at xpub imports, corrupt bundles, invalid indices, hardened children below an account xpub, malformed addresses and unsupported networks. Simulate timeouts, stale responses and dropped broadcasts. Fail closed without losing the vault, switching networks or silently re-signing.
 
-  This layer has no runnable procedure in this guide yet.
+ This layer has no runnable procedure in this guide yet.
 
 Keep the reported test results separate and retain their stated limits:
 
@@ -461,7 +461,7 @@ Treat the install steps as an unexecuted procedure, not a verified path: the deb
 
 The on-device fixture gate has run and passed: Phase 1C ran the on-device fixture gate on-device (emulator AVD p1c): PASSED — ETH index-0 from the repo test xpub = published fixture 0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7.
 
-Live validation so far: wallet creation and recovery were verified end to end in a live run on 8 November 2026 (V1; pushed head at the time: 082f7915): generation under a real pty, decrypt round trip byte-identical, differential test PASS. V1's watch-only checks — derive 9/9, compare 9/9 and smoke 28/28 — ran on the repaired working copy, byte-identical to the phase-1 repair later pushed as e3b65fb832db287fdc8d54794980dd0b3456cc12. The subsequent professional rewrite was pushed as 754721cd. The first live mainnet send ran from this wallet on 2026-11-29 (OP Mainnet, 0.000048964274351392 ETH, tx 0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05, block 160,185,250, receipt status 1); before that date no mainnet send had ever run. Devnet TON test sends have run (panel-rebuild/devnet-temp).
+Live validation so far: wallet creation and recovery were verified end to end in a live run on 8 November 2026 (V1; pushed head at the time: 082f7915): generation under a real pty, decrypt round trip byte-identical, differential test PASS. V1's watch-only checks, derive 9/9, compare 9/9 and smoke 28/28, ran on the repaired working copy, byte-identical to the phase-1 repair later pushed as e3b65fb832db287fdc8d54794980dd0b3456cc12. The subsequent professional rewrite was pushed as 754721cd. The first live mainnet send ran from this wallet on 2026-11-29 (OP Mainnet, 0.000048964274351392 ETH, tx 0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05, block 160,185,250, receipt status 1); before that date no mainnet send had ever run. Devnet TON test sends have run (panel-rebuild/devnet-temp).
 
 Use this nine-step checklist as work to complete, not as evidence of completion. Do not pass any release gate without its own evidence.
 

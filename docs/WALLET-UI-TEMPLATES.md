@@ -25,16 +25,16 @@ docs; this page itself edits nothing else.
 - [1. How to use this reference](#1-how-to-use-this-reference)
 - [2. The eight existing screens](#2-the-eight-existing-screens)
 - [3. New templates](#3-new-templates)
-  - [T9. Staking / Earn](#t9-staking--earn)
-  - [T10. NFTs](#t10-nfts)
-  - [T11. Buy / Sell (on-ramp and off-ramp)](#t11-buy--sell-on-ramp-and-off-ramp)
-  - [T12. Networks and wallets management](#t12-networks-and-wallets-management)
-  - [T13. Address book](#t13-address-book)
-  - [T14. Price alerts](#t14-price-alerts)
-  - [T15. Lock / Unlock](#t15-lock--unlock)
-  - [T16. Connect wallet and dApp signing](#t16-connect-wallet-and-dapp-signing)
-  - [T17. Account panel (Wallet Island)](#t17-account-panel-wallet-island)
-  - [T18. Multisig / shared wallet](#t18-multisig--shared-wallet)
+ - [T9. Staking / Earn](#t9-staking--earn)
+ - [T10. NFTs](#t10-nfts)
+ - [T11. Buy / Sell (on-ramp and off-ramp)](#t11-buy--sell-on-ramp-and-off-ramp)
+ - [T12. Networks and wallets management](#t12-networks-and-wallets-management)
+ - [T13. Address book](#t13-address-book)
+ - [T14. Price alerts](#t14-price-alerts)
+ - [T15. Lock / Unlock](#t15-lock--unlock)
+ - [T16. Connect wallet and dApp signing](#t16-connect-wallet-and-dapp-signing)
+ - [T17. Account panel (Wallet Island)](#t17-account-panel-wallet-island)
+ - [T18. Multisig / shared wallet](#t18-multisig--shared-wallet)
 - [4. Repo catalogue](#4-repo-catalogue)
 - [5. Shared design tokens and rules](#5-shared-design-tokens-and-rules)
 - [6. Ranked patterns 17–26, mapped to templates](#6-ranked-patterns-1726-mapped-to-templates)
@@ -44,30 +44,30 @@ docs; this page itself edits nothing else.
 ## Terminology
 
 - **Template.** A named screen or pattern in this page (T1–T18), with
-  sources, components, layout, interaction notes, copy/adapt guidance,
-  and failure modes. Every template uses the same skeleton, so you can
-  compare any two templates section by section.
+ sources, components, layout, interaction notes, copy/adapt guidance,
+ and failure modes. Every template uses the same skeleton, so you can
+ compare any two templates section by section.
 - **Component library.** A package of reusable UI pieces (buttons,
-  modals, cards) you install and import, rather than a whole wallet.
+ modals, cards) you install and import, rather than a whole wallet.
 - **Design system.** A component library plus its design tokens
-  (colours, type scale, spacing) and usage rules.
+ (colours, type scale, spacing) and usage rules.
 - **Reference implementation.** A complete working wallet whose source
-  you read and learn from; you copy its patterns, not its code, unless
-  its licence allows reuse.
+ you read and learn from; you copy its patterns, not its code, unless
+ its licence allows reuse.
 - **dApp.** A decentralised application — a website that asks a wallet
-  to connect and to sign actions.
+ to connect and to sign actions.
 - **On-ramp / off-ramp.** Buying crypto with fiat money (on-ramp) and
-  selling crypto back to fiat money (off-ramp).
+ selling crypto back to fiat money (off-ramp).
 - **Spend cap.** The maximum amount a dApp is allowed to move on your
-  behalf in one approval. A cap set to exactly this action's amount is
-  safe; an unlimited cap is not.
+ behalf in one approval. A cap set to exactly this action's amount is
+ safe; an unlimited cap is not.
 - **Multisig.** A wallet that needs signatures from several owners
-  (M-of-N) before an action executes.
+ (M-of-N) before an action executes.
 - **Copy vs adapt.** "Copy" means reuse the pattern as observed.
-  "Adapt" means change it for Bawa's stack, chains, or house style.
+ "Adapt" means change it for Bawa's stack, chains, or house style.
 - **Verified.** The repository page was opened and read on 2026-12-06;
-  its link worked, its README was read, and its licence, stars, and
-  stack were recorded. Only verified repositories appear in §4.
+ its link worked, its README was read, and its licence, stars, and
+ stack were recorded. Only verified repositories appear in §4.
 
 The next section explains how to use this reference without duplicating
 the eight screens that already exist.
@@ -75,18 +75,18 @@ the eight screens that already exist.
 ## 1. How to use this reference
 
 1. Find the screen you are building in §2 (already templated) or §3
-   (new templates). Read its skeleton top to bottom.
+ (new templates). Read its skeleton top to bottom.
 2. Open the source repositories it names. Read their components, not
-   just their READMEs: the component folders named in each template are
-   the working evidence.
+ just their READMEs: the component folders named in each template are
+ the working evidence.
 3. Follow "What to copy" for structure and interaction, and "What to
-   adapt" for Bawa's chains, tokens, and styling. Do not copy a
-   repository's branding, copy, or licence-incompatible code.
+ adapt" for Bawa's chains, tokens, and styling. Do not copy a
+ repository's branding, copy, or licence-incompatible code.
 4. Check §7 before reusing any code: five of the twenty repositories
-   carry licences that restrict reuse, and one is archived and
-   deprecated.
+ carry licences that restrict reuse, and one is archived and
+ deprecated.
 5. Apply §5 (design tokens) to every template you build, so screens
-   built from different sources still look like one wallet.
+ built from different sources still look like one wallet.
 
 **Numbered examples.** Code in this page is numbered Example 1–5 and
 referred to by number elsewhere. Each example is complete and runnable
@@ -166,28 +166,28 @@ in the deep research, and no template.
 **Source repos.**
 
 - Trust Wallet staking pages (via the deep research, §1.8): the
-  earning estimator leads, risks sit beside rewards.
-- Ledger Live — <https://github.com/LedgerHQ/ledger-live> — the Earn
-  section frames staking as "Earn" with a named provider (for example
-  Figment validator for NEAR), competitive-rewards copy, trusted
-  provider badges, and ownership copy.
+ earning estimator leads, risks sit beside rewards.
+- Ledger Live, <https://github.com/LedgerHQ/ledger-live>, the Earn
+ section frames staking as "Earn" with a named provider (for example
+ Figment validator for NEAR), competitive-rewards copy, trusted
+ provider badges, and ownership copy.
 - Unstoppable Wallet Android —
-  <https://github.com/horizontalsystems/unstoppable-wallet-android> —
-  on-chain swaps and analytics sit beside holdings; its per-chain
-  `walletkit-chain-*` modules show how to keep staking logic per
-  chain.
-- Cake Wallet — <https://github.com/cake-tech/cake_wallet> — built-in
-  exchange and send templates for recurring payments; its
-  per-chain `cw_*` Dart packages show the same per-chain split in a
-  Flutter codebase.
+ <https://github.com/horizontalsystems/unstoppable-wallet-android> —
+ on-chain swaps and analytics sit beside holdings; its per-chain
+ `walletkit-chain-*` modules show how to keep staking logic per
+ chain.
+- Cake Wallet, <https://github.com/cake-tech/cake_wallet>, built-in
+ exchange and send templates for recurring payments; its
+ per-chain `cw_*` Dart packages show the same per-chain split in a
+ Flutter codebase.
 
 **Components.**
 
 - Earning estimator (hero element): amount input → estimated rewards,
-  shown before any "how to stake" steps.
+ shown before any "how to stake" steps.
 - Supported-tokens list with per-token reward rate.
 - Step-by-step staking flow (what is staking → supported tokens →
-  steps → risks and rewards → monitoring rewards).
+ steps → risks and rewards → monitoring rewards).
 - Rewards monitoring view (earned so far, next payout).
 - Provider choice card with trusted-provider badge.
 
@@ -200,12 +200,12 @@ section on desktop, reachable from T1 without going through Settings.
 **Interaction notes.**
 
 - The estimator updates live as the user types an amount; it never
-  requires a wallet connection to try.
+ requires a wallet connection to try.
 - Provider choice is explicit: the user picks a validator or provider
-  before confirming, and the provider name stays visible on the
-  monitoring view.
+ before confirming, and the provider name stays visible on the
+ monitoring view.
 - Unstaking shows the waiting period before the user confirms, not
-  after.
+ after.
 
 **What to copy.** Estimator-first ordering; risks beside rewards;
 Earn as a first-class tab; provider named on every screen that shows
@@ -219,11 +219,11 @@ own provider vetting note.
 **Failure modes.**
 
 - Estimator shown without the risks beside it: the user commits
-  without seeing lock-up or slashing risk.
+ without seeing lock-up or slashing risk.
 - Reward rate shown as a fixed number when it varies: show it as an
-  estimate with "up to" or a range, and state the source.
+ estimate with "up to" or a range, and state the source.
 - Earn buried in Settings: users never find it; the deep research
-  found it as a tab on Trust, Solflare, and Phantom for this reason.
+ found it as a tab on Trust, Solflare, and Phantom for this reason.
 
 ### T10. NFTs
 
@@ -234,20 +234,20 @@ screens in the deep research, the thinnest real coverage of any screen.
 
 **Source repos.**
 
-- OnchainKit — <https://github.com/coinbase/onchainkit> — reference
-  only, archived and deprecated (see §7): its `NFTCard` component and
-  NFT section show the card anatomy (image, name, collection, chain).
+- OnchainKit, <https://github.com/coinbase/onchainkit>, reference
+ only, archived and deprecated (see §7): its `NFTCard` component and
+ NFT section show the card anatomy (image, name, collection, chain).
 - Unstoppable Wallet Android —
-  <https://github.com/horizontalsystems/unstoppable-wallet-android> —
-  non-custodial NFT storage with institutional-grade analytics for NFT
-  markets.
+ <https://github.com/horizontalsystems/unstoppable-wallet-android> —
+ non-custodial NFT storage with institutional-grade analytics for NFT
+ markets.
 - MetaMask extension — <https://github.com/MetaMask/metamask-extension>
-  — reference only for structure (custom licence, see §7): the NFT tab
-  supports manual import by contract address and token ID, displays
-  ERC-721/1155, and filters spam.
+ — reference only for structure (custom licence, see §7): the NFT tab
+ supports manual import by contract address and token ID, displays
+ ERC-721/1155, and filters spam.
 - Phantom NFT management (via the deep research, §1.9): multi-chain
-  collections, hide/show visibility controls, organising across
-  chains, integrated marketplaces, custody and security notes.
+ collections, hide/show visibility controls, organising across
+ chains, integrated marketplaces, custody and security notes.
 
 **Components.**
 
@@ -265,13 +265,13 @@ mistakes which chain an NFT lives on.
 **Interaction notes.**
 
 - Hide/show is a first-class action on each card, not a settings
-  option: spam airdrops arrive constantly, and hiding them is the
-  daily action.
+ option: spam airdrops arrive constantly, and hiding them is the
+ daily action.
 - Tapping a card opens a detail view with the full image, traits,
-  collection, chain, and a link to the marketplace listing.
+ collection, chain, and a link to the marketplace listing.
 - Manual import validates the contract address format before
-  accepting it, and shows an error state if the token ID does not
-  exist.
+ accepting it, and shows an error state if the token ID does not
+ exist.
 
 **What to copy.** Hide/show controls on the card; spam filter with a
 reviewable hidden section; manual import by contract address and
@@ -285,11 +285,11 @@ the marketplace for the NFT's own chain.
 **Failure modes.**
 
 - No hide/show: spam airdrops fill the grid and the user cannot
-  remove them.
+ remove them.
 - No chain badge: the user tries to send or sell an NFT on the wrong
-  chain.
+ chain.
 - Images loaded without placeholders: the grid jumps as images
-  arrive, and broken images leave empty cards.
+ arrive, and broken images leave empty cards.
 
 ### T11. Buy / Sell (on-ramp and off-ramp)
 
@@ -301,34 +301,34 @@ Coinbase Wallet's home screen.
 
 **Source repos.**
 
-- Reown AppKit — <https://github.com/reown-com/appkit> — on-ramp is a
-  named feature, alongside swaps and smart accounts; its SDKs cover
-  React, Next, Vue, Svelte, React Native, Flutter, Android, and iOS.
-  Licence warning: Community Licence with commercial thresholds
-  (see §7).
-- LI.FI Widget — <https://github.com/lifinance/widget> — the widget
-  covers swaps and bridging; its `compact` / `wide` / `drawer`
-  variants show how to fit a buy flow into a small panel, and its
-  wallet-management UI shows the connected-account state a buy flow
-  needs.
-- Cake Wallet — <https://github.com/cake-tech/cake_wallet> — buy with
-  credit/debit/bank and sell by bank transfer are built in; the
-  receive screen can create donation links and invoices, a pattern
-  for labelled payment requests.
-- Uniswap interface — <https://github.com/uniswap/interface> — the
-  swap anatomy (two stacked amount cards, flip arrow, token selector
-  button with logo, symbol, and chevron) is the layout to reuse for
-  the crypto leg of a buy or sell.
+- Reown AppKit, <https://github.com/reown-com/appkit>, on-ramp is a
+ named feature, alongside swaps and smart accounts; its SDKs cover
+ React, Next, Vue, Svelte, React Native, Flutter, Android, and iOS.
+ Licence warning: Community Licence with commercial thresholds
+ (see §7).
+- LI.FI Widget, <https://github.com/lifinance/widget>, the widget
+ covers swaps and bridging; its `compact` / `wide` / `drawer`
+ variants show how to fit a buy flow into a small panel, and its
+ wallet-management UI shows the connected-account state a buy flow
+ needs.
+- Cake Wallet, <https://github.com/cake-tech/cake_wallet>, buy with
+ credit/debit/bank and sell by bank transfer are built in; the
+ receive screen can create donation links and invoices, a pattern
+ for labelled payment requests.
+- Uniswap interface, <https://github.com/uniswap/interface>, the
+ swap anatomy (two stacked amount cards, flip arrow, token selector
+ button with logo, symbol, and chevron) is the layout to reuse for
+ the crypto leg of a buy or sell.
 
 **Components.**
 
 - Fiat amount input with currency selector.
 - Crypto amount output with token selector (searchable bottom sheet,
-  per-token balances — see pattern 21 in §6).
+ per-token balances — see pattern 21 in §6).
 - Payment-method selector (card, bank).
 - Provider quote card with fee, rate, and arrival time.
 - Buy / Sell toggle that swaps the direction without resetting the
-  amount.
+ amount.
 
 **Layout.** Same two-card anatomy as T5: fiat card on top, crypto card
 below, flip arrow between them. Rate line and fee line under the
@@ -338,12 +338,12 @@ confirm, never after.
 **Interaction notes.**
 
 - The quote (rate, fee, arrival time) appears before confirm; a fee
-  that appears only on the final screen reads as a trap.
+ that appears only on the final screen reads as a trap.
 - Minimum and maximum amounts are shown next to the input, and the
-  input rejects amounts outside them with a plain message, not a
-  silent clamp.
+ input rejects amounts outside them with a plain message, not a
+ silent clamp.
 - After a buy, the user lands back on T1 with the new balance visible
-  and a pending state until the funds arrive.
+ and a pending state until the funds arrive.
 
 **What to copy.** Two-card anatomy from T5; quote before confirm;
 Buy as the highlighted home action near thumb reach; provider named
@@ -358,9 +358,9 @@ provider's flow, not Bawa's screens.
 
 - Fee shown only at confirm: users abandon the flow and lose trust.
 - Single hard-coded provider: the flow breaks for users in regions
-  that provider does not serve.
+ that provider does not serve.
 - No pending state after buy: the user sees no balance change and
-  assumes the money is lost.
+ assumes the money is lost.
 
 ### T12. Networks and wallets management
 
@@ -371,32 +371,32 @@ the connect flow (T16) depends on.
 
 **Source repos.**
 
-- Wyllet — <https://github.com/wyllet/wyllet> — the Networks tab is
-  an inline chain grid with a live gas price per chain and a
-  wrong-network state; chains are defined in code with
-  `popularChains`, `customChain()`, and `chainOrder` for the tab
-  order. Young repo (2 stars, 21 commits) — copy the pattern, not the
-  dependency, until it matures.
-- RainbowKit — <https://github.com/rainbow-me/rainbowkit> — the chain
-  modal and account modal are the reference for network switching UI;
-  themes cover light, dark, and midnight.
+- Wyllet, <https://github.com/wyllet/wyllet>, the Networks tab is
+ an inline chain grid with a live gas price per chain and a
+ wrong-network state; chains are defined in code with
+ `popularChains`, `customChain()`, and `chainOrder` for the tab
+ order. Young repo (2 stars, 21 commits) — copy the pattern, not the
+ dependency, until it matures.
+- RainbowKit, <https://github.com/rainbow-me/rainbowkit>, the chain
+ modal and account modal are the reference for network switching UI;
+ themes cover light, dark, and midnight.
 - Unstoppable Wallet Android —
-  <https://github.com/horizontalsystems/unstoppable-wallet-android> —
-  per-chain `walletkit-chain-*` modules (Bitcoin, EVM, Monero, NEAR,
-  Solana, Stellar, THORChain, TON, Tron, XRP, Zano, Zcash) show how
-  to isolate chain logic so adding a chain touches one module.
+ <https://github.com/horizontalsystems/unstoppable-wallet-android> —
+ per-chain `walletkit-chain-*` modules (Bitcoin, EVM, Monero, NEAR,
+ Solana, Stellar, THORChain, TON, Tron, XRP, Zano, Zcash) show how
+ to isolate chain logic so adding a chain touches one module.
 - MetaMask extension — <https://github.com/MetaMask/metamask-extension>
-  — reference only for structure: the network selector and account
-  switcher are the most-copied pattern in wallet UI, and its
-  `app/ui/shared` split shows how to share UI between views.
+ — reference only for structure: the network selector and account
+ switcher are the most-copied pattern in wallet UI, and its
+ `app/ui/shared` split shows how to share UI between views.
 
 **Components.**
 
 - Network grid (chain icon, name, live gas price, current-network
-  marker).
+ marker).
 - Wrong-network banner with a one-tap switch action.
 - Add-custom-network form (chain ID, name, RPC URL, explorer URL,
-  native currency).
+ native currency).
 - Wallet (account) list with switcher, add-wallet, and rename actions.
 - Per-network enable/disable toggles for chains the user does not use.
 
@@ -409,13 +409,13 @@ never inline in it.
 **Interaction notes.**
 
 - Switching network updates the balance, token list, and activity
-  immediately; a stale network label after a switch is a top user
-  error.
+ immediately; a stale network label after a switch is a top user
+ error.
 - The wrong-network state blocks the action that needs the network
-  (send, swap, sign) and offers the switch inline — it never leaves
-  the user to find Settings alone.
+ (send, swap, sign) and offers the switch inline — it never leaves
+ the user to find Settings alone.
 - Adding a custom network validates the chain ID and RPC URL before
-  saving, and shows the new network in the grid at once.
+ saving, and shows the new network in the grid at once.
 
 **What to copy.** Chain grid with live gas per chain; wrong-network
 banner with inline switch; per-chain module split; custom-network
@@ -429,11 +429,11 @@ providers, not Wyllet's or RainbowKit's defaults.
 **Failure modes.**
 
 - Network switch that does not refresh balances: the user acts on
-  stale numbers.
+ stale numbers.
 - Wrong-network error as a vanishing toast: the user retries the same
-  failing action repeatedly.
+ failing action repeatedly.
 - Custom network saved without validation: a bad RPC URL breaks the
-  whole wallet until the user finds and deletes it.
+ whole wallet until the user finds and deletes it.
 
 ### T13. Address book
 
@@ -444,31 +444,31 @@ is far harder to mis-send to than a raw address.
 
 **Source repos.**
 
-- Cake Wallet — <https://github.com/cake-tech/cake_wallet> —
-  address book is a named app-wide feature, alongside send templates
-  for recurring payments and OpenAlias / Unstoppable Domains / FIO
-  handle resolution.
-- BlueWallet — <https://github.com/BlueWallet/BlueWallet> — its
-  `loc/vocabulary.md` glossary shows how to keep address-related
-  wording consistent across locales; its Lightning and on-chain send
-  flows are the reference for address entry.
+- Cake Wallet, <https://github.com/cake-tech/cake_wallet>,
+ address book is a named app-wide feature, alongside send templates
+ for recurring payments and OpenAlias / Unstoppable Domains / FIO
+ handle resolution.
+- BlueWallet, <https://github.com/BlueWallet/BlueWallet>, its
+ `loc/vocabulary.md` glossary shows how to keep address-related
+ wording consistent across locales; its Lightning and on-chain send
+ flows are the reference for address entry.
 - Unstoppable Wallet Android —
-  <https://github.com/horizontalsystems/unstoppable-wallet-android> —
-  Tor/VPN and Duress Mode sit in the same privacy area as contact
-  handling; its designkit module shows shared components reused
-  across screens.
+ <https://github.com/horizontalsystems/unstoppable-wallet-android> —
+ Tor/VPN and Duress Mode sit in the same privacy area as contact
+ handling; its designkit module shows shared components reused
+ across screens.
 
 **Components.**
 
 - Contact list (name, address in first-6 + last-6 monospace, chain
-  badge, avatar or monogram).
+ badge, avatar or monogram).
 - Add-contact form (name, address, chain; paste-detected chip
-  confirming the network, as in T3).
+ confirming the network, as in T3).
 - Contact detail with send, edit, and delete actions.
 - Send templates for recurring payments (amount + recipient saved
-  together).
+ together).
 - Handle resolution (OpenAlias, Unstoppable Domains, FIO) where the
-  chain supports it.
+ chain supports it.
 
 **Layout.** List of contacts, alphabetical, with search at the top.
 Tapping a contact opens its detail; the Send action on the detail
@@ -478,12 +478,12 @@ phones and a dialog on desktop.
 **Interaction notes.**
 
 - Saving a contact asks for a name first, then the address: a contact
-  without a name is barely better than a raw address.
+ without a name is barely better than a raw address.
 - The paste-detected chip ("Ethereum address detected") appears
-  before the user saves, so a wrong-network address is caught at
-  entry, not at send time.
+ before the user saves, so a wrong-network address is caught at
+ entry, not at send time.
 - Deleting a contact asks for confirmation and says the address is
-  only removed from the book, not from past activity.
+ only removed from the book, not from past activity.
 
 **What to copy.** Name-first add flow; first-6 + last-6 address
 display; paste-detected network chip; send templates for recurring
@@ -497,11 +497,11 @@ per chain — only offer the resolvers that chain supports.
 **Failure modes.**
 
 - Contact saved without a chain: the user sends on the wrong network
-  from a trusted name.
+ from a trusted name.
 - No confirmation on delete: a slip removes a contact the user
-  relied on.
+ relied on.
 - Address book that cannot be searched: it is useless past a dozen
-  contacts.
+ contacts.
 
 ### T14. Price alerts
 
@@ -514,26 +514,26 @@ detail), where an alert is most naturally created.
 **Source repos.**
 
 - Unstoppable Wallet Android —
-  <https://github.com/horizontalsystems/unstoppable-wallet-android> —
-  institutional-grade analytics for cryptocurrency markets, including
-  price alerts and market data, in a Kotlin multi-chain wallet.
-- Ledger Live — <https://github.com/LedgerHQ/ledger-live> — its
-  150+ npm packages include market-data packages; the desktop and
-  mobile apps show how alerts and portfolio data share one data layer.
-- Trezor Suite — <https://github.com/trezor/trezor-suite> — the
-  Suite web and desktop apps show portfolio analytics in a
-  control-room layout; its `@trezor/connect` package shows how
-  device-adjacent features stay separate from market features.
+ <https://github.com/horizontalsystems/unstoppable-wallet-android> —
+ institutional-grade analytics for cryptocurrency markets, including
+ price alerts and market data, in a Kotlin multi-chain wallet.
+- Ledger Live, <https://github.com/LedgerHQ/ledger-live>, its
+ 150+ npm packages include market-data packages; the desktop and
+ mobile apps show how alerts and portfolio data share one data layer.
+- Trezor Suite, <https://github.com/trezor/trezor-suite>, the
+ Suite web and desktop apps show portfolio analytics in a
+ control-room layout; its `@trezor/connect` package shows how
+ device-adjacent features stay separate from market features.
 
 **Components.**
 
 - Alert creator (token, above/below, price level, one-time or
-  recurring).
+ recurring).
 - Alert list (token, condition, current price, status, enable/disable,
-  delete).
+ delete).
 - Price chart with the alert level drawn as a line (reuses T2's chart).
 - Notification permission prompt, shown only when the user creates
-  their first alert.
+ their first alert.
 
 **Layout.** Alert list first, creator as a button that opens a bottom
 sheet (phones) or dialog (desktop). Each alert row shows the token
@@ -544,12 +544,12 @@ line lives on T2, not here: this screen manages alerts, T2 shows them.
 **Interaction notes.**
 
 - Creating an alert from T2 pre-fills the token and the current price;
-  the user only picks above/below and a level.
+ the user only picks above/below and a level.
 - The alert fires once and marks itself triggered; a recurring alert
-  says so explicitly, so the user is not surprised by repeat
-  notifications.
+ says so explicitly, so the user is not surprised by repeat
+ notifications.
 - Disabling an alert keeps it in the list (greyed out) rather than
-  deleting it, so the user can re-enable it without retyping the level.
+ deleting it, so the user can re-enable it without retyping the level.
 
 **What to copy.** Plain-words condition on each row; current price
 shown beside the target; triggered alerts marked, not deleted;
@@ -564,11 +564,11 @@ the user never saw.
 **Failure modes.**
 
 - Alert fires at a price the token detail never showed: the user
-  distrusts both screens. Keep one price source.
+ distrusts both screens. Keep one price source.
 - Notification permission asked at install: users refuse it before
-  they know what alerts are.
+ they know what alerts are.
 - Triggered alerts deleted silently: the user cannot tell whether an
-  alert fired or was lost.
+ alert fired or was lost.
 
 ### T15. Lock / Unlock
 
@@ -581,18 +581,18 @@ confuses the user can lock them out of their funds.
 **Source repos.**
 
 - MetaMask extension — <https://github.com/MetaMask/metamask-extension>
-  — reference only for structure: the unlock screen, auto-lock timer
-  in Settings, and the "Choose a strong password / Back up your SRP /
-  Set up auto-lock" checklist are the most-copied lock patterns in
-  wallet UI.
-- Trezor Suite — <https://github.com/trezor/trezor-suite> — the
-  Suite's device pairing and unlock flows show how a lock screen
-  behaves when a hardware device is involved; its emulator mode lets
-  a builder test without a device.
-- BlueWallet — <https://github.com/BlueWallet/BlueWallet> — plausible
-  deniability (a decoy password opening a decoy wallet) is a named
-  feature; its encryption and storage settings show lock options
-  beyond a single password.
+ — reference only for structure: the unlock screen, auto-lock timer
+ in Settings, and the "Choose a strong password / Back up your SRP /
+ Set up auto-lock" checklist are the most-copied lock patterns in
+ wallet UI.
+- Trezor Suite, <https://github.com/trezor/trezor-suite>, the
+ Suite's device pairing and unlock flows show how a lock screen
+ behaves when a hardware device is involved; its emulator mode lets
+ a builder test without a device.
+- BlueWallet, <https://github.com/BlueWallet/BlueWallet>, plausible
+ deniability (a decoy password opening a decoy wallet) is a named
+ feature; its encryption and storage settings show lock options
+ beyond a single password.
 
 **Components.**
 
@@ -600,9 +600,9 @@ confuses the user can lock them out of their funds.
 - Biometric unlock button (fingerprint / face) where supported.
 - Auto-lock timer setting (in T7, surfaced here as a link).
 - "Forgot password" path that names the recovery route (secret
-  recovery phrase) in plain words, consistently with T8.
+ recovery phrase) in plain words, consistently with T8.
 - Failed-attempts state with a plain message and a waiting period,
-  never a bare error.
+ never a bare error.
 
 **Layout.** Centred card, one field, one primary button. Nothing else
 competes: no balance, no token list, no navigation. The wallet name
@@ -613,12 +613,12 @@ but findable.
 
 - The password field is focused on open, so the user types at once.
 - A wrong password says so plainly and keeps the typed password
-  visible if the user chose show, so they can spot a typo.
+ visible if the user chose show, so they can spot a typo.
 - Biometric unlock is offered, never forced; if biometrics fail,
-  the password field is already there.
+ the password field is already there.
 - Auto-lock timing is set in T7 and honoured here without exception:
-  a wallet that claims a 5-minute lock but stays open for an hour
-  has broken its own promise.
+ a wallet that claims a 5-minute lock but stays open for an hour
+ has broken its own promise.
 
 **What to copy.** One field, one button, nothing competing; recovery
 route named in plain words; auto-lock as a Settings checklist item
@@ -632,9 +632,9 @@ specific — desktop web cannot offer what a phone can.
 **Failure modes.**
 
 - Recovery link hidden or worded differently from T8: the user who
-  forgot a password cannot find the way back.
+ forgot a password cannot find the way back.
 - Lock screen showing balances or token names: it leaks information
-  before authentication.
+ before authentication.
 - Auto-lock not honoured: the security promise in Settings is false.
 
 ### T16. Connect wallet and dApp signing
@@ -648,40 +648,40 @@ dApp interaction, and the one where the worst user losses happen
 
 **Source repos.**
 
-- RainbowKit — <https://github.com/rainbow-me/rainbowkit> —
-  `ConnectButton`, account modal, chain modal, and themes; the
-  scaffold in Example 1 is the fastest way to see the whole flow
-  working.
-- ConnectKit — <https://github.com/family/connectkit> —
-  `ConnectKitButton` and `ConnectKitProvider` on wagmi + viem, with
-  predesigned themes or full customisation, and a Sign-In With
-  Ethereum (SIWE) example.
-- wagmi — <https://github.com/wevm/wagmi> — the reactive primitives
-  under both libraries above: 40+ hooks for accounts, wallets,
-  contracts, transactions, signing, and ENS, plus `@wagmi/cli`
-  codegen from ABIs. See Example 2.
+- RainbowKit, <https://github.com/rainbow-me/rainbowkit>,
+ `ConnectButton`, account modal, chain modal, and themes; the
+ scaffold in Example 1 is the fastest way to see the whole flow
+ working.
+- ConnectKit, <https://github.com/family/connectkit>,
+ `ConnectKitButton` and `ConnectKitProvider` on wagmi + viem, with
+ predesigned themes or full customisation, and a Sign-In With
+ Ethereum (SIWE) example.
+- wagmi, <https://github.com/wevm/wagmi>, the reactive primitives
+ under both libraries above: 40+ hooks for accounts, wallets,
+ contracts, transactions, signing, and ENS, plus `@wagmi/cli`
+ codegen from ABIs. See Example 2.
 - Solana ConnectorKit — <https://github.com/solana-foundation/connectorkit>
-  — `@solana/connector` is the Solana equivalent: headless core plus
-  React hooks, built on the Wallet Standard, with WalletConnect QR
-  and deep link, and a devtools debugger package.
-- Wyllet — <https://github.com/wyllet/wyllet> — SIWE built into the
-  connect flow with a plug-in adapter, `<ConnectGate>` to gate UI on
-  connected + supported network + signed in, and keyboard-first
-  connect (⌘K). Young repo — copy the pattern, not the dependency.
+ — `@solana/connector` is the Solana equivalent: headless core plus
+ React hooks, built on the Wallet Standard, with WalletConnect QR
+ and deep link, and a devtools debugger package.
+- Wyllet, <https://github.com/wyllet/wyllet>, SIWE built into the
+ connect flow with a plug-in adapter, `<ConnectGate>` to gate UI on
+ connected + supported network + signed in, and keyboard-first
+ connect (⌘K). Young repo — copy the pattern, not the dependency.
 
 **Components.**
 
 - Connect button (disconnected state: call to action; connected
-  state: identity, network badge, balance, live status dot).
+ state: identity, network badge, balance, live status dot).
 - Wallet chooser (installed wallets first, then WalletConnect QR for
-  mobile wallets).
+ mobile wallets).
 - Network check: the chain named in words, CTA disabled until it
-  matches (pattern 25).
+ matches (pattern 25).
 - Signing request card: one-line plain summary, split into three
-  categories — confirming it is you (no money moves), sending
-  something, giving permission.
+ categories — confirming it is you (no money moves), sending
+ something, giving permission.
 - Spend-cap field, defaulted to exactly this action's amount, never
-  unlimited.
+ unlimited.
 - Disconnect and connection-management list (in T7).
 
 **Layout.** Connect is a modal or drawer, not a full page: the user
@@ -692,16 +692,16 @@ Approve / Reject at the bottom, both always visible without scrolling.
 **Interaction notes.**
 
 - The connect modal says why the dApp wants a connection and what
-  the signature does, before asking.
+ the signature does, before asking.
 - The network is checked before the signature, not after: a
-  wrong-network signature is the highest-frequency failure after a
-  closed modal.
+ wrong-network signature is the highest-frequency failure after a
+ closed modal.
 - The signing summary is one line in plain words; hex data is
-  available behind a "details" disclosure, never the default view.
+ available behind a "details" disclosure, never the default view.
 - The spend cap defaults to this action's amount. The user can raise
-  it, but the field must show the consequence in plain words ("Let
-  this app move any amount of your USDC, now and later, until you
-  turn it off").
+ it, but the field must show the consequence in plain words ("Let
+ this app move any amount of your USDC, now and later, until you
+ turn it off").
 
 **What to copy.** Connect as a modal with a reason; network before
 signature with the CTA disabled until it matches; three-category
@@ -717,11 +717,11 @@ and token names.
 
 - Unlimited spend cap as the default: one approval can drain a token.
 - Hex data as the default signing view: users approve what they
-  cannot read.
+ cannot read.
 - Network checked after signing: the signature lands on the wrong
-  chain and the action fails or, worse, succeeds somewhere unexpected.
+ chain and the action fails or, worse, succeeds somewhere unexpected.
 - Connect modal with no reason: users connect to malicious sites
-  because the wallet never asked why.
+ because the wallet never asked why.
 
 ### T17. Account panel (Wallet Island)
 
@@ -732,28 +732,28 @@ verified libraries build exactly this, and they agree on the shape.
 
 **Source repos.**
 
-- OnchainKit — <https://github.com/coinbase/onchainkit> — reference
-  only, archived and deprecated (see §7): `WalletIsland` is a
-  draggable panel with QR, buy, swap, and portfolio; `Wallet`,
-  `Identity` (Avatar / Name / Address / Badge), and
-  `TokenSearch` / `TokenChip` / `TokenRow` are the pieces it is built
-  from.
-- Wyllet — <https://github.com/wyllet/wyllet> — the Wallet Island is
-  one morphing button: a call to action when disconnected, then
-  identity, network badge, balance, and a live status dot when
-  connected. The panel opens as a drawer (default), popover, or
-  modal, and as a draggable bottom sheet on phones. Account tabs are
-  tokens, activity, and networks. Young repo — copy the pattern, not
-  the dependency.
+- OnchainKit, <https://github.com/coinbase/onchainkit>, reference
+ only, archived and deprecated (see §7): `WalletIsland` is a
+ draggable panel with QR, buy, swap, and portfolio; `Wallet`,
+ `Identity` (Avatar / Name / Address / Badge), and
+ `TokenSearch` / `TokenChip` / `TokenRow` are the pieces it is built
+ from.
+- Wyllet, <https://github.com/wyllet/wyllet>, the Wallet Island is
+ one morphing button: a call to action when disconnected, then
+ identity, network badge, balance, and a live status dot when
+ connected. The panel opens as a drawer (default), popover, or
+ modal, and as a draggable bottom sheet on phones. Account tabs are
+ tokens, activity, and networks. Young repo — copy the pattern, not
+ the dependency.
 
 **Components.**
 
 - Island button (morphing: CTA → identity + network badge + balance
-  + status dot).
+ + status dot).
 - Account tabs: Tokens, Activity, Networks.
 - Token list (TokenRow: icon, name, balance, fiat value).
 - Activity timeline (live pending → confirmed entries, connects,
-  network switches, sign-ins).
+ network switches, sign-ins).
 - Network grid with live gas price (reuses T12).
 - Receive QR for the user's own address.
 - Toasts for async results (themed, promise-aware).
@@ -766,11 +766,11 @@ the default.
 **Interaction notes.**
 
 - The island button always shows the live state: connected or not,
-  which network, whether anything is pending.
+ which network, whether anything is pending.
 - The activity tab updates live: a pending entry appears at once and
-  changes to confirmed without a reload.
+ changes to confirmed without a reload.
 - The panel closes on connect by default, or goes straight to the
-  account panel if configured otherwise — pick one and keep it.
+ account panel if configured otherwise — pick one and keep it.
 
 **What to copy.** Morphing island button; three tabs (tokens,
 activity, networks); live activity timeline; drawer on desktop,
@@ -783,11 +783,11 @@ nice-to-have; a fixed header position is fine for a first version.
 **Failure modes.**
 
 - Panel that navigates away from the page: the user loses their place
-  in the dApp.
+ in the dApp.
 - Activity tab that needs a reload to update: pending actions look
-  stuck.
+ stuck.
 - Island button showing a stale balance after a switch: the user
-  trusts a number that is no longer true.
+ trusts a number that is no longer true.
 
 ### T18. Multisig / shared wallet
 
@@ -799,29 +799,29 @@ make the pending state visible to every owner, not just the proposer.
 **Source repos.**
 
 - Safe{Wallet} monorepo — <https://github.com/safe-global/safe-wallet-monorepo>
-  — the reference implementation: `apps/web` (Next.js) and
-  `apps/mobile` (Expo / React Native) share `packages/store`
-  (Redux); Storybook documents the components and Playwright covers
-  the flows end to end. AGENTS.md and CLAUDE.md make it AI-ready.
-  GPL-3.0 (see §7).
+ — the reference implementation: `apps/web` (Next.js) and
+ `apps/mobile` (Expo / React Native) share `packages/store`
+ (Redux); Storybook documents the components and Playwright covers
+ the flows end to end. AGENTS.md and CLAUDE.md make it AI-ready.
+ GPL-3.0 (see §7).
 - Bitcoin Design Guide — <https://bitcoin.design> (repo
-  <https://github.com/BitcoinDesign/Guide>) — its Shared wallet
-  section is the design reference for shared ownership: who can do
-  what, and what happens when an owner is unavailable.
-- Trezor Suite — <https://github.com/trezor/trezor-suite> — the
-  Suite's multi-account and shared-device flows show how ownership
-  and signing are separated in the UI.
+ <https://github.com/BitcoinDesign/Guide>) — its Shared wallet
+ section is the design reference for shared ownership: who can do
+ what, and what happens when an owner is unavailable.
+- Trezor Suite, <https://github.com/trezor/trezor-suite>, the
+ Suite's multi-account and shared-device flows show how ownership
+ and signing are separated in the UI.
 
 **Components.**
 
 - Owners list (address, name, threshold indicator: "2 of 3 owners
-  must sign").
+ must sign").
 - Pending actions queue (proposed action, proposer, confirmations
-  so far, execute button enabled only at threshold).
+ so far, execute button enabled only at threshold).
 - Propose-action form (reuses T3's send form, with a "propose, do
-  not execute" note).
+ not execute" note).
 - Confirmation card per action (what it does, in plain words, with
-  the full recipient address visible — as in T3).
+ the full recipient address visible — as in T3).
 - Executed / rejected history with per-action signer list.
 
 **Layout.** Pending queue at the top — it is the screen's job. Owners
@@ -832,13 +832,13 @@ below the queue, with the signer list on each entry.
 **Interaction notes.**
 
 - Proposing an action never executes it: the proposer sees "Waiting
-  for 1 more signature" at once.
+ for 1 more signature" at once.
 - Each owner confirms from their own device; the queue updates live
-  for all owners.
+ for all owners.
 - Execute is disabled until the threshold is met, and the button says
-  how many signatures are still needed.
+ how many signatures are still needed.
 - Rejecting an action needs a reason field (short, optional) so other
-  owners know why.
+ owners know why.
 
 **What to copy.** Propose → confirm → execute as three visible
 states; threshold stated in words on every action screen; pending
@@ -854,11 +854,11 @@ lands.
 **Failure modes.**
 
 - Propose button that executes at once: the threshold is bypassed
-  and the multisig is a single-signature wallet in practice.
+ and the multisig is a single-signature wallet in practice.
 - Pending queue visible only to the proposer: other owners never
-  know an action is waiting.
+ know an action is waiting.
 - Threshold shown only in Settings: owners approve actions without
-  knowing how many signatures are needed.
+ knowing how many signatures are needed.
 
 The next section catalogues all twenty verified repositories in one
 table, with licences, stacks, and what each one is good for.
@@ -937,15 +937,15 @@ repository it came from.
 **Rules that apply to every screen.**
 
 - Every list row needs its failure states drawn: token rows have six
-  states (default, loading, stale price, hidden balance, zero balance,
-  unsupported network); activity rows have four (pending, confirmed,
-  failed, replaced). Most kits draw only the happy path; Bawa draws all
-  of them (pattern 18, §6).
+ states (default, loading, stale price, hidden balance, zero balance,
+ unsupported network); activity rows have four (pending, confirmed,
+ failed, replaced). Most kits draw only the happy path; Bawa draws all
+ of them (pattern 18, §6).
 - Loading is part of the design: a skeleton matching the final text
-  width (no layout shift) plus a stale-price marker when prices are
-  late.
+ width (no layout shift) plus a stale-price marker when prices are
+ late.
 - Errors teach: a distinct message per error type, plus a retry that
-  does not reset the form (pattern 26, §6).
+ does not reset the form (pattern 26, §6).
 
 The next section maps the ten ranked patterns from the deep research
 onto the templates they feed, so no pattern is left without a home.
@@ -979,59 +979,59 @@ Read this section before copying code from any repository in §4.
 "Open on GitHub" does not mean "free to reuse".
 
 - **OnchainKit is archived and deprecated.** Its README says it is
-  deprecated and no longer maintained, and directs new projects to
-  wagmi and viem. Use it as a reference for component shapes (T10,
-  T17) only. Do not build on it.
+ deprecated and no longer maintained, and directs new projects to
+ wagmi and viem. Use it as a reference for component shapes (T10,
+ T17) only. Do not build on it.
 - **Reown AppKit is under a Community Licence, not an open-source
-  licence.** Non-commercial use is permitted; commercial use is
-  subject to RPC and monthly-active-user thresholds, mandatory
-  connection to Reown's proprietary infrastructure, redistribution
-  and attribution obligations, and binding arbitration. Read
-  `LICENSE.md` in the repository before any use.
+ licence.** Non-commercial use is permitted; commercial use is
+ subject to RPC and monthly-active-user thresholds, mandatory
+ connection to Reown's proprietary infrastructure, redistribution
+ and attribution obligations, and binding arbitration. Read
+ `LICENSE.md` in the repository before any use.
 - **MetaMask extension, Trezor Suite, and the Bitcoin Design Guide
-  report NOASSERTION on GitHub.** MetaMask's licence is custom —
-  read its `LICENSE` file before any commercial use. Trezor Suite is
-  under the T-RSL source-available licence, not a standard
-  open-source licence. The Guide's content is CC BY 4.0, but the
-  repository itself reports NOASSERTION — check its `LICENSE*` files.
+ report NOASSERTION on GitHub.** MetaMask's licence is custom —
+ read its `LICENSE` file before any commercial use. Trezor Suite is
+ under the T-RSL source-available licence, not a standard
+ open-source licence. The Guide's content is CC BY 4.0, but the
+ repository itself reports NOASSERTION — check its `LICENSE*` files.
 - **Safe{Wallet} and Uniswap interface are GPL-3.0.** Code copied
-  from them into Bawa carries copyleft obligations. Copy their
-  patterns and structure; do not copy their code without a licence
-  check.
+ from them into Bawa carries copyleft obligations. Copy their
+ patterns and structure; do not copy their code without a licence
+ check.
 - **web3uikit's web3 package depends on Moralis.** Moralis servers
-  are deprecated and the package needs a self-hosted server. The
-  `@web3uikit/core` and `@web3uikit/icons` packages are unaffected,
-  but the `@web3uikit/web3` package (ConnectButton, NFT) is legacy.
+ are deprecated and the package needs a self-hosted server. The
+ `@web3uikit/core` and `@web3uikit/icons` packages are unaffected,
+ but the `@web3uikit/web3` package (ConnectButton, NFT) is legacy.
 - **Wyllet and Solana ConnectorKit are young.** Wyllet has 2 stars
-  and 21 commits (created 2026-10-07); ConnectorKit has 70 stars and
-  128 commits (created 2025-09-17). Both are MIT and well documented,
-  but copy their patterns before depending on them.
+ and 21 commits (created 2026-10-07); ConnectorKit has 70 stars and
+ 128 commits (created 2025-09-17). Both are MIT and well documented,
+ but copy their patterns before depending on them.
 - **Keplr's wallet repository is gone.** It returns HTTP 404. Do not
-  link to it or build from it.
+ link to it or build from it.
 
 The final section says what happens next with this page.
 
 ## 8. What to do next
 
 - **Integration lane:** link this page from the docs index and from
-  the screens it extends (T1–T8 in the web templates file). This page
-  edits no existing file; linking is the integration lane's job.
+ the screens it extends (T1–T8 in the web templates file). This page
+ edits no existing file; linking is the integration lane's job.
 - **Builder picking up a template:** open the source repositories
-  named in that template, read the component folders it names, build
-  per the skeleton, and check the result against §5 and the template's
-  failure modes.
+ named in that template, read the component folders it names, build
+ per the skeleton, and check the result against §5 and the template's
+ failure modes.
 - **Builder picking up a pattern:** use the mapping in §6 to find the
-  template that implements it, then build the template.
+ template that implements it, then build the template.
 - **What this page does not cover.** Mobile-native and desktop-native
-  patterns beyond the references named in §3; the 98 unscraped
-  gallery URLs and the blocked Medium case studies from the deep
-  research (§6 of that report) remain unrecovered — a follow-up pass
-  with a live browser could recover some of their text. The
-  bitcoin.design guide pages returned empty markdown to the scraper;
-  this lane verified the repository exists, but the guide's page
-  content was not re-read here.
+ patterns beyond the references named in §3; the 98 unscraped
+ gallery URLs and the blocked Medium case studies from the deep
+ research (§6 of that report) remain unrecovered — a follow-up pass
+ with a live browser could recover some of their text. The
+ bitcoin.design guide pages returned empty markdown to the scraper;
+ this lane verified the repository exists, but the guide's page
+ content was not re-read here.
 - **Verification note.** All twenty repositories in §4 were verified
-  by opening their GitHub pages and reading their READMEs on
-  2026-12-06. No repository, template, or link in this page was
-  invented. If a link fails later, the repository may have moved or
-  been removed — re-verify before use, as Keplr shows.
+ by opening their GitHub pages and reading their READMEs on
+ 2026-12-06. No repository, template, or link in this page was
+ invented. If a link fails later, the repository may have moved or
+ been removed — re-verify before use, as Keplr shows.
