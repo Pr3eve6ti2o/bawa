@@ -80,7 +80,7 @@ Before relying on your backups:
 2. Keep **2 to 3 separated copies**. Never digitise them or share them with support.
 3. Test a restore with a tiny testnet amount.
 
-"Separated copies" means copies in different places, so that one event (a fire, a theft, a lost bag) cannot take all of them. "Never digitise them" means do not photograph them, do not type them into a file, do not store them in a password manager: a digital copy can be stolen at a distance, while a paper copy cannot. "Never share them with support" is absolute: no legitimate support team ever asks for your seed phrase, and anyone who does is stealing it. The restore test (step 3) is what proves the backup works — a backup that has never been tested is a hope, not a backup — and it is done with a tiny testnet amount so that a failed restore costs nothing.
+"Separated copies" means copies in different places, so that one event (a fire, a theft, a lost bag) cannot take all of them. "Never digitise them" means do not photograph them, do not type them into a file, do not store them in a password manager: a digital copy can be stolen at a distance, while a paper copy cannot. "Never share them with support" is absolute: no legitimate support team ever asks for your seed phrase, and anyone who does is stealing it. The restore test (step 3) is what proves the backup works, a backup that has never been tested is a hope, not a backup, and it is done with a tiny testnet amount so that a failed restore costs nothing.
 
 See [Chain Guides](02-chains/README.md) and [Operations & Testing](10-operations-and-testing/README.md).
 
@@ -174,9 +174,9 @@ enabled by default) and an Android starter. Use its examples to
 generate a wallet on a trusted computer, derive public addresses
 without the seed and check results against an independent implementation.
 
-Rely on Wallet Core for derivation and signing, not for connections to blockchain networks. Provide access to your own node or an external provider, code for balances and past transactions, transaction construction, an interface, backup procedures and a security review. Wallet Core is a key and signing engine; it does not talk to networks. The network side — balances, history, fee quotes, broadcast — is your code's job, against your own node or a provider you choose. That division is deliberate: it keeps the security-critical engine separate from the network code, and it means you choose your own providers rather than inheriting Bawa's.
+Rely on Wallet Core for derivation and signing, not for connections to blockchain networks. Provide access to your own node or an external provider, code for balances and past transactions, transaction construction, an interface, backup procedures and a security review. Wallet Core is a key and signing engine; it does not talk to networks. The network side, balances, history, fee quotes, broadcast, is your code's job, against your own node or a provider you choose. That division is deliberate: it keeps the security-critical engine separate from the network code, and it means you choose your own providers rather than inheriting Bawa's.
 
-Keep the tracker watch-only and use a dedicated signer or hardware wallet for signatures. Do not rely on Bawa to hold funds or provide a hosted wallet service. Test the complete workflow on testnet, with no real funds. The last sentence is the standing rule for any wallet built from Bawa: the complete workflow — create, backup, restore, receive, send — must be tested on testnet before it touches mainnet, because a workflow that has only been tested in parts has not been tested at all.
+Keep the tracker watch-only and use a dedicated signer or hardware wallet for signatures. Do not rely on Bawa to hold funds or provide a hosted wallet service. Test the complete workflow on testnet, with no real funds. The last sentence is the standing rule for any wallet built from Bawa: the complete workflow, create, backup, restore, receive, send, must be tested on testnet before it touches mainnet, because a workflow that has only been tested in parts has not been tested at all.
 
 ### Which tools does Bawa use?
 
@@ -188,7 +188,7 @@ Consider free, open-source coordination software that supports air-gapped signin
 
 Compare paid routes, including hardware wallets, assisted multisig memberships, and institutional custody or hardware security module (HSM) services. An assisted multisig arrangement might use 2-of-3, with the provider holding one key for recovery. *Assisted multisig* is the middle ground: you hold two keys, a provider holds one, and the provider's key exists so that you can recover if you lose one of yours. An *HSM* (hardware security module) is a dedicated device that holds keys and signs inside tamper-resistant hardware, used by institutions that need to prove their keys cannot be extracted.
 
-Recheck published fees before committing, because prices change. Look for guidance, support and recovery assistance, but do not treat payment as a guarantee that your funds cannot be stolen. Paying for a service buys the service — guidance, support, a recovery path — not an insurance policy against theft. If a provider implies otherwise, that is a claim to check, not a fact to rely on.
+Recheck published fees before committing, because prices change. Look for guidance, support and recovery assistance, but do not treat payment as a guarantee that your funds cannot be stolen. Paying for a service buys the service, guidance, support, a recovery path, not an insurance policy against theft. If a provider implies otherwise, that is a claim to check, not a fact to rely on.
 
 ### My seed may be stolen, what now?
 

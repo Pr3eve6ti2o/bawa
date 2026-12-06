@@ -86,67 +86,67 @@ bounded by user behaviour rather than by the chain's full history.
 **The rules every cache follows (copy these, do not re-invent them):**
 
 1. **Versioned key.** `{ version: 1, ... }` inside the value; a wrong
-   version, corrupt JSON, or a failed parse reads as empty — never
-   as a crash. A bad row is dropped individually; it never voids
-   the whole cache (3C validates every tx field-by-field). The
-   version lives *inside* the value as well as in the key, so a
-   value written by an older build is detected even if the key
-   happens to match. And a single corrupt row must not void the
-   whole cache: the user who has 17 good chains and one corrupt row
-   should still see 17 balances.
+ version, corrupt JSON, or a failed parse reads as empty — never
+ as a crash. A bad row is dropped individually; it never voids
+ the whole cache (3C validates every tx field-by-field). The
+ version lives *inside* the value as well as in the key, so a
+ value written by an older build is detected even if the key
+ happens to match. And a single corrupt row must not void the
+ whole cache: the user who has 17 good chains and one corrupt row
+ should still see 17 balances.
 2. **Address match.** A cached row belongs to one address. A row for
-   another address is ignored, so one account's balances never
-   render for another. This is the rule that stops a cache from
-   becoming a cross-account leak: after switching accounts, the old
-   account's rows are still in localStorage, and they must be
-   ignored, not rendered.
+ another address is ignored, so one account's balances never
+ render for another. This is the rule that stops a cache from
+ becoming a cross-account leak: after switching accounts, the old
+ account's rows are still in localStorage, and they must be
+ ignored, not rendered.
 3. **Same TTL everywhere: 10 minutes.** Balances, prices and history
-   all go stale at the same rate, so the screen never shows a fresh
-   balance beside a stale price without saying so. A single TTL is
-   a consistency choice, not a performance one: if balances went
-   stale at 10 minutes and prices at 60, the screen would routinely
-   show a fresh balance next to an hour-old price, and the user
-   could not tell which number to trust.
+ all go stale at the same rate, so the screen never shows a fresh
+ balance beside a stale price without saying so. A single TTL is
+ a consistency choice, not a performance one: if balances went
+ stale at 10 minutes and prices at 60, the screen would routinely
+ show a fresh balance next to an hour-old price, and the user
+ could not tell which number to trust.
 4. **Stale is labelled, never silent.** Cached rows render with the
-   same stale-marker language everywhere ("Showing saved activity",
-   the price stale marker, the balance `stale: true` flag). A cached
-   value is never passed off as live. The marker language is the
-   same everywhere on purpose: a user who learns what "Showing saved
-   activity" means on the Activity screen should be able to read the
-   same meaning on the price display.
+ same stale-marker language everywhere ("Showing saved activity",
+ the price stale marker, the balance `stale: true` flag). A cached
+ value is never passed off as live. The marker language is the
+ same everywhere on purpose: a user who learns what "Showing saved
+ activity" means on the Activity screen should be able to read the
+ same meaning on the price display.
 5. **Skip-if-fresh, force-on-ask.** A non-forced refresh skips a
-   chain whose cache entry is still fresh for the current address
-   (no fetch, never marked refreshing). An explicit user ask forces
-   (`refreshHistory({ force: true })`, Retry handlers). This is what
-   kills the repeat-boot request storm: repeat boots fire zero
-   history calls for covered chains. The "request storm" is the
-   failure this rule exists to prevent: without skip-if-fresh, every
-   boot re-fetched every chain, and a user who opened the app five
-   times in ten minutes fired five full rounds of requests — which
-   is what got the providers rate-limiting the app.
+ chain whose cache entry is still fresh for the current address
+ (no fetch, never marked refreshing). An explicit user ask forces
+ (`refreshHistory({ force: true })`, Retry handlers). This is what
+ kills the repeat-boot request storm: repeat boots fire zero
+ history calls for covered chains. The "request storm" is the
+ failure this rule exists to prevent: without skip-if-fresh, every
+ boot re-fetched every chain, and a user who opened the app five
+ times in ten minutes fired five full rounds of requests — which
+ is what got the providers rate-limiting the app.
 6. **Write per row as it lands, not one merge at the end.** The
-   balance cache's single-merge-after-`Promise.allSettled` shape
-   was the load-time bottleneck (the dashboard waited for the
-   slowest chain); caches are written per chain so a fast chain's
-   row is durable the moment it arrives. The old shape waited for
-   every chain before writing anything, so one slow provider held
-   the whole cache hostage — and if the user closed the tab before
-   the slowest chain landed, nothing was cached at all.
+ balance cache's single-merge-after-`Promise.allSettled` shape
+ was the load-time bottleneck (the dashboard waited for the
+ slowest chain); caches are written per chain so a fast chain's
+ row is durable the moment it arrives. The old shape waited for
+ every chain before writing anything, so one slow provider held
+ the whole cache hostage — and if the user closed the tab before
+ the slowest chain landed, nothing was cached at all.
 7. **Best-effort writes.** A failed `setItem` (quota, private mode)
-   is swallowed — the in-memory values still work, and the next
-   boot has no cache. A cache write failure is not an app failure:
-   the app works fine without a cache, it just fetches everything
-   live on the next boot. Throwing on a quota error would break the
-   app for the sake of an optimisation.
+ is swallowed — the in-memory values still work, and the next
+ boot has no cache. A cache write failure is not an app failure:
+ the app works fine without a cache, it just fetches everything
+ live on the next boot. Throwing on a quota error would break the
+ app for the sake of an optimisation.
 8. **No secrets, ever.** Balances, prices and history rows are
-   public data about the user's own holdings. No key, phrase,
-   token or credential goes in any cache (the vault rule, not a
-   caching rule — stated here so a future cache author does not
-   have to re-derive it). The vault rule is that secrets live only
-   in the encrypted envelope and in transient memory; a cache is
-   neither, so nothing secret goes in one. Stating it here saves
-   the next cache author from having to discover it by reading the
-   vault document.
+ public data about the user's own holdings. No key, phrase,
+ token or credential goes in any cache (the vault rule, not a
+ caching rule — stated here so a future cache author does not
+ have to re-derive it). The vault rule is that secrets live only
+ in the encrypted envelope and in transient memory; a cache is
+ neither, so nothing secret goes in one. Stating it here saves
+ the next cache author from having to discover it by reading the
+ vault document.
 
 **Measured sizes (Lane 3C, vault profile — the evidence for §4):**
 
@@ -238,38 +238,38 @@ not create a second, uncontrolled cache underneath them.
 **Mechanics that must survive any rewrite:**
 
 - **Versioned caches** (`bawa-shell-<version>`, `bawa-wasm-<version>`);
-  `activate` deletes any older `bawa-*` cache, then `clients.claim()`.
-  The versioned names mean a new build gets new cache names, and the
-  activation step deletes the old ones — so a user never runs a new
-  shell against an old WASM, or vice versa.
+ `activate` deletes any older `bawa-*` cache, then `clients.claim()`.
+ The versioned names mean a new build gets new cache names, and the
+ activation step deletes the old ones — so a user never runs a new
+ shell against an old WASM, or vice versa.
 - **Match by URL string with `ignoreSearch` + `ignoreVary`, not by
-  the fetch event's `Request` object.** Observed 2026-11-29 in
-  Chromium: vite preview answers every asset with `Vary: Origin`,
-  and `Cache.match(event.request)` then compares the query's Origin
-  header against the header of the request that stored the entry —
-  the precache fetch sends no Origin, a document subresource fetch
-  does, so the match MISSES and the cached shell cannot boot
-  offline. The responses are same-origin and never vary by Origin
-  in practice, so the URL alone is the key. This is a browser
-  behaviour, not a code bug, and it is the kind of thing that breaks
-  silently: the worker would appear to work (it serves the shell
-  from the network) while the offline path — the whole point of the
-  worker — quietly fails. Matching by URL string with `ignoreSearch`
-  and `ignoreVary` is the fix, and it must survive any rewrite of
-  the worker.
+ the fetch event's `Request` object.** Observed 2026-11-29 in
+ Chromium: vite preview answers every asset with `Vary: Origin`,
+ and `Cache.match(event.request)` then compares the query's Origin
+ header against the header of the request that stored the entry —
+ the precache fetch sends no Origin, a document subresource fetch
+ does, so the match MISSES and the cached shell cannot boot
+ offline. The responses are same-origin and never vary by Origin
+ in practice, so the URL alone is the key. This is a browser
+ behaviour, not a code bug, and it is the kind of thing that breaks
+ silently: the worker would appear to work (it serves the shell
+ from the network) while the offline path — the whole point of the
+ worker — quietly fails. Matching by URL string with `ignoreSearch`
+ and `ignoreVary` is the fix, and it must survive any rewrite of
+ the worker.
 - **The base path is derived from the manifest's `index.html` URL,**
-  so the same worker works under `/bawa/` and under `/` (e2e build).
-  The app is served under `/bawa/` on GitHub Pages and under `/` in
-  the e2e build; a worker that hardcoded either path would break
-  under the other.
+ so the same worker works under `/bawa/` and under `/` (e2e build).
+ The app is served under `/bawa/` on GitHub Pages and under `/` in
+ the e2e build; a worker that hardcoded either path would break
+ under the other.
 - **CSP:** `script-src 'self'` allows this same-origin worker
-  script; the frame-buster in `index.html` is unaffected. (The
-  frame-buster's live behaviour is a separate, already-recorded
-  question — DECISIONS §50 — not a caching one.)
+ script; the frame-buster in `index.html` is unaffected. (The
+ frame-buster's live behaviour is a separate, already-recorded
+ question, DECISIONS §50, not a caching one.)
 - **Do not precache the WASM or the adapters chunk.** Lane J's
-  lesson, re-learned the expensive way: fetching them on boot is
-  the cost the lazy policy exists to avoid. The SW must not undo
-  it.
+ lesson, re-learned the expensive way: fetching them on boot is
+ the cost the lazy policy exists to avoid. The SW must not undo
+ it.
 
 **What the user sees offline.** The service worker precaches the
 shell and the offline page (`apps/web/public/offline.html` +
@@ -300,31 +300,31 @@ code with no licence, which the project does not do. So the absence
 of IndexedDB is a decision with a reason, not an oversight.
 
 - **localStorage wins while the payload fits** because its read is
-  synchronous: the cached first paint costs one `getItem`, not an
-  async round-trip. An IndexedDB read is async and would add
-  latency to first paint unless kicked off in parallel and never
-  awaited before it. The first paint is the moment the user sees
-  something; an async cache read that delays it defeats the purpose
-  of having a cache.
+ synchronous: the cached first paint costs one `getItem`, not an
+ async round-trip. An IndexedDB read is async and would add
+ latency to first paint unless kicked off in parallel and never
+ awaited before it. The first paint is the moment the user sees
+ something; an async cache read that delays it defeats the purpose
+ of having a cache.
 - **The measured payloads fit by two orders of magnitude** (§2
-  table: the largest cache in the app is ~16 KB; the worst-case
-  history bound is ~135 KB; localStorage comfort is megabytes).
-  Two orders of magnitude is not a close call — it is a decisive
-  margin, and it means the question is settled until the payloads
-  grow by a hundredfold.
+ table: the largest cache in the app is ~16 KB; the worst-case
+ history bound is ~135 KB; localStorage comfort is megabytes).
+ Two orders of magnitude is not a close call — it is a decisive
+ margin, and it means the question is settled until the payloads
+ grow by a hundredfold.
 - **Move a payload to IndexedDB only when it outgrows localStorage
-  comfort** — the rule, for the lane that first needs it:
-  serialised payload approaching ~1 MB, or a row count that makes
-  the read-modify-write cycle visibly slow. When that happens, move
-  that payload only (history/token payloads are the candidates),
-  keep the key/version/TTL/stale-marker discipline of §2 exactly,
-  start the read in parallel with first paint, and never block
-  first paint on it. The service worker does not change: it still
-  caches shell/assets only. The rule names the trigger (~1 MB, or a
-  visibly slow read-modify-write), the scope (that payload only,
-  not the whole caching layer), and the constraints (keep the §2
-  discipline exactly, never block first paint) — so the lane that
-  first needs IndexedDB does not have to re-derive any of them.
+ comfort** — the rule, for the lane that first needs it:
+ serialised payload approaching ~1 MB, or a row count that makes
+ the read-modify-write cycle visibly slow. When that happens, move
+ that payload only (history/token payloads are the candidates),
+ keep the key/version/TTL/stale-marker discipline of §2 exactly,
+ start the read in parallel with first paint, and never block
+ first paint on it. The service worker does not change: it still
+ caches shell/assets only. The rule names the trigger (~1 MB, or a
+ visibly slow read-modify-write), the scope (that payload only,
+ not the whole caching layer), and the constraints (keep the §2
+ discipline exactly, never block first paint) — so the lane that
+ first needs IndexedDB does not have to re-derive any of them.
 
 ## 5. What remains
 
@@ -332,18 +332,18 @@ of IndexedDB is a decision with a reason, not an oversight.
 - **Token balances now have a cache.** `TOKEN_BALANCE_CACHE_KEY = 'bawa:token-balances-cache:v1'` (`wallet-context.tsx:170`, with its own test file) — the §2 pattern applied to token rows: same versioned key, same 10-minute TTL, same stale marker, same skip-if-fresh. The 'no cache' state below is the pre-merge record: `tokenBalances` in `wallet-context.tsx` used to re-fetch every boot (one RPC call per token per chain), the only refresher with no last-good store. (Token-balance batching via Multicall3 is a separate, RPC-side optimisation; it does not replace the cache.) Batching reduces the number of RPC calls per refresh; the cache reduces the number of refreshes. They solve different problems, and one does not replace the other.
 - **Hero total from cache (research Rank 6) is now built.** `hero-total-cache.ts` (`HERO_TOTAL_CACHE_KEY = 'bawa:hero-total-cache:v1'`) persists the computed fiat total beside the balance cache, so repeat opens render the exact cached figure, marked stale. The pre-merge record: the hero rendered a skeleton on repeat opens until live balances landed. Small work, large perceived-speed win — same pattern, one more key. The hero total is the big number at the top of the dashboard; on a repeat open it used to show a skeleton until the live balances arrived, which made the app feel slow even when the data was already cached. Caching the computed total closes that gap with one more key following the same pattern.
 - **No IndexedDB work is justified yet** (§4). Revisit only on a
-  measured payload, not on principle. The rule is the decision: no
-  IndexedDB until a payload is measured at ~1 MB, and the measurement
-  is the trigger, not an opinion about which storage is better.
+ measured payload, not on principle. The rule is the decision: no
+ IndexedDB until a payload is measured at ~1 MB, and the measurement
+ is the trigger, not an opinion about which storage is better.
 
 > **Update 2026-12-01 (Phase 4 Lane 4E):** the three items above have landed — history cache + service worker merged, token-balances cache built, hero-total cache built (see the update note in the merge-status header).
 
 ## Where to go next
 
 - For the performance programme's measurements behind the pattern,
-  read `bawa-perf-measure/REPORT.md` (lane record, outside the repo
-  docs tree).
+ read `bawa-perf-measure/REPORT.md` (lane record, outside the repo
+ docs tree).
 - For the vault rule the caches follow (no secrets in any cache),
-  read `docs/vault-design.md`.
+ read `docs/vault-design.md`.
 - For the wallet state the caches live in, read
-  `apps/web/src/state/wallet-context.tsx`.
+ `apps/web/src/state/wallet-context.tsx`.

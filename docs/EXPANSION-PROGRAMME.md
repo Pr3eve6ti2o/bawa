@@ -35,11 +35,11 @@ Note the two different destinations: lanes E and F went to `main` (the captcha g
 
 - Chains: **84** (22 enabled by default; 60 EVM chains, 59 of them 0x). Dashboard stays at **44 rows** (22 natives + 22 tokens), per the owner's 2026-11-23 decision.
 
-  **Correction (2026-12-02, fix-audit-2 Lane B):** the chains figure above is the 2026-11-24 merge record — chains are now **87** (22 enabled by default; 22 curated + 65 expansion) and the dashboard is **44 rows** (22 natives + 22 default tokens, DECISIONS §65 S15).
+ **Correction (2026-12-02, fix-audit-2 Lane B):** the chains figure above is the 2026-11-24 merge record — chains are now **87** (22 enabled by default; 22 curated + 65 expansion) and the dashboard is **44 rows** (22 natives + 22 default tokens, DECISIONS §65 S15).
 - vitest: **2,154 passed / 5 skipped, 96 files** (base 8806e4a: 1,952 / 94; after SOL: 1,967 / 94).
 - tsc 0, build 0 (`dist/assets/index-a5CVylQ2.js`), eslint 0.
 - npm audit: **FAIL — 9 vulnerabilities (6 moderate, 3 high)** from the new Solana dependency tree (bigint-buffer, stream-json, uuid). `npm audit fix --force` would install breaking majors (spl-token 0.1.8, web3.js 3.2.1) and was NOT attempted. Owner decision needed.
-- Bundle: total JS **4,474,784** vs the 4,177,711 budget — **over by 297,073 (~7.1%)**; largest chunk 2,905,273 vs the 3,050,000 budget — PASS. `CONSTRAINTS.md` was not re-baselined and the gate was not weakened.
+- Bundle: total JS **4,474,784** vs the 4,177,711 budget, **over by 297,073 (~7.1%)**; largest chunk 2,905,273 vs the 3,050,000 budget, PASS. `CONSTRAINTS.md` was not re-baselined and the gate was not weakened.
 - Cold load (Slow 4G, same harness as PERF): **842,924 bytes**, FCP 3,976 ms, settle 5,103 ms (390 px); 842,924 bytes, FCP 4,008 ms, settle 5,124 ms (1440 px). Baseline (8806e4a): 1,398,217 bytes / 8.3 s settle. Byte bar (1,369,955) **beaten** on the merged 84-chain tree.
 - Wallet-ready polling: dashboard 75 s, 3 requests / 4,247 bytes, 101 mutation records in 4 batches; boot reload 30 s, 110 records in 5 batches. Batching holds on the 84-chain tree.
 - SOL + SPL: native SOL and SPL USDC review and sign verified in CDP (mocked balances only — the flow honestly refuses unfundable sends with a real zero balance). Both transactions signed offline only, `verifySignatures() === true`, no broadcast attempted.
@@ -72,18 +72,18 @@ This record is from 2026-11-24, retained as written above. Since then, open item
 ## Open items (for the owner)
 
 1. Bundle budget: the merged tree is 297,073 bytes over the 4,177,711 budget. Re-baseline or accept — not decided here.
-   ✓ RESOLVED 2026-11-26 (see the currency note above): budget re-baselined to 6,000,000 by owner order; merged tree inside it. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
+ ✓ RESOLVED 2026-11-26 (see the currency note above): budget re-baselined to 6,000,000 by owner order; merged tree inside it. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 2. npm audit: 9 vulnerabilities from the Solana dependency tree. Accept, or authorise a dependency upgrade + re-verification of SOL/SPL signing.
-   ✓ RESOLVED 2026-11-28 (see the currency note above): `npm audit` 0 vulnerabilities at token-gaps `734cfef`, re-verified first-hand on loud-stone. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
+ ✓ RESOLVED 2026-11-28 (see the currency note above): `npm audit` 0 vulnerabilities at token-gaps `734cfef`, re-verified first-hand on loud-stone.
 3. GitHub Pages republish from `6c93e66` so the durable link serves the new build.
-   ✓ RESOLVED 2026-11-28 (see the currency note above): the live site serves the `ceade79` build. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
+ ✓ RESOLVED 2026-11-28 (see the currency note above): the live site serves the `ceade79` build.
 4. The marketing programme record's Lane B rows still say "BLOCKED, no commit" — B landed on expansion/token-gaps, not main; update by whoever owns that doc.
 5. `docs/sample-requests.md:18`'s send list ("offline signing for BTC, ETH, TRX, and TON") is stale re SOL + 60 EVM chains (only the count was fixed in the merge).
-   ✓ CORRECTED (see the currency notes above): `docs/sample-requests.md` §1 now describes offline signing — 64 chains (60 EVM-transaction chains + BTC/TRX/TON/SOL) per the 2026-12-02 update. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
+ ✓ CORRECTED (see the currency notes above): `docs/sample-requests.md` §1 now describes offline signing — 64 chains (60 EVM-transaction chains + BTC/TRX/TON/SOL) per the 2026-12-02 update.
 6. E2E Playwright suite not run on the merged tree.
 7. Live camera scan still unverified — needs the owner's phone.
 8. PNG share/download still draws the old QR card layout; SOL SPL sending works in the app but the PNG port is separate. Token balances still load only via the dashboard (a direct deep-link or fresh reload on /send shows "balance not loaded yet" until the dashboard is visited).
-   ✓ RESOLVED 2026-11-28 (see the currency note above): the PNG share path now draws the full QR card (QR-card programme, 7 templates A–G, 1080 px export). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
+ ✓ RESOLVED 2026-11-28 (see the currency note above): the PNG share path now draws the full QR card (QR-card programme, 7 templates A–G, 1080 px export).
 
 ## Reports
 

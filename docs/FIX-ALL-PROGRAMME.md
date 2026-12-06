@@ -3,7 +3,7 @@
 Owner order 2026-11-24 ~01:23 IST. Hands-on Muse, 0 Sol calls.
 Base: panel-rebuild/fix-all from token-gaps 8191b2c.
 Branch: panel-rebuild/fix-all (local only until Lane J verifies + pushes).
-Worktrees: /home/boxd/workspace/bawa-fixall-a .. -i (branches panel-rebuild/fix-all-a .. -i, local only).
+Worktrees: /home/boxd/workspace/bawa-fixall-a.. -i (branches panel-rebuild/fix-all-a.. -i, local only).
 Skills: read first-hand by the coordinator (order-traceability-checklist 98 lines, cdp-visual-verification 80 lines, repo-hygiene-scan 121 lines, all in /home/boxd/workspace/custom-skills/). UI/UX research copied to /home/boxd/workspace/bawa-fix-all/RESEARCH.md.
 
 
@@ -46,7 +46,7 @@ In this section you will find the programme status: dispatched 2026-11-24 ~01:24
 Next: Lane G.
 ## Lane G — DONE + VERIFIED first-hand by coordinator
 
-In this section you will find Lane G's outcome — the two honest gaps, the skills archive and the doc-push record fix — verified first-hand by the coordinator.
+In this section you will find Lane G's outcome, the two honest gaps, the skills archive and the doc-push record fix, verified first-hand by the coordinator.
 - Skills archive: /home/boxd/workspace/bawa-fix-all/skills-archive/ (3 skills + README); both skill dirs verified byte-identical; no skills dir in repo.
 - Second honest gap fixed: 5 doc-pushes (main 250272a, desktop-layout-v2 5fff7ce, devnet-temp 76fdd25, token-discovery 150b2f6, ui-ux-fixes 8ac66fa) — all ls-remote-verified by coordinator; main record TBD count 0.
 - Lane commit 0dd82de on panel-rebuild/fix-all-g (docs-only, local). Gates: tsc 0, build 0, vitest 1871/5, lint 0, audit 0. One vitest flake on first run, clean on re-run.
@@ -63,7 +63,7 @@ In this section you will find the coordinator's verified branch note.
 Next: Lanes C and I.
 ## Lanes C + I — DONE + VERIFIED first-hand by coordinator
 
-In this section you will find Lanes C and I — documenting everything the wallet is built from, and branches under 4 with files renamed and everything pushed — verified first-hand by the coordinator.
+In this section you will find Lanes C and I, documenting everything the wallet is built from, and branches under 4 with files renamed and everything pushed, verified first-hand by the coordinator.
 - Lane C commit 68aa8e6 on fix-all-c. 12 docs files, +457/-2, docs-only. Gates: tsc 0, build 0, vitest 1871/5, lint 0, audit 0. Report 19,473 bytes on disk. Flagged (not fixed): docs/13 Signing boundary still says Core 4.8.4; adapters/index.ts twelve-unwired comment stale; capabilitiesForBalanceChain contradictory notes; bip-utils 2.12.2 vs 2.12.3. Open: 6 blocked history chains + Blockscout Pro key need owner decisions.
 - Lane I: 4 commits on fix-all-i (3fce3f7 980px port, 77ad733 Lane G docs cherry-pick, 6a8cdf5 rename itemD spec, 2aab406 docs). Gates: tsc 0, build 0, vitest 1873/5, lint 0, audit 0. Deleted finish-product (ls-remote verified). Branch audit: adopt-proper/devnet-temp/token-discovery/ui-ux-fixes unique docs superseded by token-gaps corrected versions (NOT cherry-picked — would regress docs); deletion list for merge lane: desktop-layout-v2, devnet-temp, token-discovery, ui-ux-fixes, adopt-proper (post fix-all merge). Unpushed sweep: nothing pushed; pages-base cd39306 deliberately left; 57/66 local branches ancestors of token-gaps.
 - REMOTE MOVED mid-lane: main is now 58e7c36 (Lane G reported 250272a; one further doc-only commit after Lane G push — coordinator verifying TBD count on the new tip separately).
@@ -84,8 +84,8 @@ In this section you will find the parent note on main-branch updates — explici
 Next: Lane E.
 ## Lane E — DONE + VERIFIED first-hand by coordinator
 
-In this section you will find Lane E's outcome — the QR template row and QR size, decided by live preview — verified first-hand by the coordinator.
-- Commit 24fcd20 on fix-all-e (2 files, +14/-7). Decisions by live preview at 390px: SMALLER BUTTONS (not top-stack rework) — scroll 489 -> 405px, template row -21px vs fold, action row +57px; QR 136 STAYS (192 measured: template row 55px below fold, actions 197px below — rejected with numbers). Note: brief 426px figure not reproduced (baseline measured 489px in wallet-ready ETH state); -84px before/after measured identically both sides.
+In this section you will find Lane E's outcome, the QR template row and QR size, decided by live preview, verified first-hand by the coordinator.
+- Commit 24fcd20 on fix-all-e (2 files, +14/-7). Decisions by live preview at 390px: SMALLER BUTTONS (not top-stack rework), scroll 489 -> 405px, template row -21px vs fold, action row +57px; QR 136 STAYS (192 measured: template row 55px below fold, actions 197px below, rejected with numbers). Note: brief 426px figure not reproduced (baseline measured 489px in wallet-ready ETH state); -84px before/after measured identically both sides.
 - Gates: tsc 0, build 0, vitest 1871/5, lint 0, audit 0. Screenshots viewed at 390/820/1440/1919. Skills used: cdp-visual-verification, order-traceability-checklist, RESEARCH.md sources.
 - Lane note: boxd machine exec drops empty-string CLI args ("" silently fell back to /bawa default, burned two 120s timeouts) — pass a non-empty sentinel instead.
 
@@ -93,8 +93,8 @@ In this section you will find Lane E's outcome — the QR template row and QR si
 Next: Lane B.
 ## Lane B — DONE + VERIFIED first-hand by coordinator
 
-In this section you will find Lane B's outcome — price errors permanent and token logos in docs — verified first-hand by the coordinator.
-- Commit 23ae583 on fix-all-b (11 files, +717/-85). All price errors fixed: 43/43 rows fresh at 390/820/1440/1919 with CoinGecko blocked — 0 Price error / Price unavailable / Price expired. Last fix: quote-side implied price in parseDexScreenerResponse (Polygon USDT0 .00 via Decimal priceUsd/priceNative). Sources: CoinLore 19, DexScreener 21, TonAPI 2, Coinbase 1. XDAI $1.00, MNT $0.399986, FTM $0.028425 (CoinLore Sonic) — live with independent checks.
+In this section you will find Lane B's outcome, price errors permanent and token logos in docs, verified first-hand by the coordinator.
+- Commit 23ae583 on fix-all-b (11 files, +717/-85). All price errors fixed: 43/43 rows fresh at 390/820/1440/1919 with CoinGecko blocked — 0 Price error / Price unavailable / Price expired. Last fix: quote-side implied price in parseDexScreenerResponse (Polygon USDT0.00 via Decimal priceUsd/priceNative). Sources: CoinLore 19, DexScreener 21, TonAPI 2, Coinbase 1. XDAI $1.00, MNT $0.399986, FTM $0.028425 (CoinLore Sonic) — live with independent checks.
 - Honestly unfixable: Gnosis/Aurora user-added tokens without CoinGecko id (WXDAI, GNO) stay Price unavailable. FTM divergence caveat recorded (CG $0.0252 vs Sonic $0.0283 vs DexScreener-implied $0.0287).
 - Logos: canonical source documented (Trust Wallet Assets, pinned e8f61783, 22-chain table + fallback chain); token-logo.tsx fallback now honest empty state; 6 sampled logo URLs 200 live.
 - Gates: tsc 0, build 0, vitest 1879/5 (+8), lint 0, audit 0. Skills: cdp-visual-verification, order-traceability-checklist.
@@ -104,7 +104,7 @@ In this section you will find Lane B's outcome — price errors permanent and to
 Next: Lane F.
 ## Lane F — DONE + VERIFIED first-hand by coordinator
 
-In this section you will find Lane F's outcome — RPCs and backups in the Security section — verified first-hand by the coordinator.
+In this section you will find Lane F's outcome, RPCs and backups in the Security section, verified first-hand by the coordinator.
 - Commit c518704 on fix-all-f (17 files, +1,742/-46). Screen lives on NETWORKS, not Security (RPC manager already lived there; RPCs are connection settings, not vault/keys/signing) — Security carries a one-line pointer card only. Reason stated in report + docs.
 - Per-chain RPCs all 22 (Primary/Backup/Custom badges, Use backup, Switch all to backup, Use this one, add/remove custom, reset all); "Last balance from {host} - HH:MM" under every chain; Check / Check all live probes; prices card in plain words + live line; history per chain with honest no-working-source line for the 6 blocked chains.
 - CDP proof (hash-verified build, 8 screenshots viewed): backup switch proven (1rpc.io answered usage-limit error, failover to publicnode — lane honestly does NOT claim balance came from backup); custom RPC Flashbots clean proof (Last balance from rpc.flashbots.net 20:43).
@@ -115,7 +115,7 @@ In this section you will find Lane F's outcome — RPCs and backups in the Secur
 Next: Lane A.
 ## Lane A — DONE + VERIFIED first-hand by coordinator
 
-In this section you will find Lane A's outcome — watch-only failures, the 6 blocked history chains and all backup RPCs — verified first-hand by the coordinator.
+In this section you will find Lane A's outcome, watch-only failures, the 6 blocked history chains and all backup RPCs, verified first-hand by the coordinator.
 - Commit 3e18b7b on fix-all-a (17 files, +883/-91). TRX FIXED: TronScan fallback + PublicNode TRON full node; three-way agreement Trongrid = TronScan = PublicNode = 20,032,755.932541 TRX; CDP proof on /wallets at 390px. TON: the 0 was genuine (TonCenter + TonAPI agree, active v4r2) — no code change; funded address renders 41.293091416 TON.
 - DOGE: best honest state, NOT a fix — dogechain.info added then removed in-lane (correct data in Node, no CORS headers, proven in CDP 6x ERR_FAILED vs 200 in Node); Zelcore Blockbook + DogeSoft same defect; Trezor 403, Blockchair 430, NOWNodes/Ankr keyed. Adapter stays SoChain -> BlockCypher; honest Could-not-load + Retry when both quota-limited.
 - History: Linea WIRED via Etherscan V2 keyless (real tx 0x75dfb5f5c555... rendered in CDP); 17 chains now verified. bsc/gnosis/opbnb/metis/fantom stay blocked with per-source evidence (Routescan unsupported, Etherscan V2 refusals/502, Blockscout 404s, Gnosis 403 Cloudflare).
@@ -127,10 +127,10 @@ In this section you will find Lane A's outcome — watch-only failures, the 6 bl
 Next: Lane H.
 ## Lane H — DONE + VERIFIED first-hand by coordinator
 
-In this section you will find Lane H's outcome — the 'still needing your word' items, decided by live preview — verified first-hand by the coordinator.
+In this section you will find Lane H's outcome, the 'still needing your word' items, decided by live preview, verified first-hand by the coordinator.
 - Commit a72ebf7 on fix-all-h (46 files, +1,046/-3,714). All 13 items decided, none left open.
 - Done: 980px breakpoint ported (shell-only, globals.css + app.tsx/sidebar-nav.tsx; v2 regressions deliberately NOT ported); devnet fiat suppression was a BUG, fixed (token rows hardcoded false; hero also valued test tokens); Lane 3 (Create stands at 1440, fresh-$0.00 note added, Coming soon collapsed into closed <details>, Create at 390 now 1,276px); Receive tagline restored ("This is your address — share the drawing, keep the keys."); 4 unwired modules ALL DELETED (destination, confirmation-adapter, evm-typed-data, secret-handoff + tests); ci.yml one web job; jscpd 20 -> 1 (brief 16 does not reproduce; independent audit confirmed 20/267); wallet-refresh re-wire DELETED (823 lines incl. tests).
-- Recorded: Receive QR on step 1 — leave the flow (no network chosen, no address to encode; default-chain QR risks wrong-network payment); 12 EVM chains corrected to 6 balance-only with honest note (bsc, gnosis, linea, opbnb, metis, fantom — NOTE: Lane A wired Linea history, so Linea drops out at merge); rotation funds stated-not-shown; multi-phrase vaults plan only (options A/B/C + owner decision in DECISIONS S19); DOGE fallback owner key decision needed (no working keyless option; fixture address emptied, adapter doc 10007.79 DOGE example stale).
+- Recorded: Receive QR on step 1, leave the flow (no network chosen, no address to encode; default-chain QR risks wrong-network payment); 12 EVM chains corrected to 6 balance-only with honest note (bsc, gnosis, linea, opbnb, metis, fantom, NOTE: Lane A wired Linea history, so Linea drops out at merge); rotation funds stated-not-shown; multi-phrase vaults plan only (options A/B/C + owner decision in DECISIONS S19); DOGE fallback owner key decision needed (no working keyless option; fixture address emptied, adapter doc 10007.79 DOGE example stale).
 - Cannot-do items recorded with reasons (live-camera scan, review/sign, README showcase, Android, ECDSA, password migration not ordered, broadcast not authorised, M-39).
 - Gates: tsc 0, build 0, vitest 1808/5 (91 files; -56 deleted-with-modules, reconciles), lint 0, audit 0, root check 0, root test 0. CDP 10 screenshots viewed; 980px desktop shell proven; mobile 390 unchanged.
 - MERGE FLAGS for Lane J: (1) 980px ported by BOTH Lane H and Lane I (3fce3f7) — reconcile, take one. (2) confirmation-policy.ts orphaned by the module deletion — Lane H recorded for Lane I but Lane I had already finished; Lane J must decide (delete with gate proof or keep + report). (3) Lane H "6 balance-only chains" includes Linea — Lane A wired Linea history, so merge must drop Linea from that list. (4) Lane H process note: first R-family edit script corrupted prices.ts/token-prices.ts, recovered by git checkout — verify those files at merge.
@@ -148,7 +148,7 @@ In this section you will find the parent note that token-gaps and main moved.
 Next: Lane D.
 ## Lane D — DONE + VERIFIED first-hand by coordinator
 
-In this section you will find Lane D's outcome — the E2E-02 devnet-derivation race and suite — verified first-hand by the coordinator.
+In this section you will find Lane D's outcome, the E2E-02 devnet-derivation race and suite, verified first-hand by the coordinator.
 - Commit 09cf474 on fix-all-d (3 files, +157/-40). E2E-02 ROOT CAUSE found first-hand: setDevnetEnabled flips the pill synchronously before awaiting refreshVaultAccounts (22-chain derivation + second HDWallet open); spec reload kills in-flight derivation; devnet record never persisted; boot never re-derives; refresh guards read in-memory lock state before await vault.autoUnlock (|| short-circuits); both refresh functions shared one generation counter. FIX in wallet-context.tsx: boot re-derives when persisted record missing/empty; guards await autoUnlock first; separate receiveDerivations counter; + regression unit test. Proof: probe 3/3 pass (2.5-2.6s vs 30s timeouts); toggle spec 3/3; E2E-02 passes in final full suite.
 - E2E-05 spec rewritten (spec defect, not network): old expectation does not reproduce (180s probe shows blank content area — merged Lane C rule withholds both empty state and retry when every shown chain failed). New spec 3/3 alone + passes in suite. Manifest E2E-05 case still describes failure + Retry — manifest drift recorded; manifest.json deliberately not rewritten. COORDINATOR DECISION (Lane J): update manifest.json E2E-05 case to the pinned honest behaviour (wallet-refresh.ts was deleted by Lane H, so landing it is no longer an option).
 - Final full suite run 3: 17/24 (up from 15/24); run 2 was 20/24 — window-dependent. All 7 failures fail-live-network with evidence (E2E-06, E2E-13 SPL USDT, E2E-18, E2E-19 SOL + ETH fallback incl. 1RPC -32001 exhausted, Item D DISC, Item D NOT). Baseline reproduction on pristine 8191b2c worktree. Served JS hash verified.
@@ -265,128 +265,128 @@ Coordinator did the merge lane directly. Hands-on Muse, 0 Sol calls.
 
 ### Merge chain (all on panel-rebuild/fix-all, worktree bawa-fix-all-worktree)
 - token-gaps df48d9c merged (3d74879); Lane C 68aa8e6 → 0ace17d;
-  Lane G 0dd82de → 8b3ee85; Lane I docs 2aab406 → 324b72b;
-  Lane E 24fcd20 → 7a93bed; Lane I 980px 3fce3f7 → c8b4cf3;
-  Lane A 3e18b7b → 97e93c1 (DECISIONS §19→§21); Lane B 23ae583 →
-  a91ca4d (docs/12 logo sections kept both); Lane D 09cf474 →
-  0455c65; Lane F c518704 → 5a3cd84 (CSP union 62 origins, no
-  1rpc.io); Lane H a72ebf7 → 2fefeca (8 files; trx hand-merge +
-  dedup fix; DECISIONS §19→§22); Lane I rename 6a8cdf5 → ff8ed05.
+ Lane G 0dd82de → 8b3ee85; Lane I docs 2aab406 → 324b72b;
+ Lane E 24fcd20 → 7a93bed; Lane I 980px 3fce3f7 → c8b4cf3;
+ Lane A 3e18b7b → 97e93c1 (DECISIONS §19→§21); Lane B 23ae583 →
+ a91ca4d (docs/12 logo sections kept both); Lane D 09cf474 →
+ 0455c65; Lane F c518704 → 5a3cd84 (CSP union 62 origins, no
+ 1rpc.io); Lane H a72ebf7 → 2fefeca (8 files; trx hand-merge +
+ dedup fix; DECISIONS §19→§22); Lane I rename 6a8cdf5 → ff8ed05.
 - Merge-lane fixes: b534c4f (Linea out of balance-only, E2E-05
-  manifest); 313cacb (Lane F stale tests/prose → Lane A/B truth);
-  4995e65 (E2E specs dRPC not 1RPC); b38130a (item19 custom RPC
-  Flashbots); 62a8d59 (HOW-IT-WORKS trace 48/48); 62abe11 (Linea
-  Etherscan V2 quota retry — see below); 739f703 (§23 + index
-  re-stamp to 62abe11); 343cd3a (merge token-gaps 6db1d1e, README
-  marketing — clean, both sides' README content kept).
+ manifest); 313cacb (Lane F stale tests/prose → Lane A/B truth);
+ 4995e65 (E2E specs dRPC not 1RPC); b38130a (item19 custom RPC
+ Flashbots); 62a8d59 (HOW-IT-WORKS trace 48/48); 62abe11 (Linea
+ Etherscan V2 quota retry — see below); 739f703 (§23 + index
+ re-stamp to 62abe11); 343cd3a (merge token-gaps 6db1d1e, README
+ marketing — clean, both sides' README content kept).
 - token-gaps moved during the lane: 8aefab7 → 6db1d1e (readme-
-  marketing landed as 6d4bfbf + 6db1d1e; main 5462641 → 8126b8e
-  as bcc8555 + 8126b8e). Incorporated 6db1d1e before merging;
-  README conflicts resolved in favour of the tip per the landing
-  rule (no conflict in fact — clean ort merge; the two deleted
-  receive screenshots are referenced only in the historical
-  REVERIFY-PROGRAMME.md record, left as history).
+ marketing landed as 6d4bfbf + 6db1d1e; main 5462641 → 8126b8e
+ as bcc8555 + 8126b8e). Incorporated 6db1d1e before merging;
+ README conflicts resolved in favour of the tip per the landing
+ rule (no conflict in fact — clean ort merge; the two deleted
+ receive screenshots are referenced only in the historical
+ REVERIFY-PROGRAMME.md record, left as history).
 
 ### Linea history — the live saga (fixed in the merge lane)
 - First CDP pass: /assets/linea stuck on "Loading transactions…",
-  then "No transactions yet" — wrong for an address with a known
-  tx (0x75dfb5f5...).
+ then "No transactions yet" — wrong for an address with a known
+ tx (0x75dfb5f5...).
 - Proven live: Etherscan V2 keyless tier is 1 request per 5 s per
-  IP; inside the window it answers NOTOK "Missing/Invalid API Key"
-  (the same message as a missing key). The app fires the history
-  refresh twice in quick succession; the store's request counter
-  discards the first (good) result, so the page ends empty.
+ IP; inside the window it answers NOTOK "Missing/Invalid API Key"
+ (the same message as a missing key). The app fires the history
+ refresh twice in quick succession; the store's request counter
+ discards the first (good) result, so the page ends empty.
 - An empty `&apikey=` parameter was tried first and proven a
-  placebo (quiet call without it → status 1; call inside the
-  window → NOTOK with it). Reverted, not shipped.
+ placebo (quiet call without it → status 1; call inside the
+ window → NOTOK with it). Reverted, not shipped.
 - Real fix (62abe11): one 6 s-delayed retry in the EVM adapter
-  when the etherscan-v2 response is status 0 + NOTOK
-  "Missing/Invalid API Key" (signal is in `result`, not
-  `message` — caught by the first failing test run), plus a
-  regression test (fake timers, NOTOK-then-OK, asserts 2 calls).
-  Proved live in CDP: NOTOK, NOTOK, then status 1 with the real
-  tx; 0x75dfb5f5... renders under Recent transactions (five real
-  Linea txs). Screenshot: lane-j/merge-followup-linea-fixed2-390.png.
+ when the etherscan-v2 response is status 0 + NOTOK
+ "Missing/Invalid API Key" (signal is in `result`, not
+ `message` — caught by the first failing test run), plus a
+ regression test (fake timers, NOTOK-then-OK, asserts 2 calls).
+ Proved live in CDP: NOTOK, NOTOK, then status 1 with the real
+ tx; 0x75dfb5f5... renders under Recent transactions (five real
+ Linea txs). Screenshot: lane-j/merge-followup-linea-fixed2-390.png.
 
 ### Gates on the merged tree (code tip 62abe11; later commits docs-only)
 - tsc 0, build 0, build:e2e 0, vitest 1,859 passed / 5 skipped /
-  0 failed (94 files), lint apps/web 0, lint root 0, root test 0,
-  npm audit 0 vulnerabilities (apps/web, root, tools/hdwallet-gen).
+ 0 failed (94 files), lint apps/web 0, lint root 0, root test 0,
+ npm audit 0 vulnerabilities (apps/web, root, tools/hdwallet-gen).
 
 ### E2E on the merged tree — 23/27 verified passing
 - Full run (port 4299, 12.4 min): 17/27 — the last three (05/04/02)
-  failed on a dead preview server ([WebServer] Terminated mid-run),
-  all passed on re-run. E2E-19 ETH + LANE-F switch failed on the
-  stale 1rpc.io expectation, fixed (4995e65) and passed on re-run.
+ failed on a dead preview server ([WebServer] Terminated mid-run),
+ all passed on re-run. E2E-19 ETH + LANE-F switch failed on the
+ stale 1rpc.io expectation, fixed (4995e65) and passed on re-run.
 - Re-runs: item19-only 2/3 (ETH passed after the dRPC + Flashbots
-  fixes; SOL failed again); flaky-4 re-run 8/12 (MY flipped to
-  pass, NOT flipped to fail — window-dependent both ways).
+ fixes; SOL failed again); flaky-4 re-run 8/12 (MY flipped to
+ pass, NOT flipped to fail — window-dependent both ways).
 - Never passing in any Lane J run (all live-network): E2E-06 SHIB
-  (add dialog never opened), Item D DISC ("Token added" never
-  appeared, Solana RPC degraded), E2E-13 SPL USDT (Metaplex over
-  degraded Solana RPC), E2E-19 SOL fallback (backup
-  public.rpc.solanavibestation.com unreachable; price loads,
-  RPCs don't).
+ (add dialog never opened), Item D DISC ("Token added" never
+ appeared, Solana RPC degraded), E2E-13 SPL USDT (Metaplex over
+ degraded Solana RPC), E2E-19 SOL fallback (backup
+ public.rpc.solanavibestation.com unreachable; price loads,
+ RPCs don't).
 
 ### CDP re-verification (scripts lane-j-shots.mjs, lane-j-followup.mjs;
-  shots in lane-j/, viewed by eye)
+ shots in lane-j/, viewed by eye)
 - 390/820/980/1440/1919, no-wallet + wallet-ready. Welcome, Create
-  (one button, "One recovery phrase, one wallet — 22 chains"),
-  (Note 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F64: the `/create` hub described here was deleted in P0 (2026-11-27, `33f1ff1` — `create-hub.tsx` deleted; `/create` renders Page not found). There is one "Create wallet" button going straight to `/create-wallet`; see `docs/RENAME-MAP.md` §4.)
-  Receive step 1 + details (tagline restored, QR 136 px, template
-  row at the fold bottom), Dashboard (sidebar at desktop widths,
-  real logos, live prices, Scan 4th tile, no Retry), Networks
-  (backup switch proven live: BTC mempool → blockstream,
-  ETH publicnode → eth.drpc.org), Assets CoinGecko-blocked
-  (0 price errors; BTC $61,284.26, ETH $1,720.70, TRX $0.309491).
+ (one button, "One recovery phrase, one wallet — 22 chains"),
+ (Note 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F64: the `/create` hub described here was deleted in P0 (2026-11-27, `33f1ff1` — `create-hub.tsx` deleted; `/create` renders Page not found). There is one "Create wallet" button going straight to `/create-wallet`; see `docs/RENAME-MAP.md` §4.)
+ Receive step 1 + details (tagline restored, QR 136 px, template
+ row at the fold bottom), Dashboard (sidebar at desktop widths,
+ real logos, live prices, Scan 4th tile, no Retry), Networks
+ (backup switch proven live: BTC mempool → blockstream,
+ ETH publicnode → eth.drpc.org), Assets CoinGecko-blocked
+ (0 price errors; BTC $61,284.26, ETH $1,720.70, TRX $0.309491).
 - Watch-only proven live: TRX 20,044,337.675202 (three-way ground
-  truth); Vitalik's one EVM address fans out to all 16 EVM chains
-  with real balances. Full-page shot merge-followup-wallets-full-390.png
-  viewed.
+ truth); Vitalik's one EVM address fans out to all 16 EVM chains
+ with real balances. Full-page shot merge-followup-wallets-full-390.png
+ viewed.
 - Pre-existing nits confirmed visible, not fixed: chain names
-  truncate on narrow card ("Ethere…"); Linea hero balance clips
-  at the 390 px card edge.
+ truncate on narrow card ("Ethere…"); Linea hero balance clips
+ at the 390 px card edge.
 
 ### Pushes (all PAT protocol, fresh ls-remote read-back)
 - panel-rebuild/fix-all → 343cd3a (pushed, then deleted after merge).
 - panel-rebuild/token-gaps: 6db1d1e → 343cd3a (merge, fast-forward)
-  → dccc99c (§23 merge/deletion record) → 7c98420 (checklist
-  addendum). Final: 7c98420.
+ → dccc99c (§23 merge/deletion record) → 7c98420 (checklist
+ addendum). Final: 7c98420.
 - main: 8126b8e → b9fc917 (doc-only: DECISIONS §§19–23,
-  GAP-ANALYSIS, REVERIFY-CHECKLIST addendum; README.md,
-  docs/diagrams/, captcha/ untouched).
+ GAP-ANALYSIS, REVERIFY-CHECKLIST addendum; README.md,
+ docs/diagrams/, captcha/ untouched).
 
 ### Branch deletions (verified first-hand, ls-remote-confirmed)
 - Deleted: devnet-temp 915054b, token-discovery 176613f,
-  ui-ux-fixes 333880f, adopt-proper 21ce11d (0 unique code files
-  since merge-base; unique commits all superseded programme-record
-  docs; their CREATE-EXAMPLE-WALLET.md copies carried a stale blob
-  vs token-gaps' corrected b8319c2), readme-marketing 8aefab7
-  (0 unique commits), fix-all 343cd3a (tip == token-gaps tip).
+ ui-ux-fixes 333880f, adopt-proper 21ce11d (0 unique code files
+ since merge-base; unique commits all superseded programme-record
+ docs; their CREATE-EXAMPLE-WALLET.md copies carried a stale blob
+ vs token-gaps' corrected b8319c2), readme-marketing 8aefab7
+ (0 unique commits), fix-all 343cd3a (tip == token-gaps tip).
 - KEPT: desktop-layout-v2 15af54c — 40 unique code files
-  (+1,755/−197 since merge-base 67c48e2): the two-column desktop
-  layout (ed0abba/0e194f4) deliberately not ported by Lane H
-  (v2 regressions; only the 980 px shell was ported).
+ (+1,755/−197 since merge-base 67c48e2): the two-column desktop
+ layout (ed0abba/0e194f4) deliberately not ported by Lane H
+ (v2 regressions; only the 980 px shell was ported).
 - Final remote: 4 branches — main b9fc917, token-gaps 7c98420,
-  gh-pages ee63a13, desktop-layout-v2 15af54c. (Target was under 4;
-  4 is the honest count with desktop-layout-v2 kept for its unique
-  code.)
+ gh-pages ee63a13, desktop-layout-v2 15af54c. (Target was under 4;
+ 4 is the honest count with desktop-layout-v2 kept for its unique
+ code.)
 
 ### Docs updated
 - DECISIONS §23 (merge-lane decisions + merge defects + gates +
-  merge SHA + deletion record, filled in dccc99c).
+ merge SHA + deletion record, filled in dccc99c).
 - docs/index.md "Verified against" re-stamped token-gaps 8191b2c →
-  fix-all 62abe11.
+ fix-all 62abe11.
 - docs/REVERIFY-CHECKLIST.md gains the Lane J re-verification
-  section (7c98420 on token-gaps, b9fc917 on main).
+ section (7c98420 on token-gaps, b9fc917 on main).
 - docs/index.md was NOT ported to main (its stamp describes the
-  token-gaps tree, not main's).
+ token-gaps tree, not main's).
 
 ### Skills used in Lane J (read on the VM)
 - cdp-visual-verification (serve-dist-statically rule, hash
-  verification, view-every-screenshot rule — caught the Linea
-  empty state the unit tests could not).
+ verification, view-every-screenshot rule — caught the Linea
+ empty state the unit tests could not).
 - order-traceability-checklist (evidence structure for the merge
-  defects and the E2E per-test verdicts).
+ defects and the E2E per-test verdicts).
 - repo-hygiene-scan (ancestry + unique-content verification for
-  the deletions: merge-base diffs, not just log counts).
+ the deletions: merge-base diffs, not just log counts).

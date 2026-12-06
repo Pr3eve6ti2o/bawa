@@ -1,6 +1,6 @@
 # Devnet-mode Send crash fix (2026-11-24)
 
-> **Scope:** this page is the fix record for the devnet-mode Send crash found on 2026-11-24. It is retained as written, with a currency note at the top for what has changed since. Read the currency note first — two statements in the original record no longer hold — then read the record for the bug, the fix, and the verification.
+> **Scope:** this page is the fix record for the devnet-mode Send crash found on 2026-11-24. It is retained as written, with a currency note at the top for what has changed since. Read the currency note first, two statements in the original record no longer hold, then read the record for the bug, the fix, and the verification.
 >
 > **What you will be able to do after reading this page:** explain how the crash happened through both of its paths, name the three parts of the fix and why each was needed, and tell what was verified in CDP and what was deliberately not re-verified.
 
@@ -53,7 +53,7 @@ Proven to catch the bug: with the send.tsx fix stashed, all 3 fail (picker: 22 c
 
 tsc 0 · build 0 · vitest **1,947 passed / 5 skipped / 0 failed (94 files)** — baseline 1,944 + 3 new · eslint 0 · npm audit 0.
 
-## CDP verification (fixed build, served statically on :4295, hash-verified: served JS index-CZvSOqIF.js sha256 a9e11c55… matches dist)
+## CDP verification (fixed build, served statically on:4295, hash-verified: served JS index-CZvSOqIF.js sha256 a9e11c55… matches dist)
 
 - Devnet chain picker: exactly 4 chips (Bitcoin, Ethereum, TRON, TON) at 390 and 1440; BSC not offered — the crash path is closed.
 - Devnet ETH details: renders normally with the Sepolia banner (390 + 1440).

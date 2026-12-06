@@ -53,7 +53,7 @@ Smallest high-signal set first, detail just-in-time, never the whole corpus up f
 - **One home per fact** (`docs/inventory.md`): a fact lives in exactly one doc; other docs link to it instead of copying it. Two copies of a fact will disagree eventually, and the disagreement will be discovered by a reader at the worst moment.
 - **Dated records are left unchanged.** A dated record (a §21/§22/§24 style correction note, a verification record, a programme bullet) describes the tip it was written at. When it drifts, add a new dated note or correct the live body — never rewrite the record to pretend it was always right.
 - **Line citations are only valid at the tip they were traced against.** After any merge that touches the cited files, re-trace before trusting the numbers (`docs/CREATE-THIS-SPEC.md` §25 records the 2026-11-29 re-trace).
-- **No filler:** cut `simply`, `easily`, `obviously`, `easy`. ("just" and "clearly" are legitimate in this repo's voice — "just now", "just-locked", "clearly marked" — so they are style-guide advice, not a CI rule.)
+- **No filler:** cut `simply`, `easily`, `obviously`, `easy`. ("just" and "clearly" are legitimate in this repo's voice, "just now", "just-locked", "clearly marked", so they are style-guide advice, not a CI rule.)
 - **No unresolved markers:** no `TODO` / `FIXME` / `XXX` in docs. Resolve it or file it as an issue with a link. An unresolved marker in a doc is a task nobody owns, and it stays that way until someone files it.
 
 ## Templates
