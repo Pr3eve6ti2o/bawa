@@ -534,11 +534,15 @@ export function ImportWalletScreen() {
       // the commonest rejection (a 0x address pasted under Bitcoin).
       // Name the chain it looks like instead of reporting the raw
       // validator jargon ("invalid base58 character in extended key").
+      // Deep Audit 2 (D-F2): the fallback used to interpolate the
+      // raw validator message verbatim, so garbage input reported
+      // "invalid base58 character in extended key" with no full
+      // stop before the next sentence. Plain language instead.
       const detected = detectWatchOnlyChain(publicKey);
       setError(
         detected !== null && detected !== chain
           ? `That looks like a ${chainConfig(detected).displayName} address, not a ${chainConfig(chain).displayName} one. The input was cleared — pick ${chainConfig(detected).displayName} above and try again. Never paste a mnemonic or private key here.`
-          : `${validation.message || 'Invalid public key or address.'} The input was cleared; never paste a mnemonic, seed or private key here.`,
+          : `That doesn't look like a wallet address or public key. The input was cleared; never paste a mnemonic, seed or private key here.`,
       );
       return;
     }

@@ -461,6 +461,76 @@ describe.sequential('ImportWalletScreen (T41)', () => {
     }
   });
 
+  it('reports garbage watch-only input in plain language, never validator jargon (Deep Audit 2, D-F2)', async () => {
+    const previousUrl = window.location.href;
+    const previousState = window.history.state;
+    const previousActEnvironment = testGlobal.IS_REACT_ACT_ENVIRONMENT;
+
+    const div = document.createElement('div');
+    document.body.appendChild(div);
+    const root = createRoot(div);
+    testGlobal.IS_REACT_ACT_ENVIRONMENT = true;
+
+    try {
+      window.history.pushState({}, '', '/import-wallet');
+      await act(async () => {
+        root.render(<App />);
+      });
+      await waitForImportScreen(div);
+
+      const watchOnlyTab = [...div.querySelectorAll('button')].find(
+        (button) => button.textContent === 'Watch-only',
+      );
+      expect(watchOnlyTab).not.toBeUndefined();
+      await act(async () => {
+        watchOnlyTab!.dispatchEvent(
+          new MouseEvent('mousedown', { bubbles: true, button: 0 }),
+        );
+        watchOnlyTab!.click();
+      });
+
+      const input = div.querySelector<HTMLInputElement>('#wallet-xpub');
+      expect(input).not.toBeNull();
+      await act(async () => {
+        setInputValue(input!, 'hello-not-an-address');
+      });
+      const addButton = [...div.querySelectorAll('button')].find(
+        (button) => button.textContent === 'Add',
+      );
+      expect(addButton).not.toBeUndefined();
+      await act(async () => {
+        addButton!.click();
+        for (let i = 0; i < 20 && input!.value !== ''; i++) {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+      });
+
+      expect(input!.value).toBe('');
+      const error = div.querySelector('[role="alert"]');
+      expect(error?.textContent).toContain(
+        "That doesn't look like a wallet address or public key. The input was cleared; never paste a mnemonic, seed or private key here.",
+      );
+      // The error itself carries no validator jargon (the page's
+      // disclosure elsewhere may still name extended keys).
+      expect(error?.textContent).not.toContain('base58');
+      expect(error?.textContent).not.toContain('extended key');
+    } finally {
+      try {
+        await act(async () => {
+          root.unmount();
+        });
+      } finally {
+        div.remove();
+        window.history.replaceState(previousState, '', previousUrl);
+        if (previousActEnvironment === undefined) {
+          delete testGlobal.IS_REACT_ACT_ENVIRONMENT;
+        } else {
+          testGlobal.IS_REACT_ACT_ENVIRONMENT = previousActEnvironment;
+        }
+      }
+    }
+  });
+
   it('shows the do-not-enter-secrets label guidance (R02-F09)', async () => {
     const previousUrl = window.location.href;
     const previousState = window.history.state;
