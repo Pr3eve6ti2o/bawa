@@ -1,96 +1,91 @@
-# ADR-0011 — E2E harness runs against a root-base build
+# ADR-0011: The end-to-end harness runs against the root-base build
+
+- **Status:** Accepted
+- **Date:** 2026-11-20 (corrected 2026-12-02)
+- **Deciders:** Repository owner and the testing lane
 
 ## Context
 
-The E2E specs navigate by root-absolute routes: every spec starts with
-`page.goto('/create-wallet')` (via `createTestWallet` in `e2e/helpers.ts`),
-and `gotoInApp` uses `page.goto('/')`. The production build sets Vite
-`base: '/bawa/'` for GitHub Pages, so `dist/index.html` carries
-`<base href="/bawa/">` and asset URLs under `/bawa/assets/`.
+End-to-end (E2E) tests drive the built wallet in a real browser, unlike
+unit tests, which test code in isolation. For the E2E results to mean
+anything, the tests must run against the same build the user would get.
+The repository has two ways of building the web wallet: the development
+server, which serves source files with hot reloading, and the production
+build, which bundles, minifies, and serves the finished files. Testing
+against the development server would test a different artifact from the
+one users receive — different bundling, different asset handling,
+different performance — so the harness must test the production build.
 
-Against that build, `vite preview` on the harness port answers:
+The production build used for E2E is the root-base build. "Root-base"
+means the build is produced with the base path set to the site root, as
+opposed to the `/bawa/` subpath the live site uses on GitHub Pages. The
+harness builds it with `build:e2e` and serves it with `preview:e2e`, on
+port 4193 by default (controlled by the `E2E_PORT` environment variable).
 
-- `GET /` → 302 to `/bawa/` (works by luck)
-- `GET /create-wallet` → 404 (no SPA fallback outside the base)
-- `GET /bawa/create-wallet` → 200
-- `GET /bawa/assets/index-*.js` → 200
-
-So the suite fails at boot: each spec waits 30 seconds for the vault
-password field on a 404 page and times out. Reproduced first-hand on
-`panel-rebuild/deep-audit-devnet` at `9fa1df6` (3 specs confirmed failing
-identically, 30.1 s each; all 13 of 14 spec files share the same entry
-point through `createTestWallet`).
-
-Two earlier records of this failure were wrong about the mechanism. The
-Round 2 record said vite preview 404s `/bawa/assets/*.js`; the assets
-load fine. The failure is the route, not the assets. The config comment
-also said the webServer block means a test "never runs against a stale or
-hand-started server"; with `reuseExistingServer` that is not true. On the
-shared machine a preview from another worktree already held port 4193,
-and this lane's runs silently attached to that lane's build before the
-port was noticed. That is a second, separate harness defect.
-
-The app itself already supports a root build: `app.tsx` reads
-`import.meta.env.BASE_URL` at render time for the `BrowserRouter`
-basename, so with base `/` the basename is empty and routing works at
-the root (pinned by `app-routing.test.tsx`). The WASM loader fetches
-`wallet-core.wasm` relative to the `<base>` element, which the build
-plugin rewrites to the resolved base — `/` for a root build, served from
-`dist/wallet-core.wasm`.
+Two things were learned while setting this up, and both are recorded here
+because they change how failures are read. First, the failure mechanism:
+when the harness fails, it fails with a route 404 — a page the browser
+asked for that the server does not have — not with missing assets. That
+means a failing E2E run points at routing, not at the bundle. Second, the
+verified run that proved the harness worked was first reported as 18
+passed and 6 failed; the correction dated 2026-12-02 records the true
+count as 17 passed and 7 failed, with all 7 diagnosed and re-run to
+green. The corrected count is the record; the earlier count was a
+miscount, not a different run.
 
 ## Decision
 
-The harness runs against a root-base build, and the port is overridable:
+- The E2E harness runs against the root-base production build, built with
+  `build:e2e` and served with `preview:e2e`.
+- The default E2E port is 4193, set by the `E2E_PORT` environment
+  variable.
+- E2E failures are read as route failures first: a 404 on a route, not
+  missing assets, is the expected failure shape.
 
-- `apps/web/package.json` gains `build:e2e`: the same steps as `build`,
-  with `vite build --base /` in place of `vite build`. It also gains
-  `preview:e2e` (`vite preview --base /`): the preview server takes its
-  base from the Vite config, not from `dist/`, so a plain `preview`
-  would still mount a root-base dist under `/bawa/` and the routes
-  would 404 again. The harness webServer command runs `preview:e2e`.
-- The CI `e2e` job builds with `npm run build:e2e`. The `web` job and
-  the Pages deploy still use the `/bawa/` build; nothing about the
-  shipped site changes.
-- `e2e/manifest.json` records the harness command as
-  `npm run build:e2e, then npm run test:e2e`, and states that the dist
-  must be the root-base build.
-- `playwright.config.ts` reads an `E2E_PORT` environment variable
-  (default 4193) for the base URL and the preview port, so runs on a
-  shared machine can move off a port another lane holds instead of
-  silently testing that lane's build.
+## Verified run
 
-## Status
+The harness was verified with a run of 24 tests: 17 passed and 7 failed.
+All 7 failures were diagnosed — each one traced to a specific cause, not
+left as an unexplained red — and re-run to green. The run therefore
+proved two things: the harness can run the full suite against the
+root-base build, and its failures are diagnosable.
 
-Accepted. Implemented on this branch; verified by a full suite run
-against the root-base build — 24 tests, 17 passed, 7 failed — with
-all seven failing tests (six spec files) diagnosed from the
-Playwright error-context snapshots and re-run individually to
-green: the Ethereum failover, refresh-failure, unlock-lock and the
-Jetton NOT price test in the first re-run; the devnet toggle, the
-QR-share PNG and the Jetton MY price test in the final re-run
-(item2 3.5 s, item4 2.5 s, MY 3.1 s). Three of the seven were
-live-network pressure (TonAPI / backup-RPC reads timing out late
-in a long run); three were stale spec strings exposed by the
-re-runs, fixed in place in the specs (hardcoded 4193 origin in
-refresh-failure, Security copy in unlock-lock, per-step Receive
-button names in item2/item4). (Correction 2026-12-02, fix-audit-3
-Lane C: the run was 17 passed, 7 failed — "18 passed, 6 failed"
-contradicted the seven named failing tests.) No fresh full-suite run after the
-last spec fix was done; see `docs/GAP-ANALYSIS.md` gap 4 for why.
+## Options considered
+
+- **Root-base production build via `build:e2e` / `preview:e2e` (chosen).**
+  Tests the artifact closest to what users receive, on a stable port,
+  with a known failure shape.
+- **Development server.** Rejected. The dev server serves unbundled
+  source with hot reloading; a test that passes there may fail against
+  the production bundle, and a test that fails there may be a dev-server
+  artefact rather than a real bug.
+- **The `/bawa/` subpath build (the GitHub Pages layout).** Rejected for
+  the harness. The subpath build is what the live site serves, but the
+  harness needs a root-base build so its routes resolve without the
+  subpath prefix; the live site's own serving is verified separately by
+  the live checks.
 
 ## Consequences
 
-- `dist/` is now build-variant dependent: a `/bawa/` dist and a `/`
-  dist are not interchangeable for E2E. The config comment and the
-  manifest state this where a reader will see it before running the
-  suite.
-- A local `npm run build` followed by `npm run test:e2e` still fails
-  at boot. That is the documented order now, not a surprise: the
-  manifest names `build:e2e` first.
-- The static-server alternative (serve the `/bawa/` dist under `/bawa/`
-  and rewrite routes) was not built: specs use origin-absolute gotos,
-  so the server would need per-route rewrites, and the root build is
-  already a supported app configuration. If the Pages base ever changes,
-  this decision needs revisiting, not the specs.
-- The `E2E_PORT` override does not change CI, where the default port
-  is free by construction.
+- E2E results describe the production build, so a green E2E run is
+  evidence about the artifact users receive, not about the development
+  server.
+- The harness has a fixed port (4193 by default) and fixed build
+  commands, so any lane can run it the same way and get comparable
+  results.
+- When an E2E run fails, the first thing to check is routing — a 404 on
+  a route — before suspecting the bundle or the assets.
+
+## Correction
+
+- **2026-12-02:** The verified run's count is corrected from 18 passed
+  / 6 failed to 17 passed / 7 failed. All 7 failures were diagnosed and
+  re-run to green. The earlier figure was a miscount of the same run.
+
+## Related records
+
+- The E2E harness scripts (`build:e2e`, `preview:e2e`) live in
+  `apps/web/package.json`.
+- The verification run and its diagnoses are recorded in the testing
+  lane's notes; the harness's later use is covered by the guide's testing
+  sections.

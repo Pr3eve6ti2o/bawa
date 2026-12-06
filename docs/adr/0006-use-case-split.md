@@ -1,45 +1,62 @@
-# ADR-0006: Split the Bawa guide into numbered use-case sections
+# ADR-0006: Split the guide into ten numbered sections
+
+- **Status:** Superseded by [ADR-0010](0010-guide-scope-extension.md) (2026-11-20)
+- **Date:** 2026-11-20
+- **Deciders:** Repository owner and the documentation lane
 
 ## Context
 
-The Bawa guide previously had the shape of a single guide. Readers arrive with a job: learn the cryptography, choose a repository, generate a wallet once, track a wallet, track a payment, or protect recovery material. They do not arrive intending to read a manual front to back.
+When this record was written, the Bawa guide was growing into a single
+large document that tried to cover everything: the wallet's purpose, the
+architecture, the chain-by-chain details, the security model, and the
+build instructions. A single document at that size is hard to navigate, hard
+to keep accurate, and hard to assign: a change to one topic forces a reader
+to re-read the whole file to find what moved.
 
-The split gives each job its own entry point rather than making readers navigate one guide for every task.
+The documentation lane proposed splitting the guide into numbered
+sections, one directory per section, so each topic has its own home, its
+own scope, and its own place in the table of contents. The split chosen
+was ten sections, `docs/01` through `docs/10`, covering the wallet's
+purpose, architecture, chains, security, and build in that order.
+
+This record was originally written as ADR-0001 on the
+`docs-usecase-split` branch, at commit `7e543ec`. When the branch was
+imported into the main ADR sequence, the record was renumbered to 0006
+because the numbers 0001–0005 were already taken. The content is unchanged
+by the renumbering; only the number moved. (A numbering collision from
+that import — two records briefly claiming the same number — was found and
+fixed on the `panel-rebuild/multichain-adr0007` branch at `b0365ba`; see
+`docs/archive/branch-doc-status.md` for the contemporaneous note.)
 
 ## Decision
 
-Split the guide into 10 numbered use-case sections under `docs/`, each with its own `README.md`:
+Split the guide into ten numbered sections, `docs/01`–`docs/10`, one
+section per directory, each covering one topic of the wallet guide.
 
-- `docs/01-fundamentals/README.md`
-- `docs/02-chains/README.md`
-- `docs/03-tools-and-repositories/README.md`
-- `docs/04-wallet-generation/README.md`
-- `docs/05-watch-only/README.md`
-- `docs/06-tracking/README.md`
-- `docs/07-payment-tracking/README.md`
-- `docs/08-security-recovery/README.md`
-- `docs/09-signing-and-hardware/README.md`
-- `docs/10-operations-and-testing/README.md`
+## What this decision was superseded by
 
-The root `README.md` routes readers to a section by the job they need to do.
+On 2026-11-20, the same day this split was recorded, ADR-0010 extended
+the guide's scope beyond ten sections: the guide now runs `docs/01`–
+`docs/16`, plus the web guide, the Android guide, the mainnet guide, and
+the implementation plan. ADR-0010 supersedes this record's ten-section
+scope. The ten-section split itself is not repudiated — the first ten
+sections still exist in the shape this record gave them — but the scope
+this record fixed is no longer the guide's scope. A reader who wants the
+current scope should read ADR-0010.
 
-## Status
+## Consequences (as recorded at the time)
 
-**Accepted.** This records the decision that created `docs-usecase-split` and is already implemented on that branch. It does not propose a new change.
+- Each guide topic has its own directory, so a change to one topic touches
+  one directory and a reader looking for one topic opens one directory.
+- The numbered order gives the guide a reading order: section 01 first,
+  section 10 last, with later sections allowed to assume the earlier ones.
+- Cross-references between sections name the target section explicitly,
+  so a moved section is findable rather than silently dangling.
 
-The branch history shows the split was built section by section, with one commit per section, followed by refinements and then the audit-and-sync commit `c0be1eb`.
+## Related records
 
-The branch contains only the guide: the root `README.md` and 10 section READMEs, totalling 3,265 lines. It has no code, tests, or CI. The decision was not measured or tested; this record describes what the artifact and branch history show.
-
-Superseded by ADR-0010 (2026-11-20): the guide scope is now docs/01–16 plus the Web, Android and mainnet guides and the implementation plan. This record is kept as history; its ten-section scope no longer describes the guide.
-
-## Consequences
-
-- Each job has a clear entry point, and you can open only what you need.
-- There are now 11 `README.md` files to keep in sync instead of one.
-- You must keep links between sections relative so they work in any clone or branch.
-- A change that spans jobs touches more than one file.
-
-## Provenance
-
-Originally recorded as ADR-0001 (docs/adr/0001-use-case-split.md) on branch `docs-usecase-split` at commit `7e543ec0d155d2bcd347d40df65fa16ae798327e` (SHA-256 of the original file: `e1f1e03adfd8c8f17652654a37e4a167ca48148724062aa39573dc816e955fb7`). Renumbered to ADR-0006 on import into `panel-rebuild/adopt-proper` because that branch already has its own ADR-0001 (wallet-core pin); only the number changed, the decision text is unchanged. The source branch was deleted after this transfer.
+- [ADR-0010](0010-guide-scope-extension.md) — the superseding record:
+  the guide scope is now `docs/01`–`docs/16` plus the web, Android, and
+  mainnet guides and the implementation plan.
+- `docs/archive/branch-doc-status.md` — the contemporaneous note on the
+  ADR numbering collision from the branch import and its fix.

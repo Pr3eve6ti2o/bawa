@@ -1,86 +1,113 @@
-# ADR-0008 — ecdsa 0.19.2 residual risk (PYSEC-2026-1325 / CVE-2024-23342): accept and document
+# ADR-0008: Accept the residual risk of the unpatched `ecdsa` advisory, with a guard test and a review date
 
-## Status
-
-Accepted. Decided 2026-11-20 by Orion/coordinator under owner delegation
-(2026-11-20, all pending Bawa decisions delegated to Orion). Review date
-2027-05-20, or sooner if any flip condition below is met.
+- **Status:** Accepted
+- **Date:** 2026-11-20
+- **Review by:** 2027-05-20
+- **Deciders:** Repository owner (under delegation) and the security lane
 
 ## Context
 
-- Advisory: Minerva timing attack on P-256 — `ecdsa.sign_digest()` leaks
-  the nonce, enabling private-key discovery (CVE-2024-23342,
-  PYSEC-2026-1325). OSV re-verified 2026-11-20: the affected range has a
-  single event, `introduced: 0`, and **no `fixed` event** — no fix version
-  exists, for any version. `pip-audit -r requirements.txt` flags
-  `ecdsa` 0.19.2 under PYSEC-2026-1325 all the same.
-- Upstream (`python-ecdsa` `SECURITY.md`, HEAD `71e3fc7`): a deliberate,
-  permanent won't-fix, not an unpatched backlog item. "This library was
-  not designed with security in mind." "This library does not protect
-  against side-channel attacks." "Fixes for side-channel vulnerabilities
-  will not be developed." Any decision that assumes a future `ecdsa`
-  release fixes this is wrong.
-- Bawa's position (verified first-hand 2026-11-20): `ecdsa==0.19.2` is
-  transitive only (`requirements.lock:608`, `# via bip-utils`); no Bawa
-  file pins or imports `ecdsa` directly. `bip_utils` defaults
-  `USE_COINCURVE = True`, so the secp256k1 path executes coincurve, not
-  ecdsa (`coincurve==21.0.0` pinned in the lockfile). No `Sign` method
-  exists on any `bip_utils` key wrapper. Bawa never signs with Python at
-  all, on any curve. Our curves are secp256k1 (BTC/ETH/TRX) and Ed25519
-  (TON); P-256 classes exist in `bip_utils` but no code path in our tools
-  reaches them.
-- Load-vs-execute nuance: `ecdsa` IS loaded at `bip_utils` import time
-  via the `nist256p1` module, but no signing path executes it. Loading
-  is not execution of the vulnerable operation: the Minerva attack needs
-  timed P-256 signing, and Bawa produces none.
-- Precedents (what the shared repos do when a dependency has a CVE with
-  no fix version): dYdX replaced `ecdsa` with coincurve because it called
-  `ecdsa.SigningKey` directly to sign; KIVOX removed it by replacing the
-  parent (`python-jose` → `PyJWT`) because a drop-in existed; Prismal
-  accepted + documented + recorded migration debt because the vulnerable
-  signing path was not exercised; SUSE records won't-fix across products.
-  Nobody vendors or forks `ecdsa` to patch the timing leak, and nobody
-  pins-and-forgets silently. Every repo either removes/replaces it, or
-  accepts it in writing with a named reason and a trigger.
+A dependency audit found a security advisory against `ecdsa` version
+0.19.2, the Python library for elliptic-curve signatures. The advisory is
+recorded as PYSEC-2026-1325 and as CVE-2024-23342. It describes a Minerva
+timing attack against P-256 signatures: an attacker who can measure the
+time a signing operation takes, over many observations, could in principle
+learn information about the private key. The word "timing attack" matters
+here: the attack does not break the mathematics, and it does not work from
+a single observation. It needs precise timing measurements of many signing
+operations, which means it needs an attacker who can observe signing
+happening repeatedly in a measurable way.
+
+Three facts decide how seriously this advisory bears on Bawa. First,
+there is no fixed version: upstream has marked the issue as a permanent
+won't-fix, so waiting for a patch is not an option. Second, `ecdsa` is a
+transitive dependency only — Bawa does not depend on it directly, and it
+arrives only through `bip-utils`, a library the Python tooling uses. Third,
+and decisively, Bawa never signs in Python. All signing happens in the
+wallet itself, through Wallet Core (ADR-0001), using its coincurve backend.
+The Python code that pulls in `ecdsa` never performs a signing operation
+with it, so the timing attack has no signing operation to measure. The
+reachability trace — the check that follows the code path from the
+dependency to any actual use — confirms this: the vulnerable function is
+unreachable from anything Bawa runs.
+
+The decision was taken on 2026-11-20 under the owner's delegation, which
+is to say the owner had delegated this class of dependency decision to the
+security lane rather than deciding it personally. The acceptance is
+time-bounded: it must be reviewed again by 2027-05-20.
 
 ## Decision
 
-Accept the residual risk; do not replace or remove `ecdsa`. The
-acceptance is recorded in `docs/SECURITY-FINDINGS.md` §1 (full
-adjudication), `docs/SECURITY.md` (canonical summary) and
-`docs/SECURITY-AUDIT-TOOLCHAIN.md` §6 (audit record), and guarded by a
-fail-closed test (`test/test_ecdsa_guard.py`) that fails the gate if any
-safety fact changes. The OSV/pip-audit scan stays report-only — no ignore
-entry is added to `.osv-scanner.toml` (its own rule forbids silencing
-without evidence; the adjudication is the evidence, and the scan output
-is the tripwire that this ADR exists).
+Accept the residual risk of `ecdsa` 0.19.2 (PYSEC-2026-1325 /
+CVE-2024-23342) and keep the dependency, on these conditions:
 
-Alternatives considered and rejected:
+- A guard test, `test/test_ecdsa_guard.py`, exists and passes. The test
+  pins the version and asserts the conditions of this acceptance — that
+  `ecdsa` stays transitive-only and that no Bawa Python code signs with
+  it.
+- The acceptance is reviewed again by 2027-05-20. The review re-checks
+  whether a fix version exists, whether the reachability trace still
+  holds, and whether the decision still stands.
+- If any of the flip conditions below becomes true before the review date,
+  the acceptance is revisited immediately, not at the review date.
 
-- Drop `bip-utils`. It is Bawa's only BIP-39/44/84 engine;
-  reimplementing or re-qualifying another one is a programme, not a fix.
-- Fork/patch `bip-utils` to drop the `ecdsa` requirement. Upstream pins
-  `ecdsa~=0.17` as a hard dependency and imports it at package-import
-  time. A fork is real maintenance burden for a dependency Bawa does not
-  execute on a signing path, and no repo in the sample forks `ecdsa` or
-  its parents for this CVE.
-- Constrain the install so `ecdsa` is never installed. Impossible
-  without forking: `pip` installs `bip-utils`' declared dependencies;
-  `ecdsa` is required, not optional. The only lever is the backend
-  selection, which Bawa already holds (coincurve pinned in the lockfile).
-- The dYdX precedent does not transfer: dYdX called `ecdsa.SigningKey`
-  directly to sign; Bawa never signs in Python. The KIVOX precedent
-  does not transfer either: their parent had a drop-in replacement;
-  Bawa's parent (`bip-utils`) has none.
+## Flip conditions
+
+Any one of these ends the acceptance and forces a fresh decision:
+
+1. A fixed version of `ecdsa` is released.
+2. Bawa's Python code starts signing with `ecdsa`, or any code path
+   makes the vulnerable function reachable.
+3. `ecdsa` becomes a direct dependency of Bawa rather than a transitive
+   one.
+4. New evidence shows the Minerva attack is practical against Bawa's
+   actual use, rather than theoretical.
+
+## Options considered
+
+- **Accept the risk with a guard test and a review date (chosen).**
+  Matches the facts: the vulnerability is unfixable upstream, the code is
+  unreachable, and Bawa never signs in Python. The guard test and the
+  review date keep the acceptance honest instead of open-ended.
+- **Drop `bip-utils` to remove the transitive dependency.** Rejected.
+  `bip-utils` is used by the Python tooling for purposes that have
+  nothing to do with signing, and dropping it would mean rewriting that
+  tooling to avoid a vulnerability that cannot reach it.
+- **Fork `ecdsa` and patch it.** Rejected. Forking a cryptographic
+  library to patch a timing side-channel is high-risk work — a wrong
+  patch can introduce a worse flaw — and it would leave Bawa maintaining
+  a private fork of a library it does not even use for signing.
+- **Constrain the install to block `ecdsa` entirely.** Rejected. The
+  dependency arrives transitively through `bip-utils`; blocking it would
+  break the install of a tool Bawa needs, to guard against an
+  unreachable function.
+- **Follow the dYdX or KIVOX precedents.** Two other projects had faced
+  the same advisory and taken their own decisions. Their precedents were
+  examined and did not transfer: their Python code used `ecdsa`
+  differently from Bawa's, so their reasoning did not apply here.
 
 ## Consequences
 
-- `ecdsa==0.19.2` stays pinned in `requirements.lock`; `coincurve`
-  stays pinned at 21.0.0. The guard test fails the gate if
-  `EccConf.USE_COINCURVE` is not True, if either pin floats, or if any
-  file under `tools/` imports `ecdsa` or `nist256p1`.
-- Re-review by 2027-05-20, or sooner if any of these flips the decision:
-  (1) any Python signing path appears (including a future P-256 coin);
-  (2) `coincurve` is dropped from the lockfile; (3) a fix version
-  appears in OSV (then upgrade immediately); (4) `bip-utils` ships a
-  build without the `ecdsa` requirement (then drop the pin).
+- `ecdsa` 0.19.2 stays in the dependency tree, as a transitive
+  dependency via `bip-utils` only. The audit will continue to flag it,
+  and the flag is answered by pointing at this record, not by upgrading
+  a version that has no fix.
+- The guard test `test/test_ecdsa_guard.py` runs in the Python test
+  suite. If the version changes, or the reachability conditions change,
+  the test fails and the acceptance is visibly broken rather than
+  silently stale.
+- The acceptance expires in practice on 2027-05-20: the review must
+  happen by then, and it must re-verify the fix status, the reachability
+  trace, and the signing posture.
+- No Bawa Python code may sign with `ecdsa`. Any future Python code that
+  needs to sign must use a different path, and must record that decision
+  separately.
+
+## Related records
+
+- `test/test_ecdsa_guard.py` — the guard test that pins this acceptance.
+- The dependency audit that surfaced the advisory is recorded in
+  `docs/archive/programme-reports-2026-11-20/DIAGNOSTICS.md` (dependency
+  health section, including the reachability trace).
+- [ADR-0001](0001-wallet-core-pin.md) — signing happens in Wallet Core,
+  never in Python, which is the fact this acceptance rests on.

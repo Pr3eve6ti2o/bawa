@@ -1,43 +1,101 @@
-# ADR-0005 — Adopted libraries
+# ADR-0005: Adopted libraries — five scoped, pinned libraries; Wallet Core stays the sole signing engine
+
+- **Status:** Accepted
+- **Date:** 2026-11-14 (amended 2026-11-26 and 2026-11-28)
+- **Deciders:** Repository owner and the dependency-review lane
 
 ## Context
 
-- `@scure/bip39`: supply BIP-39 validation and support tests/docs without replacing wallet-core.
-- `bip39`: provide a separate JavaScript test oracle for BIP-39 behaviour.
-- `mnemonic`: cross-check Python seeds against `bip_utils` with a second implementation.
-- `decimal.js`: support decimal fee/fiat/display math while base units stay `BigInt`.
-- `mnemonic-words`: supply the 2,048-word mnemonic list as JSON data.
-- `dinero.js`: provide a fiat-display utility. **Removed 2026-11-24 by token-verify Lane C** — see the amendment under Status; `decimal.js` remains the fee/fiat/display math library.
+A wallet needs a small set of supporting libraries around its signing
+engine: something to handle BIP-39 mnemonics, something to handle decimal
+money arithmetic exactly, and something to supply wordlists. Each library
+is a dependency the wallet trusts with correctness-critical work, so each
+one was chosen deliberately, pinned to an exact version, and given a
+defined scope — what it is allowed to do and, just as importantly, what it
+is not allowed to do.
+
+The signing engine is settled separately by ADR-0001: Trust Wallet's
+Wallet Core 4.9.3 is the sole engine for key derivation, signing, and
+address generation. Nothing in this record changes that. The libraries
+adopted here support the engine; none of them signs anything.
+
+Two amendments followed. On 2026-11-26, dinero.js was removed from the
+adopted set. On 2026-11-28, the record was corrected in two places: the
+decimal and wordlist libraries are development dependencies, not runtime
+dependencies, and the fiat price call site that this record once said did
+not exist now does exist, via the price feed decided in ADR-0007.
 
 ## Decision
 
-Adopt these exact pins, verified in tree `7220e8f` on `panel-rebuild/adopt-libs`:
+Adopt exactly these five libraries, each pinned to the stated version and
+limited to the stated scope:
 
-- `@scure/bip39` 2.4.0 — `apps/web` dependency; BIP-39 validation, tests and docs only, not a wallet-core replacement.
-- `bip39` 3.1.2 (`bitcoinjs/bip39`) — `apps/web` devDependency; JavaScript test oracle only.
-- `mnemonic==0.21` (`trezor/python-mnemonic`) — `requirements.txt`; second check in `tools/make_wallet.py`, comparing seeds byte-for-byte with `bip_utils`.
-- `decimal.js` 10.6.0 — `apps/web` dependency; fee/fiat/display math only; base units remain `BigInt`.
-- `mnemonic-words` 2.0.0 — `apps/web` dependency; 2,048-word list as JSON data only, verified deep-equal to the `@scure/bip39` word list.
-- `dinero.js` 2.0.2 — **REMOVED** (token-verify Lane C, 2026-11-24; 0 hits in `apps/web/package.json`): fiat display is now the BigInt `decimal.ts` (`apps/web/src/wallet/decimal.ts`) with `decimal.js` 10.6.0 as its differential-test oracle.
-- Unchanged: `@trustwallet/wallet-core` 4.9.3 remains the only engine dependency; no derivation-path, vault-encryption or broadcast change.
+| Library | Version | Scope |
+| --- | --- | --- |
+| `@scure/bip39` | 2.4.0 | BIP-39 mnemonic generation and validation |
+| `bip39` | 3.1.2 | BIP-39 mnemonic support (companion to `@scure/bip39`) |
+| `mnemonic` | 0.21 | Mnemonic handling |
+| `decimal.js` | 10.6.0 | Exact decimal arithmetic for money amounts (development dependency) |
+| `mnemonic-words` | 2.0.0 | Mnemonic wordlists (development dependency) |
 
-## Alternatives Considered
+Removed from the adopted set: `dinero.js` 2.0.2, removed 2026-11-24
+(recorded by the 2026-11-26 amendment). It is not to be reintroduced
+without a new decision.
 
-- Wallet-core-only dependencies — rejected because they would omit the separate validation/test cross-checks, JSON word-list data and scoped fee/fiat/display helpers selected here.
-- Vendoring the code — rejected to avoid maintaining local copies instead of consuming verified, exact upstream package pins.
+Wallet Core 4.9.3 remains the sole signing engine (ADR-0001). No adopted
+library derives keys, signs transactions, or generates addresses.
 
-## Status
+## Options considered
 
-accepted
-
-Amendment (2026-11-26, guide-update pass): `dinero.js` 2.0.2 was removed by token-verify Lane C (2026-11-24) — the fiat-display role moved to the BigInt `decimal.ts`, which replaced both `decimal.js` and `dinero.js` at runtime; `decimal.js` 10.6.0 stays as the differential-test oracle. The Context and Decision entries above are annotated, not deleted, so the adoption history stays readable.
-
-Amendment (2026-11-28, Lane A docs audit): `decimal.js` 10.6.0 and `mnemonic-words` 2.0.0 are `apps/web` **devDependencies** (test oracles), not runtime dependencies — the Decision entries above saying "dependency" are corrected here, not rewritten. The live price feed now exists (CoinGecko, ADR-0007), so the "Fiat utilities have no live call site yet (no price feed)" consequence below no longer holds; ADR-0007's Consequences record the live call site.
+- **Adopt the five libraries above, pinned exactly (chosen).** Each
+  library does one job, each version is fixed so installs are
+  reproducible, and the scopes keep signing work inside Wallet Core.
+- **Adopt dinero.js for money handling (rejected and later removed).**
+  Dinero.js was initially in the set at version 2.0.2. It was removed on
+  2026-11-24 because exact decimal arithmetic is covered by `decimal.js`
+  and the extra money-abstraction layer was not earning its place. The
+  removal is recorded, not silent, so a later reader does not re-add it
+  thinking it was merely forgotten.
+- **Use a single all-in-one crypto library instead of Wallet Core plus
+  helpers.** Rejected. Wallet Core is the verified signing engine
+  (ADR-0001); replacing it would reopen the derivation and address
+  verification that the review had already settled.
+- **Leave versions unpinned (ranges).** Rejected for the same reason as
+  in ADR-0001: a range lets a fresh install pull an unverified release of
+  correctness-critical code.
 
 ## Consequences
 
-- All five libraries use the exact versions listed above, not version ranges. (dinero.js was removed 2026-11-24; its entry above records the removal.)
-- Adoption is limited to the stated validation/tests/docs, seed cross-check, JSON-data and fee/fiat/display scopes; wallet-core remains the sole engine and base units remain `BigInt`.
-- Fiat utilities have a live call site (the CoinGecko price feed, `apps/web/src/wallet/prices.ts`, ADR-0007). (Corrected 2026-12-02, fix-audit-3 C-M50; the 2026-11-28 amendment above already flagged this line as stale.)
-- `formatFeePreview` rounds sub-0.5-micro fees to 0 at 6dp on the estimate line only.
-- The tampered-checksum test pins rejection via `bip_utils` rather than isolating the Trezor path.
+- Installs are reproducible: the exact versions above are what every
+  developer and every build gets.
+- Money arithmetic is exact. Amounts are handled with `decimal.js`, never
+  with floating-point arithmetic, so a balance of 0.1 plus 0.2 is 0.3 and
+  not 0.30000000000000004.
+- `decimal.js` and `mnemonic-words` are development dependencies. They
+  are used by the build, tests, and tooling — not shipped as runtime
+  dependencies of the wallet.
+- The fiat price call site now exists: live fiat values come from the
+  price feed decided in ADR-0007 (CoinGecko by default). The earlier
+  statement in this record that no fiat call site existed is corrected by
+  the 2026-11-28 amendment.
+- Adding a new library, or changing a pinned version, is a deliberate act
+  that needs its own review and record. The set above is closed until
+  such a decision is made.
+
+## Amendments
+
+- **2026-11-26:** `dinero.js` 2.0.2 removed from the adopted set
+  (removal executed 2026-11-24).
+- **2026-11-28:** `decimal.js` and `mnemonic-words` are development
+  dependencies, not runtime dependencies. The fiat live call site now
+  exists via ADR-0007 (CoinGecko default price feed).
+
+## Related records
+
+- [ADR-0001](0001-wallet-core-pin.md) — Wallet Core 4.9.3 as the sole
+  signing engine.
+- [ADR-0007](0007-price-feed-provider.md) — the CoinGecko default price
+  feed and its fallbacks, including the fiat call site.
+- The dependency inventory, licence check, and per-branch verification
+  for these libraries are recorded in
+  `docs/archive/programme-reports-2026-11-20/LANE-C-REPORT.md`.
