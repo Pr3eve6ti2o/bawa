@@ -14,7 +14,25 @@ token-gaps. Merged into token-gaps as `571f0fb` (verified by fresh ls-remote;
 merged tree is byte-identical to the verified `a8018fd` tree).
 No code merged into `adopt-proper` or `main`.
 
+## Who this record is for
+
+This record is for a reader who needs the evidence for the Marketing Fix + Found-Bugs programme: what each of the eight lanes did, what the merge into token-gaps did with it, the gates on the rebased tree, the skills and repos actually used, and what is still open or needs the owner's decision. After reading it you will be able to state each lane's commit and outcome, follow the merge and rebase notes, and find what was left open.
+
+**Owner order.** 2026-11-23 ~19:14 IST, with phone screenshots (mobile dashboard `$0.00 (Partial)`; desktop `Ethereum history unavailable` + Retry). Owner verdict: from a marketing view, why would anyone choose this wallet — the screenshots look bad, the Retry button should not be there, the mobile balance should not say Partial. Fix it properly, make the repo look professional, create a new updated diagram (not a PNG or SVG), do something about the increased branch count.
+
+**Method.** Hands-on Muse, 0 Sol calls, 0 AgentRouter calls. Branch `panel-rebuild/marketing-fix`, created from `panel-rebuild/token-gaps` `71326e1`, rebased onto `e290654` after the parallel deep-audit programme merged into token-gaps. Merged into token-gaps as `571f0fb` (verified by fresh ls-remote; merged tree is byte-identical to the verified `a8018fd` tree). This is a programme record, not a guide — read it as evidence of what happened, in the order it happened.
+
+## Terminology
+
+- **Lane:** one workstream (1–8) with its own commit on the programme branch.
+- **First-impression defect:** a defect visible on the first screen a new user sees — the mobile `$0.00 (Partial)`, the desktop `history unavailable` + Retry.
+- **Rebase notes:** the record of how the programme branch was rebased onto the moving token-gaps tip, and what the merge kept.
+
+
+Next: Lane 1.
 ## Lane 1 — Fix the first-impression defects (commit `49840e9`)
+
+In this section you will find Lane 1: fixing the first-impression defects — the mobile `$0.00 (Partial)` and the desktop `history unavailable` + Retry.
 
 Reproduced both screenshots first on baseline `71326e1` in CDP: 390 px hero
 `$0.00 (Partial)` + "Partial total…" paragraph; 1440 px 2× "history unavailable"
@@ -44,7 +62,11 @@ with 3 Retry buttons. Burst evidence: ~230 external requests in one session,
   Decisions needed: keep the DOGE row Retry or remove per-row balance
   Retries entirely; DOGE provider path.
 
+
+Next: Lane 2.
 ## Lane 2 — Fix the found bugs (14 commits, `7fcc978`..`693dcf5`)
+
+In this section you will find Lane 2: fixing the found bugs in 14 commits.
 
 - **(a) Unused dependencies — DONE.** All 8 removed (`@radix-ui/react-avatar`,
   `react-popover`, `react-progress`, `react-radio-group`, `react-select`,
@@ -76,7 +98,11 @@ with 3 Retry buttons. Burst evidence: ~230 external requests in one session,
   manual lock was genuinely missing — "Lock now" button added to
   `AutoLockSetting` on /security, calling existing `lockVault()`.
 
+
+Next: Lane 3.
 ## Lane 3 — Marketing view + value proposition (commit `367f38e`)
+
+In this section you will find Lane 3: the marketing view and the value proposition.
 
 First-impression audit (CDP, fresh user, 390 then 1440): Welcome had no way
 to create a wallet; it advertised things the app does not do (Android wallet,
@@ -96,7 +122,11 @@ revert; (2) the quiet "couldn't be checked" note still appears under a fresh
 wallet's $0.00 when APIs rate-limit; (3) "Coming soon" cards dominate Create
 (4 of 6) — honest labelling, removing them is a product decision.
 
+
+Next: Lane 4.
 ## Lane 4 — Professional README rewrite (commit `508d7a3`)
+
+In this section you will find Lane 4: the professional README rewrite.
 
 READMEs mined live (read in full): MetaMask extension (link routing,
 quickstart, Architecture), Trust Wallet wallet-core (badges, Supported
@@ -117,7 +147,11 @@ reverify images were overwritten in place. Caveat: one per-row Retry still
 exists below the fold (DOGE, real failed fetch — not visible in any image);
 Receive shots show a localhost share-link origin (small, truncated).
 
+
+Next: Lane 5.
 ## Lane 5 — New updated diagram, Mermaid text (commit `876b231`)
+
+In this section you will find Lane 5: the new updated diagram, as Mermaid text.
 
 New `docs/HOW-IT-WORKS.md` (180 lines): two Mermaid `flowchart TB` diagrams,
 8 nodes each — "How Bawa starts" (Guide → Clone → Install → Build → Run →
@@ -128,7 +162,11 @@ headless Chromium (both SVGs exit 0, 8/8 labels present per diagram). Accuracy:
 all 49 cited file paths exist in the tree. Trade-off stated in the doc: the
 GitHub mobile app shows Mermaid as raw code; it renders on github.com web.
 
+
+Next: Lane 6.
 ## Lane 6 — Branch cleanup
+
+In this section you will find Lane 6: the branch cleanup — doing something about the increased branch count.
 
 Remote before: 13 branches — main `5c6dc76`, gh-pages `ee63a13`,
 adopt-proper `6ac3c99`, deep-audit-devnet `9be792e`, desktop-layout-v2
@@ -159,7 +197,11 @@ ancestor-but-checked-out lane branches need a worktree-removal pass before
 they can be deleted; that is handed to the finish-product programme's
 Lane E (repo cleanup + branches), not forced here.
 
+
+Next: Lane 7.
 ## Lane 7 — QR templates (commit `ed4459d`)
+
+In this section you will find Lane 7: the QR templates.
 
 Owner correction 2026-11-23 ~19:16 IST: the three QR templates (Address,
 Payment request, Share link) were reported finished but the owner says they
@@ -192,7 +234,11 @@ cards decoded with jsQR to exactly its template's payload).
 Open decision (flagged, not assumed): Receive still opens on the network
 picker — surfacing the QR on step 1 would change the item-20 stepped flow.
 
+
+Next: Lane 8.
 ## Lane 8 — Reverify properly, browser-first (commit `72fa85e`)
+
+In this section you will find Lane 8: re-verifying properly, browser-first.
 
 Rebuilt the checklist from scratch and re-verified every row by using the app
 in CDP (390/820/980/1024/1440/1919) — code presence, tests and lane reports
@@ -223,7 +269,11 @@ fixed two skills on the VM only (`cdp-visual-verification` now bans
 synced by the coordinator afterwards. D-02 (double `<main>` on /lock, no
 manual lock) was referred to Lane 2 and fixed there.
 
+
+Next: the merge and rebase notes.
 ## Merge into token-gaps + rebase notes
+
+In this section you will find the merge into token-gaps and the rebase notes.
 
 The parallel deep-audit programme merged into token-gaps first
 (`e290654`), so this branch was rebased onto it (20 commits replayed).
@@ -254,7 +304,11 @@ above the fold. Restoring 192 px would put the template row at ~762 px
 (still above the fold by 8 px) but push the action row further below it.
 Owner decision needed: keep 136 or restore 192.
 
+
+Next: the gates.
 ## Gates (rebased tree, first-hand by the coordinator)
+
+In this section you will find the gates on the rebased tree, run first-hand by the coordinator.
 
 - `tsc --noEmit`: 0. Build: pass (palette audit passed).
 - Vitest: **90 files, 1,748 passed / 5 skipped**.
@@ -264,7 +318,11 @@ Owner decision needed: keep 136 or restore 192.
 - E2E: not run on this tree (deep-audit fixed the harness and ran 23/24
   on its own tree; this tree's changes are covered by vitest + CDP above).
 
+
+Next: the skills and repos actually used.
 ## Skills and repos actually used
+
+In this section you will find the skills and repos actually used.
 
 - Lane 1: `cdp-visual-verification` (read in full on the VM).
 - Lane 2: `repo-hygiene-scan`, `dead-code-cleanup`,
@@ -282,7 +340,11 @@ Owner decision needed: keep 136 or restore 192.
 - Lane 8: `order-traceability-checklist`, `cdp-visual-verification`
   (read in full on the VM; both fixed on the VM and synced to the sandbox).
 
+
+Next: what is still open.
 ## Still open / needs the owner's decision
+
+In this section you will find what is still open or needs the owner's decision.
 
 **Resolved since (2026-11-28, Lane A docs audit):** (1) the 136/192
 QR question is superseded — the QR card was flattened to polished
@@ -338,7 +400,11 @@ keyed-indexer decision in item 8.
     phone. Review/sign steps — CDP-unverified (vitest-covered only).
     ✓ PARTLY RESOLVED 2026-11-29: the review/sign part is closed — the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b…682a05`, block 160,185,250), proving review, sign and broadcast for a funded flow. The live-camera scan part remains open (needs the owner's phone). (Marked by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F42.)
 
+
+Next: the programme record locations.
 ## Programme record locations
+
+In this section you will find where the programme records live.
 
 - Lane reports: `/home/boxd/workspace/bawa-marketing-fix/LANE{1,2,3,4,5,7,8}-REPORT.md`
   on gray-pinee (Lane 6 in the merge note below).

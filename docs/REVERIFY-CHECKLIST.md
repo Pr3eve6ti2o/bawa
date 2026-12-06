@@ -41,7 +41,26 @@ lane" (F-1 40 px, F-2 import Continue, F-3 item-14 record) are NOT reverted
 — F-1 and F-2 are re-verified in CDP below and stand; F-3 is a docs record
 and stands.
 
+## Who this checklist is for
+
+This checklist is for a reader who needs every owner order from 2026-11-22 to 2026-11-23 ~19:17 IST re-verified against the live browser — the corrected record, written by Lane 8 of the Marketing Fix + Found-Bugs programme (coordinator `308b6734`, hands-on Muse, 0 Sol calls, 0 AgentRouter calls, 0 runner invocations; base `panel-rebuild/token-gaps` tip `71326e1`; worktree `/home/boxd/workspace/bawa-mkt-l8-worktree` on gray-pinee). After reading it you will be able to state each order's verdict, what the first checklist got wrong and why, what this lane fixed, what is still open, and what was deliberately not done.
+
+**Method — browser-first.** Every verdict here was checked in a live browser (CDP) against the build, not read off the code. The first checklist's verdicts are kept in the table's "Old verdict" column so every correction is visible. The currency notes above state what has changed since 2026-11-23/24: C-10 and C-16/D-01 resolved, C-11/O-11 resolved (the live site now serves main `5937f5d4`, `index-BXoaQnSf.js`), O-09 resolved, C-35(B) corrected to 87 chains, O-07 closed by the first live mainnet send (2026-11-29). Still open: O-04 (devnet faucets), O-05 (funded DOGE watch row), O-08 (live camera), C-21/C-25 item 19 (SOL/DOGE live balances and Solana failover — shared-egress rate-limits, environmental). This is a dated audit record; read the verdicts as evidence of that day, not as the current state.
+
+**Scope.** Every owner order from 2026-11-22 through 2026-11-23 ~19:17 IST — 42 rows. Nothing was silently overwritten, and nothing in this record is a claim about the live site today.
+
+## Terminology
+
+- **CDP:** Chrome DevTools Protocol — the live-browser channel this lane used to check the wallet as a user sees it.
+- **Old verdict:** the first checklist's verdict, kept in the table so every correction is visible.
+- **Browser reality:** what the live browser actually showed, which is what corrected the old verdict where the two disagreed.
+- **Still open:** an order that is not done and needs the owner's decision or action.
+
+
+Next: the method.
 ## Method — browser-first (this lane)
+
+In this section you will learn the method — browser-first: every verdict was checked in a live browser, not read off the code.
 
 The ONLY evidence that counts for a feature is using the app in CDP and
 seeing it work on a rendered screen. Code presence, test existence and lane
@@ -76,7 +95,11 @@ records on gray-pinee under `/home/boxd/workspace/bawa-*/`; (3)
 Rows C-01–C-39 are the old checklist's order set, re-verified. Rows C-40–
 C-42 are the owner orders since the old checklist closed (~18:14 IST).
 
+
+Next: what the first checklist got wrong.
 ## What the first checklist got wrong
+
+In this section you will learn what the first checklist got wrong, and why.
 
 Plainly: **it judged a visual product by reading code.** Five specific
 flaws, all in the old checklist's own "Method" section:
@@ -118,7 +141,11 @@ flaws, all in the old checklist's own "Method" section:
    traceability skill now admits the `in progress` and `not verifiable in
    CDP` verdicts a browser-first brief requires.
 
+
+Next: the summary counts.
 ## Summary counts (corrected, 42 rows)
+
+In this section you will find the summary counts — corrected, 42 rows.
 
 | Verdict | Rows |
 |---|---|
@@ -138,7 +165,11 @@ the old method counting code, merges, pushes and process answers as
 with the alternate proof instead. The genuinely wrong old verdicts are the
 five listed under "Wrong old verdicts" below.
 
+
+Next: the checklist.
 ## Checklist
+
+In this section you will find the checklist itself: the 42 rows, each order with its verdict.
 
 | # | Order (owner's words, short) | Date | New verdict | Old verdict | Evidence (browser-first) |
 |---|---|---|---|---|---|
@@ -185,7 +216,11 @@ five listed under "Wrong old verdicts" below.
 | C-41 | CORRECTION: the three QR templates (Address, Payment request, Share link) are NOT done | 2026-11-23 ~19:16 | Done | — (new) | **Lane D CDP, this tree:** fixed by marketing-fix Lane 7 and verified live. Details step at 390 px (screenshot `11-receive-details-390.png`, viewed): main QR 136×136 measured, two 64×64 template QRs (Address, Share link) visible, and the heading now labels the shown template — "QR type: Payment request — tap another to switch" — the exact defect this row cited. The details step still scrolls 426 px at 390 px (content 1,270 px in an 844 px viewport; action buttons below the fold) — that is gap 14, not this row. **Lane F (2026-11-23): re-measured live on the merged tree** — main QR 136×136, all three template segments present (Address / Payment request / Share link), QR decodes via jsQR to the rotated SOL address. |
 | C-42 | CORRECTION: the re-verification was NOT properly checked — redo it browser-first | 2026-11-23 ~19:17 | Done | — (new) | **Lane F (merge lane, 2026-11-23): redone browser-first.** Every lane headline re-verified live in CDP on the merged tree (root-base build, Playwright chromium-1255, 390/820/1440/1919): SOL rotation + QR decode, TON second address, CELO shared address, LTC zpub import, Vitalik 16/16 fan-out, CoinGecko-blocked prices + Fantom, Celo history empty state, Transactions honest empty state, Receive redesign + 136 px QR + 3 templates, single Create button, no Popular chains + Scan tile, cold load 1,376,967 bytes, both SVGs render. Full evidence: `docs/FINISH-PRODUCT-PROGRAMME.md`; screenshots `/home/boxd/workspace/bawa-finish-f-shots/` (viewed). E2E full suite 15/24 (live-network failures, reproduced identically on the pristine `d47d282` baseline; E2E-02 is the known real bug). |
 
+
+Next: the wrong old verdicts.
 ## Wrong old verdicts (old verdict vs browser reality vs why)
+
+In this section you will find the wrong old verdicts — old verdict versus browser reality, and why each was wrong.
 
 - **W-1 — C-16 (Implemented → Missed in this tree).** Old: "Implemented", evidence `bf00f54` on `desktop-layout-v2`. Browser reality: at 980 px this tree shows the mobile layout (sidebar `display=none`, bottom nav, narrow column — screenshot `l8-home-980.png`, viewed). Why: the evidence came from a different, unmerged branch; the token-gaps tree never got the 980 px breakpoint.
 - **W-2 — C-25 (Implemented → Partial).** Old: "All 21 items", evidence code spots. Browser reality: 15–17 of 21 confirmed on screen; the Web Share files path, live RPC failover, balance-aware ordering and the QR templates were not shown working in CDP. Why: code spots were treated as screen proof.
@@ -196,7 +231,11 @@ five listed under "Wrong old verdicts" below.
 
 **NOT wrong, now CDP-backed:** F-2 (import "Continue to your send") — confirmed end to end in CDP, with one probe trap worth recording: the import flow's "Check the restored addresses" step has its OWN vault-password fields, and "Save to vault" does nothing visible until they are filled (an empty save shows "Vault password must be at least 8 characters." — screenshot `l8e-empty-save-390.png`, viewed). Two of this lane's early probes stopped at that step and wrongly recorded the link as absent; the completed flow shows "Wallet restored" → "Continue to your send" → amount 0.5 + recipient prefilled.
 
+
+Next: the fixes made by this lane.
 ## Fixes made by this lane
+
+In this section you will find the fixes made by this lane.
 
 **No app-code changes.** The two live defects this re-verification found are
 already owned by parallel lanes in this programme — the "(Partial)" hero +
@@ -228,7 +267,11 @@ settled-dashboard widths — screenshots `l8-dash-1919.png` viewed: no
 clipping, full-width layout) and O-10 (word grid at 1024 px — grid 524 px
 wide, 3 columns, widest word 67 px, no horizontal overflow).
 
+
+Next: what is still open.
 ## Still open — needs the owner's decision or action
+
+In this section you will find what is still open and needs the owner's decision or action.
 
 | # | Item | Why it needs the owner | Status |
 |---|---|---|---|
@@ -248,7 +291,11 @@ wide, 3 columns, widest word 67 px, no horizontal overflow).
 | D-02 | **NEW — found bug, not an owner order:** `/lock` renders TWO `<main>` landmarks (the app shell's plus the lock screen's `aria-labelledby="lock-title"`), a duplicate-main accessibility defect. No manual "Lock now" control exists anywhere in the UI — the vault locks only via the auto-lock timer. | Referred to Lane 2 (found-bugs lane) — not fixed by this lane | **Resolved (marketing-fix, verified first-hand by Lane D in CDP on this tree):** `/lock` renders exactly 1 `<main>` (measured + screenshot `09-lock-390.png` viewed — clean unlock card) and `/security` has a "Lock now" button (measured `hasLockNow: true`). |
 | D-03 | **NEW — scope note:** the deep-audit programme (C-36) and the marketing-fix programme (C-40) run in parallel; their branches are local-only and unpushed. | Coordinator's call when they land | **Landed (Lane D, 2026-11-23):** both merged into token-gaps — deep-audit via the marketing-fix merge `571f0fb`, marketing-fix at `a8018fd`; token-gaps tip is now `d47d282` (fresh `ls-remote`). |
 
+
+Next: what was not ordered.
 ## Not ordered — no action taken
+
+In this section you will find what was not ordered, and so had no action taken on it.
 
 - Merging `desktop-layout-v2`, `devnet-temp`, `token-discovery` or
   `token-gaps` into adopt-proper or main: **not ordered**. The owner
@@ -259,7 +306,11 @@ wide, 3 columns, widest word 67 px, no horizontal overflow).
 - Devnet exception E1 expires 2027-02-20: renew or remove devnet by
   then (removal checklist in `docs/DECISIONS.md` §9). Future, not due.
 
+
+Next: the known limitations.
 ## Known limitations carried honestly (not misses)
+
+In this section you will find the known limitations carried honestly — they are limits, not misses.
 
 - Token contract tail truncated on one-line rows (Round 2 item 8):
   name, symbol and verified tick stay readable; the full contract
@@ -281,7 +332,11 @@ wide, 3 columns, widest word 67 px, no horizontal overflow).
 - The Web Share API files path cannot run in headless Chromium (no share
   target); only the download fallback was CDP-proven (C-25 item 4).
 
+
+Next: the gates.
 ## Gates (this lane's worktree, first-hand)
+
+In this section you will find the gates run on this lane's worktree, first-hand.
 
 Run on `/home/boxd/workspace/bawa-mkt-l8-worktree`, Node 22.23.4,
 `apps/web`, on the untouched tip `71326e1` (this lane changed no app code):
@@ -303,7 +358,11 @@ Run on `/home/boxd/workspace/bawa-mkt-l8-worktree`, Node 22.23.4,
   there is no clipboard — the status line itself still appears, which is
   what the 40 px check needs).
 
+
+Next: the skills used.
 ## Skills used (read in full on gray-pinee)
+
+In this section you will find the skills used, read in full on gray-pinee.
 
 - **order-traceability-checklist**
   (`/home/boxd/workspace/custom-skills/order-traceability-checklist/SKILL.md`):
@@ -324,7 +383,11 @@ dependency was added. Public wallet repos were not re-mined by this lane
 `/home/boxd/workspace/bawa-uiux-round2/cdp-lane-e-verify.mjs`, and the
 static server from `/home/boxd/workspace/bawa-deep-audit/serve-dir.cjs`).
 
+
+Next: the CDP evidence index.
 ## CDP evidence index
+
+In this section you will find the CDP evidence index — the live-browser evidence behind the verdicts.
 
 All under `/home/boxd/workspace/bawa-mkt-l8/cdp/` on gray-pinee:
 
@@ -349,7 +412,11 @@ All under `/home/boxd/workspace/bawa-mkt-l8/cdp/` on gray-pinee:
   `l8c-downloaded-card.png`, `l8d-*.png`, `l8e-*.png`, `l8f-*.png`,
   `l8g-locked-asset-390.png`, `l8h-*.png`.
 
+
+Next: the FIX-ALL re-verification.
 ## FIX-ALL re-verification (Lane J, 2026-11-24)
+
+In this section you will find the FIX-ALL re-verification by Lane J (2026-11-24).
 
 Browser-first re-verification of the merged fix-all tree
 (`panel-rebuild/token-gaps` `343cd3a`, then `dccc99c` doc-only).

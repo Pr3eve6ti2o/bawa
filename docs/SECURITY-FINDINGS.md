@@ -7,11 +7,19 @@ e493720). Every claim below was verified first-hand on gray-pinee on
 branch, the branch and commit are named and the item is **not** presented
 as true of this branch.
 
+
+Next: the currency note.
 ## Currency note (2026-11-28, token-gaps `734cfef`)
+
+In this section you will find the currency note (2026-11-28): what has changed since the 2026-11-20 record.
 
 This register is the 2026-11-20 lane record; the item statuses below are as recorded that day except where noted here. Verified since: **§3** (1,000-digit input cap) is now fixed in the tree — `MAX_INTEGER_STRING_LENGTH = 1_000` is enforced in `apps/web/src/wallet/money.ts`; **§4** (deleted components) has landed — `apps/web/src/ui/components/` holds 33 files (corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F36; was 28), the 36 deleted components and ThemeToggle are gone, the 20 dead dependencies are gone (5 Radix packages remain: checkbox, label, slot, switch, tabs); **§7** (`mnemonic-words`) has landed — it is in `devDependencies`, not `dependencies`; **§10** (Android pass count) is superseded in part — the tree now has 381 `@Test` annotations across 32 files (354 app + 27 core, re-counted first-hand at the Lane G merge, 2026-12-03; was 366 across 31 files, 345 app + 21 core, counted first-hand at the fix-audit-3 merge, 2026-12-02; was 335 across 30 files, fix-audit-3 Lane B, 2026-12-02; was 321 across 28 files at main `4f9b33d9`, 306 app + 15 core; was 318 across 28 files, fix-audit-2 Lane A; was 295 across 26 files, Phase 4 Lane 4C), with a debug APK (`app-debug.apk`, 53,712,159 bytes); the executed pass count at a single revision is now known: Phase 1C ran the Android suite on-device (emulator AVD p1c), 267 tests, 0 failures, and Phase 4 Lane 4C ran 295, 0 failures (correction 2026-12-01, docs-refresh Lane D); fix-audit-2 Lane A ran 318, 0 failures (2026-12-02, main `0a1963f2`); fix-audit-3 Lane B ran 335, 0 failures (2026-12-02, fix-audit-3-b tip). **§1** (ecdsa) stands as accepted residual risk with re-review by 2027-05-20; `npm audit` for the web app is 0 vulnerabilities at main `41091d58`, re-verified 2026-12-01 (Phase 11) (correction 2026-12-02, fix-audit-2 Lane A: at main `0a1963f2` the web audit is 4 high — one `ws` advisory, GHSA-37g9-w4hg-h9qr, via 4 paths; the `41091d58` lockfile audits 4 high against the live advisory DB today, so the 0 figure does not reproduce now; see `docs/CAPABILITY-MAP.md`). Items not listed here remain as recorded on 2026-11-20.
 
+
+Next: the status vocabulary.
 ## Status vocabulary
+
+In this section you will find the status vocabulary — what Fixed, Fixed on branch X, Accepted residual risk, Documented still open, and Decision needed each mean.
 
 - **Fixed (this branch)** — the fix is in this branch and was verified here.
 - **Fixed on branch X, not merged** — the fix exists on the named branch
@@ -22,7 +30,17 @@ This register is the 2026-11-20 lane record; the item statuses below are as reco
   work is **not** done.
 - **Decision needed** — an owner/lane decision is required before any action.
 
+## Who this register is for
+
+This register is for a reader who needs the security, dependency and deleted-component findings from Lane D of the Bawa finalisation programme (owner order 2026-11-20, branch `panel-rebuild/org-security-docs` off `panel-rebuild/adopt-proper` `e493720`). After reading it you will be able to state each of the 14 findings, its status in the vocabulary above, its evidence, and what remains — with the currency note above saying what has changed since 2026-11-20.
+
+**Evidence rule.** Every claim was verified first-hand on gray-pinee on 2026-11-20 unless it says otherwise. Where the evidence lives on another branch, the branch and commit are named and the item is not presented as true of this branch. The currency note (2026-11-28, token-gaps `734cfef`) states what has changed since: §3 fixed in the tree, §4 landed, §7 landed, §10 superseded in part, §1 stands as accepted residual risk. Items not listed there remain as recorded on 2026-11-20. This is a dated findings register — read the statuses as evidence of that day, not as the current state.
+
+**Scope.** 14 findings: the ecdsa advisory, two formatFeePreview DoS caps, deleted components and dead dependencies, the secret-scan gate, the confirmation-policy file with no production importer, `mnemonic-words` in dependencies, npm outdated, AGP versus compileSdk, the Android pass count, the MAINNET-GUIDE header pin, the boundary chunk, Slow-4G timings and balance 429s, and the CSS build-2 anomaly — plus what this lane deliberately did not do and the verification log.
+
 ## 1. ecdsa 0.19.2 — PYSEC-2026-1325 / CVE-2024-23342
+
+In this section you will find finding 1: ecdsa 0.19.2 — the advisory, and why it stands as accepted residual risk.
 
 **Status: accepted residual risk, documented.** There is no fix version.
 
@@ -89,7 +107,13 @@ This register is the 2026-11-20 lane record; the item statuses below are as reco
   `scripts/quality-gates.mjs` (R02-F10) until the pre-existing findings
   are addressed; promoting it to a hard gate is a separate decision.
 
+
+Next: finding 2.
+Next: finding 1.
+
 ## 2. formatFeePreview DoS — display-decimals cap (100)
+
+In this section you will find finding 2: the formatFeePreview DoS — the display-decimals cap of 100.
 
 **Status: fixed (this branch).**
 
@@ -102,7 +126,11 @@ This register is the 2026-11-20 lane record; the item statuses below are as reco
   clean `npm ci`).
 - **Remains:** none within this finding's scope.
 
+
+Next: finding 3.
 ## 3. formatFeePreview DoS — 1,000-digit input cap
+
+In this section you will find finding 3: the formatFeePreview DoS — the 1,000-digit input cap.
 
 **Status: ✓ FIXED IN THE TREE (see the currency note above) — `MAX_INTEGER_STRING_LENGTH = 1_000` is enforced in `apps/web/src/wallet/money.ts`.** (Was: fixed on `panel-rebuild/org-diagnostics` (82970d2), NOT merged — documented, still open. Corrected by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F18.)
 
@@ -125,7 +153,11 @@ This register is the 2026-11-20 lane record; the item statuses below are as reco
 - **Remains:** coordinator Phase 2 merge decision for
   `panel-rebuild/org-diagnostics`.
 
+
+Next: finding 4.
 ## 4. Deleted components — 36 UI components + ThemeToggle + 20 deps
+
+In this section you will find finding 4: the deleted components — 36 UI components, ThemeToggle, and 20 dead dependencies.
 
 **Status: ✓ LANDED (see the currency note above) — the 36 deleted components and ThemeToggle are gone, the 20 dead dependencies are gone (5 Radix packages remain).** (Was: deleted on `panel-rebuild/org-diagnostics` (82970d2), NOT merged — documented, still open. Corrected by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F18.)
 
@@ -168,7 +200,11 @@ This register is the 2026-11-20 lane record; the item statuses below are as reco
 - **Remains:** coordinator Phase 2 merge decision for
   `panel-rebuild/org-diagnostics`.
 
+
+Next: finding 5.
 ## 5. Secret-scan gate
+
+In this section you will find finding 5: the secret-scan gate.
 
 **Status: gate PASS on this branch; the report-only promotion of the
 other scans is still open.**
@@ -208,7 +244,11 @@ other scans is still open.**
 - **Remains:** the hard-gate promotion decision; keep the allowlist
   exact-line (never broaden it to whole files).
 
+
+Next: finding 6.
 ## 6. confirmation-policy.ts — no production importer
+
+In this section you will find finding 6: confirmation-policy.ts has no production importer.
 
 **Status: documented, still open — decision pending. Not deleted.**
 
@@ -234,7 +274,11 @@ other scans is still open.**
   point for a future live provider path, or keep it spec-only. Do not
   silently delete it.
 
+
+Next: finding 7.
 ## 7. mnemonic-words in dependencies
+
+In this section you will find finding 7: mnemonic-words in dependencies.
 
 **Status: fixed (this branch, this lane).**
 
@@ -249,7 +293,11 @@ other scans is still open.**
   exit 0, vitest **457/457** (40 files) — identical to the pre-move run.
 - **Remains:** none within this finding's scope.
 
+
+Next: finding 8.
 ## 8. npm outdated — 53 packages
+
+In this section you will find finding 8: npm outdated — 53 packages.
 
 **Status: documented, still open. No bulk bump.**
 
@@ -268,7 +316,11 @@ other scans is still open.**
 - **Remains:** per-package bumps only, one dependency per change with
   changelog review. No bulk bump was attempted in this lane.
 
+
+Next: finding 9.
 ## 9. AGP 8.2.2 vs compileSdk 35
+
+In this section you will find finding 9: AGP 8.2.2 versus compileSdk 35.
 
 **Status: documented, still open. Flagged, not build-validated here.**
 
@@ -293,7 +345,11 @@ other scans is still open.**
   `./gradlew testDebugUnitTest` + `assembleDebug` on a machine with the
   Android toolchain.
 
+
+Next: finding 10.
 ## 10. Android pass count — 17 executed vs 57 in the tree
+
+In this section you will find finding 10: the Android pass count — 17 executed versus 57 in the tree.
 
 **Status: resolved in part — the executed count is now known (Phase 1C: 267 tests, 0 failures on-device); the annotation count is 295 (267 at p1-merged + 28 added by Phase 4 Lane 4C). (Correction 2026-12-01, Phase 4 Lane 4E; merge update 2026-12-01.)**
 
@@ -315,7 +371,11 @@ other scans is still open.**
   machine with the Android toolchain, reporting the per-class counts
   at the same revision.
 
+
+Next: finding 11.
 ## 11. MAINNET-GUIDE header pin e3b65fb8
+
+In this section you will find finding 11: the MAINNET-GUIDE header pin.
 
 **Status: documented, still open. Untouched.**
 
@@ -331,7 +391,11 @@ other scans is still open.**
   the guide's checks at a new commit), not a text edit. Do not bump the
   hash without re-verifying.
 
+
+Next: finding 12.
 ## 12. boundary chunk 2.9 MB
+
+In this section you will find finding 12: the boundary chunk at 2.9 MB.
 
 **Status: documented, still open.**
 
@@ -343,7 +407,11 @@ other scans is still open.**
 - **Remains:** code-splitting the boundary chunk (dynamic `import()`)
   is a separate decision; the warning is pre-existing, not a regression.
 
+
+Next: finding 13.
 ## 13. Slow-4G Generate ~52 s; TRX/TON balance 429s
+
+In this section you will find finding 13: Slow-4G Generate at about 52 s, and the TRX/TON balance 429s.
 
 **Status: documented, still open. No primary measurement artefact found.**
 
@@ -356,7 +424,11 @@ other scans is still open.**
   network; TRX/TON balance calls with response codes) to confirm, fix,
   or close. Do not present the figures as current without re-measuring.
 
+
+Next: finding 14.
 ## 14. CSS build-2 anomaly (478.77 kB vs 426.24 kB)
+
+In this section you will find finding 14: the CSS build-2 anomaly — 478.77 kB versus 426.24 kB.
 
 **Status: documented, still open. Unexplained 52 kB step; no build-2
 artefact survives.**
@@ -379,7 +451,11 @@ artefact survives.**
   commits and diff the CSS; until then the step is unexplained, not
   resolved.
 
+
+Next: what this lane deliberately did not do.
 ## What this lane deliberately did NOT do
+
+In this section you will find what this lane deliberately did not do — and why.
 
 - Did **not** merge `panel-rebuild/org-diagnostics` (coordinator Phase 2
   decision) and did **not** present its fixes as fixed on adopt-proper.
@@ -392,7 +468,11 @@ artefact survives.**
   summary in `docs/SECURITY.md`, and this register points at both.
 - Did **not** touch `main`, push any branch, or delete any branch.
 
+
+Next: the verification log.
 ## Verification log (this lane, gray-pinee, 2026-11-20)
+
+In this section you will find the verification log for this lane on gray-pinee, 2026-11-20.
 
 - `pip-audit -r requirements.txt`: 2 records, PYSEC-2026-1325, no fix
   versions. Fresh venv: `bip-utils` 2.12.3, `coincurve` 21.0.0,

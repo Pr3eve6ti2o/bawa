@@ -23,7 +23,26 @@ same time on `panel-rebuild/deep-audit-devnet`; this programme did
 not duplicate its CDP re-verification — it verified only what this
 programme changed.
 
+## Who this record is for
+
+This record is for a reader who needs the evidence for the Reverify + Professional Polish programme (2026-11-23): what each of the five lanes did, the merge notes, the gates on the merged tree, the hygiene scan, the CDP re-verification, the branch state, the preview and Pages pointers, what is still open, and the safety rules it followed. After reading it you will be able to state each lane's commit and outcome, follow the fast-forward merge into token-gaps (`ccb8195`), and find what was left open.
+
+**Owner order.** 2026-11-23 ~18:14 IST: five lanes, reported per lane. Coordinator `3e052fbd`, merge lane hands-on Muse, 0 Sol calls, 0 AgentRouter calls, 0 runner invocations. Branch `panel-rebuild/reverify-pro`, branched from token-gaps `b089c28` (the Round 2 tip). Fast-forwarded into `panel-rebuild/token-gaps` to `ccb8195` on 2026-11-23 (no merge commit: the token-gaps tip was the reverify-pro base, so the merge is a fast-forward). No code merged into `panel-rebuild/adopt-proper` or `main` — those stay untouched for code. Doc-only updates from this programme were pushed to `main` and every active remote branch the same day, per the owner's order.
+
+**The brief.** Reverify every owner order from 2026-11-22 through 2026-11-23 ~18:14 IST against the code, fix genuinely missed items in place, put real screenshots of the wallet in the README, polish the repo so it reads like a professional project, check the architecture for duplicates and dead code, and close the skills gap the lanes exposed. The parallel Deep Audit + Devnet E2E programme (owner order 2026-11-23 ~18:10 IST) ran at the same time on `panel-rebuild/deep-audit-devnet`; this programme did not duplicate its CDP re-verification — it verified only what this programme changed. This is a programme record, not a guide — read it as evidence of what happened, in the order it happened.
+
+## Terminology
+
+- **Lane:** one workstream (1–5) with its own commit on the programme branch.
+- **Fast-forward merge:** a merge with no merge commit, possible because the token-gaps tip was the reverify-pro base.
+- **Hygiene scan:** the check for duplicates and dead code across the merged tree.
+- **CDP re-verification:** re-checking the merged tree in a live browser (Chrome DevTools Protocol) as a user sees it.
+
+
+Next: what each lane did.
 ## What each lane did
+
+In this section you will find what each of the five lanes did — the work, the lane commit, and the merge commit.
 
 | Lane | Work | Lane commit | Merged as |
 |---|---|---|---|
@@ -176,7 +195,11 @@ execution-risk check). The merge lane ran them against the merged
 tree with explicit go-ahead — see "Hygiene scan" below. No repo
 branch was touched by Lane 5.
 
+
+Next: the merge notes.
 ## Merge notes (merge lane)
+
+In this section you will find the merge notes from the merge lane.
 
 Cherry-pick order from the base `b089c28`: Lane 1 `0cb983d`
 (clean, `95d4bbb`), Lane 2 `a2c1c0f` (clean, `7fc0a93`), Lane 3
@@ -205,7 +228,11 @@ base: 57 files, +705/−1180.
   after the merge (Lane 1's import-wallet change adds one import
   edge); cycles and violations stay 0.
 
+
+Next: the gates.
 ## Gates — merged reverify-pro tree (merge lane, first-hand, 2026-11-23)
+
+In this section you will find the gates on the merged reverify-pro tree, first-hand by the merge lane.
 
 Run on the merged tree (commit `d8f431a` before the documentation
 commit), Node 22.23.4, `apps/web` unless noted:
@@ -238,7 +265,11 @@ for 1718 → 1722. The Round 2 figure is recorded here as stale, not
 corrected in the Round 2 record itself. Nothing was waived: there
 were no failures to waive.
 
+
+Next: the hygiene scan.
 ## Hygiene scan — merged tree (merge lane, first-hand, 2026-11-23)
+
+In this section you will find the hygiene scan of the merged tree — duplicates and dead code, first-hand by the merge lane.
 
 Skill `repo-hygiene-scan`, read in full on the VM. Scope
 `apps/web/src`. Nothing was deleted in this scan; candidates are
@@ -285,7 +316,11 @@ listed for a separate in-place pass.
   repeats. These are consolidation candidates for a future lane,
   not this one.
 
+
+Next: the CDP re-verification.
 ## CDP re-verification — merged tree (merge lane, first-hand, 2026-11-23)
+
+In this section you will find the CDP re-verification of the merged tree, first-hand by the merge lane.
 
 Static serve of the merged `dist` (hash-verified: `index.html` md5
 `2cf7b6f4de25c83efb85ee771b94ccb7`, main JS
@@ -327,7 +362,11 @@ Not re-proven live by this programme: the review and sign steps
 owner's phone), the E2E suite (environment-blocked items, see
 "Still open").
 
+
+Next: the branch state.
 ## Branch state (2026-11-23, after the merge)
+
+In this section you will find the branch state on 2026-11-23, after the merge.
 
 | Branch | SHA | State |
 |---|---|---|
@@ -345,7 +384,11 @@ This follow-up commit records the fast-forward (`ccb8195`) and the
 doc-only update SHAs in the table above (same pattern as Round 2
 item 10, commit `b089c28`).
 
+
+Next: the preview and Pages pointers.
 ## Preview / Pages pointers
+
+In this section you will find the preview and Pages pointers.
 
 - Durable preview: GitHub Pages — https://pr3eve6ti2o.github.io/bawa/
   — serves the saved adopt-proper-based build. It does **not**
@@ -359,7 +402,11 @@ item 10, commit `b089c28`).
   cannot resolve them. Do not rely on a tunnel link as the durable
   preview.
 
+
+Next: what is still open.
 ## Still open
+
+In this section you will find what is still open.
 
 **Resolved since (2026-11-28, Lane A docs audit):** (1) the
 SOL/LTC/DOGE history discrepancy is closed — the registry now
@@ -465,7 +512,11 @@ not listed here (see `docs/REVERIFY-CHECKLIST.md`).
   mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b…682a05`).
   Non-EVM chains still cannot broadcast.
 
+
+Next: safety.
 ## Safety
+
+In this section you will find the safety rules this programme followed.
 
 No transfer, send or broadcast of real (mainnet) crypto in this
 programme. No balances, prices or token metadata invented — every

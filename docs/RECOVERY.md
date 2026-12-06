@@ -6,7 +6,23 @@ last-updated: 2026-12-01
 
 # Recovery procedure
 
-How-to guide.
+How-to guide. Recover a Bawa wallet from the mnemonic or the encrypted seed bundle, test the recovery before funding, and handle compromised seeds, device loss, backup separation, disaster and inheritance. Testnet only, with disposable test fixtures — the tools' testnet reference policy (`bawa-derivation-policy-v1`, the four chains BTC/ETH/TRX/TON). The example web wallet is a mainnet wallet (87 chains from the same phrase) with its own import/recovery flow — Import a wallet (`apps/web/src/screens/import-wallet.tsx`) restores a mnemonic into the vault, and Backup (`apps/web/src/screens/backup.tsx`) shows the phrase for backup. The "testnet signing check" steps below cannot run in the web wallet on mainnet; EVM sending is live since 2026-11-29 (first live mainnet send OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250); other chains still cannot broadcast.
+
+## Who this guide is for
+
+This guide is for a reader who has lost access to a wallet and needs to recover it — or who wants to rehearse recovery before funding anything. After reading it you will be able to recover a wallet from the mnemonic or the encrypted seed bundle, test the recovery before funding, decrypt the seed bundle in each output mode, recognise what recovery cannot do (an xpub cannot recover a wallet, a wrong passphrase does not produce an error, a lost seed and backup lose the wallet), and run the backup-testing routine, the compromised-seed playbook, the device-loss playbook, and the separation, disaster and inheritance steps.
+
+**Read Part 3 before you need it.** Part 3 states what recovery cannot do — the limits that no procedure can work around. If you are recovering under pressure, read Part 3 first, then follow Part 1 step by step.
+
+**Scope.** This procedure covers the tools' testnet reference policy (`bawa-derivation-policy-v1`, BTC/ETH/TRX/TON) and the encrypted seed bundle. The example web wallet's own import/recovery flow is separate: Import a wallet restores a mnemonic into the vault; Backup shows the phrase for backup. Last updated 2026-12-01.
+
+## Terminology
+
+- **Mnemonic:** the recovery phrase — the words that, with the passphrase policy, rebuild the wallet.
+- **Encrypted seed bundle:** the encrypted backup artefact; the 32-byte data key unlocks it.
+- **Funding gate:** the rule that nothing is funded until the recovery has been rehearsed and the derived addresses match the known public addresses.
+- **Recovery record:** the written result of a recovery — what was recovered, what was compared, what matched — with transient secrets removed afterwards.
+- **Watch-only derivation:** deriving public addresses from the seed without exposing it, used to check that a recovery produced the right wallet.
 
 > **Scope note (2026-11-27):** this procedure covers the tools'
 > testnet reference policy (`bawa-derivation-policy-v1`, the four
@@ -18,7 +34,11 @@ How-to guide.
 > phrase for backup. The "testnet signing check" steps below cannot run in the web
 > wallet on mainnet; EVM sending is live since 2026-11-29 (first live mainnet send OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250); other chains still cannot broadcast. (This scope note is the 2026-11-27 record; corrections 2026-12-01, Phase 4 Lane 4E and docs-refresh Lane D.)
 
+
+Next: the contents.
 ## Contents
+
+In this section you will find the contents of this guide — the four parts and the sources.
 
 - [Part 1: Recovery, the full procedure](#part-1-recovery-the-full-procedure)
 - [Part 2: The encrypted-seed decryption workflow, part 1](#part-2-the-encrypted-seed-decryption-workflow-part-1-the-artefact-the-key-and-the-output-modes)
@@ -27,7 +47,11 @@ How-to guide.
 - [Part 4: Backup testing, playbooks, separation, disaster and inheritance](#part-4-backup-testing-playbooks-separation-disaster-and-inheritance)
 - [Sources](#sources)
 
+
+Next: Part 1, the full procedure.
 ## Part 1: Recovery, the full procedure
+
+In this section you will learn the full recovery procedure, step by step — from the backup and the comparison targets to the funding gate.
 
 Follow this guide in four parts:
 
@@ -263,7 +287,11 @@ Retain the durable recovery backups under appropriate separate custody. After th
 
 > **Expected result:** A secret-free verification record, retained recovery material under appropriate separate custody, transient secrets removed from the machine and no unresolved comparison failures. Funding remains blocked if any required output has not matched.
 
+
+Next: Part 2, part 1, the decryption workflow.
 ## Part 2: The encrypted-seed decryption workflow, part 1: the artefact, the key and the output modes
+
+In this section you will learn the encrypted-seed decryption workflow, part 1: the artefact, the 32-byte data key, and the three output modes.
 
 Use a trusted machine and decide where the plaintext may go before starting recovery, because decryption exposes the wallet's mnemonic. Never paste a real mnemonic or data key anywhere.
 
@@ -347,7 +375,11 @@ Treat the plaintext file as a **live secret**. Delete it as soon as the recovery
 >
 > Expect the decrypted mnemonic in the required plaintext file. After completing the recovery step that needed it, confirm that you have deleted the file and recorded the deletion.
 
+
+Next: Part 2, part 2, refusals, failures and clean-up.
 ## Part 2: The encrypted-seed decryption workflow, part 2: refusals, failures and clean-up
+
+In this section you will learn the encrypted-seed decryption workflow, part 2: refusals, failures and clean-up — how to recognise each failure and what to do about it.
 
 Treat a refusal from `tools/decrypt_seed.py` as a reason to check the paths, the backup and its data-key pairing, not to weaken the checks. Never paste a real mnemonic or data key anywhere.
 
@@ -430,7 +462,11 @@ Invoke the tool with `python3 tools/decrypt_seed.py`. The file has mode `644`, s
 
 When cleaning up afterwards, investigate unexpected temporary entries rather than deleting them blindly, and keep the safeguards in place.
 
+
+Next: Part 3, what recovery cannot do.
 ## Part 3: What recovery cannot do
+
+In this section you will learn what recovery cannot do — the limits no procedure can work around.
 
 ### 1. An xpub or zpub cannot recover the wallet
 
@@ -488,7 +524,11 @@ Treat anyone asking for the phrase as asking for control of the wallet, not proo
 
 > **Expected result:** No check makes handing over the phrase safe. Do not treat logos, testimonials or a successful address lookup as changing that.
 
+
+Next: Part 4, backup testing, playbooks, separation, disaster and inheritance.
 ## Part 4: Backup testing, playbooks, separation, disaster and inheritance
+
+In this section you will learn backup testing, the compromised-seed and device-loss playbooks, backup separation, disaster recovery and inheritance.
 
 ### Part 1: Backup-testing routine
 
@@ -735,7 +775,11 @@ Never embed the mnemonic in a legal will, as the will may become public or be wi
 
 > **Expected result:** Instructions an authorised heir or executor can understand and follow, naming a trusted person and the material's locations, with an agreed access route. The instructions contain no recovery secrets, and the will contains no mnemonic.
 
+
+Next: the sources.
 ## Sources
+
+In this section you will find the sources for this guide.
 
 Community reading on mnemonic backups and recovery testing, not specifications for Bawa derivation or TON configuration. Numbered [1]-[2] are cited in the compromised-seed playbook.
 

@@ -4,13 +4,36 @@
 
 **No crypto moved. No push** — commit is local on `survey-l1-registry`; the coordinator merges.
 
+## Who this report is for
+
+This report is for a reader who needs the evidence for Lane 1 of the repo-survey follow-through (suggested order part 1): the EVM registry validated against upstream, the clear-signing switch to upstream, and sonda run on the bundle. After reading it you will be able to state the validation results (61 EVM chains compared, zero data fixes required), the discrepancy list and the fixes applied, the clear-signing switch (byte-identical snapshot, reference-only across 4 files), the sonda headline (one generated protobuf file is 61% of all JS), the gates, the environment notes, the files changed, and the open items for the coordinator.
+
+**Method.** Lane 1 (EVM registry + clear-signing + sonda). Programme: repo-survey follow-through (§75). Date 2026-11-29. Agent: hands-on Muse on loud-stone, 0 Sol calls, 0 external-model calls. Base: token-gaps `6d60fb53`. Branch: `survey-l1-registry`. No crypto moved. No push — commit is local on `survey-l1-registry`; the coordinator merges. This is a lane report, not a guide — read it as evidence of what was done and verified, in the order it happened.
+
+**Scope.** Three jobs: EVM registry validation against `ethereum-lists/chains` (chain ID, name, symbol, native decimals, RPCs, explorers); the clear-signing switch to upstream (`ethereum/clear-signing-erc7730-registry @ 4754709c`); sonda on the bundle (full findings in `docs/BUNDLE-SONDA.md`).
+
+## Terminology
+
+- **Registry validation:** comparing all 61 EVM chains on chain ID, name, symbol, native decimals, RPCs and explorers against upstream — zero data fixes required.
+- **Clear-signing:** the ERC-7730 registry snapshot — switched to upstream, reference-only, byte-identical against the upstream checkout.
+- **sonda:** the bundle analysis tool — run on the bundle to find what the bytes are.
+- **Discrepancy list:** the differences found in validation, each classified: a deliberate Bawa display choice, Bawa right and upstream stale/wrong, or a `historyExplorerBase` design consequence.
+
+
+Next: the summary.
 ## Summary
+
+In this section you will find the summary: the three jobs, and the headline result of each.
 
 1. **EVM registry validated against `ethereum-lists/chains`** — all 61 EVM chains compared on chain ID, name, symbol, native decimals, RPCs and explorers. **Zero data fixes required**: every discrepancy is either a deliberate Bawa display choice, a case where Bawa is right and upstream is stale/wrong, or a consequence of `historyExplorerBase` being a Blockscout-v2 API base by design. Two verified tracker observations are recorded as follow-ups (PulseChain's Blockscout API lives on a different host; Rootstock has no Blockscout v2 at all).
 2. **Clear-signing switched to upstream** — the survey's "zero code, just do it" claim verified: the committed snapshot is byte-identical against the upstream checkout (`ethereum/clear-signing-erc7730-registry @ 4754709c`), so the switch is reference-only across 4 files, including the CI drift check.
 3. **sonda run on the bundle** — full findings in `docs/BUNDLE-SONDA.md`. Headline: one generated protobuf file (`core_proto.js`) is 61% of all JS; total JS 4,578,664 vs the 6,000,000 budget.
 
+
+Next: the EVM registry validation.
 ## 1. EVM registry validation
+
+In this section you will learn the EVM registry validation: method, results, the discrepancy list, the fixes applied, and the verified observations left as follow-ups.
 
 ### Method
 
@@ -132,7 +155,11 @@ The 30th is the one real collision: **chain 999 — Bawa `HyperEVM`, upstream `W
 
 (Explorer "upstream first" is the first explorer in the full upstream entry; where Bawa's base differs it is the deliberate Blockscout choice, per the discrepancy list. Upstream RPC counts exclude `${…}` keyed templates and `wss://` endpoints.)
 
+
+Next: the clear-signing switch.
 ## 2. Clear-signing switch to upstream
+
+In this section you will learn the clear-signing switch to upstream.
 
 The survey's claim — "zero code, just do it" — is **verified**.
 
@@ -146,7 +173,11 @@ The survey's claim — "zero code, just do it" — is **verified**.
 - Deliberately untouched: the `sonar` (okxlabs, MIT) dev-tool reference in the same spec section — a different repo, not part of this switch. No other `okxlabs` references remain outside historical notes.
 - Verification: generator `--check` passes against upstream (above); `clear-signing.test.ts` + `send-review-clear-signing.test.tsx` pass (see Gates).
 
+
+Next: sonda on the bundle.
 ## 3. sonda on the bundle
+
+In this section you will learn what sonda found on the bundle.
 
 Full findings: **`docs/BUNDLE-SONDA.md`** (committed with this lane). Key numbers:
 
@@ -158,7 +189,11 @@ Full findings: **`docs/BUNDLE-SONDA.md`** (committed with this lane). Key number
 - Method note: sonda has no generic standalone CLI, so it ran as a one-off Vite-plugin build (`SondaVitePlugin`, sourcemaps on, scratch `outDir`, real `dist/` untouched) with `sonda@0.14.0` installed `--no-save` (dev-only; `package.json` untouched). **Analysis only — no bundle code changed.** The performance programme (§72) owns bundle fixes.
 - Licence: sonda is MIT (verified via the npm registry metadata + repo; `LICENSE` file read — MIT).
 
+
+Next: the gates.
 ## Gates (Node 22, `PATH=/home/boxd/node22/bin:$PATH`, on loud-stone)
+
+In this section you will find the gates run on loud-stone with Node 22.
 
 | Gate | Result |
 |---|---|
@@ -172,13 +207,21 @@ Full findings: **`docs/BUNDLE-SONDA.md`** (committed with this lane). Key number
 | `generate-android-registry.mjs --check` | OK (87 chains, 170 RPCs, explorer 75/87) |
 | `generate-clear-signing-snapshot.mjs --check <upstream>` | passes (2 generic functions, 1 contract) |
 
+
+Next: the environment notes.
 ## Environment notes
+
+In this section you will find the environment notes for this lane.
 
 - **loud-stone disk was 100% full** (98G, 4.0K free) when this lane started: the first `npm ci` failed with ENOSPC. No other lane's work was touched. The lane proceeded by hardlink-copying `node_modules` from `bawa-perf-3b` (`cp -al`), which is at the same base `6d60fb53` with a byte-identical `package-lock.json` (md5 `bebbd7aa…`) — zero extra disk, and vitest/tsc/eslint all verified working from it. (Another agent later freed ~1.1G by cleaning the npm cache and removing `node_modules` from two completed, merged worktrees; disk was at 1.8G free / 99% used at the time of the build.)
 - The `.survey-l1-tmp/` scratch directory in the worktree (fetched upstream JSONs, upstream clear-signing clone, comparison/probe scripts and outputs, sonda reports) is **untracked and removed before commit**; the committed artefacts are the reports, the comparison scripts under `docs/survey-l1/`, and the four clear-signing reference edits. The 38 MB sonda JSON and the HTML report are not committed; `docs/BUNDLE-SONDA.md` records how to regenerate them.
 - `sonda` was installed `--no-save` into the worktree's `node_modules` only; it is not in `package.json` and is not bundled.
 
+
+Next: the files changed.
 ## Files changed (this branch)
+
+In this section you will find the files changed on this branch.
 
 - `apps/web/scripts/generate-clear-signing-snapshot.mjs` — header: upstream source.
 - `apps/web/src/wallet/clear-signing.ts` — header: upstream source.
@@ -188,7 +231,11 @@ Full findings: **`docs/BUNDLE-SONDA.md`** (committed with this lane). Key number
 - `docs/SURVEY-L1-REGISTRY-REPORT.md` — new: this report.
 - `docs/survey-l1/compare-chains.py`, `compare-explorers.py`, `compare-symbols.py`, `probe-rpcs2.py` — new: re-runnable comparison/probe scripts (paths are absolute to the loud-stone worktree; point them at a fresh `chains_mini.json`/`chains_full.json` fetch to re-run).
 
+
+Next: the open items.
 ## Open items / follow-ups for the coordinator
+
+In this section you will find the open items and follow-ups for the coordinator.
 
 1. PulseChain + Rootstock `/track` lookups: `historyExplorerBase` conflates the API base and the link base; PulseChain's v2 API is at `api.scan.pulsechain.com`, Rootstock has no v2 host. Needs a small tracker change (separate API-base field) — not done in this lane (data-only remit). (Update 2026-12-01, Phase 4 Lane 4E: done — `historyApiBase?: string` (chains.ts:95); PulseChain `historyApiBase: 'https://api.scan.pulsechain.com'` (:1510) with `historyExplorerBase: 'https://scan.pulsechain.com'` (:1509); tracker.ts:835 uses `config.historyApiBase ?? explorerBase`. Rootstock half remains honestly open: chains.ts:1486 ‘no historyApiBase, so /track stays honestly unsupported’.)
 2. The six null-explorer chains have no explorer link on Android either; needs a separate explorer-link field (schema change).
