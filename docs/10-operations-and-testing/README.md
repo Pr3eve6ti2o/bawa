@@ -38,7 +38,26 @@ How-to guide.
 - [Dependency scanning, SBOM and the release-gate checklist](#dependency-scanning-sbom-and-the-release-gate-checklist)
 - [Incident response playbook](#incident-response-playbook)
 
+## Who this chapter is for
+
+This chapter is for a reader who operates Bawa — installing it from a clean machine, running its tests, verifying it independently, keeping the release gates blocked until each has its own evidence, and responding to incidents by containment first. After reading it you will be able to install from scratch, diagnose the six common failure symptoms, verify public testnet endpoints, choose a sensible architecture for your project's size, run the differential verification, and work the release-gate, backup, scanning and incident-response checklists.
+
+**Prerequisites.** A Unix-like environment (for the interactive `/dev/tty` generation flow), Node matching `engines` (`>=22 <23`), npm, Python 3.11+ with a venv, and enough disk for dependencies and recovery backups. Generation itself needs an offline or trusted machine — never generate a real wallet on an untrusted shell or CI runner. The reference code baseline is `e3b65fb832db287fdc8d54794980dd0b3456cc12`; the guide was published at `754721cd` (documentation-only changes).
+
+**Scope.** This chapter covers operations and testing only: install, CI, release gates, troubleshooting, testnet verification, architecture by size, differential verification, test evidence, checklists, backup rotation, restore drills, secret and dependency scanning, and incident response. It does not cover derivation ([docs/01](../01-fundamentals/README.md), [docs/02](../02-chains/README.md)), generation ([docs/04](../04-wallet-generation/README.md)) or the app architecture ([docs/13](../13-wallet-app-architecture/README.md)). Where a check's result is dated or superseded, the text says so — keep local repair results separate from checkout results, and never present a differential-test pass alone as a CI pass.
+
+## Terminology
+
+- **Reference baseline:** the commit the guide's claims were verified against (`e3b65fb832db287fdc8d54794980dd0b3456cc12`). A claim verified at the baseline is not automatically true at a later tip.
+- **Release gate:** a check that must have its own recorded evidence before a release proceeds. A gate without evidence is blocked, not passed.
+- **Differential verification:** comparing two independent implementations (Wallet Core versus bip_utils) on the same published vectors, so an error in one is caught by the other.
+- **Smoke suite:** the fast repository test suite (`test/smoke.test.js`) that must pass before deeper checks are meaningful.
+- **SBOM:** a software bill of materials — the recorded list of every dependency in a build, so a later vulnerability can be traced to the builds that contain it.
+- **Testnet:** a public test network (BTC testnet4, ETH Sepolia, TRON Nile, TON testnet) where rehearsal uses valueless coins. A testnet pass is not a mainnet proof.
+
 ## Verified position
+
+In this section you will learn the reference baseline this guide was verified against, and why a local repair result is not a checkout result.
 
 Treat `e3b65fb832db287fdc8d54794980dd0b3456cc12` as the reference code baseline. This guide was published at commit `754721cd`, whose changes are documentation-only; its code is identical to `e3b65fb832db287fdc8d54794980dd0b3456cc12`. Use `754721cd` to retain this guide. Checking out `e3b65fb832db287fdc8d54794980dd0b3456cc12` instead restores the pre-rewrite documentation.: the syntax check passes, and `npm test` passes 28/28. Do not present a differential-test pass alone as a CI pass.
 
@@ -50,7 +69,11 @@ Treat `e3b65fb832db287fdc8d54794980dd0b3456cc12` as the reference code baseline.
 
 Keep the local repair result separate from checkout results: “The phase-1 repair copy produced 28 ok, 0 fail, exit 0.”
 
+
+Next: the prerequisites.
 ## Prerequisites
+
+In this section you will learn the reference environment to prepare before installing dependencies — and the warning that generation on an untrusted machine risks the secrets.
 
 Prepare the reference environment before installing dependencies:
 
@@ -63,7 +86,11 @@ Prepare the reference environment before installing dependencies:
 
 > **Warning:** Generating a real wallet on an untrusted shell or CI runner risks exposing its secrets. Use an offline or trusted machine for actual wallet generation. Confirm that the generation environment meets this requirement before proceeding.
 
+
+Next: the version pins.
 ## Version pins
+
+In this section you will learn the version pins — declared values versus the pins a release actually requires — and which pins are still unresolved.
 
 Distinguish declared dependency values and compatibility ranges from the pins and validation required for a release.
 
@@ -76,7 +103,11 @@ Distinguish declared dependency values and compatibility ranges from the pins an
 | Python | repo | `>=3.11` | Unresolved (tested 3.12.3; CI uses 3.13) | Range, not a pin |
 | npm | repo | no version specified | Unresolved | Unresolved required pin; resolve before any npm-based release validation |
 
+
+Next: cloning and installing.
 ## Clone and install
+
+In this section you will learn to clone and install from the reference baseline, with the release blockers that stop you proceeding on a bad install.
 
 Use these steps to prepare an inspection checkout, not to certify a release.
 
@@ -104,7 +135,11 @@ Treat these as unlocked dependency installs, not as evidence of a reproducible d
 
 3. **Incomplete version verification.** Resolve the required version pins, including npm before any npm-based release validation. Obtain Node 22 validation, record the full tested version separately. The live EIP-1559 proof was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08); in-browser offline signing is implemented (`apps/web/src/wallet/send.ts` signers) and mainnet broadcast is implemented for EVM chains via the single Send tap (DECISIONS.md §73), with the first live send 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`).
 
+
+Next: the CI workflow.
 ## CI workflow
+
+In this section you will learn the CI workflow: what it runs, in what order, and what a pass does and does not prove.
 
 Use the first-hand reading of `.github/workflows/ci.yml` as the workflow record. The file defines eight jobs on `ubuntu-24.04` — `node-tests`, `root-tests`, `python-tests`, `secret-scan`, `docs-checks`, `web`, `e2e` and `floor-guard` — plus a separate manual-only `.github/workflows/security-audit.yml` (workflow_dispatch; see below). The two original test jobs date from the CI repair 2026-11-12 (OI-075 partial fix); the `web`, `docs-checks` and `floor-guard` jobs were added later. GitHub runs exist: 451 workflow runs in total across the repo (GitHub Actions API, read 2026-12-02), 87 of them the CI workflow on main. The latest CI run at main `4f9b33d9` (run 46865166921, 2026-12-02T10:50:10Z) completed with failure — CI is red at this tip (the root-tests glob runs two failing tests). The latest successful CI run on main is run 46183333277 at `a89c9805`, 2026-11-28T19:51:25Z ("Merge docs-currency Lane C"); 23 of the last 30 CI runs on main failed. (Updated 2026-12-02, fix-audit-3 C-M20; the 51-runs / `27ff384` figure was the 2026-11-13 state.) (Updated 2026-12-04, docs-refresh-2: main has since moved to `a3a9a246`; per the follow-ups lane, CI at `a3a9a246` is 9 of 10 jobs match-or-better — the android failure was a CI network fault and passed on re-run, and the floor-guard failure was a first-push artifact. Run IDs were not re-verified here — `gh` is unauthenticated on the lane VM.) (Updated 2026-12-04, docs-refresh-2 rebase onto cafe6cf0: main has since moved to `cafe6cf0`; CI final run 47354141484 at `98c49ee1` — all 10 jobs match-or-better vs baseline 47304297871.) (Updated 2026-12-05, docs-refresh-3: main has since moved to `1f8bcb64`; CI run 47379053806 at `1f8bcb64` — all 10 jobs match the previous main run 47376269704 at `42961586` (android, docs-checks, root-tests, quality-gates and web fail in both; the web failure is the known `ws` GHSA, the docs-checks failure matches the 26 pre-existing markdownlint issues measured first-hand on this tree); no regressions.)
 
@@ -151,7 +186,11 @@ Record the operator correction plainly: the earlier research note claiming that 
 Record the genuine omission as reproducible-build evidence (secret scanning now runs in CI — see the CI workflow section above; dependency scanning now runs — see above).
 
 
+
+Next: release metadata.
 ## Release metadata
+
+In this section you will learn the release metadata and tagging rules.
 
 Update 2026-11-28 (token-gaps `734cfef`): `CHANGELOG.md` now heads with `## [Unreleased]` — the `1.2.0` heading is gone, so the version inconsistency is resolved; both `package.json` files still say `1.1.0` (web `0.1.0`).
 
@@ -169,7 +208,11 @@ Before tagging, document which release artefacts are built from the tag and wher
 
 After resolving those details and clearing the release blockers, create an annotated tag in the format `vX.Y.Z`. Build the documented release artefacts from that tagged tree and record their checksums at the documented location.
 
+
+Next: troubleshooting the six symptoms.
 ## Troubleshoot symptoms
+
+In this section you will learn to diagnose the six common symptoms — install failure, no-TTY refusal, differing derived address, empty-looking restore, matching address with zero balance, and a missed incoming payment.
 
 ### Why does `npm install` fail?
 
@@ -269,7 +312,11 @@ Use the address allocation table to check the recorded address, index and branch
 
 > **Expected result:** Confirm that the tracker agrees with the checked chain history for the incoming payment.
 
+
+Next: testing locally before testnets.
 ## Test locally before using public testnets
+
+In this section you will learn to test locally first — before spending anything on public testnets — and why that order matters.
 
 Start with a local stage where the chain supports it, then proceed to public testnet.
 
@@ -281,7 +328,11 @@ Treat local Ethereum, TRON and TON testing as excluded from this documented sequ
 
 Proceed to the public-testnet stage using the endpoint checks below.
 
+
+Next: verifying the public testnet endpoints.
 ## Verify public testnet endpoints
+
+In this section you will learn to verify the public testnet endpoints for BTC testnet4, ETH Sepolia, TRON Nile and TON testnet, plus the temporary devnet-mode endpoints.
 
 Use these five literal endpoints as worked examples. Treat the check, not the URL, as the acceptance test. Substitute an equivalent provider only if the same checks pass.
 
@@ -368,9 +419,17 @@ curl -sS "https://testnet.toncenter.com/api/v2/getMasterchainInfo"
 - npm lockfile reference: https://docs.npmjs.com/cli/v10/configuring-npm/package-lock-json
 - Ethereum JSON-RPC: https://ethereum.org/developers/docs/apis/json-rpc/
 
+
+Next: choosing an architecture by size.
 ## A sensible architecture for different sizes of project
 
+In this section you will learn to choose an architecture by size — personal wallet, personal automated tracker, small application, serious application, fully self-hosted — and what each size demands.
+
+
+Next: the personal wallet at $0.
 ## Personal wallet, $0
+
+In this section you will learn the personal wallet setup at $0.
 
 ```text
 Bawa / wallet SDK
@@ -384,7 +443,11 @@ manual checks
 
 No server needed.
 
+
+Next: the personal automated tracker.
 ## Personal automated tracker, still $0
+
+In this section you will learn the personal automated tracker setup — still $0, still local.
 
 ```text
 public addresses
@@ -400,7 +463,11 @@ local dashboard
 
 Great for learning.
 
+
+Next: the small-application architecture.
 ## Small application
+
+In this section you will learn the small-application architecture.
 
 ```text
 wallet generation machine
@@ -424,7 +491,11 @@ wallet generation machine
 
 Use a free hosted RPC tier initially and upgrade when the metrics justify it.
 
+
+Next: the serious-application architecture.
 ## Serious application
+
+In this section you will learn the serious-application architecture.
 
 ```text
           ┌──────────────────┐
@@ -455,13 +526,21 @@ Use a free hosted RPC tier initially and upgrade when the metrics justify it.
 
 The signer remains separate.
 
+
+Next: the fully self-hosted architecture.
 ## Fully self-hosted
+
+In this section you will learn the fully self-hosted architecture — what you own, and what it costs to own it.
 
 Add chain nodes and self-hosted indexers where the privacy/independence requirement justifies the operational burden.
 
 ---
 
+
+Next: independent differential verification.
 ## Independent differential verification
+
+In this section you will learn to reproduce the published-vector reference check, capture the Wallet Core side, and read agreement as evidence — not as proof.
 
 Keep `test/differential_test.py` separate from the Trust Wallet Core runtime. Use it to independently reproduce the shared BTC BIP-84 and ETH BIP-44 public fixtures. Extend it only when both implementations use the same explicitly documented standard and path.
 
@@ -513,7 +592,11 @@ node compare.js
 
 Do not mark the fixture eligible until both sides are captured and diffed. Keep the comparison within the reported reference coverage boundary, and keep differential-fixture eligibility separate from the per-platform fixture-gate status below.
 
+
+Next: test evidence and coverage.
 ## Test evidence and coverage
+
+In this section you will learn the test evidence and coverage across smoke, web, Android, standards vectors, chain vectors, and the live-operation limits.
 
 Read each result with its provenance, environment and coverage limits. Do not combine counts across layers or present author-reported checks as repository-reproducible evidence.
 
@@ -584,7 +667,11 @@ Retain the following limits:
 
 This layer has no runnable procedure in this guide yet.
 
+
+Next: the professional checklist.
 ## Professional checklist
+
+In this section you will learn the professional checklist across generation, runtime, tracking, recovery and release engineering.
 
 Before calling an HD-wallet implementation “done”, check all of these.
 
@@ -651,7 +738,11 @@ Before calling an HD-wallet implementation “done”, check all of these.
 
 ---
 
+
+Next: adapting the repository to another chain.
 ## How to adapt this repository to another chain
+
+In this section you will learn the steps to adapt the repository to another chain, and what to check before claiming it works.
 
 The dangerous way is:
 
@@ -686,7 +777,11 @@ Only after that should the chain enter your generic registry.
 
 ---
 
+
+Next: the registry and asset metadata.
 ## Trust Wallet registry and asset metadata
+
+In this section you will learn where the Trust Wallet registry and asset metadata fit in operations.
 
 Before adding a chain, inspect the Wallet Core registry and record the derivation path, curve, public-key type, address prefix/HRP, network identifier and any alternate derivations explicitly.
 
@@ -696,7 +791,11 @@ References:
 - [Wallet Core registry](https://github.com/trustwallet/wallet-core/blob/master/registry.json)
 - [Registry fields](https://github.com/trustwallet/wallet-core/blob/master/docs/registry-fields.md)
 - [Trust Wallet Assets](https://github.com/trustwallet/assets)
+
+Next: release gates and CI.
 ## Release gates and CI
+
+In this section you will learn to establish the release sequence, implement the CI extension, record gate-specific evidence, and define tests and expected results before running them.
 
 Treat this section as a specification to implement, not as an existing release process. Record the current baseline: tags now exist (`save/mobile-*` and `archive/*`, verified 2026-11-28 — the "zero tags" baseline below is the 2026-11-08 record), and no release process has ever run. Keep every gate without its required procedure and evidence **blocked (unverified)**.
 
@@ -781,7 +880,11 @@ Ask the maintainer for the undocumented CI configuration, public fixture locatio
 
 > **Expected result:** Attach evidence to each gate, or retain an explicit **blocked (unverified)** status. Keep installation, test, scanning, reproduction and review statuses separate. Do not treat a list of release requirements as proof that they have passed.
 
+
+Next: reproducible builds, scanning and release gates.
 ## Reproducible builds, scanning and release gates
+
+In this section you will learn to establish trust first, fix and record the build inputs, reproduce Android and web outputs, retain evidence, complete the scanning checklist, confirm the SBOM workflow, re-check external links and apply the release gates.
 
 ### Establish trust first
 
@@ -872,7 +975,11 @@ Confirm missing release requirements and external-review acceptance criteria wit
 
 Keep every gate **BLOCKED** until its own evidence is recorded and its agreed criteria are met. Keep the relevant reproducibility gate **BLOCKED** if any required hash comparison is missing or differs.
 
+
+Next: installing from a clean machine.
 ## Installing Bawa from a clean machine
+
+In this section you will learn the clean-machine install in seven steps, from preparing the machine to running the documented repository checks.
 
 Work through these steps in order, stopping at the first failed command. Installation is not wallet generation: do not introduce wallet secrets or recovery material while setting up the tools.
 
@@ -1008,7 +1115,11 @@ Keep recovery material out of the checkout and installation reports. `CONTRIBUTI
 
 - Bawa installation guidance and repository files: `package.json`, `tools/hdwallet-gen/package.json`, `requirements.txt` and `CONTRIBUTING.md`, https://github.com/Pr3eve6ti2o/bawa.git
 
+
+Next: lockfile discipline.
 ## Dependency lockfile discipline
+
+In this section you will learn how to generate, review and test a lockfile, and why a pin is not a lockfile.
 
 **The lockfile release gate is met for the root and `tools/hdwallet-gen`.** A root `package-lock.json` exists, and `tools/hdwallet-gen/package-lock.json` pins @trustwallet/wallet-core to 4.9.3; no Android-app lockfile is evidenced. The 4.8.4 pin at e3b65fb832db287fdc8d54794980dd0b3456cc12 is the historical record — the current pin is 4.9.3.
 
@@ -1053,7 +1164,11 @@ Run the maintainer-confirmed checks after that install. Once they pass, commit t
 
 - npm lockfile behaviour: https://backpack.ns.nl/guides/tooling/working-with-npm.html
 
+
+Next: the daily and weekly rhythm.
 ## Daily and weekly rhythm by size
+
+In this section you will learn the daily and weekly operating rhythm for each project size.
 
 Keep Trust Wallet Core generation on a trusted interactive machine, with mnemonics and seeds retained there. Send only account-level public roots (xpub/zpub) or public addresses to online tracking services. Those services derive addresses from public roots and use RPC, node or indexer data for tracking and reconciliation. `derive.js` rejects private extended keys with exit status 2. `compare.js` rejects a private extended key: it validates every env xpub via `validateAccountKey` (`compare.js:126`), which rejects private keys (`extended-key.js:257-262`), throws, and exits 1. Never supply private extended keys to online tools.
 
@@ -1105,7 +1220,11 @@ These checks are guidance for your own setup, not Bawa monitoring features. Bawa
 - BIP 32, public derivation: https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki
 - Esplora API: https://github.com/Blockstream/esplora/blob/master/API.md
 
+
+Next: monitoring signals and the missed-payment investigation.
 ## Monitoring signals, alerts and investigating a missed payment
+
+In this section you will learn the routine checks, the monitoring signals and alerts, and how to investigate a missed payment step by step.
 
 These checks belong to your monitoring setup, not Bawa monitoring features. Bawa does not document monitoring tools, thresholds or recovery commands; confirm tooling, timeout/retry limits, gap policy, finality rules and storage budgets with the maintainer.
 
@@ -1185,7 +1304,11 @@ Bawa does not document replay or gap-expansion procedures. Any recovery action n
 - BIP 32, public derivation: https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki
 - BIP 44, branches and gap discovery: https://github.com/bitcoin/bips/blob/master/bip-0044.mediawiki
 
+
+Next: what to back up and how to rotate it.
 ## What to back up and how to rotate it
+
+In this section you will learn what to back up, how to keep secrets out of plain text and git, how to spread copies across independent storage, the retention to agree, and how to prove recovery before funding.
 
 Back up the complete recovery set, not only the wallet’s working files. Bawa does not document backup file locations, export or encryption procedures, restore checks or retention counts. Confirm these with the maintainer before relying on your backups.
 
@@ -1245,7 +1368,11 @@ A compromised seed requires a new wallet, not a restored backup. See **Incident 
 - CISA, *Data Backup Options*: https://www.cisa.gov/sites/default/files/publications/data_backup_options.pdf (checked 8 November 2026; the site returns HTTP 403 to automated checks)
 - NCSC, *Backing up your data*: https://www.ncsc.gov.uk/collection/small-organisations-guide-to-cyber-security
 
+
+Next: restore drills.
 ## Restore drills and what changes the recovery picture
+
+In this section you will learn the restore drills, and what changes the recovery picture when it happens.
 
 Keep funding on hold until the encrypted backup has passed a restore check. Repeat after every backup change and regularly between changes.
 
@@ -1276,7 +1403,11 @@ For suspected or confirmed seed compromise, see **Incident response**. A backup 
 - https://www.lifetimecloud.me/blog/backup-3-2-1-strategy.html
 - https://zeonedge.com/blog/backup-strategy-self-hosted-applications-2026-automated-encrypted
 
+
+Next: secret scanning as a routine.
 ## Secret scanning as a routine, and triaging a finding
+
+In this section you will learn to make secret scanning routine, triage a finding by verify-fix-re-scan-record, and handle a secret that is already in history.
 
 Secret scanning belongs in everyday development as well as release preparation.
 
@@ -1321,7 +1452,11 @@ Coordinate a history purge where possible, using a method confirmed with the mai
 - CI/CD security tools, https://dev.to/vulert_official/cicd-security-tools-the-complete-guide-for-engineering-teams-5283
 - DevSecOps roadmap, https://0x70ssam.github.io/devsecops/cloud-native/DevSecOps-Roadmap-2026-Comprehensive-Guide-From-Foundations-to-Expert/
 
+
+Next: dependency scanning, SBOM and the release checklist.
 ## Dependency scanning, SBOM and the release-gate checklist
+
+In this section you will learn to verify tag or commit signatures, make dependency scanning routine, and work the release checklist.
 
 ### Verify the tag or commit signature
 
@@ -1416,7 +1551,11 @@ Tagged release
 - https://docs.github.com/en/code-security/reference/security-incident-response/investigation-areas
 - https://dev.to/vulert_official/cicd-security-tools-the-complete-guide-for-engineering-teams-5283
 - https://0x70ssam.github.io/devsecops/cloud-native/DevSecOps-Roadmap-2026-Comprehensive-Guide-From-Foundations-to-Expert/
+
+Next: the incident-response playbook.
 ## Incident response playbook
+
+In this section you will learn the incident-response playbook: lost or stolen device, suspected vault compromise, disclosed phrase, suspected malicious transaction, and the escalation and acceptance requirements.
 
 OI-065 — Operational/security ownership and a vulnerability-disclosure procedure are not established by the supplied evidence. Obtain maintainer-approved responsibilities, a reporting channel, and handling/escalation instructions, and publish them here. **Update 2026-11-28 (Lane A docs audit):** the reporting channel half is now resolved — root `SECURITY.md` documents GitHub private vulnerability reporting. Operational/security ownership and handling/escalation instructions remain open. No response commitment is claimed meanwhile. Owner: W2 (documentation closure).
 

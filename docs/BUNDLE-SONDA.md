@@ -2,7 +2,23 @@
 
 **Date:** 2026-11-29 · **Lane:** survey follow-through, Lane 1 · **Tool:** [sonda](https://github.com/filipsobol/sonda) 0.14.0 (MIT) · **Base:** token-gaps `6d60fb53` · **Branch:** `survey-l1-registry`
 
-**Scope: analysis only.** No bundle code was changed. The performance programme owns bundle fixes; this file is the evidence base it works from.
+> **Scope: analysis only.** No bundle code was changed. The performance programme owns bundle fixes; this file is the evidence base it works from. The numbers below describe the bundle at token-gaps `6d60fb53` on 2026-11-29 — they are a dated record, not the current bundle. For the current bundle (budget 6,000,000; live bundle `index-BXoaQnSf.js` at main `5937f5d4`), see the live gates, not this file.
+>
+> **What you will be able to do after reading this page:** name the biggest contributor to the bundle and its share, explain why the wire size and the parse cost tell different stories, list the surprises the analysis found, and reproduce the analysis yourself.
+>
+> **Terms used here.** The *bundle* is the JavaScript the build outputs — the files the browser downloads and parses. A *chunk* is one output file. *Minified* means whitespace and names stripped for size; *gzip* is the compressed size actually sent over the wire. The *budget* is the maximum total JavaScript the gate allows (6,000,000 bytes, re-baselined by owner order 2026-11-26 — see the expansion programme record for the history).
+
+## Contents
+
+- [Method](#method)
+- [Headline numbers](#headline-numbers)
+- [Top 15 chunks (minified bytes / gzip)](#top-15-chunks-minified-bytes--gzip)
+- [The one big fact: the boundary chunk is one generated file](#the-one-big-fact-the-boundary-chunk-is-one-generated-file)
+- [What is inside the other big chunks](#what-is-inside-the-other-big-chunks)
+- [Top packages by source size (pre-minification, from sourcemaps)](#top-packages-by-source-size-pre-minification-from-sourcemaps)
+- [Surprises](#surprises)
+- [Issues reported by sonda (17 warnings, 0 errors)](#issues-reported-by-sonda-17-warnings-0-errors)
+- [What this lane did NOT do](#what-this-lane-did-not-do)
 
 ## Method
 
@@ -12,7 +28,7 @@ sonda is a bundler plugin, not a standalone CLI (its only bin is `sonda-angular`
 - A temporary script (`.sonda-analysis.mjs` in `apps/web`, deleted after the run) called Vite's `build()` with the project's own `vite.config.ts`, plus `SondaVitePlugin({ format: ['html','json'], open: false, gzip: true, deep: true, sources: true })`, with `build.sourcemap: true` and output to a scratch directory so the real `dist/` is untouched.
 - The production build was run separately first (`npm run build`, exit 0, palette audit passed). The analysis build's chunk hashes are identical to the production build's, and its JS total differs by only 2,343 bytes (sourcemap build), so the attribution below describes the shipped bundle.
 
-To reproduce: `npm install --no-save sonda`, re-create the one-off script above (Vite `build()` + `SondaVitePlugin`, sourcemaps on, scratch `outDir`), run it with Node 22, and read the JSON report. The full interactive HTML report is not committed (multi-MB); the numbers that matter are in this file.
+To reproduce: `npm install --no-save sonda`, re-create the one-off script above (Vite `build()` + `SondaVitePlugin`, sourcemaps on, scratch `outDir`), run it with Node 22, and read the JSON report. The full interactive HTML report is not committed (multi-MB); the numbers that matter are in this file. The identical chunk hashes are what make the reproduction trustworthy: if your analysis build's hashes differ from the production build's, the attribution does not describe the shipped bundle, and the run must be redone.
 
 ## Headline numbers
 
@@ -26,7 +42,7 @@ To reproduce: `npm install --no-save sonda`, re-create the one-off script above 
 | Script assets | 52 |
 | Modules attributed | 1,870 |
 
-The bundle passes the budget with ~1.42 MB headroom. The wire size is small (797 KB gzip) — the cost of this bundle is parse/compile time on load, not bytes on the wire.
+The bundle passes the budget with ~1.42 MB headroom. The wire size is small (797 KB gzip) — the cost of this bundle is parse/compile time on load, not bytes on the wire. That distinction drives the whole analysis: a bundle can be cheap to download and expensive to start, and this one is.
 
 ## Top 15 chunks (minified bytes / gzip)
 
@@ -60,7 +76,7 @@ The bundle passes the budget with ~1.42 MB headroom. The wire size is small (797
 | `node_modules/long/index.js` | 10,305 | 0.4% |
 | protobufjs reader/writer/minimal + the rest | ~20,000 | 0.7% |
 
-So **one generated protobuf file — `core_proto.js` — is ~61% of the entire JS bundle**. It gzips 11.5:1 (243 KB), so it is cheap on the wire and expensive at parse/compile. Any serious bundle reduction starts here (e.g. generating a pruned protobuf surface, or loading the core lazily) — that is the performance programme's call, not this lane's.
+So **one generated protobuf file — `core_proto.js` — is ~61% of the entire JS bundle**. It gzips 11.5:1 (243 KB), so it is cheap on the wire and expensive at parse/compile. Any serious bundle reduction starts here (e.g. generating a pruned protobuf surface, or loading the core lazily) — that is the performance programme's call, not this lane's. Bawa's own boundary code is 11,732 bytes (0.4% of the chunk): the weight is the generated definitions, not the wallet's code.
 
 ## What is inside the other big chunks
 
@@ -72,7 +88,7 @@ So **one generated protobuf file — `core_proto.js` — is ~61% of the entire J
 
 ## Top packages by source size (pre-minification, from sourcemaps)
 
-These are source sizes, not minified contributions — they show where the weight originates, not what ships byte-for-byte.
+These are source sizes, not minified contributions — they show where the weight originates, not what ships byte-for-byte. A package with a large source size and a small minified contribution is mostly tree-shaken away; a package large in both is genuinely in the bundle.
 
 | Package | Source bytes |
 |---|---:|
@@ -112,3 +128,7 @@ Bawa's own largest sources: `src/screens/send.tsx` 87,632, `src/wallet/send.ts` 
 ## What this lane did NOT do
 
 No bundle code was changed. No dependency was added to `package.json`, no chunk was re-split, no import was touched. The findings above are handed to the performance programme (§72), which owns bundle fixes.
+
+## Next step
+
+For the performance programme that owns the fixes, see [DECISIONS.md](DECISIONS.md) §72. For the release procedure's bundle-size gate, see [release procedure](release-procedure.md) §2.

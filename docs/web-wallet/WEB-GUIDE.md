@@ -25,7 +25,29 @@ description: Build a non-custodial Web wallet from the Bawa repository for Bitco
 >
 > **Update (2026-12-02, fix-audit-2 Lane A, main `0a1963f2`).** The 19-screen figure in the notes above is superseded — `app.tsx` now declares 28 `<Route` elements and `src/screens` holds 45 non-test screen files (87 files with tests), after the UI/UX next-phase programme (S1 tokens/prices, S2 live chart, S3 swap panel, S4 desktop shell, S5 API key, S6 payment pages). This guide has not been re-checked line-by-line at this tip.
 
+## Who this guide is for
+
+This guide is for a reader who builds a non-custodial Web wallet for Bitcoin testnet4, Ethereum Sepolia, TRON Nile and TON testnet from the Bawa repo. After reading it you will be able to pick a starting point, set up the prerequisites and toolchain, integrate the engine, build the vault and backup, wire connectivity, send and sign, meet the UI contract, test, document security, deploy, troubleshoot by symptom, and use price tracking, swap, buy/on-ramp, the address book, accounts and address rotation — and you will know the open items in each section and what is not built yet.
+
+**What this guide is.** A how-to guide for the Web wallet. Bawa supplies documentation and an engine reference; it is not a hosted wallet, a custody service or an exchange. You build the app by following this guide: fourteen screens, an encrypted local vault and watch-only derivation, using Trust Wallet Core. Follow only Web-specific steps here; use the repo guide for the derivation contract, fixture vectors, test taxonomy, release gates, repo-level troubleshooting and FAQ. Repo guide sections 13 (troubleshooting) and 14 (FAQ) are the canonical home for repo-level questions; this guide's Section K covers only Web-specific recovery. Keep your build testnet-only. Mainnet is absent from this guide set; any mainnet work is a separate, reviewed change outside this set, and passing the gates does not authorise it.
+
+**Verification status.** Verified against the sources below, with the open items listed in each section. Verified on 2026-11-08, repository commit `e3b65fb832db287fdc8d54794980dd0b3456cc12`, Web wallet build on Trust Wallet Core, four testnets. Actually run: differential test (PASS), endpoint probes of all four testnets, fixture derivations. Not run: live wallet creation and live restore in a real browser, Core 4.9.2 EIP-1559 re-run (both open items, sections D and F). The currency notes above state what has changed since: the repository direction is mainnet-first (ADR-0003); the Web starter exists in `apps/web`; the QR scanner is implemented at the decode level plus payment-request URI parsing in the Send flow, with live camera on a real phone still unverified; §B step 4's esbuild/iife build path differs from the shipped Vite 8 starter. Do not build a new wallet from the §1-era pins without reading the current tree first. This guide has not been re-checked line-by-line at the current tip.
+
+**Scope.** Sections A–R plus the appendix: scope and starting points, prerequisites and toolchain, engine integration, vault and backup, connectivity, send and signing, UI contract, testing, security documentation, deployment, troubleshooting by symptom, price tracking and portfolio, swap, buy/on-ramp, address book and recipient safety, accounts, address rotation, and the what-a-wallet-needs checklist.
+
+## Terminology
+
+- **Testnet:** Bitcoin testnet4, Ethereum Sepolia, TRON Nile, TON testnet — the four test networks this guide builds for. Mainnet is absent from this guide set.
+- **Vault:** the encrypted local vault that holds the phrase; the backup gate must be completed before receiving.
+- **Watch-only derivation:** deriving public addresses without the seed, used to check balances and history.
+- **Fixture gate:** the offline check that the engine reproduces the published fixtures before anything else runs.
+- **Open items:** the items listed at the end of each section that are not done — read them before relying on that section.
+
+
+Next: A. Scope and starting points.
 ## A. Scope and starting points
+
+In this section you will find A. Scope and starting points.
 
 Use this guide to build a non-custodial Web wallet for Bitcoin testnet4, Ethereum Sepolia, TRON Nile and TON testnet from the Bawa repo. Bawa supplies documentation and an engine reference; it is not a hosted wallet, a custody service or an exchange. You build the app by following this guide: fourteen screens, an encrypted local vault and watch-only derivation, using Trust Wallet Core. Follow only Web-specific steps here; use the repo guide for the derivation contract, fixture vectors, test taxonomy, release gates, repo-level troubleshooting and FAQ. Repo guide sections **13 (troubleshooting)** and **14 (FAQ)** are the canonical home for repo-level questions; this guide’s [Section K](#k-troubleshooting-by-symptom) covers only Web-specific recovery. Keep your build testnet-only. Mainnet is absent from this guide set; any mainnet work is a separate, reviewed change outside this set, and passing the gates does not authorise it.
 
@@ -86,7 +108,11 @@ All links checked: **2026-11-08**.
 - **Core 4.9.2 EIP-1559 — Section F:** the demonstration was completed on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08); in-browser offline signing has since been verified (SOL native + SPL in the browser; BTC exact-spend signing re-probed with the real WASM core); broadcast was never exercised in that demonstration. See Doc 3, Consolidated open-items register, `OI-004`.
 - **Repo documentation:** docs **03** and **12** of the repo guide received a deep pass (D01–D16, 2026-11-08). The docs/12 findings are folded into the repo guide at merge; the docs/03 findings (D01–D09) are recorded in the merge notes and remain to be folded (OI-089). See Doc 3, Consolidated open-items register, `OI-017`.
 
+
+Next: B. Prerequisites and toolchain.
 ## B. Prerequisites and toolchain
+
+In this section you will find B. Prerequisites and toolchain.
 
 1. **Clone the repository and pin the checkout.**
 
@@ -175,7 +201,11 @@ All sources checked on 2026-11-08.
 - The Core `4.9.2` EIP-1559 signing-proof demonstration is complete for the construction/signing demonstration scope (D21, 2026-11-08); in-browser offline signing has since been verified (SOL native + SPL in the browser; BTC exact-spend signing re-probed with the real WASM core); broadcast was never exercised in that demonstration (Section F). See Doc 3, Consolidated open-items register, `OI-004`.
 - The integrated browser flow has had an end-to-end run (Section D): V2, 2026-11-08, 14 PASS / 0 FAIL / 3 INFO across 17 steps in a real headless browser. Live spend was not exercised. See Doc 3, Consolidated open-items register, `OI-039`.
 
+
+Next: C. Engine integration.
 ## C. Engine integration
+
+In this section you will find C. Engine integration.
 
 ### Fixed derivation policy
 
@@ -292,7 +322,11 @@ All checked 2026-11-08.
 - The upstream WASM parity corpus exists (`wasm/tests/` at tag 4.9.2); Node parity was 6/6 MATCH on 4.9.2 and 4.8.4 (D30, 2026-11-08). The in-browser run on 4.9.2 remains open. See Doc 3, Consolidated open-items register, `OI-045`.
 - The testnet4 coin-type deviation is documented here and decided in the repo guide; do not change the pinned implementation here. See Doc 3, Consolidated open-items register, `OI-032`.
 
+
+Next: D. Vault and backup.
 ## D. Vault and backup
+
+In this section you will find D. Vault and backup.
 
 Use this section for testnet only.
 
@@ -364,7 +398,11 @@ Bawa contains no transaction construction or signing implementation in the repos
 
 Checked against repo docs 06 (tracking), 07 (payment tracking), 13 (wallet app architecture) and 14 (wallet app implementation) on 2026-11-08 before writing; the rules below are consistent with those docs.
 
+
+Next: E. Connectivity.
 ## E. Connectivity
+
+In this section you will find E. Connectivity.
 
 ### One contract per chain
 
@@ -459,7 +497,11 @@ Restrict discovery to receiving-branch addresses in the validation draft. Change
 - Do not assume a local regtest/signet stage exists for any chain: none is implemented. Section H states this exclusion. See Doc 3, Consolidated open-items register, `OI-049`.
 - Change-branch discovery is unimplemented. See Doc 3, Consolidated open-items register, `OI-050`.
 
+
+Next: F. Send and signing.
 ## F. Send and signing
+
+In this section you will find F. Send and signing.
 
 Bawa’s repository tools contain no transaction construction or signing implementation. Signing exists only in the built apps, via Trust Wallet Core 4.9.3 (the web pin; the 4.9.2 testnet source-build pin belongs to the Android guide). The repo’s engine derives public keys and addresses; the app builds unsigned transaction inputs, Core signs them offline, and the single Send tap broadcasts on EVM chains (signing offline, broadcast on tap, never auto-send); non-EVM chains still cannot broadcast. This guide’s flow is specified for testnet; the live web app is mainnet-only (ADR-0003).
 
@@ -610,7 +652,11 @@ The EIP-1559 demonstration was completed on Core 4.9.2 for the construction/sign
 - TON compatibility with any specific wallet is unverified. See Doc 3, Consolidated open-items register, `OI-051`.
 - Live creation/restore performed in the V2 browser run (2026-11-08); live spend was not exercised. See Doc 3, Consolidated open-items register, `OI-039`.
 
+
+Next: G. UI contract.
 ## G. UI contract
+
+In this section you will find G. UI contract.
 
 ### Boundaries and guards
 
@@ -656,7 +702,11 @@ Payments to an address the wallet never showed (used from the same phrase by oth
 - **Browser validation:** the fourteen screens were written in the validation draft, and the integrated browser flow was run on 2026-11-08 (V2: 14 PASS / 0 FAIL / 3 INFO across 17 steps, real headless browser). Live spend was not exercised. See Doc 3, Consolidated open-items register, `OI-039`.
 - **Screenshots:** 47 preview PNGs exist in `docs/preview/` (36 root — 18 full-size + 18 thumbnails — + 11 in `lane4-bnb-header/`).
 
+
+Next: H. Testing.
 ## H. Testing
+
+In this section you will find H. Testing.
 
 31 offline unit tests pass (mocked transport; no live-network coverage), run by the author against the validation draft, not shipped in any repo. Environment for that run: **Node v24.22.2**, outside the declared `>=22 <23` range. Record that mismatch alongside the result. The integrated browser flow (V2, 2026-11-08) re-ran these 31 tests in a real headless browser: 31/31 pass.
 
@@ -762,7 +812,11 @@ live wallet creation and live restore were performed in the V2 browser run (2026
 - Live creation/restore performed in the V2 browser run (2026-11-08); live spend was not exercised. See Doc 3, Consolidated open-items register, `OI-039`.
 - The `test:fixtures` command and the virtual-environment setup commands are specified above (`npm test`; `python3 -m venv .venv`, `. .venv/bin/activate`, `python3 -m pip install -r requirements.txt`).
 
+
+Next: I. Security documentation.
 ## I. Security documentation
+
+In this section you will find I. Security documentation.
 
 Keep this guide testnet-only. Bound every claim by evidence, and check every line of the closing checklist before making any release claim.
 
@@ -893,7 +947,11 @@ Consult repo docs 08, 13, 14, 15, 16 and `SECURITY.md` at `e3b65fb832db287fdc8d5
 - No recovery rehearsal has been executed. See Doc 3, Consolidated open-items register, `OI-056`.
 - CSP: verify only against the served build (Section J); do not treat a policy example as a deployed-build result. See Doc 3, Consolidated open-items register, `OI-057`.
 
+
+Next: J. Deployment, setup, and what is not built.
 ## J. Deployment, setup, and what is not built yet
+
+In this section you will find J. Deployment, setup, and what is not built yet.
 
 ### Installation and development setup
 
@@ -975,7 +1033,11 @@ Use this as a reader checklist, not as evidence of performed live operations.
 - QR receive: RESOLVED — in scope, user decision 2026-11-08. See Doc 3, Consolidated open-items register, `OI-037`.
 - Live creation/restore performed in the V2 browser run (2026-11-08); live spend was not exercised. See Doc 3, Consolidated open-items register, `OI-039`.
 
+
+Next: K. Troubleshooting by symptom.
 ## K. Troubleshooting by symptom
+
+In this section you will find K. Troubleshooting by symptom.
 
 Use these checks for Web-specific recovery on testnet. For repo-level problems, follow the canonical repo guide: section 13 (troubleshooting)[^repo-13] and section 14 (FAQ)[^repo-14].
 
@@ -1071,7 +1133,11 @@ This guide: Sections B, C, D, E, F, H, I and J.
 - Change-branch discovery is unimplemented, so entry K.4 cannot fully resolve change funds. See Doc 3, Consolidated open-items register, `OI-050`.
 - The integrated browser flow was run on 2026-11-08 (V2: 14 PASS / 0 FAIL / 3 INFO across 17 steps, real headless browser), so browser-only symptoms have a recorded fix for creation and restore; live spend was not exercised. See Doc 3, Consolidated open-items register, `OI-039`.
 
+
+Next: L. Price tracking and portfolio.
 ## L. Price tracking and portfolio
+
+In this section you will find L. Price tracking and portfolio.
 
 Build price tracking as a read-only market-data layer. It never touches keys, never signs, and never invents a price: a chain with no fresh quote shows unavailable, never zero.
 
@@ -1112,7 +1178,11 @@ Show a 7-day price chart on the asset detail screen, drawn from Coinbase Exchang
 
 Let the user set a price alert on a held token: a threshold and a direction, stored locally only, evaluated against the prices the wallet already fetches. The honest limit is part of the feature: alerts are foreground-only. There is no server to deliver a push while the app is closed, so an alert fires only while the app is open. Do not describe alerts as push notifications, and do not build a background delivery path without a server to run it on.
 
+
+Next: M. Swap.
 ## M. Swap
+
+In this section you will find M. Swap.
 
 Swap is execution, not quotes. The Swap screen fetches live quotes, and the same screen signs, broadcasts and confirms the swap. Never present a quote as a completed swap, and never execute a stale quote.
 
@@ -1150,7 +1220,11 @@ Refuel through gas.zip: the deposit transaction is built (`buildGasZipDepositTx`
 - The refuel flow on the merged build awaits a browser pass on that build; its unit and type gates pass.
 - Token-list schema adoption for added tokens is not done; the added-token record stays ad-hoc.
 
+
+Next: N. Buy / on-ramp.
 ## N. Buy / on-ramp
+
+In this section you will find N. Buy / on-ramp.
 
 Buy is a provider picker on the Receive screen, not a built-in exchange. The wallet opens the provider's flow with the receive address; the provider takes the payment and sends the crypto. The wallet never holds card details and never takes custody of the purchase.
 
@@ -1160,7 +1234,11 @@ Buy is a provider picker on the Receive screen, not a built-in exchange. The wal
 4. **Prefill only what the provider supports.** Where a provider accepts a prefilled address, pass the currently shown receive address. Where it does not, say so on the row instead of silently dropping the address.
 5. **Keep the purchase outside the wallet.** The provider's page, terms, fees and KYC are the provider's. State the indicative fee on the row where the provider publishes one, and label it indicative.
 
+
+Next: O. Address book and recipient safety.
 ## O. Address book and recipient safety
+
+In this section you will find O. Address book and recipient safety.
 
 ### O.1. The address book
 
@@ -1181,7 +1259,11 @@ An attacker poisons a wallet by sending a dust transaction from an address that 
 
 All three are implemented (audit W-12): zero/burn addresses are blocked by `validateRecipient` (`address-detection.ts:237`, "This is a burn address — anything sent here is lost forever"); sending to the selected token's own contract warns (`address-detection.ts:332-338`); and a first-time-recipient note is shown (`send.tsx:3026`). (Lane C correction 2026-12-01 — the "not implemented" claim is superseded.) The Send flow's other recipient checks — local format validation and the chain check — are specified in Section F.
 
+
+Next: P. Accounts (multi-account).
 ## P. Accounts (multi-account)
+
+In this section you will find P. Accounts (multi-account).
 
 One recovery phrase holds many accounts. Account 1 is index 0; each further account is the next index derived from the same phrase.
 
@@ -1191,7 +1273,11 @@ One recovery phrase holds many accounts. Account 1 is index 0; each further acco
 4. **Delete an account to remove it from the list.** Deleting removes the account and its name from the list; the other accounts and the vault are untouched. The phrase can re-derive a deleted account, so deletion is not destruction of funds — but the wallet stops showing that account until it is created again.
 5. **Keep watch-only separate.** A watch-only wallet is added by public key only — an extended public key, or a single watched address with a label (`bawa-watch-only-xpubs` in local storage, public data only). A watch-only account shows balances and history and never signs: an xpub can never be upgraded into signing keys. Never mix a watch-only account into the signing path, and never show a watch-only balance as if it belonged to the vault.
 
+
+Next: Q. Address rotation.
 ## Q. Address rotation
+
+In this section you will find Q. Address rotation.
 
 Give every payment a fresh receiving address. Rotation is per chain, per account, and never moves the account address.
 
@@ -1200,7 +1286,11 @@ Give every payment a fresh receiving address. Rotation is per chain, per account
 3. **Discovery exists — state it plainly.** Balances, history and Send aggregate across the main address and every discovered address (item 4 below): a payment to a rotated address appears in the balance and history, and the wallet can spend it from its own screens via the From-address picker in Send. The gap-20 scan runs on demand from Receive ("Check for payments to older addresses").
 4. **Discovery is built.** Rotation is complete: a bounded gap-20 scan (scan indices until a run of unused addresses), aggregation of balances and history across every found index, and Send spending from any found index (every Send signer takes an `addressIndex`; the From-address picker in Send selects it; UTXO chains spend the chosen address's inputs and return change to it). It is tested with mocked balances at rotated indices (see `docs/DECISIONS.md` §77, W-03).
 
+
+Next: R. What a wallet needs — checklist.
 ## R. What a wallet needs — checklist
+
+In this section you will find R. What a wallet needs — checklist.
 
 Use the repo's evidence vocabulary. **Implemented-and-verified** means implemented behaviour supported by performed verification. **Implemented-unverified** means the code exists but the verification is missing, thin or stale. **Missing** means not built.
 
@@ -1224,7 +1314,11 @@ Use the repo's evidence vocabulary. **Implemented-and-verified** means implement
 | NFTs | Missing | Not implemented. |
 | Android | Implemented-unverified | Watch-only only: balances, prices, history, Receive QR and scanner. No on-device vault, signing or send. |
 
+
+Next: Appendix — Optional pre-existing UI templates.
 ## Appendix — Optional pre-existing UI templates
+
+In this section you will find Appendix — Optional pre-existing UI templates.
 
 A UI template is optional: implement section G yourself, or adapt an existing template only if it meets the same screen and security contract. If no template meets the contract, build the UI from section G and do not adopt a template for the sake of having one.
 
@@ -1278,15 +1372,27 @@ If any check fails, do not use the template. If none passes, build the UI from s
 
 Keplr and Taho were checked as possible template sources on 8 November 2026 and could not be verified as public repositories, so they are not listed as template options.
 
+
+Next: Improve this guide.
 ## Improve this guide
+
+In this section you will find Improve this guide.
 
 If a step fails as written, a link is dead, or a value has changed, report it against the Bawa repository (`Pr3eve6ti2o/bawa`, pinned at `e3b65fb832db287fdc8d54794980dd0b3456cc12` in this guide). Include the section, the exact command or link, and the output you saw. No contribution guide is published yet; do not open reports against a fork.
 
+
+Next: Need help?.
 ## Need help?
+
+In this section you will find Need help?.
 
 No help destination is published for this guide yet. Work from the symptom-led recovery in section K and the repository guide’s troubleshooting (README §13–14) first. If the failure is a defect in the guide itself, report it as above.
 
+
+Next: Prose credit.
 ## Prose credit
+
+In this section you will find Prose credit.
 
 Prose author: GPT-6-Astra.
 

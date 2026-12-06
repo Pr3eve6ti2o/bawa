@@ -21,7 +21,25 @@ in the [accuracy trace](#accuracy-trace--every-box--a-real-file) below.
 Nothing here is invented: if a box has no file behind it, it does not
 belong in the diagram.
 
+## Who this page is for
+
+This page is for a reader who wants the whole repository in plain terms — how it works, how it starts, and what it can do — before diving into any single guide. After reading it you will be able to explain the repository in one paragraph, read the three diagrams (system map, keys and vault, balances/prices/flows), run the wallet, and trace every box in every diagram to a real file.
+
+**Two formats, one architecture.** The same architecture is drawn as hand-crafted SVG at the top of the [README](../README.md) — those diagrams render everywhere, including the GitHub mobile app. This page carries the same content as Mermaid text: editable, diffable, and rendered by github.com in a browser. The diagrams are kept small on purpose: nine nodes at most per diagram, so they stay readable and inside GitHub's rendering limits. Known trade-off, stated plainly: the GitHub mobile app shows Mermaid blocks as raw code, not as a rendered diagram. The diagrams render on github.com in a browser (desktop and mobile web). That is why both formats exist, and the owner ordered both (2026-11-23).
+
+**Scope.** This page is the plain-terms overview. The detail lives in the guides it points to: the sixteen sections in `docs/`, the machine-readable `registry/`, and the example web wallet in `apps/web/`. Nothing here is invented — the accuracy trace below maps every box to a real file, and a box with no file behind it does not belong in a diagram.
+
+## Terminology
+
+- **Guide (`docs/`):** the sixteen sections plus the machine-readable `registry/` — the instructions that tell a person (or an AI agent) how to build a complete professional wallet from resources that actually exist.
+- **Example web wallet (`apps/web/`):** the working proof of the guide — a fully functional example wallet built using it. It creates a real HD wallet in the browser, derives addresses on 87 chains, reads real balances and prices, and lets you receive, track and add tokens. It sends funds on mainnet on EVM chains only, via the single Send tap; non-EVM chains still cannot broadcast.
+- **Accuracy trace:** the table below that maps every diagram box to the real file behind it.
+
+
+Next: the repository in one paragraph.
 ## The repository in one paragraph
+
+In this section you will learn the repository in one paragraph: the guide, the example web wallet, and what each one is for.
 
 The **guide** (`docs/`, sixteen sections, plus the machine-readable
 `registry/`) tells a person — or an AI agent — how to build a complete
@@ -33,7 +51,11 @@ prices from public endpoints, and lets you receive, track, and add
 tokens. It never invents a balance or a price, and it sends funds
 on mainnet on EVM chains only, via the single Send tap (signing offline, broadcast on tap, never auto-send); non-EVM chains still cannot broadcast.
 
+
+Next: Diagram 1, the system map.
 ## Diagram 1 — System map
+
+In this section you will find Diagram 1, the system map: the repository's parts and how they connect.
 
 ```mermaid
 flowchart TB
@@ -55,7 +77,11 @@ flowchart TB
     class webwallet,dashboard plain
 ```
 
+
+Next: Diagram 2, keys and vault.
 ## Diagram 2 — Keys and vault
+
+In this section you will find Diagram 2, keys and vault: how keys are created, protected and used.
 
 ```mermaid
 flowchart TB
@@ -79,7 +105,11 @@ flowchart TB
     class addrs,evm,other,watch plain
 ```
 
+
+Next: Diagram 3, balances, prices and flows.
 ## Diagram 3 — Balances, prices and flows
+
+In this section you will find Diagram 3, balances, prices and flows: how the wallet reads balances and prices, and how money moves through it.
 
 ```mermaid
 flowchart TB
@@ -246,7 +276,11 @@ Everything here is plain language, one screen, no jargon.
   wallet ships with. Changes are stored on this device only
   (`bawa-rpc-overrides:v1`).
 
+
+Next: running it.
 ## Running it
+
+In this section you will learn to run the wallet — the steps to start it and see it working.
 
 The full step-by-step version, verified from a clean checkout, is
 [Create the example web wallet](CREATE-EXAMPLE-WALLET.md). In short:
@@ -273,7 +307,11 @@ The full step-by-step version, verified from a clean checkout, is
 No account, no API key, and no funds are needed. Everything runs
 locally; balances come from public read-only endpoints.
 
+
+Next: the accuracy trace.
 ## Accuracy trace — every box → a real file
+
+In this section you will find the accuracy trace: every box in every diagram mapped to the real file behind it.
 
 | Diagram box | Real file(s) in this repo | What the file does |
 | --- | --- | --- |
@@ -309,7 +347,11 @@ offline derivation CLI in `tools/hdwallet-gen/`, and the guide's
 architecture sections `docs/13-wallet-app-architecture/` and
 `docs/14-wallet-app-implementation/`.
 
+
+Next: how this page was verified.
 ## How this page was verified
+
+In this section you will find how this page was verified — what was checked, and what the check covered.
 
 - All three Mermaid blocks were rendered to SVG with
   `@mermaid-js/mermaid-cli` 12.2.0, installed persistently at

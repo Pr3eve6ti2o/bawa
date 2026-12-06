@@ -38,6 +38,8 @@ Authorship section at the end. Evidence log: RUN-LOG.jsonl (6 calls).
 
 ## How to read this plan
 
+In this section you will learn the evidence labels this plan uses — what IMPLEMENTED_AND_VERIFIED, DOCUMENTED_NOT_TESTED, PROPOSED, OPEN, EXTERNALLY_DEPENDENT and UNVERIFIED each mean.
+
 - IMPLEMENTED_AND_VERIFIED — demonstrated by inspected files or a recorded
   test/build run, within the stated scope only. It never extends a repository
   observation into proof of network operation.
@@ -58,7 +60,29 @@ Authorship section at the end. Evidence log: RUN-LOG.jsonl (6 calls).
 5. Security, compatibility, reproducibility and testing gates
 6. Open decisions, risks, acceptance criteria and completion evidence
 
+## Who this plan is for
+
+This plan is for a reader who implements the AI Wallet Builder — the system that turns one plain-language request into a real, buildable wallet project. After reading it you will be able to state the frozen baseline and what exists and works, follow the phased implementation sequence from Phase 2 to Phase 10, apply the security, compatibility, reproducibility and testing gates, and judge the open decisions, risks and acceptance criteria.
+
+**How to read the statuses.** This is the Phase 0/1 record from 2026-11-10, retained as written. Phases 2–10 have since been implemented on owner orders — the builder, the registries and the starters all exist in the tree — so read the phase table's PROPOSED statuses as the proposal, not as today's state. The status addendum and the further supersessions in the front matter above state exactly which gate statuses are superseded. Sections 1–6 are reproduced verbatim from the six section drafts; assembler notes are confined to the front matter and the Authorship section.
+
+**Prerequisites.** Familiarity with the Bawa repository layout and the one-prompt builder concept (`scripts/build-wallet.mjs`, `AGENTS.md`, `WALLET_BUILDER.md`). The standing approval (owner, 2026-11-10): proceed through ALL phases (0–10) without stopping for approval between phases.
+
+## Terminology
+
+- **One-prompt wallet-building system:** a user gives one plain-language request; an AI coding agent uses this repository to produce a real, buildable wallet project with engine, chain profile, UI foundation, implementation instructions and verification.
+- **IMPLEMENTED_AND_VERIFIED:** demonstrated by inspected files or a recorded test/build run, within the stated scope only. It never extends a repository observation into proof of network operation.
+- **DOCUMENTED_NOT_TESTED:** written in a guide or draft, with no execution evidence behind it.
+- **PROPOSED:** a plan recommendation, not a decision or a completion.
+- **OPEN:** unresolved; a decision or evidence is still needed.
+- **EXTERNALLY_DEPENDENT:** needs someone or something outside this lane.
+- **UNVERIFIED:** a claim not established by the evidence supplied.
+
+
+Next: the post-draft updates.
 ## Post-draft updates (assembler notes, 2026-11-10)
+
+In this section you will find the assembler's post-draft updates from 2026-11-10 — what changed between the drafts and the assembled plan.
 
 These correct points that changed between the section drafts and this plan.
 They supersede the corresponding statements in sections 1–6 where noted.
@@ -156,7 +180,11 @@ They supersede the corresponding statements in sections 1–6 where noted.
    the record of what it replaced.
 
 
+
+Next: the baseline and verified state.
 ## 1. Baseline and verified state
+
+In this section you will learn the frozen baseline, what exists and works, the known gaps and contradictions, the register state, and the stale-claim corrections.
 
 This baseline records the supplied first-hand inspection of `muse-vm` on **10 November 2026**. It is not a release-readiness statement. Evidence labels apply only to their stated scope: **IMPLEMENTED_AND_VERIFIED** does not extend a repository observation or local test result into proof of network operation. **OPEN** denotes unresolved work; **UNVERIFIED** identifies claims not established by the supplied evidence.
 
@@ -281,7 +309,11 @@ The following corrections govern this section. Updating stale plan and README de
 5. **Counts and UI/UX review scope:** the earlier approximately **72–74** figures were tree-entry counts including directories, not file counts. The UI/UX catalogue was reviewed against **`b3814e0b`**, with **74 tree entries**. That is not an H6 review; equivalence to the current baseline is **UNVERIFIED**.
 
 **Baseline confidence.** Proven are the clean H6 repository state, inspected manifests and documentation, the 4.9.3 tool pin (corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F48 — was "4.8.4 tool pin"; the repo tool/WASM pin is 4.9.3, see §1.2/§2.3/§4.1; the Android AAR genuinely is 4.8.4, Step 4 `f9f312b`), and the recorded local check/test outcomes in the stated environment. Supported-Node execution, repository-tool execution on 4.9.2, application deliverables and end-to-end network operation are not proven. Daemon defects and independent review remain OPEN. No mainnet use has occurred; devnet TON test sends have run (`DEVNET-ISSUES.md:50-66`). M-35 does not authorise rehearsal execution. Correction (2026-12-02, fix-audit-2 Lane B): the path above was docs/DEVNET-ISSUES.md — the file is at the repo root. The "No mainnet use has occurred" claim is superseded — the first live mainnet send ran 2026-11-29 (OP Mainnet); it was true at this section's frozen H6 baseline (2026-11-10) and is kept here as that record. M-35-as-rehearsal stays closed.
+
+Next: the architecture, dependency map and repository structure.
 ## 2. Architecture, dependency map and repository structure
+
+In this section you will learn the target architecture, the repository structure, the dependency map, the entry points and routing, and what the architecture deliberately does not do.
 
 Baseline: HEAD `aab79dab`, H6, inspected **10 November 2026**. Filesystem labels (`exists`, `to-create`) are separate from delivery status. The target architecture is **PROPOSED**; **IMPLEMENTED_AND_VERIFIED** applies only to evidenced functionality. **DOCUMENTED_NOT_TESTED** distinguishes guide or draft evidence from product verification. Unresolved decisions are **OPEN**; unsupported capability claims are **UNVERIFIED**.
 
@@ -442,7 +474,11 @@ The requested feature branch is **PROPOSED**. Branch creation and any push are *
 - **No UI-owned transaction authority.** Screens display typed states and participate through the defined contract; they do not independently call providers, redefine signing policy or construct unsigned transactions outside that contract.
 - **No mainnet by default.** Require testnet defaults everywhere; mainnet is out of scope by default despite the completed guide prose. Testnet network/path handling is **OPEN**. The fixed account-0, receiving-branch-0 derivation policy cannot be silently changed; any change requires a recorded maintainer approval. [Superseded — noted 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F48: the 2026-11-20 mainnet-first owner order makes mainnet the PRIMARY target (`CAPABILITY-MAP.md` §5); the testnet-default stance above is the 2026-11-10 record.]
 - **No capability inflation.** Profile names, screen counts and test totals do not certify products. ETH derivation does not establish generic EVM-wallet operation; TON remains generation-only. Signing, broadcast and transaction construction must not be reported as implemented.
+
+Next: the phased implementation sequence.
 ## 3. Phased implementation sequence
+
+In this section you will learn the phased implementation sequence from Phase 2 to Phase 10, and what each phase delivers.
 
 Phase 0 (reconnaissance) and Phase 1 (this plan) are complete — this plan was written and executed (see the status addendum at the top of this file). **IMPLEMENTED_AND_VERIFIED — baseline only:** inspection at HEAD `aab79dab`, H6, 2026-11-10 found a clean tree and 50 files. `npm ci` installed 14 packages; `npm run check` exited 0; `npm test` reported 80 ok; the differential test reported PASS, exit 0. Environment: Node v24.22.2, Python 3.12.3, cryptography 50.0.2 and bip-utils 2.12.2.
 
@@ -544,7 +580,11 @@ The repository contains 27 documentation files, `tools/` with wallet-core 4.9.3,
 ```
 
 **Stop conditions:** the plan phase stops here and waits for maintainer approval before Phase 2; the parallel Phase 3 route is not authority to bypass that stop. Creating a feature branch and any push each require explicit maintainer approval. OPEN path allocations and decisions must be resolved before their dependent implementation begins. No phase may start implementation work on a decision that is still open.
+
+Next: the template and engine research findings.
 ## 4. Template and engine research findings
+
+In this section you will learn the template and engine research findings: the engine, the web and Android foundations, the visual directions, the 14-screen contract, the drafts to adapt or replace, and what Phase 5 must re-verify.
 
 Evidence baseline: fresh inspection at HEAD `aab79dab`, H6, **2026-11-10**. Upstream descriptions below are **DOCUMENTED_NOT_TESTED**: their commits are **REVIEW PINs dated 2026-11-10**, reviewed then but **not re-verified in this phase**. Re-verification belongs to Phase 5. All upstream sources have availability `fetch_required` (**EXTERNALLY_DEPENDENT**); none is vendored.
 
@@ -673,7 +713,11 @@ The following remain **research-only, never selectable menu entries**:
 - Links from the root README and the future `AGENTS.md` / `WALLET_BUILDER.md`
 
 Catalogue installation is documentation work, not source vendoring. **No source may be marked vendored until its code is physically present and built/tested.**
+
+Next: the security, compatibility, reproducibility and testing gates.
 ## 5. Security, compatibility, reproducibility and testing gates
+
+In this section you will learn the gates: secret handling, transaction review and signing, confirmation and finality policy, compatibility, testing strategy and release gates.
 
 **Evidence baseline:** supplied inspection at HEAD `aab79dab`, H6, 10 November 2026. Status applies only to the stated scope. **OPEN** and **UNVERIFIED** identify missing decisions or evidence; proposed gates are not completed controls.
 
@@ -788,7 +832,11 @@ The current 80-test result, documentation, mocked send path and Android wrapper 
 **OPEN — maintainer action:** no vulnerability-disclosure procedure or private reporting contact exists. Establish both as part of the proposed release checklist; do not imply that a reporting channel is already available.
 
 Permission to generate functional test keys relaxes none of the secret-handling, independent-review or real-funds gates.
+
+Next: the open decisions, risks, acceptance criteria and completion evidence.
 ## 6. Open decisions, risks, acceptance criteria and completion evidence
+
+In this section you will learn what is decided, what is still open, the risks, the acceptance criteria, the completion evidence, and the proceed-versus-blocked judgement.
 
 **Evidence baseline:** HEAD `aab79dab`, H6, inspected 10 November 2026. Recommendations, risk assessments and future evidence requirements below are **PROPOSED / OPEN**, not approvals. **IMPLEMENTED_AND_VERIFIED** must describe only demonstrated scope; documentation does not establish runtime behaviour.
 
@@ -902,7 +950,11 @@ These are task-specific gates, not permission to start or invented phase assignm
 
 **Exact next step:** submit this Phase 0/1 plan for maintainer review, then **STOP and wait for explicit Phase 2 approval**. Do not create a branch, commit, push or implement while waiting.
 
+
+Next: the authorship record.
 ## Authorship
+
+In this section you will find the authorship record for this plan.
 
 Sections 1–6 were authored by gpt-6-astra via AgentRouter (6 calls, API 2,
 max reasoning, 32,000-token output cap, prompts under 1,000 words).

@@ -2,7 +2,11 @@
 
 Bawa is a practical open-source reference for HD-wallet workflows and an AI Wallet Builder: give an AI coding agent one plain request and it uses this repo to produce a real, buildable project. From the repo root, the one-prompt workflow starts with `node scripts/build-wallet.mjs "Create a Web wallet"` or `node scripts/build-wallet.mjs "Create a multi-chain wallet"`. (There is no one-prompt Android create: the Android starter is watch-only and cannot create a wallet on-device — scaffold it explicitly with `node scripts/generate-project.mjs android-wallet`; see [Sample requests](sample-requests.md).)
 
+
+Next: when this guide was verified.
 ## Verified on
+
+In this section you will find when and how this guide was verified — the scope, the commit, the tool versions and the evidence.
 
 | Field | Value |
 | --- | --- |
@@ -33,7 +37,29 @@ Bawa is a practical open-source reference for HD-wallet workflows and an AI Wall
 >
 > **Currency note (2026-11-28, token-gaps `ceade79`, Lane A docs audit):** the table above is the 2026-11-10 verification snapshot, retained as written. Current state at `ceade79`: token-gaps HEAD `ceade79`; main `af828a9`; the live site `https://pr3eve6ti2o.github.io/bawa/` serves `index-Brm7r34g.js` (gh-pages `c0cf697`, published from `ceade79`); web gates pass on Node v22.23.4 — build PASS, tsc 0, eslint 0, vitest 3,429 passed + 5 skipped (129 files, gates at `1253bf6`), JS bundle 4,509,662 / 6,000,000 budget; Android Step 3 is done (87 chains, 169 RPCs, 77 unit tests, debug APK 53,712,159 bytes) and Step 4 is DONE (`f9f312b` — Trust Wallet Core 4.8.4 AAR in-tree, `ENGINE_BINDING_AVAILABLE` true, on-device derivation bound, execution still unverified). Registry: 87 chains, 169 RPCs, 4 testnets, 21 tokens.
 
+## Who this guide is for
+
+This guide is for a reader who runs Bawa or builds with it — from the first clone to wallet generation, watch-only derivation, differential testing, recovery and troubleshooting. After reading it you will be able to choose your task, meet the prerequisites, clone and verify the commit, install Node and Python, generate a wallet, derive watch-only addresses, compare public derivations, run the differential test, recover from a backup, and troubleshoot the common failures — and you will know the security posture, the gates, and where to go next.
+
+**Verification status.** Partially verified — see §18. Verified on 2026-11-10 at repository commit `b438d3a7` (H7) plus the builder commits listed in the table above. The currency notes above state the current position at each later tip, newest first (2026-12-06 at main `e3b89f10`; the live site now serves `index-BXoaQnSf.js` at main `5937f5d4`). The body is the 2026-11-10 record except where a dated update is marked inline. Not run or unresolved at verification: live testnet spend, recovery rehearsal, on-device Android Add-button acceptance, KVM-backed emulator run, mainnet use.
+
+**Prerequisites.** The one-prompt workflow starts from the repo root: `node scripts/build-wallet.mjs "Create a Web wallet"` or `node scripts/build-wallet.mjs "Create a multi-chain wallet"`. There is no one-prompt Android create — the Android starter is watch-only and cannot create a wallet on-device; scaffold it explicitly with `node scripts/generate-project.mjs android-wallet` (see [Sample requests](sample-requests.md)).
+
+**Scope.** Bawa is a practical open-source reference for HD-wallet workflows and an AI Wallet Builder: give an AI coding agent one plain request and it uses this repo to produce a real, buildable project. Sections 2–18 are the reference; §19 is about this guide and the builder programme; §20 points onward. The guide set itself is testnet-framed, but the example web wallet has since shipped a vault and live EVM mainnet send (first send 2026-11-29, OP Mainnet) — see SEND-FLOW.md §§11–12.
+
+## Terminology
+
+- **One-prompt workflow:** giving an AI coding agent one plain request (`node scripts/build-wallet.mjs "..."`) and letting it use this repo to produce a real, buildable project.
+- **HD-wallet workflow:** the reference procedures in this guide — generate a wallet, derive watch-only addresses, compare derivations, recover from a backup, track balances.
+- **Differential test:** comparing two independent implementations (Wallet Core versus bip_utils) on the same published vectors.
+- **Fixture boundary:** the line between published test vectors (safe to compare against) and live secrets (never to be used as fixtures).
+- **Shared contracts:** the security baseline, supported capabilities, fixture boundary, compatibility and provenance rules, lifecycle, accessibility and ownership rules in §5 that every part of the guide follows.
+
+
+Next: scope and non-goals.
 ## 1. Scope and non-goals
+
+In this section you will learn the scope and the non-goals — what this guide covers, what it does not, and where it sits.
 
 Bawa keeps the wallet reference and the project builder together. Sections 2–18 are the reference: generate a wallet, derive watch-only addresses, compare derivations, recover from a backup and track balances. The guide set itself is testnet-framed, but the example web wallet has since shipped a vault and live EVM mainnet send (first send 2026-11-29, OP Mainnet) — see SEND-FLOW.md §§11–12. The builder uses the checked-in starters and registries to turn a plain request into a buildable Web, Android or multi-chain project.
 
@@ -87,7 +113,11 @@ A BIP-39 passphrase changes the derived seed; it is not the same thing as a pass
 
 A documented workflow is not automatically a verified one. The table above and §18 record what has actually been run and what remains unresolved.
 
+
+Next: choosing your task.
 ## 2. Choose your task
+
+In this section you will learn to choose your task — which section to start from for the job you have.
 
 | Task | Go to | Before you start |
 |---|---|---|
@@ -120,7 +150,11 @@ Deep-dive guides: docs/09-signing-and-hardware, docs/10-operations-and-testing, 
 Supporting documentation: the [docs map](README.md) lists every guide in reading order, with [References](REFERENCES.md), [Security](SECURITY.md) and [Testing](TESTING.md) alongside. Platform guides: [Web wallet guide](web-wallet/WEB-GUIDE.md) and [Android wallet guide](android-wallet/ANDROID-GUIDE.md).
 
 
+
+Next: the prerequisites.
 ## 3. Prerequisites
+
+In this section you will learn the prerequisites — what you need installed and set up before you start.
 
 Use §§3–4 and 6–7 as the single canonical installation procedure for the whole guide set. `docs/04` and `docs/10` link here rather than repeating these procedures.
 
@@ -227,7 +261,11 @@ npm view @trustwallet/wallet-core@4.9.3 version
 
 Treat these registry queries as availability checks, not verification of installed dependencies. Confirm the installed pins in §§6–7.
 
+
+Next: cloning and verifying the commit.
 ## 4. Clone and verify the commit
+
+In this section you will learn to clone the repository and verify the commit you are on.
 
 (Re-pinned 2026-12-02, fix-audit-3 Lane C: the procedure now pins main `4f9b33d9` and the root README at 272 lines; the 2026-11-08 `e3b65fb` pin it replaced is superseded. The other `e3b65fb` mentions in this guide are dated 2026-11-08 verification records and are left as written.)
 
@@ -333,7 +371,11 @@ git worktree remove ../bawa-pinned
 
 No signed-release verification procedure exists. Treat recording the commit as the minimum check, not proof of authenticity.
 
+
+Next: the shared contracts.
 ## 5. Shared contracts
+
+In this section you will learn the shared contracts — the security baseline, capabilities, fixture boundary, compatibility, lifecycle, accessibility and ownership rules every part of the guide follows.
 
 The contracts below are defined once, in their home sections, and used everywhere in this guide set. This section states each contract and names its home section; if this section and a home section disagree, the home section governs. The derivation policy lives in §9, the test taxonomy in §11 and docs/10, and the gate catalogue in §18.
 
@@ -387,7 +429,11 @@ One home per subject: tool selection in docs/03, chain registry in docs/12, Wall
 
 **OI-065 — Operational/security ownership and a vulnerability-disclosure procedure are not established by the supplied evidence.** Obtain maintainer-approved responsibilities, a reporting channel, and handling/escalation instructions, and publish them in docs/10. No reporting channel or response commitment is claimed meanwhile. Owner: W2 (documentation closure).
 
+
+Next: the Node install.
 ## 6. Node install
+
+In this section you will learn to install Node — the version, the install, and the check that it worked.
 
 Start at the repository root. Stop if either install fails; the tools command returns to the root only if its install completes.
 
@@ -450,7 +496,11 @@ Version pins are not a lockfile; a root `package-lock.json` now exists, and `app
 
 What remains open from this blocker is the unresolved npm version: resolve it and record it. Choose `package-lock.json`, not `npm-shrinkwrap.json`: they are alternatives, not a pair to commit together.
 
+
+Next: the Python venv and requirements.
 ## 7. Python venv and requirements
+
+In this section you will learn to set up the Python virtual environment and install the requirements.
 
 Start at the repository root. Use a Unix-like shell that supports `source`, such as Bash or Zsh. Generation is Unix-like only.
 
@@ -520,7 +570,11 @@ Version: 2.12.3
 
 Keep `bip-utils==2.12.3` pinned for verification only; the runtime generation code does not import it.
 
+
+Next: wallet generation.
 ## 8. Wallet generation
+
+In this section you will learn to generate a wallet — the command, the two confirmations, and the completion output.
 
 ### Step 1 — Prepare.
 
@@ -677,7 +731,11 @@ The old seed bundle is backed up as `seed.enc.json.bak.<timestamp>` at `0600`. T
 
 The mnemonic and data key now exist in exactly three places — your offline record, the encrypted artefact, and the backup.
 
+
+Next: watch-only derivation.
 ## 9. Watch-only derivation
+
+In this section you will learn watch-only derivation — deriving addresses without the seed.
 
 **At `e3b65fb832db287fdc8d54794980dd0b3456cc12`, both `derive.js` and `derive_daemon.js` pass `node --check`, and the derivation tools run at this pin (verified 2026-11-08).** The interfaces below describe their behaviour; at the former pin `082f7915` they failed `node --check` and could not run.
 
@@ -801,7 +859,11 @@ Core, final address-validation and internal error forms are:
 
 A fatal error writes `FATAL` to stderr and exits with status 1. Close stdin or send SIGTERM to stop the daemon with status 0. None of this protocol is available while the pinned file fails parsing.
 
+
+Next: comparing public derivations.
 ## 10. Compare public derivation
+
+In this section you will learn to compare public derivations — the watch-only addresses against the published references.
 
 Use `compare.js` for a quick public-only cross-check, not as a tracker. It gives you no balances, transactions or live chain data.
 
@@ -825,7 +887,11 @@ node compare.js
 
 Runtime failures write `FATAL: ...` to stderr and exit with status 1. If you see `FATAL: missing <chain> xpub in <envPath>`, check the corresponding XPUB entry and confirm that you selected the intended environment file. At the former pin 082f7915, the parsing failure occurred before these runtime checks.
 
+
+Next: the differential test.
 ## 11. Differential test
+
+In this section you will learn to run the differential test — two independent implementations on the same published vectors.
 
 Use `bip-utils` as an independent reference: Core is implementation A, and `bip-utils` is implementation B. A self-check can repeat the same wrong assumption on both sides.
 
@@ -970,7 +1036,11 @@ This block creates a separate `.env`; it does not overwrite your wallet’s file
 
 Keep each capture’s command, versions, public output, date and machine name together. Compare only corresponding public outputs from the same vector and paths. **Do not mark the fixture eligible until both sides have been captured and diffed.** Core self-checks alone do not complete that comparison.
 
+
+Next: recovery.
 ## 12. Recovery
+
+In this section you will learn to recover a wallet from a backup.
 
 Never paste a recovered mnemonic into chat, source control, issues or CI logs.
 
@@ -1041,7 +1111,11 @@ Derive known public addresses using the recorded paths, address policy and confi
 
 The §9–§10 commands run at `e3b65fb832db287fdc8d54794980dd0b3456cc12` (verified 2026-11-08); use them to complete that verification at the pin. **Do not fund the wallet until the public outputs match.**
 
+
+Next: troubleshooting.
 ## 13. Troubleshooting
+
+In this section you will find troubleshooting for the common failures — what went wrong, and what to do about it.
 
 This is the canonical home for repo-level troubleshooting; the Web and Android guides link here rather than duplicating it. First, isolate the problem: is it a build problem, a stdio/TTY problem, or an upstream/derivation problem?
 
@@ -1103,7 +1177,11 @@ Known gaps:
 - An external security review has run: the owner-requested 2026-11-30 external audit exists (see DECISIONS §79). It does not close the docs/15 threat-model review gate, which stays open.
 - A vulnerability-disclosure channel exists: GitHub private vulnerability reporting for the `Pr3eve6ti2o/bawa` repository, documented in `docs/SECURITY.md` (Vulnerability disclosure procedure). What stays open: no private email contact is published.
 
+
+Next: the short FAQ.
 ## 14. Short FAQ
+
+In this section you will find the short FAQ — the questions asked most often, answered briefly.
 
 Read [`docs/FAQ.md`](FAQ.md) for the FAQ.
 
@@ -1113,7 +1191,11 @@ Read [`docs/FAQ.md`](FAQ.md) for the FAQ.
 
 For the other FAQ topics, see [`docs/FAQ.md`](FAQ.md): why Bawa is not a wallet to hold money; why you should generate only on a trusted offline interactive machine; first-word plus `SAVED` confirmations; why an xpub cannot recover a wallet; why a differential pass is not production readiness; and why a quiet terminal or a refused run is normal.
 
+
+Next: updating and rebuilding.
 ## 15. Updating and rebuilding
+
+In this section you will learn to update and rebuild — pulling the latest guide and re-running the build.
 
 There is no documented update, migration or rollback procedure.
 
@@ -1203,7 +1285,11 @@ There were zero tags as of this rewrite (2026-11-08). Tags have since been creat
 
 For each release, create an annotated tag in the form `vX.Y.Z`. In the annotation, record what was built from that tag and where the checksums are recorded. A tag is the immutable record of a release; do not move or replace it.
 
+
+Next: the primary references.
 ## 16. Primary references
+
+In this section you will find the primary references — the sources this guide builds on.
 
 **Standards**
 
@@ -1234,7 +1320,11 @@ Use the [`bip_utils` repository](https://github.com/ebellocchia/bip_utils) and [
 
 Keep `@hdwallet/core` as a research-only reference. An automated check on npm returned 403 on 8 November 2026; the registry API confirmed that the package exists. It is not production-ready and is not used by the runtime.
 
+
+Next: the security posture.
 ## 17. Security posture
+
+In this section you will learn the security posture — what the guide guarantees and what it does not.
 
 Bawa is a wallet reference project. It is not a hosted wallet, a custodian, an exchange, or a production-ready wallet. The reference generation tools contain no transaction construction or signing implementation. Signing exists in the built apps: EVM signing via `signEvmOffline` (`apps/web/src/wallet/send.ts`), SOL signing via the minimal Solana module (`apps/web/src/wallet/solana-tx.ts`), STON.fi order signing (signed BoC only) — all offline, via Trust Wallet Core 4.9.3. The dedicated EIP-1559 construction/signing demonstration was verified on Core 4.9.2 (D21, 2026-11-08); browser send and broadcast have not been exercised and nothing was broadcast.
 
@@ -1262,7 +1352,11 @@ Review gate: the "external security review" gate has a defined scope — seed ha
 
 Docs/08 is the security reference for this guide set: it carries the full posture, the incident playbook, the paid-security costs reference (vendor prices re-checked live on 8 November 2026), and the sources. Read it before relying on any security claim in this README.
 
+
+Next: the gates.
 ## 18. Gates
+
+In this section you will find the gates — the checks that must pass, and the verification status.
 
 A gate is a check that must pass before the guide set can claim the thing it guards. A gate that has not passed is FAIL — not "pending", not "in progress". Passing a gate does not prove the guide is safe, production-ready, or authorised for mainnet send: mainnet send is not covered by this guide set (see SEND-FLOW.md §§11–12 for the web wallet's live EVM send); any mainnet-send work is a separate, reviewed change outside this set, and passing the gates does not authorise it.
 
@@ -1295,7 +1389,11 @@ What passing does NOT prove: passing the readiness gates does not prove the guid
 
 Platform gates (mapped from the Web and Android guides): Web fixture gate — enforced in-engine plus offline engine tests; no live-network gate run (the integrated browser flow was run end to end on 2026-11-08: 14 PASS, 0 FAIL, 3 INFO across 17 steps; send, sign and broadcast were not exercised — no testnet funds). Android fixture gate — defined, pure-logic half checked (335 unit tests); the on-device gate ran and PASSED (Phase 1C, emulator AVD p1c — ETH index-0 from the repo test xpub = published fixture `0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7`; see `docs/14`, DECISIONS §80, `docs/android-evidence.md`). The Core 4.8.4 AAR is in-tree (Step 4, commit `f9f312b`, 2026-11-28; `ENGINE_BINDING_AVAILABLE` is `true` — see `apps/android/TWC-AAR.md`). Android debug APK — a debug APK has been built: `./gradlew assembleDebug` succeeded on 2026-11-27 (1m 49s, 33 tasks) on loud-stone, so the build steps are a verified path for a debug APK; the debug APK has since been installed and launched on an emulator (Step 3, `e20cee6`) and the on-device fixture gate has run and passed (Phase 1C). (Corrected 2026-12-02, fix-audit-3 C-H04: this paragraph previously said the on-device gate had never run.)
 
+
+Next: about this guide and the builder programme.
 ## 19. About this guide and the builder programme
+
+In this section you will find what this guide is and what the builder programme is.
 
 Sections 2–18 remain Bawa’s wallet reference: generate, derive, compare, recover and track.
 They are for testnets only; that scope has not changed for this guide set. (The example web wallet outside this set has since shipped live EVM mainnet send — see SEND-FLOW.md §§11–12.)
@@ -1317,7 +1415,11 @@ M-35 rehearsal execution needs separate approval; M-39 GUI watch-only test needs
 mainnet activation needs separate approval; on-device Android derivation is **verified on-device** — the Trust Wallet Core 4.8.4 AAR is in-tree (Step 4, `f9f312b`, 2026-11-28) and the on-device fixture gate ran and PASSED (Phase 1C, emulator AVD p1c; see `docs/android-evidence.md`). The Doc 4 §5 step-4 SHA still names
 H5 (`d2f0960c`) while `main` has advanced; refresh that SHA on the next Doc 4 re-issue.
 
+
+Next: where to go next.
 ## 20. Where to go next
+
+In this section you will find where to go next after this guide.
 
 - [`AGENTS.md`](../AGENTS.md) — repository instructions and boundaries for agents working on a wallet build.
 - [`WALLET_BUILDER.md`](../WALLET_BUILDER.md) — the starting point for the one-prompt builder workflow.
@@ -1326,7 +1428,11 @@ H5 (`d2f0960c`) while `main` has advanced; refresh that SHA on the next Doc 4 re
 - [`docs/archive/handoff-2026-11-10.md`](archive/handoff-2026-11-10.md) — what to record and pass on with a build, including verification and remaining limits.
 - [`docs/SECURITY-RELEASE-GATES.md`](SECURITY-RELEASE-GATES.md) — security checks, release gates and approval requirements.
 
+
+Next: the prose credit.
 ## Prose credit
+
+In this section you will find the prose credit for this guide.
 
 Prose author: GPT-6-Astra.
 

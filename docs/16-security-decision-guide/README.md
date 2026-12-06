@@ -23,11 +23,33 @@ How-to guide.
 - [Complete the checklist before funding a testnet wallet](#complete-the-checklist-before-funding-a-testnet-wallet)
 - [Use Bawa as a reference](#use-bawa-as-a-reference)
 
+## Who this guide is for
+
+This guide is for a reader who must choose between the free route and paid help for a testnet wallet — by holder type, budget and skill — and complete the checklist before funding anything. After reading it you will be able to state who holds what under each route, judge the free route honestly, state what paid help actually buys, choose between the routes, work the spending-threshold arithmetic, apply the two scenarios, choose by budget and by skill, apply the wallet and recovery rules, and complete the pre-funding checklist.
+
+**Prerequisites.** Read [docs/08](../08-security-recovery/README.md) (backup, recovery, incident response) and [docs/15](../15-threat-model-and-theft-prevention/README.md) (threat model) first. This guide is the decision procedure that sits on top of those chapters.
+
+**Scope.** This guide is for testnet wallets only. Passing any gate does not authorise mainnet use. (The "mainnet is absent from this guide set" sentence in the original text is the 2026-11-08 record — mainnet is now covered by `docs/mainnet/MAINNET-GUIDE.md`; this guide itself stays testnet-scoped.) It does not cover the paid options in detail — those live in [docs/08](../08-security-recovery/README.md) §§17–23 — and it does not replace the recovery procedure in [RECOVERY.md](../RECOVERY.md).
+
+## Terminology
+
+- **Free route:** the holder keeps all keys and does all the work themselves, using free tools. It costs no money and demands the most skill and discipline.
+- **Paid help:** a service that holds a key, provides a tool, or does part of the work for a fee. It buys convenience or redundancy — never the removal of all risk.
+- **Spending threshold:** the arithmetic in this guide for deciding when paid help is worth its cost, worked from the value at risk and the cost of the service.
+- **Holder type:** who holds the keys — the holder alone, the holder plus a provider, or a provider on the holder's behalf. The guide's first question is always who holds what.
+- **Handover:** the plan for someone else to take over the wallet — a successor, an executor, a colleague — without the holder. A wallet with no handover plan is a wallet that dies with its holder.
+
 ## Scope
+
+In this section you will learn the scope of this guide: testnet wallets only, with the mainnet position stated.
 
 Use this guide for testnet wallets only. Passing any gate does not authorise mainnet use. (The "mainnet is absent from this guide set" sentence in the original text is the 2026-11-08 record — mainnet is now covered by `docs/mainnet/MAINNET-GUIDE.md`; this guide itself stays testnet-scoped.)
 
+
+Next: who is holding what.
 ## Who is holding what
+
+In this section you will learn the first question of the whole guide: who is holding what, under each route.
 
 Start with the decision that matters for your holder type.
 
@@ -42,7 +64,11 @@ Treat Bawa as a documented workflow plus a web wallet starter (`apps/web`), not 
 
 Judge custody by the keys, not the service label. Count who controls enough signing power to meet the spending threshold. If a provider must contribute to every spend, it can block you. If you hold the threshold yourself and the provider has only a below-threshold recovery share, you can spend without it, while it cannot move funds alone.
 
+
+Next: the free route, honestly.
 ## The free route, honestly
+
+In this section you will learn the free route, honestly — what it costs in skill and discipline, and what it does not provide.
 
 Use free tools without assuming that they remove your responsibility for maintaining the arrangement.
 
@@ -66,7 +92,11 @@ Keep responsibility for the remaining work:
 
 Do not expect any free tool to make approving a malicious transaction safe. Use watch-only operation and separate signing as boundaries, not as reasons to trust a payment request.
 
+
+Next: what paid help actually buys.
 ## What paid help actually buys
+
+In this section you will learn what paid help actually buys — convenience, redundancy, a second pair of hands — and what it never buys.
 
 Pay for clearly specified assistance with work you would otherwise manage yourself. Confirm which set-up, checking, backup, recovery rehearsal and instructions-for-heirs tasks the service helps with, and which remain yours. Do not assume that a membership covers all of them or removes the need to check each transaction.
 
@@ -85,7 +115,11 @@ Prices change, so check the vendor’s current pricing before choosing.
 
 Confirm the actual key allocation and the provider’s role in spending and recovery. Do not infer either from the plan name, annual fee or total number of keys.
 
+
+Next: choosing between the routes.
 ## Choose between the routes
+
+In this section you will learn to choose between the free route and paid help, on the evidence of the previous sections rather than on price alone.
 
 Use your own current figures for equipment, backup materials and any membership costs. Account separately for the time you can commit to set-up, independent checks, backups and recovery practice.
 
@@ -93,7 +127,11 @@ Choose the free route when you can maintain those responsibilities yourself. Cho
 
 For either route, work through loss, theft, shared failures and a provider becoming unavailable. Keep the same checks on signing requests, whether or not you pay for assistance.
 
+
+Next: calculating the spending threshold.
 ## Calculate the spending threshold
+
+In this section you will learn to calculate the spending threshold: the arithmetic that decides when paid help is worth its cost.
 
 Use your own current key allocation for the arithmetic. Count the keys controlled by you, each other key holder and any provider. For each loss you are assessing, subtract the unavailable keys from the total, then compare the remaining usable keys with the spending threshold.
 
@@ -102,7 +140,11 @@ Use your own current key allocation for the arithmetic. Count the keys controlle
 
 Apply these limits to the number of keys affected, not merely the number of incidents. Check whether one computer compromise or a shared firmware flaw could affect several keys. Do not treat either threshold as protection against a malicious transaction approved with enough keys.
 
+
+Next: the two scenarios.
 ## Work through two scenarios
+
+In this section you will learn the decision by working two scenarios: retaining all 3 keys yourself, and examining a provider's below-threshold role.
 
 Use these hypothetical testnet arrangements to examine the arithmetic and dependencies. Substitute your own current key allocation when assessing a route. Do not treat either example as a description of Casa’s key allocation.
 
@@ -134,7 +176,11 @@ Recognise the change in dependency: once a loss leaves your side below the thres
 
 Do not infer a tier’s signing threshold or who controls enough keys to spend from its key count. Check those arrangements separately from the price. Choose between the following routes by budget and skill.
 
+
+Next: choosing by budget.
 ## Choose by budget
+
+In this section you will learn to choose by budget — what each budget can and cannot buy.
 
 - **No budget:** Use an open-source wallet co-ordinator and practise on testnet. Make your backup by hand or on metal. Consider running multisig yourself only if you can manage the extra complexity.
 - **A one-off device budget:** Buy a hardware signer and pair it with open-source wallet software.
@@ -143,7 +189,11 @@ Do not infer a tier’s signing threshold or who controls enough keys to spend f
 
 Recheck every price when you are ready to buy.
 
+
+Next: choosing by skill and planning the handover.
 ## Choose by skill and plan for handover
+
+In this section you will learn to choose by skill, and to plan the handover — because a wallet with no handover plan dies with its holder.
 
 If you cannot yet complete a recovery rehearsal, keep practising on testnet. Stay with one hardware device and a written backup rather than adding more moving parts.
 
@@ -151,13 +201,21 @@ Consider running multisig yourself on testnet only once you can complete and rec
 
 If another person must be able to take over when you cannot act, write an explicit inheritance plan. Do not rely on wallet software to arrange that handover for you.
 
+
+Next: applying the wallet and recovery rules.
 ## Apply the wallet and recovery rules
+
+In this section you will learn to apply the wallet and recovery rules — the rules that hold whichever route you chose.
 
 - **Multisig:** Keep the complete wallet policy/descriptors and configuration—not merely an underspecified xpub list—including the extended public key from **every** co-signer, the signing threshold, script type, key ordering, receive/change branches, each co-signer’s derivation path and key-origin information, and the wallet’s network information, as required recovery records to reconstruct the wallet. Do not treat possession of enough signing keys to spend as a substitute for those records. Generate each co-signer’s keys independently, store different keys’ backups in separate physical locations, and verify every metal-backup transcription against the original recovery data before relying on it. To alter the threshold, create a new wallet and transfer funds into it; that transfer still requires the old wallet’s existing signing quorum. Tiny initial test funding is permitted before proving recovery and exit, but do not commit substantial funds until both have been demonstrated for the intended wallet and network. Testnet success does not establish production/mainnet recoverability. Mix device makers to limit exposure to a flaw in one vendor’s firmware.
 - **MPC:** Establish who holds enough shares to meet the threshold before deciding who has custody. Do not infer custody from the product label. If every signature requires the provider’s share, recognise that the provider can block your spending. Check that the exit route works before depositing testnet funds. Do not rely on MPC to prevent you from authorising a malicious transaction.
 - **Recovery testing:** Before committing testnet funds, prove that you can recover from the backup through a successful rehearsal on a clean install, and record the result. Use no more than a tiny testnet amount for the rehearsal. Repeat the clean-install rehearsal and record its result whenever the device, threshold or provider changes.
 
+
+Next: the checklist before funding.
 ## Complete the checklist before funding a testnet wallet
+
+In this section you will find the checklist to complete before funding a testnet wallet. Every box must be ticked.
 
 Work through these checks in order:
 
@@ -172,7 +230,11 @@ Work through these checks in order:
 
 > **Expected result:** Mark recovery as tested only after a successful rehearsal on a clean install has been executed and recorded. Treat the completed checklist as applying to testnet only.
 
+
+Next: using Bawa as a reference.
 ## Use Bawa as a reference
+
+In this section you will learn how to use Bawa as a reference for this decision, including the external security review gate, which stands open.
 
 Use Bawa as a reference for generation, deriving watch-only data and checking results independently. Do not treat it as a custody or exchange service. Require any app built on Bawa to have a security review of its own.
 

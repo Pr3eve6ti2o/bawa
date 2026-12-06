@@ -17,7 +17,29 @@ How-to guide.
 - [Signing layer and network/indexer layer](#signing-layer-and-networkindexer-layer)
 - [UI flows](#ui-flows)
 
+## Who this chapter is for
+
+This chapter is for a reader who builds or audits the Bawa wallet app and needs its architecture: the layers, their boundaries, and where private material may and may not go. After reading it you will be able to name the three roles (key manager, viewer, signer) and the environment each belongs in, explain the key-management layer from entropy to deletion, state the signing, watch-only and network boundaries, list the live services the app is built from with the rate limits it enforces on itself, and follow the canonical UI flows from creation to send.
+
+**Prerequisites.** Read [docs/01](../01-fundamentals/README.md) (derivation), [docs/02](../02-chains/README.md) (per-chain paths), [docs/05](../05-watch-only/README.md) (watch-only derivation) and [docs/09](../09-signing-and-hardware/README.md) (signing trust domains) first: this chapter arranges those pieces into an app, and does not re-teach them. The implementation detail lives in [docs/14](../14-wallet-app-implementation/README.md).
+
+**Scope.** This chapter covers the wallet app architecture only: overview and layers, key management, signing and network/indexer layers, and UI flows. It is a how-to guide, not a code listing — the module structure and code-level rules are in docs/14. The live-services record in the signing/network section is the RPC half of the live-services record (the history half is in [docs/06](../06-tracking/README.md#3-rpc-is-not-an-indexer), price sources in [ADR-0007](../adr/0007-price-feed-provider.md), free-or-paid tables in [FREE-PAID-GUIDE.md](../FREE-PAID-GUIDE.md)).
+
+## Terminology
+
+- **Key manager:** the role that owns access to keys — generation, storage, backup, recovery, deletion. It lives on the trusted side.
+- **Viewer:** the role that presents chain activity — balances, history, addresses. It handles public material only.
+- **Signer:** the role that authorises transactions. It signs inside its own trust domain and returns signed payloads, never keys.
+- **Watch-only runtime:** the online application environment. It may hold public addresses and observations; it must never receive private material.
+- **Vault:** the encrypted, password-protected store for the mnemonic and keys inside the app. Its key lives in memory only while the vault is open, and is never stored.
+- **Adapter:** a per-chain module that speaks to that chain's RPC or indexer. Adapters are read-only except for broadcasting a signed transaction.
+- **Live services:** the RPC endpoints, history indexers, price sources and buy-provider keys the app actually calls, with the rate limits the app enforces on itself.
+
+
+Next: the overview and layers.
 ## Wallet app architecture: overview and layers
+
+In this section you will learn the three roles of a wallet app, the conceptual stack of layers, what each layer owns and must never do, and how the web wallet realises the stack in screens, state, vault, Core and adapters.
 
 A wallet app combines three roles: **key manager, viewer and signer**. It manages access to keys, presents chain activity and authorises transactions. It is neither a custodian nor a node: the key holder retains signing authority, while nodes provide chain state. Assets are recorded on-chain, not held inside the app’s interface or database.
 
@@ -53,7 +75,11 @@ Application records and order reconciliation
 | Wallet and payment tracking | Maintain the public wallet view and track observed transfers and their status. | Create wallets, handle signing secrets or perform signing. |
 | Database and reconciliation | Persist observations, associate payments with orders and apply the application’s settlement policy. | Derive keys, sign transactions or substitute local records for chain evidence. |
 
+
+Next: the web wallet components and data flow.
 ### Web wallet components and data flow (`apps/web`)
+
+In this subsection you will learn how the web wallet realises the conceptual stack — screens, one state provider, a vault, Core and read-only chain adapters — and where secrets live inside it.
 
 The conceptual stack above is realised in the web starter as screens, one
 state provider, a vault, Core, and read-only chain adapters. Secrets live only
@@ -167,7 +193,11 @@ Expected result:
 - [ ] Wallet Core kept separate from node access and history indexing.
 - [ ] Chain observations distinguished from order-settlement decisions.
 
+
+Next: the key-management layer.
 ## Key management layer
+
+In this section you will learn the key-management layer: from entropy to account keys, the paths and the hardened boundary, vault protection and unlock policy, adapter network identity and endpoint trust, and the full key lifecycle from generation to deletion.
 
 Keep recovery material and signing authority inside the key-management component. Use account-scoped public material for address discovery, balance tracking and deposit-address allocation wherever the policy supports public derivation.
 
@@ -250,7 +280,11 @@ Expected result:
 - [ ] Account-scoped public exports with explicit network and path policy.
 - [ ] No recovery or signing secrets in diagnostics or examples.
 
+
+Next: the key lifecycle.
 ### Key lifecycle: generation, storage, backup, recovery, deletion
+
+In this subsection you will learn the key lifecycle end to end: generation, storage, backup, recovery and deletion.
 
 Generation establishes a new wallet identity. It is a one-time provisioning operation, not an application startup task or a recovery mechanism. Keep the mnemonic and signing capability outside components that only need public address-derivation data.
 
@@ -331,7 +365,11 @@ Record any retained recovery route as an explicit exception, not completed destr
 - [ ] A tested recovery procedure that reproduces recorded public identities.
 - [ ] Deletion covering keys, caches and backups, with retention exceptions recorded.
 
+
+Next: the signing and network/indexer layers.
 ## Signing layer and network/indexer layer
+
+In this section you will learn the signing, watch-only and network boundaries, the live services the app is built from — RPC endpoints, buy-provider keys and the Relay proxy, history indexers — and the rate limits the app enforces on itself.
 
 Keep address derivation, transaction preparation, signing and chain access as separate responsibilities. Keep screens and navigation separate from wallet services; never let a screen controller become the network client and signing authority.
 
@@ -376,7 +414,11 @@ For external hardware-signer exports, whose origin follows the signer's own poli
 
 Track confirmations and chain reorganisations (reorgs). Account for the possibility that a transaction which looked confirmed can drop out.
 
+
+Next: the live services the app is built from.
 ### Live services the app is built from
+
+In this subsection you will find the live-services record: the RPC endpoints, the buy-provider keys and Relay proxy, the history indexers, and the rate limits the app enforces on itself.
 
 > Lane C, FIX-ALL programme, 2026-11-24. Every endpoint below is taken from the registry in `apps/web/src/wallet/chains.ts` (`CHAINS[...].rpcEndpoints`, `historyBaseUrl`) and the adapters in `apps/web/src/wallet/adapters/`; nothing is listed that the code does not call. Free and paid limits were re-checked against each provider's own pages on 2026-11-24 and are cited per provider; where a provider publishes no number, the entry says so instead of guessing. Lane A is re-verifying every backup RPC in parallel — if its probes disagree with this table, the probe wins and this table must be corrected.
 >
@@ -584,7 +626,11 @@ The providers above are all free tiers with unpublished or tight limits, so the 
 
 **DexScreener batching — 30 addresses per call, one call per chain.** Token price lookups batch at most 30 token addresses per `tokens/v1` call, one call per chain, so a wallet with many unlisted tokens costs one call per chain, not one per token.
 
+
+Next: the UI flows.
 ## UI flows
+
+In this section you will learn the canonical UI flows: the screen contract, the backup gate, create wallet, import wallet, mnemonic backup and confirmation, receive, send and review, and the history, empty and locked states.
 
 ### Canonical screen contract
 

@@ -1,6 +1,54 @@
 # Tracking a wallet
 
+## Contents
+
+- [Who this chapter is for](#who-this-chapter-is-for)
+- [Terminology](#terminology)
+- [1. Tracking a wallet for $0](#1-tracking-a-wallet-for-0)
+- [2. The ladder: manual to self-hosted](#2-the-ladder-manual-to-self-hosted)
+- [3. RPC is not an indexer](#3-rpc-is-not-an-indexer)
+- [4. UTXO tracking vs account tracking](#4-utxo-tracking-vs-account-tracking)
+- [5. EVM token and NFT tracking](#5-evm-token-and-nft-tracking)
+- [6. Reorganisations, finality and confirmations](#6-reorganisations-finality-and-confirmations)
+- [7. Gap limits and discovering an HD wallet](#7-gap-limits-and-discovering-an-hd-wallet)
+- [8. Privacy: xpubs are sensitive public material](#8-privacy-xpubs-are-sensitive-public-material)
+- [9. A stand-alone, read-only build](#9-a-stand-alone-read-only-build)
+- [10. Persist first; reconcile later](#10-persist-first-reconcile-later)
+- [11. From derived addresses to a local tracking view](#11-from-derived-addresses-to-a-local-tracking-view)
+- [12. Low-cost tracking: BTC via Esplora, EVM via JSON-RPC](#12-low-cost-tracking-btc-via-esplora-evm-via-json-rpc)
+- [13. Solana, TON and Cosmos: the low-cost starting point](#13-solana-ton-and-cosmos-the-low-cost-starting-point)
+- [14. Choosing your read source](#14-choosing-your-read-source)
+- [15. From node RPC to reliable wallet state](#15-from-node-rpc-to-reliable-wallet-state)
+- [16. Reorganisations, finality and wallet discovery](#16-reorganisations-finality-and-wallet-discovery)
+- [17. Stand-alone tracking, with no spending path](#17-stand-alone-tracking-with-no-spending-path)
+- [18. Commit evidence before progress; make stale and provisional visible; finish the local installation; polling cadence, backoff and WebSockets](#18-commit-evidence-before-progress-make-stale-and-provisional-visible-finish-the-local-installation-polling-cadence-backoff-and-websockets)
+- [19. Local database and dashboard views](#19-local-database-and-dashboard-views)
+- [20. Confirmations, reorgs and recovery checks](#20-confirmations-reorgs-and-recovery-checks)
+- [21. Sources](#21-sources)
+
+## Who this chapter is for
+
+This chapter is for a reader who builds a read-only tracker for a Bawa wallet — or who needs to understand what the live wallet's history views are actually built from. After reading it you will be able to track a wallet for $0 on the cheapest chain-native setup, climb the ladder from manual checks to self-hosting without mistaking one level for another, explain why an RPC is not an indexer, handle reorgs and finality per chain, and build a stand-alone tracker whose stale and provisional states are always visible — never silently zero.
+
+**Prerequisites.** You should know how addresses are derived ([docs/01](../01-fundamentals/README.md), [docs/02](../02-chains/README.md), [docs/05](../05-watch-only/README.md)) and what the gap limit is (20 consecutive unused addresses), because discovery failures look exactly like empty wallets. You should also know the live history status per chain in §3: five chains (opBNB, Metis, Fantom, Mode, Hemi) have no working history indexer at all, and their history stays blocked, never faked.
+
+**Scope.** This chapter covers tracking — reading chain state and history for addresses you watch. It is a guide for building a tracker and a record of the indexers the wallet actually uses. It does not cover sending, signing or key custody: the tracker never holds mnemonics, seeds, private keys or data keys, and it cannot prove a balance on its own or call a payment settled on one RPC response. Cost figures follow the canonical pricing note in [docs/03](../03-tools-and-repositories/README.md#10-canonical-pricing-note) and the single costs reference in docs/08; the free-or-paid decision table per chain and service lives in [FREE-PAID-GUIDE.md](../FREE-PAID-GUIDE.md).
+
+## Terminology
+
+- **Tracker:** a read-only system that watches public addresses and reports what the chain says about them. It holds no secrets and cannot spend.
+- **RPC:** a node interface that answers questions about current state and execution (`eth_getBalance`, `eth_getLogs`). It has no universal wallet-history method.
+- **Indexer:** a service that ingests blocks, decodes transactions and events, handles reorgs and answers history queries ("every transfer to this address"). The wallet's history views come from indexers, not raw RPC.
+- **Watch:** one `(chain, network, address)` triple the tracker follows. The network is part of the identity — the same address string on two networks is not the same balance.
+- **Observation:** one raw provider response, stored unchanged with its source, time and outcome, so derived facts can be rebuilt.
+- **Fact:** a derived, stored entry (a UTXO, a transfer, a balance at a block) linked to its observation, with a confirmation and finality state.
+- **Checkpoint:** the block height and hash up to which a watch has been reconciled. A checkpoint never advances across an incomplete batch.
+- **Finality:** the chain's own commitment that history will not be reversed. Bitcoin has no protocol finality (depth reduces risk); Ethereum finalises checkpoints; Solana distinguishes `processed`, `confirmed` and `finalized`.
+- **Reorg:** a fork switch that displaces previously accepted blocks. Displaced facts must be deactivated and replayed, not silently kept.
+
 ## 1. Tracking a wallet for $0
+
+In this section you will learn the cheapest chain-native starting point per chain — BTC via Esplora, EVM via JSON-RPC, Solana, TON and Cosmos — and why $0 is a target, not a promise.
 
 Start with the cheapest chain-native setup:
 
@@ -17,7 +65,11 @@ Start with the cheapest chain-native setup:
 
 Treat $0 as a target, not a promise of a free tier. Free public endpoints have provider quotas and no uptime guarantee. Check your chosen provider's current limits.
 
+
+Next: §2 lays out the seven levels.
 ## 2. The ladder: manual to self-hosted
+
+In this section you will learn the seven levels from manual checks to self-hosting, what each level buys, and what it costs — so you climb deliberately instead of drifting.
 
 For cost details, follow the canonical pricing note in `docs/03` and use `docs/08` as the single costs reference.
 
@@ -74,7 +126,11 @@ Your endpoint has no provider-imposed quota, but CPU, disk and sync lag still li
 
 As you climb, control, privacy and reliability rise—and so do complexity and cost.
 
+
+Next: §3 states the distinction the chapter turns on, with the live indexer record.
 ## 3. RPC is not an indexer
+
+In this section you will learn the distinction the whole chapter turns on: what RPC answers, what an indexer answers, which indexers the wallet actually uses per chain, and which five chains have no working history indexer at all.
 
 Use normal RPC to answer questions about state and execution. On EVM chains, examples include `eth_blockNumber`, `eth_getBalance`, `eth_getCode`, `eth_call`, `eth_getLogs`, `eth_getTransactionByHash` and `eth_getTransactionReceipt`.
 
@@ -191,7 +247,11 @@ drop a key into today, and no key value should be invented. **What the app shows
 load; history for these seven chains stays blocked with the honest
 blocked state. (Full "I have a key" section: CREATE-THIS-SPEC §20.1.)
 
+
+Next: §4 covers tracking by chain model.
 ## 4. UTXO tracking vs account tracking
+
+In this section you will learn how tracking differs by model — UTXO outputs for BTC, account and token state for EVM and Solana, messages for TON, modules and IBC for Cosmos — and the rule to store raw chain-native facts first.
 
 - **BTC:** Track which outputs belong to the wallet, which are unspent or spent, and which transaction created or spent each output. Keep the state UTXO-oriented. Treat xpubs as **sensitive public material**: they can reveal derived addresses and link their activity.
 - **EVM:** Track native balance, nonce, contract storage and calls, transaction history, logs and events, token balances, token transfers and NFT ownership. An address's native balance is straightforward to query; “everything that happened to this wallet” is not.
@@ -200,7 +260,11 @@ blocked state. (Full "I have a key" section: CREATE-THIS-SPEC §20.1.)
 - **Cosmos:** Model modules and IBC packet/channel relationships.
 
 **Store the raw chain-native facts first; normalise into your own common schema second.**
+
+Next: §5 covers EVM token and NFT records.
 ## 5. EVM token and NFT tracking
+
+In this section you will learn how to key EVM assets unambiguously by chain and contract, how ERC-20, ERC-721 and ERC-1155 records differ, and why this section is guide-only reference: the live wallet has no NFT support.
 
 > **Guide-only reference (owner decision, 2026-11-28, `docs/DECISIONS.md` §44):** NFT indexing is documented here as reference for building a tracker. The live Bawa wallet has no NFT support and no NFT indexer — the dashboard says so plainly ("NFTs aren't listed yet — no indexer connected"). Do not read this section as a live or planned wallet feature.
 
@@ -219,7 +283,11 @@ Build indexed records around the wallet, contract, asset type, chain, block, tra
 
 Treat metadata as untrusted presentation data. Check a price provider's chain-and-contract mapping rather than matching ticker text. Mark unmatched holdings as unpriced, not worthless.
 
+
+Next: §6 covers reorgs, finality and confirmations.
 ## 6. Reorganisations, finality and confirmations
+
+In this section you will learn the five states from seen to economically final, the per-chain finality rules, and what to store so a reorg never silently rewrites your view.
 
 Distinguish seen, included, confirmed, finalised and economically final. Their exact meanings depend on the blockchain:
 
@@ -239,7 +307,11 @@ Treat an API provider's required confirmation count as its acceptance policy, no
 
 At minimum, store `first_seen_at`, block/slot, transaction hash/signature, confirmation state and `last_checked_at`. Build a recheck path. Blockchain state can change around the tip; treat your database as a cached interpretation, not the blockchain.
 
+
+Next: §7 covers gap limits and discovery.
 ## 7. Gap limits and discovering an HD wallet
+
+In this section you will learn why derivation and discovery are different jobs, how the BIP-44 gap limit of 20 can hide a payment, and why allocation records must be stored before an address is issued.
 
 Keep address derivation separate from wallet discovery. If an account has addresses 0–5 and you have only ever received at 5, a discovery process with a small gap limit can stop after a few unused addresses and miss the receiving address.
 
@@ -249,7 +321,11 @@ For a payment system, store the indexes you allocate; do not force the tracker t
 
 Back up this allocation ledger and track its entries directly, including addresses allocated to expired invoices. A seed regenerates keys, not your allocation history. When importing without those records, extend discovery deliberately rather than assuming the default scan found everything.
 
+
+Next: §8 covers xpub privacy.
 ## 8. Privacy: xpubs are sensitive public material
+
+In this section you will learn why an xpub is a privacy exposure even though it cannot spend, and the handling rules that keep it out of telemetry, tickets and unreviewed tools.
 
 Treat xpubs as sensitive public material. An xpub does not normally let an attacker spend, but its holder can derive many receiving and change addresses below that public node. When payments are observable, this can reveal account structure, address reuse patterns, payment history, balances and customer relationships.
 
@@ -258,7 +334,11 @@ A BIP-44 account node covers receiving and change branches; hardened boundaries 
 Restrict access to stored xpubs, encrypt stored copies and exclude them from telemetry. Do not paste them into public issue trackers or tickets, untrusted analytics dashboards, random "xpub checkers", unreviewed browser extensions, unreviewed checking tools or unnecessary chat messages.
 
 Do not try to restore privacy by choosing another index beneath a disclosed xpub. For future receipts, use an account outside the exposed subtree. Existing links remain visible.
+
+Next: §9 gives the stand-alone build contract.
 ## 9. A stand-alone, read-only build
+
+In this section you will learn the component contract for a stand-alone read-only tracker, the Esplora reads it uses, the read probe that proves the starting point works, and the pieces Bawa leaves you to build.
 
 Treat this as a design, **not a ready-to-run tracker**. Build to this component contract:
 
@@ -318,7 +398,11 @@ Build, configure and document the remaining setup for your chosen environment: e
 Add and run reliability tests for indexer lag, outages, retries, duplicates and reorgs before relying on the tracker. Bawa does not document these tests.
 
 Treat the setup as runnable end to end only after you have implemented the remaining pieces and tested them together.
+
+Next: §10 gives the persistence discipline and the gaps to close before automating.
 ## 10. Persist first; reconcile later
+
+In this section you will learn the persistence discipline that makes a tracker trustworthy: raw observations first, a logical schema of watches, observations, facts and sync state, and the gaps to close before automating.
 
 Treat this as a proposed local design, not Bawa behaviour.
 
@@ -373,7 +457,11 @@ Choose, record, implement and test the following before automating:
 - **Executable database, cron and dashboard setup**, including database and replay commands.
 
 Until the relevant evidence and mappings are in place and a finality rule is configured, keep freshness and finality `UNKNOWN`, not assumed.
+
+Next: §11 builds the tracker in five steps.
 ## 11. From derived addresses to a local tracking view
+
+In this section you will learn the five-step build — define the watch, choose a source by coverage, keep the evidence, make polling recoverable, show the result and its limits.
 
 Start with one network and a short watch-list. Run collection and display separately from key handling. Make the dashboard report what was observed, at which block and how recently.
 
@@ -430,7 +518,11 @@ Use this setup to describe selected addresses within the provider's coverage and
 Cross-check important results against an independent endpoint, preferably one you control when stronger assurance is needed. A provider can omit or misreport information, and your local records can fall behind.
 
 Do not confuse read-only with private. A provider can associate queried addresses with your connection and infer that you are watching them together. Restrict access to the watch-list, database and backups. Do not expose the dashboard publicly by default.
+
+Next: §12 gives the concrete low-cost reads for BTC and EVM.
 ## 12. Low-cost tracking: BTC via Esplora, EVM via JSON-RPC
+
+In this section you will learn the concrete low-cost reads for Bitcoin (address summary, UTXOs, paged history) and EVM (balance, nonce, blocks, receipts, logs) — and what each read cannot tell you.
 
 ### Bitcoin: an address is not a wallet
 
@@ -461,7 +553,11 @@ Check `eth_chainId` first. Pin state reads to one block number and retain its ha
 Cache confirmed results, poll incrementally and back off when throttled. Re-check recent block hashes to detect reorgs and roll back affected observations. Treat these reads as a service’s view, not proof of key ownership.
 
 For fuller EVM history, scan blocks and logs, use tracing where supported, or use an indexer. Standard RPC has no universal wallet-history method.
+
+Next: §13 covers Solana, TON and Cosmos.
 ## 13. Solana, TON and Cosmos: the low-cost starting point
+
+In this section you will learn the low-cost starting point for Solana, TON and Cosmos, the common tracking flow, and the rule that failures stay visible as stale — never as zero.
 
 For a small watchlist, try shared public access before paying for dedicated infrastructure. Cache results, stagger polls and honour throttling. Do not treat free access as reserved capacity.
 
@@ -500,7 +596,11 @@ Bank balances exclude delegated stake, unbonding positions, unclaimed rewards an
 Record the endpoint, network, observation time and available slot/block context. A timeout is not zero: retain the previous value and mark it stale.
 
 Treat these reads as server-reported observations, not independent state verification or proof of who controls an account. When uptime or deep history matters, choose a service with explicit capacity and retention commitments.
+
+Next: §14 says when to move up the ladder.
 ## 14. Choosing your read source
+
+In this section you will learn when to stay at levels 0–2 and when to move to levels 3–6, and where the per-network testnet walkthroughs live.
 
 Start a small tracker at levels 0–2:
 
@@ -517,7 +617,11 @@ Move to levels 3–6 when the lower levels stop fitting: you need more throughpu
 
 Follow the per-network testnet walkthroughs in the [Web guide §E](../web-wallet/WEB-GUIDE.md#e-connectivity) and [Android guide §F](../android-wallet/ANDROID-GUIDE.md#f--connectivity). For testing guidance, see the [Web guide §H](../web-wallet/WEB-GUIDE.md#h-testing) and [Android guide §I](../android-wallet/ANDROID-GUIDE.md#i--testing). No local chain stage is implemented for any chain in the validation draft.
 
+
+Next: §15 builds the ingestion pipeline.
 ## 15. From node RPC to reliable wallet state
+
+In this section you will learn the ingestion pipeline that turns scattered RPC answers into reliable wallet state, and how to store state that matches each chain's model.
 
 Use a standard node RPC to answer specific questions about chain state and execution, not to retrieve a complete wallet view. For EVM:
 
@@ -557,7 +661,11 @@ Give every EVM asset an unambiguous key: `(chain_id, contract_address)` for ERC-
 
 **Solana:** track wallet authority, mint and token-account relationships. Distinguish the program owning a token account from its token-owner authority; they are not the same. Discover the authority’s token accounts rather than treating the wallet address as the container for every token balance.
 
+
+Next: §16 handles reorgs, finality and discovery.
 ## 16. Reorganisations, finality and wallet discovery
+
+In this section you will learn to keep chain observations separate from fulfilment decisions, how to handle a reorg that displaces a payment, and why allocation records matter more than keys.
 
 Keep chain observations separate from the decision to fulfil an order. Check execution success, destination, asset and amount separately. Do not treat finality as proof of payment: finalising a failed transaction does not turn it into a payment.
 
@@ -580,7 +688,11 @@ Treat an xpub as **sensitive public material**. An xpub alone cannot authorise s
 Restrict access, encrypt stored copies and exclude xpubs from telemetry, public tickets and unreviewed checking tools. Give each subsystem individual addresses or a narrower public branch where sufficient.
 
 Do not expect choosing another index beneath a disclosed xpub to restore privacy. For future receipts, use an account outside the exposed subtree; existing links remain visible.
+
+Next: §17 assembles the stand-alone tracker.
 ## 17. Stand-alone tracking, with no spending path
+
+In this section you will learn the component order for a stand-alone tracker, the local contracts each component must honour, and the Bitcoin and EVM reads it uses.
 
 Build the watch list from public addresses with explicit chain/network labels, not wallet access. Keep mnemonics, seeds, private keys, data keys and every signing/spending interface outside the tracker, including its configuration, logs and database. Treat xpubs as sensitive public material.
 
@@ -636,7 +748,11 @@ Store Bitcoin amounts as integer satoshis; convert only for display.
 Use `eth_getBalance`, `eth_getTransactionCount`, `eth_getBlockByNumber`, `eth_getTransactionReceipt` and `eth_getLogs`. Follow the JSON-RPC reference for their semantics.
 
 Bawa prescribes the default network endpoint URLs used by its read-only wallet adapters, but does not prescribe request bodies or a complete wallet/token/NFT collection strategy. Choose a provider for the exact network, check its current terms, implement the requests and test asset coverage before treating the dashboard as comprehensive. For the prescribed endpoints, see the adapters in `apps/web/src/wallet/adapters/` (BTC, ETH, TRX, TON) and [doc 13](../13-wallet-app-architecture/README.md). (Correction 2026-12-02, fix-audit-3 Lane C: there is no `BalanceProvider` registry file — apps/web/src/wallet/balance-providers.ts never existed in the tree; the adapters are the registry.)
+
+Next: §18 gives the four disciplines that make a tracker reliable.
 ## 18. Commit evidence before progress; make stale and provisional visible; finish the local installation; polling cadence, backoff and WebSockets
+
+In this section you will learn the four disciplines that separate a reliable tracker from a plausible one: commit evidence before progress, make stale and provisional visible, finish the installation, and poll with backoff and WebSockets where they fit.
 
 ### Commit evidence before progress
 
@@ -700,7 +816,11 @@ For `eth_getLogs`, use short block windows and the relevant contract-address fil
 
 If fetching or reconciliation remains uncertain, keep the previously committed balances visible with a stale-data warning.
 
+
+Next: §19 defines the four record types and the dashboard views.
 ## 19. Local database and dashboard views
+
+In this section you will learn the four record types to store, the data flow from watches to dashboard views, and what every view must show.
 
 ### Store four record types
 
@@ -735,7 +855,11 @@ Render stored local data rather than silently fetching from sources during page 
 
 Restrict access to the database and dashboard. Treat xpubs as **sensitive public material**.
 
+
+Next: §20 sets the rules and runs the acceptance checks.
 ## 20. Confirmations, reorgs and recovery checks
+
+In this section you will learn to set confirmation and eligibility rules before scheduling polls, run the four local acceptance checks against your own implementation, and diagnose the seven common symptoms before retrying.
 
 ### Set the rules before scheduling polls
 
@@ -829,7 +953,11 @@ For `429`, refer to [RFC 6585](https://www.rfc-editor.org/info/rfc6585/), sectio
 
 The tracker does **not** sign transactions or take custody, and it cannot prove a balance on its own. Do not call a payment settled on the strength of one RPC response.
 
+
+Next: §21 lists the primary sources.
 ## 21. Sources
+
+In this section you will find the primary sources for this chapter — Esplora, Ethereum JSON-RPC, BIP-44, EIP-20, Etherscan rate limits, RFC 6585, CometBFT, TON Jettons, Solana RPC and Trust Wallet.
 
 Use primary sources only:
 

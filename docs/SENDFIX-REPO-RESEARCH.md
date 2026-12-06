@@ -8,7 +8,26 @@
 **Status:** research only. Nothing copied verbatim, no dependency added, no Bawa code
 changed by this lane. Any adoption is a follow-up owner decision.
 
+## Who this research is for
+
+This research is for a reader who needs a better reference repo for Send, fees and camera scan — the answer to the owner's order "find more perfect repo which could help you" (2026-11-29 ~01:54 IST). After reading it you will be able to state the verdict (BlueWallet recommended, Electrum as supporting reference for fee methodology), the patterns taken file by file, why BlueWallet is a better fit than the ones already surveyed, what was checked and rejected, what was not done, and what the fix lanes (A–D) should take from it.
+
+**Method.** Date 2026-11-29. Agent: hands-on Muse, 0 Sol calls, 0 external-model calls. Base: `panel-rebuild/token-gaps` at `c631f65`. Clones read first-hand on loud-stone: `/home/boxd/workspace/sendfix-research/` (`bluewallet`, `electrum`, `metamask-extension` — see §3 for the MetaMask restriction). Status: research only. Nothing copied verbatim, no dependency added, no Bawa code changed by this lane. Any adoption is a follow-up owner decision.
+
+**Scope.** The three fix areas: the stepped Send flow, Slow / Medium / Fast fee tiers from live network data, and the camera-scan screen — plus the 498-repo wallet-org survey context that explains why BlueWallet is the first source surveyed that actually is a self-custodial wallet app with all three.
+
+## Terminology
+
+- **Reference repo:** a public repository whose patterns the fix lanes can adopt — nothing copied verbatim, no dependency added.
+- **Fee tiers:** Slow / Medium / Fast, from live network data (mempool histogram for Bitcoin, `estimateFeesPerGas` for EVM).
+- **Supporting reference:** a repo used for methodology only — Electrum, for the fee methodology BlueWallet implements over the Electrum protocol.
+- **Wallet-org survey:** the 498-repo survey (`~/workspace/wallet-repos/SURVEY.md`, 2026-11-25) that found no wallet app at all — Bitget and OKX are closed source, everything usable was an SDK or API needing keys, accounts or a backend.
+
+
+Next: the verdict.
 ## Verdict
+
+In this section you will find the verdict: BlueWallet recommended, Electrum as supporting reference for fee methodology — and the honest limit up front.
 
 **Recommended: BlueWallet (`BlueWallet/BlueWallet`, MIT).** It is the first source
 surveyed anywhere in this programme that actually *is* a self-custodial wallet app
@@ -29,7 +48,11 @@ licensable repo found here improves on that. The recommendation covers the Send 
 design, the Bitcoin fee tiers, and the camera-scan UI — the three areas where the
 surveyed repos offered nothing.
 
+
+Next: BlueWallet.
 ## 1. BlueWallet — recommended
+
+In this section you will learn BlueWallet, the recommended reference — the patterns taken, file by file, and why it fits better than the ones already surveyed.
 
 - **Repo:** https://github.com/BlueWallet/BlueWallet — "Bitcoin wallet for iOS &
   Android. Built with React Native". Language: TypeScript (per GitHub API).
@@ -72,7 +95,11 @@ surveyed repos offered nothing.
    backend — the opposite of the Privy/Coinbase models the survey rejected as
    redesigns, not integrations.
 
+
+Next: Electrum.
 ## 2. Electrum — supporting reference (fee methodology only)
+
+In this section you will learn Electrum, the supporting reference for fee methodology only.
 
 - **Repo:** https://github.com/spesmilo/electrum — the Electrum Bitcoin wallet.
 - **Tip read:** `5cda0bf3b3331ff7122d5fd01e394ece9422ada2` (2026-11-28), shallow clone
@@ -91,7 +118,11 @@ surveyed repos offered nothing.
   and the source of the "warn on a fee that is large against the amount" behaviour
   Bawa does not have yet.
 
+
+Next: what was checked and rejected.
 ## 3. Checked and rejected
+
+In this section you will find what was checked and rejected — and why.
 
 | Repo | Licence (first-hand) | Why rejected |
 |---|---|---|
@@ -101,7 +132,11 @@ surveyed repos offered nothing.
 | **Taho** (`taho/extension`, formerly `tallycash/extension`) | Not established — both names return no repo via the GitHub API | Could not be located; not pursued. Even if found, the project is GPL-3.0, so it would land in the same rejected-for-copying bucket as Rainbow. |
 | Surveyed orgs (Bitget, OKX, WalletConnect, Coinbase, Privy — 498 repos, 19 usable) | Per `~/workspace/wallet-repos/SURVEY.md` | Already surveyed; none contains a Send flow, fee-tier UI or camera-scan UI. Their usable items (token verification, signing reference, Shamir backup, onramp, WalletConnect) do not touch these three fix areas. Re-checked, not re-surveyed. |
 
+
+Next: what was not done.
 ## 4. What was NOT done
+
+In this section you will find what was not done.
 
 - Nothing from any repo above was copied into Bawa, verbatim or otherwise, and no
   `package.json` was touched. The licence checks above exist precisely so that any
@@ -113,7 +148,11 @@ surveyed repos offered nothing.
 - No Sol calls, no external-model calls: all cloning, reading and licence checks were
   done hands-on by this lane.
 
+
+Next: for the fix lanes.
 ## 5. For the fix lanes (A–D)
+
+In this section you will find what the fix lanes (A–D) should take from this research.
 
 - **Scanner lane:** BlueWallet §1, camera-scan row — viewfinder/torch/zoom, the
   denied-permission screen with all four exits, the 100 ms scan interval (Bawa

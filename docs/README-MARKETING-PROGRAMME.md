@@ -1,5 +1,17 @@
 # README Marketing programme — record
 
+## What this document is, and what you will be able to do after reading it
+
+This document is the record of the README Marketing programme of
+2026-11-24: six lanes (A–F) that reshaped the root README's marketing
+surface — the Showcase grid, the proof strip, the structure diagram,
+the captcha generalisation, the diagrams redraw, and the FuckCaptcha
+import — and the merge lane that landed them on `main` and on
+`panel-rebuild/token-gaps`. After reading it you will be able to list
+what each lane did and where it landed, state the decisions the merge
+lane made and why, list what was deliberately omitted, and reproduce
+the verification the merge lane ran first-hand.
+
 **Date:** 2026-11-24. **Repo:** `Pr3eve6ti2o/bawa`.
 **Author (merge lane):** hands-on Muse. **Sol calls — made 0, landed 0, failed 0.**
 No external model was called. AgentRouter API stopped by owner order.
@@ -9,6 +21,11 @@ User-visible content in en-GB throughout.
 
 ## What landed (verified first-hand, fresh fetch + `ls-remote`)
 
+Every row below was verified first-hand by a fresh fetch and a
+`ls-remote` read-back — not by trusting a lane report. A commit that
+is claimed to have landed is only recorded as landed when the remote
+shows it.
+
 | Lane | Work | Commit | Landed |
 | --- | --- | --- | --- |
 | A | README Showcase grid (dashboard shots only, height 360) + `## Showcase` title + Create-your-own block; 2 Receive images deleted | `6d4bfbfc183fb84d6e4e172df4657a4dea669671` (parent `8aefab7`) | `panel-rebuild/token-gaps` `7c98420` |
@@ -17,6 +34,12 @@ User-visible content in en-GB throughout.
 | E | Captcha made fully common (renames, `CAPTCHA_URL` required, TronScan as worked example only, package-lock fix) | `0095d82286ae24f70c8d2174380a06b2d3fc1695` (parent `5462641`), cherry-picked as `b579f3b` + README fix `6a5dae4` | Landed on `main` `7f9d364` (merge-main lane, 2026-11-24) |
 | B | Diagrams redraw (architecture + explainer, HD-wallet purpose first) | `460b8f9` (merge `738c666`) | **LANDED on `token-gaps` `6c93e66`** — see the "Lane B — diagrams redraw" bullet below (corrected by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F18; was "BLOCKED — see below") |
 | F | FuckCaptcha import + credit | `e751b87` (39 field guides, CC0-1.0) | Landed on `main` `7f9d364` (merge-main lane, 2026-11-24) |
+
+Lane D is the odd one out in the table: it produced a report, not a
+commit, because it was research only — 14 gaps with 14 proposed
+additions and their exact text. The merge lane applied the additions
+itself, in commit `6db1d1e`, which is why Lane D's "Landed" column
+names the merge lane's commit rather than a Lane D commit.
 
 **Merge-lane commits (this programme):**
 
@@ -42,7 +65,11 @@ work into its own branch (merge `343cd3a`, "merge token-gaps `6db1d1e`
 Fix-all deleted `panel-rebuild/readme-marketing` as 0-unique (its README
 work had already landed). **Do not recreate that branch.** Nothing here
 overwrites any fix-all commit (DECISIONS §§19–23, Linea history fix,
-RPC/price work).
+RPC/price work). The "do not recreate" instruction matters because a
+deleted branch that is recreated with the same name looks like the same
+work, and a future merge would then have to untangle which commits
+belong to which programme. The branch is gone because its work is in;
+recreating it would only create confusion.
 
 **Verified present and correct on the new tips:**
 
@@ -62,7 +89,10 @@ RPC/price work).
   (`## Showcase`, `Create your own`, `height="360"` × 2); the GitHub blob
   page for main could not be fetched (upstream HTTP 503 from this egress —
   not a content problem; the token-gaps page rendered fine through the
-  same path).
+  same path). The HTTP 503 is recorded because a reader who tries to
+  reproduce the check and gets a 503 needs to know it is an egress
+  problem, not a missing page — the token-gaps page rendered through
+  the same path, which is the evidence that the content is fine.
 - `CREATE-EXAMPLE-WALLET.md` verify-table fix on both tips: preview root
   uses `curl -L` (root returns 302, redirect to `/bawa/`), wasm at
   `/bawa/wallet-core.wasm` (both verified live against `vite preview`).
@@ -79,7 +109,10 @@ RPC/price work).
   `docs/images/web-wallet-receive-desktop.png` and
   `web-wallet-receive-mobile.png` (re-shot `7cef0e71`, refreshed
   `ea092635`) — but the Showcase grid itself still shows dashboard
-  desktop + mobile only.
+  desktop + mobile only. The Receive shots were deleted by Lane A and
+  then re-shot and restored to the tree, but they are not in the grid:
+  the grid is dashboard-only by design (uniform size, homepage only),
+  and restoring the files does not change the grid's scope.
 - **`.mmd` deletion (main only):** the 8 orphaned Mermaid sources
   (`structure-overview`, `root-files-1`, `root-files-2`, `tools-files`,
   `tools-hdwallet-gen`, `test`, `docs`, `captcha`) were deleted — their
@@ -87,7 +120,10 @@ RPC/price work).
   remaining `.mmd` mention is a dated historical line in
   `docs/REVERIFY-CHECKLIST.md`). README line 82 wording fixed to match:
   no Mermaid sources remain in `docs/diagrams/`. Token-gaps has no `.mmd`
-  files either (they never existed there).
+  files either (they never existed there). The diagrams are gone because
+  Lane C replaced the 8 stale SVGs with one Mermaid flowchart, and the
+  `.mmd` sources for the old diagrams were orphaned — nothing referenced
+  them, so deleting them removes dead files rather than live content.
 - **`217` → `440` correction:** the README's "217 checks" claim is stale.
   Re-run first-hand on the branch tree 2026-11-24
   (`tools/hdwallet-gen` `npm test`, exit 0): **412** smoke `ok` checks +
@@ -96,37 +132,63 @@ RPC/price work).
   strip (A4) publishes 440, and the Quickstart line was corrected to
   match. Note: `docs/index.md` and `docs/CAPABILITY-MAP.md` still carry
   the stale 217 figure — flagged here, not changed in this programme.
+  The 217 figure was the count from an earlier run; the re-run on the
+  branch tree counted 440, and the README now says 440. The two other
+  files that still said 217 were flagged, not changed, because changing
+  them was outside this programme's scope — and the flag is recorded
+  here so the stale figures are not mistaken for current ones.
 - **A11 Showcase slot — omitted.** Shape only; no builder run was done,
   so nothing was published. Needs a real `build-wallet.mjs` run + capture.
+  A Showcase slot that shows a wallet that was never built would be a
+  fabricated screenshot. The slot stays empty until a real build is run
+  and captured.
 - **217 figure flag — resolved (2026-11-28, Lane A docs audit).** The
   "docs/index.md and docs/CAPABILITY-MAP.md still carry the stale 217
   figure" note below is spent: `docs/index.md` no longer carries 217,
   and `docs/CAPABILITY-MAP.md`'s 2026-11-25 update note records
   "engine smoke 217 (now 440)". The remaining 217 in that file sits
   inside the dated 2026-11-20 update note, which is a record of what
-  was true at `e493720`.
+  was true at `e493720`. The remaining 217 is not a stale figure — it
+  is a dated record of what was true on 2026-11-20, and it stays
+  because the record is historical.
 - **A14 Community & support — omitted.** GitHub Discussions is disabled
   for this repo (`has_discussions: false`, GitHub API, 2026-11-24). No
   forum, chat or Telegram group for Bawa was found, and none was invented.
+  A community section that links to a forum that does not exist would be
+  a fabricated link. The check was done against the GitHub API, which
+  reports `has_discussions: false`, and no other forum, chat or Telegram
+  group was found — so the section was omitted rather than invented.
 - **A13 small-fixes sentence — omitted.** "Small fixes … can go straight
   to a pull request" needs owner confirmation (CONTRIBUTING.md does not
   say it). The verified first-step sentence (open an issue first) is in.
+  A contribution instruction that the owner has not confirmed is not
+  published, even if it sounds reasonable — the verified sentence (open
+  an issue first) is the one CONTRIBUTING.md actually states.
 - **Main adaptations:** proof strip uses main's own verified numbers
   (136 smoke / 48 launcher / 26 make_wallet, from the README's Verified
   results); A8 omitted (no `docs/archive/mainnet-gap-assessment.md` on
   main); A10 omitted (no starters or `registry/` on main — planned only);
   A7 omitted (no web quickstart on main; Create-your-own covers the
   URL); A13 has no bug-template claim on main (no issue template exists
-  there). Main's Contributing already said "Open an issue first."
+  there). Main's Contributing already said "Open an issue first." Each
+  omission has a concrete reason tied to what exists on main: the
+  additions were written for token-gaps, and the parts that depend on
+  files main does not have were left out rather than adapted into
+  claims about files that do not exist.
 - **Wasm row extra fix:** while verifying the preview 302 live, the
   adjacent "Wallet engine loads" row was also proved wrong
   (`/wallet-core.wasm` → 404; served at `/bawa/wallet-core.wasm` → 200).
-  Fixed on both branches in the same table.
+  Fixed on both branches in the same table. The fix is recorded because
+  it was found while verifying a neighbouring row — the kind of
+  adjacent error that is easy to find and easy to forget to record.
 - **Create-your-own clone branch (token-gaps):** Lane A wrote
   `--branch panel-rebuild/readme-marketing`; that branch has since been
   deleted, so the command no longer works. Fixed to
   `--branch panel-rebuild/token-gaps` in the follow-up commit on
-  token-gaps (see "Follow-up commits" below).
+  token-gaps (see "Follow-up commits" below). The command in the README
+  is a copy-paste instruction: if it names a deleted branch, every user
+  who copies it gets an error. The fix updates the branch name to the
+  one that exists.
 
 ## Still missing / blocked — resume conditions
 
@@ -139,7 +201,10 @@ RPC/price work).
   TronScan URL; `captcha/README.md` lines 96 and 106 still cite
   `run-captcha-check/package.json` (no `package.json` exists there; the
   real one is `captcha/package.json`); `captcha/package-lock.json`
-  still contains `bawa-captcha-tronscan-check` (2×).
+  still contains `bawa-captcha-tronscan-check` (2×). The pre-landing
+  state is left untouched below the "LANDED" line because it is the
+  record of what was wrong before the landing — deleting it would erase
+  the evidence that the landing fixed anything.
 
 ## Known stale line (fixed 2026-11-25)
 
@@ -148,7 +213,11 @@ RPC/price work).
   merged into `token-gaps`". That was true when written and went stale
   once fix-all merged (tip `7c98420`). Fixed 2026-11-25 on token-gaps:
   the bullet now records the merge (`7c98420`) and links
-  [docs/FIX-ALL-PROGRAMME.md](FIX-ALL-PROGRAMME.md).
+  [docs/FIX-ALL-PROGRAMME.md](FIX-ALL-PROGRAMME.md). A project-history
+  bullet that says "not yet merged" after the merge has landed is a
+  stale claim, and it was fixed the day after the merge — which is the
+  right cadence for a history line: update it when the event it
+  describes happens, not weeks later.
 
 ## Verification (merge lane, first-hand)
 
@@ -179,3 +248,8 @@ RPC/price work).
 - Main: this record (SHA in the merge report).
 - Both pushed with the PAT protocol and verified by fresh `ls-remote`
   read-back. Final tips in the merge report.
+
+This file cannot contain its own commit hash, because the hash does
+not exist until the file is committed — and the file is the record of
+the commit. The SHAs live in the merge report, which is the companion
+record to this one.

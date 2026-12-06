@@ -17,7 +17,28 @@ How-to guide.
 - [UI module and app-wide error handling](#ui-module-and-app-wide-error-handling)
 - [Testing, release security and build checklist](#testing-release-security-and-build-checklist)
 
+## Who this chapter is for
+
+This chapter is for a reader who implements the Bawa wallet app module by module and needs the code-level rules: project structure, the fixture gate, derivation, storage, network, signing and UI, with typed errors and a build-from-scratch checklist. After reading it you will be able to state what each module owns and must never do, enforce the fixture gate before any wallet operation, keep secrets out of application-wide state, and build the app from scratch against the checklist.
+
+**Prerequisites.** Read [docs/13](../13-wallet-app-architecture/README.md) first — this chapter is the implementation of that architecture, module by module. You should also know the derivation policy ([docs/09](../09-signing-and-hardware/README.md)), the watch-only tools ([docs/05](../05-watch-only/README.md)) and the test evidence ([docs/10](../10-operations-and-testing/README.md)). Node `>=22 <23`, Wallet Core pinned to 4.9.3 (the Android Step 4 AAR build pins 4.8.4 per its build doc).
+
+**Scope.** This chapter covers the wallet app implementation only, as a how-to guide with a mainnet-only web starter and published vectors. It does not cover the architecture's reasoning (docs/13), the chain guides (docs/02) or operations and release gates (docs/10). Where a record is dated or superseded — the 4.9.2 pin, the old Web draft's `>=20` declaration, the pre-`f9f312b` "no Core AAR yet" clause — the text says so inline.
+
+## Terminology
+
+- **Fixture gate:** the published-fixture self-checks that must pass against the loaded Core build before any fresh-wallet creation or user-wallet operation. A loaded WASM module is not proof the bundled Core matches Bawa's mappings.
+- **Key module (`src/key/`):** owns creation, import and short-lived native wallet objects. It seals secret material before storage and never exposes native handles or recovery material.
+- **Derivation module (`src/derivation/`):** owns coin, account and path policy. It derives non-hardened children from account public descriptors; hardened derivation stays inside a key operation.
+- **Storage module (`src/storage/`):** persists authenticated ciphertext and public metadata. It never persists plaintext secrets, and treats authentication or decryption failure as an error — not permission to create another wallet.
+- **Envelope:** the authenticated-encryption wrapper around stored secrets, with its commit rules in §3.2.
+- **Typed errors:** the app-wide error taxonomy (§5.4) that keeps diagnostics safe — sanitised failures in the UI, never secret material in analytics, crash reports or previews.
+
+
+Next: the project structure and key module.
 ## Project structure and key module
+
+In this section you will learn the project structure and the key module: what each source directory owns, the fixture gate, creation and import, native-object ownership and disposal, and the open signing proof.
 
 Keep `@bawa/hdwallet-gen` private, pin `@trustwallet/wallet-core` to `4.9.3`, matching the repository tools and the web app (the Android Step 4 AAR build pins `4.8.4` per its build doc; see the 2026-11-28 status block in the Android guide), and require Node.js `>=22 <23` for the repository tools and Web app. Upgrading the pin to 4.9.2 is superseded: the pin moved to 4.9.3 (E02, 2026-11-13), which is newer than 4.9.2 (tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, published 2026-11-06); do not present 4.9.2 as the installed pin. The old Web draft's `>=20` declaration is gone with that draft (base commit `754721cd`); the current web app declares `>=22 <23`.
 
@@ -91,7 +112,11 @@ Until the recorded ownership-contract review establishes explicit ownership and 
 
 Treat the Trust Wallet Core 4.8.4 demonstration as evidence for that release only. D21 (8 November 2026) completed the EIP-1559 construction/signing demonstration with txMode: 1 against Trust Wallet Core 4.9.2 in a work copy of the Web draft upgraded to @trustwallet/wallet-core@4.9.2. The full suite recorded 31 pass / 0 fail; the dedicated demonstration produced a 0x02 envelope with exactly 12 RLP fields, and independent Python sender recovery matched the published fixture address exactly. The demonstration was re-run on 4.9.3 (D31). In-browser offline signing is implemented (`apps/web/src/wallet/send.ts` signers for BTC/ETH/TRX/TON/SOL + generalised EVM signer for 61 EVM chains; devnet TON sends ran on `panel-rebuild/devnet-temp`); mainnet broadcast is implemented for EVM chains via the single Send tap (DECISIONS.md §73) — the first live mainnet send succeeded 2026-11-29 — and non-EVM chains still cannot broadcast.
 
+
+Next: the derivation module.
 ## Derivation module
+
+In this section you will learn the derivation module: account, receiving branch and index, the public-only flow, validation and failures, and the regression checks.
 
 Keep derivation watch-only. Turn an account extended public key and receiving index into a validated address, without importing secrets or signing transactions. Reject private material at the boundary so that the public-only flow never receives it.
 
@@ -154,7 +179,11 @@ Record source-check results as “source-verified against the Trust Wallet Core 
 > - Confirm that synthetic private-version fixtures are rejected before public-key derivation.
 > - Confirm that empty, overlong or malformed input and `ton` return typed errors, without key material or a successful address on standard output.
 
+
+Next: the storage module.
 ## Storage module
+
+In this section you will learn the storage module: the storage boundary, the envelope and commit rules, platform protection and memory, backup, restore and failures, the shared clipboard rule, and the vault passphrase policy.
 
 Keep storage behind one module. Give payment code public records or signing results, never recovery material. Develop and exercise this flow on testnet.
 
@@ -223,7 +252,11 @@ Keep the Web validation draft’s vault distinct from the repository envelope. T
 
 Treat 600,000 PBKDF2-HMAC-SHA-256 iterations as a defensible floor for the FIPS-140 branch, matching the OWASP Password Storage Cheat Sheet’s FIPS-140 option (verified live 2026-11-08). Do not present this figure as OWASP’s top recommendation; recognise Argon2id as OWASP’s primary recommendation.
 
+
+Next: the network and signing modules.
 ## Network and signing modules
+
+In this section you will learn the network and signing modules: the network module, the signing module, and error handling.
 
 This flow is conceptual; run broadcast tests only on explicitly configured testnets. Wallet Core does not communicate with nodes, retrieve balances or broadcast transactions ([Vultisig Wallet Core repository](https://github.com/vultisig/wallet-core)). The app owns those responsibilities.
 
@@ -283,7 +316,11 @@ Return stable error codes and sanitised messages. Never dump secret-bearing prot
 - **Nonce/gas errors:** refresh network state, rebuild, and obtain fresh approval for changed fields. Never silently re-sign.
 - **Broadcast rejection:** retain the locally calculated transaction ID and show a sanitised reason. A timeout means submission status is unknown: query by transaction ID before retrying identical signed bytes. Do not automatically create a replacement transaction.
 
+
+Next: the UI module and app-wide error handling.
 ## UI module and app-wide error handling
+
+In this section you will learn the UI module and app-wide error handling: screens and permitted data, the confirmation and send flow, accessibility, clipboard and capture, and typed errors with safe diagnostics.
 
 Keep the UI a presentation and intent layer. Follow Bawa’s docs/03 boundary: leave keys, derivation and signing to Wallet Core, network state to RPC/indexer, and records to the application. Send no secret material to metadata calls. Use testnets for UI and send exercises, and public vectors for offline derivation checks.
 
@@ -349,7 +386,11 @@ Before displaying or recording derive.js output, replace each entire extended-ke
 
 Treat a timeout after broadcast as **status unknown**, not **failed**. Reconcile by transaction hash before rebroadcasting identical signed bytes. Never automatically re-sign.
 
+
+Next: testing, release security and the build checklist.
 ## Testing, release security and build checklist
+
+In this section you will learn the testing strategy, release and update security, and the build-from-scratch checklist.
 
 ### 6.1 Testing strategy
 

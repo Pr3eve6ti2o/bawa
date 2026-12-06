@@ -7,7 +7,25 @@ at `4c4cad9` before it was written; the evidence pointer after each claim is
 where to re-check it. Nothing here is invented, and nothing here claims a
 feature that is still "coming soon".
 
+## Who this document is for
+
+This document is for a reader — Lane 4 of the marketing-fix programme, taking the wording into the root README rewrite — who needs the value proposition: the one line, why anyone would choose this wallet, what it does not do (said plainly), how it differs from the wallets people already know, the words to use and avoid, the proof points to cite (not adjectives), and what changed in the app for this. After reading it you will be able to state the proposition in one line, defend it with proof points, and say plainly what the wallet does not do.
+
+**Version v1 — 2026-11-23 (marketing-fix Lane 3).** Chain count updated 2026-11-26 (guide-update pass): 22 → 87 chains, 22 enabled by default. Corrected 2026-11-27 (docs-currency Lane 4): swaps/buy wording, price fallbacks, "one address per chain". Corrected 2026-12-01 (docs-refresh Lane D): sending wording (EVM sending live since 2026-11-29) and history 27 chains. See the dated notes at the end. Status: wording for Lane 4 to take into the root README rewrite. Every claim below was checked against the build on branch `panel-rebuild/marketing-fix` at `4c4cad9` before it was written; the evidence pointer after each claim is where to re-check it. Nothing here is invented, and nothing here claims a feature that is still "coming soon".
+
+**Scope.** The proposition only — the one line, the reasons, the plain limits, the differences, the wording, the proof points, and the app changes behind them. The dated notes at the end record every correction since v1.
+
+## Terminology
+
+- **Proof points:** the evidence pointers after each claim — cite these, not adjectives.
+- **One address per chain:** one vault address per chain (plus the rotation and watch-only rules in the notes).
+- **Words to use / words to avoid:** the wording rules in the section of that name — what the proposition may say and what it must not.
+
+
+Next: the one line.
 ## The one line
+
+In this section you will find the one line — and the subline for the README and the welcome screen.
 
 > **Your keys, your coins — on 87 chains, in your browser.**
 
@@ -18,7 +36,11 @@ Subline, for the README and the welcome screen:
 > with your vault password (optional — a passwordless vault derives its envelope key from the empty password), and never leave it. Sending is live on EVM chains only since 2026-11-29;
 > nothing auto-sends and non-EVM chains still cannot broadcast — so nothing here can move your funds unless you send it.
 
+
+Next: why anyone would choose this wallet.
 ## Why anyone would choose this wallet
+
+In this section you will learn why anyone would choose this wallet.
 
 Most wallets ask for trust first and explain later. Bawa is built the other
 way round: the things a choosing user has to take on trust are the things
@@ -72,7 +94,11 @@ this wallet does not ask for.
    working wallet, so every claim about how it works can be checked
    against the instructions that built it.
 
+
+Next: what it does not do.
 ## What it does not do — said plainly
+
+In this section you will learn what it does not do — said plainly.
 
 A wallet that hides its limits is not trustworthy. Bawa today:
 
@@ -90,7 +116,11 @@ A wallet that hides its limits is not trustworthy. Bawa today:
   a request, some values are temporarily unavailable instead of guessed.
   A fresh wallet still shows its real (zero) balances.
 
+
+Next: how this differs.
 ## How this differs from the wallets people already know
+
+In this section you will learn how this differs from the wallets people already know.
 
 The presentation was checked against how MetaMask, Trust Wallet and
 BlueWallet present themselves (their public homepages and store listings,
@@ -103,7 +133,11 @@ matters: **it is safe by default in a way the others are not** — sending is li
 those": you choose it when you want a wallet that can receive, watch and
 track balances across 66 chains (history on 26) while sending stays in your hands — live on EVM chains only since 2026-11-29, nothing auto-sends — and you can read the code that makes that true.
 
+
+Next: the words to use and avoid.
 ## Words to use / words to avoid
+
+In this section you will find the words to use and the words to avoid.
 
 Use: self-custodial, your keys, one recovery phrase, 87 chains (22 enabled by default), real
 balances, real prices, watch-only, safe by default, sending live on EVM only (nothing auto-sends),
@@ -115,7 +149,11 @@ runs" (maker claims — Wulu standing rule, same honesty bar); "bank-grade",
 money", "earn", "rewards" (there is no earning feature); "supports
 every chain" (it supports 87 — name the curated 22).
 
+
+Next: the proof points.
 ## Proof points (for Lane 4 — cite these, not adjectives)
+
+In this section you will find the proof points for Lane 4 — cite these, not adjectives.
 
 | Claim | Evidence in this repo |
 |---|---|
@@ -129,7 +167,11 @@ every chain" (it supports 87 — name the curated 22).
 | Track any transaction by hash | `/track` route, `apps/web/src/app/app.tsx` |
 | 7 QR templates on Receive (A–G, default B) | `apps/web/src/screens/receive.tsx`; `apps/web/src/wallet/payment-links.ts` (`QR_CARD_TEMPLATES`) |
 
+
+Next: what changed in the app.
 ## What changed in the app for this (Lane 3, 2026-11-23)
+
+In this section you will find what changed in the app for this (Lane 3, 2026-11-23).
 
 - Welcome screen leads with the wallet, not the guide; the guide
   sentence stays, demoted to one line. The capability list now says
@@ -153,7 +195,11 @@ every chain" (it supports 87 — name the curated 22).
 - Nothing in the Partial/Retry logic (Lane 1) or the QR templates
   (Lane 7) was touched.
 
+
+Next: the 2026-11-26 note.
 ## Note — 2026-11-26 (guide-update pass)
+
+In this section you will find the note from 2026-11-26 (guide-update pass).
 
 Chain count corrected 22 → 87 throughout (22 curated chains enabled
 by default, plus 65 expansion chains). The two "What changed in the app
@@ -161,7 +207,11 @@ for this (Lane 3, 2026-11-23)" bullets that say "22 chains" are Lane 3's
 record of what the app did then and are left as written; the live
 wording above is the 87-chain wording.
 
+
+Next: the 2026-11-27 note.
 ## Note — 2026-11-27 (docs-currency Lane 4)
+
+In this section you will find the note from 2026-11-27 (docs-currency Lane 4).
 
 - "One address per chain" (point 2) corrected to "one account per
   chain": Receive rotates to a fresh address for every payment, so one
@@ -176,23 +226,39 @@ wording above is the 87-chain wording.
   (2026-11-27, `33f1ff1`): there is one "Create wallet" button, going
   straight to `/create-wallet`, and no `/create` route.
 
+
+Next: the 2026-11-28 note.
 ## Note — 2026-11-28 (docs-currency Lane B)
+
+In this section you will find the note from 2026-11-28 (docs-currency Lane B).
 
 - The QR proof point now names all seven templates (A–G, default B);
   the Starknet QR cards carry the receive-only warning in every
   template and in the PNG (`77e4473`).
 
+
+Next: the 2026-12-01 note.
 ## Note — 2026-12-01 (docs-refresh Lane D)
+
+In this section you will find the note from 2026-12-01 (docs-refresh Lane D).
 
 - Sending is live on EVM chains only since 2026-11-29 (first live mainnet send, OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250); the 'sending stays switched off' wording above is the 2026-11-23 state. Nothing auto-sends; non-EVM chains still cannot broadcast.
 - History now covers 26 chains (was 17); the dashboard is 44 rows (22 natives + 22 default tokens).
 - Swap executes end to end since §74 (2026-11-30); the 2026-11-27 note's 'quotes-only' is superseded. Buy providers still say 'Not set up yet' — provider keys are owner-gated.
 
+
+Next: the 2026-12-04 note.
 ## Note — 2026-12-04 (docs-refresh-2)
+
+In this section you will find the note from 2026-12-04 (docs-refresh-2).
 
 - History now covers 30 chains (was 28): BSC + Base joined 2026-12-04 (BSC via NodeReal MegaNode, Base via the Ankr Advanced API multichain — both keyed services provided by the owner, probed live); the blocked set is now five (opBNB, Metis, Fantom, Mode, Hemi); the registry still records 26 until regenerated (lags the app by 4).
 
+
+Next: the 2026-12-05 note.
 ## Note — 2026-12-05 (docs-refresh-3)
+
+In this section you will find the note from 2026-12-05 (docs-refresh-3).
 
 - The registry is regenerated (history IMPLEMENTED_AND_VERIFIED for 30 chains, 23 tokens) — the app/registry lag noted in the 2026-12-04 note above is closed (`node scripts/validate-registry.mjs` PASS). The 2026-12-04 note is the dated record and is left unchanged.
 - The live site now serves main `1f8bcb64` (`index-CePS6jUg.js`, gh-pages `b3956e10`, republished 2026-12-05); gates at main `1f8bcb64`: vitest 184 files, 4,722 passed + 5 skipped, 0 failed; bundle 5,022,560 / 6,000,000 live.

@@ -6,7 +6,11 @@ Branch: panel-rebuild/fix-all (local only until Lane J verifies + pushes).
 Worktrees: /home/boxd/workspace/bawa-fixall-a .. -i (branches panel-rebuild/fix-all-a .. -i, local only).
 Skills: read first-hand by the coordinator (order-traceability-checklist 98 lines, cdp-visual-verification 80 lines, repo-hygiene-scan 121 lines, all in /home/boxd/workspace/custom-skills/). UI/UX research copied to /home/boxd/workspace/bawa-fix-all/RESEARCH.md.
 
+
+Next: the ten lanes.
 ## Lanes
+
+In this section you will find the ten lanes and what each one owns.
 - A watch-only failures + 6 blocked history chains + all backup RPCs
 - B price errors permanent + token logos in docs
 - C document everything the wallet is built from (free/paid tiers verified)
@@ -18,52 +22,100 @@ Skills: read first-hand by the coordinator (order-traceability-checklist 98 line
 - I branches under 4 + files renamed + everything pushed
 - J merge + re-verify + gates + preview + docs + push (coordinator)
 
+## Who this record is for
+
+This record is for a reader who needs the evidence for the FIX-ALL programme: what each lane (A–J) did, what the coordinator verified first-hand, what the merge lane (Lane J) did with it, and what was still open when it closed. After reading it you will be able to state each lane's outcome with its evidence, follow the merge chain, and find the gates, the E2E results, the CDP re-verification, the pushes and the branch deletions.
+
+**Status.** Owner order 2026-11-24 ~01:23 IST. Hands-on Muse, 0 Sol calls. Base: panel-rebuild/fix-all from token-gaps 8191b2c. Branch: panel-rebuild/fix-all (local only until Lane J verifies + pushes). This is a programme record, not a guide — read it as evidence of what happened, in the order it happened, with the coordinator's first-hand verification notes inline.
+
+## Terminology
+
+- **Lane:** one workstream (A–J) with its own branch, worktree and verified commit. Lanes A–I ran in parallel; Lane J merged them.
+- **DONE + VERIFIED first-hand by coordinator:** the lane's work is complete and the coordinator checked it personally — not taken from the lane's word.
+- **Merge chain:** the sequence of commits on the programme branch that assembled the lanes, recorded in the Lane J section.
+
+
+Next: the status.
 ## Status
+
+In this section you will find the programme status: dispatched 2026-11-24 ~01:24 IST, all 9 lanes (A–I) running in parallel, Lane J after they complete.
 - Dispatched 2026-11-24 ~01:24 IST: all 9 lanes (A-I) running in parallel.
 - Lane J runs after A-I complete.
 
+
+Next: Lane G.
 ## Lane G — DONE + VERIFIED first-hand by coordinator
+
+In this section you will find Lane G's outcome — the two honest gaps, the skills archive and the doc-push record fix — verified first-hand by the coordinator.
 - Skills archive: /home/boxd/workspace/bawa-fix-all/skills-archive/ (3 skills + README); both skill dirs verified byte-identical; no skills dir in repo.
 - Second honest gap fixed: 5 doc-pushes (main 250272a, desktop-layout-v2 5fff7ce, devnet-temp 76fdd25, token-discovery 150b2f6, ui-ux-fixes 8ac66fa) — all ls-remote-verified by coordinator; main record TBD count 0.
 - Lane commit 0dd82de on panel-rebuild/fix-all-g (docs-only, local). Gates: tsc 0, build 0, vitest 1871/5, lint 0, audit 0. One vitest flake on first run, clean on re-run.
 - Limits disclosed: five branches DECISIONS.md copies still carry the S18 placeholder; local worktrees show old tips (remote refs correct).
 
+
+Next: the coordinator's branch note.
 ## Branch note (coordinator, verified)
+
+In this section you will find the coordinator's verified branch note.
 - Remote now 8 branches: panel-rebuild/finish-product is gone from ls-remote (was 8191b2c, fully merged into token-gaps). Lane I deleted it under its brief (already-merged branches may go now). Remaining: gh-pages, main, adopt-proper, desktop-layout-v2, devnet-temp, token-discovery, token-gaps, ui-ux-fixes.
 
+
+Next: Lanes C and I.
 ## Lanes C + I — DONE + VERIFIED first-hand by coordinator
+
+In this section you will find Lanes C and I — documenting everything the wallet is built from, and branches under 4 with files renamed and everything pushed — verified first-hand by the coordinator.
 - Lane C commit 68aa8e6 on fix-all-c. 12 docs files, +457/-2, docs-only. Gates: tsc 0, build 0, vitest 1871/5, lint 0, audit 0. Report 19,473 bytes on disk. Flagged (not fixed): docs/13 Signing boundary still says Core 4.8.4; adapters/index.ts twelve-unwired comment stale; capabilitiesForBalanceChain contradictory notes; bip-utils 2.12.2 vs 2.12.3. Open: 6 blocked history chains + Blockscout Pro key need owner decisions.
 - Lane I: 4 commits on fix-all-i (3fce3f7 980px port, 77ad733 Lane G docs cherry-pick, 6a8cdf5 rename itemD spec, 2aab406 docs). Gates: tsc 0, build 0, vitest 1873/5, lint 0, audit 0. Deleted finish-product (ls-remote verified). Branch audit: adopt-proper/devnet-temp/token-discovery/ui-ux-fixes unique docs superseded by token-gaps corrected versions (NOT cherry-picked — would regress docs); deletion list for merge lane: desktop-layout-v2, devnet-temp, token-discovery, ui-ux-fixes, adopt-proper (post fix-all merge). Unpushed sweep: nothing pushed; pages-base cd39306 deliberately left; 57/66 local branches ancestors of token-gaps.
 - REMOTE MOVED mid-lane: main is now 58e7c36 (Lane G reported 250272a; one further doc-only commit after Lane G push — coordinator verifying TBD count on the new tip separately).
 - main 58e7c36 resolved: parent-agent doc-only push ("Main README: new diagrams + clean wallet screenshots; captcha runner generalised") on top of Lane G 250272a. TBD count on new tip: 0; record shows final 8191b2c SHAs. Lane G fix still holds.
 
+
+Next: the parent note on main-branch updates.
 ## Parent note (Orion, 2026-11-24 ~01:43 IST) — main-branch updates, NOT part of fix-all lanes
+
+In this section you will find the parent note on main-branch updates — explicitly not part of the fix-all lanes.
 - main 58e7c36: README new diagrams + clean screenshots. main a6c9193: captcha folder fully generalised (captcha/run-tronscan-check/test-tronscan.ts -> captcha/run-captcha-check/test-captcha.ts; runner is a general captcha challenge-solving tool, TronScan P22 is one worked example; captcha/README.md rewritten general-first; docs/diagrams/captcha.mmd/svg updated + re-rendered). Do NOT overwrite or revert either.
 - NO branch other than main has a captcha/ folder — nothing captcha-related is to be merged in from elsewhere (Lane I confirmed zero captcha paths in its tree).
 - The 9 remaining TronScan mentions in captcha/README.md are all inside the "Worked example: TronScan Approval-tab check (P22)" section — intentional, do NOT scrub.
 - Applies to Lane J (merge lane): fix-all -> token-gaps merge must not touch main captcha work; do not merge main into token-gaps; do not cherry-pick captcha content.
 - Verified on fresh tip a6c9193 ("Captcha README fully generalised; captcha diagram updated"): captcha/run-captcha-check/test-captcha.ts + docs/diagrams/captcha.mmd/svg all present on main. TronScan mentions in captcha/README.md: 9 case-insensitive occurrences, all in/around the Worked-example section (lines 22, 62, 64, 84, 107) — intentional, do NOT scrub. (Coordinator note: case-sensitive grep gives 5 lines; the 9 count is case-insensitive incl. tronscan.org URLs. Substance confirmed either way.)
 
+
+Next: Lane E.
 ## Lane E — DONE + VERIFIED first-hand by coordinator
+
+In this section you will find Lane E's outcome — the QR template row and QR size, decided by live preview — verified first-hand by the coordinator.
 - Commit 24fcd20 on fix-all-e (2 files, +14/-7). Decisions by live preview at 390px: SMALLER BUTTONS (not top-stack rework) — scroll 489 -> 405px, template row -21px vs fold, action row +57px; QR 136 STAYS (192 measured: template row 55px below fold, actions 197px below — rejected with numbers). Note: brief 426px figure not reproduced (baseline measured 489px in wallet-ready ETH state); -84px before/after measured identically both sides.
 - Gates: tsc 0, build 0, vitest 1871/5, lint 0, audit 0. Screenshots viewed at 390/820/1440/1919. Skills used: cdp-visual-verification, order-traceability-checklist, RESEARCH.md sources.
 - Lane note: boxd machine exec drops empty-string CLI args ("" silently fell back to /bawa default, burned two 120s timeouts) — pass a non-empty sentinel instead.
 
+
+Next: Lane B.
 ## Lane B — DONE + VERIFIED first-hand by coordinator
+
+In this section you will find Lane B's outcome — price errors permanent and token logos in docs — verified first-hand by the coordinator.
 - Commit 23ae583 on fix-all-b (11 files, +717/-85). All price errors fixed: 43/43 rows fresh at 390/820/1440/1919 with CoinGecko blocked — 0 Price error / Price unavailable / Price expired. Last fix: quote-side implied price in parseDexScreenerResponse (Polygon USDT0 .00 via Decimal priceUsd/priceNative). Sources: CoinLore 19, DexScreener 21, TonAPI 2, Coinbase 1. XDAI $1.00, MNT $0.399986, FTM $0.028425 (CoinLore Sonic) — live with independent checks.
 - Honestly unfixable: Gnosis/Aurora user-added tokens without CoinGecko id (WXDAI, GNO) stay Price unavailable. FTM divergence caveat recorded (CG $0.0252 vs Sonic $0.0283 vs DexScreener-implied $0.0287).
 - Logos: canonical source documented (Trust Wallet Assets, pinned e8f61783, 22-chain table + fallback chain); token-logo.tsx fallback now honest empty state; 6 sampled logo URLs 200 live.
 - Gates: tsc 0, build 0, vitest 1879/5 (+8), lint 0, audit 0. Skills: cdp-visual-verification, order-traceability-checklist.
 - Note (not fixed, pre-existing): chain names truncate on narrow mobile card (Ethere…, Arbitru…, OP Mai…).
 
+
+Next: Lane F.
 ## Lane F — DONE + VERIFIED first-hand by coordinator
+
+In this section you will find Lane F's outcome — RPCs and backups in the Security section — verified first-hand by the coordinator.
 - Commit c518704 on fix-all-f (17 files, +1,742/-46). Screen lives on NETWORKS, not Security (RPC manager already lived there; RPCs are connection settings, not vault/keys/signing) — Security carries a one-line pointer card only. Reason stated in report + docs.
 - Per-chain RPCs all 22 (Primary/Backup/Custom badges, Use backup, Switch all to backup, Use this one, add/remove custom, reset all); "Last balance from {host} - HH:MM" under every chain; Check / Check all live probes; prices card in plain words + live line; history per chain with honest no-working-source line for the 6 blocked chains.
 - CDP proof (hash-verified build, 8 screenshots viewed): backup switch proven (1rpc.io answered usage-limit error, failover to publicnode — lane honestly does NOT claim balance came from backup); custom RPC Flashbots clean proof (Last balance from rpc.flashbots.net 20:43).
 - Gates: tsc 0, build 0, build:e2e 0, vitest 1900/5, lint 0, audit 0, E2E lane spec 3/3. Skills: cdp-visual-verification, order-traceability-checklist, RESEARCH.md.
 - Caveat: prices<->price-fallbacks madge cycle pre-exists; Lane F adds nothing to it.
 
+
+Next: Lane A.
 ## Lane A — DONE + VERIFIED first-hand by coordinator
+
+In this section you will find Lane A's outcome — watch-only failures, the 6 blocked history chains and all backup RPCs — verified first-hand by the coordinator.
 - Commit 3e18b7b on fix-all-a (17 files, +883/-91). TRX FIXED: TronScan fallback + PublicNode TRON full node; three-way agreement Trongrid = TronScan = PublicNode = 20,032,755.932541 TRX; CDP proof on /wallets at 390px. TON: the 0 was genuine (TonCenter + TonAPI agree, active v4r2) — no code change; funded address renders 41.293091416 TON.
 - DOGE: best honest state, NOT a fix — dogechain.info added then removed in-lane (correct data in Node, no CORS headers, proven in CDP 6x ERR_FAILED vs 200 in Node); Zelcore Blockbook + DogeSoft same defect; Trezor 403, Blockchair 430, NOWNodes/Ankr keyed. Adapter stays SoChain -> BlockCypher; honest Could-not-load + Retry when both quota-limited.
 - History: Linea WIRED via Etherscan V2 keyless (real tx 0x75dfb5f5c555... rendered in CDP); 17 chains now verified. bsc/gnosis/opbnb/metis/fantom stay blocked with per-source evidence (Routescan unsupported, Etherscan V2 refusals/502, Blockscout 404s, Gnosis 403 Cloudflare).
@@ -71,7 +123,11 @@ Skills: read first-hand by the coordinator (order-traceability-checklist 98 line
 - Gates: tsc 0, build 0, vitest 1881/5, lint 0, audit 0, root npm test 0. Skills: cdp-visual-verification, order-traceability-checklist.
 - Open for owner: DOGE Blockchair key or accept outage; 5 history chains keyed Etherscan V2 or accept balance-only. Nit recorded not fixed: Linea asset balance clips at 390px card edge.
 
+
+Next: Lane H.
 ## Lane H — DONE + VERIFIED first-hand by coordinator
+
+In this section you will find Lane H's outcome — the 'still needing your word' items, decided by live preview — verified first-hand by the coordinator.
 - Commit a72ebf7 on fix-all-h (46 files, +1,046/-3,714). All 13 items decided, none left open.
 - Done: 980px breakpoint ported (shell-only, globals.css + app.tsx/sidebar-nav.tsx; v2 regressions deliberately NOT ported); devnet fiat suppression was a BUG, fixed (token rows hardcoded false; hero also valued test tokens); Lane 3 (Create stands at 1440, fresh-$0.00 note added, Coming soon collapsed into closed <details>, Create at 390 now 1,276px); Receive tagline restored ("This is your address — share the drawing, keep the keys."); 4 unwired modules ALL DELETED (destination, confirmation-adapter, evm-typed-data, secret-handoff + tests); ci.yml one web job; jscpd 20 -> 1 (brief 16 does not reproduce; independent audit confirmed 20/267); wallet-refresh re-wire DELETED (823 lines incl. tests).
 - Recorded: Receive QR on step 1 — leave the flow (no network chosen, no address to encode; default-chain QR risks wrong-network payment); 12 EVM chains corrected to 6 balance-only with honest note (bsc, gnosis, linea, opbnb, metis, fantom — NOTE: Lane A wired Linea history, so Linea drops out at merge); rotation funds stated-not-shown; multi-phrase vaults plan only (options A/B/C + owner decision in DECISIONS S19); DOGE fallback owner key decision needed (no working keyless option; fixture address emptied, adapter doc 10007.79 DOGE example stale).
@@ -79,23 +135,39 @@ Skills: read first-hand by the coordinator (order-traceability-checklist 98 line
 - Gates: tsc 0, build 0, vitest 1808/5 (91 files; -56 deleted-with-modules, reconciles), lint 0, audit 0, root check 0, root test 0. CDP 10 screenshots viewed; 980px desktop shell proven; mobile 390 unchanged.
 - MERGE FLAGS for Lane J: (1) 980px ported by BOTH Lane H and Lane I (3fce3f7) — reconcile, take one. (2) confirmation-policy.ts orphaned by the module deletion — Lane H recorded for Lane I but Lane I had already finished; Lane J must decide (delete with gate proof or keep + report). (3) Lane H "6 balance-only chains" includes Linea — Lane A wired Linea history, so merge must drop Linea from that list. (4) Lane H process note: first R-family edit script corrupted prices.ts/token-prices.ts, recovered by git checkout — verify those files at merge.
 
+
+Next: the parent note on token-gaps and main.
 ## Parent note (Orion, 2026-11-24 ~02:36 IST) — token-gaps + main moved
+
+In this section you will find the parent note that token-gaps and main moved.
 - Token-gaps 8191b2c -> df48d9c (doc-only README-FULL link fix: handoff.md -> archive/handoff-2026-11-10.md x2, security-release-gates.md case fix). Same fix on the other five feature branches: adopt-proper 0edee43, desktop-layout-v2 04cdde5, devnet-temp 82480e8, token-discovery 95e7470, ui-ux-fixes 333880f. All ls-remote-verified by coordinator.
 - Main: a6c9193 -> 161abfd -> 15e57bd ("README Quickstart: expected output now matches the live route output"). Lane G doc pushes are history — any FUTURE doc push to main (Lane J) must be based on the new tip, not 250272a/58e7c36/a6c9193.
 - Lane J: when merging fix-all into token-gaps, incorporate df48d9c (do not revert the README-FULL fix). The fixed README-FULL.md blob is identical on all six branches (verified below) — Lane I merges should see no conflict on that file.
 
+
+Next: Lane D.
 ## Lane D — DONE + VERIFIED first-hand by coordinator
+
+In this section you will find Lane D's outcome — the E2E-02 devnet-derivation race and suite — verified first-hand by the coordinator.
 - Commit 09cf474 on fix-all-d (3 files, +157/-40). E2E-02 ROOT CAUSE found first-hand: setDevnetEnabled flips the pill synchronously before awaiting refreshVaultAccounts (22-chain derivation + second HDWallet open); spec reload kills in-flight derivation; devnet record never persisted; boot never re-derives; refresh guards read in-memory lock state before await vault.autoUnlock (|| short-circuits); both refresh functions shared one generation counter. FIX in wallet-context.tsx: boot re-derives when persisted record missing/empty; guards await autoUnlock first; separate receiveDerivations counter; + regression unit test. Proof: probe 3/3 pass (2.5-2.6s vs 30s timeouts); toggle spec 3/3; E2E-02 passes in final full suite.
 - E2E-05 spec rewritten (spec defect, not network): old expectation does not reproduce (180s probe shows blank content area — merged Lane C rule withholds both empty state and retry when every shown chain failed). New spec 3/3 alone + passes in suite. Manifest E2E-05 case still describes failure + Retry — manifest drift recorded; manifest.json deliberately not rewritten. COORDINATOR DECISION (Lane J): update manifest.json E2E-05 case to the pinned honest behaviour (wallet-refresh.ts was deleted by Lane H, so landing it is no longer an option).
 - Final full suite run 3: 17/24 (up from 15/24); run 2 was 20/24 — window-dependent. All 7 failures fail-live-network with evidence (E2E-06, E2E-13 SPL USDT, E2E-18, E2E-19 SOL + ETH fallback incl. 1RPC -32001 exhausted, Item D DISC, Item D NOT). Baseline reproduction on pristine 8191b2c worktree. Served JS hash verified.
 - Gates: tsc 0, build:e2e passed, vitest 1872/5 (+1 new test), lint 0, root test 0, audit 0. Skills: order-traceability-checklist, cdp-visual-verification, browser-testing-with-devtools, webapp-testing (read only).
 - Lane D handoff note corrected: merging into token-gaps is LANE J (coordinator), not Lane I.
 
+
+Next: Lane J starts.
 ## Lane J — merge started
+
+In this section you will find the start of Lane J — the merge lane that runs after lanes A–I complete.
 - Worktree /home/boxd/workspace/bawa-fix-all-worktree on panel-rebuild/fix-all. Merged token-gaps df48d9c -> 3d74879 (clean, README-FULL.md only).
 - Cherry-pick order: C, G, I-docs, E, I-980px, A, B, D, F, H-last (H biggest + conflicts expected: 980px vs I, DECISIONS S19 vs G, HOW-IT-WORKS vs C/F, receive.tsx vs E).
 
+
+Next: Lane J's merge progress.
 ## Lane J — merge progress (2026-11-24, coordinator hands-on, 0 Sol)
+
+In this section you will find Lane J's merge progress as it happened.
 
 Cherry-picks onto fix-all (from token-gaps 8191b2c): C 68aa8e6 -> 0ace17d (clean);
 G 0dd82de -> 8b3ee85 (clean); I-docs 2aab406 -> 324b72b (clean); E 24fcd20 -> 7a93bed
@@ -152,7 +224,11 @@ lane-j-shots.mjs); fresh hash-verified preview; DECISIONS §23; docs/index
 re-stamp to the final fix-all SHA; push fix-all only; merge into
 token-gaps; Lane I deletion list; doc-only push to main from 5462641.
 
+
+Next: the parallel readme-marketing programme.
 ## Parallel programme — readme-marketing (parent note, 2026-11-24 ~03:29 IST)
+
+In this section you will find the parallel readme-marketing programme note — separate from the fix-all lanes.
 
 A second programme started in parallel on `panel-rebuild/readme-marketing`,
 based off token-gaps `8aefab7`. It reworks the README (uniform 2-image
@@ -179,7 +255,11 @@ README.md, docs/diagrams/ and captcha/ while this programme runs.
 Scope it to the FIX-ALL docs only (DECISIONS §23, GAP-ANALYSIS,
 docs/index.md as applicable) and record the scoping.
 
+
+Next: Lane J complete.
 ## Lane J — COMPLETE (2026-11-24)
+
+In this section you will find Lane J complete: the merge chain, the Linea history saga, the gates on the merged tree, the E2E results, the CDP re-verification, the pushes, the branch deletions, the docs updated and the skills used.
 
 Coordinator did the merge lane directly. Hands-on Muse, 0 Sol calls.
 

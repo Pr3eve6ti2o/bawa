@@ -9,7 +9,27 @@ unless noted. **Broadcast stays disabled on mainnet in the pre-fix state recorde
 
 **Currency note (2026-12-02, fix-audit-2 Lane B):** line counts have moved since `c631f65` — `screens/send.tsx` is now 3,832 lines (doc: 2,850) and `wallet/qr-scanner.tsx` is now 440 lines (doc: 271), measured at main `a3a9a246` (2026-12-04, docs-refresh-2; was 3,722 / 364 at main `4f9b33d9`). Citations in §§1–10 stay pinned to `c631f65`; for the live flow see §11–§12. (Re-checked 2026-12-05, docs-refresh-3, main `1f8bcb64`: `screens/send.tsx` is now 3,931 lines (G-02 send-review simulation UI) and `wallet/qr-scanner.tsx` is still 440 lines.)
 
+## Who this reference is for
+
+This reference is for a reader who needs the send flow at AI-usable depth — the OLD behaviour, so the fix lanes' NEW behaviour can be diffed against it. After reading it you will be able to state each step of the stepped flow, where sends come from, how recipient and camera scan work, how fee estimation works per chain family, what preview/simulation/review show, how signing works per chain, why broadcast was disabled on mainnet, what the user sees end to end, and what the fix programme changed (§§11–12).
+
+**State at:** `panel-rebuild/token-gaps` at `c631f65`, read first-hand from the code on 2026-11-29 (Lane E of the Send-flow fix programme, hands-on, 0 Sol calls). Sections 1–10 describe the pre-fix state only — nothing in them describes a fix. The lanes' fixes are recorded in `docs/DECISIONS.md` §59–§60 as they land (see §11 below). File:line citations are at `c631f65` unless noted. Broadcast stays disabled on mainnet in the pre-fix state recorded here (§8) — the fix programme (§11.4) later added the EVM-only Send now path (`sendRawTransaction` on tap, nothing auto-sent); nothing in §§1–10 enables it. Line counts have moved since `c631f65` (see the currency note above); citations stay pinned to `c631f65`. For the live flow see §11–§12.
+
+**Scope.** The full send flow: the stepped flow, the vault-only sender, recipient and camera scan, fee estimation per chain family, preview/simulation/review, signing per chain, broadcast, the Receive/QR pointer, the end-to-end user view, the baseline observations, and the fix programme's changes.
+
+## Terminology
+
+- **Stepped flow:** the six steps in order — Chain, Token, Address & amount, Review, Sign, Result.
+- **Pre-fix state:** the OLD behaviour at `c631f65` — §§1–10. The NEW behaviour is in §§11–12 only.
+- **Sign offline:** the pre-fix review action — the transaction was signed, not sent.
+- **Send now:** the fix-programme path — EVM-only broadcast via `sendRawTransaction` on tap, nothing auto-sent.
+- **Fee tier:** the Slow / Medium / Fast selector (EVM only) that sets the fee estimate shown in the details step.
+
+
+Next: the stepped flow.
 ## 1. The stepped flow
+
+In this section you will learn the stepped flow: the six steps in order, what renders at each, and the entry points.
 
 `apps/web/src/screens/send.tsx` (2,850 lines). Steps, in order:
 
@@ -27,7 +47,11 @@ asset-detail Send / Receive / Swap deep links (prefill chain + token), and the
 dashboard Scan tile. A scanned payment prefill can land directly on `details`
 (§3). Back navigation: details → token → chain; review → details.
 
+
+Next: where sends come from.
 ## 2. Where sends come from — the vault only, no switcher on Send
+
+In this section you will learn where sends come from: the vault only, with no switcher on Send.
 
 - The sender is always the vault wallet's first address for the chain:
   `const from = (vaultAddresses[chain] ?? [])[0] ?? ''` (`send.tsx:361`). There is
@@ -45,7 +69,11 @@ dashboard Scan tile. A scanned payment prefill can land directly on `details`
   from `useWallet()` for prefill routing (`send.tsx:211,823`), but the From address
   is still the selected account's first address for the chain.
 
+
+Next: recipient and camera scan.
 ## 3. Recipient + camera scan
+
+In this section you will learn recipient entry and camera scan — how a scanned address is handled and how the scanner works.
 
 ### Scan handling — `handleScan` (`send.tsx:1003-1065`)
 
@@ -102,7 +130,11 @@ dashboard Scan tile. A scanned payment prefill can land directly on `details`
   component. Contract follows BlueWallet's `ScanQRCode`: a decoded value + a cancel
   action (see `docs/SENDFIX-REPO-RESEARCH.md` §1).
 
+
+Next: fee estimation.
 ## 4. Fee estimation — gas-price source and per-chain behaviour
+
+In this section you will learn fee estimation: the gas-price source and the per-chain behaviour for EVM, Bitcoin family, TRON, Solana, TON and token sends.
 
 No environment variables in the fee path. Every figure below is read live from the
 chain's own public endpoint at preview time; a figure that cannot be read is an
@@ -211,7 +243,11 @@ error (or, for TON, an honest unknown) — never an invented number.
   SOL token sends pass the recipient so the rent is exact (the recipient token
   account is checked live, `send.tsx:1660-1666`).
 
+
+Next: preview, simulation and review.
 ## 5. Preview, simulation, review
+
+In this section you will learn preview, simulation and review — what the user sees before signing.
 
 - `previewSendAmount` (`send.ts:545-653`): validates the amount (> 0, in base units),
   checks the balance via the adapter, then the fee path per §4 (TON special-cased,
@@ -234,7 +270,11 @@ error (or, for TON, an honest unknown) — never an invented number.
   (external-audit W-12, 2026-11-30). A burn address never reaches Review:
   `validateRecipient` refuses it (see §3).
 
+
+Next: signing.
 ## 6. Signing — offline, intent-bound, per chain
+
+In this section you will learn signing: offline, intent-bound, per chain.
 
 - `SIGNING_CHAINS` (`send.tsx:152-158`): all `EVM_TX_CHAINS` (16 EVM chains incl.
   ETH and BSC) + `btc`, `trx`, `ton`, `sol`. Any other chain shows the honest
@@ -254,7 +294,11 @@ error (or, for TON, an honest unknown) — never an invented number.
   is read `pending` (a second send while the first is pending reuses the nonce and
   replaces it — `evm.ts:806-813`, A-4).
 
+
+Next: broadcast.
 ## 7. Broadcast — disabled on mainnet, devnet-only path
+
+In this section you will learn broadcast: disabled on mainnet in the pre-fix state, with a devnet-only path.
 
 **Note (2026-12-01, Phase 11 Lane B, hands-on, 0 Sol calls).** This section records
 the pre-fix state at `c631f65`, when mainnet broadcast was disabled — its prose
@@ -295,7 +339,11 @@ Phase 6) are recorded in the guide §29.
   ServiceSend pattern) — an unknown outcome stays unresolved: never resend, never
   blindly compose a replacement; only independent reconciliation may resolve it.
 
+
+Next: the Receive / QR card pointer.
 ## 8. Receive / QR card (pointer — owned by its own lane)
+
+In this section you will find the Receive / QR card pointer — owned by its own lane.
 
 - The Receive screen and the seven share templates A–G are specified in guide §8
   (`docs/CREATE-THIS-SPEC.md` §8) and implemented in `screens/receive.tsx` /
@@ -303,7 +351,11 @@ Phase 6) are recorded in the guide §29.
   only as the scan source: a Receive QR is what the §3 scanner reads. Nothing about
   the Receive card changed in this reference; its lane records its own old/new.
 
+
+Next: what the user sees end to end.
 ## 9. What the user sees, end to end (mainnet)
+
+In this section you will learn what the user sees, end to end, on mainnet.
 
 Chain → token → address + amount (fee line shows the picked tier or the flat
 estimate; the breakdown opens on expand) → review (network, From, recipient,
@@ -313,7 +365,11 @@ no funds for amount + fee never reaches review. A chain that cannot sign shows t
 unavailable state instead of a sign button. A scanned QR that names a chain with no
 wallet here says so on the screen.
 
+
+Next: the baseline observations.
 ## 10. Baseline observations at `c631f65` (not the fix list)
+
+In this section you will find the baseline observations at `c631f65` — observations, not the fix list.
 
 Observed first-hand from the code above. These are the baseline the fix lanes work
 from — **not** the programme's fix list and **not** claims about what Lanes A–D
@@ -336,7 +392,11 @@ changed. The lanes' reports are the authority for the new behaviour.
 6. **TON fee is unknown until broadcast** (§4): honest, but the user reviews and
    signs without knowing the fee.
 
+
+Next: what changed in the fix programme.
 ## 11. What changed in the fix programme (2026-11-29, dated addition)
+
+In this section you will learn what changed in the fix programme (2026-11-29, dated addition).
 
 The pre-fix state above (§1–§10) is the record at `c631f65`. The fix programme (owner order 2026-11-29 ~01:54 IST, 5 lanes, hands-on, 0 Sol; DECISIONS.md §59) changed the Send flow as follows. Base `c631f65`, merge tip `9d0344b` + merge-time fixes.
 
@@ -384,7 +444,11 @@ The pre-fix state above (§1–§10) is the record at `c631f65`. The fix program
 - **Standing consequence.** The wallet's Max calculation should leave a buffer for OP L1 fee volatility — that is a code fix, not part of the send, and it is now done (§12.2 — Max = balance − fee − 1× L1 fee) and proven live by the third attempt above. `broadcastSigned` itself is verified working to the node: the refusals prove the `eth_sendRawTransaction` path reaches the OP node and the node answers, and the third attempt proves a send completes.
 - **Update (2026-11-29, §12).** The Max buffer this section calls for is now done (§12.2 — Max = balance − fee − 1× L1 fee). `broadcastSigned` (the submission primitive, `send.ts:2099`) is still called by the merged `handleSend` immediately after signing; only the separate 'Send now' step is gone (§12.3). The single Send tap submits via the same EVM `sendRawTransaction` path the refusals proved.
 
+
+Next: the send-flow fix.
 ## 12. The send-flow fix (2026-11-29, owner order ~14:14 IST, DECISIONS.md §73)
+
+In this section you will learn the send-flow fix of 2026-11-29 — why, the safety reserve, one-tap send, and the status after the fix.
 
 The two-step flow §11 describes ("Sign offline" → "Signed — ready to send" → "Send now") is gone, and Max now leaves a safety reserve. This section records the new behaviour; §11 stands as the history of the flow that shipped and was live at `index-Ba_-F3Kb.js`. Base token-gaps `75429bb9`, merge tip `947bd1db` (branch `send-flow-fix`, no push). Hands-on, 0 Sol calls. No crypto moved, no live send made.
 

@@ -2,11 +2,55 @@
 
 > **STATUS:** `derive.js`, `derive-daemon.js` and `compare.js` pass `node --check`; the commands in this document run as written. (Pin history: `docs/evidence/05-watch-only-pin-history.md`.) The interfaces below describe their behaviour.
 
+## Contents
+
+- [Who this chapter is for](#who-this-chapter-is-for)
+- [Terminology](#terminology)
+- [1. What watch-only derivation is](#1-what-watch-only-derivation-is)
+- [2. BIP-32, hardened derivation and watch-only design](#2-bip-32-hardened-derivation-and-watch-only-design)
+- [3. Running the tools](#3-running-the-tools)
+- [3.5 TON watch-only via derive-ton.js](#35-ton-watch-only-via-derive-tonjs)
+- [4. Account scope and discovery](#4-account-scope-and-discovery)
+- [5. Address allocation: the part Bawa cannot solve for you](#5-address-allocation-the-part-bawa-cannot-solve-for-you)
+- [6. Privacy: xpubs are sensitive public material](#6-privacy-xpubs-are-sensitive-public-material)
+- [7. The watch-only model](#7-the-watch-only-model)
+- [8. Extended-key formats and privacy](#8-extended-key-formats-and-privacy)
+- [9. Gap limits, branches and address-mismatch diagnosis](#9-gap-limits-branches-and-address-mismatch-diagnosis)
+- [10. Daemon JSONL](#10-daemon-jsonl)
+- [11. Daemon error handling and boundaries](#11-daemon-error-handling-and-boundaries)
+- [12. Service operation, one-shot derivation and comparison](#12-service-operation-one-shot-derivation-and-comparison)
+- [13. Validation fixtures](#13-validation-fixtures)
+- [14. Sources](#14-sources)
+
+## Who this chapter is for
+
+This chapter is for the reader who runs Bawa's watch-only derivation tools — the server that creates receiving addresses without ever becoming a spending wallet. After reading it you will be able to derive addresses with the one-shot tool and the persistent daemon, explain why the export sits after the last hardened step, allocate indexes safely under concurrency, diagnose gap-limit and branch mismatches, and operate the daemon as a supervised service without leaking extended keys into logs, unit files or command lines.
+
+**Prerequisites.** Read [docs/01](../01-fundamentals/README.md) (§2–§3, §6) for the BIP-32 hardened boundary and the leak rule, and [docs/04](../04-wallet-generation/README.md) for how the account public roots are exported in the first place. The tools live in `tools/hdwallet-gen`; run the commands from the repository root. You need Node 22.
+
+**Scope.** This chapter covers watch-only derivation only: the one-shot tool, the daemon, TON's public-key-only route, allocation, privacy, gap limits and service operation. It does not cover balance or history (those need a separate chain-data source — see [docs/06](../06-tracking/README.md)), sending ([docs/09](../09-signing-and-hardware/README.md)), or the chain-specific address formats ([docs/02](../02-chains/README.md)). Two boundaries to hold throughout: a derived address is not a balance (unknown, not zero, without a chain-data source), and a watch-only export is a privacy exposure even though it cannot spend.
+
+## Terminology
+
+- **Watch-only:** a setup that holds public material only, derives addresses and monitors activity, and cannot sign or spend.
+- **Account public node (xpub/zpub):** the extended public key exported at `m/purpose'/coin'/account'` — after the last hardened step. It derives receiving and change children on non-hardened paths.
+- **One-shot tool (`derive.js`):** derives one address per invocation; the xpub goes over stdin, never in argv.
+- **Daemon (`derive-daemon.js`):** a persistent process speaking newline-delimited JSON (JSONL) on stdin/stdout; it loads Wallet Core once and reuses it.
+- **Allocation:** the application's act of reserving an index for a specific order or customer before deriving its address. Derivation without allocation is how two payments land on one address.
+- **Gap limit:** 20 consecutive unused addresses (BIP-44), after which discovery stops scanning. "Unused" means no transaction history, not zero balance.
+- **Sensitive public material:** an xpub or zpub — public in the cryptographic sense, but capable of exposing every address, balance and customer relationship below it. Handled like confidential data.
+
 ## 1. What watch-only derivation is
+
+In this section you will learn the one idea the whole chapter rests on: a server that creates receiving addresses from public material only, and why its exports are sensitive even though they cannot spend.
 
 Your server creates receiving addresses without becoming a spending wallet. It holds only public material and cannot sign. Treat xpubs and zpubs as **sensitive public material**.
 
+
+Next: §2 explains the hardened boundary the whole design rests on.
 ## 2. BIP-32, hardened derivation and watch-only design
+
+In this section you will learn why the export sits after the last hardened step, what an account public node can and cannot do, and the three export mistakes that destroy the boundary.
 
 BIP-32 has two families of child indices:
 
@@ -19,7 +63,11 @@ Never give the runtime an xprv “just because deriving the address was inconven
 
 The export sits after the last hardened step. With only that public node, your runtime can derive receiving addresses but cannot move sideways into another hardened account or recover a private key. Exporting a root or master public node instead exposes every account reachable from it through non-hardened derivation; it does not make hardened accounts publicly derivable. Exporting a private key destroys the watch-only boundary entirely.
 
+
+Next: §3 runs the one-shot tool and the daemon.
 ## 3. Running the tools
+
+In this section you will learn to run the one-shot tool and the daemon, the exact exit statuses and response shapes, the stdin-only rule for xpubs, and the approved receiving paths for all 20 chains.
 
 The tools live in `tools/hdwallet-gen`. Run the commands below from the repository root.
 
@@ -122,7 +170,11 @@ On the intended success path, the daemon calls `HDWallet.getPublicKeyFromExtende
 
 Core’s [`registry.json`](https://github.com/trustwallet/wallet-core/blob/master/registry.json) records Bitcoin’s HRP as `bc`; [`src/Bitcoin/Entry.cpp`](https://github.com/trustwallet/wallet-core/blob/master/src/Bitcoin/Entry.cpp) implements `validateAddress` using the coin’s address-validation configuration. A `tb1q` address can be accepted by the signing path while being rejected by Bitcoin’s default address-validation path. Do not treat signing acceptance as evidence that the daemon’s validation accepts the address.
 
+
+Next: §3.5 covers TON's separate public-key-only route.
 ## 3.5 TON watch-only via derive-ton.js
+
+In this section you will learn TON's separate watch-only route: a 32-byte Ed25519 public key in, one V4 R2 address out — no mnemonic, no seed, no private key, no xpub, no index.
 
 Single-address generation plus a public-key-only watch-only route via `derive-ton.js` (32-byte Ed25519 public key; one V4 R2 address; no index). This is not xpub-based derivation. No mnemonic, seed or private key is involved. Input must be exactly 64 hex characters, with no `0x` prefix.
 
@@ -130,7 +182,11 @@ Single-address generation plus a public-key-only watch-only route via `derive-to
 echo "<64 hex chars>" | node tools/hdwallet-gen/derive-ton.js
 ```
 
+
+Next: §4 states where an export's authority ends and how discovery works.
 ## 4. Account scope and discovery
+
+In this section you will learn where an export's authority ends, how receiving and change branches differ, which tool derives which branch, and why the gap limit can hide allocated addresses from a recovery scan.
 
 Export after the hardened boundary. The account node is `m/purpose'/coin'/account'`; for the ETH example, export at `m/44'/60'/0'`. Your public runtime derives the remaining non-hardened levels. It does not traverse the hardened levels itself.
 
@@ -151,7 +207,11 @@ Do not infer from this general change-scanning guidance that `/1/i` is a change 
 Wallets stop scanning after a configured number of consecutive unused addresses. The BIP-44 gap limit is `20`; check the receiving wallet’s configured scan limit.
 
 Deriving an address and finding it during a recovery scan are different jobs. A run of unused addresses can stop a scan before later allocated addresses. Successful address generation does not guarantee that a wallet’s recovery scan finds every generated address.
+
+Next: §5 covers allocation — the part no derivation tool can do for you.
 ## 5. Address allocation: the part Bawa cannot solve for you
+
+In this section you will learn why Bawa can calculate an address but cannot know which order it belongs to — and the allocation record, atomic reservation and retry rules that stop two payments landing on one address.
 
 Bawa calculates an address from your account public root, branch and index. It cannot know that order #12345 maps to index 582 unless your application stores that mapping.
 
@@ -177,7 +237,11 @@ Check discovery before allocating ahead. Wallets commonly stop after 20 consecut
 
 An xpub exposes the addresses and balances on its branch. Use references rather than copying the xpub into every allocation record, and never store it alongside a child private key.
 
+
+Next: §6 treats xpubs as the sensitive material they are.
 ## 6. Privacy: xpubs are sensitive public material
+
+In this section you will learn what an xpub exposes, the privacy checklist, the one-leaked-child-key rule, and why exposure has no revocation switch — only migration.
 
 An xpub does not normally let an attacker spend, but anyone holding it can derive many receiving and change addresses below that public node. When payments are observable, this can reveal your account structure, address reuse patterns, payment history, balances and customer relationships.
 
@@ -212,7 +276,11 @@ If an xpub is exposed:
 - Keep monitoring it for late payments, but stop issuing its addresses.
 
 Historical activity remains visible, and migration transactions may link old funds to the new account. If a child private key leaked too, treat it as a spending-key compromise, not merely a privacy incident.
+
+Next: §7 turns the model into two procedures you can run.
 ## 7. The watch-only model
+
+In this section you will learn the watch-only model as procedures: checking the account export, then running one derivation and comparing the result with the originating wallet.
 
 Your receiving server should not need spending authority to tell someone where to pay. An xpub contains a public key plus chain code. You can use it to derive non-hardened child public keys for receiving addresses, but not to derive private keys, recover your spending wallet, recreate its seed or sign a spend. Rebuilding an address list is not restoring spending access.
 
@@ -246,7 +314,11 @@ Compare the returned address with the originating wallet’s address at `m/44'/6
 
 This checks receiving-path agreement for index `5`. It establishes neither a balance nor spending authority.
 
+
+Next: §8 covers extended-key formats and the zpub-only policy.
 ## 8. Extended-key formats and privacy
+
+In this section you will learn the three Bitcoin extended-key formats, why Bawa accepts only a BIP-84 zpub for BTC, and how to compare imports before trusting them.
 
 For Bitcoin mainnet, single-signature accounts:
 
@@ -268,7 +340,11 @@ Treat extended public keys as **sensitive public material**. Export the least yo
 
 Your invoice service may need only a receiving-branch key where the wallet supports it. That export cannot monitor change, so do not label its total as the whole account balance.
 
+
+Next: §9 works the gap limit through two examples.
 ## 9. Gap limits, branches and address-mismatch diagnosis
+
+In this section you will learn the gap-limit rule with two worked examples that show exactly which index a scan reaches and which payment it misses.
 
 Keep three jobs separate: calculating an address, assigning it to a payment and finding its history during a scan.
 
@@ -299,7 +375,11 @@ By index `21`, the scan has seen `20` unused addresses in total, but only one co
 Address derivation has no usage-history requirement. You can use an account xpub to produce a later-index child without scanning earlier ones. Recovery is different: its stopping rule may prevent that index from being examined. Successful generation is not proof of recoverability under default settings.
 
 Treat allocation records as recovery metadata, not evidence of use. Showing an address to a customer does not reset the scan counter. Monitor unused runs and retain the issued range so a range-capable recovery tool can scan it. BIP-44 also calls for you to warn users before address generation exceeds the receiving-chain gap limit.
+
+Next: §10 gives the daemon's JSONL wire format in full.
 ## 10. Daemon JSONL
+
+In this section you will learn the daemon's wire format — the readiness marker, the request fields and their limits, the private-key rejection, error redaction, line handling, and how EOF and SIGTERM behave.
 
 Start the daemon:
 
@@ -378,7 +458,11 @@ When `readline` closes, the daemon sets `process.exitCode` to `0` and sends no s
 If startup fails, the daemon writes `FATAL: <message>` to `stderr` and exits with status `1`. That message is neither JSON nor redacted. Do not assume that collecting `stderr` gives you the same protection as collecting per-request errors.
 
 The daemon does not look up balances, sign, allocate addresses or indices, access the network or derive a change branch. A returned address does not mean your index has been reserved.
+
+Next: §11 lists the daemon's errors and a worked session.
 ## 11. Daemon error handling and boundaries
+
+In this section you will learn the daemon's error table, a worked JSONL session covering the success, bad-index, bad-JSON and private-key cases, and the boundary that the daemon never crosses: no balances, no signing, no allocation.
 
 You receive an error response for a per-line error, and the daemon continues with the next line.
 
@@ -422,7 +506,11 @@ Close stdin or send `SIGTERM` to stop the daemon with exit status `0`.
 
 This is a public-only derivation service. It holds no balances, signs nothing and allocates no indexes.
 
+
+Next: §12 covers service operation and the compare spot-check.
 ## 12. Service operation, one-shot derivation and comparison
+
+In this section you will learn how to run the daemon as a supervised service — the caller-owned pipe pattern, the supervision pitfalls, caller-side retry rules, and the `compare.js` spot-check.
 
 Keep allocation state with your calling application, not the worker process. The daemon is replaceable; the record linking a request to its chain, xpub and index is not.
 
@@ -494,7 +582,11 @@ If the child exits unexpectedly or a pipe breaks, your caller must stop acceptin
 4. For repeat requests, return the saved address or resume that same derivation.
 5. Record failures and abandonment explicitly. Never silently recycle a failed or abandoned index: a missing reply does not establish that the corresponding address was never used.
 
+
+Next: §13 gives the published fixtures to test against.
 ## 13. Validation fixtures
+
+In this section you will find the published positive and negative fixtures to test your implementation against — a BIP-84 zpub with its known addresses, and four rejection vectors, all test data, never for funds.
 
 **Published positive fixtures**
 
@@ -539,7 +631,11 @@ Use these published test vectors for rejection tests, never for funds.
   xpub661MyMwAqRbcEYS8w7XLSVeEsBXy79zSzH1J8vCdxAZningWLdN3zgtU6LBpB85b3D2yc8sfvZU521AAwdZafEz7mnzBBsz4wKY5fTtTQBm
   ```
 
+
+Next: §14 lists the sources for this chapter.
 ## 14. Sources
+
+In this section you will find the sources for extended public keys, BIP-32, SLIP-0132 and the Wallet Core HDWallet API.
 
 - [BitBox extended-public-key page](https://support.bitbox.swiss/en_US/extended-public-key-bitboxapp)
 - [BIP-32](https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki)

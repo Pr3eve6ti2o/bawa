@@ -8,7 +8,30 @@ Evidence baseline: 2026-11-09 (research slices M01–M36; live checks dated 2026
 
 **"Complete" in this guide means the prose is done and checked — never authorisation for real-fund use.**
 
+## Who this guide is for
+
+This guide is for a reader who creates a non-custodial wallet on mainnet with real funds — Bitcoin, Ethereum, TRON and TON — and needs every warning, stop condition, law and record rule, task choice, clone and pin step, generation step, watch-only derivation, comparison, vault, endpoint, fee and security rule written down before anything moves. After reading it you will be able to choose your task, clone and pin the repository, install Node and Python, generate a wallet, derive watch-only addresses, compare public derivations, run the differential test, build the vault and the backup, choose endpoints, track payments, send and sign within the capability boundaries, review fees, apply the security posture, run the tests and the review gates, troubleshoot, update, and read the open-items register (§21, M-01–M-46) — and you will know what is still open before any real funds move.
+
+**Read the warnings first.** The three mainnet warnings (real-money loss, non-custodial responsibility, no inherited assurance) appear in full above and in §2, and before every wallet or recovery-material creation or import route; §§7 and 10 use short-form reminders. If another warning in this guide conflicts with §2, §2 governs. "Complete" in this guide means the prose is done and checked — never authorisation for real-fund use.
+
+**Evidence baseline.** 2026-11-09 (research slices M01–M36; live checks dated 2026-11-09), re-baselined on the money axis 2026-12-01 (DA-024): the web wallet now has offline signing and live EVM broadcast (first mainnet send 2026-11-29, OP Mainnet) and swap execution (§74, 2026-11-30). The code pin is the 2026-11-10 repair commit `e3b65fb832db287fdc8d54794980dd0b3456cc12` (short `e3b65fb8`), decided 2026-11-10 — see §5 and M-33. The rest of this guide remains the pinned 2026-11-09..13 record except where a dated correction says otherwise. This guide is a pinned-baseline document; its pinned values are intentionally not rewritten — re-issue remains a coordinator/owner decision per §5. Guide prose only — no app or UI code. Docs 1–3 remain unchanged as the testnet guide set; they do not cover mainnet.
+
+**Scope.** 21 sections plus the appendix: scope and warnings, law/tax/records, task choice and prerequisites, clone and pin, Node and Python, shared contracts and generation, watch-only derivation, public-derivation comparison, vault/backup/recovery, endpoints, wallet tracking, sending and signing, fees, security posture, testing, review gates, troubleshooting and FAQ, updating, references and evidence provenance, and the open-items register. Read §1–§2 first, then follow the contents in order.
+
+## Terminology
+
+- **Non-custodial:** only you hold the recovery material — there is no reset and no support desk that can recreate lost keys or undo theft.
+- **Pin:** the exact repository commit (`e3b65fb8`) this guide is written against — see §5 and M-33.
+- **Fixture rule:** the rule that published test vectors are the only safe comparison inputs; live secrets are never fixtures.
+- **Stop condition:** a condition that stops the procedure — if any one holds, do not proceed.
+- **Open-items register (§21):** the M-01–M-46 register of what is still open before any real-funds use.
+- **"Complete":** in this guide, the prose is done and checked — never authorisation for real-fund use.
+
+
+Next: Mainnet warnings — read before anything else.
 ## Mainnet warnings — read before anything else
+
+In this section you will find Mainnet warnings — read before anything else.
 
 The three warnings below appear in full here and in §2, and are presented before every wallet or recovery-material creation or import route; §§7 and 10 use short-form reminders. If another warning in this guide conflicts with §2, §2 governs.
 
@@ -30,7 +53,11 @@ The three warnings below appear in full here and in §2, and are presented befor
 
 > **Stop** If you are treating any gate, review or completion as permission to use real funds, stop the mainnet procedure. Do not proceed on that basis; ignoring this stop risks irreversible real-fund loss.
 
+
+Next: Contents.
 ## Contents
+
+In this section you will find Contents.
 
 1. Scope, non-goals and mainnet warnings
 2. Mainnet warnings and stop conditions
@@ -56,7 +83,11 @@ The three warnings below appear in full here and in §2, and are presented befor
 22. Prose credit
 Appendix. UI templates (pointer)
 
+
+Next: 1. Scope, non-goals and mainnet warnings.
 ## 1. Scope, non-goals and mainnet warnings
+
+In this section you will find 1. Scope, non-goals and mainnet warnings.
 
 ### What this guide is and who it is for
 
@@ -92,7 +123,11 @@ Read the sections in order. §2 is the warning home: it contains the full wordin
 
 “Complete” in this guide means that the prose is done and checked—not that real-fund use has been authorised. Nothing in this guide authorises real-fund use.
 
+
+Next: 2. Mainnet warnings and stop conditions.
 ## 2. Mainnet warnings and stop conditions
+
+In this section you will find 2. Mainnet warnings and stop conditions.
 
 This is the guide’s single authoritative warning home. Read this section before any wallet procedure. The warnings are presented before every creation/import route; §2 contains the full warning, while §§7 and 10 use short-form reminders.
 
@@ -139,7 +174,11 @@ Clipboard swappers can replace a correctly copied address with a lookalike match
 
 > **Warning** If you rehearse on mainnet, use only a tiny real amount you can afford to lose; a rehearsal error can lose that amount. The tiny amount does not waive the restoration checks: public outputs and derived account-0 addresses must match their independent comparison targets before funding. If any comparison fails or cannot be made, stop without funding.
 
+
+Next: 3. Law, tax and records.
 ## 3. Law, tax and records
+
+In this section you will find 3. Law, tax and records.
 
 This guide covers Bitcoin, Ethereum, TRON and TON mainnet wallets using real funds. It is technical information, not legal or tax advice. Non-custodial describes control of funds, not a legal or tax conclusion. We have not determined your obligations. Check the rules that apply to you and seek qualified local advice where needed.
 
@@ -262,7 +301,11 @@ The loss modes to keep in view are:
 
 Check your local law and keep records.
 
+
+Next: 4. Choose your task and prerequisites.
 ## 4. Choose your task and prerequisites
+
+In this section you will find 4. Choose your task and prerequisites.
 
 Bawa is a practical open-source reference for HD-wallet generation, watch-only derivation, recovery, tracking and reconciliation—not a hosted wallet, custody service or exchange. The repo's *guide tooling* has **no transaction-construction, signing, broadcast or import tool** — but the example web wallet does: offline signing and EVM broadcast live in `apps/web/src/wallet/send.ts` (first live mainnet send 2026-11-29). This guide is prose only; it does not add those capabilities. [M16-F09]
 
@@ -290,7 +333,11 @@ Gate status below is the **2026-11-09 baseline**, not a statement that the gates
 - [ ] **Backup material and dependencies inventoried before funding.** The seed bundle and its **matching 32-byte data key are a paired dependency**. Stop before funding if either is missing or the recovery dependency inventory is incomplete. [M16-F25] Recovery rehearsal has never been executed: **FAIL — “Unexecuted = FAIL”**. A decrypt round trip is not that rehearsal. [README §18 (README.md:1160-1192 at 56396a20)]
 - [ ] **Rehearsal gates respected.** Follow the ladder: testnet first (**FAIL until executed**) → unfunded mainnet watch-only check → small mainnet receive → small mainnet send → normal use (**not cleared**). The small receive and small send are **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**. Do not advance beyond an unpassed rung. A pass covers only the wallet, chain, network, derivation policy and signing route actually rehearsed. [M27]
 
+
+Next: 5. Clone and pin with a worktree.
 ## 5. Clone and pin with a worktree
+
+In this section you will find 5. Clone and pin with a worktree.
 
 Use a separate worktree so pinning the code does not replace the guide you are reading. At the 2026-11-09 baseline, the old in-place detach silently replaced the corrected README (1243 lines at the `b3814e0b` fix; 1275 lines at the step-4 baseline) with the repair commit’s older README (1019 lines): defect F4. The corrected procedure was verified by a fresh-clone re-run on that date; the README fix is committed at `b3814e0b` (2026-11-10 push).
 
@@ -391,7 +438,11 @@ Use a separate worktree so pinning the code does not replace the guide you are r
 
 **Decided 2026-11-10 — cross-references.** The F4 treatment in Doc 1 §15 and the Android guide at L3732 and L4756 were updated to the worktree procedure in the 2026-11-10 push; those locations no longer carry the old in-place detach.
 
+
+Next: 6. Node and Python installation.
 ## 6. Node and Python installation
+
+In this section you will find 6. Node and Python installation.
 
 For the procedures, see **Doc 1 §6 (Node)** and **Doc 1 §7 (Python)**. Installation runs in the pinned worktree from §5.
 
@@ -402,7 +453,11 @@ Match these repo pins:
 
 **Standing environment note:** verification ran on **Node v24.22.2**, outside the repo range. Node v24 is not a supported configuration (M05/M06; verify2 T1 environment failure). Anything installed outside the pins is untested against the repo.
 
+
+Next: 7. Shared contracts and wallet generation.
 ## 7. Shared contracts and wallet generation
+
+In this section you will find 7. Shared contracts and wallet generation.
 
 ### Shared contracts
 
@@ -490,7 +545,11 @@ The TON fixture uses **V4 R2**, wallet ID **`698983191`**, and the non-bounceabl
 | TRX | `m/44'/195'/0'/0/0` | `TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c` |
 | TON — non-bounceable | `m/44'/607'/0'` | `UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn` |
 
+
+Next: 8. Watch-only derivation and mainnet paths.
 ## 8. Watch-only derivation and mainnet paths
+
+In this section you will find 8. Watch-only derivation and mainnet paths.
 
 On Bitcoin mainnet, Bawa uses the standard BIP-84 native-SegWit account `m/84'/0'/0'`, receiving path `m/84'/0'/0'/0/i`, and `zpub` extended public keys (`0x04b24746`). SLIP-0044 assigns Bitcoin coin type `0`, and SLIP-0132 registers `zpub` for mainnet P2WPKH. None of the documented testnet coin-type/key-version deviation remains on mainnet: `zpub` matches the network. A mainnet wallet with the same mnemonic and passphrase, selecting BIP-84 account `0`, derives the same account. Configure address generation for Bitcoin mainnet, producing `bc1q…` receiving addresses, not `tb1q…`. Mnemonic restoration must select BIP-84 account `0` and use the original passphrase, if any; restoration belongs outside the watch-only environment. [M28 §6.1, Astra A01; M28-003; M28-006; M27 §3.1]
 
@@ -535,7 +594,11 @@ The TON fixture is V4 R2, wallet ID `698983191`. TON generation is in `generate.
 
 A watch-only match proves **address agreement only** for the checked public export, derivation policy and index. It never establishes a balance or receipt of funds. [M04; M27 §3.1] Anything that cannot be verified without spending real funds remains **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**; it must not be inferred from these derivation checks.
 
+
+Next: 9. Public-derivation comparison and.
 ## 9. Public-derivation comparison and differential testing
+
+In this section you will find 9. Public-derivation comparison and differential testing.
 
 ### 1. Set up the whole-address comparison
 
@@ -611,7 +674,11 @@ Use this procedure to find which addresses of a recorded account have history, w
 
 Verification (2026-11-12, `muse-vm`, T14 lane): run against the published BTC fixture `zpub` with the patched daemon. The receiving branch found used addresses at index 0 (32 transactions) and index 1 (2 transactions), then 20 consecutive unused addresses (index 2–21) and stopped after index 21; the change branch found no used addresses and stopped after index 19 (20 consecutive unused). Evidence: T14 lane `evidence/discovery-full-scan.log`. [M-41]
 
+
+Next: 10. Vault, backup and recovery.
 ## 10. Vault, backup and recovery
+
+In this section you will find 10. Vault, backup and recovery.
 
 Part A covers vault and backup custody. The repo’s `seed.enc.json` bundle and the Web draft browser vault are different stores; Android’s Keystore-bound vault has its own loss modes. Part B covers recovery. The three warnings in §2 still apply.
 
@@ -864,7 +931,11 @@ In the Web/Android flows, import skips the backup gate. Android’s three-word q
 
 > **Stop** If import or quiz completion lets you proceed without satisfying the required full, ordered 24-word re-entry, do not treat the backup gate as passed. Keep the funding gate closed until the re-entry and recovery requirements are met; relying on UI progress instead risks funding a wallet whose recovery has not been demonstrated.
 
+
+Next: 11. Endpoints and connectivity.
 ## 11. Endpoints and connectivity
+
+In this section you will find 11. Endpoints and connectivity.
 
 These changes target `Pr3eve6ti2o/bawa` at `56396a20`. They are edits to make and review, not evidence that a checkout already uses mainnet.
 
@@ -1133,7 +1204,11 @@ Funding carries **wrong network, wrong address, wrong amount, stuck transaction 
 - M-35 — Separately authorised, reviewed small-amount rehearsal: scope and recorded outcome.
 - M-43 — Explorer paid-plan links and price verification; prices UNVERIFIED and omitted.
 
+
+Next: 12. Wallet tracking and payment monitoring.
 ## 12. Wallet tracking and payment monitoring
+
+In this section you will find 12. Wallet tracking and payment monitoring.
 
 These are the mainnet observation steps for `Pr3eve6ti2o/bawa` at `56396a20`, adapting `docs/06` and `docs/07`.
 
@@ -1634,7 +1709,11 @@ The loss modes for a funded attempt remain **wrong address, wrong network, wrong
 - M-04 — TON non-automatic reconciliation procedure for null-TXID records.
 - M-35 — Separately authorised wallet-specific rehearsal steps, agreed tiny amount, fee, receipt evidence and funded execution.
 
+
+Next: 13. Sending and signing: capability.
 ## 13. Sending and signing: capability boundaries
+
+In this section you will find 13. Sending and signing: capability boundaries.
 
 This section states what sending and signing Bawa and the drafts can and cannot do. It contains no send procedure for any chain. TON is generation-only in the repository: it can be received, not sent, from Bawa or the drafts. A reader who funds TON must withdraw through an external wallet; an end-to-end external withdrawal workflow is unconfirmed (M-39), and @ton/ton is the documented expert-assisted route. Nothing in this section authorises a send, and no send has been exercised on any network.
 
@@ -1912,7 +1991,11 @@ Balance responses have a separate failure mode. The draft’s `TonTestnetAdapter
 
 **Prevention and stop:** preserve UNKNOWN until txid reconciliation resolves it, and establish the account and network before relying on a balance. Never treat a stale value as current spendable funds. Stop while submission state, network identity or balance freshness remains unresolved; missing history and successful zeroes do not remove that stop condition. See §14 and §17.
 
+
+Next: M-04 reconciliation procedure (verified.
 ## M-04 reconciliation procedure (verified without spending)
+
+In this section you will find M-04 reconciliation procedure (verified without spending).
 
 An unknown outcome is not permission to resend. For any future send implementation, record the signed bytes and intended destination and amount at send time, together with the txid (TRX), or the sender address and seqno (TON). Save these records before submission so independent lookup remains possible after a timeout, interrupted session or lost response.
 
@@ -1976,7 +2059,11 @@ That status applies to the capabilities described here, including native transfe
 - Enforce refusal of undecodable signing data and undisclosed approvals, permits or unlimited allowances (§17, §21).
 - Resolve the absence of a reviewed small-amount procedure. Deferred acceptance plans are not that procedure (§17, §21).
 
+
+Next: 14. Fees and transaction-cost review.
 ## 14. Fees and transaction-cost review
+
+In this section you will find 14. Fees and transaction-cost review.
 
 ### Eight common requirements
 
@@ -2532,7 +2619,11 @@ TRON's successful USDT `balanceOf` dry-run supports view-call energy arithmetic:
 
 Evidence: `docs/mainnet/evidence/t32-probe-2026-11-12.json` and `docs/mainnet/evidence/t32-smoke-2026-11-12c.json`. No register row is cleared or re-opened by this work: M-07, M-08 and M-44 stay RESOLVED on their settled questions and M-09 stays OPEN.
 
+
+Next: 15. Security posture and threat model.
 ## 15. Security posture and threat model
+
+In this section you will find 15. Security posture and threat model.
 
 This section supplies analysis and links back to [§2](#2-mainnet-warnings-and-stop-conditions), the warning home; it never replaces §2 or competes with it. Here, the threat model maps routes to loss of funds or recovery access, the scope of that loss and the controls to apply.
 
@@ -2810,7 +2901,11 @@ Do not assume that a control available on one platform or route applies elsewher
 
 These are compensating behaviours, not fixes for the missing controls. They do not remove the vaults’ limits.
 
+
+Next: 16. Testing and independent verification.
 ## 16. Testing and independent verification
+
+In this section you will find 16. Testing and independent verification.
 
 The evidence baseline for this section is **2026-11-09**. Later checks need their own dated records. Component results do not, by themselves, pass a release gate or complete a recovery rehearsal. (M06; M27 §2.4.)
 
@@ -2922,7 +3017,11 @@ The following are **the guide's pinned wallet policies**, not finality guarantee
 
 Recheck these policies against current chain documentation and retain the sources and review date before relying on them for mainnet checks. An endpoint probe does not validate a confirmation policy, and neither check establishes receipt or spending behaviour. (M28-OI-02; M28-OI-03; M16-F36; M16-F42.)
 
+
+Next: 17. Mainnet review gates.
 ## 17. Mainnet review gates
+
+In this section you will find 17. Mainnet review gates.
 
 A review gate ties a decision to an observable check, required evidence and a stop condition. This section is the locally authoritative mainnet gate catalogue; §21 records its open items. Describing a check, adding a register entry or finishing a procedure does not perform the check.
 
@@ -3157,7 +3256,11 @@ A shared issue requires **two scope-specific rows**: an **OI row in Doc 3** and 
 
 **README §18 (README.md:1160-1192 at 56396a20) is a testnet-only gate catalogue, not mainnet authorisation.** References to it may support testnet scope only. This section defines the local mainnet gates, and §21 records their outstanding work without turning missing checks into passes.
 
+
+Next: 18. Troubleshooting and FAQ.
 ## 18. Troubleshooting and FAQ
+
+In this section you will find 18. Troubleshooting and FAQ.
 
 Baseline: 2026-11-09, `main` head `56396a20`.
 
@@ -3266,7 +3369,11 @@ An exposed seed requires migration to independent keys. Changing a PIN or app pa
 
 For this baseline, use the repo-pinned **Node 22.23.4**. The declared range is `>=22 <23`; Node `v24.22.2` is outside it. (M05, M06)
 
+
+Next: 19. Updating and rebuilding.
 ## 19. Updating and rebuilding
+
+In this section you will find 19. Updating and rebuilding.
 
 ### Update rule
 
@@ -3318,7 +3425,11 @@ For **every funded attempt**, re-measure mainnet fees, minimums and the total-lo
 
 A small spend **does not cap the consequences of exposing a funded seed**. A separate rehearsal wallet can test procedure/tool compatibility, but cannot renew proof of the actual funded wallet’s backup. (M16-F20)
 
+
+Next: 20. Primary references and evidence.
 ## 20. Primary references and evidence provenance
+
+In this section you will find 20. Primary references and evidence provenance.
 
 ### How to read the references
 
@@ -3435,7 +3546,11 @@ Every value in Doc 4 must retain a trace to its supporting slice and finding, ve
 
 **Before publication, re-run the link table against the guide’s final link list and inspect destination content again.** Carry **2026-11-09** with the baseline link evidence, and record any subsequent check under its actual check date. Update the verdicts and access caveats from that re-check: a link live at the baseline can move. [M31 open item 7]
 
+
+Next: 21. Mainnet open-items register.
 ## 21. Mainnet open-items register
+
+In this section you will find 21. Mainnet open-items register.
 
 This register records mainnet-scope questions and risks for Bawa at [`56396a20`](https://github.com/Pr3eve6ti2o/bawa/tree/56396a20). It follows the re-checked register (M35 re-check addendum, dated 9 November 2026 — a local working file, not part of this guide), retaining its evidence locators. Read it alongside Doc 3’s register (ANDROID-GUIDE.md, Consolidated open-items register, L5274). [README §18 (README.md:1160-1192)](https://github.com/Pr3eve6ti2o/bawa/blob/56396a20/README.md#L1160) is a **testnet-only gate catalogue — not mainnet authorisation**.
 
@@ -4513,11 +4628,19 @@ R01 re-check 2026-11-12 (Sol, API 2; base tip `3cfd5d2`): the in-app TON watch-o
 
 **Item 32 and O-M35-1 are CLOSED** by this re-check: all 36 slices landed and were re-checked. **O-M35-2 STANDS in part:** the re-check re-adjudicated every §3 item and re-verified each R/H row’s evidence, but did not re-run any source slice’s first-hand evidence — live probes, greps and code reads remain the source slices’ own. **O-M35-3 STANDS:** no mainnet procedure in this register was executed; every H-row is a rehearsal specification, not a verified procedure; no real funds were spent, by rule. **O-M35-4 STANDS:** “Larger amounts” and fee figures are deliberately absent. No amount, fee or price in this register is publishable as current — the guide must teach on-screen checks and reader-affordable-loss amounts, never a figure from this research.
 
+
+Next: Appendix — UI templates (pointer).
 ## Appendix — UI templates (pointer)
+
+In this section you will find Appendix — UI templates (pointer).
 
 Doc 4 carries no UI appendix of its own. For UI guidance, see the appendices of Doc 2 (WEB-GUIDE.md, Appendix — Optional pre-existing UI templates, L1032) and Doc 3 (ANDROID-GUIDE.md, Appendix — Optional pre-existing UI templates, L5384). Those appendices are vetted for testnet; mainnet vetting open. No template coverage is claimed here, and no UI is created in this guide: UI comes from a pre-existing template only, and if none is available, no UI is created.
 
+
+Next: 22. Prose credit.
 ## 22. Prose credit
+
+In this section you will find 22. Prose credit.
 
 The prose of this mainnet wallet guide was drafted with the assistance of GPT-6-Astra, an external language model accessed through AgentRouter. The drafting drew on the findings of the mainnet research programme (36 research agents, M01–M36) and the Bawa repository (`Pr3eve6ti2o/bawa` at `56396a20`).
 

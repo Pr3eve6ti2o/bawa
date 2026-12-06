@@ -7,7 +7,17 @@
 > **Prices and limits:** every figure names its check date. A figure older than its check date, or changed on the provider's page, needs a re-check before you rely on it. Never pay from a figure in this guide without opening the provider's own pricing page first.
 > **Rule this guide follows:** one home per fact. The full tier detail for each service lives where a reader of that service looks — RPCs in [docs/13](13-wallet-app-architecture/README.md#live-services-the-app-is-built-from), history indexers in [docs/06](06-tracking/README.md#3-rpc-is-not-an-indexer), prices in [ADR-0007](adr/0007-price-feed-provider.md). This guide summarises those entries and links to them; it does not copy their numbers a second time. The one thing that lives only here is the per-chain decision table (§3): one row per payable chain, Free and Paid side by side.
 
+## Who this guide is for
+
+This guide is for a reader who builds or runs a Bawa wallet and needs every step written twice — once for someone with no money to spend (Free) and once for someone who can pay (Paid). After reading it you will be able to choose in 30 seconds, read the per-service decision tables, find your chain in the per-chain table, understand the five blocked chains and the BSC/Base lesson, copy the setup, and know what the live wallet actually uses — and the re-check rule that governs every figure.
+
+**How to read the figures.** Every figure names its check date. A figure older than its check date, or changed on the provider's page, needs a re-check before you rely on it. Never pay from a figure in this guide without opening the provider's own pricing page first. This guide summarises the tier entries and links to them; it does not copy their numbers a second time. The one thing that lives only here is the per-chain decision table (§3).
+
+**Scope.** This guide covers free and paid options per chain and per service for the 30 payable chains. It does not cover derivation, signing or the app architecture — those live in [docs/01](../01-fundamentals/README.md), [docs/09](../09-signing-and-hardware/README.md) and [docs/13](../13-wallet-app-architecture/README.md). No step ends in a dead end, and no step says "sign up for X" without saying whether X is free.
+
 ## Words used in this guide
+
+In this section you will find the words used in this guide — RPC, indexer, keyless, free key, paid, CU/credits, rate limit, SLA, CORS and self-host — defined in short before they are used.
 
 Short meanings first. Every other word in this guide is plain English.
 
@@ -22,11 +32,19 @@ Short meanings first. Every other word in this guide is plain English.
 - **CORS.** A browser rule: a web page may only call a server that allows it. An endpoint that works from `curl` can still be blocked in a browser. The wallet runs in a browser, so CORS matters here.
 - **Self-host.** Run the software yourself on your own server. Free in licence terms; you pay the server bill and the work of keeping it running.
 
+
+Next: the one rule.
 ## The one rule
+
+In this section you will learn the one rule: never write — or follow — a single generic 'use an RPC' line. Each chain and each service gets its own free, paid, limit and fallback.
 
 Never write — or follow — a single generic "use an RPC" line. For each chain and each service, this guide says which option is free, which is paid, what the limit is, and what to do when the free tier runs out. The reason is the BSC and Base lesson (§5): what is free on one chain is paid on another. A generic line hides exactly the fact that decides whether your wallet works.
 
+
+Next: choosing in 30 seconds.
 ## 1. Choose in 30 seconds
+
+In this section you will learn to choose in 30 seconds: three questions, and the tables do the rest.
 
 Answer three questions. The tables below do the rest.
 
@@ -34,7 +52,11 @@ Answer three questions. The tables below do the rest.
 2. **Which chains?** Find each chain in the per-chain table (§3). A chain you need that is not in §3 is either balance-only (the five blocked chains, §4) or derive-only (an address with no live data at all — see [docs/02](02-chains/README.md)).
 3. **What breaks first?** For a personal wallet, history breaks first: free history indexers are the tightest free tier. For a wallet many people use, prices break first: the keyless CoinGecko pool is shared with the whole internet. Plan the paid step for the thing that breaks first, not for everything at once.
 
+
+Next: the per-service decision tables.
 ## 2. Per-service decision tables
+
+In this section you will find the per-service decision tables — RPC, history and explorer API, price feed, gas, token list and verification, swap quotes, buy and on-ramp keys, running your own indexer, and the free data sources the wallet does not call yet.
 
 Each table has the same shape: what the service is, the Free way, its limit, the Paid way, and what to do when Free runs out. Full tier detail lives in the linked home doc; the figures below are the short form, with their check dates.
 
@@ -148,7 +170,11 @@ Two Free data sources belong in this guide even though the wallet does not call 
 | DeFiLlama Bridges (bridge-route data) | No key; lists bridge routes with fee and time per route | No limit is recorded in this record — check DeFiLlama's docs before relying on one | None documented | Nothing to buy. The wallet does not call it yet; it is the Free source for comparing cross-chain routes on the Swap screen (follow-up) |
 | DeFiLlama Yields (staking data) | No key; staking APY data | No limit is recorded in this record — check DeFiLlama's docs before relying on one | None documented | Nothing to buy. The wallet does not call it yet; it is the Free source for staking data, for a future Earn tab (the wallet has no staking UI) |
 
+
+Next: the per-chain decision table.
 ## 3. Per-chain decision table — the 30 payable chains
+
+In this section you will find the per-chain decision table for the 30 payable chains — one row per chain, Free and Paid side by side, EVM and non-EVM.
 
 A chain is "payable" when a payment page can take it: the payer page can check the payment on that chain. That is 30 chains: the 26 with verified history at the 2026-12-04 allowlist decision, plus Aptos, Starknet, BSC and Base, which joined the same day. All 87 chains can receive; only these 30 can be checked. The set is `availableFor('history')` in `apps/web/src/wallet/chains.ts`, and the registry agrees (`registry/capabilities.json`: history `IMPLEMENTED_AND_VERIFIED` for the same 30).
 
@@ -194,7 +220,11 @@ How to read a row: **Free RPC** is the exact endpoint the wallet calls, in order
 | Aptos (aptos) | `https://fullnode.mainnet.aptoslabs.com/v1/`, `https://api.mainnet.aptoslabs.com/v1/` | Aptos Labs indexer GraphQL (`https://api.mainnet.aptoslabs.com/v1/graphql`), keyless anonymous, 40,000 CU per 300 seconds per IP (probed 2026-12-04) | A keyed Aptos plan (no tier recorded in this repo — check the Aptos developer docs) | `https://explorer.aptoslabs.com` | CoinGecko → CoinLore → Coinbase |
 | Starknet (starknet) | `https://starknet-mainnet.drpc.org`, `https://starknet.drpc.org` | Starkscan keyless JSON-RPC `starknet_getEvents` (`https://starkscan.co/rpc/v0_10/SN_MAIN`, probed 2026-12-04) | None recorded in this repo — if the keyless endpoint stops answering, Starknet history needs a new indexer (owner decision) | `https://starkscan.co` | CoinGecko → CoinLore → Coinbase |
 
+
+Next: the five blocked chains.
 ## 4. The five blocked chains — no free history, and no verified paid route
+
+In this section you will learn about the five blocked chains — opBNB, Metis, Fantom, Mode and Hemi — which have no free history and no verified paid route.
 
 Five chains have no working history indexer at all, free or keyed, in this repo: **opBNB, Metis, Fantom, Mode, Hemi**. Each was probed and no keyless public history indexer answers for it (opBNB: Etherscan V2 502s; Metis: explorers 504, and the Andromeda explorer sends no CORS header so a browser cannot read it; Fantom: Etherscan V2 dropped the chain id, Blockscout 503; Mode: explorer API answered 503, probed 2026-12-01; Hemi: Blockscout 404s every `/api/v2/addresses/*` route, probed 2026-12-01). Their history stays blocked, never faked.
 
@@ -202,7 +232,11 @@ What works Free on those chains today: balances. The public RPCs in §3's shape 
 
 The cheapest paid route: **none is verified in this repo, so none is named here.** The options are an Etherscan API key or another indexer — but whether a paid key covers opBNB, Metis, Fantom, Mode or Hemi at all is a coverage question, not a price question. Do not pay for a key until you have checked that it covers the exact chain id you need (opBNB 204, Metis 1088, Fantom 250, Mode 34443, Hemi 43111). Unblocking one of the five is an owner decision, because it is a keyed service, and code work: there is no env var or config file to drop a key into for these chains today. The full probe record is in [docs/06](06-tracking/README.md#3-rpc-is-not-an-indexer).
 
+
+Next: the BSC and Base lesson.
 ## 5. The BSC and Base lesson — the same wallet, two different answers
+
+In this section you will learn the BSC and Base lesson: what is free on one chain is paid on another, so a generic 'use an RPC' line hides exactly the fact that decides whether your wallet works.
 
 This is the example the whole guide is built around. BSC and Base look alike — both EVM, both in the payable set, both with a free public RPC — and their history answers are completely different.
 
@@ -212,7 +246,11 @@ This is the example the whole guide is built around. BSC and Base look alike —
 
 Both chains went live the same day (2026-12-04) with keys provided by the owner, probed live against known funded addresses. The code is in `apps/web/src/wallet/adapters/nodereal.ts` (BSC) and `apps/web/src/wallet/adapters/ankr.ts` (Base); the evidence constants are `HISTORY_EVIDENCE_2026_12_04_BSC` and `HISTORY_EVIDENCE_2026_12_04_BASE` in `apps/web/src/wallet/chains.ts`.
 
+
+Next: the copy-pasteable setup.
 ## 6. Copy-pasteable setup
+
+In this section you will find the copy-pasteable setup: the env file with every key the wallet can take, the BSC and Base history requests, the other keyless history endpoints, and the playbook for when the free tier runs out.
 
 ### 6.1 The env file — every key the wallet can take
 
@@ -323,7 +361,11 @@ Do these in order. Do not jump to paying.
 5. **Only then, pay — for the exact chain.** Buy the paid tier of the provider that serves the chain you need (§3, Paid route column). Check the provider's own pricing page on the day you pay, and check that the plan covers your chain id. The Blockscout PRO / Base trap (§5) is the mistake this step exists to prevent.
 6. **Re-check the figure and re-date it.** A price or limit in this guide is a snapshot with a check date. If the provider's page disagrees with this guide, the page wins and this guide must be corrected.
 
+
+Next: what the live wallet actually uses.
 ## 7. What the live wallet actually uses — checked, not claimed
+
+In this section you will find what the live wallet actually uses — checked against the code and the live site, not claimed.
 
 Checked against the code at main `e3b89f10` and the live site (serves `index-C4hFKQHl.js`):
 
@@ -333,11 +375,19 @@ Checked against the code at main `e3b89f10` and the live site (serves `index-C4h
 - **The wallet throttles itself.** Free tiers are tight, so the app caps itself: 4 concurrent network calls on refresh, 3 read retries then stop, 1,100 ms between TonCenter requests, prices fresh for 10 minutes with no polling timer, DexScreener batched at 30 addresses per call. Full list: [docs/13](13-wallet-app-architecture/README.md#live-services-the-app-is-built-from) ("Rate limits the app itself enforces").
 - **History is never faked.** A chain with no working indexer shows history blocked. A price no source can quote shows "unavailable". A balance that cannot be read keeps the last good value and says so. Nothing in this wallet shows a zero or a made-up number where the truth is "I don't know".
 
+
+Next: the re-check rule.
 ## 8. Re-check rule
+
+In this section you will learn the re-check rule that governs every figure in this guide.
 
 Every price and limit in this guide carries a check date. The rule, from [docs/03 §10](03-tools-and-repositories/README.md#10-canonical-pricing-note): a figure older than its stated check date, or changed on the vendor's page, triggers a re-check. Re-check against the vendor's current published pricing, re-date the snapshot, and never supply a revised price without a source check. If the vendor's page disagrees with this guide, the page wins.
 
+
+Next: the sources.
 ## Sources
+
+In this section you will find the sources for this guide, including the negative verdicts for the tools that do not appear in it.
 
 - Code: `apps/web/src/wallet/chains.ts` (chain records, endpoints, history evidence constants), `apps/web/src/wallet/adapters/` (`nodereal.ts`, `ankr.ts`, `starknet.ts`, `evm.ts`, `index.ts`), `apps/web/src/wallet/payment-chains.ts` (the 30-chain payable set), `apps/web/src/wallet/price-fallbacks.ts` (price order), `registry/chains.json` (87 chains, 174 RPC endpoints), `registry/capabilities.json` (history `IMPLEMENTED_AND_VERIFIED` for 30 chains).
 - Docs: [docs/13](13-wallet-app-architecture/README.md#live-services-the-app-is-built-from) (RPC provider entries), [docs/06](06-tracking/README.md#3-rpc-is-not-an-indexer) (history indexer entries), [ADR-0007](adr/0007-price-feed-provider.md) (price terms), [docs/03 §10](03-tools-and-repositories/README.md#10-canonical-pricing-note) (pricing rule), [CREATE-THIS-SPEC §2](CREATE-THIS-SPEC.md#2-chains--87-not-13-not-22-not-84) (chain counts and RPC verification), [CREATE-THIS-SPEC §7](CREATE-THIS-SPEC.md#7-prices--coingecko-first-never-coingecko-only) (prices), [CREATE-THIS-SPEC §20](CREATE-THIS-SPEC.md#20-owner-configured-api-keys-and-the-relay-proxy--i-have-a-key-what-do-i-do-2026-11-28-docs-audit-lane-a) (keys and proxy).

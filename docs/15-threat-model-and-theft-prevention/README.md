@@ -27,7 +27,30 @@ Explanation.
 - [What no solution prevents](#what-no-solution-prevents)
 - [Sources](#sources)
 
+## Who this chapter is for
+
+This chapter is for a holder of a self-custody wallet who needs the threats named plainly — phishing, fake apps, SIM swap, address poisoning, malware, supply-chain compromise, weak generation — and the free and paid fixes that answer them. After reading it you will be able to establish your threat model and trust boundary, respond to recovery-material exposure, recognise the attack patterns that actually steal funds, apply the fixes mapped to each threat, work the personal security checklist for your risk level, and run the incident-response playbook when something goes wrong.
+
+**Prerequisites.** Read [docs/01](../01-fundamentals/README.md) (what the recovery material is and why it matters) and [docs/08](../08-security-recovery/README.md) (backup, recovery, incident response) first. Read [SECURITY.md](../SECURITY.md) for the wider threat model, trust boundaries, secret-handling rules and known limitations — this chapter is the explanation around it, not a replacement.
+
+**Scope.** This chapter covers the threat model and theft prevention for a self-custody holder: threats, exposure response, malware, supply chain, weak generation, review and recovery status, what not to buy or do, fixes mapped to threats, checklists by risk level, incident response, and what no solution prevents. It is an explanation, not a promise: the last section states plainly what no solution prevents. Nothing in this chapter authorises mainnet use on its own — the funding gates live in [docs/08](../08-security-recovery/README.md) and [docs/16](../16-security-decision-guide/README.md).
+
+## Terminology
+
+- **Threat model:** the explicit list of who might attack you, how, and what they gain. Without one, every defence looks equally important and the expensive ones win by default.
+- **Trust boundary:** the line across which secret material must not cross — between your recovery material and everything else (devices, apps, people, networks).
+- **Phishing:** a message or site that tricks you into revealing recovery material or approving a malicious action, by impersonating someone you trust.
+- **Address poisoning:** an attack that plants a look-alike address in your history so you copy it instead of the real one.
+- **Clipboard hijacking:** malware that replaces an address in your clipboard between copy and paste.
+- **SIM swap:** an attack that takes over your phone number to defeat SMS-based authentication.
+- **Blind signing:** approving a transaction you cannot read or verify — signing what the screen shows without knowing what it does.
+- **Recovery-material exposure:** any event where a mnemonic, passphrase, private key or data key may have been seen by someone or something else. Exposure has no revocation switch; the response is migration, not deletion.
+
+
+Next: establishing the threat model and trust boundary.
 ## Establish the threat model and trust boundary
+
+In this section you will learn to establish your threat model and trust boundary — the threats to treat as real when you install, update, restore or use a wallet, and how to maintain the boundary.
 
 Treat mnemonic phishing, fake wallet apps and browser extensions, social engineering, SIM swap, address poisoning and clipboard hijacking as threats when you install, update, restore or use a wallet. Handle Bawa’s wallet recovery material with an explicit trust boundary. Read [docs/SECURITY.md](../SECURITY.md) for the wider threat model, trust boundaries, secret-handling rules and known limitations.
 
@@ -105,7 +128,11 @@ Watch for unexplained history entries, near-matching addresses, or differences b
 
 Isolate and rebuild a device showing clipboard substitution before reusing it. If funds were sent, preserve the transaction ID and contact an identifiable receiving service through its official channel; do not assume that the funds can be recovered. Do not treat history spam alone as evidence that keys have leaked.
 
+
+Next: responding to recovery-material exposure.
 ## Respond to recovery-material exposure
+
+In this section you will learn how to respond when recovery material may have been exposed — the response is migration, not deletion.
 
 Treat any disclosed mnemonic or private key as permanently compromised. If fake software may have exposed recovery material, stop wallet activity on the affected device.
 
@@ -119,7 +146,11 @@ Remove and report fake apps or extensions to the store. Clean or rebuild the aff
 
 Do not describe recovery as tested until you have executed a rehearsal on a clean install and recorded it.
 
+
+Next: malware on your machine.
 ## Malware on your machine
+
+In this section you will learn how malware on your machine threatens a wallet, and what to do about it.
 
 Treat keyloggers, clipboard hijackers, infostealers and abused remote-access tools as threats when you generate, recover or use a wallet on an infected machine. Account for malicious downloads, including cracked software and counterfeit extensions, as routes of infection. Expect greater risk with untrusted downloads on a daily-use machine, and allow for permanent loss of all wallet funds if secrets are copied or payment addresses replaced. [1](https://coinspaid.com/knowledge-base/hot-wallet-hacks-and-risks/)
 
@@ -129,7 +160,11 @@ Check for addresses changing after pasting, unfamiliar extensions, unexpected re
 
 > **Warning:** Mnemonic plaintext can be exposed during generation or recovery despite encryption at rest, which protects stored ciphertext only. JavaScript and WebAssembly memory handling offers no cryptographic guarantee of perfect zeroisation. Disconnect an affected machine and use a separate, trusted environment. Generate a fresh wallet and move remaining funds. Do not reuse the exposed mnemonic. Rebuild the infected machine and rotate other exposed credentials.
 
+
+Next: supply-chain compromise.
 ## Supply-chain compromise
+
+In this section you will learn how a supply-chain compromise threatens a wallet, and how to limit the damage.
 
 Account for tampered dependencies, malicious updates and fake releases as threats to both maintainers and holders. Treat unverified distribution routes as a credible risk, because a compromised component can expose funds belonging to many holders.
 
@@ -139,7 +174,11 @@ Do not treat a version range as evidence of a tested dependency graph. Keep Trus
 
 Check for unexplained dependency changes and signature or checksum failures. Stop affected releases, quarantine suspect devices or packages, and notify affected holders. Rebuild from independently verified inputs. Treat mnemonics handled by compromised software or hardware as exposed, and use a separate, trusted environment to generate fresh wallets and move remaining funds.
 
+
+Next: weak generation and weak entropy.
 ## Weak generation and weak entropy
+
+In this section you will learn why weak generation and weak entropy are a threat in themselves, and what strong generation requires.
 
 Treat untrusted or flawed generation software as a risk of predictable or already-known seeds. Account for the possibility of permanent loss from flawed generators or predictable secrets even when the wallet appears to work normally. Expect little protection from a short or guessable mnemonic passphrase if the mnemonic leaks.
 
@@ -151,7 +190,11 @@ Check for pre-supplied mnemonics, unexplained randomness sources, published gene
 
 > **Warning:** Re-encrypting backups cannot repair predictable seeds or weak mnemonic passphrases. Changing the mnemonic or its passphrase creates different keys and does not protect funds at existing addresses. Additional dice entropy cannot repair existing keys or make malicious software trustworthy. Generate an entirely new wallet in a separate, trusted environment with fresh entropy generated according to the rule above and a long, randomly generated passphrase if you use one. Move remaining assets, stop using the old addresses and do not reuse the suspect mnemonic.
 
+
+Next: reviewing recovery status.
 ## Review and recovery status
+
+In this section you will learn to review your recovery status: physical theft and loss, cloud backup and digital-copy leaks, exchange and custody failure, and malicious transaction approval and blind signing.
 
 Require an external security review of Bawa before treating it as production custody infrastructure.
 
@@ -189,14 +232,22 @@ Use Bawa’s dedicated directory for wallet secrets. Note that Bawa applies rest
 - **Check:** Look for unknown spenders, unexpected unlimited allowances, requests for blind signing and unexplained token transfers.
 - **Recovery:** Revoke suspect approvals through an independently verified tool and move at-risk funds if necessary. If keys have also leaked, migrate to a wallet with a newly generated seed.
 
+
+Next: what a holder should not buy or do.
 ## What a holder should NOT buy or do
+
+In this section you will learn what a holder should not buy or do — the purchases and habits that cost money without adding security.
 
 - **No paid seed-recovery service.** Do not hand recovery material to an operator.
 - **No cloud seed vault marketed as safe.** Marketing claims do not satisfy Bawa’s offline-backup boundary.
 - **No second-hand or reseller hardware device.** Buy directly from the maker and initialise it yourself; reject pre-set recovery words.
 - **No recovery software that asks for the seed outside your own device.** Recovery entry belongs on your own trusted offline device or signer, never a website, support chat, remote session or online tracker.
 
+
+Next: the fixes mapped to threats.
 ## Fixes mapped to threats
+
+In this section you will learn the fixes mapped to each threat: the layered setup, the free fixes, the paid fixes, the paid help, and the setup, recovery and before-signing checklists.
 
 Use **signing and hardware** for signer setup and **security and recovery** for recovery procedures.
 
@@ -269,7 +320,11 @@ Prices change; check the vendor's current pricing before choosing.
 - [ ] For a transfer, send a small test amount first and confirm receipt with the recipient.
 - [ ] Repeat all checks for the remainder, even after a successful test transfer.
 
+
+Next: the personal security checklist by risk level.
 ## Personal security checklist by risk level
+
+In this section you will learn the personal security checklist by risk level — small holder, serious holder, business or treasury — so you do what your risk level requires and nothing you do not need.
 
 The levels are cumulative. The small-holder baseline is mandatory, regardless of balance.
 
@@ -309,7 +364,11 @@ A compromised seed has no reset mechanism. Create a replacement wallet on a fres
 
 - [ ] **Expected result:** A tested signing quorum, named signers with separate devices, a completed external review, scan findings with accountable owners and an incident plan that identifies who must act.
 
+
+Next: the incident-response playbook.
 ## Incident-response playbook
+
+In this section you will learn the incident-response playbook: contain first, then choose trusted-device recovery or fresh-seed migration, and escalate to the maintainers.
 
 ### Contain first
 
@@ -334,7 +393,11 @@ A private vulnerability-disclosure channel is published in the repository: root 
 
 > **Warning:** Sharing wallet or account secrets can expose funds or accounts. Keep mnemonics, passphrase values and recovery codes out of the report. Check the report for those secrets before sending it.
 
+
+Next: what no solution prevents.
 ## What no solution prevents
+
+In this section you will learn, honestly, what no solution prevents — the residual risks that remain after every fix in this chapter.
 
 Keep the residual limits in view rather than treating the combined setup as complete theft prevention.
 
@@ -343,7 +406,11 @@ Keep the residual limits in view rather than treating the combined setup as comp
 - **Later theft, copying or deterioration:** A successful recovery rehearsal does not prevent these losses, and losing the correct BIP-39 passphrase can strand funds. Maintain offline copies with physical access controls and keep passphrase values separate. Check the records through an executed, recorded clean-install rehearsal before treating recovery as tested.
 - **Completed theft:** Revocation cannot reverse completed theft, alerts do not block transfers, and service controls cannot restrain a stolen wallet key. Review permissions and use withdrawal allow-lists where offered. Respond to alerts and follow the incident-response playbook when compromise is suspected.
 
+
+Next: the sources.
 ## Sources
+
+In this section you will find the sources for this chapter.
 
 1. <https://tangem.com/en/blog/post/how-to-protect-crypto-from-phishing/>
 2. <https://www.purevpn.com/blog/protect-crypto-wallet-from-malware-and-phishing-attacks/>

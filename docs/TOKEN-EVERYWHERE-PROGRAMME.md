@@ -11,7 +11,26 @@ the AgentRouter API is stopped by owner order; all work is hands-on Muse.
 Branch: `panel-rebuild/token-everywhere`, off `panel-rebuild/token-gaps`
 `f065128`. Merged into token-gaps at `c8af598` (see "Pushes" below).
 
+## Who this record is for
+
+This record is for a reader who needs the evidence for the Token-Everywhere Programme: the owner's order point by point, the per-lane results (Lanes 1–5 and 7), the merge, the per-chain coverage, the gates and CDP re-verification on the merged tree, the pushes, and the open items. After reading it you will be able to state each lane's outcome, which chains token sending and receiving cover, and what is still open.
+
+**Owner order.** 2026-11-24 ~04:49 IST (with the Bitget Wallet Receive ETH card screenshot): Add Token is broken, verified marks are missing, token send/receive must work on all chains, the mobile homepage must show complete token names, and the Receive QR must become a full card. Lane 7 (Scan QR) added by Orion as a follow-up task the same day. Coordinator: Orion (subagent, hands-on Muse). Sol calls: 0 made / 0 landed / 0 failed — the AgentRouter API is stopped by owner order; all work is hands-on Muse.
+
+**Currency note.** This record is from 2026-11-24, retained as written. Since then, open items 1–3 are resolved: (1) Lane 7 Scan QR was executed — see `docs/SCAN-QR-FIX.md` (branch `panel-rebuild/scan-qr-fix`, `b59d1f4`, merged into token-gaps as `2e8f128`); the live-camera confirmation on the owner's phone (item 5) is still open. (2) The PNG share path now draws the full QR card (QR-card programme, 7 templates A–G, 1080 px export). (3) SOL sending now works — the Solana signer was replaced with `@solana/web3.js`, so native SOL and SPL USDC sign offline and verify in the browser (expansion programme, `192e53b`); the "SOL (SPL) — Not available" row in the per-chain coverage table below describes 2026-11-24, not today. Items 4 (token balances load only via the dashboard) and 6 (review/sign CDP-unverified for funded flows) are still open — update 2026-12-01: item 6 is closed by the first live mainnet send (2026-11-29, OP Mainnet); item 4 and item 5 are still open. This is a programme record, not a guide — read it as evidence of what happened, in the order it happened.
+
+## Terminology
+
+- **Lane:** one workstream (1–5, 7) with its own result in the programme.
+- **Verified mark:** the mark that shows a token is verified — missing before this programme, present everywhere after Lane 1.
+- **Per-chain coverage:** the table of which chains token sending and receiving cover, and what is offline-signing-only versus broadcast-live.
+- **CDP re-verification:** re-checking the merged tree in a live browser (Chrome DevTools Protocol) as a user sees it.
+
+
+Next: the currency note.
 ## Currency note (2026-11-28, Lane A docs audit, token-gaps `ceade79`)
+
+In this section you will find the currency note (2026-11-28): what has changed since the 2026-11-24 record.
 
 This record is from 2026-11-24, retained as written above. Since
 then, open items 1–3 are resolved: (1) Lane 7 Scan QR was executed
@@ -27,7 +46,11 @@ per-chain coverage table below describes 2026-11-24, not today.
 Items 4 (token balances load only via the dashboard) and 6
 (review/sign CDP-unverified for funded flows) are still open. (Update 2026-12-01, docs-refresh Lane D: item 6 is closed — the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250), proving review, sign and broadcast for a funded flow. Item 4 and item 5 (live-camera confirmation, the owner's phone) are still open.)
 
+
+Next: the owner's order.
 ## The owner's order, point by point
+
+In this section you will find the owner's order, point by point.
 
 1. **Add Token is broken + verified mark everywhere.** Typing a random
    ticker like "sushi" in Add Token failed to add, and nothing showed
@@ -48,7 +71,11 @@ Items 4 (token balances load only via the dashboard) and 6
 7. **Lane 7 — Scan QR fix.** The owner reports Scan QR is not working.
    (See "Lane 7 — BLOCKED" below.)
 
+
+Next: the per-lane results.
 ## Per-lane results
+
+In this section you will find the per-lane results — Lanes 1–5 and 7.
 
 ### Lane 1 — Add Token by ticker + verified mark everywhere: DONE
 Commit `7e1da67` (worktree commit `c1b9aa3`). 14 files, +1149/−112
@@ -228,7 +255,11 @@ retries once with `{video:true}` on constraint errors, distinguishes
 surfaces `play()` failures. Live camera on the owner's phone is NOT
 provable on the VM — the owner must confirm it on their phone.
 
+
+Next: the merge.
 ## The merge
+
+In this section you will find the merge — how the programme landed in token-gaps.
 
 Cherry-picked onto `panel-rebuild/token-everywhere` (`31012a6`, which
 already holds the BSC native-send fix) in order: Lane 3 `2548a09`,
@@ -253,7 +284,11 @@ then merge fix `c92e2fd`.
   its verified spans got the same `whitespace-nowrap` as the other two
   sites.
 
+
+Next: the per-chain coverage.
 ## Per-chain coverage
+
+In this section you will find the per-chain coverage: token sending and token receiving, chain by chain.
 
 ### Token sending (offline signing only; EVM broadcast live since 2026-11-29, other chains broadcast stays disabled)
 
@@ -277,7 +312,11 @@ then merge fix `c92e2fd`.
 | TRX (TRC-20, plain-address QR + Bawa link) | Works | CDP-verified (no payment-URI standard exists for TRON) |
 | BTC / LTC / DOGE | Not applicable | No tokens |
 
+
+Next: the gates.
 ## Gates (merged tree, Node 22)
+
+In this section you will find the gates on the merged tree, run with Node 22.
 
 - `tsc --noEmit` 0 · `npm run build` 0 (palette audit passed) ·
   **vitest 1,944 passed / 5 skipped / 0 failed, 94 files** · `eslint` 0.
@@ -287,7 +326,11 @@ then merge fix `c92e2fd`.
   absent from the install) — fixed by a fresh `npm ci`, not a code
   change.
 
+
+Next: the CDP re-verification.
 ## CDP re-verification (merged tree)
+
+In this section you will find the CDP re-verification of the merged tree.
 
 Merge-lane CDP agent, on `panel-rebuild/token-everywhere` at `c92e2fd`
 (before the programme-record commit). Rebuilt with Node 22, served
@@ -385,7 +428,11 @@ heavy CoinGecko 429s / price-feed errors in console noise; balances show
 "Price error" / "Could not load balance" accordingly. No page exceptions
 beyond a CSP `frame-ancestors` meta warning.
 
+
+Next: the pushes.
 ## Pushes
+
+In this section you will find the pushes — where the programme landed.
 
 - `panel-rebuild/token-everywhere`: `c8af598` (7 commits from `31012a6`:
   BSC fix + 5 lanes + 1 merge fix + programme record). Verified by fresh
@@ -397,7 +444,11 @@ beyond a CSP `frame-ancestors` meta warning.
   fresh ls-remote. Main's code still has no web wallet — the code lives
   on `panel-rebuild/token-gaps`.
 
+
+Next: the open items.
 ## Open items / follow-ups
+
+In this section you will find the open items and follow-ups.
 
 1. **Lane 7 (Scan QR) is BLOCKED** — needs the owner's explicit go-ahead
    to execute inside its worktree. Diagnosis + fix spec are delivered

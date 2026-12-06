@@ -6,7 +6,13 @@ last-updated: 2026-11-28
 
 # Further reading
 
-Reference. Use the specifications as the authority on requirements, not as evidence of what Bawa implements.
+> **Scope:** reference. Primary specifications, Wallet Core sources, vendor documentation and community research to consult alongside this guide set. Use the specifications as the authority on requirements, not as evidence of what Bawa implements: a specification being listed here means Bawa's design was checked against it, not that Bawa implements all of it.
+>
+> **Link availability** was checked on 9 November 2026 and re-checked on 28 November 2026 (all 24 links HTTP 200, verified first-hand on loud-stone). Known exceptions and verified alternatives are noted alongside the affected links. Availability is not evidence of what Bawa implements — a link resolving says the page exists, nothing about the code.
+>
+> **What you will be able to do after reading this page:** find the primary source for any standard a guide cites, find the upstream Wallet Core release the repo pins, and find vendor and community material on hardware signing, multisig, and custody models.
+>
+> **Safety rule for the whole page:** before relying on anything here, re-check current implementation behaviour. Never put a real mnemonic, seed or private key into any example or test.
 
 ## Contents
 
@@ -24,8 +30,8 @@ Use these specifications as the authority on requirements, not as evidence of wh
 | [BIP-32](https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki) | Check the requirements for deriving a deterministic tree of wallet keys from a seed. |
 | [BIP-39](https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki) | Check how entropy becomes a mnemonic phrase and how the words, with an optional passphrase, produce a seed. |
 | [BIP-44](https://github.com/bitcoin/bips/blob/master/bip-0044.mediawiki) | Review the five path levels for multi-account wallets: purpose, coin type, account, change and address index. |
-| [BIP-49](https://github.com/bitcoin/bips/blob/master/bip-0049.mediawiki) | Check the requirements in the canonical BIP-49 specification. |
-| [BIP-86](https://github.com/bitcoin/bips/blob/master/bip-0086.mediawiki) | Check the requirements in the canonical BIP-86 specification. |
+| [BIP-49](https://github.com/bitcoin/bips/blob/master/bip-0049.mediawiki) | Check the requirements for SegWit wrapped in P2SH (nested SegWit, `3…` addresses) — the derivation purpose `49'`. |
+| [BIP-86](https://github.com/bitcoin/bips/blob/master/bip-0086.mediawiki) | Check the requirements for Taproot key-path derivation (purpose `86'`, `bc1p…` addresses). |
 | [BIP-174](https://github.com/bitcoin/bips/blob/master/bip-0174.mediawiki) | Review PSBT's structure for carrying unsigned transactions, signing data and partial signatures between wallet tools. |
 | [SLIP-39](https://github.com/satoshilabs/slips/blob/master/slip-0039.md) | Check the requirements for Shamir-based mnemonic shares, with 20 words for 128-bit secrets and 33 words for 256-bit secrets. Note (9 November 2026): the GitHub blob link returned HTTP 429 (rate-limiting, not dead); the same file via https://raw.githubusercontent.com/satoshilabs/slips/master/slip-0039.md returned HTTP 200. |
 | [Bitcoin Core descriptors](https://raw.githubusercontent.com/bitcoin/bitcoin/master/doc/descriptors.md) | Check output-script notation, including script types, ways to express keys and checksum rules. |
@@ -37,7 +43,7 @@ Use these specifications as the authority on requirements, not as evidence of wh
 
 ## Bawa and upstream Wallet Core
 
-Use these for integration guidance on multi-coin wallet creation and import, address derivation and signing, not as a guarantee of Bawa's behaviour. Do not expect Wallet Core itself to handle network communication.
+Use these for integration guidance on multi-coin wallet creation and import, address derivation and signing, not as a guarantee of Bawa's behaviour. Do not expect Wallet Core itself to handle network communication — it derives keys and signs; the network is the application's job.
 
 | Source | How to use it |
 | --- | --- |
@@ -49,7 +55,7 @@ Use these for integration guidance on multi-coin wallet creation and import, add
 
 ## Vendor documentation
 
-Treat these as the vendors' descriptions of their own products and claims, not as independent verification.
+Treat these as the vendors' descriptions of their own products and claims, not as independent verification. A vendor page says what the vendor's product does; it does not prove Bawa does it, and it does not prove the vendor's claim is the best way to do it.
 
 | Source | How to use it |
 | --- | --- |
@@ -61,10 +67,12 @@ Treat these as the vendors' descriptions of their own products and claims, not a
 
 ## Community research
 
-Use this for experience and explanation, not as a specification.
+Use this for experience and explanation, not as a specification. Community writing explains and compares; it does not define requirements, and a claim in it needs a primary source before it is relied on.
 
 | Source | How to use it |
 | --- | --- |
 | [MPC wallets explainer](https://www.bitcoin.com/wallet/what-is-an-mpc-wallet/) | Compare MPC threshold signing with Shamir secret sharing and multisig, and examine why custody depends on who owns and controls the shares. |
 
-Before relying on anything here, re-check current implementation behaviour. Never put a real mnemonic, seed or private key into any example or test.
+## Next step
+
+For the specifications Bawa relies on as canonical references — the same BIPs plus the SLIPs, EIPs, and the Trust Wallet registry pins — see [References](REFERENCES.md). For how the BIPs above are applied to derivation paths, see [guide 04, Wallet Generation](04-wallet-generation/README.md).

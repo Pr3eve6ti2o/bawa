@@ -2,7 +2,26 @@
 
 > **Scope note (2026-12-01, Phase 4 Lane 4E):** this review is a Phase 9 snapshot of the Phases 6–7 checkout and carries no date; the scope figures below are stale in places (see the corrections in place) — the tree now has 39 files under `apps/web/src/ui/` (33 under `ui/components/` + 6 support files), on-device derivation is bound (Step 6, CoreAddressDeriver, `f0a85aa`) and `QrCodeImage` is used (`PortfolioScreens.kt:833`).
 
+## Who this review is for
+
+This review is for a reader who needs the accessibility position of the two starters — what is strong, what is missing, what states are required, and what is recommended. After reading it you will be able to state the web findings and the Android findings (strengths and gaps for each), the required states, and the recommendations — and the evidence limit that bounds every claim.
+
+**Scope note (2026-12-01, Phase 4 Lane 4E).** This review is a Phase 9 snapshot of the Phases 6–7 checkout and carries no date; the scope figures below are stale in places (see the corrections in place) — the tree now has 39 files under `apps/web/src/ui/` (33 under `ui/components/` + 6 support files), on-device derivation is bound (Step 6, CoreAddressDeriver, `f0a85aa`) and `QrCodeImage` is used (`PortfolioScreens.kt:833`).
+
+**Evidence limit.** This document assesses the supplied descriptions of the code. The checkout was not inspected. Component-level observations can be recorded, but an independently verified screen-by-screen review and state mapping cannot be claimed. The following checks were not carried out: no screen-reader run on either platform; no keyboard-only run; no automated axe or Lighthouse run; no colour-contrast measurement. Neither starter has automated accessibility tests. This is a limited review, not a test report or a claim of WCAG 2.2 AA conformance.
+
+## Terminology
+
+- **WCAG 2.2 AA:** the reference standard, with AA as the target.
+- **Strengths / Gaps:** what each platform already does well, and what is missing — per platform, in the sections below.
+- **Required states:** the states (loading, empty, error, disabled, focus) that every screen must handle accessibly.
+- **Limited review:** an assessment of the supplied descriptions of the code — not a test report, and not a claim of WCAG 2.2 AA conformance.
+
+
+Next: the scope.
 ## Scope
+
+In this section you will learn the scope — the two starters as committed in Phases 6–7, and the evidence limit.
 
 Phase 9 uses WCAG 2.2 as the reference standard, with AA as the target.
 
@@ -22,7 +41,11 @@ The following checks were **not** carried out:
 
 Neither starter has automated accessibility tests. This is a limited review, not a test report or a claim of WCAG 2.2 AA conformance.
 
+
+Next: the web findings.
 ## Web findings
+
+In this section you will find the web findings — strengths and gaps.
 
 ### Strengths
 
@@ -39,7 +62,11 @@ Neither starter has automated accessibility tests. This is a limited review, not
 - Receive renders its QR code with `qrcode.react`. There is no explicit text alternative beyond the address text beside it. That address is a useful alternative way to obtain the value; the QR’s purpose and its relationship to the address still need to be made explicit or deliberately treated as redundant.
 - Toast notifications have not been asserted to be announced. Using sonner/toast components is not evidence that each notification reaches assistive technology appropriately; this is unverified, not a finding that all toasts are silent.
 
+
+Next: the Android findings.
 ## Android findings
+
+In this section you will find the Android findings — strengths and gaps.
 
 ### Strengths
 
@@ -54,7 +81,11 @@ Neither starter has automated accessibility tests. This is a limited review, not
 - The bare placeholder text `QR` gives no further explanation or useful alternative. (Correction 2026-12-01, Phase 4 Lane 4E: on-device derivation IS bound — Step 6, CoreAddressDeriver, `f0a85aa` — and `QrCodeImage` IS used: `PortfolioScreens.kt:833` renders `QrCodeImage(addressResult.address, size = 200)` from a derived address. The 'no address on-device, no generated QR' gap no longer describes the tree.)
 - No large-text or font-scaling check was performed. Clipping, truncation, wrapping and access to actions at larger system text sizes remain unchecked.
 
+
+Next: the required states.
 ## Required states
+
+In this section you will learn the required states.
 
 `docs/14` §5.1 requires loading, empty, stale, locked, gate-failed and error states.
 
@@ -73,7 +104,11 @@ The supplied description establishes textual locked, empty and error states on W
 
 This mapping is outstanding. Inspect all 14 screen implementations on each platform and replace every unverified entry with a source location or **MISSING**. The component inventory alone cannot establish compliance with the state contract.
 
+
+Next: the recommendations.
 ## Recommendations
+
+In this section you will find the recommendations.
 
 In priority order; all items are **OPEN**, with **no owner**.
 

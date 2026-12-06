@@ -46,7 +46,28 @@ Mark the checks listed as not run above `blocked-unverified`.
 - [Compare release bytes as well as test results](#compare-release-bytes-as-well-as-test-results)
 - [Reader checklist](#reader-checklist)
 
+## Who this chapter is for
+
+This chapter is for a reader who verifies Bawa — using Trust Wallet Core 4.9.3 as the reference engine and bip_utils as the independent verifier, publishing fixtures, comparing public outputs, and keeping every release gate blocked until it has its own evidence. After reading it you will be able to explain why Bawa uses an independent verifier, state what should be compared, read the Trust Wallet registry without collapsing identifiers, run the differential fixtures, and work the verification, negative-testing and CI checklists.
+
+**Prerequisites.** Read [docs/01](../01-fundamentals/README.md) (derivation) and [docs/02](../02-chains/README.md) (per-chain paths) first. The verification record above is dated 2026-11-08 against `754721cd`, partially verified, with the currency notes stating what has changed since — the body is a dated record except where a 2026-11-28, 2026-12-01, 2026-12-02, 2026-12-04 or 2026-12-05 update is marked inline. Checks listed as not run are `blocked-unverified`, not passed.
+
+**Scope.** This chapter covers Trust Wallet Core integration and independent verification only. It does not cover the registry's interpretation ([docs/12](../12-chain-registry-and-assets/README.md)), the tool map ([docs/03](../03-tools-and-repositories/README.md)) or operations ([docs/10](../10-operations-and-testing/README.md)). The live position has moved since the verification date: the first live mainnet send succeeded 2026-11-29, in-browser offline signing is implemented, and mainnet broadcast is implemented for EVM chains — the verification note above records the updates.
+
+## Terminology
+
+- **Reference engine:** Trust Wallet Core 4.9.3 — the implementation Bawa trusts for keys, derivation, addresses and signing. It is the engine under test, not the verifier.
+- **Independent verifier:** bip_utils 2.12.3 — a separate implementation used to check the reference engine's outputs against the same published vectors. Agreement between two independent implementations is evidence; agreement with itself is not.
+- **Differential fixture:** a published test vector (mnemonic, seed, path, expected address or key) run through both implementations and compared. A fixture that only one side ran is not a differential check.
+- **Anchor:** a published, independently known value (an address, a key, a test-vector output) that a derivation must reproduce exactly.
+- **Negative fixture:** a published invalid input (a private key where a public key is required, a bad checksum, a wrong version) that the implementation must reject.
+- **Release gate:** a check that must have its own recorded evidence before a release proceeds. A gate without evidence is blocked.
+
+
+Next: Trust Wallet Core.
 ## Trust Wallet Core
+
+In this section you will learn the derivation and oracle sources the wallet is built from, and how Core fits the verification setup.
 
 Bawa uses `@trustwallet/wallet-core` as its reference wallet-crypto engine.
 
@@ -98,7 +119,11 @@ References:
 
 **Derivation test vectors — adopted vectors, not adopted code.** The cross-checks against the published go-ethereum-hdwallet and hd-wallet-derive vectors live in `tests/mainnet-derivation-vectors.test.mjs`; only the vectors were adopted, not the tools' code (hd-wallet-derive is GPL-3.0, so its code must not be copied into this MIT-licensed repo).
 
+
+Next: why Bawa uses an independent verifier.
 ## Why Bawa uses an independent verifier
+
+In this section you will learn why one implementation, however mature, is not enough — and what an independent verifier adds.
 
 `bip_utils` independently implements BIP-32, BIP-39, BIP-44, BIP-49, BIP-84, BIP-86, SLIP-0010, CIP-1852 and many chain-specific key/address systems.
 
@@ -118,7 +143,11 @@ Wallet Core   bip_utils
 
 This is intentionally a test boundary, not a second production wallet engine.
 
+
+Next: what should be compared.
 ## What should be compared
+
+In this section you will learn exactly what should be compared between the two implementations — and what a comparison does not prove.
 
 Use public deterministic fixtures:
 
@@ -130,7 +159,11 @@ Use public deterministic fixtures:
 
 Never place a real production mnemonic, seed, xprv, hardware seed, or wallet backup in CI.
 
+
+Next: the Trust Wallet registry.
 ## Trust Wallet registry
+
+In this section you will learn to read the Trust Wallet registry — and what it does and does not establish about Bawa's support.
 
 Wallet Core publishes [`registry.json`](https://github.com/trustwallet/wallet-core/blob/master/registry.json) and [registry-field documentation](https://github.com/trustwallet/wallet-core/blob/master/docs/registry-fields.md).
 
@@ -148,9 +181,17 @@ Use the registry to understand implementation compatibility. Do not treat it as 
 
 ## `@hdwallet/core`
 
+In this section you will learn what `@hdwallet/core` is and what it is for in this verification setup.
+
+Next: `@hdwallet/core`.
+
 The npm package is a broad TypeScript HD-wallet project, but its current published page states that it is still under development and not ready for production use. Bawa therefore does not use it in the security-critical runtime.
 
+
+Next: the release rule.
 ## Release rule
+
+In this section you will learn the release rule: what must be true before a release proceeds.
 
 A release should be supported by:
 
@@ -167,7 +208,11 @@ clean-install CI
 ```
 
 Where no independent implementation or published vector exists, document the limitation instead of implying equivalent assurance.
+
+Next: the differential fixtures.
 ## Verification, differential fixtures
+
+In this section you will learn the differential fixtures themselves — the Ripple fixture and shared settings, the provisional public nodes and TRX anchor, the agreed comparison paths, and the captured evidence with the pending Core run.
 
 Use Trust Wallet Core **4.9.3** as Bawa's reference engine, matching the repository pin qualified by R08 on 2026-11-12 and applied by E02 on 2026-11-13. The former reference engine, **4.9.2** (tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, published 2026-11-06, npm registry returned 200), is a GitHub prerelease. At commit `754721cd`, the tools still pinned **4.8.4**; the current revision installs **4.9.3**. Keep bip-utils in the test layer and identify the Core version for each verification run.
 
@@ -252,7 +297,11 @@ To capture the Core side, run `node generate.js` from `tools/hdwallet-gen` on a 
 
 Keep the fixtures **ineligible** until both sides are captured and diffed under the documented shared settings. Do not claim either a match or a mismatch with Wallet Core while its results remain uncaptured.
 
+
+Next: the published anchors and negative fixtures.
 ## Published anchors and negative fixtures
+
+In this section you will learn the published anchors and negative fixtures: the BIP-84 anchors, the Hardhat anchor, the published negative test vectors, and the fixture and parity gaps that remain.
 
 Use these published fixtures only as test vectors, never for funds. Keep each mnemonic, passphrase, path, address (or extended key) and source together. Never pair one fixture's words with another fixture's address.
 
@@ -335,7 +384,11 @@ The upstream WASM parity corpus exists (`wasm/tests/` at tag 4.9.2, 22 files). N
 
 Do not require a separate Sepolia address fixture, because ETH addresses are network-agnostic. The BTC testnet fixture is the re-encoded Bawa address `tb1qpsp72plnsqe6e2dvtsetxtww2cz36ztmrqny67` (witness program `0c03e507f38033aca9ac5c32b32dce56051d097b`, from `m/84'/0'` index 0); the standards `m/84'/1'` witness program `01c252d7b62c638895aa976479d608a14eb9daf3` encodes to `tb1qq8p994ak933c39d2jaj8n4sg598tnkhnyk5sg5` (D31, 2026-11-08) (encoding arithmetic verified exact; fixture-seed derivation not independently re-derived here). With the same BIP-39 passphrase, a testnet wallet restricted to discovery under `m/84'/1'/…` derives a different account subtree and will not find Bawa's existing addresses or their spending keys there; those remain recoverable from the same seed using Bawa's `m/84'/0'/0'/…` path and testnet address encoding.
 
+
+Next: verification and testing.
 ## Verification and testing
+
+In this section you will learn the verification and testing rules: require independent agreement, use the reference engine and the independent verifier, and keep the comparison boundary public.
 
 Transaction construction and offline signing exist in the built apps, via Trust Wallet Core 4.9.3 (`apps/web/src/wallet/send.ts` — `signBtcOffline`, `signEvmOffline`, `signTrxOffline`, `signTonOffline`, `signSolOffline`, `signSplOffline`; the generalised EVM signer covers all 61 EVM chains (60 with native send; Filecoin, `evmChainId` 314, has no native send)). Broadcast is implemented for EVM chains via the single Send tap (DECISIONS.md §73) — the first live mainnet send succeeded 2026-11-29; non-EVM chains still cannot broadcast; devnet TON test sends ran on `panel-rebuild/devnet-temp`. (The "no transaction construction or signing implementation" sentence below is the 2026-11-08 record, superseded.)
 
@@ -385,7 +438,11 @@ python3 test/differential_test.py
 - Only public outputs in the comparison artefacts.
 - bip-utils confined to tests, with no import by runtime wallet-generation code.
 
+
+Next: independent verification and chain fixtures.
 ### Independent verification and chain fixtures
+
+In this subsection you will learn the independent-verification and chain-fixture requirements: the standards coverage, the open release gates, and how to add one eligible chain fixture.
 
 `bip_utils` is pinned to **2.12.3** for verification tests. It provides a separate implementation against which to check the Trust Wallet Core generator. The runtime generation code does **not** import it.
 
@@ -449,7 +506,11 @@ If no compatible independent implementation is documented, describe any publishe
 - [ ] Runtime generation still free of `bip_utils` imports.
 - [ ] A coverage record limited to this case, without marking the full-vector, chain-wide or TON release gates complete.
 
+
+Next: negative and security testing.
 ### Negative and security testing
+
+In this subsection you will learn the negative and security tests — the inputs the system must reject, and the attacks it must survive.
 
 Work in a disposable directory, away from live wallets. Use published [BIP-32 vectors](https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki#test-vectors), [BIP-39 reference tests](https://github.com/trezor/python-mnemonic/tree/master/tests) and [NIST AES-GCM vectors](https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program/cavp-testing-block-cipher-modes#GCMVS), plus published recovery fixtures in the supported format. Use published invalid vectors where available; otherwise corrupt disposable copies without generating new secrets. Obtain replacement credentials only from published vectors. Never print secret fields.
 
@@ -499,7 +560,11 @@ Unless noted below, rejection means a non-zero CLI exit or explicit library erro
 
 **Expected result:** a completed expected-versus-actual record for every run, safe rejection of invalid inputs, the BIP-39 passphrase exception recorded correctly, unchanged protected files and no disclosed secrets or unauthenticated plaintext. Unrun cases remain unverified.
 
+
+Next: integration testing.
 ### Integration testing
+
+In this subsection you will learn the integration tests: establish the successful path first, then deliberately interrupt the flow.
 
 Run the allocator, provider adapter, tracker and database together, including background workers where enabled. Use an isolated database, a controlled clock and replay at the RPC/indexer boundary, rather than replacing internal components. A production tracker is a distributed system as well as a blockchain client.
 
@@ -541,7 +606,11 @@ Restore the baseline between independent cases. Redelivery is normal; duplicate 
 - [ ] Provider recovery catching up to the expected chain state.
 - [ ] Auditable reorg handling and explicit late-payment outcomes.
 
+
+Next: CI discipline and build verification.
 ### CI discipline, reproducible checks and build verification
+
+In this subsection you will learn the CI discipline — reproducible checks, build verification, one record per release gate, and how to record Bawa's differential check accurately.
 
 Use the repository pin, Trust Wallet Core **4.9.3**, in CI (upgraded 2026-11-13, E02). Trust Wallet Core **4.9.2** (tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, published 2026-11-06, npm registry response 200) is the version the D21 EIP-1559 demonstration ran on; it is a GitHub prerelease, not the pin, and it does not supersede `4.9.3`. The 4.9.3 qualification run is complete (Doc 4 section 21 M-21, R08; applied by E02).
 
@@ -587,7 +656,11 @@ Retain the complete log and successful exit status, together with the candidate 
 
 Limit the claim supported by that line to the comparisons the script actually performed. Do not treat it, by itself, as establishing complete BIP-32/BIP-39 vector coverage, chain coverage, offline operation, reproducibility or security review. Do not change any of those records merely because the reference check passed.
 
+
+Next: comparing release bytes as well as test results.
 #### Compare release bytes as well as test results
+
+In this subsection you will learn why comparing release bytes matters as well as test results — a test pass on different bytes is not a pass on the release.
 
 In community build practice, reproducibility means that independent builders following the same instructions from the same source obtain byte-identical output. Anyone should be able to rebuild the release and compare it with the published artefact. This is release-engineering practice, not a guarantee provided by BIP-32 or BIP-39.
 
@@ -603,7 +676,11 @@ An unsigned checksum can detect an accidental transfer error, but it cannot auth
 
 When comparing projects, explicitly record **“no documented reproducible-build procedure”** where that is the case. A source repository, installation guide or lockfile is not a substitute for a documented rebuild-and-compare process.
 
+
+Next: the reader checklist.
 #### Reader checklist
+
+In this subsection you will find the reader checklist for this chapter.
 
 - [ ] **Confirm the exact revision before installing.** Compare `git rev-parse HEAD` with the intended full commit ID and record the match. A branch name or release label alone is not an exact revision.
 - [ ] **Authenticate any signed tag or commit.** Obtain the maintainer’s key through a separate trusted channel before checking the signature. Bawa publishes no signing key in the repository. Do not claim that a signed tag or commit is verified unless you have authenticated that key and successfully checked the exact object.

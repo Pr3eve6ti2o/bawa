@@ -1,12 +1,23 @@
 # Credits
 
-The full credits list for Bawa. The root [README](../README.md) links here.
+## What this file is
 
-Bawa stands on open-source work. The repositories below are the ones the
-repo survey of 2026-11-29 surfaced as what Bawa uses, builds on, or learns
-from. Licences were read from each repo's licence file or the survey's
-licence verification. GPL and AGPL entries are study-only and are never
-bundled; repos with no licence file are not reused.
+The full credits list for Bawa. The root [README](../README.md) links
+here.
+
+Bawa stands on open-source work. The repositories below are the ones
+the repo survey of 2026-11-29 surfaced as what Bawa uses, builds on,
+or learns from. Licences were read from each repo's licence file or
+the survey's licence verification. The tables distinguish four kinds
+of relationship, and the distinction matters: a repo Bawa *uses* is a
+dependency or a called service; a repo Bawa *learns from* is a
+reference whose patterns were studied; a repo marked *study-only* was
+read and never bundled; and a repo marked *NOT adopted* was evaluated
+and deliberately not taken. GPL and AGPL entries are study-only and
+are never bundled; repos with no licence file are not reused — a
+repository without a licence grants no permission to reuse its code,
+so "no licence file" is treated as "do not reuse", not as "free to
+use".
 
 ### Web wallet
 
@@ -30,6 +41,18 @@ bundled; repos with no licence file are not reused.
 | [jup-ag/jupiter-swap-api-client](https://github.com/jup-ag/jupiter-swap-api-client) | Solana swap API — Bawa uses the API, not the client (no licence file in the repo) | No licence file |
 | GoPlus Security API (via the goplus-okx-plugin) | Study/reference only — NOT called by the web app; no GoPlus call in `apps/web/src` (only this row, a MAINNET-GUIDE research line, a DECISIONS "not reused" note, and one comment in `scripts/verify-token-bitget.mjs`) | No licence file |
 
+Reading notes for the web-wallet table. *ERC-7730* is the clear-signing
+standard: metadata that lets a wallet show a human-readable
+description of what a contract call will do, instead of raw hex. The
+1inch spot-price aggregator and the GoPlus Security API are both
+explicitly study-only — the survey checked the web app's source and
+found no call to either, and the rows say so precisely so that a
+future reader does not assume a dependency that does not exist. The
+Jupiter entry is the opposite case: Bawa uses the Jupiter swap *API*
+(the HTTP service), not the client library, and the client repo has
+no licence file — so the client is not reused. GoPlus likewise has no
+licence file, which is one more reason it stays study-only.
+
 ### Android wallet
 
 | Repo | What Bawa uses / learns | Licence |
@@ -39,6 +62,14 @@ bundled; repos with no licence file are not reused.
 | [Kr1ptal/ethers-kt](https://github.com/Kr1ptal/ethers-kt) | EVM fee history + Solana fee RPCs in Kotlin | Apache-2.0 |
 | [norsehorse-dev/QuorumPonyAndroid](https://github.com/norsehorse-dev/QuorumPonyAndroid) | Kotlin Shamir backup reference | Apache-2.0 |
 | [muun/apollo](https://github.com/muun/apollo) | BIP-21 parsers; `BitcoinUri.kt` is the port source | MIT |
+
+*PSBT* (Partially Signed Bitcoin Transaction) is the standard format
+for passing a Bitcoin transaction between a watch-only builder and a
+separate signer. *Shamir backup* is the scheme that splits a secret
+into shares, any threshold of which can reconstruct it. The bdk-ffi
+entry is a *candidate*, not an adopted dependency — it is credited
+because it was evaluated as the BTC stack option, and the evaluation
+itself is part of the record.
 
 ### Bot API
 
@@ -63,6 +94,14 @@ bundled; repos with no licence file are not reused.
 | [go-telegram/bot](https://github.com/go-telegram/bot) | Bot framework if the bot is Go | MIT |
 | [nessshon/aiogram-tonconnect](https://github.com/nessshon/aiogram-tonconnect) | TON Connect for a Python bot | MIT |
 | [xep1x/telegram-bot-payments](https://github.com/xep1x/telegram-bot-payments) | Telegram Stars payments reference | MIT |
+
+The bot-API table lists alternatives as well as adoptions: fastify
+and hono are both API-server options, grammY / aiogram / go-telegram
+are the same framework choice in three languages. Crediting an
+alternative is not claiming it is used — the "What Bawa uses / learns"
+column says which role each entry played, and the conditional
+wording ("if the bot is Python", "if the bot is Go") marks the ones
+that were evaluated but not chosen.
 
 ### Future features
 
@@ -101,11 +140,30 @@ bundled; repos with no licence file are not reused.
 | [trailofbits/echidna](https://github.com/trailofbits/echidna) | Test tooling: fuzzing, CI only, not bundled | AGPL-3.0 |
 | [Reservoir SDK](https://www.npmjs.com/package/@reservoir0x/reservoir-sdk) | NFTs: display + actions (npm package only; repo not locatable) | MIT |
 
+The "NOT adopted" rows in this table are decisions, not gaps. The
+1inch fusion and cross-chain SDKs, Blockaid and Tenderly are all
+*keyed* services: they need an owner-approved API key before they can
+be used, and no such key has been approved. Until the owner approves a
+key, they stay not adopted — and the spec sections cited (§27.6, §20)
+are where the key requirement is recorded. The slither and echidna
+rows carry the AGPL-3.0 licence with an explicit "CI only, not
+bundled" note: an AGPL tool may be run in CI, but its code must never
+be bundled into the shipped wallet, because AGPL's copyleft would
+then apply to the bundle. The safe-modules row is LGPL-3.0 with
+"call-the-contracts, not bundled": the wallet calls the deployed
+contracts, it does not ship the library. The Reservoir SDK row notes
+that only the npm package could be located, not the repository — so
+the licence is recorded from npm, and the repo link is absent rather
+than guessed.
+
 ### Study references — read, not used
 
 These repos were read for patterns only. Their code is not in Bawa and
 their licences would block use, so they are credited here as study
-references, not as dependencies.
+references, not as dependencies. The distinction is the point of this
+section: a reader who sees a repo named in a credits file reasonably
+assumes its code is in the product. For these six, it is not, and the
+section exists to say so explicitly.
 
 | Repo | What was learned | Licence |
 | --- | --- | --- |
@@ -115,6 +173,18 @@ references, not as dependencies.
 | [eternnoir/pyTelegramBotAPI](https://github.com/eternnoir/pyTelegramBotAPI) | Bot framework patterns | GPL-2.0 |
 | [localzet/grammy-nestjs](https://github.com/localzet/grammy-nestjs) | grammY + NestJS patterns | AGPL-3.0 |
 | [n8n-io/n8n](https://github.com/n8n-io/n8n) | Automation patterns | Sustainable Use Licence (not OSI) |
+
+Two licence notes need care. The Rabby licence is MIT *plus a brand
+reservation* — the code is MIT-licensed, but the brand (name, logo)
+is reserved, so reusing the code does not grant the right to present
+it as Rabby. The python-telegram-bot licence is disputed: GitHub
+says GPL-3.0 and its own docs say LGPL-3.0. That disagreement is
+recorded rather than resolved, with "verify before any use" as the
+instruction — because GPL-3.0 and LGPL-3.0 impose different
+obligations, and picking the wrong one would be a licensing error.
+The n8n licence is a Sustainable Use Licence, which is not an
+OSI-approved open-source licence; it is credited as a study reference
+and nothing more.
 
 ### Studied threats — not credits
 
@@ -128,3 +198,13 @@ into thinking Bawa uses or endorses them:
   public commit; recorded as a security finding in
   [SECURITY-RESEARCH.md](SECURITY-RESEARCH.md). The values were
   never used and are not recorded anywhere in this repo.
+
+These two are named here only so that a reader who finds them in the
+survey or in `SECURITY-RESEARCH.md` understands why they are absent
+from the credits tables. TurkoRat is malware — a wallet stealer — and
+it was studied only to understand what it does, so Bawa can defend
+against it. TonTradingBot is a cautionary example: a live bot token
+and a Redis URL leaked in a public commit. The leaked values were
+never used and are not recorded anywhere in this repo, and they must
+never be added — recording a leaked credential, even in a finding,
+would spread it further.
