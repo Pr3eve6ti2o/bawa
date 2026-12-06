@@ -25,11 +25,11 @@ How-to guide.
 
 ## Who this guide is for
 
-This guide is for a reader who must choose between the free route and paid help for a testnet wallet — by holder type, budget and skill — and complete the checklist before funding anything. After reading it you will be able to state who holds what under each route, judge the free route honestly, state what paid help actually buys, choose between the routes, work the spending-threshold arithmetic, apply the two scenarios, choose by budget and by skill, apply the wallet and recovery rules, and complete the pre-funding checklist.
+This guide is for a reader who must choose between the free route and paid help for a testnet wallet, by holder type, budget and skill, and complete the checklist before funding anything. After reading it you will be able to state who holds what under each route, judge the free route honestly, state what paid help actually buys, choose between the routes, work the spending-threshold arithmetic, apply the two scenarios, choose by budget and by skill, apply the wallet and recovery rules, and complete the pre-funding checklist.
 
 **Prerequisites.** Read [docs/08](../08-security-recovery/README.md) (backup, recovery, incident response) and [docs/15](../15-threat-model-and-theft-prevention/README.md) (threat model) first. This guide is the decision procedure that sits on top of those chapters.
 
-**Scope.** This guide is for testnet wallets only. Passing any gate does not authorise mainnet use. (The "mainnet is absent from this guide set" sentence in the original text is the 2026-11-08 record — mainnet is now covered by `docs/mainnet/MAINNET-GUIDE.md`; this guide itself stays testnet-scoped.) It does not cover the paid options in detail — those live in [docs/08](../08-security-recovery/README.md) §§17–23 — and it does not replace the recovery procedure in [RECOVERY.md](../RECOVERY.md).
+**Scope.** This guide is for testnet wallets only. Passing any gate does not authorise mainnet use. (The "mainnet is absent from this guide set" sentence in the original text is the 2026-11-08 record — mainnet is now covered by `docs/mainnet/MAINNET-GUIDE.md`; this guide itself stays testnet-scoped.) It does not cover the paid options in detail, those live in [docs/08](../08-security-recovery/README.md) §§17–23, and it does not replace the recovery procedure in [RECOVERY.md](../RECOVERY.md).
 
 ## Terminology
 
@@ -37,7 +37,7 @@ This guide is for a reader who must choose between the free route and paid help 
 - **Paid help:** a service that holds a key, provides a tool, or does part of the work for a fee. It buys convenience or redundancy — never the removal of all risk.
 - **Spending threshold:** the arithmetic in this guide for deciding when paid help is worth its cost, worked from the value at risk and the cost of the service.
 - **Holder type:** who holds the keys — the holder alone, the holder plus a provider, or a provider on the holder's behalf. The guide's first question is always who holds what.
-- **Handover:** the plan for someone else to take over the wallet — a successor, an executor, a colleague — without the holder. A wallet with no handover plan is a wallet that dies with its holder.
+- **Handover:** the plan for someone else to take over the wallet, a successor, an executor, a colleague, without the holder. A wallet with no handover plan is a wallet that dies with its holder.
 
 ## Scope
 
@@ -96,7 +96,7 @@ Do not expect any free tool to make approving a malicious transaction safe. Use 
 Next: what paid help actually buys.
 ## What paid help actually buys
 
-In this section you will learn what paid help actually buys — convenience, redundancy, a second pair of hands — and what it never buys.
+In this section you will learn what paid help actually buys, convenience, redundancy, a second pair of hands, and what it never buys.
 
 Pay for clearly specified assistance with work you would otherwise manage yourself. Confirm which set-up, checking, backup, recovery rehearsal and instructions-for-heirs tasks the service helps with, and which remain yours. Do not assume that a membership covers all of them or removes the need to check each transaction.
 
@@ -207,7 +207,7 @@ Next: applying the wallet and recovery rules.
 
 In this section you will learn to apply the wallet and recovery rules — the rules that hold whichever route you chose.
 
-- **Multisig:** Keep the complete wallet policy/descriptors and configuration—not merely an underspecified xpub list—including the extended public key from **every** co-signer, the signing threshold, script type, key ordering, receive/change branches, each co-signer’s derivation path and key-origin information, and the wallet’s network information, as required recovery records to reconstruct the wallet. Do not treat possession of enough signing keys to spend as a substitute for those records. Generate each co-signer’s keys independently, store different keys’ backups in separate physical locations, and verify every metal-backup transcription against the original recovery data before relying on it. To alter the threshold, create a new wallet and transfer funds into it; that transfer still requires the old wallet’s existing signing quorum. Tiny initial test funding is permitted before proving recovery and exit, but do not commit substantial funds until both have been demonstrated for the intended wallet and network. Testnet success does not establish production/mainnet recoverability. Mix device makers to limit exposure to a flaw in one vendor’s firmware.
+- **Multisig:** Keep the complete wallet policy/descriptors and configuration,not merely an underspecified xpub list,including the extended public key from **every** co-signer, the signing threshold, script type, key ordering, receive/change branches, each co-signer’s derivation path and key-origin information, and the wallet’s network information, as required recovery records to reconstruct the wallet. Do not treat possession of enough signing keys to spend as a substitute for those records. Generate each co-signer’s keys independently, store different keys’ backups in separate physical locations, and verify every metal-backup transcription against the original recovery data before relying on it. To alter the threshold, create a new wallet and transfer funds into it; that transfer still requires the old wallet’s existing signing quorum. Tiny initial test funding is permitted before proving recovery and exit, but do not commit substantial funds until both have been demonstrated for the intended wallet and network. Testnet success does not establish production/mainnet recoverability. Mix device makers to limit exposure to a flaw in one vendor’s firmware.
 - **MPC:** Establish who holds enough shares to meet the threshold before deciding who has custody. Do not infer custody from the product label. If every signature requires the provider’s share, recognise that the provider can block your spending. Check that the exit route works before depositing testnet funds. Do not rely on MPC to prevent you from authorising a malicious transaction.
 - **Recovery testing:** Before committing testnet funds, prove that you can recover from the backup through a successful rehearsal on a clean install, and record the result. Use no more than a tiny testnet amount for the rehearsal. Repeat the clean-install rehearsal and record its result whenever the device, threshold or provider changes.
 

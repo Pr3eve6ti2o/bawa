@@ -57,19 +57,19 @@ pinned: changing one is a deliberate, reviewed act, not a casual edit.
 The capability counts, pinned by `chains.test.ts`, are:
 
 - **Balance: 66 chains.** Every chain except the 21 derive-only chains
-  (Filecoin plus 20 non-EVM chains), which have no adapter.
+ (Filecoin plus 20 non-EVM chains), which have no adapter.
 - **History: 30 chains.** Bitcoin, Ethereum, Tron, Toncoin, Solana, BSC,
-  Polygon, Arbitrum, Optimism, Base, Avalanche, Litecoin, Dogecoin,
-  Gnosis, Celo, Linea, Mantle, Scroll, Aurora, Manta, Ronin, Fuse,
-  Syscoin, Songbird, PulseChain, Ethereum Classic, Flare, ZetaChain,
-  Aptos, and Starknet. Five chains stay blocked with no working public
-  history indexer: opBNB, Metis, Fantom, Mode, and Hemi.
+ Polygon, Arbitrum, Optimism, Base, Avalanche, Litecoin, Dogecoin,
+ Gnosis, Celo, Linea, Mantle, Scroll, Aurora, Manta, Ronin, Fuse,
+ Syscoin, Songbird, PulseChain, Ethereum Classic, Flare, ZetaChain,
+ Aptos, and Starknet. Five chains stay blocked with no working public
+ history indexer: opBNB, Metis, Fantom, Mode, and Hemi.
 - **Fee-quote: 3 chains** — Bitcoin, Ethereum, Tron. TON's fee-quote
-  stays blocked: it needs the unsigned message, and no fee is invented.
+ stays blocked: it needs the unsigned message, and no fee is invented.
 - **Unsigned-plan and local-sign: 4 chains** — Bitcoin, Ethereum, Tron,
-  Toncoin.
+ Toncoin.
 - **Post-sign-verify: 3 chains** — Bitcoin, Ethereum, Tron. TON's stays
-  blocked: the BOC is not re-parsed.
+ blocked: the BOC is not re-parsed.
 
 To add a chain, add its entry to the registry and its id to
 `SUPPORTED_CHAINS`, following the instructions in the header comment of
@@ -134,24 +134,24 @@ value for it and says the total is unavailable. It never invents a price.
 Two boundaries govern this directory, and both are load-bearing:
 
 - **Adapters never receive secrets.** The adapters in `adapters/` take
-  public addresses only. They never see a seed, mnemonic, private key, or
-  xpub. The rule is stated in the adapter types and enforced by the
-  code: the only fetch call site in the adapters takes an address, and
-  the secret grep (see `docs/archive/web-verification-2026-11-20/verify-f-secrets.md`)
-  is part of the verification record.
+ public addresses only. They never see a seed, mnemonic, private key, or
+ xpub. The rule is stated in the adapter types and enforced by the
+ code: the only fetch call site in the adapters takes an address, and
+ the secret grep (see `docs/archive/web-verification-2026-11-20/verify-f-secrets.md`)
+ is part of the verification record.
 - **The vault never leaves this directory's contract.** Screens ask the
-  wallet context for balances, history, and signing; they never touch the
-  vault module directly, and they never hold a mnemonic or private key in
-  component state beyond the create and import flows' write-down and
-  confirmation steps, where the phrase is cleared on unmount and on
-  error.
+ wallet context for balances, history, and signing; they never touch the
+ vault module directly, and they never hold a mnemonic or private key in
+ component state beyond the create and import flows' write-down and
+ confirmation steps, where the phrase is cleared on unmount and on
+ error.
 
 ## Where to look next
 
 - `adapters/README.md` — the chain adapters: 14 modules, what each one
-  fetches, and the five chains still blocked for history.
+ fetches, and the five chains still blocked for history.
 - `../engine/confirmation-policy.md` — how Tron and TON transactions
-  are confirmed.
+ are confirmed.
 - `../README.md` (apps/web) — the web starter guide.
 - `docs/adr/0001-wallet-core-pin.md` — the Wallet Core 4.9.3 pin.
 - `docs/adr/0007-price-feed-provider.md` — the price feed.

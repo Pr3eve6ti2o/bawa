@@ -51,19 +51,19 @@ adapter modules, `index.ts`, `types.ts`, 17 test files, and this README.
 Every adapter follows the same contract, defined in `types.ts`:
 
 1. It takes a public address (and, for history, a limit). It never takes
-   a seed, mnemonic, private key, or xpub.
+ a seed, mnemonic, private key, or xpub.
 2. It makes its requests through the single `fetchJson` call site
-   (`types.ts:104`), which makes one attempt with a 10-second timeout and
-   never retries (ADR-0009). A caller that wants a retry does so
-   explicitly, under a named budget, for reads only.
+ (`types.ts:104`), which makes one attempt with a 10-second timeout and
+ never retries (ADR-0009). A caller that wants a retry does so
+ explicitly, under a named budget, for reads only.
 3. It returns a balance or a history list — or an honest error. A failed
-   fetch shows as "unavailable", never as zero. The distinction matters:
-   zero is a balance, unavailable is a failure, and the screens must not
-   confuse them.
+ fetch shows as "unavailable", never as zero. The distinction matters:
+ zero is a balance, unavailable is a failure, and the screens must not
+ confuse them.
 4. It reports its capability honestly in the chain registry
-   (`../chains.ts`): verified where the adapter and a live cross-check
-   prove it, blocked where no working source exists, and unsupported
-   where the chain cannot do it at all.
+ (`../chains.ts`): verified where the adapter and a live cross-check
+ prove it, blocked where no working source exists, and unsupported
+ where the chain cannot do it at all.
 
 Two details deserve emphasis because they have caused real bugs. First,
 Bitcoin amounts above `Number.MAX_SAFE_INTEGER` lose precision as JSON
@@ -112,26 +112,26 @@ until separately authorised (ADR-0003).
 ## Boundaries
 
 - **Adapters take public addresses only.** They never see a seed,
-  mnemonic, private key, or xpub. The rule is stated in a doc comment in
-  `types.ts` and is enforced by the code: the only fetch call site takes
-  an address. The secret grep for this directory finds only that doc
-  comment — no code hits.
+ mnemonic, private key, or xpub. The rule is stated in a doc comment in
+ `types.ts` and is enforced by the code: the only fetch call site takes
+ an address. The secret grep for this directory finds only that doc
+ comment — no code hits.
 - **Adapters do not hold state.** They fetch and return. Balances and
-  history are held by the wallet context in `src/state/`, which clears
-  stale balances on lock.
+ history are held by the wallet context in `src/state/`, which clears
+ stale balances on lock.
 - **Adapters do not invent data.** A missing field is reported as
-  missing, a failed fetch as unavailable, and a chain with no indexer as
-  blocked. The adapter layer is where the wallet's honesty about data
-  begins; the screens can only display what the adapters report.
+ missing, a failed fetch as unavailable, and a chain with no indexer as
+ blocked. The adapter layer is where the wallet's honesty about data
+ begins; the screens can only display what the adapters report.
 
 ## Where to look next
 
 - `../README.md` — the wallet core logic this directory serves.
 - `../chains.ts` — the chain registry, including the capability tables
-  the adapters feed.
+ the adapters feed.
 - `../chains.test.ts` — the pinned capability lists (66 balance, 30
-  history, 3 fee-quote).
+ history, 3 fee-quote).
 - `../../engine/confirmation-policy.md` — how Tron and TON transactions
-  are confirmed once observed.
+ are confirmed once observed.
 - `docs/adr/0009-fetchjson-no-retry.md` — the single-attempt fetch rule.
 - `docs/adr/0003-mainnet-first.md` — the mainnet broadcast posture.

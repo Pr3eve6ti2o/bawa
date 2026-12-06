@@ -281,16 +281,16 @@ ONLINE — WATCH-ONLY TRACKER
 The PSBT flow follows BIP-174/371. These checks describe the stages, **not literal tool output**.
 
 1. **Prepare on watch-only.** Build the unsigned PSBT. 
-  **Expected result:** an unsigned PSBT on the tracking side; signing stays in the separate signer domain.
+ **Expected result:** an unsigned PSBT on the tracking side; signing stays in the separate signer domain.
 
 2. **Review on the signer.** Transfer the PSBT using QR, a file or an SD card, as supported by your device. Verify the address and amount on the signing device’s own screen. Bawa does not document device-specific transfer and review steps; follow your device’s instructions. 
-  **Expected result:** the intended test address and amount on that screen. **Stop if the device screen does not show the intended address and amount.**
+ **Expected result:** the intended test address and amount on that screen. **Stop if the device screen does not show the intended address and amount.**
 
 3. **Authorise separately.** Sign in the offline or hardware environment and return the signed PSBT to the watch-only side. 
-  **Expected result:** a signed PSBT returning across the boundary, not private-key or seed material.
+ **Expected result:** a signed PSBT returning across the boundary, not private-key or seed material.
 
 4. **Finalise and broadcast online.** The watch-only side finalises the signed PSBT and broadcasts the transaction. 
-  **Expected result:** the signed transaction handed to the testnet. Bawa does not document exact broadcast-success or confirmation output. Use the transaction ID to verify the broadcast on an explorer for that testnet.
+ **Expected result:** the signed transaction handed to the testnet. Bawa does not document exact broadcast-success or confirmation output. Use the transaction ID to verify the broadcast on an explorer for that testnet.
 
 ### Trezor reference ≠ onboarding recipe
 
@@ -312,7 +312,7 @@ Those path notes do not replace device-specific descriptor/PSBT setup instructio
 Next: the test-only hardware-signing rehearsal.
 ## A test-only hardware-signing rehearsal
 
-In this section you will learn the test-only hardware-signing rehearsal — the walkthrough, what it is a reference for, and what the runbook still needs — before you run it.
+In this section you will learn the test-only hardware-signing rehearsal, the walkthrough, what it is a reference for, and what the runbook still needs, before you run it.
 
 **Conceptual only: testnet, signet or regtest; never real funds.** These are workflow checks, not guarantees of particular device messages or tool output.
 
@@ -366,19 +366,19 @@ TESTNET ONLY
 The steps follow the **BIP-174/371 PSBT flow**.
 
 1. **Establish the boundary.** Keep tracking public-only and signing separate. Private keys and seeds must never leave the signing domain. Bawa does not document a device-specific setup; follow your device’s onboarding, test-network selection and firmware compatibility guidance. Without a verified test-only setup, keep this as a paper exercise. 
-  **Expected result:** xpub/addresses on the tracking side, with the private key confined to the signing domain, not loaded into the web server.
+ **Expected result:** xpub/addresses on the tracking side, with the private key confined to the signing domain, not loaded into the web server.
 
 2. **Build on the watch-only side.** Prepare an unsigned PSBT for the intended test payment. Bawa does not document construction commands or wallet-specific controls; use your watch-only wallet’s documentation. 
-  **Expected result:** an **unsigned PSBT**, ready for the separate signer.
+ **Expected result:** an **unsigned PSBT**, ready for the separate signer.
 
 3. **Transfer and review.** Pass the PSBT to the signer using a supported QR, file or SD-card route. Bawa does not document device-specific transfer support; check your wallet and signer documentation before choosing a route. Compare the address and amount on the **signing device’s screen** with the intended test payment. Stop if either differs or cannot be reviewed. 
-  **Expected result:** the intended address and amount on the signing device itself. The online display alone is not this check.
+ **Expected result:** the intended address and amount on the signing device itself. The online display alone is not this check.
 
 4. **Authorise and return.** Only after that review, authorise test-only signing and return the signed PSBT to the watch-only side. Bawa does not document exact device messages or signing controls; follow your device’s signing instructions. 
-  **Expected result:** a **signed PSBT** crossing back to the online side; signing remains in its separate trust domain.
+ **Expected result:** a **signed PSBT** crossing back to the online side; signing remains in its separate trust domain.
 
 5. **Finalise, then broadcast.** The watch-only side finalises and broadcasts solely to the verified testnet. This is a separate stage from authorisation. Bawa does not document wallet-specific broadcast success messages or confirmation procedures; consult your wallet’s documentation. 
-  **Expected result:** the **signed transaction** passed to the network from the online side. Verify the broadcast by looking up its transaction id on an explorer for the chosen testnet.
+ **Expected result:** the **signed transaction** passed to the network from the online side. Verify the broadcast by looking up its transaction id on an explorer for the chosen testnet.
 
 ### Reference, not an integration promise
 
@@ -752,7 +752,7 @@ External wallet/node: test-network broadcast
 Next: what an air-gap must protect.
 ## What an air-gap must protect
 
-In this section you will learn what an air-gap must protect — and what it cannot protect — before you choose a route.
+In this section you will learn what an air-gap must protect, and what it cannot protect, before you choose a route.
 
 Air-gapping is a boundary across the key’s lifetime, not switching networking off before signing. Keys must be generated, held and recovered within the isolated signing domain, never loaded into a networked machine. Disconnecting a computer after it has handled the seed online does not restore that boundary.
 
@@ -778,7 +778,7 @@ The return transfer carries signatures or a signed transaction, not signing secr
 Next: the device screen as the approval gate.
 ## Make the device screen the approval gate
 
-In this section you will learn why the device screen — not the host computer — is the approval gate, and what to check on it before confirming.
+In this section you will learn why the device screen, not the host computer, is the approval gate, and what to check on it before confirming.
 
 The transaction check that matters is on the signer’s own screen, not Bawa, the desktop preview, a QR viewer or a filename. Compare it with independently confirmed test-payment instructions, rather than merely checking that two potentially compromised host views agree.
 

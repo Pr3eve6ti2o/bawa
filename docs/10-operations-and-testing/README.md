@@ -90,7 +90,7 @@ Prepare the reference environment before installing dependencies:
 Next: the version pins.
 ## Version pins
 
-In this section you will learn the version pins — declared values versus the pins a release actually requires — and which pins are still unresolved.
+In this section you will learn the version pins, declared values versus the pins a release actually requires, and which pins are still unresolved.
 
 Distinguish declared dependency values and compatibility ranges from the pins and validation required for a release.
 
@@ -183,7 +183,7 @@ Each job records the runner image identity (`ImageOS`/`ImageVersion` and `os-rel
 
 Record the operator correction plainly: the earlier research note claiming that CI runs only the syntax check is wrong. The file plainly includes the check, smoke tests and differential test. Update 2026-11-28 (docs-currency pass, token-gaps `734cfef`): dependency scanning now runs — the `web` CI job runs `npm audit` (0 vulnerabilities at token-gaps `2205f15`, re-verified 2026-11-28; correction 2026-12-02, fix-audit-3 Lane G: the live 0 figure does not reproduce — `npm audit` reports 4 high at main `4f9b33d9`), and the manual `.github/workflows/security-audit.yml` workflow runs the named scanners `npm audit`, `pip-audit` 2.10.1, Bandit 1.9.4, Ruff 0.17.4, Semgrep 1.185.0 and OSV-Scanner 2.7.1 (all continue-on-error, logs uploaded as an artifact; it never runs on push/PR, so it cannot fail CI). Update 2026-11-30 (still-open lane, token-gaps `177d4b0b`): secret scanning now runs in CI too — the `secret-scan` job runs the repo's own scanner (`node scripts/secret-scan.mjs`, the same tool pre-commit and the quality-gates gate run) on every push/PR, verified first-hand exit 0 with no findings (Correction 2026-12-01, Phase 4 Lane 4E: that verification was vacuous — the scanner had no CLI main then, so it exited 0 with no output while failing with 168 hits; the closure stands on the Phase 1D fix, not on the 2026-11-30 run.); the pre-commit-only gap is closed and its CI evidence is no longer `blocked-unverified` (`docs/SECURITY.md`). The `web` job also covers the build (typecheck, lint, vitest, production build, bundle-size gate at 6,000,000 bytes total JS). Still missing as CI jobs: `reproduce` and `release-gate` (re-verified 2026-12-02 at the fix-audit-3-b tip — no such jobs in `.github/workflows/ci.yml`, which defines eight jobs; reproducible-build procedure unverified, OI-076); the three release gates stay blocked (unverified). Python 3.13.18 was manifest-resolved but could not run on the lane VM (no 3.13 interpreter; the same tests pass on 3.12.3), so the first GitHub run is the 3.13 evidence. CI run 28 at e3b65fb832db287fdc8d54794980dd0b3456cc12 completed with success on 8 November 2026 (D09, GitHub Actions API, 11:36 UTC) on the previous single-job workflow: syntax check, smoke test 28/28, differential test, py_compile. The earlier research note that no GitHub run could be verified is superseded; the Actions API returned 504 from the research VM, but a later check confirmed run 28.
 
-Record the genuine omission as reproducible-build evidence (secret scanning now runs in CI — see the CI workflow section above; dependency scanning now runs — see above).
+Record the genuine omission as reproducible-build evidence (secret scanning now runs in CI, see the CI workflow section above; dependency scanning now runs, see above).
 
 
 
@@ -316,7 +316,7 @@ Use the address allocation table to check the recorded address, index and branch
 Next: testing locally before testnets.
 ## Test locally before using public testnets
 
-In this section you will learn to test locally first — before spending anything on public testnets — and why that order matters.
+In this section you will learn to test locally first, before spending anything on public testnets, and why that order matters.
 
 Start with a local stage where the chain supports it, then proceed to public testnet.
 
@@ -423,7 +423,7 @@ curl -sS "https://testnet.toncenter.com/api/v2/getMasterchainInfo"
 Next: choosing an architecture by size.
 ## A sensible architecture for different sizes of project
 
-In this section you will learn to choose an architecture by size — personal wallet, personal automated tracker, small application, serious application, fully self-hosted — and what each size demands.
+In this section you will learn to choose an architecture by size, personal wallet, personal automated tracker, small application, serious application, fully self-hosted, and what each size demands.
 
 
 Next: the personal wallet at $0.
@@ -620,7 +620,7 @@ This layer has no runnable procedure in this guide yet.
 
 ### Android
 
-> The Android starter is in the repository (`apps/android`): Step 3 data layer done (`e20cee6`, 77 `@Test` annotations across 10 Kotlin test files — annotation count, not an executed pass count) with a debug APK (53,712,159 bytes) built, installed and launched on an emulator; Step 4 done — Trust Wallet Core 4.8.4 AAR built from source and in-tree (`f9f312b`, `ENGINE_BINDING_AVAILABLE` true; on-device derivation execution verified — Phase 1C ran the fixture gate on-device, PASSED). The "55 pure-module checks … harness was not re-run" lines below are the 2026-11-08 draft record, superseded.
+> The Android starter is in the repository (`apps/android`): Step 3 data layer done (`e20cee6`, 77 `@Test` annotations across 10 Kotlin test files, annotation count, not an executed pass count) with a debug APK (53,712,159 bytes) built, installed and launched on an emulator; Step 4 done, Trust Wallet Core 4.8.4 AAR built from source and in-tree (`f9f312b`, `ENGINE_BINDING_AVAILABLE` true; on-device derivation execution verified — Phase 1C ran the fixture gate on-device, PASSED). The "55 pure-module checks … harness was not re-run" lines below are the 2026-11-08 draft record, superseded.
 >
 > **Android:** Fixture gate defined (section I.4) and pure-logic half checked (7 checks, part of 55/55); the on-device gate has run and passed (Phase 1C, emulator AVD p1c).
 >
@@ -1138,7 +1138,7 @@ Bawa does not document a lockfile-specific validation procedure. Confirm the Nod
    npm install --ignore-scripts --no-audit --no-fund
    ```
 
-   **Expected result:** a new `tools/hdwallet-gen/package-lock.json`. If it does not appear, stop and confirm the npm configuration with the maintainer.
+ **Expected result:** a new `tools/hdwallet-gen/package-lock.json`. If it does not appear, stop and confirm the npm configuration with the maintainer.
 
 2. **Review the changes.** Stay in that directory. A new, untracked file will not appear in an ordinary Git diff, so stage it for review:
 
@@ -1148,7 +1148,7 @@ Bawa does not document a lockfile-specific validation procedure. Confirm the Nod
    git diff --cached -- package-lock.json
    ```
 
-   Check direct and transitive versions, download locations and integrity entries. Investigate unexpected packages or sources, and any unexplained `package.json` changes. Keep unrelated dependency upgrades out of this change.
+ Check direct and transitive versions, download locations and integrity entries. Investigate unexpected packages or sources, and any unexplained `package.json` changes. Keep unrelated dependency upgrades out of this change.
 
 3. **Verify the locked install.**
 
@@ -1156,7 +1156,7 @@ Bawa does not document a lockfile-specific validation procedure. Confirm the Nod
    npm ci --ignore-scripts --no-audit --no-fund
    ```
 
-   `npm ci` uses the lockfile without rewriting it and fails if it disagrees with `package.json`. By contrast, `npm install` may update the lockfile.
+ `npm ci` uses the lockfile without rewriting it and fails if it disagrees with `package.json`. By contrast, `npm install` may update the lockfile.
 
 Run the maintainer-confirmed checks after that install. Once they pass, commit the lockfile with the tested code, any intentional manifest changes and the CI change to `npm ci`, retaining the existing flags and working directory. This ties the reviewed dependency graph to the revision that was actually tested.
 
@@ -1176,43 +1176,43 @@ These checks are guidance for your own setup, not Bawa monitoring features. Bawa
 
 ### Personal, $0, no server
 
-1. **Daily:** Manually check activity and confirmations for your wallet’s public addresses using an explorer or free RPC.  
-   **Expected result:** a history you can account for, including no change when idle.
+1. **Daily:** Manually check activity and confirmations for your wallet’s public addresses using an explorer or free RPC. 
+ **Expected result:** a history you can account for, including no change when idle.
 
-2. **Weekly:** Review the addresses you follow and cross-check a sample against a second source.  
-   **Expected result:** matching history, allowing for differences in update timing.
+2. **Weekly:** Review the addresses you follow and cross-check a sample against a second source. 
+ **Expected result:** matching history, allowing for differences in update timing.
 
 ### Personal automated tracker, $0, local
 
-1. **Daily:** Follow the latest cron run through its free RPC or Esplora requests, SQLite records and local dashboard.  
-   **Expected result:** a recent successful run and dashboard data consistent with SQLite.
+1. **Daily:** Follow the latest cron run through its free RPC or Esplora requests, SQLite records and local dashboard. 
+ **Expected result:** a recent successful run and dashboard data consistent with SQLite.
 
-2. **Weekly:** Review missed runs, endpoint limits, SQLite growth and backup status under your agreed recovery plan.  
-   **Expected result:** explained gaps, sufficient disk space and verifiable backup records.
+2. **Weekly:** Review missed runs, endpoint limits, SQLite growth and backup status under your agreed recovery plan. 
+ **Expected result:** explained gaps, sufficient disk space and verifiable backup records.
 
 ### Small application
 
-1. **Daily:** Check public address derivation, backend RPC/indexer freshness, PostgreSQL reconciliation and the web UI together.  
-   **Expected result:** consistent addresses and payment states, with delays accounted for.
+1. **Daily:** Check public address derivation, backend RPC/indexer freshness, PostgreSQL reconciliation and the web UI together. 
+ **Expected result:** consistent addresses and payment states, with delays accounted for.
 
-2. **Weekly:** Review hosted-RPC usage, throttling and response times. Start with the free tier; let measured demand justify an upgrade.  
-   **Expected result:** evidence supporting the current tier or a clear reason to change it.
+2. **Weekly:** Review hosted-RPC usage, throttling and response times. Start with the free tier; let measured demand justify an upgrade. 
+ **Expected result:** evidence supporting the current tier or a clear reason to change it.
 
 ### Serious application
 
-1. **Daily:** Compare transaction states from the RPC provider, indexer API and your own nodes against the reconciliation database. Review alerts from your monitoring setup.  
-   **Expected result:** agreement or discrepancies recorded for investigation.
+1. **Daily:** Compare transaction states from the RPC provider, indexer API and your own nodes against the reconciliation database. Review alerts from your monitoring setup. 
+ **Expected result:** agreement or discrepancies recorded for investigation.
 
-2. **Weekly:** Review trusted-generator and signer isolation, access boundaries, recovery readiness and unresolved incidents. Keep monitoring separate from signing.  
-   **Expected result:** public-only tracking services and clear responsibility for recovery and incident follow-up.
+2. **Weekly:** Review trusted-generator and signer isolation, access boundaries, recovery readiness and unresolved incidents. Keep monitoring separate from signing. 
+ **Expected result:** public-only tracking services and clear responsibility for recovery and incident follow-up.
 
 ### Fully self-hosted
 
-1. **Daily:** Check node synchronisation, self-hosted indexer lag and agreement with the tracking database.  
-   **Expected result:** chain and payment data within agreed freshness tolerances, with discrepancies explained.
+1. **Daily:** Check node synchronisation, self-hosted indexer lag and agreement with the tracking database. 
+ **Expected result:** chain and payment data within agreed freshness tolerances, with discrepancies explained.
 
-2. **Weekly:** Review storage growth, maintenance needs and recovery readiness against your privacy and independence goals.  
-   **Expected result:** enough capacity and a continuing reason to carry the extra operational work.
+2. **Weekly:** Review storage growth, maintenance needs and recovery readiness against your privacy and independence goals. 
+ **Expected result:** enough capacity and a continuing reason to carry the extra operational work.
 
 ### Sources
 
@@ -1236,17 +1236,17 @@ Never log mnemonics, private keys, seed material, data keys, passwords or creden
 
 ### Routine checks
 
-1. **Feed health:** measure indexer lag against chain progress; count RPC errors, timeouts, retries and exhausted attempts.  
-   **Expected result:** forward progress, recorded faults and bounded retries with back-off.
+1. **Feed health:** measure indexer lag against chain progress; count RPC errors, timeouts, retries and exhausted attempts. 
+ **Expected result:** forward progress, recorded faults and bounded retries with back-off.
 
-2. **Reconciliation:** store explicit chain/network identifiers and unprocessed chain records before normalising. Track reorgs, finality and duplicate or retried events. Preserve UTXO inputs and outputs; identify EVM tokens by contract address.  
-   **Expected result:** traceable state changes, provisional/final status and no double crediting.
+2. **Reconciliation:** store explicit chain/network identifiers and unprocessed chain records before normalising. Track reorgs, finality and duplicate or retried events. Preserve UTXO inputs and outputs; identify EVM tokens by contract address. 
+ **Expected result:** traceable state changes, provisional/final status and no double crediting.
 
-3. **Allocation:** check transactional index allocation, table consistency and coverage around the configured gap window.  
-   **Expected result:** issued addresses linked to network, branch and index, within tracking coverage.
+3. **Allocation:** check transactional index allocation, table consistency and coverage around the configured gap window. 
+ **Expected result:** issued addresses linked to network, branch and index, within tracking coverage.
 
-4. **Storage:** monitor free disk space for dependencies, tracking data and backups, plus backup completion.  
-   **Expected result:** free space within agreed limits and completed backups.
+4. **Storage:** monitor free disk space for dependencies, tracking data and backups, plus backup completion. 
+ **Expected result:** free space within agreed limits and completed backups.
 
 **Warning:** recoverable faults or shrinking disk/gap headroom within agreed limits, while coverage remains intact.
 
@@ -1270,32 +1270,32 @@ Verify reconciliation or escalate
 
 Use the allocation table as your reference; keep this order.
 
-1. **Address index:** compare the recipient with the address for its allocated index.  
-   **Expected result:** the same public address.
+1. **Address index:** compare the recipient with the address for its allocated index. 
+ **Expected result:** the same public address.
 
-2. **Allocation database:** inspect the saved allocation.  
-   **Expected result:** a durable mapping without conflicts.
+2. **Allocation database:** inspect the saved allocation. 
+ **Expected result:** a durable mapping without conflicts.
 
-3. **Gap window:** check whether tracking reached that index.  
-   **Expected result:** coverage, or an identified gap.
+3. **Gap window:** check whether tracking reached that index. 
+ **Expected result:** coverage, or an identified gap.
 
-4. **Branch:** compare issued and tracked derivation branches.  
-   **Expected result:** the issued branch being tracked.
+4. **Branch:** compare issued and tracked derivation branches. 
+ **Expected result:** the issued branch being tracked.
 
-5. **Indexer lag:** compare indexed progress with chain progress.  
-   **Expected result:** catch-up or a measurable delay.
+5. **Indexer lag:** compare indexed progress with chain progress. 
+ **Expected result:** catch-up or a measurable delay.
 
-6. **RPC error:** inspect failures, timeouts and retry history.  
-   **Expected result:** successful reads or a recorded fault.
+6. **RPC error:** inspect failures, timeouts and retry history. 
+ **Expected result:** successful reads or a recorded fault.
 
-7. **Reorg:** check canonical inclusion and finality.  
-   **Expected result:** current status rather than stale inclusion.
+7. **Reorg:** check canonical inclusion and finality. 
+ **Expected result:** current status rather than stale inclusion.
 
-8. **Token contract mismatch:** compare EVM contract addresses, not symbols.  
-   **Expected result:** the expected contract.
+8. **Token contract mismatch:** compare EVM contract addresses, not symbols. 
+ **Expected result:** the expected contract.
 
-9. **Network:** compare allocation, transaction and provider networks.  
-   **Expected result:** matching chain/network identifiers.
+9. **Network:** compare allocation, transaction and provider networks. 
+ **Expected result:** matching chain/network identifiers.
 
 Bawa does not document replay or gap-expansion procedures. Any recovery action needs confirmation from the maintainer before tracking is changed.
 
@@ -1376,20 +1376,20 @@ In this section you will learn the restore drills, and what changes the recovery
 
 Keep funding on hold until the encrypted backup has passed a restore check. Repeat after every backup change and regularly between changes.
 
-1. **Confirm the supported route.** The command syntax and output behaviour of `tools/decrypt_seed.py` are documented in docs/08 §3, including the invocation `python3 tools/decrypt_seed.py /path/to/seed.enc.json`. The full restore sequence and drill frequency remain undocumented. Confirm these with the maintainer, together with suitable public fixtures and controlled-environment requirements. If those details cannot be confirmed, stop rather than improvise.  
-   **Expected result:** agreed instructions and known public reference checks.
+1. **Confirm the supported route.** The command syntax and output behaviour of `tools/decrypt_seed.py` are documented in docs/08 §3, including the invocation `python3 tools/decrypt_seed.py /path/to/seed.enc.json`. The full restore sequence and drill frequency remain undocumented. Confirm these with the maintainer, together with suitable public fixtures and controlled-environment requirements. If those details cannot be confirmed, stop rather than improvise. 
+ **Expected result:** agreed instructions and known public reference checks.
 
-2. **Practise without funds.** Only run `tools/decrypt_seed.py` under the agreed isolated, offline conditions. Practise with `<PUBLIC_FIXTURE>` and its public test inputs in a fresh `<SCRATCH_DIRECTORY>`, away from live wallet files and synchronised storage. Use no real funds. Keep decrypted material out of logs, screenshots and support messages.  
-   **Expected result:** the fixture matches the agreed reference checks, with no live data changed.
+2. **Practise without funds.** Only run `tools/decrypt_seed.py` under the agreed isolated, offline conditions. Practise with `<PUBLIC_FIXTURE>` and its public test inputs in a fresh `<SCRATCH_DIRECTORY>`, away from live wallet files and synchronised storage. Use no real funds. Keep decrypted material out of logs, screenshots and support messages. 
+ **Expected result:** the fixture matches the agreed reference checks, with no live data changed.
 
-3. **Test the backup itself.** A fixture pass does not validate your wallet backup. Under the same controlled conditions, use the confirmed recovery method to restore a copy of `<ENCRYPTED_BACKUP>` from its intended storage into a fresh scratch location. Preserve the original. Verify the restored wallet using the public identity check agreed with the maintainer; do not use a funds transfer as the test.  
-   **Expected result:** the expected public identity matches; successful decryption alone is insufficient.
+3. **Test the backup itself.** A fixture pass does not validate your wallet backup. Under the same controlled conditions, use the confirmed recovery method to restore a copy of `<ENCRYPTED_BACKUP>` from its intended storage into a fresh scratch location. Preserve the original. Verify the restored wallet using the public identity check agreed with the maintainer; do not use a funds transfer as the test. 
+ **Expected result:** the expected public identity matches; successful decryption alone is insufficient.
 
-4. **If anything fails, stop.** A missing file, decryption error or verification mismatch means the drill has not passed. Pause new funding, preserve existing copies and keep any working wallet intact. Ask the maintainer to investigate using non-secret diagnostics only. Test another independent copy if available, then repeat the complete drill after any correction. Bawa does not document repair steps; confirm them rather than guessing.  
-   **Expected result:** recovery recorded as unverified until a complete repeat passes.
+4. **If anything fails, stop.** A missing file, decryption error or verification mismatch means the drill has not passed. Pause new funding, preserve existing copies and keep any working wallet intact. Ask the maintainer to investigate using non-secret diagnostics only. Test another independent copy if available, then repeat the complete drill after any correction. Bawa does not document repair steps; confirm them rather than guessing. 
+ **Expected result:** recovery recorded as unverified until a complete repeat passes.
 
-5. **Close and schedule.** Record the backup revision, date and outcome without secrets. Follow the confirmed cleanup method for scratch data. Set the next drill date; repeat sooner whenever the backup, its encryption or its storage changes.  
-   **Expected result:** a dated result for the current backup, completed cleanup and a scheduled retest.
+5. **Close and schedule.** Record the backup revision, date and outcome without secrets. Follow the confirmed cleanup method for scratch data. Set the next drill date; repeat sooner whenever the backup, its encryption or its storage changes. 
+ **Expected result:** a dated result for the current backup, completed cleanup and a scheduled retest.
 
 ### What changes the recovery picture?
 

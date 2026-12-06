@@ -139,7 +139,7 @@ For an ERC-20 payment, track the network/chain ID, token contract, `Transfer` ev
 
 Use the ERC-20 `Transfer` event as the normal low-level primitive ([EIP-20](https://eips.ethereum.org/EIPS/eip-20)). Fetch logs with Ethereum JSON-RPC's `eth_getLogs`, and query `eth_getBlockByNumber("latest", false)`, `eth_getBlockByNumber("safe", false)` and `eth_getBlockByNumber("finalized", false)` to obtain the latest, safe and finalized heads. A payment is safe or finalized when its block is on the canonical chain and its block number is at or below the corresponding safe or finalized head.
 
-#### TRON
+#### Tron
 
 Use the hosted TRON ecosystem's indexed transaction and event data. For a small application, this often avoids the need to run a full TRON indexer yourself.
 
@@ -364,7 +364,7 @@ Represent the following information in each request. These are conceptual fields
 
 Before accepting payments, define your application's request schema: field types, network/asset identifier formats, amount validation and conversion, memo/tag optionality and how to represent its absence, and expiry format and exact boundary rules. Bawa does not document these schema details. Represent the memo/tag field explicitly even when it does not apply.
 
-Decide whether the caller provides the recipient or your application assigns it, and define how selection relates to address allocation. Bawa does not document who selects the recipient. Represent the recipient—the intended payee or allocation target, not the receiving address assigned during allocation—unambiguously in the request before allocation.
+Decide whether the caller provides the recipient or your application assigns it, and define how selection relates to address allocation. Bawa does not document who selects the recipient. Represent the recipient,the intended payee or allocation target, not the receiving address assigned during allocation,unambiguously in the request before allocation.
 
 ### Set the allocation policy
 
@@ -387,7 +387,7 @@ Put these application policies in place before accepting payments. They are not 
 Next: §10 gives the observe–confirm–reconcile pipeline.
 ## 10. Observation, confirmation, reconciliation
 
-In this section you will learn the three-stage pipeline — observe, confirm, reconcile — with its decision gate, what reconciliation compares, a worked example, and the gaps to close before implementing.
+In this section you will learn the three-stage pipeline, observe, confirm, reconcile, with its decision gate, what reconciliation compares, a worked example, and the gaps to close before implementing.
 
 Do not treat holdings as payments. Require evidence that satisfies a particular request, not merely a balance change.
 
@@ -491,7 +491,7 @@ Field mapping: network — BTC `tb` carries a testnet address but does not estab
 
 **Verification contract (specification, not implemented behaviour).** The contract below names `P.renderAndVerifyQr`, `P.scanPaymentRequest`, `E.parsePaymentRequest` and `E.verifyPaymentRequest` — none of those functions exists in the repo (zero hits in `apps/`, `tools/` and `test/` outside this doc), and no `tb=` or `bitcoin:?` payload code exists in `apps/web/src/`. A generated or scanned payload has no in-repo verification step; do not cite these names as code. (Correction 2026-12-01, Phase 4 Lane 4E.) The specified contract: a renderer constructs the approved payload, encodes it with the explicit error-correction setting below, decodes the actual QR output used by the UI, requires the decoded text to equal the intended payload, then parses and verifies it; a scanner supplies the decoded scanned text to the same parse-then-verify step. Do not require an external scan to equal a locally generated string. `E.verifyPaymentRequest` checks parsed fields against the approved profile, selected wallet context and any associated request record. Its result must distinguish encoded information from information supplied by configuration or the request record.
 
-Shared checklist: (1) bind the context — selected network, asset, expected recipient, and the associated six-field request when available; (2) check actual output — for rendering, decode the actual QR, not the encoder input string, and require an exact text match; (3) parse, then verify — do not let normalisation discard information needed to reject prohibited duplicate parameters; (4) compare represented fields — recipient, network and asset against the expected context to the extent the payload represents them, applying the external-context rules where it does not (judge fields the payload does not represent using the selected wallet context and the associated request when available); (5) preserve amounts and memo text — compare carried amounts with the intended request using exact atomic-unit values, without rounding, and compare carried memo text where present; do not interpret an omitted amount as zero; for ETH verify the encoded suggestion against the intended suggestion and display its full value including order of magnitude; (6) handle off-QR information explicitly — check the associated request's expiry and reject expired requests; if no expiry or other metadata was supplied, report it as unavailable, not as verified from the QR; (7) reject failures without fallback — do not silently substitute a bare address after an encoding, decoding, parsing or verification failure, and do not turn successful verification into a "paid", "received" or "order fulfilled" state.
+Shared checklist: (1) bind the context, selected network, asset, expected recipient, and the associated six-field request when available; (2) check actual output, for rendering, decode the actual QR, not the encoder input string, and require an exact text match; (3) parse, then verify, do not let normalisation discard information needed to reject prohibited duplicate parameters; (4) compare represented fields, recipient, network and asset against the expected context to the extent the payload represents them, applying the external-context rules where it does not (judge fields the payload does not represent using the selected wallet context and the associated request when available); (5) preserve amounts and memo text, compare carried amounts with the intended request using exact atomic-unit values, without rounding, and compare carried memo text where present; do not interpret an omitted amount as zero; for ETH verify the encoded suggestion against the intended suggestion and display its full value including order of magnitude; (6) handle off-QR information explicitly, check the associated request's expiry and reject expired requests; if no expiry or other metadata was supplied, report it as unavailable, not as verified from the QR; (7) reject failures without fallback, do not silently substitute a bare address after an encoding, decoding, parsing or verification failure, and do not turn successful verification into a "paid", "received" or "order fulfilled" state.
 
 Per-chain verification:
 
@@ -705,7 +705,7 @@ Distinguish the block views and removal signal:
 
 Give each request its own deposit address. A standard token-transfer event contains no invoice reference: a shared recipient and matching amount do not establish unique invoice attribution.
 
-### TRON
+### Tron
 
 Read indexed transaction records and contract events, including execution results and block/finality state ([TRON transaction-information response](https://developers.tron.network/reference/gettransactioninfobyid)).
 

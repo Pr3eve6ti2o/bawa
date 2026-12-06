@@ -31,7 +31,7 @@
 
 ## Who this chapter is for
 
-This chapter is for a reader who holds real funds in a Bawa wallet — or who is responsible for the security of someone who does — and needs the honest picture: what the guide promises and what it does not, how to back up and recover, what to do when something is compromised, and how to choose between free and paid defences. After reading it you will be able to build a backup that actually restores, run a recovery drill before funding, respond to a lost device, a compromised vault or a disclosed phrase, and choose a security setup by threat and budget — including the exit checks that matter more than the onboarding pitch.
+This chapter is for a reader who holds real funds in a Bawa wallet, or who is responsible for the security of someone who does, and needs the honest picture: what the guide promises and what it does not, how to back up and recover, what to do when something is compromised, and how to choose between free and paid defences. After reading it you will be able to build a backup that actually restores, run a recovery drill before funding, respond to a lost device, a compromised vault or a disclosed phrase, and choose a security setup by threat and budget — including the exit checks that matter more than the onboarding pitch.
 
 **Prerequisites.** Read [docs/01](../01-fundamentals/README.md) (entropy, mnemonic, seed, derivation, the leak rule) and [docs/04](../04-wallet-generation/README.md) (generation, seed bundle, backup acceptance) first: this chapter assumes those foundations and does not re-teach them. The recovery procedure itself lives in [RECOVERY.md](../RECOVERY.md); this chapter is the security reasoning around it.
 
@@ -51,7 +51,7 @@ This chapter is for a reader who holds real funds in a Bawa wallet — or who is
 
 ## 1. What this guide does not promise
 
-In this section you will learn the twelve honest limitations of this guide — what it does not promise — and the current verified state of the wallet, including what has and has not been exercised.
+In this section you will learn the twelve honest limitations of this guide, what it does not promise, and the current verified state of the wallet, including what has and has not been exercised.
 
 Twelve honest limitations. This guide does not promise:
 
@@ -157,7 +157,7 @@ Plan for each backup boundary:
 
 On a trusted machine, run:
 
-    python3 tools/decrypt_seed.py /path/to/seed.enc.json
+ python3 tools/decrypt_seed.py /path/to/seed.enc.json
 
 The script is mode 644, not executable. It asks for the data key and displays the mnemonic on the controlling terminal by default. Use `--stdout` only for an explicit, controlled pipeline; use `--output` for an atomic 0600 plaintext file.
 
@@ -169,9 +169,9 @@ This encrypted-seed recovery route is for an existing backup, not permission to 
 
 2. **Proposed first-address check:** compare the restored first receiving address with `[RECORDED_TESTNET_FIRST_ADDRESS]`, using the recorded chain, derivation paths, address policy, account and network.
 
-   Bawa's drill stops at `fresh`: seed decryption is documented, but Bawa does not document a complete restore tool/UI workflow or a first-address selection procedure for this drill. Follow your recovery tool's documentation to reproduce the recorded settings. Use a reference address recorded from your original testnet wallet before the restore.
+ Bawa's drill stops at `fresh`: seed decryption is documented, but Bawa does not document a complete restore tool/UI workflow or a first-address selection procedure for this drill. Follow your recovery tool's documentation to reproduce the recorded settings. Use a reference address recorded from your original testnet wallet before the restore.
 
-   The first-address comparison is a check, not a standalone restore procedure or a fixed address output; it does not make xpub-only recovery possible.
+ The first-address comparison is a check, not a standalone restore procedure or a fixed address output; it does not make xpub-only recovery possible.
 
 ### Compromise rehearsal (testnet only)
 
@@ -215,7 +215,7 @@ Complete recovery on a clean trusted machine before funding, as required by [doc
 
 2. **Restore and compare.** Bawa does not document chain-specific restore steps — obtain a verified, documented restore procedure for the recorded wallet and chain before continuing. Without a verified procedure, the drill is incomplete.
 
-   Restore on a clean trusted machine using the complete recovery set and the documented restore procedure for your wallet. Use the derivation paths, address policy and network configuration in your recovery record. Verify the mnemonic and exact passphrase policy, then derive the first address in the recorded context and compare it with the reference. Compare any other recorded known public addresses as well. Do not fund until the public outputs match.
+ Restore on a clean trusted machine using the complete recovery set and the documented restore procedure for your wallet. Use the derivation paths, address policy and network configuration in your recovery record. Verify the mnemonic and exact passphrase policy, then derive the first address in the recorded context and compare it with the reference. Compare any other recorded known public addresses as well. Do not fund until the public outputs match.
 
 3. **Repeat quarterly.** Use a tiny testnet amount only, or keep the drill conceptual. Bawa does not document a signing procedure — use verified signing instructions for the relevant testnet to check spending recovery; otherwise mark spending recovery **untested**. Use no real funds in this drill. A conceptual drill does not replace the required pre-funding recovery check.
 
@@ -306,9 +306,9 @@ Do not share the same Bawa adapter logic between the two paths. Before a real-mo
 
 1. **Lockfile — PARTIALLY RESOLVED at `e3b65fb832db287fdc8d54794980dd0b3456cc12`.** `tools/hdwallet-gen/package-lock.json` is committed (Core 4.8.4 exact, verified 2026-11-08); at adopt-proper HEAD 5e7eb1d the lockfile pins @trustwallet/wallet-core to 4.9.3; `npm ci` runs inside `tools/hdwallet-gen`. A root lockfile now exists (`package-lock.json`), so `npm ci` is runnable against the repository root and the exact dependency graph is reproducible there. At the former pin `082f7915` no lockfile existed anywhere in the repository.
 
-   `npm ci` requires a lockfile, exits with an error on mismatch, deletes `node_modules` first, and never writes to `package.json` or the lockfile.
+ `npm ci` requires a lockfile, exits with an error on mismatch, deletes `node_modules` first, and never writes to `package.json` or the lockfile.
 
-   **NOTE:** At the former pinned commit `082f7915`, no lockfile existed anywhere in the repository. The phase-1 repair adding `tools/hdwallet-gen/package-lock.json` was pushed to `main` as `e3b65fb832db287fdc8d54794980dd0b3456cc12` on 2026-11-08, and this guide set re-pinned to `e3b65fb832db287fdc8d54794980dd0b3456cc12` on 2026-11-09 (user decision, recorded in `REPIN-NOTES.md`). This guide was published at commit `754721cd`, whose changes are documentation-only; its code is identical to `e3b65fb832db287fdc8d54794980dd0b3456cc12`. The root lockfile gap is closed (2026-11-26); no Android-app lockfile is evidenced.
+ **NOTE:** At the former pinned commit `082f7915`, no lockfile existed anywhere in the repository. The phase-1 repair adding `tools/hdwallet-gen/package-lock.json` was pushed to `main` as `e3b65fb832db287fdc8d54794980dd0b3456cc12` on 2026-11-08, and this guide set re-pinned to `e3b65fb832db287fdc8d54794980dd0b3456cc12` on 2026-11-09 (user decision, recorded in `REPIN-NOTES.md`). This guide was published at commit `754721cd`, whose changes are documentation-only; its code is identical to `e3b65fb832db287fdc8d54794980dd0b3456cc12`. The root lockfile gap is closed (2026-11-26); no Android-app lockfile is evidenced.
 
 ### TARGET — CI design, not existing CI
 
@@ -493,7 +493,7 @@ The software is free to use, inspect and modify; parts and replacements cost mon
 Next: §11 covers free Bitcoin multisig.
 ## 11. Free Bitcoin multisig: keep the keys and the policy
 
-In this section you will learn free Bitcoin multisig in seven steps — setup, failure modes, cost, and when to choose it — with the warning that the policy is as much a backup as the keys.
+In this section you will learn free Bitcoin multisig in seven steps, setup, failure modes, cost, and when to choose it, with the warning that the policy is as much a backup as the keys.
 
 Sparrow and Electrum are free open-source coordinators. A 2-of-3 wallet requires signatures from any two of three independent keys; the coordinator can remain watch-only (prepares transactions without holding seeds).
 
@@ -509,19 +509,19 @@ Registered policy lets a signer recognise its own change; it does not prove an e
 
 3. **Assemble the wallet** — select 2-of-3 and the intended Bitcoin network; import each signer's account public-key export; compare the full public keys and their origins against trusted signer exports; names and short fingerprints alone are insufficient.
 
-4. **Register the same full policy on every signer** — confirm the threshold, all cosigner keys, paths and script type through each signer's supported verification flow; test receive-address verification and change recognition before substantial funding; do not use blind signing; after a reset or replacement, seed restoration is not enough — register the policy again.
+4. **Register the same full policy on every signer**, confirm the threshold, all cosigner keys, paths and script type through each signer's supported verification flow; test receive-address verification and change recognition before substantial funding; do not use blind signing; after a reset or replacement, seed restoration is not enough, register the policy again.
 
 5. **Back up the public policy** — keep a watch-only wallet export and, where supported, checksummed descriptors for both receive and change branches; record:
-   - 2-of-3;
-   - all three cosigner xpubs and master fingerprints;
-   - exact origin, account and branch paths;
-   - script type;
-   - key ordering or sorting;
-   - Bitcoin network.
+ - 2-of-3;
+ - all three cosigner xpubs and master fingerprints;
+ - exact origin, account and branch paths;
+ - script type;
+ - key ordering or sorting;
+ - Bitcoin network.
 
-   Two seeds still need the third cosigner's public information. An individual xpub/zpub is not a multisig recovery package. Test exports: Sparrow and Electrum formats are not automatically interchangeable.
+ Two seeds still need the third cosigner's public information. An individual xpub/zpub is not a multisig recovery package. Test exports: Sparrow and Electrum formats are not automatically interchangeable.
 
-6. **Separate the backups** — arrange signers and seed backups so one incident cannot expose two distinct keys; three software signers on one infected computer do not provide that separation; keep multiple offline policy copies in separate locations; a public policy file cannot spend by itself, but it can reveal addresses and transaction history — protect its privacy; the watch-only file is not a seed backup.
+6. **Separate the backups**, arrange signers and seed backups so one incident cannot expose two distinct keys; three software signers on one infected computer do not provide that separation; keep multiple offline policy copies in separate locations; a public policy file cannot spend by itself, but it can reveal addresses and transaction history, protect its privacy; the watch-only file is not a seed backup.
 
 7. **Run a recovery rehearsal** — rebuild the watch-only wallet in a clean compatible installation from the policy backup, and compare receive and change addresses; check every seed backup using the signer's recovery-check feature or a spare trusted signer; confirm that the backed-up passphrase, if used, reproduces the recorded account public-key export; use a small balance to test each signing pair, including change, with the third signer absent; leave repeatable instructions for your future self or executor.
 
@@ -595,7 +595,7 @@ Keep the map as well as the keys — Bitcoin output descriptors (BIP 380 family)
 
 What this protects against (and does not): a descriptor backup protects against lost wallet configuration, a broken coordinator and a vendor disappearing, provided another implementation supports the descriptor; it cannot authorise spending, replace missing signing secrets, or stop an attacker who holds a signing quorum; a 2-of-3 arrangement tolerates one unavailable signer, not two. Public-key material is still privacy-sensitive: like an xpub, a descriptor can reveal linked addresses, balances and future activity — keep it out of public repositories and support tickets; descriptor syntax can also carry private keys: deliberately select the PUBLIC/watch-only export, not a private export.
 
-Set up and rehearse (5 steps): (1) check compatibility first — choose a free coordinator and compatible signers; confirm that an independent wallet can import the exact descriptor features you use ("supports multisig" is not enough); practise with published test fixtures on a test network (their keys are public and must never receive valuable funds). (2) verify the policy — for a 2-of-3 wallet, enrol three independently generated signers; confirm the threshold and fingerprints on trusted signer displays; arrange devices and secret backups so one incident cannot expose or destroy two signing secrets. (3) export both branches — save complete public receive and change descriptors, whether exported separately or together, including their checksums; do not reconstruct them by hand; compare several derived addresses with the original wallet and trusted signer displays; a checksum detects copying errors, not malicious substitution — an attacker's replacement can have a valid checksum and redirect new deposits. (4) make independent copies and import one — put the public export and recovery metadata on two independent offline media; in a clean installation of another compatible wallet, import the descriptors as watch-only; check several recorded receive and change addresses; this check should not require any seed. (5) test discovery and signing separately — rescan from before first use, covering every issued address index on both branches; with the published fixtures, restore enough test signers and complete a test-network spend without the original coordinator; check live signing backups through trusted on-device workflows, never by entering seeds into an online coordinator. An empty restored view is not proof that funds have disappeared: check the network, paths, missing change branch, scan start and address range; changing the key-ordering rule can change addresses; a mistaken BIP-39 passphrase produces different valid keys rather than a "wrong password" error.
+Set up and rehearse (5 steps): (1) check compatibility first — choose a free coordinator and compatible signers; confirm that an independent wallet can import the exact descriptor features you use ("supports multisig" is not enough); practise with published test fixtures on a test network (their keys are public and must never receive valuable funds). (2) verify the policy — for a 2-of-3 wallet, enrol three independently generated signers; confirm the threshold and fingerprints on trusted signer displays; arrange devices and secret backups so one incident cannot expose or destroy two signing secrets. (3) export both branches, save complete public receive and change descriptors, whether exported separately or together, including their checksums; do not reconstruct them by hand; compare several derived addresses with the original wallet and trusted signer displays; a checksum detects copying errors, not malicious substitution, an attacker's replacement can have a valid checksum and redirect new deposits. (4) make independent copies and import one — put the public export and recovery metadata on two independent offline media; in a clean installation of another compatible wallet, import the descriptors as watch-only; check several recorded receive and change addresses; this check should not require any seed. (5) test discovery and signing separately — rescan from before first use, covering every issued address index on both branches; with the published fixtures, restore enough test signers and complete a test-network spend without the original coordinator; check live signing backups through trusted on-device workflows, never by entering seeds into an online coordinator. An empty restored view is not proof that funds have disappeared: check the network, paths, missing change branch, scan start and address range; changing the key-ordering rule can change addresses; a mistaken BIP-39 passphrase produces different valid keys rather than a "wrong password" error.
 
 Cost and when to choose it: the free route has no software licence or subscription charge; hardware signers, durable backup media and separate storage can cost money; setup and periodic recovery rehearsals cost time. Choose it over a paid managed service when you can maintain the records, separate the signing secrets and repeat the recovery test yourself. Paid help can be worthwhile for supported setup or succession planning. Payment does not replace missing keys or an incomplete policy. If a provider co-signs, check how you recover during an outage and how you leave the service.
 
@@ -604,12 +604,12 @@ Multisig backup list: complete public descriptors (receive and change, checksums
 
 Shamir sharing with SLIP-39: SLIP-39 divides a compatible wallet's backup secret into word-based shares; with a single 2-of-3 group, any two distinct shares reconstruct it; one reveals nothing about the shared secret (that guarantee depends on correct implementation and sound randomness; format metadata, such as thresholds, is not confidential). These shares use SLIP-39, not BIP-39: an individual share cannot be converted into a BIP-39 mnemonic or restored through a BIP-39-only import screen; cutting an existing mnemonic into sections is NOT Shamir sharing. What it protects: sharing limits the damage from theft of fewer than the required shares, while redundancy allows recovery after some shares are lost or destroyed; a missing envelope need not mean a missing wallet. It does NOT protect against compromised generation or recovery software, exposure of the complete seed, or attackers assembling a qualifying set; any SLIP-39 passphrase remains a separate requirement; this is not multisignature — after recovery, one wallet can sign transactions without consulting the share holders.
 
-Set-up and recovery drill (6 steps): (1) check compatibility first — confirm that your chosen wallet and Bawa's recovery path support the required SLIP-39 features, including grouped shares and passphrases; accepting "recovery words" does not establish compatibility; if support is absent, choose another backup method rather than improvising a conversion; use maintained software from verified releases; practise with published SLIP-39 test fixtures, whose wallets must never hold funds. (2) choose and record the thresholds — one 2-of-3 group is easier to manage than a hierarchy and tolerates one unavailable share; grouped sharing has two levels: the GROUP threshold specifies how many groups must qualify; each group's MEMBER threshold specifies how many distinct shares qualify that group; for example require 2 of 3 groups, each needing 2 of 3 shares (two shares from A and two from B work; three from A and one from B do not — the total count alone is insufficient). (3) generate and verify offline — use a trusted device and its supported SLIP-39 backup workflow; enter the recorded thresholds and let the implementation generate the shares; do not invent share words or randomness; transcribe each share onto paper or durable media, then complete its verification checks; label the backup set, group and member; do not mix shares from different sets, photograph them, upload them or enter them into a website. (4) handle the passphrase deliberately — if enabled, preserve its exact text in a separate offline recovery location; shares cannot recover a forgotten passphrase; the wrong one can produce a different, valid-looking wallet rather than an error; a weak passphrase may be guessed after a threshold is stolen; record that a passphrase is required, document the exact derivation policy (network, path, account, address type) and record an expected address for comparison. (5) separate access as well as storage — for the simple 2-of-3 arrangement, use three offline locations that do not share a fire or flood risk; record physical access controls and who can reach each share; do not leave a qualifying set at one site or with one backup custodian; duplicate copies of one share still count as only one share — protect their locations too; continue keeping seed.enc.json, its data key and any complete mnemonic in separate locations, with the mnemonic offline; an intact full-secret backup bypasses the sharing layer. (6) test before funding — on a fresh trusted recovery device with clean, verified software, recover without using the original wallet; use exactly a qualifying threshold, apply the exact passphrase and derivation policy, derive the expected address and compare it with your earlier record; for 2-of-3, test all three pairs; for grouped sharing, test the recovery routes you intend to rely on; passing share checksums is not proof of wallet recovery; reset the test device afterwards and retain no secret-bearing logs.
+Set-up and recovery drill (6 steps): (1) check compatibility first — confirm that your chosen wallet and Bawa's recovery path support the required SLIP-39 features, including grouped shares and passphrases; accepting "recovery words" does not establish compatibility; if support is absent, choose another backup method rather than improvising a conversion; use maintained software from verified releases; practise with published SLIP-39 test fixtures, whose wallets must never hold funds. (2) choose and record the thresholds, one 2-of-3 group is easier to manage than a hierarchy and tolerates one unavailable share; grouped sharing has two levels: the GROUP threshold specifies how many groups must qualify; each group's MEMBER threshold specifies how many distinct shares qualify that group; for example require 2 of 3 groups, each needing 2 of 3 shares (two shares from A and two from B work; three from A and one from B do not, the total count alone is insufficient). (3) generate and verify offline — use a trusted device and its supported SLIP-39 backup workflow; enter the recorded thresholds and let the implementation generate the shares; do not invent share words or randomness; transcribe each share onto paper or durable media, then complete its verification checks; label the backup set, group and member; do not mix shares from different sets, photograph them, upload them or enter them into a website. (4) handle the passphrase deliberately — if enabled, preserve its exact text in a separate offline recovery location; shares cannot recover a forgotten passphrase; the wrong one can produce a different, valid-looking wallet rather than an error; a weak passphrase may be guessed after a threshold is stolen; record that a passphrase is required, document the exact derivation policy (network, path, account, address type) and record an expected address for comparison. (5) separate access as well as storage, for the simple 2-of-3 arrangement, use three offline locations that do not share a fire or flood risk; record physical access controls and who can reach each share; do not leave a qualifying set at one site or with one backup custodian; duplicate copies of one share still count as only one share, protect their locations too; continue keeping seed.enc.json, its data key and any complete mnemonic in separate locations, with the mnemonic offline; an intact full-secret backup bypasses the sharing layer. (6) test before funding — on a fresh trusted recovery device with clean, verified software, recover without using the original wallet; use exactly a qualifying threshold, apply the exact passphrase and derivation policy, derive the expected address and compare it with your earlier record; for 2-of-3, test all three pairs; for grouped sharing, test the recovery routes you intend to rely on; passing share checksums is not proof of wallet recovery; reset the test device afterwards and retain no secret-bearing logs.
 
 Cost and when to choose it: free implementations mean no software licence fee or required recovery subscription; paper costs little; hardware, durable media, secure off-site storage and travel may cost money; the continuing expense is your time (maintaining records, checking access, repeating recovery drills). Choose DIY sharing over a paid option when you have genuinely independent locations, can maintain compatible recovery tools, and can arrange recovery if you are unavailable. Paying may be worthwhile for supported hardware, storage or recovery assistance; check whether the provider could assemble a threshold, what help its fee actually buys, and what happens if it closes. Unreadable words, unavailable holders, mixed backup sets and losses beyond the configured tolerance can make recovery impossible. Review arrangements when people move, relationships change or software support ends. Once the complete seed has leaked, new shares cannot make it secret again: set up a new wallet on a fresh, trusted device, transfer every asset and token, and retire the previous wallet for good.
 ### Bawa backup shares (not SLIP-39)
 
-Bawa ships its own backup shares on the Mnemonic backup screen's Shares tab (`/mnemonic-backup?tab=shares`). They split the vault's raw 256-bit AES-GCM key — never the recovery words — into `bawa-share-v1:` base64 shares (text and QR) in 2-of-3, 2-of-5 or 3-of-5 schemes. A password change derives a new vault key and cancels all existing share sets. Combining shares only checks them by trial-decrypting the real vault; there is no restore-from-shares flow yet. Do not confuse these with the SLIP-39 word-shares above: the formats are incompatible. See `docs/CREATE-THIS-SPEC.md` §13 and `docs/GLOSSARY.md` (Backup shares).
+Bawa ships its own backup shares on the Mnemonic backup screen's Shares tab (`/mnemonic-backup?tab=shares`). They split the vault's raw 256-bit AES-GCM key, never the recovery words, into `bawa-share-v1:` base64 shares (text and QR) in 2-of-3, 2-of-5 or 3-of-5 schemes. A password change derives a new vault key and cancels all existing share sets. Combining shares only checks them by trial-decrypting the real vault; there is no restore-from-shares flow yet. Do not confuse these with the SLIP-39 word-shares above: the formats are incompatible. See `docs/CREATE-THIS-SPEC.md` §13 and `docs/GLOSSARY.md` (Backup shares).
 
 ### BIP-39 passphrase, a second recovery secret
 
@@ -637,13 +637,13 @@ It does not protect against theft of both secrets, malware capturing them during
 
 3. **Back up the secrets separately.** Keep 2–3 offline copies of the mnemonic and 2–3 of the passphrase, without storing the two together. Choose sites that would not all be affected by the same fire or flood. For each copy, choose and record physical controls: the locked container, authorised key-holders and retrieval arrangements.
 
-   Preserve separate locations for Bawa's `seed.enc.json`, its data key and the offline mnemonic. The passphrase does not replace that separation.
+ Preserve separate locations for Bawa's `seed.enc.json`, its data key and the offline mnemonic. The passphrase does not replace that separation.
 
 4. **Record a recovery reference.** Use the wallet's explicit BIP-39 passphrase facility. Record an expected receiving address and the exact derivation policy: coin and network, derivation path, account, receive branch, address index, and script/address type where applicable. Keep this metadata available offline. The words and passphrase do not tell every recovery tool which account layout to search.
 
 5. **Rehearse independently before substantial funding.** Use a fresh, trusted machine with clean, verified software. Keep secret entry and address derivation offline. Retrieve a mnemonic backup, enter the exact backed-up passphrase and reproduce the recorded derivation settings. Derive the reference address and compare it with the earlier record.
 
-   Do not depend on the original device, cached secrets or an existing wallet file. Test each intended recovery route independently, including whether it still works when one storage site is unavailable.
+ Do not depend on the original device, cached secrets or an existing wallet file. Test each intended recovery route independently, including whether it still works when one storage site is unavailable.
 
 If a drill produces an unexpected address, stop: check the passphrase and derivation settings rather than assuming the wallet is empty. If you have lost the passphrase but a working device can still sign, migrate to a new, tested wallet before that access disappears.
 
@@ -690,7 +690,7 @@ Use encrypted files as a SECONDARY recovery route, not the main backup. Keep the
    age -p -o recovery.age recovery.txt
    ```
 
-   Enter the file-encryption passphrase at the interactive prompt. Never put it in a command argument, script or shell history. The filenames are illustrative; no secret values belong in the instructions.
+ Enter the file-encryption passphrase at the interactive prompt. Never put it in a command argument, script or shell history. The filenames are illustrative; no secret values belong in the instructions.
 
 6. **Move only ciphertext to removable storage.** Copy `recovery.age` to your separated offline drives. Label each with a non-secret identifier and creation date. Retain the tool name, version and restore instructions. Disconnect the drives and shut down the temporary environment when finished. Encryption is not permission to place seed material in cloud storage, a note app, a password manager or a photo library.
 
@@ -920,7 +920,7 @@ Using a custodian does not make Bawa recovery work less sensitive. Keep seed wor
 
 Use placeholders in examples and redact diagnostic material. Send vulnerability reports to the repository maintainers through the private reporting route documented in root `SECURITY.md` (GitHub private vulnerability reporting). Keep exploit-enabling details out of public issues.
 
-**Shift in signing control (not a safety ranking):** self-custody — holder controls signing; into collaborative custody — holder and provider share signing authority; into qualified custody — provider controls signing; holder requests transfers.
+**Shift in signing control (not a safety ranking):** self-custody, holder controls signing; into collaborative custody, holder and provider share signing authority; into qualified custody, provider controls signing; holder requests transfers.
 
 Next: §18 covers HSM-based signing.
 ## 18. Paid security: HSM-based signing
@@ -1176,7 +1176,7 @@ Household holdings and inheritance planning sit beyond Bawa's own scope: Bawa co
 
 ### Casa-style service
 
-A typical arrangement uses a 2-of-3 multisig wallet plus a separate inheritance key held by a designated recipient. In normal use, you hold two keys — for example, a mobile key and a hardware key — and the provider holds one. The recipient's key remains inactive during your lifetime.
+A typical arrangement uses a 2-of-3 multisig wallet plus a separate inheritance key held by a designated recipient. In normal use, you hold two keys, for example, a mobile key and a hardware key, and the provider holds one. The recipient's key remains inactive during your lifetime.
 
 A service may describe its arrangement as "self-custody". Check what the service can and cannot do for you: if you control a working quorum independently, you retain spending ability; if the provider holds a necessary key or controls the software workflow, your independence is limited.
 
@@ -1305,7 +1305,7 @@ INDICATIVE COST GUIDANCE — CHECK DATES APPLY ONLY TO THE FIGURES EXPLICITLY MA
 
 INDICATIVE COST GUIDANCE — CHECK DATES APPLY ONLY TO THE FIGURES EXPLICITLY MARKED. RECHECK BEFORE PURCHASE.
 
-No published custody-insurance or protected-wallet price was verified at this check. Coincover publishes no prices — B2B only, "get in touch" — so obtain pricing and the applicable protection/insurance terms in writing via [Coincover](https://www.coincover.com/) for the specific assets, systems and limits. These are budgeting ranges, not quotes; obtain a written quotation for the specific assets, systems and limits.
+No published custody-insurance or protected-wallet price was verified at this check. Coincover publishes no prices, B2B only, "get in touch", so obtain pricing and the applicable protection/insurance terms in writing via [Coincover](https://www.coincover.com/) for the specific assets, systems and limits. These are budgeting ranges, not quotes; obtain a written quotation for the specific assets, systems and limits.
 
 Cost worksheet: no figures available in the repo — the mutual-cover row below is unfilled; do not rely on it as a cost basis. Add custody fees, insurance premiums, onboarding, transaction and exit charges, and network fees; do not count an insurance limit as an asset; a policy limit is a maximum payout, not money held for you. (Correction 2026-12-01, Phase 4 Lane 4E: the [LOW]–[HIGH] placeholders are removed, not filled — no figures exist in the repo to fill them with.)
 
@@ -1395,7 +1395,7 @@ Choose by threat — match the control to the risk, not to the price tag:
 | Inheritance or incapacity | Letter of instruction, named recipient, tested handover | Assisted multisig with inheritance, estate wrapper |
 | Regulatory or audit requirements | Documented procedures, audit records | Qualified custody, external review |
 
-Choose by budget and skill — indicative scale (indicative cost guidance — check dates apply only to the figures explicitly marked; recheck before purchase):
+Choose by budget and skill, indicative scale (indicative cost guidance, check dates apply only to the figures explicitly marked; recheck before purchase):
 
 INDICATIVE COST GUIDANCE — CHECK DATES APPLY ONLY TO THE FIGURES EXPLICITLY MARKED. RECHECK BEFORE PURCHASE.
 
@@ -1442,7 +1442,7 @@ In this section you will find the sources for this chapter.
 - OWASP Password Storage Cheat Sheet — https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html (checked 8 November 2026; contains the 600,000-iteration PBKDF2-HMAC-SHA-256 basis cited in §7 for the local-only web-draft vault)
 - age encryption tool — https://github.com/FiloSottile/age
 - Gitleaks — https://github.com/gitleaks/gitleaks
-- Semgrep — https://semgrep.dev/ (checked 8 November 2026; 403 to automated check, existence confirmed — keep with this dated note)
+- Semgrep, https://semgrep.dev/ (checked 8 November 2026; 403 to automated check, existence confirmed, keep with this dated note)
 - Keycard Shell — https://github.com/keycard-tech/keycard-shell (checked 8 November 2026)
 - Keycard (status-keycard) — https://github.com/keycard-tech/status-keycard (checked 8 November 2026)
 - Keycard product page (rate-limited to automated checks on 8 November 2026; linked from the live homepage)

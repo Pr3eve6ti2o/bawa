@@ -8,13 +8,13 @@ last-updated: 2026-12-01
 
 How-to guide.
 
-> **Verified on:** 2026-11-08  
-> **Verification status:** Partially verified  
+> **Verified on:** 2026-11-08 
+> **Verification status:** Partially verified 
 > **Scope:** repo guide docs/11 against the pinned repo at 754721cd, with previously recorded live link checks retained as historical evidence
 > **Repository commit:** 754721cd
-> **Tool versions:** bip-utils 2.12.2, cryptography 50.0.2, Python 3.12.3, Node v24.22.2 (VM), outside the repo's declared >=22 <23 range  
+> **Tool versions:** bip-utils 2.12.2, cryptography 50.0.2, Python 3.12.3, Node v24.22.2 (VM), outside the repo's declared >=22 <23 range 
 > **Pin note (2026-11-20):** The current `bip-utils` pin in `requirements.txt` is **2.12.3**. Mentions of **2.12.2** record the version the fixtures were verified against on **2026-11-08**.
-> **Actually run:** `python3 test/differential_test.py` (PASS, exit 0); the Core 4.9.2 tag and registry checks; live wallet creation under a real pty plus decrypt round trip byte-identical (V1, PASS, pushed head 082f7915); TRX address confirmed by Core 4.8.4 (V3) and re-confirmed on Core 4.9.2 (D31, 2026-11-08)  
+> **Actually run:** `python3 test/differential_test.py` (PASS, exit 0); the Core 4.9.2 tag and registry checks; live wallet creation under a real pty plus decrypt round trip byte-identical (V1, PASS, pushed head 082f7915); TRX address confirmed by Core 4.8.4 (V3) and re-confirmed on Core 4.9.2 (D31, 2026-11-08) 
 > **Not run:** no live testnet spend (2026-11-08 record). **Update 2026-11-28 (Lane A docs audit):** devnet TON test sends have since run on `panel-rebuild/devnet-temp`; the first live mainnet send has since succeeded (2026-11-29, OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250 — `docs/DECISIONS.md` §73). In-browser offline signing is now implemented (`apps/web/src/wallet/send.ts` signers for BTC/ETH/TRX/TON/SOL + generalised EVM signer for 61 EVM chains (60 with native send; Filecoin, `evmChainId` 314, has no native send), Core 4.9.3 WASM); mainnet broadcast is implemented for EVM chains via the single Send tap, and still unavailable for non-EVM chains.
 > **Completed:** The Wallet Core side of the differential comparison for the xpub mapping was captured (D31, 2026-11-08).
 >
@@ -216,7 +216,7 @@ In this section you will learn the differential fixtures themselves — the Ripp
 
 Use Trust Wallet Core **4.9.3** as Bawa's reference engine, matching the repository pin qualified by R08 on 2026-11-12 and applied by E02 on 2026-11-13. The former reference engine, **4.9.2** (tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, published 2026-11-06, npm registry returned 200), is a GitHub prerelease. At commit `754721cd`, the tools still pinned **4.8.4**; the current revision installs **4.9.3**. Keep bip-utils in the test layer and identify the Core version for each verification run.
 
-The live EIP-1559 signing proof was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08) and re-run on 4.9.3 (D31); in-browser offline signing is implemented (`apps/web/src/wallet/send.ts` signers; devnet TON sends ran on `panel-rebuild/devnet-temp`); mainnet broadcast is implemented for EVM chains via the single Send tap (DECISIONS.md §73) — the first live mainnet send succeeded 2026-11-29 — and non-EVM chains still cannot broadcast.
+The live EIP-1559 signing proof was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08) and re-run on 4.9.3 (D31); in-browser offline signing is implemented (`apps/web/src/wallet/send.ts` signers; devnet TON sends ran on `panel-rebuild/devnet-temp`); mainnet broadcast is implemented for EVM chains via the single Send tap (DECISIONS.md §73), the first live mainnet send succeeded 2026-11-29, and non-EVM chains still cannot broadcast.
 
 Apply Bawa’s differential-verification rule: document both implementations’ support for the same standard, exact derivation path, chain, network and output format. Keep a fixture blocked if any setting is unresolved or differs. Capture both implementations’ public outputs and diff them before marking the fixture eligible. Treat a match as evidence for that fixture only, not blanket equivalence across chains or paths.
 
@@ -614,7 +614,7 @@ In this subsection you will learn the CI discipline — reproducible checks, bui
 
 Use the repository pin, Trust Wallet Core **4.9.3**, in CI (upgraded 2026-11-13, E02). Trust Wallet Core **4.9.2** (tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, published 2026-11-06, npm registry response 200) is the version the D21 EIP-1559 demonstration ran on; it is a GitHub prerelease, not the pin, and it does not supersede `4.9.3`. The 4.9.3 qualification run is complete (Doc 4 section 21 M-21, R08; applied by E02).
 
-The live EIP-1559 signing proof was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08) and re-run on 4.9.3 (D31); in-browser offline signing is implemented (`apps/web/src/wallet/send.ts` signers; devnet TON sends ran on `panel-rebuild/devnet-temp`); mainnet broadcast is implemented for EVM chains via the single Send tap (DECISIONS.md §73) — the first live mainnet send succeeded 2026-11-29 — and non-EVM chains still cannot broadcast. Do not carry that demonstration forward as proof of the in-browser flow.
+The live EIP-1559 signing proof was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08) and re-run on 4.9.3 (D31); in-browser offline signing is implemented (`apps/web/src/wallet/send.ts` signers; devnet TON sends ran on `panel-rebuild/devnet-temp`); mainnet broadcast is implemented for EVM chains via the single Send tap (DECISIONS.md §73), the first live mainnet send succeeded 2026-11-29, and non-EVM chains still cannot broadcast. Do not carry that demonstration forward as proof of the in-browser flow.
 
 Use only published public fixtures in CI. Record their origin and revision so changes to upstream test data cannot silently change a run. Never generate a real wallet in CI, even as a throwaway test. Keep private wallet material out of job inputs, environment variables, logs, caches and artefacts.
 

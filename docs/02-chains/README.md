@@ -27,7 +27,7 @@ This chapter is for a reader who implements, audits or restores Bawa support for
 
 **Prerequisites.** Read [docs/01 — HD wallet fundamentals](../01-fundamentals/README.md) first: this chapter uses entropy, mnemonic, seed, derivation path, hardened derivation and extended public key in exactly the senses defined there, and does not redefine them. You should also know which chains Bawa actually supports today (§2), because most of the mistakes this chapter prevents come from treating a listed chain as an implemented one.
 
-**Scope.** This chapter covers derivation and addressing for the chains in the 87-chain set, at the depth each chain's Bawa scope requires: full worked detail for BTC, EVM, TRON and TON, and the correct reference rules for Solana, Cosmos, Cardano, Polkadot, XRP and the Bitcoin-like networks. Worked examples are in mainnet format unless labelled testnet. Live-service questions — which RPC endpoint, which history indexer, which price source, and what is free versus paid — do not live here: RPCs and rate limits are in [docs/13](../13-wallet-app-architecture/README.md#live-services-the-app-is-built-from), history indexers in [docs/06](../06-tracking/README.md#3-rpc-is-not-an-indexer), price sources in [ADR-0007](../adr/0007-price-feed-provider.md), and the free-or-paid decision table in [FREE-PAID-GUIDE.md](../FREE-PAID-GUIDE.md). The local-to-public testing sequence belongs in the Web and Android guides and in docs/10, not here.
+**Scope.** This chapter covers derivation and addressing for the chains in the 87-chain set, at the depth each chain's Bawa scope requires: full worked detail for BTC, EVM, TRON and TON, and the correct reference rules for Solana, Cosmos, Cardano, Polkadot, XRP and the Bitcoin-like networks. Worked examples are in mainnet format unless labelled testnet. Live-service questions, which RPC endpoint, which history indexer, which price source, and what is free versus paid, do not live here: RPCs and rate limits are in [docs/13](../13-wallet-app-architecture/README.md#live-services-the-app-is-built-from), history indexers in [docs/06](../06-tracking/README.md#3-rpc-is-not-an-indexer), price sources in [ADR-0007](../adr/0007-price-feed-provider.md), and the free-or-paid decision table in [FREE-PAID-GUIDE.md](../FREE-PAID-GUIDE.md). The local-to-public testing sequence belongs in the Web and Android guides and in docs/10, not here.
 
 ## Terminology
 
@@ -42,7 +42,7 @@ This chapter is for a reader who implements, audits or restores Bawa support for
 
 ## 1. Chain families: what changes and what does not
 
-In this section you will learn what every chain shares (one secret, deterministic keys) and what diverges after that — curve, account model, address format — so you know when to reuse a building block and when to use the chain's own reference implementation.
+In this section you will learn what every chain shares (one secret, deterministic keys) and what diverges after that, curve, account model, address format, so you know when to reuse a building block and when to use the chain's own reference implementation.
 
 The common pattern is: secure a secret, then derive deterministic key material from it. After that, chains diverge: different curves; their own mnemonic and derivation schemes; smart-contract-defined accounts; account addresses versus UTXOs; multiple address and key formats per key. Rule: reuse the common cryptographic building blocks where the standard actually says they are reusable; use the chain's own reference implementation where the chain's semantics diverge.
 
@@ -52,7 +52,7 @@ Next: §2 states what Bawa actually implements per chain, so the family rules ab
 
 In this section you will learn exactly what Bawa implements per chain today, because the single most common error in this chapter is reading a listed chain as a supported one. The table is the authority; a chain name alone proves nothing.
 
-Bawa is a self-custodial wallet, not a watch-only tracker: it sends — live EVM send since 2026-11-29 (first mainnet send on OP Mainnet, block 160,185,250) — and derives watch-only addresses for BTC, ETH, and TRX, plus single-address generation and a public-key-only watch-only route via derive-ton.js for TON (32-byte Ed25519 public key; one V4 R2 address; no index; not xpub-based derivation). (Framing corrected 2026-12-02, fix-audit-3 C-M17: this section previously framed Bawa as watch-only.) Solana (SOL) is a wired chain in the 87-chain set (22 curated + 65 expansion, including the 3 OKX-reference chains; see docs/CREATE-THIS-SPEC.md §2) — the earlier "reference-only" label for SOL is stale and corrected here. Cardano (ADA) is in the app as a derive-only chain since 2026-11-26: CIP-1852 derivation via Wallet Core 4.9.3, receive works, balance/history/send have no adapter. Kaspa is likewise derive-only (see docs/CREATE-THIS-SPEC.md §2.5). Starknet was derive-only until 2026-12-04, when its history went live via the Starkscan keyless JSON-RPC (`starknet_getEvents`) — it is now in the 30-chain payable set, though balance and send still have no adapter (see [Free or Paid](../FREE-PAID-GUIDE.md)). Listing a chain in the comparison table does not mean Bawa implements it.
+Bawa is a self-custodial wallet, not a watch-only tracker: it sends, live EVM send since 2026-11-29 (first mainnet send on OP Mainnet, block 160,185,250), and derives watch-only addresses for BTC, ETH, and TRX, plus single-address generation and a public-key-only watch-only route via derive-ton.js for TON (32-byte Ed25519 public key; one V4 R2 address; no index; not xpub-based derivation). (Framing corrected 2026-12-02, fix-audit-3 C-M17: this section previously framed Bawa as watch-only.) Solana (SOL) is a wired chain in the 87-chain set (22 curated + 65 expansion, including the 3 OKX-reference chains; see docs/CREATE-THIS-SPEC.md §2) — the earlier "reference-only" label for SOL is stale and corrected here. Cardano (ADA) is in the app as a derive-only chain since 2026-11-26: CIP-1852 derivation via Wallet Core 4.9.3, receive works, balance/history/send have no adapter. Kaspa is likewise derive-only (see docs/CREATE-THIS-SPEC.md §2.5). Starknet was derive-only until 2026-12-04, when its history went live via the Starkscan keyless JSON-RPC (`starknet_getEvents`) — it is now in the 30-chain payable set, though balance and send still have no adapter (see [Free or Paid](../FREE-PAID-GUIDE.md)). Listing a chain in the comparison table does not mean Bawa implements it.
 
 Reference comparison table:
 
@@ -69,7 +69,7 @@ Curves and models: BTC secp256k1, UTXO; ETH/EVM secp256k1, account; TRX secp256k
 
 Why this, and what breaks if you change it: the derivation policy per chain is fixed because each chain's address format, curve, and account model differ. Substituting another chain's path or coin type produces addresses on the wrong ledger or in the wrong format, and a restore that scans only the substituted path shows an empty wallet. Do not add alternative paths.
 
-Reuse and configuration boundaries: reuse the mnemonic, seed, and secp256k1 key where the chain's standard says they are reusable. Configuration that belongs to the chain — network, chain ID, RPC endpoint, contract version, wallet ID, address format — is per-chain and never inherited from another chain.
+Reuse and configuration boundaries: reuse the mnemonic, seed, and secp256k1 key where the chain's standard says they are reusable. Configuration that belongs to the chain, network, chain ID, RPC endpoint, contract version, wallet ID, address format, is per-chain and never inherited from another chain.
 
 Next: §3 works through Bitcoin in full — the chain with the most address formats and the most ways to restore onto the wrong subtree.
 ## 3. Bitcoin
@@ -249,10 +249,10 @@ Re-encoding `zpub` as `vpub` does not derive the coin-type-`1'` account. SLIP-01
 ### Validation checklist
 
 1. **Match the prefix to the intended purpose.** The pairs below are mainnet/testnet:
-   - `44` — `1…` / `m…` or `n…`; `xpub` / `tpub`.
-   - `49` — `3…` / `2…`; `ypub` / `upub`.
-   - `84` — `bc1q…` / `tb1q…`; `zpub` / `vpub`.
-   - `86` — `bc1p…` / `tb1p…`; `xpub` / `tpub`. [BIP-86](https://github.com/bitcoin/bips/blob/master/bip-0086.mediawiki) vectors use `xpub`; `tpub` is the [BIP-32](https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki) testnet counterpart. There is no Taproot-specific version.
+ - `44` — `1…` / `m…` or `n…`; `xpub` / `tpub`.
+ - `49` — `3…` / `2…`; `ypub` / `upub`.
+ - `84` — `bc1q…` / `tb1q…`; `zpub` / `vpub`.
+ - `86` — `bc1p…` / `tb1p…`; `xpub` / `tpub`. [BIP-86](https://github.com/bitcoin/bips/blob/master/bip-0086.mediawiki) vectors use `xpub`; `tpub` is the [BIP-32](https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki) testnet counterpart. There is no Taproot-specific version.
 
 2. **Validate the checksum and address form.** Use Base58Check for legacy and nested addresses and for extended keys, Bech32 for witness version `0`, and Bech32m for witness version `1`. Validate the witness version and program length. A valid checksum can still belong to the wrong network.
 
@@ -278,7 +278,7 @@ Use `m/44'/60'/0'/0/i`; `60` is the Ethereum SLIP-0044 coin type. Do not derive 
 
 To derive the address, take the 65-byte uncompressed public key and drop the `0x04` prefix to get `X||Y` (64 bytes). Hash those bytes with Keccak-256, **not SHA3-256**, and take the last 20 bytes.
 
-For the EIP-55 mixed-case checksum, hash the 40 lowercase hex ASCII characters—not raw bytes—with Keccak-256. Uppercase each `a`–`f` where the corresponding hash hex digit is `8`–`f`, then add `0x` afterwards. Test vector: `0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed`.
+For the EIP-55 mixed-case checksum, hash the 40 lowercase hex ASCII characters,not raw bytes,with Keccak-256. Uppercase each `a`–`f` where the corresponding hash hex digit is `8`–`f`, then add `0x` afterwards. Test vector: `0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed`.
 
 EIP-155 includes the chain ID in replay protection: append `(chainId, 0, 0)`; `v` encodes it. EIP-1559 includes `chain_id` in the signed typed-transaction payload, with base-fee and priority-fee handling.
 
@@ -316,7 +316,7 @@ Tools: viem’s `mnemonicToAccount` (BIP-39 plus an HD path, `@scure/bip32`); [e
 
 
 Next: §5 covers TRON, which shares Ethereum's key and nothing else about the address.
-## 5. TRON
+## 5. Tron
 
 In this section you will learn how TRON shares Ethereum's key but not its address, the 65-byte uncompressed-key rule that keeps the WASM runtime alive, and the validation checklist that catches a cross-network paste.
 
@@ -350,7 +350,7 @@ For a dedicated TRON app, prefer a maintained TRON SDK or Wallet Core’s TRON f
 Next: §6 covers TON, where the address depends on contract version and wallet ID as well as the key.
 ## 6. TON
 
-In this section you will learn why TON is not an xpub tree at all — one key, one contract version, one wallet ID, one address — and how to verify the intended account before publishing it.
+In this section you will learn why TON is not an xpub tree at all, one key, one contract version, one wallet ID, one address, and how to verify the intended account before publishing it.
 
 Single-address generation plus a public-key-only watch-only route via derive-ton.js (32-byte Ed25519 public key; one V4 R2 address; no index). This is not xpub-based derivation. The single-address output is Bawa’s behaviour, not a TON protocol rule. `derive-daemon.js` supports twenty chains (`btc`, `eth`, `trx`, `ltc`, `doge` and the fifteen EVM chains); one-shot `derive.js` accepts 21 chain arguments, adding `btc-change` for the BTC change branch (`m/84'/0'/0'/1/<i>`); TON and SOL have no xpub and stay out.
 
@@ -448,7 +448,7 @@ Choose the RPC commitment per operation and set it explicitly. The [version-cont
 
 Keep provisional and finalised states distinct. Shared public endpoints are not for production and may return HTTP `429`. Plan production RPC capacity separately, with bounded retries and back-off.
 
-Next: §8 covers Cosmos and IBC, where the registry — not this chapter — is the authority.
+Next: §8 covers Cosmos and IBC, where the registry, not this chapter, is the authority.
 ## 8. Cosmos/IBC
 
 In this section you will learn why Cosmos is an ecosystem rather than a chain, where the authoritative registry lives, and why a hand-maintained spreadsheet of chain IDs is not a production strategy.
@@ -459,7 +459,7 @@ Representative Cosmos Hub path: `m/44'/118'/0'/0/i` — but the chain's own conf
 
 JavaScript/TypeScript: CosmJS plus the Cosmos SDK ecosystem. Do not maintain a hand-written spreadsheet of chain IDs and prefixes for a production multi-chain app — use a maintained registry and still validate the particular chain's configuration.
 
-**What breaks if you guess.** A Cosmos address is Bech32 with a chain-specific human-readable prefix (for example `cosmos1…` for Cosmos Hub); the same public key renders a different address on every chain because the prefix differs. Sending to an address built with the wrong prefix fails validation, but sending to a correctly formatted address on the wrong chain — same prefix family, different chain ID — can strand funds on a ledger the recipient never watches. IBC adds a second failure mode: a token that crossed IBC carries a denom that encodes its path (`ibc/<hash>`), so a balance check that looks for the native denom finds nothing even though the funds arrived. Always validate the chain's own configuration (chain ID, prefix, fee token, IBC paths) from the Chain Registry before deriving or displaying anything, and treat a fee paid in the wrong denomination as a failed transaction, not a rounding error.
+**What breaks if you guess.** A Cosmos address is Bech32 with a chain-specific human-readable prefix (for example `cosmos1…` for Cosmos Hub); the same public key renders a different address on every chain because the prefix differs. Sending to an address built with the wrong prefix fails validation, but sending to a correctly formatted address on the wrong chain, same prefix family, different chain ID, can strand funds on a ledger the recipient never watches. IBC adds a second failure mode: a token that crossed IBC carries a denom that encodes its path (`ibc/<hash>`), so a balance check that looks for the native denom finds nothing even though the funds arrived. Always validate the chain's own configuration (chain ID, prefix, fee token, IBC paths) from the Chain Registry before deriving or displaying anything, and treat a fee paid in the wrong denomination as a failed transaction, not a rounding error.
 
 
 Next: §9 covers Cardano, derive-only in the app, with its own CIP-1852 hierarchy.
@@ -518,7 +518,7 @@ Use the actual network's documentation and test vectors before assuming a Bitcoi
 Next: §13 summarises every chain in one decision table and states the derivation-policy rules.
 ## 13. Chain-selection decision table
 
-In this section you will find the one-table summary of every chain in this chapter — scope, coin type, curve, model, derivation reference, address format and actual tool behaviour — and the derivation-policy rules that bind them together.
+In this section you will find the one-table summary of every chain in this chapter, scope, coin type, curve, model, derivation reference, address format and actual tool behaviour, and the derivation-policy rules that bind them together.
 
 | Chain | Bawa scope | Coin type (SLIP-0044) | Curve | Model | Derivation reference and authority | Address format and prefix | Actual tool behaviour |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -559,7 +559,7 @@ For the full SLIP-0132 table (mainnet and testnet rows), see docs/01.
 
 ### Cost: free or paid, per chain
 
-Which services are free and which are paid — and what to do when the free tier runs out — is not a derivation question, so it does not live in this chapter. It lives in [Free or Paid](../FREE-PAID-GUIDE.md): a decision table per chain and per service for the 30 payable chains, with the exact RPC endpoints, the history indexer and its limit, the paid route, and copy-pasteable setup. Two facts to carry from there: 28 of the 30 payable chains run on verified keyless history indexers, and the other two — BSC via NodeReal MegaNode and Base via the Ankr Advanced API — need a free key each. Five chains (opBNB, Metis, Fantom, Mode, Hemi) have no working history indexer at all, free or paid, and their history stays blocked.
+Which services are free and which are paid, and what to do when the free tier runs out, is not a derivation question, so it does not live in this chapter. It lives in [Free or Paid](../FREE-PAID-GUIDE.md): a decision table per chain and per service for the 30 payable chains, with the exact RPC endpoints, the history indexer and its limit, the paid route, and copy-pasteable setup. Two facts to carry from there: 28 of the 30 payable chains run on verified keyless history indexers, and the other two, BSC via NodeReal MegaNode and Base via the Ankr Advanced API, need a free key each. Five chains (opBNB, Metis, Fantom, Mode, Hemi) have no working history indexer at all, free or paid, and their history stays blocked.
 
 
 Next: §14 states the decision order that keeps scheme and address choices from being confused.
@@ -573,7 +573,7 @@ Decide in this order: chain and network → curve and HD scheme → path and per
 Next: §15 turns the chapter's rules into diagnostics for the seven mismatches that actually occur.
 ## 15. Mismatch diagnostics
 
-In this section you will learn to diagnose the seven mismatches that actually occur — prefix, zero balance, wrong network, TRON text in an EVM field, TON treated as an xpub tree, wrong Solana wallet variant, Cardano forced into a BIP-44 template — and the fix for each.
+In this section you will learn to diagnose the seven mismatches that actually occur, prefix, zero balance, wrong network, TRON text in an EVM field, TON treated as an xpub tree, wrong Solana wallet variant, Cardano forced into a BIP-44 template, and the fix for each.
 
 1. Prefix mismatch — the exporter and importer disagree on script type, network, or serialisation. Check the export metadata (purpose `84'`, coin `0'`, account `0'`, branch `0`, index `i`, mainnet); an xpub does not prove purpose `44'`. Fix by re-exporting the intended account (or a compatible wallet); never by editing prefix text.
 2. Zero balance after restore — discovery is on another path, account, branch, index range, or network, not necessarily an empty wallet. Reproduce the previously used address first. BIP-44 discovery stops after 20 consecutive unused external addresses. Bawa's derive paths cover only account `0'`, external branch `0` — not change branch `1` or other accounts. Fix with a wallet supporting the original scheme, and scan the relevant branches and range.
@@ -581,7 +581,7 @@ In this section you will learn to diagnose the seven mismatches that actually oc
 4. TRON text in an EVM field — shared secp256k1 mistaken for a shared address format. TRON is Base58Check over `0x41` plus 20 bytes, not EVM hex. Derive for the intended supported chain.
 5. TON treated as an xpub receive tree — Bitcoin's public-child model applied to TON contract addresses. The Wallet Core reference path `m/44'/607'/0'` is not a Bawa xpub profile. Check the contract version, subwallet ID, workchain, and network; distinguish raw `workchain:hash` from friendly Base64/Base64url; use Bawa's TON flow (the generation-only label is stale — TON has a full adapter: balance, history and send).
 6. Solana restored with the wrong wallet variant — verify purpose `44'`, coin `501'`, account `a'`, and the complete path (`m/44'/501'/a'` versus `m/44'/501'/a'/0'`). Preserve every hardened marker. The Base58 32-byte Ed25519 public key does not encode its network.
-7. Cardano forced into a BIP-44 template (derive-only in the app since 2026-11-26 — CIP-1852 via Wallet Core 4.9.3; receive works, balance/history/send have no adapter) — check `m/1852'/1815'/a'/0/i` (purpose `1852'`, coin `1815'`, account `a'`, receive role `0`, index `i`). Confirm the address type, staking credential, network ID, and Bech32 `addr`/`addr_test` serialisation. Byron restoration needs different rules.
+7. Cardano forced into a BIP-44 template (derive-only in the app since 2026-11-26, CIP-1852 via Wallet Core 4.9.3; receive works, balance/history/send have no adapter), check `m/1852'/1815'/a'/0/i` (purpose `1852'`, coin `1815'`, account `a'`, receive role `0`, index `i`). Confirm the address type, staking credential, network ID, and Bech32 `addr`/`addr_test` serialisation. Byron restoration needs different rules.
 
 
 Next: §16 lists the canonical source for every chain family in this chapter.
@@ -589,10 +589,10 @@ Next: §16 lists the canonical source for every chain family in this chapter.
 
 In this section you will find one primary source per chain family, so any claim in this chapter can be checked against the document that defines it.
 
-One primary source per chain family: Bitcoin — BIP-32/39/43/44/49/84/86 and SLIP-0010/0044/0132 (canonical <https://github.com/bitcoin/bips/blob/master/bip-XXXX.mediawiki> and <https://github.com/satoshilabs/slips/blob/master/slip-XXXX.md> forms); EVM — Ethereum JSON-RPC <https://ethereum.org/developers/docs/apis/json-rpc/> and ethers <https://docs.ethers.org/v6/>; TRON — the TRON developer documentation; TON — TEP-3 <https://github.com/ton-blockchain/TEPs/blob/master/text/0003-wallets.md>; Solana — the version-controlled docs sources in <https://github.com/solana-foundation/solana-com>; Cosmos — the Chain Registry <https://github.com/cosmos/chain-registry>; Cardano — CIP-1852 <https://cips.cardano.org/cip/CIP-1852>; Trust Wallet Core — the registry <https://github.com/trustwallet/wallet-core/blob/master/registry.json> and the developer documentation home <https://developer.trustwallet.com/> (do NOT link the Wallet Core Usage Guide deep links — they land on the marketing homepage); Bitcoin Core descriptors — <https://github.com/bitcoin/bitcoin/blob/master/doc/descriptors.md>; Esplora API reference — <https://github.com/Blockstream/esplora/blob/master/API.md>.
+One primary source per chain family: Bitcoin, BIP-32/39/43/44/49/84/86 and SLIP-0010/0044/0132 (canonical <https://github.com/bitcoin/bips/blob/master/bip-XXXX.mediawiki> and <https://github.com/satoshilabs/slips/blob/master/slip-XXXX.md> forms); EVM, Ethereum JSON-RPC <https://ethereum.org/developers/docs/apis/json-rpc/> and ethers <https://docs.ethers.org/v6/>; TRON, the TRON developer documentation; TON, TEP-3 <https://github.com/ton-blockchain/TEPs/blob/master/text/0003-wallets.md>; Solana, the version-controlled docs sources in <https://github.com/solana-foundation/solana-com>; Cosmos, the Chain Registry <https://github.com/cosmos/chain-registry>; Cardano, CIP-1852 <https://cips.cardano.org/cip/CIP-1852>; Trust Wallet Core, the registry <https://github.com/trustwallet/wallet-core/blob/master/registry.json> and the developer documentation home <https://developer.trustwallet.com/> (do NOT link the Wallet Core Usage Guide deep links, they land on the marketing homepage); Bitcoin Core descriptors, <https://github.com/bitcoin/bitcoin/blob/master/doc/descriptors.md>; Esplora API reference, <https://github.com/Blockstream/esplora/blob/master/API.md>.
 
 Regtest and signet appear in §3 as network encodings. The local-to-public testing sequence (local stage first, where a chain supports it) belongs in the Web and Android guides and in the repo testing taxonomy (docs/10) — not here.
 
-Live services per chain: the RPC endpoints, history indexers and price sources the wallet actually calls are not listed in this chapter — they live where a reader of each topic looks: RPCs and the rate limits the app enforces on itself in [docs/13](../13-wallet-app-architecture/README.md#live-services-the-app-is-built-from), history indexers in [docs/06](../06-tracking/README.md#3-rpc-is-not-an-indexer), price sources in [ADR-0007](../adr/0007-price-feed-provider.md). One fact to carry from there: five chains have no working keyless history indexer and their history stays blocked — opBNB, Metis, Fantom, Mode and Hemi — so a chain guide that promises history on those chains is wrong until the owner approves a keyed indexer. BNB Smart Chain and Base are covered since 2026-12-04 via keyed indexers the owner provided (BSC via NodeReal MegaNode, Base via the Ankr Advanced API multichain), so history on those two chains is verified, not blocked.
+Live services per chain: the RPC endpoints, history indexers and price sources the wallet actually calls are not listed in this chapter — they live where a reader of each topic looks: RPCs and the rate limits the app enforces on itself in [docs/13](../13-wallet-app-architecture/README.md#live-services-the-app-is-built-from), history indexers in [docs/06](../06-tracking/README.md#3-rpc-is-not-an-indexer), price sources in [ADR-0007](../adr/0007-price-feed-provider.md). One fact to carry from there: five chains have no working keyless history indexer and their history stays blocked, opBNB, Metis, Fantom, Mode and Hemi, so a chain guide that promises history on those chains is wrong until the owner approves a keyed indexer. BNB Smart Chain and Base are covered since 2026-12-04 via keyed indexers the owner provided (BSC via NodeReal MegaNode, Base via the Ankr Advanced API multichain), so history on those two chains is verified, not blocked.
 
 Cross-reference note: docs/09 describes the BIP-84 testnet prefix `vpub` (not `tpub`) and the `m/84'/1'/0'` origin of EXTERNAL hardware signers following the standard testnet convention — not a Bawa-generated wallet (`m/84'/0'/0'`). Never mix the two origins.

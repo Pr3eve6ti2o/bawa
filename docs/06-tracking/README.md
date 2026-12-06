@@ -48,18 +48,18 @@ This chapter is for a reader who builds a read-only tracker for a Bawa wallet �
 
 ## 1. Tracking a wallet for $0
 
-In this section you will learn the cheapest chain-native starting point per chain — BTC via Esplora, EVM via JSON-RPC, Solana, TON and Cosmos — and why $0 is a target, not a promise.
+In this section you will learn the cheapest chain-native starting point per chain, BTC via Esplora, EVM via JSON-RPC, Solana, TON and Cosmos, and why $0 is a target, not a promise.
 
 Start with the cheapest chain-native setup:
 
 - **BTC:** Use Blockstream's public Esplora API for address state, UTXOs, confirmed and mempool history, and transaction details. Follow the [Esplora API reference](https://github.com/Blockstream/esplora/blob/master/API.md).
 - **EVM:** Call JSON-RPC directly: `eth_getBalance`, `eth_getTransactionCount`, `eth_getBlockByNumber`, `eth_getTransactionReceipt` and `eth_getLogs`. Follow the [Ethereum JSON-RPC specification](https://ethereum.org/developers/docs/apis/json-rpc/).
 - **Solana:** Use the public cluster RPC endpoint for your network:
-  - Mainnet: <https://api.mainnet.solana.com>
-  - Devnet: <https://api.devnet.solana.com>
-  - Testnet: <https://api.testnet.solana.com>
-  
-  Solana states that these shared endpoints are not for production and can rate-limit your requests.
+ - Mainnet: <https://api.mainnet.solana.com>
+ - Devnet: <https://api.devnet.solana.com>
+ - Testnet: <https://api.testnet.solana.com>
+ 
+ Solana states that these shared endpoints are not for production and can rate-limit your requests.
 - **TON:** Use the TON-native SDK/HTTP ecosystem, not an Ethereum RPC abstraction.
 - **Cosmos:** Use chain-specific RPC/LCD/gRPC, plus the Cosmos Chain Registry for chain metadata.
 
@@ -142,9 +142,9 @@ Apply this rule: **a standard RPC has no universal wallet-history method**. For 
 
 ### History indexers the wallet actually uses
 
-> Lane C, FIX-ALL programme, 2026-11-24. This is the history half of the live-services record; the RPC half (endpoints per chain, provider tiers, and the rate limits the app enforces on itself) lives in [docs/13](../13-wallet-app-architecture/README.md#live-services-the-app-is-built-from). Every indexer below is wired in `apps/web/src/wallet/chains.ts` (`historyBaseUrl`) or in the chain's adapter, and was probed live returning real transactions — mostly on 2026-11-23 (Lane B, finish-the-product) — before it was listed. A chain with no entry here has no history in the wallet, and the wallet says so instead of inventing one.
+> Lane C, FIX-ALL programme, 2026-11-24. This is the history half of the live-services record; the RPC half (endpoints per chain, provider tiers, and the rate limits the app enforces on itself) lives in [docs/13](../13-wallet-app-architecture/README.md#live-services-the-app-is-built-from). Every indexer below is wired in `apps/web/src/wallet/chains.ts` (`historyBaseUrl`) or in the chain's adapter, and was probed live returning real transactions, mostly on 2026-11-23 (Lane B, finish-the-product), before it was listed. A chain with no entry here has no history in the wallet, and the wallet says so instead of inventing one.
 >
-> How to read an entry: **Title** — what the indexer is and how the wallet uses it, in short — then the direct links, then one short line per thing it does for the wallet, then **Free** / **Paid**.
+> How to read an entry: **Title**, what the indexer is and how the wallet uses it, in short, then the direct links, then one short line per thing it does for the wallet, then **Free** / **Paid**.
 
 **Blockscout (per-instance hosts)** — the open-source EVM block explorer, run as one instance per chain, with an Etherscan-compatible `?module=account&action=txlist` API. The wallet reads history from the instance for each chain: ETH via Routescan (`https://api.routescan.io/v2/network/mainnet/evm/1/etherscan/api`, Blockscout v2 REST as the fallback since 2026-11-28 — Blockscout v1 429s on the shared egress IP; see `docs/DECISIONS.md` §53), Polygon (`https://polygon.blockscout.com/api`), Arbitrum (`https://arbitrum.blockscout.com/api`), Celo (`https://celo.blockscout.com/api`), Scroll via Scrollscan (below), Aurora (`https://explorer.aurora.dev/api`), Optimism (`https://explorer.optimism.io/api`). Base is excluded: its Blockscout instance (`base.blockscout.com`) stopped answering browser fetches (probed 2026-12-02) — see the blocked row in the table below. The Blockscout hosts also answer the Blockscout v2 hash lookup the tracker uses (see `apps/web/src/wallet/tracker.ts`, `BLOCKSCOUT_V2_CHAINS`); ETH's lookup still reads `eth.blockscout.com`, which is also the fallback host. Links: <https://blockscout.com>, <https://docs.blockscout.com>.
 
@@ -214,13 +214,13 @@ Per-chain history status (probed live 2026-11-23 unless noted):
 | Mode | — | **Blocked — no keyless indexer answers** (explorer API answered 503, probed 2026-12-01) |
 | Hemi | — | **Blocked — no keyless indexer answers** (Blockscout 404s every `/api/v2/addresses/*` route, probed 2026-12-01) |
 
-The five blocked chains — opBNB, Metis, Fantom, Mode and Hemi — were each probed and no keyless public history indexer answers for them (the Etherscan-family hosts 404 or 403; Mode’s explorer API answered 503; Hemi’s Blockscout 404s every `/api/v2/addresses/*` route). Their history stays blocked, never faked. (Linea was blocked until 2026-11-24, when it was wired via Etherscan V2 — see the table above — and Gnosis was blocked until 2026-11-28, when it was wired via gnosisscan.io keyless, `d06a224`. BNB Smart Chain was blocked until 2026-12-04, when it was wired via NodeReal MegaNode (keyed, `HISTORY_EVIDENCE_2026_12_04_BSC`), and Base was blocked until 2026-12-04, when it was wired via the Ankr Advanced API multichain (keyed, `HISTORY_EVIDENCE_2026_12_04_BASE`) — both keyed services provided by the owner.) Unblocking the remaining five needs an Etherscan API key or another indexer — an owner decision, because it is a keyed service.
+The five blocked chains, opBNB, Metis, Fantom, Mode and Hemi, were each probed and no keyless public history indexer answers for them (the Etherscan-family hosts 404 or 403; Mode’s explorer API answered 503; Hemi’s Blockscout 404s every `/api/v2/addresses/*` route). Their history stays blocked, never faked. (Linea was blocked until 2026-11-24, when it was wired via Etherscan V2, see the table above, and Gnosis was blocked until 2026-11-28, when it was wired via gnosisscan.io keyless, `d06a224`. BNB Smart Chain was blocked until 2026-12-04, when it was wired via NodeReal MegaNode (keyed, `HISTORY_EVIDENCE_2026_12_04_BSC`), and Base was blocked until 2026-12-04, when it was wired via the Ankr Advanced API multichain (keyed, `HISTORY_EVIDENCE_2026_12_04_BASE`) — both keyed services provided by the owner.) Unblocking the remaining five needs an Etherscan API key or another indexer — an owner decision, because it is a keyed service.
 
-For the Free/Paid decision table — which of these indexers is free, which needs a key, what the limit is, and the paid route per chain — see [Free or Paid](../FREE-PAID-GUIDE.md).
+For the Free/Paid decision table, which of these indexers is free, which needs a key, what the limit is, and the paid route per chain, see [Free or Paid](../FREE-PAID-GUIDE.md).
 
 ### History keys — "I have a key, what do I do?" (2026-11-28, docs-audit Lane A)
 
-**Update (2026-12-04, docs-refresh-2, rebased onto cafe6cf0):** two key slots now exist — BSC history uses `VITE_NODEREAL_API_KEY` (NodeReal MegaNode) and Base history uses `VITE_ANKR_API_KEY` (Ankr Advanced API multichain), both keyed services provided by the owner and probed live 2026-12-04. The five still-blocked chains are opBNB, Metis, Fantom, Mode and Hemi. The 2026-11-28 record below stands as the keyless-probe evidence for all seven original chains. (Update 2026-12-05, docs-refresh-3: the registry is regenerated — history IMPLEMENTED_AND_VERIFIED for 30 chains, 23 tokens — so the lag noted above is closed; `node scripts/validate-registry.mjs` PASS. The five still-blocked chains are unchanged: opBNB, Metis, Fantom, Mode and Hemi.)
+**Update (2026-12-04, docs-refresh-2, rebased onto cafe6cf0):** two key slots now exist — BSC history uses `VITE_NODEREAL_API_KEY` (NodeReal MegaNode) and Base history uses `VITE_ANKR_API_KEY` (Ankr Advanced API multichain), both keyed services provided by the owner and probed live 2026-12-04. The five still-blocked chains are opBNB, Metis, Fantom, Mode and Hemi. The 2026-11-28 record below stands as the keyless-probe evidence for all seven original chains. (Update 2026-12-05, docs-refresh-3: the registry is regenerated, history IMPLEMENTED_AND_VERIFIED for 30 chains, 23 tokens, so the lag noted above is closed; `node scripts/validate-registry.mjs` PASS. The five still-blocked chains are unchanged: opBNB, Metis, Fantom, Mode and Hemi.)
 
 **Two key slots exist today (since 2026-12-04).** BSC history uses
 `VITE_NODEREAL_API_KEY` (NodeReal MegaNode) and Base history uses
@@ -236,7 +236,7 @@ opBNB — Etherscan V2 502s, opbnbscan is HTML-only with no JSON API, no
 Blockscout; Fantom — Etherscan V2 dropped the chain id, Blockscout
 503, ftmscout 522; Metis — Andromeda returns real transactions to
 curl but sends no CORS header, so the browser blocks every fetch
-(wiring was built, then reverted); Mode — explorer API answered 503 (probed 2026-12-01); Hemi — Blockscout 404s every `/api/v2/addresses/*` route (probed 2026-12-01); Base — base.blockscout.com v1/v2 browser fetch fails, Etherscan V2 free tier refuses chain 8453, Routescan does not support 8453 (probed 2026-12-02).
+(wiring was built, then reverted); Mode, explorer API answered 503 (probed 2026-12-01); Hemi, Blockscout 404s every `/api/v2/addresses/*` route (probed 2026-12-01); Base — base.blockscout.com v1/v2 browser fetch fails, Etherscan V2 free tier refuses chain 8453, Routescan does not support 8453 (probed 2026-12-02).
 
 **Options for a user who has a key:** (a) a free Etherscan/BscScan API
 key, (b) a NodeReal free-tier key, or (c) Blockscout PRO. Which one,
@@ -284,7 +284,7 @@ honest empty state, never invented rows.
 Next: §4 covers tracking by chain model.
 ## 4. UTXO tracking vs account tracking
 
-In this section you will learn how tracking differs by model — UTXO outputs for BTC, account and token state for EVM and Solana, messages for TON, modules and IBC for Cosmos — and the rule to store raw chain-native facts first.
+In this section you will learn how tracking differs by model, UTXO outputs for BTC, account and token state for EVM and Solana, messages for TON, modules and IBC for Cosmos, and the rule to store raw chain-native facts first.
 
 - **BTC:** Track which outputs belong to the wallet, which are unspent or spent, and which transaction created or spent each output. Keep the state UTXO-oriented. Treat xpubs as **sensitive public material**: they can reveal derived addresses and link their activity.
 - **EVM:** Track native balance, nonce, contract storage and calls, transaction history, logs and events, token balances, token transfers and NFT ownership. An address's native balance is straightforward to query; “everything that happened to this wallet” is not.
@@ -950,33 +950,33 @@ Run these checks against **your implementation**. Bawa does not document a test 
 
 1. **Successful poll**
 
-   Supply the complete batch through `100`. Expect one active fact linked to its raw response and checkpoint `100`.
+ Supply the complete batch through `100`. Expect one active fact linked to its raw response and checkpoint `100`.
 
-   Reset the fixture and fail a write. Keep derived state unchanged and the checkpoint at `99`; do not leave partially updated facts or totals.
+ Reset the fixture and fail a write. Keep derived state unchanged and the checkpoint at `99`; do not leave partially updated facts or totals.
 
-   Without the required verification, a complete response still cannot establish finality.
+ Without the required verification, a complete response still cannot establish finality.
 
 2. **Repeat poll**
 
-   Restore the successful result, then repeat the successful request. Configure the overlap scan to include height `100`.
+ Restore the successful result, then repeat the successful request. Configure the overlap scan to include height `100`.
 
-   Retain the additional observation, but keep one dashboard fact, unchanged totals and checkpoint `100`. Reuse the stable key rather than making identity depend on the poll.
+ Retain the additional observation, but keep one dashboard fact, unchanged totals and checkpoint `100`. Reuse the stable key rather than making identity depend on the poll.
 
 3. **Lag, then outage**
 
-   With a one-block lag limit, move the independently checked tip to `104` while the source remains at `102`. Then fail requests.
+ With a one-block lag limit, move the independently checked tip to `104` while the source remains at `102`. Then fail requests.
 
-   Keep the last good value labelled stale, not zero. Retry with bounded back-off and retain separate attempt and success timestamps. Do not advance the success timestamp on failed requests.
+ Keep the last good value labelled stale, not zero. Retry with bounded back-off and retain separate attempt and success timestamps. Do not advance the success timestamp on failed requests.
 
-   Without a usable comparison, display freshness as `UNKNOWN`.
+ Without a usable comparison, display freshness as `UNKNOWN`.
 
 4. **Possible reorg**
 
-   Report `BLOCK_B` at height `100`, omitting `FACT_A`. Treat missing history alone as inconclusive: check canonical ancestry against a current node view.
+ Report `BLOCK_B` at height `100`, omitting `FACT_A`. Treat missing history alone as inconclusive: check canonical ancestry against a current node view.
 
-   For a verified replacement branch without that fact, mark old-branch facts inactive and roll back to the last verified common checkpoint — `99` here — then replay. Apply the changes to facts, totals and checkpoint atomically, and retain the raw observations.
+ For a verified replacement branch without that fact, mark old-branch facts inactive and roll back to the last verified common checkpoint — `99` here — then replay. Apply the changes to facts, totals and checkpoint atomically, and retain the raw observations.
 
-   Remove `FACT_A` from totals. Keep unresolved differences flagged; do not give them settled status.
+ Remove `FACT_A` from totals. Keep unresolved differences flagged; do not give them settled status.
 
 ### Diagnose before retrying
 
@@ -1015,7 +1015,7 @@ Use primary sources only:
 - [CometBFT documentation home](https://docs.cosmos.network/cometbft/latest/docs/README).
 - [TON Jettons standard overview](https://docs.ton.org/contracts/standard/tokens/jettons/overview).
 - Solana documentation from version-controlled source files in `solana-foundation/solana-com`, not rendered pages:
-  - [`getGenesisHash`](https://github.com/solana-foundation/solana-com/blob/main/apps/docs/content/docs/en/rpc/http/getgenesishash.mdx).
-  - [`getSlot`](https://github.com/solana-foundation/solana-com/blob/main/apps/docs/content/docs/en/rpc/http/getslot.mdx).
-  - [`getSignatureStatuses`](https://github.com/solana-foundation/solana-com/blob/main/apps/docs/content/docs/en/rpc/http/getsignaturestatuses.mdx).
+ - [`getGenesisHash`](https://github.com/solana-foundation/solana-com/blob/main/apps/docs/content/docs/en/rpc/http/getgenesishash.mdx).
+ - [`getSlot`](https://github.com/solana-foundation/solana-com/blob/main/apps/docs/content/docs/en/rpc/http/getslot.mdx).
+ - [`getSignatureStatuses`](https://github.com/solana-foundation/solana-com/blob/main/apps/docs/content/docs/en/rpc/http/getsignaturestatuses.mdx).
 - Trust Wallet: [documentation home](https://developer.trustwallet.com/) and [Wallet Core repository](https://github.com/trustwallet/wallet-core).
