@@ -1,12 +1,52 @@
 # Repository and tool map
 
+## Contents
+
+- [Who this document is for](#who-this-document-is-for)
+- [Terminology](#terminology)
+- [1. What this document decides](#1-what-this-document-decides)
+- [2. Choose by job](#2-choose-by-job)
+- [3. Repository and tool map](#3-repository-and-tool-map)
+- [4. One-sentence decision rule](#4-one-sentence-decision-rule)
+- [5. Selection method](#5-selection-method)
+- [6. Current infrastructure examples](#6-current-infrastructure-examples)
+- [7. Independent verification: bip_utils](#7-independent-verification-bip_utils)
+- [8. Trust Wallet Assets is a metadata repository, not a wallet](#8-trust-wallet-assets-is-a-metadata-repository-not-a-wallet)
+- [9. Tool map: ownership and limits](#9-tool-map-ownership-and-limits)
+- [10. Canonical pricing note](#10-canonical-pricing-note)
+- [11. Sources](#11-sources)
+- [12. Repositories and services the wallet and guide actually draw from](#12-repositories-and-services-the-wallet-and-guide-actually-draw-from)
+
+## Who this document is for
+
+This document is for a reader who needs to pick the right repository or tool for a wallet job — and to know where that tool's responsibility ends. After reading it you will be able to choose by job instead of by familiarity, state the one-owner-per-job boundary for every tool Bawa uses, run the version-record runbook when you pin a dependency, and explain why price figures appear in exactly one place in the guide set.
+
+**Prerequisites.** You should know the standards from [docs/01](../01-fundamentals/README.md) (BIP-32/39/43/44/49/84, SLIP-0010/0044/0132) at least by name, because §2 and §3 choose tools against those standards. You should also know the chain scope in [docs/02](../02-chains/README.md) — a tool chosen for "Bitcoin" and a tool chosen for "EVM" are different jobs.
+
+**Scope.** This document selects repositories and tools, with their responsibilities and limits. It is a decision table, not a runnable recipe: check each tool's own documentation and the relevant Bawa call site before using it. The registry lives in `docs/12`, Wallet Core and independent verification in `docs/11`, chain guidance in `docs/02`, and the free-or-paid decision tables in [FREE-PAID-GUIDE.md](../FREE-PAID-GUIDE.md). Prices are governed by §10: they appear in exactly one place in the guide set, as a dated snapshot, and nowhere else.
+
+## Terminology
+
+- **Owner (one owner per job):** the single tool or repository responsible for a job. When two tools could do a job, this document names one owner; the other is not used for that job, even if it can do it.
+- **Recommended:** a sensible place to start for this specific job — not the only valid choice, and not an endorsement beyond the job named.
+- **Pin:** the exact version (and lockfile entry) a build uses. A pin is verifiable; a version range is not.
+- **Reference/test layer:** code that checks behaviour against published vectors. It never becomes a second production engine.
+- **Indexer:** a service that makes blockchain history searchable. An RPC node reads current state; an indexer answers "what happened to this address".
+- **Self-host:** running the service on your own infrastructure instead of a vendor's, trading operational cost for privacy and control.
+
 ## 1. What this document decides
+
+In this section you will learn the one rule that governs the whole document — one owner per job — and what 'recommended' does and does not mean.
 
 Choose one owner per job. “Recommended” means a sensible place to start for this specific job, not the only valid choice.
 
 Use this document to select repositories and tools, with their responsibilities and limits. Use `docs/12` for the registry, `docs/11` for Wallet Core and `docs/02` for chain guidance.
 
+
+Next: §2 chooses tools by job, starting from the standards.
 ## 2. Choose by job
+
+In this section you will learn to choose a tool by the job it does, starting from the standard that defines the job — not from the tool you already know.
 
 Learn the standards first: [BIP-32](https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki), [BIP-39](https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki), [BIP-43](https://github.com/bitcoin/bips/blob/master/bip-0043.mediawiki), [BIP-44](https://github.com/bitcoin/bips/blob/master/bip-0044.mediawiki), [BIP-49](https://github.com/bitcoin/bips/blob/master/bip-0049.mediawiki), [BIP-84](https://github.com/bitcoin/bips/blob/master/bip-0084.mediawiki) and SLIP-0010/0044/0132 are the source of truth for the scheme, not a random GitHub implementation.
 
@@ -23,7 +63,11 @@ Learn the standards first: [BIP-32](https://github.com/bitcoin/bips/blob/master/
 - **Local EVM development:** use Foundry/Anvil for local EVM chains and testing, not mainnet infrastructure.
 - **Public blockchain data:** use the official explorer or RPC for quick manual verification. Account for privacy and rate limits.
 
+
+Next: §3 is the full decision table.
 ## 3. Repository and tool map
+
+In this section you will find the full decision table: job, recommended project, what it is good at, when not to use it, and its cost.
 
 | Job | Recommended project | What it is good at | When not to use it | Cost and notes |
 | --- | --- | --- | --- | --- |
@@ -49,11 +93,19 @@ Learn the standards first: [BIP-32](https://github.com/bitcoin/bips/blob/master/
 | Local EVM development | Foundry/Anvil | Local EVM chains and testing | Not mainnet infrastructure | Open source |
 | Public blockchain data | Official explorer/RPC | Quick manual verification | Privacy- and rate-limit-sensitive | Usually free for modest manual use |
 
+
+Next: §4 compresses the method into one sentence.
 ## 4. One-sentence decision rule
+
+In this section you will learn the single sentence that summarises the whole selection method — standards decide, libraries implement, chain SDKs handle semantics, nodes read state, indexers answer history.
 
 “Use a standards document to decide the rule, a mature crypto library to implement the rule, a chain-native SDK to handle chain semantics, an RPC/node to read current state, and an indexer/database when you need searchable history.”
 
+
+Next: §5 gives the five-step selection method and the version-record runbook.
 ## 5. Selection method
+
+In this section you will learn the five-step method for selecting a tool, and the version-record runbook that turns step 3 into auditable evidence when you pin a dependency.
 
 1. Start with the standard or official chain rule.
 2. Find the canonical or mature implementation.
@@ -84,7 +136,11 @@ Maintenance state and basis:
 ```
 
 Repeat the checks when you change the pin. Mark anything you cannot establish as unknown rather than inventing a value.
+
+Next: §6 snapshots the current infrastructure providers.
 ## 6. Current infrastructure examples
+
+In this section you will find a dated snapshot (5 October 2026) of the infrastructure providers in use, and where the free-or-paid decision tables live.
 
 Snapshot: 5 October 2026. See §10 for the pricing rule. For the Free/Paid decision tables per chain and per service — which option is free, which is paid, what the limit is, and what to do when the free tier runs out — see [Free or Paid](../FREE-PAID-GUIDE.md).
 
@@ -101,13 +157,21 @@ Snapshot: 5 October 2026. See §10 for the pricing rule. For the Free/Paid decis
 | Moralis | - | Higher-level wallet/token/NFT data |
 | Self-hosted | Infrastructure cost | Privacy, control, custom indexing |
 
+
+Next: §7 covers independent verification with bip_utils.
 ## 7. Independent verification: bip_utils
+
+In this section you will learn how bip_utils serves as the independent reference for derivation schemes, and the boundary that keeps it in the test layer and out of production.
 
 Use bip_utils as your independent reference for overlapping derivation schemes and public test vectors. It supports BIP-32, BIP-39, BIP-44, BIP-49, BIP-84, BIP-86, SLIP-0010, and CIP-1852, among many chain-specific systems.
 
 Keep it in the test/reference layer only — not as a second production wallet engine beside Wallet Core. See `docs/11-trust-wallet-and-independent-verification`.
 
+
+Next: §8 separates the Assets metadata repository from the wallet.
 ## 8. Trust Wallet Assets is a metadata repository, not a wallet
+
+In this section you will learn why Trust Wallet Assets must never be confused with a wallet, and how the four responsibilities — keys, metadata, state, application records — stay separate.
 
 Trust Wallet Assets (`trustwallet/assets`) holds token metadata, logos, and token lists. Do not use it for wallet derivation, key management, signing, or transaction handling.
 
@@ -117,7 +181,11 @@ Keep these responsibilities separate:
 - **Assets:** token metadata, logos, and token lists.
 - **RPC/indexer:** blockchain state and history.
 - **Your application:** allocation, orders, and payment reconciliation.
+
+Next: §9 states the ownership boundaries and the evidence limits.
 ## 9. Tool map: ownership and limits
+
+In this section you will learn the ownership boundaries for each tool, what Bawa actually adopted in the web wallet, what evidence is still missing, and the three review checks that enforce the boundaries.
 
 One owner per job; do not treat any tool as a complete wallet backend. These boundaries are maintainer policy, not verified isolation. Enforce them by reviewing the call sites.
 
@@ -147,7 +215,11 @@ Authority stays with the scheme: BIPs 32, 39, 43, 44, 49, 84 and SLIPs 0010, 004
 
 **Lockfile — RESOLVED 2026-11-26 (docs-currency re-check 2026-11-28, token-gaps `734cfef`):** the root lockfile now exists (`package-lock.json`), so `npm ci` runs against the repository root (0 vulnerabilities, verified 2026-11-28); the former "missing root lockfile" release blocker (README §18) is closed. `tools/hdwallet-gen/package-lock.json` is committed at `e3b65fb832db287fdc8d54794980dd0b3456cc12` (Core 4.8.4 exact, verified 2026-11-08); the current 4.9.3 pin is in the live tree, not on a branch — the root lockfile pins @trustwallet/wallet-core to 4.9.3 (`package-lock.json:39`; the same pin is in `apps/web/package.json:17` and `tools/hdwallet-gen/package.json:17`); `npm ci` runs inside `tools/hdwallet-gen` (verified exit 0, D22). Exact commands: run `npm install` from a clean tree, commit `package.json` and `package-lock.json` together, then use `npm ci` for every later install. `npm ci` requires an existing lockfile, exits with an error on mismatch, deletes `node_modules` first, and never writes to `package.json` or the lockfile.
 
+
+Next: §10 states the pricing rule that governs every cost figure in the guide set.
 ## 10. Canonical pricing note
+
+In this section you will learn the pricing rule for the whole guide set: price figures live in exactly one place, as a dated snapshot, and every figure older than its check date triggers a re-check.
 
 Prices appear in exactly ONE place in this guide set: the costs reference in `docs/08-security-recovery`, labelled as an indicative snapshot dated 30 October 2026, recheck-required, not current quotations, with the recheck warning kept verbatim. No price figure is copied anywhere else in the guide set. No pricing page is cited anywhere. Before relying on any figure, re-check it against the vendor's current published pricing and re-date the snapshot; never supply a revised price without a source check. Review trigger: any figure older than its stated snapshot date, or any vendor pricing change, triggers a re-check. `docs/06` and `docs/16` point here, not at figures.
 
@@ -155,7 +227,11 @@ Lane C note, 2026-11-24 (owner order, FIX-ALL programme): this rule is scoped, n
 
 Amendment 2026-12-05 (UI + Docs 20h programme, Lane D, owner order §4): the rule is scoped a second time. The per-chain and per-service Free/Paid decision tables — the tables the owner ordered in §4 of the programme prompt — now live in the [Free or Paid guide](../FREE-PAID-GUIDE.md), which is the canonical home for Free/Paid tier figures alongside the service entries in docs/13, docs/06 and ADR-0007. The guide summarises those entries and links to them; it does not copy their numbers a second time. The same re-check rule applies to every figure in the guide: a figure older than its stated check date, or changed on the vendor's page, triggers a re-check. No price or limit figure is added anywhere else in the guide set.
 
+
+Next: §11 lists the canonical sources for everything named in this document.
 ## 11. Sources
+
+In this section you will find the canonical sources for every standard, library and service named in this document.
 
 - [BIP-32](https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki)
 - [BIP-39](https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki)
@@ -175,7 +251,11 @@ Amendment 2026-12-05 (UI + Docs 20h programme, Lane D, owner order §4): the rul
 - [Ledger developer ecosystem](https://developers.ledger.com)
 - [TON SDKs](https://docs.ton.org/applications/sdks)
 
+
+Next: §12 lists only the repositories and services the wallet and guide verifiably draw from, with licences.
 ## 12. Repositories and services the wallet and guide actually draw from
+
+In this section you will find only the repositories and services the wallet code or the guide verifiably draws from — with the licence and what was taken. Anything merely considered and rejected lives in the ADRs and module headers, not here.
 
 > Lane C, FIX-ALL programme, 2026-11-24. This section lists only repos and services the wallet code or the guide verifiably draws from — with the licence and what was taken. Anything merely considered and rejected lives in the ADRs and the module headers, not here. The live-service entries (RPCs, indexers, price feeds, logos, derivation) live in their own homes — docs/13, docs/06, ADR-0007, docs/12, docs/11 — and are summarised here by link, not copied.
 
