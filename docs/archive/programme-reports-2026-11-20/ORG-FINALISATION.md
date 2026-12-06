@@ -53,25 +53,25 @@ Four items were open when the merges landed. Each is recorded with its
 resolution where it is known.
 
 - **(a) ADR 0006 collision — fixed on `panel-rebuild/multichain-adr0007`
-  at `b0365ba`.** Two records briefly claimed the number 0006 (see
-  `branch-doc-status.md`). The collision was fixed on the
-  multichain-adr0007 branch at `b0365ba`: the guide-split record kept the
-  number 0006, and the other record was renumbered. The fix is recorded
-  here so a reader who finds the collision in an old commit knows it was
-  found and fixed.
+ at `b0365ba`.** Two records briefly claimed the number 0006 (see
+ `branch-doc-status.md`). The collision was fixed on the
+ multichain-adr0007 branch at `b0365ba`: the guide-split record kept the
+ number 0006, and the other record was renumbered. The fix is recorded
+ here so a reader who finds the collision in an old commit knows it was
+ found and fixed.
 - **(b) `lane/` left as-is.** The `lane/` directory — the lanes' working
-  notes — was left as it was, not reorganised or merged. It is working
-  material, not documentation, and reorganising it would have destroyed
-  the lanes' own record of what they did. It stays as-is until a lane
-  decides otherwise.
+ notes — was left as it was, not reorganised or merged. It is working
+ material, not documentation, and reorganising it would have destroyed
+ the lanes' own record of what they did. It stays as-is until a lane
+ decides otherwise.
 - **(c) M-31 test — fixed at `9f06e41`.** The M-31 test, the failing root
-  test, was fixed at commit `9f06e41`. The fix landed after the merges,
-  so the merged line as recorded here still carried the failure; the fix
-  is recorded here so the merged line's state is not mistaken for the
-  current state.
+ test, was fixed at commit `9f06e41`. The fix landed after the merges,
+ so the merged line as recorded here still carried the failure; the fix
+ is recorded here so the merged line's state is not mistaken for the
+ current state.
 - **(d) Classifier sentence — fixed at `e10794b`.** The sentence the
-  classifier flagged was fixed at commit `e10794b`. As with M-31, the fix
-  landed after the merges, and it is recorded here for the same reason.
+ classifier flagged was fixed at commit `e10794b`. As with M-31, the fix
+ landed after the merges, and it is recorded here for the same reason.
 
 ## Sol calls
 
@@ -90,13 +90,13 @@ checks between merges. The skill list is recorded in the lane's notes.
 ## Amendment, 2026-12-02
 
 - **C-M29: no `lane-d/*.svg` was ever committed.** A note in the
-  programme's records refers to `lane-d/*.svg` files — SVG renders of
-  the Lane D diagrams — as if they were committed to the repository. They
-  were not: the sizes recorded for them were the sizes of ephemeral
-  outputs in `/tmp/mmd`, the temporary directory the render step used,
-  and no SVG file was ever committed. A reader searching the repository
-  for `lane-d/*.svg` will find nothing, and this amendment is the reason:
-  the files never existed in the tree, only in `/tmp`.
+ programme's records refers to `lane-d/*.svg` files — SVG renders of
+ the Lane D diagrams — as if they were committed to the repository. They
+ were not: the sizes recorded for them were the sizes of ephemeral
+ outputs in `/tmp/mmd`, the temporary directory the render step used,
+ and no SVG file was ever committed. A reader searching the repository
+ for `lane-d/*.svg` will find nothing, and this amendment is the reason:
+ the files never existed in the tree, only in `/tmp`.
 
 ## How to read this report
 
@@ -110,9 +110,9 @@ phases of the same day. Do not confuse the two.
 ## Where to look next
 
 - `FINAL-REPORT.md` (this folder) — the finalisation report for the
-  programme this lane belonged to, at head `d6b993a`.
+ programme this lane belonged to, at head `d6b993a`.
 - `DIAGNOSTICS.md` (this folder) — the health measurements the
-  diagnostics merge carried.
+ diagnostics merge carried.
 - `../branch-doc-status.md` — the ADR 0006 collision this report
-  records as fixed.
+ records as fixed.
 - `../archival-tags.md` — the tags that bracket these merges.

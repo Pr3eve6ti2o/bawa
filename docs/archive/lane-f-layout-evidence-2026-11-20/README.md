@@ -50,7 +50,7 @@ its visual tokens do not.
 
 The files are named in pairs: `sol-prompt-<name>.md` is the prompt that
 was sent, and `sol-output-<name>.md` is what came back. The pairing is
-exact — the output file's name matches the prompt file's name — so a
+exact, the output file's name matches the prompt file's name, so a
 reader can trace any passage in an output to the prompt that asked for
 it. A prompt that did not paste the current code failed by asking for the
 file back (see `sol-output-app-layout.md` below); the prompts that
@@ -62,17 +62,17 @@ in the implementation report's Sol-call record.
 Two issues in this evidence were noted on 2026-12-02. They are recorded
 here, not fixed in the frozen files.
 
-- **C-M31 — the after-probes span three builds.** The "after" probes —
-  the measurements taken after the layout change — span three different
-  builds, not one. A reader comparing a before-measurement with an
-  after-measurement must check which build each one came from; the
-  measurements are not all from the same build, and treating them as if
-  they were would overstate the improvement.
+- **C-M31, the after-probes span three builds.** The "after" probes,
+ the measurements taken after the layout change — span three different
+ builds, not one. A reader comparing a before-measurement with an
+ after-measurement must check which build each one came from; the
+ measurements are not all from the same build, and treating them as if
+ they were would overstate the improvement.
 - **C-M33 — `after-home-390-more.png` is mislabelled.** The screenshot
-  file `after-home-390-more.png` is mislabelled: its name says it shows
-  the home screen at 390px width with the "more" state, and it shows
-  something else. The image itself is genuine; the name is wrong. Do not
-  cite it by name without checking what it shows.
+ file `after-home-390-more.png` is mislabelled: its name says it shows
+ the home screen at 390px width with the "more" state, and it shows
+ something else. The image itself is genuine; the name is wrong. Do not
+ cite it by name without checking what it shows.
 
 A third issue is in the Sol outputs themselves, and is recorded in the
 archive's corrections (see `README.md` in `docs/archive/`, entry L10):
@@ -97,7 +97,7 @@ code supports.
 
 - `DESIGN-SPEC.md` (this folder) — the layout specification.
 - `../programme-reports-2026-11-20/FINAL-REPORT.md` — the finalisation
-  report for the programme this lane belonged to.
+ report for the programme this lane belonged to.
 - `README.md` (in `docs/archive/`) — the archive's corrections,
-  including L10 (the Receive icon) and the C-M31/C-M33 notes.
+ including L10 (the Receive icon) and the C-M31/C-M33 notes.
 - `apps/web/UI-UX-REFERENCE.md` — the current per-screen specification.

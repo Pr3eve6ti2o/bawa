@@ -11,21 +11,21 @@ The prompt asked for the `sidebar-nav.tsx` component: the sidebar's
 navigation for the desktop shell. It specified:
 
 - **14 links, with icons.** The main navigation list, in order, each with
-  its Lucide icon. The list is the sidebar's content: Home, Assets,
-  Receive, Send, Activity, Swap, Buy, Settings, Security, Wallet
-  management, Network, Alerts, Help, and More.
+ its Lucide icon. The list is the sidebar's content: Home, Assets,
+ Receive, Send, Activity, Swap, Buy, Settings, Security, Wallet
+ management, Network, Alerts, Help, and More.
 - **Receive keeps `ArrowDownToLine`.** The prompt states this explicitly:
-  the Receive link's icon is `ArrowDownToLine`, and it is not to be
-  changed. This is the instruction the design-spec output in this folder
-  broke (it says `ArrowDownLeft`), and the instruction this prompt's
-  output followed.
+ the Receive link's icon is `ArrowDownToLine`, and it is not to be
+ changed. This is the instruction the design-spec output in this folder
+ broke (it says `ArrowDownLeft`), and the instruction this prompt's
+ output followed.
 - **`MORE_LINKS` export.** The "More" group's 10 links are exported as
-  `MORE_LINKS`, separately from the main list, so the mobile navigation
-  and the More menu can reuse the same list.
+ `MORE_LINKS`, separately from the main list, so the mobile navigation
+ and the More menu can reuse the same list.
 - **Acceptance criteria.** The component renders the 14 links with their
-  icons in the 224px sidebar, the More group holds its 10 links, the
-  lists are exported for reuse, and the component typechecks with the
-  existing tests passing.
+ icons in the 224px sidebar, the More group holds its 10 links, the
+ lists are exported for reuse, and the component typechecks with the
+ existing tests passing.
 
 ## What the prompt did
 
@@ -48,7 +48,7 @@ repository.
 
 - `sol-output-sidebar-nav.md` (this folder) — the output.
 - `sol-prompt-app-layout.md` (this folder) — the prompt that did not
-  paste the code and failed.
+ paste the code and failed.
 - `DESIGN-SPEC.md` (this folder) — the layout specification this
-  navigation implements.
+ navigation implements.
 - `README.md` (in `docs/archive/`) — correction L10, the Receive icon.

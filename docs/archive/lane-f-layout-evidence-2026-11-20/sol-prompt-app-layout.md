@@ -33,7 +33,7 @@ ask for the change.
 ## The acceptance criteria the prompt stated
 
 - The shell renders the 224px sidebar and the workspace with the content
-  caps (1024px / 1152px).
+ caps (1024px / 1152px).
 - The narrow cap applies below 480px, for every element in the cap list.
 - The workspace scrolls independently of the sidebar.
 - The component typechecks and the existing tests pass.
@@ -45,6 +45,6 @@ and verified first-hand. This file is the prompt, not the revision.
 
 - `sol-output-app-layout.md` (this folder) — the failed response.
 - `sol-prompt-sidebar-nav.md` (this folder) — the prompt that pasted
-  the code in and landed.
+ the code in and landed.
 - `DESIGN-SPEC.md` (this folder) — the layout specification the
-  AppLayout revision implements.
+ AppLayout revision implements.

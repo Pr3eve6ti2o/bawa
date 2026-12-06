@@ -3,22 +3,22 @@
 This file is Sol's sidebar navigation code, as returned by the Sol call
 recorded in the Lane F programme on 2026-11-20. It is a Sol output,
 preserved as received: the lane used it as the basis for the sidebar
-navigation, and the code as landed in the repository — not this file — is
+navigation, and the code as landed in the repository, not this file, is
 the verified work. Where this file and the landed code disagree, the
 landed code wins.
 
 ## Provenance and status
 
 - **Source:** Sol, called by Lane F on 2026-11-20 for the sidebar
-  navigation component.
+ navigation component.
 - **Prompt:** `sol-prompt-sidebar-nav.md` in this folder.
 - **Status:** Research output that landed. The retry that produced this
-  output pasted the current code into the prompt — the lesson of the
-  failed app-layout call in this folder (`sol-output-app-layout.md`) —
-  and the output was used.
+ output pasted the current code into the prompt — the lesson of the
+ failed app-layout call in this folder (`sol-output-app-layout.md`) —
+ and the output was used.
 - **Direction:** Bawa Balanced (direction-04), since superseded by style
-  B (owner pick, 2026-11-27). The link structure survives; the visual
-  tokens belong to the superseded direction.
+ B (owner pick, 2026-11-27). The link structure survives; the visual
+ tokens belong to the superseded direction.
 
 ## What the code contains
 
@@ -63,9 +63,9 @@ repository, not this file.
 ## Where to look next
 
 - `sol-prompt-sidebar-nav.md` (this folder) — the prompt that produced
-  this output.
+ this output.
 - `DESIGN-SPEC.md` (this folder) — the layout specification this
-  navigation implements.
+ navigation implements.
 - `sol-output-design-spec.md` (this folder) — the design specification
-  output, which wrongly says Receive is `ArrowDownLeft`.
+ output, which wrongly says Receive is `ArrowDownLeft`.
 - `README.md` (in `docs/archive/`) — correction L10, the Receive icon.

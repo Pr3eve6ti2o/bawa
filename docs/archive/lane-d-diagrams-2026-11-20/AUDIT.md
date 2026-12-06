@@ -33,10 +33,10 @@ wallet and are checked by the visual verification lanes, not by this audit.
 The repository holds exactly two diagrams at the audit date:
 
 1. **One Mermaid diagram.** A single diagram written in Mermaid, in the
-   documentation. It describes the wallet's architecture at a high level.
+ documentation. It describes the wallet's architecture at a high level.
 2. **One ASCII diagram.** A single diagram drawn in text, in a
-   documentation file. It describes a flow (the builder flow — see below)
-   in the linear form ASCII suits.
+ documentation file. It describes a flow (the builder flow — see below)
+ in the linear form ASCII suits.
 
 Two diagrams is a small number, and the audit notes it: the repository's
 documentation is mostly prose and tables, and the diagrams cover only the
@@ -63,7 +63,7 @@ The audit checked the diagrams against the `multichain-create` branch at
 `lane-evidence-2026-11-20/report-b.md`). The check was: does the
 architecture diagram still describe the registry the multichain work
 built? The answer was yes, with a caveat: the diagram describes the
-registry's shape — one registry, per-chain entries, capability tables —
+registry's shape, one registry, per-chain entries, capability tables,
 and that shape had not changed, but the registry's contents (13 chains,
 up from 4) had grown past the diagram's examples. The diagram's examples
 were stale in number, not in structure. The audit recorded this as a
@@ -112,5 +112,5 @@ current state of the verification; this audit is the state as of
 
 - `AMENDMENT-2026-12-02.md` (this folder) — the 2026-12-02 amendment.
 - `../lane-evidence-2026-11-20/report-b.md` — the 13-chain registry
-  this audit's cross-branch check cites.
+ this audit's cross-branch check cites.
 - `README.md` (in `docs/archive/`) — the archive's corrections.

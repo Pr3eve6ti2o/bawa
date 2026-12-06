@@ -22,62 +22,62 @@ needed from the owner.
 ## Phases 0–5
 
 - **Phase 0 — Archival tags.** The four archival tags were created (see
-  `archival-tags.md` in `docs/archive/`): three annotated tags marking
-  the programme archive and the pre- and post-merge states, and one
-  lightweight tag for the desktop layout v2 state.
+ `archival-tags.md` in `docs/archive/`): three annotated tags marking
+ the programme archive and the pre- and post-merge states, and one
+ lightweight tag for the desktop layout v2 state.
 - **Phase 1 — Loss audit.** The audit checked what would be lost if the
-  branches were deleted: which commits exist only on side branches, which
-  files exist nowhere else, and which decisions are recorded only in a
-  lane's notes. Nothing was found that would be lost without a record —
-  the audit's job was to prove that before any deletion happened.
+ branches were deleted: which commits exist only on side branches, which
+ files exist nowhere else, and which decisions are recorded only in a
+ lane's notes. Nothing was found that would be lost without a record —
+ the audit's job was to prove that before any deletion happened.
 - **Phase 2 — Org finalisation merges.** The five organisation branches
-  (org-docs, org-requirements, org-naming, org-diagrams,
-  org-diagnostics) were merged into the adopt-proper line, ending at head
-  `d6b993a`. The merges are recorded in detail in `ORG-FINALISATION.md`
-  in this folder.
+ (org-docs, org-requirements, org-naming, org-diagrams,
+ org-diagnostics) were merged into the adopt-proper line, ending at head
+ `d6b993a`. The merges are recorded in detail in `ORG-FINALISATION.md`
+ in this folder.
 - **Phase 3 — Layout verification.** The desktop layout was verified
-  against its specification (see the Lane F evidence in
-  `lane-f-layout-evidence-2026-11-20/`).
-- **Phase 4 — Security documents.** The security documentation — the
-  vault, the CSP, the secret handling, and the `ecdsa` acceptance
-  (ADR-0008) — was brought into its proper shape.
+ against its specification (see the Lane F evidence in
+ `lane-f-layout-evidence-2026-11-20/`).
+- **Phase 4, Security documents.** The security documentation, the
+ vault, the CSP, the secret handling, and the `ecdsa` acceptance
+ (ADR-0008) — was brought into its proper shape.
 - **Phase 5 — Archival-tags document.** The archival-tags document
-  (`archival-tags.md`) was written, recording the four tags, their SHAs,
-  and the gh-pages orphan-history note.
+ (`archival-tags.md`) was written, recording the four tags, their SHAs,
+ and the gh-pages orphan-history note.
 
 ## Verification
 
 At the adopt-proper head `d6b993a`:
 
 - **Vitest: 460 tests passed.** The web suite passed fully after the dead
-  code removal (see `DIAGNOSTICS.md` in this folder).
+ code removal (see `DIAGNOSTICS.md` in this folder).
 - **Python: 89 tests passed, across 30 files.** The Python suite — the
-  tooling and verification scripts — passed fully.
+ tooling and verification scripts — passed fully.
 - **Preview: the pinggy link expired at about 15:48 IST.** The live
-  preview link the programme used was a pinggy tunnel URL, and pinggy
-  free tunnels die after 60 minutes. The link's expiry is not a failure:
-  it is the known lifetime of the preview mechanism, and the verification
-  it supported is recorded in the lane notes, not in the link.
+ preview link the programme used was a pinggy tunnel URL, and pinggy
+ free tunnels die after 60 minutes. The link's expiry is not a failure:
+ it is the known lifetime of the preview mechanism, and the verification
+ it supported is recorded in the lane notes, not in the link.
 
 ## Remaining risks
 
 - **The preview mechanism is ephemeral.** Every live preview in this
-  programme depended on a pinggy tunnel with a 60-minute life. A reader
-  who follows a preview link from this report will find it dead. The
-  verification evidence is in the frozen files, not in the links.
+ programme depended on a pinggy tunnel with a 60-minute life. A reader
+ who follows a preview link from this report will find it dead. The
+ verification evidence is in the frozen files, not in the links.
 - **The root suite was not green.** The diagnostics lane measured the
-  root suite at 130 of 217 checks passing. The programme finalised the
-  organisation anyway, because the root failures were in the docs system
-  and the shared tooling, not in the wallet — but the failures were real,
-  and they remained open after finalisation.
+ root suite at 130 of 217 checks passing. The programme finalised the
+ organisation anyway, because the root failures were in the docs system
+ and the shared tooling, not in the wallet — but the failures were real,
+ and they remained open after finalisation.
 - **The M-31 test and the classifier sentence.** Both were open at the
-  end of the programme's day (see `branch-doc-status.md`), and both were
-  fixed later (M-31 at `9f06e41`, the classifier sentence at `e10794b`).
+ end of the programme's day (see `branch-doc-status.md`), and both were
+ fixed later (M-31 at `9f06e41`, the classifier sentence at `e10794b`).
 
 ## Decisions needed from the owner
 
 The programme needed five decisions from the owner. Their status at main
-`4f9b33d9` on 2026-12-02 — twelve days after this report — is:
+`4f9b33d9` on 2026-12-02, twelve days after this report, is:
 
 1. **Still open.** The decision had not been taken by 2026-12-02.
 2. **Closed.** The owner decided it.
@@ -122,8 +122,8 @@ twelve days later without hunting through the decision log.
 ## Where to look next
 
 - `ORG-FINALISATION.md` (this folder) — the merges this report
-  summarises.
+ summarises.
 - `DIAGNOSTICS.md` (this folder) — the health measurements this
-  report's verification rests on.
+ report's verification rests on.
 - `../archival-tags.md` — the tags created in Phase 0.
 - `docs/DECISIONS.md` — the decisions this report needed from the owner.

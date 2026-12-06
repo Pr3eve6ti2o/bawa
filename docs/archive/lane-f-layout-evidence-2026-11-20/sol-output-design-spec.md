@@ -4,7 +4,7 @@ This file is Sol's design specification for the desktop layout, as
 returned by the Sol call recorded in the Lane F programme on 2026-11-20.
 It is a Sol output, preserved as received: the lane used it as research
 material for the design specification (`DESIGN-SPEC.md` in this folder),
-and the specification — not this file — is the lane's verified work.
+and the specification, not this file, is the lane's verified work.
 Where this file and the specification disagree, the specification wins.
 
 ## Contents
@@ -24,16 +24,16 @@ Where this file and the specification disagree, the specification wins.
 ## Provenance and status
 
 - **Source:** Sol, called by Lane F on 2026-11-20 for the desktop layout
-  design specification.
+ design specification.
 - **Prompt:** `sol-prompt-design-spec.md` in this folder.
 - **Status:** Research output. It was used to build `DESIGN-SPEC.md`,
-  which is the verified specification. This file is preserved so the
-  reasoning behind the specification can be traced — not as a
-  specification in its own right.
+ which is the verified specification. This file is preserved so the
+ reasoning behind the specification can be traced — not as a
+ specification in its own right.
 - **Direction:** Bawa Balanced (direction-04). That direction has since
-  been superseded by style B (owner pick, 2026-11-27). The structure in
-  this file survives as engineering; the visual tokens belong to the
-  superseded direction.
+ been superseded by style B (owner pick, 2026-11-27). The structure in
+ this file survives as engineering; the visual tokens belong to the
+ superseded direction.
 
 ## Scope
 
@@ -86,10 +86,10 @@ professional wallet shell.
 ## Screen grids
 
 - **Dashboard: 7:5 / 2:1.** The main grid is 7:5 (balance and assets
-  against the side area); the lower grid is 2:1 (activity against its
-  side area).
+ against the side area); the lower grid is 2:1 (activity against its
+ side area).
 - **Create: 3 columns.** The step indicator, the form, and the supporting
-  copy.
+ copy.
 - **Track: 7:5 / 2:1.** The same grids as the dashboard.
 
 The proportions are ratios, so they scale with the content width (1024px
@@ -116,20 +116,20 @@ Below the desktop breakpoint the wallet renders its mobile layout: a
 single column, a bottom navigation with icons and text (Home, Assets,
 Receive, Send, More), and no sidebar. The narrow cap applies below 480px
 so no element overflows the phone frame. The mobile layout is a fallback
-in this specification — the specification's subject is the desktop — and
+in this specification, the specification's subject is the desktop, and
 the mobile screens are specified in their own right in
 `apps/web/UI-UX-REFERENCE.md`.
 
 ## Performance
 
 - **Logos as WebP: −86%.** Converting the chain logos to WebP cuts their
-  total size by 86%.
+ total size by 86%.
 - **`assetsInlineLimit: 0`.** No asset is inlined into the JavaScript
-  bundle as a data URL.
+ bundle as a data URL.
 - **First Contentful Paint: 320ms → 216ms on home.** The measured
-  improvement from the layout work.
+ improvement from the layout work.
 - **`dist/` size: 32,885,752 → 32,735,399 bytes.** The measured shrink
-  (corrected per C-M36, 2026-12-02).
+ (corrected per C-M36, 2026-12-02).
 
 ## Accessibility
 
@@ -139,7 +139,7 @@ an accessible label, so a screen reader does not announce a bare icon;
 colour never the only signal (a state shown in colour is also shown in
 text or shape); and the layout usable at 200% zoom without horizontal
 scrolling. These are requirements on the built layout, and the build's
-verification — not this output — is what proves them.
+verification, not this output, is what proves them.
 
 ## Acceptance checklist
 
@@ -167,8 +167,8 @@ corrected in the archive's correction L10 (see `README.md` in
 ## Where to look next
 
 - `DESIGN-SPEC.md` (this folder) — the verified specification built
-  from this output.
+ from this output.
 - `sol-prompt-design-spec.md` (this folder) — the prompt that produced
-  this output.
+ this output.
 - `sol-output-sidebar-nav.md` (this folder) — the sidebar code, which
-  uses the correct Receive icon.
+ uses the correct Receive icon.
