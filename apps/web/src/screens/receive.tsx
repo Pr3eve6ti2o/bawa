@@ -417,6 +417,14 @@ export function ReceiveScreen() {
   // the card renders in — and which one Share/Download draw to PNG.
   // Default B (Paper), Bawa's own system.
   const [cardTemplate, setCardTemplate] = useState<QrCardTemplate>(DEFAULT_QR_CARD_TEMPLATE);
+  // Deep Audit 4 (F2, §5.1 rebuild — the owner's correction): the
+  // details step is two panels behind a Share / Manage tab. The
+  // primary Share panel fits the viewport; customisation, the share
+  // link, address rotation and the warnings are one deliberate tap
+  // away in Manage, not a long scroll below. The Manage panel stays
+  // mounted (hidden), so every control in it keeps working exactly
+  // as before.
+  const [detailsTab, setDetailsTab] = useState<'share' | 'manage'>('share');
   const [isRotating, setIsRotating] = useState(false);
   // W-03 (receive discovery): the on-demand gap-limit scan for this
   // chain — "Check for payments to older addresses". The message
@@ -772,6 +780,7 @@ export function ReceiveScreen() {
     setSelectedToken(null);
     setSelectedChain(next);
     setTemplate(null);
+    setDetailsTab('share');
     setStep('token');
     // A manual chain change abandons the asset shortcut, when one
     // brought the user here: its params leave the URL, or a later
@@ -789,6 +798,7 @@ export function ReceiveScreen() {
     setSelectedToken(token);
     if (token !== null) setSelectedChain(token.chain);
     setTemplate(null);
+    setDetailsTab('share');
     setStep('details');
     // A manual token change abandons the asset shortcut, same as a
     // chain change above.
@@ -1256,17 +1266,22 @@ export function ReceiveScreen() {
   // no sticky preview column.
   return (
     <div className="space-y-3">
-      <h1 className="font-bold text-ink">Receive</h1>
-      {/* C-8: every step is labelled, including the details (QR)
-          step — the screen used to never say where the user was in
-          the flow. */}
-      <p className="text-sm font-medium text-panel-text-muted">
-        {step === 'chain'
-          ? 'Step 1 of 3: Network'
-          : step === 'token'
-            ? 'Step 2 of 3: Token'
-            : 'Step 3 of 3: Share'}
-      </p>
+      {/* Deep Audit 4 (F2, §5.1 rebuild): the heading and the step
+          label share one row — two stacked lines cost a viewport
+          line the QR needs. */}
+      <div className="flex items-baseline justify-between gap-3">
+        <h1 className="font-bold text-ink">Receive</h1>
+        {/* C-8: every step is labelled, including the details (QR)
+            step — the screen used to never say where the user was in
+            the flow. */}
+        <p className="text-sm font-medium text-panel-text-muted">
+          {step === 'chain'
+            ? 'Step 1 of 3: Network'
+            : step === 'token'
+              ? 'Step 2 of 3: Token'
+              : 'Step 3 of 3: Share'}
+        </p>
+      </div>
 
       {step === 'chain' && (
       <section aria-labelledby="receive-addresses-heading" className="space-y-3">
@@ -1424,6 +1439,48 @@ export function ReceiveScreen() {
 
       </div>
       <div className="space-y-2 lg:mx-auto lg:w-full lg:max-w-3xl">
+      {/* Deep Audit 4 (F2, §5.1 rebuild — the owner's correction):
+          the details step is two panels, not one long stack. Share
+          is the primary panel — QR, amount, Share — and fits the
+          viewport; Manage holds everything else (Download, Copy
+          link, Customise, the share link, address rotation, the
+          payment-page link, the tagline and the network warnings)
+          one deliberate tap away. The inactive panel stays mounted
+          behind `hidden`, so its controls keep working exactly as
+          before — only its height leaves the page. */}
+      <div
+        role="tablist"
+        aria-label="Receive details"
+        className="flex gap-1 rounded-flat-sm border border-ink bg-paper p-0.5"
+      >
+        {(['share', 'manage'] as const).map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            role="tab"
+            id={`receive-tab-${tab}`}
+            aria-selected={detailsTab === tab}
+            aria-controls={`receive-panel-${tab}`}
+            onClick={() => setDetailsTab(tab)}
+            onKeyDown={(event) => {
+              if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+              event.preventDefault();
+              const next = tab === 'share' ? 'manage' : 'share';
+              setDetailsTab(next);
+              document.getElementById(`receive-tab-${next}`)?.focus();
+            }}
+            className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-flat-sm px-3 text-sm font-semibold text-ink ${detailsTab === tab ? 'bg-sun' : 'hover:bg-sun'}`}
+          >
+            {tab === 'share' ? 'QR code' : 'Manage'}
+          </button>
+        ))}
+      </div>
+      <div
+        role="tabpanel"
+        id="receive-panel-share"
+        aria-labelledby="receive-tab-share"
+        hidden={detailsTab !== 'share'}
+      >
       <Card tone="card" borderTone="border">
         {address ? (
           <div className="flex flex-col items-center gap-1.5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
@@ -1469,6 +1526,7 @@ export function ReceiveScreen() {
                     : undefined
                 }
                 template={cardTemplate}
+                compact
               />
             </div>
             {cardTemplate === 'a' && <QrCardPageFooter />}
@@ -1495,233 +1553,27 @@ export function ReceiveScreen() {
                 <p role="alert" className="text-base text-error">{amountError}</p>
               ) : null}
             </div>
-{/* Lane 4 (redesign): the share actions sit directly under the
-                card + amount unit, in the design system's order — Share,
-                Download card, Copy link. Share is the one coral primary,
-                full-width at thumb height; the other two share the row
-                below it. The old row's "Copy address" is gone (the card's
-                own Copy button does that job, in context beside the
-                address); "New address" moved to the rotation block below,
-                beside the line it explains. All buttons are md (48 px):
-                the old sm (32 px) sizes were below the 44 px touch rule. */}
+{/* Deep Audit 4 (F2, §5.1 rebuild): Share is the one action in
+                this panel — the coral primary, full-width at thumb
+                height. Download card, Copy link and the payment-page
+                link live in the Manage panel, one tap away. The
+                status line moved below the panels, so it reports for
+                both tabs. The old row's "Copy address" is gone (the
+                card's own Copy button does that job, in context
+                beside the address). */}
             <div className="flex w-full flex-col gap-2">
               <Button type="button" size="md" onClick={() => void sharePayment()}>
                 Share
               </Button>
-              <div className="flex w-full gap-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="md"
-                  className="flex-1"
-                  onClick={() => void downloadQr()}
-                >
-                  Download card
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="md"
-                  className="flex-1"
-                  onClick={() => void copyLink()}
-                >
-                  Copy link
-                </Button>
-              </div>
             </div>
-            {/* S6 (UI/UX next-phase): the payment-page entry point —
-                same asset, prefilled on the create form, with a fresh
-                address per payment instead of this screen's address. */}
-            <p className="w-full text-center">
-              <Link
-                to={`/pay/create?chain=${chain}${effectiveToken === null ? '' : `&token=${effectiveToken.contract}`}`}
-                className="inline-flex min-h-11 items-center text-base font-semibold text-link underline"
-              >
-                Create a payment page
-              </Link>
-            </p>
-            {/* P8 (desktop-layout-v2 follow-up, kept per owner decision
-                2026-11-23): the status line renders only when a copy/share
-                action has something to report — an always-rendered empty
-                <p> leaves ~40 px of dead space under the buttons. Lane 4:
-                it sits here, next to the actions it reports on. */}
-            {copyStatus !== '' && (
-              <p role="status" className="w-full text-center text-base text-ink">
-                {copyStatus}
-              </p>
-            )}
             {paymentUriUnavailable && (
               <p className="text-base text-ink">
                 Requested amount: {amount.trim()} {assetSymbol} (shown as text — this chain has no
                 standard payment-request link, so the QR encodes the address only. The share
-                link below still carries the amount.)
+                link in Manage still carries the amount.)
               </p>
             )}
             </div>
-            {/* P1 (Lane S4, item 11): the template picker lives behind
-                Share now — the 7 card styles and the 3 QR types sit in
-                one "Customise card" disclosure, so the QR + Copy sit
-                above the fold and customisation costs one tap. The
-                templates themselves are untouched (QR-cards
-                programme). */}
-            <details className="w-full lg:col-span-2">
-              <summary className="min-h-11 cursor-pointer py-2.5 text-center text-base font-semibold text-ink">
-                Customise card
-              </summary>
-                        {/* Lane 4 (redesign): the card-style picker is a 2-row grid
-                of label-only buttons — seven templates cannot fit the old
-                4-segment row with a hint each (hints wrapped to 3 lines).
-                All seven are visible at once, no scrolling; the active
-                template's hint shows as one line under the grid. Same
-                contract: role group, aria-pressed, active = sun,
-                accessible names "Show {label} card style". */}
-            <p className="mt-2 w-full text-center text-base font-semibold text-ink">
-              Card style
-            </p>
-            <div
-              role="group"
-              aria-label="Card style"
-              className="grid w-full grid-cols-4 gap-1 rounded-flat-sm border border-ink bg-paper p-1"
-            >
-              {QR_CARD_TEMPLATES.map((candidate) => {
-                const active = candidate.id === cardTemplate;
-                return (
-                  <button
-                    key={candidate.id}
-                    type="button"
-                    aria-pressed={active}
-                    aria-label={`Show ${candidate.label} card style`}
-                    title={candidate.hint}
-                    onClick={() => setCardTemplate(candidate.id)}
-                    className={`flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-flat-sm p-1.5 text-xs text-ink ${active ? 'bg-sun' : 'hover:bg-sun'}`}
-                  >
-                    <span className="font-semibold">{candidate.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <p className="w-full text-center text-xs text-ink">
-              {QR_CARD_TEMPLATES.find((candidate) => candidate.id === cardTemplate)?.hint}
-            </p>
-                        {/* Lane 4 (redesign): the three QR templates stay one control
-                with three segments (Lane H's idiom) — but the 64 px mini
-                QR thumbnails are gone: all three looked identical at that
-                size and no 64 px code is scannable, so they cost ~70 px of
-                height for zero information. Compact labelled segments
-                (12 px, 44 px hit area); the unavailable segment still
-                stays disabled with its reason, never a dead box. */}
-            <p className="w-full text-center text-base font-semibold text-ink">
-              QR type
-            </p>
-            <div
-              role="group"
-              aria-label="QR type"
-              className="flex w-full gap-1 rounded-flat-sm border border-ink bg-paper p-1"
-            >
-              {qrTemplates.map((candidate) => {
-                const active = candidate.id === effectiveTemplate;
-                const reason =
-                  candidate.value === null
-                    ? candidate.id === 'payment' && paymentNeedsAmount
-                      ? 'Needs amount'
-                      : 'Not available'
-                    : null;
-                return (
-                  <button
-                    key={candidate.id}
-                    type="button"
-                    disabled={candidate.value === null}
-                    aria-pressed={active}
-                    aria-label={`Show ${candidate.label.toLowerCase()} QR`}
-                    onClick={() => setTemplate(candidate.id)}
-                    className={`flex min-h-11 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-flat-sm p-1.5 text-xs text-ink disabled:cursor-not-allowed disabled:opacity-50 ${active ? 'bg-sun' : 'hover:bg-sun'}`}
-                  >
-                    {/* Q1 (S2-16, 2026-11-29): the label must not wrap
-                        to two lines at 390/412 — the segment is only
-                        ~102 px wide there, and "Payment request"
-                        wrapped at 13 px (32 px tall). 1B-F32: the
-                        12 px floor, so the label is shortened to
-                        "Payment" to fit one line at 12 px, never
-                        wrapped. */}
-                    <span className="whitespace-nowrap text-xs font-semibold">{candidate.label}</span>
-                    {reason !== null && (
-                      <span className="text-xs leading-tight">{reason}</span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-            {paymentHint !== null && (
-              <p className="w-full text-center text-xs text-ink">{paymentHint}</p>
-            )}
-            </details>
-                        
-            {/* Deep Audit 2 (B-F12): the share link used to render as
-                one truncated, unselectable line — the full URL was
-                only reachable through the Copy button. It now wraps
-                in full and stays selectable. */}
-            <p data-testid="receive-share-link" title={shareLink} className="w-full break-all text-center font-mono text-xs text-ink select-text lg:col-span-2">
-              {shareLink}
-            </p>
-            {/* Lane 4 (redesign): address rotation lives here, with the
-                line it explains — not in the share row. "New address" is
-                address management, not sharing. */}
-            {vaultAddress !== undefined && !isWatchOnly && (
-              <p className="w-full text-center text-xs text-ink lg:col-span-2">
-                {/* Q1 (S2-17, 2026-11-29): "Address 1." said nothing
-                    about whose address or why there are several —
-                    "Receiving address 1." names it, and the line
-                    below already explains old addresses still work. */}
-                {`Receiving address ${receiveIndex + 1}.`}
-              </p>
-            )}
-            {canRotate && (
-              <div className="flex w-full flex-col items-center gap-2 lg:col-span-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => void newReceiveAddress()}
-                  disabled={isRotating || !nextReceiveAddress}
-                >
-                  {isRotating ? 'Making address…' : 'New address'}
-                </Button>
-                <p className="w-full text-center text-xs leading-4 text-muted-foreground">
-                  {/* W-03: the old line ("The dashboard shows your main
-                      one") was wrong — rotated addresses were invisible.
-                      The dashboard total and history now include every
-                      receiving address found here. */}
-                  Old addresses still work. The dashboard total and history include every address found here.
-                </p>
-                {/* W-03 (receive discovery): the on-demand gap-limit
-                    scan — payments sent to an address this wallet never
-                    showed (used by other tooling from the same phrase)
-                    are found here, up to 20 unused addresses past the
-                    highest known one. Addresses already found are
-                    listed, so the user can see what the total covers. */}
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => void scanForOlderPayments()}
-                  disabled={isScanning || !discoverReceiveAddresses}
-                >
-                  {isScanning ? 'Checking…' : 'Check for payments to older addresses'}
-                </Button>
-                {scanMessage !== null && (
-                  <p data-testid="receive-scan-message" role="status" className="w-full text-center text-xs leading-4 text-muted-foreground">
-                    {scanMessage}
-                  </p>
-                )}
-                {(discoveredReceiveAddresses[chain] ?? []).length > 0 && (
-                  <ul className="w-full space-y-1 text-left">
-                    {(discoveredReceiveAddresses[chain] ?? []).map((entry) => (
-                      <li key={entry.index} className="w-full truncate text-center font-mono text-xs text-ink" title={entry.address}>
-                        {`Receiving address ${entry.index + 1} — ${entry.address}`}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            )}
           </div>
         ) : vaultState === 'locked' ? (
           <div className="space-y-2">
@@ -1749,6 +1601,216 @@ export function ReceiveScreen() {
             </Button>
           </div>
         )}
+      </Card>
+      </div>
+      <div
+        role="tabpanel"
+        id="receive-panel-manage"
+        aria-labelledby="receive-tab-manage"
+        hidden={detailsTab !== 'manage'}
+      >
+      <Card tone="card" borderTone="border">
+        <div className="flex flex-col items-center gap-2">
+          {/* Deep Audit 4 (F2, §5.1 rebuild): the secondary share
+              actions — Download card and Copy link share one row,
+              as they did beside Share. They live here, one tap
+              away in Manage, so the Share panel fits. */}
+          <div className="flex w-full gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              className="flex-1"
+              onClick={() => void downloadQr()}
+            >
+              Download card
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              className="flex-1"
+              onClick={() => void copyLink()}
+            >
+              Copy link
+            </Button>
+          </div>
+          {/* S6 (UI/UX next-phase): the payment-page entry point —
+              same asset, prefilled on the create form, with a fresh
+              address per payment instead of this screen's address. */}
+          <p className="w-full text-center">
+            <Link
+              to={`/pay/create?chain=${chain}${effectiveToken === null ? '' : `&token=${effectiveToken.contract}`}`}
+              className="inline-flex min-h-11 items-center text-base font-semibold text-link underline"
+            >
+              Create a payment page
+            </Link>
+          </p>
+          {/* P1 (Lane S4, item 11): the template picker lives behind
+              Share now — the 7 card styles and the 3 QR types sit in
+              one "Customise card" disclosure, so the QR + Copy sit
+              above the fold and customisation costs one tap. The
+              templates themselves are untouched (QR-cards
+              programme). */}
+          <details className="w-full">
+            <summary className="min-h-11 cursor-pointer py-2.5 text-center text-base font-semibold text-ink">
+              Customise card
+            </summary>
+                      {/* Lane 4 (redesign): the card-style picker is a 2-row grid
+              of label-only buttons — seven templates cannot fit the old
+              4-segment row with a hint each (hints wrapped to 3 lines).
+              All seven are visible at once, no scrolling; the active
+              template's hint shows as one line under the grid. Same
+              contract: role group, aria-pressed, active = sun,
+              accessible names "Show {label} card style". */}
+          <p className="mt-2 w-full text-center text-base font-semibold text-ink">
+            Card style
+          </p>
+          <div
+            role="group"
+            aria-label="Card style"
+            className="grid w-full grid-cols-4 gap-1 rounded-flat-sm border border-ink bg-paper p-1"
+          >
+            {QR_CARD_TEMPLATES.map((candidate) => {
+              const active = candidate.id === cardTemplate;
+              return (
+                <button
+                  key={candidate.id}
+                  type="button"
+                  aria-pressed={active}
+                  aria-label={`Show ${candidate.label} card style`}
+                  title={candidate.hint}
+                  onClick={() => setCardTemplate(candidate.id)}
+                  className={`flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-flat-sm p-1.5 text-xs text-ink ${active ? 'bg-sun' : 'hover:bg-sun'}`}
+                >
+                  <span className="font-semibold">{candidate.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="w-full text-center text-xs text-ink">
+            {QR_CARD_TEMPLATES.find((candidate) => candidate.id === cardTemplate)?.hint}
+          </p>
+                      {/* Lane 4 (redesign): the three QR templates stay one control
+              with three segments (Lane H's idiom) — but the 64 px mini
+              QR thumbnails are gone: all three looked identical at that
+              size and no 64 px code is scannable, so they cost ~70 px of
+              height for zero information. Compact labelled segments
+              (12 px, 44 px hit area); the unavailable segment still
+              stays disabled with its reason, never a dead box. */}
+          <p className="w-full text-center text-base font-semibold text-ink">
+            QR type
+          </p>
+          <div
+            role="group"
+            aria-label="QR type"
+            className="flex w-full gap-1 rounded-flat-sm border border-ink bg-paper p-1"
+          >
+            {qrTemplates.map((candidate) => {
+              const active = candidate.id === effectiveTemplate;
+              const reason =
+                candidate.value === null
+                  ? candidate.id === 'payment' && paymentNeedsAmount
+                    ? 'Needs amount'
+                    : 'Not available'
+                  : null;
+              return (
+                <button
+                  key={candidate.id}
+                  type="button"
+                  disabled={candidate.value === null}
+                  aria-pressed={active}
+                  aria-label={`Show ${candidate.label.toLowerCase()} QR`}
+                  onClick={() => setTemplate(candidate.id)}
+                  className={`flex min-h-11 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-flat-sm p-1.5 text-xs text-ink disabled:cursor-not-allowed disabled:opacity-50 ${active ? 'bg-sun' : 'hover:bg-sun'}`}
+                >
+                  {/* Q1 (S2-16, 2026-11-29): the label must not wrap
+                      to two lines at 390/412 — the segment is only
+                      ~102 px wide there, and "Payment request"
+                      wrapped at 13 px (32 px tall). 1B-F32: the
+                      12 px floor, so the label is shortened to
+                      "Payment" to fit one line at 12 px, never
+                      wrapped. */}
+                  <span className="whitespace-nowrap text-xs font-semibold">{candidate.label}</span>
+                  {reason !== null && (
+                    <span className="text-xs leading-tight">{reason}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          {paymentHint !== null && (
+            <p className="w-full text-center text-xs text-ink">{paymentHint}</p>
+          )}
+          </details>
+                      
+          {/* Deep Audit 2 (B-F12): the share link used to render as
+              one truncated, unselectable line — the full URL was
+              only reachable through the Copy button. It now wraps
+              in full and stays selectable. */}
+          <p data-testid="receive-share-link" title={shareLink} className="w-full break-all text-center font-mono text-xs text-ink select-text">
+            {shareLink}
+          </p>
+          {/* Lane 4 (redesign): address rotation lives here, with the
+              line it explains — not in the share row. "New address" is
+              address management, not sharing. */}
+          {vaultAddress !== undefined && !isWatchOnly && (
+            <p className="w-full text-center text-xs text-ink">
+              {/* Q1 (S2-17, 2026-11-29): "Address 1." said nothing
+                  about whose address or why there are several —
+                  "Receiving address 1." names it, and the line
+                  below already explains old addresses still work. */}
+              {`Receiving address ${receiveIndex + 1}.`}
+            </p>
+          )}
+          {canRotate && (
+            <div className="flex w-full flex-col items-center gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => void newReceiveAddress()}
+                disabled={isRotating || !nextReceiveAddress}
+              >
+                {isRotating ? 'Making address…' : 'New address'}
+              </Button>
+              <p className="w-full text-center text-xs leading-4 text-muted-foreground">
+                {/* W-03: the old line ("The dashboard shows your main
+                    one") was wrong — rotated addresses were invisible.
+                    The dashboard total and history now include every
+                    receiving address found here. */}
+                Old addresses still work. The dashboard total and history include every address found here.
+              </p>
+              {/* W-03 (receive discovery): the on-demand gap-limit
+                  scan — payments sent to an address this wallet never
+                  showed (used by other tooling from the same phrase)
+                  are found here, up to 20 unused addresses past the
+                  highest known one. Addresses already found are
+                  listed, so the user can see what the total covers. */}
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => void scanForOlderPayments()}
+                disabled={isScanning || !discoverReceiveAddresses}
+              >
+                {isScanning ? 'Checking…' : 'Check for payments to older addresses'}
+              </Button>
+              {scanMessage !== null && (
+                <p data-testid="receive-scan-message" role="status" className="w-full text-center text-xs leading-4 text-muted-foreground">
+                  {scanMessage}
+                </p>
+              )}
+              {(discoveredReceiveAddresses[chain] ?? []).length > 0 && (
+                <ul className="w-full space-y-1 text-left">
+                  {(discoveredReceiveAddresses[chain] ?? []).map((entry) => (
+                    <li key={entry.index} className="w-full truncate text-center font-mono text-xs text-ink" title={entry.address}>
+                      {`Receiving address ${entry.index + 1} — ${entry.address}`}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
       </Card>
 
       {/* Fix-all Lane H, item 5: the Receive tagline, restored on the
@@ -1787,6 +1849,18 @@ export function ReceiveScreen() {
       {chain === 'starknet' && (
         <p className="text-base text-ink">
           {STARKNET_RECEIVE_ONLY_WARNING}
+        </p>
+      )}
+      </div>
+      {/* P8 (desktop-layout-v2 follow-up, kept per owner decision
+          2026-11-23): the status line renders only when a copy/share
+          action has something to report — an always-rendered empty
+          <p> leaves ~40 px of dead space under the buttons. Deep
+          Audit 4 (F2): it sits below the panels now, so it reports
+          for both tabs. */}
+      {copyStatus !== '' && (
+        <p role="status" className="w-full text-center text-base text-ink">
+          {copyStatus}
         </p>
       )}
       </div>

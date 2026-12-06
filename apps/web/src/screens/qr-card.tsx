@@ -557,6 +557,19 @@ interface QrCardProps {
   networkDisplayName?: string;
   /** Which of the seven card templates to render; default 'b' (Paper). */
   template?: QrCardTemplate;
+  /**
+   * Deep Audit 4 (F2, §5.1 rebuild): the compact fit variant — same
+   * card, same content, denser layout, so the Receive details step
+   * fits the viewport. The QR displays at 160 px (CSS-scaled, its
+   * intrinsic size untouched, so the PNG export serialises it
+   * unchanged — the template-A precedent), the header disc + title
+   * go screen-reader-only (the page's summary row already names the
+   * chain and asset), gaps and padding tighten, and the brand row is
+   * dropped (the PNG keeps it). The subtitle, amount, address,
+   * footer and copy stay visible: nothing the receiver needs to
+   * check is hidden.
+   */
+  compact?: boolean;
 }
 
 /**
@@ -590,6 +603,7 @@ function CentredQrCard({
   networkName,
   amountText,
   qrCode,
+  compact,
 }: {
   template: 'e' | 'f';
   rootClassName: string;
@@ -622,13 +636,21 @@ function CentredQrCard({
   networkName: string;
   amountText: string | null;
   qrCode: React.ReactNode;
+  /** Deep Audit 4 (F2): the compact fit variant — see QrCardProps. */
+  compact: boolean;
 }): React.ReactElement {
+  // Same compact treatment as QrCard's own branches: the QR displays
+  // at 160 px, the header disc + title go screen-reader-only, gaps
+  // and padding tighten, the brand row is dropped.
+  const identityClassName = compact ? 'sr-only' : 'contents';
+  const qrWrapClass = compact ? 'w-[160px] shrink-0' : 'shrink-0';
   return (
     <div
       data-testid="qr-card"
       data-template={template}
-      className={`flex w-full flex-col items-center gap-5 rounded-[24px] p-6 ${rootClassName}`}
+      className={`flex w-full flex-col items-center ${compact ? 'gap-2 p-3' : 'gap-5 p-6'} rounded-[24px] ${rootClassName}`}
     >
+      <div className={identityClassName}>
       <div
         data-testid="qr-card-header"
         className="relative rounded-full bg-white p-1"
@@ -650,6 +672,7 @@ function CentredQrCard({
       >
         {title}
       </h2>
+      </div>
       <NetworkSubtitle
         subtitle={subtitle}
         networkName={networkName}
@@ -658,7 +681,7 @@ function CentredQrCard({
       />
       {warning}
       <div data-testid="qr-card-tile" className={tileClassName}>
-        <div id="qr-card-qr" className="shrink-0">
+        <div id="qr-card-qr" className={qrWrapClass}>
           {qrCode}
         </div>
       </div>
@@ -675,6 +698,8 @@ function CentredQrCard({
       </div>
       {strip}
       <QrCardFooter className={footerClassName} />
+      {/* Deep Audit 4 (F2): the brand row is dropped in compact mode. */}
+      {!compact && (
       <div className="flex w-full items-center">
         <BrandMark
           markClassName={markClassName}
@@ -682,6 +707,7 @@ function CentredQrCard({
           textClassName={brandTextClassName}
         />
       </div>
+      )}
     </div>
   );
 }
@@ -798,6 +824,7 @@ export function QrCard({
   onCopyAddress,
   networkDisplayName,
   template = DEFAULT_QR_CARD_TEMPLATE,
+  compact = false,
 }: QrCardProps) {
   const config = chainConfig(chain);
   const subline = qrCardTokenSubline(token, chain);
@@ -824,6 +851,21 @@ export function QrCard({
   const title = qrCardTitle(token, chain);
   const subtitle = qrCardSubtitle(chain, networkDisplayName);
   const networkName = networkDisplayName ?? config.displayName;
+  // Deep Audit 4 (F2, §5.1 rebuild): compact display scaling. The
+  // svg keeps its intrinsic size (the PNG export serialises it
+  // unchanged); CSS scales the display to 160 px, and the wrapper
+  // below caps it there. Template A already scaled this way (D9).
+  const qrSvgClassName =
+    template === 'a' || compact ? 'h-auto w-full' : undefined;
+  const qrWrapClass = compact ? 'w-[160px] shrink-0' : 'shrink-0';
+  const qrWrapClassA = compact
+    ? 'w-[63%] max-w-[160px] shrink-0'
+    : 'w-[63%] max-w-[218px] shrink-0';
+  // The header disc + title, visually hidden in compact mode — still
+  // in the DOM (tests and screen readers read them); the page shows
+  // the same identity visibly in its summary row. 'contents' when
+  // not compact, so the wrapper adds no layout of its own.
+  const identityClassName = compact ? 'sr-only' : 'contents';
   const qrCode = (
     <QRCodeSVG
       value={qrValue}
@@ -833,7 +875,8 @@ export function QrCard({
       // its intrinsic 218 size (the PNG export serialises it
       // unchanged), CSS scales the display. Every other template
       // renders its code at its fixed size, className untouched.
-      className={template === 'a' ? 'h-auto w-full' : undefined}
+      // Compact (F2): every template scales the same way, to 160 px.
+      className={qrSvgClassName}
       // UX-major Lane 1: C has no tile, so its quiet zone is the
       // margin alone — 6 modules there (was 4 everywhere), the
       // generous breathing Bitget's bare code has. The other
@@ -881,7 +924,7 @@ export function QrCard({
       <div
         data-testid="qr-card"
         data-template="a"
-        className="flex w-full flex-col items-center gap-4 rounded-[24px] bg-qr-teal-deep px-6 py-5"
+        className={`flex w-full flex-col items-center ${compact ? 'gap-2 px-5 py-3' : 'gap-4 px-6 py-5'} rounded-[24px] bg-qr-teal-deep`}
       >
         <StarknetWarning
           chain={chain}
@@ -899,7 +942,7 @@ export function QrCard({
           data-testid="qr-card-tile"
           className="flex w-full flex-col items-center"
         >
-          <div id="qr-card-qr" className="w-[63%] max-w-[218px] shrink-0">
+          <div id="qr-card-qr" className={qrWrapClassA}>
             {qrCode}
           </div>
           <p className="mt-4 text-center font-display text-xl font-bold text-white">
@@ -953,6 +996,9 @@ export function QrCard({
             the card's single coral; the centre disc is a white disc
             with a dark-teal diamond (useDiscLogoImage) and this mark
             is a white square with a dark-teal B. */}
+        {/* Deep Audit 4 (F2): the brand row is dropped in compact mode
+            — the page header already says Bawa, and the PNG keeps it. */}
+        {!compact && (
         <div className="flex w-full items-center justify-center border-t border-qr-hairline-teal pt-3">
           <BrandMark
             markClassName="size-10 rounded-[10px] bg-white text-xl"
@@ -960,6 +1006,7 @@ export function QrCard({
             textClassName="text-xl font-medium text-white"
           />
         </div>
+        )}
       </div>
     );
   }
@@ -977,8 +1024,9 @@ export function QrCard({
       <div
         data-testid="qr-card"
         data-template="c"
-        className="flex w-full flex-col items-center gap-6 rounded-[24px] border border-border bg-white px-6 py-6 shadow-lg"
+        className={`flex w-full flex-col items-center ${compact ? 'gap-2 px-5 py-3' : 'gap-6 px-6 py-6'} rounded-[24px] border border-border bg-white shadow-lg`}
       >
+        <div className={identityClassName}>
         <LogoImage src={centreLogoSrc} alt={headerLogoAlt} size="xl" />
         <h2
           data-testid="qr-card-title"
@@ -986,6 +1034,7 @@ export function QrCard({
         >
           {title}
         </h2>
+        </div>
         <NetworkSubtitle
           subtitle={subtitle}
           networkName={networkName}
@@ -997,7 +1046,7 @@ export function QrCard({
           className="text-center text-[13px] leading-[19px] text-qr-nearblack"
         />
         <div data-testid="qr-card-tile" className="shrink-0">
-          <div id="qr-card-qr" className="shrink-0">
+          <div id="qr-card-qr" className={qrWrapClass}>
             {qrCode}
           </div>
         </div>
@@ -1026,9 +1075,13 @@ export function QrCard({
           ringClassName="focus-visible:ring-ink"
         />
         <QrCardFooter className="text-center text-sm text-qr-grey" />
+        {/* Deep Audit 4 (F2): the brand wordmark is dropped in compact
+            mode — the page header already says Bawa. */}
+        {!compact && (
         <p className="text-[13px] font-semibold tracking-wide text-qr-grey">
           Bawa
         </p>
+        )}
       </div>
     );
   }
@@ -1038,13 +1091,13 @@ export function QrCard({
       <div
         data-testid="qr-card"
         data-template="d"
-        className="flex w-full flex-col items-start gap-6 rounded-[24px] bg-coral p-6"
+        className={`flex w-full flex-col items-start ${compact ? 'gap-2 p-3' : 'gap-6 p-6'} rounded-[24px] bg-coral`}
       >
         <div className="flex w-full items-start justify-between gap-4">
           <div className="min-w-0 space-y-3">
             <h2
               data-testid="qr-card-title"
-              className="font-display text-[34px] font-medium leading-tight text-ink"
+              className={`font-display text-[34px] font-medium leading-tight text-ink${compact ? ' sr-only' : ''}`}
             >
               {title}
             </h2>
@@ -1059,7 +1112,7 @@ export function QrCard({
               className="text-left text-[13px] leading-[19px] text-ink"
             />
           </div>
-          <span className="flex size-[72px] shrink-0 items-center justify-center rounded-full bg-white">
+          <span className={`flex size-[72px] shrink-0 items-center justify-center rounded-full bg-white${compact ? ' sr-only' : ''}`}>
             <LogoImage
               src={chainLogo ?? tokenLogo}
               alt={`${config.displayName} logo`}
@@ -1071,7 +1124,7 @@ export function QrCard({
           data-testid="qr-card-tile"
           className="self-center rounded-[24px] bg-white p-6 shadow-lg"
         >
-          <div id="qr-card-qr" className="shrink-0">
+          <div id="qr-card-qr" className={qrWrapClass}>
             {qrCode}
           </div>
         </div>
@@ -1110,10 +1163,13 @@ export function QrCard({
           </div>
         </div>
         <QrCardFooter className="text-[15px] text-ink" />
+        {/* Deep Audit 4 (F2): the brand row is dropped in compact mode. */}
+        {!compact && (
         <BrandMark
           markClassName="size-9 rounded-[8px] bg-ink text-xl"
           textClassName="font-display text-[22px] font-medium text-ink"
         />
+        )}
       </div>
     );
   }
@@ -1122,6 +1178,7 @@ export function QrCard({
     return (
       <CentredQrCard
         template="e"
+        compact={compact}
         rootClassName="bg-sun"
         titleClassName="text-ink"
         subtitleClassName="text-ink"
@@ -1180,6 +1237,7 @@ export function QrCard({
     return (
       <CentredQrCard
         template="f"
+        compact={compact}
         rootClassName="bg-ink"
         titleClassName="text-white"
         subtitleClassName="text-qr-faint"
@@ -1241,8 +1299,9 @@ export function QrCard({
       <div
         data-testid="qr-card"
         data-template="g"
-        className="relative flex w-full flex-col items-center gap-5 rounded-[24px] border border-border bg-paper p-5 shadow-lg"
+        className={`relative flex w-full flex-col items-center ${compact ? 'gap-2 p-3' : 'gap-5 p-5'} rounded-[24px] border border-border bg-paper shadow-lg`}
       >
+        <div className={identityClassName}>
         <div
           data-testid="qr-card-header"
           className="relative mt-1 rounded-full border border-border bg-paper p-1"
@@ -1264,6 +1323,7 @@ export function QrCard({
         >
           {title}
         </h2>
+        </div>
         <NetworkSubtitle
           subtitle={subtitle}
           networkName={networkName}
@@ -1278,7 +1338,7 @@ export function QrCard({
           data-testid="qr-card-tile"
           className="rounded-[20px] border border-border bg-white p-4"
         >
-          <div id="qr-card-qr" className="shrink-0">
+          <div id="qr-card-qr" className={qrWrapClass}>
             {qrCode}
           </div>
         </div>
@@ -1315,12 +1375,15 @@ export function QrCard({
             ringClassName="focus-visible:ring-ink"
           />
           <QrCardFooter className="text-center text-sm text-ink" />
+          {/* Deep Audit 4 (F2): the brand row is dropped in compact mode. */}
+          {!compact && (
           <div className="flex w-full items-center justify-center border-t border-border pt-3">
             <BrandMark
               markClassName="size-7 rounded-[8px] bg-coral text-lg"
               textClassName="font-display text-lg font-bold text-ink"
             />
           </div>
+          )}
         </div>
       </div>
     );
@@ -1336,8 +1399,9 @@ export function QrCard({
     <div
       data-testid="qr-card"
       data-template="b"
-      className="flex flex-col items-center gap-5 rounded-[24px] border border-border bg-white p-6 shadow-lg"
+      className={`flex flex-col items-center ${compact ? 'gap-2 p-3' : 'gap-5 p-6'} rounded-[24px] border border-border bg-white shadow-lg`}
     >
+      <div className={identityClassName}>
       {/* The header: the asset's mark in a circle, with the network's
           mark as a small badge on its bottom-right edge — the card's
           face, so the receiver knows at a glance which coin and which
@@ -1364,6 +1428,7 @@ export function QrCard({
       >
         {title}
       </h2>
+      </div>
       <NetworkSubtitle
         subtitle={subtitle}
         networkName={networkName}
@@ -1384,7 +1449,7 @@ export function QrCard({
         data-testid="qr-card-tile"
         className="rounded-[20px] border border-border bg-paper p-4"
       >
-        <div id="qr-card-qr" className="shrink-0">
+        <div id="qr-card-qr" className={qrWrapClass}>
           {qrCode}
         </div>
       </div>
@@ -1428,12 +1493,15 @@ export function QrCard({
         <p className="text-center text-sm text-text-secondary-gray">{subline}</p>
       )}
       <QrCardFooter className="text-center text-sm text-text-secondary-gray" />
+      {/* Deep Audit 4 (F2): the brand row is dropped in compact mode. */}
+      {!compact && (
       <div className="flex w-full items-center justify-center border-t border-border pt-3">
         <BrandMark
           markClassName="size-7 rounded-[8px] bg-coral text-lg"
           textClassName="font-display text-lg font-bold text-ink"
         />
       </div>
+      )}
     </div>
   );
 }
