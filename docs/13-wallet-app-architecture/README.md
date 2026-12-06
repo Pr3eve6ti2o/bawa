@@ -448,7 +448,7 @@ In this subsection you will find the live-services record: the RPC endpoints, th
 
 **TronGrid (TRON Foundation)** — the official TRON HTTP/gRPC API. The wallet uses it as the primary TRON RPC (`https://api.trongrid.io`, with `https://tron-rpc.publicnode.com` as the second endpoint): native TRX balances, TRC-20 `balanceOf` reads and TRON history all go through it. Links: <https://www.trongrid.io>, <https://developers.tron.network/reference/rate-limits>.
 
-- Free: keyless access is throttled; a free key gives about 100,000 requests/day (last readable pricing page — the current page renders as a JavaScript shell, so re-check before relying on the figure). The per-second figure is disputed: third-party comparisons report 15 QPS with a key, TronLink's docs report about 5 QPS — unverified on TronGrid's own page. Exceeding the limit blocks the key for 30 seconds with HTTP 403 (third-party reports). The wallet sends no key, so it runs on the throttled keyless tier.
+- Free: a free key gives 3,000,000 Credits/day at 500 Credits/second (v1.12.0 meter); keyless access is throttled. (Correction 2026-12-07: was "about 100,000 requests/day" with a disputed 5–15 QPS — those figures describe the retired request meter; the current meter is Credits. See [`docs/FREE-INFRASTRUCTURE.md`](../FREE-INFRASTRUCTURE.md) §4.) Exceeding the limit blocks the key for 30 seconds with HTTP 403 (third-party reports). The wallet sends no key, so it runs on the throttled keyless tier.
 - Paid: custom plans only, negotiated with the TRON team; no public price.
 
 **TonCenter (TON)** — the TON HTTP JSON-RPC API in front of liteservers. The wallet uses it as the only TON RPC (`https://toncenter.com/api/v2/jsonRPC`): TON balances and history. Links: <https://toncenter.com>, <https://docs.ton.org/api/rate-limit>.
@@ -519,6 +519,8 @@ Per-chain endpoint table (registry order is primary first; the adapter tries the
 | Fantom (fantom) | 250 | `https://rpc.fantom.network`, `https://rpc2.fantom.network`, `https://fantom-mainnet.gateway.tatum.io` |
 
 Two cross-checks against the code: the adapters hardcode the same defaults as the registry (ETH adapter pins `ethereum-rpc.publicnode.com`, the BTC adapter pins mempool.space then Blockstream, the Solana adapter pins PublicNode for both endpoints (solana-rpc.publicnode.com primary, solana.publicnode.com backup)) — registry and adapter agree. And `https://ethereum.publicnode.com` does not appear anywhere in `apps/web/src/` — it is **not** a configured endpoint, so it is not listed above. (The destination.ts:548 comment cited before is gone with that file.) The owner can add a custom endpoint per chain in the RPC manager; `validateRpcEndpoint` (`chains.ts`) requires https only, no embedded credentials, no query or fragment, at most 3 endpoints per chain (`MAX_RPC_ENDPOINTS_PER_CHAIN`), and registry endpoints can never be removed — only demoted.
+
+**The custom-RPC screen UI** (`/networks`, `screens/network-selection.tsx`). The Networks screen lets the owner add a custom RPC endpoint for a chain: the URL is validated, the endpoint can be chosen first ("Use this one"), removed, or reset entirely — resetting all custom RPCs is destructive and the screen confirms it first. Two limits apply and are stated on the screen: each chain takes its built-in failover pair and no custom RPC for the BlockCypher pair, and Dogecoin keeps its built-in failover with no custom RPC at all. A custom RPC outside the allowed list cannot be used. For the free RPC providers a custom endpoint can point at, each with its verified free limit, see [`docs/FREE-INFRASTRUCTURE.md`](../FREE-INFRASTRUCTURE.md) §2.
 
 #### Buy-provider keys and the Relay proxy (owner-configured, 2026-11-28, docs-audit Lane A)
 
@@ -728,4 +730,16 @@ In the required Lock state, reveal no wallet screens until unlocked. Keep Lock s
 > - A reviewable Send action rather than a signature.
 > - Distinct transaction statuses and explicit empty states.
 > - No wallet screens exposed while locked, and no bypass of backup confirmation through unlocking.
+
+### Development activity timeline
+
+`/activity-timeline` (`screens/activity-timeline.tsx`) renders the wallet's own Development Activity Timeline from generated data (`wallet/activity-timeline-data.ts`). It has two sections: **Milestones** (the dated programme landings) and a **Progress log** (the dated entries). The content and history live in `docs/DEVELOPMENT-TIMELINE.md` and the README; this screen is the in-app home for the same record. The timeline is generated at build time from git history, so a stale build shows a stale timeline — the screen never claims to be live data. The full screen inventory, including this screen, is [`docs/WALLET-INVENTORY.md`](../WALLET-INVENTORY.md) §9.4.
+
+### Safety nets
+
+Three safety nets sit around the screens above, so a failure degrades instead of blanking the app:
+
+- **Error boundary** (`app/error-boundary.tsx`). If a screen crashes, the app shows "Unable to show your wallet" instead of a blank page. The boundary is a safety net, not a state: a screen that shows it has failed, and the failure is a defect to fix.
+- **Offline page** (`apps/web/public/offline.html` + `offline.js`). When the network is gone, the service worker serves a cached offline page whose retry button works without a connection. See `docs/CACHING-PATTERN.md` §3 for the worker behaviour behind it.
+- **Route skeleton and lazy loading** (`app/route-skeleton.tsx`, `screens/route-preload.ts`). Heavy screens load on demand behind a loading skeleton, so the first paint stays light. A skeleton that never resolves is a failed load, not a slow one — the failure must surface, not spin forever.
 

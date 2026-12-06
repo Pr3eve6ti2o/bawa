@@ -163,6 +163,31 @@ largest cache in the app is ~16 KB, the worst-case bound for a full
 wallet is ~135 KB, and localStorage comfort is megabytes. The caches
 fit by two orders of magnitude, which is why no IndexedDB exists.
 
+### What the user sees while balances load
+
+The caches above are what the user actually sees on the dashboard
+while the live refresh runs. The **hero total** (the combined
+portfolio value) is rendered through an animated number ticker
+(`screens/use-hero-ticker.ts`) and cached
+(`screens/hero-total-cache.ts`) so repeat visits do not flash a zero:
+a repeat visit shows the last total at once, and the live refresh
+replaces it. Balances and prices refresh live
+(`screens/use-live-balances.ts`, `screens/use-live-prices.ts`), with
+burst and late-arrival handling in the shared state
+(`state/wallet-context.tsx`) so the dashboard never flashes a wrong
+total — a fast chain's row renders the moment it lands, a slow chain
+does not hold the whole screen hostage (rule 6 above: write per row
+as it lands). A failed refresh shows "Not refreshed", keeps the
+previous balance visibly marked stale, and never substitutes zero
+(rule 4: stale is labelled, never silent). A row whose balance cannot
+be checked stays visible with its honest error instead of vanishing.
+The hero total sums only fresh-quoted balances; a failed or expired
+feed contributes nothing and marks the total partial, never zero
+(see spec §7 and WEB-GUIDE §L.4). The failure mode is the transient
+mid-load mismatch (E-F4 residual): the hero total and the watch-only
+total can disagree while loading settles — do not treat a mid-load
+mismatch as a wrong total.
+
 ## 3. The service worker (Lane 3D — merged, `perf-lane3d-shell`)
 
 Hand-rolled, no Workbox (`apps/web/scripts/sw-template.mjs`; the
@@ -245,6 +270,23 @@ not create a second, uncontrolled cache underneath them.
   lesson, re-learned the expensive way: fetching them on boot is
   the cost the lazy policy exists to avoid. The SW must not undo
   it.
+
+**What the user sees offline.** The service worker precaches the
+shell and the offline page (`apps/web/public/offline.html` +
+`offline.js`). When the network is gone, a failed navigation with no
+cached shell serves the precached `offline.html` instead of a browser
+error page: the user sees an offline page with a **retry button that
+works without a connection** — tapping it re-checks the network and
+reloads the app when it is back, rather than failing again. The app
+works without the worker; repeat visits just lose the cache win. The
+offline page is a shell-only fallback: it never shows balances,
+prices or history, because the worker never caches data (the
+"pass through untouched" row above) — cached data would carry no TTL
+and no stale marker, so a stale balance would present as live. The
+failure mode is a first visit with no network and no cached shell:
+there is nothing precached to serve, and the browser error page is
+what the user gets. That is honest — the app cannot invent a shell
+it never downloaded.
 
 ## 4. IndexedDB — the decision rule (no IndexedDB exists yet)
 
