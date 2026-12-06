@@ -514,6 +514,8 @@ testnet scanning behaviour. Update 2026-11-28 (token-gaps `ceade79`, docs-audit-
 it with the device camera, without typing the address. Scanning runs on testnet
 only and never touches a mainnet network.
 
+**Scanning from the built app — how to use it.** From the Send details step, tap **Scan** next to the address field: the camera opens (front-facing camera is never used — the rear camera, `facingMode: "environment"`), and pointing it at a payment QR decodes the code with the phone camera (`apps/web/src/wallet/qr-scanner.tsx` — jsQR, lazy-loaded; camera loop plus image-file upload). A bare address scan advances and prefills the address field; a payment-request scan prefills chain, recipient, amount and token (`parsePaymentUri` in `send.tsx`: BIP-21, EIP-681, Solana Pay, TON; Bawa send links parsed). The parsed request is shown before it is applied — the full address, asset and amount — and is applied only after the user confirms it. If camera permission is denied or no camera is available, the failure message shows and the Send form returns with the address field unchanged. The live camera on a real phone is still unverified: the decoder is proven against the repo's own jsQR decode of exported PNGs, not against a phone-camera scan of a printed code. Do not claim phone-scan parity until a phone-camera scan is recorded.
+
 **Entry.** From the Send flow, offer **Scan** next to the address field. The
 scanner opens only after the user taps Scan; it never opens automatically.
 
@@ -591,6 +593,15 @@ The signing coordinator holds no private keys; only the key module adds signing 
 1. **Include fees in balance and UTXO checks.** Covering the payment alone is not enough. If funds are insufficient, refresh network state and adjust your transaction before continuing. Do not let the app silently reduce your payment.
 2. **Validate recipient addresses locally** before requesting a signature.
 3. **Recompute fees when network state changes.** If the transaction changes, obtain fresh approval for the revised input before signing again. Never silently re-sign a changed transaction or reuse its earlier approval.
+
+### Review step — what the user checks before signing
+
+Review (`screens/send-review.tsx`) is the last gate before signing, and it shows only real values from the adapter — recipient, amount, network fee and total. Nothing is signed from this step until the user taps Send.
+
+1. **Fee breakdown.** The fee row stays visible by default and expands into a full breakdown: gas limit, max fee and priority fee on EVM chains; fee rate plus planned fee on the Bitcoin family; base fee plus priority fee where they apply. The breakdown is the fee the signer will use, not an estimate from an earlier step — a stale details-step limit never signs.
+2. **Pre-send simulation result.** Review shows the pre-send simulation result (`wallet/run-send-simulation.ts`): a live preview run that checks the transfer is buildable and the data is fresh. It is a pre-check, never a confirmation — a passed simulation does not mean the send will confirm.
+3. **Clear-signing display.** For contract interactions, Review shows the clear-signing display (ERC-7730): the human-readable meaning of the call instead of raw hex. The display is pinned in `wallet/clear-signing-snapshot.json`; a call whose meaning cannot be displayed is not signed from a bare-hex review.
+4. **Recipient field behaviour on the details step.** The address field resolves **ENS names** (`wallet/ens.ts`) — typing a name resolves it to the address before Review, and a lookalike check runs on the resolved address, so an ENS-resolved lookalike is caught too. It accepts a **camera QR scan** (see the scanning section above: a bare address scan advances and prefills) and offers a **Max button** for the full spendable amount. An **address-poisoning (lookalike) check** (`wallet/lookalike.ts`, the Kenning defence) warns when the typed address looks like a saved one but is not identical: the warning panel sits under the recipient field with both addresses side by side, and Review is gated — the details step refuses to enter Review with an unacknowledged lookalike, and Review shows the warning again as its own alert. See the spec §26.2 for the rule, the precedence order and the three actions.
 
 ### Gas estimation (W-02)
 
@@ -675,7 +686,17 @@ The canonical screen list and permitted-data contract are defined in docs/14 sec
 **Validation evidence:** the screen list and expected states come from the Web validation draft’s build log. The draft is local-only, in no repository: its fourteen screens were written and its 31 unit tests pass, and the integrated browser flow was run on 2026-11-08 (V2: 14 PASS / 0 FAIL / 3 INFO across 17 steps, real headless browser; Section D). Live spend was not exercised. Treat this as evidence for the screen list and expected states, not for a completed live-spend flow.
 
 Define both states — empty and locked — on each screen.
-If you want a starting point for the presentation layer, the UI-template appendix after Section K ranks nine pre-existing templates, gives a five-point vetting checklist and states plainly that using a template is optional.
+If you want a starting point for the presentation layer, the UI-template appendix after Section K ranks nine pre-existing templates, gives a five-point vetting checklist and states plainly that using a template is optional. Ten further screen templates (T9–T18: Staking/Earn, NFTs, Buy/Sell, Networks and wallets management, Address book, Price alerts, Lock/Unlock, Connect wallet and dApp signing, Account panel, Multisig), drawn from 20 verified GitHub UI repositories, live in [`docs/WALLET-UI-TEMPLATES.md`](../WALLET-UI-TEMPLATES.md) — read the appendix first for the vetting rules, then that file for the screens.
+
+The screen-by-screen inventory of the live wallet — every route, every screen, every major flow, each traced to its file — is [`docs/WALLET-INVENTORY.md`](../WALLET-INVENTORY.md). The UI contract for the screens the inventory lists lives in the spec: Receive-fit layout behaviour (§15.4), the template system (§15.5), the Home dashboard (§15.6), and the asset list and asset detail screens (§15.7).
+
+**Welcome — the first-run entry.** `/welcome` (`screens/welcome.tsx`) is the first-run entry point. It offers the two ways in — create a new wallet or import an existing one — and nothing here needs a vault yet. The screen is the front door, not a dashboard: no balances, no addresses, no vault state. A fresh install that opens the app lands here; a vault that already exists goes to Lock instead.
+
+**Error boundary — "Unable to show your wallet".** If a screen crashes, the error boundary (`app/error-boundary.tsx`) shows "Unable to show your wallet" instead of a blank page. The boundary is a safety net, not a state: a screen that shows it has failed, and the failure is a defect to fix, not a state to design around. Never catch a crash silently and render an empty screen — the user must be able to tell that something broke.
+
+**Route skeleton and lazy loading.** Heavy screens load on demand behind a loading skeleton (`app/route-skeleton.tsx`, `screens/route-preload.ts`), so the first paint stays light. The skeleton is a loading state, not a screen: it shows while the route chunk loads, then the screen replaces it. A skeleton that never resolves is a failed load, not a slow one — the failure must surface, not spin forever.
+
+**Chain picker.** The chain picker (`screens/chain-search-select.tsx`) is the control every screen uses to choose a chain: search by name, then pick from the filtered list. It offers only the chains the build's template allows, and on Add Token there is no chain selector at all — the dialog auto-detects the token and its chain (§15.7). The picker must never offer a chain the build hides, and never a chain with no working path for the flow it feeds: the Send chain step offers chips for the chains the user holds, the Swap pickers offer only chains at least one provider covers, and the Networks screen toggles only the chains the template allows.
 
 ### QR receive: in scope
 
@@ -1178,6 +1199,8 @@ Show a 7-day price chart on the asset detail screen, drawn from Coinbase Exchang
 
 Let the user set a price alert on a held token: a threshold and a direction, stored locally only, evaluated against the prices the wallet already fetches. The honest limit is part of the feature: alerts are foreground-only. There is no server to deliver a push while the app is closed, so an alert fires only while the app is open. Do not describe alerts as push notifications, and do not build a background delivery path without a server to run it on.
 
+**How to use the Price alerts screen.** Open `/alerts` from the sidebar, from the Assets filter bar, or from an asset detail screen's "Set alert" button, which prefills the asset. Set an alert on any priced token — not only a held one — with a threshold and a direction (above or below); one alert per asset + direction, cap 50. The screen lists the alerts and removes them from the list; removing stops evaluation at once. The checker runs against the prices the wallet already fetches (CoinGecko, ~60 s refresh — no extra network call, no new key, no background job). Firing is re-arming, once per crossing: an alert fires when the live price moves onto its trigger side, stays quiet while it stays there, and re-arms when the price moves back. Only a fresh quote fires — an expired or missing quote never triggers. The full rule set, including storage (`bawa:price-alerts:v1`) and the toast/notification behaviour, is spec §15.3.
+
 
 Next: M. Swap.
 ## M. Swap
@@ -1197,6 +1220,8 @@ Four quote providers are wired in `apps/web/src/wallet/swap-providers.ts`, with 
 
 A pair no provider covers shows "no route". Never invent a route, a quote or a price.
 
+**The comparison UI.** The Swap screen (`screens/swap.tsx`) is one screen with one button per provider comparison: for a chosen pair (chain and token on each side) it asks every covering provider for a quote and shows exactly what each returns — the amount out, the route, and the cost — as per-provider rows, so the user compares providers side by side rather than trusting one quote. The chain pickers offer only chains at least one provider covers; a pair no provider covers shows "no route" with the reason, never a dead button. A best quote from a non-executable route (Relay, until its proxy exists) leaves the execute control disabled with the reason stated. Every execution states its risk before it runs (`wallet/swap-risk.ts`).
+
 ### M.2. The execution flow
 
 Execute in this order, with the user confirming at each step that moves value:
@@ -1214,6 +1239,8 @@ Slippage is fixed at 1% for LI.FI quotes (`LIFI_SLIPPAGE` in `apps/web/src/walle
 
 Refuel through gas.zip: the deposit transaction is built (`buildGasZipDepositTx` in `apps/web/src/wallet/gaszip-refuel.ts`), signed offline and broadcast the same way as a swap. The deposit tops up a chain's native gas token from another chain. gas.zip's deposit liquidity is not verified live at this writing: re-check it live before claiming a refuel works end to end against a live quote.
 
+Refuel sits on the Swap screen as a separate action, never labelled a swap — a second, clearly labelled step ("Send deposit") after the quote card, with the deposit shown in Review before signing (spec §27.9). A watch-only wallet can start a refuel but cannot send the deposit — it has no key to sign with — and the screen says so.
+
 ### M.4. Honest limits
 
 - Velora execution is unit-tested; its browser verification used mocked quotes built from real captured responses, because the sandbox cannot reach the Velora API. A live end-to-end Velora execution in a real browser is still owed.
@@ -1227,6 +1254,8 @@ Next: N. Buy / on-ramp.
 In this section you will find N. Buy / on-ramp.
 
 Buy is a provider picker on the Receive screen, not a built-in exchange. The wallet opens the provider's flow with the receive address; the provider takes the payment and sends the crypto. The wallet never holds card details and never takes custody of the purchase.
+
+The picker lives on Receive (`screens/receive.tsx:1163`), listing the seven providers in rank order below. Each row shows its real readiness — a provider with no key configured reads "Not set up yet" together with exactly what is needed — and tapping a row opens that provider's flow. The full picker UI, including the readiness states (`ready`, `ready-no-prefill`, `not-configured`, `needs-backend`) and the per-provider key rules, is spec §12.1.
 
 1. **Offer seven providers in rank order:** Ramp, MoonPay, Onramper, Banxa, Transak, Mercuryo, Coinbase (`apps/web/src/wallet/buy-providers.ts`).
 2. **Show the real readiness of every row.** A provider with no key configured reads "Not set up yet" together with exactly what is needed (for example, Ramp's public API key, MoonPay's publishable key, Banxa's partner reference, Coinbase's on-ramp app id). Never show a provider as ready when its key is missing, and never invent a key.
@@ -1248,6 +1277,8 @@ Keep a short list of frequent recipients, stored locally only, never sent anywhe
 2. **Edit and delete on the same screen.** A mistyped save is the user's to fix; the screen offers edit and delete for every entry.
 3. **Pick from the book in Send.** The Send screen offers the address book as the recipient picker, so a frequent recipient is chosen, not retyped. Choosing from the book is the main defence against typing the wrong address.
 
+**How to use the Address book screen.** Open `/address-book` (`screens/address-book.tsx`) to save, label, and manage recipients. Each entry holds an address, a label, and an **identicon** (`ui/components/address-identicon.tsx`) so a saved address is recognisable at a glance. Adding validates the address for its chain — an address that fails validation for its chain is refused, not saved with a warning. Removing is the same **two-tap arm-and-confirm** as account deletion: the first tap arms it, the second confirms. The screen is behind the template's `addressBook` feature (spec §15.5): a template with the address book switched off renders the notice instead.
+
 ### O.2. Address-poisoning (lookalike) guards
 
 An attacker poisons a wallet by sending a dust transaction from an address that looks like a real counterparty's address — same start and end characters, different middle — so the victim copies the poisoned address from history instead of the real one. Guard against that in Send (`apps/web/src/wallet/lookalike.ts`, rules ported from the Kenning wallet's lookalike detection):
@@ -1268,9 +1299,8 @@ In this section you will find P. Accounts (multi-account).
 One recovery phrase holds many accounts. Account 1 is index 0; each further account is the next index derived from the same phrase.
 
 1. **Create accounts from the vault phrase.** Create one or more new accounts from the Wallets screen; each is a new index under the same phrase, with its own addresses on every chain. Creating an account never touches the phrase or the other accounts.
-2. **Switch accounts from the Wallets screen.** Switching changes the active account everywhere: dashboard, balances, history, Send and Receive all follow the active account. The active account is the one that signs.
-3. **Name accounts.** Give each account a custom display name; names are stored with the account list and are dropped when the account is removed. A name is a label only — it never affects derivation.
-4. **Delete an account to remove it from the list.** Deleting removes the account and its name from the list; the other accounts and the vault are untouched. The phrase can re-derive a deleted account, so deletion is not destruction of funds — but the wallet stops showing that account until it is created again.
+2. **Switch accounts from the Wallets screen.** Switching changes the active account everywhere: dashboard, balances, history, Send and Receive all follow the active account. The active account is the one that signs. The dashboard carries the same switch as a **wallet chooser menu** (spec §15.6), so the account can be changed without opening `/wallets`.
+3. **Name accounts.** Give each account a custom display name; names are stored with the account list and are dropped when the account is removed. A name is a label only — it never affects derivation.4. **Delete an account to remove it from the list.** Deleting removes the account and its name from the list; the other accounts and the vault are untouched. The phrase can re-derive a deleted account, so deletion is not destruction of funds — but the wallet stops showing that account until it is created again.
 5. **Keep watch-only separate.** A watch-only wallet is added by public key only — an extended public key, or a single watched address with a label (`bawa-watch-only-xpubs` in local storage, public data only). A watch-only account shows balances and history and never signs: an xpub can never be upgraded into signing keys. Never mix a watch-only account into the signing path, and never show a watch-only balance as if it belonged to the vault.
 
 
@@ -1321,6 +1351,8 @@ Next: Appendix — Optional pre-existing UI templates.
 In this section you will find Appendix — Optional pre-existing UI templates.
 
 A UI template is optional: implement section G yourself, or adapt an existing template only if it meets the same screen and security contract. If no template meets the contract, build the UI from section G and do not adopt a template for the sake of having one.
+
+The ranked table below is the 2026-11-08 assessment (nine candidates). For the screens this wallet does not have yet, the newer reference is [`docs/WALLET-UI-TEMPLATES.md`](../WALLET-UI-TEMPLATES.md): ten new templates T9–T18 (Staking/Earn, NFTs, Buy/Sell, Networks and wallets management, Address book, Price alerts, Lock/Unlock, Connect wallet and dApp signing, Account panel, Multisig), each in the same skeleton (what it is, source repos, components, layout, interaction notes, what to copy, what to adapt, failure modes), drawn from 20 GitHub UI repositories verified 2026-12-06 with licences and reuse warnings recorded per repo. The vetting checklist below applies to those templates too — a template from either file is adopted only if all five checks pass.
 
 No template assessed on 8 November 2026 covers Bitcoin, Ethereum, TRON and TON together with all 14 screens. A template can supply at most part of the presentation layer; the wallet lifecycle, derivation, signing ceremony and chain-specific transaction review remain the builder's work.
 

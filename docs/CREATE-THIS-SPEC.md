@@ -364,6 +364,7 @@ owner order at `f5a5f19` (2026-11-26); see §0.2 for why.
 - The two entry commands and what each produces.
 - The 12 profiles, what each covers, and why you must not invent a thirteenth.
 - The route every request follows, and why inspection precedes scaffolding.
+- Where the counted state of the live wallet lives ([`docs/WALLET-INVENTORY.md`](WALLET-INVENTORY.md)).
 
 Bawa is an AI Wallet Builder plus a self-custodial multi-chain HD wallet.
 One plain request must produce a real, buildable project from only
@@ -373,6 +374,11 @@ Wallet Core 4.9.3 WASM). The builder entry point is
 `node scripts/build-wallet.mjs "<request>"`, which classifies, generates
 into `generated/<profile-id>`, verifies, and writes a JSON report; or
 `node scripts/generate-project.mjs <profile-id>` for an explicit profile.
+What the example wallet actually contains today — 25 routes, 23 screen
+components, 87 chains, 30 with verified history, 7 buy providers, 4 swap
+providers, 7 QR card templates — is counted in
+[`docs/WALLET-INVENTORY.md`](WALLET-INVENTORY.md), verified against the code at `5937f5d4`;
+read it before describing the wallet from this spec alone.
 
 **Profiles (12, validated, in `registry/profiles.json`).** Do not invent a
 thirteenth profile. Profile selection is routing, not a capability claim.
@@ -542,6 +548,8 @@ Explorer transaction pages: 45 of the 65 have
 means the tx page was NOT live-clicked — do not claim it was.
 
 **Per-chain custom RPC overrides.** The owner can add a custom endpoint per chain in the RPC manager (`docs/13-wallet-app-architecture/README.md`, RPC section): add a custom RPC, promote a backup to primary, or reset to the registry defaults. `validateRpcEndpoint` (`chains.ts`) requires https only, no embedded credentials, no query or fragment, at most 3 endpoints per chain (`MAX_RPC_ENDPOINTS_PER_CHAIN`); registry endpoints can never be removed — only demoted. Dogecoin is explicitly excluded from overrides. The full behaviour lives in docs/13; this section states only that the mechanism exists and its guards.
+
+**The custom-RPC screen UI** (`/networks`, `screens/network-selection.tsx`). The same screen that toggles chains lets the owner add a custom RPC endpoint for a chain: the URL is validated, the endpoint can be chosen first (**"Use this one"**), removed, or reset entirely — resetting all custom RPCs is destructive and the screen confirms it first. Two limits apply and are stated on the screen: each chain takes its built-in failover pair and no custom RPC for the BlockCypher pair, and Dogecoin keeps its built-in failover with no custom RPC at all. A custom RPC outside the allowed list cannot be used. The rules live in `wallet/chains.ts` (`MAX_RPC_ENDPOINTS_PER_CHAIN`). For the free RPC providers a custom endpoint can point at — PublicNode, dRPC, Alchemy, Ankr, Infura, Chainstack, GetBlock, BlockPI, OnFinality, Dwellir, Validation Cloud, Helius, Tatum, 1RPC, NodeReal, and the Solana Foundation endpoint, each with its verified free limit — see [`docs/FREE-INFRASTRUCTURE.md`](FREE-INFRASTRUCTURE.md) §2 (47 verified free providers, checked 2026-12-07).
 
 **Failure mode.** Swapping in an unverified RPC can return a wrong
 chain id or a stale tip, so balances and history read from the wrong
@@ -775,6 +783,16 @@ faking it is a user who believes a payment never arrived — or
 believes one did. The five blocked chains stay balance-only until an
 owner decision supplies a keyed source (§20.1).
 
+For the free tiers behind these indexers — Etherscan V2, Blockscout
+PRO, Routescan, Starkscan, Aptos Labs, TronGrid, Tronscan, TonCenter,
+SoChain, BlockCypher, mempool.space, Blockstream Esplora, Solscan and
+The Graph, each with its verified free limit — see
+[`docs/FREE-INFRASTRUCTURE.md`](FREE-INFRASTRUCTURE.md) §4 (checked 2026-12-07). Where a free
+limit in this section or in `docs/FREE-PAID-GUIDE.md` differs from
+that file, the infrastructure file is the newer check: its figures
+were read from the providers' own pages on 2026-12-07, and the older
+figures carry dated correction notes where they stood.
+
 *Next: §3 pins the engine and libraries — versions, hashes, and the verification workflow that proves the tree.*
 
 ## §3. HD wallet and engine — fixed pins
@@ -921,6 +939,84 @@ a different wallet.
   private keys, xprvs, or vault keys, including in tests.
 - **UI boundary:** UI is presentation only — never derivation, storage,
   or signing policy.
+
+### The Security screen — what sits on it
+
+**In this section you will learn:**
+
+- The order of the controls on `/security`, and what each one does.
+- The API-key section's UI steps: unlock-gated reveal, copy, rotate — and that a new key kills the old one.
+
+`/security` (`screens/security-settings.tsx`) gathers the controls
+that protect the vault, in this order: **password** (add, change, or
+remove the vault password — the change form is §4 above: current
+password verified first by trial decrypt, new password at least 8
+characters, re-encryption under a new key; changing, setting, or
+removing a password cancels all Shamir share sets, §13); **API key**
+(below); **auto-lock** (`screens/auto-lock-setting.tsx` — toggle plus
+duration: Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour /
+1 day; password vaults only, OFF by default); **devnet setting**
+(`screens/devnet-setting.tsx` — the same toggle as on `/networks`,
+§10.1); and **remove wallet** — the destructive end of the screen,
+removing the vault from this device, with the recovery phrase stated
+as the only way back. The password forms are gated on having a vault
+at all. The screen also carries the WalletConnect status row
+("WalletConnect — Not set up", §11) — a status line, not a control.
+
+**API key section UI** (`screens/api-key-section.tsx`, the per-phrase
+key of §32.1). The key is shown only after the vault is unlocked —
+a locked vault shows no key, no partial key, and no copy button. The
+section offers **show/hide** and **copy** for the current key, and
+**create a new key**: rotating creates a fresh key from the phrase
+and the old key stops working immediately — the screen says so, and
+any payment page created under the old key stops authenticating with
+it. There is no email setup and no password reset for the key: a new
+phrase gets a new key, and the key is re-derived from the phrase, so
+losing the phrase loses the key with it. The key's scope is
+payment-page creation only (§32.1) — it cannot spend, sign, export
+the phrase, or read balances — and the section states that scope
+rather than letting the key look like a login credential.
+
+### The Create, Import and Lock screens — what the user does
+
+**In this section you will learn:**
+
+- The steps on each onboarding screen, and the checks that prove the user actually saved the phrase.
+- What the Lock screen shows for a password vault, a passwordless vault, and a forgotten password.
+
+**Create** (`/create-wallet`, `screens/create-wallet.tsx`) generates a
+fresh recovery phrase on the device, asks the user to set a vault
+password (a wallet can also be created without a password, and the
+screen says so — §4 above, the passwordless vault is unprotected by
+design), offers the optional BIP-39 passphrase (25th word — never
+stored, distinct from the vault password), and then runs a
+**confirmation check**: the user must pick the correct words at
+randomly chosen positions from the phrase before the wallet is usable.
+That check is the step that proves the user actually wrote the phrase
+down; creating the phrase without it would leave a wallet whose
+backup was never verified. A fresh wallet marks itself backed up at
+the end of creation (§13).
+
+**Import** (`/import-wallet`, `screens/import-wallet.tsx`) accepts a
+recovery phrase, a seed, or a private key. While typing a phrase,
+**Tab completes the word being typed when exactly one BIP-39 word
+has that prefix**; ambiguous prefixes are left alone so Tab keeps its
+normal focus behaviour. The same screen imports **watch-only**
+wallets by public key or address: a chain picker offers only the
+chains a template allows (§15.5), and an address that cannot be
+watched on any chain is refused rather than silently accepted. A
+private key entered here is never passed to the watch-only path.
+
+**Lock** (`/lock`, `screens/lock.tsx`) is the unlock screen. A
+password vault shows a password form with a **show/hide toggle** so
+a mistyped password can be checked before submitting. A vault created
+without a password never locks: the screen shows an **"open" step**
+instead of a password form and says so. The **forgot-password
+message** states plainly that forgetting the password does not
+restore the wallet — only the recovery phrase does. The lock screen
+asks for the BIP-39 passphrase again when one is in use (§4 above);
+a wrong passphrase silently derives another valid wallet, so the
+screen never says "wrong passphrase" — verify by address comparison.
 
 **Warning — the passwordless vault is unprotected by design.** With
 no password, anyone with access to the device (or the origin's
@@ -1201,6 +1297,29 @@ source prices keeps its expired/error CoinGecko entry, and why a token
 whose only pairs fail the liquidity gate is `unavailable` and excluded
 from the total — never priced from a thin pair.
 
+**What a stale price looks like to the user.** The row never shows a
+stale price as current: a quote past its 10-minute freshness
+(`MAX_QUOTE_AGE_MS`) reads **"Price expired"**, a failed or missing
+quote reads **"Price unavailable"**, and the row label shows the
+quote's real source — CoinGecko, CoinLore, DexScreener, TonAPI or
+Coinbase — never a hardcoded provider. A fallback quote is fresh
+from the moment it was fetched (no fallback source returns a
+timestamp) and expires on the same 10-minute rule. A chain whose
+only price is a low-liquidity DEX pair is treated as unverified: the
+pair can feed a token row, but it must not dominate the total, and a
+token with no verified price shows "price unavailable" and
+contributes nothing to the total. The dashboard hero total marks
+itself **"Partial"** when any holding is unpriced, and reads
+**"Unavailable"** — never `$0.00` — when nothing is priced. The
+seven CoinGecko-only chains (Fraxtal, Velas, Telos, Songbird,
+Rootstock, PulseChain, XDC) say so in the UI when they have no fresh
+quote; the gap is not hidden behind another chain's price. For the
+free limits behind the price feeds — CoinGecko, CoinLore,
+DexScreener, TonAPI, Coinbase Exchange, Bitstamp, CoinMarketCap,
+Binance, Mobula, OKX Onchain OS, Chainbase, Zerion and DeFiLlama,
+each with its verified free limit — see
+[`docs/FREE-INFRASTRUCTURE.md`](FREE-INFRASTRUCTURE.md) §3 (checked 2026-12-07).
+
 ### §7.1 okx-cex-market — keyless second price source, agent skill only
 
 **In this section you will learn:**
@@ -1379,6 +1498,24 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
 - **No QR/share-card code exists in the Bitget or OKX orgs** (survey):
   the only QR file found is a deprecated WalletConnect v1 QR modal in a
   demo. The seven templates are Bawa-original; there is nothing to import.
+- **The Receive screen flow** (`screens/receive.tsx`) works in three
+  layers, in order. (1) **Pick a chain, then a token.** The chain picker
+  offers only the chains the build's template allows (§15.5); the token
+  step lists that chain's assets. All 87 chains can receive; the picker
+  is about what this build shows, not what the network supports.
+  (2) **Pick what the QR code contains.** Three content templates: the
+  plain **address**, a **payment request** (address plus amount), and a
+  **link** (a Bawa send link). The selected template is shown large; the
+  other two sit below it, small, and tapping one swaps it in.
+  (3) **Pick how the card looks.** The seven card templates above, from
+  the "Card style — tap to switch" picker, driving both the in-app card
+  and the PNG. The card can be saved as a PNG (`qrCardToPngFile`) and
+  shared; a Starknet address carries the receive-only warning above,
+  in-app and in the PNG. The layout fit that makes Share reachable
+  without scrolling on phones — footer hidden on Receive below desktop,
+  main padding 96 → 24 px, bottom nav fixed below 430 px, compact QR
+  160 → 120 px — is §15.4, not this section: the card is the content,
+  the fit is the chrome around it.
 
 *Next: §9 is watch-only — mainnet-only, public data only, and now visible across the dashboard, /assets, Activity and /track.*
 
@@ -1706,6 +1843,38 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
   E1: the DoD line states the mainnet rule; E1 is the recorded, expiring
   devnet-only exception. Do not edit the DoD line to weaken it.
 
+### §10.1 The visible devnet UI — the network-mode pill and the setting screen
+
+**In this section you will learn:**
+
+- Where devnet is switched on and off (two places, one switch), and what the pill shows.
+- What changes on screen in devnet mode, and what never changes.
+
+Devnet mode has two visible controls that share one switch
+(`state/use-devnet-toggle.ts`): the **devnet toggle on the Networks
+screen** (`/networks`, `screens/network-selection.tsx`), which sits
+behind a disclosure on that screen — not as a top-level switch the
+user can hit by accident — and the same toggle on the **Security
+screen** (`screens/devnet-setting.tsx`). Either one flips the same
+state; there is no second devnet. The visible state of that switch is
+the **network-mode pill** in the header (`app/network-mode-pill.tsx`):
+it reads **Mainnet** or **Devnet** and switches mode on tap, so the
+mode is always visible wherever the header is, including when a
+screen is empty or the vault is locked.
+
+In devnet the wallet serves four chains — Bitcoin, Ethereum (Sepolia),
+TRON (Nile), and TON (testnet) — through the devnet adapters
+(`wallet/devnet.ts`, `wallet/devnet-endpoints.ts`). Token history in
+devnet is Sepolia ERC-20 only; TRX and TON token watches are
+native-only because their balance watches read mainnet RPCs. The
+Receive chain picker offers only devnet chains in devnet mode, and
+address rotation in devnet derives in memory and never persists (see
+WEB-GUIDE §G, "Receive rotation and discovery"). **Failure mode.**
+Devnet is a mode, not a wallet: switching modes never moves funds,
+never re-derives the phrase, and never touches mainnet state. A user
+who "loses" a balance after tapping the pill has switched modes, not
+lost funds — the pill is the first thing to check.
+
 **Warning — E1 expires.** After 2027-02-20 the devnet-only broadcast
 path has no cover. If devnet is still needed, the owner must renew the
 exception before that date; no lane renews it silently.
@@ -2028,6 +2197,26 @@ same constraint decides the swaps providers (§12A).
   list: `RESEARCH.md` §4.1. **A live purchase has not been verified
   for any provider** (no onboarding/keys exist yet).
 
+- **The picker UI.** The picker lives on the Receive screen
+  (`screens/receive.tsx:1163`), listing the seven providers in the
+  rank order above. Each row shows its real readiness
+  (`buyProviderReadiness`: `ready`, `ready-no-prefill`,
+  `not-configured`, `needs-backend`): a provider with no key
+  configured reads **"Not set up yet"** together with exactly what is
+  needed (for example, Ramp's public API key, MoonPay's publishable
+  key, Banxa's partner reference, Coinbase's on-ramp app id) — never
+  shown as ready when its key is missing, and never with an invented
+  key. Where a provider accepts a prefilled address, the row passes
+  the currently shown receive address; where it does not, the row
+  says so instead of silently dropping the address. Transak needs a
+  backend and is never ready from the browser alone; Ramp's public
+  API key is safe in the app by Ramp's own design and needs no
+  server. Tapping a row opens the provider's flow with the receive
+  address; the provider takes the payment and sends the crypto. The
+  wallet never holds card details and never takes custody of the
+  purchase, and the indicative fee on the row is labelled indicative
+  — the quote at purchase time is authoritative.
+
 *Next: §12A is swaps — the same static-site constraint, four providers, and the execution path that landed 2026-11-30.*
 
 ## §12A. Swaps — provider-aware quotes (providers programme, 2026-11-26)
@@ -2266,6 +2455,18 @@ The survey's verified facts, which Lane E implemented from:
   clears the flag (`vault.ts:866`), so a fresh vault never inherits a
   previous wallet's "Backed up". **Follow-up (S3-a, CLOSED 2026-11-28, `734cfef`):** Create now calls `writeBackupDone()` at the end (`create-wallet.tsx:232`), so a fresh wallet shows the 'Backed up' badge on Wallets (3 new assertions on success + both failure paths).
 
+**The Backup screen — two tabs under one route.** The mechanics above
+live on one screen (`/mnemonic-backup`, `screens/backup.tsx`) with
+two tabs: **Recovery phrase** and **Backup shares**. Revealing the
+phrase or creating shares is password-gated and marks the wallet as
+backed up (the flag above — the flag only, never a mnemonic, password
+or key). The old `/backup-shares` route redirects to `?tab=shares`.
+The screen also shows **recovery profiles** and links the shares flow;
+when a BIP-39 passphrase is in use it states that the 24 words alone
+are not the whole backup (§4). There is no restore-from-shares UI —
+check-only by design (see above): shares are verified by
+trial-decrypt, never by a restore screen.
+
 **Warning — the two ways to lose a backup.** A password change
 cancels every share set (the shares split the old key), and a
 forgotten BIP-39 passphrase (§4) makes the 24 words alone useless.
@@ -2361,6 +2562,8 @@ The survey's verified facts, which Lane F implemented from:
 - What `docs/DESIGN-SYSTEM.md` records, and that style B (§0.3) supersedes the direction it was written under.
 - The 14-screen contract, the required states, and the screens beyond the 14.
 - The /wallets screen (§15.1), the mobile overflow pattern (§15.2), and price alerts (§15.3).
+- The Receive-fit layout behaviour (§15.4), the template system (§15.5), the Home dashboard (§15.6), and the asset list and asset detail screens (§15.7).
+- Where the screen-by-screen inventory lives ([`docs/WALLET-INVENTORY.md`](WALLET-INVENTORY.md)) and where the UI-template reference lives ([`docs/WALLET-UI-TEMPLATES.md`](WALLET-UI-TEMPLATES.md)).
 
 - The design system is `docs/DESIGN-SYSTEM.md` (moved into the repo
   2026-11-26 from the redesign programme; this answers the old open
@@ -2380,6 +2583,16 @@ The survey's verified facts, which Lane F implemented from:
 - Follow Doc 14 §5.1's **14-screen contract**. **Review is a Send state;
   Lock is an app state**, not extra screens. Required states: **loading,
   empty, stale, locked, gate-failed, error**. The app now also ships Swap, Track, Address book and Lock as screens beyond the 14 (routed in `app.tsx`); Doc 14 §5.1 records them (updated 2026-11-28, Lane A docs audit; re-verified 2026-11-29 at `bcf180e` — the flag above was cleared 2026-11-29, bughunt fix-phase Lane D).
+- **Screen inventory and screen templates.** The counted screen-by-screen
+  inventory of the live wallet — every route, every screen, every major
+  flow, each traced to its file — is [`docs/WALLET-INVENTORY.md`](WALLET-INVENTORY.md) (§1–§17).
+  The UI-template reference for screens the wallet does not have yet —
+  ten new templates T9–T18 (Staking/Earn, NFTs, Buy/Sell, Networks and
+  wallets management, Address book, Price alerts, Lock/Unlock, Connect
+  wallet and dApp signing, Account panel, Multisig) drawn from 20
+  verified GitHub UI repositories — is [`docs/WALLET-UI-TEMPLATES.md`](WALLET-UI-TEMPLATES.md).
+  The two are different references: the inventory states what exists,
+  the templates file states what can be built next.
 - **In-app Development Activity Timeline.** The wallet renders its own Development Activity Timeline from generated data (`apps/web/src/wallet/activity-timeline-data.ts`). The timeline's content and history live in `docs/DEVELOPMENT-TIMELINE.md` and the README; its app-side home is `docs/13-wallet-app-architecture/README.md` and Doc 14. This section states only that the timeline exists and where it is documented.
 - Default visual direction: **style B** (owner pick, 2026-11-27 —
   polished financial style everywhere, illustration only for brand
@@ -2512,6 +2725,96 @@ The owner's wallet UX standard has 24 points; the 24th, named by the owner on 20
 **The honest limit, stated in the UI and here: V1 fires only while Bawa is open.** There is no server to deliver a push while the app is closed, so background push is not available. Do not describe V1 as push notifications, and do not cite this section as evidence of background delivery. True push needs a server Bawa does not have (the `ntfy` delivery half exists in the survey's Lane D; the alert engine is this V1).
 
 (Recorded 2026-11-29, bughunt fix-phase Lane D; implemented 2026-11-29, survey follow-through Lane 3. DECISIONS.md §52 is the programme record — its earlier citation of this section predated the section's existence and is corrected there.)
+
+**The Price alerts screen — how to use it.** The screen itself (`/alerts`, `screens/price-alerts.tsx`) is the whole foreground loop in one place: set an alert on any priced token (not only a held one — the asset detail screen's "Set alert" button prefills the asset, and the screen is also reached from the sidebar and the Assets filter bar), list the alerts, and remove them. One alert per asset + direction; the list caps at 50. The checker runs against the prices the wallet already fetches (CoinGecko, ~60 s refresh — no extra network call, no new key, no background job), so setting an alert costs nothing extra. When an alert fires, the toast stays until dismissed; the Notification API path fires only where the user allowed it, and permission is asked only from the button on the screen, never on load. Removing an alert is a list action, not a settings change — the alert stops being evaluated at once. The failure mode is the honest limit above: close the app and no alert fires. Do not add a background path here; true push needs a server Bawa does not have.
+
+*Next: §15.4 is the Receive-fit layout behaviour — the newest shipped UI behaviour, fitted to one viewport on phones.*
+
+### §15.4 Receive-fit layout behaviour — Share at one viewport (2026-12-07, `44b85fb6`)
+
+**In this section you will learn:**
+
+- The four Receive-only layout rules, where each lives in `app.tsx`, and what each one saves.
+- The compact QR (160 → 120 px) and the measured result: Share at 1.00 viewports at 1280, 390 and 412 px.
+- What the treatment does not touch: every other screen keeps its footer, padding and navigation.
+
+**Status: IMPLEMENTED.** The Receive screen is fitted to one viewport on phones (receive-fit programme, commit `44b85fb6`, 2026-12-07). Before the fix, Receive at 390 px needed 1.36 viewports (302 px of scroll) to reach Share; after it, Share sits at scroll 0 — 1.00 viewports — at 1280, 390 and 412 px. The treatment is Receive-scoped chrome only: no other screen is changed by it, the global footer is not restyled site-wide, the bottom navigation is never cut or resized, and desktop is unchanged.
+
+The four rules, all keyed off `isReceiveRoute` (`pathname === '/receive'`, `apps/web/src/app/app.tsx:322`):
+
+| Rule | Location | What it saves |
+|---|---|---|
+| Global footer hidden on Receive below desktop | `app.tsx:529` — `hidden desktop:block` on the footer, only when `isReceiveRoute` | 125 px (the footer block) |
+| Main bottom padding 96 → 24 px on Receive | `app.tsx:487` — `pb-6` on Receive against `pb-24` elsewhere (`pb-0` for focused flows) | 72 px |
+| Bottom navigation fixed below 430 px on Receive | `app.tsx:557` — `max-[430px]:fixed max-[430px]:inset-x-0` on Receive | 69 px (the nav no longer consumes scroll height) |
+| Compact QR 160 → 120 px, footer tagline hidden in compact mode | `screens/receive.tsx` + `screens/qr-card.tsx` | 40 px (QR) + ~28 px (tagline) |
+
+Two measurement facts the rules depend on. First, the sticky bottom navigation (69 px, y 775–844 at 390 px) covered the Share button (791–839) 100% at scroll 0 before the fix, so the effective visible viewport on Receive was 775 px, not 844 px — the nav fix is what makes Share tappable, not the padding alone. Second, the real remainder after the status line settled to 0 px was footer 93 + main padding 96 + nav 69 + gap 32 = 290 of the 302 px scroll; the four rules remove more than that, which is why the result is 0 px of scroll rather than a smaller remainder. After the fix the Share button bottom sits at 771 px at 390/412 px — 4 px clear of the navigation top (775 px) — confirmed tappable via `elementFromPoint` at scroll 0, with 0 page errors. The 4 px of spare is thin: any future Receive content added above Share must be measured against it, and a regression here is a scroll regression, not a cosmetic one.
+
+**Failure mode.** The treatment is scoped by route, so a route rename or a second receive-style screen silently loses it: the footer, padding and nav rules all test `pathname === '/receive'`. A new screen that needs the same fit must opt into the same predicate explicitly — do not widen the predicate to a prefix match, which would silently fit screens that were never measured.
+
+*Next: §15.5 is the template system — one build, many configurations.*
+
+### §15.5 Template system — one build, many configurations
+
+**In this section you will learn:**
+
+- What a template is (`apps/web/template.json`), what it can switch off (six features), and what the user sees when a feature is off.
+- The defaults, the fallbacks, and the one boundary a template never crosses: it hides chains and features, never changes derivation, signing or broadcast.
+
+**Status: IMPLEMENTED.** A template is a build-time configuration of the web wallet (`apps/web/template.json`, resolved by `apps/web/src/wallet/template.ts`). It declares which chains a fresh vault enables by default (`chains`), which chains the build may show or use at all (`allowedChains` — `all` means unrestricted, the pre-template behaviour), and which features exist at all. The generator (`scripts/generate-project.mjs`) writes a template's `template.json` into a generated copy; the app in this repo ships the committed default, which is the full wallet — the 22 curated chains with every feature on — so the in-repo behaviour is exactly the pre-template behaviour. The full inventory of what a template can switch is [`docs/WALLET-INVENTORY.md`](WALLET-INVENTORY.md) §15.
+
+The six switchable features, each defaulting to on:
+
+| Feature | Switches off | Route rendered instead |
+|---|---|---|
+| `send` | The Send flow | Notice |
+| `swap` | Swap + Refuel | Notice |
+| `priceAlerts` | Price alerts | Notice |
+| `addressBook` | Address book | Notice |
+| `multiAccount` | Wallet management | Notice |
+| `watchOnly` | Watch-only import and the watch-only section | Import refused; section not rendered |
+
+When a feature is off, its route renders a notice (`app/template-not-included.tsx`) instead of the screen — five routes sit behind `TemplateRoute` (`send`, `swap`, `wallets`, `address-book`, `alerts`); `watchOnly` has no route of its own, so it hides the import path (§3.3) and the dashboard watch-only section (§15.6) instead. The notice names the missing feature; it never pretends the screen exists and failed to load. A narrowed template must not offer a toggle for a chain it hides (§10.1), and the Receive chain picker offers only the chains the build's template allows (§8).
+
+The configuration is data, never code: unknown chains are dropped, unknown feature keys are ignored, and a missing or malformed value falls back to the full wallet rather than failing the build. Nothing here holds secrets, and nothing here changes derivation, signing, or broadcast policy — a template only hides chains and features that already exist. **Failure mode.** A template that hides a chain the user already holds does not delete anything: the holdings are still derived from the phrase and reappear the moment a full template is used. Do not describe a hidden chain as a removed chain.
+
+*Next: §15.6 is the Home dashboard — the screen the user sees after unlocking.*
+
+### §15.6 Home (dashboard) — the screen after unlock
+
+**In this section you will learn:**
+
+- What the dashboard shows, top to bottom, and what each section does.
+- How the hero total is cached and ticked, what hide-balance does, and how the wallet chooser switches accounts.
+- What a watch-only wallet can and cannot do from the dashboard.
+
+**Status: IMPLEMENTED.** The dashboard (`screens/dashboard.tsx`) is the portfolio home — the first screen after unlock, and the most-visited screen in the app. Its sections, top to bottom, are:
+
+- **Hero total.** The combined portfolio value, rendered through an animated number ticker (`screens/use-hero-ticker.ts`) and cached (`screens/hero-total-cache.ts`) so repeat visits do not flash a zero. The cache is why a repeat visit shows the last total at once; the live refresh replaces it. A **hide-balance** toggle masks the figures. The total sums only fresh-quoted balances (§7, §15.7) — a failed or expired feed contributes nothing and marks the total partial, never zero.
+- **Wallet chooser.** A menu on the dashboard switches between accounts (the same accounts `/wallets` manages, §15.1). Switching changes the active account everywhere: dashboard, balances, history, Send and Receive all follow the active account, and the active account is the one that signs. Account names shown here are the inline names from `/wallets` (`MAX_ACCOUNT_NAME_LENGTH = 40`).
+- **Quick actions.** Full-width labelled buttons for the main flows — Receive, Send, Swap, and the rest. Watch-only wallets are honestly marked: actions a watch-only wallet cannot do are labelled unavailable rather than failing later.
+- **Assets.** The grouped asset list (the same list as `/assets`, §15.7), with a "See all" link into it.
+- **Recent Activity.** The latest transfers at the top of the screen, with its own "See all" link into `/transactions`. The Breakdown section that used to sit here was removed: it duplicated information the user could not act on.
+- **Watch-only section.** When watched addresses exist, their total is shown as a separate section with its own ticker; when none exist, no watch section renders at all. A watch-only total is never mixed into the vault total.
+
+Balances and prices refresh live (`screens/use-live-balances.ts`, `screens/use-live-prices.ts`); the dashboard never shows a balance it has not actually read. **Failure mode.** The hero total and the watch-only total can diverge transiently mid-load (E-F4 residual, see §19): the totals agree once loading settles, but a screenshot taken mid-load can show two different numbers. Do not treat a mid-load mismatch as a wrong total, and do not "fix" it by freezing the display on the first value.
+
+*Next: §15.7 is the asset list and the asset detail screen — grouped rows, the Tokens/NFTs switch, and one asset's page.*
+
+### §15.7 Asset list and asset detail — grouped rows, the Tokens/NFTs switch, one asset's page
+
+**In this section you will learn:**
+
+- The grouping rule (one row per token per chain), the filter bar, and the search fields.
+- The Tokens/NFTs switch and why the NFTs view is an honest empty state.
+- What the asset detail page shows, and what the Unknown chain/token states mean.
+
+**Status: IMPLEMENTED.** The asset list (`/assets`, `screens/asset-list.tsx`) lists holdings as **grouped rows — one row per token per chain**, so "USDC on Base" and "USDC on Ethereum" are separate rows with their own names, never merged into one ambiguous line. The grouping rule lives in `screens/token-groups.ts`. The filter bar offers, in order: **search** (by name, symbol, chain, or contract address), **Refresh balances**, **Add token**, and **Hide zero balances**. Hiding zero balances removes the rows that show $0.00 rather than presenting them as money the user holds. With no wallet the list is hidden entirely (§15 intro): the empty state says why and offers Create / Import, with live prices one tap away on the asset page. Keep the search filter bar in a restyle; restructure around it — it is the wallet's filter rail.
+
+Above the list sits the **Tokens / NFTs switch** (`screens/tokens-nfts-switch.tsx`): two buttons, Tokens and NFTs, side by side at the same level. The Tokens view is the list above. The **NFTs view says "No NFTs yet"** — there is no NFT indexer yet, and the screen says so in one plain line instead of pretending otherwise. Do not describe the NFTs view as a gallery, a collection, or a loading state; it is an honest empty state until an indexer exists.
+
+The **asset detail** page (`/assets/:chain` and `/assets/:chain/:token`, `screens/asset-detail.tsx`) is one chain's, or one token's, page. It shows: **asset details** — the chain and token identity, with copyable addresses (each derived address has its own copy button); **market data** — the price and chart (`screens/price-chart.tsx`); **recent transactions** — the token's own history rows, linking into `/transactions/:id`; **derived addresses** — the addresses this wallet derives for the chain, with a copy button for the vault address; and **swap availability** — whether any swap provider covers this asset, and if not, a plain statement that it does not cover it yet. Unknown chains and unknown tokens get their own **"Unknown chain" / "Unknown token"** states rather than a crash. An added token can be removed again from its asset detail (two taps, §6.8).
 
 *Next: §16 states how to verify and report honestly — the evidence labels, the gates, and the fix-review rule.*
 
@@ -3590,6 +3893,22 @@ is therefore the deposit leg — `buildRefuelDepositTx` in
 `gaszip-refuel.ts`, called from `swap.tsx`, with the same flow as
 §27.2. Full result in `docs/GASZIP-REFUEL-LIVECHECK.md`.
 
+**On the screen.** Refuel sits on the Swap screen (`screens/swap.tsx`)
+as a separate action, never labelled a swap: it tops up gas on a
+chain that is out of it by depositing through gas.zip, from a second,
+clearly labelled step — "Send deposit" — after the quote card. The
+step builds the deposit transaction from the quote's `depositTo` /
+`depositData` / `depositValue` exactly as returned (never
+hand-rebuilt), shows it in Review (source chain, destination chain,
+deposit amount, total gas fee on the source chain from a live RPC gas
+price), signs it offline and broadcasts through `broadcastSigned`,
+then shows a confirmation state with the transaction hash and
+explorer link. A watch-only wallet can start a refuel but cannot send
+the deposit — it has no key to sign with — and the screen says so.
+The "what happens next" card (`swap.tsx:1777-1810`) is updated in
+place when the deposit leg lands: a screen that deposits must not
+tell the user it cannot.
+
 *Next: §27.10 is token balance + watch-only on Swap — the two Swap fixes that are not about providers.*
 
 ### §27.10. Token balance + watch-only on Swap (Lane 3)
@@ -3972,6 +4291,22 @@ from a hand-written list in the UI. A chain that is supported but
 not payable (§2.7's "supported is not capable" contrast) never
 appears as a payment option.
 
+**The merchant create flow — two steps** (`/pay/create`,
+`screens/payment-create.tsx`). Step one picks what is being sold: a
+chain, a token or the native coin, and an amount. Step two previews
+the page exactly as the payer will see it. The merchant can offer
+**one option or many**: a multi-option page lets the payer choose
+among several chain/token/amount combinations, and the preview lists
+each one (`wallet/payment-links.ts`, `buildMultiPaymentPageLink`).
+Only chains a payment page can actually check are offered — the 30
+payable chains on mainnet, the 4 devnet chains in devnet (§1) — and a
+chain that cannot be checked is excluded with an honest note, never
+silently listed as payable. Creating the page produces a **shareable
+link, a QR code, and website and bot embed snippets**
+(`screens/payment-page-multi.tsx`). The embed snippets carry the
+payment status dot (§32.3) so an embedded page shows the same state
+as the payer page itself.
+
 **The merchant list.** The merchant's list of payment pages shows
 each page's amount, chain, token, status and **expiry only** — it
 does not show a transaction hash, a payer address, or a
@@ -4005,6 +4340,27 @@ interval is not shown to the payer — it is an implementation detail
 to 10 s to be noticed after it lands (plus the chain's own
 confirmation time), and the page says so rather than leaving the
 payer staring at a spinner with no explanation.
+
+**The poll window is 60 seconds.** The watcher polls the fresh
+address every ~3 seconds for 60 seconds (`screens/payment-page.tsx`);
+a payment that is seen but unconfirmed is `detected` (settling), and
+`completed` is shown only after on-chain confirmation — a success
+state is never shown before confirmation. How a token payment is
+watched depends on the chain: token history on EVM chains and
+Starknet, confirmed token balance for SPL, Jetton, and TRC-20 tokens,
+and native-only where no token watch exists (`wallet/payment-chains.ts`,
+`paymentTokenWatch`). A payment that lands after the 60 s window
+closes is not missed by the chain — it is missed by this page's
+watcher, which is why the page must say the watch ended rather than
+implying no payment arrived.
+
+**The payment status dot** (`screens/payment-status-dot.tsx`) carries
+the same waiting → detected → completed state for embeds: the website
+and bot snippets (§32.2) render the dot, so an embedded page shows
+the payer-page state without opening it. The dot is a state display,
+not a second watcher — it reads the same confirmation machine
+(`wallet/payment-confirmation.ts`), and it never shows `completed`
+before on-chain confirmation either.
 
 *Next: §32.4 is the gates at the rewrite base — the numbers this section's claims rest on.*
 

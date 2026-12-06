@@ -159,12 +159,12 @@ Apply this rule: **a standard RPC has no universal wallet-history method**. For 
 
 **Scrollscan (Etherscan family)** — Scroll's Etherscan-family explorer. The wallet reads Scroll history from `https://scrollscan.com/api`. Link: <https://scrollscan.com>.
 
-- Free: the Etherscan-family free tier is 5 calls/second and 100,000 calls/day with a key (source: <https://info.etherscan.com>). The wallet sends no key and the host answered keyless in the live probes — the same borrowed-time note as Blockscout applies.
+- Free: the Etherscan-family free tier is 3 calls/second and 100,000 calls/day with a key (source: <https://info.etherscan.com>). (Correction 2026-12-07: was 5 calls/second — the provider's own page now states 3; see [`docs/FREE-INFRASTRUCTURE.md`](../FREE-INFRASTRUCTURE.md) §4.) The wallet sends no key and the host answered keyless in the live probes — the same borrowed-time note as Blockscout applies.
 - Paid: paid tiers start at $199/month (secondary source — the figure was not re-verified on Etherscan's own pricing page). The wallet uses no Etherscan key anywhere.
 
 **mempool.space / Blockstream Esplora** — Bitcoin history (and balances). The wallet reads BTC history from mempool.space (`https://mempool.space/api`) with Blockstream Esplora (`https://blockstream.info/api`) as the backup, both Esplora-shaped. Free and paid tiers are listed in full in [docs/13](../13-wallet-app-architecture/README.md#live-services-the-app-is-built-from): both are keyless with no published numeric limit.
 
-**TronGrid** — TRON history (and balances, and TRC-20 reads). The wallet reads TRX history from `https://api.trongrid.io`. Free and paid tiers are listed in full in [docs/13](../13-wallet-app-architecture/README.md#live-services-the-app-is-built-from): keyless is throttled, a free key gives about 100,000 requests/day, paid is custom-only with no public price.
+**TronGrid** — TRON history (and balances, and TRC-20 reads). The wallet reads TRX history from `https://api.trongrid.io`. Free and paid tiers are listed in full in [docs/13](../13-wallet-app-architecture/README.md#live-services-the-app-is-built-from): a free key gives 3,000,000 Credits/day at 500 Credits/second (v1.12.0 meter); keyless is throttled, paid is custom-only with no public price. (Correction 2026-12-07: was "about 100,000 requests/day" with a disputed 5–15 requests/second — those figures describe the retired request meter; the current meter is Credits. See [`docs/FREE-INFRASTRUCTURE.md`](../FREE-INFRASTRUCTURE.md) §4.)
 
 **TonCenter** — TON history (and balances). The wallet reads TON history from `https://toncenter.com/api/v2/jsonRPC`. Free and paid tiers are listed in full in [docs/13](../13-wallet-app-architecture/README.md#live-services-the-app-is-built-from): keyless 1 request/second, free key 10/second, Plus 25/second, Advanced 100/second.
 
@@ -247,6 +247,39 @@ drop a key into today, and no key value should be invented. **What the app shows
 load; history for these seven chains stays blocked with the honest
 blocked state. (Full "I have a key" section: CREATE-THIS-SPEC §20.1.)
 
+### The Track screen — how to look up a hash or an address
+
+`/track` (`screens/track-transaction.tsx`) looks up one thing the user
+pastes: a transaction hash or an address. It detects which kind of
+value it is (and, for addresses, which chain family) and labels it
+correctly instead of calling a mistyped address a malformed hash. The
+result shows the value's activity rows, and the lookup **auto-retries
+with 1 s then 2 s backoff** when the first read finds nothing yet — a
+hash that has just been broadcast may not be indexed yet, so the
+screen waits and retries rather than declaring it missing. A short
+guide on the page explains what to paste and what each result row
+means. The failure mode is a value no indexer answers: the screen
+says the lookup found nothing and why, rather than inventing a
+result. History only exists where the chain's history capability is
+verified (30 chains); for the other 57 the lookup is honestly empty,
+never invented.
+
+### The History and detail screens — what the user sees
+
+`/transactions` (`screens/transaction-history.tsx`) lists past
+transfers for the enabled chains, newest first, with one row per
+transfer (`screens/tx-row.tsx`): direction, asset, amount, and state.
+The list pages with "Load more" (widening window, cap 100 per chain —
+see `docs/CACHING-PATTERN.md` §2 for the cache window). Each row links
+into `/transactions/:id` (`screens/transaction-detail.tsx`): one
+transfer's page — the hash, the chain, the sender and recipient, the
+amount and fee, the confirmation state, and the policy verdict for
+that hash where one exists (`wallet/payment-confirmation.ts`) — with a
+link out to the chain's explorer. Pending, included, confirmed, failed
+and replaced are distinct states on both screens; included and
+confirmed are visibly distinct. The screens show only what the
+indexers above return: a chain with no verified history shows an
+honest empty state, never invented rows.
 
 Next: §4 covers tracking by chain model.
 ## 4. UTXO tracking vs account tracking
@@ -457,6 +490,18 @@ Choose, record, implement and test the following before automating:
 - **Executable database, cron and dashboard setup**, including database and replay commands.
 
 Until the relevant evidence and mappings are in place and a finality rule is configured, keep freshness and finality `UNKNOWN`, not assumed.
+
+**Bawa behaviour — pending broadcasts are kept and reconciled.** The
+design above is proposed; this paragraph states what the wallet
+actually does. A send that was broadcast but whose confirmation is
+still pending is kept, not forgotten (`state/pending-broadcasts.ts`
++ `state/pending-broadcast-reconcile.ts`): the pending broadcast is
+retained and reconciled against the chain, so the result step can
+show the broadcast outcome — the hash on success, or the exact
+failure and what to do about it — and a broadcast timeout is treated
+as unknown submission status, never as a failed send. The reconciler
+is what stops a broadcast-but-unconfirmed send from vanishing from
+the wallet's view of its own activity.
 
 Next: §11 builds the tracker in five steps.
 ## 11. From derived addresses to a local tracking view
