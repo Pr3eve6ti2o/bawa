@@ -560,14 +560,21 @@ interface QrCardProps {
   /**
    * Deep Audit 4 (F2, §5.1 rebuild): the compact fit variant — same
    * card, same content, denser layout, so the Receive details step
-   * fits the viewport. The QR displays at 160 px (CSS-scaled, its
+   * fits the viewport. The QR displays at 120 px (CSS-scaled, its
    * intrinsic size untouched, so the PNG export serialises it
    * unchanged — the template-A precedent), the header disc + title
    * go screen-reader-only (the page's summary row already names the
    * chain and asset), gaps and padding tighten, and the brand row is
-   * dropped (the PNG keeps it). The subtitle, amount, address,
-   * footer and copy stay visible: nothing the receiver needs to
-   * check is hidden.
+   * dropped (the PNG keeps it). Receive-fit (Lane F, 2026-12-07):
+   * 160 px left the Share button under the sticky bottom nav at
+   * 390/412 (bottom 839 vs the nav top 775); 120 px saves 40 px
+   * toward putting it above the nav. The footer tagline goes
+   * screen-reader-only too in compact mode — it stays in the DOM
+   * (tests and screen readers read it), stays on the downloaded
+   * PNG (the exporter re-draws it from data), and stays visible
+   * on screen in the Manage panel. The subtitle, amount, address
+   * and copy stay visible: nothing the receiver needs to check is
+   * hidden.
    */
   compact?: boolean;
 }
@@ -640,10 +647,10 @@ function CentredQrCard({
   compact: boolean;
 }): React.ReactElement {
   // Same compact treatment as QrCard's own branches: the QR displays
-  // at 160 px, the header disc + title go screen-reader-only, gaps
+  // at 120 px, the header disc + title go screen-reader-only, gaps
   // and padding tighten, the brand row is dropped.
   const identityClassName = compact ? 'sr-only' : 'contents';
-  const qrWrapClass = compact ? 'w-[160px] shrink-0' : 'shrink-0';
+  const qrWrapClass = compact ? 'w-[120px] shrink-0' : 'shrink-0';
   return (
     <div
       data-testid="qr-card"
@@ -697,7 +704,13 @@ function CentredQrCard({
         />
       </div>
       {strip}
-      <QrCardFooter className={footerClassName} />
+      {/* Receive-fit (Lane F): the tagline goes screen-reader-only
+          in compact mode — same precedent as the header disc +
+          title above. It stays in the DOM and on the PNG, and
+          stays visible in the Manage panel. */}
+      <QrCardFooter
+        className={compact ? `${footerClassName} sr-only` : footerClassName}
+      />
       {/* Deep Audit 4 (F2): the brand row is dropped in compact mode. */}
       {!compact && (
       <div className="flex w-full items-center">
@@ -799,7 +812,18 @@ export function QrCardPageHeader({
   );
 }
 
-export function QrCardPageFooter(): React.ReactElement {
+export function QrCardPageFooter({
+  compact = false,
+}: {
+  /**
+   * Receive-fit (Lane F): the details step renders its cards
+   * compact, so the page footer takes the same screen-reader-only
+   * treatment as the in-card tagline — it stays in the DOM (and
+   * the PNG exporter re-draws it from data), while the visible
+   * tagline lives in the Manage panel.
+   */
+  compact?: boolean;
+}): React.ReactElement {
   // Q1 (S2-18, 2026-11-29): the footer is the tagline only now.
   // The "Open the Bawa link ›" line is gone: it was plain text, not
   // a link, in-app and static text in the PNG — dead furniture no
@@ -808,7 +832,7 @@ export function QrCardPageFooter(): React.ReactElement {
   return (
     <div
       data-testid="qr-card-page-footer"
-      className="flex w-full flex-col items-center gap-1"
+      className={`flex w-full flex-col items-center gap-1${compact ? ' sr-only' : ''}`}
     >
       <QrCardFooter className="text-center text-[15px] text-text-secondary-gray" />
     </div>
@@ -853,13 +877,15 @@ export function QrCard({
   const networkName = networkDisplayName ?? config.displayName;
   // Deep Audit 4 (F2, §5.1 rebuild): compact display scaling. The
   // svg keeps its intrinsic size (the PNG export serialises it
-  // unchanged); CSS scales the display to 160 px, and the wrapper
+  // unchanged); CSS scales the display to 120 px, and the wrapper
   // below caps it there. Template A already scaled this way (D9).
+  // Receive-fit (Lane F): 160 px -> 120 px — the 40 px saved puts
+  // the Share button above the sticky bottom nav at 390/412.
   const qrSvgClassName =
     template === 'a' || compact ? 'h-auto w-full' : undefined;
-  const qrWrapClass = compact ? 'w-[160px] shrink-0' : 'shrink-0';
+  const qrWrapClass = compact ? 'w-[120px] shrink-0' : 'shrink-0';
   const qrWrapClassA = compact
-    ? 'w-[63%] max-w-[160px] shrink-0'
+    ? 'w-[63%] max-w-[120px] shrink-0'
     : 'w-[63%] max-w-[218px] shrink-0';
   // The header disc + title, visually hidden in compact mode — still
   // in the DOM (tests and screen readers read them); the page shows
@@ -1074,7 +1100,13 @@ export function QrCard({
           variant="white"
           ringClassName="focus-visible:ring-ink"
         />
-        <QrCardFooter className="text-center text-sm text-qr-grey" />
+        <QrCardFooter
+          className={
+            compact
+              ? 'text-center text-sm text-qr-grey sr-only'
+              : 'text-center text-sm text-qr-grey'
+          }
+        />
         {/* Deep Audit 4 (F2): the brand wordmark is dropped in compact
             mode — the page header already says Bawa. */}
         {!compact && (
@@ -1162,7 +1194,9 @@ export function QrCard({
             />
           </div>
         </div>
-        <QrCardFooter className="text-[15px] text-ink" />
+        <QrCardFooter
+          className={compact ? 'text-[15px] text-ink sr-only' : 'text-[15px] text-ink'}
+        />
         {/* Deep Audit 4 (F2): the brand row is dropped in compact mode. */}
         {!compact && (
         <BrandMark
@@ -1374,7 +1408,13 @@ export function QrCard({
             variant="white"
             ringClassName="focus-visible:ring-ink"
           />
-          <QrCardFooter className="text-center text-sm text-ink" />
+          <QrCardFooter
+            className={
+              compact
+                ? 'text-center text-sm text-ink sr-only'
+                : 'text-center text-sm text-ink'
+            }
+          />
           {/* Deep Audit 4 (F2): the brand row is dropped in compact mode. */}
           {!compact && (
           <div className="flex w-full items-center justify-center border-t border-border pt-3">
@@ -1492,7 +1532,13 @@ export function QrCard({
       {token !== null && (
         <p className="text-center text-sm text-text-secondary-gray">{subline}</p>
       )}
-      <QrCardFooter className="text-center text-sm text-text-secondary-gray" />
+      <QrCardFooter
+        className={
+          compact
+            ? 'text-center text-sm text-text-secondary-gray sr-only'
+            : 'text-center text-sm text-text-secondary-gray'
+        }
+      />
       {/* Deep Audit 4 (F2): the brand row is dropped in compact mode. */}
       {!compact && (
       <div className="flex w-full items-center justify-center border-t border-border pt-3">

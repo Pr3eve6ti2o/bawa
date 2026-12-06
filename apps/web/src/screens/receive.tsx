@@ -1529,7 +1529,11 @@ export function ReceiveScreen() {
                 compact
               />
             </div>
-            {cardTemplate === 'a' && <QrCardPageFooter />}
+            {/* Receive-fit (Lane F): the details step renders its
+                cards compact, so template A's page footer takes the
+                compact treatment too — screen-reader-only here, while
+                the visible tagline lives in the Manage panel. */}
+            {cardTemplate === 'a' && <QrCardPageFooter compact />}
             </div>
             <div className="flex w-full flex-col items-center gap-1.5">
             {/* Lane 4 (redesign): the amount sits directly under the card —
