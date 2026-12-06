@@ -636,23 +636,26 @@ export function AddTokenDialog({
         inputRef.current?.focus();
         return null;
       }
+      // Deep Audit 2 (D-F18): no race against a timeout here any more.
+      // The list verification used to run under a 10 s Promise.race,
+      // and its legs ran sequentially with a 10 s fetch each — so on a
+      // cold cache the race cut the resolution off before the later
+      // legs were reached, and the same token previewed Unverified on
+      // the first run and Verified once the lists were cached. The
+      // verdict depended on latency, not on the lists' answers. The
+      // legs now run concurrently with a fixed priority merge (see
+      // resolveTokenListVerification), so the resolution settles in
+      // ~one leg's time and each fetch still self-bounds at 10 s; the
+      // race's cut — timeout reads as "no list holds it" — is gone,
+      // and a slow-but-answering list is waited for. Swap's risk
+      // check already awaits the same resolver with no bound.
       const lists =
         coingecko !== null
           ? null
-          : await Promise.race([
-              resolveTokenListVerification({
-                chain: chainId,
-                contract: normalized,
-              }),
-              // Lane B L2: the list legs run sequentially and each has
-              // its own 10 s timeout, so the whole verification can
-              // take far longer — bound the wait here. A timeout adds
-              // the token as Unverified, matching the existing
-              // semantics for a token no list holds.
-              new Promise<null>((resolve) => {
-                setTimeout(() => resolve(null), 10_000);
-              }),
-            ]);
+          : await resolveTokenListVerification({
+              chain: chainId,
+              contract: normalized,
+            });
       // Lane 1: a token found by ticker search is CoinGecko-confirmed
       // — keep its listing id when this lookup is rate-limited (null),
       // so the add does not lose its verified mark.

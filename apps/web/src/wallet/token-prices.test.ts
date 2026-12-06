@@ -534,6 +534,81 @@ describe('fetchTokenPrices with the fallback', () => {
       retryAfterMs: 5000,
     });
   });
+
+  it('resolves the same 24h source on repeated runs for the same feed answers (D-F18)', async () => {
+    // Deep Audit 2 (D-F18): the Add Token preview's 24h line varied
+    // between runs — present from CoinGecko on one run, absent on the
+    // next — because the CoinGecko leg 429s some runs and the price
+    // then falls back to DexScreener, whose quotes carry no 24h
+    // change. The resolution priority is fixed (CoinGecko first,
+    // DexScreener only when the CoinGecko quote is not fresh), so the
+    // same feed answers must give the same quote source every run,
+    // whichever leg answers first. This pins that: CoinGecko 429s,
+    // DexScreener answers, twice, and both runs agree.
+    const usdc = tokenKey('eth', '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48');
+    const fetchFn = vi.fn(async (url: string) => {
+      if (url.includes('api.coingecko.com')) {
+        return {
+          ok: false,
+          status: 429,
+          json: async () => ({}),
+          headers: { get: (name: string) => (name === 'Retry-After' ? '5' : null) },
+        };
+      }
+      if (url.includes('api.dexscreener.com')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => [
+            {
+              chainId: 'ethereum',
+              baseToken: {
+                address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+                name: 'USD Coin',
+                symbol: 'USDC',
+              },
+              quoteToken: {
+                address: '0xdAC17F958D2ee523a2206206994597C13D831ec7',
+                name: 'Tether USD',
+                symbol: 'USDT',
+              },
+              priceUsd: '0.9995',
+              liquidity: { usd: 123456789 },
+            },
+          ],
+          headers: { get: (_name: string): string | null => null },
+        };
+      }
+      throw new Error(`unexpected fetch: ${url}`);
+    });
+    const requests = tokenIds().filter((r) => r.key === usdc);
+    const first = await fetchTokenPrices(
+      fetchFn as unknown as typeof fetch,
+      requests,
+      NOW_MS,
+      DEFAULT_TOKENS,
+    );
+    const second = await fetchTokenPrices(
+      fetchFn as unknown as typeof fetch,
+      requests,
+      NOW_MS,
+      DEFAULT_TOKENS,
+    );
+    expect(second).toEqual(first);
+    expect(first[usdc]).toMatchObject({
+      status: 'fresh',
+      quote: { usdPrice: '0.9995', source: 'DexScreener' },
+    });
+    // A DexScreener quote carries no 24h change — that is why the
+    // preview's 24h line is absent on a fallback run and present on a
+    // CoinGecko run. The line follows the quote's source, never a
+    // guessed value.
+    const fresh = first[usdc];
+    expect(fresh?.status).toBe('fresh');
+    if (fresh !== undefined && fresh.status === 'fresh') {
+      expect('change24hPct' in fresh.quote).toBe(false);
+    }
+  });
 });
 
 describe('token price cache', () => {

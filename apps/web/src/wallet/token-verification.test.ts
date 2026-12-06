@@ -724,6 +724,131 @@ describe('resolveTokenListVerification', () => {
   });
 });
 
+// Deep Audit 2 (D-F18): the preview's verification source varied
+// between runs — the legs ran sequentially and the Add Token preview
+// cut the resolution off after 10 s, so a token on a later leg
+// previewed Unverified on a cold cache and Verified once the lists
+// were cached. The legs now run concurrently and the winner is picked
+// by the fixed priority (Jupiter > 1inch > Uniswap > PancakeSwap >
+// Bitget), never by which fetch answers first.
+describe('resolveTokenListVerification — deterministic resolution (D-F18)', () => {
+  // A 1inch entry for PEPE, so one token sits on both the 1inch and
+  // the Uniswap lists (the fixtures otherwise hold different tokens).
+  const ONE_INCH_CHAIN_1_PEPE = {
+    [PEPE.toLowerCase()]: {
+      address: PEPE.toLowerCase(),
+      chainId: 1,
+      symbol: 'PEPE',
+      name: 'Pepe',
+      decimals: 18,
+      logoURI: 'https://example.invalid/pepe.svg',
+    },
+  };
+
+  // A fetch stub routed by URL substring, with a per-route latency:
+  // the delay is the leg's answer time, so the test controls which
+  // feed answers first. Unmatched URLs 404.
+  function delayedStubFetch(
+    routes: Array<{ match: string; status: number; body: unknown; delayMs: number }>,
+  ): typeof fetch {
+    return (async (url: unknown) => {
+      const href = String(url);
+      for (const route of routes) {
+        if (!href.includes(route.match)) continue;
+        if (route.delayMs > 0) {
+          await new Promise((resolve) => setTimeout(resolve, route.delayMs));
+        }
+        if (typeof route.body === 'string') {
+          return {
+            ok: route.status >= 200 && route.status < 300,
+            status: route.status,
+            text: async () => route.body,
+          };
+        }
+        return {
+          ok: route.status >= 200 && route.status < 300,
+          status: route.status,
+          json: async () => route.body,
+        };
+      }
+      return { ok: false, status: 404, json: async () => ({}), text: async () => '' };
+    }) as unknown as typeof fetch;
+  }
+
+  it('prefers 1inch over Uniswap when Uniswap answers first', async () => {
+    // PEPE is on both lists; Uniswap answers instantly and 1inch
+    // takes 200 ms. A first-answer-wins merge would say
+    // uniswap-default — the fixed priority says one-inch.
+    const fetchFn = delayedStubFetch([
+      { match: 'tokens.1inch.io/v1.2/1', status: 200, body: ONE_INCH_CHAIN_1_PEPE, delayMs: 200 },
+      { match: 'tokens.uniswap.org', status: 200, body: UNISWAP_LIST, delayMs: 0 },
+    ]);
+    const result = await resolveTokenListVerification({
+      chain: 'eth',
+      contract: PEPE,
+      fetchFn,
+    });
+    expect(result).toEqual({
+      verified: true,
+      source: 'one-inch',
+      logoUri: 'https://example.invalid/pepe.svg',
+    });
+  });
+
+  it('reaches the last shared leg in one leg’s time, not the sum (cold cache)', async () => {
+    // CAKE is only on PancakeSwap, the last shared leg; the 1inch
+    // and Uniswap fetches each take 6 s. The old sequential walk
+    // needed 6 + 6 + 0.1 s to reach it — past the preview's old 10 s
+    // cut — while the concurrent legs all start at once and settle
+    // when the slowest does, so the verdict is ready after ~6 s.
+    vi.useFakeTimers();
+    try {
+      const fetchFn = delayedStubFetch([
+        { match: 'tokens.1inch.io/v1.2/56', status: 200, body: {}, delayMs: 6000 },
+        { match: 'tokens.uniswap.org', status: 200, body: { tokens: [] }, delayMs: 6000 },
+        { match: 'pancakeswap-extended.json', status: 200, body: PANCAKESWAP_LIST, delayMs: 100 },
+      ]);
+      const resultPromise = resolveTokenListVerification({
+        chain: 'bsc',
+        contract: '0x0e09fabb73bd3ade0a17ecc321fd13a19e81ce82',
+        fetchFn,
+      });
+      await vi.advanceTimersByTimeAsync(6100);
+      const result = await resultPromise;
+      expect(result).toEqual({
+        verified: true,
+        source: 'pancakeswap',
+        logoUri:
+          'https://tokens.pancakeswap.finance/images/0x0e09fabb73bd3ade0a17ecc321fd13a19e81ce82.png',
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('resolves the same token the same way on repeated runs', async () => {
+    // Cold first run (lists fetched), warm later runs (lists cached):
+    // the verdict must not change with cache warmth — the D-F18
+    // symptom was exactly that flip.
+    const fetchFn = stubFetch([
+      { match: 'tokens.1inch.io/v1.2/1', status: 200, body: ONE_INCH_CHAIN_1 },
+      { match: 'tokens.uniswap.org', status: 200, body: UNISWAP_LIST },
+    ]);
+    const input = { chain: 'eth' as const, contract: AAMPL, fetchFn };
+    const first = await resolveTokenListVerification(input);
+    const second = await resolveTokenListVerification(input);
+    const third = await resolveTokenListVerification(input);
+    expect(second).toEqual(first);
+    expect(third).toEqual(first);
+    expect(first).toEqual({
+      verified: true,
+      source: 'one-inch',
+      logoUri:
+        'https://raw.githubusercontent.com/aave-dao/web3-icons/main/icons/full/aampl.svg',
+    });
+  });
+});
+
 describe('resolveTokenIcon', () => {
   it('prefers the Trust Wallet Assets logo when it exists', async () => {
     const fetchFn = stubFetch([]);
