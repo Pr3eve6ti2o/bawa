@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
-import { AddTokenDialog } from './add-token';
+import { ADD_TOKEN_SEARCH_TIMEOUT_MS, AddTokenDialog } from './add-token';
 import { useWallet } from '../state/wallet-context';
 import {
   resolveTokenCoingeckoId,
@@ -1934,6 +1934,157 @@ describe('AddTokenDialog — devnet mode', () => {
       expect(mockAddCustomToken).not.toHaveBeenCalled();
     } finally {
       await mounted.cleanup();
+    }
+  });
+});
+
+describe('AddTokenDialog — search timeout (Deep Audit 3, D-N1)', () => {
+  // Real SUSHI contract, read live from CoinGecko 2026-11-24 (see the
+  // 'find by ticker or name' block above for the same fixture).
+  const SUSHI_CONTRACT = '0x6b3595068778dd592e39a122f4f5a5cf09c90fe2';
+
+  // The feed stalls after headers: fetch resolves, but the body
+  // never arrives, so response.json() never settles — the inner 10 s
+  // fetch timeouts in token-search cannot save this, only the
+  // dialog's own time box can.
+  function stubStalledSearch(): void {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => new Promise(() => {}),
+        headers: { get: () => null },
+      })),
+    );
+  }
+
+  // A healthy CoinGecko search for 'sushi' with its detail payload.
+  function stubSushiSearch(): void {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.includes('/api/v3/search?')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              coins: [{ id: 'sushi', name: 'Sushi', symbol: 'SUSHI' }],
+            }),
+            // The header getter carries an explicit return type:
+            // without it tsc infers the stub response circularly
+            // through vi.fn and flags TS7023 on `get`.
+            headers: { get: (_name: string): string | null => null },
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            id: 'sushi',
+            name: 'Sushi',
+            symbol: 'sushi',
+            detail_platforms: {
+              ethereum: { decimal_place: 18, contract_address: SUSHI_CONTRACT },
+            },
+          }),
+          headers: { get: (_name: string): string | null => null },
+        };
+      }),
+    );
+  }
+
+  it('time-boxes the search at 45 s', () => {
+    expect(ADD_TOKEN_SEARCH_TIMEOUT_MS).toBe(45_000);
+  });
+
+  it('surfaces the unavailable message and a Retry button when the search stalls, and stops the spinner', async () => {
+    vi.useFakeTimers();
+    try {
+      stubStalledSearch();
+      const mounted = await mountDialog();
+      try {
+        // 'sushi' is not in the local registry, so the search goes
+        // remote — and stalls there.
+        const search = document.querySelector<HTMLInputElement>('#add-token-search');
+        setInputValue(search!, 'sushi');
+        await act(async () => {
+          clickButton(document, 'Search');
+        });
+        expect(document.body.textContent).toContain('Searching…');
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(ADD_TOKEN_SEARCH_TIMEOUT_MS);
+        });
+        // The D-F7 network/timeout variant, now reachable: the
+        // timeout resolves the search as an error with reason
+        // 'timeout', which searchFailureMessage maps here.
+        const alert = document.querySelector('[role="alert"]');
+        expect(alert?.textContent).toContain(
+          'Search is unavailable right now — check your connection and try again shortly.',
+        );
+        expect(document.body.textContent).not.toContain('Searching…');
+        // Retry re-runs the search for the same query: with a
+        // healthy feed it lands.
+        stubSushiSearch();
+        await act(async () => {
+          clickButton(document, 'Retry search');
+        });
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(100);
+        });
+        expect(document.body.textContent).toContain('Sushi (SUSHI)');
+        expect(document.body.textContent).toContain('0x6b35…0fe2');
+        expect(document.querySelector('[role="alert"]')).toBeNull();
+      } finally {
+        await mounted.cleanup();
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('cancels the pending timeout when the query is cleared, and a fresh search is not poisoned by it', async () => {
+    vi.useFakeTimers();
+    try {
+      stubStalledSearch();
+      const mounted = await mountDialog();
+      try {
+        const search = document.querySelector<HTMLInputElement>('#add-token-search');
+        setInputValue(search!, 'sushi');
+        await act(async () => {
+          clickButton(document, 'Search');
+        });
+        expect(document.body.textContent).toContain('Searching…');
+        // Clearing the field retires the in-flight search: the
+        // spinner stops at once, and the retired timeout never fires
+        // an error for the abandoned query.
+        setInputValue(search!, '');
+        expect(document.body.textContent).not.toContain('Searching…');
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(ADD_TOKEN_SEARCH_TIMEOUT_MS + 1000);
+        });
+        expect(document.querySelector('[role="alert"]')).toBeNull();
+        expect(document.body.textContent).not.toContain('Searching…');
+        // A fresh search after the cancel works, and advancing past
+        // the retired search's would-be timeout surfaces no error.
+        stubSushiSearch();
+        setInputValue(search!, 'sushi');
+        await act(async () => {
+          clickButton(document, 'Search');
+        });
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(100);
+        });
+        expect(document.body.textContent).toContain('Sushi (SUSHI)');
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(ADD_TOKEN_SEARCH_TIMEOUT_MS + 1000);
+        });
+        expect(document.querySelector('[role="alert"]')).toBeNull();
+      } finally {
+        await mounted.cleanup();
+      }
+    } finally {
+      vi.useRealTimers();
     }
   });
 });
