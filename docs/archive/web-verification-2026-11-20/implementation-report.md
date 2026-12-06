@@ -30,12 +30,12 @@ report is copied from a number I did not see in one of those files, in a
 - [1. What was rebuilt](#1-what-was-rebuilt)
 - [2. §6 verification evidence, item by item](#2-6-verification-evidence-item-by-item)
 - [3. The honest boundary — signing inside the app vs through repo tooling](#3-the-honest-boundary--signing-inside-the-app-vs-through-repo-tooling)
-- [4. Remaining risks and open items](#4-remaining-risks-and-open-items)
+- [4. Remaining risks and open items](#4-remaining-risks-and-open-items-consolidated-from-all-lanes)
 - [5. Security limitations (Mandatory Correction §4 — absolute)](#5-security-limitations-mandatory-correction-4--absolute)
 - [6. Sol call counts and durations per lane](#6-sol-call-counts-and-durations-per-lane)
 - [7. Live preview](#7-live-preview)
 - [8. What this report does NOT claim](#8-what-this-report-does-not-claim)
-- [Sources](#sources)
+- [Sources](#sources-all-read-first-hand-on-muse-vm)
 - [Where to look next](#where-to-look-next)
 
 ## 1. What was rebuilt

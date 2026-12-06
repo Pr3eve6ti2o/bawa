@@ -30,7 +30,7 @@ only.**
 - [3. Dependency and lockfile verification (lane C1)](#3-dependency-and-lockfile-verification-lane-c1)
 - [4. Branch-by-branch commit verification (lane C2)](#4-branch-by-branch-commit-verification-lane-c2)
 - [5. Final consistency check (lane C3)](#5-final-consistency-check-lane-c3)
-- [6. F4 items — all 5 CLOSED](#6-f4-items--all-5-closed)
+- [6. F4 items — all 5 CLOSED](#6-f4-items--all-5-closed-feature-branch-lane-m5)
 - [7. Incidents and their resolutions](#7-incidents-and-their-resolutions)
 - [8. Outstanding items checklist](#8-outstanding-items-checklist)
 - [9. What was NOT done / not verified (consolidated)](#9-what-was-not-done--not-verified-consolidated)

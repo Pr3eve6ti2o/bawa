@@ -13,7 +13,7 @@ This guide is for a reader who builds or runs a Bawa wallet and needs every step
 
 **How to read the figures.** Every figure names its check date. A figure older than its check date, or changed on the provider's page, needs a re-check before you rely on it. Never pay from a figure in this guide without opening the provider's own pricing page first. This guide summarises the tier entries and links to them; it does not copy their numbers a second time. The one thing that lives only here is the per-chain decision table (§3).
 
-**Scope.** This guide covers free and paid options per chain and per service for the 30 payable chains. It does not cover derivation, signing or the app architecture — those live in [docs/01](../01-fundamentals/README.md), [docs/09](../09-signing-and-hardware/README.md) and [docs/13](../13-wallet-app-architecture/README.md). No step ends in a dead end, and no step says "sign up for X" without saying whether X is free.
+**Scope.** This guide covers free and paid options per chain and per service for the 30 payable chains. It does not cover derivation, signing or the app architecture — those live in [docs/01](01-fundamentals/README.md), [docs/09](09-signing-and-hardware/README.md) and [docs/13](13-wallet-app-architecture/README.md). No step ends in a dead end, and no step says "sign up for X" without saying whether X is free.
 
 ## Words used in this guide
 

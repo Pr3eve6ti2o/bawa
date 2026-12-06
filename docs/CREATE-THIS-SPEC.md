@@ -50,7 +50,7 @@ guide states what each step costs.
  - [§6.3 1inch (EVM)](#63-1inch-evm)
  - [§6.4 Uniswap Default](#64-uniswap-default)
  - [§6.5 PancakeSwap Extended](#65-pancakeswap-extended)
- - [§6.6 Bitget Agent API, extra verifier, IMPLEMENTED (Lane A) + agent-side deep check (Lane H)](#66-bitget-agent-api--extra-verifier--implemented-lane-a--agent-side-deep-check-lane-h)
+ - [§6.6 Bitget Agent API, extra verifier, IMPLEMENTED (Lane A) + agent-side deep check (Lane H)](#66-bitget-agent-api-extra-verifier-implemented-lane-a--agent-side-deep-check-lane-h)
  - [§6.7 What is deliberately NOT a verifier](#67-what-is-deliberately-not-a-verifier)
  - [§6.8 Removing an added token — IMPLEMENTED (fix programme, 2026-11-28)](#68-removing-an-added-token--implemented-fix-programme-2026-11-28)
 - [§7. Prices — CoinGecko first, never CoinGecko only](#7-prices--coingecko-first-never-coingecko-only)
@@ -81,11 +81,11 @@ guide states what each step costs.
 - [§25. Line-citation re-trace — bughunt fix-phase Lane D (docs) (2026-11-29, hands-on, 0 Sol calls)](#25-line-citation-re-trace--bughunt-fix-phase-lane-d-docs-2026-11-29-hands-on-0-sol-calls)
 - [§26. Repo-survey follow-through, Lane 2 — Unstoppable patterns, Kenning poisoning defence, VeloraDEX quote (2026-11-29, hands-on, 0 Sol calls)](#26-repo-survey-follow-through-lane-2--unstoppable-patterns-kenning-poisoning-defence-veloradex-quote-2026-11-29-hands-on-0-sol-calls)
 - [§27. Swap / Refuel / Token balance / Add Token fix programme (2026-11-29, Lane 5 guide; DECISIONS §74)](#27-swap--refuel--token-balance--add-token-fix-programme-2026-11-29-lane-5-guide-decisions-74)
-- [§28. Phase 5 re-trace — live claims re-verified at `b0a93982` (2026-12-01, hands-on, 0 Sol calls)](#28-phase-5-re-trace--live-claims-re-verified-at-b0a93982-2026-12-01-hands-on-0-sol-calls)
-- [§29. Phase 6 re-trace — module headers shift line numbers (2026-12-01, hands-on, 0 Sol calls)](#29-phase-6-re-trace--module-headers-shift-line-numbers-2026-12-01-hands-on-0-sol-calls)
-- [§30. Phase 11 Lane B — SEND-FLOW re-trace + the 8 imprecise citations (2026-12-01, hands-on, 0 Sol calls)](#30-phase-11-lane-b--send-flow-re-trace--the-8-imprecise-citations-2026-12-01-hands-on-0-sol-calls)
-- [§31. Phase 11 — remaining-findings fix programme (2026-12-01, hands-on, 0 Sol calls)](#31-phase-11--remaining-findings-fix-programme-2026-12-01-hands-on-0-sol-calls)
-- [§32. Per-phrase API key + payment pages (UI/UX next-phase S5/S6, 2026-12-02, hands-on, 0 Sol calls)](#32-per-phrase-api-key--payment-pages-uiux-next-phase-s5s6-2026-12-02-hands-on-0-sol-calls)
+- [§28. Phase 5 re-trace — live claims re-verified at `b0a93982` (2026-12-01, hands-on, 0 Sol calls)](#28-phase-5-re-trace--token-gaps-at-b0a93982-2026-11-30-hands-on-0-sol-calls)
+- [§29. Phase 6 re-trace — module headers shift line numbers (2026-12-01, hands-on, 0 Sol calls)](#29-phase-6--header-shifts-2026-11-30-hands-on-0-sol-calls)
+- [§30. Phase 11 Lane B — SEND-FLOW re-trace + the 8 imprecise citations (2026-12-01, hands-on, 0 Sol calls)](#30-phase-11-lane-b--send-flow-re-trace-2026-12-01-hands-on-0-sol-calls)
+- [§31. Phase 11 — remaining-findings fix programme (2026-12-01, hands-on, 0 Sol calls)](#31-phase-11--findings-fix-programme-2026-12-01-hands-on-0-sol-calls)
+- [§32. Per-phrase API key + payment pages (UI/UX next-phase S5/S6, 2026-12-02, hands-on, 0 Sol calls)](#32-per-phrase-api-key--payment-pages-2026-12-052026-12-07-hands-on-0-sol-calls)
 
 ## How to read this guide
 
@@ -3891,7 +3891,7 @@ Liquidity" of §27.1 B2 is gone from all 4 chains as of 2026-11-30
 (at least 0.001–0.02 ETH each). No liquidity gate exists. The fix
 is therefore the deposit leg — `buildRefuelDepositTx` in
 `gaszip-refuel.ts`, called from `swap.tsx`, with the same flow as
-§27.2. Full result in `docs/GASZIP-REFUEL-LIVECHECK.md`.
+§27.2. Full result in docs/GASZIP-REFUEL-LIVECHECK.md.
 
 **On the screen.** Refuel sits on the Swap screen (`screens/swap.tsx`)
 as a separate action, never labelled a swap: it tops up gas on a
@@ -4009,7 +4009,7 @@ returns an empty list with the honest "No tokens found" message
 when the provider is not rate-limiting, and the rate-limit message
 only when the provider actually is (distinguished by the response,
 not by the emptiness of the result). Full proof in
-`docs/ADD-TOKEN-SEARCH.md` + `apps/web/src/wallet/token-search.test.ts`
+docs/ADD-TOKEN-SEARCH.md + `apps/web/src/wallet/token-search.test.ts`
 (11 cases), and the Phase 2 report §3.5.
 
 *Next: §27.12 is the key register — the six keys, which are supplied, which are not, and where each goes.*
@@ -4203,7 +4203,7 @@ Base: `panel-rebuild/token-gaps` at the Phase 11 Lane B tip (send-flow fix progr
 
 - The findings the fix programme closed, the gates at the merged tip, and the residual gaps it left open.
 
-Base: `panel-rebuild/token-gaps` at the Phase 11 fix-programme tip. The programme closed the findings from the Phase 11 audit (the audit's finding list is in `docs/PHASE-11-AUDIT.md` — read it for the per-finding detail; this section records the closure, not the audit). Every finding the programme fixed is listed in the programme's report (`~/workspace/bawa-phase11-fix/REPORT.md` — parent-verified first-hand); the closures below are the summary, not a re-audit.
+Base: `panel-rebuild/token-gaps` at the Phase 11 fix-programme tip. The programme closed the findings from the Phase 11 audit (the audit's finding list is in docs/PHASE-11-AUDIT.md — read it for the per-finding detail; this section records the closure, not the audit). Every finding the programme fixed is listed in the programme's report (`~/workspace/bawa-phase11-fix/REPORT.md` — parent-verified first-hand); the closures below are the summary, not a re-audit.
 
 **Findings closed (merged):** the send-flow broadcast path (§22, DECISIONS §73) — the fix that moved `broadcastSigned` (`send.ts:1452`, see §30); the swap execution path (§27.2, DECISIONS §74) — the fix that completed quote → approval → Review → sign → broadcast → confirmation; the refuel deposit leg (§27.9); the watch-only Swap screen (§27.10, C1); the token-balance "Balance unavailable" fix (§27.10, C2); the Add Token no-match message fix (§27.11, D3). Each closure was verified live in the browser at 390px and 1280px with disposable unfunded test vaults (screenshots in the programme report).
 

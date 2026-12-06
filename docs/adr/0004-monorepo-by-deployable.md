@@ -69,7 +69,7 @@ unrelated teams, and no build or test isolation problem required it.
 ## Related records
 
 - The repository layout is described in the root `README.md` and in
- `docs/ARCHITECTURE.md`.
+ `ARCHITECTURE.md`.
 - The R1 split test and its four triggers are recorded in the
  repository-organisation lane notes; the outcome (all four failed) is
  the evidence for this decision.

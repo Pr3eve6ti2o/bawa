@@ -34,4 +34,4 @@ The old spelling survives in this record and in other pin-cited sentences only b
 
 ## Next step
 
-For the current watch-only procedure, go to [the watch-only guide](05-watch-only/README.md). For the naming convention behind the rename, see `NAMING-MAP.md` §3.
+For the current watch-only procedure, go to [the watch-only guide](../05-watch-only/README.md). For the naming convention behind the rename, see `NAMING-MAP.md` §3.

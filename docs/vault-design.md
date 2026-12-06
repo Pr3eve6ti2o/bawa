@@ -157,7 +157,7 @@ overwriting: never store the mnemonic where a reference can survive
 `lock()`.
 
 (An earlier draft of this document cited a single-use secret-handoff
-module at `apps/web/src/wallet/secret-handoff.ts`; no such file exists
+module at apps/web/src/wallet/secret-handoff.ts; no such file exists
 at token-gaps `ceade79` — the module is gone, so the sentence about it
 was removed 2026-11-28.)
 

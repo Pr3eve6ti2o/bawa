@@ -139,4 +139,4 @@ This is a runtime abort, not a test failure: the WASM process exits, so the test
 
 ## Next step
 
-For the derivation tools that consume these vectors, see [Implementation](IMPLEMENTATION.md). For the independent-verification guide, see [guide 11, Trust Wallet Core & Independent Verification](11-trust-wallet-and-independent-verification/README.md). For the mainnet guards these vectors support, see [MAINNET-GUARDS.md](MAINNET-GUARDS.md).
+For the derivation tools that consume these vectors, see [Implementation](../IMPLEMENTATION.md). For the independent-verification guide, see [guide 11, Trust Wallet Core & Independent Verification](../11-trust-wallet-and-independent-verification/README.md). For the mainnet guards these vectors support, see [MAINNET-GUARDS.md](MAINNET-GUARDS.md).
