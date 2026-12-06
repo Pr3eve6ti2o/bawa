@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at 02fa4753fc353de6519a16f0b4835e9f7d74cd46 (through 2026-12-05). Days are calendar days (author date);
+// Source: git history at 386f586071274ca22cca6be90daf591454e5278b (through 2026-12-06). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,8 +12,8 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "02fa4753fc353de6519a16f0b4835e9f7d74cd46",
-  "generatedAt": "2026-12-05",
+  "generatedFrom": "386f586071274ca22cca6be90daf591454e5278b",
+  "generatedAt": "2026-12-06",
   "days": [
     {
       "date": "2026-10-05",
@@ -670,10 +670,10 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-05",
-      "commits": 15,
-      "filesChanged": 125,
-      "insertions": 4772,
-      "deletions": 1278,
+      "commits": 40,
+      "filesChanged": 151,
+      "insertions": 6517,
+      "deletions": 1624,
       "labels": [
         {
           "label": "Documentation",
@@ -681,14 +681,39 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
         },
         {
           "label": "Chain support",
+          "commits": 4
+        },
+        {
+          "label": "Watch-only wallets",
+          "commits": 4
+        },
+        {
+          "label": "Security",
+          "commits": 2
+        }
+      ]
+    },
+    {
+      "date": "2026-12-06",
+      "commits": 10,
+      "filesChanged": 18,
+      "insertions": 606,
+      "deletions": 115,
+      "labels": [
+        {
+          "label": "Security",
+          "commits": 2
+        },
+        {
+          "label": "Deep Audit 2 (Batch 4): asset-detail filter…",
           "commits": 1
         },
         {
-          "label": "Lane F (gate fixes): remove dead eslint-disable…",
+          "label": "Deep Audit 2 (Batch 4): show/hide toggles on…",
           "commits": 1
         },
         {
-          "label": "Token verification",
+          "label": "Deep Audit 2 (Batch 4): timeline says the…",
           "commits": 1
         }
       ]
