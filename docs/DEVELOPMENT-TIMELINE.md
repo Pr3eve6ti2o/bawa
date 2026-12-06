@@ -70,6 +70,8 @@ the same history as a chart and a day-by-day progress log.
 
 ## At a glance
 
+In this section you will find the headline numbers for the whole period — active days, commits, lines changed, file changes, chains and tokens — and the counting rules that make them reproducible.
+
 | Measure | Value |
 |---|---|
 | Period covered | 5 October – 4 December 2026 |
@@ -85,7 +87,11 @@ file touched on two different days counts twice; it is not a count of distinct
 files in the repository. Merge commits count as commits but carry no
 file/line counts (git reports no diff for them).
 
+
+Next: the milestones.
 ## Milestones
+
+In this section you will find the milestones table — one row per milestone date, so you can find any period at a glance.
 
 | Date | Milestone |
 |---|---|
@@ -97,7 +103,11 @@ file/line counts (git reports no diff for them).
 | 3 December 2026 | Fix-audit-3 merge programme re-pin pass (all 7 lanes merged; pins re-measured at the merged tip); UI redo programme lands; fix-remainders re-pin |
 | 4 December 2026 | Latest day — payment-chain allowlist expansion (Aptos + Starknet join, payable 26 → 28; BSC via NodeReal MegaNode + Base via the Ankr Advanced API multichain join, payable 28 → 30); follow-ups lane (balances-cache and history-cache mode-scope fixes, drift-check inventory fix); G-02 pre-send transaction simulation lands (EVM + Solana engines, review UI, tap-time revert gate); the registry is regenerated (history IMPLEMENTED_AND_VERIFIED for 30 chains, 23 tokens) and the live site republished from it |
 
+
+Next: the method.
 ## Method
+
+In this section you will learn the method: how the timeline data is generated, what counts as a commit, a line changed and a file change, and why rows move between refreshes.
 
 Every figure in this file comes from the git history itself, not from
 recollection. The source is the git history through the 2026-12-04 registry re-stamp commit `27e88cbc` (the data module records its own `generatedFrom`; previously `98c49ee1`, the 2026-12-04 BSC/Base finish commit; before that `ff23dc43`, the 2026-12-04 follow-ups commit; before that `9a8c5477`, the merged fix-audit-3 tip, 3 December 2026; before that `d32aebff`, 2 December 2026; before that `fdb4152b`, the fix-audit-2 merged tip, and before that `a6267666`, 1 December 2026):
@@ -119,7 +129,11 @@ recollection. The source is the git history through the 2026-12-04 registry re-s
   rather than a daily trickle, and several of those bursts were authored on one
   day and merged on another.
 
+
+Next: 5 October 2026, the first day.
 ## 5 October 2026 — Foundations
+
+In this section you will learn what happened on 5 October 2026, the first day: the Trust Wallet Core reference implementation and the HD wallet guide.
 
 *9 commits · 37 files · +10,638 / −5,587 lines*
 
@@ -131,7 +145,11 @@ recollection. The source is the git history through the 2026-12-04 registry re-s
   so the repository starts from documented, working material rather than a
   stub.
 
+
+Next: 30 October – 1 November 2026.
 ## 30 October – 1 November 2026 — Documentation restart
+
+In this section you will learn what happened on 30 October – 1 November 2026: the documentation restart.
 
 *3 commits · 37 files · +12,158 / −143 lines*
 
@@ -141,7 +159,11 @@ recollection. The source is the git history through the 2026-12-04 registry re-s
 - The guide text of this period was drafted with an external model and
   assembled and verified by hand; later periods move to hands-on work.
 
+
+Next: 8–15 November 2026.
 ## 8–15 November 2026 — Security hardening and the AI Wallet Builder
+
+In this section you will learn what happened on 8–15 November 2026: security hardening and the AI Wallet Builder.
 
 *124 commits · 876 files · +135,608 / −17,640 lines*
 
@@ -156,7 +178,11 @@ recollection. The source is the git history through the 2026-12-04 registry re-s
 - The security-audit workflow and the docs link checker with its CI job are
   added; the web wallet panel is ported into `apps/web`.
 
+
+Next: 17 November 2026.
 ## 17 November 2026 — Deep-audit fix landing
+
+In this section you will learn what happened on 17 November 2026 — the busiest day, 528 commits, the deep-audit fix landing.
 
 *528 commits · 82 files · +13,456 / −1,730 lines*
 
@@ -169,7 +195,11 @@ recollection. The source is the git history through the 2026-12-04 registry re-s
   or one citation, so any single fix can be traced, reviewed, or reverted on
   its own.
 
+
+Next: 18–22 November 2026.
 ## 18–22 November 2026 — Verification, layout rebuild and signing
+
+In this section you will learn what happened on 18–22 November 2026: verification, layout rebuild and signing.
 
 *307 commits · 1,487 files · +112,783 / −39,392 lines*
 
@@ -185,7 +215,11 @@ recollection. The source is the git history through the 2026-12-04 registry re-s
   chain and Receive actions above the fold, deep-link fixes), and the
   `README` diagrams are fitted for mobile and desktop.
 
+
+Next: 23–26 November 2026.
 ## 23–26 November 2026 — Token verification, expansion and docs sweep
+
+In this section you will learn what happened on 23–26 November 2026: token verification, expansion and the docs sweep.
 
 *274 commits · 874 files · +119,338 / −24,662 lines*
 
@@ -204,7 +238,11 @@ recollection. The source is the git history through the 2026-12-04 registry re-s
   single create-this spec replaces the scattered guide claims.
 - dinero.js is removed 2026-11-24 (money display is decimal.js only) — the 18–22 Nov bullet's "decimal.js and dinero.js" is the pre-removal state.
 
+
+Next: 27–30 November 2026.
 ## 27–30 November 2026 — UX programme, bug hunt and providers
+
+In this section you will learn what happened on 27–30 November 2026: the UX programme, the bug hunt and the providers.
 
 *367 commits · 1,197 files · +91,272 / −18,543 lines*
 
@@ -223,7 +261,11 @@ recollection. The source is the git history through the 2026-12-04 registry re-s
   tools and the main branch, and the okx-dex-market keyless operation is
   recorded as not verifying live — no code wired on an unverified claim.
 
+
+Next: 1 December 2026.
 ## 1 December 2026 — DA fixes, docs refresh and Phase 11
+
+In this section you will learn what happened on 1 December 2026: DA audit fixes, docs refresh, README Showcase round 5 and the Phase 11 merges.
 
 *124 commits · 569 files · +24,820 / −5,271 lines*
 
@@ -243,7 +285,11 @@ recollection. The source is the git history through the 2026-12-04 registry re-s
   freshness fix and the check-links count correction), and the README
   Showcase reaches round 5.
 
+
+Next: 2 December 2026.
 ## 2 December 2026 — Fix-audit-3 lanes, UI/UX merge and the fix-audit-2 programme
+
+In this section you will learn what happened on 2 December 2026: the fix-audit-3 lanes, the UI/UX merge and the fix-audit-2 programme.
 
 *262 commits · 621 files · +27,673 / −5,895 lines*
 
@@ -273,7 +319,11 @@ recollection. The source is the git history through the 2026-12-04 registry re-s
   at the 3 December refresh and 247 → 262 at this one, as late-authored
   commits landed (the generator groups by author date).
 
+
+Next: 3 December 2026.
 ## 3 December 2026 — UI redo and fix-remainders re-pin
+
+In this section you will learn what happened on 3 December 2026: the UI redo and the fix-remainders re-pin.
 
 *57 commits · 134 files · +8,872 / −1,550 lines*
 
@@ -292,7 +342,11 @@ recollection. The source is the git history through the 2026-12-04 registry re-s
   items to main `d436dfe3`; `llms.txt` is regenerated after the re-pin.
 - The activity-timeline data and the Android registry export are regenerated.
 
+
+Next: 4 December 2026.
 ## 4 December 2026 — Payment allowlist expansion and follow-ups
+
+In this section you will learn what happened on 4 December 2026, the latest day in this record: the payment-chain allowlist expansion, the follow-ups lane, the G-02 pre-send simulation, the registry regeneration and the republish.
 
 *41 commits · 132 files · +10,903 / −1,073 lines*
 
@@ -313,7 +367,11 @@ recollection. The source is the git history through the 2026-12-04 registry re-s
 - The registry is regenerated (history IMPLEMENTED_AND_VERIFIED for 30 chains, 23 tokens) and the live site is republished from the regenerated build.
 
 
+
+Next: where to look next.
 ## Where to look next
+
+In this section you will find where to look next: the in-app Development activity section and the documents that carry each period forward.
 
 - **In the app:** the Development activity section (`/activity-timeline`)
   shows this history as a chart and a day-by-day log, regenerated from git

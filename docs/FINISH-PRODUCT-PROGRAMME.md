@@ -13,7 +13,24 @@ conflicts in favour of the merged tree + the lane's fix (never silently drop a
 lane's change), browser-first re-verify every headline fix in CDP, full gates,
 fresh hash-verified preview, then push.
 
+## Who this record is for
+
+This record is for a reader who needs the merge evidence for the Finish the Product programme (Lane F): which lanes merged in which order, what each conflict resolution kept, what the follow-up commit fixed, the judgements recorded, the gates on the final tree, the browser-first re-verification, the preview, the pushes, and the remaining risks and owner decisions. After reading it you will be able to reproduce the merge order, state what was kept in every conflict, and know what was still open when the programme closed.
+
+**Status.** Owner order 2026-11-23 ~20:34 IST. Coordinator: hands-on Muse, 0 Sol calls, 0 AgentRouter calls, 0 runner invocations. Branch `panel-rebuild/finish-product`, from `token-gaps` `e290654`, rebased onto `d47d282` before the merge lane started. Merged into `token-gaps` as `8191b2c`. No code merged into `adopt-proper` or `main`. This is a merge record, not a guide — read it as evidence of what happened, in the order it happened.
+
+## Terminology
+
+- **Merge lane (Lane F):** the lane that cherry-picked each lane's single verified commit onto the programme branch, resolved conflicts, re-verified in the browser, ran the gates and pushed.
+- **Cherry-pick:** taking one commit's change onto another branch. Each lane's commit was cherry-picked, not merged as a branch, so the merge order is explicit and auditable.
+- **Browser-first re-verification:** verifying every headline fix in a real browser (CDP/Playwright) before trusting a gate result.
+- **Merge-defect fix:** a defect introduced by a conflict resolution itself — fixed in the follow-up commit `69f7d8c`, not silently left in.
+
+
+Next: the merge order and SHAs.
 ## Merge order + SHAs
+
+In this section you will find the merge order and SHAs: order E, A, C, K, G, H, I, J, D, B-last, with every conflict and what its resolution kept.
 
 Order E, A, C, K, G, H, I, J, D, B-last (B needed the rebase from `e290654`).
 
@@ -30,7 +47,11 @@ Order E, A, C, K, G, H, I, J, D, B-last (B needed the rebase from `e290654`).
 | D | `cc7b896` | `7328f93` | 3 conflicts. Merged CSP = 51 total origins, 46 mainnet (HEAD's 48 + Lane D's 3 gap-1 history origins, inserted after `rpc2.fantom.network`); the test's `httpsOrigins` array matches exactly. Fixed two stale prose sub-counts in the test (nine→eleven token-discovery origins; twenty-four→twenty-three UI/UX origins — `1rpc.io` double-counted). `DECISIONS.md`: kept both sections; Lane D's renumbered to §16. |
 | B | `dfaff99` | `3e9f9a9` | 11 conflicts (base `e290654`, rebased onto `d47d282`). Merged CSP = 56 total origins, 51 mainnet (Lane B's 8 history hosts after `eth.blockscout.com`, minus Lane D's 3 duplicates; the test's `httpsOrigins` array rebuilt from the merged string). `boundary.ts`: Lane B's plain-address guard (superset). `import-wallet.tsx`: Lane B's EVM labels + Lane A's LTC label (`Ltub or zpub`). `adapters/evm.ts`: explicit `config.historySource` wins (Lane D labels), else derive from URL (Lane B). `adapters/index.ts`: registry URLs + Lane D's record spread after (same URLs, plus the explicit labels). `chains.ts`: both comment paragraphs with stale blocked-counts fixed to six (`bsc, gnosis, linea, opbnb, metis, fantom`); the three URL regions keep Lane B's side. `chains.test.ts`: test name fixed to "sixteen" (neither side's count was right — the list has 16); comment rewritten to nine EVM verified / six blocked; list + conditions keep Lane B's side. `chain-registry.test.ts`: Lane B's side both regions. `DECISIONS.md`: HEAD's §§14–16 + Lane B's section renumbered §17 (it wrote itself as "14" at its `e290654` base) + its CSP count fixed 54→56 / 49→51. `GAP-ANALYSIS.md`: table keeps HEAD's rows with row 1 fixed to 9-of-15 wired / 6 remain; §1 keeps Lane D's text + Lane B's 9-chain update, with its counts fixed (54→56 origins, "seven"→"eight" Blockscout v2 chains — the list has eight). |
 
+
+Next: the follow-up commit.
 ## Merge-lane follow-up commit `69f7d8c`
+
+In this section you will find the merge-lane follow-up commit `69f7d8c` — what it fixed, including the merge defects the resolutions themselves introduced.
 
 - Deleted `screens/chain-strip.tsx`, `screens/chain-strip-display.ts`,
   `screens/chain-strip.test.tsx` — removal wins per owner order via Lane J;
@@ -67,7 +88,11 @@ Order E, A, C, K, G, H, I, J, D, B-last (B needed the rebase from `e290654`).
   mid-word); shortened to "— per-account", V4R2 detail stays in
   `docs/HOW-IT-WORKS.md`.
 
+
+Next: the judgements recorded.
 ## Judgements recorded (see `docs/DECISIONS.md` §18)
+
+In this section you will find the judgements recorded during the merge, with the pointer to DECISIONS.md §18.
 
 - **`--bawa-shadow`: keep as-is.** The Oishi treatment was explicitly ordered
   by the research steer; a flat 4 px ink offset is not the blur/glow the
@@ -81,7 +106,11 @@ Order E, A, C, K, G, H, I, J, D, B-last (B needed the rebase from `e290654`).
 - **E2E-02 devnet-derivation race: real app bug**, not fixed by any lane;
   the E2E result below reports it exactly.
 
+
+Next: the gates on the final tree.
 ## Gates (final tree, Node 22)
+
+In this section you will find the gates on the final tree, run on Node 22.
 
 - tsc 0, build 0, build:e2e 0 (palette audit passed: 29 approved colour
   literals).
@@ -111,7 +140,11 @@ Order E, A, C, K, G, H, I, J, D, B-last (B needed the rebase from `e290654`).
   metadata (E2E-13, DISC); CoinGecko 429s; public-RPC rate limits under
   suite load (E2E-03, E2E-18). E2E is NOT claimed green.
 
+
+Next: the browser-first re-verification.
 ## Browser-first re-verification (CDP, Playwright chromium-1255, root-base build on :5193)
+
+In this section you will find the browser-first re-verification: every headline fix checked in CDP with Playwright chromium-1255 against the root-base build on :5193.
 
 Screenshots viewed at `/home/boxd/workspace/bawa-finish-f-shots/`
 (`01`–`42`). Every check below was done by USING the app, not by reading code.
@@ -196,7 +229,11 @@ Screenshots viewed at `/home/boxd/workspace/bawa-finish-f-shots/`
 - **D — 1919 px dashboard:** no horizontal overflow. **Verified live.**
 - **D — 820 px welcome:** no horizontal overflow. **Verified live.**
 
+
+Next: the preview.
 ## Preview
+
+In this section you will find the preview: the fresh hash-verified preview the merge lane produced.
 
 Fresh Pinggy tunnel (static serve of the root-base `build:e2e` dist from
 gray-pinee, port 8080, `serve-dir.cjs` pattern — not vite preview). Served
@@ -211,7 +248,11 @@ Tunnel expires 60 minutes after minting (minted 2026-11-23 18:13 UTC, expires ~1
 durable link remains GitHub Pages (which still serves the saved
 `67c48e2` build, not token-gaps — C-11).
 
+
+Next: the pushes.
 ## Pushes
+
+In this section you will find the pushes: where the merged work went, and where it did not go.
 
 - Lane G (FIX-ALL programme, 2026-11-24) updated this section to the final
   SHAs. The record as pushed to the five branches below listed `bdb8fa8`
@@ -247,7 +288,11 @@ durable link remains GitHub Pages (which still serves the saved
   7604 B); README embeds them at lines 8 and 10; the GitHub blob page
   returns 200.
 
+
+Next: the remaining risks and owner decisions.
 ## Remaining risks and owner decisions
+
+In this section you will find the remaining risks and the owner decisions still owed when the programme closed.
 
 Carried forward (see `docs/DECISIONS.md` §18 for the full list): QR 136/192,
 Receive 426 px scroll, E2E-02 race, 12 EVM chains balance-only without a keyed

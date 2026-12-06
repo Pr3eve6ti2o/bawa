@@ -27,7 +27,17 @@ not be checked, the document says so instead of filling the gap.
   (`QR_CARD_FOOTER`, `payment-links.ts:770`); the Networks copy pick is decided-and-shipped (see §19; correction 2026-12-02, fix-audit-3 Lane G). Everything else in the summary table
   stands as recorded.
 
+## Who this document is for
+
+This document is for a reader who needs to know what the wallet still lacks and where to find the fix — the gap analysis from Lane E of the Deep Audit + Devnet E2E programme (2026-11-23, branch `panel-rebuild/deep-audit-devnet` at `9fa1df6`, hands-on Muse, 0 Sol calls). After reading it you will be able to state each of the 24 gaps, why it matters, which public repository already solves it (or shows how), where the fix belongs in the guide, and what is still open — with the status updates that say what has changed since the record was written.
+
+**How to read the statuses.** The body is the 2026-11-23/24 Lane E record, left as written. The status update above states what has changed since — Gap 1 (Gnosis fixed), Gap 8 (dashboard Retry gone), Gap 19 (Receive tagline kept) — and the summary table stands as recorded except where the update says otherwise. Every star count, licence and file reference was checked live on 2026-11-23, on the repository itself or against the live endpoint, not guessed. Where a claim could not be checked, the document says so instead of filling the gap. Note the frame is dated: the "16 EVM chains" framing is the curated-22 era — the tree now wires 61 EVM chains, history is verified for 30 chains, and five chains stay blocked (opBNB, Metis, Fantom, Mode, Hemi).
+
+
+Next: how to read it.
 ## How to read it
+
+In this section you will learn how to read this document — the status words, and the two corrections to the record that later sections build on.
 
 Status words mean the same thing throughout:
 
@@ -57,7 +67,11 @@ on them:
    answers 404 on a `/bawa/` build, and every spec starts there. See
    gap 4.
 
+
+Next: the summary table.
 ## Summary
+
+In this section you will find the summary table: all 24 gaps, what is missing, and the status of each.
 
 | Gap | What is missing | Status |
 |---|---|---|
@@ -101,7 +115,11 @@ flowchart LR
     g9["9 Faucets"] --> d10
 ```
 
+
+Next: gap 1, EVM history.
 ## 1. EVM history for 15 of 16 EVM chains
+
+In this section you will learn gap 1: EVM history — which chains have it, which do not, and where the fix belongs.
 
 **Correction (2026-12-04, docs-refresh-2, rebased onto cafe6cf0).** Current state: history verified on 30 chains (22 EVM of 61) — BSC + Base joined 2026-12-04 (BSC via NodeReal MegaNode, Base via the Ankr Advanced API multichain — both keyed services provided by the owner, probed live); Aptos + Starknet joined earlier the same day (payment-chain allowlist, owner order "Add all of them"). The blocked set is now five — opbnb, metis, fantom, mode, hemi. The registry is regenerated (2026-12-05, docs-refresh-3): it now records history IMPLEMENTED_AND_VERIFIED for 30 chains and 23 tokens, so the lag is closed (`node scripts/validate-registry.mjs` PASS). The body below is the 2026-11-23 record as it stood.
 **Correction (2026-12-02, fix-audit-3 Lane G).** The 16-chain framing below is the curated-22 era record (2026-11-23). Current state: history verified on 26 chains (20 EVM of 61); the blocked set is seven — bsc, opbnb, metis, fantom, mode, hemi, base (Gnosis fixed 2026-11-28, `d06a224`; Base blocked 2026-12-02, M-26). The body below is the 2026-11-23 record as it stood.
@@ -395,7 +413,11 @@ blocked, and the watch-only failures are fixed or honestly bounded:
   returns the ground-truth balance for its funded address. CSP is
   now 61 origins (56 mainnet + 5 temporary devnet).
 
+
+Next: gap 2.
 ## 2. Multi-phrase vaults
+
+In this section you will learn gap 2: multi-phrase vaults — one phrase per vault today.
 
 **What is missing.** The vault holds one recovery phrase. The envelope
 is a single JSON object in `localStorage` (`bawa-vault:v1`):
@@ -460,7 +482,11 @@ recovery, deletion"; `docs/vault-design.md` (the envelope format
 section); Doc 08 Security and recovery, §3 "Backup and recovery".
 A new ADR should record the envelope choice when it is made.
 
+
+Next: gap 3.
 ## 3. Devnet adapters for 9 chains and 6 tokens
+
+In this section you will learn gap 3: devnet adapters for 9 chains and 6 tokens.
 
 **What is missing.** Nine chains derive addresses but have no adapter,
 so the app cannot read a balance, send, or track on them: SOL, BNB
@@ -538,7 +564,11 @@ exercise them on devnet either.
 
 **Guide-update note (2026-11-26) — gap 1 reframed for the 87-chain tree.** The nine-chain gap above is closed on mainnet: all 22 curated chains have balance adapters, and history is verified for 17 of them (the five blocked are BNB Smart Chain, Gnosis, opBNB, Metis, Fantom). The missing-adapter gap now applies to the expansion chains: 44 of the 65 have balance adapters and 21 do not (`availableFor('balance')` is 66 of 87). History is verified for 17 chains overall. (Correction 2026-12-02, fix-audit-3 Lane G: history is now verified for 26 chains, and the blocked set is seven — bsc, opbnb, metis, fantom, mode, hemi, base — not the five listed above; Gnosis fixed 2026-11-28, Base blocked 2026-12-02.) The fix stays chain-by-chain; rows that cannot act must still say so.
 
+
+Next: gap 4.
 ## 4. E2E harness against the `/bawa/` build — fixed here
+
+In this section you will learn gap 4: the E2E harness against the `/bawa/` build — fixed here, plus the bug it found.
 
 **What was missing.** The suite failed at boot against the Pages
 build. The mechanism, proved first-hand on this branch: `vite
@@ -637,7 +667,11 @@ flakes. The slow settle (~30–60 s for the empty state with the
 network fully down, behind the cap-4 queue) remains as an
 observation, not a defect — the limiter is deliberate.
 
+
+Next: gap 5.
 ## 5. Refresh burst: 43 rows fetched in parallel
+
+In this section you will learn gap 5: the refresh burst — 43 rows fetched in parallel.
 
 **What is missing.** Unlocking the wallet fires the whole dashboard
 at once. `refreshBalances` and `refreshHistory` in
@@ -717,7 +751,11 @@ marketing-fix programme's fix (DECISIONS §14). The full re-wire of
 (redesign / keep tested-but-unused / delete), recorded in DECISIONS
 §14, not re-decided here.
 
+
+Next: gap 6.
 ## 6. TON first send and message-hash tracking
+
+In this section you will learn gap 6: TON first send and message-hash tracking.
 
 **What is missing.** Two open issues from `DEVNET-ISSUES.md`, both
 real and both still open at the time of writing.
@@ -798,7 +836,11 @@ the on-chain tx. Issue 6: fixed in place and verified in code —
 `apps/web/src/wallet/tracker.ts:300-305` matches the lookup target
 against both the transaction hash and the base64 `in_msg.hash`.
 
+
+Next: gap 7.
 ## 7. Devnet exception E1 expires 2027-02-20
+
+In this section you will learn gap 7: devnet exception E1 expires 2027-02-20.
 
 **What is missing.** Nothing is missing from the code. What is
 missing is a decision, dated. Exception E1 in `CONSTRAINTS.md`
@@ -834,7 +876,11 @@ renewal owner is still blank (Owner: ________) — that is the
 remaining decision, now visible at launch time instead of only in
 the constraints file.
 
+
+Next: gap 8.
 ## 8. Verification gaps — code exists, nobody has seen it work
+
+In this section you will learn gap 8: the verification gaps — code exists, nobody has seen it work.
 
 Four items are not missing code. They are missing a witness.
 
@@ -882,7 +928,11 @@ the owner's phone run happens.
 
 **Note (2026-12-02, fix-audit-3 Lane G; see DECISIONS §52).** The live-camera QR scan and the mainnet funded-wallet checks (review/sign in CDP) were removed from the owner list 2026-11-28 ~20:40 IST — the owner will verify the camera themselves and test mainnet-only items themselves. They are owner-side checks now (P4-043, P4-042), not programme work. The devnet M4 re-run stays open as programme work. The DOGE watch row and 1919 widths above are verified.
 
+
+Next: gap 9.
 ## 9. BTC/ETH/TRX devnet faucets captcha-blocked
+
+In this section you will learn gap 9: the BTC/ETH/TRX devnet faucets are captcha-blocked, 0 tokens obtained.
 
 **What is missing.** Test tokens, not code. Lane C attempted all four
 faucets on 2026-11-22 with SeleniumBase in undetected and CDP modes:
@@ -912,7 +962,11 @@ public testnet endpoints" (the faucet rows should name the captcha
 and the IP block, so the next reader does not retry them blind);
 `DEVNET-ISSUES.md` issue 7.
 
+
+Next: gap 10.
 ## 10. TonCenter keyless tier 429s on devnet sends
+
+In this section you will learn gap 10: TonCenter's keyless tier 429s on devnet sends.
 
 **What is missing.** Nothing in code — an observation from
 `DEVNET-ISSUES.md` issue 9. Two devnet TON sends were 429'd at
@@ -938,7 +992,11 @@ slow it down.
 **Where in the guide.** Doc 02 Chain guides, §6 TON; Doc 06
 Tracking §10 for the scheduling half.
 
+
+Next: gap 11.
 ## 11. `scripts/*.mjs` sit outside the lint gate
+
+In this section you will learn gap 11: the scripts outside the lint gate.
 
 **What is missing.** The web lint gate is `eslint src
 vite.config.ts vitest.config.ts` in `apps/web`. There is no eslint
@@ -978,7 +1036,11 @@ covers the scripts. Root: new `eslint.config.mjs` (js recommended
 exit 0. CI still lints apps/web only; wiring the root lint into
 the workflow is a follow-up, noted in the root config comment.
 
+
+Next: Lanes A, C and D.
 ## Lanes A, C and D — added 2026-11-23
+
+In this section you will find the additions from Lanes A, C and D.
 
 The gaps below arrived with the coordinator's follow-up after the
 first eleven were written. Lane A is the deep bug hunt, Lane C is the HD wallet and bot use case, Lane D is the multichain journey. Their reports were in `/home/boxd/workspace/bawa-deep-audit/` (`LANE-A-REPORT.md`, `LANE-C-REPORT.md`, `LANE-D-REPORT.md`); that machine-local dir is gone, and the commits cited for these lanes (`7167e0a`, `699f874`, `e3a9318`, `b29932b`) do not resolve in this repo. Lane D also confirmed
@@ -988,7 +1050,11 @@ history (gap 1) and, for Fantom, a live price (gap 13). Lane B
 (devnet E2E) arrived after finalisation; see the "Lane B arrived"
 section at the end and gaps 21–24 above.
 
+
+Next: gap 12.
 ## 12. DOGE has no working browser fallback (Lane A)
+
+In this section you will learn gap 12: DOGE has no working browser fallback when SoChain is rate-limited.
 
 **What is missing.** Dogecoin's balance comes from SoChain
 (`https://sochain.com/api/v3/balance/DOGE/{address}`, plain GET, no
@@ -1057,7 +1123,11 @@ exhausted, BlockCypher 429), so the row honestly shows "Could not
 load balance" with Retry (CDP, viewed at 390 px). The decision
 below (§6) is unchanged.
 
+
+Next: gap 13.
 ## 13. Price-source freshness: Fantom "Price expired" (Lane D)
+
+In this section you will learn gap 13: price-source freshness — Fantom's 'Price expired' on a stale CoinGecko quote.
 
 **What is missing.** The dashboard marks a price "Price expired"
 when the quote is older than the app's 10-minute freshness window.
@@ -1097,7 +1167,11 @@ switch the CoinGecko id, or reword the label.
 window, the label, the per-chain exceptions); Doc 02 §4 (the
 Fantom entry, if the source or id changes).
 
+
+Next: gap 14.
 ## 14. Receive details still need 40–90 px scroll at 390 (Lane A)
+
+In this section you will learn gap 14: Receive details still need scroll at 390 px width.
 
 **What is missing.** Lane A fixed the Send chain step to 844 px
 and the Receive details step to 1,390 px at 390 width, but the
@@ -1136,7 +1210,11 @@ QR cards sleek (address + chain + amount, proper placements),
 checked in live preview until finished". Not fixed in this lane —
 any change here would pre-empt that redesign on a locked layout.
 
+
+Next: gap 15.
 ## 15. HD and bot derivation decisions (Lane C)
+
+In this section you will learn gap 15: the HD and bot derivation decisions — SOL multi-address, TON one address, CELO path, LTC zpub.
 
 **What is missing.** Nothing — resolved by Lane A of FINISH THE
 PRODUCT (2026-11-23, hands-on Muse, 0 Sol calls). The four
@@ -1188,7 +1266,11 @@ including the Celo note); `docs/DECISIONS.md` (the four decisions,
 with the registry citations); the guide's HD wallet section (the
 one-address-per-wallet chains, named explicitly).
 
+
+Next: gap 16.
 ## 16. `derive.js` still BTC/ETH/TRX-only (Lane C)
+
+In this section you will learn gap 16: `derive.js` still BTC/ETH/TRX-only.
 
 **What is missing.** The oracle tool the programme verifies
 derivations against, `tools/hdwallet-gen`, still only derives
@@ -1236,7 +1318,11 @@ mnemonic's DOGE key, not the ripple key in another serialisation —
 proven by both oracles) and the stale "btc, eth and trx only" line
 in `docs/02-chains/README.md:293`.
 
+
+Next: gap 17.
 ## 17. Verification still open: rotation and long phrases (Lane C)
+
+In this section you will learn gap 17: the verification still open — rotation and long phrases.
 
 **What is missing.** Two checks Lane C could not complete live.
 First, old-address balance and history after rotation was not
@@ -1275,7 +1361,11 @@ history; (b) show per-address rows; (c) leave as-is and document
 that rotated addresses must be watched via watch-only. The owner
 picks; this lane did not implement any of them.
 
+
+Next: gap 18.
 ## 18. ETH history dual state (Lane D)
+
+In this section you will learn gap 18: the ETH history dual state — 'No transactions yet' and 'history unavailable' together.
 
 **What is missing.** The Transactions screen can show two states
 at once for Ethereum: "No transactions yet" and "Ethereum history
@@ -1296,7 +1386,11 @@ since it is the history screen's contract.
 **Where in the guide.** Doc 06 §3 (history states and their
 precedence); Doc 07, the Transactions flow.
 
+
+Next: gap 19.
 ## 19. Copy gaps: Networks screen and Receive tagline (Lanes A, D)
+
+In this section you will learn gap 19: the copy gaps on the Networks screen and the Receive tagline.
 
 **What is missing.** Two pieces of copy contradict the product.
 The Networks screen says "Mainnet only. This wallet never connects
@@ -1318,7 +1412,11 @@ programme record.
 
 **Update (2026-12-02, fix-audit-3 Lane G).** The Networks copy pick is decided-and-shipped, not open: the false "Mainnet only. This wallet never connects to a test network." line is gone by design — `network-selection.test.tsx:326–379` asserts it must NOT appear — and the live copy is "Mainnet by default. Disabled chains hide from Assets." (Lane C + Lane D #132). The wording is lane-chosen, not owner-chosen — flag to the owner only if they want different wording. The Receive tagline half ("Share the card, keep the keys." stays on every QR card, `QR_CARD_FOOTER`, `payment-links.ts:770`) was already closed. Do not re-raise D12 as open.
 
+
+Next: gap 20.
 ## 20. Known cosmetic and verification limits (Lane D)
+
+In this section you will learn gap 20: the known cosmetic and verification limits.
 
 **What is missing.** Three small things, recorded so they are not
 mistaken for oversights. First, Receive step-1 chain names
@@ -1348,7 +1446,11 @@ IST: "Receive Step 1 (22-button grid) looks bad … redesign
 properly"). A wrap/shorten fix here would be overwritten by that
 redesign. Recorded for the redesign lane, not fixed here.
 
+
+Next: the repositories checked live.
 ## Repositories checked live, 2026-11-23
+
+In this section you will find the repositories checked live on 2026-11-23.
 
 All figures from `api.github.com` on 2026-11-23 unless noted.
 Licences are what the repository's own licence file says; where
@@ -1399,7 +1501,11 @@ Live endpoint checks, same day, from the build machine:
 | TonAPI `GET /v2/jettons/EQCFVNl…` (MY Jetton master) | 200, real metadata (My Wallet Coin, MY, 9 decimals) |
 | Trust Wallet Core `registry.json` (master) | 168 coins; Celo `m/44'/60'/0'/0/0`, SOL `m/44'/501'/0'` + `m/44'/501'/0'/0'`, TON `m/44'/607'/0'`, LTC segwit `zpub`, DOGE `m/44'/3'/0'/0/0` xpub `dgub`, explorer Blockchair |
 
+
+Next: the decisions needed from the owner.
 ## Decisions needed from the owner
+
+In this section you will find the decisions needed from the owner.
 
 1. **EVM history: Etherscan key, or another indexer?** The in-code
    record already frames it this way. Keyless paths now cover 20 of
@@ -1442,7 +1548,11 @@ Live endpoint checks, same day, from the build machine:
 
     **(Superseded — see DECISIONS §13 Lane A. Note added 2026-12-02, fix-audit-3 Lane G.)** These are decided, not awaiting the owner: SOL multi-address, TON second address, CELO on shared `m/44'/60'`, LTC zpub ACCEPTED. This closes 1F-D16 as an open item; do not re-ask these as open.
 
+
+Next: Lane B's additions.
 ## Lane B — added 2026-11-23
+
+In this section you will find Lane B's additions from 2026-11-23.
 
 The gaps below arrived with the coordinator's follow-up after Lane E
 finalised. Lane B is the devnet E2E lane (commit `7b6e4c0`). Its
@@ -1453,7 +1563,11 @@ closed for the first send and fixed for the message hash, and gap 9
 (faucets) was retried on 2026-11-23 and still blocks. The sections
 above are left as written; this section records what changed.
 
+
+Next: gap 21.
 ## 21. Watch-only rejects devnet TON addresses (Lane B, new finding)
+
+In this section you will learn gap 21: watch-only rejects devnet TON addresses — closed by owner decision, mainnet-only stands.
 
 Adding a devnet TON address (for example wallet B's `0QCCLv...`)
 as watch-only fails with `Testnet TON addresses are not
@@ -1492,7 +1606,11 @@ watch-only is MAINNET-ONLY and stays that way — devnet is NOT
 required there, so devnet must NOT be threaded through
 watch-only. This gap is settled by that decision, not by a fix.
 
+
+Next: gap 22.
 ## 22. Faucets retried 2026-11-23: still 0 tokens, blocks moved (Lane B)
+
+In this section you will learn gap 22: the faucets retried 2026-11-23 — still 0 tokens, blocks moved.
 
 Gap 9, retried. Six attempts on 2026-11-23 (headless Playwright,
 VM egress 185.209.179.229), 0 tokens obtained anywhere:
@@ -1515,7 +1633,11 @@ TronFAQBot for TRX). Until then BTC/ETH/TRX stay NOT PROVEN on
 devnet. Where it belongs: Doc 10 (operations and testing, the
 faucet runbook).
 
+
+Next: gap 23.
 ## 23. TonCenter keyless 429s on devnet sends, measured (Lane B)
+
+In this section you will learn gap 23: TonCenter keyless 429s on devnet sends, measured.
 
 Gap 10, with fresh numbers. Wallet C's first send hit
 `sendBoc` 429 four times in a row; the app-signed BOC landed
@@ -1531,7 +1653,11 @@ What closes it: a keyed TonCenter key (owner decision, not
 requested here) or off-peak retries. Where it belongs: Doc 02
 (TON chain guide) and Doc 10 (operations, rate-limit runbook).
 
+
+Next: gap 24.
 ## 24. Result-screen copy tension on a failed broadcast (Lane B)
+
+In this section you will learn gap 24: the result-screen copy tension on a failed broadcast.
 
 When a send is signed but the broadcast 429s, the result screen
 header says "broadcast" while the body says "not broadcast". Both
@@ -1560,7 +1686,11 @@ Note: the fix keys on the devnet broadcast state, so the mainnet
 CORS console note was not pursued — console-only, balances
 unaffected, and out of this lane's copy scope.
 
+
+Next: the Lane B follow-up.
 ## Lane B arrived — 2026-11-23 (coordinator follow-up)
+
+In this section you will find the coordinator follow-up on Lane B's arrival.
 
 Lane B arrived after this file was finalised and is in the file
 above as gaps 21–24, numbered from 21 as this section originally
@@ -1575,7 +1705,11 @@ gap 18 sits in Lane B's area too and is still open — Lane B did
 not pick a winning state. All five lanes are now closed as
 inputs.
 
+
+Next: the lane record.
 ## Lane record
+
+In this section you will find the lane record.
 
 - Worktree: `/home/boxd/workspace/bawa-deep-audit-e-worktree`
   (detached HEAD at `9fa1df6`), no branch created, nothing pushed.
@@ -1630,7 +1764,11 @@ inputs.
   coordinator on 2026-11-23 (commit to follow in the programme
   branch).
 
+
+Next: Lane D.
 ## Lane D (FINISH THE PRODUCT) — 2026-11-23
+
+In this section you will find Lane D's record from the Finish the Product programme.
 
 Hands-on Muse, 0 Sol calls, 0 AgentRouter calls. Worktree
 `/home/boxd/workspace/bawa-finish-d-worktree` (detached HEAD,

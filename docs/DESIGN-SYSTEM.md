@@ -37,7 +37,28 @@ calls; its code changes merged into `panel-rebuild/token-gaps` at `9585647` (P3-
 
 ---
 
+## Who this document is for
+
+This document is for a reader who redesigns or builds a Bawa screen and needs the shared foundation: the principles, the colour and type and spacing tokens as actually built, the component inventory, the layout shells, the wallet-provider patterns, and the per-section placement guidance. After reading it you will be able to apply the one test — is it where a user reaches for it, the way real wallet providers put it — to every element, restyle from the existing inventory instead of rebuilding, and verify a screen against the checklist before calling it done.
+
+**Authority and status.** Lane 0 foundation document, rewritten for style B by Lane P3-B (2026-11-28). Style authority (owner, 2026-11-27): style B — polished financial style everywhere, illustration only for brand moments. The 2026-11-22 mobile UI/UX lock is LIFTED for this programme only. Rule for every lane: this file is the shared foundation. If a section needs something that contradicts it, do not improvise — record it as an owner decision and keep building to this file until the owner rules.
+
+**Prerequisites.** Familiarity with the web wallet's screens (`apps/web/src/screens/*`) and the design tokens in `apps/web/src/ui/styles/globals.css`. The tokens, components and placements below were verified against the code at `panel-rebuild/token-gaps 6d60fb53` (2026-11-29, Lane 3); where the doc and the code disagreed, the code as built wins and the doc says so.
+
+## Terminology
+
+- **Style B:** polished financial style everywhere, illustration only for brand moments. It supersedes the drawing-illustration direction (4 colours, 2 px ink strokes, wobbly radii, squiggle underlines).
+- **Design tokens:** the named values for colour, type, spacing, radii, stroke, shadow and motion that every screen is built from. Tokens are the system; a one-off value is a deviation.
+- **4-colour base + semantic colour:** the colour system as built — four base colours plus semantic colours for success, error, warning and information.
+- **QR-card exception:** the one confined exception to the flat style — the QR card's treatment, which is not a precedent for other cards.
+- **Shell:** the app frame at a breakpoint — mobile shell below 980 px, desktop shell at 980 px and up. Breakpoints are as built and must not be renumbered.
+- **Placement guidance:** the per-section rules in §6 for where each screen's elements go.
+
+
+Next: the principles.
 ## 1. Principles — convenience first
+
+In this section you will learn the redesign's one test — is it where a user reaches for it, the way real wallet providers put it — and the principles that follow from it.
 
 The redesign's one test, applied to every element: **is it where a user
 reaches for it, the way real wallet providers put it?** Everything else
@@ -84,7 +105,11 @@ follows from that.
 
 ---
 
+
+Next: what the current system actually is.
 ## 2. What the current system actually is (recorded, not assumed)
+
+In this section you will learn what the current system actually is, recorded from the code rather than assumed: colour, the QR-card exception, type, spacing, radii, stroke, shadow, motion, and the touch-target rule.
 
 Read first-hand from `globals.css`, `app.tsx`, `sidebar-nav.tsx`,
 `button.tsx`, `card.tsx`, and the screens. Lanes build FROM this, they do
@@ -277,7 +302,11 @@ do NOT silently add it.
 
 ---
 
+
+Next: the component inventory.
 ## 3. Components (existing inventory — restyle, don't rebuild)
+
+In this section you will learn the existing component inventory — restyle it, do not rebuild it.
 
 | Component | File | Current contract — keep it |
 |---|---|---|
@@ -295,7 +324,11 @@ decision.
 
 ---
 
+
+Next: the layout.
 ## 4. Layout — breakpoints and shells
+
+In this section you will learn the layout: the breakpoints as built, the mobile shell, the desktop shell, and what the Bitget reference means here.
 
 ### 4.1 Breakpoints (as built — do not renumber)
 
@@ -383,7 +416,11 @@ in-app Receive screen stays paper/ink/coral/sun.
 
 ---
 
+
+Next: the wallet-provider patterns.
 ## 5. Wallet-provider patterns (from the survey repos — patterns, not code)
+
+In this section you will learn the wallet-provider patterns from the survey repos — patterns to follow, not code to copy.
 
 Source: `~/workspace/wallet-repos/SURVEY.md` + per-org reports. No
 wallet-app repo exists anywhere (Bitget/OKX apps are closed source,
@@ -406,7 +443,11 @@ copying without a licence check.
 
 ---
 
+
+Next: the per-section placement guidance.
 ## 6. Per-section placement guidance (for the section lanes)
+
+In this section you will learn the per-section placement guidance for every screen — Dashboard, Assets, Send, Receive, Track, Create/Import, Watch-only, Add Token, Networks, Price alerts, Settings/Security and History.
 
 Each lane implements its section from this table + §§2–5. "Keep" means
 the current placement is already right — restyle it, don't move it.
@@ -593,7 +634,11 @@ the current placement is already right — restyle it, don't move it.
 
 ---
 
+
+Next: what the redesign must not do.
 ## 7. What the redesign must NOT do
+
+In this section you will learn what the redesign must not do — the boundaries that protect the foundation.
 
 - No new colours (except via an owner decision recorded in
   DECISIONS.md — the semantic colours in §2.1 were added that way,
@@ -634,7 +679,11 @@ the current placement is already right — restyle it, don't move it.
 
 ---
 
+
+Next: the verification checklist.
 ## 8. Verification checklist (every lane, before calling a screen done)
+
+In this section you will find the verification checklist every lane must pass before calling a screen done.
 
 - [ ] Viewed at 390, 820, 1440 and 1919 px in the live preview; worst
       three issues fixed (huashu-design polish loop).
@@ -662,7 +711,11 @@ the current placement is already right — restyle it, don't move it.
 
 ---
 
+
+Next: the decisions for the owner.
 ## 9. Decisions this document records (for the owner)
+
+In this section you will find the decisions this document records for the owner.
 
 1. **Style B + semantic colour (owner, 2026-11-27; P3-B, 2026-11-28,
    `DECISIONS.md` §42).** Polished financial style everywhere;
@@ -696,7 +749,11 @@ the current placement is already right — restyle it, don't move it.
 
 ---
 
+
+Next: Appendix A1, the Lane 3 verification.
 ## Appendix A1 — Lane 3 verification (2026-11-29, hands-on, 0 Sol calls)
+
+In this appendix you will find the Lane 3 verification from 2026-11-29 — the re-read against the code that corrected the drift in place.
 
 Re-read against `panel-rebuild/token-gaps 6d60fb53` (plus this lane's
 own changes: the `bell` icon and the Price alerts screen/route).
@@ -724,7 +781,11 @@ What was checked, and what changed:
 | Sidebar active item has a coral square marker (§4.3) | **Stale — the square was removed (polish F1, S13).** |
 | 87 chains; QR default B; frame-buster; CSP | Confirmed. |
 
+
+Next: Appendix A, the skills actually used.
 ## Appendix A — Skills actually used (and what each contributed)
+
+In this appendix you will find the skills actually used, and what each contributed.
 
 | Skill | Used for | Contribution |
 |---|---|---|
@@ -756,7 +817,11 @@ on the VM and used them for the style-B restyle of the money screens
 | `a11y-audit` | Colour-never-the-only-signal (24h sign kept, errors keep `role="alert"` text); focus-visible decision; contrast ratios for the four new literals. |
 | `accessibility` | WCAG 2.4.11 focus-visible, 1.4.1 use-of-colour, 1.4.3 contrast — the §2.1 table and the focus decision. |
 
+
+Next: Appendix B, the wallet sources actually used.
 ## Appendix B — Wallet sources actually used
+
+In this appendix you will find the wallet sources actually used.
 
 - `~/workspace/wallet-repos/SURVEY.md` + per-org reports (read).
 - Bitget developer skill `dapp-common-skill/references/layout.md` +
@@ -772,7 +837,11 @@ on the VM and used them for the style-B restyle of the money screens
 - No wallet-app repo exists anywhere — stated in the survey and
   re-confirmed; there is no app source to copy, only patterns.
 
+
+Next: Appendix C, the installs on loud-stone.
 ## Appendix C — Installs on loud-stone
+
+In this appendix you will find the installs on loud-stone.
 
 **Nothing installed.** The toolchain (Node 22.23.4 at
 `/home/boxd/node22/bin`), fonts (Baloo 2, Inter — `fc-list` confirms
@@ -782,7 +851,11 @@ new tool, font or package. The contrast checker ran on the sandbox
 against the skill already installed there. No repo re-clone, no
 toolchain re-install (per task order).
 
+
+Next: Appendix D, what could not be verified.
 ## Appendix D — What could NOT be verified
+
+In this appendix you will find, honestly, what could not be verified.
 
 - **Live rendering of the current app in a browser.** This lane read
   code and measured tokens; it did not run the dev server or

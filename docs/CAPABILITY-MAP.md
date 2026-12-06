@@ -45,13 +45,35 @@
 - **Scope note (standing rule):** a guide or blueprint is not an implementation. A passing generator test does not verify custody, recovery, signing, broadcast, transaction construction or mainnet readiness.
 - **Launcher:** `tools/bawa_cli.py` exists on this branch. It provides five main options — Create an HD wallet; Create or Configure a Watch-Only Wallet; Build a Cryptocurrency Wallet Application; Build Cryptocurrency Tools; Security, Recovery and Development — plus `0. Exit`. "Direct" launcher relevance below means direct reuse through this existing launcher, not a proposed integration.
 
+## Who this map is for
+
+This map is for a reader who needs the honest capability picture of the Bawa repository — what the engine, the mainnet tooling, the web and Android starters, the one-prompt builder and the documentation can actually do, and what they cannot. After reading it you will be able to state the capability of each area with its evidence label, find the mainnet-readiness gap, read the honest list of what is not implemented or verified, and use the appendices to check discrepancies and the audit method.
+
+**How to read the dated blocks.** The front matter above is a series of dated update blocks, newest first (2026-12-05 at the top, 2026-11-20 at the bottom). Each block states the gates at one tip and leaves the older blocks as the dated record. The figures at the top are the gates at main `1f8bcb64`; the live bundle is now `index-BXoaQnSf.js` at main `5937f5d4` (see the task note — verify against the live state before relying on a figure here). A guide or blueprint is not an implementation, and `IMPLEMENTED_AND_VERIFIED` is limited to the checks stated.
+
+**Prerequisites.** Familiarity with the repository layout and the evidence labels in AGENTS.md §5 (this file does not define a separate status vocabulary).
+
+## Terminology
+
+- **IMPLEMENTED_AND_VERIFIED:** demonstrated by inspected files or a recorded test/build run, within the stated scope only. It never extends a repository observation into proof of network operation.
+- **DOCUMENTED_NOT_TESTED:** written in a guide or draft, with no execution evidence behind it.
+- **Capability map:** this document — an audit of what the repository can do, area by area, with evidence labels and an honest list of what is not implemented or verified.
+- **Mainnet readiness gap:** the difference between the mainnet-first intent and the actual state (§8).
+- **Dated record:** an older update block left unchanged so the history of a claim can be checked. A dated record is evidence of what was true at its date, not a live statement.
+
 ## Labels used in this map
+
+In this section you will learn the evidence labels this map uses — they follow AGENTS.md §5, and this file defines no separate vocabulary.
 
 Evidence labels follow AGENTS.md §5; this file does not define a separate status vocabulary.
 
 **Scope.** This map covers the HD wallet engine and native-asset mainnet tooling in `Pr3eve6ti2o/bawa` on `panel-rebuild/org-docs`, based on `panel-rebuild/adopt-proper` at `e493720`. The `85b8d47` pin belongs to the historical 2026-11-14 audit. A guide or blueprint is not an implementation. Evidence now includes first-hand verification on 2026-11-20, including executed web Vitest and `tools/hdwallet-gen` `npm test` runs, alongside explicitly dated historical records. `IMPLEMENTED_AND_VERIFIED` is limited to the checks stated; it does not imply complete browser integration or establish Android's executed passing count. `tools/bawa_cli.py` exists: "direct" launcher relevance means direct reuse via that launcher.
 
+
+Next: the HD wallet engine.
 ## 1. HD wallet engine (Trust Wallet Core 4.9.3)
+
+In this section you will learn the capability of the HD wallet engine — Trust Wallet Core 4.9.3 — with its evidence.
 
 **CI context:** `.github/workflows/ci.yml` syntax-checks the engine JS, runs the hdwallet package’s `test/smoke.test.js` and `test/register-links.test.js`, checks TTY refusal, and runs the Python tests cited below. Supplied CI history: 51 runs; latest at `27ff384` passed on 2026-11-13—not an asserted pass at this refresh's base `e493720`.
 
@@ -91,7 +113,11 @@ Evidence labels follow AGENTS.md §5; this file does not define a separate statu
   **Tests/CI:** `test/test_decrypt_seed.py`; CI runs it.  
   Launcher relevance: Direct interactive recovery, preserving terminal-only output by default.
 
+
+Next: the mainnet transaction tooling.
 ## 2. Mainnet transaction tooling (unsigned, signing, guards, fees)
+
+In this section you will learn the capability of the mainnet transaction tooling: unsigned construction, signing, guards and fees.
 
 **Broadcast and funded execution now exist for EVM only.** The first live mainnet send succeeded 2026-11-29 (OP Mainnet, 0.000048964274351392 ETH, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250 — see `docs/DECISIONS.md` §73). Broadcast is implemented for EVM via the single Send tap; non-EVM chains still cannot broadcast, and nothing auto-sends. The `tools/mainnet-*` helpers below remain unsigned/local-signing only.
 
@@ -125,7 +151,11 @@ Evidence labels follow AGENTS.md §5; this file does not define a separate statu
   **Tests/CI:** The unsigned/signing suites above are outside CI; specific stub-test coverage is not supplied.  
   Launcher relevance: Must remain unavailable as a direct action; future implementation requires AI-guided work and external authorisation.
 
+
+Next: the web starter.
 ## 3. Web starter (apps/web)
+
+In this section you will learn the capability of the web starter.
 
 *Scope: `Pr3eve6ti2o/bawa`, working copy at `e493720` (2026-11-20 refresh; the `85b8d47` pin was the 2026-11-14 audit). Tested labels below refer to recorded, limited verification—not tests run in this lane.*
 
@@ -143,7 +173,11 @@ Evidence labels follow AGENTS.md §5; this file does not define a separate statu
 
 - **Resolved test-count discrepancy (2026-11-20):** the first-hand Vitest run executed **457 tests in 40 test files**, all passed, exit 0. This replaces the conflicting 25 versus approximately 117 figures; the upstream 25/25 record remains historical evidence.
 
+
+Next: the Android starter.
 ## 4. Android starter (apps/android)
+
+In this section you will learn the capability of the Android starter.
 
 - **IMPLEMENTED_AND_VERIFIED — watch-only starter scope only.** `apps/android` contains **14 watch-only Compose screens**, a watch-only ViewModel with **xpubs in memory only**, a lock that is **UI state only**, a pure-Kotlin extended-key validator and derivation-policy constants.
   - Stack: Kotlin **1.9.22**, JVM **17**, Gradle wrapper **8.7**, AGP **8.2.2**, Compose BOM **2024.02.00**; compile/min/target SDK **35/33/35**; ZXing **3.5.3**, **QR display only**. Package `com.bawa.wallet`, version **0.1.0**.
@@ -159,7 +193,11 @@ Evidence labels follow AGENTS.md §5; this file does not define a separate statu
 
 - **Toolchain support caveat:** AGP **8.2.2** does not officially support compileSdk **35**; that requires AGP **8.6.0+**. The recorded build proceeds via `android.suppressUnsupportedCompileSdk=35`. Kotlin **1.9.22**’s supported Gradle range tops out at **8.1.1**, while this repository uses **8.7**. A recorded successful build does not make this combination officially supported.
 
+
+Next: the one-prompt builder.
 ## 5. One-prompt builder (scripts/ + ai/ + registry/)
+
+In this section you will learn the capability of the one-prompt builder: the builder and verification tooling, the registry profiles, and the AI routing.
 
 ### Builder and verification tooling
 
@@ -201,7 +239,11 @@ The listed gaps are unimplemented in their stated profile scope; external prereq
 - Documented refusals cover mainnet without separate approval; swaps/staking/bridges; signing/broadcast claims; TON send; unlisted profiles; TON xpub.
 - **Mainnet-default conflict — resolved 2026-11-20 (Lane B):** `AGENTS.md`, `WALLET_BUILDER.md` and the `ai/request-routing.md` scope boundary are now aligned to the owner's **mainnet-first** direction (testnet secondary; mainnet use still needs separate approval and real-funds gates). The code-pinned remnant was closed 2026-11-20 (Lane B): the refusal sentence is now "I cannot support mainnet use without separate approval." in `scripts/classify-request.mjs`, the `ai/request-routing.md` table and all six `tests/classifier.test.mjs` places — the stale "default scope is testnet" clause was dropped because a refused request builds nothing (refusal report, profile null, exit 2). The Web/Android guides remain testnet-framed.
 
+
+Next: the external dependencies and recommended tools.
 ## 6. External dependencies and recommended tools
+
+In this section you will learn the external dependencies and recommended tools this map records.
 
 | Item | Label | Evidence, provenance and limits |
 |---|---|---|
@@ -215,7 +257,11 @@ The listed gaps are unimplemented in their stated profile scope; external prereq
 
 `paulmillr/scure-bip39` is now an implemented dependency via `@scure/bip39` for validation/tests/docs only, not a replacement for wallet-core, and `wevm/viem` is an `apps/web` dependency (`viem` at `2.58.0`) for signing helpers; apart from these and the existing wallet-core dependency, the remaining listed integrations are recommendations only. Adoption does not establish send/broadcast support, and Android has the 4.8.4 AAR (Step 4 done, `f9f312b`) but still no signing/broadcast in the app. The newly adopted items are `@scure/bip39` 2.4.0 in `apps/web/package.json` dependencies, `decimal.js` 10.6.0 and `mnemonic-words` 2.0.0 in its devDependencies (test oracles only — `dinero.js` was removed by the token-verify programme), `bip39` 3.1.2 (`bitcoinjs/bip39`, test oracle only) in its devDependencies, and `mnemonic==0.21` (`trezor/python-mnemonic`, used as a second check in `tools/make_wallet.py`) in `requirements.txt`; `@trustwallet/wallet-core` 4.9.3 remains the only engine dependency, pinned in `tools/hdwallet-gen` and `apps/web`, with the limited evidence scope stated above.
 
+
+Next: the documentation.
 ## 7. Documentation (docs/01–16 + specialist guides)
+
+In this section you will learn the capability and coverage of the documentation itself.
 
 All documents remain guides. Implementation labels below apply only to the named procedure or subset, not the whole document. Test files alone are not treated as passing-run evidence. **—** means the line count was not supplied.
 
@@ -246,7 +292,11 @@ All documents remain guides. Implementation labels below apply only to the named
 
 **Line-count note:** this table's line counts are as of **2026-12-02** (`0a1963f2`), re-counted by fix-audit-2 Lane A; the 2026-12-01 figures they replace are in the git history. `docs/08-security-recovery/README.md` was re-counted on **2026-11-20** at **1,297 lines** (1,313 on 2026-12-01, now 1,315). WEB-GUIDE was re-counted 2026-12-02 (fix-audit-3 Lane C) at **1,291** — the 1,289 figure re-drifted by 2 lines when fix-audit-2 Lane B added lines to WEB-GUIDE in the same merge.
 
+
+Next: the mainnet readiness gap.
 ## 8. Mainnet readiness gap (mainnet-first intent vs actual state)
+
+In this section you will learn the mainnet readiness gap — the difference between the mainnet-first intent and the actual state.
 
 **Existing, bounded components:** BTC/ETH/TRX/TON mainnet derivation; unsigned builders; local **test-only** mainnet signing; guards and fee components. These do **not** establish an operational, funded send path. Builder/signing coverage must not be assumed identical across all four chains.
 
@@ -264,7 +314,11 @@ All documents remain guides. Implementation labels below apply only to the named
 
 **Mainnet readiness is not established.** These are required work items, not a readiness declaration.
 
+
+Next: the honest list.
 ## 9. Not implemented or verified — the honest list
+
+In this section you will find the honest list: what is not implemented or verified, stated plainly.
 
 Labels are scoped to the capability named, not to the wallet as a whole.
 
@@ -290,20 +344,32 @@ Labels are scoped to the capability named, not to the wallet as a whole.
 | TON xpub | — | No TON xpub capability is evidenced; `derive-ton.js` does not establish it. |
 | Chains beyond BTC/ETH/TRX/TON in code | IMPLEMENTED_AND_VERIFIED (wiring scope) | The example wallet wires 87 chains (22 curated + 65 expansion); network operations are verified for btc, eth, trx, ton only. |
 
+
+Next: how to read this map.
 ## 10. How to read this map
+
+In this section you will learn how to read this map — the labels, the dated blocks, and what a claim does and does not prove.
 
 Evidence labels follow AGENTS.md §5; this file does not define a separate status vocabulary.
 
 **Standing rule:** A passing generator test does **not** verify custody, recovery, signing, broadcast, transaction construction or mainnet readiness.
 
+
+Next: Appendix A, the discrepancies.
 ## Appendix A — Discrepancies (resolved and unresolved; do not treat the unresolved one as settled)
+
+In this appendix you will find the discrepancies, resolved and unresolved — and the unresolved one is not to be treated as settled.
 
 1. **RESOLVED — web executed test count.** The first-hand **2026-11-20** Vitest run covered **40 test files**: **457 tests passed**, **exit 0**. This establishes the current executed count in place of the conflicting 25 versus approximately 117 figures. The upstream 25/25 record remains historical evidence. (Correction 2026-12-02, fix-audit-2 Lane A: this item previously said 51 files / 669 passed + 1 skipped. That figure is irreconcilable with the 2026-11-20 tree — `git ls-tree` at `e493720` lists exactly 40 `*.test.*` files under `apps/web`, and the 457/40 run is corroborated by the 2026-11-20 Lane C report, the CHANGELOG entry and `docs/archive/branch-doc-status.md`. The 669/51 claim is deleted here and corrected in `registry/profiles.json` (web-wallet security note) to match.)
 2. **OPEN — Android annotation count versus executed passing count.** Grep on **2026-11-20** re-counted **57 `@Test` annotations** across the same **five Kotlin test files**: `ConfirmationPolicyTest` 24; `DerivationPolicyTest` 7; `ExtendedKeyValidatorTest` 18; `WalletViewModelTest` 5; `ImportWalletAddButtonTest` 3. These are **annotation counts, not executed passes**. The executed passing count remains **unknown**: the Android SDK is installed (2026-11-27) and a Gradle debug build succeeds; the executed passing test count remains unknown because the unit tests have not been run yet. The earlier 17-test figure is not confirmed by this annotation re-count. (Correction 2026-12-01, docs-refresh Lane D: resolved — 267 tests executed, 0 failures, on-device (Phase 1C, emulator AVD p1c); the annotation count is 295 `@Test` across 26 files at main `41091d58`. Correction 2026-12-02, fix-audit-2 Lane A: the annotation count is now 318 `@Test` across 28 `*Test.kt` files at main `0a1963f2`, executed 318/318 ×2, 0 failures.)
 3. **RESOLVED for `docs/11` — historical reference engine versus current tool pin.** `docs/11-trust-wallet-and-independent-verification/README.md` explicitly frames **4.9.2** as the historical reference engine; line 129 plainly states that the current tool pin is **4.9.3**. These are not conflicting current pins. The Android guide's **4.9.2** remains an explicitly framed testnet source-build pin. Its separate "no Gradle build, no APK" claim is stale: **an APK was built and run on an emulator**. That build/run evidence does not establish Android's executed passing test count.
 4. **RESOLVED — main-branch tool pin.** Reading `origin/main:tools/hdwallet-gen/package.json` on **2026-11-20** verified that main pins wallet-core **4.9.3**. The claim that main pins **4.8.4** is stale.
 
+
+Next: Appendix B, the audit method.
 ## Appendix B — Audit method and Sol calls (lane D1)
+
+In this appendix you will find the audit method and the Sol calls the lane made.
 
 - VM reachability proved first: worktree HEAD `85b8d47`, clean tree, before any model call.
 - 4 Sol calls (gpt-6.1-sol, API 2, reasoning max, via `/home/boxd/workspace/bawa-dx/D1-audit/mcp-chat-sol-api2.mjs`); prompts and answers saved verbatim in this lane dir (`prompt-0*.md`, `sol-0*.md`). Call log: `RUN-LOG.jsonl`.
