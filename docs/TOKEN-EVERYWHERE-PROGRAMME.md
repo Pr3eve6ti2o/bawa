@@ -317,6 +317,9 @@ Evidence: `/home/boxd/workspace/bawa-token-merge-cdp/` on gray-pinee.
    (wallet's own ETH address, SUSHI seeded): row "SushiToken✓ Verified
    SUSHI · Ethereum · 0x6B35…0fE2 Zero balance $0.155294 per SUSHI" at
    1440 and 390.
+
+(Correction 2026-12-06, Deep Audit 2 follow-up: the Verified marks described in items 1–2 were removed from dashboard rows, asset detail and the Send/Receive pickers — the UI + Docs 20h programme (§5.3) removed them from list rows and asset detail, and the Deep Audit 2 follow-up removed the rest. The mark now lives only in the Add Token flow. The PASS verdicts above were true for the build verified here and are kept as the dated record.)
+
 3. **Token Receive URIs — PASS** (QR decoded with jsQR, exact match to
    title). SOL USDC:
    `solana:CgMn8LhZGnkvrDcv64N88kZJq5p29Fu5xrG6uCoFrpLE?amount=25&spl-token=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`

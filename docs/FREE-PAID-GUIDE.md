@@ -1,7 +1,7 @@
 # Free or Paid — the whole guide, both ways
 
 > **Written:** 2026-12-05, Bawa UI + Docs 20h programme, Lane D (docs), hands-on, 0 Sol calls.
-> **Checked against:** the code at main `506b5d7f` (`apps/web/src/wallet/chains.ts`, `apps/web/src/wallet/adapters/`, `registry/chains.json`, `registry/capabilities.json`) and the live wallet (live site serves `index-BkxK6gTz.js`).
+> **Checked against:** the code at main `e3b89f10` (`apps/web/src/wallet/chains.ts`, `apps/web/src/wallet/adapters/`, `registry/chains.json`, `registry/capabilities.json`) and the live wallet (live site serves `index-C4hFKQHl.js`).
 > **Folded in 2026-12-05 (Lane DF):** Lane R research record — the gas-fee-optimizer verdict (§2.4) and the DeFiLlama Free rows (§2.9). The CoinGecko, DexScreener, Etherscan-free-tier, Ankr and NodeReal rows were verified against R and needed no change. awesome-coins and Luxas do not appear in this guide; their negative verdicts are recorded in Sources, and the per-finding record is in the Lane DF section report.
 > **What this guide is:** every step of building and running a Bawa wallet, written twice — once for someone with no money to spend (Free) and once for someone who can pay (Paid). No step ends in a dead end. No step says "sign up for X" without saying whether X is free.
 > **Prices and limits:** every figure names its check date. A figure older than its check date, or changed on the provider's page, needs a re-check before you rely on it. Never pay from a figure in this guide without opening the provider's own pricing page first.
@@ -325,7 +325,7 @@ Do these in order. Do not jump to paying.
 
 ## 7. What the live wallet actually uses — checked, not claimed
 
-Checked against the code at main `506b5d7f` and the live site (serves `index-BkxK6gTz.js`):
+Checked against the code at main `e3b89f10` and the live site (serves `index-C4hFKQHl.js`):
 
 - **30 payable chains.** 28 via verified keyless indexers, 2 via keyed ones (BSC via NodeReal, Base via Ankr). The other 57 chains can receive; they cannot be checked on a payment page, so the merchant picker never offers them.
 - **No key is ever invented.** When `VITE_NODEREAL_API_KEY` or `VITE_ANKR_API_KEY` is empty, the adapter reports history `unavailable` with an honest "not set up yet" reason. The same holds for every Buy provider and for the Relay proxy. A missing key is a visible state, never a silent failure.
