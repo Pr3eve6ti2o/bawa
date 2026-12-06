@@ -784,14 +784,16 @@ describe('security settings screen', () => {
         '#change-current-password',
       ) as HTMLInputElement;
       expect(current.type).toBe('password');
+      const firstToggle = toggles[0];
+      expect(firstToggle).not.toBeUndefined();
       await act(async () => {
-        toggles[0].click();
+        firstToggle?.click();
       });
       expect(
         (mounted.div.querySelector('#change-current-password') as HTMLInputElement)
           .type,
       ).toBe('text');
-      expect(toggles[0].getAttribute('aria-label')).toBe('Hide current password');
+      expect(firstToggle?.getAttribute('aria-label')).toBe('Hide current password');
     } finally {
       await mounted.cleanup();
     }
