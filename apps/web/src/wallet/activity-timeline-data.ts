@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at ea0a6a16533c447f675477497ba191df73f19390 (through 2026-12-06). Days are calendar days (author date);
+// Source: git history at 72f0dae99a4a39a77870e26e367c13f6d50a8315 (through 2026-12-06). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,7 +12,7 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "ea0a6a16533c447f675477497ba191df73f19390",
+  "generatedFrom": "72f0dae99a4a39a77870e26e367c13f6d50a8315",
   "generatedAt": "2026-12-06",
   "days": [
     {
@@ -695,25 +695,25 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-06",
-      "commits": 13,
-      "filesChanged": 28,
-      "insertions": 1158,
-      "deletions": 180,
+      "commits": 18,
+      "filesChanged": 55,
+      "insertions": 2506,
+      "deletions": 406,
       "labels": [
         {
           "label": "Security",
-          "commits": 2
+          "commits": 3
         },
         {
           "label": "Token verification",
-          "commits": 2
+          "commits": 3
         },
         {
-          "label": "Deep Audit 2 (Batch 4): asset-detail filter…",
+          "label": "A-F13: batch the balance fan-out — fresh-cache…",
           "commits": 1
         },
         {
-          "label": "Deep Audit 2 (Batch 4): show/hide toggles on…",
+          "label": "Deep Audit 2 (Batch 4): asset-detail filter…",
           "commits": 1
         }
       ]
