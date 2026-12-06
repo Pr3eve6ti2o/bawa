@@ -508,18 +508,29 @@ describe('NetworkSelectionScreen — RPC endpoints (UI/UX fixes, item 19)', () =
       expect(eth.textContent).toContain('Backup');
       // Phase 11, Lane F: the Bitcoin row only exists where the
       // template offers Bitcoin — the Ethereum row above is always
-      // present, and the Dogecoin note is static text.
+      // present. (Deep Audit 2, C-F12: the Dogecoin note is no
+      // longer static text under every chain.)
       if (templateAllowsChain('btc')) {
         await selectRpcChain(mounted, 'Bitcoin');
         const btc = rowFor(mounted, 'Bitcoin');
         expect(btc.textContent).toContain('mempool.space');
         expect(btc.textContent).toContain('blockstream.info');
       }
-      // Dogecoin keeps its built-in pair and takes no custom RPC.
-      // Lane X (Lane D #135): "Dogecoin: built-in failover, no custom RPC."
-      expect(mounted.div.textContent).toContain(
+      // Deep Audit 2 (C-F12): the Dogecoin note is Dogecoin-only —
+      // it used to show under every chain in the RPC picker. Dogecoin
+      // is not an RPC-managed chain (its adapters do not consume
+      // resolveRpcEndpoints), so it can never be the selection and
+      // the note shows for no chain here; assert it stays absent
+      // for the Ethereum default and for Bitcoin.
+      expect(mounted.div.textContent).not.toContain(
         'Dogecoin: built-in failover, no custom RPC.',
       );
+      if (templateAllowsChain('btc')) {
+        await selectRpcChain(mounted, 'Bitcoin');
+        expect(mounted.div.textContent).not.toContain(
+          'Dogecoin: built-in failover, no custom RPC.',
+        );
+      }
     } finally {
       await mounted.cleanup();
     }

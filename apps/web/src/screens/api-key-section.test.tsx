@@ -523,7 +523,7 @@ describe('ApiKeySection', () => {
     }
   });
 
-  it('verifies the current key, then clears the pasted value', async () => {
+  it('verifies the current key and keeps the pasted value', async () => {
     setWallet('unlocked');
     setIssued(KEY_A);
     setVerify(true);
@@ -549,8 +549,10 @@ describe('ApiKeySection', () => {
       expect(mounted.div.textContent).toContain(
         'This matches your current API key.',
       );
-      // The pasted key lives in memory only for the check itself.
-      expect(input.value).toBe('');
+      // Deep Audit 2 (C-F11): the pasted key stays in the input
+      // after the check — clearing it left the result
+      // unattributable and forced a re-paste to check again.
+      expect(input.value).toBe(KEY_A);
     } finally {
       await mounted.cleanup();
     }
@@ -577,8 +579,10 @@ describe('ApiKeySection', () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
       expect(verifyApiKeyForVault).toHaveBeenCalledWith(KEY_B);
+      // Deep Audit 2 (C-F11): the mismatch names the checked key by
+      // its ends, so the result is attributable to what was pasted.
       expect(mounted.div.textContent).toContain(
-        'This does not match your current API key.',
+        'bwk_…0002 does not match your current API key.',
       );
       expect(mounted.div.textContent).toContain(
         'It may be an old key from before a regeneration, or from a different phrase.',
@@ -724,7 +728,10 @@ describe('ApiKeySection', () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
       expect(mounted.div.textContent).toContain('Could not check the key.');
-      expect(input.value).toBe('');
+      // Deep Audit 2 (C-F11): the pasted key stays in the input
+      // after a failed check too, so it can be checked again
+      // without re-pasting.
+      expect(input.value).toBe(KEY_A);
     } finally {
       await mounted.cleanup();
     }
