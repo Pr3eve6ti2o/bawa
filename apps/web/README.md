@@ -1,17 +1,35 @@
 # Bawa Web starter
 
-This is the Web starter for Bawa AI Wallet Builder, built on the vendored token-ui
-foundation. It supports in-browser wallet generation and recovery, watch-only import,
-offline signing with broadcast for EVM chains via a single Send tap, and read-only balances and transaction history
-via chain adapters. Prices come from CoinGecko, with DexScreener and TonAPI as fallback for tokens CoinGecko does not list, so there is a portfolio fiat total.
-Secrets never leave the browser.
+This is the Web starter for Bawa AI Wallet Builder, built on the vendored
+token-ui foundation. It supports in-browser wallet generation and recovery,
+watch-only import, offline signing with broadcast for EVM chains via a
+single Send tap, and read-only balances and transaction history via chain
+adapters. Prices come from CoinGecko, with DexScreener and TonAPI as
+fallback for tokens CoinGecko does not list, so there is a portfolio fiat
+total. Secrets never leave the browser.
 
-It ships with 87 chains (22 enabled by default); the list is `SUPPORTED_CHAINS` in `src/wallet/chains.ts`. The guide covers the full Trust Wallet Core registry of 168 chains, and this wallet supports 87 of them.
+It ships with 87 chains (22 enabled by default); the list is
+`SUPPORTED_CHAINS` in `src/wallet/chains.ts`. The guide covers the full
+Trust Wallet Core registry of 168 chains, and this wallet supports 87 of
+them.
+
+## Contents
+
+- [Install, develop, build and test](#install-develop-build-and-test)
+- [What works](#what-works)
+- [Derivation policy](#derivation-policy)
+- [What works, what is mock, and what is unavailable](#what-works-what-is-mock-and-what-is-unavailable)
+- [Security notes](#security-notes)
+- [File map](#file-map)
+- [Evidence](#evidence)
+- [Where to look next](#where-to-look-next)
 
 ## Install, develop, build and test
 
-Use Node.js `>=22 <23`. The range is enforced: `apps/web/.npmrc` sets `engine-strict=true`, so `npm ci` fails with `EBADENGINE` on any other Node release. The package is `@bawa/web` and is private. Run these commands from the
-repository root:
+Use Node.js `>=22 <23`. The range is enforced: `apps/web/.npmrc` sets
+`engine-strict=true`, so `npm ci` fails with `EBADENGINE` on any other
+Node release. The package is `@bawa/web` and is private. Run these
+commands from the repository root:
 
     cd apps/web
     npm ci
@@ -19,36 +37,65 @@ repository root:
     npm run build
     npm test
 
-`build` runs `copy-wasm` (serves `wallet-core.wasm` from `public/`), `tsc --noEmit`, `vite build` and the palette audit; `test` runs `vitest run`. Also available:
-`npm run preview`, `npm run typecheck` and `npm run clean`.
+`build` runs `copy-wasm` (serves `wallet-core.wasm` from `public/`),
+`tsc --noEmit`, `vite build` and the palette audit; `test` runs
+`vitest run`. Also available: `npm run preview`, `npm run typecheck` and
+`npm run clean`.
 
-The stack is React 19, react-router 7, Vite 8, Tailwind 4, TypeScript 5.9 and Vitest 4.
-Keep the repository checkout intact: `@bawa/contracts` is a local `file:` dependency.
+The stack is React 19, react-router 7, Vite 8, Tailwind 4, TypeScript 5.9
+and Vitest 4. Keep the repository checkout intact: `@bawa/contracts` is a
+local `file:` dependency.
 
 ## What works
 
 - Import one extended public key (xpub) per chain for BTC, ETH and TRX.
   Keys are validated before storage.
 - Import a TON public address for watch-only access.
-- Derive the first five addresses per chain for BTC, ETH and TRX, at indices 0–4,
-  in the browser.
-  The engine is `@trustwallet/wallet-core` 4.9.3, loaded as WASM.
-  Derivation uses `HDWallet.getPublicKeyFromExtended` and
+- Derive the first five addresses per chain for BTC, ETH and TRX, at
+  indices 0–4, in the browser. The engine is `@trustwallet/wallet-core`
+  4.9.3, loaded as WASM. Derivation uses
+  `HDWallet.getPublicKeyFromExtended` and
   `CoinTypeExt.deriveAddressFromPublicKey`.
-- Display a derived address on the Receive screen with a QR code using `qrcode.react`.
-- Receive rotation with discovery (W-03, 2026-11-30): "New address" on Receive derives the next HD receive index; the dashboard total, history and token totals aggregate the main address and every discovered receive address, and Send offers a From-address picker so a send can spend from any of them (one address funds one send). "Check for payments to older addresses" scans past the highest known index up to the BIP-44 gap limit of 20 unused addresses. Discovery is mainnet-only.
-- Navigate all 22 screens, with mock data and unavailable actions labelled as such.
+- Display a derived address on the Receive screen with a QR code using
+  `qrcode.react`.
+- Receive rotation with discovery (W-03, 2026-11-30): "New address" on
+  Receive derives the next HD receive index; the dashboard total, history
+  and token totals aggregate the main address and every discovered receive
+  address, and Send offers a From-address picker so a send can spend from
+  any of them (one address funds one send). "Check for payments to older
+  addresses" scans past the highest known index up to the BIP-44 gap
+  limit of 20 unused addresses. Discovery is mainnet-only.
+- Navigate all 22 screens, with mock data and unavailable actions labelled
+  as such.
 
-The screens are `dashboard`, `welcome`, `create-wallet`, `import-wallet`, `mnemonic-backup`,
-`asset-list`, `asset-detail`, `receive`, `send`, `swap`, `transaction-history`,
-`transaction-detail`, `track-transaction`, `network-selection`, `wallet-management`,
-`address-book`, `price-alerts`, `security-settings`, `lock`, `activity-timeline`, `payment-page`
-and `payment-create` (routes counted first-hand in `src/app/app.tsx` at main `d436dfe3` (2026-12-04, fix-remainders R1-pins lane, re-counted — still 26; was the merged fix-audit-3 tip `9a8c5477`, 2026-12-03, final re-pin pass; was the fix-audit-3-b tip; re-counted 2026-12-04 at main `a3a9a246`, docs-refresh-2 — still 26) — 26 `<Route>`
-elements: the layout parent, 24 leaf routes and the top-level `/pay` route; the 28 figure counted the `<Routes>` container and `<RouteSkeleton>` as well. `backup-shares` is a redirect to `mnemonic-backup`, not a separate screen — the earlier 23-screen count counted it. The `/alerts` screen arrived with the survey follow-through, `docs/DECISIONS.md` §75; the `/pay` and `/pay/create` screens and the activity timeline arrived with the UI/UX next-phase programme, `docs/CREATE-THIS-SPEC.md` §32; the 14-screen contract in `docs/14` §5.1 is the
-starting point, and the app has since grown past it). A screen's presence does
-not mean its underlying wallet operation is implemented.
+The screens are `dashboard`, `welcome`, `create-wallet`, `import-wallet`,
+`mnemonic-backup`, `asset-list`, `asset-detail`, `receive`, `send`, `swap`,
+`transaction-history`, `transaction-detail`, `track-transaction`,
+`network-selection`, `wallet-management`, `address-book`, `price-alerts`,
+`security-settings`, `lock`, `activity-timeline`, `payment-page` and
+`payment-create`.
 
-Derivation policy, where `i` is the address index:
+**Route count, corrected.** The source text of this file said 26
+`<Route>` elements. Re-counted first-hand at main `5937f5d4` (this lane),
+`src/app/app.tsx` declares **28 `<Route>` elements**. The earlier
+26-route note (counted at main `d436dfe3`, 2026-12-04, fix-remainders
+R1-pins lane; re-counted at main `a3a9a246`, docs-refresh-2 — still 26;
+was the merged fix-audit-3 tip `9a8c5477`, 2026-12-03, final re-pin pass;
+was the fix-audit-3-b tip) described 26 as the layout parent, 24 leaf
+routes and the top-level `/pay` route; the 28 figure counted the
+`<Routes>` container and `<RouteSkeleton>` as well. `backup-shares` is a
+redirect to `mnemonic-backup`, not a separate screen — the earlier
+23-screen count counted it. The `/alerts` screen arrived with the survey
+follow-through, `docs/DECISIONS.md` §75; the `/pay` and `/pay/create`
+screens and the activity timeline arrived with the UI/UX next-phase
+programme, `docs/CREATE-THIS-SPEC.md` §32; the 14-screen contract in
+`docs/14` §5.1 is the starting point, and the app has since grown past
+it. A screen's presence does not mean its underlying wallet operation is
+implemented.
+
+## Derivation policy
+
+Where `i` is the address index:
 
 | Chain | Path |
 | --- | --- |
@@ -56,69 +103,183 @@ Derivation policy, where `i` is the address index:
 | ETH | `m/44'/60'/0'/0/i` |
 | TRX | `m/44'/195'/0'/0/i` |
 
+TON is derived at `m/44'/607'/0'` (V4 R2) — see the TON entry below.
+
 ## What works, what is mock, and what is unavailable
 
-- **Balances and transaction history:** live data from the pinned providers, not mock values; they surface as unavailable or error when a provider cannot be reached, never as invented figures. **Prices:** live from CoinGecko, with DexScreener and TonAPI as fallback for tokens CoinGecko does not list, so there is a portfolio fiat total.
-- **Sending:** offline signing is implemented for the EVM chains (ETH, BSC and the other EVM chains), BTC, TRX and TON using the vault key via Trust Wallet Core `AnySigner.sign`, and for SOL and SPL tokens via `@solana/web3.js`.
-  Broadcast is implemented for EVM chains (`broadcastSigned`, tapped via a single Send tap on the Review screen — the two-step "Sign offline" → "Send now" flow is gone, `docs/DECISIONS.md` §73); non-EVM chains still cannot broadcast. Nothing auto-sends; no secrets leave the browser. The first live mainnet send succeeded 2026-11-29 (OP Mainnet, 0.000048964274351392 ETH, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250 — see `docs/DECISIONS.md` §73 "Live validation").
-  EVM sends sign EIP-1559 (type 2) with the picked tier's max fee and priority fee — legacy type 0 only on chains the registry flags legacy-only (Theta) or when the fee market reports no priority fee — and the fee preview calls `eth_estimateGas` (plus a 20% margin, capped at 10,000,000 gas) instead of a fixed 21,000/100,000 limit, so the fee shown is the max the transaction can pay (see `docs/web-wallet/WEB-GUIDE.md` §F).
-- **Swaps:** the `/swap` screen executes real swaps (`docs/DECISIONS.md` §74): LI.FI cross-chain + same-chain quotes and Velora same-chain EVM quotes, exact-amount ERC-20 approval, offline signing, broadcast → submitted → confirmed with an explorer link, and STON.fi TON broadcast through TonCenter; gas.zip refuel is now a real deposit transaction, not quotes-only; Swap recognises watch-only wallets for quoting (execution stays vault-only) and refreshes the token balance on Swap. The Add Token flow is a two-step add with a pre-add preview (name, icon, ticker, verification state, chain, full contract, live price, real on-chain balance). Relay quotes-first stays behind a configurable proxy and is "Not set up yet" until the owner supplies a key.
-- **Wallet creation in the browser:** available. The create-wallet screen generates a mnemonic, and the mnemonic-backup screen shows it for write-down.
-  The repository tools [`tools/make_wallet.py`](../../tools/make_wallet.py) or [`tools/hdwallet-gen/generate.js`](../../tools/hdwallet-gen/generate.js) remain alternatives outside the browser; import only their extended public keys, never secret output.
-  No secrets leave the browser; signing stays offline and nothing is sent until you tap Send.
-- **TON:** derived at `m/44'/607'/0'` (V4 R2), with balance/history adapters and offline signing; watch-only public-address import remains an option.
-  Broadcast on TON is not implemented; no secrets leave the browser.
-- **WalletConnect:** removed in the providers programme (2026-11-26). Connecting Bawa to dApps needs a free Reown Cloud project ID, which has not been set up — without one the relay never connects, so the screen, its client modules and the `@walletconnect/*` dependencies were removed rather than shipped dead. No keys or funds are affected. To bring it back later: create a free account at <https://cloud.reown.com>, create a project, copy the project ID into `VITE_WALLETCONNECT_PROJECT_ID`, and restore the WalletConnect files from git history. The Security screen carries the same note in the app.
-- **Buying with fiat (Coinbase Onramp, Lane D 2026-11-25):** the dashboard Buy tile and the Receive Buy panel (`/receive?buy=1`, the `/send?scan=1` precedent) wire Coinbase Onramp: the widget opens as a pop-up for the wallet's addresses on the ten Coinbase destination networks (Bitcoin, Ethereum, Solana, Base, Optimism, Arbitrum, Polygon, Avalanche, BNB Chain, TRON); Coinbase sets the price, fees, payment methods and regional availability. The panel shows the first deliverable address the purchase lands on by default — the widget itself is the network picker. There is deliberately no in-app success/exit feedback: a message listener plus its outcome states cost ~1 KB against 1,002,431 B of headroom (2026-12-04), and the purchase is completed and confirmed inside the Coinbase pop-up, with the delivery showing up as a normal incoming transaction. The widget URL is built in [`src/wallet/onramp.ts`](src/wallet/onramp.ts) as a faithful port of the SDK's `generateOnRampURL` (`@coinbase/cbpay-js` 2.4.0, MIT) — the SDK itself is NOT bundled, because its whole 7.3 KB survives the build (no `sideEffects: false`, and Vite's per-module override defeats both a treeshake rule and a `resolveId` plugin; three builds proved it) against 1,002,431 B of headroom (2026-12-04), and a separate `/buy` route is not built — the Buy UI lives in the Receive screen reusing its components. A second entry point on the Receive details step was cut — the dashboard tile is the one entry point. Parity tests mirror the SDK's own URL vectors. **Not live yet:** buying needs Coinbase Onramp onboarding and the public project ID as `VITE_COINBASE_ONRAMP_APP_ID` at build time — without it the Buy panel says so plainly and offers no purchase. A live purchase has not been verified (no onboarding/keys exist yet). The Buy panel now also offers a provider picker (Ramp, MoonPay, Onramper, Banxa Referral, Transak, Mercuryo), each row stating which keys it needs and where they live; providers whose keys the owner has not provided show as not set up yet.
+- **Balances and transaction history:** live data from the pinned
+  providers, not mock values; they surface as unavailable or error when a
+  provider cannot be reached, never as invented figures. **Prices:** live
+  from CoinGecko, with DexScreener and TonAPI as fallback for tokens
+  CoinGecko does not list, so there is a portfolio fiat total.
+- **Sending:** offline signing is implemented for the EVM chains (ETH,
+  BSC and the other EVM chains), BTC, TRX and TON using the vault key via
+  Trust Wallet Core `AnySigner.sign`, and for SOL and SPL tokens via
+  `@solana/web3.js`. Broadcast is implemented for EVM chains
+  (`broadcastSigned`, tapped via a single Send tap on the Review screen —
+  the two-step "Sign offline" → "Send now" flow is gone,
+  `docs/DECISIONS.md` §73); non-EVM chains still cannot broadcast.
+  Nothing auto-sends; no secrets leave the browser. The first live
+  mainnet send succeeded 2026-11-29 (OP Mainnet, 0.000048964274351392 ETH,
+  tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`,
+  block 160,185,250 — see `docs/DECISIONS.md` §73 "Live validation").
+  EVM sends sign EIP-1559 (type 2) with the picked tier's max fee and
+  priority fee — legacy type 0 only on chains the registry flags
+  legacy-only (Theta) or when the fee market reports no priority fee —
+  and the fee preview calls `eth_estimateGas` (plus a 20% margin, capped
+  at 10,000,000 gas) instead of a fixed 21,000/100,000 limit, so the fee
+  shown is the max the transaction can pay (see
+  `docs/web-wallet/WEB-GUIDE.md` §F).
+- **Swaps:** the `/swap` screen executes real swaps (`docs/DECISIONS.md`
+  §74): LI.FI cross-chain + same-chain quotes and Velora same-chain EVM
+  quotes, exact-amount ERC-20 approval, offline signing, broadcast →
+  submitted → confirmed with an explorer link, and STON.fi TON broadcast
+  through TonCenter; gas.zip refuel is now a real deposit transaction,
+  not quotes-only; Swap recognises watch-only wallets for quoting
+  (execution stays vault-only) and refreshes the token balance on Swap.
+  The Add Token flow is a two-step add with a pre-add preview (name, icon,
+  ticker, verification state, chain, full contract, live price, real
+  on-chain balance). Relay quotes-first stays behind a configurable proxy
+  and is "Not set up yet" until the owner supplies a key.
+- **Wallet creation in the browser:** available. The create-wallet screen
+  generates a mnemonic, and the mnemonic-backup screen shows it for
+  write-down. The repository tools
+  [`tools/make_wallet.py`](../../tools/make_wallet.py) or
+  [`tools/hdwallet-gen/generate.js`](../../tools/hdwallet-gen/generate.js)
+  remain alternatives outside the browser; import only their extended
+  public keys, never secret output. No secrets leave the browser; signing
+  stays offline and nothing is sent until you tap Send.
+- **TON:** derived at `m/44'/607'/0'` (V4 R2), with balance/history
+  adapters and offline signing; watch-only public-address import remains
+  an option. Broadcast on TON is not implemented; no secrets leave the
+  browser.
+- **WalletConnect:** removed in the providers programme (2026-11-26).
+  Connecting Bawa to dApps needs a free Reown Cloud project ID, which has
+  not been set up — without one the relay never connects, so the screen,
+  its client modules and the `@walletconnect/*` dependencies were removed
+  rather than shipped dead. No keys or funds are affected. To bring it
+  back later: create a free account at <https://cloud.reown.com>, create a
+  project, copy the project ID into `VITE_WALLETCONNECT_PROJECT_ID`, and
+  restore the WalletConnect files from git history. The Security screen
+  carries the same note in the app.
+- **Buying with fiat (Coinbase Onramp, Lane D 2026-11-25):** the dashboard
+  Buy tile and the Receive Buy panel (`/receive?buy=1`, the
+  `/send?scan=1` precedent) wire Coinbase Onramp: the widget opens as a
+  pop-up for the wallet's addresses on the ten Coinbase destination
+  networks (Bitcoin, Ethereum, Solana, Base, Optimism, Arbitrum, Polygon,
+  Avalanche, BNB Chain, TRON); Coinbase sets the price, fees, payment
+  methods and regional availability. The panel shows the first
+  deliverable address the purchase lands on by default — the widget
+  itself is the network picker. There is deliberately no in-app
+  success/exit feedback: a message listener plus its outcome states cost
+  ~1 KB against 1,002,431 B of headroom (2026-12-04), and the purchase is
+  completed and confirmed inside the Coinbase pop-up, with the delivery
+  showing up as a normal incoming transaction. The widget URL is built in
+  [`src/wallet/onramp.ts`](src/wallet/onramp.ts) as a faithful port of
+  the SDK's `generateOnRampURL` (`@coinbase/cbpay-js` 2.4.0, MIT) — the
+  SDK itself is NOT bundled, because its whole 7.3 KB survives the build
+  (no `sideEffects: false`, and Vite's per-module override defeats both a
+  treeshake rule and a `resolveId` plugin; three builds proved it)
+  against 1,002,431 B of headroom (2026-12-04), and a separate `/buy`
+  route is not built — the Buy UI lives in the Receive screen reusing its
+  components. A second entry point on the Receive details step was cut —
+  the dashboard tile is the one entry point. Parity tests mirror the
+  SDK's own URL vectors. **Not live yet:** buying needs Coinbase Onramp
+  onboarding and the public project ID as `VITE_COINBASE_ONRAMP_APP_ID`
+  at build time — without it the Buy panel says so plainly and offers no
+  purchase. A live purchase has not been verified (no onboarding/keys
+  exist yet). The Buy panel now also offers a provider picker (Ramp,
+  MoonPay, Onramper, Banxa Referral, Transak, Mercuryo), each row stating
+  which keys it needs and where they live; providers whose keys the owner
+  has not provided show as not set up yet.
 
 ## Security notes
 
 - The app passes public data only to the engine boundary, never secrets.
-- Before any WASM call, [`src/engine/boundary.ts`](src/engine/boundary.ts) validates
-  Base58Check encoding and checksum, rejects private extended keys, enforces a per-chain
-  version allow-list and validates the secp256k1 point.
-- [`src/state/wallet-context.tsx`](src/state/wallet-context.tsx) stores xpubs in `localStorage`:
-  public data only. Xpubs can still link addresses, so treat them as privacy-sensitive.
-  Derived addresses remain in memory.
-- The vault is a password-only encrypted local vault (BIP-39 24 words, AES-256-GCM, PBKDF2 600k), and the lock is real when auto-lock is enabled. Auto-lock is optional and OFF by default — a toggle plus a duration on `/security`; when enabled the vault locks after the chosen period and unlocking needs the password. The password itself is optional: a vault created without one opens at boot with no prompt and never locks, and anyone with the device can open it. No derived key is ever stored — the old auto-unlock mechanism that persisted the raw key in `localStorage` was removed (owner order 2026-11-28). The create/import screens also offer an optional BIP-39 passphrase (sometimes called the 25th word): it is never stored, it is not the vault password, and the same 24 words with a different passphrase — or none — open a different wallet (`docs/CREATE-THIS-SPEC.md` §4).
-- No secrets reach telemetry or any provider: there is no telemetry and no provider.
-- Mainnet-first in direction (ADR-0003), with read-only mainnet data via adapters.
-  Broadcast is implemented for EVM chains via a single Send tap (`docs/DECISIONS.md` §73); non-EVM chains still cannot broadcast, and nothing auto-sends. Mainnet use requires separate approval and real-funds gates.
-  The derivation paths are not a network-enforcement mechanism.
-- Content-Security-Policy (T47): `src/app/security-headers.ts` is the single source
-  of truth. The strict policy (`script-src 'self' 'wasm-unsafe-eval'`, no inline
-  scripts except the frame-buster in `index.html`, `object-src 'none'`,
-  `frame-ancestors 'none'`) is served as an HTTP header by `vite preview` and
-  injected as a `<meta>` tag into `dist/index.html` at build time only — Vite dev
-  injects an inline react-refresh preamble, so a source-level meta tag would break
-  `npm run dev`. The meta carries the same policy minus `frame-ancestors 'none'`,
-  which a `<meta>` tag cannot set (browsers ignore it and log a console error).
-  Any production host serving `dist/` must send the same `Content-Security-Policy`
-  header (plus `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`);
-  GitHub Pages sends no custom headers, so the Pages deployment has no enforceable
-  `frame-ancestors`. Its only framing defence is the frame-buster: under meta-only
-  delivery the inline script runs (a meta CSP does not govern a script above it)
-  and, when framed, hides the whole page — the bust-out itself no longer works in
-  current Chrome, which blocks a cross-origin top-level navigation with no user
-  gesture (DECISIONS §50). Where headers are served the header CSP blocks the
-  inline script instead (one console error per load under `vite preview`) and
-  framing is blocked by `frame-ancestors` / `X-Frame-Options`.
-- Service worker (app shell, `scripts/sw-template.mjs` → `dist/sw.js`): navigations serve the cached shell unless the network shell body differs, in which case the fresh shell serves at once — a user never runs the previous shell once after a security fix while online (the wait for that proof is bounded at 2 s; past it, or offline, the cached shell serves). Hashed assets are cache-first; no API data is cached.
-- WASM integrity (T47): `scripts/copy-wasm.mjs` refuses to copy a wallet-core.wasm
-  whose SHA-256 differs from the published @trustwallet/wallet-core@4.9.3 pin in
-  `scripts/wasm-integrity.mjs`. Bump the pin from the new published tarball only.
+- Before any WASM call, [`src/engine/boundary.ts`](src/engine/boundary.ts)
+  validates Base58Check encoding and checksum, rejects private extended
+  keys, enforces a per-chain version allow-list and validates the
+  secp256k1 point.
+- [`src/state/wallet-context.tsx`](src/state/wallet-context.tsx) stores
+  xpubs in `localStorage`: public data only. Xpubs can still link
+  addresses, so treat them as privacy-sensitive. Derived addresses remain
+  in memory.
+- The vault is a password-only encrypted local vault (BIP-39 24 words,
+  AES-256-GCM, PBKDF2 600k), and the lock is real when auto-lock is
+  enabled. Auto-lock is optional and OFF by default — a toggle plus a
+  duration on `/security`; when enabled the vault locks after the chosen
+  period and unlocking needs the password. The password itself is
+  optional: a vault created without one opens at boot with no prompt and
+  never locks, and anyone with the device can open it. No derived key is
+  ever stored — the old auto-unlock mechanism that persisted the raw key
+  in `localStorage` was removed (owner order 2026-11-28). The
+  create/import screens also offer an optional BIP-39 passphrase
+  (sometimes called the 25th word): it is never stored, it is not the
+  vault password, and the same 24 words with a different passphrase — or
+  none — open a different wallet (`docs/CREATE-THIS-SPEC.md` §4).
+- No secrets reach telemetry or any provider: there is no telemetry and no
+  provider.
+- Mainnet-first in direction (ADR-0003), with read-only mainnet data via
+  adapters. Broadcast is implemented for EVM chains via a single Send tap
+  (`docs/DECISIONS.md` §73); non-EVM chains still cannot broadcast, and
+  nothing auto-sends. Mainnet use requires separate approval and
+  real-funds gates. The derivation paths are not a network-enforcement
+  mechanism.
+- Content-Security-Policy (T47): `src/app/security-headers.ts` is the
+  single source of truth. The strict policy (`script-src 'self'
+  'wasm-unsafe-eval'`, no inline scripts except the frame-buster in
+  `index.html`, `object-src 'none'`, `frame-ancestors 'none'`) is served
+  as an HTTP header by `vite preview` and injected as a `<meta>` tag into
+  `dist/index.html` at build time only — Vite dev injects an inline
+  react-refresh preamble, so a source-level meta tag would break
+  `npm run dev`. The meta carries the same policy minus
+  `frame-ancestors 'none'`, which a `<meta>` tag cannot set (browsers
+  ignore it and log a console error). Any production host serving `dist/`
+  must send the same `Content-Security-Policy` header (plus
+  `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`); GitHub
+  Pages sends no custom headers, so the Pages deployment has no
+  enforceable `frame-ancestors`. Its only framing defence is the
+  frame-buster: under meta-only delivery the inline script runs (a meta
+  CSP does not govern a script above it) and, when framed, hides the whole
+  page — the bust-out itself no longer works in current Chrome, which
+  blocks a cross-origin top-level navigation with no user gesture
+  (DECISIONS §50). Where headers are served the header CSP blocks the
+  inline script instead (one console error per load under `vite preview`)
+  and framing is blocked by `frame-ancestors` / `X-Frame-Options`.
+- Service worker (app shell, `scripts/sw-template.mjs` →
+  `dist/sw.js`): navigations serve the cached shell unless the network
+  shell body differs, in which case the fresh shell serves at once — a
+  user never runs the previous shell once after a security fix while
+  online (the wait for that proof is bounded at 2 s; past it, or offline,
+  the cached shell serves). Hashed assets are cache-first; no API data is
+  cached.
+- WASM integrity (T47): `scripts/copy-wasm.mjs` refuses to copy a
+  wallet-core.wasm whose SHA-256 differs from the published
+  @trustwallet/wallet-core@4.9.3 pin in `scripts/wasm-integrity.mjs`.
+  Bump the pin from the new published tarball only.
 
 ## File map
 
 Paths are relative to `apps/web/` unless marked otherwise.
 
-- `src/ui/` — vendored `consenlabs/token-ui`, commit `6380d5d4`, MIT; see [`NOTICE.md`](src/ui/NOTICE.md).
+- `src/ui/` — vendored `consenlabs/token-ui`, commit `6380d5d4`, MIT; see
+  [`NOTICE.md`](src/ui/NOTICE.md).
 - `src/assets/chains/` — native chain logos; see [Chain logos](#chain-logos).
-- `src/engine/` — public-key validation boundary and browser wallet-core WASM address derivation.
-- `src/state/` — wallet context, xpub persistence, in-memory addresses and UI lock state.
-- `src/screens/` — 47 non-test files holding the 22 screens and their available, mock or unavailable states (counted first-hand 2026-12-04 at main `a3a9a246`, docs-refresh-2 — the 22 screens plus `payment-page-multi` and `payment-status-dot`, added since `d436dfe3`; was 45 files at main `d436dfe3`, re-verified 2026-12-04; was 41 files at 41091d58). `backup-shares` is a redirect to `mnemonic-backup`, not a separate screen.
+- `src/engine/` — public-key validation boundary and browser wallet-core
+  WASM address derivation.
+- `src/state/` — wallet context, xpub persistence, in-memory addresses
+  and UI lock state.
+- `src/screens/` — **49 non-test files** holding the 22 screens and their
+  available, mock or unavailable states (counted first-hand at main
+  `5937f5d4`, this lane; the source text said 47, counted 2026-12-04 at
+  main `a3a9a246`, docs-refresh-2 — the 22 screens plus
+  `payment-page-multi` and `payment-status-dot`, added since `d436dfe3`;
+  was 45 files at main `d436dfe3`, re-verified 2026-12-04; was 41 files at
+  41091d58). `backup-shares` is a redirect to `mnemonic-backup`, not a
+  separate screen.
 - `src/app/` — application shell and routing.
-- [`packages/contracts/`](../../packages/contracts/) (repository root) — shared types, imported as `@bawa/contracts` via a `file:` dependency.
+- [`packages/contracts/`](../../packages/contracts/) (repository root) —
+  shared types, imported as `@bawa/contracts` via a `file:` dependency.
 
 ### Chain logos
 
@@ -333,3 +494,14 @@ Verified on this tree on 2026-12-02 (HEAD `0a1963f2`, Node v22.23.4, first-hand 
 `eslint` 0 errors; `vite build` passes; JS bundle 4,863,330 / 6,000,000
 budget (1,136,670 B headroom). The live site
 (<https://pr3eve6ti2o.github.io/bawa/>) served the published main build at that tip.
+
+## Where to look next
+
+- `AGENTS.md` (this directory) — the package-local agent rules and
+  gates.
+- `UI-UX-REFERENCE.md` (this directory) — the per-screen specification.
+- `src/wallet/README.md` — the wallet core logic directory.
+- `src/wallet/adapters/README.md` — the chain adapters.
+- `src/engine/confirmation-policy.md` — how Tron and TON transactions
+  are confirmed.
+- `src/ui/NOTICE.md` — the vendored token-ui provenance.
