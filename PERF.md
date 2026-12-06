@@ -4,7 +4,7 @@ This file is the performance attempt ledger and the bundle-size record
 for the web wallet (`apps/web`). It exists so a dead idea is not re-run,
 and so a bundle regression is a number, not an argument.
 
-How to use it: before trying a performance idea, read the [attempt ledger](#attempt-ledger) — if the idea (or a close cousin) is already there with a measurement, the measurement is the answer and the idea does not get re-run. After trying an idea, log it in the ledger with its measurement, whether it landed or was reverted: an attempt with no measurement is not an attempt. The [bundle-size ratchet](#bundle-size-ratchet) below is the enforced record — total JS and largest chunk against the 6,000,000-byte budget — updated at every measured tip. [How the gate is measured](#how-the-gate-is-measured) gives the exact commands to reproduce either number.
+How to use it: before trying a performance idea, read the [attempt ledger](#attempt-ledger) — if the idea (or a close cousin) is already there with a measurement, the measurement is the answer and the idea does not get re-run. After trying an idea, log it in the ledger with its measurement, whether it landed or was reverted: an attempt with no measurement is not an attempt. The [bundle-size ratchet](#bundle-size-ratchet) below is the enforced record, total JS and largest chunk against the 6,000,000-byte budget, updated at every measured tip. [How the gate is measured](#how-the-gate-is-measured) gives the exact commands to reproduce either number.
 
 ## Contents
 
@@ -68,18 +68,18 @@ The +5% rule is unchanged.
 Rules:
 
 - The budgets above are ratchets: when the measured size improves,
-  lower the budget; when it grows, that is the finding. Do not raise a
-  budget to make a change pass — route it through the exceptions table
-  in `CONSTRAINTS.md` with an owner and an expiry.
+ lower the budget; when it grows, that is the finding. Do not raise a
+ budget to make a change pass — route it through the exceptions table
+ in `CONSTRAINTS.md` with an owner and an expiry.
 - The `boundary` chunk is the Trust Wallet Core WASM engine. It
-  dominates the bundle by design (the engine is ~2.9 MB of JS glue
-  around a ~10.4 MB WASM binary). Vite warns that chunks are larger
-  than 500 kB after minification; that warning is expected for this
-  chunk and is not a failure. Code-splitting the engine chunk further
-  is a separate decision, not a drive-by.
+ dominates the bundle by design (the engine is ~2.9 MB of JS glue
+ around a ~10.4 MB WASM binary). Vite warns that chunks are larger
+ than 500 kB after minification; that warning is expected for this
+ chunk and is not a failure. Code-splitting the engine chunk further
+ is a separate decision, not a drive-by.
 - The gate sums `dist/assets/*.js` after the build. It does not measure
-  gzip, fonts, or the WASM binary itself; those are recorded here for
-  context.
+ gzip, fonts, or the WASM binary itself; those are recorded here for
+ context.
 
 ## How the gate is measured
 

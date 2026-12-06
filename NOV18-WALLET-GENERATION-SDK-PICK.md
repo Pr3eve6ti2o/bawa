@@ -6,10 +6,10 @@
 - **Model:** gpt-6.1-sol, API 1 ONLY. 5 calls made, 5 landed (see RUN-LOG.jsonl).
 - **Scope:** research ONLY. No `apps/web` code was edited.
 - **Rule applied throughout:** every repo URL and licence claim in §1 was verified
-  first-hand by this lane agent (GitHub repo page and/or LICENSE file, fetched
-  2026-11-18) or is explicitly marked Sol-reported / UNVERIFIED. Sol's answers
-  were treated as leads, never as verified facts. Corrections Sol needed are
-  listed in §6.
+ first-hand by this lane agent (GitHub repo page and/or LICENSE file, fetched
+ 2026-11-18) or is explicitly marked Sol-reported / UNVERIFIED. Sol's answers
+ were treated as leads, never as verified facts. Corrections Sol needed are
+ listed in §6.
 
 How to read this record: it is the dated research report (2026-11-18) that picked Trust Wallet Core 4.9.3 as Bawa's single wallet-generation engine, preserved as written. Section 1 compares seven candidate engines, each verified first-hand against its GitHub page and licence on that date — the star counts, commit counts and licence labels are the 2026-11-18 state, not today's. Section 2 is the pick and its justification; §3 names what Wallet Core does not supply (balances, fees, broadcast, vault, differential tests) and the supplementary component for each; §4 is the hands-on proof (12/12 checks, fresh disposable mnemonic, public-vector cross-check); §6 lists nine errors the model made that were corrected first-hand — do not repeat them; §7 lists what stayed open for the fix lane, including the closure note added 2026-12-02 (SOL derivation proved live; Cosmos hands-on WASM proof still open). The pick itself still stands: Trust Wallet Core 4.9.3 remains the pinned engine (see [WALLET_BUILDER.md](WALLET_BUILDER.md)).
 
@@ -43,24 +43,24 @@ component — a whole-app audit does not count as a component audit.
 ### Per-candidate verdicts (Sol + lane verification agree)
 
 - **Trust Wallet Core: YES** — the only candidate that is a single engine
-  generating all six chains from one mnemonic, browser-ready, permissively
-  licensed, and already vendored in this repo at 4.9.3.
+ generating all six chains from one mnemonic, browser-ready, permissively
+ licensed, and already vendored in this repo at 4.9.3.
 - **OKX JS Wallet SDK: YES at feature level, NO as a single engine** — it covers
-  all six chains, but only as separate per-coin packages with no unified
-  HD-wallet class; smallest community (386 stars, 0 releases) and no audit.
-  It is the strongest alternative and the right differential-test source.
+ all six chains, but only as separate per-coin packages with no unified
+ HD-wallet class; smallest community (386 stars, 0 releases) and no audit.
+ It is the strongest alternative and the right differential-test source.
 - **MetaMask stack: NO** — ETH/EVM only. `key-tree` is chain-neutral key
-  derivation, not chain address generation.
+ derivation, not chain address generation.
 - **Phantom stack: NO** — no public SDK (closed app); the reproduction stack
-  is Solana-only, and the app itself lacks TRX/TON.
+ is Solana-only, and the app itself lacks TRX/TON.
 - **Rabby stack: NO** — ETH/EVM only.
 - **BlueWallet stack: NO** — BTC only.
 - **OneKey stack: TECHNICALLY YES as an architecture, NO as an SDK** — it is a
-  whole app monorepo under O-SSL, not a reusable generation library. Its
-  generation is its own keyring/vault architecture; whether it embeds Trust
-  Wallet Core is **UNVERIFIED** (Sol P4 explicitly refused to label it so —
-  see §6.7). Adopting OneKey would mean adopting a second wallet app, not
-  an engine.
+ whole app monorepo under O-SSL, not a reusable generation library. Its
+ generation is its own keyring/vault architecture; whether it embeds Trust
+ Wallet Core is **UNVERIFIED** (Sol P4 explicitly refused to label it so —
+ see §6.7). Adopting OneKey would mean adopting a second wallet app, not
+ an engine.
 
 ## §2 The pick
 
@@ -78,37 +78,37 @@ per chain, and never invent a universal path.
 ### Justification against the others
 
 1. **Coverage from one mnemonic.** It is the only candidate with a single
-   `HDWallet` abstraction that generates BTC, ETH, TRX, TON, SOL and Cosmos
-   addresses from one BIP-39 mnemonic (Sol P5 rank 1; verified in §4 below).
-   Every other candidate either covers one chain family or is a set of
-   per-coin packages (OKX) or a whole app (OneKey).
+ `HDWallet` abstraction that generates BTC, ETH, TRX, TON, SOL and Cosmos
+ addresses from one BIP-39 mnemonic (Sol P5 rank 1; verified in §4 below).
+ Every other candidate either covers one chain family or is a set of
+ per-coin packages (OKX) or a whole app (OneKey).
 2. **Browser fit.** The WASM build is browser-usable (`initWasm()` async
-   init) and is already integrated in this repo (`tools/hdwallet-gen`,
-   `apps/web` declares the same 4.9.3 dependency). Trade-offs: async init
-   and WASM payload size/bundling cost. OKX has more natural modular JS
-   packaging, but no unified HD interface.
+ init) and is already integrated in this repo (`tools/hdwallet-gen`,
+ `apps/web` declares the same 4.9.3 dependency). Trade-offs: async init
+ and WASM payload size/bundling cost. OKX has more natural modular JS
+ packaging, but no unified HD interface.
 3. **Licence.** Apache-2.0 — permissive, verified first-hand. (Sol P5
-   wrongly called Wallet Core MIT — corrected in §6.6.) OneKey's O-SSL
-   and Rabby's NOASSERTION/brand clause are both worse for reuse.
+ wrongly called Wallet Core MIT — corrected in §6.6.) OneKey's O-SSL
+ and Rabby's NOASSERTION/brand clause are both worse for reuse.
 4. **Maintenance.** The most actively maintained multi-chain core of the
-   set (3,594 stars, 396 releases, 1,701 commits, not archived), and the
-   engine behind Trust Wallet itself. OKX (386 stars, 0 releases) is an
-   order of magnitude smaller.
+ set (3,594 stars, 396 releases, 1,701 commits, not archived), and the
+ engine behind Trust Wallet itself. OKX (386 stars, 0 releases) is an
+ order of magnitude smaller.
 5. **Audit — stated honestly.** The only published review is the 2023 Secure
-   Code Review, which is **not** an audit of the 4.9.3 WASM artifact. No
-   candidate in this comparison has a verified whole-artifact audit for the
-   exact shipped build (key-tree's Cure53 audits are the one genuine
-   component audit found, and key-tree is only a derivation primitive).
-   The pick does NOT rest on an audit advantage; it rests on coverage,
-   browser fit, licence and the working proof in §4.
+ Code Review, which is **not** an audit of the 4.9.3 WASM artifact. No
+ candidate in this comparison has a verified whole-artifact audit for the
+ exact shipped build (key-tree's Cure53 audits are the one genuine
+ component audit found, and key-tree is only a derivation primitive).
+ The pick does NOT rest on an audit advantage; it rests on coverage,
+ browser fit, licence and the working proof in §4.
 6. **Already proven in this repo.** The repo's own tools (`generate.js`,
-   `derive.js`, `derive-ton.js`) already generate and derive with it, and
-   the §4 proof re-runs that path on the feature branch.
+ `derive.js`, `derive-ton.js`) already generate and derive with it, and
+ the §4 proof re-runs that path on the feature branch.
 7. **Expansion chains are covered, not a future rewrite.** SOL and Cosmos
-   generation exist in the same engine (README: 130+ blockchains), so the
-   guide's later expansion does not need a second engine. (Per-network
-   Cosmos-SDK derivation paths/prefixes still need per-network checking —
-   "Cosmos support" is not universal ecosystem coverage.)
+ generation exist in the same engine (README: 130+ blockchains), so the
+ guide's later expansion does not need a second engine. (Per-network
+ Cosmos-SDK derivation paths/prefixes still need per-network checking —
+ "Cosmos support" is not universal ecosystem coverage.)
 
 ### Biggest risk of the pick (Sol P5 agrees)
 
@@ -148,16 +148,16 @@ Known chain-specific traps the fix lane must test before calling a chain
 supported (from the research report, confirmed in §4 where noted):
 
 - **TRX 33-byte compressed-pubkey WASM abort (4.9.3):** reproducing it was
-  a known defect. In this lane's proof the TRX xpub route (index 0 and 1)
-  worked on 4.9.3 without aborting — the JS-first decompression in
-  `derive.js` stays in place, and the fix lane must re-test the exact new
-  code path rather than assume the defect is gone.
+ a known defect. In this lane's proof the TRX xpub route (index 0 and 1)
+ worked on 4.9.3 without aborting — the JS-first decompression in
+ `derive.js` stays in place, and the fix lane must re-test the exact new
+ code path rather than assume the defect is gone.
 - **TON contract version:** Wallet Core 4.9.3 defaults (V4 R2, wallet ID
-  698983191, subwallet 0) reproduce the recorded fixture (proved in §4).
-  V4 vs V5 must be pinned and tested; do not silently migrate.
+ 698983191, subwallet 0) reproduce the recorded fixture (proved in §4).
+ V4 vs V5 must be pinned and tested; do not silently migrate.
 - **Wallet Core is not a balance/RPC/broadcast service** — an address
-  derived is not a chain supported; a chain is supported only when balance
-  + fee + sign + broadcast + confirm all work.
+ derived is not a chain supported; a chain is supported only when balance
+ + fee + sign + broadcast + confirm all work.
 
 ## §4 Generation proof — hands-on, in this repo's environment
 
@@ -225,76 +225,76 @@ shortly after.
 ## §6 Sol errors corrected first-hand (do not repeat them)
 
 1. **eth-hd-keyring / key-tree "not archived" (P1, UNVERIFIED).** Both
-   standalone repos **are archived** — moved into the MetaMask/core
-   monorepo (verified on their GitHub pages: eth-hd-keyring 86 stars,
-   key-tree 54 stars, both "Public archive").
+ standalone repos **are archived** — moved into the MetaMask/core
+ monorepo (verified on their GitHub pages: eth-hd-keyring 86 stars,
+ key-tree 54 stars, both "Public archive").
 2. **key-tree audit "NONE VERIFIED" (P1).** Wrong: the key-tree README
-   states it was **audited by Cure53 in February 2023 and April 2024**,
-   reports in the repo's `audits/` directory. The only genuine component
-   audit found in this comparison.
+ states it was **audited by Cure53 in February 2023 and April 2024**,
+ reports in the repo's `audits/` directory. The only genuine component
+ audit found in this comparison.
 3. **OKX licence "UNVERIFIED" + "thousand-scale stars" (P2).** Licence is
-   **MIT** (repo page + README, verified first-hand); stars are **386**,
-   not thousand-scale.
+ **MIT** (repo page + README, verified first-hand); stars are **386**,
+ not thousand-scale.
 4. **@solana/web3.js repo (P2).** The repo moved from `solana-labs` to
-   **`solana-foundation/solana-web3.js`**; v1.x is maintenance-only,
-   new development is v3+ (README, verified).
+ **`solana-foundation/solana-web3.js`**; v1.x is maintenance-only,
+ new development is v3+ (README, verified).
 5. **bip39 licence "MIT" (P2, P3).** Wrong: **ISC** (GitHub page,
-   verified first-hand: 1,183 stars, 289 commits).
+ verified first-hand: 1,183 stars, 289 commits).
 6. **Wallet Core licence "MIT" (P5 synthesis).** Wrong: **Apache-2.0**
-   (verified first-hand).
+ (verified first-hand).
 7. **OneKey stack = "Wallet Core + own keyring" (task brief; P5 ranking
-   assumed it).** Sol P4 refused to certify this: OneKey's generation is
-   its own keyring/vault architecture and `@onekeyhq/core`; Trust Wallet
-   Core participation at current `x` HEAD is **UNVERIFIED**. This document
-   does not repeat the Wallet Core claim for OneKey.
+ assumed it).** Sol P4 refused to certify this: OneKey's generation is
+ its own keyring/vault architecture and `@onekeyhq/core`; Trust Wallet
+ Core participation at current `x` HEAD is **UNVERIFIED**. This document
+ does not repeat the Wallet Core claim for OneKey.
 8. **Rabby "several thousand stars" (P3).** Actually **1,939** (verified).
-   Rabby's Least Authority audit is Sol-reported only (report version and
-   coverage unverified); the repo's `audits/` directory exists (seen in
-   the root listing).
+ Rabby's Least Authority audit is Sol-reported only (report version and
+ coverage unverified); the repo's `audits/` directory exists (seen in
+ the root listing).
 9. **`@metamask/encryption` (P1 prompt).** Sol correctly refused to
-   invent a repo for it — no standalone repo with that exact name was
-   established. MetaMask/core contains `packages/cryptography` instead;
-   do not cite `@metamask/encryption` as a repo.
+ invent a repo for it — no standalone repo with that exact name was
+ established. MetaMask/core contains `packages/cryptography` instead;
+ do not cite `@metamask/encryption` as a repo.
 
 ## §7 Open / unverified (for the fix lane, not hidden)
 
 - SOL derivation with Wallet Core 4.9.3 WASM in this repo's environment: PROVEN LIVE (closure 2026-12-02, fix-audit-3 Lane G — DECISIONS §13 Lane A: SOL multi-address fixed, CDP proof that SOL rotation changes the Receive address; `lane-a-derivation.test.ts`, 14 tests). Cosmos derivation with Wallet Core 4.9.3 WASM: the path exists with tests (adapters + address-detection-differential, chain-registry, chains-expanded-wiring) but hands-on WASM proof for Cosmos specifically is not separately recorded — still open.
 - Wallet Core 4.9.3 WASM artifact has no verified whole-artifact audit;
-  the 2023 Secure Code Review is a code review, not an artifact audit.
-  Before production: review 4.9.3 security advisories.
+ the 2023 Secure Code Review is a code review, not an artifact audit.
+ Before production: review 4.9.3 security advisories.
 - TRX 33-byte WASM abort: not reproduced in this proof's paths, but the
-  JS-first decompression in `derive.js` must stay until the fix lane
-  re-tests its exact new code path.
+ JS-first decompression in `derive.js` must stay until the fix lane
+ re-tests its exact new code path.
 - TON V4 vs V5: V4 R2 is the proved default; V5 compatibility is untested.
 - OKX SDK as differential-test source: per-coin package versions, transitive
-  licences, browser bundling and TON contract configuration still to be
-  qualified if used.
+ licences, browser bundling and TON contract configuration still to be
+ qualified if used.
 - OneKey O-SSL: architecture reference only; no code reuse without a
-  licence clearance the fix lane must obtain.
+ licence clearance the fix lane must obtain.
 - Rabby scoped keyring packages (`@rabby-wallet/eth-keyring-hd` etc.):
-  standalone repo URLs and licences UNVERIFIED — not needed for the pick.
+ standalone repo URLs and licences UNVERIFIED — not needed for the pick.
 - `viem` licence: README says MIT but GitHub reports NOASSERTION (LICENSE
-  is a symlink) — read the file before relying on it (carried from the
-  research report §1.1).
+ is a symlink) — read the file before relying on it (carried from the
+ research report §1.1).
 
 (Carried forward 2026-12-02, fix-audit-3 Lane G: the whole-artifact audit, TRX 33-byte abort and TON V4/V5 items above stay open as recorded; Cosmos hands-on WASM proof stays open.)
 
 ## §8 Sources
 
 - Research lane: `../research/RESEARCH-REPORT.md` §1.1, §1.2, §1.3, §1.4,
-  §1.5, §1.6, §4, §6 (read first; its verified table is the base this
-  lane extends).
+ §1.5, §1.6, §4, §6 (read first; its verified table is the base this
+ lane extends).
 - Repo guide: `../BAWA-REPO-GUIDE.md` §3 (upstream pins: Wallet Core
-  4.9.3 at `7a21615`; OKX JS SDK at `8d5e808`; TON SDK/WalletKit).
-- Sol outputs: `out/sol-p1-metamask.md` … `out/sol-p5-synthesis.md`
-  (prompts in `prompts/`, all ≤300 words).
+ 4.9.3 at `7a21615`; OKX JS SDK at `8d5e808`; TON SDK/WalletKit).
+- Sol outputs: `out/sol-p1-metamask.md` `out/sol-p5-synthesis.md`
+ (prompts in `prompts/`, all ≤300 words).
 - First-hand GitHub verifications (2026-11-18, this lane): trustwallet/
-  wallet-core, ethers-io/ethers.js, MetaMask/core, MetaMask/
-  browser-passworder, MetaMask/eth-hd-keyring, MetaMask/key-tree,
-  solana-foundation/solana-web3.js, okx/js-wallet-sdk, RabbyHub/rabby
-  (+ LICENSE file content), BlueWallet/BlueWallet, OneKeyHQ/app-monorepo,
-  bitcoinjs/bitcoinjs-lib, bitcoinjs/bip32, bitcoinjs/bip39,
-  alepop/ed25519-hd-key, trustwallet/wallet-core `wasm/tests/
-  HDWallet.test.ts` (ETH `0x27Ef…` vector source).
+ wallet-core, ethers-io/ethers.js, MetaMask/core, MetaMask/
+ browser-passworder, MetaMask/eth-hd-keyring, MetaMask/key-tree,
+ solana-foundation/solana-web3.js, okx/js-wallet-sdk, RabbyHub/rabby
+ (+ LICENSE file content), BlueWallet/BlueWallet, OneKeyHQ/app-monorepo,
+ bitcoinjs/bitcoinjs-lib, bitcoinjs/bip32, bitcoinjs/bip39,
+ alepop/ed25519-hd-key, trustwallet/wallet-core `wasm/tests/
+ HDWallet.test.ts` (ETH `0x27Ef…` vector source).
 - Generation proof: `tools/hdwallet-gen/sdk-pick-proof.js`,
-  `proof/proof-output-2026-11-18.txt`.
+ `proof/proof-output-2026-11-18.txt`.

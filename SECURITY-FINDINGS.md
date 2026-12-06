@@ -6,13 +6,13 @@ This file is the **deferral register**: accepted residual risks and deferred sec
 
 - [What a deferral is](#what-a-deferral-is)
 - [Deferrals](#deferrals)
-  - [D-ecdsa-0.19.2 — ecdsa 0.19.2 (PYSEC-2026-1325 / CVE-2024-23342)](#d-ecdsa-0192--ecdsa-0192-pysec-2026-1325--cve-2024-23342)
+ - [D-ecdsa-0.19.2 — ecdsa 0.19.2 (PYSEC-2026-1325 / CVE-2024-23342)](#d-ecdsa-0192--ecdsa-0192-pysec-2026-1325--cve-2024-23342)
 - [Rules for this file](#rules-for-this-file)
 - [Where the findings live](#where-the-findings-live)
 
 ## What a deferral is
 
-A finding is a security issue that has been found and recorded. A deferral is the decision about a finding that is not being fixed right now. The two are kept apart on purpose: the finding stays in the canonical register with its full evidence, and the decision — accept the risk, defer the fix, or close it — lives here with the reason, the person who owns the decision, and the date it must be re-reviewed.
+A finding is a security issue that has been found and recorded. A deferral is the decision about a finding that is not being fixed right now. The two are kept apart on purpose: the finding stays in the canonical register with its full evidence, and the decision, accept the risk, defer the fix, or close it, lives here with the reason, the person who owns the decision, and the date it must be re-reviewed.
 
 A deferral is not a way to make a finding disappear. It is a dated, owned statement that says: we know about this, here is why we are not fixing it now, here is what would change our minds, and here is when we look at it again. A deferral without an owner and a review date is not a deferral — it is an unowned risk, and it does not count as handled.
 
@@ -38,7 +38,7 @@ The one deferral on record below concerns a dependency the tools do not use for 
 | Review date | 2027-02-20 (90 days), or sooner if the re-review trigger fires. |
 | Re-review if | Crypto usage or dependencies change: a new signing path, `coincurve` dropped, `ecdsa` bumped, or a non-lockfile install without `coincurve` (which would select the ecdsa backend). |
 
-What this means in practice: the `ecdsa` package sits in the dependency tree, but nothing in the tools can reach its vulnerable code. The advisory describes a timing attack on P-256 signatures; the tools sign nothing with `ecdsa` at all, and the curves they do use — secp256k1 for BTC/ETH/TRX, Ed25519 for TON — are not the curve the advisory concerns. The acceptance is therefore about reachability, not about the severity of the advisory: if the code ever changed so that a signing path could reach `ecdsa`, the acceptance would no longer hold, and that is exactly what the re-review triggers guard. The decision record for this acceptance is ADR-0008 (`docs/adr/0008-ecdsa-residual-risk.md`); the full reachability evidence is in the finding in `docs/SECURITY-FINDINGS.md`, not here.
+What this means in practice: the `ecdsa` package sits in the dependency tree, but nothing in the tools can reach its vulnerable code. The advisory describes a timing attack on P-256 signatures; the tools sign nothing with `ecdsa` at all, and the curves they do use, secp256k1 for BTC/ETH/TRX, Ed25519 for TON, are not the curve the advisory concerns. The acceptance is therefore about reachability, not about the severity of the advisory: if the code ever changed so that a signing path could reach `ecdsa`, the acceptance would no longer hold, and that is exactly what the re-review triggers guard. The decision record for this acceptance is ADR-0008 (`docs/adr/0008-ecdsa-residual-risk.md`); the full reachability evidence is in the finding in `docs/SECURITY-FINDINGS.md`, not here.
 
 ## Rules for this file
 

@@ -14,7 +14,7 @@
 
 **[Try the example wallet live](https://pr3eve6ti2o.github.io/bawa)** — no install, no clone. It serves the latest build of this branch.
 
-**Known limitation (GitHub Pages hosting):** deep links (e.g. `/send`, `/swap`, `/activity-timeline`) return HTTP 404 — Pages has no server-side SPA rewrites — but the app still boots via the `404.html` fallback and renders the correct screen (verified in a real browser, 2026-12-02). Anything that judges by status (link unfurlers, crawlers, uptime monitors) sees the page as missing; each deep-link load also logs one console error for the document's own 404. Serving from hosting that rewrites all paths to `index.html` with a 200 would fix the status. (Recorded 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1I-F01.)
+**Known limitation (GitHub Pages hosting):** deep links (e.g. `/send`, `/swap`, `/activity-timeline`) return HTTP 404, Pages has no server-side SPA rewrites, but the app still boots via the `404.html` fallback and renders the correct screen (verified in a real browser, 2026-12-02). Anything that judges by status (link unfurlers, crawlers, uptime monitors) sees the page as missing; each deep-link load also logs one console error for the document's own 404. Serving from hosting that rewrites all paths to `index.html` with a 200 would fix the status. (Recorded 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1I-F01.)
 
 **87 chains** in the example wallet (22 enabled by default) · **168 chains** in the guide · **23 default tokens** · **457 checks** (429 smoke + 28 register-links, `tools/hdwallet-gen`) passing in a clean clone · **first live mainnet send succeeded 2026-11-29** — EVM broadcast via the single Send tap, never auto-send.
 
@@ -45,11 +45,11 @@ New here? Read [What Bawa is](#what-bawa-is), then [Create your own](#create-you
 
 ## What Bawa is
 
-Bawa is an open-source reference for HD-wallet workflows and an AI Wallet Builder: give it one plain request — "Create a Web wallet" — and it produces a real, buildable wallet project from resources that actually exist (real derivation, real balances and prices from public endpoints, no invented figures, no fake money).
+Bawa is an open-source reference for HD-wallet workflows and an AI Wallet Builder: give it one plain request, "Create a Web wallet", and it produces a real, buildable wallet project from resources that actually exist (real derivation, real balances and prices from public endpoints, no invented figures, no fake money).
 
-**What it builds:** a self-custodial multi-chain HD wallet — a web starter (React 19 + Vite + Tailwind) and an Android watch-only starter (Kotlin + Compose + Material 3) — plus the machine-readable registries the builder routes from. The example web wallet in `apps/web` is the working proof: create or import a wallet, see real balances, send on EVM chains.
+**What it builds:** a self-custodial multi-chain HD wallet, a web starter (React 19 + Vite + Tailwind) and an Android watch-only starter (Kotlin + Compose + Material 3), plus the machine-readable registries the builder routes from. The example web wallet in `apps/web` is the working proof: create or import a wallet, see real balances, send on EVM chains.
 
-**Who it is for:** a developer — or an AI agent — building a wallet from scratch, and anyone who wants to understand how a self-custodial wallet actually works. If you want a wallet to hold funds, this is not it — see [If you want a wallet to use](#if-you-want-a-wallet-to-use).
+**Who it is for:** a developer, or an AI agent, building a wallet from scratch, and anyone who wants to understand how a self-custodial wallet actually works. If you want a wallet to hold funds, this is not it — see [If you want a wallet to use](#if-you-want-a-wallet-to-use).
 
 ## Showcase
 
@@ -129,9 +129,9 @@ cd tools/hdwallet-gen && npm ci && npm test
 All register-links checks passed
 ```
 
-Bawa is an open-source reference for HD-wallet workflows and an AI Wallet Builder. Give it one plain request — "Create a Web wallet" — and it produces a real project from resources that actually exist: real derivation, real balances and prices from public endpoints, no invented figures, no fake money.
+Bawa is an open-source reference for HD-wallet workflows and an AI Wallet Builder. Give it one plain request, "Create a Web wallet", and it produces a real project from resources that actually exist: real derivation, real balances and prices from public endpoints, no invented figures, no fake money.
 
-The example wallet can send on EVM chains via the single Send tap — the first live mainnet send succeeded 2026-11-29; non-EVM chains cannot broadcast, and nothing auto-sends. It is written for two readers: a developer — or an AI agent — building a wallet from scratch, and anyone who wants to understand how a self-custodial wallet actually works. If you want a wallet to hold funds, this is not it — see [If you want a wallet to use](#if-you-want-a-wallet-to-use).
+The example wallet can send on EVM chains via the single Send tap — the first live mainnet send succeeded 2026-11-29; non-EVM chains cannot broadcast, and nothing auto-sends. It is written for two readers: a developer, or an AI agent, building a wallet from scratch, and anyone who wants to understand how a self-custodial wallet actually works. If you want a wallet to hold funds, this is not it — see [If you want a wallet to use](#if-you-want-a-wallet-to-use).
 
 Unlike a generated wallet tutorial, every step resolves to something real — a file in this repo, an entry in the registry, or a public endpoint. Nothing in the guide is a placeholder. What it cannot do is stated as plainly as what it can: the [capability map](docs/CAPABILITY-MAP.md) (the live readiness record) and the [mainnet gap assessment](docs/archive/mainnet-gap-assessment.md) (2026-11-14 record, superseded in part 2026-11-29 — EVM broadcast is live) and [Security and honest limits](#security-and-honest-limits) list the gaps instead of hiding them.
 
@@ -158,10 +158,10 @@ The web wallet in `apps/web` is a fully functional example wallet built using th
 
 - Create, import (24/25 words) and watch-only wallets; multiple accounts from one phrase, bulk creation, inline rename and per-account delete on /wallets.
 - 22 rows (22 native assets + 22 default tokens, grouped by token across chains — the 23rd default token, Starknet ETH, never appears in rows: its chain has no verified balance, so it is offered only in the payment picker) with live prices and 24h change on every row. Watch-only wallets show real balances on the dashboard and /assets too, and a row whose balance cannot be checked stays visible with its honest error instead of vanishing.
-- Receive with a QR card — three QR modes (address, payment request, share link) and seven card templates — plus copy and share. The dashboard hero shows the wallet's primary address with a one-tap Copy button (flips to "Copied!" for 2 s).
+- Receive with a QR card, three QR modes (address, payment request, share link) and seven card templates, plus copy and share. The dashboard hero shows the wallet's primary address with a one-tap Copy button (flips to "Copied!" for 2 s).
 - Add Token adds a token by contract address, and can enable any of the 87 chains. An added token can be removed again from its asset detail (two taps).
 - Send is a single tap: review, then Send signs offline and broadcasts on EVM chains. Swap executes: LI.FI + Velora quotes, exact-amount approval, offline signing, broadcast and confirmation (STON.fi for TON). Buy lists Ramp, MoonPay, Onramper, Banxa, Transak, Mercuryo and Coinbase on Receive — but none is set up yet, and each row says so plainly; no provider key has been configured.
-- Security holds auto-lock (off by default, with a duration) and change password: the current password is verified by trial decrypt, the vault is re-encrypted, and the old password stops working. Activity is the wallet-switchable transaction history with counted progress ("Checked N of 30 chains…") and auto-retry on /track. History now covers 30 chains — the 9 Blockscout v2 chains joined in Phase 1 (2026-12-01), Aptos + Starknet joined with the payment-chain allowlist expansion (2026-12-04), and BSC + Base joined with the BSC/Base finish (2026-12-04) — BSC via NodeReal, Base via Ankr Advanced API; opbnb, metis, fantom, mode and hemi are still balance-only and need a keyed source (see [docs/DECISIONS.md](docs/DECISIONS.md)). (Corrected 2026-12-02, fix-audit-3 C-M15: was 27. Updated 2026-12-04: 26 → 28, Aptos + Starknet joined; 28 → 30, BSC + Base joined.)
+- Security holds auto-lock (off by default, with a duration) and change password: the current password is verified by trial decrypt, the vault is re-encrypted, and the old password stops working. Activity is the wallet-switchable transaction history with counted progress ("Checked N of 30 chains…") and auto-retry on /track. History now covers 30 chains, the 9 Blockscout v2 chains joined in Phase 1 (2026-12-01), Aptos + Starknet joined with the payment-chain allowlist expansion (2026-12-04), and BSC + Base joined with the BSC/Base finish (2026-12-04), BSC via NodeReal, Base via Ankr Advanced API; opbnb, metis, fantom, mode and hemi are still balance-only and need a keyed source (see [docs/DECISIONS.md](docs/DECISIONS.md)). (Corrected 2026-12-02, fix-audit-3 C-M15: was 27. Updated 2026-12-04: 26 → 28, Aptos + Starknet joined; 28 → 30, BSC + Base joined.)
 
 To run it, follow [docs/CREATE-EXAMPLE-WALLET.md](docs/CREATE-EXAMPLE-WALLET.md). To understand how it fits together, read [How Bawa works](docs/HOW-IT-WORKS.md) — two Mermaid diagrams (how it starts, what it can do), each box traced to a real file. The next section names what the builder has produced from requests like yours; the section after that names which chains the wallet supports and which operations each chain can actually do.
 
@@ -179,7 +179,7 @@ Network operations are verified for btc, eth, trx, ton only. The other 83 chains
 
 ## Development Activity Timeline
 
-The project's dated build record lives in the in-app Development Activity Timeline (`/activity-timeline` in the live wallet) and its written companion, [docs/DEVELOPMENT-TIMELINE.md](docs/DEVELOPMENT-TIMELINE.md). The timeline is generated at build time from git history: 31 active days from 5 October to 6 December 2026, 3,106 commits, 702,804 lines changed (+578,787 / −124,017) across 6,305 file changes. (Figures are the timeline data file's own counts — `apps/web/src/wallet/activity-timeline-data.ts`, generated 2026-12-06 from commit `44b85fb6` — not a `git rev-list` count, which counts commits differently.) The latest day, 6 December 2026, covers 28 commits — token verification (5), documentation (3), security (3) and Receive (2) among them — including the receive-fit rebuild that made Share fit at 1.00 viewports at 1280, 390 and 412 px widths. The day before, 5 December 2026, covers 40 commits, including the payment-chain allowlist expansion (Aptos, Starknet, BSC and Base join, payable 26 → 30), the G-02 pre-send simulation build and the registry regeneration.
+The project's dated build record lives in the in-app Development Activity Timeline (`/activity-timeline` in the live wallet) and its written companion, [docs/DEVELOPMENT-TIMELINE.md](docs/DEVELOPMENT-TIMELINE.md). The timeline is generated at build time from git history: 31 active days from 5 October to 6 December 2026, 3,106 commits, 702,804 lines changed (+578,787 / −124,017) across 6,305 file changes. (Figures are the timeline data file's own counts — `apps/web/src/wallet/activity-timeline-data.ts`, generated 2026-12-06 from commit `44b85fb6` — not a `git rev-list` count, which counts commits differently.) The latest day, 6 December 2026, covers 28 commits, token verification (5), documentation (3), security (3) and Receive (2) among them, including the receive-fit rebuild that made Share fit at 1.00 viewports at 1280, 390 and 412 px widths. The day before, 5 December 2026, covers 40 commits, including the payment-chain allowlist expansion (Aptos, Starknet, BSC and Base join, payable 26 → 30), the G-02 pre-send simulation build and the registry regeneration.
 
 ## How it works
 
@@ -189,9 +189,9 @@ The project's dated build record lives in the in-app Development Activity Timeli
 
 How it fits together — the full box-by-box trace is in [How Bawa works](docs/HOW-IT-WORKS.md).
 
-The guide (`docs/`, sixteen sections, plus the machine-readable `registry/`) tells a person — or an AI agent — how to build a complete wallet from resources that actually exist. The example web wallet (`apps/web/`) is the working proof of that guide. The builder (`scripts/build-wallet.mjs`, `tools/bawa_cli.py`) routes one plain request to the right starter and build steps.
+The guide (`docs/`, sixteen sections, plus the machine-readable `registry/`) tells a person, or an AI agent, how to build a complete wallet from resources that actually exist. The example web wallet (`apps/web/`) is the working proof of that guide. The builder (`scripts/build-wallet.mjs`, `tools/bawa_cli.py`) routes one plain request to the right starter and build steps.
 
-[How Bawa works](docs/HOW-IT-WORKS.md) explains it in plain terms, with two Mermaid diagrams kept as text in the Markdown file — not images — so they stay in step with the code. The full step-by-step version is [Create the example web wallet](docs/CREATE-EXAMPLE-WALLET.md).
+[How Bawa works](docs/HOW-IT-WORKS.md) explains it in plain terms, with two Mermaid diagrams kept as text in the Markdown file, not images, so they stay in step with the code. The full step-by-step version is [Create the example web wallet](docs/CREATE-EXAMPLE-WALLET.md).
 
 ## Documentation
 
@@ -263,7 +263,7 @@ Design direction (owner decision, 2026-11-27): style B — polished financial st
 
 ## Security and honest limits
 
-Use Bawa as a reference for [HD-wallet workflows](docs/README-FULL.md) and as a [builder](WALLET_BUILDER.md) that turns one plain request into a real, buildable project. It is **not** a hosted wallet, custody service, or exchange. The full security policy — what is supported, what must never be published, and how to report — is [SECURITY.md](SECURITY.md).
+Use Bawa as a reference for [HD-wallet workflows](docs/README-FULL.md) and as a [builder](WALLET_BUILDER.md) that turns one plain request into a real, buildable project. It is **not** a hosted wallet, custody service, or exchange. The full security policy, what is supported, what must never be published, and how to report, is [SECURITY.md](SECURITY.md).
 
 - Mainnet send/broadcast is implemented for EVM chains only (single Send tap, never auto-send); the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250). Non-EVM chains cannot broadcast. The repository is mainnet-first in direction but testnet-safe in behaviour; read the [capability map](docs/CAPABILITY-MAP.md) and the [mainnet gap assessment](docs/archive/mainnet-gap-assessment.md) (2026-11-14 record, superseded in part 2026-11-29).
 - The example wallet has sent one transaction on OP Mainnet (2026-11-29); it has no backup store for the vault, and recovery rehearsal has never been executed. If you want a ready-made wallet to hold funds, use a production wallet instead.
@@ -274,7 +274,7 @@ Bawa uses BIP-39, 24 words, with an empty BIP-39 passphrase. Record the passphra
 
 If a restored wallet looks empty, re-derive your recorded first address with the recorded path and recorded BIP-39 passphrase policy. If it matches, the restore used the recorded inputs — that alone does not prove funds exist. If the recorded first address itself shows no funds on the recorded network, do not conclude the funds were never sent to that address: the address may have received and subsequently spent funds. Never re-fund a guess. See the [full manual](docs/README-FULL.md) for the troubleshooting table.
 
-Found a security issue? Report it privately through [GitHub's private vulnerability reporting](https://github.com/Pr3eve6ti2o/bawa/security/advisories/new) — never in a public issue — and never include a mnemonic, private key or other recovery material — in an issue, a screenshot, or a support message. See the [vulnerability disclosure procedure](docs/SECURITY.md#vulnerability-disclosure-procedure).
+Found a security issue? Report it privately through [GitHub's private vulnerability reporting](https://github.com/Pr3eve6ti2o/bawa/security/advisories/new), never in a public issue, and never include a mnemonic, private key or other recovery material, in an issue, a screenshot, or a support message. See the [vulnerability disclosure procedure](docs/SECURITY.md#vulnerability-disclosure-procedure).
 
 ## If you want a wallet to use
 
@@ -297,7 +297,7 @@ If you build something with Bawa, open an issue and it will be listed under [Wha
 Thanks to everyone who has contributed to Bawa.
 
 <a href="https://github.com/Pr3eve6ti2o/bawa/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=Pr3eve6ti2o/bawa" alt="Bawa contributors" />
+ <img src="https://contrib.rocks/image?repo=Pr3eve6ti2o/bawa" alt="Bawa contributors" />
 </a>
 
 You will be listed here.
@@ -314,4 +314,4 @@ The repository owner, **Pr3eve6ti2o**, maintains Bawa.
 
 Bawa stands on open-source work — the full list, with licences, is in [docs/CREDITS.md](docs/CREDITS.md). The engine is [Trust Wallet Core](https://github.com/trustwallet/wallet-core); the EVM registry is validated against [ethereum-lists/chains](https://github.com/ethereum-lists/chains); swaps run on [Velora](https://github.com/VeloraDEX/sdk) and LI.FI; address-poisoning rules come from [Kenning](https://github.com/getkenning/kenning).
 
-Two repos the survey flagged — a wallet stealer and a bot that leaked credentials — are deliberately not credited here; both were studied defensively only. See [docs/SECURITY-RESEARCH.md](docs/SECURITY-RESEARCH.md).
+Two repos the survey flagged, a wallet stealer and a bot that leaked credentials, are deliberately not credited here; both were studied defensively only. See [docs/SECURITY-RESEARCH.md](docs/SECURITY-RESEARCH.md).

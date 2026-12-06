@@ -4,7 +4,7 @@ Branch: `panel-rebuild/pr1-docs`, worktree `/home/boxd/workspace/bawa-panel-rebu
 based on `feature/ai-wallet-builder` at `0759a81`. Local commits only; nothing pushed.
 Lane model: gpt-6.1-sol, API 1 only. Run log: `RUN-LOG.jsonl`.
 
-How to read this record: it is the dated evidence log of the 2026-11-18 PR1 lane (truth and reproducibility), preserved as written. It records what was read first-hand (§1), what the model drafted (§2), what the quickstart verification actually ran and returned (§3, including a regression the final-tree re-run caught), the evidence behind each row of the supported-today table (§4), the raw-prompt retention bug — reproduced, then fixed (§5–§6) — and what was left open (§7). The numbers are the numbers at that branch and that date (217 smoke checks, 28 register-links, 144 web tests); they are history, not the current state — for the current figures, see [README.md](README.md) and [CHANGELOG.md](CHANGELOG.md). The fix in §5–§6 (raw request removed from builder reports, secret-input guard) is the part of this record that still governs current code.
+How to read this record: it is the dated evidence log of the 2026-11-18 PR1 lane (truth and reproducibility), preserved as written. It records what was read first-hand (§1), what the model drafted (§2), what the quickstart verification actually ran and returned (§3, including a regression the final-tree re-run caught), the evidence behind each row of the supported-today table (§4), the raw-prompt retention bug, reproduced, then fixed (§5–§6), and what was left open (§7). The numbers are the numbers at that branch and that date (217 smoke checks, 28 register-links, 144 web tests); they are history, not the current state — for the current figures, see [README.md](README.md) and [CHANGELOG.md](CHANGELOG.md). The fix in §5–§6 (raw request removed from builder reports, secret-input guard) is the part of this record that still governs current code.
 
 ## Contents
 
@@ -20,15 +20,15 @@ How to read this record: it is the dated evidence log of the 2026-11-18 PR1 lane
 ## 1. Sources read first-hand
 
 - Guide files on muse-vm (`/home/boxd/workspace/bawa-panel-rebuild/`): `BAWA-REPO-GUIDE.md`
-  (156 lines, read in full), `README.draft.md`, `AGENTS.draft.md`,
-  `wallet-build.example.json`, `wallet-build.schema.json` (guide-draft
-  files on the PR1 lane's machine; never committed — they do not exist
-  in this tree).
+ (156 lines, read in full), `README.draft.md`, `AGENTS.draft.md`,
+ `wallet-build.example.json`, `wallet-build.schema.json` (guide-draft
+ files on the PR1 lane's machine; never committed — they do not exist
+ in this tree).
 - Feature-branch files in this worktree: root `README.md` (142 lines), `AGENTS.md`
-  (81 lines), `WALLET_BUILDER.md` (110 lines), `scripts/build-wallet.mjs` (310 lines),
-  `scripts/classify-request.mjs` (294 lines), `registry/profiles.json` (7 profiles),
-  `package.json`, `.github/workflows/ci.yml`, `tests/clean-checkout.test.mjs`,
-  `scripts/secret-scan.mjs`.
+ (81 lines), `WALLET_BUILDER.md` (110 lines), `scripts/build-wallet.mjs` (310 lines),
+ `scripts/classify-request.mjs` (294 lines), `registry/profiles.json` (7 profiles),
+ `package.json`, `.github/workflows/ci.yml`, `tests/clean-checkout.test.mjs`,
+ `scripts/secret-scan.mjs`.
 
 ## 2. Sol calls (2 total)
 
@@ -112,21 +112,21 @@ was NOT changed (routing is PR2's scope).
 
 Fix (this lane, hands-on):
 - New pure module `scripts/request-safety.mjs` (no I/O; exported for unit testing):
-  `containsSecretInput()` refuses secret-bearing input at the request boundary
-  (assignment language such as "my private key is …", extended-private-key shapes,
-  64-hex tokens, bare xprv/tprv/zprv/yprv/vprv words; mere mention of a concept is
-  NOT a refusal), `classificationFailureCode()` maps failure reasons to fixed error
-  codes (the non-ETH reason named the rejected chain, so it is now the fixed code
-  `non-eth-evm-chain`; the generic `cannot classify request` is kept verbatim so
-  existing report consumers hold), and the fixed `SECRET_INPUT_REFUSAL` sentence.
+ `containsSecretInput()` refuses secret-bearing input at the request boundary
+ (assignment language such as "my private key is …", extended-private-key shapes,
+ 64-hex tokens, bare xprv/tprv/zprv/yprv/vprv words; mere mention of a concept is
+ NOT a refusal), `classificationFailureCode()` maps failure reasons to fixed error
+ codes (the non-ETH reason named the rejected chain, so it is now the fixed code
+ `non-eth-evm-chain`; the generic `cannot classify request` is kept verbatim so
+ existing report consumers hold), and the fixed `SECRET_INPUT_REFUSAL` sentence.
 - `scripts/build-wallet.mjs`: secret-input guard before the F-31 refusal screen;
-  the raw `request` field removed from all four reports. Routing/classification
-  untouched. No other receipt writer exists: `scripts/generate-project.mjs` takes
-  only a profile id and never sees the request; no docs described a report
-  `request` field, so no doc schema update was needed.
+ the raw `request` field removed from all four reports. Routing/classification
+ untouched. No other receipt writer exists: `scripts/generate-project.mjs` takes
+ only a profile id and never sees the request; no docs described a report
+ `request` field, so no doc schema update was needed.
 - New test `tests/build-wallet-canary.test.mjs` (see §6) and a CI step running it
-  plus `tests/classifier.test.mjs` in the `node-tests` job
-  (`.github/workflows/ci.yml`).
+ plus `tests/classifier.test.mjs` in the `node-tests` job
+ (`.github/workflows/ci.yml`).
 
 ## 6. Canary verification (after fix)
 
@@ -177,22 +177,22 @@ node --test tests/clean-checkout.test.mjs
 ## 7. Open / incomplete
 
 - **Android build not verified here** (no Java/Gradle/SDK on muse-vm; see §4).
-  The table says so explicitly; the builder's SKIPPED setup is the designed
-  behaviour, not a pass.
+ The table says so explicitly; the builder's SKIPPED setup is the designed
+ behaviour, not a pass.
 - **CI change not executed on GitHub.** The new CI step is committed locally only
-  (no push, per lane rules); it has not run on a GitHub runner. It was verified
-  locally by running the same command (`node --test tests/build-wallet-canary.test.mjs tests/classifier.test.mjs`, 40 pass, 0 fail).
+ (no push, per lane rules); it has not run on a GitHub runner. It was verified
+ locally by running the same command (`node --test tests/build-wallet-canary.test.mjs tests/classifier.test.mjs`, 40 pass, 0 fail).
 - **Apps/web is untouched by this lane** (separate fix lane owns it). The web
-  starter numbers above are read-only verification runs, not changes.
+ starter numbers above are read-only verification runs, not changes.
 - **No push.** All work is local commits on `panel-rebuild/pr1-docs` only.
 
 ## 8. Files changed
 
 - `README.md` — rewritten from `README.draft.md` (Sol draft + lane corrections).
 - `AGENTS.md` — rewritten from `AGENTS.draft.md` (Sol draft + lane merge of draft
-  items Sol did not cover; see §2).
+ items Sol did not cover; see §2).
 - `scripts/build-wallet.mjs` — raw `request` removed from all reports; secret-input
-  boundary guard; failure reasons mapped to fixed codes.
+ boundary guard; failure reasons mapped to fixed codes.
 - `scripts/request-safety.mjs` — new pure boundary-sanitisation module.
 - `tests/build-wallet-canary.test.mjs` — new canary + boundary unit tests.
 - `.github/workflows/ci.yml` — new step running the canary + classifier tests.
