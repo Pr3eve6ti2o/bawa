@@ -789,6 +789,12 @@ describe('AddTokenDialog — add token mode', () => {
         // submit is still pending.
         const firstSubmit = submitForm(document);
         await vi.advanceTimersByTimeAsync(11_000);
+        // Deep Audit 4 (gates): one more tick inside act so the
+        // preview render scheduled by the list verdict flushes
+        // into the DOM before the assertion reads it.
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(1);
+        });
         await firstSubmit;
         expect(previewRegion()).not.toBeNull();
         // Second submit confirms the previewed token.
