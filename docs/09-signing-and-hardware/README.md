@@ -28,7 +28,28 @@ How-to guide.
 
 Use this when you need to authorise transactions. The signing environment should be a separate trust domain from the online tracker.
 
+## Who this chapter is for
+
+This chapter is for a reader who needs to authorise transactions safely — moving signing into a separate trust domain from tracking, handing unsigned transactions to a hardware signer with descriptors and PSBT, and verifying the signed result before broadcast. After reading it you will be able to state the fixed derivation policy and what breaks if it changes, choose a transfer route for an air-gapped signer, run the test-only hardware-signing rehearsal, and finish the round trip from creator to broadcast without ever letting the tracker hold a key.
+
+**Prerequisites.** Read [docs/01](../01-fundamentals/README.md) (BIP-32/39, hardened derivation) and [docs/02](../02-chains/README.md) (per-chain paths) first, and [docs/05](../05-watch-only/README.md) for the watch-only side of the hand-off. The fixed derivation policy below (`bawa-derivation-policy-v1`) is the authority this chapter checks every setting against — do not add alternative paths.
+
+**Scope.** This chapter covers signing, descriptors, PSBT and hardware only. It is a how-to guide, verified against main `41091d58` (2026-12-01) and not re-checked line-by-line at later tips — the verification note above the Contents states the exact position. It does not cover tracking ([docs/06](../06-tracking/README.md)), payment matching ([docs/07](../07-payment-tracking/README.md)) or the live send flow in the app ([docs/13](../13-wallet-app-architecture/README.md), [SEND-FLOW.md](../SEND-FLOW.md)). Everything rehearsed here is test-only until the chapter says otherwise: no real funds move in a rehearsal.
+
+## Terminology
+
+- **Trust domain:** a boundary across which secret material must not cross. The tracker and the signer are separate trust domains; the network is a third.
+- **Descriptor:** an output descriptor — a string that states exactly which keys and script policy produce the addresses to watch (BIP-380–383). It fixes the watch target so two wallets cannot silently disagree about it.
+- **PSBT:** a partially signed Bitcoin transaction (BIP-174) — a standard container that carries an unsigned transaction plus the context a signer needs (inputs, scripts, derivations), through Creator, Updater, Signer, Combiner, Finalizer and Extractor roles.
+- **Air-gap:** a signing setup where the signer never touches a network; data crosses on removable media or QR codes only.
+- **Transfer route:** the physical path an unsigned transaction and its signature travel between the online tracker and the offline signer (USB, SD card, QR).
+- **Fixed derivation policy (`bawa-derivation-policy-v1`):** the versioned table of paths, word count and passphrase policy below. Changing any value produces different addresses.
+
+
+Next: the separation of signing from tracking.
 ## Signing: keep it separate from tracking
+
+In this section you will learn the architecture that governs the whole chapter: tracker, signer and network as three separate trust domains, with the private key never crossing into the tracker.
 
 A very useful architecture is:
 
@@ -60,7 +81,11 @@ For high-value systems, move signing into an offline or hardware-backed trust do
 
 The dedicated EIP-1559 construction/signing demonstration was verified on Core 4.9.2 (D21, 2026-11-08), with `txMode: 1` producing a `0x02` envelope and Python independently recovering the published fixture sender. Verification was limited to Node v24; browser send/sign was not exercised and nothing was broadcast. (Correction 2026-12-01, Lane C docs refresh: those limits are superseded — browser send/sign has since been exercised and the first live mainnet send ran 2026-11-29, OP Mainnet tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`; the supported Node version is 22.)
 
+
+Next: the fixed derivation policy.
 ## The fixed derivation policy
+
+In this section you will learn the versioned derivation policy, why each choice was made, what breaks if you change it, and how the policy relates to the standards and to the descriptor convention.
 
 Identify this policy as `bawa-derivation-policy-v1` so a future change is detectable. Read the paths below in [BIP-32](https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki) notation.
 
@@ -113,7 +138,11 @@ Read the descriptor examples in this file as descriptions of an external hardwar
 
 Using the external signer's testnet origin to derive a Bawa wallet selects a different account. Never mix origins: a Bawa-generated wallet uses `m/84'/0'`, while an external signer export uses the signer's own origin. Record the fingerprint and origin from the signer's own export, and check that the descriptor preserves both.
 
+
+Next: the hardware wallets.
 ## Hardware wallets
+
+In this section you will learn the Trezor and Ledger options, and why the signing device is a separate trust domain rather than another library in a web server.
 
 Hardware wallets make the security boundary physical rather than merely architectural.
 
@@ -139,7 +168,11 @@ That distinction should remain intact.
 
 ---
 
+
+Next: descriptors and PSBT.
 ## Bitcoin Descriptors & PSBT
+
+In this section you will learn the descriptor and PSBT foundations: what each carries, and why they are the hand-off format between a watch-only tracker and a signer.
 
 An xpub can be ambiguous for serious Bitcoin watch-only systems. Output descriptors can retain script policy, derivation origin and address ranges.
 
@@ -157,14 +190,22 @@ signed transaction
 broadcast node / RPC
 ```
 
+
+Next: the primary references.
 ## Primary references
+
+In this section you will find the primary references for descriptors, PSBT and hardware signing.
 
 - [BIP-174 / PSBT](https://github.com/bitcoin/bips/blob/master/bip-0174.mediawiki)
 - [BIP-371](https://github.com/bitcoin/bips/blob/master/bip-0371.mediawiki)
 - [Bitcoin Core descriptors](https://github.com/bitcoin/bitcoin/blob/master/doc/descriptors.md)
 - [Bitcoin Core PSBT](https://github.com/bitcoin/bitcoin/blob/master/doc/psbt.md)
 - [Trezor](https://github.com/trezor/trezor-firmware)
+
+Next: the watch-only hand-off.
 ## Watch-only hand-off: descriptors and PSBT
+
+In this section you will learn the watch-only hand-off in full: what each part carries, the trust-boundary map, the hand-off checks, and why the Trezor reference is not an onboarding recipe.
 
 **Conceptual only, testnet/signet/regtest; never real funds.**
 
@@ -267,7 +308,11 @@ Those path notes do not replace device-specific descriptor/PSBT setup instructio
 - [Ledger developers](https://developers.ledger.com/)
 
 ---
+
+Next: the test-only hardware-signing rehearsal.
 ## A test-only hardware-signing rehearsal
+
+In this section you will learn the test-only hardware-signing rehearsal — the walkthrough, what it is a reference for, and what the runbook still needs — before you run it.
 
 **Conceptual only: testnet, signet or regtest; never real funds.** These are workflow checks, not guarantees of particular device messages or tool output.
 
@@ -359,7 +404,11 @@ The PSBT workflow comes from **BIP-174/371**, not a Bawa device integration. Baw
 | PSBT | Construction, validation and finalisation procedures; format compatibility and supported transfer routes. |
 | Integration | Bawa does not ship a device integration, so there is no Bawa connector setup to follow. Use your wallet and signer documentation for device-specific signing controls and broadcast/status procedures. |
 
+
+Next: the Creator, Updater and Signer roles.
 ## PSBT hand-off: Creator, Updater and Signer
+
+In this section you will learn the first three PSBT roles — Creator builds the unsigned transaction, Updater supplies the spending context, Signer verifies on device and signs.
 
 **Conceptual workflow, testnet, signet or regtest only; never real funds.**
 
@@ -432,7 +481,11 @@ Only after these checks and on-device approval may the signer add partial signat
 - Bitcoin Core PSBT documentation: https://github.com/bitcoin/bitcoin/blob/master/doc/psbt.md
 - Community worked example, not a specification: https://Coldcard.com/learn/hardware-wallets/what-is-a-psbt
 
+
+Next: combine, finalise, extract and broadcast.
 ## Watch-only hand-off: combine, finalise, extract, broadcast
+
+In this section you will learn the last four PSBT roles — Combiner merges signed copies, Finalizer builds the final input scripts, Extractor produces the network-format transaction, and broadcast relays rather than authorises.
 
 **Conceptual workflow, testnet, signet or regtest only; never real funds.**
 
@@ -520,7 +573,11 @@ Verify `<TXID>` through your node or an explorer for that same test chain. For r
 - Bitcoin Core PSBT documentation: https://github.com/bitcoin/bitcoin/blob/master/doc/psbt.md
 - Coldcard community worked example, not a specification: https://Coldcard.com/learn/hardware-wallets/what-is-a-psbt
 
+
+Next: output descriptors.
 ## Output descriptors: make the watch target explicit
+
+In this section you will learn how output descriptors fix the watch target, their anatomy, how to choose the script wrapper, and the testnet receiving and change rules.
 
 Keep descriptor handling within Bawa’s xpub/address-only boundary: public keys, script policy and derivation metadata, never signing secrets. Use testnet, signet or regtest only, with no real funds or real-funds wallet exports.
 
@@ -601,7 +658,11 @@ These templates omit checksums. A checksum catches many copying errors, but even
 - Bitcoin Core descriptor reference, including BIP-380/381/382: https://github.com/bitcoin/bitcoin/blob/master/doc/descriptors.md
 - BIP-174, PSBT key-origin and derivation fields: https://github.com/bitcoin/bips/blob/master/bip-0174.mediawiki
 
+
+Next: checksums, multipath and a verified import.
 ## Checksums, multipath and a verified import
+
+In this section you will learn the 8-character descriptor checksum, multipath descriptors that cover receiving and change together, why private keys stay on the signer side, and how to verify an import before using it.
 
 Use a separate test wallet on testnet, signet or regtest. Never use real funds or production keys.
 
@@ -660,7 +721,11 @@ If anything differs, stop. Check network, policy, account, branch and index agai
 - https://github.com/bitcoin/bitcoin/blob/master/doc/descriptors.md
 - https://github.com/bitcoin/bips/blob/master/bip-0174.mediawiki
 
+
+Next: hardware signing — routes and screen review.
 ## Hardware signing: transfer routes and screen review
+
+In this section you will learn hardware signing as a whole: the transfer routes, the device screen as the approval gate, and change verification.
 
 **Use testnet, signet or regtest only. Never use real funds.**
 
@@ -683,13 +748,21 @@ Hardware signer: review, then sign
 External wallet/node: test-network broadcast
 ```
 
+
+Next: what an air-gap must protect.
 ## What an air-gap must protect
+
+In this section you will learn what an air-gap must protect — and what it cannot protect — before you choose a route.
 
 Air-gapping is a boundary across the key’s lifetime, not switching networking off before signing. Keys must be generated, held and recovered within the isolated signing domain, never loaded into a networked machine. Disconnecting a computer after it has handled the seed online does not restore that boundary.
 
 USB hardware can keep keys inside the device without being air-gapped. QR and card routes avoid a live host connection, but still bring untrusted data across the boundary. Physical separation does not make a transaction safe to approve.
 
+
+Next: choosing a transfer route.
 ## Choose a transfer route
+
+In this section you will learn to choose a transfer route between the online tracker and the offline signer, and what each route exposes.
 
 Confirm that the particular device, firmware and external wallet support your chosen testnet and transfer format. Bitcoin file and QR workflows commonly carry a partially signed Bitcoin transaction (PSBT); USB may use a device-specific signing protocol.
 
@@ -701,7 +774,11 @@ Confirm that the particular device, firmware and external wallet support your ch
 
 The return transfer carries signatures or a signed transaction, not signing secrets. None of these routes replaces device-screen review.
 
+
+Next: the device screen as the approval gate.
 ## Make the device screen the approval gate
+
+In this section you will learn why the device screen — not the host computer — is the approval gate, and what to check on it before confirming.
 
 The transaction check that matters is on the signer’s own screen, not Bawa, the desktop preview, a QR viewer or a filename. Compare it with independently confirmed test-payment instructions, rather than merely checking that two potentially compromised host views agree.
 
@@ -714,7 +791,11 @@ Before approving:
 
 **Stop without signing if anything differs, an output is unexpected, or any required detail cannot be reviewed on-device.** Do not accept blind signing. A device that hides change without an on-device review option does not meet this guide’s rule.
 
+
+Next: verifying change on the device.
 ## Verify that change belongs to the wallet
+
+In this section you will learn to verify on the device that change returns to your own wallet — the check that catches a tampered destination.
 
 A coordinator calling an output “change” proves nothing. An attacker can apply that label to their own destination.
 
@@ -727,6 +808,8 @@ Require the signer to derive and recognise the proposed change address using its
 If that ownership check cannot be completed, stop. Do not substitute the desktop wallet’s reassurance.
 
 ## Sources
+
+In this section you will find the sources for this section.
 
 Authoritative documentation:
 
@@ -792,7 +875,11 @@ After broadcast, verify `<TXID>` and its status through a node or explorer on th
 - Coldcard Q: https://thebitcoinhole.com/hardware-wallets/coldcard-q
 - SeedSigner: https://thebitcoinhole.com/hardware-wallets/seedsigner
 
+
+Next: practising test funding, fees and change.
 ## Practise test funding, fees and change
+
+In this section you will learn to practise with test funding: funding the test wallet, estimating and reconciling the fee, and verifying change on the device.
 
 **This rehearsal stays on testnet, signet or regtest. Never use real funds.**
 
@@ -862,7 +949,11 @@ If your setup cannot support those checks, or any amount remains unexplained, st
 - Bitcoin Core descriptors: https://github.com/bitcoin/bitcoin/blob/master/doc/descriptors.md
 - Bitcoin Core PSBT workflow: https://github.com/bitcoin/bitcoin/blob/master/doc/psbt.md
 
+
+Next: finishing the rehearsal.
 ## Finish the test-only signing rehearsal
+
+In this section you will learn to complete the round trip, diagnose before retrying, and keep the boundary intact.
 
 **Stay on testnet, signet or regtest; never use real funds.** Generate disposable test keys on a dedicated signer, separate from any real-fund wallet. This checks the workflow, not a promised sequence of device messages or tool results.
 

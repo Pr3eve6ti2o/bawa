@@ -1,6 +1,57 @@
 # Security and recovery
 
+## Contents
+
+- [Who this chapter is for](#who-this-chapter-is-for)
+- [Terminology](#terminology)
+- [1. What this guide does not promise](#1-what-this-guide-does-not-promise)
+- [2. Privacy: xpubs are sensitive public material](#2-privacy-xpubs-are-sensitive-public-material)
+- [3. Backup and recovery](#3-backup-and-recovery)
+- [4. Dependency and supply-chain discipline](#4-dependency-and-supply-chain-discipline)
+- [5. Common mistakes](#5-common-mistakes)
+- [6. Incident response: what to do when something is compromised](#6-incident-response-what-to-do-when-something-is-compromised)
+- [7. Disclosure: channel exists (resolved 2026-11-28)](#7-disclosure-channel-exists-resolved-2026-11-28)
+- [8. Air-gapped signing with PSBTs](#8-air-gapped-signing-with-psbts)
+- [9. Open-firmware signers, free software](#9-open-firmware-signers-free-software)
+- [10. Do-it-yourself stateless signers, free software](#10-do-it-yourself-stateless-signers-free-software)
+- [11. Free Bitcoin multisig: keep the keys and the policy](#11-free-bitcoin-multisig-keep-the-keys-and-the-policy)
+- [12. EVM smart-contract wallets](#12-evm-smart-contract-wallets)
+- [13. Free multisig and descriptor backups](#13-free-multisig-and-descriptor-backups)
+- [14. Free tools: encrypted offline backups](#14-free-tools-encrypted-offline-backups)
+- [15. Free everyday defences: token approval hygiene](#15-free-everyday-defences-token-approval-hygiene)
+- [16. Free audit tools, before release + free-security checklist for Bawa](#16-free-audit-tools-before-release--free-security-checklist-for-bawa)
+- [17. Paid security: qualified custody](#17-paid-security-qualified-custody)
+- [18. Paid security: HSM-based signing](#18-paid-security-hsm-based-signing)
+- [19. Paid security: institutional MPC platforms](#19-paid-security-institutional-mpc-platforms)
+- [20. Paid security: consumer multisig with inheritance](#20-paid-security-consumer-multisig-with-inheritance)
+- [21. Paid security: insurance-backed custody](#21-paid-security-insurance-backed-custody)
+- [22. Paid security: cloud KMS and HSM services](#22-paid-security-cloud-kms-and-hsm-services)
+- [23. Paid security: choosing by threat, by budget, and the exit checks](#23-paid-security-choosing-by-threat-by-budget-and-the-exit-checks)
+- [24. Sources](#24-sources)
+
+## Who this chapter is for
+
+This chapter is for a reader who holds real funds in a Bawa wallet — or who is responsible for the security of someone who does — and needs the honest picture: what the guide promises and what it does not, how to back up and recover, what to do when something is compromised, and how to choose between free and paid defences. After reading it you will be able to build a backup that actually restores, run a recovery drill before funding, respond to a lost device, a compromised vault or a disclosed phrase, and choose a security setup by threat and budget — including the exit checks that matter more than the onboarding pitch.
+
+**Prerequisites.** Read [docs/01](../01-fundamentals/README.md) (entropy, mnemonic, seed, derivation, the leak rule) and [docs/04](../04-wallet-generation/README.md) (generation, seed bundle, backup acceptance) first: this chapter assumes those foundations and does not re-teach them. The recovery procedure itself lives in [RECOVERY.md](../RECOVERY.md); this chapter is the security reasoning around it.
+
+**Scope.** This chapter covers security and recovery for a self-custodial wallet: honest limitations (§1), backup and recovery (§3), supply-chain discipline (§4), incident response (§6), air-gapped and multisig options (§§8–13), free defences (§§14–16) and paid options (§§17–23). It is a guide, not a promise: §1 lists twelve things it does not promise, and the external security review gate in §7 stands at FAIL — an open item, not a passed check. Recovery rehearsal has never been executed; the chapter says so where it matters. Cost figures follow the canonical pricing note in [docs/03](../03-tools-and-repositories/README.md#10-canonical-pricing-note): the costs reference in this chapter is the single place price figures appear in the guide set, as an indicative snapshot dated 30 October 2026, recheck-required.
+
+## Terminology
+
+- **Self-custody:** you hold the keys and the recovery material. No provider can restore your wallet, freeze it or recover it for you — and no provider can lose it for you either.
+- **Recovery record:** the complete set needed to recreate the same wallet independently — mnemonic, BIP-39 passphrase policy, exact chain/path policy, account and branch, network, and chain-specific configuration.
+- **Seed bundle:** the application-specific encrypted file (`seed.enc.json`) holding the mnemonic under a separate data key. Encryption at rest protects a stored artefact; it does not make plaintext secrets immune to OS compromise, debuggers or memory forensics.
+- **Air-gapped signing:** signing on a device that never touches a network, with the unsigned transaction carried in and the signature carried out (usually via PSBT or QR).
+- **Multisig:** a wallet that needs M of N keys to spend. It spreads the risk of one key being lost or stolen — and adds the risk of the policy itself being lost.
+- **HSM:** a hardware security module — dedicated hardware that holds keys and signs without exposing them. What it buys, and what it does not, is covered in §18.
+- **MPC:** multi-party computation — signing split across parties so no single party ever holds the full key (§19).
+- **Qualified custody:** a regulated custodian holding keys on your behalf (§17). It changes who holds the risk; it does not remove it.
+- **Disclosure channel:** the published way to report a security vulnerability to the project (§7). It exists; the external review gate still stands at FAIL.
+
 ## 1. What this guide does not promise
+
+In this section you will learn the twelve honest limitations of this guide — what it does not promise — and the current verified state of the wallet, including what has and has not been exercised.
 
 Twelve honest limitations. This guide does not promise:
 
@@ -37,7 +88,11 @@ The vault unlocks by password only, and the password itself is optional (owner o
 
 Current implementation (token-gaps `8a1d681`, 2026-11-27): auto-lock is implemented (`apps/web/src/wallet/auto-lock.ts`, owner order 2026-11-20); the vault stays unlocked by default and the optional auto-lock follows the policy above. Correction 2026-11-29 (`bcf180e`, docs-currency Lane B): the stored-key mechanism in the policy above was removed by owner order 2026-11-28 (`a606beb`, DECISIONS §54) — the `8a1d681` sentence is the pre-removal record; the current policy is password-only unlock with the key in memory only.
 
+
+Next: §2 covers xpub privacy.
 ## 2. Privacy: xpubs are sensitive public material
+
+In this section you will learn why an xpub is sensitive public material, what to do with it, what it cannot do, and where the xpub-only import workflow lives.
 
 An xpub does not normally let an attacker spend, but its holder can derive many receiving and change addresses below that public node, revealing account structure, address reuse patterns, payment history, balances and customer relationships when payments are observable.
 
@@ -46,7 +101,11 @@ An xpub does not normally let an attacker spend, but its holder can derive many 
 - For a multi-account application, consider whether each subsystem really needs the account-level xpub or a narrower public node suffices.
 - An xpub or zpub CANNOT recover the wallet: it reproduces only public descendants below the exported account node ([docs/RECOVERY.md](../RECOVERY.md)).
 - Bawa documents an xpub-only import workflow in [docs/05-watch-only](../05-watch-only/README.md), and the `apps/web` import-wallet screen implements it (xpub import for BTC/ETH/TRX; public-address import for TON).
+
+Next: §3 covers backup and recovery.
 ## 3. Backup and recovery
+
+In this section you will learn what a real backup is, the recovery drill to run before funding, how to keep backups separate, the material and decryption checklists, the restore gate, compromise rehearsal, and the recovery techniques adopted from external tools.
 
 A real backup is the ability to recreate the same wallet independently. For a conventional BIP-39/BIP-32 wallet, preserve the mnemonic, BIP-39 passphrase policy, chain derivation policy, account selection and network. For special chains, add whatever the chain requires. For TON, wallet contract/version and wallet-ID/subwallet configuration can matter.
 
@@ -223,7 +282,11 @@ Do not adopt indy itself: it queries Electrum servers and can build and broadcas
 
 **Do NOT vendor BTCRecover code into Bawa:** its GPL-2.0 copyleft would apply. This is a guide reference only; Bawa itself must not run recovery against a live wallet.
 
+
+Next: §4 covers dependency and supply-chain discipline.
 ## 4. Dependency and supply-chain discipline
+
+In this section you will learn the dependency and supply-chain discipline — independent verification, the release blocker, the CI design target, and the current CI.
 
 Wallet code is sensitive to dependency drift. Document runtime versions exactly; commit lockfiles; verify release tags; run CI tests; add secret scanning and dependency review; publish release checksums/provenance where appropriate.
 
@@ -262,7 +325,11 @@ Do not share the same Bawa adapter logic between the two paths. Before a real-mo
 
 `.github/workflows/ci.yml` (token-gaps `ceade79`) runs eight jobs on pinned `ubuntu-24.04` with actions pinned to full SHAs: `node-tests` (Node smoke/differential checks), `root-tests` (root lint + `node --test tests/*.test.mjs`, added Phase 4 Lane 4D), `python-tests` (Python 3.13, `bip_utils` differential test, `py_compile` of the tools), `secret-scan` (the repo’s own secret scanner, added by Phase 1D), `docs-checks` (link check, registry drift check, docs gates), `web` (typecheck, lint, vitest, build, bundle-size gate at 6,000,000), `e2e` (Playwright end-to-end tests, runs after `web`) and `floor-guard`. The nine-step single-workflow description below is the 2026-11-08 snapshot, retained as the record of what CI was then; the TARGET items "pin the runner to a fixed Ubuntu label" and "pin every action to a full-length commit SHA" are now met (see above).
 
+
+Next: §5 lists the common mistakes.
 ## 5. Common mistakes
+
+In this section you will learn the common mistakes that lose funds, stated plainly so you can check yourself against each one.
 
 1. **"BIP-39 is the wallet"** — No. BIP-39 gives you a mnemonic and a seed derivation procedure; the downstream HD/key/address policy is another layer.
 
@@ -281,7 +348,11 @@ Do not share the same Bawa adapter logic between the two paths. Before a real-mo
 8. **"Self-hosted means free."** — Software can be free while the infrastructure is not; a full node may require substantial disk, bandwidth, CPU, RAM, backups and maintenance.
 
 9. **"A random GitHub fork is an official implementation."** — Never assume this. Start from the blockchain's official documentation, the project's canonical repository, standards and maintainers with a visible history.
+
+Next: §6 is the incident-response section.
 ## 6. Incident response: what to do when something is compromised
+
+In this section you will learn the incident responses for a lost or stolen device, a compromised vault, and a disclosed phrase — what to do first, and what not to do.
 
 Apply this rule in every scenario: **changing the vault password cannot secure an exposed phrase — only a fresh seed and migration can.** A compromised seed cannot be changed.
 
@@ -308,7 +379,11 @@ Complete the migration: generate a new wallet on a fresh trusted device, move ev
 2. Generate a new wallet with a fresh seed on a fresh trusted device. Move every asset and token to it, and retire the old wallet permanently.
 3. Do not try to repair the exposed wallet by adding a passphrase or changing a password. Changing the vault password cannot secure an exposed phrase — only a fresh seed and migration can. Revocation cannot repair key theft.
 
+
+Next: §7 covers disclosure and the review gate.
 ## 7. Disclosure: channel exists (resolved 2026-11-28)
+
+In this section you will learn that the disclosure channel exists, what open items and required work remain, and that the external security review gate stands at FAIL.
 
 **RESOLVED (Lane A docs audit, 2026-11-28, token-gaps `ceade79`):** a vulnerability-disclosure procedure now exists — root `SECURITY.md:21` documents the vulnerability-disclosure procedure, with private reporting through GitHub’s private vulnerability reporting. The "no channel exists" heading and the open item below are the pre-resolution record, retained as written; the procedure is live, so do not carry this forward as an open item.
 
@@ -341,7 +416,11 @@ Define the scope and execute the review:
 - Include follow-up review of fixes.
 
 Keep the gate marked **FAIL** until the scope is defined and the review executed.
+
+Next: §8 covers air-gapped signing with PSBTs.
 ## 8. Air-gapped signing with PSBTs
+
+In this section you will learn air-gapped signing with PSBTs: what it protects and does not, and its cost and failure modes.
 
 A PSBT lets an online wallet prepare a payment without holding the keys needed to authorise it. In Bawa, give the watch-only coordinator the account's public derivation root so it can discover coins through RPC or an indexer. Treat xpubs as **sensitive public material**. Keep the mnemonic, seed and private keys on the trusted offline signer.
 
@@ -371,7 +450,11 @@ The coordinator software is free; a dedicated signer costs money. Preparing and 
 - **Signed PSBT submitted twice:** Rebroadcasting the same finalised transaction does not pay twice or charge another fee. An “already known” response may be normal. Check the original transaction ID rather than making a fresh payment.
 - **Wrong change address:** The recipient can be correct while the remaining coins go somewhere you do not control. Reject unverified change before signing. If the transaction confirms with change sent elsewhere, the air gap cannot recover those coins.
 
+
+Next: §9 covers open-firmware signers.
 ## 9. Open-firmware signers, free software
+
+In this section you will learn open-firmware signers: why to verify every release before installation, and the other failure modes.
 
 Open firmware makes the signer's firmware source available for independent audit; some makers also publish hardware designs for review. A free-software licence permits study, modification and sharing under its terms.
 
@@ -395,14 +478,22 @@ Other failure modes include tampered hardware, interrupted updates and lost or e
 A compromised computer can propose the wrong payment. Read the recipient, amount and fees on the signer's display before approving. The device cannot correct a harmful transaction you authorise.
 
 An exposed recovery backup may let someone spend without the device.
+
+Next: §10 covers do-it-yourself stateless signers.
 ## 10. Do-it-yourself stateless signers, free software
+
+In this section you will learn the do-it-yourself stateless-signer option: what it is, what it protects, and what it demands of you.
 
 SeedSigner- and Krux-class projects show the pattern — a commodity board, screen, controls and camera. These names describe an approach, not current device recommendations. Check public advisories for the exact hardware and firmware before choosing a build. An unresolved public seed-generation advisory rules it out. Use hardware with NO Wi-Fi and NO Bluetooth, rather than merely disabling radios. Run with NO persistent key storage: no saved seed files, even encrypted ones. Enter the seed afresh each session, keep it only in RAM, remove power afterwards. Communication with a compatible wallet is QR-only; use a power-only connection, not a data cable. Flow: online watch-only wallet, into unsigned transaction QR, into offline stateless signer, into signed transaction QR, into online wallet broadcasts. Depending on firmware, seed-generation options include dice rolls or camera-derived entropy; follow a documented, reviewed procedure and meet its collection requirements; too few rolls, predictable input or faulty entropy processing can produce guessable seeds; camera entropy is not a reason to photograph your mnemonic. Keep a protected offline recovery backup, such as paper or metal.
 
 What it helps against: during signing, the networked wallet need not hold the seed or private keys, reducing direct key theft by malware on that computer; removing radios removes those wireless entry points; not saving keys reduces what a thief can extract from a powered-off device's storage. What it does not cover: malicious firmware, tampered components, memory extraction, QR-parser vulnerabilities, stolen backups, or approving a substituted transaction — check destination, amount and fee on the signer itself; power interruptions, failed storage media, unreadable QR codes can stop a session; losing the only recovery backup can mean losing access altogether. Nor does this repair an earlier leak: Bawa's controlling-terminal route keeps the mnemonic and data key out of ordinary subprocess stdout/stderr capture; it does not isolate them from the host; a hostile OS or terminal, debuggers, crash dumps, swap and memory snapshots can still expose them; loading an exposed seed into another device does not make it secret again.
 
 The software is free to use, inspect and modify; parts and replacements cost money; assembly, firmware verification and recovery testing take time. Choose this route over a paid option if you are comfortable taking on that maintenance. A maintained, supported paid signer may suit you better if you want less assembly and troubleshooting; payment alone is no security guarantee.
+
+Next: §11 covers free Bitcoin multisig.
 ## 11. Free Bitcoin multisig: keep the keys and the policy
+
+In this section you will learn free Bitcoin multisig in seven steps — setup, failure modes, cost, and when to choose it — with the warning that the policy is as much a backup as the keys.
 
 Sparrow and Electrum are free open-source coordinators. A 2-of-3 wallet requires signatures from any two of three independent keys; the coordinator can remain watch-only (prepares transactions without holding seeds).
 
@@ -445,7 +536,11 @@ After suspected key theft, replace that key in a newly verified policy and move 
 The software has no licence or subscription fee; budget for three compatible hardware signers if you use hardware, backup materials and any paid storage; software signers still need genuinely isolated systems; miner fees apply, including rehearsals; multisig spends generally cost more than comparable single-key spends; maintenance and testing also cost time.
 
 Choose this over paid assisted multisig if you can manage separation, policy records and regular recovery tests. Paid help may be worth its fee for setup checks, replacement support or inheritance planning. If a provider holds a key, insist on the full exportable policy and test that your own two keys can recover without that provider.
+
+Next: §12 covers EVM smart-contract wallets.
 ## 12. EVM smart-contract wallets
+
+In this section you will learn EVM smart-contract wallets: what they protect against, how queuing and approval work, the five setup steps, where they fail, and what they cost.
 
 With Safe-class tools, your account is a contract on a specific EVM network; its owner list and signature threshold live on-chain. A mnemonic restores one owner's key, not the whole account: control still requires whatever the contract currently authorises. This redundancy covers assets controlled by the contract, not balances left in a separate seed-controlled account.
 
@@ -490,7 +585,11 @@ For basic self-managed use, deployment gas and transaction gas are the only chai
 Keep the network's gas coin available to the submitting account, or test a sponsorship arrangement. Money inside the Safe does not automatically pay the submitting account's fee. Hardware, hosted services and relayer charges are separate possible expenses.
 
 Choose this over a paid service if you can maintain independent owner backups, review calls and rehearse recovery yourself. Payment can buy coordination, monitoring or assistance; payment alone cannot replace missing signing authority. Before paying, establish whether the provider can spend or block recovery, and whether an independent quorum still works if it disappears.
+
+Next: §13 covers multisig and descriptor backups.
 ## 13. Free multisig and descriptor backups
+
+In this section you will learn Shamir sharing, Bawa backup shares, the BIP-39 passphrase as a second recovery secret, and the five-step setup-and-prove-recovery procedure — including why adding it later is a migration.
 
 Keep the map as well as the keys — Bitcoin output descriptors (BIP 380 family) describe the scripts and keys used to construct outputs; for recovery, export them with key-origin fingerprints, complete derivation paths and both receive and change branches; multisig descriptors also record the signing threshold and key ordering or sorting rule; a compatible wallet can then reproduce the addresses rather than guess your configuration. Seed words, restored with the correct BIP-39 passphrase, recreate a key tree; they do not identify the chosen wallet policy or the other cosigners. A public descriptor, the matching seed/passphrase and the network/account record make single-sig recovery reproducible. Multisig needs the complete public policy and enough signing secrets to meet its threshold. Even two seeds for an independent 2-of-3 arrangement cannot recreate the third cosigner's public key.
 
@@ -563,7 +662,11 @@ Compatible software may provide this feature for £0, with no subscription. The 
 Choose it over a paid backup service when your main concern is theft of a mnemonic copy, you want no service dependency, and you can maintain and test separate records yourself.
 
 Paid durability or recovery assistance may still be worthwhile — those solve different problems. Check what the fee buys and who can access the secrets. Payment does not make a missing BIP-39 passphrase resettable.
+
+Next: §14 covers encrypted offline backups.
 ## 14. Free tools: encrypted offline backups
+
+In this section you will learn the encrypted offline backup workflow with age, its cost, its failure modes, and the recovery drill that proves it.
 
 Use encrypted files as a SECONDARY recovery route, not the main backup. Keep the mnemonic offline on paper or metal. Paper costs little but is vulnerable to fire and water; suitable metal withstands more physical damage, but neither conceals the words from someone who finds it. Maintain two or three offline copies across locations that would not be lost in the same fire or flood.
 
@@ -624,7 +727,11 @@ Before depositing a meaningful amount, run this drill offline on a fresh, truste
 Successful decryption alone proves too little—a wrong derivation passphrase can produce a valid-looking, unrelated wallet.
 
 Repeat independently for every copy, including the primary paper or metal route, without relying on the working wallet.
+
+Next: §15 covers the free everyday defences.
 ## 15. Free everyday defences: token approval hygiene
+
+In this section you will learn the free everyday defences — token approval hygiene, the checklist, the failure modes, the cost of free tools, and address poisoning and phishing.
 
 Treat an EVM token approval as a standing permission, not a website session. For ERC-20 tokens, an approved spender can move tokens up to the remaining allowance without another signature from you. An NFT operator approval can cover an entire collection. Disconnecting a site leaves those on-chain permissions in place.
 
@@ -695,7 +802,11 @@ An off-chain simulation uses no network gas. Broadcasting the real transaction c
 - Review available simulation.
 - Accept no unexplained transfers, approvals or signature requests.
 - Give no secrets, payments or remote access to an unsolicited recovery helper.
+
+Next: §16 covers free audit tools and the Bawa checklist.
 ## 16. Free audit tools, before release + free-security checklist for Bawa
+
+In this section you will learn the free audit tools to run before a release, and the free-security checklist for Bawa itself.
 
 Public source can be inspected; that does not mean it has been audited. An audit has a scope and date, and mistakes can survive it. Install pinned scanners from verified releases; check available checksums or provenance; document exact runtimes, commit lockfiles and pin rule revisions. In CI, fetch full Git history and refs, then run these checks on pull requests and release commits without signing or deployment secrets. Require tests and dependency review too. Block findings and tool errors; exceptions need a reason, owner and expiry. Keep these gates even when paying for an audit.
 
@@ -714,7 +825,11 @@ Public source can be inspected; that does not mean it has been audited. An audit
 - **Back up descriptors or policy** (export public receive/change descriptors with checksums, fingerprints, paths and multisig threshold/key ordering, or the supported policy equivalent; record chain IDs, script types and recovery roles as applicable; protect this privacy-sensitive metadata; it does not replace signing keys).
 - **Audit approvals** (on every used chain, inspect token allowances, NFT operators and delegated permissions using explorers linked from official chain documentation; verify spenders and revoke unnecessary access; reviewing is free; revocation may require gas; disconnecting a site does not revoke permissions; on-chain checks miss unused signed permits).
 - **Prepare for compromise** (if signing secrets may have leaked, stop using that wallet; generate an independent seed on a clean signer and migrate assets and signing roles across affected networks; revocation cannot repair key theft; sweeper bots may steal gas top-ups — use documented incident-support routes; revoke exposed service credentials too).
+
+Next: §17 covers qualified custody.
 ## 17. Paid security: qualified custody
+
+In this section you will learn what qualified custody is, how to confirm the word means what you think, what it protects, what remains your risk, who it suits, what it costs, and how onboarding and exit work.
 
 These figures are a dated guide, not current quotations. Recheck all pricing, minimums and insurance terms before relying on them.
 
@@ -806,7 +921,11 @@ Using a custodian does not make Bawa recovery work less sensitive. Keep seed wor
 Use placeholders in examples and redact diagnostic material. Send vulnerability reports to the repository maintainers through the private reporting route documented in root `SECURITY.md` (GitHub private vulnerability reporting). Keep exploit-enabling details out of public issues.
 
 **Shift in signing control (not a safety ranking):** self-custody — holder controls signing; into collaborative custody — holder and provider share signing authority; into qualified custody — provider controls signing; holder requests transfers.
+
+Next: §18 covers HSM-based signing.
 ## 18. Paid security: HSM-based signing
+
+In this section you will learn HSM-based signing: the offline and watch-only boundary, what the hardware buys, its limits, who controls the signer, the overhead, setup, figures, custody exposure, failure modes, and the exit to agree before depositing.
 
 These figures are a dated guide, not current quotations. Recheck all pricing, minimums and insurance terms before relying on them.
 
@@ -905,7 +1024,11 @@ Supported wrapped-key migration may be useful, but reusing a key can preserve de
 An external security review of the complete design is required before treating a Bawa-based deployment as production custody infrastructure; buying certified hardware does not replace that review.
 
 Flow: signing request, into quorum approval, into HSM signature, into broadcast.
+
+Next: §19 covers institutional MPC platforms.
 ## 19. Paid security: institutional MPC platforms
+
+In this section you will learn institutional MPC platforms — setup, figures, counterparty failure and a provable exit, multisig-as-a-service, and the checks for protection, custody, onboarding and figures.
 
 INDICATIVE COST GUIDANCE — CHECK DATES APPLY ONLY TO THE FIGURES EXPLICITLY MARKED. RECHECK BEFORE PURCHASE.
 
@@ -1034,7 +1157,11 @@ For a provider-independent arrangement, rehearse recovery before depositing subs
 If the provider shuts down, an independent quorum can move funds to a replacement wallet or authorise a supported policy change. Budget for the relevant network fees. If you use a custodial service, test withdrawals while the service is operating — without an independent quorum, shutdown may leave funds inaccessible or tied up in insolvency proceedings.
 
 Watch for lost recovery keys, stale configurations, incompatible recovery software, shared cloud backups and departing staff. A recovery promise is not a substitute for a rehearsal.
+
+Next: §20 covers consumer multisig with inheritance.
 ## 20. Paid security: consumer multisig with inheritance
+
+In this section you will learn consumer multisig with inheritance — why to consider it, the Casa-style and Unchained-style services, assisted multisig, estate wrappers, what to check before signing, and the seven private test questions.
 
 These figures are a dated guide, not current quotations. Recheck all pricing, minimums and insurance terms before relying on them.
 
@@ -1145,7 +1272,11 @@ Before you buy or trust a paid service, answer these seven questions privately �
 7. What happens if your seed is compromised? Paying for a service does not remove the risk of seed compromise. The remedy remains the same: a new wallet, move everything, retire the old wallet. If the service cannot explain how that remedy works under its arrangement, do not fund it.
 
 Seed-free letter of instruction: keep the letter of instruction separate from the will — the will is a public document in many jurisdictions once probate begins, and it must never contain seed words, private keys, vault unlock passphrases or data keys. The letter should name the wallet, the location of the recovery material, the person who can use it, and the steps to reach the funds, without recording the secrets themselves.
+
+Next: §21 covers insurance-backed custody.
 ## 21. Paid security: insurance-backed custody
+
+In this section you will learn insurance-backed custody: what the insurance actually covers, and what it does not.
 
 These figures are a dated guide, not current quotations. Recheck all pricing, minimums and insurance terms before relying on them.
 
@@ -1181,7 +1312,11 @@ Cost worksheet: no figures available in the repo — the mutual-cover row below 
 On-chain mutual cover: some mutual or decentralised cover products let members pool funds to pay claims for specified events (for example a smart-contract failure); pricing is quoted as a percentage of the covered amount for a term — no figures are recorded here; obtain them from the product's current terms before relying on them; check what events are covered, how claims are decided, how long payouts take, and whether cover can be withdrawn or repriced. Mutual cover is not a substitute for a tested recovery drill, independent signing keys, or a provable exit.
 
 Before you buy: get the policy wording, not a summary; confirm the insured entity is the entity holding your assets; confirm the covered systems are the systems actually used; check exclusions for insider action, social engineering, and software faults; check the claims process and its timescales; check whether the limit is shared; and remember that paying for cover does not remove the risk of seed compromise — the remedy remains the same (a new wallet, move everything, retire the old wallet).
+
+Next: §22 covers cloud KMS and HSM services, and paid audits.
 ## 22. Paid security: cloud KMS and HSM services
+
+In this section you will learn cloud KMS and HSM services, and the paid audit options — audits, contests, bounties, and monitoring and simulation.
 
 These figures are a dated guide, not current quotations. Recheck all pricing, minimums and insurance terms before relying on them.
 
@@ -1237,7 +1372,11 @@ Monitoring watches on-chain activity and alerts on unusual transfers, new approv
 Check what is actually monitored (which chains, which events), how alerts are delivered, and what happens when the monitoring service is down.
 
 Buy in this order: hardware signing and offline backups first; then alerts and pre-signing checks; then bespoke feeds and automated response. Monitoring is never a substitute for a tested recovery drill, independent signing keys, or a provable exit — and paying for any of these services does not remove the risk of seed compromise: the remedy remains the same (a new wallet, move everything, retire the old wallet).
+
+Next: §23 chooses by threat, by budget, and by exit.
 ## 23. Paid security: choosing by threat, by budget, and the exit checks
+
+In this section you will learn to choose by threat and by budget, with the exit checks that decide whether a paid service is a protection or a trap.
 
 These figures are a dated guide, not current quotations. Recheck all pricing, minimums and insurance terms before relying on them.
 
@@ -1282,7 +1421,11 @@ Exit checks — complete these seven checks BEFORE signing with any paid provide
 7. Rehearse seed compromise: a new wallet, move everything, retire the old wallet. If the service cannot explain how that remedy works under its arrangement, do not fund it.
 
 Paying does not remove risk: a paid service can reduce dependence on a single device, a household backup or one employee's knowledge; it cannot remove market risk, protocol risk, or the risk of a mistaken approval. A compromised seed still means a new wallet, moving everything, and retiring the old wallet — whatever you paid for.
+
+Next: §24 lists the sources.
 ## 24. Sources
+
+In this section you will find the sources for this chapter.
 
 - BIP-39 — https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki
 - BIP-32 — https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki

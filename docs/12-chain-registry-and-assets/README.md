@@ -51,7 +51,28 @@ The Trust Wallet Core registry is mainnet metadata: it holds 168 entries and zer
 
 For payment tracking, use the [canonical payment-request record and reconciliation guidance](../07-payment-tracking/README.md). Upstream metadata does not replace that record or its reconciliation rules.
 
+## Who this chapter is for
+
+This chapter is for a maintainer who prepares chain or asset metadata changes and needs to interpret upstream registry data correctly — keeping coin, network, derivation, address and asset identities separate. After reading it you will be able to read the Trust Wallet Core registry without collapsing identifiers, state what Bawa's own registry records per chain, explain the Bitcoin testnet4 deviation, work with Trust Wallet Assets logos, establish token identity unambiguously, and prepare a metadata change with its validation.
+
+**Prerequisites.** Chain-specific rules and verified network scope ([docs/02](../02-chains/README.md)); Trust Wallet Core integration and independent verification ([docs/11](../11-trust-wallet-and-independent-verification/README.md)). The verification record above is dated 2026-11-08 against `754721cd`, partially verified, with the currency notes stating what has changed since — including the 2026-12-05 registry regeneration, which closed the history lag (`node scripts/validate-registry.mjs` PASS).
+
+**Scope.** This chapter is a metadata reference. Contribution and validation procedures are incomplete — the chapter says so rather than implying a complete workflow. It does not define Bawa's supported networks: the Core registry is mainnet metadata (168 entries, zero testnet entries), and an entry in Trust Wallet Assets does not establish engine compatibility or payment support. Cost figures live in [FREE-PAID-GUIDE.md](../FREE-PAID-GUIDE.md), not here.
+
+## Terminology
+
+- **Registry:** a structured record of chain and asset metadata. Bawa has its own local registry (`registry/capabilities.json`, `registry/chains.json`, `registry/engines.json`, `registry/profiles.json`, `registry/ui.json`) and interprets two upstream ones — Trust Wallet Core's `registry.json` and Trust Wallet Assets.
+- **Coin identity:** which coin a record is about (coin type, symbol, derivation). It is not network identity.
+- **Network identity:** which network a record is about (chain ID, RPC endpoint, explorer). The same coin on two networks is two identities.
+- **Derivation identity:** the path and scheme that produce an address. Registry metadata records what upstream ships; Bawa's derivation policy (`bawa-derivation-policy-v1`, docs/09) states what Bawa uses. Never collapse the two.
+- **Token identity:** the unambiguous key for an asset — `(chain_id, contract_address)`, plus `token_id` for individual NFTs. A ticker symbol is metadata, never identity.
+- **Capabilities registry:** `registry/capabilities.json` (v4) — Bawa's per-chain record of what is implemented and verified (history, balance, tokens). The 2026-12-05 regeneration records history `IMPLEMENTED_AND_VERIFIED` for 30 chains and 23 tokens.
+
+
+Next: the Trust Wallet Core registry.
 ## Trust Wallet Core registry
+
+In this section you will learn to read the Trust Wallet Core registry — the field map, what belongs where, and the nine-chain pins — without collapsing the four different identifiers into one.
 
 The field inventory in this section was verified against the four original Bawa entries (Bitcoin, Ethereum, TRON, TON) on 2026-11-08; the eighteen additional chains are covered in [Bawa's own chain support](#bawas-own-chain-support) below.
 
@@ -142,7 +163,11 @@ The following mainnet metadata pins were verified against [Wallet Core 4.9.3 `re
 
 Keep `coinId`, optional `slip44`, EVM `chainId` and the literal derivation path separate. Every EVM chain in this table derives on `60'`, regardless of `coinId` or `slip44`. SLIP-44 row `137` is Rootstock and row `10` is Blackcoin, so a chain ID must never be read as a coin type.
 
+
+Next: Bawa's four original chains in the registry.
 ## Bawa's four original chains in the registry
+
+In this section you will learn how Bawa's four original chains — BTC, ETH, TRX and TON — appear in the registry, including TON's native registry entry.
 
 The table gives Core's `registry.json` values at tag `4.9.2`, commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, fetched 2026-11-08. These are the registry's values, not Bawa's derivation policy. For Bawa's pinned selections at repo commit `e3b65fb832db287fdc8d54794980dd0b3456cc12`, use docs/02's [Derivation and network policy](../02-chains/README.md#derivation-and-network-policy). The table covers the four original chains only; the eighteen additional chains are listed with their derivation paths in [Bawa's own chain support](#bawas-own-chain-support) below, and the nine newer chains have their registry pins in the [nine-chain pins table](#nine-chain-pins-core-493) above — their entries also live in `registry/capabilities.json`.
 
@@ -196,7 +221,11 @@ The wallet ID was the missing configuration parameter: Wallet V4 R2 with wallet 
 
 The `UQC7…` form is a mainnet presentation, not a testnet address. Use the labelled testnet forms when referring to this fixture on testnet.
 
+
+Next: Bawa's own chain support.
 ## Bawa's own chain support
+
+In this section you will learn what Bawa's own chain support records — the 87 chains, their history and balance status, and what each status means.
 
 This section is about Bawa's own registry (`registry/capabilities.json`,
 `chainSupport`) and `apps/web/src/wallet/chains.ts` — not the upstream Trust
@@ -278,7 +307,11 @@ are single-address: their paths ignore account and index. The fifty-five EVM cha
 
 Note (resolved 2026-11-26 by the registry v4 update, commit `2a0fa75`): history is now `IMPLEMENTED_AND_VERIFIED` in the registry for SOL, LTC and DOGE and 14 further chains (17 total); only bsc, gnosis, opbnb, metis and fantom still read `NOT_SUPPORTED` in the registry. **Update 2026-11-28 (Lane A docs audit):** Gnosis history is verified in the app since `d06a224` (`chains.ts:913`, 10 real transactions rendered) — the app now has history on 18 chains while the registry still records 17. The two sources disagree on Gnosis until the registry is regenerated (registry lag, data not docs); the four genuinely blocked chains are bsc, opbnb, metis and fantom. (Correction 2026-12-01, Phase 4 Lane 4E: the app now has history on 26 chains; the blocked set is seven — bsc, opbnb, metis, fantom, mode, hemi, base; Gnosis `historyBaseUrl` is `chains.ts:913`.) (Correction 2026-12-01, Lane C docs refresh: the registry has since been regenerated and now records history `IMPLEMENTED_AND_VERIFIED` for 26 chains, matching the app — the 17-total figure above is superseded; 61 chains read `NOT_SUPPORTED`, of which the seven with no working keyless indexer are bsc, opbnb, metis, fantom, mode, hemi, base.)
 
+
+Next: testnet and the registry.
 ## Testnet and the registry
+
+In this section you will learn how testnet relates to the registry — including the Bitcoin testnet4 deviation, where Bawa deliberately departs from the standard convention.
 
 Core's registry is not a testnet directory. The registry provides mainnet-scoped chain metadata, not Bawa's testnet identities. The guides target Bitcoin testnet4, Ethereum Sepolia, TRON Nile and TON testnet.
 
@@ -311,11 +344,19 @@ In a Bitcoin Core descriptor, the testnet extended public key is conventionally 
 
 The [complete testnet rows in docs/02](../02-chains/README.md#derivation-and-network-policy) cover BIP-44 (`tpub`), BIP-49 (`upub`) and BIP-84 (`vpub`), including their version bytes and account paths. The SLIP-0132 table in docs/01 now carries both mainnet and testnet rows, each labelled by network; the complete testnet rows are also in docs/02's policy section.
 
+
+Next: the Cosmos Chain Registry.
 ## Cosmos Chain Registry
+
+In this section you will learn what the Cosmos Chain Registry is, what it records, and what it cannot answer for Bawa.
 
 [`cosmos/chain-registry`](https://github.com/cosmos/chain-registry) is a complementary source for Cosmos testnet chain metadata: chain IDs, address prefixes, endpoints, asset lists and SLIP-0044 values. Its scope is chain metadata, not wallet signing, and listed endpoints carry no availability guarantee. It does not establish Cosmos as a supported Bawa chain.
 
+
+Next: Trust Wallet Assets.
 ## Trust Wallet Assets
+
+In this section you will learn what Trust Wallet Assets is, which logos are actually vendored in the app, and how token logos are sourced in the web wallet.
 
 Trust Wallet Assets is an asset/token metadata registry, not a wallet or signing library. Its documented domain includes token logos, `info.json` metadata and validation ([README, lines 9, 12, 47 and 50](https://github.com/trustwallet/assets)). It does not own wallet keys, derivation, signing or transaction handling.
 
@@ -424,7 +465,11 @@ the PNG plus a 96 px WebP (quality 85) under
 symbol). Re-pin the commit only when the repo moves and every
 logo is re-verified against the new pin.
 
+
+Next: token identity.
 ## Token identity
+
+In this section you will learn to establish token identity unambiguously, compare asset identifiers, and work the identifier examples — including USDC on Ethereum and Base.
 
 Never identify a token by symbol alone. Use this normalised identity:
 
@@ -518,7 +563,11 @@ Asset A ≠ asset B.
 
 The networks differ, so these are different token identities even though the contract address text, decimals and symbol match. The shared wallet address does not select a network. Do not substitute an internal chain ID, Wallet Core coin ID or SLIP-44 coin type for the EVM chain ID.
 
+
+Next: payment requests.
 ## Payment requests
+
+In this section you will learn how payment requests relate to registry and asset metadata — and why the registry never replaces the payment-request record.
 
 Use [docs/07](../07-payment-tracking/README.md) for the full payment-request record, payment matching and reconciliation.
 
@@ -551,7 +600,11 @@ Show the full recipient address and selected chain/testnet beside a matching QR,
 
 Set QR error correction explicitly to at least `M` (~15%) — `H` (~30%) where a centre mark is excavated (the Receive card, `qr-card.tsx:839`, `level="H"`); do not rely on an encoder default. Decode and verify the actual QR output before presenting it as verified. The docs/07 verification contract names `P.renderAndVerifyQr`, `P.scanPaymentRequest`, `E.parsePaymentRequest` and `E.verifyPaymentRequest`, but none of those functions exists in the repo — the contract is a specification, not implemented behaviour (correction 2026-12-01, Phase 4 Lane 4E). Successful verification is not proof of payment.
 
+
+Next: preparing registry and asset metadata.
 ## Preparing registry and asset metadata
+
+In this section you will learn to prepare a registry or asset metadata change, and what validation it needs.
 
 Before adding a chain, confirm the Bawa chains' derivation and network policy in docs/02's "Derivation and network policy" section (Bitcoin, Ethereum, TRON, TON).
 
@@ -597,7 +650,11 @@ The exact JSON schemas, complete field rules, full asset directory layout, valid
 
 Do not treat this checklist as a ready-to-apply chain or asset patch, or present a metadata-only change as cryptographic engine support.
 
+
+Next: the reader checklist.
 ## Reader checklist
+
+In this section you will find the reader checklist for this chapter.
 
 - [ ] Confirm the registry source is Core 4.9.2 against its recorded tag, commit and fetch date.
 - [ ] Confirm the four Bawa entries against the values table.
