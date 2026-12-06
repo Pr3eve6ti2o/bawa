@@ -85,7 +85,7 @@ describe('app routing — asset detail (Lane B)', () => {
     // loads.
     const mounted = await mountApp('/');
     try {
-      expect(mounted.div.textContent).toContain('Your wallet');
+      expect(mounted.div.textContent).toContain('Welcome to Bawa');
       act(() => {
         window.history.pushState({}, '', '/assets/btc');
         window.dispatchEvent(new PopStateEvent('popstate'));
@@ -98,7 +98,7 @@ describe('app routing — asset detail (Lane B)', () => {
         '[data-testid="route-skeleton"]',
       );
       expect(skeleton?.getAttribute('data-route')).toBe('asset-detail');
-      expect(mounted.div.textContent).not.toContain('Your wallet');
+      expect(mounted.div.textContent).not.toContain('Welcome to Bawa');
       expect(mounted.div.textContent).not.toContain('Bitcoin');
       // Then the chunk loads and the detail renders.
       for (let i = 0; i < 50; i += 1) {
@@ -120,7 +120,7 @@ describe('app routing — asset detail (Lane B)', () => {
       expect(mounted.div.textContent).not.toContain('Balance unavailable');
       expect(mounted.div.textContent).not.toContain('Loading…');
       expect(mounted.div.textContent).not.toContain(
-        'Your wallet',
+        'Welcome to Bawa',
       );
     } finally {
       await mounted.cleanup();

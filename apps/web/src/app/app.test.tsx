@@ -106,7 +106,7 @@ describe.sequential('App', () => {
 
     await withRenderedApp('/', (div) => {
       expect(div.textContent).toContain('Bawa Web Wallet');
-      expect(div.textContent).toContain('Your wallet');
+      expect(div.textContent).toContain('Welcome to Bawa');
       // P0-4: Welcome is one headline + one line + two cards — the mode
       // aside is gone (the header pill says Mainnet).
       expect(div.textContent).toContain(
@@ -154,7 +154,7 @@ describe.sequential('App', () => {
         if (templateAllowsFeature('send')) {
           expect(div.textContent).toContain('Send');
         }
-        expect(div.textContent).not.toContain('Your wallet');
+        expect(div.textContent).not.toContain('Welcome to Bawa');
       });
     } finally {
       window.localStorage.removeItem('bawa-vault');
