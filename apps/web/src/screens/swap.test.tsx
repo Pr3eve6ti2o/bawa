@@ -2792,3 +2792,85 @@ describe('SwapScreen', () => {
     },
   );
 });
+
+describe('SwapScreen staged form (Deep Audit 5, F2)', () => {
+  it('stages the form in two steps, Continue then Back', async () => {
+    // B-N5: the one-screen form put Get quote 302px below the fold.
+    // Step 1 (From) ends in Continue; step 2 (To) ends in Get quote.
+    // Both steps stay mounted behind `hidden`, so every control keeps
+    // working exactly as before.
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain('Step 1 of 2: From');
+      await click(mounted.div, 'Continue');
+      expect(mounted.div.textContent).toContain('Step 2 of 2: To');
+      expect(
+        [...mounted.div.querySelectorAll('button')].some(
+          (candidate) => candidate.textContent === 'Get quote',
+        ),
+      ).toBe(true);
+      await click(mounted.div, 'Back');
+      expect(mounted.div.textContent).toContain('Step 1 of 2: From');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows token chips in one scrolling row, never a wrapping grid', async () => {
+    // B-N5: eight Ethereum chips wrapped to three rows (~200px) and
+    // pushed Get quote below the mobile nav. One row, scrolled
+    // horizontally — every chip stays one swipe away, and the search
+    // above still filters the list.
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      const group = mounted.div.querySelector(
+        '[aria-label="Token on Ethereum"]',
+      ) as HTMLElement | null;
+      expect(group).not.toBeNull();
+      expect(group?.className).toContain('overflow-x-auto');
+      expect(group?.className).not.toContain('flex-wrap');
+      const chips = [...(group as HTMLElement).querySelectorAll('button')].map(
+        (candidate) => candidate.textContent,
+      );
+      for (const symbol of ['ETH', 'USDC', 'USDT', 'DAI', 'LINK', 'UNI', 'WBTC', 'WETH']) {
+        expect(chips).toContain(symbol);
+      }
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('gates the Compare providers summary on an executable best quote (B-N8)', async () => {
+    // B-N4 residual: the row badges were gated in DA4, the closed
+    // disclosure summary was not — it still read "Compare providers ·
+    // LI.FI best" on the unexecutable LI.FI quote. Plain "Compare
+    // providers" when the best provider cannot be executed.
+    setWallet({
+      balances: {
+        eth: { status: 'available', value: '1000000000000000000' },
+        matic: { status: 'available', value: '10000000000000000000' },
+        sol: { status: 'available', value: '1000000000' },
+      },
+    });
+    stubFetch({ ...LIFI_OK_FIXTURE, transactionRequest: null });
+    const mounted = await mountScreen();
+    try {
+      await pickChain(mounted.div, 'swap-from-chain', 'sol', 'Solana');
+      await pickToken(mounted.div, 'Token on Solana', 'SOL');
+      await pickChain(mounted.div, 'swap-to-chain', 'eth', 'Ethereum');
+      await pickToken(mounted.div, 'Token on Ethereum', 'USDC');
+      await enterAmount(mounted.div, '0.1');
+      await waitForText(mounted.div, 'You receive');
+      const summary = mounted.div.querySelector(
+        '#swap-compare-heading',
+      ) as HTMLElement | null;
+      expect(summary).not.toBeNull();
+      expect(summary?.textContent?.trim()).toBe('Compare providers');
+      expect(summary?.textContent).not.toMatch(/best/i);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+});

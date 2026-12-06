@@ -319,6 +319,16 @@ function AppLayout() {
   // is full-width, so fixed bottom-0 is geometrically identical to
   // the sticky position). Desktop and every other route are
   // untouched; the nav itself is never cut or restyled.
+  // Deep Audit 5 (F2): the same chrome tax pushes the primary action
+  // below the fold on /swap (Get quote 302 px below, B-N5) and on
+  // /send (Review 248–304 px below, B-N6) — so the footer-hiding
+  // half extends to both, and the nav-fix half to /swap. The
+  // padding half does NOT extend: /swap keeps pb-24, because unlike
+  // Receive it still scrolls (Refuel / What happens next below the
+  // form), and at max scroll the last content must still clear the
+  // fixed nav (Lane C gap 7) — Receive drops to pb-6 only because
+  // it has no scroll left to clear. /send is a focused flow on pb-0
+  // already. Desktop and every other route are untouched.
   const isReceiveRoute = pathname === '/receive';
   // Deep Audit 5 (Lane F1, E-N9/E-N10): the short pages get the same
   // Receive-scoped chrome treatment — footer hidden below desktop,
@@ -328,13 +338,22 @@ function AppLayout() {
   // in their own screens (the link at the bottom must clear the nav,
   // not just the scroll); /wallets and /create-wallet keep a residual
   // scroll from content alone. Desktop and other routes untouched.
+  // Deep Audit 5 (Lane F2): the same footer-hiding extends to /swap
+  // and /send, where the footer is the same 125 px of the chrome tax
+  // pushing Get quote / Review below the fold. /swap keeps pb-24 and
+  // /send is a focused flow on pb-0 already, so the padding half does
+  // NOT extend — only the footer-hiding and nav-fix halves do.
   const isShortPageRoute =
     pathname === '/welcome' ||
     pathname === '/address-book' ||
     pathname === '/wallets' ||
     pathname === '/import-wallet' ||
     pathname === '/create-wallet';
-  const isChromeFitRoute = isReceiveRoute || isShortPageRoute;
+  const isChromeFitRoute =
+    isReceiveRoute ||
+    isShortPageRoute ||
+    pathname === '/swap' ||
+    pathname === '/send';
   // The outlet wrapper class for this route (see outletWrapperClass):
   // null when the screen renders directly in <main>, otherwise the
   // 480px phone cap that widens at desktop: for the task screens.
@@ -538,8 +557,11 @@ function AppLayout() {
                 hidden below desktop (desktop:block restores it) —
                 it is 93 px + the 32 px mt-8 gap on mobile, and the
                 Receive details step cannot reach zero scroll with
-                it in the flow. The footer is untouched on every
-                other route and at desktop. */}
+                it in the flow. Deep Audit 5 (F2): the same hiding
+                extends to /swap and /send, where the footer is the
+                same 125 px of the chrome tax pushing Get quote /
+                Review below the fold. The footer is untouched on
+                every other route and at desktop. */}
             <footer
               className={`${isChromeFitRoute ? 'hidden desktop:block ' : ''}mt-8 border-t border-ink pt-4 pb-2 text-sm text-muted-foreground`}
             >
@@ -567,7 +589,9 @@ function AppLayout() {
               // same position, same look, same stickiness while
               // scrolling — it only stops adding 69 px to docH.
               // Above 430 px, and on every other route, the sticky
-              // in-flow nav is unchanged.
+              // in-flow nav is unchanged. Deep Audit 5 (F2): the
+              // same fix extends to /swap — the sticky nav is what
+              // covers the To-chain search at scroll 0 there (E-N2).
               className={`sticky bottom-0 z-10 border-t border-ink bg-paper pb-[env(safe-area-inset-bottom)] desktop:hidden${
                 isChromeFitRoute ? ' max-[430px]:fixed max-[430px]:inset-x-0' : ''
               }`}

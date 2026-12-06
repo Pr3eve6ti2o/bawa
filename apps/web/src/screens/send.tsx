@@ -15,7 +15,6 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { AddressIdenticon } from '../ui/components/address-identicon';
 import { Button } from '../ui/components/button';
 import { BawaIcon, ScanIcon } from '../ui/components/icons';
-import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
 import {
   ensureAdapters,
@@ -449,6 +448,13 @@ export function SendScreen() {
   const [showScanner, setShowScanner] = useState(
     () => searchParams.get('scan') === '1',
   );
+  // Deep Audit 5 (F2): whether the fee-speed choice is open. Closed
+  // by default — the toggle names the current tier, so the closed
+  // state still says what the fee line uses. The Swap slippage
+  // toggle (DA4 F2) is the same pattern: a control the quote needs,
+  // not a paragraph the form needs open. One state for both tier
+  // blocks (EVM and Bitcoin) — only one chain's block renders.
+  const [feeTiersOpen, setFeeTiersOpen] = useState(false);
   const [amount, setAmount] = useState('');
   const [preview, setPreview] = useState<SendPreview | TokenSendPreview | null>(null);
   // A-7: the signing intent created when the send entered review,
@@ -2794,8 +2800,13 @@ export function SendScreen() {
             review carries its own warning box, and repeating the same
             three lines on every step cost ~100 px of form space. In
             devnet the details step keeps a one-line test-network note
-            (the banner was its only devnet indicator there). */}
-        {step === entryStep && (
+            (the banner was its only devnet indicator there).
+            Deep Audit 5 (F2): when the flow enters on details, the
+            banner lives below the action row in the details section
+            instead — up here it cost 94px and put Review below the
+            fold. It stays here for a chain entry and for devnet,
+            where the test-network warning must stay prominent. */}
+        {step === entryStep && (entryStep !== 'details' || devnetEnabled) && (
         <p
           role="note"
           className="rounded-flat-lg border border-ink bg-sun p-4 text-base text-ink"
@@ -3019,7 +3030,7 @@ export function SendScreen() {
           and on result the screen speaks for itself — the bar would
           eat ~60 px on both. */}
       {(step === 'token' || step === 'details') && (
-        <p className="flex items-center justify-between gap-3 rounded-flat-sm border border-ink bg-paper p-3 text-base text-ink">
+        <p className="flex items-center justify-between gap-3 rounded-flat-sm border border-ink bg-paper p-2 text-base text-ink">
           <span>
             <span className="font-semibold">
               {selectedToken === null
@@ -3099,7 +3110,24 @@ export function SendScreen() {
               address wraps in full: truncating it would need a copy
               button to stay useful, and the copy lives on the
               Receive/account screens already. */}
-          <div className="space-y-1 rounded-flat-sm border border-ink bg-paper p-3 text-base">
+          {/* Deep Audit 5 (F2): the From/Balance card is a disclosure
+              now — the summary names the funding address and the
+              balance, the full address, the picker and the Retry live
+              inside. The card cost ~100 px with the address wrapping
+              over two lines; the summary is one line. The full
+              address stays mounted inside, so the From-address
+              picker test and the "sender shown below" check still
+              read it. A failed balance opens the disclosure by
+              itself, so the Retry is never one tap away when it is
+              the thing the user needs. */}
+          <details
+            className="rounded-flat-sm border border-ink bg-paper p-3 text-base"
+            open={failedBalance !== null ? true : undefined}
+          >
+            <summary className="min-h-11 cursor-pointer py-1 text-base font-medium text-ink">
+              From · {shortAddress(from)} · {balanceText}
+            </summary>
+            <div className="space-y-1 pt-2">
             {/* W-03 (receive discovery): when this chain has discovered
                 receive addresses, the send can spend from any of them —
                 the picker chooses which address funds the send, and the
@@ -3170,10 +3198,12 @@ export function SendScreen() {
                 )}
               </div>
             )}
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Check the address. Sent funds can&apos;t come back.
-          </p>
+            </div>
+          </details>
+          {/* Deep Audit 5 (F2): the "Check the address. Sent funds
+              can't come back." line is gone — the Review screen
+              repeats the same warning before anything signs, so this
+              copy only repeated it one step early. */}
           {/* Lane 3 (UX-major): copycat warning — the selected token is
               unverified, but a verified token with the same name or
               symbol exists on this chain under a different contract.
@@ -3190,14 +3220,42 @@ export function SendScreen() {
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-3">
               <Label htmlFor="send-recipient">Recipient address</Label>
+              {/* Deep Audit 5 (F2): the Manage link lives on the label
+                  row now — its own 44 px row below the field cost a
+                  full row, and the row already has the label's height
+                  to share. It renders unconditionally, as before. */}
+              <Link
+                to="/address-book"
+                className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-muted-foreground underline underline-offset-4"
+              >
+                Manage saved addresses
+              </Link>
             </div>
-            {/* P2-A, M7: Scan OR paste in one row at the recipient
-                entry — the two ways in are offered together, with an
-                explicit OR between them, so the user never has to
-                discover that pasting or scanning is possible. The
-                scan button keeps its aria-label, so the existing
-                scan tests still find it. */}
-            <div className="flex items-center gap-2">
+            {/* Deep Audit 5 (F2): Scan and Paste live inside the
+                recipient group now — the amount group already puts
+                Max inside its border, and the separate Scan/Paste row
+                cost a full row above the only field that matters. The
+                "OR" between them goes with the row: both buttons stay
+                visible side by side in the group, so neither way in
+                needs discovering. The scan button keeps its
+                aria-label, so the existing scan tests still find it. */}
+            <div className="flex h-14 items-center gap-2 rounded-flat-lg border border-ink bg-paper pl-4 pr-2 focus-within:outline-none focus-within:ring-2 focus-within:ring-ink">
+              <input
+                id="send-recipient"
+                type="text"
+                value={recipient}
+                onChange={(event) => handleRecipientChange(event.target.value)}
+                onBlur={() => void handleRecipientBlur()}
+                placeholder={
+                  isEvmTxChain(chain)
+                    ? `Enter ${/^[AEIOU]/.test(config.displayName) ? 'an' : 'a'} ${config.displayName} address or .eth name`
+                    : `Enter ${/^[AEIOU]/.test(config.displayName) ? 'an' : 'a'} ${config.displayName} address`
+                }
+                autoComplete="off"
+                aria-invalid={recipientError !== null}
+                aria-describedby={recipientError !== null ? 'send-recipient-error' : undefined}
+                className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground selection:bg-sun selection:text-ink"
+              />
               <Button
                 type="button"
                 variant="secondary"
@@ -3212,9 +3270,6 @@ export function SendScreen() {
                 <ScanIcon className="h-5 w-5 text-ink" />
                 Scan
               </Button>
-              <span aria-hidden="true" className="text-sm text-muted-foreground">
-                OR
-              </span>
               <Button
                 type="button"
                 variant="secondary"
@@ -3224,21 +3279,6 @@ export function SendScreen() {
                 Paste
               </Button>
             </div>
-            <Input
-              id="send-recipient"
-              type="text"
-              value={recipient}
-              onChange={(event) => handleRecipientChange(event.target.value)}
-              onBlur={() => void handleRecipientBlur()}
-              placeholder={
-                isEvmTxChain(chain)
-                  ? `Enter ${/^[AEIOU]/.test(config.displayName) ? 'an' : 'a'} ${config.displayName} address or .eth name`
-                  : `Enter ${/^[AEIOU]/.test(config.displayName) ? 'an' : 'a'} ${config.displayName} address`
-              }
-              autoComplete="off"
-              aria-invalid={recipientError !== null}
-              aria-describedby={recipientError !== null ? 'send-recipient-error' : undefined}
-            />
             {recipientError && (
               <p id="send-recipient-error" role="alert" className="text-base text-error">
                 {recipientError}
@@ -3422,14 +3462,6 @@ export function SendScreen() {
               </select>
             </div>
           )}
-          <p className="text-sm text-muted-foreground">
-            <Link
-              to="/address-book"
-              className="inline-flex min-h-11 items-center font-medium underline underline-offset-4"
-            >
-              Manage saved addresses
-            </Link>
-          </p>
           {showScanner && (
             <QrScanner
               onScan={(value) => void handleScan(value)}
@@ -3519,10 +3551,11 @@ export function SendScreen() {
                 {formatFeePreview(feeEstimate.feeBaseUnits, CHAIN_DECIMALS[chain], config.symbol, 6, true)}
                 {feeFiatText !== null && ` (${feeFiatText})`}
                 {' — it may change before signing.'}
+                {/* Deep Audit 5 (F2): the fee note rides in the same
+                    paragraph now — two stacked muted lines said one
+                    thing between them, and the step needs the row. */}
+                {` ${feeEstimate.note}`}
               </p>
-            )}
-            {feeDisplay?.kind === 'amount' && feeEstimate?.ok && (
-              <p className="text-sm text-muted-foreground">{feeEstimate.note}</p>
             )}
             {feeDisplay?.kind === 'rate' && feeEstimate?.ok && (
               <p className="text-sm text-muted-foreground">
@@ -3535,10 +3568,10 @@ export function SendScreen() {
                 Network fee rate: {feeDisplay.rateText} — the final fee
                 depends on the transaction size. The total is shown on
                 Review, once the transaction is built.
+                {/* Deep Audit 5 (F2): the fee note rides in the same
+                    paragraph (see the amount kind above). */}
+                {` ${feeEstimate.note}`}
               </p>
-            )}
-            {feeDisplay?.kind === 'rate' && feeEstimate?.ok && (
-              <p className="text-sm text-muted-foreground">{feeEstimate.note}</p>
             )}
             {feeDisplay?.kind === 'unknown' && feeEstimate?.ok && (
               <p className="text-sm text-muted-foreground">{feeEstimate.note}</p>
@@ -3547,95 +3580,6 @@ export function SendScreen() {
               <p className="text-sm text-muted-foreground">
                 {`Fee estimate unavailable: ${feeEstimate.reason}`}
               </p>
-            )}
-            {/* P2-A, M2: fee tiers — Slow / Standard / Fast, each with
-                its time estimate and cost in Gwei, from the live fee
-                data. The selected tier is the fee the line above
-                shows, the fee the review shows, and the fee that
-                signs. Hidden when the chain has no tier data: the
-                flat fee above stands instead. */}
-            {feeTiers !== null && selectedFeeTier !== null && feeEstimate?.ok && (
-              <div className="space-y-2">
-                <p id="send-fee-tier-label" className="text-sm text-muted-foreground">
-                  Fee speed
-                </p>
-                <div role="group" aria-labelledby="send-fee-tier-label" className="flex gap-2">
-                  {feeTiers.map((tier) => {
-                    const active = tier.id === selectedFeeTier.id;
-                    return (
-                      <button
-                        key={tier.id}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setFeeTierId(tier.id)}
-                        className={`flex min-h-11 flex-1 flex-col items-center justify-center rounded-flat-sm border border-ink p-1.5 text-xs text-ink ${active ? 'bg-sun' : 'bg-paper hover:bg-sun'}`}
-                      >
-                        <span className="font-semibold">{tier.label}</span>
-                        <span>{tier.estimatedLabel}</span>
-                        <span>{formatGwei(tier.maxFeePerGasWei)} Gwei</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-            {/* L-35: the same speed choice for Bitcoin — the mempool's
-                own fast / standard / slow sat/vB rates, not invented
-                multipliers. The selected tier's rate is the fee the
-                line above shows, the fee the review shows, and the
-                fee that signs. Hidden when the chain has no tier
-                data: the flat fee above stands instead. */}
-            {utxoFeeTiers !== null && selectedUtxoFeeTier !== null && feeEstimate?.ok && (
-              <div className="space-y-2">
-                <p id="send-utxo-fee-tier-label" className="text-sm text-muted-foreground">
-                  Fee speed
-                </p>
-                <div role="group" aria-labelledby="send-utxo-fee-tier-label" className="flex gap-2">
-                  {utxoFeeTiers.map((tier) => {
-                    const active = tier.id === selectedUtxoFeeTier.id;
-                    return (
-                      <button
-                        key={tier.id}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setFeeTierId(tier.id)}
-                        className={`flex min-h-11 flex-1 flex-col items-center justify-center rounded-flat-sm border border-ink p-1.5 text-xs text-ink ${active ? 'bg-sun' : 'bg-paper hover:bg-sun'}`}
-                      >
-                        <span className="font-semibold">{tier.label}</span>
-                        <span>{tier.estimatedLabel}</span>
-                        <span>{tier.satPerVByte} sat/vB</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-            {/* Lane 6: what the fee does NOT offer, stated once in a
-                disclosure instead of cluttering the line. Fee-token
-                payment is not supported on any network here — the fee
-                is always paid in the native coin. On EVM networks and
-                Bitcoin the speed choice above is live (Slow / Standard
-                / Fast); other networks quote one live fee, and a speed
-                menu there would need invented multipliers — the
-                mempool's targets are real rates, which is why Bitcoin
-                has the choice and the others do not. */}
-            <details className="text-sm text-muted-foreground">
-              <summary className="min-h-11 cursor-pointer py-3 font-medium text-ink">
-                About this fee
-              </summary>
-              <p className="leading-relaxed">
-                {feeTiers !== null || utxoFeeTiers !== null
-                  ? `The fee speed above is live for this network: Slow, Standard and Fast are derived from the network's current fee data. The fee is paid in ${config.symbol}; paying it in another token is not supported on any network here. TON has no fee estimate in advance: the network charges the fee when the transaction is broadcast.`
-                  : `The wallet quotes one live gas price per network — there is no slow/standard/fast choice yet. The fee is paid in ${config.symbol}; paying it in another token is not supported on any network here. TON has no fee estimate in advance: the network charges the fee when the transaction is broadcast.`}
-              </p>
-            </details>
-            {/* Redesign Lane 3: the Max-disabled reason and the fee
-                notes sit above the action row now — measured before,
-                they rendered below it and were invisible in the
-                viewport, so Max looked broken and a failed Review
-                looked like nothing had happened. */}
-            {!maxInfo.enabled && (
-              <p className="text-sm text-muted-foreground">{maxInfo.reason}</p>
             )}
           </div>
           <div className="flex flex-wrap gap-3">
@@ -3651,6 +3595,152 @@ export function SendScreen() {
               {previewBusy ? 'Checking…' : 'Review'}
             </Button>
           </div>
+          {/* Deep Audit 5 (F2): the entry banner lives here when the
+              flow enters on details — in the header it cost 94px and
+              put Review below the fold. Same copy, same role="note";
+              it is orientation, not a decision input, so it sits
+              below the action with the other below-fold notes. The
+              devnet variant stays in the header (see above). */}
+          {entryStep === 'details' && !devnetEnabled && (
+            <p
+              role="note"
+              className="rounded-flat-lg border border-ink bg-sun p-4 text-base text-ink"
+            >
+              One tap sends it: tapping Send signs the transaction and broadcasts it.
+            </p>
+          )}
+          {/* Deep Audit 5 (F2): the fee-speed toggle and the
+              Max-disabled reason sit below the action row now. Both
+              are refinements, not decision inputs for Review: the
+              speed has a safe default (Standard) and the fee line
+              above the fold still shows the fee that will sign, and
+              the Max button itself carries the reason in its title.
+              Keeping them in the flow cost 100px+ on tier chains and
+              put Review below the fold in every filled state. The
+              blocks themselves are unchanged — only their position
+              moved. */}
+          {/* P2-A, M2: fee tiers — Slow / Standard / Fast, each with
+              its time estimate and cost in Gwei, from the live fee
+              data. The selected tier is the fee the line above
+              shows, the fee the review shows, and the fee that
+              signs. Hidden when the chain has no tier data: the
+              flat fee above stands instead. */}
+          {feeTiers !== null && selectedFeeTier !== null && feeEstimate?.ok && (
+            <div>
+              {/* Deep Audit 5 (F2): the speed choice is a toggle
+                  naming the current tier — the Swap slippage toggle
+                  (DA4 F2) is the same pattern. The three buttons
+                  stay mounted inside, so the choice keeps working
+                  exactly as before. */}
+              <button
+                type="button"
+                aria-expanded={feeTiersOpen}
+                aria-controls="send-fee-tier-body"
+                onClick={() => setFeeTiersOpen(!feeTiersOpen)}
+                className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-flat-sm py-2 text-left text-base font-semibold text-ink"
+              >
+                <span>Fee speed · {selectedFeeTier.label}</span>
+                <span aria-hidden="true">{feeTiersOpen ? '▾' : '▸'}</span>
+              </button>
+              <div
+                id="send-fee-tier-body"
+                hidden={!feeTiersOpen}
+                className="space-y-2 pt-2"
+              >
+              <div role="group" aria-label="Fee speed" className="flex gap-2">
+                {feeTiers.map((tier) => {
+                  const active = tier.id === selectedFeeTier.id;
+                  return (
+                    <button
+                      key={tier.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setFeeTierId(tier.id)}
+                      className={`flex min-h-11 flex-1 flex-col items-center justify-center rounded-flat-sm border border-ink p-1.5 text-xs text-ink ${active ? 'bg-sun' : 'bg-paper hover:bg-sun'}`}
+                    >
+                      <span className="font-semibold">{tier.label}</span>
+                      <span>{tier.estimatedLabel}</span>
+                      <span>{formatGwei(tier.maxFeePerGasWei)} Gwei</span>
+                    </button>
+                  );
+                })}
+              </div>
+              </div>
+            </div>
+          )}
+          {/* L-35: the same speed choice for Bitcoin — the mempool's
+              own fast / standard / slow sat/vB rates, not invented
+              multipliers. The selected tier's rate is the fee the
+              line above shows, the fee the review shows, and the
+              fee that signs. Hidden when the chain has no tier
+              data: the flat fee above stands instead. */}
+          {utxoFeeTiers !== null && selectedUtxoFeeTier !== null && feeEstimate?.ok && (
+            <div>
+              {/* Deep Audit 5 (F2): same toggle as the EVM speed
+                  choice above — one shared open state, only one
+                  chain's block renders. */}
+              <button
+                type="button"
+                aria-expanded={feeTiersOpen}
+                aria-controls="send-utxo-fee-tier-body"
+                onClick={() => setFeeTiersOpen(!feeTiersOpen)}
+                className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-flat-sm py-2 text-left text-base font-semibold text-ink"
+              >
+                <span>Fee speed · {selectedUtxoFeeTier.label}</span>
+                <span aria-hidden="true">{feeTiersOpen ? '▾' : '▸'}</span>
+              </button>
+              <div
+                id="send-utxo-fee-tier-body"
+                hidden={!feeTiersOpen}
+                className="space-y-2 pt-2"
+              >
+              <div role="group" aria-label="Fee speed" className="flex gap-2">
+                {utxoFeeTiers.map((tier) => {
+                  const active = tier.id === selectedUtxoFeeTier.id;
+                  return (
+                    <button
+                      key={tier.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setFeeTierId(tier.id)}
+                      className={`flex min-h-11 flex-1 flex-col items-center justify-center rounded-flat-sm border border-ink p-1.5 text-xs text-ink ${active ? 'bg-sun' : 'bg-paper hover:bg-sun'}`}
+                    >
+                      <span className="font-semibold">{tier.label}</span>
+                      <span>{tier.estimatedLabel}</span>
+                      <span>{tier.satPerVByte} sat/vB</span>
+                    </button>
+                  );
+                })}
+              </div>
+              </div>
+            </div>
+          )}
+          {/* Redesign Lane 3 ordered this reason above the action
+              row; Deep Audit 5 (F2) moves it below — a disabled Max
+              explains itself in the Max button's title, and the line
+              cost 40px+ on exactly the 0-balance states where Review
+              must stay above the fold. A failed Review still surfaces
+              its error above the fold. */}
+          {!maxInfo.enabled && (
+            <p className="text-sm text-muted-foreground">{maxInfo.reason}</p>
+          )}
+          {/* Deep Audit 5 (F2): "About this fee" sits below the action
+              row now — it is reference copy, not a decision input, and
+              the step cannot fit Review above the fold with it in the
+              flow. The disclosure itself is unchanged (Lane 6: what
+              the fee does NOT offer — fee-token payment is not
+              supported on any network; the speed choice is live on
+              EVM networks and Bitcoin only). */}
+          <details className="text-sm text-muted-foreground">
+            <summary className="min-h-11 cursor-pointer py-3 font-medium text-ink">
+              About this fee
+            </summary>
+            <p className="leading-relaxed">
+              {feeTiers !== null || utxoFeeTiers !== null
+                ? `The fee speed above is live for this network: Slow, Standard and Fast are derived from the network's current fee data. The fee is paid in ${config.symbol}; paying it in another token is not supported on any network here. TON has no fee estimate in advance: the network charges the fee when the transaction is broadcast.`
+                : `The wallet quotes one live gas price per network — there is no slow/standard/fast choice yet. The fee is paid in ${config.symbol}; paying it in another token is not supported on any network here. TON has no fee estimate in advance: the network charges the fee when the transaction is broadcast.`}
+            </p>
+          </details>
         </section>
       )}
 
