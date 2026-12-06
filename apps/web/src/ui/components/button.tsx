@@ -53,6 +53,14 @@ const buttonVariants = cva(
           "border-2 border-ink bg-coral text-ink hover:bg-coral-dark active:scale-[0.98]",
         secondary:
           "border-2 border-ink bg-paper text-ink hover:bg-sun active:scale-[0.98]",
+        // Deep Audit 2 (E-F13): filter — a mutually-exclusive filter
+        // chip. Secondary's sun hover reads as a second selected
+        // filter next to the coral active chip, so this variant
+        // keeps the paper fill on hover and marks it with an offset
+        // shadow instead. Only for filter chips, never a general
+        // action button.
+        filter:
+          "border-2 border-ink bg-paper text-ink hover:bg-paper hover:shadow-[2px_2px_0_var(--bawa-ink)] active:scale-[0.98]",
         ghost:
           "border-0 bg-transparent text-ink underline underline-offset-4",
       },

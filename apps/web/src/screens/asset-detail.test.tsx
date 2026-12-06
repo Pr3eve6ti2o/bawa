@@ -1896,6 +1896,17 @@ describe('asset detail screen', () => {
         (button) => button.textContent,
       );
       expect(chips).toEqual(['All', 'Ethereum', 'TRON', 'TON']);
+      // Deep Audit 2 (E-F13): an inactive chip must not hover sun —
+      // the sun fill read as a second selected filter next to the
+      // coral active chip. Inactive chips use the filter variant
+      // (paper hover + offset shadow); the active chip stays coral.
+      const chipButtons = [...mounted.div.querySelectorAll('[role="group"] button')];
+      const allChipBefore = chipButtons.find((button) => button.textContent === 'All');
+      expect(allChipBefore?.className).toContain('bg-coral');
+      for (const button of chipButtons.filter((candidate) => candidate.textContent !== 'All')) {
+        expect(button.className).not.toContain('hover:bg-sun');
+        expect(button.className).toContain('hover:shadow-');
+      }
       // One card per chain: balance, full contract, detail link.
       expect(mounted.div.textContent).toContain('1 USDT');
       expect(mounted.div.textContent).toContain('2 USDT');

@@ -2114,12 +2114,15 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
       </Card>
 
       {/* The chain filter: All, then one chip per chain the token is
-          held on. The per-chain cards below are the breakdown. */}
+          held on. The per-chain cards below are the breakdown.
+          Deep Audit 2 (E-F13): inactive chips use the filter variant
+          — the secondary sun hover read as a second selected filter
+          next to the coral active chip. */}
       <div role="group" aria-label="Filter by chain" className="flex flex-wrap gap-2">
         <Button
           type="button"
           size="sm"
-          variant={chainFilter === null ? 'primary' : 'secondary'}
+          variant={chainFilter === null ? 'primary' : 'filter'}
           aria-pressed={chainFilter === null}
           onClick={() => setChainFilter(null)}
         >
@@ -2130,7 +2133,7 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
             key={chainId}
             type="button"
             size="sm"
-            variant={chainFilter === chainId ? 'primary' : 'secondary'}
+            variant={chainFilter === chainId ? 'primary' : 'filter'}
             aria-pressed={chainFilter === chainId}
             onClick={() => setChainFilter(chainId)}
           >
