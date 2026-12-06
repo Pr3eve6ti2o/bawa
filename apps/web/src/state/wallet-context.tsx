@@ -164,9 +164,10 @@ const HISTORY_FAILURE_COOLDOWN_MS = 5 * 60 * 1000;
 // so token rows render from cache first and a repeat boot shows the last
 // token balances (labelled stale) instead of loading skeletons. Same
 // 10-minute TTL — a token balance goes stale at the same rate as the
-// native balance it is shown beside. Vault address only, never the
-// watched address; never seeded in devnet mode (token reads are mainnet
-// reads — see refreshTokenBalances).
+// native balance it is shown beside. Rows are keyed by the fetch
+// address (the vault's, else the watched main address when there is no
+// vault — A-F13, mirroring the native cache); never seeded in devnet
+// mode (token reads are mainnet reads — see refreshTokenBalances).
 const TOKEN_BALANCE_CACHE_KEY = 'bawa:token-balances-cache:v1';
 const TOKEN_BALANCE_CACHE_MAX_AGE_MS = 10 * 60 * 1000;
 
@@ -720,6 +721,19 @@ function parseRetryAfterMs(reason: string): number | null {
   return Math.min(30_000, seconds * 1000);
 }
 
+// A-F13 (Deep Audit 2 follow-up): the reason is a provider rate limit
+// specifically (429 / rate-limit wording), as opposed to any transient
+// failure. Only a rate limit trips the balance brake below — a 5xx or
+// a timeout retries on its own chain without pausing the other chains.
+export function isRateLimitReason(reason: string | undefined): boolean {
+  if (reason === undefined || reason === '') return false;
+  const lower = reason.toLowerCase();
+  return lower.includes('429')
+    || lower.includes('rate limit')
+    || lower.includes('rate-limit')
+    || lower.includes('ratelimited');
+}
+
 const sleep = (ms: number): Promise<void> =>
   new Promise((resolve) => {
     setTimeout(resolve, ms);
@@ -729,6 +743,11 @@ const sleep = (ms: number): Promise<void> =>
 // 1s then 2s delays, Retry-After honoured and capped at 30s). GET retries
 // are inherently safe; a failed fetch never overwrites last-good data here
 // — the caller decides that from the returned result.
+// A-F13 (Deep Audit 2 follow-up): the retry delay is jittered
+// (0.75x–1.25x). Without it every chain that 429s in the same burst
+// retries on the same 1 s / 2 s grid, so the retry wave re-forms the
+// burst that tripped the limit. A Retry-After from the provider is
+// honoured exactly (no jitter): the provider named its own window.
 async function fetchWithRetry<T>(
   fetchOnce: () => Promise<AdapterResult<T>>,
 ): Promise<AdapterResult<T>> {
@@ -739,7 +758,7 @@ async function fetchWithRetry<T>(
     last = result;
     if (attempt === 2 || !isTransientReason(result.reason)) break;
     const retryAfterMs = parseRetryAfterMs(result.reason);
-    const delayMs = retryAfterMs ?? 1000 * (attempt + 1);
+    const delayMs = retryAfterMs ?? Math.round(1000 * (attempt + 1) * (0.75 + Math.random() * 0.5));
     if (delayMs > 0) await sleep(delayMs);
   }
   // last is always set: the loop returns early only on 'ok', and breaks
@@ -851,6 +870,58 @@ export function createRefreshLimiter(limit: number): RefreshLimiter {
 }
 
 export const REFRESH_CONCURRENCY_LIMIT = 4;
+
+// A-F13 (Deep Audit 2 follow-up): the balance fan-out. A fresh load
+// fires one native balance read per fetchable chain (~60 EVM chains
+// at 2 RPC calls each on a cold page load: eth_chainId verification
+// + eth_getBalance) plus one token read per token chain, and a repeat
+// load re-fired all of it — the providers 429 on the repeat. The
+// pass-level 15 s freshness guard cannot help across loads (the
+// in-memory stamp is gone), and the 4-slot limiter caps concurrency,
+// not the total: the burst is ~77 balance requests in a few seconds,
+// and fetchWithRetry triples it when the providers 429. Four
+// mechanisms, all in this file unless noted:
+//
+// 1. Fresh-cache skip (BALANCE_FRESH_SKIP_MS): a chain/token whose
+//    persisted last-good cache row is this fresh, for the same main
+//    address and mode, and whose aggregate covers exactly that one
+//    address, resolves from the cache with no network call — the
+//    same skip history already has (HISTORY_CACHE_MAX_AGE_MS), which
+//    balances lacked. A repeat load inside the window fires ~0
+//    balance requests; the 45 s poll still refreshes once rows age
+//    past it, so balances never go staler than ~2 min + one poll
+//    tick in normal use. `force: true` (Refresh / Retry buttons)
+//    always re-fetches. A row only counts as fresh when it was
+//    written after the last pass that had any failure (see
+//    balanceFailedPassAt / tokenFailedPassAt): a failed pass
+//    re-runs whole, like the freshness guard already requires — a
+//    per-chain rule would let the failed chain's siblings skip and
+//    the pass would only half re-run.
+// 2. Two waves (BALANCE_WAVE_2_DELAY_MS): enabled chains fetch
+//    first; the remaining chains start when the first wave settles
+//    or after this delay, whichever is first. The cold-load total is
+//    unchanged — the burst is spread, so the peak requests-per-second
+//    falls ~3x — and the hero/rows still stream in as waves land.
+// 3. Rate-limit brake (BALANCE_RATE_LIMIT_*): BALANCE_RATE_LIMIT_HITS
+//    rate-limited outcomes inside BALANCE_RATE_LIMIT_WINDOW_MS pause
+//    ALL new balance/token fetches for BALANCE_RATE_LIMIT_BRAKE_MS;
+//    braked chains resolve as 'rate-limited' (last-good goes stale)
+//    with no network call, and the next poll retries after the brake
+//    lifts. One chain's 429s no longer buy retries for every chain.
+// 4. Persisted EVM chain-id verification (wallet/adapters/evm.ts):
+//    the eth_chainId check is remembered per endpoint for 24 h, so a
+//    load after the first pays one RPC call per EVM chain instead of
+//    two. See the note there for the safety trade-off.
+export const BALANCE_FRESH_SKIP_MS = 120_000;
+export const BALANCE_WAVE_2_DELAY_MS = 2_000;
+export const BALANCE_RATE_LIMIT_HITS = 3;
+export const BALANCE_RATE_LIMIT_WINDOW_MS = 60_000;
+export const BALANCE_RATE_LIMIT_BRAKE_MS = 30_000;
+
+// The synthetic reason a braked fetch resolves with (no network call
+// made). isRateLimitReason matches it, so the brake composes with the
+// retry and staleness rules as a rate limit would.
+export const BALANCE_RATE_LIMITED_REASON = 'rate-limited';
 
 // Lane 3A (perf): trailing window that coalesces per-chain balance
 // landings into one state update. refreshBalances used to merge every
@@ -1532,6 +1603,53 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     fingerprint: string;
     hadFailure: boolean;
   } | null>(null);
+  // A-F13 (Deep Audit 2 follow-up): the rate-limit brake, shared by
+  // the native and token balance passes (not history — history has
+  // its own M-26 failure cooldown). `hits` counts rate-limited
+  // outcomes inside the current window; at BALANCE_RATE_LIMIT_HITS
+  // the brake opens until `brakeUntilMs`, and every balance/token
+  // fetch started inside it resolves as 'rate-limited' with no
+  // network call. Plain refs (not state): the brake is read on the
+  // fetch path, never rendered.
+  const balanceRateLimitRef = useRef({
+    hits: 0,
+    windowStartMs: 0,
+    brakeUntilMs: 0,
+  });
+  // A-F13: record one rate-limited outcome (call with the raw adapter
+  // result's reason, only when isRateLimitReason says so). A chain
+  // whose retries all 429 produces one outcome, not three — the
+  // caller stores the final result — so the threshold counts chains,
+  // not attempts.
+  const noteBalanceRateLimit = useCallback((): void => {
+    const now = Date.now();
+    const brake = balanceRateLimitRef.current;
+    if (now - brake.windowStartMs > BALANCE_RATE_LIMIT_WINDOW_MS) {
+      brake.hits = 1;
+      brake.windowStartMs = now;
+    } else {
+      brake.hits += 1;
+    }
+    if (brake.hits >= BALANCE_RATE_LIMIT_HITS) {
+      brake.brakeUntilMs = now + BALANCE_RATE_LIMIT_BRAKE_MS;
+    }
+  }, []);
+  // A-F13: whether a balance/token fetch started now must short-circuit.
+  const balanceBrakeActive = useCallback((): boolean =>
+    Date.now() < balanceRateLimitRef.current.brakeUntilMs,
+  []);
+  // A-F13: timestamp of the last balance / token pass that had any
+  // failure. A fresh-cache skip only engages for a row written
+  // AFTER it — otherwise a failed pass would leave the next pass
+  // serving the pre-failure rows and the failure would never
+  // re-fetch. Pass-level, like the freshness guard: a failed pass
+  // re-runs whole (the streaming test's "a failed pass re-runs"),
+  // so one chain's failure re-verifies its siblings once too. A
+  // later clean pass re-writes the rows with newer timestamps and
+  // the skip engages again. Plain refs (not state): the skip is
+  // read on the fetch path, never rendered.
+  const balanceFailedPassAt = useRef(0);
+  const tokenFailedPassAt = useRef(0);
   // Shared refresh limiter (see createRefreshLimiter): one instance
   // caps balances + token balances together at 4 concurrent network
   // calls, so the refreshers can never re-form the burst. History has
@@ -1673,7 +1791,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // refreshBalances below; internal callers (boot, import, unlock,
   // chain enable) all go through it, and the fingerprint they ran
   // with is stamped on completion (see the two stamp sites).
-  const runRefreshBalances = useCallback(async (fingerprint: string) => {
+  // A-F13: `force` bypasses the fresh-cache skip below (Refresh /
+  // Retry buttons, a confirmed swap) — a forced pass re-fetches
+  // every fetchable chain even when its cache row is minutes fresh.
+  const runRefreshBalances = useCallback(async (fingerprint: string, force = false) => {
     // Lane PERF: do not load the adapters chunk when no chain can fetch.
     // loadAdapters() pulls in the ~294 KB adapters chunk (viem + all
     // adapters); the old code called it before any per-chain check, so
@@ -1712,6 +1833,28 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       return;
     }
     const { resolveAdapter } = await loadAdapters();
+    // A-F13: the persisted last-good cache, read once per pass. A
+    // chain whose row is fresh for the same main address and mode
+    // resolves from it with no network call (see the per-chain skip
+    // in the map below) — this is what a repeat load was missing:
+    // boot rehydrates the rows into state, but the pass re-fetched
+    // every chain anyway.
+    const cachedBalances = readCachedBalances();
+    const currentMode: HistoryCacheMode = devnetEnabledRef.current
+      ? 'devnet'
+      : 'mainnet';
+    // A-F13: the second wave's gate. Enabled chains fetch at once
+    // (wave 1); the rest wait until wave 1 settles or
+    // BALANCE_WAVE_2_DELAY_MS passes, whichever is first — the
+    // release below resolves the gate. The gate is awaited inside
+    // each wave-2 task before it takes a limiter slot, so no wave-2
+    // fetch starts early. When wave 1 is empty the gate resolves at
+    // once (see the release below).
+    let resolveWave2: () => void = () => {};
+    const wave2Gate = new Promise<void>((resolve) => {
+      resolveWave2 = resolve;
+    });
+    const wave1Tasks: Array<Promise<void>> = [];
     // Every chain in the registry resolves out of the initial 'loading'
     // state here — not just the four balance chains — so no chain is left
     // showing a first-load skeleton forever. Chains without a verified
@@ -1814,6 +1957,20 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       // Phase 7 (7B-3): the raw adapter outcome, before the
       // last-good mapping below turns a failure into stale-available.
       if (result.status === 'error') hadFailure = true;
+      // A-F13: a rate-limited outcome counts toward the brake — the
+      // brake is what stops the next chains re-firing into a
+      // provider that is already 429ing. A late (post-timeout)
+      // result counts too: the provider is still limiting us. The
+      // synthetic braked result below does NOT count: it is the
+      // brake's own output, not a new provider signal — counting it
+      // would let the brake re-trip itself forever.
+      if (
+        result.status === 'error'
+        && result.reason !== BALANCE_RATE_LIMITED_REASON
+        && isRateLimitReason(result.reason)
+      ) {
+        noteBalanceRateLimit();
+      }
       const hasLastGood = previous.status === 'available' || previous.status === 'zero';
       if (result.status === 'ok') {
         const fetchedAtMs = Date.now();
@@ -1889,6 +2046,23 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       cache: boolean,
     ): Promise<void> => {
       const seen = into === results ? merged : mergedWatch;
+      // A-F13: the brake short-circuits before the limiter slot —
+      // a braked fetch resolves as 'rate-limited' (last-good goes
+      // stale via storeResult) with no network call, so a provider
+      // that is already 429ing is not re-fired by every queued chain.
+      if (balanceBrakeActive()) {
+        storeResult(
+          { status: 'error', reason: BALANCE_RATE_LIMITED_REASON },
+          previous,
+          request,
+          chain,
+          into,
+          seen,
+          cache,
+          address,
+        );
+        return;
+      }
       const result = await refreshLimiter.current.run(() =>
         fetchFirstPass(
           () => fetchWithRetry(() => adapter.getBalance(address)),
@@ -2005,6 +2179,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       // fetch races exactly like fetchInto's single-address fetch.
       // (1C-F05: the race wraps fetchAll directly now — the limiter
       // slots live inside it, per address, not around it.)
+      // A-F13: the brake short-circuits before any limiter slot is
+      // taken (same rule as fetchInto above).
+      if (balanceBrakeActive()) {
+        if (request !== balanceRequests.current[chain]) return;
+        storeAggregate({ status: 'error', reason: BALANCE_RATE_LIMITED_REASON });
+        return;
+      }
       const result = await fetchFirstPass(fetchAll, (late) => {
         if (request !== balanceRequests.current[chain]) return;
         storeAggregate(late);
@@ -2045,6 +2226,55 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       } else if (previous.status !== 'loading') {
         startMerge[chain] = { status: 'loading' };
       }
+      // A-F13: fresh-cache skip (vault side). A persisted row that
+      // is fresh for this same main address and mode, and whose
+      // aggregate covers exactly this one owned address, resolves
+      // from the cache with no network call — the repeat-load fix.
+      // Multi-address aggregates are never skipped: the row does
+      // not record which owned set it covered, so a rotation since
+      // the fetch would hide the new address's balance behind the
+      // old total. `force` bypasses (see the signature). A row
+      // written before the last failed pass is never skipped: the
+      // failed pass re-runs whole (see balanceFailedPassAt).
+      const cachedEntry = cachedBalances[chain];
+      const skipVault =
+        !force
+        && cachedEntry !== undefined
+        && cachedEntry.address === address
+        && cachedEntry.mode === currentMode
+        && Date.now() - cachedEntry.fetchedAtMs <= BALANCE_FRESH_SKIP_MS
+        && cachedEntry.fetchedAtMs > balanceFailedPassAt.current
+        && ownerAddressesFor(chain).length === 1;
+      if (skipVault && cachedEntry !== undefined) {
+        // Resolve from the cache. The row is fresh by the skip's own
+        // window (at most BALANCE_FRESH_SKIP_MS old), so it lands as
+        // a fresh value, not a stale one — a skipped row must not
+        // keep the "stale" label the boot rehydration gave it, or a
+        // reload would never clear stale (the Lane G remount test).
+        // When the in-state row is the same row (boot rehydration)
+        // or fresher, keep it exactly as it is — only a missing or
+        // older in-state row is replaced by the cached row. Either
+        // way the "refreshing" marker from the block above is
+        // dropped: no fetch is coming for this chain.
+        const inStateFresh =
+          (previous.status === 'available' || previous.status === 'zero')
+          && (previous.fetchedAtMs ?? 0) >= cachedEntry.fetchedAtMs;
+        if (!inStateFresh) {
+          startMerge[chain] = {
+            status: cachedEntry.status,
+            value: cachedEntry.value,
+            stale: false,
+            fetchedAtMs: cachedEntry.fetchedAtMs,
+          };
+        } else {
+          startMerge[chain] = { ...previous, refreshing: false, stale: false };
+        }
+      }
+      // A-F13: wave 1 is the enabled chains; the rest wait on the
+      // gate (see the release below). A skipped vault side still
+      // runs its watch fetch below, so the wave applies to the task,
+      // not to the vault fetch alone.
+      const isWave1 = current.current.enabledChains.includes(chain);
       // Watch-only display programme: the watched address for this
       // chain, when it is a second address beside the vault's. The
       // no-adapter / no-address guards above already resolved the
@@ -2065,12 +2295,21 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       } else if (watchPrevious.status !== 'loading') {
         watchStartMerge[chain] = { status: 'loading' };
       }
-      return (async () => {
-        // The vault fetch and the watched-address fetch run together
-        // through the shared limiter, so a watched balance lands with
-        // the vault's instead of a refresh behind. W-03: the vault
-        // fetch sums every owned address (main + discovered); the
-        // watch fetch stays a single address.
+      // A-F13: a chain whose vault side skipped and which has no
+      // watch target has nothing to fetch at all.
+      if (skipVault && watchTarget === undefined) {
+        return null;
+      }
+      const task = (async () => {
+        // A-F13: wave 2 waits on the gate (wave 1 settled, or the
+        // delay elapsed) before it takes any limiter slot, so the
+        // cold-load burst peaks at the enabled chains instead of all
+        // ~87 at once. The vault fetch and the watched-address fetch
+        // run together through the shared limiter, so a watched
+        // balance lands with the vault's instead of a refresh behind.
+        // W-03: the vault fetch sums every owned address (main +
+        // discovered); the watch fetch stays a single address.
+        if (!isWave1) await wave2Gate;
         // 1C-F06: each side catches its own throw and stores it as a
         // failed result (reason 'fetch-failed') before re-throwing —
         // a throwing fetch used to skip storeResult entirely, leaving
@@ -2098,10 +2337,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           );
         };
         await Promise.all([
-          fetchAggregatedInto(adapter, ownerAddressesFor(chain), previous, request, chain, results, true, address).catch((error: unknown) => {
-            storeThrow(results, merged, previous, true, address);
-            throw error;
-          }),
+          skipVault
+            ? Promise.resolve()
+            : fetchAggregatedInto(adapter, ownerAddressesFor(chain), previous, request, chain, results, true, address).catch((error: unknown) => {
+                storeThrow(results, merged, previous, true, address);
+                throw error;
+              }),
           watchTarget === undefined
             ? Promise.resolve()
             : fetchInto(adapter, watchTarget, watchPrevious, request, chain, watchResults, false).catch((error: unknown) => {
@@ -2110,7 +2351,21 @@ export function WalletProvider({ children }: { children: ReactNode }) {
               }),
         ]);
       })();
+      if (isWave1) wave1Tasks.push(task);
+      return task;
     });
+    // A-F13: release wave 2 when wave 1 settles or the delay
+    // elapses, whichever is first. When wave 1 is empty there is
+    // nothing to wait for. Fire-and-forget: the final allSettled
+    // below still awaits every task, including the gated ones.
+    if (wave1Tasks.length === 0) {
+      resolveWave2();
+    } else {
+      void Promise.race([
+        Promise.allSettled(wave1Tasks),
+        sleep(BALANCE_WAVE_2_DELAY_MS),
+      ]).then(() => resolveWave2());
+    }
     // Immediate resolutions + start states land in one update, before
     // any fetch completes - a chain with no adapter/address resolves at
     // once, exactly as before, instead of waiting behind the slowest
@@ -2161,13 +2416,17 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       fingerprint,
       hadFailure,
     };
+    // A-F13: a failed pass re-runs whole — stamp it so the
+    // fresh-cache skip will not serve its rows on the next pass
+    // (see balanceFailedPassAt).
+    if (hadFailure) balanceFailedPassAt.current = Date.now();
     // Preserve the old rejection contract: a chain whose fetch threw
     // rejects the refresh (callers catch it), but only after the other
     // chains' results have landed.
     for (const entry of settled) {
       if (entry.status === 'rejected') throw entry.reason;
     }
-  }, [update, loadAdapters, ownerAddressesFor]);
+  }, [update, loadAdapters, ownerAddressesFor, noteBalanceRateLimit, balanceBrakeActive]);
 
   // Phase 7 (7B-3, mount-fetch freshness guard): the guarded entry
   // point every caller uses. A non-forced refresh joins the pass
@@ -2197,7 +2456,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         return;
       }
     }
-    const run = runRefreshBalances(fingerprint);
+    const run = runRefreshBalances(fingerprint, force);
     balancePassInFlight.current = { promise: run, fingerprint };
     try {
       await run;
@@ -2543,7 +2802,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // Phase 7 (7B-3): the unguarded token pass; the guarded entry
   // point is refreshTokenBalances below. Same stamping rule as the
   // native pass (see runRefreshBalances).
-  const runRefreshTokenBalances = useCallback(async (fingerprint: string) => {
+  // A-F13: `force` bypasses the fresh-cache skip below, like the
+  // native pass (see runRefreshBalances).
+  const runRefreshTokenBalances = useCallback(async (fingerprint: string, force = false) => {
     // TEMPORARY devnet mode (UI/UX fixes, item 2): token balances are
     // mainnet reads — ERC-20 eth_call / TRC-20 triggerconstant-contract
     // against mainnet RPCs and mainnet contracts. In devnet mode the
@@ -2577,6 +2838,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
     const { fetchTokenBalance, fetchTokenBalances } = await import('../wallet/adapters/token-balances');
     const tokens = [...DEFAULT_TOKENS, ...current.current.customTokens];
+    // A-F13: the persisted last-good token cache, read once per
+    // pass — the token half of the native fresh-cache skip (see
+    // runRefreshBalances). Devnet never reaches here (the early
+    // return above), so no mode check is needed on these rows.
+    const cachedTokens = readCachedTokenBalances();
     // Lane 3B (Rank 5 — Multicall3): EVM chains with two or more
     // tokens that can actually fetch (enabled chain + an address)
     // read all their balances in ONE tryAggregate call per chain
@@ -2749,6 +3015,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         // Phase 7 (7B-3): the raw adapter outcome, before the
         // last-good mapping below turns a failure into stale-available.
         if (result.status === 'error') hadFailure = true;
+        // A-F13: a rate-limited outcome counts toward the brake
+        // (same rule as the native storeResult — the synthetic
+        // braked result does not count).
+        if (
+          result.status === 'error'
+          && result.reason !== BALANCE_RATE_LIMITED_REASON
+          && isRateLimitReason(result.reason)
+        ) {
+          noteBalanceRateLimit();
+        }
         if (result.status === 'ok') {
           into[key] = balanceStateFromValue(result.data.valueBaseUnits, Date.now());
         } else if (hasLastGood && previous !== undefined) {
@@ -2769,6 +3045,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       };
       // (1C-F05: the race wraps fetchAll directly now — the limiter
       // slots live inside it, per address, not around it.)
+      // A-F13: the brake short-circuits before any limiter slot is
+      // taken (same rule as the native fetchInto).
+      if (balanceBrakeActive()) {
+        mergeResult({ status: 'error', reason: BALANCE_RATE_LIMITED_REASON });
+        return;
+      }
       let result: AdapterResult<AdapterBalance> | null;
       try {
         result = await fetchFirstPass(fetchAll, (late) => {
@@ -2813,6 +3095,17 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         // Phase 7 (7B-3): the raw adapter outcome, before the
         // last-good mapping below turns a failure into stale-available.
         if (result.status === 'error') hadFailure = true;
+        // A-F13: a rate-limited outcome counts toward the brake
+        // (same rule as mergeResult above — one batch 429 counts
+        // once per token it carries, which is enough to trip the
+        // brake; the synthetic braked result does not count).
+        if (
+          result.status === 'error'
+          && result.reason !== BALANCE_RATE_LIMITED_REASON
+          && isRateLimitReason(result.reason)
+        ) {
+          noteBalanceRateLimit();
+        }
         const hasLastGood =
           previous !== undefined &&
           (previous.status === 'available' || previous.status === 'zero');
@@ -2934,6 +3227,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         };
         // (1C-F05: the race wraps fetchAll directly now — the limiter
         // slots live inside it, per address, not around it.)
+        // A-F13: the brake short-circuits before any limiter slot is
+        // taken (same rule as fetchTokenInto above): every token in
+        // the group resolves as 'rate-limited' with no network call.
+        if (balanceBrakeActive()) {
+          group.forEach((entry) => {
+            mergeOne(entry, { status: 'error', reason: BALANCE_RATE_LIMITED_REASON }, into, previousOf(entry));
+          });
+          return;
+        }
         let batches: Array<AdapterResult<AdapterBalance>[]> | null;
         try {
           batches = await fetchFirstPass(fetchAll, (late) => {
@@ -3001,6 +3303,45 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       } else if (previous === undefined || previous.status !== 'loading') {
         startMerge[key] = { status: 'loading' };
       }
+      // A-F13: fresh-cache skip (vault side) — the token half of
+      // the native skip (see runRefreshBalances). The row must be
+      // fresh for this same main address and cover exactly one
+      // owned address; `force` bypasses. No mode check: token rows
+      // are mainnet-only by construction (the devnet early return
+      // above means this code never runs in devnet, and the write
+      // below only writes mainnet rows). A row written before the
+      // last failed pass is never skipped: the failed pass re-runs
+      // whole (see tokenFailedPassAt).
+      const cachedToken = cachedTokens[key];
+      const skipVault =
+        !force
+        && cachedToken !== undefined
+        && cachedToken.address === address
+        && Date.now() - cachedToken.fetchedAtMs <= BALANCE_FRESH_SKIP_MS
+        && cachedToken.fetchedAtMs > tokenFailedPassAt.current
+        && ownerAddressesFor(token.chain).length === 1;
+      if (skipVault && cachedToken !== undefined) {
+        // Same rule as the native skip: replace a missing or older
+        // in-state row with the cached row, keep a same-or-fresher
+        // row exactly as it is, and drop the "refreshing" marker
+        // either way — no fetch is coming for this token's vault
+        // side. The row is fresh by the skip's own window, so it
+        // lands fresh, not stale (see the native skip).
+        if (
+          previous !== undefined
+          && (previous.status === 'available' || previous.status === 'zero')
+          && (previous.fetchedAtMs ?? 0) >= cachedToken.fetchedAtMs
+        ) {
+          startMerge[key] = { ...previous, refreshing: false, stale: false };
+        } else {
+          startMerge[key] = {
+            status: cachedToken.status,
+            value: cachedToken.value,
+            stale: false,
+            fetchedAtMs: cachedToken.fetchedAtMs,
+          };
+        }
+      }
       // Watch-only display programme: the watched address's token
       // balance for this token, when it is a second address beside
       // the vault's.
@@ -3022,6 +3363,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         watchStartMerge[key] = { ...watchPrevious, refreshing: true, stale: false };
       } else if (watchPrevious === undefined || watchPrevious.status !== 'loading') {
         watchStartMerge[key] = { status: 'loading' };
+      }
+      if (skipVault) {
+        // A-F13: the vault side resolves from the cache (startMerge
+        // above); only the watch side still fetches. A batched token
+        // stays out of its chain's group plan: the group would
+        // re-fetch the vault side for the whole chain.
+        if (watchTarget === undefined) return null;
+        return (async () => {
+          await fetchTokenInto(token, [watchTarget], watchPrevious, request, key, watchResults);
+        })();
       }
       if (batchedKeys.has(key)) {
         // Shared task: the first token of the chain is planned here,
@@ -3082,15 +3433,19 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         freshWatchResults[key] = result;
       }
     }
-    // Lane W: persist the vault's fresh token balances for the next
-    // boot (same last-good rule as the native balance cache — vault
-    // address only, never the watched address, never in devnet mode:
-    // the devnet early return above means this code only runs on
-    // mainnet). One read-modify-write per refresh, not one per token.
-    // A failed token keeps its previous cached value: only ok results
-    // are written, and only when the fetch used the vault address.
+    // Lane W: persist the vault side's fresh token balances for the
+    // next boot (same last-good rule as the native balance cache —
+    // the fetch address: the vault's, else the watched main address
+    // when there is no vault, exactly like the native cache; never
+    // in devnet mode: the devnet early return above means this code
+    // only runs on mainnet). One read-modify-write per refresh, not
+    // one per token. A failed token keeps its previous cached value:
+    // only ok results are written, and only when the fetch used the
+    // main address. A-F13: the write used to require a vault address,
+    // so a watch-only wallet never persisted token rows and its
+    // fresh-cache skip above could never engage.
     try {
-      const cachedTokens = readCachedTokenBalances();
+      const cachedTokensWrite = readCachedTokenBalances();
       const tokenByKey = new Map(tokens.map((token) => [tokenKeyOf(token), token]));
       let wrote = false;
       for (const key of Object.keys(freshResults)) {
@@ -3098,17 +3453,19 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         const token = tokenByKey.get(key);
         if (result === undefined || token === undefined) continue;
         if (result.status !== 'available' && result.status !== 'zero') continue;
-        const vaultAddress = current.current.vaultAddresses[token.chain][0];
-        if (vaultAddress === undefined || result.value === undefined) continue;
-        cachedTokens[key] = {
-          address: vaultAddress,
+        const fetchAddress =
+          current.current.vaultAddresses[token.chain][0] ??
+          current.current.addresses[token.chain][0]?.address;
+        if (fetchAddress === undefined || result.value === undefined) continue;
+        cachedTokensWrite[key] = {
+          address: fetchAddress,
           status: result.status,
           value: result.value,
           fetchedAtMs: result.fetchedAtMs ?? Date.now(),
         };
         wrote = true;
       }
-      if (wrote) saveCachedTokenBalances(cachedTokens);
+      if (wrote) saveCachedTokenBalances(cachedTokensWrite);
     } catch {
       // Cache writes are best-effort.
     }
@@ -3130,10 +3487,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       fingerprint,
       hadFailure,
     };
+    // A-F13: a failed pass re-runs whole — stamp it so the
+    // fresh-cache skip will not serve its rows on the next pass
+    // (see tokenFailedPassAt).
+    if (hadFailure) tokenFailedPassAt.current = Date.now();
     for (const entry of settled) {
       if (entry.status === 'rejected') throw entry.reason;
     }
-  }, [update]);
+  }, [update, noteBalanceRateLimit, balanceBrakeActive, ownerAddressesFor]);
 
   // Phase 7 (7B-3, mount-fetch freshness guard): the guarded token
   // entry point — same join/skip/force rules as refreshBalances
@@ -3158,7 +3519,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         return;
       }
     }
-    const run = runRefreshTokenBalances(fingerprint);
+    const run = runRefreshTokenBalances(fingerprint, force);
     tokenPassInFlight.current = { promise: run, fingerprint };
     try {
       await run;

@@ -522,17 +522,124 @@ const pinClearCallbacks = new Map<ChainId, Set<() => void>>();
  * operator redeploying the endpoint behind the URL, so the first
  * read on an endpoint still verifies it and every later read on
  * the same endpoint skips the check. A mismatch evicts the entry
- * (the endpoint is then tried no further on that call). The cache
- * is page-lifetime only: a reload re-verifies, and
- * clearPinnedEndpoint drops a chain's entries at once, so an
- * owner-initiated endpoint reorder re-verifies on the next read.
- * Injected clients (tests, devnet Sepolia) have no URL and never
- * enter the cache — they verify on every call, as before.
+ * (the endpoint is then tried no further on that call). A-F13: the
+ * verification is also persisted (see
+ * VERIFIED_CHAIN_ENDPOINT_TTL_MS below), so a reload within 24 h
+ * does not re-verify; clearPinnedEndpoint drops a chain's entries
+ * at once, so an owner-initiated endpoint reorder re-verifies on
+ * the next read. Injected clients (tests, devnet Sepolia) have no
+ * URL and never enter the cache — they verify on every call, as
+ * before.
  */
 const verifiedChainEndpoints = new Map<string, number>();
 
 function verifiedEndpointKey(networkId: string, url: string): string {
   return networkId + '|' + url;
+}
+
+// A-F13 (Deep Audit 2 follow-up): the same verification, persisted
+// across loads. The page-lifetime cache above still does the work
+// within a load, but every reload re-verified every EVM endpoint —
+// one eth_chainId per chain per load, roughly half the balance burst
+// on a repeat load. The record below remembers a verification for
+// VERIFIED_CHAIN_ENDPOINT_TTL_MS, keyed by the same network id + URL
+// string as the page-lifetime cache, with the chain id it verified as.
+//
+// Safety trade-off, stated plainly: within the TTL a read trusts
+// that the URL still serves the chain it served when verified. An
+// endpoint's chain id cannot change without the operator redeploying
+// the endpoint behind the URL, and the pin already trusts the same
+// URL across loads for endpoint choice; a re-verification after the
+// TTL (or after a reorder, which clears the record) still catches a
+// redeploy, and a mismatch evicts the entry at once. The TTL bounds
+// the stale-trust window to a day. The record is capped (expired
+// entries pruned first, then oldest) so a long registry cannot grow
+// it without bound. Injected clients (tests, devnet Sepolia) have no
+// URL and never enter either cache. Best-effort throughout: a failed
+// read behaves as "not verified", a failed write changes nothing.
+const VERIFIED_CHAIN_ENDPOINTS_KEY = 'bawa:verified-evm-endpoints:v1';
+export const VERIFIED_CHAIN_ENDPOINT_TTL_MS = 24 * 60 * 60 * 1000;
+const VERIFIED_CHAIN_ENDPOINTS_MAX_ENTRIES = 256;
+
+interface VerifiedChainEndpointEntry {
+  chainId: number;
+  verifiedAtMs: number;
+}
+
+export function readVerifiedChainEndpoints(): Record<string, VerifiedChainEndpointEntry> {
+  try {
+    if (typeof window === 'undefined') return {};
+    const raw = window.localStorage.getItem(VERIFIED_CHAIN_ENDPOINTS_KEY);
+    if (raw === null) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed)) return {};
+    const out: Record<string, VerifiedChainEndpointEntry> = {};
+    for (const [key, entry] of Object.entries(parsed)) {
+      if (!isRecord(entry)) continue;
+      if (typeof entry.chainId !== 'number' || !Number.isSafeInteger(entry.chainId)) continue;
+      if (typeof entry.verifiedAtMs !== 'number' || !Number.isFinite(entry.verifiedAtMs)) continue;
+      out[key] = { chainId: entry.chainId, verifiedAtMs: entry.verifiedAtMs };
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function writeVerifiedChainEndpoints(
+  entries: Record<string, VerifiedChainEndpointEntry>,
+): void {
+  try {
+    if (typeof window === 'undefined') return;
+    window.localStorage.setItem(
+      VERIFIED_CHAIN_ENDPOINTS_KEY,
+      JSON.stringify(entries),
+    );
+  } catch {
+    // Persistence is best-effort; a failed write changes nothing.
+  }
+}
+
+export function writeVerifiedChainEndpoint(key: string, chainId: number): void {
+  const entries = readVerifiedChainEndpoints();
+  entries[key] = { chainId, verifiedAtMs: Date.now() };
+  const keys = Object.keys(entries);
+  if (keys.length > VERIFIED_CHAIN_ENDPOINTS_MAX_ENTRIES) {
+    // Prune oldest first (expired entries are the oldest by
+    // verifiedAtMs, so they go first). The just-written entry is
+    // newest, so the loop never removes it.
+    const sorted = keys
+      .map((entryKey) => ({ entryKey, atMs: entries[entryKey]?.verifiedAtMs ?? 0 }))
+      .sort((a, b) => a.atMs - b.atMs);
+    for (const { entryKey } of sorted) {
+      if (Object.keys(entries).length <= VERIFIED_CHAIN_ENDPOINTS_MAX_ENTRIES) break;
+      delete entries[entryKey];
+    }
+  }
+  writeVerifiedChainEndpoints(entries);
+}
+
+export function deleteVerifiedChainEndpoint(key: string): void {
+  const entries = readVerifiedChainEndpoints();
+  if (entries[key] === undefined) return;
+  delete entries[key];
+  writeVerifiedChainEndpoints(entries);
+}
+
+// Drops every persisted verification for one network id (the
+// prefix is `networkId|`), used when the owner's endpoint reorder
+// clears the in-memory verifications for the same chain.
+export function deleteVerifiedChainEndpointsForNetwork(networkId: string): void {
+  const entries = readVerifiedChainEndpoints();
+  const prefix = networkId + '|';
+  let changed = false;
+  for (const key of Object.keys(entries)) {
+    if (key.startsWith(prefix)) {
+      delete entries[key];
+      changed = true;
+    }
+  }
+  if (changed) writeVerifiedChainEndpoints(entries);
 }
 
 /**
@@ -941,12 +1048,15 @@ export function createEvmAdapter(
   });
   // Phase 7: an endpoint reorder also drops this chain's verified
   // chain-id entries, so the next read re-verifies the endpoints
-  // instead of trusting a pre-reorder verification.
+  // instead of trusting a pre-reorder verification. A-F13: the
+  // persisted record goes with them — a reorder must never leave a
+  // stale cross-load verification behind.
   pinCallbacks.add(() => {
     const prefix = networkId + '|';
     for (const key of [...verifiedChainEndpoints.keys()]) {
       if (key.startsWith(prefix)) verifiedChainEndpoints.delete(key);
     }
+    deleteVerifiedChainEndpointsForNetwork(networkId);
   });
   const orderedClients = (timeoutMs: number): EndpointClient[] => {
     const clients = getClients(timeoutMs);
@@ -987,17 +1097,40 @@ export function createEvmAdapter(
             ? undefined
             : verifiedEndpointKey(networkId, url);
         if (cacheKey === undefined || verifiedChainEndpoints.get(cacheKey) !== evmChainId) {
-          const chainId = await client.getChainId();
-          if (chainId !== evmChainId) {
-            if (cacheKey !== undefined) verifiedChainEndpoints.delete(cacheKey);
-            lastError = new Error(
-              `Network identity mismatch: expected chain ${evmChainId} ` +
-                `(${networkId}), got ${chainId}.`,
-            );
-            continue;
+          // A-F13: the persisted record is the second check. A
+          // verification within the TTL seeds the page-lifetime
+          // cache and skips the eth_chainId round-trip, so a repeat
+          // load pays one RPC call per EVM chain instead of two. A
+          // stale or mismatched record falls through to the live
+          // verification below, exactly as before.
+          const persisted = cacheKey === undefined
+            ? undefined
+            : readVerifiedChainEndpoints()[cacheKey];
+          const persistedFresh =
+            persisted !== undefined
+            && persisted.chainId === evmChainId
+            && Date.now() - persisted.verifiedAtMs <= VERIFIED_CHAIN_ENDPOINT_TTL_MS;
+          if (persistedFresh && cacheKey !== undefined) {
+            verifiedChainEndpoints.set(cacheKey, evmChainId);
+          } else {
+            const chainId = await client.getChainId();
+            if (chainId !== evmChainId) {
+              if (cacheKey !== undefined) {
+                verifiedChainEndpoints.delete(cacheKey);
+                deleteVerifiedChainEndpoint(cacheKey);
+              }
+              lastError = new Error(
+                `Network identity mismatch: expected chain ${evmChainId} ` +
+                  `(${networkId}), got ${chainId}.`,
+              );
+              continue;
+            }
+            assertNetworkId(`eip155:${chainId}`, networkId, source);
+            if (cacheKey !== undefined) {
+              verifiedChainEndpoints.set(cacheKey, chainId);
+              writeVerifiedChainEndpoint(cacheKey, chainId);
+            }
           }
-          assertNetworkId(`eip155:${chainId}`, networkId, source);
-          if (cacheKey !== undefined) verifiedChainEndpoints.set(cacheKey, chainId);
         }
         const value = await operation(client);
         // The endpoint URL that answered becomes the pin for the
