@@ -21,7 +21,7 @@ How to read this record: it is the dated research report (2026-11-18) that diagn
 - [Sol calls](#sol-calls-run-logjsonl-is-the-record)
 - [§0 Diagnosis — confirmed first-hand in this worktree (0759a81)](#0-diagnosis--confirmed-first-hand-in-this-worktree-0759a81)
 - [§1 Research (mandatory correction §1)](#1-research-mandatory-correction-1)
-- [§2 Fix plan — concrete, file-specific, ordered](#2-fix-plan--concrete-file-specific-ordered-maps-to-the-7-diagnosis-points--correction-23-5)
+- [§2 Fix plan — concrete, file-specific, ordered](#2-fix-plan--concrete-file-specific-ordered-maps-to-the-7-diagnosis-points--correction-235)
 - [§3 Safety restrictions (correction §4 — absolute, for all fix lanes)](#3-safety-restrictions-correction-4--absolute-for-all-fix-lanes)
 - [§4 Mandatory verification evidence (correction §6 — the fix is not done without these)](#4-mandatory-verification-evidence-correction-6--the-fix-is-not-done-without-these)
 - [§5 Risks, caveats and what must NOT be done](#5-risks-caveats-and-what-must-not-be-done)

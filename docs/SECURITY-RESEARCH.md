@@ -12,7 +12,7 @@
 
 ## Contents
 
-- [1. TurkoRat (`cryst4linqq/TurkoRat`) — wallet stealer, do not touch](#1-turk-orat-cryst4linqqturk-orat--wallet-stealer-do-not-touch)
+- [1. TurkoRat (`cryst4linqq/TurkoRat`) — wallet stealer, do not touch](#1-turkorat-cryst4linqqturkorat--wallet-stealer-do-not-touch)
 - [2. TonTradingBot (`Xbener/TonTradingBot`) — leaked bot token + Redis URL](#2-tontradingbot-xbenertontradingbot--leaked-bot-token--redis-url)
 - [Sources](#sources)
 

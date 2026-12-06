@@ -10,7 +10,7 @@
 - [6. Unsupported requests and reporting rules](#6-unsupported-requests-and-reporting-rules)
 - [7. Skill routing (check before starting)](#7-skill-routing-check-before-starting)
 - [8. Definition of Done](#8-definition-of-done)
-- [Documentation entry points](#documentation-entry-points)
+- [Documentation entry points](#documentation-entry-points-bughunt-fix-phase-lane-d-docs-2026-11-29)
 
 ## 1. Purpose and baseline
 

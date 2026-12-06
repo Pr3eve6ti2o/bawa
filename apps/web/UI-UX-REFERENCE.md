@@ -53,7 +53,7 @@ screens; the app now has 23.
 - [11. Licences — what may be reused, what is reference-only](#11-licences--what-may-be-reused-what-is-reference-only)
 - [12. Open / not specified (Lane C confirms before building)](#12-open--not-specified-lane-c-confirms-before-building)
 - [Appendix A — Verification log (first-hand, 2026-11-19)](#appendix-a--verification-log-first-hand-2026-11-19)
-- [Appendix B — Sol calls](#appendix-b--sol-calls)
+- [Appendix B — Sol calls](#appendix-b--sol-calls-all-gpt-61-sol-api-1-via-mcp-chat-sol-api1mjs)
 - [Where to look next](#where-to-look-next)
 
 ## How to read this spec

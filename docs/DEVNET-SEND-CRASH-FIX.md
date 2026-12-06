@@ -12,7 +12,7 @@
 - [The fix](#the-fix-appswebsrcscreenssendtsx-only-2-files-1169)
 - [Tests](#tests-3-new-in-appswebsrcscreenssendtesttsx)
 - [Gates (Node 22)](#gates-node-22)
-- [CDP verification](#cdp-verification-fixed-build-served-statically-on-4295-hash-verified-served-js-index-czvsoqifjs-sha256-a9e11c55-matches-dist)
+- [CDP verification](#cdp-verification-fixed-build-served-statically-on4295-hash-verified-served-js-index-czvsoqifjs-sha256-a9e11c55-matches-dist)
 - [Skills read](#skills-read)
 
 ## Currency note (2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F40)

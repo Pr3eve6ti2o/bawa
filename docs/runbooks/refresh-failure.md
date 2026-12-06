@@ -1,6 +1,6 @@
 # Runbook — refresh failure (balances / history)
 
-> **Scope:** this runbook covers the balance and history refresh for every chain: `refreshBalances()` and `refreshHistory()` in `apps/web/src/state/wallet-context.tsx` (they live there inline; the standalone `apps/web/src/state/wallet-refresh.ts` module was deleted in the fix-all programme, Lane H item 13 — it was never wired in, and its re-wire was proved infeasible without behaviour change), and the screens that show their state (`screens/dashboard.tsx`, `screens/transaction-history.tsx`).
+> **Scope:** this runbook covers the balance and history refresh for every chain: `refreshBalances()` and `refreshHistory()` in `apps/web/src/state/wallet-context.tsx` (they live there inline; the standalone apps/web/src/state/wallet-refresh.ts module was deleted in the fix-all programme, Lane H item 13 — it was never wired in, and its re-wire was proved infeasible without behaviour change), and the screens that show their state (`screens/dashboard.tsx`, `screens/transaction-history.tsx`).
 >
 > **What you will be able to do after reading this page:** read any refresh state the wallet shows and know what it means, triage a refresh failure in five steps, and know the three things you must never do while triaging.
 >

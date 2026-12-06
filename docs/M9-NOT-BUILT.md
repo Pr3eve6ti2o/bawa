@@ -12,7 +12,7 @@
 
 - [Verdict](#verdict)
 - [What the source evidence said (and what it actually means)](#what-the-source-evidence-said-and-what-it-actually-means)
-- [Live evidence](#live-evidence)
+- [Live evidence](#live-evidence-all-from-loud-stone-2026-11-28-curl-no-account-no-key)
 - [What was NOT done, and why](#what-was-not-done-and-why)
 - [What would unblock M9](#what-would-unblock-m9-owner-decision-not-assumed)
 - [Skills used](#skills-used)

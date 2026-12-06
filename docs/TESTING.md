@@ -17,8 +17,8 @@ This document is for a reader who needs the testing strategy — what is covered
 - **Negative/security tests:** tests that feed bad input (wrong checksum, bad path, tampered record) and require the code to refuse, not to produce a plausible wrong answer.
 - **Fixture gate:** the offline check that the generator reproduces the published fixtures before anything else runs.
 
-
 Next: the deterministic standards vectors.
+
 ## Deterministic standards vectors
 
 In this section you will learn the deterministic standards vectors — the required coverage, and what the current automated coverage actually comprises.
@@ -35,8 +35,8 @@ Current automated coverage comprises BTC/ETH/TRX watch-only smoke derivations at
 
 The current Trust Wallet Core generator contains public regression fixtures. **Full published-vector coverage** is **FAIL**: vectors covering TRX and indices 1–2, not only BTC/ETH index 0. (The root README used to carry this as a §18 table; the rewritten README no longer has that section, so the FAIL is recorded here instead.)
 
-
 Next: independent differential verification.
+
 ## Independent differential verification
 
 In this section you will learn independent differential verification — comparing two implementations on the same vectors.
@@ -64,8 +64,8 @@ python3 test/differential_test.py
 
 Never put a real mnemonic, seed, xprv, hardware-wallet secret or production backup in tests.
 
-
 Next: the negative and security tests.
+
 ## Negative/security tests
 
 In this section you will learn the negative and security tests — the bad inputs the code must refuse.
@@ -91,8 +91,8 @@ Required automated negative/security coverage — this is not a list of passing 
 
 Implemented guards are not automated tests: `tools/hdwallet-gen/derive.js:156–165` enforces `MAX_INDEX 2147483647`, and `tools/hdwallet-gen/extended-key.js:261` rejects private extended keys (`validateAccountKey`); `tools/hdwallet-gen/derive-daemon.js:67` sets the same `MAX_INDEX`, and `:136,167–171` reject over-long lines ("request too large") and malformed JSON ("bad json").
 
-
 Next: the TON-specific coverage.
+
 ## TON-specific coverage
 
 In this section you will learn the TON-specific coverage.
@@ -111,8 +111,8 @@ The verified fixture is recorded in docs/11-trust-wallet-and-independent-verific
 
 A syntactically valid TON address is not enough evidence of derivation correctness.
 
-
 Next: the application integration tests.
+
 ## Application integration tests
 
 In this section you will learn the application integration tests — what they exercise end to end.

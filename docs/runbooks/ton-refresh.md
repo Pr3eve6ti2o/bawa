@@ -9,7 +9,7 @@
 - [Known failure modes](#known-failure-modes)
  - [1. Rate limiting (HTTP 429)](#1-rate-limiting-http-429)
  - [2. Slow first load](#2-slow-first-load)
- - [3. `seqno` / validity edge cases](#3-seqno--validity-edge-cases)
+ - [3. `seqno` / validity edge cases](#3seqno--validity-edge-cases)
 - [What not to do](#what-not-to-do)
 
 ## Known failure modes

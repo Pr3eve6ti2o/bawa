@@ -69,52 +69,52 @@ Evidence labels follow AGENTS.md §5; this file does not define a separate statu
 
 **Scope.** This map covers the HD wallet engine and native-asset mainnet tooling in `Pr3eve6ti2o/bawa` on `panel-rebuild/org-docs`, based on `panel-rebuild/adopt-proper` at `e493720`. The `85b8d47` pin belongs to the historical 2026-11-14 audit. A guide or blueprint is not an implementation. Evidence now includes first-hand verification on 2026-11-20, including executed web Vitest and `tools/hdwallet-gen` `npm test` runs, alongside explicitly dated historical records. `IMPLEMENTED_AND_VERIFIED` is limited to the checks stated; it does not imply complete browser integration or establish Android's executed passing count. `tools/bawa_cli.py` exists: "direct" launcher relevance means direct reuse via that launcher.
 
-
 Next: the HD wallet engine.
+
 ## 1. HD wallet engine (Trust Wallet Core 4.9.3)
 
 In this section you will learn the capability of the HD wallet engine, Trust Wallet Core 4.9.3, with its evidence.
 
 **CI context:** `.github/workflows/ci.yml` syntax-checks the engine JS, runs the hdwallet package’s `test/smoke.test.js` and `test/register-links.test.js`, checks TTY refusal, and runs the Python tests cited below. Supplied CI history: 51 runs; latest at `27ff384` passed on 2026-11-13—not an asserted pass at this refresh's base `e493720`.
 
-- **Generation — IMPLEMENTED_AND_VERIFIED.** `tools/hdwallet-gen/generate.js`; dependency pinned by `tools/hdwallet-gen/package.json`: Trust Wallet Core 4.9.3 WASM, 24-word BIP-39, empty passphrase. Fixed paths: BTC `m/84'/0'/0'/0/i`, ETH `m/44'/60'/0'/0/i`, TRX `m/44'/195'/0'/0/i`, TON `m/44'/607'/0'`. Public-only stdout; live generation requires a controlling terminal. 
+- **Generation — IMPLEMENTED_AND_VERIFIED.** `tools/hdwallet-gen/generate.js`; dependency pinned by `tools/hdwallet-gen/package.json`: Trust Wallet Core 4.9.3 WASM, 24-word BIP-39, empty passphrase. Fixed paths: BTC `m/84'/0'/0'/0/i`, ETH `m/44'/60'/0'/0/i`, TRX `m/44'/195'/0'/0/i`, TON `m/44'/607'/0'`. Public-only stdout; live generation requires a controlling terminal.
  **Tests/CI:** Package smoke/register-links run in CI; generator TTY refusal is explicitly asserted there. No interactive generation result was supplied for this lane.
  Launcher relevance: Direct invocation is available, subject to the controlling-terminal requirement.
 
-- **BTC/ETH/TRX watch-only deposit derivation — IMPLEMENTED_AND_VERIFIED.** `tools/hdwallet-gen/derive.js`: xpub-to-address derivation; no private input. 
+- **BTC/ETH/TRX watch-only deposit derivation — IMPLEMENTED_AND_VERIFIED.** `tools/hdwallet-gen/derive.js`: xpub-to-address derivation; no private input.
  **Tests/CI:** `test/differential_test.py` uses independent `bip-utils` reference coverage for BTC/ETH/TRX indices 0/1; CI runs it.
  Launcher relevance: Direct reuse with validated public xpubs.
 
-- **BTC change derivation — UNVERIFIED.** `tools/hdwallet-gen/derive.js` also implements `btc-change`, path `m/84'/0'/0'/1/i`. 
+- **BTC change derivation — UNVERIFIED.** `tools/hdwallet-gen/derive.js` also implements `btc-change`, path `m/84'/0'/0'/1/i`.
  **Tests/CI:** CI syntax-checks the file; supplied differential-test evidence does not establish change-branch coverage.
  Launcher relevance: Direct reuse is possible; change-branch behavioral validation remains AI-guided work.
 
-- **TON watch-only derivation — IMPLEMENTED_AND_VERIFIED.** `tools/hdwallet-gen/derive-ton.js`: 64-hex Ed25519 public key to one Wallet V4 R2 address, workchain 0, wallet ID 698983191. No TON xpub and no index. 
+- **TON watch-only derivation — IMPLEMENTED_AND_VERIFIED.** `tools/hdwallet-gen/derive-ton.js`: 64-hex Ed25519 public key to one Wallet V4 R2 address, workchain 0, wallet ID 698983191. No TON xpub and no index.
  **Tests/CI:** `test/ton-watch-only-vectors.test.js` exists, but no executed result is supplied and it is not among the stated CI test runs; CI syntax-checks the implementation.
  Launcher relevance: Direct public-key derivation after validation; must not offer indexed TON deposits.
 
-- **Persistent derivation daemon — UNVERIFIED.** `tools/hdwallet-gen/derive-daemon.js`: public-only JSONL derivation for BTC/ETH/TRX, branches 0/1. 
+- **Persistent derivation daemon — UNVERIFIED.** `tools/hdwallet-gen/derive-daemon.js`: public-only JSONL derivation for BTC/ETH/TRX, branches 0/1.
  **Tests/CI:** CI syntax-checks it; no daemon-specific behavioral test file or package-suite coverage is established by the evidence.
  Launcher relevance: Direct daemon reuse; integration and behavioral validation remain AI-guided work.
 
-- **Address comparison — UNVERIFIED.** `tools/hdwallet-gen/compare.js`: compares addresses from env-file xpubs; rejects private, bad-checksum and bad-version inputs before WASM. 
+- **Address comparison — UNVERIFIED.** `tools/hdwallet-gen/compare.js`: compares addresses from env-file xpubs; rejects private, bad-checksum and bad-version inputs before WASM.
  **Tests/CI:** CI syntax checks and package smoke/register-links exist, but compare-specific behavioral coverage is not supplied.
  Launcher relevance: Direct reuse of the existing comparison tool, with validation still required.
 
-- **Extended-key validation/redaction — UNVERIFIED.** `tools/hdwallet-gen/extended-key.js`: pure shared validation and redaction used by the engine tools. 
+- **Extended-key validation/redaction — UNVERIFIED.** `tools/hdwallet-gen/extended-key.js`: pure shared validation and redaction used by the engine tools.
  **Tests/CI:** CI syntax checks and package tests exist; module-specific behavioral coverage is not established.
  Launcher relevance: Direct reuse through existing engine callers; a standalone interface would need AI-guided wiring.
 
-- **Wallet orchestration — IMPLEMENTED_AND_VERIFIED.** `tools/make_wallet.py`: starts the generator, validates public JSON, verifies the encrypted recovery artifact, and writes public xpub/address config. AAD identifier `nova-shop-seed-v1`; `seed.enc.json` mode 0600; `secrets/` mode 0700. 
+- **Wallet orchestration — IMPLEMENTED_AND_VERIFIED.** `tools/make_wallet.py`: starts the generator, validates public JSON, verifies the encrypted recovery artifact, and writes public xpub/address config. AAD identifier `nova-shop-seed-v1`; `seed.enc.json` mode 0600; `secrets/` mode 0700.
  **Tests/CI:** `test/test_make_wallet.py`; CI runs it.
  Launcher relevance: Direct orchestration entry point, preserving generator terminal requirements.
 
-- **Seed recovery — IMPLEMENTED_AND_VERIFIED.** `tools/decrypt_seed.py`: AES-256-GCM recovery, BIP-39 validation before return, mnemonic printed to the controlling terminal—not stdout by default. 
+- **Seed recovery — IMPLEMENTED_AND_VERIFIED.** `tools/decrypt_seed.py`: AES-256-GCM recovery, BIP-39 validation before return, mnemonic printed to the controlling terminal—not stdout by default.
  **Tests/CI:** `test/test_decrypt_seed.py`; CI runs it.
  Launcher relevance: Direct interactive recovery, preserving terminal-only output by default.
 
-
 Next: the mainnet transaction tooling.
+
 ## 2. Mainnet transaction tooling (unsigned, signing, guards, fees)
 
 In this section you will learn the capability of the mainnet transaction tooling: unsigned construction, signing, guards and fees.
@@ -123,36 +123,36 @@ In this section you will learn the capability of the mainnet transaction tooling
 
 **Test provenance:** The 37 `tests/*.mjs` files are **run by CI** (the `root-tests` job runs `node --test tests/*.test.mjs`, added Phase 4 Lane 4D). (Correction 2026-12-01, Phase 4 Lane 4E: count only — 32 files at p1-merged; the 'not run by CI' half still holds on this branch. Merge update 2026-12-01: 34 files; `root-tests` runs them. Merge update 2026-12-02, fix-audit-2 Lane A: 36 files, counted first-hand at main `0a1963f2`. Merge update 2026-12-02, fix-audit-3 Lane B: 37 files, counted first-hand at the fix-audit-3-b tip.) The named suites are `tests/mainnet-unsigned-tx.test.mjs`, `tests/mainnet-signing.test.mjs`, `tests/mainnet-guards.test.mjs` and `tests/mainnet-fees.test.mjs` (verified first-hand from the `tests/` listing); their counts are counted `test()` declarations, not executed results. The H9 baseline was 130 checks, 0 fail at `0b2aa295`; that is historical evidence, and its “no transaction construction/signing” statement predates the T33/T35 modules. The current engine suite is 455 checks, 0 fail (427 smoke + 28 register-links, re-run 2026-12-02 at the fix-audit-3-b tip, fix-audit-3 Lane B; was 440 at `2675504a`, README proof strip, verified 2026-11-24).
 
-- **Unsigned native-asset builders — UNVERIFIED.** `tools/mainnet-tx/unsigned-tx.mjs`: offline, public-input-only BTC P2WPKH, ETH legacy/EIP-1559, TRON TransferContract and TON V4 R2 construction. No network, signing or broadcast; broadcast/send/token/contract stubs always throw. 
+- **Unsigned native-asset builders — UNVERIFIED.** `tools/mainnet-tx/unsigned-tx.mjs`: offline, public-input-only BTC P2WPKH, ETH legacy/EIP-1559, TRON TransferContract and TON V4 R2 construction. No network, signing or broadcast; broadcast/send/token/contract stubs always throw.
  **Tests/CI:** `mainnet-unsigned-tx` suite in `tests/*.mjs`—24 declarations, run by CI (`root-tests`). `test/test_unsigned_serialization.py` also exists; no executed result or stated CI run is supplied.
  Launcher relevance: Direct module reuse for unsigned native-asset construction only; validation/integration remain AI-guided work.
 
-- **Local signing — UNVERIFIED.** `tools/mainnet-signing/local-signing.mjs`: local signing inside T25 isolation with temporary unfunded credentials; independent signature-verification code and an 11-check, fail-closed pre-broadcast checklist. No network import/call or broadcast path. 
+- **Local signing — UNVERIFIED.** `tools/mainnet-signing/local-signing.mjs`: local signing inside T25 isolation with temporary unfunded credentials; independent signature-verification code and an 11-check, fail-closed pre-broadcast checklist. No network import/call or broadcast path.
  **Tests/CI:** `mainnet-signing` suite in `tests/*.mjs`—28 declarations, run by CI (`root-tests`); no supplied executed result.
  Launcher relevance: AI-guided, T25-isolated, temporary-unfunded work only. Stop before broadcasting; M-35 execution is not authorised.
 
-- **Mainnet guards — UNVERIFIED.** `tools/mainnet-guards/mainnet-guards.mjs`: output secret redaction; no-broadcast gate allowing read-only operations and restricted local signing; three-pass credential wipe plus `verifyNoCopies` sweep. 
+- **Mainnet guards — UNVERIFIED.** `tools/mainnet-guards/mainnet-guards.mjs`: output secret redaction; no-broadcast gate allowing read-only operations and restricted local signing; three-pass credential wipe plus `verifyNoCopies` sweep.
  **Tests/CI:** `mainnet-guards` suite in `tests/*.mjs`—32 declarations, run by CI (`root-tests`); no supplied executed result.
  Launcher relevance: Direct guard-module reuse is possible; behavioral validation is still AI-guided work, not a proven safety guarantee.
 
-- **Read-only fee quotes — UNVERIFIED.** `tools/mainnet-fees/fees.mjs`: BTC/ETH/TRON/TON quotes using BigInt atomic units and built-in fetch only. BTC requires both mempool.space and blockstream.info; disagreement fails closed. 
+- **Read-only fee quotes — UNVERIFIED.** `tools/mainnet-fees/fees.mjs`: BTC/ETH/TRON/TON quotes using BigInt atomic units and built-in fetch only. BTC requires both mempool.space and blockstream.info; disagreement fails closed.
  **Tests/CI:** `mainnet-fees` suite in `tests/*.mjs`—30 declarations, run by CI (`root-tests`); no supplied executed result.
  Launcher relevance: Direct read-only module reuse; external endpoint availability and live quote behaviour remain unverified.
 
-- **M-35 rehearsal procedure — DOCUMENTED_NOT_TESTED.** `docs/mainnet/M35-REHEARSAL-PROCEDURE.md` is a **DRAFT for review only**, not an implemented or authorised rehearsal. 
+- **M-35 rehearsal procedure — DOCUMENTED_NOT_TESTED.** `docs/mainnet/M35-REHEARSAL-PROCEDURE.md` is a **DRAFT for review only**, not an implemented or authorised rehearsal.
  **Tests/CI:** No rehearsal-execution test result or CI execution is supplied.
  Launcher relevance: Must route to AI-guided review/planning, not execution.
 
-- **M-35 funding and authorisation — EXTERNALLY_DEPENDENT.** Supplied status for the rehearsal draft: owner declined funding on 2026-11-13; all four rehearsal addresses are retired and isolated credentials destroyed. 
+- **M-35 funding and authorisation — EXTERNALLY_DEPENDENT.** Supplied status for the rehearsal draft: owner declined funding on 2026-11-13; all four rehearsal addresses are retired and isolated credentials destroyed.
  **Tests/CI:** External owner decisions are not CI-testable; no funded-execution result is supplied.
  Launcher relevance: AI-guided coordination only; owner funding and authorisation cannot be supplied by the launcher.
 
-- **Broadcast/send capability.** `tools/mainnet-tx/unsigned-tx.mjs` has throwing stubs; `tools/mainnet-signing/local-signing.mjs` has no broadcast/network path. One mainnet transaction has been broadcast from this repo's web wallet (the 2026-11-29 live send above); the `tools/mainnet-*` helpers themselves still have no broadcast path. 
+- **Broadcast/send capability.** `tools/mainnet-tx/unsigned-tx.mjs` has throwing stubs; `tools/mainnet-signing/local-signing.mjs` has no broadcast/network path. One mainnet transaction has been broadcast from this repo's web wallet (the 2026-11-29 live send above); the `tools/mainnet-*` helpers themselves still have no broadcast path.
  **Tests/CI:** The unsigned/signing suites above are outside CI; specific stub-test coverage is not supplied.
  Launcher relevance: Must remain unavailable as a direct action; future implementation requires AI-guided work and external authorisation.
 
-
 Next: the web starter.
+
 ## 3. Web starter (apps/web)
 
 In this section you will learn the capability of the web starter.
@@ -160,8 +160,8 @@ In this section you will learn the capability of the web starter.
 *Scope: `Pr3eve6ti2o/bawa`, working copy at `e493720` (2026-11-20 refresh; the `85b8d47` pin was the 2026-11-14 audit). Tested labels below refer to recorded, limited verification—not tests run in this lane.*
 
 - **IMPLEMENTED_AND_VERIFIED — starter build/unit/HTTP scope only.** Source: `apps/web/`; overview: `apps/web/README.md`. Stack: React **19.2.5**, Vite **8.3.8**, TypeScript **5.9.3**, Tailwind **4.2.4**, Vitest **4.1.12**, wallet-core **4.9.3**. Vendored token-ui supplies UI components only; provenance and exclusions are in §6.
- - The documented 14-screen inventory (`docs/14`, §5.1) covers welcome, create, import, dashboard, asset list/detail, send, receive, transaction history/detail, network selection, wallet management, security settings and mnemonic backup. Screen inventory does **not** establish functional sending or transaction history.
- - **Recorded verification (2026-11-20):** The web starter's Vitest suite executed **457 tests in 40 test files**, all passed, **exit 0**. `templates/web/UPSTREAM.md`'s **2026-11-10** results remain historical: `tsc --noEmit` exit 0; `vitest run` **25/25**; `vite build` exit 0; `vite preview` served `/` and `/wallet-core.wasm` with HTTP 200. That 25/25 record is not the current executed count. Typecheck and build also passed in the 2026-11-20 quality-gates run (`web-typecheck` PASS, `web-build` PASS).
+- The documented 14-screen inventory (`docs/14`, §5.1) covers welcome, create, import, dashboard, asset list/detail, send, receive, transaction history/detail, network selection, wallet management, security settings and mnemonic backup. Screen inventory does **not** establish functional sending or transaction history.
+- **Recorded verification (2026-11-20):** The web starter's Vitest suite executed **457 tests in 40 test files**, all passed, **exit 0**. `templates/web/UPSTREAM.md`'s **2026-11-10** results remain historical: `tsc --noEmit` exit 0; `vitest run` **25/25**; `vite build` exit 0; `vite preview` served `/` and `/wallet-core.wasm` with HTTP 200. That 25/25 record is not the current executed count. Typecheck and build also passed in the 2026-11-20 quality-gates run (`web-typecheck` PASS, `web-build` PASS).
 
 - **UNVERIFIED — browser execution of the boundary/integration.** `apps/web/src/engine/boundary.ts` implements validation before WASM, including R-01 point validation in pure BigInt. `scripts/copy-wasm.mjs` supplies WASM to `apps/web/public/` as an explicit build/dev step (the `prebuild` / `predev` hooks are inert under `ignore-scripts=true` and were removed 2026-12-02); WASM is never committed. The recorded asset-delivery checks do not establish browser engine execution or interactive wallet behaviour. Live previews have been served and screenshot-checked at desktop and phone widths; that is preview/UI evidence, not complete verification of the browser boundary or network integration.
 
@@ -173,28 +173,28 @@ In this section you will learn the capability of the web starter.
 
 - **Resolved test-count discrepancy (2026-11-20):** the first-hand Vitest run executed **457 tests in 40 test files**, all passed, exit 0. This replaces the conflicting 25 versus approximately 117 figures; the upstream 25/25 record remains historical evidence.
 
-
 Next: the Android starter.
+
 ## 4. Android starter (apps/android)
 
 In this section you will learn the capability of the Android starter.
 
 - **IMPLEMENTED_AND_VERIFIED — watch-only starter scope only.** `apps/android` contains **14 watch-only Compose screens**, a watch-only ViewModel with **xpubs in memory only**, a lock that is **UI state only**, a pure-Kotlin extended-key validator and derivation-policy constants.
- - Stack: Kotlin **1.9.22**, JVM **17**, Gradle wrapper **8.7**, AGP **8.2.2**, Compose BOM **2024.02.00**; compile/min/target SDK **35/33/35**; ZXing **3.5.3**, **QR display only**. Package `com.bawa.wallet`, version **0.1.0**.
- - **Recorded verification:** `templates/android/UPSTREAM.md`: `./gradlew testDebugUnitTest` **17/17**; `./gradlew assembleDebug` exit 0, producing `app-debug.apk` (**52,456,212 bytes**). Emulator evidence exists in `docs/android-evidence.md`. **Not re-run here; this is not complete-wallet verification.**
+- Stack: Kotlin **1.9.22**, JVM **17**, Gradle wrapper **8.7**, AGP **8.2.2**, Compose BOM **2024.02.00**; compile/min/target SDK **35/33/35**; ZXing **3.5.3**, **QR display only**. Package `com.bawa.wallet`, version **0.1.0**.
+- **Recorded verification:** `templates/android/UPSTREAM.md`: `./gradlew testDebugUnitTest` **17/17**; `./gradlew assembleDebug` exit 0, producing `app-debug.apk` (**52,456,212 bytes**). Emulator evidence exists in `docs/android-evidence.md`. **Not re-run here; this is not complete-wallet verification.**
 
 - **DOCUMENTED_NOT_TESTED — Bawa’s 24-word ceremony.** The ceremony was rebuilt in documentation only; the supplied evidence does not identify its exact document path. The upstream WDK 12-word policy was **excluded**, not adopted. Policy constants likewise do not establish transaction-confirmation enforcement. WDK UI provenance and excluded engine code are detailed in §6.
 
 - **Nine registry-listed gaps.** `registry/profiles.json`, `android-wallet`: on-device address derivation (AAR shipped 2026-11-28, Step 4 `f9f312b`; on-device execution verified Phase 1C); send; sign; broadcast; balances; prices; transaction history; on-device Add-button acceptance path; KVM-backed emulator verification.
- - **Add-button acceptance path stays unimplemented.** `docs/android-evidence.md` explicitly records **NOT VERIFIED**: taps were swallowed under TCG emulation. Unit-test evidence does not establish this acceptance path.
- - **EXTERNALLY_DEPENDENT — native engine artifact and KVM verification environment.** The starter has the 4.8.4 AAR (29,994,177 bytes, Step 4 `f9f312b`); on-device address derivation is verified (Phase 1C fixture gate PASSED on-device). No KVM-backed verification result is supplied.
+- **Add-button acceptance path stays unimplemented.** `docs/android-evidence.md` explicitly records **NOT VERIFIED**: taps were swallowed under TCG emulation. Unit-test evidence does not establish this acceptance path.
+- **EXTERNALLY_DEPENDENT — native engine artifact and KVM verification environment.** The starter has the 4.8.4 AAR (29,994,177 bytes, Step 4 `f9f312b`); on-device address derivation is verified (Phase 1C fixture gate PASSED on-device). No KVM-backed verification result is supplied.
 
 - **Unresolved test-count discrepancy:** the repository records **17 tests**, but this lane counted **57 `@Test` annotations across five Kotlin test files**: `ConfirmationPolicyTest` 24, `DerivationPolicyTest` 7, `ExtendedKeyValidatorTest` 18, `WalletViewModelTest` 5, `ImportWalletAddButtonTest` 3. These are annotation counts, not confirmed executed/passing counts; **17 versus 57 is resolved**: Phase 1C ran the Android suite on-device (emulator AVD p1c), **267 tests, 0 failures**, and the annotation count is **295** `@Test` annotations (267 at p1-merged, first-hand count, §75 Lane 4's 226 was wrong, + 28 added by Phase 4 Lane 4C). (Correction 2026-12-01, Phase 4 Lane 4E; merge update 2026-12-01. Correction 2026-12-02, fix-audit-2 Lane A: the annotation count is now 318 `@Test` — 303 app + 15 core across 28 `*Test.kt` files at main `0a1963f2`, executed testDebugUnitTest 318/318 + testReleaseUnitTest 318/318, 0 failures. Correction 2026-12-03, final re-pin pass: the annotation count is now 381 `@Test` — 354 app + 27 core across 32 files at the merged fix-audit-3 tip `9a8c5477`, executed testDebugUnitTest 354/354 + testReleaseUnitTest 354/354 + core testDebugUnitTest 27/27 + testReleaseUnitTest 27/27, 0 failures.)
 
 - **Toolchain support caveat:** AGP **8.2.2** does not officially support compileSdk **35**; that requires AGP **8.6.0+**. The recorded build proceeds via `android.suppressUnsupportedCompileSdk=35`. Kotlin **1.9.22**’s supported Gradle range tops out at **8.1.1**, while this repository uses **8.7**. A recorded successful build does not make this combination officially supported.
 
-
 Next: the one-prompt builder.
+
 ## 5. One-prompt builder (scripts/ + ai/ + registry/)
 
 In this section you will learn the capability of the one-prompt builder: the builder and verification tooling, the registry profiles, and the AI routing.
@@ -239,8 +239,8 @@ The listed gaps are unimplemented in their stated profile scope; external prereq
 - Documented refusals cover mainnet without separate approval; swaps/staking/bridges; signing/broadcast claims; TON send; unlisted profiles; TON xpub.
 - **Mainnet-default conflict — resolved 2026-11-20 (Lane B):** `AGENTS.md`, `WALLET_BUILDER.md` and the `ai/request-routing.md` scope boundary are now aligned to the owner's **mainnet-first** direction (testnet secondary; mainnet use still needs separate approval and real-funds gates). The code-pinned remnant was closed 2026-11-20 (Lane B): the refusal sentence is now "I cannot support mainnet use without separate approval." in `scripts/classify-request.mjs`, the `ai/request-routing.md` table and all six `tests/classifier.test.mjs` places — the stale "default scope is testnet" clause was dropped because a refused request builds nothing (refusal report, profile null, exit 2). The Web/Android guides remain testnet-framed.
 
-
 Next: the external dependencies and recommended tools.
+
 ## 6. External dependencies and recommended tools
 
 In this section you will learn the external dependencies and recommended tools this map records.
@@ -257,8 +257,8 @@ In this section you will learn the external dependencies and recommended tools t
 
 `paulmillr/scure-bip39` is now an implemented dependency via `@scure/bip39` for validation/tests/docs only, not a replacement for wallet-core, and `wevm/viem` is an `apps/web` dependency (`viem` at `2.58.0`) for signing helpers; apart from these and the existing wallet-core dependency, the remaining listed integrations are recommendations only. Adoption does not establish send/broadcast support, and Android has the 4.8.4 AAR (Step 4 done, `f9f312b`) but still no signing/broadcast in the app. The newly adopted items are `@scure/bip39` 2.4.0 in `apps/web/package.json` dependencies, `decimal.js` 10.6.0 and `mnemonic-words` 2.0.0 in its devDependencies (test oracles only — `dinero.js` was removed by the token-verify programme), `bip39` 3.1.2 (`bitcoinjs/bip39`, test oracle only) in its devDependencies, and `mnemonic==0.21` (`trezor/python-mnemonic`, used as a second check in `tools/make_wallet.py`) in `requirements.txt`; `@trustwallet/wallet-core` 4.9.3 remains the only engine dependency, pinned in `tools/hdwallet-gen` and `apps/web`, with the limited evidence scope stated above.
 
-
 Next: the documentation.
+
 ## 7. Documentation (docs/01–16 + specialist guides)
 
 In this section you will learn the capability and coverage of the documentation itself.
@@ -292,8 +292,8 @@ All documents remain guides. Implementation labels below apply only to the named
 
 **Line-count note:** this table's line counts are as of **2026-12-02** (`0a1963f2`), re-counted by fix-audit-2 Lane A; the 2026-12-01 figures they replace are in the git history. `docs/08-security-recovery/README.md` was re-counted on **2026-11-20** at **1,297 lines** (1,313 on 2026-12-01, now 1,315). WEB-GUIDE was re-counted 2026-12-02 (fix-audit-3 Lane C) at **1,291** — the 1,289 figure re-drifted by 2 lines when fix-audit-2 Lane B added lines to WEB-GUIDE in the same merge.
 
-
 Next: the mainnet readiness gap.
+
 ## 8. Mainnet readiness gap (mainnet-first intent vs actual state)
 
 In this section you will learn the mainnet readiness gap — the difference between the mainnet-first intent and the actual state.
@@ -314,8 +314,8 @@ In this section you will learn the mainnet readiness gap — the difference betw
 
 **Mainnet readiness is not established.** These are required work items, not a readiness declaration.
 
-
 Next: the honest list.
+
 ## 9. Not implemented or verified — the honest list
 
 In this section you will find the honest list: what is not implemented or verified, stated plainly.
@@ -344,8 +344,8 @@ Labels are scoped to the capability named, not to the wallet as a whole.
 | TON xpub | — | No TON xpub capability is evidenced; `derive-ton.js` does not establish it. |
 | Chains beyond BTC/ETH/TRX/TON in code | IMPLEMENTED_AND_VERIFIED (wiring scope) | The example wallet wires 87 chains (22 curated + 65 expansion); network operations are verified for btc, eth, trx, ton only. |
 
-
 Next: how to read this map.
+
 ## 10. How to read this map
 
 In this section you will learn how to read this map — the labels, the dated blocks, and what a claim does and does not prove.
@@ -354,8 +354,8 @@ Evidence labels follow AGENTS.md §5; this file does not define a separate statu
 
 **Standing rule:** A passing generator test does **not** verify custody, recovery, signing, broadcast, transaction construction or mainnet readiness.
 
-
 Next: Appendix A, the discrepancies.
+
 ## Appendix A — Discrepancies (resolved and unresolved; do not treat the unresolved one as settled)
 
 In this appendix you will find the discrepancies, resolved and unresolved — and the unresolved one is not to be treated as settled.
@@ -365,8 +365,8 @@ In this appendix you will find the discrepancies, resolved and unresolved — an
 3. **RESOLVED for `docs/11` — historical reference engine versus current tool pin.** `docs/11-trust-wallet-and-independent-verification/README.md` explicitly frames **4.9.2** as the historical reference engine; line 129 plainly states that the current tool pin is **4.9.3**. These are not conflicting current pins. The Android guide's **4.9.2** remains an explicitly framed testnet source-build pin. Its separate "no Gradle build, no APK" claim is stale: **an APK was built and run on an emulator**. That build/run evidence does not establish Android's executed passing test count.
 4. **RESOLVED — main-branch tool pin.** Reading `origin/main:tools/hdwallet-gen/package.json` on **2026-11-20** verified that main pins wallet-core **4.9.3**. The claim that main pins **4.8.4** is stale.
 
-
 Next: Appendix B, the audit method.
+
 ## Appendix B — Audit method and Sol calls (lane D1)
 
 In this appendix you will find the audit method and the Sol calls the lane made.

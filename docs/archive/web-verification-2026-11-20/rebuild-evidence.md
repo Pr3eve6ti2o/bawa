@@ -10,8 +10,8 @@ evidence is the recorded output, not a summary of it.
 ## Contents
 
 - [Phase 0+1 — Fix Lane 1: vault and derivation](#phase-01--fix-lane-1-vault-and-derivation)
-- [Phase 2+3 — Fix Lane 2: balances, history, receive, QR](#phase-23--fix-lane-2-balances-history-receive-qr)
-- [Phase 4+5 — Fix Lane 3: send and the layout page](#phase-45--fix-lane-3-send-and-the-layout-page)
+- [Phase 2+3 — Fix Lane 2: balances, history, receive, QR](#phase-23--real-balanceshistory--receiveqr-fix-lane-2-2026-11-19)
+- [Phase 4+5 — Fix Lane 3: send and the layout page](#phase-45--fix-lane-3-send--web-wallet-layout-page-2026-11-19)
 - [Amendment, 2026-12-02 (fix-audit-3 C-M34)](#amendment-2026-12-02-fix-audit-3-c-m34)
 - [How to read this evidence](#how-to-read-this-evidence)
 

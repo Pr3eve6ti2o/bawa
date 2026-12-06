@@ -30,7 +30,7 @@ This document is for a reader who builds a real cryptocurrency wallet (Web + And
 
 **Verification.** Every repository was checked first-hand by lane D4 on 2026-11-13 (UTC) via the GitHub REST API (HTTP 200 = exists, with `pushed_at`, licence and star count recorded) and, for package versions, the public npm / PyPI registries. 54 repositories returned HTTP 200; 26 npm packages were checked against the registry. Versions are the latest verified on 2026-11-13/14. Full method, searches, rejections and unverified candidates: `EXTERNAL-TOOLS-RESEARCH-NOTES.md` in this directory. Versions are dated — re-check before relying on one.
 
-**Scope.** This document recommends tools; it does not install or integrate them. The tool map that governs Bawa's own choices, one owner per job, with boundaries, is [docs/03](../03-tools-and-repositories/README.md). Where the two disagree, docs/03 governs Bawa and this document records the wider field.
+**Scope.** This document recommends tools; it does not install or integrate them. The tool map that governs Bawa's own choices, one owner per job, with boundaries, is [docs/03](03-tools-and-repositories/README.md). Where the two disagree, docs/03 governs Bawa and this document records the wider field.
 
 ## Terminology
 

@@ -34,41 +34,41 @@ guide states what each step costs.
 - [§0. Hard constraints — these are not negotiable](#0-hard-constraints--these-are-not-negotiable)
 - [§1. What Bawa is — build this](#1-what-bawa-is--build-this)
 - [§2. Chains — 87, not 13, not 22, not 84](#2-chains--87-not-13-not-22-not-84)
- - [§2.1 Derivation paths — fixed, do not invent alternates](#21-derivation-paths--fixed-do-not-invent-alternates)
- - [§2.2 Chain data sources (only these)](#22-chain-data-sources-only-these)
- - [§2.3 RPCs and explorers](#23-rpcs-and-explorers)
- - [§2.4 XRP, Stellar, NEAR — already in the registry](#24-xrp-stellar-near--already-in-the-registry)
- - [§2.5 Cardano, Starknet, Kaspa — IMPLEMENTED (Lane B)](#25-cardano-starknet-kaspa--implemented-lane-b)
- - [§2.6 Machine-readable export for other builders (Android) — the JSON-export proposal](#26-machine-readable-export-for-other-builders-android--the-json-export-proposal)
- - [§2.7 History indexers — the 30/5 split, Gnosis, and the five still blocked](#27-history-indexers--the-305-split-gnosis-and-the-five-still-blocked)
+- [§2.1 Derivation paths — fixed, do not invent alternates](#21-derivation-paths--fixed-do-not-invent-alternates)
+- [§2.2 Chain data sources (only these)](#22-chain-data-sources-only-these)
+- [§2.3 RPCs and explorers](#23-rpcs-and-explorers)
+- [§2.4 XRP, Stellar, NEAR — already in the registry](#24-xrp-stellar-near--already-in-the-registry)
+- [§2.5 Cardano, Starknet, Kaspa — IMPLEMENTED (Lane B)](#25-cardano-starknet-kaspa--implemented-lane-b)
+- [§2.6 Machine-readable export for other builders (Android) — the JSON-export proposal](#26-machine-readable-export-for-other-builders-android--the-json-export-proposal)
+- [§2.7 History indexers — the 30/5 split, Gnosis, and the five still blocked](#27-history-indexers--the-305-split-gnosis-and-the-five-still-blocked)
 - [§3. HD wallet and engine — fixed pins](#3-hd-wallet-and-engine--fixed-pins)
 - [§4. Encrypted local vault and auto-lock — implemented](#4-encrypted-local-vault-and-auto-lock--implemented)
 - [§5. Offline signing — which chains sign, and the broadcast rule](#5-offline-signing--which-chains-sign-and-the-broadcast-rule)
 - [§6. Token verification by contract address](#6-token-verification-by-contract-address)
- - [§6.1 CoinGecko (first verifier)](#61-coingecko-first-verifier)
- - [§6.2 Jupiter Strict (Solana)](#62-jupiter-strict-solana)
- - [§6.3 1inch (EVM)](#63-1inch-evm)
- - [§6.4 Uniswap Default](#64-uniswap-default)
- - [§6.5 PancakeSwap Extended](#65-pancakeswap-extended)
- - [§6.6 Bitget Agent API, extra verifier, IMPLEMENTED (Lane A) + agent-side deep check (Lane H)](#66-bitget-agent-api--extra-verifier--implemented-lane-a--agent-side-deep-check-lane-h)
- - [§6.7 What is deliberately NOT a verifier](#67-what-is-deliberately-not-a-verifier)
- - [§6.8 Removing an added token — IMPLEMENTED (fix programme, 2026-11-28)](#68-removing-an-added-token--implemented-fix-programme-2026-11-28)
+- [§6.1 CoinGecko (first verifier)](#61-coingecko-first-verifier)
+- [§6.2 Jupiter Strict (Solana)](#62-jupiter-strict-solana)
+- [§6.3 1inch (EVM)](#63-1inch-evm)
+- [§6.4 Uniswap Default](#64-uniswap-default)
+- [§6.5 PancakeSwap Extended](#65-pancakeswap-extended)
+- [§6.6 Bitget Agent API, extra verifier, IMPLEMENTED (Lane A) + agent-side deep check (Lane H)](#66-bitget-agent-api-extra-verifier-implemented-lane-a--agent-side-deep-check-lane-h)
+- [§6.7 What is deliberately NOT a verifier](#67-what-is-deliberately-not-a-verifier)
+- [§6.8 Removing an added token — IMPLEMENTED (fix programme, 2026-11-28)](#68-removing-an-added-token--implemented-fix-programme-2026-11-28)
 - [§7. Prices — CoinGecko first, never CoinGecko only](#7-prices--coingecko-first-never-coingecko-only)
- - [§7.1 okx-cex-market — keyless second price source, agent skill only](#71-okx-cex-market--keyless-second-price-source-agent-skill-only)
- - [§7.2 Asset price chart — CoinGecko with one retry + Coinbase candles fallback (fix programme, 2026-11-28)](#72-asset-price-chart--coingecko-with-one-retry--coinbase-candles-fallback-fix-programme-2026-11-28)
+- [§7.1 okx-cex-market — keyless second price source, agent skill only](#71-okx-cex-market--keyless-second-price-source-agent-skill-only)
+- [§7.2 Asset price chart — CoinGecko with one retry + Coinbase candles fallback (fix programme, 2026-11-28)](#72-asset-price-chart--coingecko-with-one-retry--coinbase-candles-fallback-fix-programme-2026-11-28)
 - [§8. QR cards — seven templates, PNG parity](#8-qr-cards--seven-templates-png-parity)
 - [§9. Watch-only — mainnet-only](#9-watch-only--mainnet-only)
 - [§10. Devnet mode — temporary, exception E1, expires 2027-02-20](#10-devnet-mode--temporary-exception-e1-expires-2027-02-20)
 - [§11. WalletConnect — REMOVED (providers programme, 2026-11-26)](#11-walletconnect--removed-providers-programme-2026-11-26)
 - [§12. Coinbase Onramp Buy — IMPLEMENTED (Lane D)](#12-coinbase-onramp-buy--implemented-lane-d)
- - [§12.1 Buy provider picker — seven on-ramps (providers programme, 2026-11-26)](#121-buy-provider-picker--seven-on-ramps-providers-programme-2026-11-26)
+- [§12.1 Buy provider picker — seven on-ramps (providers programme, 2026-11-26)](#121-buy-provider-picker--seven-on-ramps-providers-programme-2026-11-26)
 - [§12A. Swaps — provider-aware quotes (providers programme, 2026-11-26)](#12a-swaps--provider-aware-quotes-providers-programme-2026-11-26)
 - [§13. Shamir backup shares — IMPLEMENTED (Lane E)](#13-shamir-backup-shares--implemented-lane-e)
 - [§14. ERC-7730 clear signing — IMPLEMENTED (Lane F)](#14-erc-7730-clear-signing--implemented-lane-f)
 - [§15. UI contract](#15-ui-contract)
- - [§15.1 Wallet management — /wallets (fix programme, 2026-11-28)](#151-wallet-management--wallets-fix-programme-2026-11-28)
- - [§15.2 Mobile overflow — the Add Token dialog fix, and the pattern to copy (Lane A, 2026-11-28)](#152-mobile-overflow--the-add-token-dialog-fix-and-the-pattern-to-copy-lane-a-2026-11-28)
- - [§15.3 Price alerts / notifications — the 24th UX-standard point (owner-named; V1 FOREGROUND implemented)](#153-price-alerts--notifications--the-24th-ux-standard-point-owner-named-v1-foreground-implemented)
+- [§15.1 Wallet management — /wallets (fix programme, 2026-11-28)](#151-wallet-management--wallets-fix-programme-2026-11-28)
+- [§15.2 Mobile overflow — the Add Token dialog fix, and the pattern to copy (Lane A, 2026-11-28)](#152-mobile-overflow--the-add-token-dialog-fix-and-the-pattern-to-copy-lane-a-2026-11-28)
+- [§15.3 Price alerts / notifications — the 24th UX-standard point (owner-named; V1 FOREGROUND implemented)](#153-price-alerts--notifications--the-24th-ux-standard-point-owner-named-v1-foreground-implemented)
 - [§16. Verify and report honestly](#16-verify-and-report-honestly)
 - [§17. Section-by-section trace — how this spec was checked](#17-section-by-section-trace--how-this-spec-was-checked)
 - [§18. Lane H mining record — "install all usable", 2026-11-26](#18-lane-h-mining-record--install-all-usable-2026-11-26)
@@ -81,11 +81,11 @@ guide states what each step costs.
 - [§25. Line-citation re-trace — bughunt fix-phase Lane D (docs) (2026-11-29, hands-on, 0 Sol calls)](#25-line-citation-re-trace--bughunt-fix-phase-lane-d-docs-2026-11-29-hands-on-0-sol-calls)
 - [§26. Repo-survey follow-through, Lane 2 — Unstoppable patterns, Kenning poisoning defence, VeloraDEX quote (2026-11-29, hands-on, 0 Sol calls)](#26-repo-survey-follow-through-lane-2--unstoppable-patterns-kenning-poisoning-defence-veloradex-quote-2026-11-29-hands-on-0-sol-calls)
 - [§27. Swap / Refuel / Token balance / Add Token fix programme (2026-11-29, Lane 5 guide; DECISIONS §74)](#27-swap--refuel--token-balance--add-token-fix-programme-2026-11-29-lane-5-guide-decisions-74)
-- [§28. Phase 5 re-trace — live claims re-verified at `b0a93982` (2026-12-01, hands-on, 0 Sol calls)](#28-phase-5-re-trace--live-claims-re-verified-at-b0a93982-2026-12-01-hands-on-0-sol-calls)
-- [§29. Phase 6 re-trace — module headers shift line numbers (2026-12-01, hands-on, 0 Sol calls)](#29-phase-6-re-trace--module-headers-shift-line-numbers-2026-12-01-hands-on-0-sol-calls)
-- [§30. Phase 11 Lane B — SEND-FLOW re-trace + the 8 imprecise citations (2026-12-01, hands-on, 0 Sol calls)](#30-phase-11-lane-b--send-flow-re-trace--the-8-imprecise-citations-2026-12-01-hands-on-0-sol-calls)
-- [§31. Phase 11 — remaining-findings fix programme (2026-12-01, hands-on, 0 Sol calls)](#31-phase-11--remaining-findings-fix-programme-2026-12-01-hands-on-0-sol-calls)
-- [§32. Per-phrase API key + payment pages (UI/UX next-phase S5/S6, 2026-12-02, hands-on, 0 Sol calls)](#32-per-phrase-api-key--payment-pages-uiux-next-phase-s5s6-2026-12-02-hands-on-0-sol-calls)
+- [§28. Phase 5 re-trace — live claims re-verified at `b0a93982` (2026-12-01, hands-on, 0 Sol calls)](#28-phase-5-re-trace--token-gaps-at-b0a93982-2026-11-30-hands-on-0-sol-calls)
+- [§29. Phase 6 re-trace — module headers shift line numbers (2026-12-01, hands-on, 0 Sol calls)](#29-phase-6--header-shifts-2026-11-30-hands-on-0-sol-calls)
+- [§30. Phase 11 Lane B — SEND-FLOW re-trace + the 8 imprecise citations (2026-12-01, hands-on, 0 Sol calls)](#30-phase-11-lane-b--send-flow-re-trace-2026-12-01-hands-on-0-sol-calls)
+- [§31. Phase 11 — remaining-findings fix programme (2026-12-01, hands-on, 0 Sol calls)](#31-phase-11--findings-fix-programme-2026-12-01-hands-on-0-sol-calls)
+- [§32. Per-phrase API key + payment pages (UI/UX next-phase S5/S6, 2026-12-02, hands-on, 0 Sol calls)](#32-per-phrase-api-key--payment-pages-2026-12-052026-12-07-hands-on-0-sol-calls)
 
 ## How to read this guide
 
@@ -1464,12 +1464,14 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
  (B 200, C 216, D 210, E 210, F 208, G 200) predate the UX-major
  Lane 1 growth toward Bitget's ~62%-of-card share (B/G 200 → 216,
  C 216 → 224, D 210 → 222, E 210 → 218, F 208 → 216; A already
+
  218) — do not quote them. Footer on every card:
  "Share the card, keep the keys." — the constant `QR_CARD_FOOTER`
  (`payment-links.ts:983`), rendered in every template in-app
  (`qr-card.tsx:109`, re-exported there) and in every PNG export, not
  only in B. Template C adds
  "Scan or share this QR code to receive crypto."
+
 - **Template A centre mark (deep re-fix, 2026-11-29, DECISIONS §61):** a WHITE disc with a DARK `#011F29` mark — in the PNG exporter the logo is redrawn as a dark silhouette (pixels brighter than luminance 160 go transparent, then a `source-in` dark fill, `buildSilhouette` with fill '#011F29') and in-app the white disc carries a dark-teal diamond via `useDiscLogoImage`. The PNG was reconciled to the in-app choice in this lane (Lane C had the opposite: teal `#2A4A52` disc + white silhouette); the brand mark agrees the same way (white tile + dark B in-app and PNG). A plain white fill keeps the whole disc; a light glyph degrades to no mark rather than a white circle. Template A deliberately has NO white ring in place of the bottom-right alignment pattern — the ring alone breaks the repo's own jsQR decoder.
 - **Address splitting — `splitAddressLines`:** a 42-char EVM address
  reads as two 21-char lines, a 44-char address as 22 + 22, a
@@ -2185,7 +2187,7 @@ same constraint decides the swaps providers (§12A).
  Stripe is US/EU + stablecoins only, still in preview).
 - **Owner must provide (onboarding is the bottleneck).** No provider
  gives a production key instantly; every one needs a partner account
- - KYB/business verification, so do not promise a date until the keys
+- KYB/business verification, so do not promise a date until the keys
  are in hand. Ramp: onboarding form + KYB → production `hostApiKey`.
  MoonPay: dashboard account → Account Review + Business Verification
  (KYB) + product approval → `pk_live_…` + `sk_live_…`, plus a signing
@@ -2572,6 +2574,7 @@ The survey's verified facts, which Lane F implemented from:
  and their contrast ratios (§2.1, 13.92/10.28/5.03:1 with two FAIL
  pairs), the 44 px touch rule and the known `Button` gap (§2.5),
  breakpoints (980 px shell, 480 px task cap; viewports 390/820/1440/
+
  1919) (§4), type scale and floors (§2.3), spacing/stroke/radius/
  shadow/motion tokens (§2.4), and per-section placement guidance (§6).
  "Popular chains" was removed from the homepage by owner order and
@@ -2580,6 +2583,7 @@ The survey's verified facts, which Lane F implemented from:
  system was written under; the P1 style lane owns
  `docs/DESIGN-SYSTEM.md` and is migrating it — this spec states the
  direction, not the token list.**
+
 - Follow Doc 14 §5.1's **14-screen contract**. **Review is a Send state;
  Lock is an app state**, not extra screens. Required states: **loading,
  empty, stale, locked, gate-failed, error**. The app now also ships Swap, Track, Address book and Lock as screens beyond the 14 (routed in `app.tsx`); Doc 14 §5.1 records them (updated 2026-11-28, Lane A docs audit; re-verified 2026-11-29 at `bcf180e` — the flag above was cleared 2026-11-29, bughunt fix-phase Lane D).
@@ -3891,7 +3895,7 @@ Liquidity" of §27.1 B2 is gone from all 4 chains as of 2026-11-30
 (at least 0.001–0.02 ETH each). No liquidity gate exists. The fix
 is therefore the deposit leg — `buildRefuelDepositTx` in
 `gaszip-refuel.ts`, called from `swap.tsx`, with the same flow as
-§27.2. Full result in `docs/GASZIP-REFUEL-LIVECHECK.md`.
+§27.2. Full result in docs/GASZIP-REFUEL-LIVECHECK.md.
 
 **On the screen.** Refuel sits on the Swap screen (`screens/swap.tsx`)
 as a separate action, never labelled a swap: it tops up gas on a
@@ -4009,7 +4013,7 @@ returns an empty list with the honest "No tokens found" message
 when the provider is not rate-limiting, and the rate-limit message
 only when the provider actually is (distinguished by the response,
 not by the emptiness of the result). Full proof in
-`docs/ADD-TOKEN-SEARCH.md` + `apps/web/src/wallet/token-search.test.ts`
+docs/ADD-TOKEN-SEARCH.md + `apps/web/src/wallet/token-search.test.ts`
 (11 cases), and the Phase 2 report §3.5.
 
 *Next: §27.12 is the key register — the six keys, which are supplied, which are not, and where each goes.*
@@ -4203,7 +4207,7 @@ Base: `panel-rebuild/token-gaps` at the Phase 11 Lane B tip (send-flow fix progr
 
 - The findings the fix programme closed, the gates at the merged tip, and the residual gaps it left open.
 
-Base: `panel-rebuild/token-gaps` at the Phase 11 fix-programme tip. The programme closed the findings from the Phase 11 audit (the audit's finding list is in `docs/PHASE-11-AUDIT.md` — read it for the per-finding detail; this section records the closure, not the audit). Every finding the programme fixed is listed in the programme's report (`~/workspace/bawa-phase11-fix/REPORT.md` — parent-verified first-hand); the closures below are the summary, not a re-audit.
+Base: `panel-rebuild/token-gaps` at the Phase 11 fix-programme tip. The programme closed the findings from the Phase 11 audit (the audit's finding list is in docs/PHASE-11-AUDIT.md — read it for the per-finding detail; this section records the closure, not the audit). Every finding the programme fixed is listed in the programme's report (`~/workspace/bawa-phase11-fix/REPORT.md` — parent-verified first-hand); the closures below are the summary, not a re-audit.
 
 **Findings closed (merged):** the send-flow broadcast path (§22, DECISIONS §73) — the fix that moved `broadcastSigned` (`send.ts:1452`, see §30); the swap execution path (§27.2, DECISIONS §74) — the fix that completed quote → approval → Review → sign → broadcast → confirmation; the refuel deposit leg (§27.9); the watch-only Swap screen (§27.10, C1); the token-balance "Balance unavailable" fix (§27.10, C2); the Add Token no-match message fix (§27.11, D3). Each closure was verified live in the browser at 390px and 1280px with disposable unfunded test vaults (screenshots in the programme report).
 
