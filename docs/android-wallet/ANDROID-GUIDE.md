@@ -167,7 +167,7 @@ Test restoration on a separate clean installation.
 
 ### A.4 Preserve the boundary
 
-Separate trusted key operations from watch-only infrastructure, and signing from balance and transaction tracking. Keep secret creation/import, derivation, vault access, authorised recovery/export, signing and secret-carrying bridges within the trusted boundary. Validate UI/connectivity signing requests as input, never authority to spend; bind reviewed intent to the transaction signed within that boundary.
+Separate trusted key operations from watch-only infrastructure, and signing from balance and history observation. Keep secret creation/import, derivation, vault access, authorised recovery/export, signing and secret-carrying bridges within the trusted boundary. Validate UI/connectivity signing requests as input, never authority to spend; bind reviewed intent to the transaction signed within that boundary.
 
 Limit watch-only providers to public-chain data and broadcasting signed transactions; never send them secrets. Treat responses as potentially stale, unavailable, inconsistent or malicious. Minimise disclosure through address and transaction queries: watch-only is not private.
 
