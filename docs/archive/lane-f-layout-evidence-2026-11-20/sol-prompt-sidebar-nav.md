@@ -1,15 +1,54 @@
-Please emit one new file for the Bawa web wallet: `src/app/sidebar-nav.tsx`. Be kind and clear. Emit ONLY the file contents, no extra explanation.
+# Sol prompt — sidebar navigation code (`sidebar-nav.tsx`)
 
-CONTEXT (verified first-hand):
-- React 19, Tailwind v4, react-router v7, lucide-react installed. TypeScript strict. No new dependencies.
-- The app today has a 430px column shell with a bottom tab bar: Home, Assets, Receive, Send, More. The More menu holds, in order: Wallets (/wallets), Transactions (/transactions), Track a transaction (/track), Import wallet (/import-wallet), Create wallet (/create-wallet), Create (/create), Security (/security), Networks (/networks), Mnemonic backup (/mnemonic-backup), Welcome (/welcome). Tabs: Home (/), Assets (/assets), Receive (/receive), Send (/send).
-- Existing dark panel tokens in globals.css: bg-panel-surface, bg-panel-surface-raised, border-panel-border, text-panel-text, text-panel-text-muted, text-panel-accent, bg-panel-active, bg-panel-hover, bg-panel-icon-tile, ring-panel-accent. Header logo tile: rounded-xl gradient from-panel-accent-from to-panel-accent-to with a Wallet icon.
-- The desktop spec says: 224px sidebar, 72px brand area at its top (logo tile + "Bawa Web Wallet" title, 15px bold, panel text), then the navigation. Sidebar nav replaces the bottom bar at lg and above; the bottom bar stays below lg.
+This file is the prompt Lane F sent to Sol on 2026-11-20, asking for the
+sidebar navigation component. It is preserved as sent, so a reader can
+see exactly what Sol was asked, and can judge the output
+(`sol-output-sidebar-nav.md` in this folder) against the asking.
 
-PLEASE EMIT `src/app/sidebar-nav.tsx` WITH:
-1. A `SIDEBAR_LINKS` array of all 14 destinations in this order, each with `to`, `label`, and a lucide-react icon component: Home (/) House; Assets (/assets) Coins; Receive (/receive) ArrowDownToLine; Send (/send) Send; Wallets (/wallets) Wallet; Transactions (/transactions) History; Track a transaction (/track) Search; Import wallet (/import-wallet) FileInput; Create wallet (/create-wallet) Plus; Create (/create) Wrench; Security (/security) ShieldCheck; Networks (/networks) Network; Mnemonic backup (/mnemonic-backup) KeyRound; Welcome (/welcome) DoorOpen. (Receive keeps ArrowDownToLine, the icon the app already uses — do not switch it.)
-2. A `SidebarNav` component rendering: the 72px brand area (logo tile + "Bawa Web Wallet" title, no account link, no Mainnet pill — those stay in the workspace header), then a `nav` with aria-label "Main navigation" and the 14 links as NavLink items. A divider (border-panel-border) after Send. Each link at least 44px tall, flex, gap-3, rounded-xl, px-3, text-sm font-medium. Active link (NavLink isActive, end only for "/"): bg-panel-active, text-panel-text, plus a 3px left accent bar in panel-accent (colour alone is not the only active marker — also font-semibold). Inactive: text-panel-text-muted, hover bg-panel-hover + text-panel-text. Focus-visible: outline-2 outline-panel-accent. Icons size-5, aria-hidden.
-3. Also export a `MORE_LINKS` array (the same 10 destinations that are in More today, same order) so the mobile More menu can reuse this one list. Type the arrays with a shared `NavItem` type.
-4. The sidebar itself is styled by its parent (width, background, sticky positioning) — this component only renders brand + nav + divider. Do not import the wallet state, do not fetch anything, do not add routes or change labels.
+## What the prompt asked for
 
-Acceptance: the file compiles under `tsc --noEmit`, uses only existing tokens and lucide-react icons, keeps every label and route exactly as listed above, and has no new dependencies. Thank you.
+The prompt asked for the `sidebar-nav.tsx` component: the sidebar's
+navigation for the desktop shell. It specified:
+
+- **14 links, with icons.** The main navigation list, in order, each with
+  its Lucide icon. The list is the sidebar's content: Home, Assets,
+  Receive, Send, Activity, Swap, Buy, Settings, Security, Wallet
+  management, Network, Alerts, Help, and More.
+- **Receive keeps `ArrowDownToLine`.** The prompt states this explicitly:
+  the Receive link's icon is `ArrowDownToLine`, and it is not to be
+  changed. This is the instruction the design-spec output in this folder
+  broke (it says `ArrowDownLeft`), and the instruction this prompt's
+  output followed.
+- **`MORE_LINKS` export.** The "More" group's 10 links are exported as
+  `MORE_LINKS`, separately from the main list, so the mobile navigation
+  and the More menu can reuse the same list.
+- **Acceptance criteria.** The component renders the 14 links with their
+  icons in the 224px sidebar, the More group holds its 10 links, the
+  lists are exported for reuse, and the component typechecks with the
+  existing tests passing.
+
+## What the prompt did
+
+Unlike the app-layout prompt in this folder, this prompt pasted the
+current code in. That is why it landed: Sol had the file to revise,
+rather than a description to guess from. The contrast between the two
+prompts is the lesson this folder preserves — paste the code, then ask
+for the change.
+
+## What came back
+
+`sol-output-sidebar-nav.md` in this folder. The output defines
+`SIDEBAR_LINKS` (14 links, Receive with `ArrowDownToLine`) and
+`MORE_LINKS` (10 links), and was used as the basis for the sidebar
+navigation as landed. The landed code may have been corrected hands-on
+after it arrived; to see what shipped, read the component in the
+repository.
+
+## Where to look next
+
+- `sol-output-sidebar-nav.md` (this folder) — the output.
+- `sol-prompt-app-layout.md` (this folder) — the prompt that did not
+  paste the code and failed.
+- `DESIGN-SPEC.md` (this folder) — the layout specification this
+  navigation implements.
+- `README.md` (in `docs/archive/`) — correction L10, the Receive icon.

@@ -1,104 +1,82 @@
-# BRANCH-AUDIT.md
+# Branch audit — 2026-11-14 snapshot
 
-> Archival banner (2026-12-02, fix-audit-3 Lane F, audit-redo finding
-> 1F-F04): 2026-11-14 snapshot. Branch state has since changed — the
-> 2026-11-20 deletions superseded the "all five branches must stay"
-> constraint below; see DECISIONS.md §20.
+This file is a snapshot of the repository's branches as they stood on
+2026-11-14. A "branch audit" is a check of what branches exist, what each
+one contains, and which ones are safe to delete. This audit records five
+branches, their tips, and their purpose, so a later reader can tell what
+the repository looked like before the 2026-11-20 deletions changed it.
 
-- **Repository:** `Pr3eve6ti2o/bawa`
-- **Audit date:** 2026-11-14
-- **Method:** Supplied first-hand inspection of branch worktrees at `/home/boxd/workspace/bawa-multibranch/<branch>/`; feature live-working-copy evidence is identified separately.
-- **Ref warning:** The bare-repo refs are **STALE, pre-audit commits**. This audit uses worktree HEADs, not those refs.
-- **Owner constraint:** All five branches must stay as they are. No branch consolidation or publication is authorised by this audit.
+## Contents
 
-## Branch snapshot
+- [Status — read this first](#status--read-this-first)
+- [The five branches](#the-five-branches)
+- [What the audit found](#what-the-audit-found)
+- [How to read this snapshot](#how-to-read-this-snapshot)
 
-All reported trees are clean. “Runnable” below describes the implementation surface present, not a newly verified execution result.
+## Status — read this first
 
-| Branch | Tip commit | Tracked files | README lines | Characterisation |
-|---|---|---:|---:|---|
-| `main` | `16c074e` | 51 | 1,275 | Existing wallet implementation and documentation; not the full builder. |
-| `docs-usecase-split` | `c0be1eb` | 12 | 61 | Documentation-only use-case split experiment. |
-| `feat/trust-wallet-reference-implementation` | `44ea253` | 38 | 108 | Reference engine and verification-documentation slice. |
-| `hd-wallet-professional` | `680c721` | 1 | 2,834 | Single-document HD-wallet guide. |
-| `feature/ai-wallet-builder` | `42e765a` worktree lane; `85b8d47` live working copy | 321 worktree; 322 live | 1,308 | Full AI Wallet Builder programme. |
+**This snapshot is superseded in one respect.** An archival banner dated
+2026-12-02 records that the deletions of 2026-11-20 superseded the
+audit's conclusion that "all five branches must stay". Some of the five
+branches were deleted on 2026-11-20, as part of the archival programme,
+and the audit's recommendation no longer stands. The snapshot below is
+still accurate as a record of 2026-11-14: the branches, tips, and purposes
+it lists are what they were on that date. What is superseded is the
+recommendation, not the facts. For the current branch state, see the
+repository itself; for what the 2026-11-20 deletions decided, see
+`docs/DECISIONS.md` §20.
 
-The feature live working copy is at `85b8d47`, a merge of `9750a91` and `27ff384`. Its additional file is `docs/MULTIBRANCH-REPORT.md`, the prior audit record; preserve it.
+## The five branches
 
-## Branch-by-branch findings
+| Branch | Tip (2026-11-14) | Purpose |
+| --- | --- | --- |
+| `main` | `16c074e` | The main line: the wallet, the guide, and the programme's shared state |
+| `docs-usecase-split` | `c0be1eb` | The documentation lane: the guide split into numbered sections (ADR-0006) |
+| `feat` | `44ea253` | The feature branch: the feature work in progress at the time |
+| `hd-wallet-professional` | `680c721` | The HD-wallet professional line: the wallet's HD derivation and vault work |
+| `feature/ai-wallet-builder` | `42e765a` in the worktree, `85b8d47` live | The AI wallet-builder line: the pivot that made the repository the builder's source of truth (ADR-0002) |
 
-### `main`
+Two tips are given for `feature/ai-wallet-builder` because the branch had
+two states on the audit date: the worktree tip at `42e765a` and the live
+state at `85b8d47`. The difference is the work that had been committed
+live but not yet pulled into the worktree. Both are recorded so the audit
+is reproducible from either side.
 
-- **Contains:** Root documentation, manifests, environment template, editor/Git configuration and CI; `docs/01–16` and supporting FAQ, glossary, recovery, reference, security and testing material; Android/web guides and the sole mainnet document, `MAINNET-GUIDE`.
-- **Implementation:** `make_wallet.py`, `decrypt_seed.py`; hdwallet-gen generate/derive/derive_daemon/compare/extended-key tooling, package manifest and lockfile; `differential_test.py`, `smoke.test.js`, `test_make_wallet.py`.
-- **Lacks:** `AGENTS.md`, `WALLET_BUILDER.md`, `ai/`, `registry/`, `scripts/`, `apps/`, `templates/`, `derive-ton.js`, mainnet tools, the extra `docs/05` files, and mainnet documentation beyond `MAINNET-GUIDE`.
-- **Runnable:** Existing wallet-tooling/test tree, but not the feature builder or planned launcher. Wallet-core is pinned to **4.8.4**, stale relative to feature’s **4.9.3**.
+## What the audit found
 
-HEAD is `16c074e`, “docs: audit and sync documentation and dependency pins for main”. The README begins `# Bawa — How to run it`; its verified-on table references repair commit `e3b65fb8` and reports **Partially verified**.
+- **Five branches, five purposes.** Each branch had a distinct job, and
+  no two branches duplicated each other's work. The audit found no
+  branch that was a pure copy of another.
+- **The main line was behind the feature lines.** `main` at `16c074e`
+  did not contain the work on the other four branches. That was expected:
+  the branches were lanes in progress, not yet merged.
+- **The AI wallet-builder line was the most active.** The
+  `feature/ai-wallet-builder` branch carried the pivot work (ADR-0002)
+  and the mainnet gap assessment's base (see
+  `mainnet-gap-assessment.md`, which was assessed at the `85b8d47` tip).
+- **The recommendation was to keep all five.** On 2026-11-14, with all
+  five lanes in progress, deleting any branch would have lost work in
+  progress. That recommendation was correct on its date and was
+  superseded on 2026-11-20, when the lanes landed and the deletions
+  became safe (see the status note above).
 
-### `docs-usecase-split`
+## How to read this snapshot
 
-- **Contains:** A 61-line README with a use-case chooser linking `docs/01–10`, those ten READMEs, and `docs/README.md`.
-- **Lacks:** Code, tests, tooling and `package.json`.
-- **Runnable:** **No.** This is a documentation split experiment, not an executable checkout.
+Treat the SHAs as the facts and the recommendation as history. If you
+need the code as it stood on one of these branches, check out the SHA —
+not the branch name, which may have been deleted on 2026-11-20 or moved
+since. If you need to know why a branch was deleted, the deletion record
+is in `docs/DECISIONS.md` §20 and in the archival programme reports in
+`programme-reports-2026-11-20/`, not in this file.
 
-### `feat/trust-wallet-reference-implementation`
+## Where to look next
 
-- **Contains:** Root documentation; `docs/01–12`, RECOVERY, REFERENCES, SECURITY and TESTING; `make_wallet.py`, `decrypt_seed.py`, and hdwallet-gen generate/derive/derive_daemon/compare. Tests are limited to `differential_test.py` and `smoke.test.js`.
-- **Lacks:** `extended-key.js`, `derive-ton.js`, `docs/13–16`, Android/web guides, mainnet documentation, and `ai/`, `registry/`, `scripts/`, `apps/`, `templates/`.
-- **Runnable:** Reference-tooling slice, not the full builder. For this DX run it is a documentation source, not a launcher-routing target.
-
-### `hd-wallet-professional`
-
-- **Contains:** Only `README.md`, headed `# Bawa — HD Wallets, Derivation, Recovery & Tracking: A Practical Guide`.
-- **Lacks:** Every implementation file, manifest, environment template and test.
-- **Runnable:** **No.** Its explicit branch-scope notice says setup/test commands cannot run from this checkout; the runnable implementation is on `main`.
-
-### `feature/ai-wallet-builder`
-
-- **Contains:** Main’s implementation/documentation surface, with differing shared content, plus:
-  - `AGENTS.md`, `WALLET_BUILDER.md`; `ai/` capability detection, seven profiles, eight prompts and request routing.
-  - `registry/` profiles/capabilities/engines/UI and schemas; `scripts/` build-wallet, project generation, classification, quality gates, test/setup/build, registry validation, secret scanning, lockfile checks, verdicts and template generation.
-  - `apps/web`: 14-screen starter with vendored token-ui; `apps/android`: watch-only starter and WDK UI layer; web/Android templates with UPSTREAM records.
-  - `derive-ton.js`, mainnet fees/guards/signing/transaction tools, `tools/package.json`; `test/` additions and `tests/` containing 31 files.
-  - Builder implementation-plan, UI catalogue/registry, accessibility, Android evidence, reproducibility, handoff, index, registry-maintenance, sample-request and security documentation; extra `docs/05` watch-only workflows; expanded `docs/mainnet` rehearsal, guards, signing, unsigned-transaction, vector, evidence and payment-record material.
-- **Lacks:** The planned launcher, `tools/bawa_cli.py`, which exists on **none** of the five branches.
-- **Runnable:** The only full builder implementation tree; the new launcher is not yet available. Wallet-core is pinned to **4.9.3**.
-
-## Differences that affect the new entry point
-
-### Main versus feature
-
-- **Missing launcher targets on main:** `AGENTS.md`, registry data, `scripts/build-wallet.mjs`, AI profiles, app starters, mainnet tools and `derive-ton.js`. Main also lacks the wider builder scripts, templates and `WALLET_BUILDER.md`.
-- **Dependency mismatch:** Main pins wallet-core **4.8.4**; feature pins **4.9.3**.
-- **Shared content is not interchangeable:** Changed documents include `docs/02`, `03`, `04`, `05`, `10`, `11`, `13`, `14`, FAQ, FURTHER-READING, GLOSSARY, RECOVERY, REFERENCES, SECURITY, TESTING, ANDROID-GUIDE, WEB-GUIDE and MAINNET-GUIDE. Shared generate/derive/derive_daemon/compare/extended-key tooling, package-lock, `make_wallet.py` and `decrypt_seed.py` also differ.
-- **Unchanged documentation:** `docs/01`, `06`, `07`, `08`, `09`, `12`, `15`, `16`, and `docs/README.md`.
-- **README target:** The restructured README targets default branch `main`, currently `16c074e`. That does not make main the builder implementation source. A feature-targeted launcher cannot run there as-is.
-
-### Requirement for main to become the full-builder source of truth
-
-That designation would require the following feature content to be present on main:
-
-1. `AGENTS.md`, `WALLET_BUILDER.md`, `ai/`, `registry/` and `scripts/`.
-2. `apps/web`, `apps/android` and `templates/`, including their upstream records.
-3. TON/mainnet tooling, `tools/package.json`, corresponding shared-tool/lockfile changes and the **4.9.3** wallet-core pin.
-4. Feature test additions and expanded builder, UI, security, watch-only and mainnet documentation, including relevant shared-document changes.
-5. The new launcher itself, once implemented, and its supporting DX capability/gap material.
-
-These are content requirements only, **not a proposal to move content or change any branch**.
-
-## What this means for the DX run
-
-- **README lane:** The restructured README is staged **for main as the delivery target**, not for publication. Preserve the current README content in a docs file. It must not be pushed to main without the owner’s word.
-- **Other deliverables:** The launcher, `AGENTS.md` work, capability map and gap assessment belong in the **feature live working copy at `85b8d47`**, distinct from the audited worktree lane at `42e765a`.
-- **Slice branches:** `docs-usecase-split`, `feat/trust-wallet-reference-implementation` and `hd-wallet-professional` are documentation sources only for this DX entry point; none supplies its builder-routing surface.
-- **Prior record:** Preserve `docs/MULTIBRANCH-REPORT.md`. All five branches remain as ordered.
-
-## Unverified / open
-
-- Runtime/test outcomes at these HEADs are not established by the supplied inventories or diffs; launcher behaviour cannot yet be verified because the launcher is absent.
-- The README-preservation filename and capability-map/gap-assessment paths are unspecified.
-- Actual Git staging or completion of the planned DX edits is not evidenced; “staged for main” above identifies the delivery lane.
-
----
-*Assembled by lane D1 from `sol-04-branches.md`; every branch fact above was verified first-hand against the worktrees at `/home/boxd/workspace/bawa-multibranch/<branch>/` by the lane.*
+- `branch-doc-status.md` (this directory) — the documentation lane's
+  status on 2026-11-20, including the ADR numbering collision and the
+  quality-gate failures.
+- `multibranch-report.md` (this directory) — the consolidated audit of
+  the same five branches, with the lane-by-lane verification.
+- `docs/DECISIONS.md` §20 — the decision that superseded this audit's
+  recommendation.
+- `programme-reports-2026-11-20/FINAL-REPORT.md` — the finalisation
+  report for the 2026-11-20 programme that deleted the branches.

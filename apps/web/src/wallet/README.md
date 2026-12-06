@@ -1,19 +1,158 @@
-# `apps/web/src/wallet/`
+# `src/wallet` — wallet core logic
 
-The web wallet's core logic: chains, vault, signing, balances/history, prices, swaps and payment pages. Screens render; this directory decides. 175 tracked files, including `adapters/` (32 files — see `adapters/README.md`).
+This directory holds the wallet's core logic: the chain registry, the
+vault, key derivation, signing, balances, history, prices, payment pages,
+and swaps. It is the part of the web wallet that knows about blockchains.
+The screens in `src/screens/` render what this directory computes; the
+adapters in `src/wallet/adapters/` fetch what this directory asks for.
 
-Key files:
+## Contents
 
-- `chains.ts` — the 87-chain table (`CHAINS`, `SUPPORTED_CHAINS`); `chainConfig` / `pathFor` lookups; `availableFor('history' | 'balance')` pins 30 history / 66 balance chains.
-- `chains-expanded.ts` — the 65 expansion chains (`EXPANDED_CHAIN_COUNT = 65`; 45 EVM + 17 non-EVM (9 Cosmos + 8 other) + 3 OKX-reference).
-- `tokens.ts` — `DEFAULT_TOKENS` (23; the 23rd is Starknet ETH, payment-picker only) and `DEFAULT_ENABLED_CHAINS` (22 curated chains).
-- `vault.ts`, `vault-crypto.ts`, `auto-lock.ts` — the local vault: PBKDF2-SHA256 600,000 + AES-GCM-256, key in memory only, auto-lock 0/1/5/15/60/1440 min (off by default).
-- `core.ts` — wallet creation/restore (`createWallet`, `restoreWallet`), `deriveAddresses`, `createPartialSigner` / `withSigningKey` (signers revoked on lock).
-- `send.ts` — offline signers (`signEvmOffline`, `signBtcOffline`, `signTrxOffline`, `signTonOffline`, `signSolOffline`, `signSplOffline`) and `broadcastSigned` (EVM-only, behind the Send tap).
-- `run-send-simulation.ts` — G-02 pre-send simulation: live preview + freshness check before every signing; verified on 21 of the 22 curated chains (all but DOGE).
-- `api-key.ts`, `payment-pages.ts`, `payment-chains.ts` — per-phrase API keys (HKDF-SHA256, `bwk_` prefix), payment pages (`/pay`), 30 payable chains (= `availableFor('history')`).
-- `swap-execution.ts`, `swap-quotes.ts`, `swap-providers.ts`, `relay-quotes.ts`, `velora-quotes.ts`, `stonfi-quotes.ts`, `stonfi-signing.ts`, `gaszip-refuel.ts` — swap quotes + execution (quote → allowance → approval → signing → broadcast → confirmation).
-- `prices.ts`, `price-fallbacks.ts`, `price-alerts.ts` — CoinGecko first with CoinLore/Coinbase/DexScreener/TonAPI fallbacks; foreground-only price alerts.
-- `token-verification.ts`, `lookalike.ts`, `address-book.ts`, `activity-timeline-data.ts`, `onramp.ts`, `buy-providers.ts`, `template.ts`, `clear-signing.ts`, `backup-shares.ts`, `devnet.ts` — token verification, Kenning lookalike defence, address book, timeline data, Buy providers, Phase 8 templates, ERC-7730 clear signing, Shamir backup shares, devnet mode.
+- [Scope and size](#scope-and-size)
+- [Key files](#key-files)
+- [The chain registry](#the-chain-registry)
+- [Derivation and the vault](#derivation-and-the-vault)
+- [Sending and simulation](#sending-and-simulation)
+- [Payment pages](#payment-pages)
+- [Prices](#prices)
+- [Boundaries](#boundaries)
+- [Where to look next](#where-to-look-next)
 
-Boundaries: chain adapters never receive mnemonics, seeds, private keys, xprvs or vault keys, including in tests. Secrets never cross from the vault into watch-only or public network layers. See `ARCHITECTURE.md` and `docs/CREATE-THIS-SPEC.md` (§2–§5, §12A, §32).
+## Scope and size
+
+Verified first-hand against the code at main `5937f5d4`: this directory
+holds **178 files** in total, including tests. The count was 175 when the
+earlier version of this file was written; the difference is new code
+landed since — new adapters, new payment-page code, and new tests. The
+directory is the largest in the web wallet, and its size is the reason
+this file exists: a reader needs a map before they can work in it.
+
+## Key files
+
+| File | What it does |
+| --- | --- |
+| `chains.ts` | The chain registry: 87 chains, their metadata, derivation paths, RPC endpoints, history indexers, and capability tables. The source of truth for what the wallet supports. |
+| `chains-expanded.ts` | The 65 chains beyond the core set, in the same registry shape as `chains.ts`. Together with the core set they make 87. |
+| `tokens.ts` | The 23 default tokens, with their metadata, logos, and verification sources. |
+| `vault.ts` | The encrypted vault: PBKDF2 with 600,000 iterations, AES-256-GCM. Holds the seed phrase while unlocked, drops it on lock. |
+| `core.ts` | Key derivation: `deriveAddresses`, `deriveAddressesAt`, and `deriveFromXpub`. The per-chain pubkey rules live here (Bitcoin 33-byte compressed, Ethereum and Tron 65-byte uncompressed, TON Ed25519). |
+| `send.ts` | Offline signing for all four launch chains, plus `broadcastSigned` (EVM only — non-EVM broadcast throws) and `markBroadcastUnknown`. |
+| `chains.test.ts` | Pins the capability lists: 66 chains for balance, 30 for history, 3 for fee-quote, 4 for unsigned-plan and local-sign. |
+| `prices.ts` | The price feed: CoinGecko by default, with the fallbacks from ADR-0007, and the 10-minute freshness rule. |
+| `passphrase.ts` | The BIP-39 passphrase session handling: the passphrase-used flag and the session passphrase. |
+| `format.ts` | Money and amount formatting: exact decimal handling, never floating-point. |
+| `qr-scanner.tsx` | The standalone QR scanner component (decode path verified; unwired into Send). |
+| `payment-pages.ts` (and related files) | The merchant payment pages: 30 payable chains, detection, confirmation, and the payer flow. |
+| `tracker.ts` | The payment detection and confirmation tracking for payment pages. |
+
+## The chain registry
+
+`chains.ts` is the wallet's source of truth for per-chain facts. Each of
+the 87 chains has one entry with its display name, CAIP-2/CAIP-19
+identifiers, derivation path builder, RPC endpoints, history indexer, and
+capability table with its evidence. A path or profile change alters
+recovered addresses, so the derivation paths and recovery profiles are
+pinned: changing one is a deliberate, reviewed act, not a casual edit.
+
+The capability counts, pinned by `chains.test.ts`, are:
+
+- **Balance: 66 chains.** Every chain except the 21 derive-only chains
+  (Filecoin plus 20 non-EVM chains), which have no adapter.
+- **History: 30 chains.** Bitcoin, Ethereum, Tron, Toncoin, Solana, BSC,
+  Polygon, Arbitrum, Optimism, Base, Avalanche, Litecoin, Dogecoin,
+  Gnosis, Celo, Linea, Mantle, Scroll, Aurora, Manta, Ronin, Fuse,
+  Syscoin, Songbird, PulseChain, Ethereum Classic, Flare, ZetaChain,
+  Aptos, and Starknet. Five chains stay blocked with no working public
+  history indexer: opBNB, Metis, Fantom, Mode, and Hemi.
+- **Fee-quote: 3 chains** — Bitcoin, Ethereum, Tron. TON's fee-quote
+  stays blocked: it needs the unsigned message, and no fee is invented.
+- **Unsigned-plan and local-sign: 4 chains** — Bitcoin, Ethereum, Tron,
+  Toncoin.
+- **Post-sign-verify: 3 chains** — Bitcoin, Ethereum, Tron. TON's stays
+  blocked: the BOC is not re-parsed.
+
+To add a chain, add its entry to the registry and its id to
+`SUPPORTED_CHAINS`, following the instructions in the header comment of
+`chains.ts`. Generated facts live in `GENERATED_CHAIN_FACTS`; EVM chains
+share `evmChainFacts`.
+
+## Derivation and the vault
+
+The seed phrase is the wallet. Everything else derives from it. `core.ts`
+derives addresses from a mnemonic (or from an xpub, for watch-only
+wallets) using Wallet Core 4.9.3, pinned exactly by ADR-0001. The
+per-chain pubkey rule is the detail that has caused real bugs and is
+worth stating plainly: Bitcoin keys are used 33-byte compressed,
+Ethereum and Tron keys 65-byte uncompressed, TON keys as Ed25519. Forcing
+the wrong form aborts the WASM module — the raw-WASM tests in
+`core.test.ts` prove both directions of the failure.
+
+The vault (`vault.ts`) encrypts the seed phrase with PBKDF2 (600,000
+iterations) and AES-256-GCM, and stores only the encrypted envelope in
+localStorage under `bawa-vault`. While unlocked, the phrase lives in the
+vault module's closure; it is cleared on unmount, on error paths, on lock,
+and immediately after vault creation. An optional BIP-39 passphrase is
+supported: it is held in a module variable for the session, cleared on
+lock, and a flag (`bawa-vault-passphrase-used`) records only whether a
+passphrase is in use.
+
+## Sending and simulation
+
+`send.ts` builds and signs transactions offline for Bitcoin, Ethereum,
+Tron, and Toncoin, and verifies the signed result before anything is
+broadcast. EVM broadcast happens through `broadcastSigned`, behind the
+user's explicit Send tap, on mainnet only. Non-EVM broadcast throws: the
+wallet signs offline and stops, and the screens say so.
+
+Pre-send simulation (G-02) runs before signing and shows the expected
+outcome. It is verified for 21 of 22 curated chains. A simulation that
+cannot run reports itself as unavailable; it never shows a simulated
+success it did not compute.
+
+## Payment pages
+
+The payment pages let a merchant accept payment in crypto: the merchant
+creates a payment link, the payer opens it, pays the stated amount to the
+stated address, and the page detects the payment and confirms it. 30
+chains are payable. Detection, confirmation, and the payer flow are
+verified for the payable set, including the Aptos and Starknet additions
+(2026-12-04) and the BSC and Base additions via their keyed indexers
+(NodeReal for BSC, Ankr for Base). The confirmation rules the pages apply
+are the engine's confirmation policy for Tron and TON (see
+`src/engine/confirmation-policy.md`).
+
+## Prices
+
+Live fiat prices come from the feed decided in ADR-0007: CoinGecko by
+default, with CoinLore, DexScreener, TonAPI, and Coinbase as fallbacks,
+keyless, with a 10-minute freshness rule and "Powered by CoinGecko"
+attribution. When no provider can price a token, the wallet shows no fiat
+value for it and says the total is unavailable. It never invents a price.
+
+## Boundaries
+
+Two boundaries govern this directory, and both are load-bearing:
+
+- **Adapters never receive secrets.** The adapters in `adapters/` take
+  public addresses only. They never see a seed, mnemonic, private key, or
+  xpub. The rule is stated in the adapter types and enforced by the
+  code: the only fetch call site in the adapters takes an address, and
+  the secret grep (see `docs/archive/web-verification-2026-11-20/verify-f-secrets.md`)
+  is part of the verification record.
+- **The vault never leaves this directory's contract.** Screens ask the
+  wallet context for balances, history, and signing; they never touch the
+  vault module directly, and they never hold a mnemonic or private key in
+  component state beyond the create and import flows' write-down and
+  confirmation steps, where the phrase is cleared on unmount and on
+  error.
+
+## Where to look next
+
+- `adapters/README.md` — the chain adapters: 14 modules, what each one
+  fetches, and the five chains still blocked for history.
+- `../engine/confirmation-policy.md` — how Tron and TON transactions
+  are confirmed.
+- `../README.md` (apps/web) — the web starter guide.
+- `docs/adr/0001-wallet-core-pin.md` — the Wallet Core 4.9.3 pin.
+- `docs/adr/0007-price-feed-provider.md` — the price feed.
+- `docs/adr/0009-fetchjson-no-retry.md` — the single-attempt fetch rule.

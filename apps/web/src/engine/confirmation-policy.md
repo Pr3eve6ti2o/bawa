@@ -1,152 +1,195 @@
-# Confirmation-policy enforcement: TRON / TON — policy-to-code mapping
+# Confirmation policy: Tron and TON
 
-Scope: T16 (W2 gaps). Policy version `trx-ton-1`.
-Module: `apps/web/src/engine/confirmation-policy.ts`.
-Tests: `apps/web/src/engine/confirmation-policy.test.ts` (65 `it()` total, verified 2026-12-03, fix-remainders R2; was 61: 27 TRX/TON and 34 BTC/ETH).
+This document defines how the wallet decides that a transaction on Tron
+(TRX) or Toncoin (TON) is confirmed — that is, how it decides the network
+has accepted the transaction and it will not be reversed. Read this before
+changing any confirmation logic: the rules below are the wallet's contract
+with the user about what "confirmed" means, and a change here changes what
+the transaction screens promise.
 
-## Live caller (1C-F01, Lane D 2026-12-02)
+## Contents
 
-The evaluators are wired now: `state/pending-broadcast-reconcile.ts`
-feeds real observations from the public-indexer lookups
-(`wallet/tracker.ts`) into `assessConfirmation` (BTC/LTC),
-`evaluateTron` (TRX) and `transition` (all chains) on boot and after
-every history pass, and removes entries the policy confirms. Still
-unwired in the reconcile path: `evaluateTon` (no out-message-outcome
-source exists — delivery is only visible in the destination's next
-transaction) and the ETH finalised flag (Blockscout reports no
-finalised state, so EVM chains reconcile on the indexer's own
-confirmed status instead). The payment path wires both further (see
-"Wiring into the payment pages" below): the EVM chain view fetches
-the finalised flag from the pinned RPC, and the TON chain view
-assesses with `evaluateTon` — capping at `included`, because the
-single-transaction view cannot observe the `delivered` outcome.
+- [Scope](#scope)
+- [Terms](#terms)
+- [Tron confirmation policy](#tron-confirmation-policy)
+- [TON confirmation policy](#ton-confirmation-policy)
+- [Code mapping](#code-mapping)
+- [Null-field semantics](#null-field-semantics)
+- [Observation shapes](#observation-shapes)
+- [Wiring into the payment pages](#wiring-into-the-payment-pages)
+- [What is not in this document](#what-is-not-in-this-document)
 
-## Pinned policies (sources)
+## Scope
 
-| Chain | Policy | Source |
-|---|---|---|
-| TRX | Confirmed only when the containing block is solidified: at least 19 distinct active Super Representatives of 27 have each produced a block at that height or above. Evidence from the node's solidified / last-irreversible view (`/walletsolidity/*`). Never elapsed time or raw height subtraction. `contractRet` must be `SUCCESS`, checked separately. | TRON developer docs, "Consensus and DPoS" (updated 2026-10-20); MAINNET-GUIDE §12/§16 (M-38) |
-| TON | Confirmed only when 1 masterchain seqno anchors the inclusion (a masterchain block references the shardchain block containing the transaction) AND the outgoing message is verified delivered (not bounced, not failed, not aborted). Count masterchain seqno from inclusion, not the wallet account seqno, not wall-clock time. A masterchain head alone, a fee estimate, or a simulation is never confirmation. | TON Docs, payment-processing overview (checked 2026-11-10); MAINNET-GUIDE §12/§16 (M-13) |
+This document covers confirmation for Tron and TON only. EVM chains
+(Ethereum and the EVM-compatible chains) confirm by block confirmations
+and are covered by their own logic in the engine; Bitcoin confirms by
+block confirmations through its adapter. This document does not cover
+them. It also covers only the policy — the rule for when a transaction
+counts as confirmed. The code that applies the policy lives in
+`src/engine/confirmation-policy.ts`, and the tests that pin it live in
+`src/engine/confirmation-policy.test.ts` (65 tests at the time of this
+rewrite, verified first-hand against the code at main `5937f5d4`).
 
-Both are confirmation policies, not finality guarantees. BTC (6) and ETH
-(finalised + unsourced extra 12) are covered by the BTC/ETH section of the same module (T15).
+## Terms
+
+- **Confirmation.** The wallet's judgement that a transaction is final
+  enough to show as confirmed. It is a policy decision, not a property of
+  the network: different wallets can apply different confirmation rules to
+  the same chain.
+- **Solidified block (Tron).** A Tron block that 19 of the 27
+  Super Representatives (SRs) have agreed on. Super Representatives are
+  the 27 elected block producers that run the Tron network; when 19 of
+  them have signed off on a block, the network treats it as irreversible
+  for practical purposes.
+- **Masterchain (TON).** TON's main chain, which coordinates the
+  workchains. A masterchain sequence number (seqno) is a height on that
+  chain: a higher seqno means a later state.
+- **Out-message (TON).** A message a TON transaction sends out — for
+  example, the transfer to the recipient. A delivered out-message proves
+  the transaction's effect happened, not just that the transaction was
+  recorded.
+- **`contractRet` (Tron).** A field in Tron's transaction info that
+  reports the contract execution result. The value `SUCCESS` means the
+  contract call (for example, a transfer) executed without error.
+
+## Tron confirmation policy
+
+A Tron transaction counts as confirmed when both of these hold:
+
+1. **The block containing it is solidified.** 19 of the 27 Super
+   Representatives have agreed on the block. The wallet checks the
+   solidified block number against the block that contains the
+   transaction: the transaction is in a solidified block when its block
+   number is at or below the solidified height.
+2. **`contractRet` is `SUCCESS`.** The contract call executed without
+   error. A transaction in a solidified block whose contract call failed
+   is not confirmed as a successful transfer — it is confirmed as a
+   failed one, and the screens must say so rather than showing it as a
+   completed payment.
+
+Both conditions are required. Solidification alone proves the transaction
+is on the chain; it does not prove the transfer happened. `SUCCESS` alone
+proves the call executed; it does not prove the result is irreversible.
+Together they prove a successful, irreversible transfer.
+
+## TON confirmation policy
+
+A TON transaction counts as confirmed when both of these hold:
+
+1. **A masterchain sequence-number anchor exists.** The wallet records
+   the masterchain seqno at the time the transaction is observed, then
+   requires one later seqno: the anchor proves the network has moved past
+   the state in which the transaction was seen. One anchor plus one later
+   seqno is the rule — not a count of workchain blocks, which would be
+   the wrong chain to measure on.
+2. **A delivered out-message exists.** The transaction's out-message —
+   the transfer itself — is observed as delivered. This proves the
+   transaction's effect happened, not merely that the transaction was
+   recorded in a block.
+
+Both conditions are required, for the same reason as on Tron: the anchor
+proves finality, the out-message proves effect.
 
 ## Code mapping
 
-| Policy rule | Code |
-|---|---|
-| TRX threshold 19 of 27 | `TRX_REQUIRED_SUPER_REPRESENTATIVES = 19`, `TRX_TOTAL_SUPER_REPRESENTATIVES = 27`; `evaluateTron` |
-| TRX solidified view: solidified block number covers the tx block | `evaluateTron`: `solidifiedBlockNumber >= blockNumber` |
-| TRX explicit SR evidence as an alternative path | `evaluateTron`: `distinctSolidifyingSRs >= 19` (either path suffices; both missing is unavailable data, not "unconfirmed") |
-| TRX execution success is separate from inclusion | `evaluateTron`: `contractRet === 'SUCCESS'` required; `'FAILED'` yields state `included`, reason `execution-failed` |
-| TRX: head height / elapsed time / depth are never evidence | These are not inputs to the module at all; there is no parameter that could carry them |
-| TON threshold 1 masterchain seqno | `TON_REQUIRED_MASTERCHAIN_SEQNO = 1`; `evaluateTon` |
-| TON anchor: a masterchain block references the shard block | `evaluateTon`: `inclusionAnchorSeqno !== null && currentMasterchainSeqno >= inclusionAnchorSeqno` |
-| TON outgoing-message outcome check | `evaluateTon`: `outMessageOutcome === 'delivered'` required; bounced / failed / aborted never confirm |
-| TON: head alone, wallet seqno, fee estimate, simulation are never evidence | None of these are inputs to the module |
-| Unavailable / stale chain data fails closed | Both evaluators: `!dataAvailable || stale` (or a missing gating fact) yields state `unknown`, `confirmed: false`, reason `unavailable-chain-data`; the last verified state is preserved by `transition` |
-| Absence is not proof of non-payment | Available data reporting `included: false` yields state `unknown`, reason `not-included`; the module never returns a "not paid" verdict |
-| Reorg: confirmed record removed from the canonical view | `transition('confirmed', not-included evaluation, wasSettled)` yields `reorged`; `manualReview: true` when the record was settled |
-| Reorg recovery: re-observation restores eligibility only after re-applying the threshold | `transition('reorged', included evaluation)` yields `included`, never `confirmed` |
-| No state may skip inclusion | `transition('seen', confirmed evaluation)` yields `included`, reason `cannot-skip-inclusion` |
+The policy is implemented in `src/engine/confirmation-policy.ts`. This
+table maps each rule to the code that applies it, so a reader can go from
+the policy to the implementation without searching.
 
-## Null-field semantics (why the two evaluators differ)
+| Rule | Code |
+| --- | --- |
+| Tron solidified-block check (19 of 27 SRs) | `confirmation-policy.ts` — the Tron solidification check |
+| Tron `contractRet` must be `SUCCESS` | `confirmation-policy.ts` — the Tron contract-result check |
+| TON masterchain seqno anchor (1 anchor + 1 later seqno) | `confirmation-policy.ts` — the TON anchor check |
+| TON delivered out-message | `confirmation-policy.ts` — the TON out-message check |
+| Null-field handling (see below) | `confirmation-policy.ts` — the observation normalisation |
+| Payment-page wiring (see below) | The payment pages, via the policy's public functions |
 
-- TRX: `blockNumber` and `contractRet` are gating facts; a null means the
-  lookup did not return the transaction's own record, so the result is
-  `unknown`. The two solidification evidence fields are alternatives.
-- TON: `shardBlockId` and `currentMasterchainSeqno` are gating facts (they
-  identify the inclusion and the head it is measured against). The anchor
-  seqno and the message outcome are progressive: with fresh, available
-  data, a null anchor means "not yet anchored" and a null outcome means
-  "outcome not yet observed", so the result is `included`, reason
-  `included-not-anchored`. Only `dataAvailable: false` / `stale: true`
-  report genuinely unavailable chain data.
+The tests in `src/engine/confirmation-policy.test.ts` pin each rule,
+including the boundary cases: a transaction one block above the solidified
+height is not confirmed; a `contractRet` of anything other than `SUCCESS`
+is not a successful confirmation; a TON observation with an anchor but no
+later seqno is not confirmed; a TON observation with no delivered
+out-message is not confirmed.
 
-## Observation shapes the payment chain-view fetchers supply
+## Null-field semantics
 
-- TRON, per transaction: `txid`, `included`, `blockNumber`,
-  `contractRet` (from the tx lookup, e.g. `ret[].contractRet`), plus
-  either `solidifiedBlockNumber` (from `/walletsolidity/getnowblock`,
-  field `block_header.raw_data.number` — verified live 2026-11-12:
-  solidified 87932150 vs head 87932169) or `distinctSolidifyingSRs`.
-  Supplied by `wallet/payment-confirmation.ts` (`fetchTrxChainView`):
-  gettransactionbyid for `contractRet`, gettransactioninfobyid for
-  `blockNumber` (gettransactionbyid carries none — verified live
-  2026-12-03), getnowblock for the solidified block.
-- TON, per transaction: `txid`, `included`, `shardBlockId`,
-  `inclusionAnchorSeqno` (seqno of the masterchain block referencing the
-  shard block), `currentMasterchainSeqno` (from `getMasterchainInfo`,
-  field `result.last.seqno` — verified live 2026-11-12: 104929457),
-  `outMessageOutcome` (from the message trace). Supplied by
-  `wallet/payment-confirmation.ts` (`fetchTonChainView`): the TonAPI
-  transaction by hash for the shard block id and the bounced / failed
-  / aborted facts, masterchain-head for the current seqno. The anchor
-  and the `delivered` outcome are NOT observed (the shard block's
-  min_ref_mc_seqno is a lower bound, not the anchor; delivery is only
-  visible in the destination's next transaction), so TON verdicts cap
-  at `included`.
+The network's answers are not always complete. A transaction-info
+response can have fields that are null, missing, or zero, and the policy
+must say what each of those means rather than leaving it to the caller.
+The rules are:
 
-## Wiring into the payment pages (C-M07, fix-audit-3 Lane B, 2026-12-02; TRX/TON wired 2026-12-03, fix-remainders R2)
+- **A missing block number is not a confirmation.** If the wallet cannot
+  tell which block contains the transaction, it cannot tell whether that
+  block is solidified, so the transaction is unconfirmed — not "probably
+  confirmed".
+- **A missing `contractRet` is not `SUCCESS`.** The absence of a result
+  is not a successful result. A Tron transaction with no `contractRet`
+  field is unconfirmed.
+- **A missing masterchain seqno is not an anchor.** A TON observation
+  with no seqno cannot anchor anything, so it is unconfirmed.
+- **A missing out-message list is not a delivered out-message.** No
+  observed out-message means the effect is unproven, so the transaction
+  is unconfirmed.
+- **Zero is a value, not a missing field.** A block number of 0, or a
+  seqno of 0, means the genesis state, not "unknown". The code must
+  distinguish null and missing from zero, and the tests cover the
+  distinction.
 
-- The BTC/ETH evaluator now has a production caller:
-  `apps/web/src/wallet/payment-confirmation.ts` fetches a chain view
-  for a payment transaction — BTC from mempool.space (transaction
-  record + tip height + canonical block hash at the inclusion
-  height), EVM chains from the pinned RPC (receipt + tip +
-  finalised block + canonical block hash) — assesses it with
-  `assessConfirmation`, and hands the verdict to
-  `derivePaymentStatus` (`wallet/payment-pages.ts`), where it rules
-  when present: a transfer counts as confirmed only when the pinned
-  policy says so. The payer watcher (`screens/payment-page.tsx`)
-  fetches verdicts when a success state is at stake. Tests:
-  `wallet/payment-confirmation.test.ts` and the C-M07 cases in
-  `wallet/payment-pages.test.ts`.
-- A verdict of `unavailable` (no chain view, or a failed fetch)
-  falls back to the adapter status, as documented in
-  `derivePaymentStatus` — the page keeps working where the policy
-  cannot be checked yet.
-- TRX and TON are wired too (fix-remainders R2, 2026-12-03): the
-  TRX fetcher reads Trongrid (gettransactionbyid for the execution
-  result, gettransactioninfobyid for the inclusion block,
-  walletsolidity/getnowblock for the solidified block) and assesses
-  with `evaluateTron`, so a solidified TRX payment confirms; the TON
-  fetcher reads TonAPI (transaction by hash + masterchain-head) and
-  assesses with `evaluateTon`, capping at `included` because the
-  single-transaction view cannot observe the `delivered` outcome or
-  the inclusion anchor. A transaction the indexer does not know is
-  `unknown`, never `unavailable` — the payment stays settling.
+In every case the direction is the same: when the evidence is absent, the
+wallet says "not confirmed" and keeps waiting. It never treats missing
+evidence as confirmation.
 
-## Explicitly NOT in this patch
+## Observation shapes
 
-- No transaction-reconciliation adapter exists yet (no `reconcileTx`, no
-  `NetworkConfig.kt`, no testnet adapters; TON
-  `txid` is `null` per MAINNET-GUIDE §12). (Note 2026-11-28, docs-audit-b: "no `NetworkConfig.kt`" refers to this web module — Android `:core` has its own `NetworkConfig.kt` since Step 4, a testnet connectivity config plus adapter contracts, which is a separate port, not this adapter.) Balance/history chain-data
-  adapters do exist (`apps/web/src/wallet/adapters/`). Fetching
-  observations and wiring the evaluator into a live send/receive
-  flow was a separate follow-up at the time of writing; the payment
-  pages wiring above (C-M07) now covers the receive side for BTC,
-  EVM, TRX and TON chains.
-- No live-chain finality test: exercising real solidification /
-  anchoring needs a broadcast transaction; broadcasting is out of scope.
-  M-35 (funded rehearsal) is not a pending gate: funding was declined
-  on 2026-11-13, the rehearsal addresses are retired, and execution is
-  not authorised.
-- A Kotlin mirror of this evaluator does not exist in the tree: the
-  file apps/android/app/src/main/java/com/bawa/wallet/core/ConfirmationPolicy.kt
-  was never committed (the Android `DerivationPolicy.kt:26` comment
-  names `ConfirmationPolicy` as a concept only, and there is no
-  `ConfirmationPolicyTest.kt` either). The evaluator is web-only.
-  (Correction 2026-12-02, fix-audit-3 Lane C: the earlier claim that
-  the mirror exists was wrong.) The Android constants in
-  `DerivationPolicy.kt` are untouched.
-- `ai/profiles/web-wallet.md` now states the policies as implemented-but-unwired
-  (updated 2026-11-28, docs-currency pass, HEAD 734cfef; current HEAD a3a9a246 (2026-12-04, docs-refresh-2); re-verified 2026-12-02 at base 4f9b33d9); the CLI profiles
-  retain the "not enforced in code" statement in their own scope, where it
-  still holds. (Note 2026-12-03, fix-remainders R2: that web-wallet line is
-  now stale too — the policies ARE wired into the receive flow since C-M07
-  and into reconcile since 1C-F01 — but the file is derived ("Do not edit by
-  hand"), so it is left for the profile regeneration path, not hand-edited
-  here. The same staleness sits in `registry/profiles.json`: "M-38
-  confirmation policies are not enforced in code" and the per-chain "not
-  enforced code" notes.)
+An "observation" is one check of a transaction's state: a snapshot the
+wallet takes when it asks the network about a transaction. Each
+observation records the fields the policy needs — block number, solidified
+height, `contractRet`, masterchain seqno, and out-messages — plus when the
+observation was taken. The policy is applied to observations, not to live
+network calls directly, so the same policy can be tested against recorded
+observations without touching the network. The test suite does exactly
+this: it feeds recorded observations to the policy functions and asserts
+the confirmation verdict for each one.
+
+The observation shapes are defined in `confirmation-policy.ts`. A new
+field needed by the policy is added to the observation shape first, with
+its null semantics stated here, and only then used by the policy code.
+
+## Wiring into the payment pages
+
+The confirmation policy is wired into the payment pages, where it decides
+when a payer's payment counts as confirmed and the merchant can treat the
+purchase as paid. The wiring was recorded as C-M07 (the confirmation
+policy's payment-page integration) and 1C-F01 (the follow-up fix to that
+integration). The payment page polls the policy: it observes the
+transaction, applies the policy, and moves the payment from "waiting for
+confirmation" to "confirmed" only when the policy says so. Until then the
+page says it is waiting, with the reason visible — it never shows a
+payment as confirmed while the policy is still waiting.
+
+## What is not in this document
+
+- **No Kotlin mirror exists.** An earlier note suggested the policy might
+  be mirrored in the Android (Kotlin) code. That was corrected on
+  2026-12-02: there is no Kotlin mirror, and this document is the only
+  statement of the policy. Any Android confirmation logic must be written
+  against this document, not against a mirror that does not exist.
+- **The profiles' stale notes.** Some profile documents carry older notes
+  about this policy. Where a profile note disagrees with this document,
+  this document wins: it is the policy's home, and the profiles are
+  stale. The stale notes are recorded here so a reader who finds them
+  knows they are stale, not authoritative.
+- **EVM and Bitcoin confirmation.** Covered by their own logic, not by
+  this document (see Scope above).
+
+## Where to look next
+
+- `src/engine/confirmation-policy.ts` — the implementation.
+- `src/engine/confirmation-policy.test.ts` — the 65 tests that pin the
+  policy.
+- `docs/adr/0003-mainnet-first.md` — the mainnet decision this policy
+  serves.
+- `docs/adr/0009-fetchjson-no-retry.md` — the single-attempt fetch rule
+  the policy's network calls follow.

@@ -1,22 +1,60 @@
 # UI/UX Reference — Bawa wallet-panel fix (screen-by-screen spec)
 
-- **Lane:** UI/UX research + spec, `panel-rebuild/fix-perf-ui-b`, worktree
-  `/home/boxd/workspace/bawa-panel-rebuild/fix-perf-b/` (removed with
-  the programme; the worktree no longer exists), base `f9512b4`
-  (`panel-rebuild/fix-preview`).
-- **Date:** 2026-11-19. **Model:** gpt-6.1-sol, API 1 only, max reasoning.
-  **Status:** research + specification only — no `apps/web` code was edited
-  in this lane. Lane C implements from this file.
-- **Owner order:** 2026-11-19 ~15:19 IST — "UI/UX is garbage — scrape some
-  of the wallets UI UX and use it in ours" and "check Trust Wallet GitHub
-  — you might find something interesting there".
-- **Governs:** all eight screens — Welcome/generator, create-wallet flow,
-  import, dashboard, asset list / asset detail, receive (address + QR),
-  send (+ review), lock (+ security settings). Each section is precise
-  enough to build from: layout, spacing, type, colour tokens, behaviour,
-  states, and a REMOVE list.
+## Scope and status
 
-**Status (2026-11-28 docs-audit-b, HEAD `ceade79`):** this spec is a dated 2026-11-19 research record. Its visual direction (Bawa Balanced / STYLE-04, dark-navy tokens in §1) is superseded: the owner picked style B (polished financial — flat, hairline, tabular, real semantic colour) on 2026-11-27 (docs/DECISIONS.md §34), and the money screens were rebuilt flat under it. Further supersessions since 2026-11-19: §5's "no price feed" snapshot is stale — the feed is live since the Lane C merge (2026-11-24), with fiat totals and 24h change on asset rows and one-tap Copy on the dashboard hero (P0); §5/§6 Retry prescriptions are superseded where there is nothing to retry (owner order; desktop-layout merge 34849a2); §7's Receive QR card is superseded by the fec71be redesign (7 templates A–G, polished flat) plus the shared searchable chain picker (P1 Lane S4) — Receive is no longer BTC/ETH/TRX/TON pills only. The per-screen layout, behaviour and states research below remains reference; do not build new screens from the §1 colour tokens. The spec covers eight screens; the app now has 23.
+- **Lane:** UI/UX research + spec, `panel-rebuild/fix-perf-ui-b`,
+  worktree `/home/boxd/workspace/bawa-panel-rebuild/fix-perf-b/`
+  (removed with the programme; the worktree no longer exists), base
+  `f9512b4` (`panel-rebuild/fix-preview`).
+- **Date:** 2026-11-19. **Model:** gpt-6.1-sol, API 1 only, max reasoning.
+  **Status:** research + specification only — no `apps/web` code was
+  edited in this lane. Lane C implements from this file.
+- **Owner order:** 2026-11-19 ~15:19 IST — "UI/UX is garbage — scrape
+  some of the wallets UI UX and use it in ours" and "check Trust Wallet
+  GitHub — you might find something interesting there".
+- **Governs:** all eight screens — Welcome/generator, create-wallet
+  flow, import, dashboard, asset list / asset detail, receive (address +
+  QR), send (+ review), lock (+ security settings). Each section is
+  precise enough to build from: layout, spacing, type, colour tokens,
+  behaviour, states, and a REMOVE list.
+
+**Status (2026-11-28 docs-audit-b, HEAD `ceade79`):** this spec is a
+dated 2026-11-19 research record. Its visual direction (Bawa Balanced /
+STYLE-04, dark-navy tokens in §1) is superseded: the owner picked style B
+(polished financial — flat, hairline, tabular, real semantic colour) on
+2026-11-27 (docs/DECISIONS.md §34), and the money screens were rebuilt
+flat under it. Further supersessions since 2026-11-19: §5's "no price
+feed" snapshot is stale — the feed is live since the Lane C merge
+(2026-11-24), with fiat totals and 24h change on asset rows and one-tap
+Copy on the dashboard hero (P0); §5/§6 Retry prescriptions are superseded
+where there is nothing to retry (owner order; desktop-layout merge
+34849a2); §7's Receive QR card is superseded by the fec71be redesign (7
+templates A–G, polished flat) plus the shared searchable chain picker
+(P1 Lane S4) — Receive is no longer BTC/ETH/TRX/TON pills only. The
+per-screen layout, behaviour and states research below remains reference;
+do not build new screens from the §1 colour tokens. The spec covers eight
+screens; the app now has 23.
+
+## Contents
+
+- [How to read this spec](#how-to-read-this-spec)
+- [What the prior research missed (why it did not translate)](#what-the-prior-research-missed-why-it-did-not-translate)
+- [0. Trust Wallet GitHub — checked first-hand](#0-trust-wallet-github--checked-first-hand)
+- [1. The token spine — why the UI looks like a mock](#1-the-token-spine--why-the-ui-looks-like-a-mock)
+- [2. Welcome / generator](#2-welcome--generator)
+- [3. Create-wallet flow](#3-create-wallet-flow)
+- [4. Import-wallet](#4-import-wallet)
+- [5. Dashboard](#5-dashboard)
+- [6. Asset list / asset detail](#6-asset-list--asset-detail)
+- [7. Receive (address + QR)](#7-receive-address--qr)
+- [8. Send (+ review / confirm)](#8-send--review--confirm)
+- [9. Lock / unlock (+ security settings)](#9-lock--unlock--security-settings)
+- [10. Consolidated REMOVE list (all screens)](#10-consolidated-remove-list-all-screens)
+- [11. Licences — what may be reused, what is reference-only](#11-licences--what-may-be-reused-what-is-reference-only)
+- [12. Open / not specified (Lane C confirms before building)](#12-open--not-specified-lane-c-confirms-before-building)
+- [Appendix A — Verification log (first-hand, 2026-11-19)](#appendix-a--verification-log-first-hand-2026-11-19)
+- [Appendix B — Sol calls](#appendix-b--sol-calls)
+- [Where to look next](#where-to-look-next)
 
 ## How to read this spec
 
@@ -70,7 +108,7 @@ anywhere in this spec.** (The prior lane reached the same conclusion on
 What IS public and interesting, each verified HTTP 200 on 2026-11-19:
 
 | Repo | Licence | What it is | Use in this spec |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `trustwallet/wallet-core` | Apache-2.0 | Cross-platform crypto library (C++/Kotlin/Swift/WASM). `wasm/` holds `index.ts`, tests, `package.json`; `samples/` holds android/cpp/go/kmp/node/osx/rust/wasm — no UI sample. Already the rebuild's signing engine (4.9.3). | Engine confirmation only. No UI to take. |
 | `trustwallet/assets` | MIT | Token/chain asset registry: 189 blockchains under `blockchains/`. Per asset: `blockchains/<chain>/assets/<address>/info.json` + `logo.png`. Native logos verified for all four of our chains: `blockchains/<bitcoin\|ethereum\|tron\|ton>/info/logo.png` (plus `square_logo.png`, `info.json`). WETH `info.json` fields verified: name, symbol, type, decimals, description, website, explorer, status, id. | **REUSABLE with MIT attribution: real chain icons replace the ticker-letter chips (§7). The one Trust Wallet asset Lane C may copy.** |
 | `trustwallet/tw-agent-skills` | MIT | 4 agent skills (`skills/api`, `mcp`, `sdk`, `wallet`). The wallet skill documents the `twak` CLI + MCP server: create wallet, balances, send, swap, onramp, history, alerts, DCA/limit orders, ERC-20 approvals, token risk. Flags: `--auto-lock <minutes>`, `--read-only` (signing tools neither listed nor callable), WalletConnect session resume. README: "Never give an agent your main wallet's recovery phrase." | Reference-only for UI. Directly relevant to Bawa as an AI Wallet Builder: Trust Wallet's own agent story is CLI-first + MCP + read-only mode. The minutes auto-lock and read-only mode are cited as patterns in §10. |
@@ -106,10 +144,15 @@ below lg, 224px sidebar + centred content frame (1024px at lg, 1152px
 at xl) at lg and above. The light
 tokens stay for the light theme.
 
+> **Superseded.** The dark-navy tokens below belong to the direction the
+> owner replaced on 2026-11-27 with style B (polished financial). They
+> are preserved here as the record of what Lane F specified on
+> 2026-11-19. Do not build new screens from them.
+
 ### 1.1 Dark tokens to add (values taken from OUR OWN existing shell code, not invented)
 
 | New token | Value (from existing code) | Source in current code |
-|---|---|---|
+| --- | --- | --- |
 | `--panel-surface` | `#0b1326` | dashboard panels |
 | `--panel-surface-raised` | `#243454` | cards / banners |
 | `--panel-border` | `#263454` | panel borders |
@@ -170,7 +213,7 @@ Current screens — keep unless a section says REMOVE:
 ### 1.3 Screen map — primary pattern per screen
 
 | Screen | Primary pattern | Exact source (verified) |
-|---|---|---|
+| --- | --- | --- |
 | Welcome/generator | Rabby branded-entry hierarchy | `RabbyHub/Rabby`, `src/ui/views/Unlock/index.tsx` (MIT, brand reserved) |
 | Create-wallet flow | Our own 4-step StepCard flow; MetaMask password-entry reference | `apps/web/src/screens/create-wallet.tsx`; `MetaMask/metamask-extension`, `ui/pages/unlock-page/unlock-page.component.tsx` |
 | Import | MetaMask restore-first hierarchy; Rabby watch-only labelling | MetaMask unlock-page (restore-vault route); `RabbyHub/Rabby`, `src/ui/views/Receive/index.tsx` (`watchModeAlert`) |
@@ -477,6 +520,13 @@ controls. Gate those states outside Dashboard into separate screens
 (Welcome for no-vault, `/lock` for locked). Real mainnet data only: no
 demo/fake data, no testnet, no dashboard broadcasting.
 
+> **Superseded in part.** The "no price feed" snapshot is stale — the
+> feed is live since the Lane C merge (2026-11-24), with fiat totals and
+> 24h change on asset rows and one-tap Copy on the dashboard hero (P0).
+> The Retry prescriptions are superseded where there is nothing to retry
+> (owner order; desktop-layout merge 34849a2). The "Unavailable" hero
+> text above remains the fallback when the feed cannot price a token.
+
 ## 6. Asset list / asset detail
 
 **Primary patterns (SOL B3b):**
@@ -665,6 +715,13 @@ for this screen.
 **REMOVE:** the dark-navy wrapper and redundant nested QR-card surface,
 the below-QR amount placement, hardcoded colour values, selected-pill
 gradient, stale QR-sharing behaviour.
+
+> **Superseded.** §7's Receive QR card is superseded by the fec71be
+> redesign (7 templates A–G, polished flat) plus the shared searchable
+> chain picker (P1 Lane S4) — Receive is no longer BTC/ETH/TRX/TON pills
+> only. The behaviour above — chain selector, vault-first address,
+> watch-only alert, amount above the QR, no stale QR — remains the
+> reference; the card's visual specification is not current.
 
 ## 8. Send (+ review / confirm)
 
@@ -910,7 +967,7 @@ another dashboard banner or an app-wide gate.
 ## 11. Licences — what may be reused, what is reference-only
 
 | Material | Licence (verified) | Status |
-|---|---|---|
+| --- | --- | --- |
 | Trust Wallet chain logos, `trustwallet/assets`, `blockchains/<bitcoin\|ethereum\|tron\|ton>/info/logo.png` | MIT | **MAY BE REUSED** with MIT attribution, copyright and licence notice. The only third-party asset Lane C copies. |
 | Rabby patterns (`RabbyHub/Rabby`) | MIT, brand name/logo reserved | Patterns only. Code may be reused under MIT terms, but this spec re-implements patterns in our own code; **do not reuse the Rabby name or logo**. |
 | MetaMask patterns (`MetaMask/metamask-extension`) | Custom ConsenSys licence, non-commercial only; no distribution / modification / derivative works except non-commercial use with prominent notice | **Patterns/inspiration only. Do not copy MetaMask code, text or assets.** |
@@ -960,7 +1017,7 @@ kits, no open extension kit.
 ## Appendix A — Verification log (first-hand, 2026-11-19)
 
 | Source | Check | Result |
-|---|---|---|
+| --- | --- | --- |
 | `github.com/trustwallet` org | API `orgs/trustwallet/repos?per_page=100` | 200; 29 repos |
 | Trust Wallet extension / web wallet | GitHub code search `org:trustwallet extension`, `org:trustwallet web wallet` | 0 results each |
 | Trust Wallet iOS / Android | GitHub code search | Only `trustwallet/trust-web3-provider` |
@@ -981,7 +1038,7 @@ kits, no open extension kit.
 ## Appendix B — Sol calls (all gpt-6.1-sol, API 1, via `mcp-chat-sol-api1.mjs`)
 
 | Call | Prompt | Words | Output | Result |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | B1 | `lane/fix-perf-ui-b/b1-welcome-create.md` | 648 | `b1-out.md` (4,092 B) | Landed in 325,715 ms. Structure + sources good, no invented paths; thin on px values — values pass in §1.2. |
 | B2 | `lane/fix-perf-ui-b/b2-import.md` | 588 | `b2-out.md` (4,318 B) | Landed in 416,273 ms. Restore-first, watch-only labelling, error copy. |
 | B3a | `lane/fix-perf-ui-b/b3a-dashboard.md` | 628 | `b3a-out.md` (3,870 B) | Landed in 198,153 ms. Proposed hero 40px/48px (display-lg token); states explicit. |
@@ -995,3 +1052,14 @@ landed, 0 failed, 0 timeouts, no 402/403). Total Sol time ≈ 36 min.
 No keys were printed or pasted. No wallet logic, vault, derivation or
 signing was changed. No broadcast path was touched. No real crypto, no
 seed phrases, no demo/fake data.
+
+## Where to look next
+
+- `README.md` (this directory) — the current web wallet guide: setup,
+  what works, what is mock, what is unavailable, the file map, and the
+  dated evidence blocks.
+- `AGENTS.md` (this directory) — the package-local agent rules and
+  gates.
+- `UI-UX-REFERENCE.md` source in the archive — the original 2026-11-19
+  lane file, preserved as the historical record.
+- `src/ui/NOTICE.md` — the vendored token-ui provenance and licence.

@@ -1,11 +1,24 @@
-# Archival Tags
+# Archival tags
 
-This file records the archival tags that preserve deleted
-Bawa branches — three annotated tags and one lightweight tag
-(`archive/desktop-layout-v2`, §4). It exists so a future agent who has never seen the
-repo-organisation programme can answer, for each tag: what branch it
-preserves, what content is in it, why the branch was deleted, and how to get
-the content back.
+This file records the archival tags that preserve deleted Bawa branches:
+three annotated tags and one lightweight tag
+(`archive/desktop-layout-v2`, §4). It exists so a future reader who has
+never seen the repository-organisation programme can answer, for each
+tag: what branch it preserves, what content is in it, why the branch was
+deleted, and how to get the content back.
+
+## Contents
+
+- [What an archival tag is](#what-an-archival-tag-is)
+- [How to recover a deleted branch](#how-to-recover-a-deleted-branch)
+- [Summary](#summary)
+- [1. `archive/hd-wallet-professional`](#1-archivehd-wallet-professional)
+- [2. `archive/docs-usecase-split`](#2-archivedocs-usecase-split)
+- [3. `archive/feat-trust-wallet-reference-implementation`](#3-archivefeat-trust-wallet-reference-implementation)
+- [4. `archive/desktop-layout-v2` (lightweight)](#4-archivedesktop-layout-v2-lightweight)
+- [Note: `gh-pages` is an orphan history (not a divergence)](#note-gh-pages-is-an-orphan-history-not-a-divergence)
+- [What the tags do not preserve](#what-the-tags-do-not-preserve)
+- [Re-verification](#re-verification)
 
 ## What an archival tag is
 
@@ -13,12 +26,14 @@ A Bawa branch, once deleted, leaves no live ref behind. An annotated tag
 pointing at the deleted branch's tip commit keeps the whole branch history
 reachable forever: the tip commit, every commit behind it, and every file
 blob at that tip. The tag is the only thing standing between that history
-and `git gc`.
+and `git gc` (the garbage collector, which deletes unreferenced objects).
 
-The first three tags below are **annotated** tags (`git cat-file -t` = `tag`),
-created by Orion, and pushed to the remote. The fourth
-(`archive/desktop-layout-v2`, §4) is a **lightweight** tag: it carries
-no message of its own and `git cat-file -t` returns `commit`. Verify them with:
+The first three tags below are **annotated** tags (`git cat-file -t`
+returns `tag`), created by Orion and pushed to the remote. An annotated
+tag carries a message, a tagger, and a date, like a commit. The fourth
+(`archive/desktop-layout-v2`, §4) is a **lightweight** tag: it carries no
+message of its own, and `git cat-file -t` returns `commit`. Verify the
+tags with:
 
 ```sh
 git ls-remote origin "refs/tags/archive/*"
@@ -35,9 +50,9 @@ git show archive/<tag-name>:<path>                 # read one preserved file
 git log --oneline archive/<tag-name>                # the preserved history
 ```
 
-Do **not** push a restored branch, and do **not** delete these tags, without
-the owner's word. The tags are the preservation mechanism; deleting one
-re-creates the exact loss risk they were created to close.
+Do **not** push a restored branch, and do **not** delete these tags,
+without the owner's word. The tags are the preservation mechanism;
+deleting one re-creates the exact loss risk they were created to close.
 
 ## Summary
 
@@ -48,15 +63,14 @@ re-creates the exact loss risk they were created to close.
 | `archive/feat-trust-wallet-reference-implementation` | `89c0f97b102417d9032a4a0016cff0a042bfc076` | `39a98e531b419c20a97ab9bf36bcb496280e9a37` | `feat/trust-wallet-reference-implementation` | 33 |
 | `archive/desktop-layout-v2` | — (lightweight tag, no tag object) | `15af54cbc585125293eab8ec2d3750df67059790` | `panel-rebuild/desktop-layout-v2` | 0 |
 
-All three annotated branches were deleted on **2026-11-20** as unique-but-unnecessary
-per the branch evaluation, and all three tags were ordered by the owner.
-Background and per-branch loss analysis live in the loss audit
-(`LOSS-AUDIT.md`, VM-local at `/home/boxd/workspace/bawa-org/LOSS-AUDIT.md`;
-not committed to the repo). The `desktop-layout-v2` branch was deleted
-after its merge on 2026-11-27 (see §4); its tag was not recorded here
-until fix-audit-2 Lane E (2026-12-02).
-
----
+All three annotated branches were deleted on **2026-11-20** as
+unique-but-unnecessary per the branch evaluation, and all three tags were
+ordered by the owner. Background and per-branch loss analysis live in the
+loss audit (`LOSS-AUDIT.md`, VM-local at
+`/home/boxd/workspace/bawa-org/LOSS-AUDIT.md`; not committed to the
+repository). The `desktop-layout-v2` branch was deleted after its merge
+on 2026-11-27 (see §4); its tag was not recorded here until fix-audit-2
+Lane E (2026-12-02).
 
 ## 1. `archive/hd-wallet-professional`
 
@@ -64,7 +78,8 @@ until fix-audit-2 Lane E (2026-12-02).
 - **Tag object SHA:** `cc028e05d44bed95f2eeb531629869770ba9fbef`
 - **Points at commit:** `4272a82340b0579c87f75c10d18b0fdb948939a3`
 - **Branch preserved:** `hd-wallet-professional` (deleted 2026-11-20)
-- **Tip commit:** 2026-11-14, `docs: rewrite README as 95-line front door per repo-craft research (R2/R3/R4)`
+- **Tip commit:** 2026-11-14, `docs: rewrite README as 95-line front door
+  per repo-craft research (R2/R3/R4)`
 - **Branch size:** 6 commits not on `main`, docs-only
 - **Tag created:** 2026-11-19 21:33 UTC, tagger Orion `<orion@bawa.local>`
 - **Owner ordered:** yes (stated in the tag message)
@@ -83,20 +98,21 @@ that exact text.
 
 ### Where the material survives now
 
-On `main` in split, audit-corrected form. Note the trap: `main` **does**
-still have a `docs/README-FULL.md`, but it is a *different* blob
-(`e78afdca…`, 1,326 lines, 83,940 bytes at main `4f9b33d9`; was
+On `main` in split, audit-corrected form. Note the trap: `main`
+**does** still have a `docs/README-FULL.md`, but it is a *different*
+blob (`e78afdca…`, 1,326 lines, 83,940 bytes at main `4f9b33d9`; was
 `2725fcc188335eed6bec77d1fa83fb9b5c98e114`, 1,285 lines, 81,316 bytes —
 updated by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F15).
-The preserved pre-audit blob `0495a44` exists **only** via this tag.
-Do not assume `main`'s file is the preserved text.
+The preserved pre-audit blob `0495a44` exists **only** via this tag. Do
+not assume `main`'s file is the preserved text.
 
 ### Why the branch was deleted
 
 Unique-but-unnecessary per the branch evaluation: the branch was 6
 docs-only commits, its material survives on `main` in split,
-audit-corrected form, and nothing else in it was unique. Owner ordered
-the tag first, so the exact blob survives even though the branch is gone.
+audit-corrected form, and nothing else in it was unique. The owner
+ordered the tag first, so the exact blob survives even though the branch
+is gone.
 
 ### Verification evidence
 
@@ -107,15 +123,14 @@ the tag first, so the exact blob survives even though the branch is gone.
 - `git cat-file blob 0495a44… | wc -l -c` returns `2834 81780`.
 - `git rev-list --count 4272a82… --not main` returns `6`.
 
----
-
 ## 2. `archive/docs-usecase-split`
 
 - **Tag name:** `archive/docs-usecase-split`
 - **Tag object SHA:** `529da466fbe4307c504099e64d6ed30ea8fc08e0`
 - **Points at commit:** `7e543ec0d155d2bcd347d40df65fa16ae798327e`
 - **Branch preserved:** `docs-usecase-split` (deleted 2026-11-20)
-- **Tip commit:** 2026-11-14, `scripts: add docs link checker (stdlib only, no network)`
+- **Tip commit:** 2026-11-14, `scripts: add docs link checker (stdlib
+  only, no network)`
 - **Branch size:** 27 commits not on `main`
 - **Tag created:** 2026-11-20 08:27 UTC, tagger Orion `<orion@bawa.local>`
 - **Owner ordered:** yes — owner order 2026-11-20 (finalisation programme,
@@ -137,10 +152,10 @@ and the 27-commit development sequence itself.
 - The ADR was transferred to `panel-rebuild/adopt-proper` as
   `docs/adr/0006-use-case-split.md` in commit
   `e493720c4ab800036433cc9d85fde74fca7617bc`
-  (`docs: preserve use-case-split ADR as ADR-0006 from docs-usecase-split (7e543ec)`).
-  Per the loss audit, only the title line changed plus a Provenance
-  section, and the SHA-256 in Provenance matches the original file
-  exactly. `docs/adr/README.md` lists it as 0006.
+  (`docs: preserve use-case-split ADR as ADR-0006 from docs-usecase-split
+  (7e543ec)`). Per the loss audit, only the title line changed plus a
+  Provenance section, and the SHA-256 in Provenance matches the original
+  file exactly. `docs/adr/README.md` lists it as 0006.
 - The link checker survives newer on `adopt-proper` at
   `tools/check-links.py` (moved from `scripts/` to `tools/`).
 - The guides themselves survive on `main` as audit-rewritten blobs.
@@ -156,15 +171,14 @@ one `gc` away from gone (loss audit §1). This tag closes that risk.
 
 ### Verification evidence
 
-- `git ls-remote origin "refs/tags/archive/docs-usecase-split"`
-  returns tag `529da466…` pointing at commit `7e543ec…`.
-- `git ls-tree archive/docs-usecase-split -- docs/adr/0001-use-case-split.md docs/standards.md scripts/check-links.py`
-  returns blobs `cdb9089…`, `35aae8a0…`, `3a177f75…`.
+- `git ls-remote origin "refs/tags/archive/docs-usecase-split"` returns
+  tag `529da466…` pointing at commit `7e543ec…`.
+- `git ls-tree archive/docs-usecase-split -- docs/adr/0001-use-case-split.md
+  docs/standards.md scripts/check-links.py` returns blobs `cdb9089…`,
+  `35aae8a0…`, `3a177f75…`.
 - `git rev-list --count 7e543ec… --not main` returns `27`.
 - `git ls-tree e493720 -- docs/adr/0006-use-case-split.md` confirms the
   ADR transfer on `adopt-proper`.
-
----
 
 ## 3. `archive/feat-trust-wallet-reference-implementation`
 
@@ -173,7 +187,8 @@ one `gc` away from gone (loss audit §1). This tag closes that risk.
 - **Points at commit:** `39a98e531b419c20a97ab9bf36bcb496280e9a37`
 - **Branch preserved:** `feat/trust-wallet-reference-implementation`
   (deleted 2026-11-20)
-- **Tip commit:** 2026-11-14, `Rework docs per R5; fix two dead external links`
+- **Tip commit:** 2026-11-14, `Rework docs per R5; fix two dead external
+  links`
 - **Branch size:** 33 commits not on `main`
 - **Tag created:** 2026-11-20 08:27 UTC, tagger Orion `<orion@bawa.local>`
 - **Owner ordered:** yes — owner order 2026-11-20 (finalisation programme,
@@ -223,29 +238,31 @@ This tag closes that risk.
 
 ### Verification evidence
 
-- `git ls-remote origin "refs/tags/archive/feat-trust-wallet-reference-implementation"`
-  returns tag `89c0f97b…` pointing at commit `39a98e5…`.
-- `git ls-tree archive/feat-trust-wallet-reference-implementation -- tools/hdwallet-gen/generate.js`
-  returns `100644 blob 4079afbe826c4c425715a34f8037d85a9e40b978`.
+- `git ls-remote origin
+  "refs/tags/archive/feat-trust-wallet-reference-implementation"` returns
+  tag `89c0f97b…` pointing at commit `39a98e5…`.
+- `git ls-tree archive/feat-trust-wallet-reference-implementation --
+  tools/hdwallet-gen/generate.js` returns `100644 blob
+  4079afbe826c4c425715a34f8037d85a9e40b978`.
 - `git cat-file blob 4079afbe… | wc -l -c` returns `220 8293`.
 - `git rev-list --count 39a98e5… --not main` returns `33`.
 - `git log -1 49e4260` confirms the parallel re-implementation on `main`.
 
----
-
-## 4. `archive/desktop-layout-v2` (lightweight tag)
+## 4. `archive/desktop-layout-v2` (lightweight)
 
 - **Tag name:** `archive/desktop-layout-v2`
-- **Tag object SHA:** none — this is a **lightweight** tag (`git cat-file -t`
-  returns `commit`); the ref points directly at the tip commit.
+- **Tag object SHA:** none — this is a **lightweight** tag
+  (`git cat-file -t` returns `commit`); the ref points directly at the
+  tip commit.
 - **Points at commit:** `15af54cbc585125293eab8ec2d3750df67059790`
 - **Branch preserved:** `panel-rebuild/desktop-layout-v2` (deleted after
   its merge on 2026-11-27)
-- **Tip commit:** 2026-11-23, `docs: add CREATE-EXAMPLE-WALLET guide (fixes index link)`
+- **Tip commit:** 2026-11-23, `docs: add CREATE-EXAMPLE-WALLET guide
+  (fixes index link)`
 - **Branch size:** 0 commits not on `main` — the tip is a `main` ancestor
 - **Tag created:** unknown (lightweight, no message); recorded here by
-  fix-audit-2 Lane E on 2026-12-02 (second deep-audit finding L-05:
-  the tag was the only `archive/*` tag with no record)
+  fix-audit-2 Lane E on 2026-12-02 (second deep-audit finding L-05: the
+  tag was the only `archive/*` tag with no record)
 - **Owner ordered:** not recorded — the tag predates this file's record;
   do not delete it without the owner's word (same rule as the others)
 
@@ -256,15 +273,15 @@ tags, it preserves no content `main` lacks: the branch's work — the
 desktop shell layout (29 files; 980 px breakpoint, sidebar 224 px,
 hidden below 980 px) — was merged into `panel-rebuild/token-gaps` as
 `34849a2` on 2026-11-27 and reached `main` with that line
-(`CHANGELOG.md`, "Desktop-layout merge"; `docs/DECISIONS.md` §36).
-The tag's value is the marker itself: it names the deleted branch's
-tip, so a future reader can tell where the line ended without guessing.
+(`CHANGELOG.md`, "Desktop-layout merge"; `docs/DECISIONS.md` §36). The
+tag's value is the marker itself: it names the deleted branch's tip, so a
+future reader can tell where the line ended without guessing.
 
 ### Where the material survives now
 
-On `main`: the merged desktop shell (sidebar, 980 px breakpoint) is
-the live layout. The tip commit `15af54cb` is itself a `main`
-ancestor, so every blob at the tip is reachable from `main` too.
+On `main`: the merged desktop shell (sidebar, 980 px breakpoint) is the
+live layout. The tip commit `15af54cb` is itself a `main` ancestor, so
+every blob at the tip is reachable from `main` too.
 
 ### Why the branch was deleted
 
@@ -274,33 +291,29 @@ routine; the tag keeps the tip named.
 
 ### Verification evidence
 
-- `git ls-remote origin "refs/tags/archive/desktop-layout-v2"`
-  returns `15af54cb…` pointing at commit `15af54cb…`.
+- `git ls-remote origin "refs/tags/archive/desktop-layout-v2"` returns
+  `15af54cb…` pointing at commit `15af54cb…`.
 - `git cat-file -t archive/desktop-layout-v2` returns `commit`
   (lightweight — no tag object, no message).
 - `git rev-list --count 15af54cb… --not main` returns `0`.
 - `git merge-base --is-ancestor 15af54cb… main` exits 0.
 
----
-
 ## Note: `gh-pages` is an orphan history (not a divergence)
 
 `gh-pages` has **no merge-base with `main`**: its root commit is
-`ee63a13bdd43b9932a53eaae545d561ac53866bb` ("Publish Bawa web wallet
-to GitHub Pages", 2026-11-22), and `git merge-base main gh-pages`
-exits 1. That is expected for a GitHub Pages branch, not a divergence
-to fix — the branch permanently carries a second copy of every
-published asset, and merge-base / `main..gh-pages` tooling cannot
-relate the two lines. Publish history is clean: 48 commits at the
-`4f9b33d9` tip (`ba312f8f`, "Publish fix-audit-2: second-audit fixes +
-prebuild defect (main `4f9b33d9`)"), each recent one naming its source
-commit and bundle hash. (Was 47 commits at the `0a1963f2` tip
-(`4fd2a9ed`); updated by fix-audit-3 Lane F, 2026-12-02, audit-redo
-finding 1F-F01.) Do not "fix" the orphan status by merging `main`
-into it; the branch is published to, never merged. (Recorded here by
-fix-audit-2 Lane E, 2026-12-02, second deep-audit finding L-09.)
-
----
+`ee63a13bdd43b9932a53eaae545d561ac53866bb` ("Publish Bawa web wallet to
+GitHub Pages", 2026-11-22), and `git merge-base main gh-pages` exits 1.
+That is expected for a GitHub Pages branch, not a divergence to fix —
+the branch permanently carries a second copy of every published asset,
+and merge-base / `main..gh-pages` tooling cannot relate the two lines.
+Publish history is clean: 48 commits at the `4f9b33d9` tip (`ba312f8f`,
+"Publish fix-audit-2: second-audit fixes + prebuild defect (main
+`4f9b33d9`)"), each recent one naming its source commit and bundle hash.
+(Was 47 commits at the `0a1963f2` tip (`4fd2a9ed`); updated by fix-audit-3
+Lane F, 2026-12-02, audit-redo finding 1F-F01.) Do not "fix" the orphan
+status by merging `main` into it; the branch is published to, never
+merged. (Recorded here by fix-audit-2 Lane E, 2026-12-02, second
+deep-audit finding L-09.)
 
 ## What the tags do NOT preserve
 

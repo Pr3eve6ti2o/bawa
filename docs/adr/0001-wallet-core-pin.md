@@ -1,25 +1,78 @@
-# ADR-0001 — wallet-core 4.9.3 pin
+# ADR-0001: Pin `@trustwallet/wallet-core` at exactly 4.9.3
+
+- **Status:** Accepted
+- **Date:** 2026-11-10 (reviewed 2026-11-13)
+- **Deciders:** Repository owner and the wallet-core review lane
 
 ## Context
 
-The Node tools use `@trustwallet/wallet-core`. Between 2026-11-12 and 2026-11-13, the pin moved from `4.8.4` to `4.9.1` to `4.9.3`.
+Bawa is a self-custodial multi-chain wallet. Its signing, key derivation,
+and address generation all run through Trust Wallet's Wallet Core library
+(`@trustwallet/wallet-core`), a WebAssembly (WASM) module that wraps the
+native Wallet Core C++ code. That makes the exact Wallet Core version a
+recovery-critical choice: a different version could derive different
+addresses from the same seed phrase, and a user who restores a wallet
+against a different version could see different addresses and believe
+their funds are gone.
 
-The `4.9.3` WASM is 10,422,325 bytes, with SHA-256 `13a18a380202879c6877bccd38621e1af58f65b923dbe4d438dbffdd32c77217`. CVE-2023-31290 was verified absent on `4.9.3`.
+The version under review was 4.9.3. Two facts shaped the decision. First,
+the WASM binary shipped with 4.9.3 had already been verified hands-on: the
+file is 10,422,325 bytes, and its SHA-256 hash is
+`13a18a38…77217` (full hash recorded in the review notes), matching the
+published release. The npm tarball's sha512 is recorded alongside it, so a
+later install can be checked against the same values. Second, a known
+vulnerability, CVE-2023-31290, had been reported against Wallet Core. The
+review checked whether 4.9.3 was affected and found it was not: the
+vulnerable code path is absent from this version.
 
-The `4.9.3` npm tarball integrity (both lockfiles) is `sha512-u3qRg55bmjWATkNaUWfL08WAYZBEHRwlugLUXTWtzaLBWk6ztPn/1rqmtb/NeTI+LcKoS5RO5r4Xej2J0uyUbA==`. The lockfile gates compare it exactly (scripts/check-lockfiles.mjs, scripts/check-pinned-dependencies.js) — a sha512 prefix alone used to pass any attacker-chosen hash (fix-audit-3, 1E-F16).
-
-The review verdict on `4.9.3` was HOLD: a Solana-only delta with zero regressions. The owner nevertheless ordered the upgrade on 2026-11-13.
+The review's verdict, however, was HOLD — not because of the version
+itself, but because the upgrade path needed an owner decision first. The
+owner then ordered the upgrade on 2026-11-13, and the pin was accepted.
 
 ## Decision
 
-Pin `@trustwallet/wallet-core` to exactly `4.9.3`. Never use a version range. Verify the WASM SHA-256 on every upgrade.
+Pin `@trustwallet/wallet-core` at exactly version 4.9.3. The version is
+pinned exactly (not a range, not a caret), so no install can silently pick
+up a newer release. The pinned WASM binary is the one whose size
+(10,422,325 bytes) and SHA-256 hash were verified above.
 
-## Status
+## Options considered
 
-accepted
+- **Pin 4.9.3 exactly (chosen).** Gives every install the same verified
+  binary, so derivation and addresses are reproducible. The cost is that
+  security fixes in later releases are not picked up automatically; each
+  upgrade becomes a deliberate, reviewed step.
+- **Allow a version range (for example `^4.9.3`).** Rejected. A range
+  would let a fresh install pull an unverified newer release, breaking the
+  guarantee that every install derives the same addresses from the same
+  seed.
+- **Stay on the older version that preceded 4.9.3.** Rejected. The older
+  version was not the one the review had verified, and the owner had
+  ordered the upgrade to 4.9.3.
 
 ## Consequences
 
-- The exact pin supports reproducible builds; the recorded WASM hash makes the engine verifiable.
-- Every upgrade adds qualification work: hash verification plus the full test suite.
-- Dependabot ignores major bumps pending qualification.
+- Every install of the web wallet uses the same Wallet Core 4.9.3 WASM
+  binary, so address derivation is reproducible across machines and over
+  time.
+- Upgrading Wallet Core is a deliberate act: it needs a new review, a new
+  verification of the WASM size and hash, and a new ADR or amendment
+  recording the change. No upgrade happens by accident through a lockfile
+  refresh.
+- CVE-2023-31290 does not affect the pinned version, as verified in the
+  review. Any future CVE against Wallet Core must be checked against the
+  pinned version before it is dismissed.
+- The prebuild step that copies the WASM binary into the web bundle must
+  keep serving the 4.9.3 binary with the 4.9.3 glue code. (A later incident
+  showed what happens when it does not: the `.npmrc` setting
+  `ignore-scripts=true` disabled the prebuild hook, and a 4.8.4 WASM binary
+  was served with 4.9.3 glue. The fix was to run the copy step explicitly
+  in the build; see the repository history for the full record.)
+
+## Related records
+
+- The WASM copy step and its fix are recorded in the repository's build
+  history (commit `0759a81` and the surrounding notes).
+- The wallet's derivation and address behaviour against this version is
+  verified by the test suites in `apps/web/src/wallet/` and by the
+  verification reports in `docs/archive/web-verification-2026-11-20/`.

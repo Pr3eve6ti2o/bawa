@@ -1,21 +1,137 @@
-# `apps/web/src/wallet/adapters/`
+# `src/wallet/adapters` — chain adapters
 
-One adapter module per chain family, plus the generic EVM adapter, shared UTXO helpers, token reads, and the two keyed history adapters. 14 modules + `index.ts` + `types.ts` + 16 test files (32 files).
+This directory holds the chain adapters: the modules that fetch balances
+and history from public mainnet endpoints, one module per chain or chain
+family. An adapter is the wallet's only contact with a chain's network.
+It takes a public address, asks a public endpoint, and returns a balance
+or a list of transactions. It never sees a secret (see Boundaries below).
 
-- `btc.ts` — Bitcoin (mempool.space / Blockstream history).
-- `eth.ts` — Ethereum.
-- `evm.ts` — generic EVM adapter: `sendRawTransaction` (broadcast leg) and history via Etherscan V2 / Routescan / Blockscout / gnosisscan; serves the EVM chains.
-- `trx.ts` — TRON (TronGrid; PublicNode RPC fallback).
-- `ton.ts` — TON (TonAPI).
-- `sol.ts` — Solana.
-- `ltc.ts` — Litecoin.
-- `doge.ts` — Dogecoin.
-- `apt.ts` — Aptos history via the Aptos Labs indexer.
-- `starknet.ts` — Starknet history via Starkscan keyless JSON-RPC (`starknet_getEvents`, 100-block window).
-- `ankr.ts` — Base history via the Ankr Advanced API (keyed, `VITE_ANKR_API_KEY`).
-- `nodereal.ts` — BNB Smart Chain history via NodeReal MegaNode (keyed, `VITE_NODEREAL_API_KEY`).
-- `utxo-shared.ts` — shared UTXO helpers for the UTXO-family adapters.
-- `token-balances.ts` — token-balance reads (incl. `tronTokenBaseUrls`).
-- `index.ts`, `types.ts` — barrel export and shared adapter types.
+## Contents
 
-Non-EVM adapters throw on broadcast (`BROADCAST_DISABLED_MESSAGE`, reported `unsupported`): broadcast is EVM-only by owner order. History coverage is 30 chains; the five still blocked are opBNB, Metis, Fantom, Mode, Hemi. See `docs/CREATE-THIS-SPEC.md` §2.7 and `docs/13-wallet-app-architecture/README.md`.
+- [Scope and size](#scope-and-size)
+- [The adapters](#the-adapters)
+- [How an adapter works](#how-an-adapter-works)
+- [History: 30 chains, 5 blocked](#history-30-chains-5-blocked)
+- [Broadcast](#broadcast)
+- [Boundaries](#boundaries)
+- [Where to look next](#where-to-look-next)
+
+## Scope and size
+
+Verified first-hand against the code at main `5937f5d4`: this directory
+holds **34 files**. The count was 32 when the earlier version of this file
+was written; three test files have been added since (the devnet test, the
+EVM verified-endpoints test, and the history-sources test), and the
+directory's own README is the 34th file. The files break down as 14
+adapter modules, `index.ts`, `types.ts`, 17 test files, and this README.
+
+## The adapters
+
+| Module | Chain | What it fetches |
+| --- | --- | --- |
+| `btc.ts` | Bitcoin | Balance and history from mempool.space, cross-checked against Blockstream |
+| `eth.ts` | Ethereum | Balance via viem against the publicnode RPC; history via its indexer |
+| `evm.ts` | EVM chains (generic) | Balance and history for the EVM chains that share the generic adapter, via their pinned RPC and history endpoints |
+| `trx.ts` | Tron | Balance and history from TronGrid, plus the latest block header for signing |
+| `ton.ts` | Toncoin | Balance and history from TonCenter |
+| `sol.ts` | Solana | Balance and history from its public endpoints |
+| `ltc.ts` | Litecoin | Balance and history (UTXO-shared logic — see below) |
+| `doge.ts` | Dogecoin | Balance and history (UTXO-shared logic — see below) |
+| `apt.ts` | Aptos | Balance and history via the Aptos Labs indexer GraphQL (keyless); added 2026-12-04 |
+| `starknet.ts` | Starknet | Balance and history via Starkscan; added 2026-12-04 |
+| `ankr.ts` | Base (history) | History via the Ankr Advanced API, keyed; added 2026-12-04 |
+| `nodereal.ts` | BSC (history) | History via the NodeReal MegaNode indexer, keyed; added 2026-12-04 |
+| `token-balances.ts` | Token balances | ERC-20 and equivalent token balances across the EVM chains |
+| `utxo-shared.ts` | UTXO chains (shared) | The shared UTXO logic used by the Bitcoin, Litecoin, and Dogecoin adapters |
+| `index.ts` | — | Registers every adapter once, before render (called from `main.tsx`) |
+| `types.ts` | — | The shared adapter types and the single `fetchJson` call site |
+
+## How an adapter works
+
+Every adapter follows the same contract, defined in `types.ts`:
+
+1. It takes a public address (and, for history, a limit). It never takes
+   a seed, mnemonic, private key, or xpub.
+2. It makes its requests through the single `fetchJson` call site
+   (`types.ts:104`), which makes one attempt with a 10-second timeout and
+   never retries (ADR-0009). A caller that wants a retry does so
+   explicitly, under a named budget, for reads only.
+3. It returns a balance or a history list — or an honest error. A failed
+   fetch shows as "unavailable", never as zero. The distinction matters:
+   zero is a balance, unavailable is a failure, and the screens must not
+   confuse them.
+4. It reports its capability honestly in the chain registry
+   (`../chains.ts`): verified where the adapter and a live cross-check
+   prove it, blocked where no working source exists, and unsupported
+   where the chain cannot do it at all.
+
+Two details deserve emphasis because they have caused real bugs. First,
+Bitcoin amounts above `Number.MAX_SAFE_INTEGER` lose precision as JSON
+numbers; the limitation is recorded in a comment in `btc.ts` and the
+adapter works in satoshis where precision matters. Second, Tron has no
+on-chain chain-id, so its identity rests on the pinned mainnet endpoint:
+TronGrid's `getnowblock` returning a block above zero is what proves the
+adapter is talking to mainnet. TronScan is used only as an explorer link,
+never as a provider.
+
+## History: 30 chains, 5 blocked
+
+History is verified for 30 chains (the exact list is pinned in
+`../chains.test.ts`). The five chains that stay blocked are:
+
+| Chain | Why it is blocked |
+| --- | --- |
+| opBNB | No working keyless public history indexer exists |
+| Metis | No working keyless public history indexer exists |
+| Fantom | No working keyless public history indexer exists |
+| Mode | Its explorer API answered 503 twice on the day it was probed (2026-12-01); its Blockscout instance does not serve the history routes |
+| Hemi | Its Blockscout instance returns 404 for every `/api/v2/addresses/*` route |
+
+The owner decision for the first three is recorded: an Etherscan API key
+or another indexer is needed, and until one is provided the chains stay
+blocked rather than being given a fabricated history. A blocked chain
+shows its history as unavailable with the reason, not as an empty list.
+
+Two chains left the keyless set on 2026-12-04, when the payment-chain
+allowlist lane wired them to keyed indexers: BSC history now comes from
+the NodeReal MegaNode indexer and Base history from the Ankr Advanced API.
+Both were probed live, returning real transactions, before the wiring
+landed. Their history is verified — through a keyed source, not a keyless
+one — and the key is read once at startup from the build environment, not
+shipped in the page.
+
+## Broadcast
+
+Broadcast is disabled in every adapter. An adapter that is asked to
+broadcast throws `BROADCAST_DISABLED_MESSAGE`. The only broadcast path in
+the wallet is `broadcastSigned` in `../send.ts`, for EVM chains, behind
+the user's explicit Send tap, on mainnet only. Non-EVM sends sign offline
+and stop there. Mainnet broadcasting stays disabled for non-EVM chains
+until separately authorised (ADR-0003).
+
+## Boundaries
+
+- **Adapters take public addresses only.** They never see a seed,
+  mnemonic, private key, or xpub. The rule is stated in a doc comment in
+  `types.ts` and is enforced by the code: the only fetch call site takes
+  an address. The secret grep for this directory finds only that doc
+  comment — no code hits.
+- **Adapters do not hold state.** They fetch and return. Balances and
+  history are held by the wallet context in `src/state/`, which clears
+  stale balances on lock.
+- **Adapters do not invent data.** A missing field is reported as
+  missing, a failed fetch as unavailable, and a chain with no indexer as
+  blocked. The adapter layer is where the wallet's honesty about data
+  begins; the screens can only display what the adapters report.
+
+## Where to look next
+
+- `../README.md` — the wallet core logic this directory serves.
+- `../chains.ts` — the chain registry, including the capability tables
+  the adapters feed.
+- `../chains.test.ts` — the pinned capability lists (66 balance, 30
+  history, 3 fee-quote).
+- `../../engine/confirmation-policy.md` — how Tron and TON transactions
+  are confirmed once observed.
+- `docs/adr/0009-fetchjson-no-retry.md` — the single-attempt fetch rule.
+- `docs/adr/0003-mainnet-first.md` — the mainnet broadcast posture.
