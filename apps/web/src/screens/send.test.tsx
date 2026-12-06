@@ -1732,7 +1732,7 @@ describe('send screen', () => {
       }
       expect(mounted.div.textContent).not.toContain('USD Coin');
       // Picking a chain advances to the token step: the full token list
-      // for the selected chain, with the verified tick — and each row
+      // for the selected chain, with no Verified mark — and each row
       // shows its balance (the native row holds the 1 ETH stub
       // balance). The short contract fragment no longer sits on the
       // rows (Redesign Lane 3); the full contract is on review.
@@ -1740,7 +1740,8 @@ describe('send screen', () => {
       expect(mounted.div.textContent).toContain('USD Coin');
       expect(mounted.div.textContent).toContain('Tether USD');
       expect(mounted.div.textContent).toContain('ChainLink Token');
-      expect(mounted.div.textContent).toContain('Verified');
+      expect(mounted.div.textContent).not.toContain('Verified');
+      expect(mounted.div.textContent).not.toContain('Unverified');
       expect(mounted.div.textContent).not.toContain('0xA0b8…eB48');
       const nativeRow = [...mounted.div.querySelectorAll('li')].find((li) =>
         li.textContent?.includes('Ethereum · ETH'),
@@ -1751,10 +1752,10 @@ describe('send screen', () => {
     }
   });
 
-  it('shows Unverified on an unlisted token in the picker and in the summary', async () => {
-    // Lane 1: a user-added token with no CoinGecko listing says
-    // Unverified on its picker row — and in the footer summary once
-    // it is selected.
+  it('shows no Verified mark on an unlisted token in the picker or in the summary', async () => {
+    // Lane 1 (follow-up): a user-added token with no CoinGecko
+    // listing carries no Verified mark on its picker row — and
+    // none in the footer summary once it is selected.
     setWallet({
       customTokens: [
         {
@@ -1774,12 +1775,13 @@ describe('send screen', () => {
       const row = [...mounted.div.querySelectorAll('li')].find((li) =>
         li.textContent?.includes('Unlisted Token'),
       );
-      expect(row?.textContent).toContain('Unverified');
+      expect(row?.textContent).not.toContain('Unverified');
       // 1B-F02: no 'Verified' badge (see add-token.test.tsx).
       expect(row?.textContent).not.toContain('Verified');
       await clickContaining(mounted.div, 'Unlisted Token');
       expect(mounted.div.textContent).toContain('Unlisted Token · UNL');
-      expect(mounted.div.textContent).toContain('Unverified');
+      expect(mounted.div.textContent).not.toContain('Unverified');
+      expect(mounted.div.textContent).not.toContain('Verified');
     } finally {
       await mounted.cleanup();
     }
