@@ -2802,3 +2802,127 @@ describe('send screen beforeunload guard (Lane G3, SE07)', () => {
     }
   });
 });
+
+describe('send screen details staging (Deep Audit 5, F2)', () => {
+  // Live-fee shape for the EVM tier toggle: 20 Gwei max fee, 1.5
+  // Gwei priority, no L1 fee on Ethereum mainnet.
+  const tierAdapter = {
+    ...ethAdapter,
+    estimateFeeTiers: async () => ({
+      status: 'ok',
+      data: {
+        chain: 'eth',
+        networkId: 'eip155:1',
+        maxFeePerGasWei: '20000000000',
+        maxPriorityFeePerGasWei: '1500000000',
+        l1FeeNativeWei: null,
+        l1FeeTokenWei: null,
+      },
+    }),
+  };
+
+  it('puts Review before the fee-speed toggle, the Max reason and the entry banner (B-N6)', async () => {
+    // B-N6: Review sat 248–304px below the fold. The fee-speed
+    // toggle, the Max-disabled reason and the entry banner are
+    // refinements, not decision inputs for Review — they sit below
+    // the action row now, and Review is above the fold in the empty,
+    // valid and filled states. The fee line above the fold still
+    // shows the fee that will sign, and the toggle still opens.
+    // 20s budget: the tier fetch awaits the lazy adapter registry
+    // (dynamic import), which is slower than the flat fee path.
+    setWallet({
+      balances: {
+        btc: { status: 'unavailable', reason: 'no-adapter' },
+        eth: { status: 'available', value: '0' },
+        trx: { status: 'unavailable', reason: 'no-adapter' },
+        ton: { status: 'unavailable', reason: 'no-adapter' },
+      },
+    });
+    vi.mocked(getAdapterForMode).mockReturnValue(
+      tierAdapter as unknown as ChainAdapter,
+    );
+    const mounted = await mountScreen();
+    try {
+      await pickChain(mounted.div, 'Ethereum');
+      await clickContaining(mounted.div, 'Ethereum · ETH');
+      // The Standard tier is 3/2 × the 20 Gwei base (30 Gwei max
+      // fee × 21,000 gas = 0.00063 ETH) — not the flat stub's
+      // 0.00042 ETH, which only shows when no tiers load.
+      await waitForText(mounted.div, 'Estimated fee: 0.00063 ETH');
+      await waitForText(mounted.div, 'Fee speed · Standard');
+      // The tier path's reason names the safety reserve too (the
+      // flat path's reason does not).
+      await waitForText(
+        mounted.div,
+        'Max is unavailable: the balance does not cover the estimated fee and the safety reserve.',
+      );
+      const review = findButton(mounted.div, 'Review');
+      const toggle = [...mounted.div.querySelectorAll('button')].find(
+        (candidate) =>
+          (candidate.textContent ?? '').startsWith('Fee speed ·'),
+      ) as HTMLButtonElement | undefined;
+      expect(toggle).not.toBeUndefined();
+      const reason = [...mounted.div.querySelectorAll('p')].find(
+        (candidate) =>
+          (candidate.textContent ?? '').startsWith('Max is unavailable:'),
+      ) as HTMLParagraphElement | undefined;
+      expect(reason).not.toBeUndefined();
+      const banner = mounted.div.querySelector(
+        'p[role="note"]',
+      ) as HTMLParagraphElement | null;
+      expect(banner).not.toBeNull();
+      expect(banner?.textContent).toContain('One tap sends it');
+      const follows = (a: Element, b: Element): boolean =>
+        Boolean(
+          a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+      expect(follows(review, toggle as HTMLButtonElement)).toBe(true);
+      expect(follows(review, reason as HTMLParagraphElement)).toBe(true);
+      expect(follows(review, banner as HTMLParagraphElement)).toBe(true);
+      // The toggle still opens the three speed buttons.
+      await act(async () => {
+        toggle?.click();
+      });
+      const body = mounted.div.querySelector(
+        '#send-fee-tier-body',
+      ) as HTMLElement | null;
+      expect(body).not.toBeNull();
+      expect(body?.hidden).toBe(false);
+      for (const label of ['Slow', 'Standard', 'Fast']) {
+        expect(
+          [...(body as HTMLElement).querySelectorAll('button')].some(
+            (candidate) => candidate.textContent?.includes(label),
+          ),
+        ).toBe(true);
+      }
+    } finally {
+      await mounted.cleanup();
+    }
+  }, 20000);
+
+  it('keeps the From address behind a disclosure, closed by default', async () => {
+    // B-N6: the From/Balance card cost ~102px. The summary line
+    // ("From · 0x… · 0 ETH") stays visible; the full address, the
+    // identicon, the Balance row and the From-address picker sit
+    // inside the disclosure. The full address must stay in the DOM
+    // text — the picker tests read it.
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      await pickChain(mounted.div, 'Ethereum');
+      await clickContaining(mounted.div, 'Ethereum · ETH');
+      await waitForText(mounted.div, 'Estimated fee: 0.00042 ETH');
+      const details = [...mounted.div.querySelectorAll('details')].find(
+        (candidate) =>
+          candidate
+            .querySelector('summary')
+            ?.textContent?.includes('From ·') ?? false,
+      ) as HTMLDetailsElement | undefined;
+      expect(details).not.toBeUndefined();
+      expect(details?.textContent).toContain(FROM);
+      expect(details?.open).toBe(false);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+});

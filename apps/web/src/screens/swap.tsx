@@ -280,7 +280,11 @@ function TokenChips({
     <div
       role="group"
       aria-label={`Token on ${config.displayName}`}
-      className="flex flex-wrap gap-2"
+      // Deep Audit 5 (F2): one horizontally scrolling row, not a
+      // wrapping grid — eight Ethereum chips wrapped to three rows
+      // (~200px) and pushed Get quote below the mobile nav. Every
+      // chip stays one swipe away; the search above filters the list.
+      className="flex gap-2 overflow-x-auto pb-1"
     >
       {visible.map((choice) => {
         const isSelected = choiceKey(choice) === choiceKey(selected);
@@ -296,7 +300,7 @@ function TokenChips({
             disabled={isFromToken}
             title={isFromToken ? 'Same token as From — pick a different token or network' : undefined}
             onClick={() => onSelect(choice)}
-            className={`flex min-h-11 items-center gap-2 rounded-flat-sm border border-ink px-3 py-2 text-sm font-medium ${
+            className={`flex min-h-11 shrink-0 items-center gap-2 rounded-flat-sm border border-ink px-3 py-2 text-sm font-medium ${
               isSelected ? 'bg-sun' : 'bg-paper'
             }${isFromToken ? ' opacity-40' : ''}`}
           >
@@ -789,6 +793,21 @@ export function SwapScreen() {
       quoteState.status !== 'ok' && quoteState.status !== 'loading',
     );
   }, [quoteState.status]);
+  // Deep Audit 5 (F2): the form is two steps — From, then To — so
+  // each step fits one viewport with its primary action above the
+  // fold (B-N5: Get quote sat 302 px below it; E-N2: the To-chain
+  // search sat under the sticky nav at scroll 0). No compaction of
+  // the form could reach it: even with every cut applied the Get
+  // quote button would land ~30 px below the tappable fold, and
+  // ~100 px below it with a Recent row — the form alone is ~750 px
+  // at 390. Both steps stay mounted behind `hidden` (the DA4
+  // pattern above), so every control keeps working exactly as
+  // before. Continue is pure navigation, like Send's step moves;
+  // Get quote still enforces amount + recipient. The quote
+  // auto-fires on step 1 when the recipient is already defaulted
+  // to the wallet's own address, so the common case never needs
+  // step 2 at all.
+  const [formStep, setFormStep] = useState<1 | 2>(1);
   // Deep Audit 4 (F2): whether the slippage control is open. Closed
   // by default — the summary names the current tolerance, so the
   // closed state still says what the quote will use.
@@ -3225,17 +3244,6 @@ export function SwapScreen() {
         {/* S3: the "N networks have no swap provider yet" line is
             gone — the count already lives in the disclosure summary
             below it ("Which N chains"), so the line only repeated it. */}
-        <details>
-          {/* Lane 3B: the summary is a 20px tap target on mobile —
-              min-h-11 + py-3.5 makes it 44px (Lane 1B pattern). No
-              display:flex: that would drop the disclosure marker. */}
-          <summary className="min-h-11 cursor-pointer py-3.5 text-sm font-medium text-foreground">
-            Which {UNCOVERED_CHAINS.length} chains
-          </summary>
-          <p className="mt-2 text-sm leading-5 text-muted-foreground">
-            {UNCOVERED_CHAINS.map((chain) => chainConfig(chain).displayName).join(', ')}.
-          </p>
-        </details>
       </header>
 
       {/* Form column: From, switch, To, Get quote. */}
@@ -3258,6 +3266,12 @@ export function SwapScreen() {
         </button>
       )}
       <div hidden={!formOpen} className="space-y-3">
+        {/* Deep Audit 5 (F2): the step label — Send's wizard names its
+            step the same way ("Step 3 of 6: Address & amount"). */}
+        <p className="text-sm font-medium text-panel-text-muted">
+          {`Step ${formStep} of 2: ${formStep === 1 ? 'From' : 'To'}`}
+        </p>
+        <div hidden={formStep !== 1} className="space-y-3">
         <section aria-labelledby="swap-from-heading" className="space-y-2">
         <h2 id="swap-from-heading" className="font-semibold">
           From
@@ -3356,6 +3370,21 @@ export function SwapScreen() {
         </button>
       </div>
 
+      {/* Deep Audit 5 (F2): the step move — pure navigation, like
+          Send's step moves. Get quote on step 2 still enforces the
+          amount and the recipient, so no new validation lives here. */}
+      <div className="flex flex-wrap gap-3">
+        <Button type="button" size="md" onClick={() => setFormStep(2)}>
+          Continue
+        </Button>
+      </div>
+      </div>
+
+      <div hidden={formStep !== 2} className="space-y-3">
+      {/* Deep Audit 5 (F2): no second direction switch here — the
+          step-1 instance covers flipping (one Back tap away), and
+          this copy cost 56px on the step where Get quote must clear
+          the mobile nav. */}
       <section aria-labelledby="swap-to-heading" className="space-y-2">
         <h2 id="swap-to-heading" className="font-semibold">
           To
@@ -3518,14 +3547,24 @@ export function SwapScreen() {
       </section>
 
       <div className="space-y-2">
-        <Button
-          type="button"
-          size="md"
-          disabled={quoteDisabledReason !== null || quoteBusy}
-          onClick={() => void handleGetQuote()}
-        >
-          {quoteBusy ? 'Getting a quote…' : 'Get quote'}
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button
+            type="button"
+            variant="secondary"
+            size="md"
+            onClick={() => setFormStep(1)}
+          >
+            Back
+          </Button>
+          <Button
+            type="button"
+            size="md"
+            disabled={quoteDisabledReason !== null || quoteBusy}
+            onClick={() => void handleGetQuote()}
+          >
+            {quoteBusy ? 'Getting a quote…' : 'Get quote'}
+          </Button>
+        </div>
         {/* S1: the empty-amount reason ("Enter an amount to get a
             quote.") duplicates the idle helper below it — one line is
             enough, so the reason line stays hidden for that case and
@@ -3536,6 +3575,7 @@ export function SwapScreen() {
               {quoteDisabledReason}
             </p>
           )}
+      </div>
       </div>
       </div>
 
@@ -4169,7 +4209,17 @@ export function SwapScreen() {
             className="min-h-11 cursor-pointer py-3.5 text-base font-semibold text-ink"
           >
             Compare providers
-            {bestProvider !== null && ` · ${PROVIDER_INFO[bestProvider].name} best`}
+            {/* Deep Audit 5 (B-N8): the suffix crowns the best quote
+                only when it is also executable — the DA4 badge fix
+                (isBestExecutableQuote) gated the four row badges but
+                not this summary, so the closed disclosure still read
+                "LI.FI best" for a quote the wallet cannot execute.
+                When the best provider is not executable the summary
+                reads plain "Compare providers" and the execution
+                card above says why. */}
+            {bestProvider !== null &&
+              isBestExecutableQuote(bestProvider) &&
+              ` · ${PROVIDER_INFO[bestProvider].name} best`}
           </summary>
           <div className="space-y-3 pt-2">
           <div className="space-y-1">
@@ -4548,6 +4598,22 @@ export function SwapScreen() {
         </details>
       )}
       </div>
+
+      {/* Deep Audit 5 (F2): "Which N chains" moved down here, below
+          the form and the quote — it is reference copy, and in the
+          header it pushed Get quote (and the quote's Refresh) below
+          the mobile nav. The disclosure itself is unchanged. */}
+      <details>
+        {/* Lane 3B: the summary is a 20px tap target on mobile —
+            min-h-11 + py-3.5 makes it 44px (Lane 1B pattern). No
+            display:flex: that would drop the disclosure marker. */}
+        <summary className="min-h-11 cursor-pointer py-3.5 text-sm font-medium text-foreground">
+          Which {UNCOVERED_CHAINS.length} chains
+        </summary>
+        <p className="mt-2 text-sm leading-5 text-muted-foreground">
+          {UNCOVERED_CHAINS.map((chain) => chainConfig(chain).displayName).join(', ')}.
+        </p>
+      </details>
 
       <section
         aria-labelledby="refuel-heading"

@@ -442,4 +442,33 @@ describe.sequential('App', () => {
       }
     });
   });
+
+  it('hides the global footer below desktop on /swap and /send (Deep Audit 5, F2)', async () => {
+    // B-N5/B-N6: the 93px footer (plus the 32px gap above it) is the
+    // chrome tax that put Get quote and Review below the fold. The
+    // Receive-fit treatment extends to /swap and /send: the global
+    // footer is `hidden desktop:block` there, untouched elsewhere.
+    // jsdom has no layout, so the hiding is asserted on the class.
+    const pageFooter = (div: HTMLDivElement): HTMLElement | undefined =>
+      [...div.querySelectorAll('footer')].find((candidate) =>
+        candidate.textContent?.includes('Your keys never leave this device'),
+      );
+    await withRenderedApp('/swap', (div) => {
+      const footer = pageFooter(div);
+      expect(footer).not.toBeUndefined();
+      expect(footer?.className).toContain('hidden');
+      expect(footer?.className).toContain('desktop:block');
+    });
+    await withRenderedApp('/send', (div) => {
+      const footer = pageFooter(div);
+      expect(footer).not.toBeUndefined();
+      expect(footer?.className).toContain('hidden');
+      expect(footer?.className).toContain('desktop:block');
+    });
+    await withRenderedApp('/', (div) => {
+      const footer = pageFooter(div);
+      expect(footer).not.toBeUndefined();
+      expect(footer?.className).not.toContain('hidden');
+    });
+  });
 });
