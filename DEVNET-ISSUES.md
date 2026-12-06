@@ -1,4 +1,6 @@
 
+> Update 2026-12-07 (docs-rewrite, Lane W1): this file remains Lane D's 2026-11-22/23 record and is left unchanged below, apart from a table of contents and a how-to-read note added at the top. Current state for context: devnet mode is still temporary under exception E1 (`CONSTRAINTS.md`, owner order 2026-11-22, expires 2027-02-20); mainnet broadcast is live for EVM since the first mainnet send on 2026-11-29; the web wallet wires 87 chains (22 curated + 65 expansion) and the mainnet adapter half of issue 8 is closed (see the Lane D note in issue 8). The faucet gap (issue 7) was never closed by the programme — BTC/ETH/TRX devnet sends remain NOT PROVEN for want of test tokens.
+
 > Update 2026-11-23 (Lane E): the token-discovery note below is stale —
 > `panel-rebuild/token-discovery` HAS since landed on the remote
 > (`f76245a`), and the UI/UX Fixes programme is complete and merged
@@ -10,6 +12,16 @@
 > Update 2026-11-28 (docs-currency pass, Lane A): this file remains Lane D's 2026-11-22/23 record and is left unchanged below. Current state for context: the web wallet now wires 87 chains (22 curated + 65 expansion); devnet mode is temporary under exception E1 (`CONSTRAINTS.md`, owner order 2026-11-22, expires 2027-02-20) with mainnet broadcast live for EVM since the first mainnet send on 2026-11-29 (OP Mainnet, tx `0x51fb1b…a682a05`); the token-discovery programme has landed on `panel-rebuild/token-gaps`. (Banner corrected 2026-12-01, DA-030; the rest of this file remains Lane D's 2026-11-22/23 record.)
 
 # Devnet issues — temporary devnet programme (Lane D, 2026-11-22)
+
+How to read this record: it is the dated log of a temporary devnet testing programme from 2026-11-22/23, preserved as written — including the parts that are now stale, which the update banners above correct. The coverage table says, per chain, what was proven and what was not, and why: PROVEN means a transaction ran on the testnet and is named with its hash; NOT PROVEN means it did not run (usually for want of faucet funds — issue 7); NOT TESTABLE means the app had no adapter for that chain at the time. The ten issues are the findings, each with its status ([FIXED], [CLOSED], [FAUCET GAP], [ADAPTER GAP], [OBSERVATION]) and its evidence. Nothing in this file was broadcast on mainnet; no real funds were involved. Do not read it as the current state of the wallet — for that, see [WALLET_BUILDER.md](WALLET_BUILDER.md) and [docs/CAPABILITY-MAP.md](docs/CAPABILITY-MAP.md).
+
+## Contents
+
+- [Test wallets (disposable)](#test-wallets-disposable)
+- [Per-token coverage](#per-token-coverage)
+- [Issues](#issues)
+- [Mainnet isolation check — PASSED](#mainnet-isolation-check--passed)
+- [Gates (after all fixes)](#gates-after-all-fixes)
 
 Hands-on Muse testing on `panel-rebuild/devnet-temp`, worktree
 `/home/boxd/workspace/bawa-devnet-temp-worktree`. Devnet/testnet only,

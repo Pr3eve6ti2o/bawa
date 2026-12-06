@@ -14,6 +14,21 @@
   `send.tsx`, `receive.tsx`, `src/state/demo-fixtures.ts`,
   `src/state/wallet-context.tsx`, `package.json`, `src/engine/boundary.ts`.
 
+How to read this record: it is the dated research report (2026-11-18) that diagnosed the old wallet panel and planned its rebuild, preserved as written. The diagnosis (§0) is the state of the panel at commit `0759a81` — no wallet creation, fake demo balances, testnet-only, send not implemented — and is history: every one of those seven points has since been addressed (in-browser creation, real balances, EVM broadcast live since 2026-11-29). Sections 1–1.6 are the research itself: the engine libraries, OneKey as architecture reference (with the O-SSL licence warning), BlueWallet as the send/receive workflow reference, the Wallet Core HDWallet API, per-chain implementations, and the finding that no dedicated AI-agent wallet curriculum repo exists. Sections 2–5 are the fix plan, the safety restrictions, the mandatory verification evidence and the risks — the plan was executed in the rebuild that followed, so read it as the plan that was carried out, not as work still to do. Section 6 lists eight errors the model made that were corrected first-hand; §7 is the verification log (every URL fetched 2026-11-18); §8 lists what stayed open. Star counts, commit hashes and licence labels are the 2026-11-18 state, not today's.
+
+## Contents
+
+- [Sol calls](#sol-calls-run-logjsonl-is-the-record)
+- [§0 Diagnosis — confirmed first-hand in this worktree (0759a81)](#0-diagnosis--confirmed-first-hand-in-this-worktree-0759a81)
+- [§1 Research (mandatory correction §1)](#1-research-mandatory-correction-1)
+- [§2 Fix plan — concrete, file-specific, ordered](#2-fix-plan--concrete-file-specific-ordered-maps-to-the-7-diagnosis-points--correction-23-5)
+- [§3 Safety restrictions (correction §4 — absolute, for all fix lanes)](#3-safety-restrictions-correction-4--absolute-for-all-fix-lanes)
+- [§4 Mandatory verification evidence (correction §6 — the fix is not done without these)](#4-mandatory-verification-evidence-correction-6--the-fix-is-not-done-without-these)
+- [§5 Risks, caveats and what must NOT be done](#5-risks-caveats-and-what-must-not-be-done)
+- [§6 Sol errors corrected first-hand (do not repeat them)](#6-sol-errors-corrected-first-hand-do-not-repeat-them)
+- [§7 Verification log (all fetched 2026-11-18 by the lane agent)](#7-verification-log-all-fetched-2026-11-18-by-the-lane-agent)
+- [§8 Open / unverified (for the fix lanes, not hidden)](#8-open--unverified-for-the-fix-lanes-not-hidden)
+
 ## Sol calls (RUN-LOG.jsonl is the record)
 
 | Call | Prompt | Words | Output | Result |

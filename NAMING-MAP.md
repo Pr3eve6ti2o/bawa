@@ -7,6 +7,18 @@
 - **Method:** every rename candidate was verified first-hand by reading the file before any rename (no renames by guessing). Sol (gpt-6.1-sol, API 1, max reasoning, 4 calls) analysed each batch; every Sol recommendation was then verified against the actual references before applying. Only renames that genuinely improve clarity were applied.
 - **Naming bar (skills used):** `file-organizer` — descriptive names, consistent patterns, no version numbers in names, archive-don't-delete; `code-review-and-quality` — readability axis (names descriptive and consistent with project conventions; a refactor must reduce complexity, not relocate it). Both skills were read first-hand; they changed the bar applied (see "Skills used" below). No other skill in the 1,400-skill library fitted this lane better.
 
+How to read this map: it is the dated record of one naming lane (2026-11-20), preserved as written. Section 1 lists every rename that was applied, with the reason and every reference that was updated — use it when a filename in an old document does not match the tree, or when you need to know why a file is named the way it is. Section 2 lists the renames that were proposed and rejected, with the reason each was rejected — those rejections are standing conventions (the `test/` vs `tests/` pair, the `registry/ui.json` filename==key rule, the `docs/index.md` vs `docs/README.md` overlap), not open questions. Section 3 lists where the old name intentionally remains (pin-cited sentences, verbatim records, audit reports of historical states) — a stale-name sweep that flags those is a false positive. Sections 4–7 are the cross-branch findings, the post-rename verification, the model-call log and the skills used.
+
+## Contents
+
+- [1. Renames applied on this branch (all via `git mv`)](#1-renames-applied-on-this-branch-all-via-git-mv)
+- [2. Proposed but NOT applied on this branch (and why)](#2-proposed-but-not-applied-on-this-branch-and-why)
+- [3. Where the OLD name intentionally remains](#3-where-the-old-name-intentionally-remains)
+- [4. Findings for the other branches](#4-findings-for-the-other-branches)
+- [5. Verification after the renames](#5-verification-after-the-renames)
+- [6. Sol calls](#6-sol-calls-all-gpt-61-sol-api-1-max-reasoning-cap-32000-via-homeboxdworkspacebawa-sourceaudit2mcp-chat-sol-api1mjs-detached)
+- [7. Skills used](#7-skills-used)
+
 ## 1. Renames applied on this branch (all via `git mv`)
 
 | Old path | New path | Reason | References updated |

@@ -1,12 +1,33 @@
 # Architecture
 
-This is the code map for Bawa on the `main` line (base commit `5752aa86`, 2026-12-05 — main after the docs-refresh-3 programme (registry regeneration + G-02 pre-send simulation merged; docs-restructure re-verification, this pass); the live site serves the latest published build of this branch — see the dated change note below for the bundle; the map body was last re-verified at `5752aa86` (2026-12-05, below); the token-gaps line is preserved as the `panel-rebuild/token-gaps` branch at `f386105f`). Read it alongside `README.md` and `CONTRIBUTING.md`.
+This is the code map for Bawa on the `main` line (base commit `5937f5d4`, 2026-12-07 — main after the receive-fit merge; the live site serves the latest published build of this branch — see the dated change note below for the bundle; the map body was last re-verified at `5937f5d4` (2026-12-07, below); the token-gaps line is preserved as the `panel-rebuild/token-gaps` branch at `4668d8bd`). Read it alongside `README.md` and `CONTRIBUTING.md`.
+
+After reading this file you will know where every part of the repository lives, which side of the trust boundary it sits on, what you may change there and what you must not, and where to look next for the detail behind each box. It is a map, not a manual: it names the component and its job, and points at the document that explains the component. If you need to change something, start from [Where to change what](#where-to-change-what) and follow the pointer; if you need to understand why something is shaped the way it is, start from the diagram and the invariants.
+
+## Contents
+
+- [Repository architecture](#repository-architecture)
+- [Code map](#code-map)
+  - [Root documents](#root-documents)
+  - [`apps/web`](#appsweb)
+  - [`apps/android`](#appsandroid)
+  - [`tools/`](#tools)
+  - [`registry/`](#registry)
+  - [`scripts/`](#scripts)
+  - [`packages/contracts`](#packagescontracts)
+  - [`docs/`](#docs)
+  - [`ai/`](#ai)
+  - [Other top-level directories](#other-top-level-directories)
+- [Architectural invariants](#architectural-invariants)
+- [Boundaries and deliberate exclusions](#boundaries-and-deliberate-exclusions)
+- [Where to change what](#where-to-change-what)
+- [Change notes](#change-notes)
+
+## Repository architecture
 
 Branch state described here: `main`. The web wallet wires **87 chains** — 22 curated chains plus 65 expansion chains, all in `apps/web/src/wallet/chains.ts` in production; the 65-chain dataset is kept canonically in `apps/web/src/wallet/chains-expanded.ts` (`EXPANDED_CHAIN_COUNT = 65`; 45 EVM + 17 non-EVM (9 Cosmos-ecosystem + 8 other) + 3 OKX-reference: Cardano, Starknet, Kaspa). The registry lives in-tree at `registry/` (`capabilities.json` v4, 87 `chainSupport` keys) — see the chain diagram in `docs/12-chain-registry-and-assets/README.md` and the full 87-chain specification in `docs/CREATE-THIS-SPEC.md` §2.
 
 The builder routes requests through `ai/` and selects from `registry/`. Build and check entry points live in `scripts/`. The starters under `apps/` are deployables; wallet generation and recovery are separate offline tools under `tools/`.
-
-## Repository architecture
 
 ```mermaid
 flowchart TB
@@ -39,15 +60,13 @@ flowchart TB
     contracts --> web
 ```
 
-The trust boundary is the point of the diagram: everything inside the
-`secretBoundary` subgraph holds secrets; `apps/android` and the public network
-layers never receive them. The web wallet's component diagram (screens, state,
-vault, core, adapters) is in `docs/13-wallet-app-architecture/README.md`; the
-build flow (request → classify → plan → generate) is in
-`ai/request-routing.md`; chain support is in
-`docs/12-chain-registry-and-assets/README.md`.
+The trust boundary is the point of the diagram: everything inside the `secretBoundary` subgraph holds secrets; `apps/android` and the public network layers never receive them. The web wallet's component diagram (screens, state, vault, core, adapters) is in `docs/13-wallet-app-architecture/README.md`; the build flow (request → classify → plan → generate) is in `ai/request-routing.md`; chain support is in `docs/12-chain-registry-and-assets/README.md`.
+
+Read the diagram in the order the arrows run: a request is classified by `ai/` into one of 12 profiles; `scripts/build-wallet.mjs` selects a stack from `registry/` (never an invented one), generates the project into `generated/<profile-id>`, verifies it and writes a JSON report. The two starters under `apps/` are the deployable outputs; the offline tools under `tools/` are where wallets are generated and recovered, behind a TTY gate, away from the network. The single arrow that matters most is the one that does not exist: no arrow carries a secret out of the boundary into `apps/android` or into any public network layer.
 
 ## Code map
+
+Each section below names what lives in one part of the tree, what it does, and where its detail lives. The file counts are tracked files (`git ls-files`) at the base commit.
 
 ### Root documents
 
@@ -59,9 +78,11 @@ build flow (request → classify → plan → generate) is in
 
 The web starter is a deployable built with React 19, Vite and Tailwind. It is MIT-licensed and consumes the TypeScript contracts from `packages/contracts`. It performs in-browser wallet generation and recovery, read-only balances/history via adapters (balance on 66 chains, history on 30 — BSC via NodeReal MegaNode, Base via the Ankr Advanced API multichain (both keyed, owner-provided 2026-12-04), Aptos via the Aptos Labs indexer, Starknet via Starkscan keyless JSON-RPC; the Etherscan V2 free tier still refuses chain 8453, so Base history is keyed, not keyless), prices via CoinGecko with CoinLore/Coinbase/DexScreener/TonAPI fallbacks (80 of 87 chains), and offline send signing, with broadcast EVM-only behind the user's explicit Send tap (owner order 2026-11-29; the first live mainnet send succeeded 2026-11-29, OP Mainnet — non-EVM chains still cannot broadcast). Watch-only wallets show real balances on the dashboard and /assets (TRON falls back to the PublicNode RPC); /security offers change password (current verified by trial decrypt, vault re-encrypted); /wallets offers inline rename and per-account delete; an added token can be removed from its asset detail; asset charts retry with a Coinbase daily-candles fallback. The UI/UX next-phase programme landed at `0a1963f2` (2026-12-02): tokens and prices, live chart, swap panel, desktop shell, per-phrase API key on the Security page, Cryptomus-like payment pages. The 22 chains enabled by default are `DEFAULT_ENABLED_CHAINS` (`apps/web/src/wallet/tokens.ts:830`); a stored enabled-chains list wins over that default.
 
+The receive-fit programme landed at `5937f5d4` (2026-12-07): the Receive screen was rebuilt so its content fits the viewport without excess scrolling — global footer hidden on Receive below desktop, main bottom padding 96 → 24 px on Receive, bottom nav fixed below 430 px on Receive, compact QR 160 → 120 px. The change is Receive-scoped: the global footer is not restyled site-wide, the nav is never cut or resized, and desktop is unchanged. Share fits at 1.00 viewports at 1280, 390 and 412 px widths.
+
 ### `apps/android`
 
-The Android starter is a watch-only UI starter built with Kotlin, Compose and Material 3. It is Apache-2.0-licensed. Step 3 of the Android programme is done (commit `e20cee6`, 2026-11-28): the data layer exists over the Step 1 JSON export (`registry/chains.json` + `registry/tokens.json`) — chain registry, 174 RPCs, 23 tokens, Balance/History repositories and icon resolvers. Step 4 is done (commit `f9f312b`, 2026-11-28): Trust Wallet Core 4.8.4 AAR built from source + `:core` wired in (`apps/android/core/libs/wallet-core-4.8.4.aar`, `CoreWalletEngine.kt`, `TWC-AAR.md`), so `ENGINE_BINDING_AVAILABLE` is now `true` — on-device derivation is bound, not stubbed. Steps 5–6 are done (2026-12-01, Lane 1C): live balances, prices and history over keyless sources, on-device derivation behind the fixture gate (ran on-device on emulator AVD `p1c` and PASSED), Receive QR + scanner, SPL/Jetton token balances live — 381 unit tests (354 app + 27 core, counted first-hand at `dcbadaa0`, 2026-12-04; Gradle 381/381 ×2 at `77eea1c7`, UI/UX Redo 2 SG-02, 0 failures). Counting method: the count is the number of `@Test` annotations in `*.kt` files under `apps/android` (`grep -rho "@Test" apps/android --include="*.kt" | wc -l`); re-counted at `5752aa86`, still 381 — 354 app + 27 core across 32 files — and the Gradle executed-test counts per variant agree (354/354 + 27/27, 0 failures). The Android toolchain runs on mild-elm (JDK 17, SDK with platforms android-34 + android-35; loud-stone is stopped). See `apps/android/README.md` and `apps/android/DATA-LAYER.md`.
+The Android starter is a watch-only UI starter built with Kotlin, Compose and Material 3. It is Apache-2.0-licensed. Step 3 of the Android programme is done (commit `e20cee6`, 2026-11-28): the data layer exists over the Step 1 JSON export (`registry/chains.json` + `registry/tokens.json`) — chain registry, 174 RPCs, 23 tokens, Balance/History repositories and icon resolvers. Step 4 is done (commit `f9f312b`, 2026-11-28): Trust Wallet Core 4.8.4 AAR built from source + `:core` wired in (`apps/android/core/libs/wallet-core-4.8.4.aar`, `CoreWalletEngine.kt`, `TWC-AAR.md`), so `ENGINE_BINDING_AVAILABLE` is now `true` — on-device derivation is bound, not stubbed. Steps 5–6 are done (2026-12-01, Lane 1C): live balances, prices and history over keyless sources, on-device derivation behind the fixture gate (ran on-device on emulator AVD `p1c` and PASSED), Receive QR + scanner, SPL/Jetton token balances live — 381 unit tests (354 app + 27 core, counted first-hand at `dcbadaa0`, 2026-12-04; Gradle 381/381 ×2 at `77eea1c7`, UI/UX Redo 2 SG-02, 0 failures). Counting method: the count is the number of `@Test` annotations in `*.kt` files under `apps/android` (`grep -rho "@Test" apps/android --include="*.kt" | wc -l`); re-counted at `5937f5d4` in this lane, still 381 — 354 app + 27 core across 32 files — and no file under `apps/android` changed between `5752aa86` and `5937f5d4`, so the Gradle executed-test counts per variant (354/354 + 27/27, 0 failures) stand. The Android toolchain runs on mild-elm (JDK 17, SDK with platforms android-34 + android-35; loud-stone is stopped). See `apps/android/README.md` and `apps/android/DATA-LAYER.md`.
 
 It does not consume `packages/contracts` and does not perform offline wallet generation or recovery (wallets are created with the repo tools and imported by extended public key only).
 
@@ -75,7 +96,7 @@ Wallet generation and recovery here belong to the offline, TTY-gated side of the
 
 ### `registry/`
 
-Machine-readable JSON defines 12 wallet profiles, plus capability, engine and UI registries. `capabilities.json` (v4) covers 87 chains in `chainSupport`; its `coins` table holds 57 entries (53 prospective stubs, 4 with a slip44 coin type: scroll, smartchain, arbitrum, optimism). The validator (`scripts/validate-registry.mjs`) passes clean at this tip — re-run first-hand 2026-12-05 at `5752aa86` (docs-restructure): `OK: 10 files, 149 entries validated`, exit 0. `chainSupport` records 30 history chains and 66 balance chains; the drift this paragraph previously described (live 30 vs `chainSupport` 26 — bsc, base, aptos, starknet) was closed by the registry regeneration at `1f8bcb64` (docs-refresh-3, 2026-12-05).
+Machine-readable JSON defines 12 wallet profiles, plus capability, engine and UI registries. `capabilities.json` (v4) covers 87 chains in `chainSupport`; its `coins` table holds 57 entries (53 prospective stubs, 4 with a slip44 coin type: scroll, smartchain, arbitrum, optimism). The validator (`scripts/validate-registry.mjs`) passes clean at this tip — 149 entries validated, exit 0, per the receive-fit gates at `5937f5d4` (2026-12-07); it was last re-run first-hand 2026-12-05 at `5752aa86` (docs-restructure): `OK: 10 files, 149 entries validated`, exit 0. `chainSupport` records 30 history chains and 66 balance chains; the drift this paragraph previously described (live 30 vs `chainSupport` 26 — bsc, base, aptos, starknet) was closed by the registry regeneration at `1f8bcb64` (docs-refresh-3, 2026-12-05).
 
 These registries provide the builder's allowed choices. The builder selects from them; it never invents a stack.
 
@@ -122,6 +143,8 @@ Request routing and prompts for the builder live here. Read them with `WALLET_BU
 
 ## Architectural invariants
 
+An invariant is a rule that holds across the whole tree and that no single change may break. If a change would break one, the change is wrong, not the invariant. The invariants below are the ones this map is built on; `CONSTRAINTS.md` enforces them with commands.
+
 ### Derivation paths
 
 | Asset | Path |
@@ -149,6 +172,8 @@ Request routing and prompts for the builder live here. Read them with `WALLET_BU
 - **Builder logs:** the builder never writes secrets to logs.
 - **Contract consumption:** `packages/contracts` serves `apps/web` only today. Android is not a second consumer.
 
+Each exclusion is deliberate, not an oversight. The Android starter has no vault design and no send flow because it is a watch-only UI starter; giving it one would be a new product decision, not a missing feature. The contracts package has one consumer because Android is Kotlin and cannot consume a TypeScript package; calling it shared would be a false claim about the architecture.
+
 ## Where to change what
 
 | Change | Start here |
@@ -164,10 +189,11 @@ Request routing and prompts for the builder live here. Read them with `WALLET_BU
 | Guides, maps, audits or mainnet documentation | `docs/` |
 | Entry, contribution or repository instructions | `README.md`, `CONTRIBUTING.md`, `AGENTS.md` |
 
-Update this map when components, boundaries or invariants change—not for every implementation edit.
+Update this map when components, boundaries or invariants change—not for every implementation edit. A change that adds a component, moves a boundary or changes an invariant must update this file in the same change (`docs:affected`); a change that only edits an implementation inside an existing component does not need to touch it.
 
 ## Change notes
 
+- 2026-12-07 (docs-rewrite, Lane W1): map re-verified section by section against main `5937f5d4`. Base commit moved to `5937f5d4`; the live site serves the `5937f5d4` build (`index-BXoaQnSf.js`, gh-pages `ef0d8003`, recorded by the receive-fit programme). Receive-fit paragraph added to the `apps/web` section (Receive-scoped chrome treatment, Share at 1.00 viewports at 1280/390/412). Android `@Test` count re-counted at `5937f5d4`, still 381 (354 app + 27 core across 32 files); no `apps/android` file changed between `5752aa86` and `5937f5d4`. Registry validator: 149 entries, exit 0, per the receive-fit gates at `5937f5d4`.
 - 2026-12-05 (docs-restructure, Lane C): map re-verified section by section against main `5752aa86`. Base commit moved to `5752aa86`; the live site serves the `5752aa86` build (`index-CZ9fB8nh.js`, gh-pages `50df8683`, recorded by docs-refresh-3). Registry paragraph rewritten to the regenerated state: `chainSupport` records 30 history / 66 balance chains, validator `OK: 10 files, 149 entries validated` (re-run first-hand); the pre-regeneration drift note is retired. Tokens 22 → 23 (Starknet ETH); expansion breakdown corrected to 45 EVM + 17 non-EVM (9 Cosmos + 8 other); the default-22 mechanism named (`DEFAULT_ENABLED_CHAINS`, `tokens.ts:830`); the 10 undescribed top-level directories and the `adr/` / `runbooks/` / `templates/` / `evidence/` / `audits/` docs areas added to the map; short READMEs added for `apps/web/src/wallet/`, `adapters/` and `scripts/`. Android `@Test` counting method defined (381 = 354 app + 27 core across 32 files).
 - 2026-12-04 (docs-followups): map re-verified section by section against main `dcbadaa0`. Base commit moved to `dcbadaa0`; the live site serves the `1ba17bac` build (`index-3mGo74Ci.js`, gh-pages `a66b816d`) — the Starknet poll republish, docs-only changes since. History I&V is now 30 chains (Aptos + Starknet + BSC + Base joined 2026-12-04; BSC via NodeReal MegaNode, Base via the Ankr Advanced API multichain); the registry still records 26 (validate-registry exits 1 on the drift — live 30 vs chainSupport 26, live-only bsc, base, aptos, starknet). Android tests now 381 (354 app + 27 core) at `77eea1c7`. The `4f9b33d9` base pin and the `index-C9wBy08H.js` live-bundle pin on line 3 are retired — the bundle hash failed check-live-claim (bundle hashes live only in dated bullets).
 - 2026-12-04 (docs-refresh-2): main moved to `a3a9a246` (fix-audit-3, UI redo, fix-remainders and follow-ups landed); the live site serves `index-C9wBy08H.js` (gh-pages `e6c59778`). The map body was NOT re-verified at the new tip — it was last re-verified section by section at `4f9b33d9` (2026-12-02, below); a full re-verification at `a3a9a246` is still owed. History I&V is now 28 chains (Aptos + Starknet joined 2026-12-04; BSC/Base stay excluded); the registry still records 26.

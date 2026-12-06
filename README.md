@@ -18,6 +18,8 @@
 
 **87 chains** in the example wallet (22 enabled by default) · **168 chains** in the guide · **23 default tokens** · **457 checks** (429 smoke + 28 register-links, `tools/hdwallet-gen`) passing in a clean clone · **first live mainnet send succeeded 2026-11-29** — EVM broadcast via the single Send tap, never auto-send.
 
+New here? Read [What Bawa is](#what-bawa-is), then [Create your own](#create-your-own) to build one. If you want the code map instead, read [ARCHITECTURE.md](ARCHITECTURE.md); if you want the build rules, read [CONSTRAINTS.md](CONSTRAINTS.md).
+
 <details>
 <summary>Contents</summary>
 
@@ -51,7 +53,7 @@ Bawa is an open-source reference for HD-wallet workflows and an AI Wallet Builde
 
 ## Showcase
 
-Real screenshots of the example web wallet running from this branch, shot 2026-12-05 from the live site — the build published 2026-12-04 (UI/UX Redo 2; see the [Development Activity Timeline](docs/DEVELOPMENT-TIMELINE.md) for the dated build record). The shots show the post-Redo-2 UI, including the S1 tokens/prices, S2 live chart, S3 swap panel, S4 desktop shell, S5 API key and S6 payment pages work. The live demo always serves the latest published build of this branch. Desktop shots are 1280 px, mobile shots are 390 px; the Home shot shows the dashboard, the wallet homepage. All shots use a fresh unfunded test wallet (zero balances, live prices); each Receive QR code encodes its own disposable wallet's address. The Receive shots here show Ethereum; the BNB QR card, with the real BNB header icon, is in `docs/preview/lane4-bnb-header/`. No screen scrolls sideways at either width. Click any shot to open it full-size.
+Real screenshots of the example web wallet running from this branch, shot 2026-12-05 from the live site — the build published 2026-12-04 (UI/UX Redo 2; see the [Development Activity Timeline](docs/DEVELOPMENT-TIMELINE.md) for the dated build record). The shots show the post-Redo-2 UI, including the S1 tokens/prices, S2 live chart, S3 swap panel, S4 desktop shell, S5 API key and S6 payment pages work. The live demo always serves the latest published build of this branch. **The Receive shots predate the 2026-12-07 receive-fit rebuild**, which compacted the Receive screen (QR 160 → 120 px, footer hidden on Receive below desktop, main bottom padding 96 → 24 px, bottom nav fixed below 430 px) so Share fits at 1.00 viewports at 1280, 390 and 412 px — the live wallet's Receive screen is shorter than the shot shows. Desktop shots are 1280 px, mobile shots are 390 px; the Home shot shows the dashboard, the wallet homepage. All shots use a fresh unfunded test wallet (zero balances, live prices); each Receive QR code encodes its own disposable wallet's address. The Receive shots here show Ethereum; the BNB QR card, with the real BNB header icon, is in `docs/preview/lane4-bnb-header/`. No screen scrolls sideways at either width. Click any shot to open it full-size.
 
 <!-- Showcase grids: Desktop is a 3-column table, Mobile is a 3-column table, in the style of the Ivy Wallet README. Both grids are RAW HTML <table> on purpose — do NOT convert them back to Markdown tables. A Markdown table forces an empty <thead> row (a 13 px blank strip) and GitHub's primer CSS stripes every second <tr> pale grey (.markdown-body table tr:nth-child(2n), primer.css) — no Markdown or inline style can switch either off. A raw table with no <thead> has no blank row, and one <tbody> per data row makes every row the first child of its parent, so nth-child(2n) never matches and there is no striping. Both verified 2026-12-01: the render API returns the <tbody>-per-row structure unchanged, and a local harness using GitHub's own primer CSS reproduces the live page's measurements exactly. Each cell is a small title above a fixed-width image: <sub><sub><strong>Name</strong></sub></sub><br><img ... width="270"> (Desktop) or width="150" (Mobile). GitHub renders a table column by dividing the content width, and an image can never render wider than its cell (img max-width:100%): at 390 px the table is ~324 px wide, so a 3-across cell is ~108 px (minus ~27 px cell padding) and shots render ~81 px. That is why both grids are 3-across: a width attribute alone cannot make a phone shot bigger — only fewer columns can. Desktop shots are width="270" so the 3-column table fills the ~838-861 px article (max-content 3 x (270+26) = ~888 px, capped at the article width by max-width:100%, images then render at the cell width, ~252-260 px); width="250" leaves the table 832 px wide. Desktop 3-across also fixes round 4's row of one shot plus three empty cells, and lifts the desktop phone render from ~54 px to ~81 px. Mobile stays width="150" even though its table is only ~532 px wide on desktop: widening portrait shots is expensive — width="180" costs +195 px of page height for +90 px of table width, and filling the article would cost about +700 px of page height — so the Mobile table is centred with align="center" and the void is split evenly on both sides. Do NOT go back to 4-across for Desktop (the 9th shot leaves a row with one shot and three empty cells) or to 4-across for Mobile (phone shots shrink to ~54 px) or to 2-across (the grids grow taller than the round-2 page the owner rejected as too big). Titles MUST stay in nested <sub><sub>: GitHub strips <small> entirely (proven 2026-12-01 via the markdown render API), so <small> titles render full-size and the long words (Security, Activity) force the columns past a phone and clip the last column; <sub> survives sanitisation and shrinks the words enough to fit. Desktop and mobile shots live in separate grids because they are different shapes. To extend a grid, add a <td> cell to a <tr> (three per row) with a title and descriptive alt text, keeping one <tbody> per row. Option E (2026-12-04, owner-delegated decision): the grid shots are CROPPED THUMBNAILS, new assets docs/preview/*-thumb.png — the full desktop + mobile showcase is kept (Option B, dropping the desktop grid, was rejected). Each thumbnail is the top 65% of its screenshot (desktop 1280x520, mobile 390x548). The round-5 model estimated the @1280 grid total at ~1,275 px and the @390 total at ~641 px, but the live re-measurement (2026-12-06) found the whole Showcase section spans 1,927 px @1280 and 1,994 px @390 (content 1,705 px / 1,532 px) — the estimate counted only the image grids, not the intro paragraph, per-shot descriptions and 'Create your own' block. (Re-measured 2026-12-06 after the Showcase re-shoot: desktop QR bottom still 714 px, mobile QR bottom 690 px; both QR exceptions unchanged.) Two exceptions keep their QR code whole: receive-mobile-thumb is 390x735 (87%) and receive-desktop-thumb is 1280x732 (91.5%), cut just below the QR box — a half QR would be unscannable and look broken. (Re-measured 2026-12-05: the redesigned QR card sits lower, QR bottom 714 px in the 800 px desktop shot, so the desktop exception grew from 700 to 732; mobile unchanged.) Every thumbnail is wrapped in <a href> to its full-size source, so the intro's 'Click any shot to open it full-size' is true. The hero above (line 12) stays the full home-desktop.png. To re-shoot, replace both the full shot and its thumbnail; to re-crop, re-run the crop from the full shot. -->
 
@@ -103,6 +105,8 @@ Start the one-prompt workflow from the repo root:
 node scripts/build-wallet.mjs "Create a Web wallet"
 ```
 
+That classifies the request, generates the project into `generated/<profile-id>`, verifies it and writes a JSON report — see [WALLET_BUILDER.md](WALLET_BUILDER.md) for the twelve steps it runs.
+
 Replace the Web request with a multi-chain request for those targets. There is no one-prompt Android create: the Android starter is watch-only and cannot create a wallet on-device, so `build-wallet` rejects Android create requests at the planner (`create: NOT_SUPPORTED` in `registry/profiles.json`). Scaffold the Android starter explicitly with `node scripts/generate-project.mjs android-wallet` — see [Sample requests](docs/sample-requests.md). Or use the menu launcher:
 
 ```sh
@@ -111,7 +115,7 @@ python3 tools/bawa_cli.py
 
 To run the example web wallet directly, follow [Create the example web wallet](docs/CREATE-EXAMPLE-WALLET.md): `cd apps/web && npm ci && npm run build && npm run preview`.
 
-Then open `http://localhost:4173`. You should see the Welcome screen, with Create, Import, and watch-only options.
+Then open `http://localhost:4173`. You should see the Welcome screen, with Create, Import, and watch-only options. If the Welcome screen does not appear, check the troubleshooting table in [the full manual](docs/README-FULL.md) before assuming the build is broken.
 
 Check the generator from the repo root:
 
@@ -119,7 +123,7 @@ Check the generator from the repo root:
 cd tools/hdwallet-gen && npm ci && npm test
 ```
 
-**Verified expected result:** in a clean clone of this branch, exit `0`, `457` checks pass, `0` fail. The output includes:
+**Verified expected result:** in a clean clone of this branch, exit `0`, `457` checks pass, `0` fail (last re-run 2026-12-03 at `9a8c5477`; no file in the suite has changed since, so the figure stands at `5937f5d4`). The output includes:
 
 ```text
 All register-links checks passed
@@ -159,7 +163,7 @@ The web wallet in `apps/web` is a fully functional example wallet built using th
 - Send is a single tap: review, then Send signs offline and broadcasts on EVM chains. Swap executes: LI.FI + Velora quotes, exact-amount approval, offline signing, broadcast and confirmation (STON.fi for TON). Buy lists Ramp, MoonPay, Onramper, Banxa, Transak, Mercuryo and Coinbase on Receive — but none is set up yet, and each row says so plainly; no provider key has been configured.
 - Security holds auto-lock (off by default, with a duration) and change password: the current password is verified by trial decrypt, the vault is re-encrypted, and the old password stops working. Activity is the wallet-switchable transaction history with counted progress ("Checked N of 30 chains…") and auto-retry on /track. History now covers 30 chains — the 9 Blockscout v2 chains joined in Phase 1 (2026-12-01), Aptos + Starknet joined with the payment-chain allowlist expansion (2026-12-04), and BSC + Base joined with the BSC/Base finish (2026-12-04) — BSC via NodeReal, Base via Ankr Advanced API; opbnb, metis, fantom, mode and hemi are still balance-only and need a keyed source (see [docs/DECISIONS.md](docs/DECISIONS.md)). (Corrected 2026-12-02, fix-audit-3 C-M15: was 27. Updated 2026-12-04: 26 → 28, Aptos + Starknet joined; 28 → 30, BSC + Base joined.)
 
-To run it, follow [docs/CREATE-EXAMPLE-WALLET.md](docs/CREATE-EXAMPLE-WALLET.md). To understand how it fits together, read [How Bawa works](docs/HOW-IT-WORKS.md) — two Mermaid diagrams (how it starts, what it can do), each box traced to a real file.
+To run it, follow [docs/CREATE-EXAMPLE-WALLET.md](docs/CREATE-EXAMPLE-WALLET.md). To understand how it fits together, read [How Bawa works](docs/HOW-IT-WORKS.md) — two Mermaid diagrams (how it starts, what it can do), each box traced to a real file. The next section names what the builder has produced from requests like yours; the section after that names which chains the wallet supports and which operations each chain can actually do.
 
 ## What Bawa has produced
 
@@ -171,11 +175,11 @@ The example wallet supports **87 chains**: btc, eth, trx, ton, sol, bsc, matic, 
 
 Do not confuse that number with the guide's number. The guide covers the full Trust Wallet Core registry of **168 chains** (168 entries re-counted at the 4.9.3 tag, 2026-12-02, fix-audit-2 Lane B). The example wallet supports 87 of them, 22 enabled by default. Add Token adds more tokens by contract address and can enable any of the 87 chains; a chain outside the 87 cannot be added from the wallet, it needs a change to the registry first.
 
-Network operations are verified for btc, eth, trx, ton only. The other 83 chains are not network-verified; see the [docs index](docs/index.md) for the per-chain status.
+Network operations are verified for btc, eth, trx, ton only. The other 83 chains are not network-verified; see the [docs index](docs/index.md) for the per-chain status. For the per-chain, per-operation status (derive, restore, receive, balance, history, fee-quote, signing, simulation), see the [capability map](docs/CAPABILITY-MAP.md) and the capability table in [WALLET_BUILDER.md](WALLET_BUILDER.md) — a chain is available for an operation only when that table says so.
 
 ## Development Activity Timeline
 
-The project's dated build record lives in the in-app Development Activity Timeline (`/activity-timeline` in the live wallet) and its written companion, [docs/DEVELOPMENT-TIMELINE.md](docs/DEVELOPMENT-TIMELINE.md). The timeline is generated at build time from git history: 29 active days from 5 October to 4 December 2026, 2,096 commits, 689,007 lines changed (+567,521 / −121,486) across 6,046 file changes. The latest day, 4 December 2026, covers the payment-chain allowlist expansion (Aptos, Starknet, BSC and Base join, payable 26 → 30), the G-02 pre-send simulation build and the registry regeneration.
+The project's dated build record lives in the in-app Development Activity Timeline (`/activity-timeline` in the live wallet) and its written companion, [docs/DEVELOPMENT-TIMELINE.md](docs/DEVELOPMENT-TIMELINE.md). The timeline is generated at build time from git history: 31 active days from 5 October to 6 December 2026, 3,106 commits, 702,804 lines changed (+578,787 / −124,017) across 6,305 file changes. (Figures are the timeline data file's own counts — `apps/web/src/wallet/activity-timeline-data.ts`, generated 2026-12-06 from commit `44b85fb6` — not a `git rev-list` count, which counts commits differently.) The latest day, 6 December 2026, covers 28 commits — token verification (5), documentation (3), security (3) and Receive (2) among them — including the receive-fit rebuild that made Share fit at 1.00 viewports at 1280, 390 and 412 px widths. The day before, 5 December 2026, covers 40 commits, including the payment-chain allowlist expansion (Aptos, Starknet, BSC and Base join, payable 26 → 30), the G-02 pre-send simulation build and the registry regeneration.
 
 ## How it works
 
@@ -191,7 +195,7 @@ The guide (`docs/`, sixteen sections, plus the machine-readable `registry/`) tel
 
 ## Documentation
 
-The single entry point for Bawa documentation is [docs/index.md](docs/index.md).
+The single entry point for Bawa documentation is [docs/index.md](docs/index.md). Every document below has one home; if the fact you need is not in this table, start from that index — it lists the full guide set by quadrant (tutorials, how-to, reference, explanation).
 
 | You need | Read |
 | --- | --- |
@@ -225,7 +229,7 @@ The single entry point for Bawa documentation is [docs/index.md](docs/index.md).
 
 ### Build-time environment variables (`VITE_*`)
 
-All eleven are optional — the wallet runs without any of them, and a feature whose key is missing says so instead of inventing data (Buy rows report "Not set up yet"; history for a key-gated chain stays unavailable). The full key story, including the Relay proxy and the no-config-slot cases, is `docs/CREATE-THIS-SPEC.md` §20.
+All eleven are optional — the wallet runs without any of them, and a feature whose key is missing says so instead of inventing data (Buy rows report "Not set up yet"; history for a key-gated chain stays unavailable). Default for every variable: unset. The full key story, including the Relay proxy and the no-config-slot cases, is `docs/CREATE-THIS-SPEC.md` §20.
 
 | Variable | Unlocks |
 | --- | --- |
@@ -256,7 +260,7 @@ Design direction (owner decision, 2026-11-27): style B — polished financial st
 
 ## Security and honest limits
 
-Use Bawa as a reference for [HD-wallet workflows](docs/README-FULL.md) and as a [builder](WALLET_BUILDER.md) that turns one plain request into a real, buildable project. It is **not** a hosted wallet, custody service, or exchange.
+Use Bawa as a reference for [HD-wallet workflows](docs/README-FULL.md) and as a [builder](WALLET_BUILDER.md) that turns one plain request into a real, buildable project. It is **not** a hosted wallet, custody service, or exchange. The full security policy — what is supported, what must never be published, and how to report — is [SECURITY.md](SECURITY.md).
 
 - Mainnet send/broadcast is implemented for EVM chains only (single Send tap, never auto-send); the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250). Non-EVM chains cannot broadcast. The repository is mainnet-first in direction but testnet-safe in behaviour; read the [capability map](docs/CAPABILITY-MAP.md) and the [mainnet gap assessment](docs/archive/mainnet-gap-assessment.md) (2026-11-14 record, superseded in part 2026-11-29).
 - The example wallet has sent one transaction on OP Mainnet (2026-11-29); it has no backup store for the vault, and recovery rehearsal has never been executed. If you want a ready-made wallet to hold funds, use a production wallet instead.
