@@ -775,6 +775,24 @@ export function SwapScreen() {
   // quoteDisabledReason itself is untouched.
   const [recipientTouched, setRecipientTouched] = useState(false);
   const [quoteState, setQuoteState] = useState<QuoteState>({ status: 'idle' });
+  // Deep Audit 4 (F2, §5.1 rebuild): whether the swap form is open.
+  // A live quote collapses the form to an "Edit swap" summary — the
+  // quote, not the form, is the screen then — and clearing the quote
+  // (or a failed one: no route / unavailable) re-opens it, so the
+  // recovery path never costs a tap. The form stays mounted behind
+  // `hidden`, so every control keeps working exactly as before. The
+  // effect keys on the quote status only: the 15 s staleness tick
+  // re-renders but never re-collapses a form the user just opened.
+  const [formOpen, setFormOpen] = useState(true);
+  useEffect(() => {
+    setFormOpen(
+      quoteState.status !== 'ok' && quoteState.status !== 'loading',
+    );
+  }, [quoteState.status]);
+  // Deep Audit 4 (F2): whether the slippage control is open. Closed
+  // by default — the summary names the current tolerance, so the
+  // closed state still says what the quote will use.
+  const [slippageOpen, setSlippageOpen] = useState(false);
   // Lane 3A: the quote card shows a live stale state — a LI.FI quote
   // is stale 60 s after it was fetched (same bar as gas.zip). The
   // tick only re-renders; it fetches nothing (keyless budget).
@@ -2291,6 +2309,40 @@ export function SwapScreen() {
     executableBest === 'lifi' || executableBest === 'velora'
       ? executableBest
       : null;
+  // Deep Audit 4 (B-N4): the "Best quote" badge crowns only the best
+  // EXECUTABLE quote — the same rule as the quote-table header
+  // (line 3586). A best quote from a route this wallet cannot execute
+  // (LI.FI from Solana, Relay always, STON.fi off TON) carries no
+  // badge; the execution card below says why, honestly, instead.
+  const isBestExecutableQuote = (provider: SwapProviderId): boolean => {
+    if (provider === 'lifi') {
+      return bestProvider === 'lifi' && executableProvider === 'lifi';
+    }
+    if (provider === 'velora') {
+      return bestProvider === 'velora' && executableProvider === 'velora';
+    }
+    if (provider === 'stonfi') {
+      // STON.fi executes only from TON, through its own sign +
+      // broadcast flow in the comparison below.
+      return bestProvider === 'stonfi' && fromChain === 'ton';
+    }
+    return false; // Relay never executes in this wallet.
+  };
+  // Deep Audit 4 (F2): whether the provider comparison is open. It
+  // opens by itself only when the execution runs through it (STON.fi
+  // from TON: the Sign order button lives there) — otherwise the
+  // user opens it. The effect keys on the quote landing, so the 15 s
+  // tick never re-opens a comparison the user just closed.
+  const [compareOpen, setCompareOpen] = useState(false);
+  useEffect(() => {
+    if (
+      quoteState.status === 'ok' &&
+      bestProvider === 'stonfi' &&
+      fromChain === 'ton'
+    ) {
+      setCompareOpen(true);
+    }
+  }, [quoteState.status, bestProvider, fromChain]);
   const executableMinBaseUnits: string | null =
     executableProvider === 'lifi' && quoteState.status === 'ok'
       ? quoteState.quote.toAmountMinBaseUnits
@@ -3187,7 +3239,25 @@ export function SwapScreen() {
       </header>
 
       {/* Form column: From, switch, To, Get quote. */}
-      <div className="space-y-3">
+      {/* Deep Audit 4 (F2, §5.1 rebuild): once a quote is live the
+          form collapses to an "Edit swap" summary — the quote, not
+          the form, is the screen then. The form stays mounted behind
+          `hidden`, so every control keeps working exactly as before. */}
+      {!formOpen && (
+        <button
+          type="button"
+          onClick={() => setFormOpen(true)}
+          className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-flat-sm border border-ink bg-paper px-4 py-2 text-left text-base font-semibold text-ink"
+        >
+          <span>
+            {amount.trim() === ''
+              ? 'Edit swap'
+              : `Edit swap · ${amount.trim()} ${fromToken.symbol} → ${toToken.symbol}`}
+          </span>
+          <span aria-hidden="true">›</span>
+        </button>
+      )}
+      <div hidden={!formOpen} className="space-y-3">
         <section aria-labelledby="swap-from-heading" className="space-y-2">
         <h2 id="swap-from-heading" className="font-semibold">
           From
@@ -3346,10 +3416,35 @@ export function SwapScreen() {
           It prices the quote, so it sits with the form, above Get
           quote. LI.FI + Velora honour it; STON.fi orders keep their
           own 1% limit. */}
-      <section aria-labelledby="swap-slippage-heading" className="space-y-2">
+      {/* Deep Audit 4 (F2, §5.1 rebuild): slippage is a control the
+          quote needs, not a paragraph the form needs open — it sits
+          behind a toggle that names the current tolerance, so the
+          form reads as From → To → Get quote. The presets, the
+          custom input and the explainer stay mounted inside, so
+          every control keeps working exactly as before. A button,
+          not a disclosure: the summaries test counts this screen's
+          disclosures, and slippage is a control, not one of them. */}
+      <section
+        aria-labelledby="swap-slippage-heading"
+        className="rounded-flat-sm border border-ink bg-paper p-3"
+      >
         <h2 id="swap-slippage-heading" className="font-semibold">
-          Slippage tolerance
+          <button
+            type="button"
+            aria-expanded={slippageOpen}
+            aria-controls="swap-slippage-body"
+            onClick={() => setSlippageOpen(!slippageOpen)}
+            className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-flat-sm py-3.5 text-left text-base font-semibold text-ink"
+          >
+            <span>Slippage tolerance · {slippagePct}%</span>
+            <span aria-hidden="true">{slippageOpen ? '▾' : '▸'}</span>
+          </button>
         </h2>
+        <div
+          id="swap-slippage-body"
+          hidden={!slippageOpen}
+          className="space-y-2 pt-2"
+        >
         <div
           className="flex flex-wrap items-center gap-2"
           role="group"
@@ -3419,6 +3514,7 @@ export function SwapScreen() {
             own 1% limit instead.
           </p>
         </details>
+        </div>
       </section>
 
       <div className="space-y-2">
@@ -4054,13 +4150,28 @@ export function SwapScreen() {
         quoteState.status !== 'loading' &&
         !isSamePair &&
         !amountExceedsBalance && (
-        <section
+        // Deep Audit 4 (F2, §5.1 rebuild): the comparison is detail,
+        // not the decision — it sits behind a disclosure that names
+        // the best provider, so the quoted screen reads quote, then
+        // execution, without 500 px of provider rows in between. It
+        // opens by default only when the execution itself runs
+        // through it (STON.fi from TON: the Sign order button lives
+        // here). The rows stay mounted inside, so every control
+        // keeps working exactly as before.
+        <details
           aria-labelledby="swap-compare-heading"
-          className="space-y-3 rounded-flat-sm border border-ink bg-paper p-3 text-base"
+          className="rounded-flat-sm border border-ink bg-paper p-3 text-base"
+          open={compareOpen}
+          onToggle={(event) => setCompareOpen(event.currentTarget.open)}
         >
-          <h2 id="swap-compare-heading" className="font-semibold">
+          <summary
+            id="swap-compare-heading"
+            className="min-h-11 cursor-pointer py-3.5 text-base font-semibold text-ink"
+          >
             Compare providers
-          </h2>
+            {bestProvider !== null && ` · ${PROVIDER_INFO[bestProvider].name} best`}
+          </summary>
+          <div className="space-y-3 pt-2">
           <div className="space-y-1">
             <div className="flex justify-between gap-3">
               <span className="font-semibold">LI.FI</span>
@@ -4077,7 +4188,7 @@ export function SwapScreen() {
                 )}
                 {formatQuoteUsd(quoteState.quote.toAmountUsd) !== null &&
                   ` (${formatQuoteUsd(quoteState.quote.toAmountUsd)})`}
-                {bestProvider === 'lifi' && (
+                {isBestExecutableQuote('lifi') && (
                   <>
                     {' '}
                     <Badge variant="success" size="sm">
@@ -4125,7 +4236,7 @@ export function SwapScreen() {
                     )}
                     {formatQuoteUsd(relayState.quote.toAmountUsd) !== null &&
                       ` (${formatQuoteUsd(relayState.quote.toAmountUsd)})`}
-                    {bestProvider === 'relay' && (
+                    {isBestExecutableQuote('relay') && (
                       <>
                         {' '}
                         <Badge variant="success" size="sm">
@@ -4169,7 +4280,7 @@ export function SwapScreen() {
                     )}
                     {formatQuoteUsd(veloraState.quote.toAmountUsd) !== null &&
                       ` (${formatQuoteUsd(veloraState.quote.toAmountUsd)})`}
-                    {bestProvider === 'velora' && (
+                    {isBestExecutableQuote('velora') && (
                       <>
                         {' '}
                         <Badge variant="success" size="sm">
@@ -4205,7 +4316,7 @@ export function SwapScreen() {
                     toToken.decimals,
                     toToken.symbol,
                   )}
-                  {bestProvider === 'stonfi' && (
+                  {isBestExecutableQuote('stonfi') && (
                     <>
                       {' '}
                       <Badge variant="success" size="sm">
@@ -4433,7 +4544,8 @@ export function SwapScreen() {
             Only live quotes compete — the cheapest expected output wins.
             A provider that is not set up yet never wins by default.
           </p>
-        </section>
+          </div>
+        </details>
       )}
       </div>
 
