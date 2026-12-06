@@ -320,6 +320,21 @@ function AppLayout() {
   // the sticky position). Desktop and every other route are
   // untouched; the nav itself is never cut or restyled.
   const isReceiveRoute = pathname === '/receive';
+  // Deep Audit 5 (Lane F1, E-N9/E-N10): the short pages get the same
+  // Receive-scoped chrome treatment — footer hidden below desktop,
+  // main bottom padding 96 -> 24 px, nav out of flow below 430 px —
+  // so content that fits (or nearly fits) one viewport is not pushed
+  // over by chrome. /welcome and /address-book also get content cuts
+  // in their own screens (the link at the bottom must clear the nav,
+  // not just the scroll); /wallets and /create-wallet keep a residual
+  // scroll from content alone. Desktop and other routes untouched.
+  const isShortPageRoute =
+    pathname === '/welcome' ||
+    pathname === '/address-book' ||
+    pathname === '/wallets' ||
+    pathname === '/import-wallet' ||
+    pathname === '/create-wallet';
+  const isChromeFitRoute = isReceiveRoute || isShortPageRoute;
   // The outlet wrapper class for this route (see outletWrapperClass):
   // null when the screen renders directly in <main>, otherwise the
   // 480px phone cap that widens at desktop: for the task screens.
@@ -477,14 +492,14 @@ function AppLayout() {
             // clearance contract passes.
             data-clearance={isFocusedFlow ? 'none' : 'nav'}
             className={`mx-auto w-full max-w-[1024px] flex-1 px-4 desktop:px-6 desktop:py-6 xl:max-w-[1152px] xl:px-8 2xl:max-w-[1440px] ${
-              // Receive-fit (Lane F): on /receive the main bottom
+              // Receive-fit (Lane F) + short pages (F1): on /receive and the short pages the main bottom
               // padding drops 96 -> 24 px below desktop (desktop:py-6
               // still wins at desktop, so the desktop layout is
               // unchanged). With the footer hidden and the nav out of
               // flow on this route, 24 px is the trailing breathing
               // room after the last control; there is no scroll left
               // for it to clear.
-              isFocusedFlow ? 'pb-0' : isReceiveRoute ? 'pb-6' : 'pb-24'
+              isFocusedFlow ? 'pb-0' : isChromeFitRoute ? 'pb-6' : 'pb-24'
             }`}
           >
             {/* T1-15: the Suspense sits around the Outlet, not the
@@ -519,14 +534,14 @@ function AppLayout() {
                 version string exists to print, so it carries the
                 self-custody line and two links instead. Inside
                 <main> so it clears the bottom nav with the page.
-                Receive-fit (Lane F): on /receive the footer is
+                Receive-fit (Lane F) + short pages (F1): on /receive and the short pages the footer is
                 hidden below desktop (desktop:block restores it) —
                 it is 93 px + the 32 px mt-8 gap on mobile, and the
                 Receive details step cannot reach zero scroll with
                 it in the flow. The footer is untouched on every
                 other route and at desktop. */}
             <footer
-              className={`${isReceiveRoute ? 'hidden desktop:block ' : ''}mt-8 border-t border-ink pt-4 pb-2 text-sm text-muted-foreground`}
+              className={`${isChromeFitRoute ? 'hidden desktop:block ' : ''}mt-8 border-t border-ink pt-4 pb-2 text-sm text-muted-foreground`}
             >
               <p>Bawa Web Wallet — self-custodial. Your keys never leave this device.</p>
               <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
@@ -543,7 +558,7 @@ function AppLayout() {
           {!isFocusedFlow && (
             <nav
               aria-label="Main navigation"
-              // Receive-fit (Lane F): on /receive below 430 px the nav
+              // Receive-fit (Lane F) + short pages (F1): on /receive and the short pages below 430 px the nav
               // leaves the document flow (fixed bottom-0, full width)
               // instead of sitting sticky in-flow at the document end,
               // where its 69 px counted toward the page height. At
@@ -554,7 +569,7 @@ function AppLayout() {
               // Above 430 px, and on every other route, the sticky
               // in-flow nav is unchanged.
               className={`sticky bottom-0 z-10 border-t border-ink bg-paper pb-[env(safe-area-inset-bottom)] desktop:hidden${
-                isReceiveRoute ? ' max-[430px]:fixed max-[430px]:inset-x-0' : ''
+                isChromeFitRoute ? ' max-[430px]:fixed max-[430px]:inset-x-0' : ''
               }`}
             >
             {/* Phase 8: the template drops its switched-off tabs (Send

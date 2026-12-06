@@ -2342,11 +2342,16 @@ export function AssetRows({
     watchAllocation.chains.length > 0 ? (
       <>
         <ul className="space-y-1 px-4 pt-2" aria-label="Allocation by chain">
+          {/* Deep Audit 5 (Lane F1, E-N7): on phones the collapsed
+              allocation shows its top 3 chains, not 5 — the "Show
+              all N chains" toggle below the list otherwise lands
+              under the sticky nav when the retry/loading lines are
+              also showing. Desktop still shows 5. */}
           {(showAllAllocationChains
             ? watchAllocation.chains
             : watchAllocation.chains.slice(0, 5)
-          ).map((entry) => (
-            <li key={entry.chain} className="flex items-center gap-2 text-sm">
+          ).map((entry, index) => (
+            <li key={entry.chain} className={`flex items-center gap-2 text-sm${!showAllAllocationChains && index >= 3 ? ' max-desktop:hidden' : ''}`}>
               {/* F5 (polish, L3): the label takes its natural width —
                   the fixed w-28 truncated "BNB Smart Ch…" at every
                   width including 1280, where there is ample room. A
