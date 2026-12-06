@@ -322,28 +322,33 @@ describe('wallet context — adapter-backed balances and history', () => {
     // watchBalances — so the dashboard can total them separately.
     const WATCHED = '0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe';
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
-    const mounted = await mountProvider();
-    try {
-      // Address-aware stub: the watched address reads 222, every other
-      // address (including the vault's) reads 111.
-      registerAdapter({
-        ...stubAdapter('eth', okBalance('0'), okTxs([])),
-        getBalance: async (address: string) => ({
-          status: 'ok' as const,
-          data: {
-            chain: 'eth' as const,
-            address,
-            networkId: 'test',
-            valueBaseUnits:
-              address.toLowerCase() === WATCHED.toLowerCase() ? '222' : '111',
-            decimals: 18,
-            source: 'stub',
-            fetchedAt: 0,
-          },
+    // Address-aware stub: the watched address reads 222, every other
+    // address (including the vault's) reads 111. Registered before
+    // mount: the boot refresh runs on mount, and the adapter registry
+    // is module-level — registering after mount would let the boot
+    // refresh fetch with whatever adapter an earlier test left
+    // registered, and the fresh-cache skip would then serve that
+    // stale value instead of this stub's.
+    registerAdapter({
+      ...stubAdapter('eth', okBalance('0'), okTxs([])),
+      getBalance: async (address: string) => ({
+        status: 'ok' as const,
+        data: {
+          chain: 'eth' as const,
+          address,
+          networkId: 'test',
+          valueBaseUnits:
+            address.toLowerCase() === WATCHED.toLowerCase() ? '222' : '111',
+          decimals: 18,
           source: 'stub',
           fetchedAt: 0,
-        }),
-      });
+        },
+        source: 'stub',
+        fetchedAt: 0,
+      }),
+    });
+    const mounted = await mountProvider();
+    try {
       await act(async () => {
         await latest?.unlockVault(TEST_PASSWORD);
       });
