@@ -1,10 +1,12 @@
 // NumberTicker — Magic UI Number Ticker pattern (source: RESEARCH.md
 // §12, magicui.design; MIT), re-implemented for Bawa's tokens: a dollar
 // total that counts to its value on load and ticks to its new value when
-// it changes, instead of appearing or flashing. Only the hero total uses
-// it — numbers elsewhere stay static (Magic UI is animation-first;
-// Bawa's style is polished and calm, so motion is spent on the one
-// number the screen is about).
+// it changes, instead of appearing or flashing. The hero total and the
+// Watch-only section total use it — both driven by the same target, so
+// they paint the same figure (Deep Audit 4, E-F4 unification); numbers
+// elsewhere stay static (Magic UI is animation-first;
+// Bawa's style is polished and calm, so motion is spent on the numbers
+// the screen is about).
 //
 // Behaviour:
 // - Plain dollar amounts ("$62,683.00", with an optional " (Partial)"
@@ -19,7 +21,7 @@
 //   animation. That also keeps the dashboard tests deterministic: they
 //   assert the settled total, and in their environment the ticker is
 //   already settled.
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 const DURATION_MS = 700;
 
@@ -76,7 +78,16 @@ export function NumberTicker({ text }: { text: string }) {
     setDisplayed(value);
   };
 
-  useEffect(() => {
+  // Deep Audit 4 (E-F4 unification, Option A): the effect is a
+  // LAYOUT effect, not a passive one. A passive effect fires after
+  // paint, so every target change took two commits (paint the stale
+  // value, effect fires, paint the new value) — the hero perpetually
+  // trailed the computed total by one commit during a load burst,
+  // while the plain-text section total never lagged. A layout effect
+  // flushes before paint, so a target change paints in the same
+  // commit; both figures, driven by the same target through this
+  // same ticker, now paint the same value at the same instant.
+  useLayoutEffect(() => {
     if (target === null) return;
     if (prefersReducedMotion() || previousRef.current === target) {
       previousRef.current = target;

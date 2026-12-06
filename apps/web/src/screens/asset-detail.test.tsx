@@ -2131,6 +2131,153 @@ describe('asset detail screen', () => {
     }
   });
 
+  // Deep Audit 4 (A-N4): while one member's fiat is still unsettled,
+  // the grouped total card holds on "Loading…" — a sum of only the
+  // priced members is partial, and a partial sum must never present
+  // as the final total. Here the Ethereum member is priced at $1.00
+  // while the token feed is still loading: the $1.00 appears exactly
+  // once (the member row), never as the card total.
+  it('holds the grouped total on Loading… while one member is still unsettled (Deep Audit 4, A-N4)', async () => {
+    vi.mocked(availableFor).mockReturnValue(['btc', 'eth', 'trx', 'ton', 'sol']);
+    vi.mocked(useWallet).mockReturnValue({
+      xpubs: { eth: { xpub: 'xpub6TestWallet1234567890abcdef' } },
+      addresses: perChain([{ index: 0, address: '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7' }]),
+      vaultAddresses: perChain([] as string[]),
+      hydrating: false,
+      uiState: perChain('loaded'),
+      errors: perChain(null),
+      balances: perChain({ status: 'unavailable', reason: 'no-adapter' }),
+      history: perChain(emptyHistory),
+      vaultState: 'unlocked',
+      customTokens: [],
+      tokenBalances: {
+        'eth:0xdac17f958d2ee523a2206206994597c13d831ec7': {
+          status: 'available',
+          value: '1000000',
+        },
+        'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': {
+          status: 'available',
+          value: '2000000',
+        },
+        'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': {
+          status: 'available',
+          value: '500000',
+        },
+        'sol:es9vmfrzacermjfrf4h2fyd4kconky11mcce8benwnyb': {
+          status: 'available',
+          value: '1000000',
+        },
+      },
+      refreshTokenBalances: vi.fn(async () => {}),
+      refreshChain: vi.fn(async () => {}),
+      refreshBalances: vi.fn(async () => {}),
+      refreshHistory: vi.fn(async () => {}),
+      setSelectedChain: vi.fn(),
+    } as unknown as ReturnType<typeof useWallet>);
+    setTokenPrices({
+      status: 'loading',
+      entries: {
+        'eth:0xdac17f958d2ee523a2206206994597c13d831ec7': {
+          status: 'fresh',
+          quote: {
+            chain: 'eth',
+            assetId: 'eip155:1/erc20:0xdac17f958d2ee523a2206206994597c13d831ec7',
+            providerAssetId: 'tether',
+            usdPrice: '1',
+            providerUpdatedAtMs: Date.now(),
+            fetchedAtMs: Date.now(),
+            source: 'CoinGecko',
+          },
+        },
+      },
+    });
+    const mounted = await mountScreen('/assets/token/usdt');
+    try {
+      // Three unsettled member values + the total card, all loading.
+      expect(mounted.div.textContent.match(/Loading…/g)?.length).toBe(4);
+      expect(mounted.div.textContent).not.toContain('Value unavailable');
+      expect(mounted.div.textContent).not.toContain('Partial');
+      // The priced member's $1.00 reads once (its row), never as the
+      // card total — the partial sum is held, not presented.
+      expect(mounted.div.textContent.match(/\$1\.00/g)?.length).toBe(1);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  // Deep Audit 4 (A-N4): once every member has settled, a sum that
+  // excludes an unpriced member is partial — the card shows the sum
+  // WITH the dashboard's Partial badge, never a bare partial sum.
+  // This is the live-observed case: members reading "Value
+  // unavailable" while the card showed $1,320.06 as final.
+  it('marks the grouped total Partial when a settled member is unpriced (Deep Audit 4, A-N4)', async () => {
+    vi.mocked(availableFor).mockReturnValue(['btc', 'eth', 'trx', 'ton', 'sol']);
+    vi.mocked(useWallet).mockReturnValue({
+      xpubs: { eth: { xpub: 'xpub6TestWallet1234567890abcdef' } },
+      addresses: perChain([{ index: 0, address: '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7' }]),
+      vaultAddresses: perChain([] as string[]),
+      hydrating: false,
+      uiState: perChain('loaded'),
+      errors: perChain(null),
+      balances: perChain({ status: 'unavailable', reason: 'no-adapter' }),
+      history: perChain(emptyHistory),
+      vaultState: 'unlocked',
+      customTokens: [],
+      tokenBalances: {
+        'eth:0xdac17f958d2ee523a2206206994597c13d831ec7': {
+          status: 'available',
+          value: '1000000',
+        },
+        'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': {
+          status: 'available',
+          value: '2000000',
+        },
+        'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': {
+          status: 'available',
+          value: '500000',
+        },
+        'sol:es9vmfrzacermjfrf4h2fyd4kconky11mcce8benwnyb': {
+          status: 'available',
+          value: '1000000',
+        },
+      },
+      refreshTokenBalances: vi.fn(async () => {}),
+      refreshChain: vi.fn(async () => {}),
+      refreshBalances: vi.fn(async () => {}),
+      refreshHistory: vi.fn(async () => {}),
+      setSelectedChain: vi.fn(),
+    } as unknown as ReturnType<typeof useWallet>);
+    setTokenPrices({
+      status: 'ready',
+      entries: {
+        'eth:0xdac17f958d2ee523a2206206994597c13d831ec7': {
+          status: 'fresh',
+          quote: {
+            chain: 'eth',
+            assetId: 'eip155:1/erc20:0xdac17f958d2ee523a2206206994597c13d831ec7',
+            providerAssetId: 'tether',
+            usdPrice: '1',
+            providerUpdatedAtMs: Date.now(),
+            fetchedAtMs: Date.now(),
+            source: 'CoinGecko',
+          },
+        },
+      },
+    });
+    const mounted = await mountScreen('/assets/token/usdt');
+    try {
+      // Three settled-unpriced members, and the total is marked.
+      expect(mounted.div.textContent.match(/Value unavailable/g)?.length).toBe(3);
+      expect(mounted.div.textContent).not.toContain('Loading…');
+      expect(mounted.div.textContent).toContain('Partial');
+      // The $1.00 sum reads twice: the priced member row and the
+      // (Partial-marked) card total.
+      expect(mounted.div.textContent.match(/\$1\.00/g)?.length).toBe(2);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   // Deep Audit 3 (A-N1): an all-zero group totals $0.00, not
   // "Value unavailable" — the priced total is null when no member
   // contributes fiat, but every member is a genuine zero.
