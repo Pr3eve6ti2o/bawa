@@ -1528,6 +1528,12 @@ describe('evm adapter — Blockscout v2 history fallback', () => {
       expect(result.reason).toContain('429');
     }
     expect(seen.some((url) => url.includes('blockscout.com'))).toBe(false);
+    // Deep Audit 4 (A-F13): the primary fires exactly once — the
+    // adapter must not retry a 429 itself, because the caller
+    // (wallet-context fetchWithRetry) already retries up to 3x; an
+    // inner 3x retry made one failing read fire 9 identical
+    // requests (3 x 3).
+    expect(seen).toHaveLength(1);
   });
 
   it('keeps the primary error when the v2 token walk finds no match in its bounded pages', async () => {
@@ -1554,8 +1560,9 @@ describe('evm adapter — Blockscout v2 history fallback', () => {
     if (result?.status === 'error') {
       expect(result.reason).toContain('429');
     }
-    // Primary retries 3 times, then the bounded 3-page v2 walk.
-    expect(seen.filter((url) => url.includes('api.routescan.io'))).toHaveLength(3);
+    // Deep Audit 4 (A-F13): the primary fires once, then the bounded
+    // 3-page v2 walk — the primary no longer retries 3x itself.
+    expect(seen.filter((url) => url.includes('api.routescan.io'))).toHaveLength(1);
     expect(seen.filter((url) => url.includes('token-transfers'))).toHaveLength(3);
   });
 

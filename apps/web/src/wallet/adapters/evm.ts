@@ -778,8 +778,16 @@ export function createEvmAdapter(
               ? 'gnosisscan'
               : 'blockscout');
   const transport = overrides.transport ?? httpFetchTransport;
+  // Deep Audit 4 (A-F13): one attempt only. The caller
+  // (wallet-context fetchWithRetry) already retries a transient
+  // history failure up to 3x; an inner 3x retry here made one
+  // failing read fire 9 identical requests (3 x 3) and worsen the
+  // rate-limiting that triggered it. Same pattern readV2Page uses
+  // below (maxAttempts: 1). The 6 s Etherscan-V2 quota loop in
+  // fetchEtherscanCompatible is untouched — it re-calls readJson
+  // itself, so the quota retry still works.
   const readJson = (url: string, operation: string): Promise<unknown> =>
-    withRetry(() => transport.request(url), { operation });
+    withRetry(() => transport.request(url), { operation, maxAttempts: 1 });
 
   /**
    * Explorer-only chains whose history the adapter reads from Blockscout

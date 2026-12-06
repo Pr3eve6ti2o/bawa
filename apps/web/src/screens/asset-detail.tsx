@@ -42,6 +42,7 @@ import {
 } from '../wallet/tokens';
 import { canonicalTokenSymbol, formatSummedAmount } from './token-groups';
 import { Alert, AlertDescription } from '../ui/components/alert';
+import { Badge } from '../ui/components/badge';
 import { Button } from '../ui/components/button';
 import { BawaIcon } from '../ui/components/icons';
 import { Card, CardContent } from '../ui/components/card';
@@ -2012,10 +2013,19 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
   // a sum of what is priced, never a guess. Deep Audit 3 (A-N1): the
   // total also reports whether every member is a genuine zero — 0 x
   // any price is $0.00, so an all-zero group totals $0.00 instead of
-  // "Value unavailable".
+  // "Value unavailable". Deep Audit 4 (A-N4): the total also reports
+  // whether every member's fiat has SETTLED — the same rule
+  // memberValueText applies per row. A member is unsettled while its
+  // balance still loads, or while its price has not arrived yet (a
+  // price kind other than fiat/zero while the feeds are still
+  // loading); a member that settled without a price is unpriced, not
+  // unsettled — the sum then excludes it and is partial, never
+  // final-sounding.
   const pricedTotal = useMemo(() => {
     let total: number | null = null;
     let allZero = members.length > 0;
+    let anyUnsettled = false;
+    let anyUnpriced = false;
     for (const member of members) {
       const result = member.isNative
         ? fiatValueForBalance(
@@ -2038,11 +2048,22 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
               Date.now(),
             )
           : { kind: 'unavailable' as const };
-      if (result.kind === 'fiat') total = (total ?? 0) + result.minorUnits;
+      if (result.kind === 'fiat') {
+        total = (total ?? 0) + result.minorUnits;
+      } else if (result.kind === 'zero') {
+        // A genuine zero contributes $0.00; settled.
+      } else if (result.kind === 'balance-unavailable') {
+        if (member.state.status === 'loading') anyUnsettled = true;
+        else anyUnpriced = true;
+      } else if (pricesLoading) {
+        anyUnsettled = true;
+      } else {
+        anyUnpriced = true;
+      }
       if (result.kind !== 'zero') allZero = false;
     }
-    return { minorUnits: total, allZero };
-  }, [members, nativePricesState, tokenPricesState]);
+    return { minorUnits: total, allZero, anyUnsettled, anyUnpriced };
+  }, [members, nativePricesState, tokenPricesState, pricesLoading]);
 
   // Deep Audit 3 (A-N1): a member balance still loading means the
   // total is not decidable yet either — it reads as loading, not as
@@ -2172,15 +2193,35 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
                 groups theirs. Deep Audit 3 (A-N1): an all-zero group
                 totals $0.00, and a total that cannot be computed yet
                 reads as loading — "Value unavailable" is reserved for
-                a value that genuinely cannot be computed. */}
-            {pricedTotal.minorUnits !== null
-              ? `$${(pricedTotal.minorUnits / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-              : pricedTotal.allZero
-                ? '$0.00'
-                : anyMemberBalanceLoading || pricesLoading
-                  ? 'Loading…'
-                  : 'Value unavailable'}
+                a value that genuinely cannot be computed. Deep Audit
+                4 (A-N4): while any member's fiat is still unsettled
+                the card holds on "Loading…" — a sum of only the
+                priced members is partial, and a partial sum must
+                never present as the final total. */}
+            {pricedTotal.anyUnsettled
+              ? 'Loading…'
+              : pricedTotal.minorUnits !== null
+                ? `$${(pricedTotal.minorUnits / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                : pricedTotal.allZero
+                  ? '$0.00'
+                  : anyMemberBalanceLoading || pricesLoading
+                    ? 'Loading…'
+                    : 'Value unavailable'}
           </p>
+          {/* Deep Audit 4 (A-N4): once every member has settled, a
+              sum that excludes an unpriced member is partial — the
+              dashboard's Partial badge says so, next to the figure.
+              (A failed balance is named in the note below as well;
+              an unpriced-but-loaded member has no other marker.) */}
+          {!pricedTotal.anyUnsettled &&
+          pricedTotal.minorUnits !== null &&
+          pricedTotal.anyUnpriced ? (
+            <p className="pt-1">
+              <Badge size="sm" variant="secondary">
+                Partial
+              </Badge>
+            </p>
+          ) : null}
           {failedMembers.length > 0 ? (
             <p className="text-sm text-muted-foreground">
               {`· ${failedMembers.length} balance${failedMembers.length === 1 ? '' : 's'} unavailable — ${failedMembers.map((member) => chainConfig(member.chain).displayName).join(', ')} not included in the total.`}

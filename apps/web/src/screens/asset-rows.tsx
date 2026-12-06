@@ -45,6 +45,7 @@ import { AssetRow } from '../ui/components/asset-row';
 import { InlineCopyButton } from '../ui/components/inline-copy-button';
 import { Badge } from '../ui/components/badge';
 import { Button } from '../ui/components/button';
+import { NumberTicker } from '../ui/components/number-ticker';
 import type { ChainId } from '../engine/boundary';
 import { ChainLogo, TokenLogo } from './token-logo';
 
@@ -1681,6 +1682,18 @@ interface AssetRowsProps {
    * undefined (the marker then follows the rows alone, as before).
    */
   heroUpdating?: boolean;
+  /**
+   * Deep Audit 4 (E-F4 unification, Option A): the watched-side total
+   * the dashboard already computed for the hero (settled watchPart, or
+   * the progressive part while loading). The Watch-only section total
+   * renders this through the same NumberTicker as the hero, so the two
+   * figures paint identically. Null is a real value from the
+   * dashboard — "hold the section total until the hero's first figure
+   * settles, so both tickers mount in the same commit with the same
+   * target" — and renders no total; undefined — the Assets screen,
+   * which has no hero — keeps the section's own allocation sum.
+   */
+  watchTotalMinorUnits?: number | null;
 }
 
 /**
@@ -1759,6 +1772,7 @@ export function AssetRows({
   hideBalance: hideBalanceProp,
   hideLockedUnlock,
   heroUpdating,
+  watchTotalMinorUnits,
 }: AssetRowsProps) {
   const wallet = useWallet();
   // H1 (S1 H3): the persisted eye-toggle value (dashboard.tsx keeps
@@ -2375,6 +2389,17 @@ export function AssetRows({
         ) : null}
       </>
     ) : null;
+  // Deep Audit 4 (E-F4 unification, Option A): the section total is
+  // the dashboard's watched-side total when it passes one — the same
+  // target the hero animates through — and the section's own
+  // allocation sum otherwise (the Assets screen has no hero). Null
+  // is the dashboard's hold ("no total yet"), not a fallback: it
+  // renders nothing, so the section total mounts in the same commit
+  // as the hero figure instead of at an earlier, lower target.
+  const watchSectionTotalMinorUnits =
+    watchTotalMinorUnits === undefined
+      ? watchAllocation.totalMinorUnits
+      : watchTotalMinorUnits;
   // State B only: the watched wallet's allocation has nowhere else
   // to live — the watch section above is null there, and the main
   // rows below it are the watched wallet itself.
@@ -2383,9 +2408,9 @@ export function AssetRows({
       <section aria-label="Watch-only allocation" className="border-b border-border pb-4">
         <div className="flex flex-wrap items-center justify-between gap-2 px-4">
           <h3 className="text-base font-semibold text-ink">Watch-only</h3>
-          {watchAllocation.totalMinorUnits > 0 ? (
+          {watchSectionTotalMinorUnits !== null && watchSectionTotalMinorUnits > 0 ? (
             <p className="text-base font-semibold text-ink">
-              {hideBalance ? '••••••' : formatFiatUSD(watchAllocation.totalMinorUnits)}
+              {hideBalance ? '••••••' : <NumberTicker text={formatFiatUSD(watchSectionTotalMinorUnits)} />}
               {/* Deep Audit 2 (E-F4): the card total looked final
                   while balances were still loading — the hero said
                   "Updating balances…" but this total did not.
@@ -2409,9 +2434,9 @@ export function AssetRows({
       <section aria-label="Watch-only balances" className="border-b border-border pb-4">
         <div className="flex flex-wrap items-center justify-between gap-2 px-4">
           <h3 className="text-base font-semibold text-ink">Watch-only</h3>
-          {watchAllocation.totalMinorUnits > 0 ? (
+          {watchSectionTotalMinorUnits !== null && watchSectionTotalMinorUnits > 0 ? (
             <p className="text-base font-semibold text-ink">
-              {hideBalance ? '••••••' : formatFiatUSD(watchAllocation.totalMinorUnits)}
+              {hideBalance ? '••••••' : <NumberTicker text={formatFiatUSD(watchSectionTotalMinorUnits)} />}
               {/* Deep Audit 3 (E-F4): same as the allocation card
                   above — the marker follows the hero's updating
                   state as well as the rows' loading state. */}

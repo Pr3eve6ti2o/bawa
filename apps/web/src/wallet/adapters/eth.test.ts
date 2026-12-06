@@ -174,21 +174,32 @@ describe('eth adapter — history retry (item 2)', () => {
     },
   ];
 
-  it('retries a transient 503 and then succeeds', async () => {
+  // Deep Audit 4 (A-F13): the adapter does NOT retry a transient
+  // 503 itself. The history path has ONE retry budget, owned by the
+  // caller (wallet-context fetchWithRetry, 3x — pinned in
+  // wallet-context-history-cache.test.tsx); an inner 3x retry here
+  // made one failing read fire 9 identical requests (3 x 3) on a
+  // dashboard load. The adapter fires once and surfaces the
+  // transient error so the caller can retry it — the retry-then-
+  // succeed case lives at the caller layer, not here. The explorer
+  // base override disables the Blockscout v2 fallback, so the count
+  // below is the primary read alone.
+  it('does not retry a transient 503 itself — one attempt, error surfaces for the caller (Deep Audit 4, A-F13)', async () => {
     const fetchMock = mockFetchRawSequence([
-      http503(),
       http503(),
       okBlockscout(ONE_TX),
     ]);
-    const adapter = createEthAdapter({ client: mockClient() });
+    const adapter = createEthAdapter({
+      client: mockClient(),
+      explorerBaseUrl: 'https://routescan.io',
+    });
     const result = await adapter.getHistory(ADDRESS);
-    expect(result.status).toBe('ok');
-    if (result.status === 'ok') {
-      expect(result.data).toHaveLength(1);
-      expect(result.data[0]?.hash).toBe('0xout');
+    expect(result.status).toBe('error');
+    if (result.status === 'error') {
+      expect(result.reason).toContain('503');
     }
-    // 3 attempts: the two 503s were retried, not lost.
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    // One attempt: the 200 queued behind the 503 is never reached.
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('does not retry a terminal 404', async () => {

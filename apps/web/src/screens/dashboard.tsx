@@ -802,6 +802,28 @@ export function DashboardScreen() {
           minorUnits: 0,
         })
       : combineTotals(progressiveVaultPart, progressiveWatchPart);
+  // Deep Audit 4 (E-F4 unification, Option A): the watched-side
+  // total the Watch-only section below renders — the SAME target the
+  // hero uses for its watched part, so the two figures paint
+  // identically through the same NumberTicker instead of the section
+  // re-summing the rows a commit behind the hero. Settled: watchPart
+  // (or the selected watched wallet's own total, when one is
+  // selected); loading: the progressive part. Null only when there
+  // is no watched side at all, and then no watch section renders.
+  const viewedWatchTotalMinorUnits: number | null =
+    selectedWatchAddress !== undefined
+      ? viewedHeroLoading
+        ? (progressiveWatchedWalletTotal?.minorUnits ??
+          progressiveWatchPart?.minorUnits ??
+          null)
+        : (watchedWalletTotals
+            .get(selectedWatchAddress.toLowerCase())
+            ?.minorUnits ??
+          watchPart?.minorUnits ??
+          null)
+      : viewedHeroLoading
+        ? (progressiveWatchPart?.minorUnits ?? null)
+        : (watchPart?.minorUnits ?? null);
   // The progressive hero shows once at least one VIEWED native
   // balance has landed (available/zero) — a token-only settle does
   // not count, and a subset that totals to Unavailable (nothing
@@ -1116,6 +1138,21 @@ export function DashboardScreen() {
   // The toggle masks a real total only; "Unavailable" stays visible so
   // a missing total is never disguised as a hidden one.
   const heroText = isLocked ? 'Locked' : hideBalance && hero.text !== 'Unavailable' ? '••••••' : hero.text;
+  // Deep Audit 4 (A-N5): the hero figure wraps mid-number at 390 px
+  // once the formatted total passes ~12 digits ($58,223,251,379.56
+  // wrapped across 3 lines, splitting the cents). Shrink the figure
+  // by total length, down the display scale's own smaller steps, so
+  // the whole number fits on one line — never below the 20px
+  // title-sm floor. Non-numeric figures (Locked, ••••••,
+  // Unavailable) are short and keep the full display size.
+  const heroFigureSizeClass =
+    heroText.length >= 23
+      ? 'text-title-sm'
+      : heroText.length >= 19
+        ? 'text-title-md'
+        : heroText.length >= 15
+          ? 'text-title-lg'
+          : 'text-display-lg';
 
   // Watch-only display programme: the hero address follows the
   // switcher — the vault's address, the selected watched address, or
@@ -1434,7 +1471,7 @@ export function DashboardScreen() {
           </p>
         ) : (
           <>
-            <p className="break-words tabular-nums text-display-lg font-bold tracking-tight text-ink"><NumberTicker text={heroText} /></p>
+            <p data-hero-total="true" className={`break-words tabular-nums ${heroFigureSizeClass} font-bold tracking-tight text-ink`}><NumberTicker text={heroText} /></p>
             {hero.isPartial && (
               <p className="pt-1">
                 <Badge size="sm" variant="secondary">Partial</Badge>
@@ -1766,7 +1803,19 @@ export function DashboardScreen() {
                       Devnet: 4 test networks only. No total — test tokens have no value. Prices below are live market prices.
                     </p>
                   )}
-                  <AssetRows hideLockedUnlock hideZero={hideZero} hideBalance={hideBalance} onShowAll={() => setHideZero(false)} prices={pricesState.entries} pricesNowMs={Date.now()} pricesLoading={pricesLoading} tokenPrices={tokenPricesState.entries} tokenPricesNowMs={Date.now()} tokenPricesLoading={tokenPricesLoading} heroUpdating={viewedHeroLoading} walletFilter={viewingVaultOnly ? 'vault' : selectedWatchAddress !== undefined ? { kind: 'watch', address: selectedWatchAddress } : 'all'} onRefreshPrices={() => { refreshPrices(); refreshTokenPrices(); }} />
+                  {/* Deep Audit 4 (E-F4 unification, Option A): the
+                      section total is the dashboard's watched-side
+                      total (see viewedWatchTotalMinorUnits), held at
+                      null until the hero has settled its first
+                      figure — both tickers then mount in the same
+                      commit with the same target. Without the hold,
+                      the section ticker could mount at an earlier,
+                      lower target than the hero ticker, and each
+                      ticker restarting from its own displayed value
+                      (DA-128c) preserves that gap for the whole load
+                      burst — the $2,369 mid-load divergence seen in
+                      one 1280 probe run. */}
+                  <AssetRows hideLockedUnlock hideZero={hideZero} hideBalance={hideBalance} onShowAll={() => setHideZero(false)} prices={pricesState.entries} pricesNowMs={Date.now()} pricesLoading={pricesLoading} tokenPrices={tokenPricesState.entries} tokenPricesNowMs={Date.now()} tokenPricesLoading={tokenPricesLoading} heroUpdating={viewedHeroLoading} watchTotalMinorUnits={hasSettledHero ? viewedWatchTotalMinorUnits : null} walletFilter={viewingVaultOnly ? 'vault' : selectedWatchAddress !== undefined ? { kind: 'watch', address: selectedWatchAddress } : 'all'} onRefreshPrices={() => { refreshPrices(); refreshTokenPrices(); }} />
                 </Card>
               </>
             ) : (

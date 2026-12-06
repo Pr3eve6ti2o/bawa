@@ -561,7 +561,30 @@ describe('dashboard screen', () => {
     const mounted = await mountScreen();
     try {
       expect(mounted.div.querySelector('[aria-label="Loading balances"]')).not.toBeNull();
-      expect(mounted.div.querySelector('.text-display-lg')).toBeNull();
+      expect(mounted.div.querySelector('[data-hero-total]')).toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  // Deep Audit 4 (A-N5): a very large total shrinks the hero figure
+  // instead of wrapping mid-number — 1,000,000 BTC at the stubbed
+  // $62,683 is $62,683,000,000.00 (18 characters), which wrapped
+  // across 3 lines at the full display size on a 390 px phone.
+  it('shrinks the hero figure for a very large total instead of wrapping it (Deep Audit 4, A-N5)', async () => {
+    setWallet(
+      balancesFor({
+        btc: { status: 'available', value: '100000000000000' },
+      }),
+    );
+    const mounted = await mountScreen();
+    try {
+      await waitForHeroAmount(mounted, '$62,683,000,000.00');
+      expect(heroAmount(mounted)).toBe('$62,683,000,000.00');
+      const figure = mounted.div.querySelector('[data-hero-total]');
+      expect(figure).not.toBeNull();
+      expect(figure?.className).toContain('text-title-lg');
+      expect(figure?.className).not.toContain('text-display-lg');
     } finally {
       await mounted.cleanup();
     }
@@ -1094,8 +1117,10 @@ describe('dashboard screen', () => {
 
   // The hero total element (the big display figure), so a test can assert
   // on the hero alone without the asset rows' fiat values interfering.
+  // Selected by its data attribute, not its size class — Deep Audit 4
+  // (A-N5) shrinks the figure for very long totals, so the class varies.
   function heroAmount(mounted: { div: HTMLDivElement }): string | null {
-    return mounted.div.querySelector('.text-display-lg')?.textContent ?? null;
+    return mounted.div.querySelector('[data-hero-total]')?.textContent ?? null;
   }
 
   // Hero-switcher fix: the switcher is a borderless button opening a
