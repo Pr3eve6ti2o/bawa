@@ -765,4 +765,35 @@ describe('security settings screen', () => {
       await mounted.cleanup();
     }
   });
+
+  it('offers a show/hide toggle on every password field (Deep Audit 2, C U1)', async () => {
+    setWallet('unlocked');
+    const mounted = await mountScreen();
+    try {
+      const toggles = [...mounted.div.querySelectorAll('button')].filter(
+        (candidate) =>
+          // The API key section has its own "Show API key" toggle —
+          // password toggles end in "password".
+          (candidate.getAttribute('aria-label')?.startsWith('Show ') &&
+            candidate.getAttribute('aria-label')?.endsWith('password')) ??
+          false,
+      );
+      // Change form (current, new, confirm) + remove form (current).
+      expect(toggles.length).toBe(4);
+      const current = mounted.div.querySelector(
+        '#change-current-password',
+      ) as HTMLInputElement;
+      expect(current.type).toBe('password');
+      await act(async () => {
+        toggles[0].click();
+      });
+      expect(
+        (mounted.div.querySelector('#change-current-password') as HTMLInputElement)
+          .type,
+      ).toBe('text');
+      expect(toggles[0].getAttribute('aria-label')).toBe('Hide current password');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
 });

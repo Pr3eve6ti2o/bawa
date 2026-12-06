@@ -35,6 +35,40 @@ const MIN_PASSWORD_LENGTH = 8;
 // one short line: it no longer duplicates Welcome (P0 cut it there),
 // so the facts stay and the essay goes. Single column at every width;
 // rows are 12px vertical / 16px horizontal (plan §c).
+// Deep Audit 2 (C U1): show/hide toggle for a password field —
+// the same pattern as the lock screen, so a mistyped password can
+// be checked before submitting.
+function PasswordVisibilityToggle({
+  shown,
+  onToggle,
+  label,
+  disabled,
+}: {
+  shown: boolean;
+  onToggle: () => void;
+  /** The field this toggle shows, e.g. "current password". */
+  label: string;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={shown}
+      aria-label={shown ? `Hide ${label}` : `Show ${label}`}
+      title={shown ? `Hide ${label}` : `Show ${label}`}
+      onClick={onToggle}
+      disabled={disabled}
+      className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-flat-sm border border-ink bg-paper text-ink"
+    >
+      {shown ? (
+        <BawaIcon name="eye-off" className="size-5" aria-hidden="true" />
+      ) : (
+        <BawaIcon name="eye" className="size-5" aria-hidden="true" />
+      )}
+    </button>
+  );
+}
+
 export function SecuritySettingsScreen() {
   const {
     vaultState,
@@ -51,6 +85,10 @@ export function SecuritySettingsScreen() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  // Deep Audit 2 (C U1): show/hide for each password field.
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [changeError, setChangeError] = useState<string | null>(null);
   // L-1: which field the change error is about — "New passwords do
   // not match" is about the new/confirm fields, never the current
@@ -62,6 +100,8 @@ export function SecuritySettingsScreen() {
   const [changeSuccess, setChangeSuccess] = useState<string | null>(null);
   const [isChanging, setIsChanging] = useState(false);
   const [removePassword, setRemovePassword] = useState("");
+  // Deep Audit 2 (C U1): show/hide for the remove form's field.
+  const [showRemovePassword, setShowRemovePassword] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [removeSuccess, setRemoveSuccess] = useState<string | null>(null);
   const [isRemoving, setIsRemoving] = useState(false);
@@ -273,18 +313,27 @@ export function SecuritySettingsScreen() {
                   <Label htmlFor="change-current-password">
                     Current password
                   </Label>
-                  <Input
-                    id="change-current-password"
-                    type="password"
-                    autoComplete="current-password"
-                    value={currentPassword}
-                    onChange={(event) => setCurrentPassword(event.target.value)}
-                    disabled={isChanging}
-                    aria-invalid={changeErrorField === 'current'}
-                    aria-describedby={
-                      changeErrorField === 'current' ? "change-password-error" : undefined
-                    }
-                  />
+                  <div className="flex items-center gap-2">
+                    <Input
+                      id="change-current-password"
+                      type={showCurrentPassword ? "text" : "password"}
+                      autoComplete="current-password"
+                      value={currentPassword}
+                      onChange={(event) => setCurrentPassword(event.target.value)}
+                      disabled={isChanging}
+                      aria-invalid={changeErrorField === 'current'}
+                      aria-describedby={
+                        changeErrorField === 'current' ? "change-password-error" : undefined
+                      }
+                      className="min-w-0 flex-1"
+                    />
+                    <PasswordVisibilityToggle
+                      shown={showCurrentPassword}
+                      onToggle={() => setShowCurrentPassword((current) => !current)}
+                      label="current password"
+                      disabled={isChanging}
+                    />
+                  </div>
                 </div>
               )}
 
@@ -292,39 +341,57 @@ export function SecuritySettingsScreen() {
                 <Label htmlFor="change-new-password">
                   {vaultHasPassword ? "New password" : "Password"}
                 </Label>
-                <Input
-                  id="change-new-password"
-                  type="password"
-                  autoComplete="new-password"
-                  value={newPassword}
-                  onChange={(event) => setNewPassword(event.target.value)}
-                  disabled={isChanging}
-                  // L-1: a too-short new password marks this field.
-                  aria-invalid={changeErrorField === 'new'}
-                  aria-describedby={
-                    changeErrorField === 'new' ? "change-password-error" : undefined
-                  }
-                />
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="change-new-password"
+                    type={showNewPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    value={newPassword}
+                    onChange={(event) => setNewPassword(event.target.value)}
+                    disabled={isChanging}
+                    // L-1: a too-short new password marks this field.
+                    aria-invalid={changeErrorField === 'new'}
+                    aria-describedby={
+                      changeErrorField === 'new' ? "change-password-error" : undefined
+                    }
+                    className="min-w-0 flex-1"
+                  />
+                  <PasswordVisibilityToggle
+                    shown={showNewPassword}
+                    onToggle={() => setShowNewPassword((current) => !current)}
+                    label="new password"
+                    disabled={isChanging}
+                  />
+                </div>
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="change-confirm-password">
                   Confirm new password
                 </Label>
-                <Input
-                  id="change-confirm-password"
-                  type="password"
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  onChange={(event) => setConfirmPassword(event.target.value)}
-                  disabled={isChanging}
-                  // L-1: a mismatch marks the confirm field, not the
-                  // current password.
-                  aria-invalid={changeErrorField === 'confirm'}
-                  aria-describedby={
-                    changeErrorField === 'confirm' ? "change-password-error" : undefined
-                  }
-                />
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="change-confirm-password"
+                    type={showConfirmPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(event) => setConfirmPassword(event.target.value)}
+                    disabled={isChanging}
+                    // L-1: a mismatch marks the confirm field, not the
+                    // current password.
+                    aria-invalid={changeErrorField === 'confirm'}
+                    aria-describedby={
+                      changeErrorField === 'confirm' ? "change-password-error" : undefined
+                    }
+                    className="min-w-0 flex-1"
+                  />
+                  <PasswordVisibilityToggle
+                    shown={showConfirmPassword}
+                    onToggle={() => setShowConfirmPassword((current) => !current)}
+                    label="confirm password"
+                    disabled={isChanging}
+                  />
+                </div>
               </div>
 
               {changeError && (
@@ -373,18 +440,27 @@ export function SecuritySettingsScreen() {
                 <Label htmlFor="remove-current-password">
                   Current password
                 </Label>
-                <Input
-                  id="remove-current-password"
-                  type="password"
-                  autoComplete="current-password"
-                  value={removePassword}
-                  onChange={(event) => setRemovePassword(event.target.value)}
-                  disabled={isRemoving}
-                  aria-invalid={removeError !== null}
-                  aria-describedby={
-                    removeError ? "remove-password-error" : undefined
-                  }
-                />
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="remove-current-password"
+                    type={showRemovePassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    value={removePassword}
+                    onChange={(event) => setRemovePassword(event.target.value)}
+                    disabled={isRemoving}
+                    aria-invalid={removeError !== null}
+                    aria-describedby={
+                      removeError ? "remove-password-error" : undefined
+                    }
+                    className="min-w-0 flex-1"
+                  />
+                  <PasswordVisibilityToggle
+                    shown={showRemovePassword}
+                    onToggle={() => setShowRemovePassword((current) => !current)}
+                    label="current password"
+                    disabled={isRemoving}
+                  />
+                </div>
               </div>
 
               {removeError && (

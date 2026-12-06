@@ -189,6 +189,36 @@ describe('lock screen', () => {
     }
   });
 
+  it('offers a show/hide toggle for the unlock password (Deep Audit 2, C U1)', async () => {
+    setWallet('locked', async () => {});
+    const mounted = await mountScreen();
+    try {
+      const input = mounted.div.querySelector(
+        '#lock-password',
+      ) as HTMLInputElement;
+      expect(input.type).toBe('password');
+      const toggle = [...mounted.div.querySelectorAll('button')].find(
+        (candidate) => candidate.getAttribute('aria-label') === 'Show password',
+      ) as HTMLButtonElement;
+      expect(toggle).not.toBeUndefined();
+      await act(async () => {
+        toggle.click();
+      });
+      expect(
+        (mounted.div.querySelector('#lock-password') as HTMLInputElement).type,
+      ).toBe('text');
+      expect(toggle.getAttribute('aria-label')).toBe('Hide password');
+      await act(async () => {
+        toggle.click();
+      });
+      expect(
+        (mounted.div.querySelector('#lock-password') as HTMLInputElement).type,
+      ).toBe('password');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('shows the generic fallback and clears the field when unlock resolves false (Lane G1, ER03)', async () => {
     // The fallback copy was reachable only when unlockVault resolved
     // false (handleSubmit throws the false result, vaultErrorMessage

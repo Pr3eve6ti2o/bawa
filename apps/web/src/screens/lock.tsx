@@ -9,6 +9,7 @@ import {
 } from "../ui/components/card";
 import { Input } from "../ui/components/input";
 import { Label } from "../ui/components/label";
+import { BawaIcon } from "../ui/components/icons";
 import {
   humanReasonMessage,
   useWallet,
@@ -201,6 +202,10 @@ export function LockScreen() {
   const navigate = useNavigate();
 
   const [password, setPassword] = useState("");
+  // Deep Audit 2 (C U1): show/hide toggle for the unlock password,
+  // so a mistyped password can be checked before submitting (the
+  // API key section already has this pattern).
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isUnlocking, setIsUnlocking] = useState(false);
 
@@ -354,20 +359,48 @@ export function LockScreen() {
               >
                 <div style={{ display: "grid", gap: "0.5rem" }}>
                   <Label htmlFor="lock-password">Password</Label>
-                  <Input
-                    id="lock-password"
-                    name="password"
-                    type="password"
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(event) =>
-                      setPassword(event.currentTarget.value)
-                    }
-                    aria-describedby={error !== null ? "lock-error" : undefined}
-                    disabled={isUnlocking}
-                    required
-                    autoFocus
-                  />
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                    <Input
+                      id="lock-password"
+                      name="password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(event) =>
+                        setPassword(event.currentTarget.value)
+                      }
+                      aria-describedby={error !== null ? "lock-error" : undefined}
+                      disabled={isUnlocking}
+                      required
+                      autoFocus
+                      className="min-w-0 flex-1"
+                    />
+                    <button
+                      type="button"
+                      aria-pressed={showPassword}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      title={showPassword ? "Hide password" : "Show password"}
+                      onClick={() => setShowPassword((current) => !current)}
+                      disabled={isUnlocking}
+                      style={{
+                        display: "flex",
+                        minHeight: "44px",
+                        minWidth: "44px",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        borderRadius: "10px",
+                        border: "1px solid var(--bawa-ink)",
+                        background: "var(--bawa-paper)",
+                        color: "var(--bawa-ink)",
+                      }}
+                    >
+                      {showPassword ? (
+                        <BawaIcon name="eye-off" className="size-5" aria-hidden="true" />
+                      ) : (
+                        <BawaIcon name="eye" className="size-5" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
                 </div>
 
                 {error !== null && <UnlockError message={error} />}
