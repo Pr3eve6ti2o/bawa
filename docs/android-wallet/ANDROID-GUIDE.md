@@ -38,7 +38,29 @@ _How-to guide. Read from top to bottom on your first pass._
 > - **Sections E (Vault and backup) and G (Send and signing) are DRAFTS** describing unbuilt features. They are kept, labelled as drafts, so the design intent is not lost — but nothing in them is built, verified, or safe to follow as a build procedure. The same applies to the 4.9.2 source-build procedure in section C, superseded by the shipped 4.8.4 AAR.
 > - **Honesty kept:** the procedures in this guide were never executed end to end. The on-device fixture gate has still never run (correction 2026-12-01, Phase 4 Lane 4E: it has since run on-device and PASSED — Phase 1C, emulator AVD p1c); wallet creation, restore and testnet spend have still not been exercised end to end on Android.
 
+## Who this guide is for
+
+This guide is for a reader who builds the Bawa Android wallet — read from top to bottom on your first pass. After reading it you will be able to pick a starting point, work through the scope and boundaries, set up the prerequisites and toolchain, build the Core AAR from source, integrate the engine, build the vault and backup (draft), wire connectivity, send and sign (draft), meet the UI contract, test, document security, deploy, and recover by symptom — and you will know what is implemented versus unimplemented, and what is still open.
+
+**What ships.** The shipped Android app is watch-only (A-01): no on-device wallet creation, no vault, no send, no biometrics. The shipped AAR is Trust Wallet Core 4.8.4 (A-02). The repository direction is mainnet-first (ADR-0003); the shipped app's data layer covers 87 mainnet chains plus 4 testnets (A-03). This guide's testnet-only language describes the 2026-11-08 demonstration scope (Bitcoin testnet4, Ethereum Sepolia, TRON Nile, TON testnet), not the shipped app. Sections E (Vault and backup) and G (Send and signing) are DRAFTS describing unbuilt features — kept, labelled as drafts, so the design intent is not lost, but nothing in them is built, verified, or safe to follow as a build procedure. The same applies to the 4.9.2 source-build procedure in section C, superseded by the shipped 4.8.4 AAR. Read the status blocks above with this guide: they state what has changed since the 2026-11-08 verification record.
+
+**Verification status.** Partially verified — sections A to K rewritten and checked first-hand on 8 November 2026; the procedures they specify have not been executed end to end. Last updated 2026-12-02.
+
+**Scope.** Sections A–L plus the consolidated open-items register and the appendix: scope and boundaries, prerequisites and toolchain, building the Core AAR, engine integration, vault and backup (draft), connectivity, send and signing (draft), UI contract, testing, security documentation, deployment, and recovery by symptom. Read section A first, then jump to the section you need; you must still pass the fixture gate in D.7 before any wallet action.
+
+## Terminology
+
+- **Watch-only:** the shipped app — it derives and shows addresses and balances, but cannot create a wallet on-device, hold a vault, or send.
+- **AAR:** the Android archive — the Trust Wallet Core library built from source (shipped: 4.8.4, built in Step 4, `f9f312b`).
+- **Fixture gate (D.7):** the mandatory offline check that the engine reproduces the published fixtures — pass it before any wallet action.
+- **Draft (sections E and G):** design intent for unbuilt features — not a build procedure.
+- **Warning convention:** throughout this guide, each warning explains what could go wrong, tells you what to do to avoid it, then gives a check or recovery step to confirm the action worked.
+
+
+Next: Pick a starting point.
 ## Pick a starting point
+
+In this section you will find Pick a starting point.
 
 Read from top to bottom on your first pass. If you're building and only need one part, read section A first, then jump to that section; you must still pass the fixture gate in D.7 before any wallet action.
 
@@ -46,7 +68,11 @@ Read from top to bottom on your first pass. If you're building and only need one
 
 Throughout this guide, each warning explains what could go wrong, tells you what to do to avoid it, then gives a check or recovery step to confirm the action worked.
 
+
+Next: Contents.
 ## Contents
+
+In this section you will find Contents.
 
 - **A. Scope and boundaries** — Review what this testnet-only guide builds, the four testnets it covers, the boundary you must preserve, the claims the wallet must never make and the repository baseline.
 - **B. Prerequisites and toolchain** — Verify the JDKs, Android SDK, native toolchain, Core pin, Gradle and the wrapper, and project setup in one ordered pass.
@@ -65,14 +91,22 @@ Throughout this guide, each warning explains what could go wrong, tells you what
 - **Improve this guide / Need help?**
 - **Prose credit**
 
+
+Next: Routes into this guide.
 ## Routes into this guide
+
+In this section you will find Routes into this guide.
 
 Use Kotlin for the Android route. (Update 2026-11-28, docs-audit-b: complete sample applications now exist to link — the web starter in `apps/web` (Vite 8, 25 routes in `apps/web/src/app/app.tsx` at main `0a1963f2` — 23 leaf screen routes plus the layout parent and the catch-all; `apps/web/src/screens/` holds 36 non-test `.tsx` files) and the Android starter in `apps/android` (Gradle build + debug APK; Step 4 APK 133,308,894 bytes, f9f312b). Wallet creation, restore and testnet spend in them still have not been exercised end to end — OI-031.) (Count corrected 2026-12-02, fix-audit-2 Lane B: was "19 screens"; the route count is the definition used here.)
 
 - Use the Bawa repository `Pr3eve6ti2o/bawa`, pinned at `75429bb9b7ce3875904e94e24547d7f987b9334e`, as the engine reference. (Pin updated 2026-11-29, bughunt fix-phase Lane D (docs) — was `0b787f8af5807fc44fe401cf61edd59db921ba15`, the 2026-11-29 polish-programme tip; the 2026-11-08 validation pin was `e3b65fb832db287fdc8d54794980dd0b3456cc12`.)
 - The validation draft is a local-only, unpushed Android project that has never produced a Gradle build, an APK or a device run.
 
+
+Next: A. Scope and boundaries.
 ## A. Scope and boundaries
+
+In this section you will find A. Scope and boundaries.
 
 ### A.1 Scope and responsibilities
 
@@ -192,7 +226,11 @@ flowchart LR
     G --> V
 ```
 
+
+Next: B. Prerequisites and toolchain.
 ## B. Prerequisites and toolchain
+
+In this section you will find B. Prerequisites and toolchain.
 
 Work through this section as one ordered verification pass against the pins in B.1, in order, and record the full version output of every tool in the build record.
 
@@ -893,7 +931,11 @@ This is a toolchain sign-off, not permission to enable the wallet.
 - [CMake](https://cmake.org/cmake/help/latest/manual/cmake.1.html)
 - [Git revision parsing](https://git-scm.com/docs/git-rev-parse)
 
+
+Next: C. Building the Core AAR from source.
 ## C. Building the Core AAR from source
+
+In this section you will find C. Building the Core AAR from source.
 
 > **Shipped-app note (2026-12-01, DA fix programme (hands-on, 0 Sol calls)).** The shipped Android app uses the prebuilt 4.8.4 AAR (`apps/android/core/libs/wallet-core-4.8.4.aar`, Step 4 `f9f312b`) — do **not** build the app against the 4.9.2 source pin below. The 4.9.2 source-build procedure in this section is retained as the 2026-11-08 testnet demonstration record only.
 
@@ -1433,7 +1475,11 @@ Before using the build in the wallet, complete these confirmations:
 - [Android SDK Manager documentation](https://developer.android.com/tools/sdkmanager)
 - [GitHub Docs: Gradle registry guidance](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-gradle-registry)
 
+
+Next: D. Engine integration.
 ## D. Engine integration
+
+In this section you will find D. Engine integration.
 
 > **Correction (2026-11-30, external-audit fix A-02).** This section's 4.9.2 prescription is superseded for the shipped app: the engine actually shipped is Trust Wallet Core **4.8.4** (`apps/android/core/libs/wallet-core-4.8.4.aar`, Step 4 `f9f312b`; `CoreWalletEngine.kt` compiles against the real 4.8.4 AAR and its header records the 4.8.4 API surface). Read "4.9.2" below as the 2026-11-08 demonstration record, not the shipped pin. The 4.9.3 repository pin is the CLI/web tooling pin, not an Android AAR. Note also that the sentence below ("Signing exists only in the built apps, via Trust Wallet Core 4.9.2") is a draft claim: the `:core` engine exposes signing, but no screen in the shipped watch-only app calls it — see the section G banner.
 
@@ -1793,7 +1839,11 @@ Native deletion is not a promise of complete secret erasure. Clear temporary mut
 - [Trust Wallet Core AnySigner interface](https://github.com/trustwallet/wallet-core/blob/4.9.2/include/TrustWalletCore/TWAnySigner.h)
 - [Trust Wallet Core HDWallet header](https://github.com/trustwallet/wallet-core/blob/4.9.2/include/TrustWalletCore/TWHDWallet.h)
 
+
+Next: E. Vault and backup.
 ## E. Vault and backup
+
+In this section you will find E. Vault and backup.
 
 > **DRAFT — UNBUILT FEATURE (2026-11-30, external-audit fix A-01).** This section describes a vault that does not exist in the shipped app. The app is watch-only: there is no `VaultEnvelope.kt`, no Android Keystore usage, no `EncryptedSharedPreferences` and no `BiometricPrompt` anywhere in `apps/android`, and no screen wires `CoreWalletEngine.createWallet`. The `:core` engine exposes creation only on the condition that "the caller seals it in the vault" — and there is no vault to seal it into. Per the B-3 decision (DECISIONS §71), on-device wallet creation stays `NOT_SUPPORTED` for `android-wallet`. Do NOT follow this section as a build procedure, and do NOT build a vault on Android without a separate, owner-approved product decision. This section is kept, labelled as a draft, so the design intent is not lost. Its procedures were never executed end to end.
 
@@ -1962,7 +2012,11 @@ The seed bundle format carries a version. Record that format version at creation
 
 Sections F to K follow in the companion part of this guide: connectivity (F), send and signing (G), the UI contract (H), testing (I), security (J), and release (K), followed by the single open-items register and the optional UI-template appendix. The credit block sits at the very bottom of the assembled guide, after section K.
 
+
+Next: F — Connectivity.
 ## F — Connectivity
+
+In this section you will find F — Connectivity.
 
 Last updated: 2026-11-08.
 
@@ -2745,7 +2799,11 @@ Until then, treat this as a testnet guide for a testnet wallet. TESTNET-only doe
 - [Toncenter API reference](https://toncenter.com/api/v2/) — checked 2026-11-08.
 - [TEP-0074 — jettons standard](https://github.com/ton-blockchain/TEPs/blob/master/text/0074-jettons-standard.md) — checked 2026-11-08.
 
+
+Next: G — Send and signing.
 ## G — Send and signing
+
+In this section you will find G — Send and signing.
 
 > **DRAFT — UNBUILT FEATURE (2026-11-30, external-audit fix A-01).** This section describes send and signing flows that do not exist in the shipped Android app. The app is watch-only: it has no send screen, no transaction construction, and no screen calls `CoreWalletEngine.signFrozenPayload`. The `:core` engine does expose a signing entry point through `AnySigner`, but nothing in the app calls it, and signing from the app would require the vault that section E shows does not exist. Do NOT follow this section as a build procedure, and do NOT build send/signing on Android without a separate, owner-approved product decision. This section is kept, labelled as a draft, so the design intent is not lost. Its procedures were never executed end to end — no testnet spend has ever been made from the Android app.
 >
@@ -3013,7 +3071,11 @@ As of 2026-11-08, Bawa contains no transaction construction or signing implement
 - [EIP-1559](https://eips.ethereum.org/EIPS/eip-1559) — transaction format, signing payload and fee caps. Check date: 2026-11-08.
 - [Wallet Core 4.9.2](https://github.com/trustwallet/wallet-core/tree/4.9.2) — source tree for the 4.9.2 pin. Check date: 2026-11-08.
 
+
+Next: H — UI contract.
 ## H — UI contract
+
+In this section you will find H — UI contract.
 
 Repository pin: `e3b65fb832db287fdc8d54794980dd0b3456cc12` (Doc 1, section 4, 'Clone and verify the commit').
 
@@ -3421,7 +3483,11 @@ Apply the shared contract boundaries throughout. Treat the cited methods as draf
 - Android Developers: [Clipboard handling](https://developer.android.com/develop/ui/views/touch-and-input/copy-paste) — checked 2026-11-08.
 - Android Developers: [Auto Backup](https://developer.android.com/guide/topics/data/autobackup) — checked 2026-11-08.
 
+
+Next: I — Testing.
 ## I — Testing
+
+In this section you will find I — Testing.
 
 Use the shared test taxonomy in the repo guide (§11). Treat this section as the Android platform slice: harness instructions, execution procedures and environment-specific cases mapped to that taxonomy.
 
@@ -4187,7 +4253,11 @@ Mark every unvisited surface, missing device pass or untested lifecycle path **O
 - [TRON network documentation](https://developers.tron.network/docs/networks) — checked 2026-11-08.
 - [Android instrumented testing](https://developer.android.com/training/testing/instrumented-tests) — checked 2026-11-08.
 
+
+Next: J — Security documentation.
 ## J — Security documentation
+
+In this section you will find J — Security documentation.
 
 Repository pin: `e3b65fb832db287fdc8d54794980dd0b3456cc12` (Doc 1, section 4, 'Clone and verify the commit').
 
@@ -4724,7 +4794,11 @@ Changing the vault unlock passphrase cannot protect funds controlled by an expos
 - NIST: [SP 800-38D — GCM](https://csrc.nist.gov/pubs/sp/800/38/d/final) — check date: 2026-11-08.
 - Wallet Core: [TransactionCompiler API](https://github.com/trustwallet/wallet-core/blob/4.9.2/include/TrustWalletCore/TWTransactionCompiler.h) — check date: 2026-11-08.
 
+
+Next: K — Deployment, setup, environment, and.
 ## K — Deployment, setup, environment, and implemented versus unimplemented
+
+In this section you will find K — Deployment, setup, environment, and implemented versus unimplemented.
 
 Use the toolchain pins in section B and the Core source-build procedure in section C to attempt the Android build. Treat K.5, “Supplied by this guide”, as a description of supplied material, not evidence of an executed build.
 
@@ -5179,7 +5253,11 @@ Check that you can:
 - [Android Developers — R8](https://developer.android.com/build/shrink-code) — checked 2026-11-08.
 - [Android Developers — native ABIs](https://developer.android.com/ndk/guides/abis) — checked 2026-11-08.
 
+
+Next: L. Recovery by symptom.
 ## L. Recovery by symptom
+
+In this section you will find L. Recovery by symptom.
 
 Repository pin: `e3b65fb832db287fdc8d54794980dd0b3456cc12` (Doc 1, section 4, 'Clone and verify the commit').
 
@@ -5313,7 +5391,11 @@ As of 2026-11-08, Bawa contains no transaction construction or signing implement
 
 Every recovery answer above is linked from the step where the trouble arises.
 
+
+Next: Consolidated open-items register — Docs 1–3.
 ## Consolidated open-items register — Docs 1–3
+
+In this section you will find Consolidated open-items register — Docs 1–3.
 
 The single canonical register for all three guides (D36 F2). Per-section
 "Unverified / open items" lists are replaced by short pointers to this
@@ -5431,7 +5513,11 @@ in the lane files.
 
 **Mainnet re-check (M24 K21–K26) → canonical.** M24 K21–K26 propose the mainnet rows OI-097–OI-102 (Doc 4 §21 M-20); recorded here 2026-11-12 (T10). Only the K21→OI-097 and K26→OI-102 mappings are independently confirmed (M-35 cites K21/OI-097; M-31 cites K26/OI-102).
 
+
+Next: Appendix — Optional pre-existing UI.
 ## Appendix — Optional pre-existing UI templates: no drop-in fit
+
+In this section you will find Appendix — Optional pre-existing UI templates: no drop-in fit.
 
 A UI template is optional: implement section H yourself, or adapt an existing template only if it meets the same screen and security contract. If no template meets the contract, build the UI from section H and do not adopt a template for the sake of having one.
 
@@ -5542,15 +5628,27 @@ Until then, treat this as a testnet guide for a testnet wallet. Mainnet is absen
 - <https://github.com/eu-digital-identity-wallet/eudi-app-android-wallet-ui> — checked 2026-11-08.
 - <https://github.com/seve-andre/jetpack-compose-template> — checked 2026-11-08.
 
+
+Next: Improve this guide.
 ## Improve this guide
+
+In this section you will find Improve this guide.
 
 If a step fails as written, a link is dead, or a value has changed, report it against the Bawa repository (`Pr3eve6ti2o/bawa`, pinned at `e3b65fb832db287fdc8d54794980dd0b3456cc12` in this guide). Include the section, the exact command or link, and the output you saw. No contribution guide is published yet; do not open reports against a fork.
 
+
+Next: Need help?.
 ## Need help?
+
+In this section you will find Need help?.
 
 No help destination is published for this guide yet. Work from the symptom-led recovery in section L and the repository guide’s troubleshooting (README §13–14) first. If the failure is a defect in the guide itself, report it as above.
 
+
+Next: Prose credit.
 ## Prose credit
+
+In this section you will find Prose credit.
 
 Prose author: GPT-6-Astra.
 

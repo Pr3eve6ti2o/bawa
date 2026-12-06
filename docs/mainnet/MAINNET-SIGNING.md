@@ -13,7 +13,27 @@ is produced. This module implements the W3 mainnet local-signing work.
 > and end-to-end payment are **not** verified. M-35 execution is a
 > separate gate.
 
+## Who this document is for
+
+This document is for a reader who needs the mainnet local signing module (T35) — local-only signing of T33 unsigned transactions for Bitcoin, Ethereum, TRON and TON, plus an 11-check preflight that runs before any signature is produced. After reading it you will be able to state the files, the entry points, the credentials and isolation rules, the 11-check preflight, the per-chain routes (Bitcoin, Ethereum, TRON, TON), the evidence record, the broadcast-disable proof, the tests, and the limitations.
+
+**STOP BEFORE BROADCASTING.** This module has no broadcast, send, submit or publish capability of any kind. Signing proves only that a correctly formed transaction for the approved request can be produced and independently verified offline. It proves neither that the sender has the balance, nor that the inputs are unspent, nor that the transaction would execute on-chain. Transaction execution and end-to-end payment are not verified. M-35 execution is a separate gate.
+
+**Scope.** This module implements the W3 mainnet local-signing work: local-only signing of T33 unsigned transactions, plus the 11-check fail-closed preflight. Signing only — no broadcast of any kind.
+
+## Terminology
+
+- **T33:** the unsigned transaction — the input this module signs.
+- **T35:** this module — local-only signing of T33 unsigned transactions, plus the 11-check preflight.
+- **Preflight:** the 11 checks that run before any signature is produced; fail-closed — any failure stops the signing.
+- **Broadcast-disable proof:** the evidence that this module cannot broadcast, send, submit or publish.
+- **Independent verification:** checking the signed transaction offline, separately from the signer.
+
+
+Next: Files.
 ## Files
+
+In this section you will learn Files.
 
 | File | Contents |
 | --- | --- |
@@ -29,7 +49,11 @@ Signing uses `@trustwallet/wallet-core` **4.9.3** (pinned; see
 package relative to this module (`../hdwallet-gen/node_modules`), so
 no other wallet-core version can be picked up accidentally.
 
+
+Next: Entry points.
 ## Entry points
+
+In this section you will learn Entry points.
 
 ```js
 import {
@@ -52,7 +76,11 @@ Every `verify*` function takes `(signed, unsigned, approval, options
 preflight check 9); check 10 runs the same verifier with signatures
 enabled.
 
+
+Next: Credentials and isolation.
 ## Credentials and isolation
+
+In this section you will learn Credentials and isolation.
 
 - Temporary, randomly generated, **unfunded** test credentials only,
   inside T25 isolation. Never reuse personal or production wallets or
@@ -79,7 +107,11 @@ enabled.
 - All log lines pass through T25 redaction (`redactText`,
   `containsSecret`, `guardedLog`).
 
+
+Next: Preflight checklist (11 checks, fail-closed).
 ## Preflight checklist (11 checks, fail-closed)
+
+In this section you will learn Preflight checklist (11 checks, fail-closed).
 
 `runPreflight(network, signed, unsigned, approval, isolation, extra)`
 runs the checks in order and throws `PreflightError` (with `checkId`)
@@ -101,7 +133,11 @@ on the first failure. The checks are:
 
 (Corrected 2026-12-02, fix-audit-3 C-M27: this table previously omitted ISOLATION, invented CHAIN-ID, and split NONCE-SEQUENCE-EXPIRY into NONCE-SEQNO + EXPIRY. It now matches `PREFLIGHT_CHECKS` in `tools/mainnet-signing/local-signing.mjs:2704–2715`.)
 
+
+Next: Per-chain routes.
 ## Per-chain routes
+
+In this section you will learn Per-chain routes.
 
 ### Bitcoin — `signBtc` / `verifyBtc`
 
@@ -236,7 +272,11 @@ on the first failure. The checks are:
   plus the completion-tag byte in the last data byte. The parser does
   not rely on d1 bit 3.
 
+
+Next: Evidence record.
 ## Evidence record
+
+In this section you will learn Evidence record.
 
 `buildEvidenceRecord({ network, signed, unsigned, approval, preflight,
 destruction })` returns an object containing **only** hashes and
@@ -259,7 +299,11 @@ keys, the per-file destruction results (`destroyed: true, bytes,
 passes: 3` from T25 `destroyCredentialFile`), and the
 `verifyNoCopies` results (pre-write and post-write sweeps).
 
+
+Next: Broadcast-disable proof.
 ## Broadcast-disable proof
+
+In this section you will learn Broadcast-disable proof.
 
 `assertNoNetworkCapability()` scans this module's own source at
 runtime for network imports (`http`, `https`, `net`, `dgram`, `ws`,
@@ -270,7 +314,11 @@ Preflight check 11 runs the same scan plus an export check. The
 module has no `broadcast`, `send`, `submit` or `publish` functions
 and no network imports.
 
+
+Next: Tests.
 ## Tests
+
+In this section you will learn Tests.
 
 `node --test tests/mainnet-signing.test.mjs` — 31 tests: T1–T14 plus
 F-03, T12b, T9b, T10b, T10c, two 1E-F50 tests, stripNonCode, a fixture-sanity test and 8 crypto-primitive/handle tests (31 total; was 28 — corrected 2026-12-03, final re-pin pass, 31 `test()` declarations counted first-hand at the merged fix-audit-3 tip `9a8c5477`; the merge re-pin undercounted (28) — it missed T10c and the two 1E-F50 tests; was 26 — corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F21):
@@ -305,7 +353,11 @@ the T33 unsigned-transaction suite (`tests/mainnet-unsigned-tx.test.mjs`,
 25 tests) must still pass unchanged. The suite is wired into
 `scripts/quality-gates.mjs` (`phase9-tests`).
 
+
+Next: Limitations.
 ## Limitations
+
+In this section you will learn Limitations.
 
 1. Offline success proves neither balance, unspentness, nor
    executability. Nothing here touches a node, an explorer, or a

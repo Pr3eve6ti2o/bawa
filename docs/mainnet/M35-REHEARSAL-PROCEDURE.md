@@ -26,7 +26,27 @@
 > funds the rehearsal addresses (§2) and names the return addresses
 > (§3) — the lane never holds, requests, or moves owner funds itself.
 
+## Who this procedure is for
+
+This procedure is for a reviewer who needs to judge the M-35 small-amount mainnet rehearsal — the reviewed draft required by the M-35 clearance condition (Doc 4 §21, M-35), drafted by lane E04 on 2026-11-13 from the M-35 row, the T35 local-signing module (`tools/mainnet-signing/local-signing.mjs`, wallet-core 4.9.3) and the T36 mainnet verification evidence. After reading it you will be able to state what the rehearsal proves and does not prove, the preconditions, the funding requirement, the return addresses, the evidence artifacts, the pipeline preparation, the execution steps (one move per chain, in order), the TON receive-only step, the close-out, the STOP conditions, the OI-097 QR-scan step, and what changes in the M-35 row when this procedure is accepted.
+
+**DO NOT EXECUTE — FUNDING DECLINED (owner, 2026-11-13; re-checked 2026-11-28, token-gaps `ceade79`).** The owner declined to fund the four rehearsal addresses in §2. Those addresses are retired and must never be funded; the isolated test credentials were destroyed. This document is retained as a reviewed draft only — its funding and execution preconditions can no longer be met, and M-35 stays closed unless the owner separately re-authorises it. Do not fund any address in §2.
+
+**Status.** DRAFT for review. It is not execution authorisation. Execution requires all three of: (a) this procedure reviewed and accepted, (b) the rehearsal addresses funded as specified in §2, (c) a separate explicit owner approval to execute, recorded with the funding instruction. Until then, no funds move. Amounts approved FOR REVIEW ONLY (owner decision 2026-11-10): BTC 0.0002, ETH 0.001, TRX 1 per move; TON 0.05 nominal receive-only (no TON send is drafted or authorised). Hard boundary: this procedure moves exactly four rehearsal amounts (one BTC send, one ETH send, one TRX send, one TON receipt) and then STOPS. No further move, no second attempt, no larger amount, no other chain, no token, no contract call, no allowance. Anything beyond the four moves needs a new, separate authorisation. No owner funds are touched without explicit instruction; the owner funds the rehearsal addresses (§2) and names the return addresses (§3) — the lane never holds, requests, or moves owner funds itself.
+
+## Terminology
+
+- **Rehearsal:** one small-amount move per chain (BTC, ETH, TRX send; TON receive-only) to prove the pipeline end to end before any real-funds use.
+- **STOP condition:** any one of the conditions in §9 — the affected move stops; §9.6 stops all.
+- **Evidence artifact:** the record each step produces, named in §4.
+- **Return address:** the owner-named address in §3 that the rehearsed funds return to.
+- **M-35:** the open item in Doc 4 §21 that requires a reviewed small-amount rehearsal procedure before any real-funds use.
+
+
+Next: 0. What this rehearsal proves — and what it.
 ## 0. What this rehearsal proves — and what it does not
+
+In this section you will learn 0. What this rehearsal proves — and what it does not.
 
 Proves, per chain: a funded temporary address can build an unsigned
 transaction with the repo tools (T33), sign it locally inside T25
@@ -44,7 +64,11 @@ nonce/seqno, block freshness, nor executability (T35 limitation 1).
 A rehearsal that passes is evidence for the M-35 clearance condition
 only; it does not clear M-31/M-15 or any release gate by itself.
 
+
+Next: 1. Preconditions (all must hold before §2).
 ## 1. Preconditions (all must hold before §2)
+
+In this section you will learn 1. Preconditions (all must hold before §2).
 
 1.1. Working copy at the E04 base (`decad63`, wallet-core 4.9.3,
 WASM sha256
@@ -70,7 +94,11 @@ explicit approval to execute, recorded in the execution record.
 If any of (a)–(c) is missing, **STOP** — the rehearsal is
 BLOCKED ON FUNDING / BLOCKED ON APPROVAL, not executed.
 
+
+Next: 2. Funding requirement (exact).
 ## 2. Funding requirement (exact)
+
+In this section you will learn 2. Funding requirement (exact).
 
 The owner funds each rehearsal address with the rehearsal amount
 **plus a bounded fee cap**. The cap is a procedure-defined maximum,
@@ -123,7 +151,11 @@ addresses above. The lane never generates, requests, or handles the
 funding transaction. **No other address is funded. No address is
 funded twice.**
 
+
+Next: 3. Return addresses (owner-named, required.
 ## 3. Return addresses (owner-named, required before any send)
+
+In this section you will learn 3. Return addresses (owner-named, required before any send).
 
 Before any broadcast, the owner names **one return address per chain**
 (BTC, ETH, TRX) to which the rehearsal amount is sent. The return
@@ -142,7 +174,11 @@ owner names one or instructs their return. The BTC return is the
 payment output; the BTC **change** goes to a fresh change address
 `m/84'/0'/0'/1/0` derived from the same temporary account (§6 step D).
 
+
+Next: 4. Evidence artifacts (every step records.
 ## 4. Evidence artifacts (every step records one)
+
+In this section you will learn 4. Evidence artifacts (every step records one).
 
 Every step below names its artifact. Artifacts contain **hashes,
 addresses, amounts, check results and txids only** — never private
@@ -154,7 +190,11 @@ checks, verification method/result, wallet-core version, timestamp,
 and the STOP note). Logs pass through T25 redaction
 (`redactText` / `containsSecret` / `guardedLog`).
 
+
+Next: 5. Pipeline preparation (done once, before.
 ## 5. Pipeline preparation (done once, before funding — E04)
+
+In this section you will learn 5. Pipeline preparation (done once, before funding — E04).
 
 Run in the snapshot with Node 22
 (`PATH=/home/boxd/workspace/android-tooling/node22/bin`):
@@ -180,7 +220,11 @@ Run in the snapshot with Node 22
    **STOP** — the pipeline is not prepared and no execution is
    attempted.
 
+
+Next: 6. Execution steps (one move per chain, in.
 ## 6. Execution steps (one move per chain, in order)
+
+In this section you will learn 6. Execution steps (one move per chain, in order).
 
 ### Step A — Funding confirmation (read-only, all chains)
 
@@ -325,7 +369,11 @@ Record quoted fee vs actual fee per chain. A mismatch beyond the
 cap, or an unreconcilable fee, is recorded as a finding and the
 rehearsal is reported as such — it does not silently pass.
 
+
+Next: 7. TON receive-only step (OI-097, no send).
 ## 7. TON receive-only step (OI-097, no send)
+
+In this section you will learn 7. TON receive-only step (OI-097, no send).
 
 1. Record the fresh V4R2 wallet address (workchain 0, wallet ID
    698983191) from §1.2.
@@ -348,7 +396,11 @@ rehearsal is reported as such — it does not silently pass.
    TON remains in the temporary wallet until the owner instructs
    its return (§8).
 
+
+Next: 8. Close-out.
 ## 8. Close-out
+
+In this section you will learn 8. Close-out.
 
 1. **No further moves.** After the four moves (BTC, ETH, TRX sends;
    TON receipt), the rehearsal is over. Any further transaction —
@@ -394,7 +446,11 @@ rehearsal is reported as such — it does not silently pass.
    verdict. The record states the STOP conditions met and that no
    further moves occurred.
 
+
+Next: 9. STOP conditions (any one stops the.
 ## 9. STOP conditions (any one stops the affected move; §9.6 stops all)
+
+In this section you will learn 9. STOP conditions (any one stops the affected move; §9.6 stops all).
 
 1. Funding below the §2 total for any chain, or an unexpected prior
    transaction on any rehearsal address (§6 step A).
@@ -422,7 +478,11 @@ rehearsal is reported as such — it does not silently pass.
    re-broadcast, do not spend any of its outputs, and seek a new
    explicit instruction.
 
+
+Next: 10. OI-097 QR-scan step — reviewer decision.
 ## 10. OI-097 QR-scan step — reviewer decision (recorded)
+
+In this section you will learn 10. OI-097 QR-scan step — reviewer decision (recorded).
 
 M-20 / OI-097 specifies "a five-step procedure including a QR scan,
 a BTC change-output spend and a TON V4 R2 deployment check". The
@@ -452,7 +512,11 @@ decoded address verified against the approval). This decision is
 for the reviewer/owner to accept or overturn; overturning it adds a
 step, it does not change the amounts or the STOP conditions.
 
+
+Next: 11. What changes in the M-35 row when this.
 ## 11. What changes in the M-35 row when this procedure is accepted
+
+In this section you will learn 11. What changes in the M-35 row when this procedure is accepted.
 
 Acceptance of this procedure (review + funding + separate execution
 approval) satisfies the first two parts of the M-35 clearance
@@ -463,7 +527,11 @@ the §8 execution record. Until execution, M-35 stays OPEN. This
 document changes no row status by itself — status changes are
 recorded by the coordinator/owner against the evidence.
 
+
+Next: Appendix — procedure metadata.
 ## Appendix — procedure metadata
+
+In this section you will learn Appendix — procedure metadata.
 
 - Base: Bawa at `decad63` (82 commits on H9 `0b2aa295`), wallet-core
   4.9.3, WASM sha256
