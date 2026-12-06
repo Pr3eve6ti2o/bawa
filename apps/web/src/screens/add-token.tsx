@@ -176,6 +176,21 @@ function validateContractFor(chain: ChainId, raw: string): AddressValidation {
   return validateEvmContractAddress(raw);
 }
 
+/**
+ * Deep Audit 3 (D-N1): the Add Token search's client-side time box.
+ * The per-fetch 10 s timeouts inside wallet/token-search do not bound
+ * the whole search — response.json() is uncovered, and the search +
+ * up to 3 detail fetches stack to ~40 s when every leg is slow. Lane
+ * D saw 11 searches spin past 120 s with no error at all. 45 s: a
+ * healthy search lands in ~10 s (Lane D: 9 Sushi candidates in 10 s)
+ * and the slowest legitimate sequence (1 search + 3 detail fetches
+ * at their 10 s caps) is ~40 s, so 45 s lets a slow-but-alive feed
+ * finish while cutting the unbounded spin to well under the 120 s
+ * users currently wait. When it fires, onSearch surfaces the D-F7
+ * "Search is unavailable right now…" message plus a Retry button.
+ */
+export const ADD_TOKEN_SEARCH_TIMEOUT_MS = 45_000;
+
 /** One ticker/name resolution: local registry first, then CoinGecko. */
 type QueryResolution =
   | { kind: 'found'; candidates: TokenSearchCandidate[] }
@@ -237,6 +252,21 @@ export function AddTokenDialog({
   const [chainQuery, setChainQuery] = useState('');
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
+  // Deep Audit 3 (D-N1): the search generation + its timeout timer.
+  // The generation is bumped on every new search, every query edit
+  // and every dialog close, so a stale search — or its timeout —
+  // can never touch the UI after the user has moved on. The timer
+  // is cleared whenever its search settles or is retired, so no
+  // timeout fires for a search that is no longer running.
+  const searchSeqRef = useRef(0);
+  const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelPendingSearch = (): void => {
+    searchSeqRef.current += 1;
+    if (searchTimeoutRef.current !== null) {
+      clearTimeout(searchTimeoutRef.current);
+      searchTimeoutRef.current = null;
+    }
+  };
   // Lane 4: a search that matched nothing — the query it was for, so
   // the empty state can say what was searched and what to try next.
   // Distinct from searchError: a rate-limit is a failure, not a
@@ -265,6 +295,9 @@ export function AddTokenDialog({
   // Fresh state every time the dialog opens.
   useEffect(() => {
     if (!open) return;
+    // Deep Audit 3 (D-N1): a search from the previous open is
+    // retired — its timeout must never fire into the fresh dialog.
+    cancelPendingSearch();
     setMode('token');
     setContract('');
     setError(null);
@@ -278,6 +311,10 @@ export function AddTokenDialog({
     setPreview(null);
     setPickedCandidate(null);
     setChainQuery('');
+    // Closing (or unmounting) retires the in-flight search too.
+    return () => {
+      cancelPendingSearch();
+    };
   }, [open ]);
 
   // The addable chains are the registry chains with derivation —
@@ -448,14 +485,36 @@ export function AddTokenDialog({
       setSearchNoMatch(null);
       return;
     }
+    // Deep Audit 3 (D-N1): retire any in-flight search and its
+    // timeout before starting — a stale settle must never overwrite
+    // the new search's state.
+    cancelPendingSearch();
+    const seq = searchSeqRef.current;
     setSearching(true);
     setSearchError(null);
     setSearchNoMatch(null);
     setSearchCandidates(null);
     setPickedCandidate(null);
     setPreview(null);
+    // Deep Audit 3 (D-N1): time-box the whole search. The feed can
+    // stall past every inner timeout (Lane D: 11 searches spun past
+    // 120 s with no error), so the dialog races the resolution
+    // against its own timer. A timeout resolves as an 'error' with
+    // reason 'timeout', which searchFailureMessage maps to the D-F7
+    // "Search is unavailable right now…" message below.
+    const timeoutResult: QueryResolution = { kind: 'error', reason: 'timeout' };
+    const timeout = new Promise<QueryResolution>((resolve) => {
+      searchTimeoutRef.current = setTimeout(() => {
+        searchTimeoutRef.current = null;
+        resolve(timeoutResult);
+      }, ADD_TOKEN_SEARCH_TIMEOUT_MS);
+    });
     try {
-      const resolved = await resolveQuery(query);
+      const resolved = await Promise.race([resolveQuery(query), timeout]);
+      // A newer search, a query edit, or a dialog close retired
+      // this one — the new owner of the UI applies its own state,
+      // so this settle touches nothing.
+      if (seq !== searchSeqRef.current) return;
       if (resolved.kind === 'found') {
         setSearchCandidates(resolved.candidates);
       } else if (resolved.kind === 'not-found') {
@@ -469,7 +528,13 @@ export function AddTokenDialog({
         );
       }
     } finally {
-      setSearching(false);
+      if (seq === searchSeqRef.current) {
+        if (searchTimeoutRef.current !== null) {
+          clearTimeout(searchTimeoutRef.current);
+          searchTimeoutRef.current = null;
+        }
+        setSearching(false);
+      }
     }
   };
 
@@ -1181,6 +1246,16 @@ export function AddTokenDialog({
                     setSearchQuery(event.target.value);
                     // A new query retires the old query's empty state.
                     setSearchNoMatch(null);
+                    // Deep Audit 3 (D-N1): editing the query retires
+                    // the in-flight search — it was for the old
+                    // query, and its timeout must never fire an
+                    // error for a query the user has already left
+                    // behind. The spinner stops with it; Search
+                    // re-runs the search for the new query.
+                    if (searching) {
+                      cancelPendingSearch();
+                      setSearching(false);
+                    }
                   }}
                   placeholder="e.g. USDC"
                   autoComplete="off"
@@ -1197,9 +1272,20 @@ export function AddTokenDialog({
                 Search finds chain + contract. Not found? Add by contract below.
               </p>
               {searchError !== null && (
-                <p role="alert" className="text-base font-medium text-destructive">
-                  {searchError}
-                </p>
+                <div className="flex flex-col items-start gap-2">
+                  <p role="alert" className="text-base font-medium text-destructive">
+                    {searchError}
+                  </p>
+                  {/* Deep Audit 3 (D-N1): a failed search offers a
+                      retry — it re-runs onSearch for the current
+                      query. No retry for the empty-query prompt:
+                      there is nothing to retry. */}
+                  {searchQuery.trim() !== '' && (
+                    <Button type="button" variant="secondary" onClick={onSearch} disabled={searching}>
+                      Retry search
+                    </Button>
+                  )}
+                </div>
               )}
               {/* Lane 4: the no-match empty state — what was searched,
                   why nothing matched, what to try next. It is a
