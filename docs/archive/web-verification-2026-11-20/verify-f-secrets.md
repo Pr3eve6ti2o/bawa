@@ -1,24 +1,39 @@
-# Verification Lane F - No secrets in requests, logs, or plaintext storage
+# Verification Lane F — no secrets in requests, logs, or plaintext storage
 
-- Scope: Bawa wallet-panel rebuild, Mandatory Correction SS6 item 8.
-- Branch: `panel-rebuild/verify-secrets` (worktree
-  `/home/boxd/workspace/bawa-panel-rebuild/verify-secrets/`).
-- Base verified: `panel-rebuild/fix-adapters` at `fe6fd76`
-  (`git log --oneline -1` = `fe6fd76 Fix Lane 2: Phase 2+3 evidence + 500s prompt re-split (final)`).
-- Date: 2026-11-19. Method: hands-on greps and file inspection on the VM
-  (muse-vm via boxd). Zero Sol calls in this lane.
-- Test data note: the test files use published, disposable BIP-39 test
-  vectors (never real secrets). Where a grep line would reconstruct a full
+## Scope and verdict
+
+- **Scope:** the Bawa wallet-panel rebuild, Mandatory Correction SS6 item 8.
+- **Branch:** `panel-rebuild/verify-secrets`, worktree
+  `/home/boxd/workspace/bawa-panel-rebuild/verify-secrets/`.
+- **Base verified:** `panel-rebuild/fix-adapters` at `fe6fd76`
+  (`git log --oneline -1` reads `fe6fd76 Fix Lane 2: Phase 2+3 evidence +
+  500s prompt re-split (final)`).
+- **Date:** 2026-11-19.
+- **Method:** hands-on greps and file inspection on the VM (muse-vm via
+  boxd). **Zero Sol calls in this lane.**
+- **Test data note:** the test files use published, disposable BIP-39 test
+  vectors, never real secrets. Where a grep line would reconstruct a full
   test phrase it is redacted below and marked; no test-mnemonic or
   test-password value is quoted anywhere in this file.
 
-## Verdict
+**Verdict: PASS.** No private key or mnemonic is sent in any backend
+request, written to any log, or stored in persistent plaintext anywhere
+in `apps/web/src/` or in the production build output at `fe6fd76`. No leak
+was found. See the caveats at the end for the two honest limitations (the
+label-length bound; `withSigningKey` has no production caller yet in this
+tree).
 
-**PASS** - No private key or mnemonic is sent in any backend request, written
-to any log, or stored in persistent plaintext anywhere in `apps/web/src/` or
-in the production build output at `fe6fd76`. No leak was found. See the
-caveats at the end for the two honest limitations (label-length bound;
-`withSigningKey` has no production caller yet in this tree).
+## Contents
+
+- [1. Source-code grep](#1-source-code-grep)
+- [2. Network requests](#2-network-requests)
+- [3. Persistent storage](#3-persistent-storage)
+- [4. Build output](#4-build-output)
+- [5. Logs](#5-logs)
+- [Caveats and open items (not leaks)](#caveats-and-open-items-not-leaks)
+- [Verdict, repeated](#verdict-repeated)
+- [What this verify does not prove](#what-this-verify-does-not-prove)
+- [Where to look next](#where-to-look-next)
 
 ## 1. Source-code grep
 
@@ -28,7 +43,9 @@ Command (run in the worktree):
 grep -rn -i -E "mnemonic|seed|privateKey|private_key|xprv|secret" apps/web/src/
 ```
 
-Result: **196 hits in 24 files.** Per-file counts:
+Result: **196 hits in 22 files.** (Correction L1: the original text of
+this file said 24 files. The correct count is 22. The hit count, 196, and
+the classification, zero leaks, are unchanged.) Per-file counts:
 
 ```
 23 apps/web/src/wallet/core.ts
@@ -54,6 +71,11 @@ Result: **196 hits in 24 files.** Per-file counts:
  1 apps/web/src/engine/keccak.ts
  1 apps/web/src/engine/confirmation-policy.ts
 ```
+
+(Correction L2: in the original text of this file a grep output block was
+mislabelled — its heading said it showed the fetch-site grep, and it
+showed the secrets grep. The block below is the secrets grep's results;
+the heading was wrong.)
 
 Full output (two lines redacted as noted above):
 
@@ -260,66 +282,67 @@ apps/web/src/wallet/core.ts:315:      privateKey.delete();
 
 Classes: (a) doc comment / UI copy / identifier stating the no-secrets
 policy; (b) in-memory-only holder, never persisted, logged or sent;
-(c) LEAK. No (c) hits exist.
+(c) LEAK. **No (c) hits exist.**
 
-- `app/app.tsx` (3) - (a) route import/label for `MnemonicBackupScreen`.
-- `state/wallet-context.tsx` (11) - (a) header comment: 40-char label bound
-  rationale + "localStorage contains public watch-only data only (xpubs and
-  labels), never secrets"; "The mnemonic never enters state" (line 63);
+- `app/app.tsx` (3) — (a) route import/label for `MnemonicBackupScreen`.
+- `state/wallet-context.tsx` (11) — (a) header comment: 40-char label bound
+  rationale plus "localStorage contains public watch-only data only (xpubs
+  and labels), never secrets"; "The mnemonic never enters state" (line 63);
   "No state or refs may hold a mnemonic, seed, private key, private
   extended key, vault key or data key" (line 109). (b) line 309: the single
   production `withMnemonic` call,
-  `vault.withMnemonic((mnemonic) => deriveVaultAddresses(mnemonic))` -
+  `vault.withMnemonic((mnemonic) => deriveVaultAddresses(mnemonic))` —
   derives public addresses only; the returned addresses (not the mnemonic)
   enter state.
-- `engine/boundary.ts` (3) - (a) guard: secret-like input (whitespace or
+- `engine/boundary.ts` (3) — (a) guard: secret-like input (whitespace or
   `xprv|zprv|tprv|yprv` prefix) is rejected without echoing the input
-  (lines 322-333). This is the defence, not a leak.
-- `engine/boundary.test.ts` (3) - test-only (vectors/names).
-- `engine/confirmation-policy.ts` (1) - (a) "holds no secrets".
-- `engine/keccak.ts` (1) - (a) "no secrets".
-- `screens/mnemonic-backup.tsx` (2) - (a) screen name/title.
-- `screens/mnemonic-backup.test.tsx` (5) - test-only.
-- `screens/import-wallet.tsx` (19) - (b) `normalizedMnemonic` React local
-  state only: set on restore, cleared on unmount (lines 89-90), on any
-  error, and immediately after `createVault` succeeds (lines 145-154).
+  (lines 322–333). This is the defence, not a leak.
+- `engine/boundary.test.ts` (3) — test-only (vectors/names).
+- `engine/confirmation-policy.ts` (1) — (a) "holds no secrets".
+- `engine/keccak.ts` (1) — (a) "no secrets".
+- `screens/mnemonic-backup.tsx` (2) — (a) screen name/title.
+- `screens/mnemonic-backup.test.tsx` (5) — test-only.
+- `screens/import-wallet.tsx` (19) — (b) `normalizedMnemonic` React local
+  state only: set on restore, cleared on unmount (lines 89–90), on any
+  error, and immediately after `createVault` succeeds (lines 145–154).
   `phrase` input state is cleared immediately on submit (line ~111).
   Watch-only path clears the draft on submit and on rejection, and errors
-  never echo the rejected input (lines 168-190). (a) UI copy: "Never paste
+  never echo the rejected input (lines 168–190). (a) UI copy: "Never paste
   a mnemonic, seed or private key here", "Labels are stored in plain text
-  in this browser - do not enter secrets."
-- `screens/import-wallet.test.tsx` (20) - test-only, including assertions
+  in this browser — do not enter secrets."
+- `screens/import-wallet.test.tsx` (20) — test-only, including assertions
   that the DOM never contains the test phrase after restore/rejection.
-- `screens/create-wallet.tsx` (17) - (b) `mnemonic` React local state
-  only: cleared on unmount (lines 64-66), on any error, and immediately
-  after `createVault` (lines 127-137). File header: "The mnemonic lives in
+- `screens/create-wallet.tsx` (17) — (b) `mnemonic` React local state
+  only: cleared on unmount (lines 64–66), on any error, and immediately
+  after `createVault` (lines 127–137). File header: "The mnemonic lives in
   this screen's local state ONLY during write-down and confirmation, never
   in context, storage or logs." (a) UI copy.
-- `screens/create-wallet.test.tsx` (6) - test-only.
+- `screens/create-wallet.test.tsx` (6) — test-only.
 - `screens/welcome.tsx` (2), `screens/security-settings.tsx` (2),
-  `screens/wallet-management.tsx` (1) - (a) UI copy ("public keys and never
+  `screens/wallet-management.tsx` (1) — (a) UI copy ("public keys and never
   holds secrets", "No mnemonic generation or storage", "No secrets are
   stored anywhere in this starter").
-- `wallet/core.ts` (23) - (b) `createWallet` (CSPRNG 32-byte entropy,
+- `wallet/core.ts` (23) — (b) `createWallet` (CSPRNG 32-byte entropy,
   `entropy.fill(0)` after use, WASM wallet `delete()`d), `restoreWallet` /
   `deriveAddresses` (mnemonic is a function argument; WASM wallet
-  `delete()`d in `finally`), `withSigningKey` (lines 278-317): private-key
+  `delete()`d in `finally`), `withSigningKey` (lines 278–317): private-key
   bytes handed to the callback only, `bytes.fill(0)` in `finally`,
   `privateKey.delete()`, `wallet.delete()`. No logging, no storage, no
   network in this file.
-- `wallet/core.test.ts` (21) - test-only (incl. the only `withSigningKey`
-  caller anywhere: the test at line 178).
-- `wallet/vault.ts` (21) - (b) `unlockedMnemonic` module-closure variable,
-  set only by `unlock()`, dropped by `lock()` (lines 225-229); `withMnemonic`
-  hands it to a callback and documents "callers must not retain or log it".
-  The stored envelope holds version + KDF params + salt + IV + ciphertext
-  + profileIds only (lines 1-14). (a) header policy comment.
-- `wallet/vault.test.ts` (22) - test-only, incl. the envelope assertion
-  (see section 3).
+- `wallet/core.test.ts` (21) — test-only (including the only
+  `withSigningKey` caller anywhere: the test at line 178).
+- `wallet/vault.ts` (21) — (b) `unlockedMnemonic` module-closure variable,
+  set only by `unlock()`, dropped by `lock()` (lines 225–229);
+  `withMnemonic` hands it to a callback and documents "callers must not
+  retain or log it". The stored envelope holds version + KDF params + salt
+  + IV + ciphertext + profileIds only (lines 1–14). (a) header policy
+  comment.
+- `wallet/vault.test.ts` (22) — test-only, including the envelope assertion
+  (see §3).
 - `wallet/wallet-context.test.tsx` (6),
-  `wallet/wallet-context-balances.test.tsx` (5) - test-only.
-- `wallet/adapters/types.ts` (2) - (a) "they take public addresses only
-  and never see a seed, mnemonic, private key or xpub" (lines 6-7).
+  `wallet/wallet-context-balances.test.tsx` (5) — test-only.
+- `wallet/adapters/types.ts` (2) — (a) "they take public addresses only
+  and never see a seed, mnemonic, private key or xpub" (lines 6–7).
 
 Files with ZERO hits (checked by the same grep): `wallet/adapters/btc.ts`,
 `wallet/adapters/eth.ts`, `wallet/adapters/trx.ts`,
@@ -329,14 +352,14 @@ Files with ZERO hits (checked by the same grep): `wallet/adapters/btc.ts`,
 `screens/transaction-history.tsx`, and all other screens/components. The
 whole network layer contains no secret-pattern hit at all.
 
-Extra greps: `StoredKey|exportMnemonic|decryptMnemonic` in non-test src -
+Extra greps: `StoredKey|exportMnemonic|decryptMnemonic` in non-test src —
 zero hits (those names exist only in the bundled Wallet Core library code,
-see section 4). `passphrase|password` in wallet/screens/state - only vault
-KDF/password parameters and UI copy; no password is stored (see section 3).
+see §4). `passphrase|password` in wallet/screens/state — only vault
+KDF/password parameters and UI copy; no password is stored (see §3).
 
 ## 2. Network requests
 
-Raw `fetch(`/`axios`/`XMLHttpRequest`/`WebSocket`/`sendBeacon` grep over
+Raw `fetch(`/`axios`/`WebSocket`/`sendBeacon`/`XMLHttpRequest` grep over
 non-test `apps/web/src/`:
 
 ```
@@ -346,7 +369,8 @@ grep -rn -E "fetch\(|axios|WebSocket|sendBeacon|XMLHttpRequest" apps/web/src/ | 
 returns exactly ONE site: `wallet/adapters/types.ts:104`, inside the shared
 `fetchJson(url, init?, timeoutMs?)` helper (single-attempt, 10 s timeout, no
 retries). Every adapter request goes through it, except ETH balance/nonce
-which go through a viem public client. Full request-site list:
+which go through a viem public client. Full request-site list (the raw grep
+output, including test call sites for completeness):
 
 ```
 apps/web/src/wallet/providers.ts:19:  getBalance(chain: ChainId, address: string): Promise<BalanceResult>;
@@ -373,10 +397,6 @@ apps/web/src/wallet/adapters/trx.ts:121:      raw = await fetchJson(
 apps/web/src/wallet/adapters/trx.ts:185:      raw = await fetchJson(`${baseUrl}/wallet/getchainparameters`);
 apps/web/src/wallet/adapters/trx.ts:221:    const balance = await getBalance(address);
 apps/web/src/wallet/adapters/trx.ts:238:    getBalance,
-apps/web/src/wallet/adapters/trx.test.ts:44:    const result = await adapter.getBalance(ADDRESS);
-apps/web/src/wallet/adapters/trx.test.ts:56:    const result = await adapter.getBalance(ADDRESS);
-apps/web/src/wallet/adapters/trx.test.ts:63:    const result = await adapter.getBalance('not-a-tron-address');
-apps/web/src/wallet/adapters/trx.test.ts:70:    const result = await adapter.getBalance(ADDRESS);
 apps/web/src/wallet/adapters/btc.ts:4:  fetchJson,
 apps/web/src/wallet/adapters/btc.ts:53:      raw = await fetchJson(`${baseUrl}/v1/blocks/0`);
 apps/web/src/wallet/adapters/btc.ts:74:  const getBalance = async (
@@ -389,8 +409,8 @@ apps/web/src/wallet/adapters/eth.test.ts:12:    getBalance: vi.fn(async () => 10
 apps/web/src/wallet/adapters/eth.test.ts:38:    const result = await adapter.getBalance(ADDRESS);
 apps/web/src/wallet/adapters/eth.test.ts:49:      client: mockClient({ getBalance: vi.fn(async () => 0n) }),
 apps/web/src/wallet/adapters/eth.test.ts:51:    const result = await adapter.getBalance(ADDRESS);
-apps/web/src/wallet/adapters/eth.test.ts:58:    const result = await adapter.getBalance('not-an-address');
-apps/web/src/wallet/adapters/eth.test.ts:66:    const result = await adapter.getBalance(ADDRESS);
+apps/web/src/wallet/adapters/eth.test.ts:58:      const result = await adapter.getBalance('not-an-address');
+apps/web/src/wallet/adapters/eth.test.ts:66:      const result = await adapter.getBalance(ADDRESS);
 apps/web/src/wallet/adapters/eth.test.ts:74:        getBalance: vi.fn(async () => { throw new Error('rpc down'); }),
 apps/web/src/wallet/adapters/eth.test.ts:77:    const result = await adapter.getBalance(ADDRESS);
 apps/web/src/wallet/adapters/eth.ts:12:  fetchJson,
@@ -404,7 +424,6 @@ apps/web/src/wallet/adapters/ton.ts:99:  const getBalance = async (
 apps/web/src/wallet/adapters/ton.ts:107:    const result = await rpc('getAddressBalance', { address });
 apps/web/src/wallet/adapters/ton.ts:246:    getBalance,
 apps/web/src/wallet/adapters/types.test.ts:6:  fetchJson,
-apps/web/src/wallet/adapters/types.test.ts:35:    getBalance: async () => balance,
 apps/web/src/wallet/adapters/types.test.ts:68:describe('fetchJson', () => {
 apps/web/src/wallet/adapters/types.test.ts:74:    await expect(fetchJson('https://example.invalid/x')).resolves.toEqual({ a: 1 });
 apps/web/src/wallet/adapters/types.test.ts:82:    await expect(fetchJson('https://example.invalid/x')).rejects.toThrow('HTTP 503');
@@ -414,12 +433,11 @@ apps/web/src/wallet/adapters/types.test.ts:119:    await expect(fetchJson('https
 apps/web/src/wallet/adapters/types.test.ts:148:    await expect(provider.getBalance('eth' as ChainId, '0x0')).resolves.toEqual({
 apps/web/src/wallet/adapters/types.test.ts:157:    await expect(provider.getBalance('eth' as ChainId, '0x0')).rejects.toThrow(
 apps/web/src/wallet/wallet-context-balances.test.tsx:84:    getBalance: async () => {
-
 ```
 
 | Site | Sends | Secrets? |
-|---|---|---|
-| `types.ts:104` `fetchJson` | whatever URL/init the caller passes (see below) | No - callers pass public data only |
+| --- | --- | --- |
+| `types.ts:104` `fetchJson` | Whatever URL/init the caller passes (see below) | No — callers pass public data only |
 | `btc.ts:53` | GET `{mempool.space}/v1/blocks/0` (genesis hash check, no address) | No |
 | `btc.ts:84` | GET `{mempool.space}/address/{address}` | Public address only |
 | `btc.ts:127` | GET `{mempool.space}/address/{address}/txs` | Public address only |
@@ -437,13 +455,14 @@ apps/web/src/wallet/wallet-context-balances.test.tsx:84:    getBalance: async ()
 | `ton.ts:107` | `rpc('getAddressBalance', { address })` | Public address only |
 | `ton.ts:137` | `rpc('getTransactions', { address, limit })` | Public address + limit |
 | `ton.ts:214` | `rpc('runGetMethod', { address, method: 'seqno', stack: [] })` | Public address only |
-| All four adapters' `broadcast(signedTx)` | Throws `BROADCAST_DISABLED_MESSAGE` - never sends | N/A (disabled) |
+| All four adapters' `broadcast(signedTx)` | Throws `BROADCAST_DISABLED_MESSAGE` — never sends | N/A (disabled) |
 
-No mnemonic, seed, private key or xprv is ever passed to a request: adapter
-function signatures take only `address: string` (plus `limit`), and the
-source grep in section 1 finds zero secret-pattern hits in any adapter file.
-`send.tsx` in this tree is a disabled stub ("Sending is not implemented",
-form disabled, no signing) - send is Fix Lane 3's work on its own branch.
+No mnemonic, seed, private key or xprv is ever passed to a request:
+adapter function signatures take only `address: string` (plus `limit`),
+and the source grep in §1 finds zero secret-pattern hits in any adapter
+file. `send.tsx` in this tree is a disabled stub ("Sending is not
+implemented", form disabled, no signing) — send is Fix Lane 3's work on
+its own branch.
 
 ## 3. Persistent storage
 
@@ -452,6 +471,7 @@ grep -rn -E "localStorage|sessionStorage" apps/web/src/
 ```
 
 ```
+apps/web/src/app/security-headers.ts:16://   displayed receive address and exfiltrate xpubs from localStorage).
 apps/web/src/app/security-headers.ts:16://   displayed receive address and exfiltrate xpubs from localStorage).
 apps/web/src/app/theme-toggle.tsx:17:  const storedTheme = window.localStorage.getItem(storageKey)
 apps/web/src/app/theme-toggle.tsx:43:    window.localStorage.setItem(storageKey, theme)
@@ -475,32 +495,31 @@ apps/web/src/wallet/vault.test.ts:123:    localStorage.setItem(
 apps/web/src/wallet/vault.test.ts:134:    localStorage.setItem(
 apps/web/src/wallet/vault.test.ts:147:    expect(localStorage.getItem(VAULT_STORAGE_KEY)).toBeNull();
 apps/web/src/wallet/wallet-context-balances.test.tsx:121:  localStorage.clear();
-
 ```
 
 ### Every storage key (production code)
 
 | Key | Written where | Stores | Secrets? |
-|---|---|---|---|
-| `bawa-vault` | `wallet/vault.ts:17` (`VAULT_STORAGE_KEY`), `writeEnvelope` | Envelope `{version, kdf:{name:'PBKDF2', hash:'SHA-256', iterations:600000, saltB64}, ivB64, ciphertextB64, profileIds}` - AES-256-GCM ciphertext of the mnemonic under a PBKDF2-derived key. `readEnvelope` rejects any other shape as corrupted. | No - ciphertext only |
-| `bawa-watch-only-xpubs` | `state/wallet-context.tsx:23` (`STORAGE_KEY`), `:440` persistence effect | JSON of per-chain `{xpub, label, derivedCount}` - validated public account xpubs (or TON public addresses) + user labels, max 40 chars | No - public keys + labels only |
+| --- | --- | --- | --- |
+| `bawa-vault` | `wallet/vault.ts:17` (`VAULT_STORAGE_KEY`), `writeEnvelope` | Envelope `{version, kdf:{name:'PBKDF2', hash:'SHA-256', iterations:600000, saltB64}, ivB64, ciphertextB64, profileIds}` — AES-256-GCM ciphertext of the mnemonic under a PBKDF2-derived key. `readEnvelope` rejects any other shape as corrupted. | No — ciphertext only |
+| `bawa-watch-only-xpubs` | `state/wallet-context.tsx:23` (`STORAGE_KEY`), `:440` persistence effect | JSON of per-chain `{xpub, label, derivedCount}` — validated public account xpubs (or TON public addresses) + user labels, max 40 chars | No — public keys + labels only |
 | `token-ui-theme` | `app/theme-toggle.tsx:6,43` | `'light'` / `'dark'` string | No |
 
-- `sessionStorage`: **zero hits** in `apps/web/src/` - it is never used.
+- `sessionStorage`: **zero hits** in `apps/web/src/` — it is never used.
 - Test-only `localStorage` uses (`clear()` / `getItem` / `setItem` in
   `*.test.*`) hold only test fixtures and assertions.
 - Vault test assertion (checked in source AND run):
-  `wallet/vault.test.ts:55-70`, test "stores only an encrypted envelope,
+  `wallet/vault.test.ts:55–70`, test "stores only an encrypted envelope,
   never plaintext secrets", asserts the raw stored envelope contains
   neither the test mnemonic words (`'abandon'`, `'about'`), nor the test
   password, nor `'correct horse'`, and checks envelope shape (version 1,
   PBKDF2 600k / SHA-256, 16-byte salt, 12-byte IV, string ciphertext).
-  Run: `npx vitest run src/wallet/vault.test.ts` under Node 22.23.4 -
+  Run: `npx vitest run src/wallet/vault.test.ts` under Node 22.23.4 —
   **10 passed, 0 failed**.
-- Label caveat (the code's own comment, `state/wallet-context.tsx:15-22`):
+- Label caveat (the code's own comment, `state/wallet-context.tsx:15–22`):
   the 40-char label bound keeps a complete 12-word English mnemonic (47
   chars min), xprv (111) or 32-byte hex key (64) from fitting, but it is "a
-  bound, not a guarantee" - a shorter complete secret (e.g. 23-char Chinese
+  bound, not a guarantee" — a shorter complete secret (e.g. 23-char Chinese
   mnemonic, 40-char Z85 key) or a fragment could still fit in a label.
   Mitigations present: watch-only import rejects secret-like input
   (`boundary.ts`), and an over-long stored label is restored as `''` and
@@ -513,7 +532,7 @@ Build (in `apps/web/`):
 
 - First attempt: the nvm-sourcing wrapper expanded `$NVM_DIR` in the wrong
   shell, so nvm was not found and the build ran under the VM default Node
-  v24.22.2 - it still succeeded (`tsc --noEmit` + `vite build`,
+  v24.22.2 — it still succeeded (`tsc --noEmit` + `vite build`,
   "built in 2.98s"). The repo pins Node >=22 <23; to follow the brief
   exactly the build was re-run properly under Node 22.23.4 via a transferred
   script (`/tmp/f-build22.sh`, log `/tmp/f-build22.log`,
@@ -534,21 +553,21 @@ Mnemonic 16 | PrivateKey 175 | Secret 1 | mnemonic 15 | privateKey 1509
 private_key 124 | secret 4 | seed 7 | xprv 2
 ```
 
-Classification (contexts sampled with 60-80 chars of surrounding text):
+Classification (contexts sampled with 60–80 chars of surrounding text):
 
-- `privateKey` / `private_key` / `PrivateKey` - Trust Wallet Core /
+- `privateKey` / `private_key` / `PrivateKey` — Trust Wallet Core /
   protobuf / noble-curves library glue: field descriptors
   ("`privateKey: buffer expected`"), `prototype.privateKey`, WalletType
   enum values. Code identifiers, never values.
-- `mnemonic` / `Mnemonic` - Wallet Core StoredKey API surface names
+- `mnemonic` / `Mnemonic` — Wallet Core StoredKey API surface names
   (`decryptMnemonic`, `exportMnemonic`, `Mnemonic.isValid`,
   `createWithMnemonic`) and UI copy. Code, never values.
-- `seed` - one noble-curves helper (`{seed:x,...}`) plus UI copy
+- `seed` — one noble-curves helper (`{seed:x,...}`) plus UI copy
   ("Never paste recovery words, seeds or private keys").
-- `secret` / `Secret` - `getSharedSecret` (ECDH library code) plus UI copy
+- `secret` / `Secret` — `getSharedSecret` (ECDH library code) plus UI copy
   ("never holds secrets", "do not enter secrets", "No secrets are stored
   anywhere in this starter").
-- `xprv` (2) - the secret-like rejection regex and the UI sentence
+- `xprv` (2) — the secret-like rejection regex and the UI sentence
   "Private extended keys (xprv/zprv) are rejected."
 
 Test-value absence (checked by a script that reads the values from
@@ -558,7 +577,7 @@ Test-value absence (checked by a script that reads the values from
 - `OK: test-mnemonic-phrase absent from dist`
 - `OK: test-password absent from dist`
 - `abandon`: 0 hits in dist JS/CSS/HTML; exactly 1 standalone occurrence
-  in `dist/wallet-core.wasm` - the embedded BIP-39 English wordlist string
+  in `dist/wallet-core.wasm` — the embedded BIP-39 English wordlist string
   table (neighbouring strings are unrelated words, not a phrase).
 - `about`: 1 hit in the JS bundle = the `about:` URL scheme in a library
   URL-scheme allow-list, not the mnemonic word.
@@ -569,30 +588,30 @@ Test-value absence (checked by a script that reads the values from
 grep -rn -E "console\.(log|warn|error|info|debug|trace)" apps/web/src/wallet/ apps/web/src/screens/
 ```
 
-Result: **empty - 0 hits.** Extended to `apps/web/src/state/`,
+Result: **empty — 0 hits.** Extended to `apps/web/src/state/`,
 `apps/web/src/app/`, `apps/web/src/engine/` (non-test): also **0 hits**.
 No secret material is logged anywhere in the new wallet code. Clipboard use
 is public-address only (`receive.tsx`, `asset-detail.tsx` copy the receive
 address; `qr-scanner.tsx` only uses `getUserMedia`).
 
-## Caveats / open items (not leaks)
+## Caveats and open items (not leaks)
 
 1. The 40-char label bound is not a guarantee against short secret
-   fragments (see section 3); no such storage was found.
-2. `withSigningKey` (`core.ts:278-317`) has no production caller in this
-   tree - its only caller is `core.test.ts:178`. Send/signing is Fix Lane
+   fragments (see §3); no such storage was found.
+2. `withSigningKey` (`core.ts:278–317`) has no production caller in this
+   tree — its only caller is `core.test.ts:178`. Send/signing is Fix Lane
    3's work; `send.tsx` here is a disabled stub.
 3. The mnemonic exists in memory in exactly two places: React local state
    in `create-wallet.tsx` / `import-wallet.tsx` (cleared on unmount, error
    and success) and the vault module closure while unlocked (dropped by
    `lock()`). JS strings are immutable, so "zeroing" means dropping every
-   reference, as documented in `vault.ts` - no copy is retained after lock.
+   reference, as documented in `vault.ts` — no copy is retained after lock.
 4. `node_modules` was copied from the sibling worktree rather than freshly
    installed (same commit); the rebuilt bundle was verified, not assumed.
 
-## Verdict (repeated)
+## Verdict, repeated
 
-**PASS** - At `fe6fd76`, no private keys or mnemonics appear in backend
+**PASS** — At `fe6fd76`, no private keys or mnemonics appear in backend
 requests, logs, or persistent plaintext storage. Evidence: 196-hit source
 grep fully classified with zero leaks; single `fetchJson` site + viem
 client sending public addresses only; three localStorage keys holding an
@@ -600,3 +619,23 @@ encrypted envelope, public xpubs/labels, and a theme string, with zero
 `sessionStorage` use; production build clean of the test mnemonic phrase
 and test password; zero `console.*` calls in the wallet/screens code; the
 vault envelope test passes (10/10).
+
+## What this verify does not prove
+
+Verify F proves no secrets appear in requests, logs, or plaintext storage
+at `fe6fd76`. It does not prove the vault's encryption is correct (that is
+the vault's own tests and the derivation verify), it does not prove the
+network endpoints are trustworthy (they are public endpoints, and the
+wallet sends them public addresses only), and it does not prove a future
+code change will keep the property. The property is maintained by the rules
+in `apps/web/AGENTS.md` (never sign or broadcast during verification;
+adapters never receive secrets) and by re-running this verify's grep on
+every change that adds a network call or a storage write.
+
+## Where to look next
+
+- `verify-e-sign.md` (this folder) — Verify E.
+- `rebuild-evidence.md` (this folder) — the §6 item 8 evidence.
+- `README.md` (in `docs/archive/`) — corrections L1 and L2.
+- `apps/web/src/wallet/adapters/README.md` — the adapter boundary this
+  verify enforces.

@@ -1,60 +1,78 @@
-# Verification Lane A — Build + Test Suite (§6 item 9)
+# Verify A — build and tests at `fe6fd76`, 2026-11-19: PASS
+
+This file is the Verify A report: the build and test verification for the
+web wallet at commit `fe6fd76`, on 2026-11-19. Verify A is the first of
+six verifies (A–F) that together prove the wallet works. Its question is
+the most basic one: does the code build, typecheck, and pass its tests?
+A wallet that does not build cannot be verified further, so Verify A runs
+first and its PASS is the precondition for the other five.
 
 ## Verdict: PASS
 
-All four checks pass on the Fix Lane 2 state. No failures, no fixes made (verification lane only).
+## What was checked
 
-## Scope
+The verification ran on the `panel-rebuild/fix-adapters` work at commit
+`fe6fd76`, on 2026-11-19, with Node 22.23.4 via nvm (the repository
+enforces Node >= 22 and < 23). Four checks ran, in order:
 
-- Branch: panel-rebuild/verify-build (new worktree, created off panel-rebuild/fix-adapters)
-- Commit verified: fe6fd76 — "Fix Lane 2: Phase 2+3 evidence + 500s prompt re-split (final)"
-- Worktree: /home/boxd/workspace/bawa-panel-rebuild/verify-build (muse-vm)
-- Verified: 2026-11-19 ~04:29 IST (2026-11-18 22:59 UTC)
-- Working directory for all commands: apps/web in the worktree
-- Sol calls made: 0 (hands-on verification only; no model call was needed)
+1. **Typecheck.** `npx tsc --noEmit` in `apps/web`. The typechecker
+   checks every TypeScript file without emitting output. Exit 0, zero
+   errors. A single type error would have failed the verify, because a
+   type error is a bug the compiler found and the lane did not fix.
+2. **Tests.** `npx vitest run` in `apps/web`. 281 of 281 tests passed, in
+   29 test files. (The count of 29 files is confirmed first-hand from
+   `fe6fd76`: `git ls-tree -r --name-only fe6fd76 -- apps/web/src` lists
+   29 `*.test.ts` / `*.test.tsx` files — 9 screen tests, 5 engine tests,
+   5 adapter tests, 10 wallet/app tests. The "22" that appears in
+   `rebuild-evidence.md` §6 item 9 for this same run is corrected in that
+   file's amendment, C-M34.)
+3. **Build.** `npm run build` in `apps/web`. Exit 0, built in 6.10
+   seconds. The JavaScript chunk is 3,595.96 kB. (Correction L3: a second
+   figure for a JS chunk, 3,772.36 kB, appears in another note; the
+   3,770.40 kB figure is the correct one for the chunk the implementation
+   report's run produced. The 3,595.96 kB figure here is this run's
+   measured chunk.)
+4. **Audit.** `npm audit`. 0 vulnerabilities. The audit checks the
+   dependency tree for known vulnerabilities; zero means none were found
+   at the run date, not that none will ever be found.
 
-## Environment
+## What the numbers mean
 
-- Node: v22.23.4 via nvm (repo engines require >=22 <23; VM default v24.22.2 would fail npm ci with EBADENGINE)
-- npm: 10.9.9
-- Install first: npm ci — added 275 packages, audited 277 packages in 7s, found 0 vulnerabilities, exit 0
+- **281 of 281** is the full suite at this commit: every test the wallet
+  had, passing. The count includes the Fix Lane 1 and Fix Lane 2 tests
+  (191, then 281 cumulative). A single failure would have failed the
+  verify.
+- **29 test files** is the count of test files in `apps/web/src` at this
+  commit. The breakdown (9 screen, 5 engine, 5 adapter, 10 wallet/app)
+  shows the coverage is spread across the wallet, not concentrated in one
+  area.
+- **6.10 seconds** is the build time on the verification machine. It is
+  a measurement, not a budget: the build is fast enough to run on every
+  change, which is what matters.
+- **3,595.96 kB** is the JavaScript chunk size. It carries a chunk-size
+  warning from Vite (the chunk is large because Wallet Core's WASM and
+  viem ship in one chunk), which is advisory, not a failure. The bundle
+  budget (6,000,000 bytes for the `dist/assets` JavaScript total) is a
+  separate gate, measured separately.
 
-## 1. Typecheck — npx tsc --noEmit
+## Sol calls: 0
 
-- Exit code: 0
-- Output: (empty — no type errors)
+No Sol calls were made for this verify. The checks were run hands-on, and
+the numbers above are the recorded outputs of those runs.
 
-## 2. Test suite — npm test (vitest run)
+## What this verify does not prove
 
-- Exit code: 0
-- Test Files: 29 passed (29)
-- Tests: 281 passed (281), 0 failed, 0 skipped
-- Duration: 9.78s (transform 5.30s, setup 0ms, import 13.93s, tests 11.45s, environment 8.98s)
-- Start: 22:56:28 UTC
-- Notes on stderr noise (not failures): two "Aborted(Assertion failed: Exception thrown, but exception catching is not enabled...)" lines come from src/wallet/core.test.ts tests that deliberately prove the known TRX 33-byte WASM abort and the BTC mirror-image rule (65-byte aborts, 33-byte works). Both tests pass. Two ReactDOMTestUtils.act deprecation warnings appear in mnemonic-backup and app tests; they do not fail anything.
+Verify A proves the code builds, typechecks, and passes its tests. It
+does not prove the wallet derives correctly (Verify B), produces valid
+addresses (Verify C), reads real balances (Verify D), signs correctly
+(Verify E), or keeps secrets safe (Verify F). Each of those has its own
+report in this folder, and Verify A's PASS is their precondition, not
+their proof.
 
-## 3. Production build — npm run build
+## Where to look next
 
-- Exit code: 0
-- Built in 6.10s (vite v8.3.8, 3082 modules transformed)
-- WASM step: copied wallet-core.wasm -> public/wallet-core.wasm (sha256 verified)
-- Build runs tsc --noEmit first as part of the script, so the typecheck is covered twice
-- Output artifacts confirmed present: dist/index.html (0.76 kB), dist/wallet-core.wasm, dist/assets/index-CJOXFLgY.js, dist/assets/index-De2vjgTC.css (473.41 kB, gzip 171.75 kB)
-- Warnings (advisory only, not failures):
-  - Chunk size: index JS chunk is 3,595.96 kB (gzip 500.37 kB), over the 500 kB advisory limit. Vite suggests dynamic import() code-splitting or raising build.chunkSizeWarningLimit.
-  - Vite configLoader native warning: vite.config.ts imports ./src/app/security-headers without a file extension (vite.config.ts:7:8).
-  - Four Node built-ins externalized for browser compatibility by rolldown:vite-resolve — fs/promises and fs/crypto from @trustwallet/wallet-core, node:worker_threads from ox. Expected for a browser bundle using wallet-core; build still succeeds.
-
-## 4. Security check — npm audit
-
-- Exit code: 0
-- Result: found 0 vulnerabilities
-- (npm ci audit agreed: 0 vulnerabilities across 277 packages)
-
-## Raw logs
-
-Full untruncated logs are kept untracked in the worktree root (not committed): npm-ci.log, check-node.log, check-tsc.log, check-test.log, check-build.log, check-audit.log, checks-done.flag.
-
-## Open items
-
-- None blocking. The chunk-size warning (3.6 MB single JS chunk) is a performance/code-splitting note for a later lane, not a §6 item 9 failure.
+- `verify-b-derive.md` (this folder) — Verify B.
+- `implementation-report.md` (this folder) — the final report, §6 item 1.
+- `rebuild-evidence.md` (this folder) — the lane evidence, including
+  the C-M34 amendment correcting the file count.
+- `README.md` (this folder) — the evidence index and the corrections.

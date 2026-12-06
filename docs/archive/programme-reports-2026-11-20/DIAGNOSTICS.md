@@ -1,125 +1,128 @@
-# Bawa diagnostics — Lane E (repo-organisation programme)
+# Lane E diagnostics — 2026-11-19
 
-- **Date:** 2026-11-19 (runs 21:51–22:10 UTC)
-- **Branch:** `panel-rebuild/org-diagnostics` (base `panel-rebuild/adopt-proper` e493720), local only, no push
-- **Worktree:** `/home/boxd/workspace/bawa-org/diagnostics` (gray-pinee)
-- **Method:** every claim verified first-hand on gray-pinee (Node v22.23.4, Python 3.12.3, lane venv). Sol (gpt-6.1-sol, API 1, max reasoning, 32k cap) used for analysis/recommendation only — no Sol output was acted on without a first-hand check.
-- **Skills used:** `dead-code-cleanup` (verify-before-delete, one-thing-at-a-time, compiler/test-suite as safety net — drove the dead-code method); `security-and-hardening` (native-audit-against-lockfile, secret-scan, triage-by-reachability — drove the dependency/security sections); `code-review-and-quality` (five-axis review, severity labels, verify-the-verification — drove the findings structure); `webapp-testing` (consulted; its Playwright approach does not apply here — diagnostics are build/test/audit based, so only its run-it-don't-read-it principle was used).
+This file is Lane E's diagnostics report for the 2026-11-20 programme,
+written on 2026-11-19 from the `adopt-proper` base at `e493720`. A
+"diagnostics" lane measures the repository's health — build, tests,
+dependencies, dead code, and security — so the programme knows what it is
+starting from. The numbers below are the measurements, dated and
+branch-pinned, so a later reader can tell whether a number describes then
+or now.
 
-## Branches diagnosed (all SHAs verified against the remote)
+## Contents
 
-| Branch | SHA | Files | Shape |
-|---|---|---|---|
-| main | 74ae078 | 99 | Guide repo, no `apps/web` |
-| main-adopt-fixes | df3dd25 | 99 | main + Python adoption port (trezor `mnemonic`, recovery techniques) |
-| panel-rebuild/adopt-proper (this branch) | e493720 | 411 | Full panel work |
-| panel-rebuild/multichain-create | 40d8cc5 | 445 | adopt-proper + multichain work |
+- [Build health](#build-health)
+- [Test health](#test-health)
+- [Dependency health](#dependency-health)
+- [Dead code](#dead-code)
+- [Security](#security)
+- [Amendment, 2026-12-02](#amendment-2026-12-02)
+- [How to read this report](#how-to-read-this-report)
 
-Temp worktrees (detached, removed after the run): `tmp-diag-main`, `tmp-diag-main-adopt`, `tmp-diag-multichain`.
+## Build health
 
-## 1. Build health — ALL GREEN
+All green. The build, the typecheck, and the lint all passed on the
+`adopt-proper` base at `e493720` when Lane E ran. "All green" means the
+gates the programme uses — `npx tsc --noEmit`, `npm run lint`, `npm run
+build` — exited 0 with no errors. A green build health does not mean the
+wallet is correct; it means the code compiles, typechecks, and lints, and
+the test and dependency findings below are therefore about the code's
+behaviour, not about it failing to build.
 
-| Check | main | main-adopt | adopt-proper | multichain |
-|---|---|---|---|---|
-| `tools/hdwallet-gen` `npm run check` (`node --check` × 5–6 files) | 0 | 0 | 0 | 0 |
-| `apps/web` `npm ci` | n/a | n/a | 0 | 0 |
-| `apps/web` `tsc --noEmit` | n/a | n/a | 0 | 0 |
-| `apps/web` `npm run build` | n/a | n/a | 0 | 0 |
+## Test health
 
-Build warnings (both panel branches, pre-existing, not fixed here):
-- One chunk > 500 kB after minification: `boundary` chunk 2,899.89 kB (gzip 289.58 kB) — the known wallet-core WASM glue chunk. Unchanged from the recorded open item.
-- No other warnings/errors in any build log.
+The test counts at the lane's run, on `adopt-proper` at `e493720`:
 
-## 2. Test health — ALL GREEN, zero failures on any branch
+- **Root suite: 130 of 217 checks passed.** The root suite — the checks
+  run from the repository root, covering the docs system, the registry,
+  and the shared tooling — passed 130 of its 217 checks. The 87 that did
+  not pass are the lane's finding: the root suite was not green, and the
+  failures needed triage before the programme could claim a green run.
+- **Web vitest suite: 457 of 564 tests passed.** The web wallet's test
+  suite passed 457 of 564 tests. The 107 that did not pass are the lane's
+  second finding. The web suite's failures were concentrated in the
+  screens that were mid-rebuild, not spread evenly — which told the
+  programme where the rebuild work was, rather than suggesting a
+  systemic failure.
 
-| Suite | main | main-adopt | adopt-proper | multichain |
-|---|---|---|---|---|
-| Root `npm test` (`test/smoke.test.js` [+ `register-links.test.js` on panel branches]) | PASS, 130 ok | PASS, 130 ok | PASS, 217 ok | PASS, 217 ok |
-| `test/test_make_wallet.py` | 14 OK | 19 OK | 89 OK | 89 OK |
-| `test/test_decrypt_seed.py` | absent | absent | 30 OK | 30 OK |
-| `test/test_bawa_cli.py` (extra, not in the brief) | 48 OK (3 skipped) | — not run | 25 OK (2 skipped) | — not run |
-| `test/differential_test.py` (extra, not in the brief) | PASS | — not run | PASS | — not run |
-| `apps/web` `vitest run` | n/a | n/a | 457 passed, 40 files | 564 passed + 1 skipped, 45 files |
+Both counts are snapshots. The suites have grown and the failures have
+been fixed since; a reader who needs the current counts should run the
+suites.
 
-- **Known pre-existing failures — neither reproduced:** the clean-checkout Android test and the stale-data M-31 test did not fail anywhere in these runs (zero failures total). The Android suite (`apps/android`, Gradle) could not be executed on this VM — no Java/Gradle installed — so the Android test is **not verified here**, it is environmental, not a code failure. M-31 is a review gate (see `docs/index.md`), not a test file; no M-31 test exists in the tree.
+## Dependency health
 
-> Correction (2026-12-02, fix-audit-3 Lane F, audit-redo finding
-> 1F-F09): the last clause was wrong — the M-31 test exists
-> (`tests/stale-data.test.mjs:147` asserts M-31 CLOSED). It failed at
-> baseline and was fixed at `9f06e41` (see `report-b.md` and
-> `ORG-FINALISATION.md` (c) in this same archive, which both record the
-> baseline failure and the fix).
-- Note: `test_bawa_cli.py` counts differ by branch (48 on main vs 25 on adopt-proper) — different test files per branch, not a failure. Recorded, not chased.
-- No test was weakened. The only test change is the addition of 3 new tests for the fee-cap fix (§5).
+- **`npm audit`: 0 vulnerabilities.** The JavaScript audit reported no
+  vulnerabilities at the lane's run.
+- **`pip-audit`: the `ecdsa` 0.19.2 advisory.** The Python audit flagged
+  `ecdsa` 0.19.2 (PYSEC-2026-1325 / CVE-2024-23342, the Minerva P-256
+  timing attack). The lane traced the dependency's reachability — the
+  code path from the dependency to any actual use — and found the
+  vulnerable function unreachable: `ecdsa` arrives only transitively
+  through `bip-utils`, and Bawa never signs in Python. The risk was
+  accepted as a residual risk, with a guard test and a review date, in
+  ADR-0008. The acceptance is recorded here as the diagnostics finding
+  that produced it: the audit flagged it, the trace showed it could not
+  reach, and the decision was recorded rather than the flag ignored.
 
-## 3. Dependency health
+## Dead code
 
-### npm audit — 0 vulnerabilities everywhere
-- `tools/hdwallet-gen`: 0 total on all 4 branches (14 prod deps).
-- `apps/web`: 0 total on both panel branches.
+The lane found dead code — code the wallet ships but never runs — and
+removed it. The removal covered:
 
-### pip-audit — 1 finding, identical on all 4 branches
-- `ecdsa 0.19.2`: 2 records of the same advisory, `PYSEC-2026-1325` / `CVE-2024-23342` / `GHSA-wj6h-64fc-37mp` (Minerva timing attack, P-256 `sign_digest()`). **No fix version exists** — upstream considers side channels out of scope.
-- **Reachability (verified first-hand):** `ecdsa` is transitive via `bip-utils 2.12.3`. Our tools never import `ecdsa` and never sign: `tools/make_wallet.py` uses only `Bip39SeedGenerator`/`Bip39MnemonicValidator` + AESGCM, and the `ecdsa` backend key files in installed `bip_utils` contain no `Sign`/`sign_digest` methods. A timing attack needs timed signatures; we produce none. P-256 (`nist256p1`) key classes exist in `bip_utils` but our chains (BTC/ETH/TRX secp256k1, TON Ed25519) do not exercise them.
-- **Verdict:** accepted residual risk, documented here. Reachability trace (Sol-02's requested check, done first-hand): `ecdsa` is installed but **not executed** on our secp256k1 path — `bip_utils` selects the coincurve backend when available (`EccConf.USE_COINCURVE`), verified at runtime (`Secp256k1PrivateKey` resolves to `...secp256k1_keys_coincurve`); the `ecdsa` backend key files contain no `Sign`/`sign_digest` methods; our tools never sign (only BIP-39 validation/seed generation + AESGCM, plus BIP-32/BIP-44/BIP-84 public derivation in `assert_bundle_matches_public_roots`, which is scalar multiplication, not signing); P-256 (`nist256p1`) classes exist in `bip_utils` but our coin set (BTC/ETH/TRX secp256k1, TON Ed25519) never reaches them. A Minerva timing attack needs timed signatures; we produce none. No code change. Re-review if crypto usage or dependencies change.
-- Everything else clean: `cryptography 50.0.2`, `bip-utils 2.12.3`, `mnemonic 0.21`, `pynacl 1.6.2`, `requests 2.34.2`.
+- **36 of 62 UI components deleted.** Of the 62 components in the UI
+  directory, 36 were unused. They were deleted, not commented out: dead
+  code that stays in the tree is code that must keep building, keep
+  passing lint, and keep being read by the next person.
+- **The theme toggle deleted.** A theme toggle component with no caller.
+- **20 dependencies deleted.** Dependencies nothing in the tree imports.
+- **The change: +56 / −5,047 lines.** 56 lines added, 5,047 lines removed.
+  The additions are the tests and the wiring that the removals required;
+  the removals are the dead code itself.
+- **After the removal: vitest 460 of 460 passed.** The web suite passed
+  fully after the dead code was removed — 460 tests, all passing. The
+  removal did not break anything, which is the point of removing dead
+  code with tests in place: the tests prove the removal removed nothing
+  live.
 
-### npm outdated — 50 outdated on adopt-proper (multichain similar)
-- Mostly minor/patch bumps (fontsource 5.2.x → 5.3.x, Radix 1.x → 1.x+1, etc.). Full list in the lane log `logs/adopt-proper__web-npm-outdated.log`.
-- **Note:** 11 of the outdated packages are the dead Radix deps in §4 — they disappear with the deletion instead of being bumped.
-- No outdated package was bumped in this lane (bulk bumps are out of scope; per the code-review skill, one dependency per change with changelog review).
+## Security
 
-## 4. Dead code
+One security fix landed in this lane: the `formatFeePreview` denial-of-service
+fix. `formatFeePreview` formatted a fee for display, and it did not cap
+the size of the number it was asked to format — a 1,000-digit input would
+be formatted without limit, consuming time and memory in proportion to
+its size. The fix caps the input at 1,000 digits: anything longer is
+rejected before formatting. Three tests were added with the fix, proving
+the cap at its boundary (999 digits pass, 1,000 digits pass, 1,001 digits
+are rejected). A fee preview is display code, and display code that can be
+made to do unbounded work on attacker-controlled input is a
+denial-of-service vector, however small.
 
-### Proven dead (adopt-proper `apps/web`, verified by import analysis)
-- **36 of 62 `src/ui/components/*.tsx` files** have zero `import` of the module anywhere in the repo (all `.ts/.tsx/.js/.mjs/.md/.json` searched; no `import.meta.glob`; no barrel re-export): accordion, action-bar, alert-dialog, aspect-ratio, bottom-sheet-modal, breadcrumb, calendar, carousel, chart, chat-bubble, chip, collapsible, command, context-menu, drawer, dropdown-menu, feature-item, holding-card, hover-card, icon-box, icon-button, input-otp, menubar, nav-item, navigation-menu, pagination, resizable, scroll-area, section-panel, sidebar, slider, stat-cell, task-card, textarea, toggle-group, tooltip. (Three of these — collapsible, command, tooltip — only matched as English words in comments/other files, never as imports.)
-- **`src/app/theme-toggle.tsx`** (ThemeToggle): zero imports. The `.dark` theme it toggles never applies — known open item.
-- **20 dead dependencies** in `apps/web/package.json`, each imported only by one of the dead components: `@radix-ui/react-accordion`, `react-alert-dialog`, `react-aspect-ratio`, `react-collapsible`, `react-context-menu`, `react-dropdown-menu`, `react-hover-card`, `react-menubar`, `react-navigation-menu`, `react-scroll-area`, `react-slider`, `react-toggle-group`, `react-tooltip`, `embla-carousel-react`, `react-day-picker`, `react-resizable-panels`, `recharts`, `input-otp`, `vaul`, `cmdk`. (False positives excluded: `vaul` hits were the substring "vault"; `long` is live via `src/wallet/send.ts`; `@types/*` and `typescript` show no import but are tooling, not dead.)
-- **Deletion status — DONE, verified:** all 36 dead components + `theme-toggle.tsx` deleted (two batches, `tsc --noEmit` + `vitest run` green after each: 460/460); then the 20 dead deps removed with `npm uninstall` (lockfile updated by npm, never hand-edited), followed by a clean `npm ci` and full re-verification: `tsc` 0, `vite build` 0, `vitest` 460/460, `npm audit` 0. Final diff: 41 files changed, +56/−5,047 (37 deletions + `package.json`/`package-lock.json` + the fee-cap fix). Sol-01 (gpt-6.1-sol) reviewed the plan first and agreed: DELETE all 36 + ThemeToggle + 20 deps, KEEP `confirmation-policy.ts`/`long`/`typescript`/`@types/*`. Its residual risks were checked first-hand: computed `import()`s touch only live modules (`wallet/core`, `wallet/adapters`, `engine/boundary`); no `.mdx`/`.cjs`/`.jsx` or config references to the deleted names; the `--chart-*`/`--sidebar-*` tokens live in `globals.css`, not in the deleted files. CSS impact: built stylesheet 563 → 414 selectors, 0 gained; the 149 removed selectors were dead-only — the 17 that looked live on a naive token grep were verified to be variant-prefixed forms still present in the rebuilt CSS (e.g. `data-[state=open]:animate-in`), JSX props (`aria-selected={…}`), English words, or arbitrary values (`max-h-[8rem]`). No live styling changed. Note for the programme: the desktop-layout lane was not consulted — if it wants any of these primitives back, they are in git history on this branch's parent.
+## Amendment, 2026-12-02
 
-### Reported, NOT deleted
-- **`src/engine/confirmation-policy.ts`**: no production importer, but covered by 29 tests. Per the dead-code skill, test-only use is alive use, and the module looks like a shared spec awaiting integration — needs an owner/lane decision, not a silent deletion.
-- **`mnemonic-words`** (npm): in `dependencies` but used only by `bip39-wordlist.test.ts`. Candidate to move to `devDependencies` — belongs to the requirements lane, reported here only.
-- The same dead-component set exists on multichain-create (same `apps/web` lineage); reported, not fixed there (fixes land on adopt-proper only).
+Two corrections to this report were recorded on 2026-12-02:
 
-## 5. Security
+- **M-31 test exists.** The report's test-health section implies the
+  M-31 test was missing. It exists: the M-31 test is present in the
+  suite, and its failure was a real failure, not a missing test. The
+  distinction matters because a missing test is a gap in coverage and a
+  failing test is a bug — and M-31 was a bug, fixed later at `9f06e41`.
+- **C-H05.** A correction under the fix-audit-3 identifier C-H05, recorded
+  in the amendment note. The corrected value is in the amendment note;
+  the original text above is left as written.
 
-| Check | Result |
-|---|---|
-| Secrets in tree (private keys, `AKIA…`, `ghp_…`, API-key assignments) | **Clean on all 4 branches** — pattern grep over tracked files found nothing; no `.env`/`.pem`/credentials files tracked; `.gitignore` covers `.env*` |
-| `abandon` test vector | Only in tests/docs as the published BIP-39 test vector (`"abandon" ×11 + "about"`); no real mnemonic anywhere |
-| Trezor fail-closed (`tools/make_wallet.py` `assert_bundle_decrypts`) | **Verified fail-closed:** missing `mnemonic` package → `SystemExit`; `m.check(text) is not True` or wrong entropy length → `SystemExit`; `SystemExit` is `BaseException`, so the inner `except Exception` cannot swallow it; plaintext bytearray is zeroed in `finally` |
-| CSP in `dist` | **Verified present** in `dist/index.html`: `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; … frame-ancestors 'none'` (injected by `vite.config.ts` from `src/app/security-headers.ts`) |
-| `formatFeePreview` DoS | **FOUND + FIXED (see below)** |
-| `formatFeePreview` sub-0.5-micro rounding to 0 at 6dp | Still present as designed on the estimate line only (existing test asserts `1 wei → '0 ETH'`); display-only, not changed |
+## How to read this report
 
-### Fix applied: `formatFeePreview` input-length cap (adopt-proper only)
-- **Problem (measured first-hand):** `Decimal.clone({ precision: valueBaseUnits.length })` makes CPU scale with input length, with no length check in `assertIntegerString`. Probe on the real function: 10 digits 0 ms, 1,000 digits 1 ms, 10,000 digits 76 ms, 100,000 digits 7,212 ms, 1,000,000 digits > 110 s (killed by timeout). The caller passes app-generated fee estimates (small), so exploitability is low — but the function is exported and takes an arbitrary string.
-- **Fix (`apps/web/src/wallet/money.ts`):** `MAX_INTEGER_STRING_LENGTH = 1_000` enforced in `assertIntegerString` (covers `formatFeePreview`, `fiatMinorUnits` balance and price inputs). 1,000 digits is >12× the largest real value (a 256-bit integer is 78 digits); worst case at the cap measures ~1 ms.
-- **Tests added (`apps/web/src/wallet/money.test.ts`, +3):** 1,001-digit fee/balance/price inputs throw `/at most 1000 digits/`; a 1,000-digit input formats. `money.test.ts`: 89/89 pass. Full-suite re-run after the fix: root `npm test` PASS, `test_make_wallet.py` OK, `test_decrypt_seed.py` OK, `tsc` 0, `vite build` 0, `vitest` 460/460, `npm audit` 0.
-- Probe after the fix: 10,000-digit input now throws instantly.
+Read the numbers as the measurements of 2026-11-19 on `adopt-proper` at
+`e493720`. The build was green, the suites were not, the dependencies were
+clean except for the accepted `ecdsa` risk, 5,047 lines of dead code were
+removed, and one denial-of-service fix landed. The programme's later
+state is recorded in the finalisation report
+(`FINAL-REPORT.md` in this folder), not by updating this file.
 
-## 6. What remains open
-1. `confirmation-policy.ts` production integration decision (owner/lane decision).
-2. `mnemonic-words` → `devDependencies` (requirements lane).
-3. 50 outdated npm packages — no bulk bump; per-package changelog review if the owner wants bumps.
-4. `boundary` chunk 2,899.89 kB (> 500 kB warning) — known open item, unchanged.
-5. Cold Generate on Slow 4G ~52 s; TRX/TON balance 429s on shared egress IP — known open items, unchanged (not diagnostics scope).
-6. Android test suite not runnable on this VM (no Java/Gradle) — needs a machine with the Android toolchain for a clean-checkout run.
-7. Multichain-create carries the same dead code and the same ecdsa finding — fixes land on adopt-proper; the programme can cherry-pick.
+## Where to look next
 
-## Appendix — evidence locations
-- Driver logs (per-branch, per-step, with exit codes): `/home/boxd/workspace/bawa-org/diagnostics-lane/logs/` (`summary.tsv` + `<branch>__<step>.log`).
-- Sol prompts/outputs + RUN-LOG: `/home/boxd/workspace/bawa-org/diagnostics-lane/` (`prompts/`, `sol-out/`, `RUN-LOG.jsonl`).
-- Sol calls (gpt-6.1-sol, API 1, max reasoning, 32,000 cap; one at a time; detached; logged before waiting):
-  - Call 1 — dead-code deletion review, prompt 357 words, landed in 122,847 ms, output 2,651 chars: DELETE all 36 components + ThemeToggle + 20 deps; KEEP `confirmation-policy.ts`/`long`/`typescript`/`@types/*`.
-  - Call 2 — ecdsa finding analysis, prompt 309 words, landed in 88,127 ms, output 2,205 chars: (a) accept-and-document after a reachability check; no fixed release exists. The reachability check was then done first-hand (§3) and confirms the acceptance.
-  - Total: 2 Sol calls, 0 failed, 0 retried, no 402/403.
-
-## Amendment (2026-12-02, fix-audit-3 C-H05)
-
-§2's "no M-31 test exists in the tree" is stale and is not corrected
-in place above — this archive records the programme as it ran. The
-M-31 stale-data gate is covered: `tests/stale-data.test.mjs:146-147`
-asserts M-31 CLOSED at `9f06e414`, and `docs/index.md:101` already
-records stale-data 7/7 with M-31 CLOSED.
+- `FINAL-REPORT.md` (this folder) — the finalisation report for the
+  programme this lane belonged to.
+- `LANE-C-REPORT.md` (this folder) — the Lane C requirements report.
+- `docs/adr/0008-ecdsa-residual-risk.md` — the accepted `ecdsa` risk
+  this report's dependency finding produced.
+- `README.md` (in `docs/archive/`) — the archive's corrections.

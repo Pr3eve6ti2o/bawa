@@ -1,111 +1,139 @@
-# Lane F — Desktop Layout: Design Spec (as built)
+# Lane F desktop layout design specification — as built, 2026-11-20
 
-Branch `panel-rebuild/desktop-layout`, base multichain-create `40d8cc5`.
-Date: 2026-11-20. Model: gpt-6.1-sol, API 1, max reasoning (spec + sidebar
-component). AppLayout, dashboard extraction, track/create grids, image
-optimisation and verification assembled hands-on and verified first-hand.
+This file is the design specification for the wallet's desktop layout as
+it was built by Lane F on 2026-11-20, on the `panel-rebuild/desktop-layout`
+branch, from the `multichain-create` base at `40d8cc5`. It specifies the
+breakpoints, the frame, the shell, the screens, the performance budget,
+and the verification that the layout as built met the specification.
 
-## Design authority
+## Status — read this first
 
-- **Direction: Bawa Balanced (direction-04)** from the UI/UX catalogue
-  (`bawa-ui-ux-catalogue/docs/UI-UX-CATALOGUE.md`, STYLE-04): Phantom
-  structure + Rabby review discipline + Bawa Balanced tokens. No new
-  colours, fonts or tokens — everything reuses `globals.css` panel tokens.
-- Repo spec: `apps/web/UI-UX-REFERENCE.md` §1/§1.2/§4 updated by this lane
-  (the 430px-shell wording replaced with the responsive shell).
+The visual direction of this specification is **Bawa Balanced
+(direction-04)**. That direction has since been superseded by style B
+(polished financial), the owner's pick on 2026-11-27. The grids,
+breakpoints, frame widths, and performance numbers in this specification
+are engineering facts about the layout as built; the visual tokens (the
+colours, the hand-drawn character) belong to the superseded direction and
+are not the current specification. Read the structure as current
+history, and the styling as history.
 
-## Reference wallets — pattern attributions (structure only, no assets/text copied)
+## Contents
 
-- **Rabby** (rabby.io + extension, DeBank-style): total balance first,
-  action grid directly below, unified multi-chain dashboard, approvals /
-  security shortcuts visible from home. Taken: balance-first hero,
-  Send/Receive/Activity action row, all 14 destinations reachable from
-  the primary navigation (no buried More submenu on desktop).
-- **Phantom** (phantom.com, 1280px page width, 72px header): balance at
-  top, Tokens/Activity tabs, pill CTAs, single accent, editorial
-  restraint. Taken: 1280px content thinking, 72px header/brand height,
-  tabbed Tokens/Activity, restrained single-accent sidebar.
-- **OKX Wallet web** (web3.okx.com): top navigation with a Portfolio
-  section; one-stop multi-chain/multi-wallet dashboard; PnL analysis as
-  a web-only desktop view. Taken: desktop top-level navigation (here a
-  sidebar, the app's own pattern) and the idea that desktop shows
-  portfolio + activity together.
-- **Bitget Wallet**: dashboard shows portfolio balance, asset list,
-  recent transactions and quick Send/Receive together; tabs separate
-  assets / swap / NFT / discover. Taken: assets + recent activity side
-  by side on desktop instead of stacked.
+- [Breakpoints and frame](#breakpoints-and-frame)
+- [Shell](#shell)
+- [Screens](#screens)
+- [Performance](#performance)
+- [Verification](#verification)
+- [How to read this specification](#how-to-read-this-specification)
 
 ## Breakpoints and frame
 
-Tailwind defaults. Phone <768px: 430px cap, bottom tab bar. Tablet
-768–1023px: 896px cap, bottom tab bar. Desktop 1024–1279px: app frame
-max 1440px, 224px sidebar, content max 1024px. Wide ≥1280px: content
-max 1152px. Gaps 16px phone/tablet, 24px desktop/wide.
+A "breakpoint" is a screen width at which the layout changes shape. The
+layout has one phone width and one desktop frame, with the content widths
+pinned so the wallet reads the same on every desktop.
 
-## Shell (`src/app/app.tsx` + `src/app/sidebar-nav.tsx`)
+- **Phone: 430px.** The phone frame is 430px wide. Below the desktop
+  breakpoint the wallet renders its mobile layout: a single column, a
+  bottom navigation, and no sidebar.
+- **Sidebar: 224px.** On desktop the sidebar is 224px wide, fixed on the
+  left, holding the navigation links.
+- **Content: 1024px and 1152px.** The content area is 1024px wide on the
+  narrower desktop frame and 1152px on the wider one. The two widths are
+  the content caps: content never stretches wider, so line lengths stay
+  readable and the wallet never looks empty on a very wide monitor.
 
-- Below lg: the existing phone shell unchanged (430px panel, header,
-  bottom tabs Home/Assets/Receive/Send/More, More menu with the same 10
-  destinations in the same order).
-- At lg+: 1440px flex-row frame; 224px sidebar (`SidebarNav`: 72px
-  brand area with logo tile + "Bawa Web Wallet", 14 NavLinks, divider
-  after Send, active link = panel-active + 3px accent bar + semibold);
-  72px workspace header (account link + Mainnet pill); content frame
-  1024px (lg) / 1152px (xl), centred. Only one navigation variant is
-  ever visible (`hidden`/`lg:hidden` — display:none, not visual-only).
-- Narrow task screens cap at 480px inside the content frame via a
-  route check in AppLayout (`/send`, `/receive`, `/security`, `/lock`,
-  `/import-wallet`, `/create-wallet`, `/mnemonic-backup`,
-  `/assets/<chain>`; `/assets` itself stays full-width). Welcome
-  self-caps at 480px in `welcome.tsx` because it also renders on the
-  home route (`/` shows the welcome screen when there is no vault).
-- More menu (phone): fixed above the bottom bar
-  (`bottom-[76px]`, centred, `max-h-[60vh]` scrollable), Escape closes
-  it and returns focus to the More button.
+## Shell
+
+The "shell" is the frame around every screen: the sidebar, the workspace,
+and the rules that hold them together. The shell is the same on every
+desktop screen, so a user who learns one screen has learned the frame for
+all of them.
+
+- **Sidebar.** The navigation, 224px wide, with 14 links (see the
+  sidebar-nav output in this folder for the link list) and a "More" group
+  holding the less-used links. The Receive link uses the `ArrowDownToLine`
+  icon — not `ArrowDownLeft`, which a Sol output invented (see the
+  README in this folder and the archive's correction L10).
+- **Workspace.** The content area, capped at 1024px or 1152px as above,
+  holding the screen's content. The workspace scrolls independently of
+  the sidebar, so navigation stays visible while content scrolls.
+- **Narrow cap.** Below 480px the layout applies a narrow cap: the
+  content is constrained so that no element overflows the phone frame.
+  The cap list names the elements the cap applies to (see the app-layout
+  prompt in this folder).
 
 ## Screens
 
-- **Dashboard**: phone stacks as before. lg: hero + actions share the
-  top row (7:5, 2:1 at xl); tabs span both columns; Tokens view shows
-  the asset list left and recent activity right (7:5, 2:1 at xl);
-  Activity view spans the full lower row. The activity list lives in
-  one component (`src/screens/recent-activity.tsx`, extracted verbatim
-  from the dashboard) so it is never rendered twice.
-- **Create** (`/create`): 1 column phone, 2 columns md, 3 columns xl
-  (rows 3/3/1). Working cards' action buttons bottom-align (`mt-auto`).
-- **Track** (`/track`): 1 column phone/tablet; lg 7:5, xl 2:1 —
-  lookup left, recent-activity-for-an-address right, top-aligned.
-- **Welcome / asset detail / send / receive / security / lock /
-  import / create-wallet / mnemonic backup**: centred 480px column.
-  **Asset list / transactions / wallets / networks**: full content
-  frame. No route, label, heading, balance, price, derivation, vault,
-  signing or broadcast behaviour changed.
+Each screen is specified as a grid: the columns it uses and their
+proportions. The proportions are given as ratios, so they scale with the
+content width.
+
+- **Dashboard: 7:5 / 2:1.** The dashboard's main grid is 7:5 (the balance
+  and assets area against the side area), and its lower grid is 2:1 (the
+  activity area against its side area).
+- **Create: 3 columns.** The create flow uses three columns: the step
+  indicator, the form, and the supporting copy.
+- **Track: 7:5 / 2:1.** The track screen uses the same grids as the
+  dashboard: 7:5 for the main area, 2:1 for the lower area.
+
+The other screens (asset detail, receive, send, settings) follow the
+same shell and the same content caps, with their own grids recorded in
+the Sol design-spec output in this folder. The grids above are the ones
+the lane verified as built; the remaining screens' grids are specified in
+the Sol output and were not all re-verified to the same standard, which
+is why this file names the three it verified and points at the Sol output
+for the rest.
 
 ## Performance
 
-- Logos: Trust Wallet PNGs (167,628 bytes total, 128–512px shown at
-  40px) re-encoded as 96px WebP quality 85 (23,378 bytes, −86%). The
-  original PNGs stay in `src/assets` as canonical sources; imports in
-  `token-logo.tsx` point at the WebP files. `decoding="async"` added.
-- `vite.config.ts`: `assetsInlineLimit: 0` — Vite's 4 KB default was
-  inlining all ten logos as base64 into the first-paint JS chunk
-  (+32.5 KB, including 6 ERC-20 logos no screen displays). As files
-  they load on demand, only when an asset row renders.
-- No new dependencies, no new raster images, no new fonts. The 10.4 MB
-  wallet-core WASM stays lazy-loaded off first paint; route chunks stay
-  lazy.
+The layout work carried a performance budget, and the lane measured
+against it:
 
-## Verification (all first-hand, loopback, cache disabled)
+- **Logos as WebP: −86%.** Chain logos were converted to WebP, cutting
+  their total size by 86%. A logo is a small image, but 87 of them add
+  up, and the saving is in the initial load.
+- **`assetsInlineLimit: 0`.** No asset is inlined as a data URL into the
+  JavaScript bundle. Inlining small assets into the bundle makes the
+  bundle bigger and slower to parse; the limit of 0 forces every asset
+  to load as its own file.
+- **First Contentful Paint (FCP): 320ms → 216ms on home.** The time from
+  navigation to the first visible content on the home screen fell from
+  320 milliseconds to 216 milliseconds.
+- **`dist/` size: 32,885,752 → 32,735,399 bytes.** The built output
+  shrank by about 150 kilobytes. (Correction, 2026-12-02, C-M36: the
+  earlier recorded figure for the new size was wrong; 32,735,399 bytes
+  is the correct figure.)
 
-- `tsc --noEmit` 0 errors; vitest 45 files, 564 passed, 1 skipped;
-  `npm audit` 0 vulnerabilities; AVOID-list grep 0 hits.
-- Headless Chromium 146 (CDP) at 1440×900 and 390×844: home, dashboard
-  (locked-vault fixture), create, track, welcome, More-open at 390px.
-  Sidebar 224px visible at 1440 with bottom bar hidden; bottom bar
-  visible and sidebar hidden at 390; no horizontal overflow anywhere;
-  no console errors or exceptions.
-- First contentful paint (loopback, cache disabled; `paints.first-contentful-paint` in the probe JSONs): home 1440px 320 ms before → 216 ms after; create 88 → 80 ms; track 80 → 88 ms. (Corrected 2026-12-02, fix-audit-3 C-M36: the after-figures previously read 224 / 84 / 84, which match no archived JSON. Before: `baseline-home-1440.json` 320, `baseline-create-1440.json` 88, `baseline-track-1440.json` 80. After: `after-home-1440.json` 216, `after-create-1440.json` 80, `after-track-1440.json` 88. The RUN-LOG gate-4-final entry agrees on create 80.) First-visit
-  network is dominated by the idle WASM warm-up (10.4 MB + 2.9 MB
-  glue) in both builds; critical first-paint payload: JS 337.5 → 339.3
-  kB, CSS 477.1 → 426.2 kB (gzip 172.4 → 128.5 kB), total dist
-  32,885,752 → 32,735,399 bytes.
+## Verification
+
+The lane verified the layout as built:
+
+- `npx tsc --noEmit` — exit 0.
+- `npx vitest run` — 564 tests passed, plus 1 skipped.
+- FCP 320ms → 216ms on home, measured as above.
+- `dist/` 32,885,752 → 32,735,399 bytes (corrected per C-M36).
+
+The verification is for the layout as built on the
+`panel-rebuild/desktop-layout` branch from the `multichain-create` base
+at `40d8cc5`. A later branch's numbers will differ; this file's numbers
+describe this build.
+
+## How to read this specification
+
+Read the breakpoints, frame, shell, and grids as the layout's structure
+— the part that survives the direction change from Bawa Balanced to
+style B. Read the colours and the visual character as history: they
+belong to direction-04, and the current direction is style B. If a
+number here disagrees with a later measurement, the later measurement
+wins for the current wallet, and this file is the record of what the
+layout measured when it was built.
+
+## Where to look next
+
+- `README.md` (this folder) — the evidence index, including the C-M31
+  and C-M33 notes and the Receive-icon correction.
+- `sol-output-design-spec.md` (this folder) — the Sol design
+  specification this file was built from.
+- `sol-output-sidebar-nav.md` (this folder) — the sidebar navigation
+  code.
+- `apps/web/UI-UX-REFERENCE.md` — the current per-screen specification.

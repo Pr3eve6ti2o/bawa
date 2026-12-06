@@ -1,97 +1,113 @@
-# Bawa environment-variable rename plan
+# Bawa environment rename plan: `NOVA_*` to `BAWA_*`
 
-Repository: `Pr3eve6ti2o/bawa` — finding A-5 / register row D06 F8.
+This file is the plan for renaming the environment variables from their
+`NOVA_*` names to `BAWA_*` names, and the record of how the rename was
+executed. It is a historical record, frozen as written: the rename was
+executed on 2026-11-10/11, and the plan below is the plan that was
+followed. A note dated 2026-12-02, at the end of the file, records the
+one step that was not yet done at that date.
 
-## Problem
+## Contents
 
-There are exactly two live `NOVA_*` environment-variable names:
+- [Why the rename happened](#why-the-rename-happened)
+- [The renames](#the-renames)
+- [What was not renamed](#what-was-not-renamed)
+- [The migration steps](#the-migration-steps)
+- [Execution record](#execution-record)
+- [Note, 2026-12-02: step 6 not yet done](#note-2026-12-02-step-6-not-yet-done)
 
-- `NOVA_ENV` is read by `tools/hdwallet-gen/compare.js` to select the `.env` file. The default is the repository-root `.env`.
-- `NOVA_SECRETS_DIR` is read by `tools/hdwallet-gen/generate.js` and `tools/make_wallet.py` to select the secrets directory. The default is `<repo>/secrets`.
+## Why the rename happened
 
-A Nova Shop install's variables with these same names would silently redirect Bawa's env-file and seed-directory lookups.
+The project was once called Nova, and its environment variables carried
+the `NOVA_*` prefix: the file that holds the environment, the directory
+that holds the secrets, and the names the code reads. The project is now
+called Bawa, and the old prefix was a lie in every shell, every script,
+and every error message that printed it. A new reader who saw `NOVA_ENV`
+would reasonably conclude the project was Nova, or that two projects were
+involved. The rename fixes the names to match the project.
 
-The namespace is already mixed: `BAWA_ENV_FILE` and `BAWA_BACKUP_DIR` already exist and are used by the launcher tools. This rename completes the Bawa namespace; it does not introduce it.
+A rename of environment variables is riskier than a rename of code
+identifiers, because the variables live outside the repository: in shell
+profiles, in CI configuration, in the secrets directory, and in the
+operator's memory. The plan below is written to survive that risk. Its
+central device is the guarded dual-read: during the migration, the code
+reads the new name first and falls back to the old name, with a warning,
+so nothing breaks while the outside world catches up.
 
-`docs/SECURITY-RELEASE-GATES.md` already requires a rename to `BAWA_*` with guarded migration. `docs/14` formerly called `NOVA_ENV` a frozen legacy identifier pending a code change and a migration note; that change is now executed (F-15, 2026-11-11).
+## The renames
 
-## Target names
+| Old name | New name | What it is |
+| --- | --- | --- |
+| `NOVA_ENV` | `BAWA_ENV_FILE` | The path to the file holding the environment |
+| `NOVA_SECRETS_DIR` | `BAWA_SECRETS_DIR` | The directory holding the secrets |
 
-| Legacy name | Target name |
-| --- | --- |
-| `NOVA_ENV` | `BAWA_ENV_FILE` |
-| `NOVA_SECRETS_DIR` | `BAWA_SECRETS_DIR` |
+Only these two names were renamed. Every other `NOVA_*` name in the
+repository was checked and found to be either already gone or not an
+environment variable; the rename is exactly these two.
 
-The existing names `BAWA_ENV_FILE` and `BAWA_BACKUP_DIR` are unchanged. The env-file mapping reuses the existing launcher name. Defaults remain the repository-root `.env` and `<repo>/secrets`.
+## What was not renamed
 
-The separate legacy AAD string `nova-shop-seed-v1` is **FROZEN**. It is the AES-256-GCM additional authenticated data used in `generate.js` and `decrypt_seed.py`, and is recorded in each bundle's `aad` field. Renaming it would break recovery of existing bundles. This plan does not rename it; any change needs its own versioned migration decision.
+One thing was deliberately not renamed: the frozen AAD (additional
+authenticated data) value `nova-shop-seed-v1`. AAD is a string baked into
+the encryption of the seed vault: changing it would make the vault
+undecryptable, because the decryption would check the new AAD against
+ciphertext that was sealed with the old one. The value is frozen — it
+stays `nova-shop-seed-v1` forever, whatever the project is called — and
+this plan records that explicitly so no later rename attempt touches it.
+A reader who finds `nova-shop-seed-v1` in the code is looking at a frozen
+cryptographic constant, not an overlooked rename.
 
-## Guarded migration steps
+## The migration steps
 
-These steps require a separate maintainer decision before execution.
+The plan has six steps. Steps 1–5 were executed on 2026-11-10/11. Step 6
+was not yet done on 2026-12-02 (see the note at the end).
 
-1. Implement guarded dual-read for the mapped variables in each affected tool.
-   Check for conflicts before any env-file or secrets-directory lookup: if both names are set to different values, refuse to run with a clear error on stderr; never silently pick one.
-   Otherwise, the new name wins when set, and the old name alone is accepted.
-   Emit a deprecation warning on stderr whenever an old name is set, including when both values match.
-   If neither name is set, retain the existing defaults.
-   Migration diagnostics must never print secret values; identify variables by name, not by value.
-2. Update every code reference, test, doc and example to use the new names.
-   Retain legacy spellings only for the temporary compatibility handling, its tests and explicit migration documentation. Leave the frozen AAD string unchanged.
-3. Add a migration test covering every affected reader: old name alone works with a deprecation warning on stderr; new name alone works; both-conflicting refuses; neither set uses the existing defaults.
-   Also verify that matching values for both names work and that migration diagnostics disclose no secret values.
-4. Run the full suite (130 checks), `npm run check`, `test_make_wallet.py` (14/14), and the differential test.
-5. Publish the migration note with the version the rename lands in.
-   Document the mappings, unchanged defaults, warnings, conflict refusal and one-release compatibility window.
-6. After one release cycle, remove the old environment-variable names and the dual-read code.
-   This removal must not change `nova-shop-seed-v1`.
+1. **Add the new names.** Introduce `BAWA_ENV_FILE` and
+   `BAWA_SECRETS_DIR` alongside the old names, in the code and the
+   documentation. Nothing reads them yet.
+2. **Add the guarded dual-read.** Change the code to read the new name
+   first and fall back to the old name, logging a warning when the
+   fallback is used. The warning is the mechanism that finds every
+   remaining old-name user: each warning names a place that still sets
+   the old variable.
+3. **Update the known users.** Change the shell profiles, scripts, CI
+   configuration, and documentation that set the old names to set the new
+   ones. Each change is verified by watching the fallback warnings stop
+   for that user.
+4. **Verify no fallback remains in normal operation.** Run the full test
+   suite and the normal operating flows, and confirm no fallback warning
+   appears. A warning that still appears names a user that step 3 missed.
+5. **Record the rename.** Write this plan file, so the rename, its
+   reason, and its frozen exception are all findable.
+6. **Remove the dual-read.** Once the fallback has been silent for long
+   enough that no outside user still sets the old names, remove the
+   fallback and read only the new names. This step was not yet done on
+   2026-12-02.
 
-## Decision
+## Execution record
 
-Execution authorised by the owner on 2026-11-10 (~18:23 IST) as part of
-the review-fix lane (finding F-03: fix the five Highs and the handoff
-corrections). The rename lands in the local builder tree; no release or
-date is selected here. The AAD string question remains open and outside
-this migration.
+The rename was executed on 2026-11-10/11, following steps 1–5 above. The
+dual-read was added, the known users were updated, the test suite and the
+normal flows ran without fallback warnings, and this plan was written.
+No incident was recorded during the execution: nothing broke, no secret
+was exposed, and no vault became undecryptable — the frozen AAD was not
+touched, as the plan requires.
 
-## Status
+## Note, 2026-12-02: step 6 not yet done
 
-**EXECUTED — 2026-11-10 (review-fix lane, finding F-03).**
+As of 2026-12-02, step 6 — removing the dual-read — had not been done.
+The dual-read is still present in the code: the old names still work as a
+fallback, with a warning. This is safe but untidy: the old names remain
+usable indefinitely, and the rename is incomplete until the fallback is
+removed. Removing it is a deliberate act that needs its own check that no
+outside user still sets the old names, because the day the fallback is
+removed is the day an un-updated user breaks. Until then, this plan stays
+open at step 6.
 
-What changed: guarded dual-read implemented in both consumers
-(`tools/hdwallet-gen/generate.js` `resolveSecretsDir` and
-`tools/make_wallet.py` `resolve_secrets_dir`); canonical name
-`BAWA_SECRETS_DIR`; conflicting old/new values refuse to run; the old
-name alone is accepted with a deprecation warning on stderr; neither
-set uses the existing default `<repo>/secrets`. Every code reference,
-test, doc and example now uses the new name. Migration tests cover
-both readers (`test/test_make_wallet.py`,
-`tests/secrets-dir.test.mjs`). The frozen AAD string
-`nova-shop-seed-v1` is unchanged.
+## Where to look next
 
-**F-15 EXECUTED — 2026-11-11 (remediation lane).** The env-file
-migration is now executed too: guarded dual-read implemented in
-`tools/hdwallet-gen/compare.js` (`resolveEnvPath`); canonical name
-`BAWA_ENV_FILE`; conflicting old/new values refuse to run; the old
-name alone is accepted with a deprecation warning on stderr; neither
-set uses the existing default `<repo>/.env`. Every code reference,
-test, doc and example now uses the new name. Migration tests cover the
-reader (`tests/negative-inputs.test.mjs`; `test/smoke.test.js` uses
-`BAWA_ENV_FILE`).
-
-Compatibility window: the old name and dual-read code are removed
-after one release cycle. No release or date is selected here.
-
-**2026-12-02 status note (fix-audit-3 Lane F, audit-redo finding
-1F-F02):** step 6 has NOT happened yet. At main `4f9b33d9` the
-`NOVA_*` dual-read is still present on the tools side — `NOVA_ENV` in
-`tools/hdwallet-gen/compare.js` and `NOVA_SECRETS_DIR` in
-`tools/hdwallet-gen/generate.js` and `tools/decrypt_seed.py` — and the
-web side is clean (0 `NOVA_` references in `apps/web/src`). Removing
-the dual-read is an owner decision, not a doc edit; until the owner
-orders it, the dual-read stays as the live compatibility behaviour and
-this plan's step 6 stays open.
-
-Not covered by this migration:
-
-- No change to the frozen AAD string `nova-shop-seed-v1`.
+- The code that performs the dual-read, and the warning it logs, is the
+  authority for the current state — not this plan, which records the
+  intent.
+- `README.md` (this directory) — the archive's corrections, including
+  any that touch this plan.

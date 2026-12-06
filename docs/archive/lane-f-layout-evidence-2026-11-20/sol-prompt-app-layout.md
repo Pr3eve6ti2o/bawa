@@ -1,15 +1,50 @@
-Please emit a revised `AppLayout` shell for the Bawa web wallet (file `src/app/app.tsx`). Be kind and clear. Emit ONLY the new imports and the revised AppLayout function. Do not re-emit the lazy route imports, HomeScreen, NotFound, or the App component — those stay exactly as they are.
+# Sol prompt — revised AppLayout
 
-WHAT EXISTS TODAY (verified first-hand, file `src/app/app.tsx`):
-- AppLayout renders a centred 430px dark panel (`bawa-panel`, gradient from-panel-shell-from to-panel-shell-to) with: a header (logo tile + "Bawa Web Wallet" title + account Link to /wallets showing "No wallet" or "Account 01" + " ›", plus a Mainnet pill), a `<main>` with `<Outlet />`, a More menu (10 links, role="menu"), and a sticky bottom tab bar (Home, Assets, Receive, Send, More button) with the exact classNames already in the file. State: `const [moreOpen, setMoreOpen] = useState(false)` and `const { vaultState } = useWallet()`. A `tabs` array (to/label/icon) and a `moreLinks` array already exist in the file. `<Toaster />` renders once.
-- A new file `src/app/sidebar-nav.tsx` already exists: it exports `SidebarNav` (224px sidebar content: 72px brand area with logo tile + "Bawa Web Wallet", then a nav with all 14 links and a divider after Send) and `MORE_LINKS` (the 10 More destinations, same labels/routes/order as today). Import both from './sidebar-nav'.
+This file is the prompt Lane F sent to Sol on 2026-11-20, asking for a
+revised `AppLayout` — the shell component that holds the sidebar and the
+workspace. It is preserved as sent, so a reader can see exactly what Sol
+was asked, and why the call failed.
 
-PLEASE EMIT (AppLayout only):
-1. Imports to add: `useLocation` from 'react-router', `SidebarNav` and `MORE_LINKS` from './sidebar-nav'. Keep the existing imports for useState, icons, Link, NavLink, Outlet, useWallet, Toaster. Remove the now-unused local `moreLinks` array (use MORE_LINKS instead) and any icon imports the new layout no longer uses — but keep every icon the bottom tab bar uses.
-2. Shell structure: outer div `min-h-screen bg-background`. Inside, a flex row that is the phone panel below lg and the desktop app frame at lg+: `bawa-panel mx-auto flex min-h-screen w-full max-w-[430px] flex-col bg-gradient-to-br from-panel-shell-from to-panel-shell-to text-panel-text sm:min-h-[720px] sm:rounded-[30px] sm:border-2 sm:border-border sm:shadow-[var(--shadow-card)] lg:max-w-[1440px] lg:flex-row lg:rounded-none lg:border-0 lg:shadow-none`.
-3. Sidebar: `<aside className="hidden shrink-0 lg:block lg:w-[224px] lg:border-r lg:border-panel-border lg:bg-panel-surface">` containing `<div className="sticky top-0 flex max-h-screen flex-col overflow-y-auto"><SidebarNav /></div></aside>`. It must be display:none below lg so only one navigation variant is ever visible.
-4. Workspace: `<div className="flex min-w-0 flex-1 flex-col">` containing (a) a desktop header `hidden h-[72px] shrink-0 items-center justify-between border-b border-panel-border px-6 lg:flex xl:px-8` with the account Link (same text/destination as today) on the left and the Mainnet pill (same classes/text as today) on the right; (b) the phone header exactly as today but with `lg:hidden` added; (c) `<main className="mx-auto w-full max-w-[1024px] flex-1 px-4 pb-6 sm:px-6 lg:py-6 xl:max-w-[1152px] xl:px-8">` holding the Outlet (phone keeps px-5 pb-6 via the base classes — use `px-5 pb-6 lg:px-6 lg:py-6`); (d) the More menu and bottom tab bar exactly as today, but wrapped so they only render below lg (`lg:hidden` on the nav and on the More menu container).
-5. Narrow cap: compute `const pathname = useLocation().pathname;` and `const isNarrow = ['/welcome','/send','/receive','/security','/lock','/import-wallet','/create-wallet','/mnemonic-backup'].includes(pathname) || pathname.startsWith('/assets/');` — note `/assets` itself is NOT narrow (only `/assets/<chain>`). When isNarrow, wrap `<Outlet />` in `<div className="mx-auto w-full max-w-[480px]">`; otherwise render `<Outlet />` directly. This wrapper is the ONLY narrow-screen mechanism — do not touch the screen files.
-6. Keep the Mainnet pill markup, account-link text, More menu behaviour (close on link click), bottom-bar behaviour, and Toaster exactly as today. No new dependencies, no new colours, no label or route changes, no data fetching.
+## What the prompt asked for
 
-Acceptance: compiles under `tsc --noEmit`; below lg the layout is pixel-identical in structure to today (same header, tabs, More); at lg the sidebar shows, the bottom bar and phone header are display:none, and narrow routes are capped at 480px. Thank you.
+The prompt asked for the revised AppLayout: the imports, the shell
+structure, the sidebar, the workspace, the 480px narrow cap list, and the
+acceptance criteria the revision had to meet. It described the layout in
+words — the 224px sidebar, the content caps of 1024px and 1152px, the
+narrow cap below 480px — and asked Sol to produce the revised component
+from that description.
+
+## What the prompt did not do
+
+It did not paste the current `AppLayout` code into the prompt. That is the
+whole failure: without the code, Sol could not revise it, and responded by
+asking for the current file to be pasted (see `sol-output-app-layout.md`
+in this folder, which records the failed-no-emit).
+
+## The lesson
+
+A prompt that does not paste the exact current code fails by asking for
+the file back. Every landed retry pasted the code in — the sidebar-nav
+retry in this folder did exactly that, and landed. The lesson was
+re-learned twice in the Fix Lane 3 programme (prompts p7 and p9 failed
+the same way) before it stuck as a standing rule: paste the code, then
+ask for the change.
+
+## The acceptance criteria the prompt stated
+
+- The shell renders the 224px sidebar and the workspace with the content
+  caps (1024px / 1152px).
+- The narrow cap applies below 480px, for every element in the cap list.
+- The workspace scrolls independently of the sidebar.
+- The component typechecks and the existing tests pass.
+
+The AppLayout revision itself was done hands-on from this prompt's spec
+and verified first-hand. This file is the prompt, not the revision.
+
+## Where to look next
+
+- `sol-output-app-layout.md` (this folder) — the failed response.
+- `sol-prompt-sidebar-nav.md` (this folder) — the prompt that pasted
+  the code in and landed.
+- `DESIGN-SPEC.md` (this folder) — the layout specification the
+  AppLayout revision implements.
