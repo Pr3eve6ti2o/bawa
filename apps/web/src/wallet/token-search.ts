@@ -53,12 +53,17 @@ async function fetchWithTimeout(
   fetchFn: typeof fetch,
   url: string,
   init: RequestInit,
+  // Deep Audit 4 (D-N2): the abort used to name CoinGecko for every
+  // fetch — a DexScreener timeout reported itself as a CoinGecko one.
+  // The label names the feed that actually stalled; the wording keeps
+  // 'timed out', which searchFailureMessage maps to the D-F7 message.
+  source: 'CoinGecko' | 'DexScreener' = 'CoinGecko',
 ): Promise<Response> {
   return new Promise<Response>((resolve, reject) => {
     const controller = new AbortController();
     const timer = setTimeout(() => {
       controller.abort();
-      reject(new Error('CoinGecko search timed out — try again in a moment.'));
+      reject(new Error(`${source} search timed out — try again in a moment.`));
     }, TOKEN_SEARCH_TIMEOUT_MS);
     fetchFn(url, { ...init, signal: controller.signal }).then(
       (response) => {
@@ -183,6 +188,10 @@ export async function searchTokensByNameOrTicker(
   // header). Only a clean run that yields nothing usable is not-found.
   let detailFailed = false;
   let detailRateLimited = false;
+  // Deep Audit 4 (D-N3): the loop used to swallow every detail error,
+  // so a timeout surfaced as the generic "Please try again later."
+  // Keep the underlying cause — a timeout maps to the D-F7 message.
+  let detailTimedOut = false;
   for (const coin of ordered.slice(0, MAX_DETAIL_FETCHES)) {
     if (!isRecord(coin) || typeof coin['id'] !== 'string') continue;
     const id = coin['id'];
@@ -199,8 +208,14 @@ export async function searchTokensByNameOrTicker(
         continue;
       }
       detail = await response.json();
-    } catch {
+    } catch (error: unknown) {
       detailFailed = true;
+      if (
+        error instanceof Error &&
+        error.message.toLowerCase().includes('timed out')
+      ) {
+        detailTimedOut = true;
+      }
       continue;
     }
     if (!isRecord(detail)) continue;
@@ -239,9 +254,15 @@ export async function searchTokensByNameOrTicker(
     if (detailFailed) {
       return {
         status: 'error',
+        // Deep Audit 4 (D-N3): the reason names the cause — a timeout
+        // carries 'timed out', which searchFailureMessage maps to the
+        // D-F7 "Search is unavailable right now…" message instead of
+        // the generic "Please try again later."
         reason: detailRateLimited
           ? 'CoinGecko is rate-limiting searches right now — try again in a minute, or add the token by contract address.'
-          : 'CoinGecko token details could not be loaded — try again, or add the token by contract address.',
+          : detailTimedOut
+            ? 'CoinGecko token details timed out — try again, or add the token by contract address.'
+            : 'CoinGecko token details could not be loaded — try again, or add the token by contract address.',
       };
     }
     return { status: 'not-found' };
@@ -302,6 +323,7 @@ export async function searchTokensByContractAddress(
       fetchFn,
       `${DEXSCREENER_BASE_URL}/latest/dex/search?q=${encodeURIComponent(needle)}`,
       { headers: { Accept: 'application/json' } },
+      'DexScreener',
     );
     if (!response.ok) {
       return {
