@@ -1379,16 +1379,25 @@ export function ReceiveScreen() {
                     </>
                   }
                 >
-                  {token.name} · {token.symbol}
-                  {/* Lane 1: the verified mark on every picker row —
-                      an unverified token reads "Unverified". */}
-                  {isVerifiedToken(token) ? (
-                    <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>Verified</Badge>
-                  ) : (
-                    <span className="ml-2">Unverified</span>
-                  )}
-                  <span className="font-normal text-ink">
-                    {` · ${tokenConfig.displayName} · ${shortContract(token.contract)}`}
+                  {/* Deep Audit 2 (E-F14): the row used to join its
+                      parts with literal "·" separators, so a wrap
+                      stranded one at a line end ("USD Coin · USDC ✓
+                      Verified ·"). Each part is a nowrap unit now,
+                      and the row wraps between units, never inside
+                      one. */}
+                  <span className="flex flex-wrap items-center gap-x-2">
+                    <span className="flex min-w-0 items-baseline gap-1">
+                      <span className="min-w-0 truncate">{token.name}</span>
+                      <span className="shrink-0 whitespace-nowrap">{` · ${token.symbol}`}</span>
+                    </span>
+                    {isVerifiedToken(token) ? (
+                      <Badge size="sm" className="shrink-0 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>Verified</Badge>
+                    ) : (
+                      <span className="shrink-0">Unverified</span>
+                    )}
+                    <span className="shrink-0 whitespace-nowrap font-normal text-ink">
+                      {`${tokenConfig.displayName} · ${shortContract(token.contract)}`}
+                    </span>
                   </span>
                 </TokenPickerRow>
               );
