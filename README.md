@@ -202,6 +202,9 @@ The single entry point for Bawa documentation is [docs/index.md](docs/index.md).
 | Docs index | [docs/index.md](docs/index.md) |
 | Guide map | [docs/README.md](docs/README.md) |
 | Free or Paid | [docs/FREE-PAID-GUIDE.md](docs/FREE-PAID-GUIDE.md) — Free and Paid paths side by side for every chain and service; the per-chain decision table for the 30 payable chains |
+| Free infrastructure | [docs/FREE-INFRASTRUCTURE.md](docs/FREE-INFRASTRUCTURE.md) — 47 verified free providers (16 RPC, 13 price/market-data, 14 explorers/indexers, 4 other), each with its free limit read from the provider's own page 2026-12-07 |
+| Wallet inventory | [docs/WALLET-INVENTORY.md](docs/WALLET-INVENTORY.md) — the counted state of the live web wallet: 25 routes, 23 screen components, 87 chains, 30 with verified history, every claim traced to its file |
+| Wallet UI templates | [docs/WALLET-UI-TEMPLATES.md](docs/WALLET-UI-TEMPLATES.md) — ten new screen templates T9–T18 from 20 verified GitHub UI repositories, with licences and reuse warnings |
 | Full manual | [docs/README-FULL.md](docs/README-FULL.md) — the previous 1,333-line README (89,170 bytes), substantially reworked from the e3b65fb8 root README — not a verbatim copy |
 | How it works | [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) |
 | Create the example wallet | [docs/CREATE-EXAMPLE-WALLET.md](docs/CREATE-EXAMPLE-WALLET.md) |
