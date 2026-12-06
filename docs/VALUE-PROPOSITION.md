@@ -1,6 +1,6 @@
 # Bawa — value proposition
 
-**Version:** v1 — 2026-11-23 (marketing-fix Lane 3); chain count updated 2026-11-26 (guide-update pass): 22 → 87 chains, 22 enabled by default — see the dated note at the end. Corrected 2026-11-27 (docs-currency Lane 4): swaps/buy wording, price fallbacks, "one address per chain" — see the dated note at the end. Corrected 2026-12-01 (docs-refresh Lane D): sending wording (EVM sending live since 2026-11-29) and history 27 chains — see the dated note at the end.
+**Version:** v1, 2026-11-23 (marketing-fix Lane 3); chain count updated 2026-11-26 (guide-update pass): 22 → 87 chains, 22 enabled by default, see the dated note at the end. Corrected 2026-11-27 (docs-currency Lane 4): swaps/buy wording, price fallbacks, "one address per chain" — see the dated note at the end. Corrected 2026-12-01 (docs-refresh Lane D): sending wording (EVM sending live since 2026-11-29) and history 27 chains — see the dated note at the end.
 **Status:** wording for Lane 4 to take into the root README rewrite. Every
 claim below was checked against the build on branch `panel-rebuild/marketing-fix`
 at `4c4cad9` before it was written; the evidence pointer after each claim is
@@ -9,7 +9,7 @@ feature that is still "coming soon".
 
 ## Who this document is for
 
-This document is for a reader — Lane 4 of the marketing-fix programme, taking the wording into the root README rewrite — who needs the value proposition: the one line, why anyone would choose this wallet, what it does not do (said plainly), how it differs from the wallets people already know, the words to use and avoid, the proof points to cite (not adjectives), and what changed in the app for this. After reading it you will be able to state the proposition in one line, defend it with proof points, and say plainly what the wallet does not do.
+This document is for a reader, Lane 4 of the marketing-fix programme, taking the wording into the root README rewrite, who needs the value proposition: the one line, why anyone would choose this wallet, what it does not do (said plainly), how it differs from the wallets people already know, the words to use and avoid, the proof points to cite (not adjectives), and what changed in the app for this. After reading it you will be able to state the proposition in one line, defend it with proof points, and say plainly what the wallet does not do.
 
 **Version v1 — 2026-11-23 (marketing-fix Lane 3).** Chain count updated 2026-11-26 (guide-update pass): 22 → 87 chains, 22 enabled by default. Corrected 2026-11-27 (docs-currency Lane 4): swaps/buy wording, price fallbacks, "one address per chain". Corrected 2026-12-01 (docs-refresh Lane D): sending wording (EVM sending live since 2026-11-29) and history 27 chains. See the dated notes at the end. Status: wording for Lane 4 to take into the root README rewrite. Every claim below was checked against the build on branch `panel-rebuild/marketing-fix` at `4c4cad9` before it was written; the evidence pointer after each claim is where to re-check it. Nothing here is invented, and nothing here claims a feature that is still "coming soon".
 
@@ -47,52 +47,52 @@ way round: the things a choosing user has to take on trust are the things
 this wallet does not ask for.
 
 1. **You hold the keys — really.** Your 24-word recovery phrase is made in
-   this browser from 256 bits of secure entropy and encrypted with your
-   vault password (optional — see the subline above). Your private keys stay in memory on this device while
-   the wallet is open; they are never saved unencrypted, written to logs
-   or sent online. There is no account holding your funds and nobody to
-   freeze them. (Evidence: `apps/web/src/wallet/core.ts` — "Generate a
-   24-word mnemonic from 256 bits of secure entropy"; Security screen
-   copy in `apps/web/src/screens/security-settings.tsx`.)
+ this browser from 256 bits of secure entropy and encrypted with your
+ vault password (optional — see the subline above). Your private keys stay in memory on this device while
+ the wallet is open; they are never saved unencrypted, written to logs
+ or sent online. There is no account holding your funds and nobody to
+ freeze them. (Evidence: `apps/web/src/wallet/core.ts` — "Generate a
+ 24-word mnemonic from 256 bits of secure entropy"; Security screen
+ copy in `apps/web/src/screens/security-settings.tsx`.)
 2. **One phrase, 87 chains.** Bitcoin, Ethereum, Solana, TRON, TON, BNB
-   Smart Chain, Polygon, Arbitrum, Optimism, Base, Avalanche, Litecoin,
-   Dogecoin, Gnosis, Celo, Linea, Mantle, Scroll, opBNB, Metis, Aurora
-   and Fantom — the 22 curated chains, enabled by default — plus 65
-   more, one wallet, one account per chain, one recovery phrase.
-   (Evidence: `SUPPORTED_CHAINS` in `apps/web/src/wallet/chains.ts`,
-   87 entries; the full 87-chain set is specified in
-   `docs/CREATE-THIS-SPEC.md` §2.)
+ Smart Chain, Polygon, Arbitrum, Optimism, Base, Avalanche, Litecoin,
+ Dogecoin, Gnosis, Celo, Linea, Mantle, Scroll, opBNB, Metis, Aurora
+ and Fantom, the 22 curated chains, enabled by default, plus 65
+ more, one wallet, one account per chain, one recovery phrase.
+ (Evidence: `SUPPORTED_CHAINS` in `apps/web/src/wallet/chains.ts`,
+ 87 entries; the full 87-chain set is specified in
+ `docs/CREATE-THIS-SPEC.md` §2.)
 3. **A fresh address for every payment.** The Receive card always shows
-   your next unused address, and you can make a new receiving address at
-   any time. (Evidence: HD rotation, `apps/web/src/screens/receive.tsx`
-   — "the QR card shows the receiving address for this account, derived
-   from the next unused index".)
+ your next unused address, and you can make a new receiving address at
+ any time. (Evidence: HD rotation, `apps/web/src/screens/receive.tsx`
+ — "the QR card shows the receiving address for this account, derived
+ from the next unused index".)
 4. **Real numbers only.** Balances come from public blockchains and prices
-   in US dollars from CoinGecko, with CoinLore, Coinbase, DexScreener and
-   TonAPI as fallbacks — the wallet does not depend on CoinGecko alone.
-   A zero balance shows as zero; a value the wallet could not check says
-   so instead of showing a made-up number.
-   (Evidence: `apps/web/src/wallet/prices.ts` — CoinGecko public API,
-   fallbacks in `apps/web/src/wallet/price-fallbacks.ts`;
-   "Powered by CoinGecko" on the dashboard.)
+ in US dollars from CoinGecko, with CoinLore, Coinbase, DexScreener and
+ TonAPI as fallbacks — the wallet does not depend on CoinGecko alone.
+ A zero balance shows as zero; a value the wallet could not check says
+ so instead of showing a made-up number.
+ (Evidence: `apps/web/src/wallet/prices.ts` — CoinGecko public API,
+ fallbacks in `apps/web/src/wallet/price-fallbacks.ts`;
+ "Powered by CoinGecko" on the dashboard.)
 5. **Watch any wallet without risking it.** Paste an address or an
-   extended public key (xpub) and follow a wallet's balances and history
-   watch-only — one address fans out to every chain it belongs to. A
-   watch-only account can never sign or spend — no private key is stored
-   here. (Evidence: Import screen copy in
-   `apps/web/src/screens/import-wallet.tsx`.)
-6. **Safe by default.** Sending funds on mainnet is live for EVM chains, separately authorised by the owner (2026-11-29): the single Send tap signs offline and broadcasts in one tap — nothing auto-sends — so a bug, a bad
-   link or a stolen session cannot move your money on its own. Non-EVM chains still cannot broadcast. (Evidence:
-   `apps/web/src/wallet/send.ts` — `broadcastSigned`; first live send 2026-11-29, OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`.)
+ extended public key (xpub) and follow a wallet's balances and history
+ watch-only — one address fans out to every chain it belongs to. A
+ watch-only account can never sign or spend — no private key is stored
+ here. (Evidence: Import screen copy in
+ `apps/web/src/screens/import-wallet.tsx`.)
+6. **Safe by default.** Sending funds on mainnet is live for EVM chains, separately authorised by the owner (2026-11-29): the single Send tap signs offline and broadcasts in one tap, nothing auto-sends, so a bug, a bad
+ link or a stolen session cannot move your money on its own. Non-EVM chains still cannot broadcast. (Evidence:
+ `apps/web/src/wallet/send.ts` — `broadcastSigned`; first live send 2026-11-29, OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`.)
 7. **Nothing to install, nothing to sign up for.** It runs in the browser.
-   No account, no sign-up, no subscription, no analytics in the app.
+ No account, no sign-up, no subscription, no analytics in the app.
 8. **Open source, MIT licensed.** Read the code or build it yourself.
-   (Evidence: `LICENSE` — MIT, "Bawa HD Wallet contributors".)
+ (Evidence: `LICENSE` — MIT, "Bawa HD Wallet contributors".)
 9. **Built from the guide, in the open.** This wallet is the wallet the
-   Bawa guide builds — the same repository holds the guide
-   (`docs/01-fundamentals` … `docs/16-security-decision-guide`) and the
-   working wallet, so every claim about how it works can be checked
-   against the instructions that built it.
+ Bawa guide builds — the same repository holds the guide
+ (`docs/01-fundamentals` `docs/16-security-decision-guide`) and the
+ working wallet, so every claim about how it works can be checked
+ against the instructions that built it.
 
 
 Next: what it does not do.
@@ -104,17 +104,17 @@ A wallet that hides its limits is not trustworthy. Bawa today:
 
 - **Can send funds on mainnet — on EVM chains only.** The Send flow signs offline and broadcasts on a single Send tap (first live send 2026-11-29, OP Mainnet); nothing auto-sends. Non-EVM chains still cannot broadcast — for them the Send flow prepares and signs offline only.
 - **No staking, no buying crypto, no dApp browser — as
-  finished features.** The Swap screen now executes swaps (§74): live quotes (LI.FI, Velora, STON.fi, Relay) with exact-amount approval, offline signing, broadcast → submitted → confirmed with an explorer link. The Receive screen has a Buy picker whose
-  providers all say "Not set up yet" — no provider keys are configured,
-  and nothing here executes a purchase. If you need those finished, use a wallet that has
-  them — Bawa does not pretend to.
+ finished features.** The Swap screen now executes swaps (§74): live quotes (LI.FI, Velora, STON.fi, Relay) with exact-amount approval, offline signing, broadcast → submitted → confirmed with an explorer link. The Receive screen has a Buy picker whose
+ providers all say "Not set up yet" — no provider keys are configured,
+ and nothing here executes a purchase. If you need those finished, use a wallet that has
+ them — Bawa does not pretend to.
 - **No recovery if you lose your phrase.** Lose the 24 words and the
-  device, and the funds are gone. No support team can restore them —
-  that is the other side of nobody holding your keys.
+ device, and the funds are gone. No support team can restore them —
+ that is the other side of nobody holding your keys.
 - **Prices and history depend on public services.** Balances come from
-  public RPCs and prices from CoinGecko; when those services rate-limit
-  a request, some values are temporarily unavailable instead of guessed.
-  A fresh wallet still shows its real (zero) balances.
+ public RPCs and prices from CoinGecko; when those services rate-limit
+ a request, some values are temporarily unavailable instead of guessed.
+ A fresh wallet still shows its real (zero) balances.
 
 
 Next: how this differs.
@@ -127,11 +127,11 @@ BlueWallet present themselves (their public homepages and store listings,
 November 2026). The pattern they share: the headline states who holds the
 keys, the chain count is proof, and the limits are stated honestly
 ("Your keys, your bitcoin" — BlueWallet; "The crypto wallet you control"
-— Trust Wallet; keys stored locally, never on company servers —
+, Trust Wallet; keys stored locally, never on company servers,
 MetaMask). Bawa follows the same pattern and differs in one place that
 matters: **it is safe by default in a way the others are not** — sending is live on EVM chains only, and nothing ever auto-sends. That is the honest answer to "why choose this wallet over
 those": you choose it when you want a wallet that can receive, watch and
-track balances across 66 chains (history on 26) while sending stays in your hands — live on EVM chains only since 2026-11-29, nothing auto-sends — and you can read the code that makes that true.
+track balances across 66 chains (history on 26) while sending stays in your hands, live on EVM chains only since 2026-11-29, nothing auto-sends, and you can read the code that makes that true.
 
 
 Next: the words to use and avoid.
@@ -174,26 +174,26 @@ Next: what changed in the app.
 In this section you will find what changed in the app for this (Lane 3, 2026-11-23).
 
 - Welcome screen leads with the wallet, not the guide; the guide
-  sentence stays, demoted to one line. The capability list now says
-  what *this* wallet does (receive on 22 chains, fresh addresses, real
-  balances and prices, watch-only, add tokens) instead of advertising
-  Android-wallet and smart-contract creation, which this app does not do.
+ sentence stays, demoted to one line. The capability list now says
+ what *this* wallet does (receive on 22 chains, fresh addresses, real
+ balances and prices, watch-only, add tokens) instead of advertising
+ Android-wallet and smart-contract creation, which this app does not do.
 - Welcome carries both ways in: a Create a wallet card next to Import
-  (reversing Lane C item 9, which had removed it — a fresh user choosing
-  a wallet must be able to start from the first screen).
+ (reversing Lane C item 9, which had removed it — a fresh user choosing
+ a wallet must be able to start from the first screen).
 - Create screen: the Multichain wallet and HD wallet cards were the same
-  wallet and the same setup, so they are one card now — "Create a
-  wallet", stating the 22-chain scope the old cards understated as four
-  chains. The cryptic "Creating a wallet here does not replace your
-  dashboard." line is gone.
+ wallet and the same setup, so they are one card now — "Create a
+ wallet", stating the 22-chain scope the old cards understated as four
+ chains. The cryptic "Creating a wallet here does not replace your
+ dashboard." line is gone.
 - Dashboard hero tagline is now factual ("The total value of your coins,
-  in US dollars.") instead of the joke ("Your coins, drawn to scale.
-  Almost.").
+ in US dollars.") instead of the joke ("Your coins, drawn to scale.
+ Almost.").
 - Send step 1 no longer says "Only networks with a wallet here can
-  send." — it says sending is switched off and the flow signs offline
-  only, matching the banner above it.
+ send." — it says sending is switched off and the flow signs offline
+ only, matching the banner above it.
 - Nothing in the Partial/Retry logic (Lane 1) or the QR templates
-  (Lane 7) was touched.
+ (Lane 7) was touched.
 
 
 Next: the 2026-11-26 note.
@@ -214,17 +214,17 @@ Next: the 2026-11-27 note.
 In this section you will find the note from 2026-11-27 (docs-currency Lane 4).
 
 - "One address per chain" (point 2) corrected to "one account per
-  chain": Receive rotates to a fresh address for every payment, so one
-  account has many addresses.
+ chain": Receive rotates to a fresh address for every payment, so one
+ account has many addresses.
 - Point 4 now names the price fallbacks (CoinLore, Coinbase,
-  DexScreener, TonAPI) — the wallet does not depend on CoinGecko alone.
+ DexScreener, TonAPI) — the wallet does not depend on CoinGecko alone.
 - The "No swaps … no buying crypto" limit now says plainly that the
-  Swap screen is quotes-only and the Buy picker is not set up yet.
+ Swap screen is quotes-only and the Buy picker is not set up yet.
 - The "What changed in the app for this (Lane 3, 2026-11-23)" bullets
-  are Lane 3's record of what the app did then and are left as written
-  — except that the `/create` hub they describe was deleted in P0
-  (2026-11-27, `33f1ff1`): there is one "Create wallet" button, going
-  straight to `/create-wallet`, and no `/create` route.
+ are Lane 3's record of what the app did then and are left as written
+ — except that the `/create` hub they describe was deleted in P0
+ (2026-11-27, `33f1ff1`): there is one "Create wallet" button, going
+ straight to `/create-wallet`, and no `/create` route.
 
 
 Next: the 2026-11-28 note.
@@ -233,8 +233,8 @@ Next: the 2026-11-28 note.
 In this section you will find the note from 2026-11-28 (docs-currency Lane B).
 
 - The QR proof point now names all seven templates (A–G, default B);
-  the Starknet QR cards carry the receive-only warning in every
-  template and in the PNG (`77e4473`).
+ the Starknet QR cards carry the receive-only warning in every
+ template and in the PNG (`77e4473`).
 
 
 Next: the 2026-12-01 note.

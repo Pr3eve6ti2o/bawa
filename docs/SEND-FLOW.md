@@ -54,20 +54,20 @@ Next: where sends come from.
 In this section you will learn where sends come from: the vault only, with no switcher on Send.
 
 - The sender is always the vault wallet's first address for the chain:
-  `const from = (vaultAddresses[chain] ?? [])[0] ?? ''` (`send.tsx:361`). There is
-  **no wallet switcher on the Send screen**. The wallet switchers live elsewhere —
-  the dashboard hero switcher (All wallets / vault / one watched address,
-  `screens/dashboard.tsx:490-491,938-939`, Phantom's account-switcher pattern) and
-  the Activity switcher (`screens/transaction-history.tsx:438-441`).
+ `const from = (vaultAddresses[chain] ?? [])[0] ?? ''` (`send.tsx:361`). There is
+ **no wallet switcher on the Send screen**. The wallet switchers live elsewhere —
+ the dashboard hero switcher (All wallets / vault / one watched address,
+ `screens/dashboard.tsx:490-491,938-939`, Phantom's account-switcher pattern) and
+ the Activity switcher (`screens/transaction-history.tsx:438-441`).
 - A watch-only address is never a send source: "A watched address is never a send
-  source — the Send screen never offers one" (guide §9); a chain with no vault
-  address cannot start a send (`send.tsx:696-718` — the picker refuses it, and a
-  scanned QR for such a chain shows a note on the screen instead of silently staying
-  put, §3).
+ source — the Send screen never offers one" (guide §9); a chain with no vault
+ address cannot start a send (`send.tsx:696-718` — the picker refuses it, and a
+ scanned QR for such a chain shows a note on the screen instead of silently staying
+ put, §3).
 - Vault accounts (multiple accounts under one phrase) are selected where the vault
-  is managed, not on Send: `send.tsx` reads `vaultAccount` / `selectVaultAccount`
-  from `useWallet()` for prefill routing (`send.tsx:211,823`), but the From address
-  is still the selected account's first address for the chain.
+ is managed, not on Send: `send.tsx` reads `vaultAccount` / `selectVaultAccount`
+ from `useWallet()` for prefill routing (`send.tsx:211,823`), but the From address
+ is still the selected account's first address for the chain.
 
 
 Next: recipient and camera scan.
@@ -78,57 +78,57 @@ In this section you will learn recipient entry and camera scan — how a scanned
 ### Scan handling — `handleScan` (`send.tsx:1003-1065`)
 
 1. **Payment URI first:** BIP-21, EIP-681, Solana Pay or TON payment URIs are parsed
-   by `parsePaymentUri(value, allTokens)` and prefill the whole payment — chain,
-   recipient, amount, token contract. A Bawa web link (`http…`, `parseBawaSendLink`)
-   prefills the same way. If the QR's chain has no wallet here, a note names the
-   chain ("This QR is for …, which has no wallet here yet.") instead of silently
-   staying put.
+ by `parsePaymentUri(value, allTokens)` and prefill the whole payment — chain,
+ recipient, amount, token contract. A Bawa web link (`http…`, `parseBawaSendLink`)
+ prefills the same way. If the QR's chain has no wallet here, a note names the
+ chain ("This QR is for …, which has no wallet here yet.") instead of silently
+ staying put.
 2. **Bare address:** set as recipient, validated by `validateRecipient`
-   (`wallet/send.ts:214`) — ENS names resolve to their address (P2-A M1) — then the
-   flow advances to the `details` step. The advance is required because the
-   recipient/amount inputs only render there; a bare-address scan from the chain
-   step used to close the scanner with nothing visibly changed (fixed 2026-11-24,
-   `docs/SCAN-QR-FIX.md`).
+ (`wallet/send.ts:214`), ENS names resolve to their address (P2-A M1), then the
+ flow advances to the `details` step. The advance is required because the
+ recipient/amount inputs only render there; a bare-address scan from the chain
+ step used to close the scanner with nothing visibly changed (fixed 2026-11-24,
+ `docs/SCAN-QR-FIX.md`).
 3. **Invalid recipient:** the validation reason is shown as the recipient error; the
-   flow still advances to `details` so the error is visible.
+ flow still advances to `details` so the error is visible.
 4. **Burn addresses are refused:** `validateRecipient` refuses the zero / dead
-   address (EVM), the TRON zero address, the TON zero address (any spelling) and
-   the Solana incinerator (`isZeroOrBurnAddress`, `wallet/address-detection.ts`) —
-   Wallet Core would validate them as well-formed, so the refusal lives here,
-   before Review, and the details step warns about it while typing. A first-time
-   recipient (not in the address book or history) is warned about on the details
-   step and again on Review; a recipient equal to the selected token's own contract
-   is warned about the same way. Lookalike (address-poisoning) detection is
-   Kenning-based (`wallet/lookalike.ts`, §75) and gates Review until acknowledged.
-   (External-audit W-12, 2026-11-30.)
+ address (EVM), the TRON zero address, the TON zero address (any spelling) and
+ the Solana incinerator (`isZeroOrBurnAddress`, `wallet/address-detection.ts`) —
+ Wallet Core would validate them as well-formed, so the refusal lives here,
+ before Review, and the details step warns about it while typing. A first-time
+ recipient (not in the address book or history) is warned about on the details
+ step and again on Review; a recipient equal to the selected token's own contract
+ is warned about the same way. Lookalike (address-poisoning) detection is
+ Kenning-based (`wallet/lookalike.ts`, §75) and gates Review until acknowledged.
+ (External-audit W-12, 2026-11-30.)
 
 ### Scanner — `wallet/qr-scanner.tsx` (271 lines)
 
 - **Decoder:** jsQR, lazy-loaded on first decode (`loadJsQR`, cached promise — Lane C
-  bundle gate: 130 KB not at boot). The camera loop and the image upload share
-  `decodeQrImageData(data, width, height)`; `decodeQrImageFile(file)` handles
-  PNG/JPEG via `createImageBitmap` with an `<img>` + object-URL fallback.
+ bundle gate: 130 KB not at boot). The camera loop and the image upload share
+ `decodeQrImageData(data, width, height)`; `decodeQrImageFile(file)` handles
+ PNG/JPEG via `createImageBitmap` with an `<img>` + object-URL fallback.
 - **Camera loop:** `getUserMedia({ video: { facingMode: 'environment' } })`, rear
-  camera first; on `OverconstrainedError` / `NotFoundError` it retries **once** with
-  `{ video: true }` (any camera). A permission denial is **not** retried. Frames are
-  decoded at ~10 fps (`now - lastRun < 100` gate on `requestAnimationFrame`).
-  `scannedRef` fires `onScan` exactly once; unmount stops all tracks.
+ camera first; on `OverconstrainedError` / `NotFoundError` it retries **once** with
+ `{ video: true }` (any camera). A permission denial is **not** retried. Frames are
+ decoded at ~10 fps (`now - lastRun < 100` gate on `requestAnimationFrame`).
+ `scannedRef` fires `onScan` exactly once; unmount stops all tracks.
 - **Failure messages (never a silent wait):** `NotAllowedError` → "Camera access was
-  denied. Allow the camera, or upload a QR image instead."; `NotFoundError` → "No
-  camera was found on this device. Upload a QR image instead."; anything else → the
-  generic denial/unavailable wording. A `play()` rejection surfaces as "The camera
-  preview could not start. Upload a QR image instead." No camera in the browser →
-  "Camera is not available in this browser. Upload a QR image instead." The panel
-  stays open with the note + the **Upload a QR image** fallback (desktops without a
-  camera can still scan from a file).
+ denied. Allow the camera, or upload a QR image instead."; `NotFoundError` → "No
+ camera was found on this device. Upload a QR image instead."; anything else → the
+ generic denial/unavailable wording. A `play()` rejection surfaces as "The camera
+ preview could not start. Upload a QR image instead." No camera in the browser →
+ "Camera is not available in this browser. Upload a QR image instead." The panel
+ stays open with the note + the **Upload a QR image** fallback (desktops without a
+ camera can still scan from a file).
 - **Preview:** 16:9 cropped video (`aspect-video … object-cover`) — unconstrained it
-  ran to ~500 px tall on a phone and pushed the status line and buttons below the
-  fold (Redesign Lane 3). **No viewfinder overlay, no torch control, no zoom** —
-  see §10.
+ ran to ~500 px tall on a phone and pushed the status line and buttons below the
+ fold (Redesign Lane 3). **No viewfinder overlay, no torch control, no zoom** —
+ see §10.
 - **Wiring:** scanner buttons on the chain step (`send.tsx:2690-2718`) and the
-  details step (`send.tsx:3016-3029`), both rendering the same `<QrScanner>`
-  component. Contract follows BlueWallet's `ScanQRCode`: a decoded value + a cancel
-  action (see `docs/SENDFIX-REPO-RESEARCH.md` §1).
+ details step (`send.tsx:3016-3029`), both rendering the same `<QrScanner>`
+ component. Contract follows BlueWallet's `ScanQRCode`: a decoded value + a cancel
+ action (see `docs/SENDFIX-REPO-RESEARCH.md` §1).
 
 
 Next: fee estimation.
@@ -146,19 +146,19 @@ error (or, for TON, an honest unknown) — never an invented number.
 `estimateFeeTiers` (`:764-800`).
 
 - **Transport:** `runOnHealthyClient` (`evm.ts:500-530`) tries each configured RPC
-  client in order; per client it first calls `getChainId()` and refuses the client
-  on a chain-id mismatch (`Network identity mismatch: expected chain …`), then runs
-  the operation. The first success wins and its source is reported. No retries
-  inside the adapter beyond the client list.
+ client in order; per client it first calls `getChainId()` and refuses the client
+ on a chain-id mismatch (`Network identity mismatch: expected chain …`), then runs
+ the operation. The first success wins and its source is reported. No retries
+ inside the adapter beyond the client list.
 - **Flat fee (native transfer):** viem `client.getGasPrice()` — the chain's own RPC
-  `eth_gasPrice` — × **21,000** gas. Note: "Native-transfer estimate at current gas
-  price, 21000 gas; not a final fee". Unit `wei`.
+ `eth_gasPrice` — × **21,000** gas. Note: "Native-transfer estimate at current gas
+ price, 21000 gas; not a final fee". Unit `wei`.
 - **Fee tiers (EIP-1559):** viem `client.estimateFeesPerGas()` — `eth_feeHistory` +
-  priority-fee estimation on the same healthy client — returning `maxFeePerGas` and
-  `maxPriorityFeePerGas`. A chain without EIP-1559 fees throws there, so the adapter
-  falls back to `getGasPrice()` as the max fee with priority fee `'0'`. Both reads
-  failing means tiers are unavailable, never guessed. The adapter exposes this as
-  `estimateFeeTiers` (`adapters/types.ts:219`); only the EVM adapter implements it.
+ priority-fee estimation on the same healthy client — returning `maxFeePerGas` and
+ `maxPriorityFeePerGas`. A chain without EIP-1559 fees throws there, so the adapter
+ falls back to `getGasPrice()` as the max fee with priority fee `'0'`. Both reads
+ failing means tiers are unavailable, never guessed. The adapter exposes this as
+ `estimateFeeTiers` (`adapters/types.ts:219`); only the EVM adapter implements it.
 - **Tier derivation** — `wallet/fee-tiers.ts:91-119` (`deriveFeeTiers`, pure BigInt):
 
   | Tier | Max fee | Priority fee | Estimate |
@@ -167,81 +167,81 @@ error (or, for TON, an honest unknown) — never an invented number.
   | Standard | maxFee × 1.5 (`×3 ÷ 2`) | priority ÷ 5 | ~30 sec |
   | Fast | maxFee × 2 | priority ÷ 2 | ~15 sec |
 
-  Tier fee = tier max fee × gas limit (21,000 native, **100,000 ERC-20**,
-  `ERC20_GAS_LIMIT`, `send.ts:2137`). Time estimates are pattern estimates, not
-  measured. A legacy chain's priority fee of `0` omits the priority row downstream
-  rather than showing a fake 0. `formatGwei` (`fee-tiers.ts:121-133`) formats wei as
-  Gwei, half-up, trailing zeros trimmed; priority fees need 9 decimals to survive.
+ Tier fee = tier max fee × gas limit (21,000 native, **100,000 ERC-20**,
+ `ERC20_GAS_LIMIT`, `send.ts:2137`). Time estimates are pattern estimates, not
+ measured. A legacy chain's priority fee of `0` omits the priority row downstream
+ rather than showing a fake 0. `formatGwei` (`fee-tiers.ts:121-133`) formats wei as
+ Gwei, half-up, trailing zeros trimmed; priority fees need 9 decimals to survive.
 - **When tiers load** (`send.tsx:1595-1640`): on the `details` step, for EVM chains
-  only. A non-EVM chain clears them. The last fetched tiers are **kept** when the
-  flow moves to review (the review fee was quoted from that tier, so the breakdown
-  must read the same tier). Picking a chain or returning to details re-fetches.
-  A failed read leaves the selector off and the flat fee stands.
+ only. A non-EVM chain clears them. The last fetched tiers are **kept** when the
+ flow moves to review (the review fee was quoted from that tier, so the breakdown
+ must read the same tier). Picking a chain or returning to details re-fetches.
+ A failed read leaves the selector off and the flat fee stands.
 - **Preview wiring** (`send.ts:545-653`, `previewSendAmount`): the flat adapter quote
-  is still read as the liveness check and the fallback when no tier is picked. With
-  a tier picked, the preview fee is the tier's max fee × 21,000 and the note names
-  the tier ("… tier at … Gwei max fee, 21000 gas; not a final fee"). The signer
-  recovers the gas price by the same exact division, so the reviewed fee is the fee
-  that signs. `send-review.tsx` shows the breakdown via `buildFeeBreakdown`
-  (`wallet/fee-display.ts:40-171`): gas limit, Max fee (Gwei), Priority fee (Gwei,
-  9 decimals, only when > 0); without a tier the max fee is recovered from the
-  preview fee by exact division, and a fee that does not divide exactly omits the
-  row rather than showing a rounded gas price as fact.
+ is still read as the liveness check and the fallback when no tier is picked. With
+ a tier picked, the preview fee is the tier's max fee × 21,000 and the note names
+ the tier ("… tier at … Gwei max fee, 21000 gas; not a final fee"). The signer
+ recovers the gas price by the same exact division, so the reviewed fee is the fee
+ that signs. `send-review.tsx` shows the breakdown via `buildFeeBreakdown`
+ (`wallet/fee-display.ts:40-171`): gas limit, Max fee (Gwei), Priority fee (Gwei,
+ 9 decimals, only when > 0); without a tier the max fee is recovered from the
+ preview fee by exact division, and a fee that does not divide exactly omits the
+ row rather than showing a rounded gas price as fact.
 
 ### Bitcoin family (BTC, LTC, DOGE) — sat/vB
 
 - `adapters/btc.ts:192-229` (`readFeeFor` + `estimateFee`): mempool.space
-  `/v1/fees/recommended`, taking `fastestFee` (truncated to an integer); on HTTP 404
-  it falls back to `/fee-estimates` target `1`, floored at 1 sat/vB. Endpoints are
-  tried in order with retry (`withRetry`, operation `btc.estimateFee`); the base is
-  `https://mempool.space/api` with a fallback URL (`btc.ts:34,105-106`). Unit
-  `sat/vB`; note: "Rate per virtual byte; multiply by tx vsize in Phase 4".
+ `/v1/fees/recommended`, taking `fastestFee` (truncated to an integer); on HTTP 404
+ it falls back to `/fee-estimates` target `1`, floored at 1 sat/vB. Endpoints are
+ tried in order with retry (`withRetry`, operation `btc.estimateFee`); the base is
+ `https://mempool.space/api` with a fallback URL (`btc.ts:34,105-106`). Unit
+ `sat/vB`; note: "Rate per virtual byte; multiply by tx vsize in Phase 4".
 - **Only the fastest rate is read — there is no Slow / Medium choice on BTC** (§10).
 - **Planning:** `planBtcFee` (`send.ts:420-485`) plans the fee from the live UTXO set
-  (`adapter.getTxInputs`) at that rate via Trust Wallet Core (`Bitcoin.Proto.SigningInput`,
-  `byteFee`, change back to the sender; dust threshold 546 sats, `BTC_DUST_SATS` —
-  change at or below dust folds into the fee). Devnet re-encodes `tb1q` addresses
-  to the `bc` HRP before planning (Wallet Core must never see a testnet address).
-  The preview note reads "Planned fee at … sat/vB from the live UTXO set."
+ (`adapter.getTxInputs`) at that rate via Trust Wallet Core (`Bitcoin.Proto.SigningInput`,
+ `byteFee`, change back to the sender; dust threshold 546 sats, `BTC_DUST_SATS` —
+ change at or below dust folds into the fee). Devnet re-encodes `tb1q` addresses
+ to the `bc` HRP before planning (Wallet Core must never see a testnet address).
+ The preview note reads "Planned fee at … sat/vB from the live UTXO set."
 
 ### TRON — energy, not a flat fee
 
 - `adapters/trx.ts:590-625`: TronGrid `wallet/getchainparameters`, taking the
-  `getEnergyFee` chain parameter (SUN per unit of energy). Missing parameter → error
-  "getEnergyFee not found in chain parameters". Note: "TRON fees are energy/bandwidth,
-  not a flat tx fee". Token sends price the energy live per transfer via a read-only
-  TronGrid `triggerconstantcontract` simulation (`send.ts: estimateTrc20TransferEnergy`,
-  audit W-10, 2026-11-30: existing holder 64,285 energy, first-time recipient 130,285 —
-  the old 65,000 "upper bound" understated the latter by ~2×); when the simulation is
-  unavailable the preview falls back to the verified 150,000-energy upper bound
-  (`TRC20_ENERGY_UPPER_BOUND`). The network charges only the energy actually used
-  (the review screen shows the priced figure in `fee-display.ts`).
+ `getEnergyFee` chain parameter (SUN per unit of energy). Missing parameter → error
+ "getEnergyFee not found in chain parameters". Note: "TRON fees are energy/bandwidth,
+ not a flat tx fee". Token sends price the energy live per transfer via a read-only
+ TronGrid `triggerconstantcontract` simulation (`send.ts: estimateTrc20TransferEnergy`,
+ audit W-10, 2026-11-30: existing holder 64,285 energy, first-time recipient 130,285 —
+ the old 65,000 "upper bound" understated the latter by ~2×); when the simulation is
+ unavailable the preview falls back to the verified 150,000-energy upper bound
+ (`TRC20_ENERGY_UPPER_BOUND`). The network charges only the energy actually used
+ (the review screen shows the priced figure in `fee-display.ts`).
 
 ### Solana — protocol constant
 
 - `adapters/sol.ts:438-470`: the fee is the protocol constant, not an RPC quote —
-  **5,000 lamports per signature** (`SOL_LAMPORTS_PER_SIGNATURE`), one signature per
-  send, no priority fee added. Source reported as `solana-protocol`. An SPL send that
-  creates the recipient's token account adds the account rent, shown as its own
-  breakdown row (`fee-display.ts:121-143`); rent `0` when the account exists.
+ **5,000 lamports per signature** (`SOL_LAMPORTS_PER_SIGNATURE`), one signature per
+ send, no priority fee added. Source reported as `solana-protocol`. An SPL send that
+ creates the recipient's token account adds the account rent, shown as its own
+ breakdown row (`fee-display.ts:121-143`); rent `0` when the account exists.
 
 ### TON — unknown at preview, by design
 
 - `adapters/ton.ts:557-564`: `estimateFee` returns `status: 'unavailable'` —
-  "TON fees depend on the unsigned message; estimated in the Phase 4 send flow".
-  `previewSendAmount` (`send.ts:580-597`) proceeds with the fee marked unknown
-  (`feeBaseUnits '0'` as a placeholder that is never displayed); the review screen
-  shows unknown-fee copy and no breakdown at all (`fee-display.ts:54,77`). The note
-  tells the user the network charges the fee on top of the amount at broadcast.
+ "TON fees depend on the unsigned message; estimated in the Phase 4 send flow".
+ `previewSendAmount` (`send.ts:580-597`) proceeds with the fee marked unknown
+ (`feeBaseUnits '0'` as a placeholder that is never displayed); the review screen
+ shows unknown-fee copy and no breakdown at all (`fee-display.ts:54,77`). The note
+ tells the user the network charges the fee on top of the amount at broadcast.
 
 ### Token sends
 
 - `estimateTokenSendFee` (`send.ts:3415-3575`) / `previewTokenSendAmount`
-  (`:3603-3716`): the fee is always in the native token (gas / energy / SOL
-  signatures / unknown for TON) — never taken out of the sent tokens. EVM token fee
-  = tier max fee × 100,000, or gas price × 100,000 without a tier (`send.ts:3550-3582`).
-  SOL token sends pass the recipient so the rent is exact (the recipient token
-  account is checked live, `send.tsx:1660-1666`).
+ (`:3603-3716`): the fee is always in the native token (gas / energy / SOL
+ signatures / unknown for TON) — never taken out of the sent tokens. EVM token fee
+ = tier max fee × 100,000, or gas price × 100,000 without a tier (`send.ts:3550-3582`).
+ SOL token sends pass the recipient so the rent is exact (the recipient token
+ account is checked live, `send.tsx:1660-1666`).
 
 
 Next: preview, simulation and review.
@@ -250,25 +250,25 @@ Next: preview, simulation and review.
 In this section you will learn preview, simulation and review — what the user sees before signing.
 
 - `previewSendAmount` (`send.ts:545-653`): validates the amount (> 0, in base units),
-  checks the balance via the adapter, then the fee path per §4 (TON special-cased,
-  BTC planned from UTXOs, EVM tier-or-flat). A balance shortfall (amount + fee >
-  balance) returns the shortfall instead of a preview — the review step is never
-  reached without funds for amount + fee.
+ checks the balance via the adapter, then the fee path per §4 (TON special-cased,
+ BTC planned from UTXOs, EVM tier-or-flat). A balance shortfall (amount + fee >
+ balance) returns the shortfall instead of a preview — the review step is never
+ reached without funds for amount + fee.
 - `simulateSend` / `simulateTokenSend` (`send.ts:751-978`, `:3716-3831`):
-  the review step simulates the send before signing (nonce freshness is checked for
-  EVM incl. BSC; the simulation result feeds the review screen). Simulation failure
-  is a review-step error, not a silent proceed.
+ the review step simulates the send before signing (nonce freshness is checked for
+ EVM incl. BSC; the simulation result feeds the review screen). Simulation failure
+ is a review-step error, not a silent proceed.
 - The review screen (`send-review.tsx`) states the network and the sending account
-  explicitly before the recipient (Rabby-style risk rows, Phase 2 Lane D), then
-  recipient, amount, fee (+ breakdown `<details>`), total, fiat equivalent when the
-  price feed has one (omitted in devnet and without a fresh quote — coin amounts are
-  the source of truth), token contract / mint when it is a token send, and the
-  copycat warning when an unverified token shares a name/symbol with a verified one.
-  ERC-20 sends show the human-readable clear-signing section (ERC-7730). Recipient
-  warnings from the details step are repeated on Review: the lookalike warning
-  (Kenning, §75), the first-time-recipient warning, and the token-contract warning
-  (external-audit W-12, 2026-11-30). A burn address never reaches Review:
-  `validateRecipient` refuses it (see §3).
+ explicitly before the recipient (Rabby-style risk rows, Phase 2 Lane D), then
+ recipient, amount, fee (+ breakdown `<details>`), total, fiat equivalent when the
+ price feed has one (omitted in devnet and without a fresh quote — coin amounts are
+ the source of truth), token contract / mint when it is a token send, and the
+ copycat warning when an unverified token shares a name/symbol with a verified one.
+ ERC-20 sends show the human-readable clear-signing section (ERC-7730). Recipient
+ warnings from the details step are repeated on Review: the lookalike warning
+ (Kenning, §75), the first-time-recipient warning, and the token-contract warning
+ (external-audit W-12, 2026-11-30). A burn address never reaches Review:
+ `validateRecipient` refuses it (see §3).
 
 
 Next: signing.
@@ -277,22 +277,22 @@ Next: signing.
 In this section you will learn signing: offline, intent-bound, per chain.
 
 - `SIGNING_CHAINS` (`send.tsx:152-158`): all `EVM_TX_CHAINS` (16 EVM chains incl.
-  ETH and BSC) + `btc`, `trx`, `ton`, `sol`. Any other chain shows the honest
-  unavailable state (`send.tsx:1177`).
+ ETH and BSC) + `btc`, `trx`, `ton`, `sol`. Any other chain shows the honest
+ unavailable state (`send.tsx:1177`).
 - Signing is **offline** and bound to a signing intent built from the reviewed
-  details — chain, recipient, amount in base units from the preview (the amount the
-  review screen shows), token when present (`send.tsx:1060-1120`, `signing-intent.ts`).
-  The vault key never leaves the browser; signing runs inside `withMnemonicAsync`.
+ details — chain, recipient, amount in base units from the preview (the amount the
+ review screen shows), token when present (`send.tsx:1060-1120`, `signing-intent.ts`).
+ The vault key never leaves the browser; signing runs inside `withMnemonicAsync`.
 - Per-chain signers (`wallet/send.ts`): EVM native `signEvmOffline` (`:1170-1333`,
-  legacy EIP-155, chainId from the registry — 56 for BSC, 1 for ETH; `signEthOffline`
-  is a thin ETH wrapper); ERC-20 `signEvmTokenOffline` (`:2310-2489`); BTC
-  `signBtcOffline` (`:1493-1717`, Wallet Core, verified outputs incl. the dust rule);
-  TRX `signTrxOffline` (`:1717-1881`); TRC-20 `signTrc20Offline` (`:2489-2631`);
-  TON `signTonOffline` (`:1936-2137`, signed BOC + message hash); SOL
-  `signSolOffline` (`:2975-3142`, `@solana/web3.js`); SPL `signSplOffline`
-  (`:3197-3415`, creates the recipient token account when missing). Nonce for EVM
-  is read `pending` (a second send while the first is pending reuses the nonce and
-  replaces it — `evm.ts:806-813`, A-4).
+ legacy EIP-155, chainId from the registry — 56 for BSC, 1 for ETH; `signEthOffline`
+ is a thin ETH wrapper); ERC-20 `signEvmTokenOffline` (`:2310-2489`); BTC
+ `signBtcOffline` (`:1493-1717`, Wallet Core, verified outputs incl. the dust rule);
+ TRX `signTrxOffline` (`:1717-1881`); TRC-20 `signTrc20Offline` (`:2489-2631`);
+ TON `signTonOffline` (`:1936-2137`, signed BOC + message hash); SOL
+ `signSolOffline` (`:2975-3142`, `@solana/web3.js`); SPL `signSplOffline`
+ (`:3197-3415`, creates the recipient token account when missing). Nonce for EVM
+ is read `pending` (a second send while the first is pending reuses the nonce and
+ replaces it — `evm.ts:806-813`, A-4).
 
 
 Next: broadcast.
@@ -313,31 +313,31 @@ numbers this section cited (`send.ts:1363-1462`, shifted to `:1376-1475` by
 Phase 6) are recorded in the guide §29.
 
 - **Mainnet (pre-fix state): `broadcastSigned` (`send.ts:2099-2144`) always returned
-  `{ status: 'disabled', reason: BROADCAST_DISABLED_MESSAGE }` and never touched the
-  network.** `BROADCAST_DISABLED_MESSAGE` (`adapters/types.ts:205-206`): "Sending
-  funds is switched off until it is separately approved." The EVM adapter's
-  `broadcast` was `createDisabledBroadcast()` (threw the same message); the same
-  single definition replaced seven per-adapter copies. The review screen had no
-  broadcast button; the result step showed the signed payload and the disabled reason.
-  No mainnet send had ever run at that point — superseded by §11.4/§12: broadcast
-  is live for EVM, first mainnet send 2026-11-29 (OP Mainnet, tx `0x51fb1b…a682a05`).
+ `{ status: 'disabled', reason: BROADCAST_DISABLED_MESSAGE }` and never touched the
+ network.** `BROADCAST_DISABLED_MESSAGE` (`adapters/types.ts:205-206`): "Sending
+ funds is switched off until it is separately approved." The EVM adapter's
+ `broadcast` was `createDisabledBroadcast()` (threw the same message); the same
+ single definition replaced seven per-adapter copies. The review screen had no
+ broadcast button; the result step showed the signed payload and the disabled reason.
+ No mainnet send had ever run at that point — superseded by §11.4/§12: broadcast
+ is live for EVM, first mainnet send 2026-11-29 (OP Mainnet, tx `0x51fb1b…a682a05`).
 - **Test accounts are barred separately:** `assertNotTestAccount` (`send.ts:1936-1949`)
-  throws "Broadcast blocked: account has test provenance." when the vault is
-  test-marked. (`isBroadcastAllowedFor` no longer exists — the test-provenance guard
-  is the `assertNotTestAccount()` call at the top of `broadcastSigned`,
-  `send.ts:1984`.)
+ throws "Broadcast blocked: account has test provenance." when the vault is
+ test-marked. (`isBroadcastAllowedFor` no longer exists — the test-provenance guard
+ is the `assertNotTestAccount()` call at the top of `broadcastSigned`,
+ `send.ts:1984`.)
 - **Devnet only:** `broadcastSignedDevnet` (`send.ts:2026-2060`, owner order
-  2026-11-22, temporary exception E1, **expires 2027-02-20**). Three gates in order:
-  devnet mode on, vault not test-provenance, adapter network id a devnet id — then
-  the signed transaction is submitted through the devnet adapter only. It never
-  touches a mainnet adapter or id, and the broadcast itself is never retried here.
-  Returns `{ status: 'submitted', txHash, explorerUrl }` (devnet explorer fallback
-  when the adapter returns no URL). Devnet test sends have run (TON testnet, app
-  sends 1–3; the hashes are recorded in `DEVNET-ISSUES.md:50-66` at the repo root (correction 2026-12-01, Phase 6 Lane 6C — the Phase 4 note saying the file did not exist was wrong: the file exists at the root, only the `docs/` path was dead)); that is the only send
-  history.
+ 2026-11-22, temporary exception E1, **expires 2027-02-20**). Three gates in order:
+ devnet mode on, vault not test-provenance, adapter network id a devnet id — then
+ the signed transaction is submitted through the devnet adapter only. It never
+ touches a mainnet adapter or id, and the broadcast itself is never retried here.
+ Returns `{ status: 'submitted', txHash, explorerUrl }` (devnet explorer fallback
+ when the adapter returns no URL). Devnet test sends have run (TON testnet, app
+ sends 1–3; the hashes are recorded in `DEVNET-ISSUES.md:50-66` at the repo root (correction 2026-12-01, Phase 6 Lane 6C — the Phase 4 note saying the file did not exist was wrong: the file exists at the root, only the `docs/` path was dead)); that is the only send
+ history.
 - **Ambiguous outcome:** `markBroadcastUnknown` (`send.ts:2181-2192`, OneKey
-  ServiceSend pattern) — an unknown outcome stays unresolved: never resend, never
-  blindly compose a replacement; only independent reconciliation may resolve it.
+ ServiceSend pattern) — an unknown outcome stays unresolved: never resend, never
+ blindly compose a replacement; only independent reconciliation may resolve it.
 
 
 Next: the Receive / QR card pointer.
@@ -346,10 +346,10 @@ Next: the Receive / QR card pointer.
 In this section you will find the Receive / QR card pointer — owned by its own lane.
 
 - The Receive screen and the seven share templates A–G are specified in guide §8
-  (`docs/CREATE-THIS-SPEC.md` §8) and implemented in `screens/receive.tsx` /
-  `screens/qr-card.tsx` (PNG export draws the full card). The Send flow touches them
-  only as the scan source: a Receive QR is what the §3 scanner reads. Nothing about
-  the Receive card changed in this reference; its lane records its own old/new.
+ (`docs/CREATE-THIS-SPEC.md` §8) and implemented in `screens/receive.tsx` /
+ `screens/qr-card.tsx` (PNG export draws the full card). The Send flow touches them
+ only as the scan source: a Receive QR is what the §3 scanner reads. Nothing about
+ the Receive card changed in this reference; its lane records its own old/new.
 
 
 Next: what the user sees end to end.
@@ -376,21 +376,21 @@ from — **not** the programme's fix list and **not** claims about what Lanes A�
 changed. The lanes' reports are the authority for the new behaviour.
 
 1. **No wallet switcher on Send** (§2): the sender is always the vault's first
-   address for the chain. A user with several vault accounts cannot pick the sending
-   account from the Send screen.
+ address for the chain. A user with several vault accounts cannot pick the sending
+ account from the Send screen.
 2. **Scanner has no viewfinder, torch or zoom** (§3): the preview is a bare cropped
-   video. BlueWallet's `CameraScreen` (see `docs/SENDFIX-REPO-RESEARCH.md` §1) is
-   the reference for what to add.
+ video. BlueWallet's `CameraScreen` (see `docs/SENDFIX-REPO-RESEARCH.md` §1) is
+ the reference for what to add.
 3. **The tier fee shown is the maximum, not the expected fee** (§4): the preview,
-   review and breakdown all quote max fee × gas limit. The user sees the ceiling;
-   the actual charged fee is lower when the network settles below the max.
+ review and breakdown all quote max fee × gas limit. The user sees the ceiling;
+ the actual charged fee is lower when the network settles below the max.
 4. **Tiers are fetched once per details-step entry** (§4): sitting on the details
-   step while the market moves does not refresh them until the step is re-entered.
+ step while the market moves does not refresh them until the step is re-entered.
 5. **BTC has one rate, not three** (§4): only `fastestFee` is read, so there is no
-   Slow / Medium choice and no fallback rate if the fastest quote fails — unlike
-   BlueWallet's three-tier BTC model.
+ Slow / Medium choice and no fallback rate if the fastest quote fails — unlike
+ BlueWallet's three-tier BTC model.
 6. **TON fee is unknown until broadcast** (§4): honest, but the user reviews and
-   signs without knowing the fee.
+ signs without knowing the fee.
 
 
 Next: what changed in the fix programme.
@@ -403,7 +403,7 @@ The pre-fix state above (§1–§10) is the record at `c631f65`. The fix program
 ### 11.1 Camera scan (§3)
 
 - **Before:** bare 16:9 preview (358x201 at 390px, 640x360 at 1280px), no overlay, no torch, no zoom; camera-unavailable showed a black video box with the failure note below it.
-- **After:** capped square scan window (max-w 280px, aspect-square, centred, `object-cover`); real scan frame — dimmed surround + 4 white L-bracket corners + "Point the camera at a QR code…" below the frame; camera-unavailable shows NO video element — a paper "Camera unavailable" panel with Upload a QR image as the primary (coral) action. Decoding still reads the full camera frame, so display size costs nothing. Pattern from BlueWallet `ScanQRCode.tsx` + `CameraScreen.tsx` (MIT) and our own Android `QrCodeScanner.kt`.
+- **After:** capped square scan window (max-w 280px, aspect-square, centred, `object-cover`); real scan frame, dimmed surround + 4 white L-bracket corners + "Point the camera at a QR code…" below the frame; camera-unavailable shows NO video element, a paper "Camera unavailable" panel with Upload a QR image as the primary (coral) action. Decoding still reads the full camera frame, so display size costs nothing. Pattern from BlueWallet `ScanQRCode.tsx` + `CameraScreen.tsx` (MIT) and our own Android `QrCodeScanner.kt`.
 
 ### 11.2 Amount + fee display (§5, §9)
 
@@ -441,7 +441,7 @@ The pre-fix state above (§1–§10) is the record at `c631f65`. The fix program
 - **First attempt (owner order 2026-11-29 ~13:46 IST).** The owner ordered the first live mainnet send: the full 0.00005 ETH balance on OP Mainnet to `0x4e2CA414541B24df8761959A5Cd02c27B71bb092` (the wallet's Max minus the estimated fee). It ran in the live preview, signed offline, and tapped Send now; the OP node refused the broadcast: "insufficient funds for gas * price + value: have 50000000000000 want 50000019747279" (shortfall 19,747,279 wei — the OP L1 data fee moved ~1.7% between estimation and execution, and Max is balance minus estimated fee with zero headroom). Result screen: "Send failed — not sent." No funds moved (From balance still exactly 0.00005 ETH, nonce 0), no transaction hash exists (the UI shows the hash of the rejected signed transaction; `eth_getTransactionByHash` returns null). A retry needs a new signing with a reduced amount — the refused signed transaction cannot be re-broadcast. This is the same attempt §11.4 records as the transport probe; the "first live success awaits the owner's explicit tap" lines in §11.4 and §11.6 are superseded by this attempt — the tap happened, and the node refused. (Fixed 2026-11-30, external-audit W-05: the result screen no longer shows the signed hash for a clearly refused broadcast — it reads "Not sent — no transaction exists on the network." instead. A hash is shown only once the network has accepted the broadcast, when the outcome is unknown, or for a manual-broadcast (unsupported) chain, labelled as signed-not-broadcast.)
 - **Second refusal (owner-pasted error, ~14:07 IST).** A second node refusal was observed (value 49,977,563,665,555 wei, shortfall 67,059,310 wei — larger than the first, because the gas price had dropped and the recomputed Max had risen). Its origin is not established as an agent attempt: the retry agent's runs both stopped at pre-broadcast gates and broadcast nothing. It is consistent with the owner tapping on their own device.
 - **Third attempt — SUCCEEDED (owner order 2026-11-29 ~21:44 IST, option (a): Max minus the 0.000001 ETH buffer).** The republish was live (§73 on the site, build `index-C3lOhZM3.js`), so the attempt ran against the fixed build. Amount sent **48,964,274,351,392 wei = 0.000048964274351392 ETH** (live Max 0.000049964274351392 ETH, which now includes the §73 L1-fee reserve, minus the additional 1,000,000,000,000 wei buffer, exact BigInt). Transaction hash `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block **160,185,250**, receipt status **1 (success)**, gas used **21,000**, from `0xF99847a1E05913Ca2De44530A48b5681cC689F88` to `0x4e2CA414541B24df8761959A5Cd02c27B71bb092` (OP Mainnet, chainId 10). The node accepted it on the first try — no refusal, no retry. Exactly one Send button; result "Step 6 of 6: Result | Sent". Verified on-chain twice (agent curl + parent OP RPC first-hand): sender balance now 1,001,581,644,055 wei, nonce 1; recipient balance increased by the sent amount. This is the first live mainnet send. Full record: `docs/DECISIONS.md` §73 "Live validation".
-- **Standing consequence.** The wallet's Max calculation should leave a buffer for OP L1 fee volatility — that is a code fix, not part of the send, and it is now done (§12.2 — Max = balance − fee − 1× L1 fee) and proven live by the third attempt above. `broadcastSigned` itself is verified working to the node: the refusals prove the `eth_sendRawTransaction` path reaches the OP node and the node answers, and the third attempt proves a send completes.
+- **Standing consequence.** The wallet's Max calculation should leave a buffer for OP L1 fee volatility, that is a code fix, not part of the send, and it is now done (§12.2, Max = balance − fee − 1× L1 fee) and proven live by the third attempt above. `broadcastSigned` itself is verified working to the node: the refusals prove the `eth_sendRawTransaction` path reaches the OP node and the node answers, and the third attempt proves a send completes.
 - **Update (2026-11-29, §12).** The Max buffer this section calls for is now done (§12.2 — Max = balance − fee − 1× L1 fee). `broadcastSigned` (the submission primitive, `send.ts:2099`) is still called by the merged `handleSend` immediately after signing; only the separate 'Send now' step is gone (§12.3). The single Send tap submits via the same EVM `sendRawTransaction` path the refusals proved.
 
 
@@ -462,11 +462,11 @@ The owner ordered a live send of the OP ETH wallet's full 0.00005 ETH. The OP no
 - **Evidence (live OP Mainnet probe, 4 samples over ~60s):** maxFeePerGas 1,019,844 wei; L1 fee 686,387,396 / 626,523,294 / 628,263,209 / 599,840,970 wei — spread 86,546,426 wei = 14.42% of min. A 1× L1-fee reserve (~6e8 wei) covers the L1 fee doubling: ~7× the 60s spread, ~3.6× the worst observed overshoot (167,059,310 wei).
 - **Guardrails:** Max is **disabled** when the L1 fee is unavailable, and on the flat-quote path when the chain is OP-stack (flat fee is L2-only, L1 unknown). The Max button title says "…and a safety reserve for the L1 data fee" when a reserve applies.
 - **Tests:** 7 new — `fee-tiers.test.ts` (+3) pins Max = balance − fee − L1 fee (49,966,675,232,060 wei from 0.00005 ETH) and that the total stays ≤ balance for overshoots +19,747,279 / +67,059,310 / +167,059,310, the probe min→max move, and a full L1 doubling; `screens/send-max.test.tsx` (4) renders the real screen.
-- **Browser proof (merged tip, 412px, mocked RPC):** Max filled `0.09999996631210612` ETH against a 0.1 ETH stubbed balance; the fee read `0.00000003306881994` ETH; the gap below the balance is **619,073,948 wei — inside the live L1-fee probe range** — where the old formula would leave a gap of 0.
+- **Browser proof (merged tip, 412px, mocked RPC):** Max filled `0.09999996631210612` ETH against a 0.1 ETH stubbed balance; the fee read `0.00000003306881994` ETH; the gap below the balance is **619,073,948 wei, inside the live L1-fee probe range**, where the old formula would leave a gap of 0.
 
 ### 12.3 One tap sends — 'Sign offline' is gone (Lane B, `send-flow-send` `fb8f71c3`)
 
-- **Flow:** Review → **Send** (one button) → simulating → signing → broadcasting → sent / broadcast-failed. There is no intermediate 'Signed — ready to send' state — `broadcastSigned` (`send.ts:2099`) is still the submission primitive, now called by the merged `handleSend` immediately after signing, so there is no staged signed transaction waiting for a second tap. The copy is "One tap sends it: tapping Send signs the transaction and broadcasts it."
+- **Flow:** Review → **Send** (one button) → simulating → signing → broadcasting → sent / broadcast-failed. There is no intermediate 'Signed, ready to send' state, `broadcastSigned` (`send.ts:2099`) is still the submission primitive, now called by the merged `handleSend` immediately after signing, so there is no staged signed transaction waiting for a second tap. The copy is "One tap sends it: tapping Send signs the transaction and broadcasts it."
 - **Retry:** "Try sending again" re-runs the FULL Send (fresh sign, never a replay of a refused payload). Unknown outcome still offers no retry (the hex is kept; the transaction may have gone through). The toast starts at the Send tap ("Transaction submitted / Waiting for confirmation…").
 - **Tests:** 13 flow tests rewritten to pin the single-tap flow (exact broadcast-call count, no 'signed'/'ready-to-send' stage ever emitted). No flow-specific test was deleted.
 - **Browser proof (merged tip, 412px, mocked RPC):** entry banner "One tap sends it…"; Review shows exactly one **Send** button (no "Sign offline", no "Send now"); one Send tap → **Sent** with the mocked hash + explorer link; the mocked broadcast was called **exactly once**. No horizontal overflow. Nothing was broadcast for real.
@@ -478,6 +478,6 @@ The owner ordered a live send of the OP ETH wallet's full 0.00005 ETH. The OP no
 - §11.2 (amount + fee display) — unchanged; the fee line still shows the tier total (which includes the L1 fee).
 - §11.3 (fee estimation) — unchanged; the L1 fee source is the same GasPriceOracle read. Note: the fee breakdown shows an "L1 data fee" row only when the L1 fee could NOT be estimated (as a warning); when it is available it is folded into the total and the reserve is visible only via the Max amount and the Max button title.
 - §11.4 (broadcast) — **superseded**: the Result screen no longer reads "Signed — ready to send" and there is no "Send now" button; the Send tap on Review is the single confirmation, and the Result screen reads "Sent" (or the broadcast-failed state).
-- §11.5 (§10 baseline observations) — item 4 (tiers fetched once per details-step entry) unchanged; items 2, 3, 5, 6 unchanged (the former "item 4 (preview/simulation gating)" had no §10 counterpart and was removed — see the 1F-F43 correction in §11.5).
+- §11.5 (§10 baseline observations), item 4 (tiers fetched once per details-step entry) unchanged; items 2, 3, 5, 6 unchanged (the former "item 4 (preview/simulation gating)" had no §10 counterpart and was removed, see the 1F-F43 correction in §11.5).
 - §11.6 (merge-time L1/signing fix) — unchanged; signing still uses the tier's `maxFeePerGasWei` directly.
 - §11.7 (live-send attempts) — the Max buffer it calls for is now done (see §12.2); the `broadcastSigned` reference stands (the primitive still exists at `send.ts:2099`, now called by the merged `handleSend`); only the separate 'Send now' step is gone.

@@ -76,7 +76,7 @@ The required procedure is:
 1. **Freeze the intent.** Fix the chain, network, account, asset, destination, amount and units, fee limits, and applicable inputs, nonce or seqno. Assign an identifier to the frozen intent. *Freezing* means writing the intent down in a form that cannot change afterwards: if any field changes, it is a new intent, not the same one with an edit.
 2. **Present human-readable details.** Show the complete proposed action, including fees, contract calls or additional messages where applicable. Require deliberate human review; never display secrets. The review screen is the user's last chance to catch a mistake, so it must show the complete action — not a summary that omits the parts that matter (the fee, the contract call, the extra message).
 3. **Validate the payload against the intent.** Check the complete payload, not merely its displayed summary. Reject omissions, substitutions and extra actions. Sign only after validation and explicit human approval; verify that the signed result still represents the approved intent. The validation is against the *payload*, not the *display*: a display that says "send 0.001 ETH" while the payload sends 1 ETH is a substitution, and checking the display would miss it.
-4. **Broadcast the exact signed payload.** Do not rebuild, replace or mutate it after signing. Any change requires a new intent, validation and approval. Track the resulting transaction against the applicable confirmation and outcome policy. The signed payload is the thing that was approved; rebuilding it after signing — even to "fix" something — produces a different transaction that was never approved.
+4. **Broadcast the exact signed payload.** Do not rebuild, replace or mutate it after signing. Any change requires a new intent, validation and approval. Track the resulting transaction against the applicable confirmation and outcome policy. The signed payload is the thing that was approved; rebuilding it after signing, even to "fix" something, produces a different transaction that was never approved.
 
 ### Confirmation policy
 
@@ -116,7 +116,7 @@ CLOSED 2026-11-13 (commit `18ce692`): the owner accepted Sol's (`gpt-6.1-sol`, A
 
 The next step is a **GUI watch-only test on a desktop machine**, or the **`@ton/ton` expert-assisted route**.
 
-**Unblocks when:** the chosen route is completed and its expected versus observed results are reviewed and recorded without secrets. Do not substitute Android unit-test success for this check. (Correction 2026-12-01, Phase 4 Lane 4E: Android deriving on-device is now an established fact — Phase 1C fixture gate PASSED, AAR 4.8.4, ENGINE_BINDING_AVAILABLE true — so the blanket 'imply that Android derives on-device' wording is outdated; the prohibition on substituting unit-test success for the GUI watch-only test still stands. The M-39 GUI watch-only test itself remains OPEN.) The correction narrows the claim without weakening the gate: Android on-device derivation is now real, so the old wording that implied it was not is outdated — but a unit test passing on a host machine is still not a GUI watch-only test on a desktop, and it still does not unblock M-39.
+**Unblocks when:** the chosen route is completed and its expected versus observed results are reviewed and recorded without secrets. Do not substitute Android unit-test success for this check. (Correction 2026-12-01, Phase 4 Lane 4E: Android deriving on-device is now an established fact, Phase 1C fixture gate PASSED, AAR 4.8.4, ENGINE_BINDING_AVAILABLE true, so the blanket 'imply that Android derives on-device' wording is outdated; the prohibition on substituting unit-test success for the GUI watch-only test still stands. The M-39 GUI watch-only test itself remains OPEN.) The correction narrows the claim without weakening the gate: Android on-device derivation is now real, so the old wording that implied it was not is outdated — but a unit test passing on a host machine is still not a GUI watch-only test on a desktop, and it still does not unblock M-39.
 
 ### OPEN — Mainnet activation
 
@@ -124,7 +124,7 @@ Mainnet activation requires a **separate explicit approval**, plus all applicabl
 
 **Unblocks when:** those gates are satisfied for the named commit, network and scope, and activation approval is recorded. Any sending scope additionally requires the transaction procedure to be implemented, reviewed and exercised; offline signing exists in the web starter; EVM broadcast is implemented (first live mainnet send 2026-11-29, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250); non-EVM broadcast does not exist. (Correction 2026-12-01, Phase 4 Lane 4E.) A release tag or M-35 approval cannot authorise it by implication. The last sentence closes a loophole that is easy to fall into: a release tag says "this code is releasable", and an M-35 approval says "this rehearsal may run" — neither says "mainnet is activated", and neither can be read as saying so.
 
-### CLOSED — `SECURITY.md` disclosure procedure
+### Closed — `SECURITY.md` disclosure procedure
 
 `docs/SECURITY.md` now documents a vulnerability-disclosure procedure, with private reporting through GitHub's private vulnerability reporting for this repository (verified 2026-11-28, token-gaps `ceade79`). No private email contact is published. Do not post exploit details publicly.
 
@@ -143,10 +143,10 @@ Neither starter is claimed safe for real funds. A green gate report, an Astra se
 ## Where to go next
 
 - For the security posture and disclosure procedure, read
-  `docs/SECURITY.md`.
+ `docs/SECURITY.md`.
 - For the findings and their adjudication, read
-  `docs/SECURITY-FINDINGS.md`.
+ `docs/SECURITY-FINDINGS.md`.
 - For the audit toolchain, read `docs/SECURITY-AUDIT-TOOLCHAIN.md`.
 - For the mainnet procedure and its rehearsal record, read
-  `docs/mainnet/MAINNET-GUIDE.md` and
-  `docs/mainnet/M35-REHEARSAL-PROCEDURE.md`.
+ `docs/mainnet/MAINNET-GUIDE.md` and
+ `docs/mainnet/M35-REHEARSAL-PROCEDURE.md`.

@@ -175,7 +175,7 @@ In this section you will learn what the Home screen shows and what the user can 
 `apps/web/src/screens/dashboard.tsx` is the portfolio home. Its sections, top to bottom, are:
 
 - **Hero total.** The combined portfolio value, rendered through an animated number ticker (`screens/use-hero-ticker.ts`) and cached so repeat visits do not flash a zero (`screens/hero-total-cache.ts`). A hide-balance toggle masks the figures, and a wallet chooser menu switches between accounts.
-- **Quick actions.** Full-width labelled buttons for the main flows — Receive, Send, Swap, and the rest — with watch-only wallets honestly marked: actions a watch-only wallet cannot do are labelled unavailable rather than failing later.
+- **Quick actions.** Full-width labelled buttons for the main flows, Receive, Send, Swap, and the rest, with watch-only wallets honestly marked: actions a watch-only wallet cannot do are labelled unavailable rather than failing later.
 - **Assets.** The grouped asset list (the same list as `/assets`, §5), with a "See all" link into it.
 - **Recent Activity.** The latest transfers at the top of the screen, with its own "See all" link into `/transactions`. (The Breakdown section that used to sit here was removed: it duplicated information the user could not act on.)
 - **Watch-only section.** When watched addresses exist, their total is shown as a separate section with its own ticker; when none exist, no watch section renders at all.
@@ -260,7 +260,7 @@ In this section you will learn how swaps are compared across providers, what hap
 
 `apps/web/src/screens/swap.tsx` is one screen with one button per provider comparison. For a chosen pair (chain and token on each side) it asks every covering provider for a quote and shows exactly what each returns: the amount out, the route, and the cost. The four providers are LI.FI, Relay, STON.fi, and Velora (`wallet/swap-providers.ts`, `wallet/swap-quotes.ts`). The chain pickers offer only chains at least one provider covers; a pair no provider covers shows "no route" with the reason, never a dead button. Execution is provider-specific: STON.fi signs and broadcasts through its own leg (`wallet/stonfi-signing.ts`, `wallet/swap-execution.ts`), and every execution states its risk before it runs (`wallet/swap-risk.ts`).
 
-**Refuel gas** (`wallet/gaszip-refuel.ts`) sits on the same screen as a separate action, never labelled a swap. It tops up gas on a chain that is out of it by depositing through gas.zip. A watch-only wallet can start a refuel but cannot send the deposit — it has no key to sign with — and the screen says so.
+**Refuel gas** (`wallet/gaszip-refuel.ts`) sits on the same screen as a separate action, never labelled a swap. It tops up gas on a chain that is out of it by depositing through gas.zip. A watch-only wallet can start a refuel but cannot send the deposit, it has no key to sign with, and the screen says so.
 
 The next section covers looking back: history, detail, lookup, and the development timeline.
 
@@ -300,7 +300,7 @@ The same screen lets the owner add a **custom RPC** endpoint for a chain: the UR
 
 ### 10.3 Devnet mode and the network-mode pill
 
-Devnet mode is a temporary exception (E1, expiring 2027-02-20) for testing, not a second wallet. In devnet the wallet serves four chains — Bitcoin, Ethereum (Sepolia), TRON (Nile), and TON (testnet) — through the devnet adapters (`wallet/devnet.ts`, `wallet/devnet-endpoints.ts`). Token history in devnet is Sepolia ERC-20 only; TRX and TON token watches are native-only because their balance watches read mainnet RPCs. The header's **network-mode pill** (`app/network-mode-pill.tsx`) shows Mainnet or Devnet and switches mode on tap; the pill is the visible state of the same toggle that lives on the Networks screen.
+Devnet mode is a temporary exception (E1, expiring 2027-02-20) for testing, not a second wallet. In devnet the wallet serves four chains, Bitcoin, Ethereum (Sepolia), TRON (Nile), and TON (testnet), through the devnet adapters (`wallet/devnet.ts`, `wallet/devnet-endpoints.ts`). Token history in devnet is Sepolia ERC-20 only; TRX and TON token watches are native-only because their balance watches read mainnet RPCs. The header's **network-mode pill** (`app/network-mode-pill.tsx`) shows Mainnet or Devnet and switches mode on tap; the pill is the visible state of the same toggle that lives on the Networks screen.
 
 The next section covers the people and places the wallet remembers: accounts and the address book.
 
@@ -320,7 +320,7 @@ The next section covers price alerts: the wallet's one notification feature.
 
 ## 12. Price alerts
 
-In this section you will learn what a price alert is, where one is set, and what the wallet does — and does not do — when it fires.
+In this section you will learn what a price alert is, where one is set, and what the wallet does, and does not do, when it fires.
 
 `apps/web/src/screens/price-alerts.tsx` is the whole foreground loop: set an alert on a held token (or any priced token), list the alerts, and remove them. An alert fires while the app is open in the foreground — this is the V1 foreground implementation, and there is no background or push delivery yet. The rules live in `wallet/price-alerts.ts` and the screen state in `screens/use-price-alerts.ts`. The screen is behind the template's `priceAlerts` feature (§15).
 
@@ -346,7 +346,7 @@ In this section you will learn how a merchant creates a payment page, what the p
 
 ### 14.1 Create a payment page — `/pay/create`
 
-`apps/web/src/screens/payment-create.tsx` is a two-step merchant flow. Step one picks what is being sold: a chain, a token or the native coin, and an amount. Step two previews the page as the payer will see it. The merchant can offer **one option or many**: a multi-option page lets the payer choose among several chain/token/amount combinations, and the preview lists each one (`wallet/payment-links.ts`, `buildMultiPaymentPageLink`). Only chains a payment page can actually check are offered — the 30 payable chains on mainnet, the 4 devnet chains in devnet (§1) — and a chain that cannot be checked is excluded with an honest note, never silently listed as payable. Creating the page produces a shareable link, a QR code, and website and bot embed snippets (`screens/payment-page-multi.tsx`).
+`apps/web/src/screens/payment-create.tsx` is a two-step merchant flow. Step one picks what is being sold: a chain, a token or the native coin, and an amount. Step two previews the page as the payer will see it. The merchant can offer **one option or many**: a multi-option page lets the payer choose among several chain/token/amount combinations, and the preview lists each one (`wallet/payment-links.ts`, `buildMultiPaymentPageLink`). Only chains a payment page can actually check are offered, the 30 payable chains on mainnet, the 4 devnet chains in devnet (§1), and a chain that cannot be checked is excluded with an honest note, never silently listed as payable. Creating the page produces a shareable link, a QR code, and website and bot embed snippets (`screens/payment-page-multi.tsx`).
 
 ### 14.2 The payer page — `/pay`
 
@@ -358,7 +358,7 @@ The next section covers the build-time configuration that decides which of all t
 
 In this section you will learn what a template is, which six features it can switch off, and what the user sees when a feature is off.
 
-A template is a build-time configuration of the web wallet (`apps/web/template.json`, resolved by `apps/web/src/wallet/template.ts`). It declares which chains a fresh vault enables by default (`chains`), which chains the build may show or use at all (`allowedChains` — `all` means unrestricted, the pre-template behaviour), and which features exist at all. The generator (`scripts/generate-project.mjs`) writes a template's `template.json` into a generated copy; the app in this repo ships the committed default, which is the full wallet — the 22 curated chains with every feature on — so the in-repo behaviour is exactly the pre-template behaviour.
+A template is a build-time configuration of the web wallet (`apps/web/template.json`, resolved by `apps/web/src/wallet/template.ts`). It declares which chains a fresh vault enables by default (`chains`), which chains the build may show or use at all (`allowedChains` — `all` means unrestricted, the pre-template behaviour), and which features exist at all. The generator (`scripts/generate-project.mjs`) writes a template's `template.json` into a generated copy; the app in this repo ships the committed default, which is the full wallet, the 22 curated chains with every feature on, so the in-repo behaviour is exactly the pre-template behaviour.
 
 The six switchable features, each defaulting to on, are:
 
@@ -464,4 +464,4 @@ The next step is the docs index, which is where this inventory plugs into the re
 
 ## Next step
 
-This inventory is the raw material for the docs rewrite: it states what the wallet is today so the rewrite lanes can check every existing doc against it. The gaps between this inventory and the current docs — features, screens, and behaviours that exist in the wallet but are missing or only bare-mentioned in the docs — are listed in the Lane D1 report (`bawa-docs-rewrite/lane-d1/REPORT.md`), with the doc each gap belongs in. The reader's next step is `docs/index.md`, the single entry point for the documentation set.
+This inventory is the raw material for the docs rewrite: it states what the wallet is today so the rewrite lanes can check every existing doc against it. The gaps between this inventory and the current docs, features, screens, and behaviours that exist in the wallet but are missing or only bare-mentioned in the docs, are listed in the Lane D1 report (`bawa-docs-rewrite/lane-d1/REPORT.md`), with the doc each gap belongs in. The reader's next step is `docs/index.md`, the single entry point for the documentation set.

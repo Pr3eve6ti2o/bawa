@@ -23,7 +23,7 @@
 
 This is the owner rule and the first divergence from the Google guide (which is en-US). Use en-GB spellings everywhere in prose, including headings and table cells:
 
-- organise, organised, customise, customised, behaviour, colour, centre, favour, honour, realise, recognise, optimise, minimise, standardise, analyse, authorise, initialise, utilise, catalogue, grey, travelling, cancelled, modelling, labelled.
+- organise, organised, customise, customised, behaviour, colour, centre, favour, honour, realise, recognise, optimise, minimise, standardise, analyse, authorise, initialise, use, catalogue, grey, travelling, cancelled, modelling, labelled.
 - "programme" for a work programme (the fix programme, the providers programme); "program" only for a software program, and then only in code spans.
 - Dates are ISO (`2026-11-29`) or written out (`29 November 2026`); never `11/29/2026`. Times carry the zone (`~14:07 IST`).
 - "licence" is the noun (MIT licence), "license" the verb.

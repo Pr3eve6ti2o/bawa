@@ -55,15 +55,15 @@ Next: BlueWallet.
 In this section you will learn BlueWallet, the recommended reference — the patterns taken, file by file, and why it fits better than the ones already surveyed.
 
 - **Repo:** https://github.com/BlueWallet/BlueWallet — "Bitcoin wallet for iOS &
-  Android. Built with React Native". Language: TypeScript (per GitHub API).
+ Android. Built with React Native". Language: TypeScript (per GitHub API).
 - **Tip read:** `f6c5721eaa7ffd763c321aca4b25ade66577107f` (2026-11-28), shallow clone
-  (`--depth 1`, master) on 2026-11-29, 32 MB on disk.
+ (`--depth 1`, master) on 2026-11-29, 32 MB on disk.
 - **Licence: MIT — verified first-hand from the clone's `LICENSE` file** ("MIT License",
-  "Copyright (c) 2026 BlueWallet developers", "Permission is hereby granted, free of
-  charge, to any person obtaining a copy of this software … to use, copy, modify, merge,
-  publish, distribute, sublicense, and/or sell copies"). Permits copying with the
-  copyright notice included. No key, account, backend or projectId needed for any of
-  the patterns below.
+ "Copyright (c) 2026 BlueWallet developers", "Permission is hereby granted, free of
+ charge, to any person obtaining a copy of this software … to use, copy, modify, merge,
+ publish, distribute, sublicense, and/or sell copies"). Permits copying with the
+ copyright notice included. No key, account, backend or projectId needed for any of
+ the patterns below.
 
 ### Patterns taken, file by file
 
@@ -76,24 +76,24 @@ In this section you will learn BlueWallet, the recommended reference — the pat
 ### Why it is a better fit than the ones already surveyed
 
 1. **It is a wallet app, not an SDK.** The survey's 19 usable repos are all
-   libraries, CLIs, MCP servers or API skills (Bitget Agent API, OKX js-wallet-sdk,
-   WalletConnect sign-client, Coinbase cbpay-js, Privy Shamir). None contains a Send
-   screen, a fee-tier picker or a scanner. BlueWallet contains all three, wired
-   together the way Bawa wires them.
+ libraries, CLIs, MCP servers or API skills (Bitget Agent API, OKX js-wallet-sdk,
+ WalletConnect sign-client, Coinbase cbpay-js, Privy Shamir). None contains a Send
+ screen, a fee-tier picker or a scanner. BlueWallet contains all three, wired
+ together the way Bawa wires them.
 2. **Licence permits use; nothing else to buy.** MIT, verified in the clone. No API
-   key, no HMAC secret, no backend proxy, no projectId, no commercial-licence
-   threshold — the exact blockers that conditioned or rejected the surveyed repos
-   (Bitget tob-api-sdk-ts needs a key + HMAC; WalletConnect 2.22.0+ needs the Reown
-   gateway + licence; Coinbase cbpay-js needs onboarding + keys).
+ key, no HMAC secret, no backend proxy, no projectId, no commercial-licence
+ threshold — the exact blockers that conditioned or rejected the surveyed repos
+ (Bitget tob-api-sdk-ts needs a key + HMAC; WalletConnect 2.22.0+ needs the Reown
+ gateway + licence; Coinbase cbpay-js needs onboarding + keys).
 3. **Readable at Bawa's scale.** The three files that matter are ~60 + ~70 + 343
-   lines. The surveyed SDKs are tens of thousands of lines with bundle costs Bawa
-   cannot afford (WalletConnect sign-client 455,831 B minified; OKX crypto-lib
-   ~150–250 KB). BlueWallet's patterns are re-implementations in Bawa's own code —
-   **zero new bundle cost**: Bawa already bundles jsQR (lazy-loaded) and already
-   uses `getUserMedia`; no new dependency is needed for any pattern above.
+ lines. The surveyed SDKs are tens of thousands of lines with bundle costs Bawa
+ cannot afford (WalletConnect sign-client 455,831 B minified; OKX crypto-lib
+ ~150–250 KB). BlueWallet's patterns are re-implementations in Bawa's own code —
+ **zero new bundle cost**: Bawa already bundles jsQR (lazy-loaded) and already
+ uses `getUserMedia`; no new dependency is needed for any pattern above.
 4. **Same self-custody shape.** HD wallet, local keys, offline signing, no custodial
-   backend — the opposite of the Privy/Coinbase models the survey rejected as
-   redesigns, not integrations.
+ backend — the opposite of the Privy/Coinbase models the survey rejected as
+ redesigns, not integrations.
 
 
 Next: Electrum.
@@ -103,20 +103,20 @@ In this section you will learn Electrum, the supporting reference for fee method
 
 - **Repo:** https://github.com/spesmilo/electrum — the Electrum Bitcoin wallet.
 - **Tip read:** `5cda0bf3b3331ff7122d5fd01e394ece9422ada2` (2026-11-28), shallow clone
-  (`--depth 1`, master) on 2026-11-29, 26 MB on disk.
+ (`--depth 1`, master) on 2026-11-29, 26 MB on disk.
 - **Licence: MIT — verified first-hand from the clone's `LICENCE` file** ("The MIT
-  License (MIT)", "Copyright (c) 2011-2024 The Electrum developers", "Copyright (c)
-  2011-2024 Thomas Voegtlin").
+ License (MIT)", "Copyright (c) 2011-2024 The Electrum developers", "Copyright (c)
+ 2011-2024 Thomas Voegtlin").
 - **What it adds:** the upstream fee methodology BlueWallet implements over the
-  Electrum protocol — `electrum/fee_policy.py`: `FEE_ETA_TARGETS = [1008, 144, 25,
-  10, 5, 2, 1]` confirmation targets, `FeeMethod` (static / dynamic / mempool),
-  `FeePolicy` with a slider between them, `FEERATE_FALLBACK_STATIC_FEE = 150000`
-  sat/kB when no dynamic estimate exists, and `FEE_RATIO_HIGH_WARNING = 0.05`
-  (warn when the fee exceeds 5% of the amount). Python, so this is methodology
-  reference only — no UI code is portable to Bawa's TypeScript app. It is the reason
-  BlueWallet's 1 / 18 / 144-block targets are the right shape for a BTC tier set,
-  and the source of the "warn on a fee that is large against the amount" behaviour
-  Bawa does not have yet.
+ Electrum protocol — `electrum/fee_policy.py`: `FEE_ETA_TARGETS = [1008, 144, 25,
+ 10, 5, 2, 1]` confirmation targets, `FeeMethod` (static / dynamic / mempool),
+ `FeePolicy` with a slider between them, `FEERATE_FALLBACK_STATIC_FEE = 150000`
+ sat/kB when no dynamic estimate exists, and `FEE_RATIO_HIGH_WARNING = 0.05`
+ (warn when the fee exceeds 5% of the amount). Python, so this is methodology
+ reference only — no UI code is portable to Bawa's TypeScript app. It is the reason
+ BlueWallet's 1 / 18 / 144-block targets are the right shape for a BTC tier set,
+ and the source of the "warn on a fee that is large against the amount" behaviour
+ Bawa does not have yet.
 
 
 Next: what was checked and rejected.
@@ -139,14 +139,14 @@ Next: what was not done.
 In this section you will find what was not done.
 
 - Nothing from any repo above was copied into Bawa, verbatim or otherwise, and no
-  `package.json` was touched. The licence checks above exist precisely so that any
-  future copy starts from a repo whose licence permits it (BlueWallet, Electrum — MIT).
+ `package.json` was touched. The licence checks above exist precisely so that any
+ future copy starts from a repo whose licence permits it (BlueWallet, Electrum — MIT).
 - The skills library (4,079 `SKILL.md` files) was searched for wallet / send / gas /
-  QR-scan skills: none exists — the matches are mail-sending automation
-  (`sendbird`, `sendfox`, `sendlane`, `sendloop`, `sendspark`) and repo scanners, none
-  of which is a wallet Send flow. No skill was used or installed.
+ QR-scan skills: none exists — the matches are mail-sending automation
+ (`sendbird`, `sendfox`, `sendlane`, `sendloop`, `sendspark`) and repo scanners, none
+ of which is a wallet Send flow. No skill was used or installed.
 - No Sol calls, no external-model calls: all cloning, reading and licence checks were
-  done hands-on by this lane.
+ done hands-on by this lane.
 
 
 Next: for the fix lanes.
@@ -155,13 +155,13 @@ Next: for the fix lanes.
 In this section you will find what the fix lanes (A–D) should take from this research.
 
 - **Scanner lane:** BlueWallet §1, camera-scan row — viewfinder/torch/zoom, the
-  denied-permission screen with all four exits, the 100 ms scan interval (Bawa
-  already matches it — keep it), manual-input path for tests.
+ denied-permission screen with all four exits, the 100 ms scan interval (Bawa
+ already matches it — keep it), manual-input path for tests.
 - **Send-flow / gas lanes:** BlueWallet §1, fee-tier row + Electrum §2 — three live
-  BTC rates (Bawa has one), distinct-tier bumping, honest static fallback, fee-vs-amount
-  warning. EVM tiers stay on viem; no repo improves that source.
+ BTC rates (Bawa has one), distinct-tier bumping, honest static fallback, fee-vs-amount
+ warning. EVM tiers stay on viem; no repo improves that source.
 - **Broadcast / Receive / Wallet-switcher lanes:** neither recommended repo covers
-  these (BlueWallet broadcasts over Electrum, which Bawa must not copy while mainnet
-  broadcast stays disabled; it has no Receive QR-card templates and no multi-wallet
-  switcher of Bawa's kind). Their docs record the current behaviour in
-  `docs/SEND-FLOW.md` §§7–9 and DECISIONS.md §58. (Note 2026-11-29, bughunt fix-phase Lane D: the "while mainnet broadcast stays disabled" premise is now stale — the Send fix (DECISIONS.md §59–§60) added the EVM-only Send now path; the rejection of copying BlueWallet's Electrum broadcast still stands, since Bawa's approved mainnet path is EVM `sendRawTransaction`, not Electrum.)
+ these (BlueWallet broadcasts over Electrum, which Bawa must not copy while mainnet
+ broadcast stays disabled; it has no Receive QR-card templates and no multi-wallet
+ switcher of Bawa's kind). Their docs record the current behaviour in
+ `docs/SEND-FLOW.md` §§7–9 and DECISIONS.md §58. (Note 2026-11-29, bughunt fix-phase Lane D: the "while mainnet broadcast stays disabled" premise is now stale — the Send fix (DECISIONS.md §59–§60) added the EVM-only Send now path; the rejection of copying BlueWallet's Electrum broadcast still stands, since Bawa's approved mainnet path is EVM `sendRawTransaction`, not Electrum.)
