@@ -1287,8 +1287,22 @@ export function DashboardScreen() {
     }
   };
 
+  // Deep Audit 5 (Lane F1, E-N1/A-N7): the Assets toolbar — the "Add
+  // token / Hide zero balances" row and the Tokens/NFTs switch — sat
+  // under the sticky bottom nav at scroll 0 on phones (settled:
+  // Add token 770-814, switch 831-875 @390; vault worst 859/920),
+  // because the hero + Quick actions above it are ~690-780 px tall
+  // and the nav covers the bottom 69 px. The toolbar must end at or
+  // above y=775 at scroll 0 for every viewport height 844-968 and
+  // every load state, so the hero and Quick actions compact below
+  // desktop only (max-desktop:): tighter gaps and padding, 40 px
+  // action discs, the meta lines wrapped to two, the Quick actions
+  // heading hidden on phones (the section keeps its aria-label).
+  // Desktop is untouched; no control is removed and every target
+  // stays >= 36 px. Measured shift ~200 px (vault) / ~194 px
+  // (watch-only); the toolbar lands at ~720/681 @390 settled.
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-desktop:space-y-3">
       <h1 className="sr-only">Portfolio</h1>
 
       {/* P3-B (style B): the hero is a flat card — uniform 12px radius,
@@ -1296,7 +1310,7 @@ export function DashboardScreen() {
           Inter tabular numerals with NO yellow highlighter (the
           bawa-marker span is gone: the number the owner checks first
           must feel exact, not annotated). */}
-      <div className="space-y-1 rounded-flat-lg border border-ink bg-paper p-4 sm:p-5">
+      <div className="space-y-1 rounded-flat-lg border border-ink bg-paper p-4 max-desktop:space-y-0.5 max-desktop:p-3 desktop:p-5">
         {/* Hero-switcher fix: "Portfolio balance" is a small muted
             caption now, not a second heading — the wallet-name button
             below it is the title of the balance (Phantom's pattern:
@@ -1316,7 +1330,7 @@ export function DashboardScreen() {
             aria-label={hideBalance ? 'Show balance' : 'Hide balance'}
             title={hideBalance ? 'Show balance' : 'Hide balance'}
             onClick={() => toggleHideBalance()}
-            className="flex size-11 shrink-0 items-center justify-center rounded-flat-sm border border-ink bg-paper text-ink hover:bg-sun"
+            className="flex size-11 shrink-0 items-center justify-center rounded-flat-sm border border-ink bg-paper text-ink hover:bg-sun max-desktop:size-9"
           >
             {hideBalance ? (
               <BawaIcon name="eye-off" className="size-5" />
@@ -1336,7 +1350,7 @@ export function DashboardScreen() {
             listing every wallet with its own real total, then Add /
             Manage. Never beside the header: only ~137px free there
             at 390px, too narrow for any wallet name. */}
-        <div className="relative pt-1">
+        <div className="relative pt-1 max-desktop:pt-0">
           <button
             type="button"
             id="hero-wallet"
@@ -1355,7 +1369,7 @@ export function DashboardScreen() {
                 closeSwitcher();
               }
             }}
-            className="flex min-h-11 min-w-0 max-w-full items-center gap-1.5 rounded-flat-sm text-base font-semibold text-ink"
+            className="flex min-h-11 min-w-0 max-w-full items-center gap-1.5 rounded-flat-sm text-base font-semibold text-ink max-desktop:min-h-9"
           >
             <span className="min-w-0 truncate">{heroButtonLabel}</span>
             <BawaIcon
@@ -1473,7 +1487,7 @@ export function DashboardScreen() {
           <>
             <p data-hero-total="true" className={`break-words tabular-nums ${heroFigureSizeClass} font-bold tracking-tight text-ink`}><NumberTicker text={heroText} /></p>
             {hero.isPartial && (
-              <p className="pt-1">
+              <p className="pt-1 max-desktop:pt-0">
                 <Badge size="sm" variant="secondary">Partial</Badge>
               </p>
             )}
@@ -1501,7 +1515,7 @@ export function DashboardScreen() {
           </p>
         )}
         {heroAddress !== undefined && (
-          <div className="flex flex-wrap items-center gap-2 pt-1">
+          <div className="flex flex-wrap items-center gap-2 pt-1 max-desktop:pt-0">
             <span className="font-mono text-sm break-all text-ink" title={heroAddress}>
               {shortenAddress(heroAddress)}
             </span>
@@ -1513,6 +1527,7 @@ export function DashboardScreen() {
               variant="secondary"
               size="sm"
               aria-live="polite"
+              className="max-desktop:h-9"
               onClick={() => void copyPrimaryAddress()}
             >
               {copyLabel === 'copied' ? 'Copied' : copyLabel === 'failed' ? "Couldn't copy" : 'Copy'}
@@ -1528,13 +1543,13 @@ export function DashboardScreen() {
             the old banner was the third copy of the same address in
             ~200px. It states only the consequence: view-only. */}
         {viewingWatchOnly && heroAddress !== undefined && (
-          <p className="flex items-center gap-2 pt-1 text-sm font-medium text-ink">
+          <p className="flex items-center gap-2 pt-1 text-sm font-medium text-ink max-desktop:pt-0">
             <BawaIcon name="eye" className="size-4 shrink-0" aria-hidden="true" />
             <span>View-only wallet — can&apos;t send.</span>
           </p>
         )}
         {hero.showAttribution && (
-          <p className="text-xs leading-4 text-panel-text-muted">{PRICE_ATTRIBUTION_TEXT}</p>
+          <p className="text-xs leading-4 text-panel-text-muted max-desktop:inline max-desktop:mr-2">{PRICE_ATTRIBUTION_TEXT}</p>
         )}
         {/* Lane 4 (UX-major, data): when the prices were last fetched —
             the freshness signal for the total above. Only once a fetch
@@ -1547,7 +1562,7 @@ export function DashboardScreen() {
           (pricesState.lastFetchedAtMs ??
             (hero.stale === true ? (cachedHero?.fetchedAtMs ?? null) : null)) !==
             null && (
-          <p className="text-xs leading-4 text-panel-text-muted">
+          <p className="text-xs leading-4 text-panel-text-muted max-desktop:inline max-desktop:mr-2">
             {`Prices updated ${new Date(
               pricesState.lastFetchedAtMs ??
                 (cachedHero?.fetchedAtMs as number),
@@ -1562,7 +1577,7 @@ export function DashboardScreen() {
           (balancesUpdatedAtMs ??
             (hero.stale === true ? (cachedHero?.fetchedAtMs ?? null) : null)) !==
             null && (
-          <p className="text-xs leading-4 text-panel-text-muted">
+          <p className="text-xs leading-4 text-panel-text-muted max-desktop:inline max-desktop:mr-2">
             {`Balances updated ${new Date(
               balancesUpdatedAtMs ?? (cachedHero?.fetchedAtMs as number),
             ).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}.`}
@@ -1630,6 +1645,7 @@ export function DashboardScreen() {
             <Button
               type="button"
               variant="secondary"
+              className="max-desktop:h-9"
               disabled={heroLoading}
               onClick={() =>
                 void (async () => {
@@ -1641,7 +1657,7 @@ export function DashboardScreen() {
               {heroLoading ? 'Refreshing…' : hero.retry ? 'Retry' : 'Refresh balances'}
             </Button>
           )}
-          <Button type="button" variant="secondary" disabled={pricesLoading} onClick={() => refreshPrices()}>{pricesLoading ? 'Refreshing prices…' : 'Refresh prices'}</Button>
+          <Button type="button" variant="secondary" className="max-desktop:h-9" disabled={pricesLoading} onClick={() => refreshPrices()}>{pricesLoading ? 'Refreshing prices…' : 'Refresh prices'}</Button>
         </div>
       </div>
       {/* S2-01 (single-column stacked, polished): the actions are one
@@ -1652,8 +1668,8 @@ export function DashboardScreen() {
           six across there squeezes the 56px discs into 59px tiles —
           seen live at 768. At desktop the strip has room (159px a
           tile at 1280). No right column beside the hero. */}
-      <section aria-label="Quick actions" className="space-y-3">
-        <h2 className="font-semibold text-ink">Quick actions</h2>
+      <section aria-label="Quick actions" className="space-y-3 max-desktop:space-y-2">
+        <h2 className="font-semibold text-ink max-desktop:hidden">Quick actions</h2>
         <div className="grid grid-cols-3 gap-2 desktop:grid-cols-6">
         {/* P3-B (style B): the action tiles are flat — one icon + one
             word each, 1px hairline border, uniform 8px radius, flat
@@ -1675,10 +1691,11 @@ export function DashboardScreen() {
             <>
               {/* UX-major Lane 2 (break-ui, measured first-hand): the 56 px
                   discs overflow their 49.6 px tracks at 320 px viewport
-                  (page +14 px) — below 360 px they render at 44 px, which
-                  fits the track with the label. 390 px and up are
-                  untouched. */}
-              <span className="flex size-14 items-center justify-center rounded-flat-sm border border-ink bg-sun text-ink max-[359px]:size-11">
+                  (page +14 px) — below desktop they render at 40 px, which
+                  fits the track with the label. Deep Audit 5 Lane F1:
+                  the 40 px discs (plus the hero compaction above) move the
+                  Assets toolbar above the sticky nav at scroll 0. */}
+              <span className="flex size-14 items-center justify-center rounded-flat-sm border border-ink bg-sun text-ink max-desktop:size-10">
                 {icon}
               </span>
               <span className="text-xs leading-4 font-medium text-ink">{label}</span>
@@ -1715,7 +1732,7 @@ export function DashboardScreen() {
           onClick={() => void copyPrimaryAddress()}
           className="flex cursor-pointer flex-col items-center gap-2 rounded-flat-sm border border-ink bg-paper py-1 hover:bg-sun/50 active:bg-sun disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <span className="flex size-14 items-center justify-center rounded-flat-sm border border-ink bg-sun text-ink max-[359px]:size-11">
+          <span className="flex size-14 items-center justify-center rounded-flat-sm border border-ink bg-sun text-ink max-desktop:size-10">
             <BawaIcon name="copy" className="size-6" />
           </span>
           <span className="text-xs leading-4 font-medium text-ink">

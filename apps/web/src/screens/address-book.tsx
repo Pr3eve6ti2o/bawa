@@ -186,9 +186,14 @@ export function AddressBookScreen() {
     if (editingId === entry.id) resetForm();
   }
 
+  // Deep Audit 5 (Lane F1, E-N9): the "Go to Send" link sat at
+  // 811-855 under the sticky nav (content bottom 872 + chrome). The
+  // chrome treatment (app.tsx) removes the scroll below the content;
+  // these mobile-only cuts move the link itself above the nav top
+  // (target ~755 @390). Desktop is untouched.
   return (
-    <section className="space-y-6" aria-labelledby="address-book-heading">
-      <header className="space-y-2">
+    <section className="space-y-6 max-desktop:space-y-4" aria-labelledby="address-book-heading">
+      <header className="space-y-2 max-desktop:space-y-1">
         <h1 id="address-book-heading" className="font-bold">
           Address book
         </h1>
@@ -200,16 +205,17 @@ export function AddressBookScreen() {
         </p>
       </header>
 
-      <Card>
+      <Card className="max-desktop:p-3">
         <CardHeader>
           <CardTitle>{editingId === null ? 'Add an address' : 'Edit saved address'}</CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={(event) => void handleSave(event)} className="space-y-4">
-            <div className="space-y-2">
+          <form onSubmit={(event) => void handleSave(event)} className="space-y-4 max-desktop:space-y-3">
+            <div className="space-y-2 max-desktop:space-y-1">
               <Label htmlFor="address-book-label">Label</Label>
               <Input
                 id="address-book-label"
+                className="max-desktop:h-10"
                 type="text"
                 // Polish F2 (S3 A1, S4 I-28): the "For example: " prefix
                 // pushed the placeholder past the field at phone widths
@@ -230,10 +236,11 @@ export function AddressBookScreen() {
               id="address-book-chain"
               recentKey={RECENT_KEY}
             />
-            <div className="space-y-2">
+            <div className="space-y-2 max-desktop:space-y-1">
               <Label htmlFor="address-book-address">Address</Label>
               <Input
                 id="address-book-address"
+                className="max-desktop:h-10"
                 type="text"
                 // Polish F2 (S3 A1, S4 I-28): "Enter an Ethereum address
                 // or .eth name" clipped mid-word at phone widths. The
@@ -284,18 +291,18 @@ export function AddressBookScreen() {
         </CardContent>
       </Card>
 
-      <div className="space-y-3">
+      <div className="space-y-3 max-desktop:space-y-2">
         <h2 className="font-semibold">
           Saved addresses {entries.length > 0 ? '(' + entries.length + ')' : ''}
         </h2>
         {entries.length === 0 ? (
-          <Card>
+          <Card className="max-desktop:p-3">
             {/* Polish F2 (S3 A2): the empty state was one bare line.
                 S5 R1 empty-state shape — title, one line saying what a
                 saved address unlocks, one action — in the app's own
                 empty-state shape (cf. Activity's "No transactions
                 yet"). */}
-            <CardContent className="space-y-3">
+            <CardContent className="space-y-3 max-desktop:space-y-2">
               <p className="font-semibold">No addresses yet.</p>
               <p className="text-sm text-muted-foreground">
                 Save the addresses you send to most — then pick one in
@@ -322,7 +329,7 @@ export function AddressBookScreen() {
             </div>
             {visibleEntries.length === 0 ? (
               <Card>
-                <CardContent className="space-y-3">
+                <CardContent className="space-y-3 max-desktop:space-y-2">
                   <p className="font-semibold">No match.</p>
                   <p className="text-sm text-muted-foreground">
                     No saved address matches “{query.trim()}”.

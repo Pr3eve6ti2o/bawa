@@ -88,6 +88,7 @@ export function FailedBalancesRetry(): ReactNode {
         disabled={refreshing}
         variant="secondary"
         size="sm"
+        className="max-desktop:h-9"
       >
         {refreshing ? 'Refreshing…' : 'Retry'}
       </Button>
@@ -147,8 +148,16 @@ export function AssetListScreen() {
   const { pricesState, pricesLoading, refreshPrices, tokenPricesState, tokenPricesLoading, refreshTokenPrices } =
     useLivePrices();
 
+  // Deep Audit 5 (Lane F1, E-N7): the "Show all N chains" button sat
+  // 6 px above the sticky nav when clean (745-769 @390) and under it
+  // when balances failed (retry line + loading line push it ~80 px
+  // down, live 825-849). The screen compacts below desktop only:
+  // tighter section gaps, a slimmer banner + filter bar, and the
+  // allocation shows its top 3 chains on phones (see asset-rows).
+  // Desktop is untouched. Measured shift ~120 px; the button lands
+  // at ~649 clean, ~721 in the worst observed failure state.
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-desktop:space-y-4">
       <h1 className="font-bold text-panel-text">Assets</h1>
 
       {/*
@@ -192,14 +201,14 @@ export function AssetListScreen() {
           balances, not the user's own wallet — and points at
           /wallets, where the watched addresses live. */}
       {vaultState === 'no-vault' && hasWatchOnly ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-flat-lg border border-ink bg-paper p-4">
+        <div className="flex flex-wrap items-center gap-3 rounded-flat-lg border border-ink bg-paper p-4 max-desktop:p-3">
           <span className="flex size-12 shrink-0 items-center justify-center rounded-flat-sm border border-ink bg-sun text-ink">
             <BawaIcon name="eye" className="size-6" />
           </span>
           <p className="min-w-40 flex-1 text-base leading-6 font-medium text-ink">
             Watch-only balances. They can’t send.
           </p>
-          <Button type="button" variant="secondary" size="md" asChild>
+          <Button type="button" variant="secondary" size="md" className="max-desktop:h-9" asChild>
             <Link to="/wallets">Manage watched wallets</Link>
           </Button>
         </div>
@@ -226,6 +235,7 @@ export function AssetListScreen() {
           <Input
             type="search"
             aria-label="Search assets"
+            className="max-desktop:h-10"
             placeholder="Search name, symbol or chain"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -250,6 +260,7 @@ export function AssetListScreen() {
             disabled={refreshing}
             variant="secondary"
             size="sm"
+            className="max-desktop:h-9"
           >
             {refreshing ? 'Refreshing…' : 'Refresh balances'}
           </Button>
@@ -258,6 +269,7 @@ export function AssetListScreen() {
             onClick={() => setAddTokenOpen(true)}
             variant="secondary"
             size="sm"
+            className="max-desktop:h-9"
           >
             Add token
           </Button>
@@ -267,7 +279,7 @@ export function AssetListScreen() {
             slots, so the Assets filter bar carries the link beside
             Add token. The desktop sidebar carries it too.
           */}
-          <Button type="button" asChild variant="secondary" size="sm">
+          <Button type="button" asChild variant="secondary" size="sm" className="max-desktop:h-9">
             <Link to="/alerts">Price alerts</Link>
           </Button>
           <Button
@@ -276,6 +288,7 @@ export function AssetListScreen() {
             onClick={() => setHideZero((current) => !current)}
             variant={hideZero ? 'primary' : 'secondary'}
             size="sm"
+            className="max-desktop:h-9"
           >
             Hide zero balances
           </Button>
