@@ -1545,7 +1545,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // vault key or data key. Only validated public watch-only wallets enter state.
   // vaultAddresses are public addresses derived from the vault; they are safe here.
   const [state, setState] = useState<WalletState>(() => initialWalletState());
-  const [selectedChain, setSelectedChain] = useState<ChainId>('btc');
+  // Deep Audit 2 follow-up (B-F3): a fresh wallet's headline address is
+  // Ethereum. The 'btc' default defeated the B-F3 Ethereum rule in Send
+  // (Send prefers the context selection when the wallet has that chain,
+  // so the Ethereum branch never fired for a fresh vault). Ethereum
+  // leads until the user looks at another chain.
+  const [selectedChain, setSelectedChain] = useState<ChainId>('eth');
   const [hydrated, setHydrated] = useState(false);
 
   const [autoLockEnabled, setAutoLockEnabledState] = useState<boolean>(() => readAutoLockEnabled());

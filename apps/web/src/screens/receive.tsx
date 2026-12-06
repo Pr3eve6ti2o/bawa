@@ -363,6 +363,11 @@ export function ReceiveScreen() {
     if (lastUsedReceiveChain !== null && hasAddressOn(lastUsedReceiveChain)) {
       return lastUsedReceiveChain;
     }
+    // Deep Audit 2 follow-up (B-F3): a fresh wallet's headline address
+    // is Ethereum — the entry chain leads with Ethereum when the wallet
+    // has one, not the registry head (Bitcoin). Last-used and the asset
+    // shortcut still lead; devnet keeps the registry order.
+    if (!devnetEnabled && chainsWithAddress.includes('eth')) return 'eth';
     // First chain the wallet has an address on — an EVM-only
     // watched wallet opens on Ethereum, not Bitcoin.
     if (chainsWithAddress.length > 0) return chainsWithAddress[0];

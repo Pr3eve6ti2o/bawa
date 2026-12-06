@@ -1976,6 +1976,31 @@ describe('receive screen — open on the last-used QR (P1 Lane S4, item 11)', ()
     }
   });
 
+  it('opens on Ethereum, not Bitcoin, for a full vault with no last-used chain', async () => {
+    // Deep Audit 2 follow-up (B-F3): a fresh wallet's headline address
+    // is Ethereum. The entry chain used to be the registry head
+    // (Bitcoin) for a full vault — the EVM-only watch-only case was
+    // fixed by U-RECV-BTC, but a vault with both BTC and ETH addresses
+    // still opened on Bitcoin. The entry sync records the pick on the
+    // context selection, so asserting that call pins the entry chain.
+    const VAULT_BTC = 'bc1qtestbtcaddress0000000000000000000000000';
+    setWallet({
+      selectedChain: 'btc',
+      vaultAddresses: {
+        btc: [VAULT_BTC],
+        eth: [VAULT_ETH],
+        trx: [],
+        ton: [],
+      },
+    });
+    const mounted = await mountScreen();
+    try {
+      expect(mockSetSelectedChain).toHaveBeenCalledWith('eth');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('says the network warning once', async () => {
     // Item 11: one warning line — the alert above the card is gone,
     // the paragraph below the card carries it.

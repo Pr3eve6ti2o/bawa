@@ -167,6 +167,21 @@ describe('wallet context — passphrase', () => {
   });
 });
 
+describe('wallet context — selected chain default (Deep Audit 2 follow-up, B-F3)', () => {
+  it('defaults the selected chain to Ethereum, the fresh wallet headline', async () => {
+    // B-F3: a fresh wallet's headline address is Ethereum. The 'btc'
+    // default defeated the B-F3 Ethereum rule in Send (Send prefers
+    // the context selection when the wallet has that chain), so a
+    // fresh vault opened Send — and Receive's token step — on Bitcoin.
+    const mounted = await mountProvider();
+    try {
+      expect(exposed!.selectedChain).toBe('eth');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+});
+
 describe('wallet context — vault account selection', () => {
   it('derives the selected account/index on setVaultAccount', async () => {
     await createVault(VECTOR_MNEMONIC, TEST_PASSWORD, TEST_PROFILES, 'TREZOR');
