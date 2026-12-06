@@ -49,14 +49,14 @@ Three verifications ran in this lane, each hands-on after Sol failures
 hands-on from the prompt specs instead):
 
 - **Phase 0.3 — chains and vault.** The registry's entries and the
-  vault's encryption were verified: the vault encrypts with PBKDF2
-  (600,000 iterations) and AES-256-GCM, and the stored envelope contains
-  no secret.
+ vault's encryption were verified: the vault encrypts with PBKDF2
+ (600,000 iterations) and AES-256-GCM, and the stored envelope contains
+ no secret.
 - **Phase 1.1 — wallet context.** The context that holds the vault
-  session, the balances, and the history was verified: it derives, it
-  holds, and it clears on lock.
+ session, the balances, and the history was verified: it derives, it
+ holds, and it clears on lock.
 - **Phase 1.4 — verification.** The lane's own verification: the tests,
-  the typecheck, and the build, recorded below under §6 item 9.
+ the typecheck, and the build, recorded below under §6 item 9.
 
 ### SDK and core pick
 
@@ -98,36 +98,36 @@ versions must not be replaced without re-running the full suite.
 ### Phase 1.2 / 1.3 verifications
 
 - **Phase 1.2 — create-wallet.** The create flow was verified:
-  generation, write-down, confirmation, and vault creation, with the
-  mnemonic cleared from memory after creation.
+ generation, write-down, confirmation, and vault creation, with the
+ mnemonic cleared from memory after creation.
 - **Phase 1.3 — import-wallet and mnemonic-backup.** The import flow and
-  the backup screen were verified: the import derives the right
-  addresses, and the backup shows the words for write-down.
+ the backup screen were verified: the import derives the right
+ addresses, and the backup shows the words for write-down.
 
 ### §6 verification evidence, items 1–3
 
 - **Item 1 — build and tests.** See §6 item 9 below (the build, tests,
-  and typecheck run).
+ and typecheck run).
 - **Item 2 — derivation.** The derivation vectors reproduce (see the
-  probe results below).
+ probe results below).
 - **Item 3 — addresses.** Every derived address passes validation (see
-  the probe results below).
+ the probe results below).
 
 ### §6 item 4 — valid mainnet addresses (format + checksum)
 
 - ETH vector (Wallet Core `HDWallet.test.ts`, public fixture):
-  `0x27Ef5cDBe01777D62438AfFeb695e33fC2335979` — verified hands-on
-  2026-11-18.
+ `0x27Ef5cDBe01777D62438AfFeb695e33fC2335979` — verified hands-on
+ 2026-11-18.
 - TRX index 0 → `TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c`, index 1 →
-  `TWuKAx5ibV2fa65UL4Rg4W4hke3LdE2G8B` — verified hands-on.
+ `TWuKAx5ibV2fa65UL4Rg4W4hke3LdE2G8B` — verified hands-on.
 - `src/wallet/core.test.ts` (10 of 10): every derived address passes
-  `CoinTypeExt.validate`; the ETH vector matches exactly; the TRX, BTC,
-  and ETH xpub fixtures match; TON xpub derivation is rejected (fully
-  hardened Ed25519 cannot derive children from an xpub). The two
-  `Aborted(Assertion failed…)` lines in the core test output are the
-  expected raw-WASM trap tests, proving the TRX 33-byte abort and the
-  BTC uncompressed abort — the tests pass because the abort is the
-  asserted behaviour.
+ `CoinTypeExt.validate`; the ETH vector matches exactly; the TRX, BTC,
+ and ETH xpub fixtures match; TON xpub derivation is rejected (fully
+ hardened Ed25519 cannot derive children from an xpub). The two
+ `Aborted(Assertion failed…)` lines in the core test output are the
+ expected raw-WASM trap tests, proving the TRX 33-byte abort and the
+ BTC uncompressed abort — the tests pass because the abort is the
+ asserted behaviour.
 
 ### §6 item 7 — No demo balances or fake data: PARTIAL, recorded honestly
 
@@ -141,41 +141,41 @@ is `[]`, with a blocking TODO. The grep results in `apps/web/src` on
 - `$12,480`: 0 hits.
 - `Testnet4`: 0 hits.
 - `Sepolia` / `Nile`: hits remain only in pre-existing, out-of-scope
-  files — `src/engine/destination.ts` (a comment and an error string
-  about testnet name ambiguity), `src/engine/confirmation-policy.md`
-  (documentation), and `src/screens/network-selection.tsx` (the network
-  selector offering Sepolia / Nile as testnet options). None is a demo
-  balance; the network selector is a Phase 2/5 screen, not touched by
-  this lane.
+ files — `src/engine/destination.ts` (a comment and an error string
+ about testnet name ambiguity), `src/engine/confirmation-policy.md`
+ (documentation), and `src/screens/network-selection.tsx` (the network
+ selector offering Sepolia / Nile as testnet options). None is a demo
+ balance; the network selector is a Phase 2/5 screen, not touched by
+ this lane.
 - `demo-fixtures`: 4 hits — the import statements in `dashboard.tsx`,
-  `asset-list.tsx`, `asset-detail.tsx`, and `wallet-management.tsx`
-  (Phase 2/5 screens). The file itself contains no fake values any more.
-  Deleting the file and those imports is the Phase 2/5 lanes' work; until
-  then item 7 stays partial.
+ `asset-list.tsx`, `asset-detail.tsx`, and `wallet-management.tsx`
+ (Phase 2/5 screens). The file itself contains no fake values any more.
+ Deleting the file and those imports is the Phase 2/5 lanes' work; until
+ then item 7 stays partial.
 
 ### §6 item 8 — No private keys or mnemonics in requests, logs, or plaintext storage
 
 - No network requests exist in the new code: a grep for `fetch(`,
-  `axios`, and `XMLHttpRequest` in `src/wallet` plus the three rewritten
-  screens returned zero hits.
+ `axios`, and `XMLHttpRequest` in `src/wallet` plus the three rewritten
+ screens returned zero hits.
 - No logging in the new code: a grep for `console.log`, `console.warn`,
-  and `console.error` in `src/wallet`, `src/screens`, and `src/state`
-  (excluding tests) returned zero hits.
+ and `console.error` in `src/wallet`, `src/screens`, and `src/state`
+ (excluding tests) returned zero hits.
 - Persistent storage: only three localStorage keys exist in `src` —
-  `bawa-vault` (the AES-GCM-256 encrypted envelope: version, KDF params,
-  salt, IV, ciphertext, profileIds — never a mnemonic, seed, key, or
-  password), `bawa-watch-only-xpubs` (public xpubs and labels only), and
-  the theme preference. `src/wallet/vault.test.ts` (10 of 10) asserts the
-  raw stored envelope string contains neither the test mnemonic nor the
-  password.
+ `bawa-vault` (the AES-GCM-256 encrypted envelope: version, KDF params,
+ salt, IV, ciphertext, profileIds — never a mnemonic, seed, key, or
+ password), `bawa-watch-only-xpubs` (public xpubs and labels only), and
+ the theme preference. `src/wallet/vault.test.ts` (10 of 10) asserts the
+ raw stored envelope string contains neither the test mnemonic nor the
+ password.
 - The words `mnemonic`, `seed`, and `privateKey` appear in shipped code
-  only as API names, comments, and UI copy — never as secret values.
-  Published public test vectors (the ETH TREZOR vector, `abandon` × 11 +
-  `about`) appear only in `*.test.ts` files, never in shipped code. The
-  mnemonic lives only in the create/import screens' local state during
-  write-down and confirmation and in the vault module closure while
-  unlocked; it is cleared on unmount, on error paths, on lock, and
-  immediately after vault creation.
+ only as API names, comments, and UI copy — never as secret values.
+ Published public test vectors (the ETH TREZOR vector, `abandon` × 11 +
+ `about`) appear only in `*.test.ts` files, never in shipped code. The
+ mnemonic lives only in the create/import screens' local state during
+ write-down and confirmation and in the vault module closure while
+ unlocked; it is cleared on unmount, on error paths, on lock, and
+ immediately after vault creation.
 
 ### §6 item 9 — Build, tests, typecheck
 
@@ -187,10 +187,10 @@ Final (2026-11-19, worktree `panel-rebuild/fix-vault`, same environment):
 
 - `npx tsc --noEmit` — exit 0.
 - `npx vitest run` — 15 files, 191 tests, all passing (baseline 144 + 47
-  new: core 10, chains 15, vault 10, context 3, create 4, import 3 new,
-  backup 2; lane files alone: 7 files, 52 tests, all passing).
+ new: core 10, chains 15, vault 10, context 3, create 4, import 3 new,
+ backup 2; lane files alone: 7 files, 52 tests, all passing).
 - `npm run build` — exit 0, built in 1.81s (chunk-size warning only,
-  pre-existing).
+ pre-existing).
 
 ### Hands-on probes (2026-11-18, Wallet Core 4.9.3, node)
 
@@ -199,77 +199,77 @@ fresh disposable mnemonic generated in-script, never printed, never
 committed). The full output is recorded in the lane notes.
 
 - Fresh mnemonic via `HDWallet.createWithEntropy`: 24 words,
-  `Mnemonic.isValid` true.
+ `Mnemonic.isValid` true.
 - ETH TREZOR vector: `0x27Ef5cDBe01777D62438AfFeb695e33fC2335979`,
-  match = true.
+ match = true.
 - BTC, ETH, and TON from the same fresh wallet: all `CoinTypeExt.validate`
-  true; TON `UQ…` (non-bounceable, tag 0x51), workchain 0 (V4).
+ true; TON `UQ…` (non-bounceable, tag 0x51), workchain 0 (V4).
 - TRX 33-byte abort REPRODUCED: `getKey(tron, m/44'/195'/0'/0/0)` →
-  `getPublicKeySecp256k1(true)` (33 bytes, compressed) →
-  `deriveAddressFromPublicKey` aborts with `Aborted(Assertion failed:
-  Exception thrown, but exception catching is not enabled...)`. The
-  process survived; the call itself fails.
+ `getPublicKeySecp256k1(true)` (33 bytes, compressed) →
+ `deriveAddressFromPublicKey` aborts with `Aborted(Assertion failed:
+ Exception thrown, but exception catching is not enabled...)`. The
+ process survived; the call itself fails.
 - TRX 65-byte path works: `.uncompressed()` (65 bytes) →
-  `TTitJGuqD9R5JPzCdXfnyMk3agk3QERzth`, valid = true; identical via
-  `PublicKey.createWithData(65B, secp256k1Extended)` and via direct
-  `getAddressForCoin(tron)`.
+ `TTitJGuqD9R5JPzCdXfnyMk3agk3QERzth`, valid = true; identical via
+ `PublicKey.createWithData(65B, secp256k1Extended)` and via direct
+ `getAddressForCoin(tron)`.
 - Root cause pinned: `HDWallet.getPublicKeyFromExtended` returns the form
-  each chain's derivation needs — BTC 33-byte COMPRESSED (keyType 0),
-  ETH and TRX 65-byte UNCOMPRESSED (keyType 1) — verified hands-on for TRX
-  index 0/1 → `TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c` /
-  `TWuKAx5ibV2fa65UL4Rg4W4hke3LdE2G8B`, valid = true. The rule is
-  PER-CHAIN, not blanket uncompression: forcing `.uncompressed()` aborts
-  BTC derivation, and forcing a compressed key aborts TRX derivation
-  (both proven by the `core.test.ts` raw-WASM tests). `deriveFromXpub`
-  therefore passes the xpub-derived pubkey through unchanged.
+ each chain's derivation needs — BTC 33-byte COMPRESSED (keyType 0),
+ ETH and TRX 65-byte UNCOMPRESSED (keyType 1) — verified hands-on for TRX
+ index 0/1 → `TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c` /
+ `TWuKAx5ibV2fa65UL4Rg4W4hke3LdE2G8B`, valid = true. The rule is
+ PER-CHAIN, not blanket uncompression: forcing `.uncompressed()` aborts
+ BTC derivation, and forcing a compressed key aborts TRX derivation
+ (both proven by the `core.test.ts` raw-WASM tests). `deriveFromXpub`
+ therefore passes the xpub-derived pubkey through unchanged.
 
 ### Notes and limitations
 
 - **Node version.** The VM has node v24.22.2; `apps/web` engines require
-  `>=22 <23`. `npm ci` fails on the engine check; `npm ci --force`
-  installs cleanly (260 packages) and the baseline suite passes 144 of
-  144. No Node 22 is installed on the VM. This is an environment
-  deviation, recorded, not hidden: the build and test evidence in this
-  file was produced on node v24 with `--force`.
+ `>=22 <23`. `npm ci` fails on the engine check; `npm ci --force`
+ installs cleanly (260 packages) and the baseline suite passes 144 of
+ 144. No Node 22 is installed on the VM. This is an environment
+ deviation, recorded, not hidden: the build and test evidence in this
+ file was produced on node v24 with `--force`.
 - **Mainnet broadcasting stays DISABLED.** This lane builds no broadcast
-  path.
+ path.
 - **No real user funds or seed phrases were used.** All test mnemonics
-  are fresh disposable or published public test vectors, confined to
-  tests.
+ are fresh disposable or published public test vectors, confined to
+ tests.
 
 ### Incomplete and open
 
 - **§6 item 7 is PARTIAL** (see above): the fake values are gone
-  (`$12,480` 0 hits, `Testnet4` 0 hits), but `demo-fixtures` still has 4
-  import hits in the Phase 2/5 screens and `Sepolia` / `Nile` still
-  appear in pre-existing out-of-scope files. Deleting the fixtures file
-  and those imports, and wiring the screens to real balances, is the
-  Phase 2/5 lanes' work; the blocking TODO is in
-  `src/state/demo-fixtures.ts`.
+ (`$12,480` 0 hits, `Testnet4` 0 hits), but `demo-fixtures` still has 4
+ import hits in the Phase 2/5 screens and `Sepolia` / `Nile` still
+ appear in pre-existing out-of-scope files. Deleting the fixtures file
+ and those imports, and wiring the screens to real balances, is the
+ Phase 2/5 lanes' work; the blocking TODO is in
+ `src/state/demo-fixtures.ts`.
 - **BIP-39 passphrases (25th word)** are supported by `core.ts`
-  (`createWallet` / `restoreWallet` take a passphrase) but have NO UI in
-  the create/import screens. A user restoring a passphrase-protected
-  wallet would derive wrong addresses with no warning. A later lane
-  should add an optional passphrase field (and state the profile
-  implication). *(Since closed: the passphrase UI landed in Fix Lane 3.)*
+ (`createWallet` / `restoreWallet` take a passphrase) but have NO UI in
+ the create/import screens. A user restoring a passphrase-protected
+ wallet would derive wrong addresses with no warning. A later lane
+ should add an optional passphrase field (and state the profile
+ implication). *(Since closed: the passphrase UI landed in Fix Lane 3.)*
 - **Indexed accounts beyond account 0 / index 0** are an extension point
-  (`deriveFromXpub` exists; `vault.withMnemonic` can derive more), not
-  implemented in this lane. The layout page shows account-0 addresses
-  only. *(Since closed: indexed accounts landed in Fix Lane 3.)*
+ (`deriveFromXpub` exists; `vault.withMnemonic` can derive more), not
+ implemented in this lane. The layout page shows account-0 addresses
+ only. *(Since closed: indexed accounts landed in Fix Lane 3.)*
 - **`deriveMore(chain, count)`** from the context design was deferred for
-  the same reason; recorded here, not silently dropped.
+ the same reason; recorded here, not silently dropped.
 - **The gateway failed 4 consecutive Sol calls** in this lane (three
-  upstream-transient, one 60-minute timeout); only 1 landed. Six of the
-  seven lane modules were therefore written hands-on from the prompt
-  specs and verified first-hand.
+ upstream-transient, one 60-minute timeout); only 1 landed. Six of the
+ seven lane modules were therefore written hands-on from the prompt
+ specs and verified first-hand.
 - **The wallet panel layout page itself (Phase 5)** is not built in this
-  lane; the API it needs is recorded above under "Layout-page API".
+ lane; the API it needs is recorded above under "Layout-page API".
 - **No balance, history, fee-quote, or signing UI exists yet**
-  (capabilities blocked, no Phase 2 adapter, no Phase 4 transaction
-  construction); `refreshBalances` reports `unavailable` / `no-adapter`
-  for every chain, honestly.
+ (capabilities blocked, no Phase 2 adapter, no Phase 4 transaction
+ construction); `refreshBalances` reports `unavailable` / `no-adapter`
+ for every chain, honestly.
 - **`npm run build` chunk-size warning is pre-existing** (3.2 MB JS
-  bundle); not addressed in this lane.
+ bundle); not addressed in this lane.
 
 ## Phase 2+3 — Real balances/history + receive/QR (Fix Lane 2, 2026-11-19)
 
@@ -280,7 +280,7 @@ at `057655b`. Node 22.23.4 via nvm for all runs.
 Commits (this lane):
 
 - `d87139c` — Phase 2 chain adapters (BTC/ETH/TRX/TON) + shared types
-  (P1–P5).
+ (P1–P5).
 - `4e607c2` — Dashboard + asset list on real balances (P6).
 - `48bc995` — Adapter-backed balances/history in context + screens (P7).
 - `fbc0b9a` — Receive + QR and standalone QR scanner (P8).
@@ -290,20 +290,20 @@ Commits (this lane):
 ### Sol calls (actual durations)
 
 - lane2-1 (P1 adapter types, 299 words): 45 seconds, FAILED — refusal;
-  the runner session has no filesystem/shell tools, so Sol asked for
-  files to be pasted.
+ the runner session has no filesystem/shell tools, so Sol asked for
+ files to be pasted.
 - lane2-1b (P1b adapter types, 299 words): launched ~02:01 IST
-  2026-11-19, STILL RUNNING at 02:42 IST (42+ minutes elapsed, PIDs
-  614988/614990), no output file. Never killed (lane rule). The hands-on
-  P1 stands as the verified version.
+ 2026-11-19, STILL RUNNING at 02:42 IST (42+ minutes elapsed, PIDs
+ 614988/614990), no output file. Never killed (lane rule). The hands-on
+ P1 stands as the verified version.
 - No other Sol calls were launched in this lane. P2–P9b were written
-  hands-on from the prompt specs and verified first-hand. Sol tally: 2
-  calls made, 0 landed as code.
+ hands-on from the prompt specs and verified first-hand. Sol tally: 2
+ calls made, 0 landed as code.
 - Owner 500-second rule (2026-11-19 ~02:41 IST): the p2–p6 prompts were
-  re-split into one-function prompts (lane/p2a–p6b, bodies 77–149 words;
-  index lane/SPLIT-PROMPTS.md). None launched — the work was already
-  complete. Any future rework launches the small prompt, never the
-  original.
+ re-split into one-function prompts (lane/p2a–p6b, bodies 77–149 words;
+ index lane/SPLIT-PROMPTS.md). None launched — the work was already
+ complete. Any future rework launches the small prompt, never the
+ original.
 
 ### §6 item 5 — Accurate read-only mainnet balances, cross-checked (2026-11-19 ~02:42–02:44 IST)
 
@@ -347,28 +347,28 @@ literal, not evaded.
 ### §6 item 8 — No private keys or mnemonics in requests, logs, or plaintext storage
 
 - A grep for `mnemonic`, `seed`, `privateKey`, `private.key`, and `xprv`
-  in `apps/web/src/wallet/adapters/` returned only 2 hits, both a doc
-  comment in `types.ts` stating the policy (adapters "take public
-  addresses only and never see a seed, mnemonic, private key or xpub").
-  No code hits.
+ in `apps/web/src/wallet/adapters/` returned only 2 hits, both a doc
+ comment in `types.ts` stating the policy (adapters "take public
+ addresses only and never see a seed, mnemonic, private key or xpub").
+ No code hits.
 - Adapters send public addresses only: a single `fetchJson` call site
-  (`adapters/types.ts:104`); ETH via viem `client.getBalance({address})`
-  (publicnode); TON via TonCenter `getAddressBalance {address}`; TRX and
-  BTC via `fetchJson` with the address in the URL. No seed, mnemonic,
-  private key, or xpub is passed to any provider.
+ (`adapters/types.ts:104`); ETH via viem `client.getBalance({address})`
+ (publicnode); TON via TonCenter `getAddressBalance {address}`; TRX and
+ BTC via `fetchJson` with the address in the URL. No seed, mnemonic,
+ private key, or xpub is passed to any provider.
 - localStorage keys in `apps/web/src`: `bawa-vault` (Lane 1 encrypted
-  vault envelope only), `bawa-watch-only-xpubs` (public xpubs + labels,
-  never secrets), theme preference. No plaintext secrets in state, refs,
-  localStorage, logs, telemetry, URLs, or crash reports.
+ vault envelope only), `bawa-watch-only-xpubs` (public xpubs + labels,
+ never secrets), theme preference. No plaintext secrets in state, refs,
+ localStorage, logs, telemetry, URLs, or crash reports.
 
 ### §6 item 9 — Build, tests, typecheck (2026-11-19)
 
 - `npx tsc --noEmit` in `apps/web`: exit 0.
 - `npx vitest run` in `apps/web`: 281 of 281 passed (29 test files).
 - `npm run build` in `apps/web`: exit 0, built in 1.49s. Advisory only:
-  vite chunk-size warning (index.js 3,595.96 kB, gzip 500.37 kB —
-  Wallet Core WASM + viem in one chunk; code-splitting is Phase 5/out of
-  scope).
+ vite chunk-size warning (index.js 3,595.96 kB, gzip 500.37 kB —
+ Wallet Core WASM + viem in one chunk; code-splitting is Phase 5/out of
+ scope).
 
 ### Receive QR correctness
 
@@ -377,17 +377,17 @@ encodes and decoded with jsqr 1.4.0 (the version the QrScanner component
 uses): 5 of 5 decode byte-exactly (exit 0).
 
 - ETH vault-derived address
-  `0x27Ef5cDBe01777D62438AfFeb695e33fC2335979` → decodes exactly.
+ `0x27Ef5cDBe01777D62438AfFeb695e33fC2335979` → decodes exactly.
 - BTC payment URI
-  `bitcoin:bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd?amount=0.001` →
-  decodes exactly.
+ `bitcoin:bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd?amount=0.001` →
+ decodes exactly.
 - ETH payment URI
-  `ethereum:0x27Ef5cDBe01777D62438AfFeb695e33fC2335979?value=500000000000000000`
-  (0.5 ETH in wei) → decodes exactly.
+ `ethereum:0x27Ef5cDBe01777D62438AfFeb695e33fC2335979?value=500000000000000000`
+ (0.5 ETH in wei) → decodes exactly.
 - TRX plain address `TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c` → decodes
-  exactly.
+ exactly.
 - TON plain address `UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn` →
-  decodes exactly.
+ decodes exactly.
 
 The chain selector lists only `availableFor('receive')` chains; the
 vault-derived address comes first, with a watch-only fallback and the
@@ -420,45 +420,45 @@ all chains (Phase 4). `derive`, `restore`, and `receive` remain verified
 ### What changed (files)
 
 - New: `src/wallet/adapters/` (`types.ts`, `index.ts`, `btc.ts`,
-  `eth.ts`, `trx.ts`, `ton.ts` + tests), `src/wallet/format.ts`,
-  `src/wallet/qr-scanner.tsx`, `src/screens/asset-rows.tsx`.
+ `eth.ts`, `trx.ts`, `ton.ts` + tests), `src/wallet/format.ts`,
+ `src/wallet/qr-scanner.tsx`, `src/screens/asset-rows.tsx`.
 - Rewritten: `src/screens/dashboard.tsx`, `asset-list.tsx`,
-  `asset-detail.tsx`, `transaction-history.tsx`,
-  `transaction-detail.tsx`, `receive.tsx`, `network-selection.tsx`
-  (mainnet-only).
+ `asset-detail.tsx`, `transaction-history.tsx`,
+ `transaction-detail.tsx`, `receive.tsx`, `network-selection.tsx`
+ (mainnet-only).
 - Edited: `src/state/wallet-context.tsx` (history state, adapter-backed
-  refresh, lock clears stale balances), `src/wallet/chains.ts`,
-  `src/main.tsx`, `src/screens/wallet-management.tsx`,
-  `src/engine/destination.ts`, `src/engine/confirmation-policy.md`,
-  `src/app/app.test.tsx` (empty-dashboard wording).
+ refresh, lock clears stale balances), `src/wallet/chains.ts`,
+ `src/main.tsx`, `src/screens/wallet-management.tsx`,
+ `src/engine/destination.ts`, `src/engine/confirmation-policy.md`,
+ `src/app/app.test.tsx` (empty-dashboard wording).
 - Deleted: `src/state/demo-fixtures.ts`.
 - Dependencies: viem 2.58.0, jsqr 1.4.0 (package.json +
-  package-lock.json).
+ package-lock.json).
 
 ### Incomplete, limitations, and security notes (honest)
 
 - Sol P1b still running at report time (42+ minutes, no output). Never
-  killed. Hands-on P1 stands.
+ killed. Hands-on P1 stands.
 - Broadcast is DISABLED in every adapter (throws
-  `BROADCAST_DISABLED_MESSAGE`); `send.tsx` untouched; the UI never
-  presents send as working. Mainnet broadcasting stays disabled until
-  separately authorised.
+ `BROADCAST_DISABLED_MESSAGE`); `send.tsx` untouched; the UI never
+ presents send as working. Mainnet broadcasting stays disabled until
+ separately authorised.
 - No price feed exists: no fiat totals anywhere; the dashboard states
-  "Portfolio total unavailable — no price feed connected".
+ "Portfolio total unavailable — no price feed connected".
 - BTC adapter: JSON-number precision above `Number.MAX_SAFE_INTEGER` is
-  a recorded limitation (comment in `btc.ts`).
+ a recorded limitation (comment in `btc.ts`).
 - TRX has no on-chain chain-id; identity rests on the pinned mainnet
-  endpoint (TronGrid `getnowblock` > 0). TronScan is used only as an
-  explorer link, never as a provider.
+ endpoint (TronGrid `getnowblock` > 0). TronScan is used only as an
+ explorer link, never as a provider.
 - TON fee-quote stays blocked (see the capability table).
 - QR scanner (`qr-scanner.tsx`) is standalone and unwired until Phase 4.
-  Its decode path was verified with jsqr (see above); its camera, cancel,
-  and error contract is unit-tested with mocked `getUserMedia`.
+ Its decode path was verified with jsqr (see above); its camera, cancel,
+ and error contract is unit-tested with mocked `getUserMedia`.
 - The app shell still shows a "TESTNET · ACTIVE" header chip (AppLayout)
-  — Phase 5 UI scope, out of this lane.
+ — Phase 5 UI scope, out of this lane.
 - The temporary live-check test was deleted after its run; the values
-  above are the recorded evidence, not a permanent live test (the suite
-  stays offline-deterministic).
+ above are the recorded evidence, not a permanent live test (the suite
+ stays offline-deterministic).
 
 ## Phase 4+5 — Fix Lane 3 (send + web wallet layout page), 2026-11-19
 
@@ -514,31 +514,31 @@ broadcast. Probes in `/tmp` on the verification VM (`eth-sign-probe.mjs`,
 `ton-sign-probe.mjs`):
 
 - ETH: `AnySigner.sign` error 0, encoded 109 bytes; to/value/nonce/
-  chainId/gas all match the input; sender recovered via
-  `serializeTransaction` + `keccak256` + `recoverAddress`
-  (yParity = v − 35 − 2·chainId) equals `getAddressForCoin` exactly.
-  (Note: `key.data()` is a WASM-memory view — signing must happen before
-  the wallet/key is deleted; the first probe failed with error 15 for
-  exactly this.)
+ chainId/gas all match the input; sender recovered via
+ `serializeTransaction` + `keccak256` + `recoverAddress`
+ (yParity = v − 35 − 2·chainId) equals `getAddressForCoin` exactly.
+ (Note: `key.data()` is a WASM-memory view — signing must happen before
+ the wallet/key is deleted; the first probe failed with error 15 for
+ exactly this.)
 - BTC: plan error 0, amount 50,000, fee 1,410, change 48,590 (100,000 −
-  50,000 − 1,410); sign no error, encoded 223 bytes; outputs verified
-  (50,000 to destination script, 48,590 to change script). Outpoint
-  byte-order probe: prevout bytes in the signed tx equal the passed hash
-  verbatim — proto `outPoint.hash` is serialised (internal) order, so a
-  display-order txid from the adapter MUST be reversed first. (txid ≠
-  double-sha256 of the full encoded tx for segwit — the earlier probe's
-  TXID_MATCHES_DOUBLE_SHA256=false was a bad check, not a signing
-  failure.)
+ 50,000 − 1,410); sign no error, encoded 223 bytes; outputs verified
+ (50,000 to destination script, 48,590 to change script). Outpoint
+ byte-order probe: prevout bytes in the signed tx equal the passed hash
+ verbatim — proto `outPoint.hash` is serialised (internal) order, so a
+ display-order txid from the adapter MUST be reversed first. (txid ≠
+ double-sha256 of the full encoded tx for segwit — the earlier probe's
+ TXID_MATCHES_DOUBLE_SHA256=false was a bad check, not a signing
+ failure.)
 - TRX: no error, 65-byte signature, 32-byte id; TransferContract with
-  correct owner/to/amount (1,000,000 SUN); sha256 of raw_data_hex equals
-  the output id; signature recovers to the owner address. Block header is
-  fetched read-only from TronGrid at signing time
-  (`getLatestBlockHeader` in `trx.ts`; witness hex → base58check, fails
-  closed on malformed fields). TRON signatures carry recovery id as 0/1,
-  not 27/28.
+ correct owner/to/amount (1,000,000 SUN); sha256 of raw_data_hex equals
+ the output id; signature recovers to the owner address. Block header is
+ fetched read-only from TronGrid at signing time
+ (`getLatestBlockHeader` in `trx.ts`; witness hex → base58check, fails
+ closed on malformed fields). TRON signatures carry recovery id as 0/1,
+ not 27/28.
 - TON: no error, 32-byte hash, BOC magic `b5ee9c72`, 965-byte BOC; mode 3
-  (PAY_FEES_SEPARATELY | IGNORE_ACTION_PHASE_ERRORS), walletVersion V4R2,
-  expireAt now+600s.
+ (PAY_FEES_SEPARATELY | IGNORE_ACTION_PHASE_ERRORS), walletVersion V4R2,
+ expireAt now+600s.
 
 `src/screens/send.tsx` (rewritten): chain → recipient (+ QR scanner
 wired in, BlueWallet `ScanQRCode` contract: scan once / cancel / error) →
@@ -557,37 +557,37 @@ hashes, explorer link.
 ### Phase 5 — Layout page (main wallet screen, real state)
 
 - Header (`app.tsx`): Wallet lucide icon, "Mainnet" chip (TESTNET chip
-  gone), account label follows `vaultState`, no chain switcher. Bottom nav
-  letter tiles (H/A/R/S/•••) replaced with lucide icons + text
-  (Home/Assets/Receive/Send/More).
+ gone), account label follows `vaultState`, no chain switcher. Bottom nav
+ letter tiles (H/A/R/S/•••) replaced with lucide icons + text
+ (Home/Assets/Receive/Send/More).
 - Hero (`dashboard.tsx`): ref-cached hero, honest `$0.00` all-zero state,
-  error-with-retry never rendered as zero, loading holds the cached value,
-  known failures also show the no-price-feed line. No price feed exists —
-  fiat total stays "unavailable", never fabricated.
+ error-with-retry never rendered as zero, loading holds the cached value,
+ known failures also show the no-price-feed line. No price feed exists —
+ fiat total stays "unavailable", never fabricated.
 - Actions: exactly Send/Receive/Activity, `grid-cols-3`; Import removed
-  (belongs in wallet management); no Swap/Buy (no engine/on-ramp).
+ (belongs in wallet management); no Swap/Buy (no engine/on-ramp).
 - Asset rows: chain symbol in the circle (TRX vs TON distinct), 32px icon
-  + chain badge bottom-right, tap → detail, skeleton loading, dust
-  toggle, real empty state.
+ + chain badge bottom-right, tap → detail, skeleton loading, dust
+ toggle, real empty state.
 - Tabs: Tokens (existing Assets section) / Activity (real history from
-  the context, newest first, links to transaction detail, "No
-  transactions yet" empty state, per-chain unavailable state with Retry).
-  No NFTs tab (no NFT support — omitted, not faked).
+ the context, newest first, links to transaction detail, "No
+ transactions yet" empty state, per-chain unavailable state with Retry).
+ No NFTs tab (no NFT support — omitted, not faked).
 - Lock: full-screen branded lock screen at `/lock` (password,
-  `unlockVault`, navigate home on success, error + cleared field on
-  failure, no-vault state). No app-wide gate — watch-only stays usable
-  while the vault is locked. Dashboard and send locked-vault notices point
-  to `/lock`. Auto-lock timer designed, NOT implemented (see limitations).
+ `unlockVault`, navigate home on success, error + cleared field on
+ failure, no-vault state). No app-wide gate — watch-only stays usable
+ while the vault is locked. Dashboard and send locked-vault notices point
+ to `/lock`. Auto-lock timer designed, NOT implemented (see limitations).
 - Welcome (hands-on rewrite): self-custodial copy, "MAINNET" chip,
-  create/import cards match the real flows, "Mainnet only" aside.
+ create/import cards match the real flows, "Mainnet only" aside.
 - Security settings (hands-on rewrite): the stale "What this starter does
-  not do" card is gone; the screen now describes the real vault
-  (AES-GCM-256, PBKDF2 600k), in-memory-only keys, offline signing,
-  broadcast disabled; vault lock card wired to `lockVault` + `/lock` link.
+ not do" card is gone; the screen now describes the real vault
+ (AES-GCM-256, PBKDF2 600k), in-memory-only keys, offline signing,
+ broadcast disabled; vault lock card wired to `lockVault` + `/lock` link.
 - Wallet management: per-chain xpub cards with chain-symbol avatars;
-  "starter" copy fixed.
+ "starter" copy fixed.
 - Network selection: already mainnet-only (Lane 2); copy verified, no
-  change needed.
+ change needed.
 
 ### Fix Lane 1 open items — closed
 
@@ -639,89 +639,89 @@ updated to the new states (17/17 pass).
 ### Verification (§6)
 
 - Item 6 — offline signing + verification: see the probe results above
-  (ETH/BTC/TRX/TON). `send.test.ts` covers validate/preview/sign/
-  broadcast-stub per chain; BTC preview test asserts fee `1410`, total
-  `51410` at 10 sat/vB from the live UTXO set.
+ (ETH/BTC/TRX/TON). `send.test.ts` covers validate/preview/sign/
+ broadcast-stub per chain; BTC preview test asserts fee `1410`, total
+ `51410` at 10 sat/vB from the live UTXO set.
 - Item 7 — no demo/fake data: `grep -rn` in `apps/web/src` → `demo-fixtures`
-  0, `$12,480` 0, `Testnet4` 0, `Sepolia` 0, `Nile` 0, `TESTNET` 0
-  (2026-11-19). Remaining "testnet" mentions are mainnet-only enforcement
-  (testnet addresses rejected as wrong-network; "no testnet adapter
-  exists"). No "TESTNET · ACTIVE" chip anywhere.
+ 0, `$12,480` 0, `Testnet4` 0, `Sepolia` 0, `Nile` 0, `TESTNET` 0
+ (2026-11-19). Remaining "testnet" mentions are mainnet-only enforcement
+ (testnet addresses rejected as wrong-network; "no testnet adapter
+ exists"). No "TESTNET · ACTIVE" chip anywhere.
 - Item 8 — no secrets in requests/logs/storage: the vault envelope in
-  localStorage (`bawa-vault`) holds only version, KDF parameters (PBKDF2,
-  hash, iterations, saltB64), ivB64, ciphertextB64 and profileIds — no
-  plaintext mnemonic. Other localStorage writes: theme, public xpubs,
-  passphrase-used flag ('1'/'0'). No `console.*` calls in non-test src.
-  Adapters carry no mnemonic/privateKey (one doc comment in
-  `adapters/types.ts` only). No sessionStorage use.
+ localStorage (`bawa-vault`) holds only version, KDF parameters (PBKDF2,
+ hash, iterations, saltB64), ivB64, ciphertextB64 and profileIds — no
+ plaintext mnemonic. Other localStorage writes: theme, public xpubs,
+ passphrase-used flag ('1'/'0'). No `console.*` calls in non-test src.
+ Adapters carry no mnemonic/privateKey (one doc comment in
+ `adapters/types.ts` only). No sessionStorage use.
 - Item 9 — build/tests/typecheck (Node v22.23.4, 2026-11-19): `npx tsc
-  --noEmit` exit 0; `npx vitest run` 347/347 pass; `npm run build` exit 0,
-  built in 2.22s (chunk-size warning only, 3,770.40 kB JS).
+ --noEmit` exit 0; `npx vitest run` 347/347 pass; `npm run build` exit 0,
+ built in 2.22s (chunk-size warning only, 3,770.40 kB JS).
 - Layout-page correctness (§6 item 5): dashboard test "renders the wallet
-  real state on the layout page, never fixtures" — context balances (1.5
-  ETH, 0 BTC) render, Send/Receive present, no Swap, no `$12,480`/`Testnet`/
-  `demo` text, Activity tab shows the real 0.25 ETH tx linked to
-  `/transactions/0xabc`. Dashboard 9/9 pass.
+ real state on the layout page, never fixtures" — context balances (1.5
+ ETH, 0 BTC) render, Send/Receive present, no Swap, no `$12,480`/`Testnet`/
+ `demo` text, Activity tab shows the real 0.25 ETH tx linked to
+ `/transactions/0xabc`. Dashboard 9/9 pass.
 
 ### What changed (files)
 
 - New: `src/wallet/send.ts` (+ `send.test.ts`, 25 tests),
-  `src/screens/send-review.tsx`, `src/screens/lock.tsx` (+
-  `lock.test.tsx`, 4 tests incl. passphrase field),
-  `src/wallet/passphrase.ts` (+ `passphrase.test.ts`),
-  `src/state/wallet-context.test.tsx` (passphrase + account-selection
-  tests), `src/screens/security-settings.test.tsx`,
-  `src/screens/wallet-management.test.tsx`.
+ `src/screens/send-review.tsx`, `src/screens/lock.tsx` (+
+ `lock.test.tsx`, 4 tests incl. passphrase field),
+ `src/wallet/passphrase.ts` (+ `passphrase.test.ts`),
+ `src/state/wallet-context.test.tsx` (passphrase + account-selection
+ tests), `src/screens/security-settings.test.tsx`,
+ `src/screens/wallet-management.test.tsx`.
 - Rewritten: `src/screens/send.tsx` (+ `send.test.tsx`, 5 tests),
-  `src/screens/transaction-detail.tsx` (+ test, 3 tests),
-  `src/screens/welcome.tsx`, `src/screens/security-settings.tsx`.
+ `src/screens/transaction-detail.tsx` (+ test, 3 tests),
+ `src/screens/welcome.tsx`, `src/screens/security-settings.tsx`.
 - Edited: `src/wallet/core.ts` (+ `deriveAddressesAt`, tests),
-  `src/state/wallet-context.tsx` (`vaultAccount`/`setVaultAccount`,
-  session passphrase), `src/wallet/vault.ts` (`withMnemonicAsync`,
-  session passphrase), `src/wallet/chains.ts` (+ `chains.test.ts`),
-  `src/wallet/adapters/trx.ts` (`getLatestBlockHeader`),
-  `src/screens/dashboard.tsx` (+ tests: tabs, hero, layout correctness),
-  `src/screens/asset-rows.tsx` (symbol avatar),
-  `src/screens/create-wallet.tsx` (+ test),
-  `src/screens/import-wallet.tsx` (+ test),
-  `src/screens/lock.tsx` (passphrase field),
-  `src/screens/wallet-management.tsx` (symbol avatars, vault account
-  section), `src/app/app.tsx` (header Mainnet chip, icon nav),
-  `src/app/app.test.tsx` (send placeholder → no-wallet state).
+ `src/state/wallet-context.tsx` (`vaultAccount`/`setVaultAccount`,
+ session passphrase), `src/wallet/vault.ts` (`withMnemonicAsync`,
+ session passphrase), `src/wallet/chains.ts` (+ `chains.test.ts`),
+ `src/wallet/adapters/trx.ts` (`getLatestBlockHeader`),
+ `src/screens/dashboard.tsx` (+ tests: tabs, hero, layout correctness),
+ `src/screens/asset-rows.tsx` (symbol avatar),
+ `src/screens/create-wallet.tsx` (+ test),
+ `src/screens/import-wallet.tsx` (+ test),
+ `src/screens/lock.tsx` (passphrase field),
+ `src/screens/wallet-management.tsx` (symbol avatars, vault account
+ section), `src/app/app.tsx` (header Mainnet chip, icon nav),
+ `src/app/app.test.tsx` (send placeholder → no-wallet state).
 - Dependencies: `long ^5.3.2` added (explicit — `SigningInput` int64
-  fields need `Long` values; plain numbers fail tsc). No tronweb, no @ton,
-  no bitcoinjs.
+ fields need `Long` values; plain numbers fail tsc). No tronweb, no @ton,
+ no bitcoinjs.
 - Commits on `panel-rebuild/fix-send-ui` (local only): `863e432` send
-  module, `f271cd4` send flow + tx detail, `37ebbd6` header/hero/actions/
-  avatars, `a49dc92` tabs/lock/welcome, `2ef07c0` p13 passphrase,
-  `bbea427` p14a indexed core + copy/nav, `9c61fb2` p14b indexed UI +
-  registry.
+ module, `f271cd4` send flow + tx detail, `37ebbd6` header/hero/actions/
+ avatars, `a49dc92` tabs/lock/welcome, `2ef07c0` p13 passphrase,
+ `bbea427` p14a indexed core + copy/nav, `9c61fb2` p14b indexed UI +
+ registry.
 
 ### Incomplete, limitations, and security notes (honest)
 
 - Auto-lock timer NOT implemented: the lock screen exists as a route
-  (`/lock`); settings `autoLockMinutes` + inactivity timer calling
-  `lockVault()` is designed but not built. Closing the tab drops the
-  in-memory vault key, so the vault starts locked on reload.
+ (`/lock`); settings `autoLockMinutes` + inactivity timer calling
+ `lockVault()` is designed but not built. Closing the tab drops the
+ in-memory vault key, so the vault starts locked on reload.
 - TON fee-quote stays blocked (send preview for TON reports unavailable;
-  signing still works with a seqno). TON post-sign-verify is partial: no
-  BOC re-parse (no parser vendored); verification is no-error + 32-byte
-  hash + BOC magic.
+ signing still works with a seqno). TON post-sign-verify is partial: no
+ BOC re-parse (no parser vendored); verification is no-error + 32-byte
+ hash + BOC magic.
 - BTC UTXOs are assumed to belong to the from address (P2WPKH) — valid
-  here since the wallet only receives at its own account address; a UTXO
-  at another address would fail signing.
+ here since the wallet only receives at its own account address; a UTXO
+ at another address would fail signing.
 - No price feed: no fiat totals anywhere. No NFTs tab, no Swap/Buy (no
-  engine/on-ramp) — omitted, not faked.
+ engine/on-ramp) — omitted, not faked.
 - TRX index-1 HDWallet-path vs xpub-fixture discrepancy (see above) —
-  recorded, not claimed.
+ recorded, not claimed.
 - QR decode check used generated PNGs, not the rendered `qrcode.react`
-  SVG (Lane 2 boundary, unchanged).
+ SVG (Lane 2 boundary, unchanged).
 - Broadcast is DISABLED in every adapter and in `broadcastSigned`;
-  mainnet broadcasting stays disabled until separately authorised. Send
-  signs offline only and says so.
+ mainnet broadcasting stays disabled until separately authorised. Send
+ signs offline only and says so.
 - The temporary live-check and probe scripts live in `/tmp` on the
-  verification VM (ephemeral); their outputs above are the recorded
-  evidence, not permanent tests — the suite stays offline-deterministic.
+ verification VM (ephemeral); their outputs above are the recorded
+ evidence, not permanent tests — the suite stays offline-deterministic.
 
 ## Amendment (2026-12-02, fix-audit-3 C-M34)
 
@@ -749,7 +749,7 @@ left as written.
 ## Where to look next
 
 - `implementation-report.md` (this folder) — the final report this
-  evidence supports.
+ evidence supports.
 - `verify-a-build.md` through `verify-f-secrets.md` (this folder) — the
-  six verify reports.
+ six verify reports.
 - `README.md` (this folder) — the evidence index and the corrections.

@@ -4,17 +4,17 @@
 
 - **Scope:** the Bawa wallet-panel rebuild, Mandatory Correction SS6 item 8.
 - **Branch:** `panel-rebuild/verify-secrets`, worktree
-  `/home/boxd/workspace/bawa-panel-rebuild/verify-secrets/`.
+ `/home/boxd/workspace/bawa-panel-rebuild/verify-secrets/`.
 - **Base verified:** `panel-rebuild/fix-adapters` at `fe6fd76`
-  (`git log --oneline -1` reads `fe6fd76 Fix Lane 2: Phase 2+3 evidence +
-  500s prompt re-split (final)`).
+ (`git log --oneline -1` reads `fe6fd76 Fix Lane 2: Phase 2+3 evidence +
+ 500s prompt re-split (final)`).
 - **Date:** 2026-11-19.
 - **Method:** hands-on greps and file inspection on the VM (muse-vm via
-  boxd). **Zero Sol calls in this lane.**
+ boxd). **Zero Sol calls in this lane.**
 - **Test data note:** the test files use published, disposable BIP-39 test
-  vectors, never real secrets. Where a grep line would reconstruct a full
-  test phrase it is redacted below and marked; no test-mnemonic or
-  test-password value is quoted anywhere in this file.
+ vectors, never real secrets. Where a grep line would reconstruct a full
+ test phrase it is redacted below and marked; no test-mnemonic or
+ test-password value is quoted anywhere in this file.
 
 **Verdict: PASS.** No private key or mnemonic is sent in any backend
 request, written to any log, or stored in persistent plaintext anywhere
@@ -286,63 +286,63 @@ policy; (b) in-memory-only holder, never persisted, logged or sent;
 
 - `app/app.tsx` (3) — (a) route import/label for `MnemonicBackupScreen`.
 - `state/wallet-context.tsx` (11) — (a) header comment: 40-char label bound
-  rationale plus "localStorage contains public watch-only data only (xpubs
-  and labels), never secrets"; "The mnemonic never enters state" (line 63);
-  "No state or refs may hold a mnemonic, seed, private key, private
-  extended key, vault key or data key" (line 109). (b) line 309: the single
-  production `withMnemonic` call,
-  `vault.withMnemonic((mnemonic) => deriveVaultAddresses(mnemonic))` —
-  derives public addresses only; the returned addresses (not the mnemonic)
-  enter state.
+ rationale plus "localStorage contains public watch-only data only (xpubs
+ and labels), never secrets"; "The mnemonic never enters state" (line 63);
+ "No state or refs may hold a mnemonic, seed, private key, private
+ extended key, vault key or data key" (line 109). (b) line 309: the single
+ production `withMnemonic` call,
+ `vault.withMnemonic((mnemonic) => deriveVaultAddresses(mnemonic))` —
+ derives public addresses only; the returned addresses (not the mnemonic)
+ enter state.
 - `engine/boundary.ts` (3) — (a) guard: secret-like input (whitespace or
-  `xprv|zprv|tprv|yprv` prefix) is rejected without echoing the input
-  (lines 322–333). This is the defence, not a leak.
+ `xprv|zprv|tprv|yprv` prefix) is rejected without echoing the input
+ (lines 322–333). This is the defence, not a leak.
 - `engine/boundary.test.ts` (3) — test-only (vectors/names).
 - `engine/confirmation-policy.ts` (1) — (a) "holds no secrets".
 - `engine/keccak.ts` (1) — (a) "no secrets".
 - `screens/mnemonic-backup.tsx` (2) — (a) screen name/title.
 - `screens/mnemonic-backup.test.tsx` (5) — test-only.
 - `screens/import-wallet.tsx` (19) — (b) `normalizedMnemonic` React local
-  state only: set on restore, cleared on unmount (lines 89–90), on any
-  error, and immediately after `createVault` succeeds (lines 145–154).
-  `phrase` input state is cleared immediately on submit (line ~111).
-  Watch-only path clears the draft on submit and on rejection, and errors
-  never echo the rejected input (lines 168–190). (a) UI copy: "Never paste
-  a mnemonic, seed or private key here", "Labels are stored in plain text
-  in this browser — do not enter secrets."
+ state only: set on restore, cleared on unmount (lines 89–90), on any
+ error, and immediately after `createVault` succeeds (lines 145–154).
+ `phrase` input state is cleared immediately on submit (line ~111).
+ Watch-only path clears the draft on submit and on rejection, and errors
+ never echo the rejected input (lines 168–190). (a) UI copy: "Never paste
+ a mnemonic, seed or private key here", "Labels are stored in plain text
+ in this browser — do not enter secrets."
 - `screens/import-wallet.test.tsx` (20) — test-only, including assertions
-  that the DOM never contains the test phrase after restore/rejection.
+ that the DOM never contains the test phrase after restore/rejection.
 - `screens/create-wallet.tsx` (17) — (b) `mnemonic` React local state
-  only: cleared on unmount (lines 64–66), on any error, and immediately
-  after `createVault` (lines 127–137). File header: "The mnemonic lives in
-  this screen's local state ONLY during write-down and confirmation, never
-  in context, storage or logs." (a) UI copy.
+ only: cleared on unmount (lines 64–66), on any error, and immediately
+ after `createVault` (lines 127–137). File header: "The mnemonic lives in
+ this screen's local state ONLY during write-down and confirmation, never
+ in context, storage or logs." (a) UI copy.
 - `screens/create-wallet.test.tsx` (6) — test-only.
 - `screens/welcome.tsx` (2), `screens/security-settings.tsx` (2),
-  `screens/wallet-management.tsx` (1) — (a) UI copy ("public keys and never
-  holds secrets", "No mnemonic generation or storage", "No secrets are
-  stored anywhere in this starter").
+ `screens/wallet-management.tsx` (1) — (a) UI copy ("public keys and never
+ holds secrets", "No mnemonic generation or storage", "No secrets are
+ stored anywhere in this starter").
 - `wallet/core.ts` (23) — (b) `createWallet` (CSPRNG 32-byte entropy,
-  `entropy.fill(0)` after use, WASM wallet `delete()`d), `restoreWallet` /
-  `deriveAddresses` (mnemonic is a function argument; WASM wallet
-  `delete()`d in `finally`), `withSigningKey` (lines 278–317): private-key
-  bytes handed to the callback only, `bytes.fill(0)` in `finally`,
-  `privateKey.delete()`, `wallet.delete()`. No logging, no storage, no
-  network in this file.
+ `entropy.fill(0)` after use, WASM wallet `delete()`d), `restoreWallet` /
+ `deriveAddresses` (mnemonic is a function argument; WASM wallet
+ `delete()`d in `finally`), `withSigningKey` (lines 278–317): private-key
+ bytes handed to the callback only, `bytes.fill(0)` in `finally`,
+ `privateKey.delete()`, `wallet.delete()`. No logging, no storage, no
+ network in this file.
 - `wallet/core.test.ts` (21) — test-only (including the only
-  `withSigningKey` caller anywhere: the test at line 178).
+ `withSigningKey` caller anywhere: the test at line 178).
 - `wallet/vault.ts` (21) — (b) `unlockedMnemonic` module-closure variable,
-  set only by `unlock()`, dropped by `lock()` (lines 225–229);
-  `withMnemonic` hands it to a callback and documents "callers must not
-  retain or log it". The stored envelope holds version + KDF params + salt
-  + IV + ciphertext + profileIds only (lines 1–14). (a) header policy
-  comment.
+ set only by `unlock()`, dropped by `lock()` (lines 225–229);
+ `withMnemonic` hands it to a callback and documents "callers must not
+ retain or log it". The stored envelope holds version + KDF params + salt
+ + IV + ciphertext + profileIds only (lines 1–14). (a) header policy
+ comment.
 - `wallet/vault.test.ts` (22) — test-only, including the envelope assertion
-  (see §3).
+ (see §3).
 - `wallet/wallet-context.test.tsx` (6),
-  `wallet/wallet-context-balances.test.tsx` (5) — test-only.
+ `wallet/wallet-context-balances.test.tsx` (5) — test-only.
 - `wallet/adapters/types.ts` (2) — (a) "they take public addresses only
-  and never see a seed, mnemonic, private key or xpub" (lines 6–7).
+ and never see a seed, mnemonic, private key or xpub" (lines 6–7).
 
 Files with ZERO hits (checked by the same grep): `wallet/adapters/btc.ts`,
 `wallet/adapters/eth.ts`, `wallet/adapters/trx.ts`,
@@ -472,7 +472,6 @@ grep -rn -E "localStorage|sessionStorage" apps/web/src/
 
 ```
 apps/web/src/app/security-headers.ts:16://   displayed receive address and exfiltrate xpubs from localStorage).
-apps/web/src/app/security-headers.ts:16://   displayed receive address and exfiltrate xpubs from localStorage).
 apps/web/src/app/theme-toggle.tsx:17:  const storedTheme = window.localStorage.getItem(storageKey)
 apps/web/src/app/theme-toggle.tsx:43:    window.localStorage.setItem(storageKey, theme)
 apps/web/src/state/wallet-context.tsx:22:// localStorage contains public watch-only data only (xpubs and labels), never secrets.
@@ -507,43 +506,43 @@ apps/web/src/wallet/wallet-context-balances.test.tsx:121:  localStorage.clear();
 
 - `sessionStorage`: **zero hits** in `apps/web/src/` — it is never used.
 - Test-only `localStorage` uses (`clear()` / `getItem` / `setItem` in
-  `*.test.*`) hold only test fixtures and assertions.
+ `*.test.*`) hold only test fixtures and assertions.
 - Vault test assertion (checked in source AND run):
-  `wallet/vault.test.ts:55–70`, test "stores only an encrypted envelope,
-  never plaintext secrets", asserts the raw stored envelope contains
-  neither the test mnemonic words (`'abandon'`, `'about'`), nor the test
-  password, nor `'correct horse'`, and checks envelope shape (version 1,
-  PBKDF2 600k / SHA-256, 16-byte salt, 12-byte IV, string ciphertext).
-  Run: `npx vitest run src/wallet/vault.test.ts` under Node 22.23.4 —
-  **10 passed, 0 failed**.
+ `wallet/vault.test.ts:55–70`, test "stores only an encrypted envelope,
+ never plaintext secrets", asserts the raw stored envelope contains
+ neither the test mnemonic words (`'abandon'`, `'about'`), nor the test
+ password, nor `'correct horse'`, and checks envelope shape (version 1,
+ PBKDF2 600k / SHA-256, 16-byte salt, 12-byte IV, string ciphertext).
+ Run: `npx vitest run src/wallet/vault.test.ts` under Node 22.23.4 —
+ **10 passed, 0 failed**.
 - Label caveat (the code's own comment, `state/wallet-context.tsx:15–22`):
-  the 40-char label bound keeps a complete 12-word English mnemonic (47
-  chars min), xprv (111) or 32-byte hex key (64) from fitting, but it is "a
-  bound, not a guarantee" — a shorter complete secret (e.g. 23-char Chinese
-  mnemonic, 40-char Z85 key) or a fragment could still fit in a label.
-  Mitigations present: watch-only import rejects secret-like input
-  (`boundary.ts`), and an over-long stored label is restored as `''` and
-  overwritten. No secret was found stored; this is a recorded limitation,
-  not a leak.
+ the 40-char label bound keeps a complete 12-word English mnemonic (47
+ chars min), xprv (111) or 32-byte hex key (64) from fitting, but it is "a
+ bound, not a guarantee" — a shorter complete secret (e.g. 23-char Chinese
+ mnemonic, 40-char Z85 key) or a fragment could still fit in a label.
+ Mitigations present: watch-only import rejects secret-like input
+ (`boundary.ts`), and an over-long stored label is restored as `''` and
+ overwritten. No secret was found stored; this is a recorded limitation,
+ not a leak.
 
 ## 4. Build output
 
 Build (in `apps/web/`):
 
 - First attempt: the nvm-sourcing wrapper expanded `$NVM_DIR` in the wrong
-  shell, so nvm was not found and the build ran under the VM default Node
-  v24.22.2 — it still succeeded (`tsc --noEmit` + `vite build`,
-  "built in 2.98s"). The repo pins Node >=22 <23; to follow the brief
-  exactly the build was re-run properly under Node 22.23.4 via a transferred
-  script (`/tmp/f-build22.sh`, log `/tmp/f-build22.log`,
-  `node --version` = `v22.23.4`): **"built in 1.44s"**,
-  `dist/assets/index-CJOXFLgY.js` 3,595.96 kB, `dist/index.html`,
-  `dist/wallet-core.wasm` present.
+ shell, so nvm was not found and the build ran under the VM default Node
+ v24.22.2 — it still succeeded (`tsc --noEmit` + `vite build`,
+ "built in 2.98s"). The repo pins Node >=22 <23; to follow the brief
+ exactly the build was re-run properly under Node 22.23.4 via a transferred
+ script (`/tmp/f-build22.sh`, log `/tmp/f-build22.log`,
+ `node --version` = `v22.23.4`): **"built in 1.44s"**,
+ `dist/assets/index-CJOXFLgY.js` 3,595.96 kB, `dist/index.html`,
+ `dist/wallet-core.wasm` present.
 - `node_modules` was copied from the `fix-adapters` worktree (same commit
-  `fe6fd76`) instead of `npm ci`; the `@bawa/contracts` symlink resolves
-  relatively to this worktree's own `packages/contracts`, so the bundle is
-  the same content. `node_modules/` and `dist/` are git-ignored (verified
-  with `git check-ignore`) and are not committed.
+ `fe6fd76`) instead of `npm ci`; the `@bawa/contracts` symlink resolves
+ relatively to this worktree's own `packages/contracts`, so the bundle is
+ the same content. `node_modules/` and `dist/` are git-ignored (verified
+ with `git check-ignore`) and are not committed.
 
 Dist pattern grep (case-insensitive, JS bundle `dist/assets/index-*.js`):
 
@@ -556,19 +555,19 @@ private_key 124 | secret 4 | seed 7 | xprv 2
 Classification (contexts sampled with 60–80 chars of surrounding text):
 
 - `privateKey` / `private_key` / `PrivateKey` — Trust Wallet Core /
-  protobuf / noble-curves library glue: field descriptors
-  ("`privateKey: buffer expected`"), `prototype.privateKey`, WalletType
-  enum values. Code identifiers, never values.
+ protobuf / noble-curves library glue: field descriptors
+ ("`privateKey: buffer expected`"), `prototype.privateKey`, WalletType
+ enum values. Code identifiers, never values.
 - `mnemonic` / `Mnemonic` — Wallet Core StoredKey API surface names
-  (`decryptMnemonic`, `exportMnemonic`, `Mnemonic.isValid`,
-  `createWithMnemonic`) and UI copy. Code, never values.
+ (`decryptMnemonic`, `exportMnemonic`, `Mnemonic.isValid`,
+ `createWithMnemonic`) and UI copy. Code, never values.
 - `seed` — one noble-curves helper (`{seed:x,...}`) plus UI copy
-  ("Never paste recovery words, seeds or private keys").
+ ("Never paste recovery words, seeds or private keys").
 - `secret` / `Secret` — `getSharedSecret` (ECDH library code) plus UI copy
-  ("never holds secrets", "do not enter secrets", "No secrets are stored
-  anywhere in this starter").
+ ("never holds secrets", "do not enter secrets", "No secrets are stored
+ anywhere in this starter").
 - `xprv` (2) — the secret-like rejection regex and the UI sentence
-  "Private extended keys (xprv/zprv) are rejected."
+ "Private extended keys (xprv/zprv) are rejected."
 
 Test-value absence (checked by a script that reads the values from
 `vault.test.ts` and greps without ever printing them,
@@ -577,10 +576,10 @@ Test-value absence (checked by a script that reads the values from
 - `OK: test-mnemonic-phrase absent from dist`
 - `OK: test-password absent from dist`
 - `abandon`: 0 hits in dist JS/CSS/HTML; exactly 1 standalone occurrence
-  in `dist/wallet-core.wasm` — the embedded BIP-39 English wordlist string
-  table (neighbouring strings are unrelated words, not a phrase).
+ in `dist/wallet-core.wasm` — the embedded BIP-39 English wordlist string
+ table (neighbouring strings are unrelated words, not a phrase).
 - `about`: 1 hit in the JS bundle = the `about:` URL scheme in a library
-  URL-scheme allow-list, not the mnemonic word.
+ URL-scheme allow-list, not the mnemonic word.
 
 ## 5. Logs
 
@@ -597,17 +596,17 @@ address; `qr-scanner.tsx` only uses `getUserMedia`).
 ## Caveats and open items (not leaks)
 
 1. The 40-char label bound is not a guarantee against short secret
-   fragments (see §3); no such storage was found.
+ fragments (see §3); no such storage was found.
 2. `withSigningKey` (`core.ts:278–317`) has no production caller in this
-   tree — its only caller is `core.test.ts:178`. Send/signing is Fix Lane
-   3's work; `send.tsx` here is a disabled stub.
+ tree — its only caller is `core.test.ts:178`. Send/signing is Fix Lane
+ 3's work; `send.tsx` here is a disabled stub.
 3. The mnemonic exists in memory in exactly two places: React local state
-   in `create-wallet.tsx` / `import-wallet.tsx` (cleared on unmount, error
-   and success) and the vault module closure while unlocked (dropped by
-   `lock()`). JS strings are immutable, so "zeroing" means dropping every
-   reference, as documented in `vault.ts` — no copy is retained after lock.
+ in `create-wallet.tsx` / `import-wallet.tsx` (cleared on unmount, error
+ and success) and the vault module closure while unlocked (dropped by
+ `lock()`). JS strings are immutable, so "zeroing" means dropping every
+ reference, as documented in `vault.ts` — no copy is retained after lock.
 4. `node_modules` was copied from the sibling worktree rather than freshly
-   installed (same commit); the rebuilt bundle was verified, not assumed.
+ installed (same commit); the rebuilt bundle was verified, not assumed.
 
 ## Verdict, repeated
 
@@ -638,4 +637,4 @@ every change that adds a network call or a storage write.
 - `rebuild-evidence.md` (this folder) — the §6 item 8 evidence.
 - `README.md` (in `docs/archive/`) — corrections L1 and L2.
 - `apps/web/src/wallet/adapters/README.md` — the adapter boundary this
-  verify enforces.
+ verify enforces.

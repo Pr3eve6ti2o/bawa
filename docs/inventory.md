@@ -14,38 +14,38 @@ How to use this inventory: each row names one file, its owner, the date of the l
 ## Conventions (item 29)
 
 - **One home per fact.** A fact lives in exactly one doc; other docs
-  link to it instead of copying it. The README owns its subject and
-  links its children rather than copying detail.
+ link to it instead of copying it. The README owns its subject and
+ links its children rather than copying detail.
 - **`docs:affected`.** Every code change lists its affected docs in the
-  commit message or the change description, as `docs:affected:
-  <paths>`. A source-prefix match (the changed file's directory matches
-  a doc's subject) is a mandatory review prompt, not proof the prose
-  needs a diff: the reviewer checks whether the prose changed, and
-  says so either way.
+ commit message or the change description, as `docs:affected:
+ <paths>`. A source-prefix match (the changed file's directory matches
+ a doc's subject) is a mandatory review prompt, not proof the prose
+ needs a diff: the reviewer checks whether the prose changed, and
+ says so either way.
 - **Drift check.** CI `docs-checks` runs a code-versus-doc last-change
-  comparison beyond the link checker: for each doc with a named code
-  subject, if the code changed after the doc, the check fails with the
-  doc's name. The comparison uses `git log` dates and merge-base
-  ancestry (see `documentation-and-adrs`: a doc whose staleness cannot
-  be determined is reported as "can't tell", never as current).
+ comparison beyond the link checker: for each doc with a named code
+ subject, if the code changed after the doc, the check fails with the
+ doc's name. The comparison uses `git log` dates and merge-base
+ ancestry (see `documentation-and-adrs`: a doc whose staleness cannot
+ be determined is reported as "can't tell", never as current).
 - **Fresh-reader test.** Before accepting a substantial change to
-  `README.md` or `WALLET_BUILDER.md`, a fresh agent given only the doc
-  must perform its task. A doc that fails the fresh-reader test is not
-  accepted, however well it reads.
+ `README.md` or `WALLET_BUILDER.md`, a fresh agent given only the doc
+ must perform its task. A doc that fails the fresh-reader test is not
+ accepted, however well it reads.
 - **TEMP-VERIFY marker rule.** A temporary test hook is marked
-  `TEMP-VERIFY` in the code and grepped before commit
-  (`grep -rn "TEMP-VERIFY" -- apps/web/src scripts tools`). A
-  TEMP-VERIFY marker that survives into a commit is a failed check.
+ `TEMP-VERIFY` in the code and grepped before commit
+ (`grep -rn "TEMP-VERIFY" -- apps/web/src scripts tools`). A
+ TEMP-VERIFY marker that survives into a commit is a failed check.
 - **Diagrams.** Code-derived diagrams (adapter boundary, vault state
-  machine, refresh dataflow) are generated from the code, not drawn by
-  hand; a validation gate fails CI when a diagram drifts from the code
-  it describes. No hand-drawn diagram is a source of truth.
+ machine, refresh dataflow) are generated from the code, not drawn by
+ hand; a validation gate fails CI when a diagram drifts from the code
+ it describes. No hand-drawn diagram is a source of truth.
 - **Change logs are appended, never rewritten.** A doc with a change log
-  gains a dated entry saying why it changed. Git keeps the old text;
-  the log is the only record of the reasons.
+ gains a dated entry saying why it changed. Git keeps the old text;
+ the log is the only record of the reasons.
 - **Index.** `docs/index.md` is the docs sidebar/index (Diátaxis:
-  tutorials, how-to, reference, explanation). Do not create a second
-  docs root.
+ tutorials, how-to, reference, explanation). Do not create a second
+ docs root.
 
 ## Inventory
 
@@ -347,5 +347,5 @@ These 2 live files had no row in the table (second deep-audit finding M-21): `do
 ### Out of this lane's scope (named so nobody re-invents them)
 
 - `docs/02-chains/README.md` and `docs/12-chain-registry-and-assets/README.md`
-  — P4 (registry and pin table).
+ — P4 (registry and pin table).
 - `apps/web/src/engine/confirmation-policy.md` — P3 (engine).

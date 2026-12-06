@@ -46,35 +46,35 @@ tests passed at the verify date.
 ## Limitations — recorded honestly
 
 - **TRX's second source is weaker.** TRX's independent second source
-  (the TronScan API) was rate-limited at check time ("request rate
-  exceeded", suspension 89 s), so the TRX cross-check used TronGrid's
-  second endpoint — the same provider, weaker independence. The account
-  demonstrably exists (create_time 2021, recent operation time, TRC20
-  holdings present), so "no balance field → 0 TRX" is the provider's
-  answer, not a missing account. The verify passes with the weaker second
-  source stated, not hidden.
+ (the TronScan API) was rate-limited at check time ("request rate
+ exceeded", suspension 89 s), so the TRX cross-check used TronGrid's
+ second endpoint — the same provider, weaker independence. The account
+ demonstrably exists (create_time 2021, recent operation time, TRC20
+ holdings present), so "no balance field → 0 TRX" is the provider's
+ answer, not a missing account. The verify passes with the weaker second
+ source stated, not hidden.
 - **TON had a 429.** The first TON history attempt was rate-limited (HTTP
-  429) and succeeded on re-attempt. The re-attempt is the retry the
-  caller performs under its own budget (ADR-0009) — the shared fetch
-  helper never retries, and the caller retried once, explicitly.
+ 429) and succeeded on re-attempt. The re-attempt is the retry the
+ caller performs under its own budget (ADR-0009) — the shared fetch
+ helper never retries, and the caller retried once, explicitly.
 - **TRX history is native-only.** The TRX adapter reports native
-  transactions only. A TRX account with TRC20 token transfers but no
-  native transactions shows an empty native history, which is honest
-  about what it covers and silent about what it does not. The limitation
-  is recorded here so a reader does not mistake an empty TRX history for
-  a complete one.
+ transactions only. A TRX account with TRC20 token transfers but no
+ native transactions shows an empty native history, which is honest
+ about what it covers and silent about what it does not. The limitation
+ is recorded here so a reader does not mistake an empty TRX history for
+ a complete one.
 - **No live non-zero balance was checked.** No funded public address was
-  used, so no live non-zero balance was verified against the network.
-  Non-zero rendering is covered by unit tests with stubbed adapters (for
-  example, 1.5 ETH renders "1.5 ETH"). The verify proves zero balances
-  and the failure path live; it proves non-zero rendering by test.
+ used, so no live non-zero balance was verified against the network.
+ Non-zero rendering is covered by unit tests with stubbed adapters (for
+ example, 1.5 ETH renders "1.5 ETH"). The verify proves zero balances
+ and the failure path live; it proves non-zero rendering by test.
 - **`toBalanceProvider` swallows history errors.** The helper that maps
-  adapters to balance providers swallows history errors: a history
-  failure inside it does not surface as an error. The behaviour is
-  recorded here as a known limitation, not fixed in this verify.
+ adapters to balance providers swallows history errors: a history
+ failure inside it does not surface as an error. The behaviour is
+ recorded here as a known limitation, not fixed in this verify.
 - **BTC precision.** The BTC adapter's JSON-number precision limit above
-  `Number.MAX_SAFE_INTEGER` is recorded (see `rebuild-evidence.md` and
-  the comment in `btc.ts`).
+ `Number.MAX_SAFE_INTEGER` is recorded (see `rebuild-evidence.md` and
+ the comment in `btc.ts`).
 
 ## Sol calls: 0
 
@@ -94,6 +94,6 @@ no price feed at this date, and fiat totals were unavailable by design.
 - `verify-e-sign.md` (this folder) — Verify E.
 - `verify-c-addrs.md` (this folder) — Verify C, the addresses.
 - `rebuild-evidence.md` (this folder) — the adapter evidence and the
-  capability table.
+ capability table.
 - `docs/adr/0009-fetchjson-no-retry.md` — the single-attempt fetch rule
-  the re-attempt above follows.
+ the re-attempt above follows.

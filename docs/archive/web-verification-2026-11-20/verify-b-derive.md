@@ -16,33 +16,33 @@ known mnemonics — rather than against the wallet's own claims.
 The verification ran at `fe6fd76`, on 2026-11-19. Four checks ran:
 
 1. **Wallet Core WASM hash matches.** The WASM binary's size and hash
-   were checked against the verified values (10,422,325 bytes, SHA-256
-   `13a18a38…77217`; see ADR-0001). A mismatched binary would mean the
-   derivation runs on unverified code, and the verify would fail before
-   any address was derived.
+ were checked against the verified values (10,422,325 bytes, SHA-256
+ `13a18a38…77217`; see ADR-0001). A mismatched binary would mean the
+ derivation runs on unverified code, and the verify would fail before
+ any address was derived.
 2. **Fresh 24-word mnemonic.** A fresh mnemonic was generated in the
-   browser flow: 24 words, valid under BIP-39 (`Mnemonic.isValid` true).
-   The generation uses the device's randomness, and the words are shown
-   once for write-down.
+ browser flow: 24 words, valid under BIP-39 (`Mnemonic.isValid` true).
+ The generation uses the device's randomness, and the words are shown
+ once for write-down.
 3. **Fixture vectors.** The derived addresses were checked against the
-   published fixture vectors:
-   - BTC: `bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd` (native SegWit,
-     `m/84'/0'/0'/0/0`).
-   - ETH: `0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7`
-     (`m/44'/60'/0'/0/0`).
-   - TRX: `TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c` (`m/44'/195'/0'/0/0`).
-   - TON: `UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn`
-     (`m/44'/607'/0'`, non-bounceable, workchain 0).
-   Every vector matched exactly.
+ published fixture vectors:
+ - BTC: `bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd` (native SegWit,
+ `m/84'/0'/0'/0/0`).
+ - ETH: `0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7`
+ (`m/44'/60'/0'/0/0`).
+ - TRX: `TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c` (`m/44'/195'/0'/0/0`).
+ - TON: `UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn`
+ (`m/44'/607'/0'`, non-bounceable, workchain 0).
+ Every vector matched exactly.
 4. **TRX 33-byte trap reproduced.** The trap — passing the 33-byte
-   compressed key to Tron's address derivation, which aborts the WASM
-   module — was reproduced, and the correct 65-byte uncompressed path was
-   confirmed to derive the right address. The trap is a property of
-   Wallet Core's per-chain key handling, and reproducing it proves the
-   wallet knows the rule rather than accidentally avoiding it.
+ compressed key to Tron's address derivation, which aborts the WASM
+ module — was reproduced, and the correct 65-byte uncompressed path was
+ confirmed to derive the right address. The trap is a property of
+ Wallet Core's per-chain key handling, and reproducing it proves the
+ wallet knows the rule rather than accidentally avoiding it.
 5. **Vitest core + chains: 27 of 27 passed.** The derivation and registry
-   test suites passed fully: `core.test.ts` and `chains.test.ts` together
-   ran 27 tests, all passing.
+ test suites passed fully: `core.test.ts` and `chains.test.ts` together
+ ran 27 tests, all passing.
 
 ## What the vectors prove
 
@@ -73,6 +73,6 @@ or secret handling — Verifies D, E, and F. Each has its own report.
 - `verify-c-addrs.md` (this folder) — Verify C.
 - `verify-a-build.md` (this folder) — Verify A, the precondition.
 - `rebuild-evidence.md` (this folder) — the probe results behind the
-  vectors, including the TRX 33-byte abort reproduction.
+ vectors, including the TRX 33-byte abort reproduction.
 - `docs/adr/0001-wallet-core-pin.md` — the Wallet Core pin the WASM
-  hash check rests on.
+ hash check rests on.
