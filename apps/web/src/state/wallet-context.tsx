@@ -284,6 +284,15 @@ interface WalletState {
   // address's token balances while a vault exists. With no vault,
   // `tokenBalances` already IS the watched value.
   watchTokenBalances: Record<string, BalanceState>;
+  // Deep Audit 3 (B-N3): true once the first token-balance pass has
+  // completed (any outcome — a pass that errored still produced a row
+  // for every token it attempted). A token with no entry before the
+  // first pass means its fetch never started (loading); after it, the
+  // pass produced a row for every token it attempted, so a
+  // still-missing entry is a zero balance, not a failure. Cleared on
+  // lock with tokenBalances, so an unlock never shows stale zeros
+  // before the new pass runs.
+  tokenBalancesSettled: boolean;
   // Epoch ms when the last balance/token refresh run settled. Screens
   // show it as "Balances updated HH:MM" — the freshness signal for the
   // hero total. Null until the first refresh settles.
@@ -1504,6 +1513,7 @@ function initialWalletState(): WalletState {
     history,
     tokenBalances,
     watchTokenBalances: {},
+    tokenBalancesSettled: false,
     balancesUpdatedAtMs: null,
     // Phase 8: the fresh-vault chain default comes from this build's
     // template (e.g. Ethereum only for the minimal starter); a stored
@@ -2834,6 +2844,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         ...previous,
         tokenBalances: { ...previous.tokenBalances, ...devnetUnavailable },
         watchTokenBalances: { ...previous.watchTokenBalances, ...devnetUnavailable },
+        tokenBalancesSettled: true,
       }));
       // Phase 7 (7B-3): the devnet resolution is a completed pass
       // with no fetch and no failure — stamp it like the no-fetch
@@ -3480,6 +3491,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       ...previous,
       tokenBalances: { ...previous.tokenBalances, ...freshResults },
       watchTokenBalances: { ...previous.watchTokenBalances, ...freshWatchResults },
+      tokenBalancesSettled: true,
       balancesUpdatedAtMs: Date.now(),
     }));
     // Phase 7 (7B-3): stamp the completed token pass before the
@@ -4414,6 +4426,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       balancesUpdatedAtMs: null,
       tokenBalances: {},
       watchTokenBalances: {},
+      tokenBalancesSettled: false,
     }));
   }, [update]);
 

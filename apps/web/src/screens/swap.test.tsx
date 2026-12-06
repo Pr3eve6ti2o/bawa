@@ -1584,7 +1584,7 @@ describe('SwapScreen', () => {
     }
   });
 
-  it('shows "Balance unavailable" with a Retry only after the balance fetch settles failed (S10)', async () => {
+  it('shows "Balance: unavailable" with a Retry only after the balance fetch settles failed (S10)', async () => {
     setWallet({
       balances: {
         eth: { status: 'error', reason: 'no-adapter' },
@@ -1593,7 +1593,13 @@ describe('SwapScreen', () => {
     });
     const mounted = await mountScreen();
     try {
-      await waitForText(mounted.div, 'Balance unavailable');
+      await waitForText(mounted.div, 'Balance: unavailable');
+      // Deep Audit 3 (B-N2): the label and the value must not both
+      // say "Balance" — the old text read "Balance: Balance
+      // unavailable".
+      expect(mounted.div.textContent).not.toContain(
+        'Balance: Balance unavailable',
+      );
       const retry = findButton(mounted.div, 'Retry');
       expect(retry).not.toBeUndefined();
       await click(mounted.div, 'Retry');
@@ -2123,6 +2129,38 @@ describe('SwapScreen', () => {
     }
   });
 
+  it('does not crown a LI.FI quote "Best route" when it cannot be executed (Deep Audit 3, B-N1)', async () => {
+    // The live LI.FI quote from Solana carries no transactionRequest,
+    // so it parses with execution null — the best COMPARABLE quote,
+    // but not an executable one. The quote card must say "Route via
+    // LI.FI", never "Best route via LI.FI"; the execution card below
+    // already says it cannot be executed.
+    setWallet({
+      balances: {
+        eth: { status: 'available', value: '1000000000000000000' },
+        matic: { status: 'available', value: '10000000000000000000' },
+        sol: { status: 'available', value: '1000000000' },
+      },
+    });
+    stubFetch({ ...LIFI_OK_FIXTURE, transactionRequest: null });
+    const mounted = await mountScreen();
+    try {
+      await pickChain(mounted.div, 'swap-from-chain', 'sol', 'Solana');
+      await pickToken(mounted.div, 'Token on Solana', 'SOL');
+      await pickChain(mounted.div, 'swap-to-chain', 'eth', 'Ethereum');
+      await pickToken(mounted.div, 'Token on Ethereum', 'USDC');
+      await enterAmount(mounted.div, '0.1');
+      await waitForText(mounted.div, 'You receive');
+      expect(mounted.div.textContent).toContain('Route via LI.FI');
+      expect(mounted.div.textContent).not.toContain('Best route via LI.FI');
+      expect(mounted.div.textContent).toContain(
+        'The best quote is LI.FI, but its route from Solana cannot be executed in this wallet yet.',
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('keeps Get quote a real primary button, never dashed', async () => {
     // P1 (Lane S4, item 10): the button is the Lane T primary
     // (coral), enabled once an amount is typed — never a dashed
@@ -2449,7 +2487,12 @@ describe('SwapScreen', () => {
     refreshBalances.mockClear();
     try {
       await pickToken(mounted.div, 'Token on Ethereum', 'USDC');
-      await waitForText(mounted.div, 'Balance unavailable');
+      // Deep Audit 3 (B-N2): the failed balance reads
+      // "Balance: unavailable", never "Balance: Balance unavailable".
+      await waitForText(mounted.div, 'Balance: unavailable');
+      expect(mounted.div.textContent).not.toContain(
+        'Balance: Balance unavailable',
+      );
       await click(mounted.div, 'Retry');
       expect(refreshTokenBalances).toHaveBeenCalled();
       expect(refreshBalances).not.toHaveBeenCalled();
@@ -2682,7 +2725,10 @@ describe('SwapScreen', () => {
     stubGasZipFetchFresh();
     const mounted = await mountScreen();
     try {
-      await waitForText(mounted.div, 'Balance unavailable');
+      await waitForText(mounted.div, 'Balance: unavailable');
+      expect(mounted.div.textContent).not.toContain(
+        'Balance: Balance unavailable',
+      );
       const retry = findButton(mounted.div, 'Retry');
       expect(retry).not.toBeUndefined();
       expect(retry.classList.contains('min-h-11')).toBe(true);
@@ -2691,6 +2737,12 @@ describe('SwapScreen', () => {
         'section[aria-labelledby="refuel-heading"]',
       ) as HTMLElement | null;
       expect(refuelSection).not.toBeNull();
+      // Deep Audit 3 (B-N2): the refuel panel's failed balance reads
+      // "Balance: unavailable" too, never doubled.
+      expect(refuelSection?.textContent).toContain('Balance: unavailable');
+      expect(refuelSection?.textContent).not.toContain(
+        'Balance: Balance unavailable',
+      );
       const refuelRetry = [
         ...(refuelSection as HTMLElement).querySelectorAll('button'),
       ].find((b) => (b.textContent ?? '').trim() === 'Retry');

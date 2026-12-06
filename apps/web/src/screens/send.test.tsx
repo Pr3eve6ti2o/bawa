@@ -2213,6 +2213,119 @@ describe('send screen', () => {
     }
   });
 
+  it('shows "0 USDC" for a zero-balance token once the token pass has settled, not "Balance unavailable" (Deep Audit 3, B-N3)', async () => {
+    // The vault holds 0 of these on Ethereum: once a token pass has
+    // settled, a token with no entry is a zero balance — the pass
+    // produces a row for every token it attempts, so "no entry" after
+    // settle means nothing to fetch, not a failure.
+    setWallet({
+      tokenBalances: {},
+      tokenBalancesSettled: true,
+      refreshTokenBalances: vi.fn(async () => {}),
+    });
+    const mounted = await mountScreen();
+    try {
+      await pickChain(mounted.div, 'Ethereum');
+      const list = mounted.div.querySelector(
+        'section[aria-labelledby="send-token-heading"] ul',
+      );
+      expect(list).not.toBeNull();
+      const rows = [...(list as HTMLUListElement).querySelectorAll('li')].map(
+        (li) => li.textContent ?? '',
+      );
+      const usdc = rows.find((text) => text.includes('USD Coin'));
+      expect(usdc).toContain('0 USDC');
+      expect(usdc).not.toContain('Balance unavailable');
+      const usdt = rows.find((text) => text.includes('Tether USD'));
+      expect(usdt).toContain('0 USDT');
+      expect(list?.textContent).not.toContain('Balance unavailable');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows "Loading balance…" for a token with no entry while the token pass has not settled (Deep Audit 3, B-N3)', async () => {
+    // No entry and no settled pass means the fetch never started —
+    // that is loading, never a settled-looking failure.
+    setWallet({
+      tokenBalances: {},
+      refreshTokenBalances: vi.fn(async () => {}),
+    });
+    const mounted = await mountScreen();
+    try {
+      await pickChain(mounted.div, 'Ethereum');
+      const list = mounted.div.querySelector(
+        'section[aria-labelledby="send-token-heading"] ul',
+      );
+      expect(list).not.toBeNull();
+      const rows = [...(list as HTMLUListElement).querySelectorAll('li')].map(
+        (li) => li.textContent ?? '',
+      );
+      const usdc = rows.find((text) => text.includes('USD Coin'));
+      expect(usdc).toContain('Loading balance…');
+      expect(usdc).not.toContain('Balance unavailable');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('keeps "Balance unavailable" for a token whose balance genuinely failed (Deep Audit 3, B-N3)', async () => {
+    // A row that failed to load (error/unavailable) must still say so
+    // — only the never-fetched "no entry" case becomes a zero.
+    setWallet({
+      tokenBalances: {
+        'eth:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': {
+          status: 'error',
+          reason: 'rpc-down',
+        },
+      },
+      tokenBalancesSettled: true,
+      refreshTokenBalances: vi.fn(async () => {}),
+    });
+    const mounted = await mountScreen();
+    try {
+      await pickChain(mounted.div, 'Ethereum');
+      const list = mounted.div.querySelector(
+        'section[aria-labelledby="send-token-heading"] ul',
+      );
+      expect(list).not.toBeNull();
+      const rows = [...(list as HTMLUListElement).querySelectorAll('li')].map(
+        (li) => li.textContent ?? '',
+      );
+      const usdc = rows.find((text) => text.includes('USD Coin'));
+      expect(usdc).toContain('Balance unavailable');
+      expect(usdc).not.toContain('0 USDC');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows "0 USDC" on the amount step for a settled token with no entry (Deep Audit 3, B-N3)', async () => {
+    // The same no-entry rule applies to the selected token's balance
+    // line (balanceText), not just the picker rows.
+    setWallet({
+      tokenBalances: {},
+      tokenBalancesSettled: true,
+      refreshTokenBalances: vi.fn(async () => {}),
+    });
+    const mounted = await mountScreen();
+    try {
+      await pickChain(mounted.div, 'Ethereum');
+      const usdcButton = [...mounted.div.querySelectorAll('button')].find(
+        (button) => button.textContent?.includes('USD Coin'),
+      );
+      expect(usdcButton).not.toBeUndefined();
+      await act(async () => {
+        usdcButton?.click();
+      });
+      expect(mounted.div.textContent).toContain('Step 3 of 6: Address & amount');
+      expect(mounted.div.textContent).toContain('0 USDC');
+      expect(mounted.div.textContent).not.toContain('Balance unavailable');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('shows the pending payment and keeps the link with no wallet yet', async () => {
     // Cold start, fresh profile (UI/UX round 2, deep-link fix): the
     // old screen said only "No wallet yet" and the link was lost.

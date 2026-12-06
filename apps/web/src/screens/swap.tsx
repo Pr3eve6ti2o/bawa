@@ -1087,10 +1087,14 @@ export function SwapScreen() {
   // native balance wrapped the line and read as noise
   // ("5.801590281237777884 ETH"). The exact balance is what the
   // quote guard compares against, underneath.
+  // Deep Audit 3 (B-N2): the value used to read "Balance
+  // unavailable" and rendered as "Balance: Balance unavailable"
+  // under the "Balance:" label — the bare "unavailable" reads
+  // "Balance: unavailable" instead.
   const fromBalanceText = fromBalanceLoading
     ? 'Checking balance…'
     : fromBalanceBaseUnits === null
-      ? 'Balance unavailable'
+      ? 'unavailable'
       : formatNativeWithSymbolCapped(
           fromBalanceBaseUnits,
           fromToken.decimals,
@@ -1669,10 +1673,11 @@ export function SwapScreen() {
     return refuelFromBalanceEntry.value ?? '0';
   })();
   // S3: same 6-decimal cap as the swap balance above.
+  // Deep Audit 3 (B-N2): bare "unavailable" — see fromBalanceText.
   const refuelFromBalanceText = refuelFromBalanceLoading
     ? 'Checking balance…'
     : refuelFromBalanceBaseUnits === null
-      ? 'Balance unavailable'
+      ? 'unavailable'
       : formatNativeWithSymbolCapped(
           refuelFromBalanceBaseUnits,
           CHAIN_DECIMALS[refuelFromChain],
@@ -3570,8 +3575,15 @@ export function SwapScreen() {
               the provider that found the route, never the slug. The
               quote's own `tool` stays in the data (tests/fixtures),
               it is just not shown. */}
+          {/* Deep Audit 3 (B-N1): "Best route" crowns only the best
+              EXECUTABLE quote — bestProvider also wins among routes
+              this wallet cannot execute (e.g. LI.FI from Solana),
+              and crowning one of those misleads past the execution
+              card below that says it cannot be executed. When LI.FI
+              is best-but-not-executable the row says "Route via
+              LI.FI" and the Velora note carries the "Best" label. */}
           <QuoteRow label="Route">
-            {bestProvider === 'lifi' ? 'Best route via LI.FI' : 'Route via LI.FI'}
+            {bestProvider === 'lifi' && executableProvider === 'lifi' ? 'Best route via LI.FI' : 'Route via LI.FI'}
           </QuoteRow>
           {/* Lane 3A: the gas and the provider fee are separate rows
               now — one combined "$0.02 gas + $0.44 bridge fees" row

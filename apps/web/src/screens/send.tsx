@@ -248,7 +248,11 @@ function signedTxResult(
 }
 
 export function SendScreen() {
-  const { vaultState, vaultAddresses, vaultAccount, vaultAccounts: vaultAccountsRaw, vaultAccountNames: vaultAccountNamesRaw, selectVaultAccount, balances, selectedChain, customTokens, tokenBalances, devnetEnabled, refreshBalances, refreshTokenBalances, history, discoveredReceiveAddresses: discoveredReceiveAddressesRaw, receiveIndexForAddress: receiveIndexForAddressRaw, xpubs: xpubsRaw } = useWallet();
+  const { vaultState, vaultAddresses, vaultAccount, vaultAccounts: vaultAccountsRaw, vaultAccountNames: vaultAccountNamesRaw, selectVaultAccount, balances, selectedChain, customTokens, tokenBalances, tokenBalancesSettled: tokenBalancesSettledRaw, devnetEnabled, refreshBalances, refreshTokenBalances, history, discoveredReceiveAddresses: discoveredReceiveAddressesRaw, receiveIndexForAddress: receiveIndexForAddressRaw, xpubs: xpubsRaw } = useWallet();
+  // Deep Audit 3 (B-N3): older mocked contexts may not provide the
+  // token-pass settled flag; default to unsettled (loading), never
+  // to a zero balance.
+  const tokenBalancesSettled = tokenBalancesSettledRaw ?? false;
   // Deep Audit 2 (U-SEND-WO): the watch-only signal for the empty
   // state below — a watched wallet IS a wallet, so "No wallet yet"
   // is false when one exists. Older mocked contexts may not provide
@@ -765,17 +769,32 @@ export function SendScreen() {
     };
     // fromLiveNonce (not a value) re-runs the fetch on Retry.
   }, [signingIndex, from, chain, selectedToken, devnetEnabled, fromLiveNonce]);
+  // Deep Audit 3 (B-N3): a token with no entry yet is NOT a failed
+  // balance. Before the first token pass settles there is no row for
+  // it at all (the pass is what creates rows) — that reads as
+  // "Loading balance…". Once a pass has settled, the pass produced a
+  // row for every token it attempted, so a still-missing entry is a
+  // zero balance ("0 <SYMBOL>"), not a failure. "Balance unavailable"
+  // stays for a row that genuinely failed (unavailable/error).
   const balanceText =
     selectedToken !== null
-      ? tokenBalance === undefined || tokenBalance.status === 'unavailable' || tokenBalance.status === 'error'
-        ? 'Balance unavailable'
-        : tokenBalance.status === 'loading'
-          ? 'Loading balance…'
-          : formatNativeWithSymbol(
-              tokenBalance.value ?? '0',
+      ? tokenBalance === undefined
+        ? tokenBalancesSettled
+          ? formatNativeWithSymbol(
+              '0',
               selectedToken.decimals,
               selectedToken.symbol,
             )
+          : 'Loading balance…'
+        : tokenBalance.status === 'unavailable' || tokenBalance.status === 'error'
+          ? 'Balance unavailable'
+          : tokenBalance.status === 'loading'
+            ? 'Loading balance…'
+            : formatNativeWithSymbol(
+                tokenBalance.value ?? '0',
+                selectedToken.decimals,
+                selectedToken.symbol,
+              )
       : balance.status === 'available' || balance.status === 'zero'
         ? formatNativeWithSymbol(
             balance.value ?? '0',
@@ -838,6 +857,21 @@ export function SendScreen() {
     if (tokenPricesState.entries[tokenKeyOf(selectedToken)] !== undefined) return;
     refreshTokenPrices();
   }, [selectedToken, tokenPricesState.entries, refreshTokenPrices]);
+
+  // Deep Audit 3 (B-N3): start the token-balance pass when Send
+  // appears — the boot refresh never runs it and Send never did, so
+  // a direct /send open left every token row with no entry at all.
+  // The addresses key re-runs it after unlock / account switch, like
+  // the asset rows' effect. The guarded entry dedups against the
+  // dashboard's pass and its freshness window, so this is a no-op
+  // when the pass already ran; the undefined guard is for older
+  // mocked contexts, like the asset rows'.
+  const sendTokenAddress = (vaultAddresses[chain] ?? [])[0] ?? '';
+  useEffect(() => {
+    if (refreshTokenBalances === undefined) return;
+    if (sendTokenAddress === '') return;
+    void refreshTokenBalances();
+  }, [refreshTokenBalances, sendTokenAddress]);
 
   // Step-scoped notes clear on every step change, so a note from one
   // step (a no-wallet pick, a paste failure, a shown error summary)
@@ -928,15 +962,21 @@ export function SendScreen() {
 
   // Per-row balance for the token picker: the balance is the decision
   // input at pick time, so each row shows its own (the old rows showed
-  // no balance at all).
+  // no balance at all). Deep Audit 3 (B-N3): same no-entry rule as
+  // balanceText above — a token with no row yet is loading before the
+  // first token pass settles and a zero balance after it, never a
+  // failure. That is what kept every zero-balance ERC-20 row reading
+  // "Balance unavailable" while the native row correctly showed
+  // "0 ETH".
   function rowBalanceText(token: TokenRecord | null): string {
     if (token === null) return balanceText;
     const entry = (tokenBalances ?? {})[tokenKey(token.chain, token.contract)];
-    if (
-      entry === undefined ||
-      entry.status === 'unavailable' ||
-      entry.status === 'error'
-    ) {
+    if (entry === undefined) {
+      return tokenBalancesSettled
+        ? formatNativeWithSymbol('0', token.decimals, token.symbol)
+        : 'Loading balance…';
+    }
+    if (entry.status === 'unavailable' || entry.status === 'error') {
       return 'Balance unavailable';
     }
     if (entry.status === 'loading') return 'Loading balance…';
