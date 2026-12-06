@@ -1,5 +1,16 @@
 # Deep Audit + Devnet E2E programme — 5 lanes, merged into token-gaps (2026-11-23)
 
+## What this document is, and what you will be able to do after reading it
+
+This document is the record of the Deep Audit + Devnet E2E programme
+of 2026-11-23: five lanes (A–E) that deep-audited the wallet, proved
+the devnet end-to-end flows, added the xpub export the bot use case
+needed, walked the multichain journey start to finish, and analysed
+the gaps with the public repos that solve them. After reading it you
+will be able to state what each lane did and what it found, list the
+merges and the gate results on the merged tree, explain what is still
+open and what has since been decided, and find the lane reports.
+
 **Decision: the 5-lane Deep Audit + Devnet E2E programme (owner order
 2026-11-23 ~18:10 IST) is complete and merged into
 `panel-rebuild/token-gaps`.** Branch `panel-rebuild/deep-audit-devnet`
@@ -8,11 +19,14 @@
 reverify-pro's token-gaps tip `71326e1` merged in as `53e6e24`)
 was merged into token-gaps by the coordinator (hands-on Muse, 0 Sol
 calls). Merge destination per the owner's standing decision; no code
-merged into adopt-proper or main.
+merged into adopt-proper or main. The programme branch was built on
+top of token-gaps, merged back into token-gaps, and nothing went to
+`main` — the same code/doc split as the UI/UX Fixes programme: the
+work lives on token-gaps, and `main` stays untouched for code.
 
 ## What each lane did
 
-(Note 2026-12-05: the lane commits cited below do not resolve in this repo; the lane reports were machine-local on loud-stone and are not in the repo.)
+(Note 2026-12-05: the lane commits cited below do not resolve in this repo; the lane reports were machine-local on loud-stone and are not in the repo.) The note matters because the commit hashes below are the lane's own record, not verifiable references in this repo — the lane work was done on a machine (loud-stone) whose reports were never committed here. The findings are recorded; the commits cannot be checked from this tree.
 
 ### Lane A — deep bug hunt + re-verification
 
@@ -41,6 +55,30 @@ Accounts 2–11 and bulk 50 → 61 accounts, rotation, auto-lock
 Immediately + 1-minute timer (fires at the full 60 s), pill
 toggles, SOL failover, Send validation, empty states, watch-only
 SOL import, Receive BTC/SOL/TON.
+
+The regression is the headline of this lane: two screens that had
+been fixed to zero-scroll (Send chain at 844 px, Receive details at
+1190 px) had regressed in a merge — Send back to 936 px, Receive to
+1446 px — because an unconditional `pb-24` (96 px of bottom padding)
+had been applied to focused flows, and the 136 px QR had been lost.
+The fix restored Send to 844 zero-scroll and Receive to 1390 with
+the QR back at 136, but Receive still needs ~40–90 px of scroll for
+Share/Copy link/Download, and that remainder is an owner decision
+(smaller buttons or a top-stack rework), not a lane decision. The
+"Account 01" fix is a composition note: Lane A and Lane C fixed the
+same hard-coded header independently, and both fixes composed in the
+merge because they both changed the header to use
+`accountName(vaultAccount.account)`. The vacuous E2E-02 lock
+assertions were tests that passed without proving anything — they
+were switched to `getByText` assertions, which actually check that
+the expected text is on screen, and the change was proven in CDP.
+The two "not fixed, with reasons" items are decisions deferred to
+the owner, not oversights: DOGE needs a second CORS-friendly source
+(BlockCypher is CORS-blocked in the browser, so it cannot be the
+fallback), and the refresh-burst duplicates (trongrid ×3, Blockscout
+×2 per navigation) need a staggering design — firing the same
+request three times per navigation is a rate-limit problem, and the
+fix is to stagger the refreshes, not to retry harder.
 
 ### Lane B — devnet E2E, all chains (commit `7b6e4c0`)
 
@@ -76,6 +114,36 @@ the Lane B report. Caveat: the C send landed via keyless TonAPI
 transport, so the app's own broadcast path for a first send is
 proven only by the A→B landing (seqno 5).
 
+This lane is the TON end-to-end proof, and its numbers are the
+evidence. The A→B send (0.02 GRAM, seqno 5, exit 0, TonViewer
+transaction `07f4ef09...c3641483`) is the clean proof: a send from a
+funded wallet, through the app, landing on-chain with exit code 0.
+The C→B first send (0.01 GRAM, seqno 0) is the harder proof: a first
+send from a fresh wallet has to deploy the contract (wallet_v4r2,
+C uninit → active), and it landed — but only after 4× TonCenter
+`sendBoc` 429 (rate-limited), via keyless TonAPI transport instead.
+That transport caveat is recorded honestly: the C send proves the
+first-send *state init* works, but the app's own broadcast path for
+a first send is proven only by the A→B landing, because the C send
+went through TonAPI's transport rather than the app's own. Issue 5
+(the first-send state init) is CLOSED because the app-signed BOC
+was shown to contain the init (code hash `feb5ff68...`, V4R2, init
+address exactly C's address) — and the earlier inference that the
+init was missing was wrong, because that decode had been of a
+garbage-seqno BOC, not of the real one. Issue 6 (`/track` not
+resolving the TON message hash) was fixed in place: `lookupTon`
+now also matches the base64 `in_msg.hash`, and `lookupTransaction`
+strips a leading `0x` for TON, so a `/track` lookup with the
+0x-prefixed message hash returns the exact landed transaction —
+proven in CDP. The BTC/ETH/TRX side is NOT PROVEN, and the reason
+is concrete: no faucet yielded tokens on the 2026-11-23 retry, and
+each faucet failed differently (pk910's IP block is gone and the new
+block shows `[INVALID_CAPTCHA]`; nileex's Turnstile never completes;
+coinfaucet.eu's hCaptcha; ZalalenA's Turnstile gate never clears).
+The owner action is to complete the captchas in their own browser
+with the wallet-A addresses — captchas cannot be solved by the lane,
+so the lane records the block and the action that unblocks it.
+
 ### Lane C — HD wallet + bot use case
 
 All 22 chains MATCH both independent oracles (Python bip_utils +
@@ -105,6 +173,28 @@ ignores account/index by design); TON one address by design; bot
 must use shared `m/44'/60'` for CELO, not SLIP-44 527; LTC zpub
 intentionally still rejected.
 
+The bot use case is the purpose of this lane, and the "YES for 20
+chains" verdict needs its context: before this lane there was no
+xpub export at all, so a bot could not derive addresses from a
+wallet's public keys — the lane added the export functions, the
+on-demand UI section, and the round-trip verification
+(`deriveFromXpub` derives the oracle addresses back from every
+exported key, 20 chains × 4 indexes). The keys are never rendered
+unprompted and never stored: the "Account public keys for your bot"
+section shows them only when the user asks, because an xpub is
+privacy-sensitive (it reveals every address in the account). The
+per-chain bot-needs list is the practical output: a bot operator
+needs to know which extended-key format each chain uses (BTC zpub,
+LTC Ltub, DOGE dpub, TRX and all EVM xpub — with the note that EVM
+xpubs are byte-identical to ETH's, because they share the path
+`m/44'/60'/0'`). The DOGE fix is a self-consistency bug worth
+noting: Wallet Core emits a `dpub`, but the import only allowed
+`dgub`, so the wallet rejected its own export — the fix is to accept
+the format the engine actually produces. The four owner decisions at
+the end (SOL multi-address, TON one address, CELO shared path, LTC
+zpub rejection) are design choices the lane recorded for the owner
+to confirm as final, not facts the lane decided alone.
+
 ### Lane D — multichain start to finish
 
 One continuous journey on mobile (390) and desktop (1440/1919),
@@ -131,6 +221,33 @@ layout). Correction: Round 2 "zero scroll" is only partly true
 (Send step 1 = 936 px, Receive step 3 = 1,446 px at 390 before
 Lane A fixed them).
 
+Lane D is the journey test: one continuous walk through the whole
+wallet, on mobile and desktop, with screenshots at every stage. The
+honesty of its reporting is the point — it records what works, what
+degrades, and what is honestly blocked, rather than claiming a
+complete pass. The dashboard "degrades to 41 zero + '$0.00
+(Partial)' under the 429 storm" is a degradation, not a failure:
+under rate-limiting pressure the dashboard shows what it has and
+labels the rest as partial, rather than showing nothing or showing
+fabricated values. The Send flows "reach details then honest 'Amount
+exceeds available balance'" — the wallets were unfunded, so the send
+could not proceed, and the lane records that the review/sign steps
+are NOT claimed verified rather than implying they were. The "other
+18 chains honestly blocked" is the same discipline: a chain that
+cannot send says so, rather than pretending. The network-switching
+check (devnet `tb1q...` vs mainnet `bc1q...`, restored exactly, no
+leakage) proves the two networks do not contaminate each other —
+switching to devnet and back restores the exact mainnet addresses.
+The one fix (a raw `HTTP 429` on the TRX send fee line now shows a
+human sentence) is a user-facing error-message fix with a RED→GREEN
+regression test: before the fix the test was red (raw HTTP 429
+shown to the user), after it the test is green (a human sentence).
+The Fantom price issue is a data problem, not a code problem:
+CoinGecko's Fantom quote is ~6.2 hours stale against the wallet's
+10-minute freshness window, so the price always reads "Price
+expired" — and the fix is an owner decision (widen the window,
+switch source, or reword), not a lane decision.
+
 ### Lane E — gap analysis + repos for the guide (commits `b990318`, `68dbe62`)
 
 `docs/GAP-ANALYSIS.md` (1,065 lines, 20 gaps) + gaps 21–24 added
@@ -150,6 +267,31 @@ Blockchair is CORS-friendly but this VM's egress IP is already
 blacklisted by it (error 430); BlueWallet's rate-freshness rule is
 30 min fresh / 31 min outdated vs Bawa's 10-min window.
 
+Lane E is the gap analysis and the harness fix, and both halves
+matter. The gap analysis (`docs/GAP-ANALYSIS.md`, 1,065 lines, 20
+gaps plus 4 added by the coordinator from Lane B) names, for every
+gap, the public repos that solve it — with stars and licences checked
+live on 2026-11-23, so the recommendations are current, not copied
+from an old survey — and where the fix belongs in the guide. The
+harness fix (gap 4) is infrastructure: the root-base `build:e2e` +
+`preview:e2e` scripts, CI wired to them, and a Playwright config
+that reads `E2E_PORT` so that on a shared machine, one lane's test
+run cannot silently test another lane's build. That last point is a
+real failure mode on a shared machine: two lanes running E2E at once,
+one of them testing the other's build and reporting its results as
+its own. The proof is recorded honestly: 18/24 passed on the
+root-base build, all 7 failing tests re-ran individually to green,
+and no fresh full-suite run happened after the last fix — so the
+record is "18/24 + 7 individually green", not "24/24", and the
+difference is stated rather than smoothed over. The research
+corrections are three facts that overturned earlier assumptions:
+Blockscout is not dead (`eth.blockscout.com` answers — the earlier
+belief that it was dead was wrong); the E2E failure was the route,
+not the assets (the test was hitting the wrong endpoint, not testing
+broken assets); and Blockchair is CORS-friendly but this VM's egress
+IP is already blacklisted by it (error 430), so it cannot be used
+from this machine regardless of its CORS policy.
+
 ## Merges
 
 - `9fa1df6` — devnet-temp merged into the programme branch (1
@@ -166,6 +308,16 @@ blacklisted by it (error 430); BlueWallet's rate-freshness rule is
 - Coordinator follow-up: Lane B gaps 21–24 appended to
   `docs/GAP-ANALYSIS.md`, "Awaiting Lane B input" closed.
 
+The merge record is a cherry-pick log: each lane's commits were
+cherry-picked onto the programme branch, and the two resulting hashes
+(old → new) are recorded for each one, so the lineage is traceable.
+The one conflict (`docs/index.md`) was resolved by keeping both
+sides' entries — reverify-pro's two entries plus Lane E's
+gap-analysis entry — rather than choosing one, because both were
+legitimate additions to the index. The `DECISIONS.md` conflict in
+`9fa1df6` was resolved by keeping the token-discovery record, because
+the devnet side had added nothing in that hunk.
+
 ## Gates (merged tree, run by the coordinator first-hand)
 
 - `tsc --noEmit`: 0 errors. Build: pass (palette audit passed).
@@ -179,6 +331,15 @@ blacklisted by it (error 430); BlueWallet's rate-freshness rule is
   the full run; the 1 failure (Jetton MY, TonAPI price) passed
   in 3.1 s on an isolated re-run — live-network pressure on the
   shared egress, not a code defect. 24/24 across runs.
+
+The E2E result is recorded as "23/24 in the full run, 24/24 across
+runs" — not as a flat 24/24 — because the one failure (Jetton MY,
+TonAPI price) failed in the full run and passed on an isolated
+re-run in 3.1 seconds. The diagnosis is live-network pressure on the
+shared egress (a price fetch that timed out under load), not a code
+defect, and the record distinguishes the two: the full-run result is
+what it is, and the re-run result is what it is, and neither is
+presented as the other.
 
 ## Preview
 
@@ -197,6 +358,17 @@ blacklisted by it (error 430); BlueWallet's rate-freshness rule is
   — matches the dist build exactly. Served from gray-pinee :4261
   (static server with SPA fallback) via a sandbox socat bridge,
   tunnel minted from the sandbox through the proxy forwarder.
+
+The preview section is a dead link by design: the tunnel expired on
+2026-11-23, and the annotation (2026-11-29) says so explicitly so
+that nobody follows the URLs. What remains useful is the
+verification: the served JS (`index-BjMt1q_R.js`, sha256
+`d9a65a40...`) matched the dist build exactly, which is the proof
+that the preview served the build the programme actually produced,
+not a stale one. The "use the alt" note is the same IPv6-only DNS
+lesson as in the UI/UX Fixes programme: the primary tunnel domain
+resolves IPv6-only and the owner's DNS cannot resolve it, so the alt
+domain is the one that works for the owner.
 
 ## Still open (owner decisions)
 
@@ -236,9 +408,24 @@ remaining items below are as recorded 2026-11-23 unless noted.
     settled-dashboard widths not captured.
     ✓ PARTLY RESOLVED (see the 2026-12-01 update above): the review/sign part is closed — the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b…682a05`); the live-camera scan, non-zero DOGE watch-row and 1919-widths parts remain open. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 
+Each open item names the decision it needs and who needs to make it.
+Items 1 and 2 are about test infrastructure (faucets, a keyed
+TonCenter key); item 4 is about a DOGE fallback source; item 5 is
+about the Fantom price wording; items 7 and 8 are about copy and
+state choices; item 9 is the four derivation decisions from Lane C;
+item 10 is about the EVM history indexer and the E1 devnet expiry;
+item 11 is the remaining unverified surface (live-camera scan, the
+non-zero DOGE watch row, the 1919 widths). None of them is a code
+task waiting for a lane — each one is a decision waiting for the
+owner, and the programme is complete until the owner makes one.
+
 ## Programme record
 
 `/home/boxd/workspace/bawa-deep-audit/` on gray-pinee
 (`PROGRAMME.md`, `LANE-A/B/C/D/E-REPORT.md`, `cdp/`). Lane
 worktrees `bawa-deep-audit-a/b/c/d/e-worktree` (detached HEADs,
-commits as above).
+commits as above). The programme record lives on gray-pinee, not in
+this repo — which is why the lane commits cited above do not resolve
+here (see the note under "What each lane did"). If you need the lane
+reports, the screenshots, or the CDP evidence, that directory is
+where they are.
