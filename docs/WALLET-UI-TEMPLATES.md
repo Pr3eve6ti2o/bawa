@@ -25,25 +25,25 @@ docs; this page itself edits nothing else.
 - [1. How to use this reference](#1-how-to-use-this-reference)
 - [2. The eight existing screens](#2-the-eight-existing-screens)
 - [3. New templates](#3-new-templates)
- - [T9. Staking / Earn](#t9-staking--earn)
- - [T10. NFTs](#t10-nfts)
- - [T11. Buy / Sell (on-ramp and off-ramp)](#t11-buy--sell-on-ramp-and-off-ramp)
- - [T12. Networks and wallets management](#t12-networks-and-wallets-management)
- - [T13. Address book](#t13-address-book)
- - [T14. Price alerts](#t14-price-alerts)
- - [T15. Lock / Unlock](#t15-lock--unlock)
- - [T16. Connect wallet and dApp signing](#t16-connect-wallet-and-dapp-signing)
- - [T17. Account panel (Wallet Island)](#t17-account-panel-wallet-island)
- - [T18. Multisig / shared wallet](#t18-multisig--shared-wallet)
- - [T19. Guided tour and practice mode](#t19-guided-tour-and-practice-mode)
- - [T20. Fee abstraction and token approvals](#t20-fee-abstraction-and-token-approvals)
- - [T21. Human-readable addresses and identity](#t21-human-readable-addresses-and-identity)
- - [T22. Intent-based onboarding and first use](#t22-intent-based-onboarding-and-first-use)
- - [T23. Home, Browse and Discover, and token detail](#t23-home-browse-and-discover-and-token-detail)
- - [T24. Dark mode and theme switching](#t24-dark-mode-and-theme-switching)
- - [T25. Help, support and in-app guidance](#t25-help-support-and-in-app-guidance)
- - [T26. Human-readable activity](#t26-human-readable-activity)
- - [T27. Recovery, backup and passkeys](#t27-recovery-backup-and-passkeys)
+- [T9. Staking / Earn](#t9-staking--earn)
+- [T10. NFTs](#t10-nfts)
+- [T11. Buy / Sell (on-ramp and off-ramp)](#t11-buy--sell-on-ramp-and-off-ramp)
+- [T12. Networks and wallets management](#t12-networks-and-wallets-management)
+- [T13. Address book](#t13-address-book)
+- [T14. Price alerts](#t14-price-alerts)
+- [T15. Lock / Unlock](#t15-lock--unlock)
+- [T16. Connect wallet and dApp signing](#t16-connect-wallet-and-dapp-signing)
+- [T17. Account panel (Wallet Island)](#t17-account-panel-wallet-island)
+- [T18. Multisig / shared wallet](#t18-multisig--shared-wallet)
+- [T19. Guided tour and practice mode](#t19-guided-tour-and-practice-mode)
+- [T20. Fee abstraction and token approvals](#t20-fee-abstraction-and-token-approvals)
+- [T21. Human-readable addresses and identity](#t21-human-readable-addresses-and-identity)
+- [T22. Intent-based onboarding and first use](#t22-intent-based-onboarding-and-first-use)
+- [T23. Home, Browse and Discover, and token detail](#t23-home-browse-and-discover-and-token-detail)
+- [T24. Dark mode and theme switching](#t24-dark-mode-and-theme-switching)
+- [T25. Help, support and in-app guidance](#t25-help-support-and-in-app-guidance)
+- [T26. Human-readable activity](#t26-human-readable-activity)
+- [T27. Recovery, backup and passkeys](#t27-recovery-backup-and-passkeys)
 - [4. Repo catalogue](#4-repo-catalogue)
 - [5. Shared design tokens and rules](#5-shared-design-tokens-and-rules)
 - [6. Ranked patterns 17–26, mapped to templates](#6-ranked-patterns-1726-mapped-to-templates)
@@ -757,8 +757,7 @@ verified libraries build exactly this, and they agree on the shape.
 
 **Components.**
 
-- Island button (morphing: CTA → identity + network badge + balance
- + status dot).
+- Island button (morphing: CTA → identity + network badge + balance + status dot).
 - Account tabs: Tokens, Activity, Networks.
 - Token list (TokenRow: icon, name, balance, fiat value).
 - Activity timeline (live pending → confirmed entries, connects,
@@ -1994,9 +1993,9 @@ The final section says what happens next with this page.
  failure modes.
 - **Builder picking up a pattern:** use the mapping in §6 to find the
  template that implements it, then build the template.
-- **What this page does not cover.** Mobile-native and desktop-native
- patterns beyond the references named in §3. Recovery pass
- 2026-12-07: of the 97 truly unscraped gallery URLs (the deep
+- **What this page does not cover.** Mobile-native and desktop-native patterns beyond the references named in §3.
+
+Recovery pass 2026-12-07: of the 97 truly unscraped gallery URLs (the deep
  report said 98, but one was already scraped), 69 were recovered at
  least in part and are folded into T19 to T27 and the recovered
  gallery evidence note at the end of §3; 11 Dribbble reads failed
@@ -2008,6 +2007,7 @@ The final section says what happens next with this page.
  (reddit.com blocked by the fetch policy). All 14 bitcoin.design
  guide pages attempted were read in full and are cited in T19 to
  T27.
+
 - **Verification note.** All twenty repositories in §4 were verified
  by opening their GitHub pages and reading their READMEs on
  2026-12-06. No repository, template, or link in this page was
