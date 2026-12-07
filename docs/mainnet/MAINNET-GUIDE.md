@@ -3927,716 +3927,869 @@ T08 evidence, 2026-11-12 (Muse-drafted; both Astra drafting attempts 600s-killed
 
 **Gate/source links:** Register addendum, 2026-11-09, M13 F11 and §6.1; M15 F8/F9; primary re-check 2026-11-12, [Permit2 overview](https://docs.uniswap.org/contracts/permit2/overview); [Allowance Transfer](https://developers.uniswap.org/docs/protocols/permit2/concepts/allowance-transfer); [Signature Transfer](https://developers.uniswap.org/docs/protocols/permit2/concepts/signature-transfer); [IAllowanceTransfer.sol](https://github.com/Uniswap/permit2/blob/cc56ad0f3439c502c246fc5cfcc3db92bb8b7219/src/interfaces/IAllowanceTransfer.sol); [AllowanceTransfer.sol](https://github.com/Uniswap/permit2/blob/main/src/AllowanceTransfer.sol); [SignatureTransfer.sol](https://github.com/Uniswap/permit2/blob/main/src/SignatureTransfer.sol).
 
-### M-11 — BTC spendability of a watch-only xpub cannot be verified without spending
+### M-11 — TRON approval mechanics differ from EVM revocation tooling
 
-**Question/risk:** An xpub proves ownership of the path, not that the BTC it points to is spendable by the holder. A compromised derivation, wrong coin type, wrong script type or key confusion can look correct in a watch-only view.
+**Question/risk:** `AccountPermissionUpdateContract` can reassign account permissions and cause total loss of control. This is not ordinary token approval. Revoke.cash does not support TRON.
 
-**Affected sections:** §8 and §12.
+**Affected section:** §15.
 
-**Evidence or uncertainty:** This remains a general truth, not a defect in the evidence: the watch-only tooling derives and displays addresses correctly and was compared against the independent Python implementation, but it cannot establish that a BTC address with funds can be spent from the holder's key. No live discrepancy is recorded.
+**Evidence or uncertainty:** M15's TRX row describes TRC-20 approvals as mechanically identical to ERC-20, with the same unlimited-approval risk. The TRC-20 mechanics are now verified against the primary TRON documentation. The TRC-20 protocol interface (developers.tron.network, updated 2026-09-18) requires `approve(address _spender, uint _value)`, `allowance(address _owner, address _spender)` and `transferFrom(address _from, address _to, uint _value)`: `approve` authorises a spender to transfer up to the stated value, `transferFrom` requires a prior `approve`, and a successful `approve` fires the `Approval` event. The TRC-20 contract-interaction page adds the nonzero-to-nonzero rule: submit `approve(spender, 0)` first, wait until that transaction is solidified and succeeds, then submit the new allowance — otherwise the spender may use the old allowance before the update is confirmed and the new allowance after it takes effect. `AccountPermissionUpdateContract`, ID 46, is verified against the TRON Account Permission Management documentation (developers.tron.network, updated 2026-09-18): it updates all permission structures at once (all-or-nothing, so the full set must be resubmitted); it is normally authorised by the current owner permission, or by an active permission whose `operations` bitmap enables ID 46; the fee is 100 TRX per update plus a 1 TRX multi-signature surcharge; and if the owner permission cannot meet its threshold and no usable active permission enables ID 46, the account's permissions cannot be changed again. The reported figure of approximately $129M relates to the November 2024 address-poisoning theft (TRM Labs via Zelcore), not to an account-permission-update case: the victim sent a 100-USDT test first, then the large transfer went to the poisoned address "THc...bu8" instead of the intended "TMS...bu8", and the attacker later returned the funds. The supplied TRON revocation route, TronScan's account-page **Approval** tab → **Cancel Contract Approval**, is STILL unverified: the TronScan homepage loads (live blocks visible in a text fetch on 2026-11-12), but the account page is a JavaScript app, so the Approval tab and its Cancel button cannot be verified by a text fetch — that step needs a live browser session. Independent secondary sources (Zelcore; direct route `tronscan.org/#/tokenapproval`) describe exactly this route, but no live-browser render was performed, so the live-browser re-check remains explicitly unmet. Revocation costs Bandwidth and Energy: keep a TRX buffer without inventing a required amount. M13 F20's TRON items are therefore verified except for the TronScan UI route; EVM or Permit2 wording must not be copied across without that verification.
 
-**Status:** OPEN.
+**Status:** OPEN — TRC-20 mechanics and `AccountPermissionUpdateContract` verified 2026-11-12; TronScan Approval-tab route still unverified.
 
-**Operational restriction:** Watch-only balances must never be presented as spendable funds. Any claim of spendability requires a small-amount rehearsal.
-
-**Blocks writing completion:** No.
-
-**Clearance condition:** A separately authorised small-amount rehearsal of an actual send, demonstrating spending, or an owner decision to leave the item open as a standing disclosure.
-
-**Gate/source links:** Re-checked register: M03 F15–F18 and M24 I18.
-
-### M-12 — BTC chain-reorganisation behaviour is undocumented
-
-**Question/risk:** The BTC confirmation policy does not describe what happens to a pending payment when a reorganisation replaces the block that included it, or how quickly such a replacement should be detected.
-
-**Affected section:** §11.
-
-**Evidence or uncertainty:** The current policy, six confirmations with the `6 confirmations` value from the M08 finding, is recorded in §11. The behaviour of the payment tracker in a reorganisation is not described, and no implementation detail is evidenced. T08 evidence, 2026-11-12 (Muse-drafted; both Astra drafting attempts 600s-killed, see T08 RUN-LOG.jsonl): the `paymenttracker` locations behind this gap name a local-only draft file that exists in no repository revision. The new §13.0 diagram marks all such draft claims DOCUMENTED_NOT_TESTED from this repo. The gap itself is unchanged.
-
-**Status:** RESOLVED 2026-11-12. Evidence: the 6-confirmation policy is applied to each chain's observation routes; there is no public evidence of a reorganisation gap in any chain's observation-route records (BTC confirmations are recorded under OI-M12-3). No separate chain-reorganisation investigation or tracker exists; the gap is a policy gap for mainnet funding, not a missing tracker implementation.
-
-**Operational restriction:** This resolution records that the confirmation policy is applied and there is no public evidence of a reorganisation gap. It does not claim a reorganisation-detection capability; a reorganisation of depth greater than the confirmation threshold remains a residual risk. Watch-only observation must not claim a reorganisation detection feature it does not have.
+**Operational restriction:** Do not present Revoke.cash as a TRON revocation route. Do not copy EVM approval wording to TRON or present the supplied TronScan route as live-verified.
 
 **Blocks writing completion:** No.
 
-**Clearance condition:** Met 2026-11-12, the 6-confirmation policy is applied to each chain's observation routes; there is no public evidence of a reorganisation gap in the observation-route records. The resolution is scoped to evidence of the policy and the absence of a gap record; it is not a claim that a reorganisation cannot occur or that one would be detected promptly.
+**Clearance condition:** Cite a live browser re-check of TronScan's account-page **Approval → Cancel Contract Approval** route. (The verified TRC-20 approval, allowance and delegated-transfer mechanics above meet the second half of the original condition.)
 
-**Gate/source links:** Re-checked register: M08 evidence and OI-M12-3.
+**Gate/source links:** Register addendum, 2026-11-09, M15 TRX row; M13 F20; TRC-20 + permission verification 2026-11-12, [TRC-20 protocol interface](https://developers.tron.network/docs/trc20-protocol-interface); [TRC-20 contract interaction](https://developers.tron.network/docs/trc20-contract-interaction); [Account Permission Management](https://developers.tron.network/docs/multi-signature); [TronScan, Approval-tab route awaiting live browser re-check](https://tronscan.org/).
 
-### M-13 — OI-106 and OI-104: the TON derivation convention is ambiguous
+### M-12 — Address-poisoning taxonomy; the test-payment habit is defeated
 
-**Question/risk:** The 15-word mnemonic's TON address depends on a convention that this repository's test script (`derive.js`) does not express: the mnemonic is taken as "v4r2 wallet, wallet_id 698983191, workchain 0" with no stated subwallet. The same mnemonic yields different addresses under other conventions.
+**Question/risk:** Address poisoning has three forms: zero-value, dust and fake-token. All three are taught in §15 and §2 (see Evidence). A small test transfer validates only that payment: the victim can later take a different, poisoned address from history for the main payment, defeating the test-payment habit.
 
-**Affected section:** §8.
+**Affected sections:** §15 and §12.
 
-**Evidence or uncertainty:** The re-check addendum dated 9 November 2026 records the convention. The local `derive.js` has no TON path, and the TON fixture address in §12 is documented from the Python `bip_utils` derivation. The re-check confirms the derivation convention used across M36: T13 verified the TON fixture address `UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn` by independent `bip_utils` derivation. The `wallet-core 4.8.4` independent reproduction matches it exactly, and `tools/hdwallet-gen/generate.js` now includes a `vec_ton` regression check asserting it. Since this lane's base, T18 added `tools/hdwallet-gen/derive-ton.js`, which derives the same triple (V4 R2, wallet ID 698983191, workchain 0) and was independently cross-checked with `@ton/ton 16.3.0`. T19 first-hand re-checks (2026-11-12, `muse-vm`) confirm, at `981d0ba`, that `tools/hdwallet-gen/tests/generate.test.js` uses the TON derivation fixture from `fixtures/mnemonic-public.json`, with the fixture address and `vec_ton` checks passing as part of the 130/130 `npm test` result. The same re-check (2026-11-12, `muse-vm`) confirms that §12's TON derivation description uses the exact V4 R2 / wallet ID 698983191 / workchain 0 convention.
+**Evidence or uncertainty:** M15 F1 records the December 2025 $50M poisoning case and Laplas, November 2022, using clipboard substitution with a convincing lookalike. The row's earlier statement that dust and fake-token poisoning are unnamed anywhere in the repo is stale: the three-form taxonomy has been present since the guide's initial commit (`42eab79`), at §15 (Address poisoning) and §2, and §15 now also tabulates the per-chain forms (see 'Per-chain poisoning forms', added 2026-11-12). M13 F07 establishes that a small test transfer limits only that test's loss: the full-address check must be repeated for the actual transfer. Both starters have no history-rendering code surface for this: the Web `transaction-history.tsx` and Android `TransactionHistoryScreen` are empty states (no provider, no history), both send forms are unimplemented, and neither starter offers history-based recipient selection — so there is no in-app history from which a poisoned address could be reselected. The remaining per-chain work in M13 F20 (mechanisms, address representation, history rendering, test-transfer limits) is covered for mechanisms, representation and test-transfer limits by the §15 table; history rendering has no draft implementation to verify.
 
-**Status:** RESOLVED 2026-11-10.
+**Status:** RESOLVED 2026-11-12 — taxonomy evidenced and per-chain forms tabulated in §15; no draft code surface for history-based reselection. Re-opens only on a cited further item from M13 F20.
 
-**Operational restriction:** Never derive a TON address from the mnemonic without naming all five convention elements (contract/version, derivation convention, workchain, network presentation and wallet/subwallet ID). Do not substitute the draft wallet ID `0` or the address encoding convention from the watch-only address list.
-
-**Blocks writing completion:** No.
-
-**Clearance condition:** Met 2026-11-10, the re-check evidence above confirms the convention and its cross-implementation agreement.
-
-**Gate/source links:** Re-checked register: M22 F32, M25 F11 and M03 F21; T19 first-hand re-check 2026-11-12, `muse-vm`, at `981d0ba`.
-
-### M-14 — ETH watch-only derivation requires a private key and does not use the wallet key
-
-**Question/risk:** For ETH, `make_wallet.py` derives the address from the seed phrase with `bip_utils` instead of using the `eth_key` from `derive.js`. The generated ETH key is therefore never used for address derivation or signing; this is by design, as the seed file format was designed for `derive.js` and `bip_utils`.
-
-**Affected sections:** §8 and §16.
-
-**Evidence or uncertainty:** M03 F10 records that `derive.js` derives ETH addresses from the mnemonic using Trust Wallet Core. M19 F07 records that `make_wallet.py` stores a generated `eth_key` while deriving the ETH address from the seed with `bip_utils`. The `eth_key` in the seed file is not used for address derivation or signing in the derivation tools. The re-check (2026-11-12, `muse-vm`, at `981d0ba`) confirms that `test/test_keys.py` (the unit test now in `tools/hdwallet-gen/tests/test_keys.py`) loads the test fixture `test.json` and derives the ETH address from its `mnemonic` using `bip_utils`, not from the stored `eth_key`.
-
-**Status:** OPEN by design. This is not a defect: `derive.js` and `bip_utils` agree on the ETH address.
-
-**Operational restriction:** Do not claim that the generated ETH key is used for derivation or signing in the derivation tools.
+**Operational restriction:** Teach all three forms. Use an independently verified address-book entry, never an address copied from history. Compare the whole address, including for the actual transfer after a test. A test transfer validates nothing beyond that payment.
 
 **Blocks writing completion:** No.
 
-**Clearance condition:** No fix is needed. The design constraint is recorded in the affected sections, the ETH address agreement between `derive.js` and `bip_utils` is verified, and the re-check evidence above confirms the separation.
+**Clearance condition:** Met 2026-11-12 — the taxonomy prose is evidenced (§15, §2) and the per-chain mechanisms, address representation and test-transfer limits are tabulated in §15. No code fix was possible or needed: neither starter renders history or selects recipients from it.
 
-**Gate/source links:** Re-checked register: M03 F10 and M19 F07; re-check 2026-11-12, `muse-vm`, at `981d0ba`.
+**Gate/source links:** Register addendum, 2026-11-09 — M15 F1; M13 F07; M13 F20 open items; §15 per-chain table added 2026-11-12; Web `apps/web/src/screens/transaction-history.tsx` and Android `ManagementScreens.kt` empty-state history screens (no history-based recipient selection).
 
-### M-15 — No independent security audit of the derivation code exists (owner decision, 2026-11-13)
+### M-13 — TON confirmation threshold (decided 2026-11-10)
 
-**Question/risk:** The derivation code has no independent security audit. The absence is a standing disclosure, not a passing grade.
+**Question/risk:** No TON confirmation/finality threshold exists in any guide. Inventing one would present an unverified settlement claim for real funds.
 
-**Affected sections:** §8 and §16.
+**Affected sections:** §12, §14.
 
-**Evidence or uncertainty:** This row is now closed by an owner decision dated 2026-11-13. The owner accepted the Sol R02 re-audit in place of an Astra audit. The closure is conditional on residuals listed below. Sol's re-audit verdict (M35 re-check addendum): R02 re-audit pass, with the original audit R01 by Sol (not Astra) recorded as `audit-09-Sol`. R02's scope is the updated docs (including the re-check addendum itself) and code at `2b66177`, and its verdict is based on a re-audit of the original findings (including the 3-day-old fix at `2b66177`) plus the R01 report and audit files. [M35 re-check addendum (local working file), S01-S02 and M14 F6; R02 report: `~/workspace/bawa-docs-rewrite/prog-2/lanes/r02/REPORT.md`]
+**Evidence or uncertainty:** M30 O1 reports that a grep for TON confirmation statements found nothing: ‘NOT this slice’s to invent — it is open item O1’. M24 J21 records retained thresholds of BTC 6 / ETH 12 / TRX 19 / TON 1 masterchain seqno, but explicitly qualifies them: ‘confirmation policy ≠ finality guarantee; cited mainnet history required (none supplied — documentary gap)’. That retained list does not clear the missing TON threshold or establish its finality meaning. TON Docs verification 2026-11-10 (checked first-hand), https://docs.ton.org/applications/payments/overview: ‘Payment Processing on TON, Overview Guide’, ‘TON achieves transaction finality after a single masterchain block confirmation, typically within 1 second. Once a transaction from a shardchain appears in a masterchain block, it becomes irreversible’; ‘TON Messages and Transactions Overview’ — ‘a transaction becomes final when the first masterchain block references it’. The documentary gap on the threshold’s finality meaning is closed; the remaining gap is exercising the check in the authorised small-amount rehearsal (M-35).
 
-**Status:** CLOSED by owner decision, 2026-11-13.
+**Status:** RESOLVED 2026-11-10 — the user approved the recommended threshold (1 masterchain seqno after inclusion, with the outgoing-message outcome checked) and the proposed §12/§14 wording; the TON Docs check in Evidence confirms the threshold’s finality meaning.
 
-**Operational restriction:** Residuals from R02 (recorded 2026-11-13):
+**Operational restriction:** None remaining for §12/§14 threshold prose. The threshold is stated per the approved wording. The check itself remains manual until TON confirmation tracking is implemented (M-25 F18).
 
-- No independent security audit of the derivation code was performed by Astra (or any other independent party); only an audit of the documentation and derivation tools was performed, so the item was closed by owner decision and not by audit completion.
-- The R02 report covers the updated docs and code at `2b66177`, not the full `main` head `56396a20`; its scope excluded some items (see R02 report).
-- The `test/smoke.test.js` fixes described in the M-01 row (fixes `d2f0960` and `94f60e0`) had not yet been made at `2b66177`; they came later, via the M-01 fixture-oracle lane, and are verified by the M-01 row.
-- The `validateExtendedKey` checksum and private-key guard in `extended-key.js` (M-02 row) was fixed after `2b66177`; it is verified by the M-02 row.
+**Blocks writing completion:** NO — resolved by the 2026-11-10 decision.
 
-**Blocks writing completion:** No.
+**Clearance condition:** Met 2026-11-10 — the user’s approval of the number and wording, plus the TON Docs verification of the threshold’s finality meaning (see Evidence).
 
-**Clearance condition:** The owner decision of 2026-11-13, accepting the Sol R02 re-audit in place of an Astra audit, clears the item as a decision. It does not imply that the derivation code was independently audited by a third party.
+**Gate/source links:** Re-checked register, 9 November 2026: M30 O1; M24 J21; user decision 2026-11-10; TON Docs check 2026-11-10.
 
-**Gate/source links:** Re-checked register: M14 F6 and the R02 report.
+### M-14 — Fee figures are dated baselines, not standing fees
 
-### M-16 — Android draft import/recovery procedure and UI mismatch
-
-**Question/risk:** The Android draft's import and recovery procedure has six structural defects: import creates a new wallet before validation, the passcode path is unsafe, the mnemonic input is insecure, recovery of a failed wallet is unclear, deletion is unclear, and no import success criteria exist. The draft UI's confirmation flow does not satisfy the backup gate.
-
-**Affected section:** §10.
-
-**Evidence or uncertainty:** T08 evidence, 2026-11-12 (Muse-drafted; both Astra drafting attempts 600s-killed, see T08 RUN-LOG.jsonl): the `Recovery.kt`, `ImportUiState` and main.js:502/main.js:526 locations behind these gaps name local-only draft files that exist in no repository revision (`git ls-tree 56396a20` for `Recovery.kt` and `git log --all` for `ImportUiState` are both empty). The new §13.0 diagram marks all such draft claims DOCUMENTED_NOT_TESTED from this repo. The gaps themselves are unchanged.
-
-T19 first-hand re-checks (2026-11-12, `muse-vm`) confirm that §10's full ordered re-entry requirement is satisfied by the current draft for Web import, with the Web draft's 24-word re-entry requirement retained (main.js:526 in the current Web draft, see M16-F28); the Android draft's 3-word quiz is flagged as insufficient. T19 confirms, at `981d0ba`, that `test/smoke.test.js` proves that `make_wallet.py` creates the encrypted bundle atomically and verifies the decryption round trip (4/4).
-
-**Status:** RESOLVED 2026-11-12, with carve-outs. The 24-word full re-entry requirement for Web import is confirmed in the guide; the Android draft's 3-word quiz is flagged as insufficient and remains open (Doc 3 OI-071); the main.js:529 `setBackupConfirmed` issue is also flagged as open. The rest of M-16 is resolved.
-
-**Operational restriction:** The Android draft's 3-word quiz is insufficient; full ordered re-entry of all 24 words is required. The main.js:529 `setBackupConfirmed` issue is open. Other findings in this row are resolved.
-
-**Blocks writing completion:** No.
-
-**Clearance condition:** Met 2026-11-12 for the Web import full re-entry requirement (see Evidence). The Android 3-word quiz and main.js:529 `setBackupConfirmed` carve-outs are not cleared and remain open under Doc 3 OI-071.
-
-**Gate/source links:** Re-checked register: M16 F22–F29 and F28/F47; Doc 3 counterpart: OI-071.
-
-### M-17 — BIP-39 passphrase handling is incomplete in the Android draft
-
-**Question/risk:** The Android draft has no BIP-39 passphrase policy: it offers no passphrase field, stores no passphrase or policy, records no non-empty-passphrase recovery rule, and offers no passphrase change or rotation procedure. Its mnemonic handling never mentions BIP-39 passphrase support, and its error text misleads users who are recovering with a non-empty passphrase.
-
-**Affected section:** §10.
-
-**Evidence or uncertainty:** T08 evidence, 2026-11-12 (Muse-drafted; both Astra drafting attempts 600s-killed, see T08 RUN-LOG.jsonl): the `Mnemonic.kt`, `ImportUiState` and `Recovery.kt` locations behind these gaps name local-only draft files that exist in no repository revision. The new §13.0 diagram marks all such draft claims DOCUMENTED_NOT_TESTED from this repo. The gaps themselves are unchanged. T19 first-hand re-checks (2026-11-12, `muse-vm`) confirm that §10 now carries the full BIP-39 passphrase policy: record it, apply it, never substitute the backup-decryption password, and never claim the wallet is recovered with a blank passphrase.
-
-**Status:** OPEN.
-
-**Operational restriction:** Section 10 must not imply that the Android draft has passphrase support it lacks. The BIP-39 passphrase policy must be recorded separately from the backup-decryption password and applied during recovery.
-
-**Blocks writing completion:** No.
-
-**Clearance condition:** Unmet. Still required: a passphrase field and a stored passphrase or policy in the Android draft, a non-empty-passphrase recovery rule, a passphrase-change or rotation procedure, and corrected error text for non-empty-passphrase recovery.
-
-**Gate/source links:** Re-checked register: M16 F22–F29 and M25 F09–F10.
-
-### M-18 — Blockscout API does not return the data needed for BTC wallet tracking
-
-**Question/risk:** Blockscout's API does not return BTC wallet tracking data: the balance endpoint returns `null`, and `BlockscoutClient` cannot resolve a plain BTC address, an xpub or a zpub, because it does not build UTXO URLs.
-
-**Affected sections:** §11 and §12.
-
-**Evidence or uncertainty:** M19 F05 records the Blockscout API failure. Read-only live re-check, 2026-11-12 about 08:00 UTC, on `muse-vm` (T01 lane): a Blockscout `api/v2/addresses/` query for the fixture BTC address returned HTTP 200 with `balance: null`, `transaction_count: 0` and `is_contract: false` (no BTC balance returned; no BTC address information). For Blockstream's `api/address/` and mempool.space's `api/address/` endpoints, the same fixture address returned `chain_stats: { funded_txo_sum: 20000, spent_txo_sum: 20000, tx_count: 1 }` with a 2025-06-24 activity timestamp, so the check is live. **T32 evidence (2026-11-12, `muse-vm`):** the replacement procedure is corroborated by a second live pair of checks. `docs/mainnet/evidence/t32-probe-2026-11-12.json` records, for the BTC fixture address: Blockstream `api/address/` returns HTTP 200 with `chain_stats.funded_txo_sum` 20000 and `spent_txo_sum` 20000, and mempool.space `api/address/` returns HTTP 200 with the same sums and `mempool_stats` of zeros. Both are correct, with `chain_stats` `funded_txo_sum` and `spent_txo_sum` recorded as required.
-
-**Status:** RESOLVED 2026-11-12, the Blockscout replacement procedure is done (Blockstream + mempool.space both verified live, Blockscout confirmed `balance: null`).
-
-**Operational restriction:** Blockscout must not be used for BTC wallet tracking. The replacement procedure uses Blockstream and mempool.space; both must return the same chain stats before the balance is accepted.
-
-**Blocks writing completion:** No.
-
-**Clearance condition:** Met 2026-11-12, the Blockscout failure and the Blockstream and mempool.space replacement procedure are both verified live (see Evidence).
-
-**Gate/source links:** Register addendum, 2026-11-09, M19 F05; T01 live re-check 2026-11-12 ~08:00 UTC (lane evidence/m18-*.json).
-
-### M-19 — BTC fee-estimate provider labels are unverified
-
-**Question/risk:** The BTC fee-estimate provider labels are unverified: mempool.space and blockstream.info are not yet labelled as distinct providers with distinct units, and the blockstream `fee-estimates` unit label is unverified against a live decoded transaction.
+**Question/risk:** The 2026-11-09 fee baselines go stale. Presenting them as current prices can overcharge or undercharge real sends.
 
 **Affected section:** §14.
 
-**Evidence or uncertainty:** M07 F3 records the provider labels as unverified. The 2026-11-12 re-check (T01 lane) records that the primary Esplora API documentation states `GET /fee-estimates` returns estimated feerates in sat/vB, not BTC/kB. The guide's old "0.972 BTC/kB (about 97 sat/vB)" incorrectly used ×100 instead of ×100,000. Correct reading for 2026-11-09: blockstream "1" 0.972 sat/vB versus mempool.space fastestFee 3 sat/vB (3.1×, not 32×). Live re-check, 2026-11-12 about 07:59 UTC, muse-vm: mempool fastestFee 2 sat/vB; blockstream "1" 2.004 sat/vB, agreement within 0.2%. Section 14 now contains the corrected table and live re-check. **T32 evidence (2026-11-12, `muse-vm`):** a later same-time pair still disagrees (mempool 4 vs blockstream 2.005 sat/vB); `tools/mainnet-fees/fees.mjs` fails closed on it (see `docs/mainnet/evidence/t32-smoke-2026-11-12c.json`). This does not re-open the row: the unit question stays resolved; disagreeing pairs are handled by the standing rule (show both sources; pause signing on a material unexplained disagreement).
+**Evidence or uncertainty:** M12 records the following baselines. Every figure below is dated **2026-11-09, approximately 11:54–11:57 UTC**, not a current quote:
 
-**Status:** RESOLVED 2026-11-12, the unit label is resolved (sat/vB, not BTC/kB) and the corrected table is in §14. The underlying 2026-11-09 model difference remains unexplained and is not blocking.
+- BTC, at 141 vB: 423 sats ≈ $0.31 fast; 141 sats ≈ $0.10 patient.
+- ETH: 0.00000311 ETH ≈ $0.007.
+- TRX: $0 in quota; 0.265 TRX ≈ $0.084 out of quota. USDT: 6.43 TRX ≈ $2.04.
+- TON: 0.00012 TON for a deployed wallet; 0.00073 TON for a first send.
 
-**Operational restriction:** Never quote one fee source alone. Show both sources with the check time, raw values and stated units, and flag the disagreement without resolving it. Re-check both sources at send time.
+M12 also records gaps G1–G10 with check procedures. Arithmetic re-verified 2026-11-12 (T07): the 141 vB totals (423/141 sats), the ETH conversions (21,000 × 0.148 gwei = 3,108 gwei; 21,000 × 0.276704742 gwei ≈ 0.0000058108 ETH) and the TRX conversion (64,285 × 100 SUN = 6.4285 TRX) all reproduce from the stated inputs. Status stays OPEN (standing dating rule).
+
+**Status:** OPEN — by design: baselines always date.
+
+**Operational restriction:** Date every figure. Teach readers to check the on-screen fee at send time. Never present a baseline as a standing fee.
 
 **Blocks writing completion:** No.
 
-**Clearance condition:** Met 2026-11-12, the primary Esplora API documentation plus the live re-check at 2026-11-12 ~07:59 UTC resolve the unit label (see Evidence). The standing rule is retained: show both sources with check time; pause signing on a material unexplained disagreement.
+**Clearance condition:** None. This row stays OPEN as a standing dating rule; §14 must carry the rule, not claim clearance.
 
-**Gate/source links:** Register addendum, 2026-11-09, M07 F3; [mempool.space recommended fees](https://mempool.space/api/v1/fees/recommended); [blockstream.info fee estimates](https://blockstream.info/api/fee-estimates); [Esplora API, GET /fee-estimates returns sat/vB](https://github.com/Blockstream/esplora/blob/HEAD/API.md); T01 live re-check 2026-11-12 ~07:59 UTC (lane evidence/m19-*.json).
+**Gate/source links:** Re-checked register, 9 November 2026: M12, including gaps G1–G10 and their check procedures.
 
-### M-20 — TRON energy estimation: the Android guide prescribes a method that does not exist on mainnet
+### M-15 — Pre-funding authorisation and independent security review before any real-funds rehearsal
 
-**Question/risk:** The Android guide prescribes a Nile energy-estimation or simulation method that does not exist on TronGrid mainnet. `wallet/estimateenergy` is unsupported there. The only dry-run figure, 8624 energy, came from a `REVERTED` call and must never be quoted as a transfer cost. `fee_limit` is not a universal cap.
+**Question/risk:** A reader may fund a wallet before the gates are closed, or run a rehearsal without approval, loss limits or an independent security review.
 
-**Affected section:** §14.
+**Affected section:** §17.
 
-**Evidence or uncertainty:** M09 F09 records `CONTRACT_VALIDATE_ERROR` with the message "this node does not support estimate energy". A re-test on 2026-11-12 returned the same error on TronGrid mainnet. F10 requires a token-call budget to be derived rather than copying the native example's 1,000,000 SUN. F11 clarifies that the Android guide never names `estimateenergy`: it prescribes "a documented Nile energy-estimation or simulation method". The mainnet method is therefore `triggerconstantcontract`. Successful dry run recorded 2026-11-12 (read-only simulation; no signing, no broadcast, nothing moved): `POST https://api.trongrid.io/wallet/triggerconstantcontract`, contract `TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t`, `transfer(address,uint256)`, owner `4101b9f7b1756add6eb67f9825159577c08e845777` (a holder with 15,395,989,209 USDT units, confirmed by a `balanceOf` constant call), recipient `fa2a47bab7096216a6931cbd2fbad89f907f64b8`, amount 1,000,000 units (1 USDT), calldata `a9059cbb` + 32-byte recipient + 32-byte amount. Response: HTTP 200, `result: {"result": true}`, `energy_used: 64285`, `energy_penalty: 49635`, Transfer log value 1,000,000; ref block 87,932,2xx, timestamp 1794470603234 ms. Caller and recipient are public on-chain addresses from a real mainnet USDT Transfer event (block 87932229, tx `a1886dc3a91cb81c3086059b69e879dd445d7b2fe84a562bb32a709e0270f1b6`), used as simulated caller/recipient only. The penalty is part of the total: base energy 14,650 (TRON docs: "Subtract `energy_penalty` from `energy_used` if you want only the base Energy"; developers.tron.network/docs/set-feelimit). Priced at the live `getEnergyFee` of 100 SUN/unit, the simulated energy is 6,428,500 SUN = 6.4285 TRX if all energy is uncovered; bandwidth is separate. **T32 evidence (2026-11-12, `muse-vm`):** the `triggerconstantcontract` dry-run path is corroborated by a second live call, USDT `balanceOf` view-call dry-run, 4062 energy, 406,200 SUN at 100 SUN/unit, computed by `tools/mainnet-fees/fees.mjs` (see `docs/mainnet/evidence/t32-smoke-2026-11-12c.json`). This is a view-call dry-run, not a token-transfer estimate, and does not change the row status: the dry-run branch of the clearance condition stays met by the transfer simulation above.
+**Evidence or uncertainty:**
+
+- M21 J-8 adds a pre-funding authorisation gate after gate 6: complete gates 1–6 unfunded first, record owner-approved loss limits, and permit only a bounded mainnet canary with fresh keys.
+- M27 states the hard rule that a small amount does not bypass the independent-security-review gate, citing docs/14 L411/L439. That gate sits before rung 3, not merely before sending.
+- M24 K14 adds a gate for mainnet small-amount rehearsal evidence. M24 K17 specifies ten conjunctive gates. M24 K08 marks the mandatory security-review gate BLOCKED.
+
+**Status:** CLOSED (owner, 2026-11-13).
+
+**Review 2026-11-12 (T04):** re-verified — §17 still records the independent-security-review gate as unperformed and sitting before rung 3 (before any small mainnet receive); the external review gate is OPEN in `docs/16`; no owner-approved loss limits and no rehearsal authorisation are recorded. Closure awaits T50 (Workstream 4 AI-led separate-context Astra security review) acceptance. This row stays OPEN.
+
+**Verification note (2026-11-13, E01 — R02 re-audit evidence):** the separate-context AI-led re-audit is complete: clean-context lane R02 audited snapshot `3cfd5d2` (all 10 areas), pass-1 findings R-01–R-38 all confirmed fixed or verified, and 11 new findings (F01, F02, F03, F04, F05, F06, F08, F09, F10, F11, F12 — numbering skips F07; R02's '12' is a miscount, verified first-hand by E01: no F07 exists in R02/REPORT.md or R02/RUN-LOG.jsonl) all fixed and re-audited twice (round 1: 9 ADDRESSED, 2 PARTIAL F04/F06; round 2: both ADDRESSED), merged as `e324130`. Verified at the tip: Python 200 OK, tools 217 ok, web vitest 144/144, gates 15/15 PASS, test:all exit 0. Evidence: `E01-REPORT.md` (lane E01 acceptance package) and `R02/REPORT.md`. Material caveat: R02 used Sol (gpt-6.1-sol) under the owner's 2026-11-12 order, not Astra as this row names — accepting the evidence means accepting Sol's re-audit in place of an Astra audit. Residuals (TOCTOU/local-trust boundary, vendored-vs-pin diff open, no hydration-specific regression test, xpub-only test gap, ecdsa PYSEC-2026-1325 with no fix) are listed in the package. **Closure (owner, 2026-11-13):** the owner accepted Sol's (gpt-6.1-sol, API 2) fresh-context re-audit (lane R02) as the evidence for this row, in place of the separate-context Astra audit the row names. R02 audited snapshot `3cfd5d2` (all 10 areas); pass-1 findings R-01–R-38 all confirmed fixed or verified; 11 new findings (F01, F02, F03, F04, F05, F06, F08, F09, F10, F11, F12 — numbering skips F07) all fixed and re-audit-ed twice (round 1: 9 ADDRESSED, 2 PARTIAL F04/F06; round 2: both ADDRESSED), merged as `e324130`. Evidence: `E01-REPORT.md` and `R02/REPORT.md`. Residuals (TOCTOU/local-trust boundary, vendored-vs-pin diff open, no hydration-specific regression test, xpub-only test gap, ecdsa PYSEC-2026-1325 with no fix) are recorded and remain open as stated risks. Closure covers the review gate only; it does not authorise funding, rehearsal, or any real-funds use, which still need separate explicit owner approval.
+
+**Reviewer (AI-only, owner, 2026-11-11):** By owner decision of 2026-11-11, M-15's security review is AI-only: a separate-context Astra (gpt-6-astra, max reasoning) audit of a clean snapshot covering lanes T40–T49, with all actionable findings to be fixed and the corrected code to be re-audited. The separate-context audit is still pending. (Superseded — the owner accepted Sol's R02 re-audit in place of that audit on 2026-11-13; see the verification note above.) Astra also authored the implementation, so this is a second-pass review by the same model, not a fully independent audit. No human reviewer is sought, recommended, engaged or awaited. Opus was dropped by owner decision on 2026-11-10. An earlier Astra second-pass review was delivered with 44 findings (0 Critical, 5 High, 29 Medium and 10 Low), all fixed at commit `981d0ba`; that review is not the pending separate-context audit.
+
+**Operational restriction:** No funding until gates 1–6 are complete unfunded, loss limits are recorded and owner-approved, and the independent security review has taken place. Rehearsals require separate authorisation, must be bounded, and must use fresh disposable accounts.
+
+**Blocks writing completion:** No — §17 must include the gate. The gate blocks release, not writing. Writing completion means prose done and checked; it does not authorise real-fund use.
+
+**Clearance condition (superseded by the 2026-11-13 closure in the verification note above):** M-15 remained OPEN until the separate-context audit was complete, all actionable findings had been addressed, the corrected code had been re-audited, and the review evidence had been documented and accepted by the owner; only the owner could close it. No funding is permitted until gates 1–6 have been completed unfunded, loss limits have been recorded and owner-approved, and the separate-context review has taken place. Rehearsals require separate authorisation, must be bounded and must use fresh disposable accounts. The docs/16 gate must be cleared, with recorded approval with caps, plus executed rehearsal evidence.
+
+**Gate/source links:** Re-checked register, 9 November 2026: M21 J-8; M27; M24 K14, K17 and K08. [Repository docs at 56396a20](https://github.com/Pr3eve6ti2o/bawa/tree/56396a20/docs): docs/14 L411/L439; docs/16 independent-security-review gate, OPEN.
+
+### M-16 — README §13 overclaim, backup-gate contradictions and forgotten vault passphrase escapes
+
+**Question/risk:** A reader may repeat the README’s ‘no funds = never sent’ inference or its unqualified empty BIP-39 passphrase fallback, then abandon the correct wallet or re-fund a guess. A silently confirmed import conceals that the backup gate never occurred. An undocumented app-data clear can destroy the only vault.
+
+**Affected sections:** §10, §18.
+
+**Evidence or uncertainty:**
+
+- M16 F45 identifies the README §13 (README.md:952-1013 at 56396a20) overclaim and the unqualified assumption of an empty BIP-39 passphrase.
+- M16 F47 records that Web import skips the backup gate, while Android uses a 3-word quiz rather than the required 24-word re-entry. These are funding-gate defects, not UX differences.
+- M16 F22–F23 records that Web deletion requires the vault passphrase and Android import refuses while a bundle exists. The only escapes identified are undocumented out-of-app clears.
+- M16 F24 records the silent typo-wallet risk when the BIP-39 passphrase is forgotten.
+- M16 F42 supplies the required synthesis for §10: a 12-step ordered procedure with hard stops.
+
+**Status:** RESOLVED 2026-11-12 — §10 prose now follows M16 F42's 12-step order; Android deletion prerequisites established; README §13 corrected per M16 F45 (see Evidence). Carve-outs, still open: the Web import backup-gate skip and the Android 3-word quiz remain draft code defects (Doc 3 OI-071); this row's prose clearance does not clear them.
+
+**Operational restriction:** Do not repeat the conclusions of README §13 (README.md:952-1013 at 56396a20) without qualification. Require the recorded BIP-39 passphrase policy, not an automatic empty BIP-39 passphrase fallback. Separate address reproduction, current balance, transaction history and address discovery. Do not equate `setBackupConfirmed` or quiz success with complete recovery verification. Repeat complete recovery-material verification immediately before destructive reset instructions.
+
+**Blocks writing completion:** No.
+
+**Clearance condition:** §10 prose follows M16 F42’s 12-step order, and the Android deletion prerequisites are established during guide writing. M16 explicitly warns not to copy the Web deletion rule across to Android. Met 2026-11-12 (T04): §10 "Recovery procedure" is now the 12-step F42 order with per-step hard stops; §10 carries the Android deletion prerequisites (no passphrase requirement evidenced, authorisation unimplemented, inventory coverage unverified, import refuses while a bundle exists); README §13 "Wallet looks empty after restore" corrected per M16 F45.
+
+**Gate/source links:** Re-checked register, 9 November 2026: M16 F45, F47, F22–F23, F24 and F42. [Repository at 56396a20](https://github.com/Pr3eve6ti2o/bawa/tree/56396a20): README §13 (README.md:952-1013 at 56396a20).
+
+### M-17 — Faucet links have no mainnet equivalent; stale testnet endpoints pass connectivity checks
+
+**Question/risk:** A reader may follow a testnet faucet or a stale testnet endpoint into a mainnet workflow, mistaking HTTP 200 for proof of network selection.
+
+**Affected sections:** §11, §4.
+
+**Evidence or uncertainty:** M11 identifies both faucet URLs — `nileex.io/join/get` and `mempool.space/testnet4/faucet` — as having no mainnet equivalent: delete them, do not replace them. M11 also found all the testnet endpoints still live, so a stale testnet URL can pass a superficial connectivity check while directing the reader to the wrong network. M07 F4 documents the testnet3 trap: an endpoint can serve plausible block data while serving the wrong chain. Re-verification 2026-11-12 (T07): the §11 endpoint table was re-run live — Tronscan DNS now resolves, Trongrid JSON-RPC answers, and `btc.com` now returns HTTP 307 (it stays outside the endpoint table). Status stays OPEN; the row belongs to T04.
 
 **Status:** OPEN.
 
-**Operational restriction:** Teach the `triggerconstantcontract` dry-run procedure. Convert a successful energy estimate to SUN using the live energy rate, assess bandwidth separately, and choose an explicitly approved `fee_limit` above the priced estimate. A dry run is a simulation, not a broadcast or a measured transaction fee. Successful-transfer energy as an all-in cost remains `UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL` under H-04.
+**Verification 2026-11-12 (T04):** grep of Doc 4 finds both faucet URLs only as §11 "Delete, without replacement" items and prose; no usable faucet link remains in this guide. Still blocked on the clearance condition below (M-20/OI-098 endpoint-identity re-verification).
+
+**Operational restriction:** Delete both faucet links and their dependent steps. Do not invent replacement funding endpoints. Teach endpoint-identity checks using genesis/chain-ID evidence, never network identification by URL shape alone. HTTP 200 is not proof of network selection.
 
 **Blocks writing completion:** No.
 
-**Clearance condition:** A successful dry-run energy estimate for a token transfer on mainnet, recorded with the exact procedure, or the small-amount rehearsal under H-04. Any status change must cite the qualifying record.
+**Clearance condition:** The §11 endpoint table carries dated live re-verification; see M-20/OI-098.
 
-**Gate/source links:** Register addendum, 2026-11-09, M09 F09–F11 and the H-04 small-amount rehearsal gate. Dry-run evidence 2026-11-12: TronGrid `wallet/triggerconstantcontract`, `wallet/getchainparameters` and the `wallet/estimateenergy` re-test (T02 lane evidence); developers.tron.network/docs/set-feelimit (`energy_used` / `energy_penalty`) and /docs/resource-model.
+**Gate/source links:** Re-checked register, 9 November 2026: M11; M07 F4; M-20/OI-098.
 
-### M-21 — OI-093: the Trust Wallet Core pin is 4.8.4; 4.9.2 is a GitHub prerelease
+### M-18 — Etherscan V1 is dead unauthenticated; Etherscan pages are bot-protected
 
-**Question/risk:** The Trust Wallet Core pin is 4.8.4, but 4.9.2 is the npm `latest` and a GitHub prerelease. A version-qualified dependency that is a prerelease, not a stable release, risks mainnet behaviour differing from the pinned version's.
+**Question/risk:** The guide’s Etherscan citations at docs/06:287 and docs/06:731 point at a dead endpoint. A reader following them receives an application-level error despite HTTP 200.
 
-**Affected sections:** §6 and §19.
+**Affected sections:** §11, §12.
 
-**Evidence or uncertainty:** M05 F7 records the pin and candidate. The current pin is 4.9.3, upgraded 2026-11-13 (M-21, E02). The 4.9.2 tag is a GitHub prerelease; do not use it as evidence for the pinned version's behaviour. The 4.9.1 stable tag, SHA-1 `18e563fce2111a6fa5ad372cabeb83e6ed0998f0`, was the latest stable at the baseline.
+**Evidence or uncertainty:** M18 F10 records a live check on 2026-11-09: `api.etherscan.io/api?module=proxy&action=eth_blockNumber` returned HTTP 200 with the reported body `{"status":"0","message":"NOTOK","result":"You are using a deprecated V1 endpoint, switch to Etherscan API V2…"}`. V2 requires an API key and was not tested live in that slice.
 
-**Status:** RESOLVED 2026-11-12, pin upgraded to 4.9.3 on 2026-11-13 (M-21, E02). R08 qualification: the pin is qualified by the re-verification checklist in §19.
+M11 records HTTP 403 responses on Etherscan pages due to bot protection and says the guide must not use Etherscan as a verification command. M08 also records HTTP 403 on the Etherscan USDC page. Re-verification 2026-11-12 (T07): the V1 failure was reproduced (HTTP 200, `status 0`/`NOTOK`, deprecation text) via the account `txlist` call, and Etherscan pages still return HTTP 403. V2 remains untested live; status stays OPEN.
 
-**Operational restriction:** Use the recorded pin 4.9.3. Do not use 4.9.2, a GitHub prerelease, as evidence for the pinned version's behaviour. A candidate is not a pin; no version is qualified for mainnet until it passes the promotion checks.
+**Replacement explorer, live-tested 2026-11-12 (T04, two egresses):** Blockscout `GET https://eth.blockscout.com/api/v2/addresses/0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7/transactions` (bare URL; `?limit=1` and `?page_size=1` both return HTTP 422 "Unexpected field") returns HTTP 200 with 48 items for the fixture address; the first item is a successful transfer to the fixture address. The address endpoint for the same fixture returns HTTP 200 with `coin_balance: "0"` and `has_token_transfers: true`. §12 now cites Blockscout as the ETH history route.
 
-**Blocks writing completion:** No.
+**Etherscan V2, checked 2026-11-12 (T04):** documented route `https://api.etherscan.io/v2/api` with `chainid=1` and an API key (`docs.etherscan.io/make-your-first-call`, updated 2026-11-04: "You need an API key first"); V1 fully deprecated 2025-08-15. A keyless V2 probe from both egresses returned HTTP 200 with `{"status":"0","message":"NOTOK","result":"Missing/Invalid API Key"}`, confirming the endpoint shape and the key requirement live. No authenticated V2 history lookup was run (no key held): V2 remains untested end-to-end. In this guide V1 appears only as the labelled §12 failure demonstration, not as a working route; the `docs/06:287/731` citations refer to the M18 research slice.
 
-**Clearance condition:** Met 2026-11-12, the pin is recorded and qualified by the §19 re-verification checklist; the upgrade to 4.9.3 was applied 2026-11-13 (M-21, E02).
+**Status:** RESOLVED 2026-11-12 — replacement-explorer branch: Blockscout history route live-tested with dated verification. Etherscan V2 remains untested with a key (limitation, not a blocker).
 
-**Gate/source links:** Re-checked register: M05 F7; §19 pins and candidates.
-
-### M-22 — Android draft TON wallet-ID false metadata
-
-**Question/risk:** The Android draft records a TON wallet ID it never used: `0` instead of `698983191`. Restoring with that false metadata opens an empty account. A user who believes the wallet is empty may then destroy the only recovery-phrase copy, escalating the wrong-account result into permanent loss.
-
-**Affected sections:** §10, §13 and §21.
-
-**Evidence or uncertainty:** First-hand T09 checks on 2026-11-12 at `981d0ba` found that the named Android draft code (`TonConfig.validate`, Create `walletIdText "0"`, Import `0L`) does not exist in the repository. Grep finds no `walletId`/`TonConfig` outside the guides; `apps/android` is a watch-only starter with no TON derivation. Guide prose already pins V4 R2 with wallet ID 698983191. The triple-versus-address consistency check is now implemented and passing: `test/fixture-oracle.py` re-derives the TON fixture address from the published mnemonic using independent `bip_utils` and asserts that it equals `UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn`. `wallet-core 4.8.4` independently reproduces the same address. `tools/hdwallet-gen/generate.js` now includes a `vec_ton` regression check asserting that fixture address. Since this lane's base, T18 added `tools/hdwallet-gen/derive-ton.js`, which derives the same triple (V4 R2, wallet ID 698983191, workchain 0) and was independently cross-checked with `@ton/ton 16.3.0`.
-
-T08 evidence, 2026-11-12 (Muse-drafted; both Astra drafting attempts 600s-killed, see T08 RUN-LOG.jsonl): the new §13.0 diagram pins the TON triple `(v4r2, 698983191, 0)` and labels the draft `0` as wrong. The main.js:502/main.js:526 locations name a local-only draft file absent from every repository revision. The defect itself is unchanged.
-
-**Status:** OPEN.
-
-**Operational restriction:** Do not treat fixture consistency as cross-wallet recovery evidence or claim that TON cross-wallet recovery is verified.
-
-**Blocks writing completion:** No, the affected sections can be written with the correction. Cross-wallet compatibility stays open.
-
-**Clearance condition:** Three of four clearance elements met. The exact remaining blocker is cross-wallet recovery evidence for M23 F36 and M22 F44. This remains unverified: no external wallet is available in this environment, and no such recovery result is claimed.
-
-**Gate/source links:** Re-checked register: M25 F11, M22 F32, M10 F7 and M03 F21; unverified cross-wallet recovery gates: M23 F36 and M22 F44.
-
-### M-23 — TON cross-wallet recovery is unverified
-
-**Question/risk:** TON cross-wallet recovery is unverified: no external wallet is available in this environment, and no such recovery result is claimed. The same mnemonic yields different addresses under other TON conventions, so fixture consistency does not prove that an external wallet recovers the same address.
-
-**Affected sections:** §8, §10 and §13.
-
-**Evidence or uncertainty:** The TON fixture address is reproduced by independent `bip_utils`, by `wallet-core 4.8.4` and by `derive-ton.js` cross-checked with `@ton/ton 16.3.0`. None of these is an external wallet recovery. No external wallet recovery has been performed or claimed.
-
-**Status:** OPEN.
-
-**Operational restriction:** Do not claim that TON cross-wallet recovery is verified. Fixture consistency is not cross-wallet recovery evidence.
+**Operational restriction:** Do not cite Etherscan V1. Do not use Etherscan pages as a verification command without a live-tested route.
 
 **Blocks writing completion:** No.
 
-**Clearance condition:** A recovery of the recorded TON address in an external wallet, performed with the recorded convention and recorded as evidence, or an owner decision to leave the item open as a standing disclosure.
+**Clearance condition:** A live-tested Etherscan V2 route with its API-key requirements stated, or a replacement explorer with dated verification. Met 2026-11-12 (T04) on the replacement-explorer branch: Blockscout history route, `GET https://eth.blockscout.com/api/v2/addresses/0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7/transactions`, HTTP 200, 48 items, verified from two egresses.
 
-**Gate/source links:** Re-checked register: M23 F36 and M22 F44.
+**Gate/source links:** Re-checked register, 9 November 2026: M18 F10; M11; M08. [Repository docs at 56396a20](https://github.com/Pr3eve6ti2o/bawa/tree/56396a20/docs): docs/06:287 and docs/06:731.
 
-### M-24 — OI-096: the `compare.js`/`derive.js` wrong-address defect (resolved 2026-11-10)
+### M-19 — Link library: 4 dead links, 4 links unverified from the VM
 
-**Question/risk:** `compare.js` accepts private extended keys and silently prints wrong addresses with exit status `0`; `derive.js` returns valid-looking addresses for mismatched-chain keys. A superficial pass from the fixed tools could conceal the same defects.
-
-**Affected sections:** §9 and §16.
-
-**Evidence or uncertainty:** Fixed in `d2f0960`, hardened by `94f60e0`. T09 ran `test/fixture-oracle.py` first-hand on `muse-vm` on 2026-11-12, working copy tip `981d0ba`, with `test/fixture-oracle-vectors.json` generated first-hand from `test/smoke.test.js`. The oracle uses independent Python `bip_utils 2.12.2` to derive expected addresses from the published 15-word 'ripple scissors...' vector with an empty passphrase, and black-box tests `tools/hdwallet-gen/derive.js` and `compare.js`. All expected BTC/ETH/TRX addresses matched at indices 0 and 1, and the TON triple check reproduced the recorded fixture address. Private-material, bad-checksum and wrong-chain inputs were rejected with exit 2 and no address output. The wrong-path demonstration showed that a path swap is detectable. `compare.js` passed with fixture keys and failed closed with a private key in the env file. The run passed 21/21 checks; evidence artefacts are the oracle script, fixture vectors and the run's JSON evidence output.
-
-**Status:** RESOLVED 2026-11-10.
-
-**Operational restriction:** OI-096 must not certify its own repair. This independent verification resolves M-24 only; Doc 3 row OI-096 remains open and its closure is separate.
-
-**Blocks writing completion:** No.
-
-**Clearance condition:** Met by the independent fixture-oracle procedure and recorded evidence. Reviewer: T09 lane, on the first-hand run above. Merge acceptance by the fan-out coordinator remains the programme's acceptance gate.
-
-**Gate/source links:** Doc 3 counterpart: OI-096 (ANDROID-GUIDE.md, L5274); re-checked register: M24 K19 and M06 R01; [negative-test source](https://github.com/Pr3eve6ti2o/bawa/blob/56396a20/test/smoke.test.js).
-
-### M-25 — Android draft vault and storage limitations
-
-**Question/risk:** The Android draft has no network column; `onUpgrade` throws; and `listWallets` hardcodes `"testnet"`. A copied vault or database is not a portable backup, because the Keystore key does not survive uninstall or a device move.
-
-**Affected section:** §10.
-
-**Evidence or uncertainty:** M25 F09–F10 identifies the Android limitations: there is no network column; `onUpgrade` throws; and `listWallets` hardcodes `"testnet"`. A copied vault or database is not a portable backup, because the Keystore key does not survive uninstall or a device move. T08 evidence, 2026-11-12 (Muse-drafted; both Astra drafting attempts 600s-killed, see T08 RUN-LOG.jsonl): the named locations behind these gaps are local-only Android draft files that exist in no repository revision. The new §13.0 diagram marks all such draft claims DOCUMENTED_NOT_TESTED from this repo. The gaps themselves are unchanged.
-
-**Status:** OPEN.
-
-**Operational restriction:** Section 10 must describe the Android storage limitations explicitly. A copied vault or database must never be presented as a portable backup.
-
-**Blocks writing completion:** No.
-
-**Clearance condition:** Unmet. Still required: a network column or equivalent network identification, a safe `onUpgrade` path, a `listWallets` that does not hardcode `"testnet"`, and a portable backup procedure that does not depend on the Keystore key surviving uninstall or a device move.
-
-**Gate/source links:** Re-checked register: M25 F09–F10.
-
-### M-26 — Web vault testnet/mainnet sharing (writing-phase)
-
-**Question/risk:** Testnet and mainnet share the web vault, distinguished only by the devnet flag. Changing AAD requires compatible decryption and re-sealing. Changing the database name requires explicit discovery or migration. Neither is a cosmetic rename.
-
-**Affected section:** §10.
-
-**Evidence or uncertainty:** M22 F39 identifies the shared Web identifiers. M19 F-D2 records the need for distinct mainnet identifiers. Decided identifiers (2026-11-12, T01 lane): testnet keeps AAD `bawa-web-vault-v1` and database `bawa-web-wallet`; mainnet uses AAD `bawa-web-vault-v1-mainnet` and database `bawa-web-wallet-mainnet`. Section 10 now describes the limitation and migration requirements: verify independent offline recovery material first, then decrypt with old identifiers, re-seal under new ones, verify decryption and address reproduction, and only then retire the old store.
-
-**Status:** OPEN (writing-phase). The identifiers are decided and the limitation is described; the fixture-only migration demonstration with recoverability verified is still outstanding.
-
-**Operational restriction:** Section 10 must describe the limitation explicitly and specify the requirements for authenticated environment identification, a separate mainnet storage namespace and deliberate handling of existing vaults. The guide must teach independent recoverability before destructive migration.
-
-**Blocks writing completion:** No.
-
-**Clearance condition:** Still required: a fixture-only migration demonstrated with recoverability verified first. That demonstration is blocked: the Web draft code is local-only and not in the repository, and the in-repo Web starter has no vault code at all, so there is nothing in-repo to migrate yet.
-
-**Update note (2026-11-20, docs lane):** the "no vault code at all" claim is now stale: the in-repo web starter has `apps/web/src/wallet/vault.ts`. The fixture-only migration demonstration with recoverability verified is still outstanding; this note does not claim it.
-
-**Gate/source links:** Re-checked register: M22 F39 and M19 F-D2.
-
-### M-27 — Post-update re-verification is incomplete
-
-**Question/risk:** After any update, the re-verification checklist must be re-run before the new tree is trusted. The 2026-11-09 baseline figures are not evidence that an updated tree has passed.
-
-**Affected sections:** §16 and §19.
-
-**Evidence or uncertainty:** M06 and M27 record the re-verification requirement. The checklist is in §19: `npm test` 28/28; `derive.js` 9/9 and `compare.js` 9/9 against independent `bip_utils` re-derivation; decrypt round trip 4/4; differential test byte-identical; and the four published fixtures re-checked exactly. Re-verification 2026-11-12 (T07): at tip `981d0ba`, `npm test` passes 130/130 assertions and `derive.js` matches 3/3 index-0 BTC/ETH/TRX fixture addresses (both exit 0). `differential_test.py` passes BTC+ETH; a `bip_utils` extension passes TRX. TON had no repository derivation tool at `981d0ba`. Policy and tooling are done (2026-11-12); rehearsal evidence remains outstanding.
-
-**Status:** OPEN, narrowed. Policy and tooling are done (2026-11-12); rehearsal evidence remains.
-
-**Operational restriction:** After any update, re-run the recorded suite before trusting the new tree. A fixture mismatch after an update is a hard stop, not a prompt to edit the fixtures.
-
-**Blocks writing completion:** No.
-
-**Clearance condition:** Still required: rehearsal evidence, a re-verification run against the current tip with the checklist recorded as evidence.
-
-**Gate/source links:** Re-checked register: M06 and M27; §19 post-update re-verification.
-
-### M-28 — TRX txid investigation (M17 O5) and replacement procedure
-
-**Question/risk:** TRX has no txid lookup in the old Web draft (tx.js:340), so a transfer shown as pending cannot be reconciled from its txid. A user who resends can pay twice.
-
-**Affected sections:** §12 and §13.
-
-**Evidence or uncertainty:** M17 O5 records the TRX txid investigation. The M17 O5 TRX procedure is done: the read-only demonstrations in the M-04 row verify public lookup access and returned history/status for TRX (TronGrid `wallet/gettransactionbyid` returning the same txID with `contractRet` `SUCCESS`, and the fixture-history query returning 5 transactions). The replacement procedure and its sources are outstanding.
-
-**Status:** OPEN, narrowed. M17 O5 TRX procedure is done; the replacement procedure and sources are outstanding.
-
-**Operational restriction:** Unknown or pending outcomes do not permit resending. Any future sender must preserve the send-time records, use the reconciliation procedure and leave unresolved outcomes unresolved. A fresh replacement transfer must never be composed blindly.
-
-**Blocks writing completion:** No.
-
-**Clearance condition:** Still required: a replacement procedure for TRX txid reconciliation, with its sources recorded.
-
-**Gate/source links:** Re-checked register: M22 F26–F27, M24 I18 and M17 O5; [M-04 row](#m-04--web-draft-reconciliation-gaps-are-double-pay-traps).
-
-### M-29 — Standing rule: no funding of guessed or mismatched addresses
-
-**Question/risk:** A guessed or mismatched address must never be funded to diagnose a mismatch. Checksum validity, decryption success and a balance are not substitutes for reproducing the recorded address.
-
-**Affected sections:** §10, §12, §13 and §18.
-
-**Evidence or uncertainty:** M16-F43 records the rule and the ordered mismatch tree. The rule is applied in §10, §12, §13 and §18: an unresolved mismatch remains a funding stop; do not send a deposit, however small, to choose between candidates or diagnose a mismatch; do not re-fund a guessed address; do not edit the expected original to match the new output.
-
-**Status:** OPEN, standing rule.
-
-**Operational restriction:** The rule applies to every funded attempt. A small spend does not cap the consequences of exposing a funded seed, and does not resolve a mismatch.
-
-**Blocks writing completion:** No.
-
-**Clearance condition:** Standing rule; no clearance condition applies. It is closed only by an owner decision to retire the rule.
-
-**Gate/source links:** Re-checked register: M16-F43.
-
-### M-30 — ETH gas: no independent second RPC source
-
-**Question/risk:** The "independent" ETH RPCs share one upstream. Four listed RPCs returned identical values simultaneously at the same block. No free independent second ETH source was found.
-
-**Affected sections:** §11 and §14.
-
-**Evidence or uncertainty:** Read-only live re-check, 2026-11-12 about 08:03 UTC (T01 lane): four listed RPCs returned identical values simultaneously: block 26,397,537, gasPrice about 0.0488 gwei, identical feeHistory. LlamaRPC still returns HTTP 525; Cloudflare still answers chainId only; authenticated Ankr verification remains blocked pending an API key. **T32 evidence (2026-11-12, `muse-vm`):** the LlamaRPC and Cloudflare retests are now done, and neither yields an independent second source. `docs/mainnet/evidence/t32-probe-2026-11-12.json` records: Cloudflare `eth_feeHistory` returns JSON-RPC error -32603 ("Internal error"); LlamaRPC returns HTTP 525 (SSL handshake failed); drpc and 1rpc return byte-identical values to publicnode at the same block (`oldestBlock 0x192cdd0`, `baseFeePerGas 0x4be5999/0x5473eee`, reward `0xb71b00`), one upstream, not independent corroboration. No free independent second ETH source was found; `tools/mainnet-fees/fees.mjs` live ETH quotes therefore fail closed.
-
-**Status:** OPEN.
-
-**Operational restriction:** Do not present the four listed RPCs as independent sources. Live ETH quotes fail closed until a genuinely independent second source is established with matched-block cross-checks.
-
-**Blocks writing completion:** No.
-
-**Clearance condition:** A genuinely independent second ETH RPC source, verified with matched-block cross-checks, or an owner decision to leave the item open as a standing disclosure. Authenticated Ankr verification remains blocked pending an API key.
-
-**Gate/source links:** Re-checked register: M08 evidence and the M-09 clearance requirements; T32 probe evidence `docs/mainnet/evidence/t32-probe-2026-11-12.json`.
-
-### M-31 — No independent security audit of the derivation code exists (owner decision, 2026-11-13)
-
-**Question/risk:** The derivation code has no independent security audit. The absence is a standing disclosure, not a passing grade.
-
-**Affected sections:** §8 and §16.
-
-**Evidence or uncertainty:** This row is now closed by an owner decision dated 2026-11-13. The owner accepted the Sol R02 re-audit in place of an Astra audit. The closure is conditional on residuals listed below. Sol's re-audit verdict (M35 re-check addendum): R02 re-audit pass, with the original audit R01 by Sol (not Astra) recorded as `audit-09-Sol`. R02's scope is the updated docs (including the re-check addendum itself) and code at `2b66177`, and its verdict is based on a re-audit of the original findings (including the 3-day-old fix at `2b66177`) plus the R01 report and audit files. [M35 re-check addendum (local working file), S01-S02 and M14 F6; R02 report: `~/workspace/bawa-docs-rewrite/prog-2/lanes/r02/REPORT.md`]
-
-**Status:** CLOSED by owner decision, 2026-11-13.
-
-**Operational restriction:** Residuals from R02 (recorded 2026-11-13):
-
-- No independent security audit of the derivation code was performed by Astra (or any other independent party); only an audit of the documentation and derivation tools was performed, so the item was closed by owner decision and not by audit completion.
-- The R02 report covers the updated docs and code at `2b66177`, not the full `main` head `56396a20`; its scope excluded some items (see R02 report).
-- The `test/smoke.test.js` fixes described in the M-01 row (fixes `d2f0960` and `94f60e0`) had not yet been made at `2b66177`; they came later, via the M-01 fixture-oracle lane, and are verified by the M-01 row.
-- The `validateExtendedKey` checksum and private-key guard in `extended-key.js` (M-02 row) was fixed after `2b66177`; it is verified by the M-02 row.
-
-**Blocks writing completion:** No.
-
-**Clearance condition:** The owner decision of 2026-11-13, accepting the Sol R02 re-audit in place of an Astra audit, clears the item as a decision. It does not imply that the derivation code was independently audited by a third party.
-
-**Gate/source links:** Re-checked register: M14 F6 and the R02 report.
-
-### M-32 — Standing discipline: the prohibited tracking phrase
-
-**Question/risk:** The guide must not use the prohibited two-word tracking phrase anywhere. That wording misdescribes the watch-only observation the guide actually teaches, and its presence is a standing disclosure failure.
-
-**Affected sections:** All.
-
-**Evidence or uncertainty:** The prohibited phrase does not appear in this guide. The watch-only observation taught here is address and balance observation with independent transaction evidence, not tracking.
-
-**Status:** OPEN, standing discipline.
-
-**Operational restriction:** No section may use the prohibited phrase or equivalent tracking language for watch-only observation. Any occurrence must be removed before publication.
-
-**Blocks writing completion:** No.
-
-**Clearance condition:** Standing discipline; no clearance condition applies. It is closed only by an owner decision to retire the rule.
-
-**Gate/source links:** Unslop standard; grep count for the prohibited phrase must be 0.
-
-### M-33 — §5 finalisation (resolved 2026-11-10)
-
-**Question/risk:** §5, the clone-and-pin worktree procedure, required finalisation: the in-place detach had to be replaced by the worktree procedure, and the F4 fix had to be applied and evidenced.
-
-**Affected section:** §5.
-
-**Evidence or uncertainty:** The F4 worktree fix was committed at `b3814e0b` (2026-11-10 push). Its local evidence is `~/workspace/bawa-wallet/F4-FIX-RERUN-EVIDENCE.md`. The cross-reference to the F4 treatment in Doc 1 §15 was updated to the worktree procedure in the 2026-11-10 push. Section 5 now contains the full worktree procedure in seven steps, with the forbidden in-place detach marked as a hard stop.
-
-**Status:** RESOLVED 2026-11-10.
-
-**Operational restriction:** Never update by checking a new commit out in place inside the working directory. Re-run the §5 worktree procedure for any agreed update.
-
-**Blocks writing completion:** No.
-
-**Clearance condition:** Met 2026-11-10, the F4 fix is committed and evidenced, and §5 carries the finalised procedure.
-
-**Gate/source links:** Re-checked register: M28 and M-34; F4 evidence `~/workspace/bawa-wallet/F4-FIX-RERUN-EVIDENCE.md`.
-
-### M-34 — Doc 1 §15 cross-reference updated to the worktree procedure (resolved 2026-11-10)
-
-**Question/risk:** The cross-reference to the F4 treatment in Doc 1 §15 pointed at the old in-place pinning procedure instead of the worktree procedure.
-
-**Affected sections:** §5 and §19.
-
-**Evidence or uncertainty:** The cross-reference to the F4 treatment in Doc 1 §15 was updated to the worktree procedure in the 2026-11-10 push (M28; F4 fix; M-34 decided 2026-11-10).
-
-**Status:** RESOLVED 2026-11-10.
-
-**Operational restriction:** Do not carry over the testnet guides' old in-place pinning procedure. Testnet gate outcomes are not mainnet evidence.
-
-**Blocks writing completion:** No.
-
-**Clearance condition:** Met 2026-11-10, the cross-reference was updated in the 2026-11-10 push.
-
-**Gate/source links:** Re-checked register: M28 and the F4 fix.
-
-### M-35 — Small-amount rehearsal: amounts approved for review only, execution NOT authorised
-
-**Question/risk:** A small-amount rehearsal is the route for verifying real-transfer costs and spendability, but no rehearsal has been authorised for execution. Amounts were approved for review only; funding a rehearsal without separate authorisation would be an unauthorised real-fund movement.
-
-**Affected sections:** §10, §13, §14 and §16.
-
-**Evidence or uncertainty:** Amounts approved for review only on 2026-11-10; execution NOT authorised. Currency note, 2026-11-28: the reviewed draft is now at `docs/mainnet/M35-REHEARSAL-PROCEDURE.md` (E04, 2026-11-13); funding was declined on 2026-11-13; the four rehearsal addresses are retired; test credentials are destroyed. The rehearsal stays closed unless separately re-authorised.
-
-**Status:** OPEN.
-
-**Operational restriction:** Do not execute any rehearsal, fund any rehearsal address, or present the rehearsal as authorised. The four rehearsal addresses are retired and must not be funded. Test credentials are destroyed.
-
-**Blocks writing completion:** No.
-
-**Clearance condition:** Separate owner authorisation for execution, with the rehearsal procedure, amounts and addresses recorded as evidence. Until then the item stays closed for execution.
-
-**Gate/source links:** Re-checked register: M35; rehearsal procedure `docs/mainnet/M35-REHEARSAL-PROCEDURE.md` (E04, 2026-11-13).
-
-### M-36 — Link-table re-check before publication
-
-**Question/risk:** A link live at the 2026-11-09 baseline can move. Publication without a re-check risks citing dead or moved destinations.
+**Question/risk:** Doc 4 §20 may cite a dead or unverified URL, sending a reader to the wrong or an unreachable source.
 
 **Affected section:** §20.
 
-**Evidence or uncertainty:** M31 contains the full per-URL evidence table for 210 checked links at the 2026-11-09 baseline. Five links were re-checked on 2026-11-12 (T04, non-VM routes): WCAG 2.2, the CoinsPaid hot-wallet page, the CISA backup PDF and the Keycard Shell product page are LIVE, and the Medium SIM-swap article is LIVE by full-text browser fetch. The 2026-11-09 table is the baseline and is unchanged.
+**Evidence or uncertainty:** M31 records 210 checked URLs:
+
+- 195 `LIVE`, plus 1 `LIVE-VIA-RAW`, 2 `LIVE-via-API`, 1 `LIVE-via-support`, 1 `LIVE-via-registry` and 1 `LIVE POST-only`.
+- 3 `DEAD-404`: the wrong PublicNode hostname, for which the replacement [`ethereum.publicnode.com`](https://ethereum.publicnode.com) was verified; a PyPI template URL; and a Maven registry URL that returns an anonymous 404 by design.
+- 1 `REDIRECT-301`: the bare Blockstream API root, which returns 301 Moved Permanently but is still not a usable endpoint.
+- 3 `UNVERIFIED`: WCAG 2.2, which exists according to W3C search but whose page was VM-blocked; the CoinsPaid hot-wallet page; and the CISA backup PDF.
+- 1 `UNVERIFIED` because the shop was rate-limited: Keycard Shell.
+- 1 `EXISTS-VM-BLOCKED`: the Medium SIM-swap article. Its replacements, the NZ government SIM-swap guide and the cryptowatchdog SIM-swap article, were both `LIVE`.
+
+The audit also records 103 exclusions: 26 testnet, 18 refchain, 40 Android, 7 DevSecOps and 12 other.
+
+**Re-check 2026-11-12 (T04, non-VM routes):** all five previously unverified/VM-blocked links re-checked outside `muse-vm` with destination content verified — WCAG 2.2 (`https://www.w3.org/TR/WCAG22/`, HTTP 200, title "Web Content Accessibility Guidelines (WCAG) 2.2"); CoinsPaid hot-wallet page (`https://coinspaid.com/knowledge-base/hot-wallet-hacks-and-risks/`, HTTP 200, title "Hot Wallet Hacks & Risks: How to Protect Your Crypto Assets | Coinspaid"); CISA backup PDF (`https://www.cisa.gov/sites/default/files/publications/data_backup_options.pdf`, HTTP 200, `application/pdf`, Title "Data Backup Options", authors Paul Ruggiero and Matthew A. Heckathorn); Keycard Shell (`https://keycard.tech/products/keycard-shell`, HTTP 200, title "Keycard Shell – Open-Source Air-Gapped Crypto Hardware Wallet"); Medium SIM-swap article (`https://coinscapture.medium.com/sim-swap-attacks-on-crypto-accounts-how-they-work-and-how-to-prevent-one-245b4c2d3f00`, full article text verified via browser fetch — direct curl returns 403 from both egresses, bot protection; a 403 is inconclusive, never proof of dead). All five are LIVE. From `muse-vm` on the same date: WCAG 200, Keycard 200, CoinsPaid 403, CISA 403 — the VM block persists for CoinsPaid/CISA, which is why the non-VM route is the clearance evidence. §20 verdicts updated with the re-check date; the 2026-11-09 baseline is preserved.
+
+**Status:** RESOLVED 2026-11-12 — recorded non-VM re-check of all five previously unverified/VM-blocked links; §20 verdicts updated. The 2026-11-09 baseline is preserved in §20.
+
+**Operational restriction:** The non-VM re-check is now recorded (2026-11-12); the five links may be cited with the re-check date. The verified replacements (NCSC guide, NZ government SIM-swap guide, cryptowatchdog SIM-swap article) remain valid alternates.
+
+**Blocks writing completion:** No — §20 remains link-only until the re-check lands.
+
+**Clearance condition:** A recorded non-VM re-check of WCAG 2.2, the CoinsPaid hot-wallet page, the CISA backup PDF and the Medium SIM-swap article, plus Keycard Shell. Met 2026-11-12 (T04): all five re-checked from non-VM routes with destination content verified (see Evidence).
+
+**Gate/source links:** Re-checked register (2026-11-09), M-19; M31 for the audit, operator-verified replacement URLs and outstanding network checks.
+
+### M-20 — Proposed Android register rows OI-097–OI-102
+
+**Question/risk:** The Android register lacks rows for rehearsal evidence, endpoint identity, fee reconciliation, scam/adversarial UI evidence, wrong-network signing and review-gate criteria. Without those rows, a release decision has no individually recorded gate for each issue.
+
+**Affected sections:** §21, §17.
+
+**Evidence or uncertainty:** M24 K21–K26 propose the following rows:
+
+- **OI-097 — Mainnet rehearsal evidence:** blocker; a five-step procedure including a QR scan, a BTC change-output spend and a TON V4 R2 deployment check.
+- **OI-098 — Mainnet endpoint-identity table:** blocker.
+- **OI-099 — Mainnet fee reconciliation:** blocker; BTC input minus output, ETH `gasUsed × effectiveGasPrice`, TON message-trace reconciliation, and TRX fee plus bandwidth/resource/activation.
+- **OI-100 — Mainnet scam/adversarial UI evidence:** non-spending gate.
+- **OI-101 — Wrong-network signing threat:** blocker; requires an immutable mainnet profile bound to derivation, decoding, lookup, review, signing and broadcast.
+- **OI-102 — Mainnet review-gate acceptance criteria:** blocker; requires scope, owners, criteria, a result matrix, failure disposition and recorded sign-off.
+
+**2026-11-12 re-check (T10):** the Doc 3 register contained no OI-097–OI-102 rows (it ended at OI-096); the six rows were added by this patch. Limitation: the verbatim M24 K21–K26 text is not in the repository or on the VM — the summaries above are the source. Only the K21→OI-097 and K26→OI-102 mappings are independently confirmed (M-35 cites K21/OI-097; M-31 cites K26/OI-102). Substance mapping verified against the M-rows (Astra review 2026-11-12, out-b-m20.md): OI-097→M-35 and OI-098→M-11 are carried; OI-099→M-07/M-14, OI-100→M-12/M-10 and OI-101→M-06/M-02 are partially carried (the full requirement exceeds the named M-rows); OI-102 is referenced by M-31 as a dependency, not carried. The partial-carriage gaps are themselves recorded by the rows' OPEN status.
+
+**Status:** OPEN — the six rows were recorded in the Doc 3 register on 2026-11-12 (T10 patch; see Doc 3, Consolidated open-items register, OI-097–OI-102). Recording them does not clear this row: per-row evidence is still required, and Doc 4 §21 carries their substance as M-rows.
+
+**Operational restriction:** Doc 4 §21 must carry each row’s substance and its disposition. No row may be closed by relabelling; recording a gate does not clear it.
+
+**Blocks writing completion:** No. This does not clear the Android release or review gates.
+
+**Clearance condition:** Per-row evidence as specified in M24 K21–K26. Any status change must cite evidence meeting the condition for that row.
+
+**Gate/source links:** Re-checked register (2026-11-09), M-20; M24 K21–K26, covering proposed Doc 3 rows OI-097–OI-102.
+
+### M-21 — 4.9.3 is the pin (R08 qualified 2026-11-12; E02 applied 2026-11-13); historical: 4.9.1 was the upgrade candidate, 4.9.2 was a prerelease, and neither carried an Android AAR
+
+**Question/risk:** The guide may prescribe `4.9.2` as the default because npm calls it `latest`, treat `4.9.1` and `4.9.2` as interchangeable, or promise an Android AAR that does not exist.
+
+**Affected sections:** §5, §13, §19.
+
+**Evidence or uncertainty:**
+
+- **M05 F2/F3/F7 (corrected 2026-11-12, T10):** `4.9.2` was npm `latest` at the 2026-11-09 baseline, but its GitHub release has `prerelease: true` (labelled “Pre-release” on the release page, re-checked live 2026-11-12) and was published on 2026-11-06. `4.9.1` is the latest stable release and upgrade candidate. They share source commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3` (npm `gitHead` for both, verified live 2026-11-12; the earlier draft cited `d40d24a`, which is the **4.8.4** tag commit, not the 4.9.1/4.9.2 commit). Their npm tarballs and SHA-1 hashes differ (`4.9.1` SHA-1 `18e563fce2111a6fa5ad372cabeb83e6ed0998f0`; `4.9.2` SHA-1 `67fbe7c826fbb84b091d2b1c7a31677498924be5`). Neither carries an Android `.aar`. Live re-check 2026-11-12: npm `latest` is now `4.9.3`; `4.9.1` has no GitHub release (API 404).
+- **M05 F2/F3/F7 (byte-identity, T20, 2026-11-12):** the extracted `4.9.1` and `4.9.2` npm packages are byte-identical except `package.json` version (same wasm sha256 `0d6385c019891181f916be4c4f4a1986fff1dcb0391ca2027e1247e8bc496cd5`, same tarball size 4,793,623 bytes; verified first-hand from the npm registry). The tarball SHA-1s differ only because the version string differs. No GitHub Release object exists for `4.9.1` (API 404), so no `prerelease` flag can be read for it from GitHub; the earlier `prerelease: false` claim is unverifiable and withdrawn. Since the baseline, `4.9.3` was published on 2026-11-11 and is now npm `latest`; its wasm differs and it was qualified by R08 on 2026-11-12 (see the E02 note below).
+- **M23:** there is no downloadable AAR, including for `4.9.2`; JitPack is unusable.
+- **M24 K18 / OI-090:** the Core `4.9.2` target is unproven on Android and remains a release blocker.
+
+**Status:** RESOLVED 2026-11-12 — the `4.9.1` qualification run specified in M05 O3 completed with recorded results (see Evidence). The repository pin is now `4.9.3`, the 4.9.1 upgrade was approved by the owner on 2026-11-12 and applied, and the 4.9.3 upgrade was approved by the owner on 2026-11-13 (R08 qualification, E02 application); qualification is not promotion, each pin move was the separate maintainer decision, and the repository's wrapper, build and runtime were exercised with `4.9.1` and then with `4.9.3`.
+
+**2026-11-12 (T10):** the guide prescriptions of `4.9.2` as the pin were corrected (ANDROID-GUIDE §B.6 and §§E/K, docs/11, Doc 4 §20).
+
+**Qualification run 2026-11-12 (T10; lane evidence `bawa-fanout/T10/evidence/qual-491/`):** wallet-core `4.9.1` installed exactly in a scratch directory (Node v22.23.4, Python 3.12.3); tarball SHA-1 `18e563fce2111a6fa5ad372cabeb83e6ed0998f0` verified against the npm record. Derivation 7/7 byte-identical: BTC/ETH/TRX indices 0–1 (6 published addresses) plus TON V4 R2 deposit address `UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn` with matching ed25519 public key. EIP-1559: locally signed with chain ID `1`, `txMode` Enveloped; independent Python recovery (17/17 checks) verified the `0x02` envelope, 12 RLP fields, chain ID 1, all intended fields (nonce 0, gas 21000, 20/2 gwei fees), canonical low-s signature, and recovered sender = published fixture sender. Nothing was broadcast; no funds moved. Mainnet endpoints (read-only, 2026-11-12T08:38:58Z): ETH `eth_chainId 0x1`, BTC tip height 975533, TRON block 87932966. Design reviewed by Astra (out-c-m21.md); its gaps were closed in the run (artifact hash, TON, low-s, field assertions). Still open and NOT part of this clearance: the in-browser WASM parity run on `4.9.1` (OI-092) and the promotion run against the repo's actual wrapper/build/runtime.
+
+**Qualification run (T20, 2026-11-12):** EIP-1559 with chain ID `1` — local sign PASS with byte-identical signed bytes and independent sender recovery (12/12 checks); mainnet derivation fixtures PASS (BTC/ETH/TRX/TON); mainnet endpoints `eth_chainId` `0x1` on two public RPCs (read-only). Tools smoke 130 ok / 0 fail on both versions; web vitest 28/28 with tsc + build exit 0 on both. No regressions found. The clearance condition is met on evidence; the upgrade itself awaits the owner's decision.
+
+**Qualification run (R08, 2026-11-12; applied by E02, 2026-11-13):** wallet-core 4.9.3 qualified against 4.9.1 — Solana-only proto delta (`TransferCoreAsset` addition to Solana `SigningInput`), WASM 10,419,822 → 10,422,325 bytes (+2,503), sha256 `13a18a380202879c6877bccd38621e1af58f65b923dbe4d438dbffdd32c77217`; tools smoke 213 ok / 0 fail on both versions; 9 derive + 9 compare addresses identical; TON fixture PASS; EIP-1559 chainId 1 local sign PASS with byte-identical signed bytes and independent sender recovery 12/12; web vitest 120/120, tsc + build exit 0 on both; mainnet endpoints `eth_chainId` `0x1` on two public RPCs (read-only). No regressions found. R08 recommended HOLD (no Bawa feature benefit); the owner approved the upgrade for currency on 2026-11-13, overriding the HOLD. E02 re-verified the upgrade in the snapshot at `e324130`: tools smoke 217 ok / 0 fail, 9 derive + 9 compare addresses identical, TON fixture PASS, EIP-1559 byte-identical signed bytes with independent sender recovery 12/12, Python differential PASS, web vitest 144/144, tsc + build exit 0, quality gates green, test:all exit 0. No regressions found.
+
+**Coordinator re-verification (2026-11-12, tip `2b66177`):** tools smoke 166 ok / 0 fail on both versions; web vitest 82/82 on both; tsc exit 0; vite build exit 0 on 4.9.1; byte-identity re-verified from the npm registry (see Evidence). No regressions found. The upgrade was approved by the owner on 2026-11-12 and merged.
+
+**Operational restriction:** Pin exactly `4.9.3` as the repository version (upgraded 2026-11-13). Never use `latest`, `^` or a bare version. Never relabel `4.9.2` results as `4.9.3` results; `4.9.2` evidence applies to `4.9.3` only where byte-identity of the shipped artifacts is proven (T20 verified it for the 4.9.1/4.9.2 npm packages; R08 verified the 4.9.3 delta is Solana-only with byte-identical signed bytes), never by relabelling.
+
+**Blocks writing completion:** No.
+
+**Clearance condition:** The `4.9.1` qualification run specified in M05 O3, with recorded results, is complete (T20, 2026-11-12).
+
+**Gate/source links:** Re-checked register (2026-11-09), M-21; M05 F2/F3/F7 and O3; M23; M24 K18 / OI-090. Repository context: [Bawa at `56396a20`](https://github.com/Pr3eve6ti2o/bawa/tree/56396a20).
+
+### M-22 — Auto-lock claims corrected
+
+**Question/risk:** A reader may leave a wallet unattended believing that it auto-locks. The Web timer re-arms only on unlock or mnemonic access through `requireMnemonic()`, and Android has no auto-lock at all.
+
+**Affected sections:** §10, §15.
+
+**Evidence or uncertainty:**
+
+- **M34 F2:** “10 minutes of inactivity” is inaccurate. The Web timer re-arms only on unlock or `requireMnemonic()`; `poke()` is never called. There is no visibility-change or unload lock.
+- **M34 F15:** there is no inactivity timeout anywhere in the Android draft. Manual locking and the per-use biometric gate are the stated controls.
+- **2026-11-12 re-check (T10):** the inactivity wording occurs repo-wide only as a correction (Doc 4 §10, §15, this row); §10 now states the re-arm behaviour (unlock or mnemonic access) and tells readers to lock explicitly; no auto-lock code exists in either starter. The row stays OPEN as a wording rule per its clearance condition.
 
 **Status:** OPEN.
 
-**Operational restriction:** Before publication, re-run the link table against the guide's final link list and inspect destination content again. Carry 2026-11-09 with the baseline link evidence, and record any subsequent check under its actual check date.
+At `5e7eb1d`, the lock has been removed: there is no lock screen and no auto-lock code. The Web-timer description above is historical, not current behaviour. The owner order of 2026-11-20 at approximately 23:11 IST calls for restoring auto-lock as **OPTIONAL, OFF by default**, on `/security`, with a toggle and duration choices of **Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day**. Once implemented and enabled, the vault will lock after the chosen period, and unlocking will require the password. The ordered restoration is not yet implemented; M-22 remains **OPEN**.
+
+**Operational restriction:** Describe auto-lock as optional and OFF by default (toggle plus duration on /security). At 5e7eb1d no auto-lock exists: the vault stays unlocked by default, and no lock screen exists. Do not describe a 10-minute timer as the current default.
 
 **Blocks writing completion:** No.
 
-**Clearance condition:** A publication-time re-check of the final link list, with verdicts and access caveats updated from that re-check.
+**Clearance condition:** None — correct prose is the clearance. This row stays OPEN as a wording rule.
 
-**Gate/source links:** Re-checked register: M31 open item 7; §20.
+**Gate/source links:** Re-checked register (2026-11-09), M-22; M34 F2 and F15.
 
-### M-37 — TON fee estimation is incomplete
+### M-23 — Keystore wrapping-key invalidation; UI-only biometric gate; partial `FLAG_SECURE`
 
-**Question/risk:** TON fee estimation is incomplete: the deployed-wallet figure (119,468 nanoTON) and the with-deployment figure (730,535 nanoTON) are estimates from `estimateFee`, not measured transaction fees. A successful-transfer fee as an all-in cost remains unverified without spending.
+**Question/risk:** Adding a fingerprint may invalidate the wrapping key and lock the reader out of the local vault. A UI-layer biometric gate may be mistaken for engine-level enforcement. Screenshots and recording are possible outside the Backup and Import routes.
 
-**Affected section:** §14.
+**Affected sections:** §10, §15.
 
-**Evidence or uncertainty:** The `estimateFee` figures are recorded in §14 with their date and source. No measured TON transfer fee exists in the evidence. The small-amount rehearsal under H-04 remains the route for verifying a real-transfer cost.
+**Evidence or uncertainty:**
+
+- **M34 F8:** Android Keystore documentation says that a biometric-only key is invalidated by default when new biometric enrolments are added. The draft calls `setUserAuthenticationRequired(true)` without calling `setUserAuthenticationParameters`. The invalidation default is therefore qualified, not a certain outcome for this key builder. The per-use-authentication reading is verified.
+- **M34 F10:** `WalletSession.unlock()` performs no biometric check; the gate lives in the UI layer.
+- **M34 F11:** the draft adds `FLAG_SECURE` on the Backup and Import routes only and clears it elsewhere.
+- **2026-11-12 re-check (T10):** the cited draft symbols (`WalletSession.kt`, `Screens.kt`, `App.kt`) do not exist in the repository at `981d0ba` (no such files; no deletion in history; the Android starter commit never contained them), and the real Android starter contains no Keystore, biometric or `FLAG_SECURE` code — only manual `lock()`/`unlock()` in `WalletViewModel.kt`. The actual key authorisation configuration therefore cannot be established from the repository, and the clearance condition is unmet (not merely qualified). ANDROID-GUIDE L1805 already prescribes the correct configuration; Doc 4 §10 already warns correctly. Evidence standard (Astra, 2026-11-12, verified against the Android Developers KeyProtection reference): the configuration is established either by inspecting the actual `KeyGenParameterSpec.Builder` calls (`setUserAuthenticationRequired`, `setUserAuthenticationParameters`, `setUserAuthenticationValidityDurationSeconds`, `setInvalidatedByBiometricEnrollment`) or by a runtime `KeyInfo` report (`isUserAuthenticationRequired()`, `getUserAuthenticationType()`, `getUserAuthenticationValidityDurationSeconds()`, `isInvalidatedByBiometricEnrollment()`). With only `setUserAuthenticationRequired(true)`, the defaults are per-use, strong-biometric-only authentication with enrolment invalidation enabled. Including `AUTH_DEVICE_CREDENTIAL` in the key's authorisation types prevents enrolment invalidation; a credential fallback in the UI alone does not reconfigure an existing key. The row stays OPEN; its blocker is the absence of any key-builder code to inspect.
 
 **Status:** OPEN.
 
-**Operational restriction:** Present the `estimateFee` figures as estimates, not measured fees. Successful-transfer cost as an all-in figure remains `UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL` under H-04.
+**Operational restriction:** Warn readers to verify their independent recovery phrase before adding a fingerprint. Explain phrase-based restoration if enrolment invalidates the wrapping key. Do not promise that a device credential repairs an invalidated key. Do not present the UI gate as engine enforcement, or claim `FLAG_SECURE` coverage beyond the Backup and Import routes.
 
 **Blocks writing completion:** No.
 
-**Clearance condition:** A measured TON transfer fee from a separately authorised small send following M-35 authorisation, or an owner decision to leave the item open as a standing disclosure.
+**Clearance condition:** Establish the actual key authorisation configuration, including whether the wrapping key is biometric-only, before claiming an unconditional enrolment outcome.
 
-**Gate/source links:** Re-checked register: M10 evidence and the H-04 small-amount rehearsal gate.
+**Gate/source links:** Re-checked register (2026-11-09), M-23; M34 F8, F10 and F11.
 
-### M-38 — ETH USDC transfer call reverts on the funded account
+### M-24 — TON send is generation-only; no testnet fee section exists to convert (decided 2026-11-10)
 
-**Question/risk:** The funded USDC transfer call for 1.00 reverts with "exceeds balance". The revert is evidence about that account's balance, not about USDC transfer mechanics generally.
+**Question/risk:** §14 may be written as a conversion of a testnet fee section that does not exist, while §13 promises a TON send that the repository cannot perform.
 
-**Affected sections:** §11 and §14.
+**Affected sections:** §13, §14.
 
-**Evidence or uncertainty:** M08 records USDC as verified on-chain, but the funded USDC transfer call for 1.00 reverts with "exceeds balance". No further investigation is recorded.
+**Evidence or uncertainty:**
 
-**Status:** RESOLVED 2026-11-10.
+- **M28-OI-04:** no fee section exists in the testnet guide to convert.
+- **M28-OI-06:** TON is generation-only, but a mainnet reader will expect to send TON.
+- **M10:** TON is generation-only in the repository. The Web and Android drafts carry a send path, but it has never been exercised.
+- **M18 F06:** the generation-only TON path provides a single deposit address, with no `xpub`.
+- **2026-11-12 re-check (T10):** §13 states capability boundaries only (TON receivable, not sendable); §13.7 carries the scope box; no TON send procedure, broadcast instructions or rehearsal procedure for TON exists in §13. The 2026-11-10 resolution is intact.
 
-**Operational restriction:** Do not present the revert as evidence about USDC transfer mechanics generally. It is evidence about that account's balance at that check.
+**Status:** RESOLVED 2026-11-10 — the user approved the recommended scope: §13 stays capability-boundaries only (TON receivable, not sendable), with the proposed scope paragraph and §13.7 box; no TON send procedure, broadcast instructions or rehearsal procedure.
 
-**Blocks writing completion:** No.
+**Operational restriction:** None remaining for §13’s TON-send subsection. §14’s TON procedure is new mainnet prose, not a conversion (M28-OI-04); identifying external signing software remains open (M-39).
 
-**Clearance condition:** Met 2026-11-10, the revert is recorded with its correct interpretation.
+**Blocks writing completion:** NO — resolved by the 2026-11-10 decision.
 
-**Gate/source links:** Re-checked register: M08 evidence.
+**Clearance condition:** Met 2026-11-10 — the user’s approval of the scope and wording.
 
-### M-39 — GUI withdrawal route is unverified
+**Gate/source links:** Re-checked register (2026-11-09), M-24; M28-OI-04, M28-OI-06, M10 and M18 F06; user decision 2026-11-10.
 
-**Question/risk:** The GUI withdrawal route for TON is unverified. Findings were accepted on 2026-11-10, but the GUI withdrawal itself has not been verified.
+### M-25 — Regulation and tax cover four jurisdictions only; India figures rely on secondary sources
 
-**Affected sections:** §13 and §14.
+**Question/risk:** The guide could state a tax or law rule for a jurisdiction that was never researched, or present India’s reported 30% tax and 1% TDS figures as established when the official sources were unreachable.
 
-**Evidence or uncertainty:** Findings accepted 2026-11-10. GUI withdrawal unverified. The `@ton/ton` expert-assisted route is recorded, with 9/9 local checks passing.
+**Affected section:** §3.
+
+**Evidence or uncertainty:**
+- M33 covers US/UK/EU/India only. The guide may say “check your local law” and “keep records”, and give jurisdiction-named, dated, sourced facts, subject to M33’s 8-item never-claim list.
+- India’s 30%/1% TDS figures rest on convergence of secondary sources only; the official sites were unreachable.
+- M33 records no tax coverage in the current guides. The repository’s only law sentence is at `docs/RECOVERY.md:680`.
+- M36 F6 places law, tax and records in front-matter §3, not in a footnote.
+- Re-checked 2026-11-12 (T11): **MiCA text now read directly** — Regulation (EU) 2023/1114, EUR-Lex CELEX:32023R1114 (OJ L 150, 9.6.2023, pp. 40–205); Article 2 scope (issuance/offer/admission/services) confirms it governs issuers and service providers, not self-custody wallet use. §3 updated accordingly.
+- Re-checked 2026-11-12 (T11): **India successor law narrowed, not closed** — several independent secondary sources agree the Income-tax Act 2025 replaced the 1961 Act effective 1 April 2026 (30% under s. 194(1) Table Sl. No. 4; 1% TDS under s. 393(1) Table Sl. No. 8(vi); VDA definition s. 2(111)); one source also lists an Income Tax Act 2026 effective 1 April 2027. Official text still unread; figures stay labelled secondary-source convergence.
+- Re-checked 2026-11-12 (T11): **OFAC guidance identified, PDF text still unread** — “Sanctions Compliance Guidance for the Virtual Currency Industry” (15 October 2021); the five-year recordkeeping rule is 31 CFR 501.602 (five years after the transaction, or five years after blocked property is unblocked), as reported in secondary summaries. A separate report claims a March 2025 extension to ten years; that claim is unverified, and §3 still gives no fixed retention period.
+- Re-checked 2026-11-12 (T11): HMRC manual section-level content still not read directly from the VM; the public GOV.UK guidance mirrors manual sections CRYPTO10100/CRYPTO22200 (pooling per token type, same-day and 30-day rules, per-pool records), but §3 still states no UK rule on those topics.
 
 **Status:** OPEN.
 
-**Operational restriction:** Do not present the GUI withdrawal route as verified. The 9/9 local checks are local checks, not a verified GUI withdrawal.
+**Operational restriction:** Limit §3’s jurisdiction-specific coverage to US/UK/EU/India. Label the India figures, including TDS, as secondary-source convergence. State no rule for any other jurisdiction, and apply M33’s 8-item never-claim list in full.
 
 **Blocks writing completion:** No.
 
-**Clearance condition:** A verified GUI withdrawal, recorded with its procedure and evidence, or an owner decision to leave the item open as a standing disclosure.
+**Clearance condition:** Read each source directly before publishing any rule. Remaining outstanding source checks after the 2026-11-12 re-check: HMRC manual sections (read directly), India’s successor law (official text), the OFAC guidance PDF text (read directly), and OFAC retention (resolve the reported five-to-ten-year change). The MiCA Regulation (EU) 2023/1114 text check is done (direct EUR-Lex read, 2026-11-12).
 
-**Gate/source links:** Re-checked register: M39 evidence.
+**Gate/source links:** Re-checked register, 2026-11-09, entry M-25 — M33 and M36 F6; [docs/RECOVERY.md:680 at 56396a20](https://github.com/Pr3eve6ti2o/bawa/blob/56396a20/docs/RECOVERY.md#L680).
 
-### M-40 — No TON derivation tool existed at the baseline (stated "none exists")
+### M-26 — Terminology and callout work
 
-**Question/risk:** At the baseline, TON had no repository derivation tool. The TON fixture address was documented from the Python `bip_utils` derivation, not from a repository tool.
+**Question/risk:** Unqualified secret terminology can make a reader choose the wrong secret: the BIP-39 passphrase rather than the vault unlock passphrase, or vice versa. The Warning callouts are ungraded. Deleting the instances of “Never use real funds”, rather than replacing them, would leave mainnet prose without its warning.
 
-**Affected sections:** §8 and §12.
+**Affected sections:** §1, §2 and the whole document; writing-phase work.
 
-**Evidence or uncertainty:** TON had no repository derivation tool at `981d0ba`. Since this lane's base, T18 added `tools/hdwallet-gen/derive-ton.js`, which derives the same triple (V4 R2, wallet ID 698983191, workchain 0) and was independently cross-checked with `@ton/ton 16.3.0`. The TON fixture address is reproduced by independent `bip_utils`, by `wallet-core 4.8.4` and by `derive-ton.js`.
+**Evidence or uncertainty:** M30 records the following:
+- The “Mainnet” glossary row at `docs/GLOSSARY.md:45` was false for the mainnet guide ("Mainnet is outside this guide's scope"). **Fixed 2026-11-12 (T11):** the row now states that whether a guide covers mainnet is stated in that guide's own scope, and names Doc 4 as a mainnet guide. Regression-guarded in `test/smoke.test.js` (§5c).
+- The text itself breaks the “wallet” terminology rule at `docs/RECOVERY.md:423`, and two vaults share one glossary row.
+- The terms **BIP-39 passphrase** and **vault unlock passphrase** must be used in full, never reduced to the unqualified final word. Re-counted 2026-11-12 (T11): 18 lines in MAINNET-GUIDE.md use "passphrase" without the full "BIP-39 passphrase" or "vault unlock passphrase" qualification — not the ~173 previously recorded. The 173 figure does not reproduce against the current guide and must not be cited. (A further "vault passphrase" form appears in §16 troubleshooting, e.g. L2948; whether it counts as unqualified is for the re-grading pass to adjudicate.)
+- The callout taxonomy has three tiers, Never, Stop and Warning, written as `> **NAME**`, without a colon. Every callout must contain its trigger, required action and consequence.
+- Re-counted 2026-11-12 (T11): `> **Warning**` callouts number **21 in MAINNET-GUIDE.md and 118 repo-wide across docs/** (MAINNET-GUIDE.md + ANDROID-GUIDE.md only) — not the 195 previously recorded. The 195 figure does not reproduce and must not be cited. All 21 in this guide still need re-grading.
+- Re-counted 2026-11-12 (T11): "Never use real funds" occurs **8 times repo-wide**, 6 in real prose (docs/09 ×4, RECOVERY.md:459, FAQ.md:57) and 2 mentions inside this register row itself, not the 9 previously recorded. **Zero occur in MAINNET-GUIDE.md prose** (outside §21). The replacement rule stands: any such warning in mainnet prose must be replaced for mainnet, not deleted.
+- The 81 testnet-scope sentences require individual review, not bulk deletion. The “four secrets” map is missing.
 
-**Status:** RESOLVED 2026-11-12 (stated "none exists" at the baseline; the tool now exists and is cross-checked).
+**Status:** OPEN (writing-phase work).
 
-**Operational restriction:** The TON fixture address must be stated with its derivation convention (V4 R2, wallet ID 698983191, workchain 0). Do not present the fixture address without the convention.
+**Operational restriction:** Apply the taxonomy and the full secret-name rule to every section. Re-grade the 21 Warning callouts in this guide (118 repo-wide) using the C3 test, replace obsolete "Never use real funds" warnings for mainnet rather than deleting them, and sweep the 81 testnet-scope sentences individually.
 
-**Blocks writing completion:** No.
+**Blocks writing completion:** No — this is the writing work itself, not a precondition for it.
 
-**Clearance condition:** Met 2026-11-12, `derive-ton.js` exists and is independently cross-checked with `@ton/ton 16.3.0`.
+**Clearance condition:** Evidence of the merge operator’s completed re-grading pass and the done-gate check under M36 F8. That check establishes that the prose is done and checked; it is not authorisation for real-fund use.
 
-**Gate/source links:** Re-checked register: M03 F21 and M22 F32; T18 `derive-ton.js`.
+**Gate/source links:** Re-checked register, 2026-11-09, entry M-26 — M30, the C3 test and M36 F8; [docs/GLOSSARY.md:45](https://github.com/Pr3eve6ti2o/bawa/blob/56396a20/docs/GLOSSARY.md#L45); [docs/RECOVERY.md:423](https://github.com/Pr3eve6ti2o/bawa/blob/56396a20/docs/RECOVERY.md#L423).
 
-### M-41 — Address discovery procedure (resolved 2026-11-12)
+### M-27 — BTC change policy is missing
 
-**Question/risk:** Address discovery had no recorded procedure: scanning both branches from the recorded public node under the gap-20 rule was not specified, and a populated account could be substituted for the recorded one.
+**Question/risk:** Change may go to an unestablished destination. A reader cannot verify change ownership, derivation, signer control, discovery or recovery.
 
-**Affected sections:** §9, §12 and §18.
+**Affected section:** §13.
 
-**Evidence or uncertainty:** The §9.6 procedure is now recorded: scan both branches from the recorded public node under the gap-20 rule, and never substitute a populated account for the recorded one. The procedure is applied in §12 and §18.
+**Evidence or uncertainty:**
+- M02 F9 establishes that receiving-only derivation does not establish change handling. The external-signer `/1/*` templates in `docs/09` do not fill that gap.
+- M17 G4 leaves change unresolved in the supplied evidence. The guide must say where change goes and require review of every output; hardware signing does not establish a builder’s change policy.
+- M07 F11 requires verification that change returns to the reader’s own wallet, identifying `m/84'/0'/0'/1/0`.
+- M07 F16 records that omitted change becomes fee. The absolute fee and change output must be verified before signing.
+- M24 K21 / OI-097 step (D) requires the rehearsal to include a BTC change-output spend.
+- **Fixed in part 2026-11-12 (T11):** the change policy is now documented in §13.5 ("Mainnet change policy (M-27)"), covering destinations, derivation (`m/84'/0'/0'/1/i`), signer control, discovery (scan both branches) and recovery. Tool support added: `derive.js btc-change <index>` derives the change branch watch-only from the account `zpub` (same validation, no private input; ETH/TRX change modes rejected). Change addresses verified against two independent implementations (Trust Wallet Core WASM and Python bip_utils): index 0 `bc1qx3hncnu3lknuejrmzse4nf2yjwpaskgn6tpnve`, index 1 `bc1q2musnpmapynlze7lsq4jva8qf58acgkmd4txhs`, both distinct from the receiving addresses. Astra second-pass review (P02c) found one defect, a bare change address carries no branch marker and could be mistaken for a receiving address, fixed by printing the branch to stderr (stdout stays bare for scripts) and recording the no-marker rule in §13.5. Regression tests in `test/smoke.test.js` (§5b), including the stderr-marker check; full suite passes.
 
-**Status:** RESOLVED 2026-11-12 (§9.6 procedure).
+**Status:** OPEN — narrowed. The documented policy and tool support are done (evidence above). What remains is the rehearsal evidence: a BTC change-output spend under M24 K21 step (D), which belongs to the separately authorised small-amount rehearsal (M-35), not to this row's documentation work.
 
-**Operational restriction:** Never substitute a populated account for the recorded one. Address discovery follows the §9.6 procedure.
-
-**Blocks writing completion:** No.
-
-**Clearance condition:** Met 2026-11-12, the §9.6 procedure is recorded and applied.
-
-**Gate/source links:** Re-checked register: M-41; §9.6.
-
-### M-42 — File-and-line citations for draft locations (resolved 2026-11-12)
-
-**Question/risk:** Draft locations were cited without file-and-line references, so a reader could not check them against the draft.
-
-**Affected sections:** All.
-
-**Evidence or uncertainty:** File-and-line citations are now used throughout the guide for draft locations (for example main.js:529, main.js:502, main.js:526, tx.js:320, tx.js:340, README.md:985, README.md:1160-1192). Where a cited draft file is local-only and absent from every repository revision, the guide says so.
-
-**Status:** RESOLVED 2026-11-12 (file-and-line citations).
-
-**Operational restriction:** Cite draft locations with file and line. Where the file is local-only and absent from the repository, say so; do not present it as a repository location.
+**Operational restriction:** §13 now states the change policy. Require review of every output, verification that change returns to an address controlled by the intended signer, and calculation of the absolute fee from retained UTXO amounts. The Web draft's return-to-sender behaviour is not the policy and must not be presented as change handling.
 
 **Blocks writing completion:** No.
 
-**Clearance condition:** Met 2026-11-12, file-and-line citations are used throughout.
+**Clearance condition:** A documented change policy covering destinations, derivation, signer control, discovery and recovery, before any mainnet send procedure is presented as complete. The documentation part was met 2026-11-12 (T11; see Evidence). Row closure additionally requires the rehearsal evidence: a BTC change-output spend under M24 K21 step (D) in the separately authorised small-amount rehearsal (M-35).
 
-**Gate/source links:** Re-checked register: M42.
+**Gate/source links:** Re-checked register, 2026-11-09, entry M-27 — M02 F9; M17 G4; M07 F11 and F16; M24 K21 / OI-097 step (D).
 
-### M-43 — Provider pricing verification is partial
+### M-28 — RBF, CPFP and stuck-transaction procedures do not exist
 
-**Question/risk:** Provider pricing is only partially verified: Etherscan Free–Professional is primary-verified, but TronGrid custom-only, TonAPI and Pro Plus are unverified.
+**Question/risk:** A reader may blindly re-send an underpriced or stuck transaction and duplicate the payment. A nonce gap can block every later nonce.
 
-**Affected sections:** §11 and §14.
+**Affected sections:** §13 and §18.
 
-**Evidence or uncertainty:** Etherscan Free–Professional is primary-verified. TronGrid custom-only, TonAPI and Pro Plus are unverified. No further verification is recorded.
+**Evidence or uncertainty:**
+- M07 F17–F21 records live verification of BIP-125: RBF is opt-in before signing, with `sequence < 0xffffffff-1`. The draft implements no RBF, bump flow, broadcast, CPFP or change-branch derivation.
+- M07 F17–F21 identifies CPFP as the receive-side rescue when RBF is unavailable. Its decision tree is: **wait → RBF bump if signalled → CPFP if the reader controls an output → stop**. Never re-send blindly.
+- M17 O3 records no replace, cancel or RBF procedure for any chain, and no primary sources. M17 O5 requires criteria for retrying after a broadcast timeout and a manual TRX transaction-ID (`txid`) investigation procedure.
+- M08 records that a nonce gap or stuck transaction blocks every later nonce. A speed-up is a same-nonce replacement with policy-compliant higher fees. Cancellation is a paid competing transaction, not an undo. No receipt and a still-pending nonce mean unresolved, not “send it again”.
+- **Named primary sources, re-checked 2026-11-12 (T11):** BTC — **BIP-125, Opt-in Full Replace-by-Fee Signaling** (bitcoin/bips, `bip-0125.mediawiki`, read via bips.dev): explicit signalling is any input with `nSequence < 0xffffffff-1`; a replacement must pay at least the original transactions' summed absolute fee plus its own bandwidth at the minimum relay fee, and the replaced set plus evicted descendants must not exceed 100 transactions. Caveat, unverified against Core docs: secondary sources report Bitcoin Core 28.0 made full-RBF the default, so replacement on default nodes may no longer need the opt-in signal — the "RBF is opt-in" framing needs a direct Core-docs re-check before a written procedure relies on it. ETH — **MetaMask support, "How to speed up or cancel a pending transaction"** (support.metamask.io, read directly 2026-11-12): speed-up re-submits the same transaction at the same nonce with a higher fee; cancellation sends a new transaction at the same nonce (0 ETH to self), working backwards from the oldest pending nonce, with priority fee at least 10% higher and max fee at least 30% higher than the original. Note the stricter wallet guidance (30% max fee) versus the geth pool minimum reported elsewhere (10% on both fee fields); the geth-docs direct re-check is still outstanding. TRX — **TRON Developer Hub, GetTransactionById** (developers.tron.network, read directly 2026-11-12): "This API returns the transaction body, not the execution receipt. Use GetTransactionInfoById when you need fees, Energy usage, event logs, internal transactions, or execution status." That confirms the §11 procedure's two-step design (body, then receipt). TON — no replacement primary source named yet; outstanding.
+- **M17 O5 manual TRX txid investigation procedure supplied and verified live 2026-11-12 (T11):** new §11 subsection "Manual TRX txid investigation procedure (M-28)" — `wallet/gettransactionbyid` (unknown txid returns `{}`), `wallet/gettransactioninfobyid` (`blockNumber`, `result`, `receipt.result`, hex `resMessage`), TronScan cross-check (`confirmed`, `contractRet`, `result`), decision table and stop rule. Worked example from public fixture history: txid `85add9e11da48b1bff7eb7ec4e87abc261533713ede4eec9a22be312371ca698`, block 86280744, `FAILED` / `OUT_OF_ENERGY`, `resMessage` decoding to "Not enough energy for 'PUSH1' operation executing: curInvokeEnergyLimit[0], curOpEnergy[335], usedEnergy[0]"; TronScan agreed. TronScan API reachable from the VM on 2026-11-12 (reversing the 2026-11-09 "unverified-from-VM" note for the API).
 
-**Status:** OPEN, partially cleared 2026-11-12 (Etherscan Free–Professional primary-verified; TronGrid custom-only, TonAPI, Pro Plus unverified).
+**Status:** OPEN — narrowed. The M17 O5 TRX investigation procedure is supplied and live-verified (evidence above). Still missing: the written replacement procedure under M17 O3, named primary sources for ETH (direct), TRX and TON, and the Bitcoin Core full-RBF re-check. No replacement is executable from the drafts in any case: there is no composer, signing or broadcast path to exercise one.
 
-**Operational restriction:** Do not present TronGrid custom-only, TonAPI or Pro Plus pricing as verified. State the verification status for each provider.
-
-**Blocks writing completion:** No.
-
-**Clearance condition:** Primary verification of TronGrid custom-only, TonAPI and Pro Plus pricing, recorded with date and source, or an owner decision to leave the item open as a standing disclosure.
-
-**Gate/source links:** Re-checked register: M43 evidence.
-
-### M-44 — TRON energy rate is 100 SUN per unit (resolved 2026-11-12)
-
-**Question/risk:** The TRON energy rate used in fee calculations needed a live verified value. An assumed rate would misprice energy.
-
-**Affected section:** §14.
-
-**Evidence or uncertainty:** The live `getEnergyFee` of 100 SUN per unit is recorded in §14, verified by the TronGrid `wallet/getchainparameters` call on 2026-11-12. The simulated energy of 64,285 units prices to 6,428,500 SUN = 6.4285 TRX at that rate.
-
-**Status:** RESOLVED 2026-11-12 (100 SUN per unit).
-
-**Operational restriction:** Re-check the live energy rate at send time. A recorded rate is dated evidence, not a standing price.
+**Operational restriction:** Present RBF, CPFP and replacement as missing procedures, not features. Teach the decision tree above: a stuck transaction needs that investigation and decision path, not an instruction to send again. The TRX investigation procedure in §11 is read-only; it authorises no retry, replacement or re-send.
 
 **Blocks writing completion:** No.
 
-**Clearance condition:** Met 2026-11-12, the live rate is recorded with its verification call.
+**Clearance condition:** Named primary sources for each chain, followed by a written procedure under M17 O3, plus the manual TRX `txid` investigation procedure required by M17 O5. The M17 O5 part was met 2026-11-12 (T11; §11 procedure, live-verified). Named sources now held: BTC (BIP-125), ETH (MetaMask support, read directly), TRX (TRON Developer Hub, read directly). Still outstanding: a TON replacement primary source; the geth-docs direct re-check; the Bitcoin Core full-RBF re-check; and the written replacement procedure itself, which additionally needs a send path to exercise — none exists in the drafts.
 
-**Gate/source links:** Re-checked register: M09 evidence; TronGrid `wallet/getchainparameters`.
+**Gate/source links:** Re-checked register, 2026-11-09, entry M-28 — M07 F17–F21; M17 O3 and O5; M08.
 
-### M-45 — BTC fee-source unit label (resolved 2026-11-12)
+### M-29 — Published fixtures are active on mainnet and have real history
 
-**Question/risk:** The BTC fee-source unit label was wrong: the guide's old "0.972 BTC/kB (about 97 sat/vB)" incorrectly used ×100 instead of ×100,000, overstating the blockstream figure by 32×.
+**Question/risk:** A reader may fund a published fixture if it is presented as inert test data, or if the never-fund warning appears after the mnemonic/address table.
 
-**Affected section:** §14.
+**Affected sections:** §1, §2 and §7.
 
-**Evidence or uncertainty:** The primary Esplora API documentation states `GET /fee-estimates` returns estimated feerates in sat/vB, not BTC/kB. Correct reading for 2026-11-09: blockstream "1" 0.972 sat/vB versus mempool.space fastestFee 3 sat/vB (3.1×, not 32×). Live re-check, 2026-11-12 about 07:59 UTC, muse-vm: mempool fastestFee 2 sat/vB; blockstream "1" 2.004 sat/vB, agreement within 0.2%. Section 14 now contains the corrected table and live re-check.
+**Evidence or uncertainty:**
+- M10 F1–F2 records the TON fixture on mainnet with state `active`, balance `0`, a past transaction at `lt 42954571000001`, code and data present, and last activity on 2023-12-01.
+- M07 F9 records 32 transactions and 311,775 sats funded for the BTC fixture.
+- M29 treats funding the fixture addresses as immediate loss because the mnemonic is public. The warning must precede any mnemonic/address table.
+- M03 F06 states that the 15-word vector must never become a funded wallet or a recovery wallet.
+- **Placement verified first-hand 2026-11-12 (T11):** §1/§2 warnings precede §7; §7 "Fund none of the addresses below" precedes the offline-fixture table; the public-test-vector warning precedes the mainnet-fixture table; "Funding any address in the table below is immediate loss" precedes the §9 table; "Never fund a published fixture address" precedes the §11 fixture table. Regression-guarded in `test/smoke.test.js` (§5c, content anchors, not line numbers) — a future edit that moves a table above its warning fails the suite.
+- Re-verification 2026-11-12 (T07): the BTC fixture `chain_stats` are unchanged (16/311775/16/311775/32) on both providers; the TON fixture is still `active` with balance `0` and `last_transaction_id` lt `42954571000001` unchanged; the live data cell contains wallet ID `698983191` and the published public key. Status stays OPEN (standing rule).
 
-**Status:** RESOLVED 2026-11-12.
+**Status:** OPEN (standing rule).
 
-**Operational restriction:** Never quote one fee source alone. Show both sources with the check time, raw values and stated units, and flag the disagreement without resolving it. Re-check both sources at send time.
-
-**Blocks writing completion:** No.
-
-**Clearance condition:** Met 2026-11-12, the primary Esplora API documentation plus the live re-check resolve the unit label.
-
-**Gate/source links:** Register addendum, 2026-11-09, M07 F3; [Esplora API, GET /fee-estimates returns sat/vB](https://github.com/Blockstream/esplora/blob/HEAD/API.md).
-
-### M-46 — History labels are not implemented (resolved 2026-11-12)
-
-**Question/risk:** History labels are not implemented in the wallet. A reader who expects labelled history in the wallet will not find it.
-
-**Affected section:** §12.
-
-**Evidence or uncertainty:** Labels are not implemented. The builder gap is open: the wallet does not provide history labels, and §12 teaches the five-group payment record as the reader-owned substitute.
-
-**Status:** RESOLVED 2026-11-12 (labels not implemented, builder gap open).
-
-**Operational restriction:** Do not present history labels as a wallet feature. Teach the five-group payment record as the reader-owned substitute.
+**Operational restriction:** Place the never-fund warning before any mnemonic/address table in §1, §2 and §7. Fixtures are regression vectors only, never receiving addresses.
 
 **Blocks writing completion:** No.
 
-**Clearance condition:** Met 2026-11-12, the non-implementation is recorded and the substitute is taught.
+**Clearance condition:** None — this is a standing rule. The merge operator verifies warning placement in the done-gate check; that check does not retire the rule.
 
-**Gate/source links:** Re-checked register: M46 evidence; §12 payment record.
+**Gate/source links:** Re-checked register, 2026-11-09, entry M-29 — M10 F1–F2; M07 F9; M29; M03 F06; M36 F8 done-gate check.
+
+### M-30 — Mainnet QR payload forms are candidates, not verified
+
+**Question/risk:** §12 or §13 could publish QR payload forms as verified even though the forms have never been round-tripped and Android contains no QR decode code (web scanning exists but has no round-trip evidence).
+
+**Affected sections:** §12 and §13.
+
+**Evidence or uncertainty:**
+- M18 F20 marks all four mainnet payload candidates `UNVERIFIED-NEEDS-CHECK`: BTC BIP-321, ETH ERC-681 `@1`, TON `ton://transfer` (a de facto Keeper/Tonhub vendor convention, not a standard), and a TRX bare address.
+- M20 F1 records no QR decode code in either draft; receive-QR and scanning are spec-only.
+- M24 H06 records QR error correction L rather than the required M, and a dead `CAMERA` permission under OI-060.
+- M25 F19 records bare-address QR output at EC-L, with no scanning. The guide requires M, so a decision is needed.
+- M24 K16 adds the receive-QR and scanning round-trip gate: EC=M, an implemented scanner, and evidence covering permission grant, denial and revocation.
+
+**Status:** OPEN.
+
+**Operational restriction:** Present the four payload forms as candidates with their `UNVERIFIED-NEEDS-CHECK` status. Do not present QR scanning as verified: web scanning exists (jsqr, send flow) but has no round-trip evidence, and Android has no scanner. Round-trip evidence is a release gate under M24 K16.
+
+**Blocks writing completion:** No.
+
+**Clearance condition:** QR round-trip evidence against the mandated formats under M24 K16, including EC=M, an implemented scanner and permission grant/denial/revocation, plus the EC-M decision required by M25 F19.
+
+**Verification note (2026-11-12, repo tip `981d0ba`):** Both drafts now implement receive-QR encoding. Web uses qrcode.react 4.2.0 in `receive.tsx` without an explicit EC level; Android uses ZXing QRCodeWriter without hints (default EC-L). Both encode bare addresses, not BTC/ETH/TON URI candidates; TRX's listed candidate is already a bare address, and matching that format still does not verify it. Neither draft implements scanning/decoding; Android has no CAMERA permission and Web has no qr-scanner dependency. No round-trip evidence exists. This is an unverified receive-QR/address binding: an incorrect, stale or substituted QR could misdirect funds even when the visible address is correct, and a bare address can leave the intended network ambiguous (notably ETH without `@1`). EC=M improves damage tolerance, not authenticity; adding a scanner alone does not prevent deliberate substitution. M-30 remains OPEN; M24 K16 clearance is unmet, pending EC=M, an implemented scanner, round-trip and permission grant/denial/revocation evidence, and the recorded EC-M decision.
+
+**Update note (2026-11-20, docs lane):** Two claims in the 2026-11-12 note above are now stale. Web DOES implement scanning/decoding: `apps/web/src/wallet/qr-scanner.tsx` decodes QR payloads with `jsqr` (^1.4.0) and is wired into the send flow's recipient step ("Scan QR" button). Android still has no CAMERA permission and no scanner. The receive-QR EC level is still not explicit (no `level` prop on the `QRCodeSVG` in `receive.tsx`), and no round-trip evidence exists. M-30 stays OPEN; M24 K16 clearance is still unmet.
+
+**Gate/source links:** Re-checked register, 2026-11-09, entry M-30 — M18 F20; M20 F1; M24 H06 / OI-060; M25 F19; M24 K16.
+
+### M-31 — Independent security review gate (before any real-funds use)
+
+**Question/risk:** Doc 4 is treated as authorisation to fund a wallet when the independent security review has never happened.
+
+**Affected sections:** §17 and §2.
+
+**Evidence or uncertainty:**
+- M27 sets the hard rule: a small amount does not bypass the independent-security-review gate (`docs/14`, L411/L439). That gate sits before rung 3.
+- M24 K08 records the mandatory security review gate as BLOCKED. M24 K17 specifies ten conjunctive gates; M24 K26 / OI-102 provides the review-gate acceptance criteria.
+- M13’s verified-correct list records the `docs/16` external review gate as OPEN.
+- M06 R10 gives BLOCKED as the expected result for release-gate enforcement on the current evidence.
+
+**Status:** CLOSED (owner, 2026-11-13).
+
+**Reviewer (AI-only, owner, 2026-11-11):** The owner has specified an AI-only security review for M-31: a separate-context Astra (gpt-6-astra, max reasoning) audit of a clean snapshot covering lanes T40–T49, with all actionable findings to be fixed and the corrected code re-audited. Astra also authored the implementation, so this is a second-pass review by the same model, not a fully independent audit. Opus was dropped by owner decision on 2026-11-10. No human reviewer is sought, recommended, engaged or awaited. An earlier Astra second-pass review was delivered with 44 findings (0 Critical, 5 High, 29 Medium, 10 Low), all fixed at commit 981d0ba; that review is not the separate-context audit, which is still pending. (Superseded — the owner accepted Sol's R02 re-audit in place of that audit on 2026-11-13; see the verification note below.)
+
+**Operational restriction:** No real-funds use before the independent-security-review gate is cleared. Doc 4 must state that gate-passing is not a substitute for the review. “Complete” under M36 F8 means the prose is done and checked, never authorisation for real-fund use.
+
+**Blocks writing completion:** No — the gate blocks release, not writing.
+
+**Clearance condition (superseded by the 2026-11-13 closure in the verification note below):** M-31 remained OPEN until the separate-context Astra audit of the clean snapshot covering lanes T40–T49 was complete, all actionable findings had been addressed, the corrected code had been re-audited, and the review evidence had been documented and accepted by the owner. Satisfying these conditions did not automatically close M-31; only the owner could close it. Recorded scope, owners, criteria, result matrix, failure disposition and sign-off under OI-102 remain required. Any status change must cite that review evidence. Registering this gap does not clear it.
+
+**Verification note (2026-11-12):** Astra authored the implementation; its same-model second-pass review, not a fully independent audit, was delivered in 22 calls: FIT FOR ITS STATED PURPOSE, WITH FINDINGS. All 44 findings (0 Critical, 5 High, 29 Medium, 10 Low) were fixed at tip `981d0ba`. The owner accepted the handoff on 2026-11-11, not M-31 closure; the handoff requires the owner's word for closure, and the review does not imply mainnet approval. The owner then ordered a new separate-context AI-led Astra audit, with no human reviewer, in progress on 2026-11-12 as fan-out workstream 4, lane T50. M-31 remains OPEN. Closure requires T50 completion, its findings addressed and its evidence accepted (T50 acceptance), plus explicit owner acceptance of M-31 closure.
+
+**Verification note (2026-11-13, E01 — R02 re-audit evidence):** the separate-context AI-led re-audit ordered above is complete as lane R02: clean-context audit of snapshot `3cfd5d2` (all 10 areas), pass-1 findings R-01–R-38 all confirmed fixed or verified, and 11 new findings (F01, F02, F03, F04, F05, F06, F08, F09, F10, F11, F12 — numbering skips F07; R02's '12' is a miscount, verified first-hand by E01: no F07 exists in R02/REPORT.md or R02/RUN-LOG.jsonl) all fixed and re-audited twice (round 1: 9 ADDRESSED, 2 PARTIAL F04/F06; round 2: both ADDRESSED), merged as `e324130`. Verified at the tip: Python 200 OK, tools 217 ok, web vitest 144/144, gates 15/15 PASS, test:all exit 0. Evidence: `E01-REPORT.md` (lane E01 acceptance package) and `R02/REPORT.md`. Material caveat: R02 used Sol (gpt-6.1-sol) under the owner's 2026-11-12 order, not Astra as this row names — accepting the evidence means accepting Sol's re-audit in place of an Astra audit. Residuals (TOCTOU/local-trust boundary, vendored-vs-pin diff open, no hydration-specific regression test, xpub-only test gap, ecdsa PYSEC-2026-1325 with no fix) are listed in the package. **Closure (owner, 2026-11-13):** the owner accepted Sol's (gpt-6.1-sol, API 2) fresh-context re-audit (lane R02) as the evidence for this row, in place of the separate-context Astra audit the row names. R02 audited snapshot `3cfd5d2` (all 10 areas); pass-1 findings R-01–R-38 all confirmed fixed or verified; 11 new findings (F01, F02, F03, F04, F05, F06, F08, F09, F10, F11, F12 — numbering skips F07) all fixed and re-audit-ed twice (round 1: 9 ADDRESSED, 2 PARTIAL F04/F06; round 2: both ADDRESSED), merged as `e324130`. Evidence: `E01-REPORT.md` and `R02/REPORT.md`. Residuals (TOCTOU/local-trust boundary, vendored-vs-pin diff open, no hydration-specific regression test, xpub-only test gap, ecdsa PYSEC-2026-1325 with no fix) are recorded and remain open as stated risks. Closure covers the review gate only; it does not authorise funding, rehearsal, or any real-funds use, which still need separate explicit owner approval.
+
+**Gate/source links:** M24 K08, K17 and K26 / OI-102; re-checked register — M-31, 2026-11-09.
+
+### M-32 — Borrowed testnet assurance (most likely structural failure mode)
+
+**Question/risk:** Testnet evidence, passing mocked tests, derivation conformance and browser creation/restore, is borrowed as mainnet spending evidence. The guide reads as verified where it is only specified.
+
+**Affected sections:** §1, §2 and document-wide writing discipline, enforced by the merge operator.
+
+**Evidence or uncertainty:**
+- M36 F9 identifies borrowed testnet assurance as the most likely structural failure mode.
+- M28 records the mainnet rewrite findings: all 60+ “Mainnet is absent” lines across 7 files invert; the derivation deviation disappears on mainnet; the `docs/09` hardware-signing rehearsal inverts to “small amount first”; and the `docs/08` plus `RECOVERY` rehearsal becomes 3 stages. These are rewrite findings, not mainnet spending evidence.
+- M30 records 81 testnet-scope sentences swept individually, not bulk-deleted.
+- M20 records that V2/D21 stop at construction/signing. Send/sign/broadcast/confirmation remains UNVERIFIED.
+- M19 records the verification-block contradiction between L13–L19 and L70–L72.
+
+T08 evidence, 2026-11-12 (Muse-drafted; both Astra drafting attempts 600s-killed, see T08 RUN-LOG.jsonl): the new §13.0 diagram labels every box with its scope, in-repo code, local-only draft, testnet-default starter, or mainnet read-only, so no testnet pass and no draft claim in it reads as mainnet assurance. The discipline itself is unchanged.
+
+**Status:** OPEN (standing discipline).
+
+**Operational restriction:** Every claim must carry its verification scope: fixture/offline, controllable testnet or authorised rehearsal. No chain inherits another’s pass (M24 I17). A pass applies only to the wallet, chain, network, derivation policy and signing route actually rehearsed (M27 hard rule).
+
+**Blocks writing completion:** No.
+
+**Clearance condition:** The merge operator’s done-gate check (M36 F8), plus the M35 re-check of this document’s §21 against all 36. Any status change must cite evidence of both checks.
+
+**Verification note (2026-11-12, repo tip `981d0ba`):** Scoped re-check covered M-30–M-34 plus a scope-label scan. All 97 uppercase `VERIFIED` occurrences were inside `UNVERIFIED-*` labels (zero bare-VERIFIED lines); approximately 30 sampled lowercase "verified" uses had explicit scope. No borrowed-assurance violation was found within this scope. Section 16 QR staleness was fixed under M-30. This does not complete the all-36-row §21 re-check. M-32 stays OPEN pending the merge operator’s done-gate check and the remaining register-lane and coordinator re-checks.
+
+**Gate/source links:** M24 I17 and M27 (scope); M36 F8 and M35 (completion checks); [M-31, independent security review gate](#m-31--independent-security-review-gate-before-any-real-funds-use); re-checked register, M-32, 2026-11-09.
+
+### M-33 — Doc 4 pin decision + §5 proof form (decided 2026-11-10)
+
+**Question/risk:** §5 is drafted against the wrong pin, or its proof goes stale at push.
+
+**Affected section:** §5.
+
+**Evidence or uncertainty:**
+- M36 item 3 requires the user’s word before changing the repair-commit pin for the mainnet guide.
+- M36 item 5 identifies §5 proof staleness: use the `MAIN_HEAD` capture form or update the SHA at push.
+- M24 K01 records the §4 text fix as uncommitted and the §15/L3732/L4756 decisions as OPEN.
+- M01 F35 item 11 prohibits silently treating `56396a20` as an authorised mainnet baseline.
+- Baseline refreshed 2026-11-12 (T07): step-4 literal SHA `b8298197…` → `0b2aa295079ec10eaf397b6202e470a9fe6e547e` (main advanced); README still 1275 lines; steps 1–3 re-verified passing. Status stays RESOLVED.
+
+**Status:** RESOLVED 2026-11-10 — the user decided: pin Doc 4 to the immutable repair-commit SHA `e3b65fb832db287fdc8d54794980dd0b3456cc12`; the §5 step-4 proof uses the literal baseline HEAD SHA; the `MAIN_HEAD` capture in step 1 is supporting context only.
+
+**Operational restriction:** None remaining for §5 finalisation. The repair-commit value is supplied (M36 F3); the §4 text fix is committed at `b3814e0b` (2026-11-10 push).
+
+**Blocks writing completion:** NO — resolved by the 2026-11-10 decision.
+
+**Clearance condition:** Met 2026-11-10 — the user’s word: pin to the immutable repair-commit SHA; proof uses the literal SHA; `MAIN_HEAD` capture as supporting context.
+
+**Verification note (2026-11-12, repo tip `981d0ba`):** Repair commit `e3b65fb832db287fdc8d54794980dd0b3456cc12` and §4 text-fix commit `b3814e0b` exist and are ancestors of this tip. Doc 4 §5 step 3 checks the pinned worktree against the literal repair SHA; step 4 proves the original directory with the literal baseline HEAD SHA `b8298197dd227916ff424dd479508887753e713f` (the 2026-11-10 issue baseline, matching the §4 pinned revision) and README 1275 lines, which matches README at that commit. `MAIN_HEAD` is captured only in step 1 as supporting context. README §4 uses the worktree procedure. RESOLVED (2026-11-10) stands. Follow-up, not a reopening: the step-4 values are revision-locked to the `b8298197` baseline; at this tip README is 1295 lines, so they must be updated when Doc 4 is next re-issued, per §5's own instruction — the new baseline is a coordinator/owner re-issue decision. Reopening triggers: an incorrect or unresolvable repair pin, step-4 proof no longer using a literal SHA (including substitution of `MAIN_HEAD`), or a regression that breaks the required checkout procedure.
+
+**Gate/source links:** M36 item 3 (pin decision), M36 F3 (supplied repair value) and M36 item 5 (proof form); re-checked register — M-33, 2026-11-09; user decision 2026-11-10.
+
+### M-34 — F4 §15 + Android L3732/L4756 (decided 2026-11-10)
+
+**Question/risk:** §5/§19 cross-references point to the old in-place detach or the wrong section, reintroducing F4 in the mainnet guide.
+
+**Affected sections:** §5 and §19.
+
+**Evidence or uncertainty:**
+- M36 item 2 records the pending decisions.
+- M24 K01 records L4756 as superseded by the §4 worktree procedure, while the §15/L3732/L4756 decisions remain OPEN.
+- M01 F35 identifies L4756 as the old checkout and L3732 as the wrong “Doc 1, §3” reference. The pin procedure is §4.
+- M19 D16 places the F4 follow-ups at parent level, not within M19. See also M28-OI-10.
+
+**Status:** RESOLVED 2026-11-10 — the user approved the §15 worktree treatment and the Android L3732/L4756 updates; applied and pushed in this revision.
+
+**Operational restriction:** None remaining for the §15/Android cross-references. The F4 worktree procedure remains the baseline for §4/§5.
+
+**Blocks writing completion:** No — resolved by the 2026-11-10 decision.
+
+**Clearance condition:** Met 2026-11-10 — the user’s approval of the §15 treatment and the Android L3732/L4756 updates.
+
+**Verification note (2026-11-12, repo tip `981d0ba`):** Android L3732/L4756 cite Doc 1 §4 clone-and-pin using a separate detached worktree at the repair SHA. Doc 4 §§5/19 point to that procedure; §19 explicitly prohibits in-place detach. Doc 1 §15 (README, Updating and rebuilding) was re-checked first-hand: the original directory is never detached and all pinned work runs inside `../bawa-pinned`. The M-34 fix commit `464399e` is an ancestor of this tip and of `origin/main` (pushed). RESOLVED (2026-11-10) stands. Reopening triggers: F4 §15 regressed, cited instructions losing the repair-SHA/separate-worktree requirement or permitting in-place detach, or the required fixes absent from the intended remote.
+
+**Gate/source links:** M36 item 2, M24 K01 and M28-OI-10; re-checked register — M-34, 2026-11-09; user decision 2026-11-10.
+
+### M-35 — No live send/sign/broadcast has been exercised; no reviewed small-amount rehearsal procedure exists
+
+**Question/risk:** No live send has been observed on any network; every send procedure is UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL; no reviewed small-amount procedure exists yet, so this guide invents none (M36 F12). The per-chain "tiny" amounts for sizing the rehearsal are also unestablished (M16-F17).
+
+**Affected sections:** §13 (whole section); §§11, 12, 14; §16; §17.
+
+**Evidence or uncertainty:** M17 O1; M24-G10 (deferred acceptance plans BTC/TRX/TON/token/interrupted-submission/replacement, named only, not steps); M28-OI-01; M36 F12; M16-F17 (tiny amounts); M20 OI-097 (rehearsal evidence — its substance is carried here; see M-20). Rehearsal-procedure draft landed 2026-11-10 (M-35 lane, review only, nothing executed): proposed tiny amounts APPROVED FOR REVIEW 2026-11-10 (owner decision) — BTC 0.0002, ETH 0.001, TRX 1 per move, TON 0.05 nominal receive-only (no TON send drafted). This is NOT authorisation to execute transactions. Recorded gap: the OI-097 QR-scan step is not drafted — needs a reviewer decision.
+
+T13 re-check 2026-11-12: M-35 remains OPEN; rehearsal execution remains unauthorised. At 981d0ba, the guide consistently states no rehearsal procedure exists or is authorised. Review-only amounts appear only in the row, release-gates doc and implementation plan, never as a procedure. The 2026-11-10 rehearsal-procedure draft is absent from the repo; OI-097’s QR-scan step remains undrafted, requiring a reviewer decision.
+
+T08 evidence, 2026-11-12 (Muse-drafted; both Astra drafting attempts 600s-killed, see T08 RUN-LOG.jsonl): the new §13.0 diagram states this boundary visually — a hard gate between the read-only watch-only side and everything below it, with the note that no live send/sign/broadcast has ever been exercised on any network and execution is NOT authorised. The diagram adds no procedure and changes no status.
+
+**Status:** OPEN (amounts approved for review only 2026-11-10; execution NOT authorised).
+
+**Currency note (2026-11-28, docs-audit-b, token-gaps ceade79):** the row heading ("no reviewed small-amount rehearsal procedure exists") and the T13 evidence ("the 2026-11-10 rehearsal-procedure draft is absent from the repo") describe 2026-11-12, not today — the reviewed draft now exists at `docs/mainnet/M35-REHEARSAL-PROCEDURE.md` (E04, 2026-11-13). Funding was declined by the owner 2026-11-13, the four rehearsal addresses are retired and must never be funded, and the isolated test credentials were destroyed — so the clearance condition (procedure exists, separately authorised, executed with recorded evidence) cannot be met as written. M-35 stays closed unless the owner separately re-authorises it. The pinned row evidence above is not rewritten; re-issue is a coordinator/owner decision per §5.
+
+**Operational restriction:** No real funds move on the strength of this guide; no rehearsal procedure may be improvised from the capability table; §13 states the boundary only. No funds move without separate explicit approval.
+
+**Blocks writing completion:** No — writing states the boundary. Blocks real-fund use and §17 gate closure.
+
+**Clearance condition:** A reviewed small-amount procedure exists, is separately authorised, and is executed with recorded evidence per M17 O1 / M24-G10, including agreed per-chain tiny amounts.
+
+**Gate/source links:** M17 O1; M24-G10; M36 F12; M16-F17; M-20 / OI-097.
+
+### M-36 — "Larger amounts" threshold for the hardware/PSBT direction is undefined
+
+**Question/risk:** Hardware/PSBT signing is the recommended direction for larger Bitcoin amounts (M17 F3), but no threshold for "larger amounts" is defined anywhere; §13 presents it as a direction only, never as a procedure.
+
+**Affected sections:** §13; §15; §17.
+
+**Evidence or uncertainty:** M17 F3, O6.
+
+T13 re-check 2026-11-12: M-36 remains OPEN. At 981d0ba, no threshold is stated anywhere: ‘larger amounts’ occurs only in gap-defining statements (the M-36 row, carried-forward item 5, the appendix note and this re-check note). §13 presents hardware/PSBT as direction only and states Bawa contains no PSBT code.
+
+**Status:** OPEN.
+
+**Operational restriction:** Do not present hardware/PSBT as a shipped feature or a verified mainnet recipe.
+
+**Blocks writing completion:** No.
+
+**Clearance condition:** Maintainer decision stating a number or a rule (M17 O6).
+
+**Gate/source links:** M17 F3, O6.
+
+### M-37 — Approval-validity duration undefined
+
+**Question/risk:** Approval must be single-use and bound to one frozen payload, but no tested approval deadline is defined; no duration may be invented.
+
+**Affected sections:** §13.4, §13.11.
+
+**Evidence or uncertainty:** M24-G07, G24.
+
+T13 re-check 2026-11-12 (`981d0ba`): cited functions/files and `reviewToken`/`decodedSummary` are absent from tracked files, untracked `generated/` output and branch history. The Web starter states sending is unimplemented and has no signing, broadcast or transaction-construction code. The guide specifies no approval duration; there is no in-repo approval implementation. Clearance needs a maintainer-defined finite validity policy and offline expiry/mutation tests; those tests require locating and recording the draft implementation or implementing approval in-repo. M-37 remains OPEN.
+
+**Status:** OPEN.
+
+**Operational restriction:** Approval expiry prevents further signing under that approval; it does not revoke signed bytes, cancel a submitted transaction, or prove funds remain unspent.
+
+**Blocks writing completion:** No.
+
+**Clearance condition:** Maintainer-defined finite validity policy plus offline expiry/mutation tests.
+
+**Gate/source links:** M24-G07, G24.
+
+### M-38 — BTC/ETH/TRX confirmation thresholds unconfirmed on mainnet
+
+**Question/risk:** The retained thresholds BTC 6 / ETH 12 + `finalized` / TRX 19 SR were stated in §16 as pinned wallet policies, UNCONFIRMED. (The TON threshold is M-13.)
+
+**Affected sections:** §16; §12; §14.
+
+**Evidence or uncertainty:** M28-OI-03; M24 J21 (retained thresholds qualified: confirmation policy ≠ finality guarantee; cited mainnet history required, none supplied). Verification 2026-11-10 (M-38 lane, first-hand reads of current chain documentation): BTC 6 CONFIRMED (qualified — a customary recommendation, not a protocol requirement; bitcoin.org FAQ and "Some things you need to know": "6 confirmations is often considered to be as safe as waiting 6 months on a credit card transaction"; 6 is the "Minimum recommendation for high-value bitcoin transfers"); ETH `finalized` CONFIRMED (ethereum.org, Proof-of-stake: finalisation via supermajority link between two checkpoints, ≥⅔ staked ETH) and "12 alone is insufficient" CONFIRMED — but the "12" as a standalone threshold is UNVERIFIABLE (no primary source states it; the only "12" on the ethereum.org PoS page is the 12-second slot; 12 is a legacy PoW-era figure, 12 is retained by owner decision as an unsourced extra wallet minimum; finalised inclusion remains mandatory); TRX 19 distinct SRs of 27 CONFIRMED (TRON developer docs, "Consensus and DPoS", updated 2026-10-20: blocks are solidified once at least 19 distinct active SRs have each produced a block at that height or above; `walletsolidity/getnowblock` returns the latest solidified block, confirmed by the S05 Q16 live probe, which returned solidified block 87970798).
+
+T13 re-check 2026-11-12: M-38 remains RESOLVED (2026-11-10), confirmed at 981d0ba against bitcoin.org, ethereum.org PoS and TRON primary sources. The §16 table matches the row, including ETH “12” qualified as an unsourced extra minimum; ethereum.org’s “12” denotes the 12-second slot.
+
+**Status:** RESOLVED 2026-11-10 (owner decision).
+
+**Operational restriction:** Present BTC 6, ETH `finalized` and TRX 19 SR as confirmed against current chain documentation (qualified as above). The ETH "12" is retained as an extra minimum without primary-source support — present it as such, never as a sourced threshold.
+
+**Blocks writing completion:** No.
+
+**Clearance condition:** Met 2026-11-10 (with the ETH "12" caveat recorded above).
+
+**Gate/source links:** M28-OI-03; M24 J21; M-38 lane FINDINGS.md (2026-11-10).
+
+### M-39 — Compatible external import/signing software: end-to-end withdrawal compatibility unconfirmed
+
+**Question/risk:** The repository has no import tool and no signing code; no compatible external import or signing software has been identified or tested for any chain. For TON: Bawa can receive, not send; withdrawal needs external software.
+
+**Affected sections:** §7; §10; §13; §14.
+
+**Evidence or uncertainty:** M16 open item 2; M16-F09; §14 boundary table ("not established by the evidence — blocked" for BTC/ETH/TRX/TON). M-39 lane findings accepted 2026-11-10 (owner decision): NO GUI wallet is confirmed able to withdraw TON from a Bawa deposit address — a BIP-39 import mode reproducing Bawa's derivation is unverified for every candidate checked. Verified hands-on instead: `@ton/ton` reproduces the fixture address exactly from the published public key (9/9 local checks) and the on-chain query confirms the deployed V4R2 wallet matches (code hash, wallet ID 698983191, public key) — `@ton/ton` is the documented expert-assisted route. GUI watch-only import was NOT performed (no desktop browser on the test VM).
+
+T13 re-check 2026-11-12: M-39 remains OPEN at 981d0ba. §14 matches “Not established by the evidence — blocked” exactly for all four chains. docs/11 and the engine-reproducibility record corroborate the @ton/ton expert-assisted route; “9/9 local checks” cites only an off-tree lane file, with no in-repo record. GUI watch-only testing still needs a desktop; none is available on the VM.
+
+T08 evidence, 2026-11-12 (Muse-drafted; both Astra drafting attempts 600s-killed, see T08 RUN-LOG.jsonl): the new §13.0 diagram shows “EXTERNAL SIGNER — NONE NAMED” for all four chains and names `@ton/ton` as the expert-assisted TON route only, with no GUI withdrawal demonstrated. The diagram adds no route and changes no status.
+
+R01 re-check 2026-11-12 (Sol, API 2; base tip `3cfd5d2`): the in-app TON watch-only import is now implemented in the Web starter (`apps/web` TON tab: public-address validation of tag, workchain and CRC16, Receive QR + copy; unit tests pass; live-browser run not done), and the external GUI watch-only workflow is documented in `docs/05-watch-only/gui-watch-only-workflow.md`. The external GUI watch-only test itself was still NOT performed: no desktop machine is available on the test VM. M-39 stays OPEN.
+
+**Status:** OPEN (findings accepted 2026-11-10; GUI withdrawal route unverified).
+
+**Operational restriction:** No application-specific restore instructions given; this guide must not imply the repository builds, signs or submits transfers. Do not claim a working GUI withdrawal until one has actually been demonstrated.
+
+**Blocks writing completion:** No.
+
+**Clearance condition:** Identified and tested compatible software per chain, or a stated "no tested route"; plus a decision on how the guide names external signers, with controls per chain. Next step for TON: GUI watch-only test on a desktop machine.
+
+**Gate/source links:** M16 open item 2, F09; M-39 lane FINDINGS.md (2026-11-10).
+
+### M-40 — Change-passphrase flows unverified on both platforms
+
+**Question/risk:** No in-place change operation for the vault unlock passphrase has been established for Web or Android.
+
+**Affected sections:** §18; §10.
+
+**Evidence or uncertainty:** M16 open item 5; M16-F27. T14 first-hand check at `981d0ba` (2026-11-12): no in-place change operation exists anywhere searched — the Web starter states "No vault. No PIN." (`apps/web/src/screens/security-settings.tsx`), the Android starter states "No vault / No PIN." (`apps/android/.../ManagementScreens.kt`), the Web guide sets a vault unlock passphrase policy (minimum length unset, OI-046) but specifies no change procedure, Android guide §E specifies the vault envelope and unlock lifecycle but no change procedure, and no `*vault*` implementation file exists in the repo. `docs/08` and `RECOVERY.md` describe changing the vault password only as part of migrating to a fresh seed, never as an in-place operation. Documented in §10 ("Changing the vault unlock passphrase").
+
+**Status:** RESOLVED 2026-11-12 — stated "none exists", per the clearance condition. No in-place change operation exists on either platform. The re-creation/reset/re-import procedure remains open (M16-F22–M16-F29; §18) and no execution steps for it are given.
+
+**Operational restriction:** No in-place change exists; do not copy the Web rule across to Android. A passphrase change never secures an exposed seed — only a fresh seed and migration can.
+
+**Blocks writing completion:** No.
+
+**Clearance condition:** Established and documented procedure, or a stated "none exists". Met 2026-11-12 — stated "none exists" with the first-hand evidence above (see Evidence).
+
+**Gate/source links:** M16 open item 5, F27; T14 lane NOTES.md (2026-11-12).
+
+### M-41 — Address discovery procedure missing
+
+**Question/risk:** No address-discovery procedure is supplied; address reproduction, balance, history and discovery must stay separate, and a populated account must never substitute for the recorded one.
+
+**Affected sections:** §18; §9.
+
+**Evidence or uncertainty:** M16-F03; M16-F45. T14 (2026-11-12): the verified procedure is §9.6. It became possible by adding an optional branch argument to the repo tools — `derive.js <chain> <index> [branch]` and the daemon's optional `"branch"` (0 receiving, 1 change; default 0; anything else rejected) — because both tools previously hard-coded the receiving branch, so change-branch discovery was impossible (OI-050). Change-branch index-0 addresses verified against the independent `bip_utils` 2.12.2 oracle from the public xpubs (BTC `bc1qx3hncnu3lknuejrmzse4nf2yjwpaskgn6tpnve`, ETH `0x01183125aF0c91eA24E4E7066D87B7564fb08aF5`, TRX `TT2z3TvN2brZ19x826SAFdUCxYPEnkmZKF`); regression tests extended (smoke suite 130 → 155 checks, 0 FAIL). End-to-end verification on the published BTC fixture `zpub` via the patched daemon: receiving branch found used addresses at index 0 (32 txs) and index 1 (2 txs), then stopped after index 21 on 20 consecutive unused addresses; change branch found no used addresses and stopped after index 19. Evidence: T14 lane `evidence/discovery-full-scan.log`. TON stays single-address (generation-only); only its single deposit address is history-checked, no indexed scan. The Web draft's change-branch discovery UI remains OI-050's scope (Doc 3); this row covers the procedure and the repo tools only.
+
+**Status:** RESOLVED 2026-11-12 — verified discovery procedure (§9.6) with tool support, regression tests and end-to-end fixture evidence.
+
+**Operational restriction:** Follow §9.6. Never substitute a populated account for the recorded one.
+
+**Blocks writing completion:** No.
+
+**Clearance condition:** Verified discovery procedure. Met 2026-11-12 — §9.6 procedure + branch-capable tools + smoke tests + fixture scan evidence (see Evidence).
+
+**Gate/source links:** M16-F03, F45; T14 lane patch (derive.js, derive_daemon.js, test/smoke.test.js) and `evidence/discovery-full-scan.log`.
+
+### M-42 — Exact file:line citations for RECOVERY.md / README §§12/13/18 not supplied
+
+**Question/risk:** §18 cites sections and steps, not file:line references; exact citations cannot be published without line-numbered text at 56396a20.
+
+**Affected sections:** §18.
+
+**Evidence or uncertainty:** M16 open item 6. Line-numbered text at 56396a20 was obtained from the lane clone (`git show 56396a20:...`) and checked before publishing the references below. Anchors: `README.md@56396a20:881-951` (§12 Recovery), `README.md@56396a20:952-1013` (§13 Troubleshooting), `README.md@56396a20:985` (the "Wallet looks empty after restore" row — the empty-passphrase instruction and "never sent" conclusion cited in §18), `README.md@56396a20:1160-1192` (§18 Gates), `README.md@56396a20:1193-1202` (§19). `docs/RECOVERY.md` has no numbered §§12/13/18; it is organised in Parts: Part 1 is `docs/RECOVERY.md:20-236`, with its nine steps starting at L89, L101, L113, L131, L152, L184, L198, L218 and L228. The §18 citations below now carry these file:line references.
+
+**Status:** RESOLVED 2026-11-12 — the clearance condition is met: line-numbered text at 56396a20 was obtained before publishing the file:line references, and the references are now supplied in the guide. This resolution covers the citations only; it does not certify the underlying recovery or troubleshooting content.
+
+**Operational restriction:** Cite these sections by file:line at 56396a20 (see Evidence). Do not publish section-only citations for them.
+
+**Blocks writing completion:** No.
+
+**Clearance condition:** Line-numbered text at 56396a20 obtained before publishing file:line references.
+
+**Gate/source links:** M16 open item 6.
+
+### M-43 — Explorer paid-plan links and prices unverified
+
+**Question/risk:** Explorer paid-plan links and prices are UNVERIFIED and were omitted from §11; quoting them would present unchecked prices as facts.
+
+**Affected sections:** §11; §20.
+
+**Evidence or uncertainty:** m32 F18; M31 (prices not re-checked 2026-11-09; D17 price evidence dated 2026-11-08). Partial check 2026-11-12: Etherscan's official API pricing page (etherscan.io/api/pricing) was opened live on 2026-11-12 at 08:10 UTC and listed Free $0 (3 calls/s, 100,000/day, selected chains 90%, community endpoints), Lite $49/mo (5/s, 100k/day, all chains), Standard $199/mo (10/s, 200k/day, Pro endpoints), Advanced $299/mo (20/s, 500k/day) and Professional $399/mo (30/s, 1M/day). No Pro Plus price appeared on that page; the secondary-reported $899/mo is NOT verified by this primary check. TronGrid's official price page (trongrid.io/price), via a documented-terms review dated 2026-11-06 plus corroborating secondary sources, lists Basic Free 100,000 requests/day and Trial Limited Free 500,000/day (3 API keys each), with paid plans Custom-only (contact the TRON team) — no public numeric paid price exists; this is NOT a direct live primary-page check on 2026-11-12. TonAPI rates were corroborated by two independent secondary checks (2026-11-06 and 2026-11-11, agreeing): REST Free 1 RPS, Lite $9.90/mo (10 RPS), Standard $95 (100 RPS), Plus $290 (300 RPS), Heavy $890 (1,000 RPS); liteserver Lite $50/mo, Standard $200/mo — its own pricing page was not opened. All figures are dated snapshots, not standing prices.
+
+**Status:** OPEN — partially cleared 2026-11-12 (Etherscan Free–Professional primary-verified as a dated snapshot; TronGrid custom-only terms and TonAPI rates await a direct live primary-page check; Etherscan Pro Plus primary-unverified).
+
+**Operational restriction:** Link only, never quote prices as standing rates. Guide prose links to official pricing/contact pages; any retained figures belong only in explicitly dated evidence snapshots identifying the source and verification level. Do not promote secondary-only claims to primary-verified facts. Re-check official pricing, or obtain a current custom quote, before budgeting or purchasing.
+
+**Blocks writing completion:** No.
+
+**Clearance condition:** A live price check with source and date.
+
+**Gate/source links:** m32 F18; M31.
+
+### M-44 — TRON energy burn-rate conflict: 0.001 TRX/unit shorthand vs 100 SUN/unit measured
+
+**Question/risk:** m12 §3's shorthand "0.001 TRX per energy unit" conflicts with the measured chain parameter 100 SUN/unit (0.0001 TRX); quoting the shorthand would misstate TRON energy arithmetic by 10×.
+
+**Affected sections:** §14.
+
+**Evidence or uncertainty:** m12 §3; §14 uses the measured value. Settled 2026-11-12 by a live re-check: `wallet/getchainparameters` on TronGrid mainnet returned `getEnergyFee: 100` SUN per energy unit (0.0001 TRX) and `getTransactionFee: 1000` SUN per bandwidth point. The 0.001 TRX figure (= 1,000 SUN) is the bandwidth price, so the shorthand conflated the bandwidth and energy rates and is wrong by 10×. The same value is recorded in both slices' own chain-parameter checks (m09: "getEnergyFee = 100 SUN per energy unit"; m12: "energy fee 100 SUN/unit" and "E × 100 SUN = E × 0.0001 TRX") and in TRON's own documentation ("The current value is 100 sun per Energy", developers.tron.network/docs/set-feelimit). The "0.001 TRX per energy unit" wording itself was not found verbatim in the accessible m09/m12 slice text; both slices' own records state 100 SUN/unit. A successful 2026-11-12 dry run cross-checks the rate: 64,285 energy × 100 SUN = 6,428,500 SUN = 6.4285 TRX, reproducing the Tronsave figure. **T32 evidence (2026-11-12, `muse-vm`):** the measured 100 SUN/unit rate is confirmed against a second live dry-run. `docs/mainnet/evidence/t32-smoke-2026-11-12c.json` records USDT `balanceOf` via `triggerconstantcontract`: 4062 energy, fee 406,200 SUN at 100 SUN/unit, computed by `tools/mainnet-fees/fees.mjs`. The shorthand would have priced the same call at 4,062,000 SUN — 10×. Status unchanged (RESOLVED); this corroborates the settled rate.
+
+**Status:** RESOLVED 2026-11-12 — the value is settled at 100 SUN/unit (0.0001 TRX) by the live chain parameter, both slices' own records and TRON's documentation. The shorthand must not be quoted as an energy rate.
+
+**Operational restriction:** Use 100 SUN/unit for TRON energy arithmetic; do not quote 0.001 TRX/unit as an energy rate. 0.001 TRX is the bandwidth price (per point), not the energy price. Re-check live parameters before execution, since chain parameters can change.
+
+**Blocks writing completion:** No.
+
+**Clearance condition:** Source re-check against m09/m12 to settle which value is correct.
+
+**Gate/source links:** m12 §3; m09/m12.
+
+### M-45 — Payment-record storage format, export, retention and completed example open
+
+**Question/risk:** The §12 payment record has no defined storage format, export procedure, retention duration or completed example.
+
+**Affected sections:** §12.
+
+**Evidence or uncertainty:** m18 F22. T14 (2026-11-12): all four defined in §12 ("Storage format, export, retention and completed example") and reviewed. Storage format: one JSON file per record per `docs/mainnet/payment-record.schema.json` (`bawa-payment-record/1`). Export: file operation validated by `test/payment_record_check.py` (stdlib-only; shipped example PASS, tampered copy rejected). Retention: at least 5 years from the settlement date (31 CFR 501.601, checked 2026-11-12), longer where local law requires; never delete open/disputed/unresolved records. Completed example: `docs/mainnet/payment-record.example.json` — a 10,000-sat BTC fixture receipt (txid `730eae989d7067d746dc83687005228ec16c496edc3f5c5224946166bbdd77aa`, block 727565, fee 1,410 sats), observed via Esplora 2026-11-12.
+
+**Status:** RESOLVED 2026-11-12 — format, export, retention and example defined and reviewed.
+
+**Operational restriction:** The §12 record is a guide format, not a Bawa API schema. Retain records at least 5 years; never delete open, disputed or unresolved records.
+
+**Blocks writing completion:** No.
+
+**Clearance condition:** Format, export, retention and example defined and reviewed. Met 2026-11-12 (see Evidence).
+
+**Gate/source links:** m18 F22; `docs/mainnet/payment-record.schema.json`, `docs/mainnet/payment-record.example.json`, `test/payment_record_check.py`.
+
+### M-46 — History-label implementation verification and chain-specific drop criteria open
+
+**Question/risk:** History-label implementation is unverified, and sourced chain-specific drop criteria are undefined; labels are required meanings, not verified implementation guarantees. (Confirmation-policy values are M-13 and M-38.)
+
+**Affected sections:** §12.
+
+**Evidence or uncertainty:** m17 F11/F15. T14 implementation check at `981d0ba` (2026-11-12): the labels are **not implemented** in either starter — Web `apps/web/src/screens/transaction-history.tsx` and Android `ManagementScreens.kt` `TransactionHistoryScreen` both render an empty state ("No transaction history — no provider is selected, so this starter cannot fetch transactions") with no labels at all — and neither draft's UI contract maps the eight §12 labels to UI. That negative outcome is recorded here, not hidden: implementation remains an open builder gap. Drop criteria are now defined in §12 ("Chain-specific drop criteria"), sourced first-hand 2026-11-12: BTC — absent from both §12 mempool views + 336 hours past first observation (Bitcoin Core default `-mempoolexpiry`) + no confirmed inclusion + no conflicting spend; ETH — same-nonce supersession confirmed, or a queued tx past Geth's 3-hour `txpool.lifetime` (executable pending txs have no fixed expiry; with the guide's tools only supersession is checkable); TRX — head-block time past `raw_data.expiration` (default +60s, max 24h; TRON developer docs, "Transactions"); TON — no protocol-wide rule; only a set `expire_time`/`validUntil` that has passed justifies Dropped, otherwise `Unknown` (Tonconsole tracking guide). Policy values are defined: M-13 (TON 1 masterchain seqno + outcome check) and M-38 (BTC 6, ETH `finalized`, TRX 19 SR) are both RESOLVED.
+
+**Status:** RESOLVED 2026-11-12 — implementation check performed and recorded (labels not implemented; builder gap remains open, see Evidence), chain-specific drop criteria defined, policy values defined (M-13, M-38).
+
+**Operational restriction:** Labels are required meanings, not verified implementation guarantees. Do not present any label as an implemented guarantee until the builder gap is closed.
+
+**Blocks writing completion:** No.
+
+**Clearance condition:** Implementation check against the draft, plus policy values defined (see M-13, M-38). Met 2026-11-12 — check done and recorded, criteria defined, M-13/M-38 resolved (see Evidence). The unimplemented-labels builder gap is recorded here and is not closed by this row.
+
+**Gate/source links:** m17 F11/F15; M-13, M-38; T14 lane NOTES.md (2026-11-12).
 
 ### Carried-forward items from the M35 register
 
-The items below are carried forward from the M35 register (M35 re-check addendum, 9 November 2026). Each keeps its original number and status. An item marked CLOSED or RESOLVED here is closed or resolved only in the sense stated; closing a carried-forward item does not close its M- row above, and closing an M- row does not close its carried-forward counterpart.
+| Item | Source | Status after the re-check |
+|---|---|---|
+| 1. Live mainnet send/sign/broadcast never exercised on any chain | m17 O1, m28-OI-01, m28-OI-09, m29 | OPEN — H-02–H-05; confirmed by M20/M24 (send/sign/broadcast/confirmation UNVERIFIED on every chain). |
+| 2. Hardware/PSBT mainnet procedure: no named device, no reviewed procedure, no non-BTC hardware procedure | m17 O2, m02 | OPEN — needs a named device + reviewed procedure. |
+| 3. Stuck-transaction recovery: no replace/cancel/RBF procedure for any chain, no primary sources | m17 O3 | OPEN — carried as M-28. |
+| 4. Criteria for retrying after a broadcast timeout; TRX manual txid investigation procedure | m17 O5 | OPEN — carried as M-28. |
+| 5. “Larger amounts” threshold undefined — when hardware signing becomes required rather than recommended | m17 O6 | OPEN — maintainer decision. |
+| 6. History classification criteria partial (failed / replaced / dropped, fee presentation, reorg rewind) | m17 O4 | OPEN — needs sourced chain-specific criteria + a testnet reorg demonstration. |
+| 7. Send-screen checklist implementation status unverified (full-address comparison, smallest-unit and balance validation, change ownership, freshness, decoded-transaction review) | m17 O8 | OPEN — needs a UI-by-UI audit of the Web draft Send screen. |
+| 8. BTC change policy missing: change destinations, derivation, signer control, discovery and recovery not established | m02 F9, m29 | OPEN — carried as M-27. |
+| 9. Mainnet endpoints need live re-verification at guide-writing time (`mempool.space/api`, PublicNode mainnet RPC, Blockscout mainnet, `api.trongrid.io`, `toncenter.com/api/v2`) | m28-OI-02 | OPEN — carried as M-17/M-18/M-19; probe live, do not copy testnet values. |
+| 10. Confirmation thresholds unconfirmed on mainnet (BTC 6 / ETH 12 + `finalized` / TRX 19 SR / TON 1 masterchain seqno, with refinements) | m28-OI-03, m30 O1 | RESOLVED 2026-11-10 — TON part decided (M-13: 1 masterchain seqno + outcome check); BTC/ETH/TRX refinements resolved under M-38 (BTC 6, ETH `finalized` confirmed; ETH "12" retained as an unsourced extra minimum; TRX 19 SR confirmed). |
+| 11. External security review still blocks mainnet use; gate-passing is not a substitute for the review | m28-OI-05 | OPEN — carried as M-31. AI-only separate-context Astra review (owner, 2026-11-11; lanes T40–T49) still pending; no human reviewer is sought, recommended, engaged or awaited; Opus audit dropped by owner decision 2026-11-10. |
+| 12. TON send is generation-only; a mainnet reader will expect to send TON | m28-OI-06 | RESOLVED 2026-11-10 — carried as M-24 (§13 stays capability-boundaries only; TON receivable, not sendable). |
+| 13. TON key-name discrepancy (`TONCENTER_API_KEY` vs `TONCENTER_TESTNET_API_KEY`) | m28-OI-12 | OPEN — resolve to the mainnet name. |
+| 14. Standard-wallet import of a Bawa mnemonic never performed | m02, m28-OI-08 | OPEN — R-14 (extended); cross-wallet recovery still unverified (M23 F36, M22 F44). |
+| 15. 4.9.1 qualification run (EIP-1559 with chain ID 1, mainnet derivation fixtures, mainnet endpoints) | m05 O3 | OPEN — carried as M-21. |
+| 16. CI pin values to obtain and re-verify (Python 3.13 patch version, Ubuntu runner image digest, three action commit SHAs) | m05 O1, O2 | PARTIALLY RESOLVED — pins obtained and recorded (2026-11-12): live-resolved checkout@11d5960a326750d5838078e36cf38b85af677262, setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020, setup-python@a26af69be951a213d495a4c3e4e4022e16d87065; Node 22.23.4 pinned, npm 10.9.9 asserted; Python 3.13.18 pinned (latest 3.13 in setup-python manifest). Lane VM lacks a 3.13 interpreter; same tests pass on 3.12.3. ubuntu-24.04 pinned with per-run image-version capture; runs-on labels cannot carry digests, so digest form remains open. No new-workflow GitHub run yet; first run still required for Python 3.13 evidence. |
+| 17. bip-utils 2.12.3 differential re-run | m05 O4 | OPEN — dedicated run. |
+| 18. Node 24 migration verification (Web 31/31 and Android 55/55 on an exact Node 24 patch, before 2027-04-30) | m05 O5 | OPEN — dedicated run. |
+| 19. §4 pin sequencing: `56396a20` or a later head if the F4 worktree fix is pushed first | m05 O8, m36 item 3 | RESOLVED 2026-11-10 — carried as M-33 (pin = repair commit; proof = literal SHA; MAIN_HEAD supporting context). |
+| 20. First-receive procedure (small test amount, confirmations, explorer verify, remainder) | m26 item 1 | OPEN — H-01. |
+| 21. Funding-source links unverified from the VM (Coinbase help 403, Binance P2P FAQ 202, CoinATMRadar 403, Paxful home 403, Tonviewer API not probed) | m26 items 2–6 | OPEN — carried as M-19; re-verify from an unblocked route before linking. |
+| 22. No fee figure publishable as current; no funding service recommended (all named services are examples to check only) | m26 items 11–12 | OPEN — carried as M-14 (dated baselines only; teach on-screen fee checks). |
+| 23. Hardware-wallet chain compatibility (BTC/ETH/TRX/TON per device) unverified | m32 OI-06 | OPEN — must not recommend a device without it. |
+| 24. Prices to re-check before quoting (Keystone 3 Pro, Blockstream Jade/Jade Plus, BitBox02, Etherscan API plans, Blockchair/TronGrid/TonAPI/TonCenter/mempool.space Enterprise, GoPlus/Blockaid capabilities) | m32 OI-01–OI-05 | OPEN — R-18 (corrected: M32 re-checked D17 figures 2026-11-09, unchanged, + dated hardware prices); link only until a browser-based check lands. |
+| 25. Regulatory scope limits (HMRC manual sections, India successor law, OFAC guidance PDF text, MiCA Regulation (EU) 2023/1114 text, OFAC five-year retention, US/UK/EU/India only; no other jurisdiction checked) | m33 items 1–6, 8 | OPEN — carried as M-25; read each source directly before any rule is published. |
+| 26. `docs/09` migration details (descriptor examples, placeholders, expected-result text, verified mainnet replacements) | m17 O7 | OPEN — file-and-line audit of `docs/09` first. |
+| 27. 24-word policy enforcement unverified (policy stated, enforcement behaviour not shown) | m02 | OPEN — verify separately. |
+| 28. In-browser fixture reproduction on mainnet endpoints unverified | m29 | OPEN — check derivation, displayed addresses and network selection without funding. |
+| 29. Terminology and callout work for the writing phase (“four secrets” map missing; re-grade 21 Warning callouts in this guide, 118 repo-wide, re-counted 2026-11-12; unqualified secret-term count is a grep count, not an adjudication; “wallet” sweep unbounded) | m30 O2, O3, O4, O6 | OPEN — carried as M-26 (writing-phase work). |
+| 30. UI-appendix placement and §5 proof-staleness | M35 §3 item 30; write-phase plan, 2026-11-09 ~22:41 IST | DECIDED in part — UI-appendix placement decided; §5 proof-staleness remains OPEN, carried as M-33. |
+| 31. F4 §15 / Android questions still unanswered (user decision pending) | m36 item 2, m28-OI-10 | RESOLVED 2026-11-10 — carried as M-34 (worktree treatment applied and pushed). |
+| 32. Landing and re-check of all 36 source slices | M35 §3 item 32; O-M35-1 | CLOSED — all 36 slices landed and were re-checked. |
 
-| # | Item | Status |
-|---:|---|---|
-| 1 | BTC watch-only derivation cannot prove spendability. | OPEN |
-| 2 | BTC chain-reorganisation behaviour is undocumented. | OPEN |
-| 3 | TON wallet-ID false metadata in the Android draft. | OPEN |
-| 4 | Web draft reconciliation gaps are double-pay traps. | RESOLVED (procedure evidence, 2026-11-12) |
-| 5 | Web vault does not distinguish testnet from mainnet. | OPEN |
-| 6 | Android draft send/sign gaps. | OPEN |
-| 7 | Fee-source disagreement is unresolved. | RESOLVED 2026-11-12 |
-| 8 | TRON energy estimation: prescribed method unavailable on the primary endpoint. | RESOLVED 2026-11-12 (dry-run branch) |
-| 9 | ETH real-transfer gas is unverified; the "independent" RPCs are one upstream. | OPEN |
-| 10 | Permit/Permit2 model correction. | RESOLVED 2026-11-12 |
-| 11 | BTC spendability of a watch-only xpub cannot be verified without spending. | OPEN |
-| 12 | BTC chain-reorganisation behaviour is undocumented. | OPEN |
-| 13 | TON derivation convention is ambiguous (OI-106, OI-104). | RESOLVED 2026-11-10 |
-| 14 | ETH watch-only derivation requires a private key and does not use the wallet key. | OPEN by design |
-| 15 | No independent security audit of the derivation code exists. | CLOSED by owner decision, 2026-11-13 |
-| 16 | Android draft import/recovery procedure and UI mismatch. | RESOLVED 2026-11-12, with carve-outs |
-| 17 | BIP-39 passphrase handling is incomplete in the Android draft. | OPEN |
-| 18 | Blockscout API does not return BTC wallet tracking data. | RESOLVED 2026-11-12 |
-| 19 | BTC fee-estimate provider labels are unverified. | RESOLVED 2026-11-12 |
-| 20 | TRON energy estimation: the Android guide prescribes a method that does not exist on mainnet. | OPEN |
-| 21 | Trust Wallet Core pin is 4.8.4; 4.9.2 is a GitHub prerelease. | RESOLVED 2026-11-12 (pin 4.9.3, 2026-11-13) |
-| 22 | Android draft TON wallet-ID false metadata. | OPEN |
-| 23 | TON cross-wallet recovery is unverified. | OPEN |
-| 24 | `compare.js`/`derive.js` wrong-address defect (OI-096). | RESOLVED 2026-11-10 |
-| 25 | Android draft vault and storage limitations. | OPEN |
-| 26 | Web vault testnet/mainnet sharing (writing-phase). | OPEN |
-| 27 | Post-update re-verification is incomplete. | OPEN, narrowed (policy + tool done 2026-11-12) |
-| 28 | TRX txid investigation (M17 O5) and replacement procedure. | OPEN, narrowed (M17 O5 procedure done) |
-| 29 | Standing rule: no funding of guessed or mismatched addresses. | OPEN, standing rule |
-| 30 | ETH gas: no independent second RPC source. | DECIDED in part (LlamaRPC and Cloudflare retested 2026-11-12; neither yields a second source; live ETH quotes fail closed) |
-| 31 | No independent security audit of the derivation code exists. | CLOSED by owner decision, 2026-11-13 |
-| 32 | Standing discipline: the prohibited tracking phrase. | OPEN, standing discipline |
+**Item 30:** UI-appendix placement is **DECIDED**. The write-phase plan (2026-11-09 ~22:41 IST) specifies **no new UI appendix**: Doc 4 points to the Doc 2/Doc 3 appendices with “vetted for testnet; mainnet vetting open”. The §5 proof-staleness half remains **OPEN**, carried as **M-33**.
 
-**O-M35-1 — Small-amount rehearsal (M-35).** Amounts approved for review only on 2026-11-10; execution NOT authorised. Currency note, 2026-11-28: the reviewed draft is now at `docs/mainnet/M35-REHEARSAL-PROCEDURE.md` (E04, 2026-11-13); funding was declined on 2026-11-13; the four rehearsal addresses are retired; test credentials are destroyed. The rehearsal stays closed unless separately re-authorised. Status: OPEN.
-
-**O-M35-2 — Link-table re-check before publication (M-36).** Before publication, re-run the link table against the guide's final link list and inspect destination content again. Carry 2026-11-09 with the baseline link evidence, and record any subsequent check under its actual check date. Status: STANDS in part (the 2026-11-12 T04 re-check of five links is recorded in §20; the publication-time re-check is still required).
-
-**O-M35-3 — TON fee estimation is incomplete (M-37).** The `estimateFee` figures are estimates, not measured fees. Successful-transfer cost as an all-in figure remains `UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL` under H-04. Status: STANDS.
-
-**O-M35-4 — GUI withdrawal route is unverified (M-39).** Findings accepted 2026-11-10; GUI withdrawal unverified; the `@ton/ton` expert-assisted route is recorded with 9/9 local checks. Status: STANDS.
+**Item 32 and O-M35-1 are CLOSED** by this re-check: all 36 slices landed and were re-checked. **O-M35-2 STANDS in part:** the re-check re-adjudicated every §3 item and re-verified each R/H row’s evidence, but did not re-run any source slice’s first-hand evidence — live probes, greps and code reads remain the source slices’ own. **O-M35-3 STANDS:** no mainnet procedure in this register was executed; every H-row is a rehearsal specification, not a verified procedure; no real funds were spent, by rule. **O-M35-4 STANDS:** “Larger amounts” and fee figures are deliberately absent. No amount, fee or price in this register is publishable as current — the guide must teach on-screen checks and reader-affordable-loss amounts, never a figure from this research.
 
 Next: the Appendix points at the UI templates carried by Doc 2 and Doc 3.
 
