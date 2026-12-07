@@ -88,7 +88,7 @@ Use this guide to build a non-custodial Web wallet for Bitcoin testnet4, Ethereu
 
 > **Scope note (2026-11-20):** Bawa's repository direction is mainnet-first (ADR-0003). This Web wallet guide's testnet-only scope is for demonstration/testing, not the repository default.
 
-The full contents list is at the top of this file, under [Contents](#contents). Each entry names the section and states what it covers, so you can jump straight to the part you need.
+The full contents list is at the top of this file, under [Contents](#bawa-web-wallet-guide). Each entry names the section and states what it covers, so you can jump straight to the part you need.
 
 ### Pick a starting point
 
