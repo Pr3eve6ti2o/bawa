@@ -144,6 +144,9 @@ the switch as a configuration change, not a code change.
 | Tatum | `https://<chain>-mainnet.gateway.tatum.io` | Free, $0 | 100,000 credits, lifetime (never refills) | 3 RPS on full nodes | 130+ networks | Yes, 2 keys |
 | 1RPC | `https://1rpc.io/eth` | Public, $0 | 200 requests / day | Not published | EVM, NEAR, Substrate, Starknet | No |
 | NodeReal MegaNode | Per-chain endpoint | Free, $0 | 10M CU / month, shared across the account | 150 CUPS per key, 3 keys | BSC, ETH, Optimism, Aptos, Avalanche | Yes |
+| Uniblock | `https://rpc.uniblock.dev` | Startup Free, $0/month | 40M CU / month | 1,000 CU/s | 300+ chains | Yes (X-API-Key) |
+| Lava Network | Per-chain Gateway endpoint (`gateway.lavanet.xyz`) | Hobby, $0/month | 750,000 CU / month | 25 req/s | 28+ chains | Yes (1 project key) |
+| SwiftNodes | `https://rpc.swiftnodes.io/rpc/<chain>?key=...` | Free, $0 | 250,000 requests / month | 20 req/s | 140 chains | Yes (free key) |
 
 ### PublicNode (Allnodes)
 
@@ -371,6 +374,46 @@ the switch as a configuration change, not a code change.
  and 700 CUPS.
 - **Source:** <https://docs.nodereal.io/docs/pricing-plan>
 
+### Uniblock
+
+- **Good for:** a single keyed RPC leg across 300+ chains, with 55+
+ providers behind one gateway.
+- **What breaks first:** the free plan allows 2 projects and 40M CU a
+ month at 1,000 CU a second.
+- **Failure mode:** HTTP `429` past the CU or per-second ceiling.
+- **Next step:** Growth $49/month (500M CU, 2,000 CU/s).
+- **Note:** the pricing page labels the Startup tier "Free", while the
+ FAQ answers "Is there a free plan?" with "No. The entry tier is
+ Startup..." The pricing page wins.
+- **Source:** <https://uniblock.dev/pricing>
+
+### Lava Network
+
+- **Good for:** a free RPC leg on any of 28+ chains through one Gateway
+ endpoint.
+- **What breaks first:** 750,000 CU a month at 25 requests a second, on
+ one project key.
+- **Failure mode:** HTTP `429` past the monthly or per-second ceiling.
+- **Next step:** Developer $29/month (50M CU, 100 RPS, archive data).
+- **Note:** the access-plan docs describe a different Freemium tier (5M
+ requests a month, 25 RPS, plus a public RPC at 30 RPS). The pricing
+ page wins.
+- **Source:** <https://www.lavanet.xyz/pricing>
+
+### SwiftNodes
+
+- **Good for:** a no-card, no-KYC keyed RPC leg on 140 chains, including
+ WebSocket newHeads.
+- **What breaks first:** 250,000 requests a month at 20 requests a
+ second, with 1 WebSocket connection and 1 WS message a second for
+ newHeads only.
+- **Failure mode:** HTTP `429` past the monthly or per-second ceiling;
+ the error message says when the limit resets.
+- **Next step:** Starter $49/month (70 req/s, no monthly cap).
+- **Note:** an older directory lists the free tier at 2 requests a
+ second; the current site says 20. The current site wins.
+- **Source:** <https://swiftnodes.io/>
+
 ## 3. Price and market-data APIs
 
 These are the APIs that answer "what is this token worth" and "what did
@@ -393,6 +436,11 @@ The rest are verified options a builder can add.
 | Chainbase | `https://api.chainbase.online` | Free, $0 | 200,000 credits / calendar month | 3 credits/s (Web3 API) | Omnichain data APIs + SQL | Yes |
 | Zerion API (Blast) | `https://api.zerion.io` | Developer, $0 forever | 2,000 requests / day | 3 RPS | Wallet data, Blast + 40 chains | Yes |
 | DeFiLlama | `https://api.llama.fi` | Free, $0 | No quota | Soft ceiling ~500 req/min | TVL, prices, stablecoins, bridges, DEX volumes | No |
+| CoinStats API | `https://api.coinstats.app` | Free, $0 | 20,000 credits / month | 2 req/s | 120+ chains | Yes (free key) |
+| Birdeye | `https://public-api.birdeye.so/defi/price` | Standard, $0 | 30,000 CU / month | 1 req/s | 180+ DEXes across major chains | Yes (x-api-key) |
+| Codex | `https://graph.codex.io/graphql` | Almost free, $0/month | 10,000 CU / month | 5 req/s | 80+ networks | Yes (1 API key) |
+| Nansen | `https://api.nansen.ai` | Free, $0/month | 100 trial credits, then 10 credits a day | 15 req/s; 300 req/min | 25+ chains | Yes |
+| 1inch | `https://api.1inch.com/swap/v5.2/1/tokens` | Free, $0 | 100,000 API calls / month; 25,000 Web3 RPC calls / month | 60 calls/min | Swap on 13+ chains | Yes (Bearer or OAuth 2.1) |
 
 ### CoinGecko
 
@@ -579,6 +627,77 @@ The rest are verified options a builder can add.
  calls/month). The $49/month Pro dashboard plan does **not** include
  API access.
 
+### CoinStats API
+
+- **Good for:** market, wallet, and portfolio data on 120+ chains from
+ one key.
+- **What breaks first:** 20,000 credits a month at 2 requests a second.
+ DeFi positions, historical wallet balances, and commercial use need a
+ paid plan.
+- **Failure mode:** HTTP `429` past the credit or per-second ceiling.
+- **Next step:** Starter about $49/month (1,000,000 credits).
+- **Note:** free apps must show "Powered by CoinStats" attribution. A
+ secondary source says commercial use is allowed on the free tier; the
+ provider's own page says commercial use needs a paid plan. The
+ provider's page wins.
+- **Source:** <https://coinstats.app/api/>
+
+### Birdeye
+
+- **Good for:** token prices, OHLCV, token overviews, trades, and wallet
+ portfolio data across 180+ DEXes.
+- **What breaks first:** 30,000 CU a month. Multi-price, token security,
+ search, and Smart Money endpoints need a paid plan, and the free tier
+ has no overage.
+- **Failure mode:** HTTP `429` past the CU or per-second ceiling.
+- **Next step:** Lite $39/month (2.5M CU, 15 RPS).
+- **Note:** the FAQ says Lite is 1.5M CU a month; the pricing page says
+ 2.5M. The pricing page wins. The 1 req/s free rate limit comes from
+ secondary sources that read the pricing page (fincodelabs, 27 Nov 2026;
+ cryptomarkets.tools).
+- **Source:** <https://data.birdeye.so/docs/resources/faqs>
+
+### Codex
+
+- **Good for:** token prices, OHLCV, and on-chain data on 80+ networks
+ over GraphQL.
+- **What breaks first:** 10,000 CU a month at 5 requests a second, on
+ 1 API key.
+- **Failure mode:** HTTP `429` past the CU or per-second ceiling.
+- **Next step:** Growth from $360/month (3M CU).
+- **Note:** the free plan carries a one-time $1 signup activation fee,
+ charged once and never again. The 5 req/s rate limit and the endpoint
+ come from a secondary source that read the docs (anchorterminal, 6 Nov
+ 2026). A keyless pay-per-request option also exists: $0.001 per query
+ in USDC on Tempo, no account or key.
+- **Source:** <https://www.codex.io/faq>
+
+### Nansen
+
+- **Good for:** wallet labels, token holdings, and on-chain activity on
+ 25+ chains.
+- **What breaks first:** 100 trial credits, then a daily refill to 10
+ credits — thin for anything beyond a few lookups a day. An
+ address-labels lookup costs 10 credits.
+- **Failure mode:** HTTP `429` past the 15 req/s or 300 req/min ceiling;
+ calls past the credit balance fail until the next daily refill.
+- **Next step:** Pro $49/month on annual billing ($69 monthly) for
+ 2,000 credits a month; extra credits $10 per 10,000.
+- **Source:** <https://nansen.ai/api>
+
+### 1inch
+
+- **Good for:** swap quotes and token lists on 13+ chains, plus 25,000
+ Web3 RPC calls a month from the same key.
+- **What breaks first:** 100,000 API calls a month at 60 a minute, on
+ 1 app and 1 key.
+- **Failure mode:** HTTP `429` past the monthly or per-minute ceiling.
+- **Next step:** Startup $149/month on annual billing.
+- **Note:** a 1inch Business account needs KYC. The Startup price comes
+ from a secondary source (banklist, checked 2026-11-11); the docs page
+ itself defers prices to the pricing page.
+- **Source:** <https://business.1inch.com/portal/documentation/payment-methods/subscriptions>
+
 ## 4. Explorers and indexers
 
 | Provider | Endpoint (example) | Free plan | Free limit | Rate limit | Chains | Key needed |
@@ -597,6 +716,7 @@ The rest are verified options a builder can add.
 | Blockstream Esplora | `https://blockstream.info/api` | Keyless, $0 | No published numeric limit | Rate-limited, light use | BTC, testnet3/4, signet, Liquid | No |
 | Solscan | `https://public-api.solscan.io` (public); `https://pro-api.solscan.io/v2.0` (Pro) | Public API, $0; Free key | See note — reported figures conflict | See note | Solana | No / Yes |
 | The Graph | `https://gateway.thegraph.com/api/subgraphs/id/<id>` | Free, $0 | 100,000 queries / month | No published RPS | 60+ networks | Yes (Studio account) |
+| Suiscan (Blockberry API) | Blockberry API | Free, $0 | No published numeric limit | Not published | Sui, Mina, IOTA | Yes (API key) |
 
 ### Etherscan V2
 
@@ -607,6 +727,15 @@ The rest are verified options a builder can add.
  not on the free tier** — they need a paid plan. An older guide in this
  repo says the free tier allows 5 calls a second; the current pricing
  page says 3. The page wins.
+- **Note:** the old per-explorer APIs (BscScan, PolygonScan, and the
+ rest) were deprecated on 2025-08-15. One key and one base URL now cover
+ every chain through the V2 API, with a `chainid` parameter. The free
+ tier covers most chains, but BSC, Base, OP Mainnet, Avalanche C-Chain,
+ Gnosis, HyperEVM, Robinhood Chain, and Arc are paid-only — a free key
+ on those chains returns only contract source and ABI, which stay open
+ on every chain at every tier. Abstract Mainnet API support ends
+ 2026-11-30. Full list:
+ <https://docs.etherscan.io/supported-chains>
 - **Failure mode:** HTTP `429` past the rate or daily ceiling; paid-only
  endpoints answer with an error on a free key.
 - **Next step:** Lite $49/month (5/s, all chains); Standard $199/month
@@ -807,6 +936,35 @@ The rest are verified options a builder can add.
  no subscription to pick.
 - **Source:** <https://TheGraph.com/studio-pricing/>
 
+### Suiscan (Blockberry API)
+
+- **Good for:** Sui accounts, transactions, coins, NFTs, and objects,
+ plus Mina and IOTA data, from the same API platform. Suiscan is the
+ explorer front end for the Blockberry API.
+- **What breaks first:** the free plan is the default on signup, limited
+ to 3 API keys per profile, with each endpoint priced in API credits —
+ but no numeric credit or rate limit is published. Metadata, NFTs,
+ collections, DeFi, marketplaces, and charts are paid-only.
+- **Failure mode:** HTTP `429` past the unpublished ceiling; paid-only
+ endpoints fail on a free key.
+- **Next step:** paid pricing is not published — the docs pricing page
+ reads "soon". A secondary directory lists a Pro API from $49/month
+ (Lite).
+- **Note:** the API key comes from the portal at `api.blockberry.one`.
+ The docs pages checked publish no API base URL, so the endpoint column
+ points at the API platform rather than a host.
+- **Source:** <https://docs.blockberry.one/>
+
+### Tonviewer
+
+- **Good for:** browsing TON accounts, transactions, Jettons, and NFTs
+ on the web. It has no public API — the site is a browser-only
+ explorer, and its data comes from TonAPI (§3). There is no API key or
+ endpoint to document, so it has a note here instead of a table row.
+- **Note:** an unrelated third-party Python library on PyPI shares the
+ name "Tonviewer"; it scrapes pages and is not the explorer's API.
+- **Source:** <https://tonviewer.com/>
+
 ## 5. Other free infrastructure
 
 ### 5.1 Testnet faucets
@@ -819,6 +977,11 @@ value and cannot be moved to mainnet.
 | --- | --- | --- | --- | --- |
 | Alchemy faucets | Sepolia, Base Sepolia, Arbitrum Sepolia, Optimism Sepolia, Polygon Amoy, Solana Devnet, Monad, Ink Sepolia, Soneium Minato, Unichain Sepolia, World Chain Sepolia, ZKsync Sepolia, and more | 0.1 ETH (0.1 POL on Amoy, 0.1 SOL on Solana Devnet, 1 MON on Monad) | 1 request per wallet per 24 hours per network (12 hours on Hyperliquid) | Wallet holds at least 0.001 ETH on Ethereum mainnet, with mainnet activity and a low testnet balance. No Alchemy account. |
 | Chainlink faucets | ~60 testnets, including Sepolia, Base Sepolia, Arbitrum Sepolia, Optimism Sepolia, Avalanche Fuji | 0.5 native token + 25 test LINK | Not published | Connect a wallet (MetaMask, WalletConnect, or Coinbase Wallet) and log in with GitHub for human verification. |
+| Google Cloud Web3 faucet | Sepolia, Hoodi, and more | 0.05 Sepolia ETH (1 Hoodi ETH on Hoodi) | Rate-limited per Google account and address | Google account required; a 0.001 ETH mainnet balance check may apply when flagged. |
+| Sepolia PoW faucet | Sepolia | Whatever you mine in the session | No fixed cooldown | None — enter an ETH address and mine in the browser. |
+| QuickNode faucet | 23 blockchains, including Sepolia | Shown after entering an address (about 0.05 ETH on Sepolia) | 1 claim per network per 12 hours | Small mainnet balance on the claiming wallet. No QuickNode account, no X post. |
+| thirdweb faucet | 500+ EVM testnets | 0.01 native token per chain per day | 1 claim per testnet per 24 hours | Connect a wallet and sign in to thirdweb. |
+| Circle faucet | 38 testnets, including Sepolia, Base Sepolia, Arbitrum Sepolia, OP Sepolia, Polygon Amoy, Avalanche Fuji, Solana Devnet, Arc | 20 USDC (or EURC) per request | 1 request per address per token per network per 2 hours | None — no account, reCAPTCHA only. |
 
 **Alchemy notes.** The 0.001 ETH gate applies to the same address that
 receives the tokens — ETH on other networks does not count. Limits are
@@ -833,6 +996,37 @@ Automation, or CCIP. The cooldown is not published. Some regions or
 periods may also require a small mainnet LINK balance as a check against
 abuse.
 
+**Google Cloud Web3 faucet notes.** 0.05 Sepolia ETH per drip,
+rate-limited per Google account and address. The provider's own page is
+JavaScript-rendered and returned no usable text on a direct read, so the
+figures come from secondary sources that read the page (eco.com, 13 Oct
+2026; onchainwiki, 8 Nov 2026; metana.io, 12 Nov 2026). Hoodi pays 1
+Hoodi ETH per request.
+
+**Sepolia PoW faucet notes.** No account, no mainnet balance, no fixed
+amount: the payout scales with how long you mine in the browser tab.
+Replenish it by sending unneeded Sepolia ETH to the address on the page.
+
+**QuickNode faucet notes.** The base drip is free with no QuickNode
+account and no X post; an X post doubles it, and paid QuickNode customers
+double it again (up to 4x). The exact base amount is shown only after
+entering an address; a secondary source that read the page measured about
+0.05 ETH per 12 hours on Sepolia (datawallet). A small mainnet balance is
+required on the claiming wallet.
+
+**thirdweb faucet notes.** One universal faucet across 500+ EVM testnets,
+reached from the Faucet section on any testnet chain page. The drip is
+small (0.01 per chain per day), so treat it as a coverage tool, not a
+volume tool. The faucet shows its remaining balance on load, so a dry tap
+is obvious.
+
+**Circle faucet notes.** 20 USDC per request, once every 2 hours per
+address per token per network, across 38 testnets; EURC and cirBTC are
+also available. The figures come from secondary sources that read the
+provider's page (eco.com, 13 Oct 2026; metana.io, 12 Nov 2026;
+datawallet, Oct 2026); the provider's own page confirms the faucet is
+public and permissionless with no account required.
+
 **Sepolia retirement.** A community-maintained faucet list claims Sepolia
 is scheduled for retirement around 2026-09-30. Alchemy's faucet page still
 serves Sepolia as of 2026-12-07, and the Ethereum Foundation has not named
@@ -841,6 +1035,11 @@ blog before building long-lived tooling on Sepolia.
 
 **Sources:** <https://www.alchemy.com/docs/faucets>,
 <https://faucets.chain.link/sepolia>
+
+**Sources for the new faucets:**
+<https://cloud.google.com/application/web3/faucet/ethereum/sepolia>,
+<https://sepolia-faucet.pk910.de/>, <https://faucet.quicknode.com/drip>,
+<https://thirdweb.com>, <https://faucet.circle.com>
 
 ### 5.2 File storage (IPFS)
 
@@ -883,6 +1082,11 @@ free tier. They are **not** free infrastructure.
 | Goldsky | One-time credit only | $100 credit once, never refills (§5.3) | Scale, usage-based |
 | Blast API (Bware Labs) | Discontinued | Products no longer available; Alchemy acquired Bware Labs | None — former users get a refund or Alchemy credits with a 15% bonus |
 | LlamaRPC | Dead | `eth.llamarpc.com` answered HTTP 525 on every call in December 2026 | None |
+| Tenderly | No API access on the free plan | Free $0, no card, no trial — browser use only, no API access | Console (custom quote via sales; trials on request) |
+| Dune | Trial only | API access needs an active trial or paid plan; free access after a trial is view-only, with no API exports, data writes, or alerts. Trial is 7 days with 2,500 credits | Analyst $75/month ($65 on annual billing), 4,000 credits |
+| Dune Sim API | Discontinued | Sunsetting Aug 1, 2026; signups disabled May 18, 2026 | None |
+| NFT.storage | No free plan | NFT Long-Term Storage only: $4.99/GB one-time fee. The free Classic tier closed to new users; uploads ended 2024-06-30 | $4.99/GB one-time |
+| Mintscan API | No free tier published | Website free to browse; API is credit-based, key by email approval (beta), no public price | No public starting price |
 
 ## 7. Choosing a stack for a wallet
 
@@ -921,25 +1125,26 @@ configuration.
 
 ## 8. What was not verified
 
-These providers were named during planning or appear in secondary
-sources, but were **not** checked on their own pricing or documentation
-page in this lane. They are listed here so the next lane knows what is
-still open — they are not in the tables above, and no figure in this guide
-depends on them.
+All 20 providers named during planning were verified on 2026-12-07 and
+moved into the tables above or into §6. Nothing is left open from that
+list.
 
-- **RPC providers:** Uniblock, Lava Network, Tenderly (a secondary source
- reports a keyless tier of 1 GB of response data per IP per day), SwiftNodes.
-- **Data APIs:** Dune (including the Sim API), CoinStats API (a comparison
- table reports 20,000 credits a month), Birdeye, Codex, Nansen (a
- comparison table reports a free plan of 100 trial credits plus a daily
- top-up of 10), 1inch.
-- **Explorers:** Tonviewer, Mintscan, Suiscan, Etherscan's own chain
- explorers beyond the V2 API.
-- **Storage:** NFT.storage.
-- **Faucets:** Google Cloud Web3 faucet (reported 0.05 Sepolia ETH per
- drip, Google account required), Sepolia PoW faucet (browser
- proof-of-work, no mainnet balance), QuickNode faucet, thirdweb faucet,
- Circle faucet.
+- **RPC providers:** Uniblock, Lava Network, and SwiftNodes are in §2.
+ Tenderly is in §6: its free plan has no API access.
+- **Data APIs:** CoinStats API, Birdeye, Codex, Nansen, and 1inch are in
+ §3. Dune is in §6 (trial only) and the Dune Sim API is in §6
+ (discontinued).
+- **Explorers:** Suiscan is in §4. Tonviewer has no public API, so it has
+ a note in §4 instead of a row. Mintscan is in §6 (no free tier
+ published). The Etherscan chain explorers are folded
+ into the Etherscan V2 note in §4: the old per-explorer APIs closed in
+ August 2025.
+- **Storage:** NFT.storage is in §6 (no free plan).
+- **Faucets:** Google Cloud Web3, Sepolia PoW, QuickNode, thirdweb, and
+ Circle are in §5.1.
+
+New providers named after this check belong here until they are verified
+on their own page.
 
 ---
 
