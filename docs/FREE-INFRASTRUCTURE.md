@@ -626,6 +626,7 @@ The rest are verified options a builder can add.
 - **Next step:** Pro API $300/month or $3,000/year (1,000 req/min, 1M
  calls/month). The $49/month Pro dashboard plan does **not** include
  API access.
+- **Full treatment:** free versus paid, pricing, methodology, and how Bawa uses it — see [docs/DEFILLAMA.md](DEFILLAMA.md).
 
 ### CoinStats API
 

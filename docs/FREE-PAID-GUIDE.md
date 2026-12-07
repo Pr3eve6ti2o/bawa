@@ -167,8 +167,10 @@ Two Free data sources belong in this guide even though the wallet does not call 
 
 | Service | Free | Limit | Paid | When Free runs out |
 | --- | --- | --- | --- | --- |
-| DeFiLlama Bridges (bridge-route data) | No key; lists bridge routes with fee and time per route | No limit is recorded in this record — check DeFiLlama's docs before relying on one | None documented | Nothing to buy. The wallet does not call it yet; it is the Free source for comparing cross-chain routes on the Swap screen (follow-up) |
-| DeFiLlama Yields (staking data) | No key; staking APY data | No limit is recorded in this record — check DeFiLlama's docs before relying on one | None documented | Nothing to buy. The wallet does not call it yet; it is the Free source for staking data, for a future Earn tab (the wallet has no staking UI) |
+| DeFiLlama Bridges (bridge-route data) | No key; lists bridge routes with fee and time per route | No limit is recorded in this record — check DeFiLlama's docs before relying on one | Pro API — see [docs/DEFILLAMA.md](DEFILLAMA.md) §5 (Bawa's own probe: the bridges endpoint returns HTTP 402 on the free API) | Nothing to buy. The wallet does not call it yet; it is the Free source for comparing cross-chain routes on the Swap screen (follow-up) |
+| DeFiLlama Yields (staking data) | No key; staking APY data | No limit is recorded in this record — check DeFiLlama's docs before relying on one | Pro API — see [docs/DEFILLAMA.md](DEFILLAMA.md) §5 | Nothing to buy. The wallet does not call it yet; it is the Free source for staking data, for a future Earn tab (the wallet has no staking UI) |
+
+The full DefiLlama free-versus-paid treatment — tiers, pricing, methodology, and how Bawa uses the free API — is in [docs/DEFILLAMA.md](DEFILLAMA.md).
 
 Next: the per-chain decision table.
 
