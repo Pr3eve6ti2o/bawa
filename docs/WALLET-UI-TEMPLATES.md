@@ -1373,7 +1373,7 @@ and token names.
 
 ![MetaMask Know Your Transaction](wallet-ui-templates/screenshots/metamask-know-your-transaction.png)
 
-*MetaMask Snap store page; preview cards show plain-language token and wallet summaries and a phishing warning. Source: MetaMask Snap store page. Pattern 25. (Pattern 25).*
+*MetaMask Snap store page for a signing-time security Snap — not a signing screen itself. Its preview cards show the plain-language token and wallet summaries and phishing warning that a T16 signing screen should surface. Source: MetaMask Snap store page. Pattern 25. (Pattern 25).*
 
 ### T17. Account panel (Wallet Island)
 
@@ -1730,7 +1730,7 @@ on-chain, never assume it.
 
 ![MetaMask Know Your Transaction](wallet-ui-templates/screenshots/metamask-know-your-transaction.png)
 
-*MetaMask Snap store page; preview cards show plain-language token and wallet summaries and a phishing warning. Source: MetaMask Snap store page. Pattern 25. (Pattern 25).*
+*MetaMask Snap store page for a transaction-security Snap — not an approval screen itself. Its preview cards show the plain-language token and wallet summaries that a T20 approval screen should surface before the user approves a spend. Source: MetaMask Snap store page. Pattern 25. (Pattern 25).*
 
 ### T21. Human-readable addresses and identity
 
@@ -2235,10 +2235,6 @@ in T19) need a dark variant too.
 
 *Clean light-mode swap card with From and To amounts, balances, MAX and gas fee row. Source: Dribbble swap interface design.*
 
-![Rainbow settings and theme](wallet-ui-templates/screenshots/rainbow-settings-theme.png)
-
-*Uiland Rainbow flows index; the fourth phone is a real Rainbow Settings screen. Source: Uiland Rainbow swap flow page.*
-
 ### T25. Help, support and in-app guidance
 
 **What it is.** The help that lives inside the wallet: a help centre
@@ -2347,10 +2343,6 @@ alternative.
 ![1inch store strip](wallet-ui-templates/screenshots/1inch-store-strip-1920.png)
 
 *1inch Play listing strip with home total, cross-chain swap, DeFi positions and a scam-protection frame. Source: 1inch Google Play listing.*
-
-![Rainbow settings and theme](wallet-ui-templates/screenshots/rainbow-settings-theme.png)
-
-*Uiland Rainbow flows index; the fourth phone is a real Rainbow Settings screen. Source: Uiland Rainbow swap flow page.*
 
 ### T26. Human-readable activity
 
@@ -2685,8 +2677,8 @@ table, with licences, stacks, and what each one is good for.
 
 Seventy-one screenshots from the deep wallet UI research of 2026-12-04 sit in
 `docs/wallet-ui-templates/screenshots/` and are linked from the template sections
-above: 197 links in total, since one shot is linked under every template it
-illustrates. Counts per template: T1 34, T2 10, T3 13, T4 4, T5 17, T6 6, T7 1, T8 11, T9 15, T10 6, T11 15, T12 7, T13 2, T14 1, T15 4, T16 5, T17 1, T18 2, T19 0, T20 3, T21 7, T22 7, T23 10, T24 6, T25 3, T26 4, T27 3.
+above: 195 links in total, since one shot is linked under every template it
+illustrates. Counts per template: T1 34, T2 10, T3 13, T4 4, T5 17, T6 6, T7 1, T8 11, T9 15, T10 6, T11 15, T12 7, T13 2, T14 1, T15 4, T16 5, T17 1, T18 2, T19 0, T20 3, T21 7, T22 7, T23 10, T24 5, T25 2, T26 4, T27 3.
 
 What the shots are: live wallet screens, Play listing strips, Mobbin and Uiland
 gallery flows, and design concepts, curated from 1,034 research captures. What
