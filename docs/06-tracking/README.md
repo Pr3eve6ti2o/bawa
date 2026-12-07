@@ -660,7 +660,7 @@ Move to levels 3–6 when the lower levels stop fitting: you need more throughpu
 - **Level 5:** use larger hosted infrastructure.
 - **Level 6:** run self-hosted nodes and indexers.
 
-Follow the per-network testnet walkthroughs in the [Web guide §E](../web-wallet/WEB-GUIDE.md#e-connectivity) and [Android guide §F](../android-wallet/ANDROID-GUIDE.md#f--connectivity). For testing guidance, see the [Web guide §H](../web-wallet/WEB-GUIDE.md#h-testing) and [Android guide §I](../android-wallet/ANDROID-GUIDE.md#i--testing). No local chain stage is implemented for any chain in the validation draft.
+Follow the per-network testnet walkthroughs in the [Web guide §E](../web-wallet/WEB-GUIDE.md#e-connectivity) and [Android guide §F](../android-wallet/ANDROID-GUIDE.md#f-connectivity). For testing guidance, see the [Web guide §H](../web-wallet/WEB-GUIDE.md#h-testing) and [Android guide §I](../android-wallet/ANDROID-GUIDE.md#i-testing). No local chain stage is implemented for any chain in the validation draft.
 
 
 Next: §15 builds the ingestion pipeline.
