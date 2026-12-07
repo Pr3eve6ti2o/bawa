@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at 638830e28f04970fa967cef2b4629bdc95fceaee (through 2026-12-07). Days are calendar days (author date);
+// Source: git history at 79351de35bceb12d832c8d3a82d2ad2830bfd48e (through 2026-12-07). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,7 +12,7 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "638830e28f04970fa967cef2b4629bdc95fceaee",
+  "generatedFrom": "79351de35bceb12d832c8d3a82d2ad2830bfd48e",
   "generatedAt": "2026-12-07",
   "days": [
     {
@@ -720,13 +720,17 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-07",
-      "commits": 1,
-      "filesChanged": 15,
-      "insertions": 454,
-      "deletions": 85,
+      "commits": 2,
+      "filesChanged": 17,
+      "insertions": 461,
+      "deletions": 150,
       "labels": [
         {
           "label": "Documentation",
+          "commits": 1
+        },
+        {
+          "label": "Fix web audit: ws GHSA-37g9-w4hg-h9qr +…",
           "commits": 1
         }
       ]
