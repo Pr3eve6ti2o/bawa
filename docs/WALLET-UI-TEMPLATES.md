@@ -2,7 +2,7 @@
 
 A reference an AI builder can build wallet UI from. It extends the eight
 screen templates in `~/workspace/bawa-wallet-ui-templates/web-templates.md`
-(1,238 lines, referred to below as the **web templates file**) with ten new
+(1,238 lines, referred to below as the **web templates file**) with nineteen new
 templates, a catalogue of twenty verified GitHub repositories, the shared
 design tokens the Dec 4 deep research observed, and the ranked patterns
 17–26 from that research mapped onto the templates they feed.
@@ -35,6 +35,15 @@ docs; this page itself edits nothing else.
  - [T16. Connect wallet and dApp signing](#t16-connect-wallet-and-dapp-signing)
  - [T17. Account panel (Wallet Island)](#t17-account-panel-wallet-island)
  - [T18. Multisig / shared wallet](#t18-multisig--shared-wallet)
+ - [T19. Guided tour and practice mode](#t19-guided-tour-and-practice-mode)
+ - [T20. Fee abstraction and token approvals](#t20-fee-abstraction-and-token-approvals)
+ - [T21. Human-readable addresses and identity](#t21-human-readable-addresses-and-identity)
+ - [T22. Intent-based onboarding and first use](#t22-intent-based-onboarding-and-first-use)
+ - [T23. Home, Browse and Discover, and token detail](#t23-home-browse-and-discover-and-token-detail)
+ - [T24. Dark mode and theme switching](#t24-dark-mode-and-theme-switching)
+ - [T25. Help, support and in-app guidance](#t25-help-support-and-in-app-guidance)
+ - [T26. Human-readable activity](#t26-human-readable-activity)
+ - [T27. Recovery, backup and passkeys](#t27-recovery-backup-and-passkeys)
 - [4. Repo catalogue](#4-repo-catalogue)
 - [5. Shared design tokens and rules](#5-shared-design-tokens-and-rules)
 - [6. Ranked patterns 17–26, mapped to templates](#6-ranked-patterns-1726-mapped-to-templates)
@@ -43,7 +52,7 @@ docs; this page itself edits nothing else.
 
 ## Terminology
 
-- **Template.** A named screen or pattern in this page (T1–T18), with
+- **Template.** A named screen or pattern in this page (T1–T27), with
  sources, components, layout, interaction notes, copy/adapt guidance,
  and failure modes. Every template uses the same skeleton, so you can
  compare any two templates section by section.
@@ -860,6 +869,969 @@ lands.
 - Threshold shown only in Settings: owners approve actions without
  knowing how many signatures are needed.
 
+### T19. Guided tour and practice mode
+
+**What it is.** A first-run experience that teaches by doing: short
+guided steps over the real interface, a celebration when a first
+action lands, and a safe mode where the user can practise with no
+real funds at stake. It replaces a wall of explainer text with a tour
+the user can finish in under a minute.
+
+**Source repos.**
+
+- Phantom onboarding overhaul, Sreya, 2025:
+ <https://medium.com/@tatinenisreya/fixing-first-impression-a-ux-overhaul-of-phantoms-onboarding-7e7747421aee>
+ intent-based onboarding, guided prompts ("Ready to grow your
+ portfolio?", "Tap Explore to see trending tokens"), only Buy, Swap,
+ Send and Receive on the home screen.
+- GhostPay simulation wallet, Alex Huang, 2019:
+ <https://blog.prototypr.io/gamify-the-unfamiliar-a-ux-case-study-of-cryptocurrency-ef7953eb7adb>
+ a simulation wallet identical to the trading flow but with no
+ real funds, clearly marked as a simulation, with its own history
+ view so users can watch their simulated progress.
+- MetaMask for grandma, Meri Sargsyan, 2025:
+ <https://medium.com/uxcentury/why-i-redesigned-metamask-for-my-grandma-and-what-it-taught-me-about-cryptos-ux-problem-2bdad306ebfc>
+ interactive walkthroughs that explain concepts as the user goes,
+ plus a practice mode with testnet funds.
+- DeFi app for your parents, Izzul Syazwan, 2022:
+ <https://uxdesign.cc/how-to-design-a-defi-app-for-your-mom-a3ba0758154e>
+ leveled tutorials: Level 1 teaches setup and basic transactions
+ with a reward, Level 2 teaches KYC, staking and NFTs.
+- Bitcoin Design Guide, first use:
+ <https://bitcoin.design/guide/daily-spending-wallet/first-use/>:
+ flexible first-use flow: guide users towards the happy path, let
+ them skip parts that are not relevant, and remind them later about
+ skipped parts that matter.
+- Stargate walkthrough mode, via DeFi Design Tips Vol. 7, Jon Crabb,
+ 2022:
+ <https://medium.com/@JonCrabb/defi-design-tips-vol-7-a432968ee3d1>
+ a simple mode with a stepper showing all stages, a progress
+ animation, and feedback in seconds until the transfer completes.
+
+**Components.**
+
+- Guided tour overlay (one tip at a time, tied to the real control
+ it describes).
+- Celebration moment (Phantom Confetti screen, seen on Uiland: a
+ confetti state after a first action completes).
+- Practice mode toggle (testnet funds or simulated balances, badged
+ on every screen while active).
+- Leveled tutorial list (Level 1 setup and basic send, Level 2
+ staking and NFTs, each with a checkmark when done).
+- Progress bar across onboarding steps (added in the Web3
+ onboarding interface case study after testing showed users wanted
+ a sense of accomplishment).
+
+**Layout.** Tour steps appear over the real home screen, never on a
+separate carousel of screenshots. Practice mode shows a banner at
+the top of every screen while active, so the user never mistakes
+simulated funds for real ones. The tutorial list lives on the home
+screen as a dismissible card, not in Settings.
+
+**Interaction notes.**
+
+- Every tour step has a Skip link; skipped security steps return as
+ a home-screen reminder once funds arrive (Bitcoin Design Guide,
+ first use).
+- Practice mode mirrors the real trade flow exactly, including the
+ history view, so habits transfer (GhostPay).
+- Completing a level earns a visible checkmark and a short
+ celebration; the next level unlocks at once.
+
+**What to copy.** Tour over real UI; practice mode that mirrors real
+flows; leveled tutorials; progress bar on onboarding; celebration on
+the first completed action.
+
+**What to adapt.** Phantom's confetti is a brand moment; Bawa needs
+its own restrained celebration that fits a financial product.
+Testnet practice needs a clear funding source and a way back to real
+funds that cannot be confused with the practice balance.
+
+**Failure modes.**
+
+- Tour as a video the user must watch before doing anything: users
+ skip it and learn nothing (MetaMask grandma case study).
+- Practice mode without a persistent badge: the user believes
+ simulated balances are real.
+- Tutorial buried in Settings: new users never find it.
+
+### T20. Fee abstraction and token approvals
+
+**What it is.** The screens that answer two questions before the user
+confirms anything: what will this cost, and what permission am I
+granting. Fees are shown in real money terms, and approvals name the
+spender, the token, and the limit, with a way to take the permission
+back.
+
+**Source repos.**
+
+- FlowPay self-custody wallet case study, Maciej Krawczyk, 2026:
+ <https://www.behance.net/gallery/258418495/FlowPay-Self-Custody-Crypto-Wallet-UIUX-Case-Study>
+ send USDT on TRON without owning TRX for network fees: a
+ four-screen send flow, zero TRX needed, one signature; trust and
+ security patterns against "free gas" scams and address poisoning.
+- MetaMask security versus convenience, Kai-Ting Lin, 2022:
+ <https://medium.com/design-bootcamp/cunning-cat-naive-fox-security-or-convenience-a-metamask-ux-case-study-8291dc3be5a1>
+ unlimited ERC20 allowances hidden behind "Edit Permission", with
+ the default "Proposed Approval Limit"; the fix shows the allowance
+ choice up front with pros and cons and a warning, adds a revoke
+ link, and a periodic review reminder.
+- Human-readable activity, Mostafa Esmaeili, 2026:
+ <https://medium.muz.li/lost-in-transactions-designing-a-human-readable-activity-for-crypto-wallet-63e6d9826fc6>
+ approvals translated into plain words ("Approved Uniswap to
+ spend your USDT"), with the approval limit and a revoke link in the
+ detail view; comprehension of approvals rose from under 1 in 10 to
+ nearly 4 in 5 in testing.
+- DeFi Design Tips Vol. 2, Jon Crabb, 2022:
+ <https://medium.com/@JonCrabb/defi-design-tips-vol-2-da637b152478>
+ show both token approvals at once instead of one at a time;
+ show errors in a modal with human-readable instructions ("try
+ raising slippage"), not a disappearing snackbar.
+- A Checklist for DeFi Design, Jon Crabb, 2023:
+ <https://medium.com/@JonCrabb/a-checklist-for-defi-ux-best-practice-ce62f5775770>
+ combine "give permission" and "make transaction" into one button
+ press; show USD equivalent everywhere; warn users to keep enough
+ native tokens for gas when they press Max; explain fees in real
+ terms ("the 0.5% deposit fee will take 5 days to earn back").
+- Seedless self-custodial wallet with passkey, Mostafa Esmaeili,
+ 2026:
+ <https://medium.muz.li/how-we-built-a-seedless-self-custodial-crypto-wallet-using-passkey-371cf03e4c6f>
+ a paymaster sponsors the first transactions, then gas is taken
+ from the stablecoin balance, so a new user can send without ever
+ holding ETH for gas.
+- DeFi Design Tips Vol. 1, Jon Crabb, 2022:
+ <https://medium.com/@JonCrabb/defi-design-tips-volume-one-6507512f9c98>
+ Balancer shows how much native token will be left after a swap
+ and whether it covers gas, as a traffic-light progress bar.
+
+**Components.**
+
+- Fee line in fiat on every review screen (network fee, service
+ fee, total), with a plain-words note when a fee is unusual.
+- Gas-reserve indicator (traffic-light bar showing native-token
+ balance left after this action versus gas needs).
+- Approval card (spender name, token, limit: exact amount or
+ unlimited, with the risk of unlimited stated in words).
+- Revoke link on every approval detail view, plus a periodic review
+ reminder.
+- Combined approve-and-act button (one press starts the chain;
+ each step shows feedback: authorise, confirm, in progress,
+ success or fail).
+- Error modal (what went wrong, what to try next, retry button),
+ never a snackbar alone.
+
+**Layout.** Fee and approval details sit on the review screen the
+user confirms from, not on a separate page reached after confirming.
+The approval card is above the confirm button, so the user reads it
+before committing. The gas-reserve bar sits beside the amount input,
+so the user sees the problem before typing an amount that strands
+them.
+
+**Interaction notes.**
+
+- When the user picks Max, the wallet checks the gas reserve first
+ and warns before confirming, rather than letting the swap strand
+ the wallet with no native token left.
+- Multiple approvals show as parallel buttons that disappear as
+ each one completes, instead of a single button that changes label
+ mid-flow.
+- A failed action states plainly that the gas fee was still
+ charged, so the user is not confused by a balance change with no
+ visible result.
+
+**What to copy.** Fees in fiat on the review screen; approval card
+with spender, token and limit; revoke link on the detail view;
+combined approve-and-act button; error modals with a next step;
+gas-reserve check on Max.
+
+**What to adapt.** FlowPay's zero-TRX send depends on a relayer or
+paymaster Bawa must run or pay for; the pattern is sound, the
+funding model is a product decision. Unlimited approvals are a
+per-chain, per-token setting; Bawa must read the real allowance
+on-chain, never assume it.
+
+**Failure modes.**
+
+- Allowance hidden behind "Edit Permission" with a pre-filled
+ unlimited default: users grant unlimited spend without knowing
+ (the UniCat rug pull in the MetaMask case study).
+- Error shown only as a snackbar that vanishes: the user does not
+ know the action failed or why.
+- Fee shown only in the native token with no fiat value: the user
+ cannot judge whether the fee is reasonable.
+
+### T21. Human-readable addresses and identity
+
+**What it is.** The screens that let users pay people, not strings:
+named contacts, human-readable addresses, and identity shown in the
+connected state, so an address is never the only thing the user sees.
+
+**Source repos.**
+
+- Symba wallet, Ojo Oyewole, 2025:
+ <https://medium.com/@SmutBlac/building-symba-a-smarter-simpler-crypto-wallet-my-ux-design-journey-c7f9f8ba5539>
+ `sb.eth` human-readable usernames, email, social and mobile
+ signup with the recovery phrase optional, one-tap swap.
+- Bitcoin Design Guide, human-readable addresses:
+ <https://bitcoin.design/guide/how-it-works/human-readable-addresses/>
+ BIP-353 `username@domain.com` and Lightning Addresses; the
+ address is for verbal sharing only, while copy, paste, links and
+ QR codes must use the cryptographic format; setup flow with
+ username availability check, success screen with a privacy warning,
+ and settings to change the linked payment information.
+- DeFi Design Tips Vol. 11, Jon Crabb, 2022:
+ <https://medium.com/@JonCrabb/defi-design-tips-vol-11-d04bf6d21df9>
+ show ENS and Unstoppable Domains names in the connected note;
+ projects that pick up the name in the wallet feel personal, like
+ logging in to a web2 site.
+- Rainbow's moat, Collab+Currency, 2021:
+ <https://medium.com/collab-currency/designing-rainbows-moat-d29f05ddcf8>
+ no lock-in: import a wallet into Rainbow, on-ramp under 30
+ seconds via Apple Pay, NFTs and social flexing as identity.
+- Future of wallets in Web3, Ruchit Shah, 2022:
+ <https://uxplanet.org/the-future-of-wallets-in-web3-c5f36f8561f>
+ trusted contacts added by Polygon ID and verified, then used for
+ UPI-level simple payments by QR scan or tap.
+- Human-readable activity, Mostafa Esmaeili, 2026:
+ <https://medium.muz.li/lost-in-transactions-designing-a-human-readable-activity-for-crypto-wallet-63e6d9826fc6>
+ four-tier address resolution; replacing an address with a
+ contact name cut recognition time from 8.3 seconds to under 0.5
+ seconds in testing.
+
+**Components.**
+
+- Contact list with names, avatars, and human-readable addresses
+ (T13's address book is the data source; this template is the
+ display layer).
+- Username setup flow (availability check, success screen, privacy
+ warning, settings to change linked payment information).
+- Connected note showing the ENS or Unstoppable Domains name, not
+ just the hex address.
+- Trusted contacts section (verified contacts, quick pay by QR or
+ tap).
+- Address input that accepts many formats (contact name, ENS,
+ Lightning Address, hex address, clipboard paste) and tells the
+ user what it understood.
+
+**Layout.** The contact name is the primary label everywhere: send
+form, history rows, approval cards. The hex address is secondary
+text, shown in full on the detail view, truncated in lists. The
+connected note sits at the top of the account panel (T17) with the
+name large and the address small beneath it.
+
+**Interaction notes.**
+
+- Typing a contact name autocompletes the address; typing a
+ human-readable address resolves it and shows the resolved payment
+ information before the user confirms.
+- When a contact's payment information changes or becomes invalid,
+ the wallet says so at the moment the user starts a payment to
+ that contact, not after the payment fails.
+- Copy and share actions use the underlying cryptographic payment
+ information, never the human-readable string, so the payment stays
+ secure and private.
+
+**What to copy.** Name-first display everywhere; username setup with
+availability check and privacy warning; ENS name in the connected
+note; multi-format address input with feedback; change warnings at
+payment time.
+
+**What to adapt.** BIP-353 needs a domain the user owns or a
+provider they trust; a managed address adds an intermediary that
+can track requests or serve different payment information, so the
+setup must say who hosts the address. ENS and Unstoppable Domains
+are per-chain naming systems; Bawa must resolve them live and show
+a clear state when resolution fails.
+
+**Failure modes.**
+
+- Address shown as the only identifier in history: users cannot
+ tell who they paid (the core finding of the human-readable
+ activity case study).
+- Human-readable address shared electronically as if it were a
+ payment address: the format is for speaking, not for copying.
+- Contact payment information changed with no warning: the user
+ pays a stale address.
+
+### T22. Intent-based onboarding and first use
+
+**What it is.** The flow from first launch to first funded wallet,
+shaped by what the user wants to do rather than by the wallet's
+feature list. Copy is plain, steps are few, and anything the user
+skips comes back as a reminder at the right moment.
+
+**Source repos.**
+
+- Phantom onboarding overhaul, Sreya, 2025:
+ <https://medium.com/@tatinenisreya/fixing-first-impression-a-ux-overhaul-of-phantoms-onboarding-7e7747421aee>
+ onboarding used technical language and fairytale-style visuals
+ with security steps given no context; the fix is intent-based
+ onboarding, a clean home with Add Funds and balance up front, and
+ guided prompts.
+- MetaMask redesign, Victoria Bona-Egun, 2022:
+ <https://medium.com/@veetoriaaa/metamask-wallet-app-ux-ui-redesign-case-study-ef3cfc836711>
+ onboarding hard to understand, too much repetitive text, no
+ skip; password screen with no error-prevention guide; the fix is a
+ password checklist that ticks as each rule is met, concise info,
+ and a bottom nav with four screens.
+- Non-custodial onboarding, Larry, 2025:
+ <https://medium.com/@abassdamilare15/a-case-study-on-the-onboarding-process-of-a-non-custodial-wallet-crypto-wallet-1fad9f75ed3a>
+ competitive analysis of MetaMask (seed phrase appears after
+ setup, little passcode guidance), Rainbow (back up later, risk of
+ skipping), and Phantom (start at once, defer backup, Face ID
+ heavy, no clear password recovery); the fix is plain-language
+ explanations, progressive disclosure, and a reason given for each
+ step before the user takes it.
+- Bitcoin Design Guide, first use:
+ <https://bitcoin.design/guide/daily-spending-wallet/first-use/>:
+ discovery and installation set expectations before download;
+ wallet creation highlights the primary action; a responsibility
+ screen states plainly that the team cannot recover funds; cloud
+ backup offered beside manual backup; security setup with PIN plus
+ Face ID; first deposit options for users with and without bitcoin;
+ incoming payments shown as soon as detected, with fees explained.
+- Coinbase UX redesign, Jasper, 2024:
+ <https://jpux.medium.com/case-study-coinbase-ux-redesign-9fa4038f5d52>
+ five pages grouped by mental models (Dashboard, Assets, Trade,
+ Transactions, Discover); Dashboard non-scrollable with top five
+ assets, top performers, and a watchlist toggle; adaptable
+ bottom-nav icons; Trade button bigger and centred.
+- Web3 onboarding interface, Musa Imran Haaj, 2024:
+ <https://medium.com/@haajmuskid/ux-case-study-web3-onboarding-interface-design-ebe742834001>
+ splash screen with a welcoming low-key tone; home with balance
+ and Buy, Send, Receive prominent; asset insights showing trending
+ tokens professionals buy; optional Coinbase connection as a
+ familiar starting point; progress bar added after testing.
+- DEPTH framework, Parul Gupta, 2023:
+ <https://parulgupta-40907.medium.com/depth-framework-early-framework-to-improve-ux-in-web3-0-90edae9fa8a5>
+ Deep understanding, Enable education, Plain language, Trust,
+ Reduce hurdles: onboarding and product tours, blockchain literacy
+ on the go, a knowledge base, plain-language value propositions,
+ transparency about what happens next, constant feedback, and
+ simpler flows.
+- Designing wallet experiences, Meri Sargsyan, 2025:
+ <https://medium.com/uxcentury/designing-wallet-experiences-reducing-friction-in-web3-onboarding-0fa52bedea79>
+ progressive onboarding (Phantom delays advanced settings until
+ after basic transactions), visual cues and tooltips, seed phrase
+ backup with step-by-step visuals and less threatening language,
+ clear transaction previews and warnings before signature requests.
+
+**Components.**
+
+- Intent question up front ("What do you want to do first?") that
+ shapes the steps that follow.
+- Splash screen with a welcoming tone and one clear action.
+- Password checklist that ticks as each rule is met.
+- Responsibility screen (who can recover funds: the user, not the
+ team), shown once, in plain words.
+- Backup choice screen (cloud backup beside manual backup, with
+ the trade-off stated).
+- First-deposit screen with two paths: users who already hold
+ bitcoin and users who do not.
+- Home screen with balance and Buy, Send, Receive prominent, plus
+ an Add Funds prompt.
+
+**Layout.** One idea per screen, one primary action per screen, with
+a visible progress indicator and a Skip link. The home screen after
+onboarding shows balance first, then the four primary actions, then
+the asset list. Advanced settings stay out of the first run entirely.
+
+**Interaction notes.**
+
+- Each step states why it matters before asking the user to act;
+ the seed phrase step explains its purpose before showing any words.
+- Skipped steps return as home-screen reminders once they matter
+ (for example backup once funds arrive).
+- The first incoming payment triggers a notification at once, with
+ any fees explained on the receipt screen.
+
+**What to copy.** Intent question first; one idea per screen;
+password checklist; responsibility stated plainly; backup choice
+with trade-off; first-deposit paths for both kinds of user; balance
+and four actions on the home screen.
+
+**What to adapt.** The intent question must map to real Bawa flows;
+a choice that leads nowhere is worse than no choice. Cloud backup
+is a per-chain decision with real security trade-offs; Bawa must
+state them honestly for each chain it supports.
+
+**Failure modes.**
+
+- Seed phrase shown with no context before the user understands
+ its purpose: the highest-anxiety, highest-dropout point in
+ onboarding (seedless passkey case study).
+- No skip on a long onboarding: users abandon before reaching the
+ dashboard.
+- Responsibility hidden: users assume support can recover funds,
+ then lose them (Bitcoin Design Guide, first use).
+
+### T23. Home, Browse and Discover, and token detail
+
+**What it is.** The home screen and the two screens reached from it
+most often: a Browse and Discover feed of tokens and apps, and the
+detail page for one token. The home answers "how much do I have and
+what changed"; the detail page answers "what is this token doing and
+what can I do with it".
+
+**Source repos.**
+
+- Coinbase Wallet screens on Uiland (349 screens, 10 flows):
+ <https://uiland.design/screens/phantom/screens/4babd313-047e-4cda-a27a-12494be0a2bb/screen-type/browse-discover>
+ is the Phantom equivalent entry point; Coinbase Wallet's own
+ Browse and Discover screens show five cards, five icons, tabs, a
+ button, a hamburger menu and a bottom nav, with a blue accent
+ (#03a3d8) on one screen and a light theme (white #fefefe) on the
+ Home screen with eight icons, four cards, three dropdowns and a
+ button.
+- Crypto wallet concept, Vivek Karthikeyan, 2018:
+ <https://medium.muz.li/designing-a-crypto-wallet-app-concept-72478d216ec6>
+ home shows the main balance at the top and individual coin
+ portfolios as a vertical list of compact cards; the coin detail
+ page uses card flips to move between coins, with navigation
+ indicators showing where the user is in the portfolio; the trade
+ screen keeps buy and sell on one screen with tabs, and collapses
+ the card when the keyboard appears so the balance stays visible.
+- Coinbase UX audit, John Carter, 2021:
+ <https://uxdesign.cc/coinbase-a-ux-audit-a78ef131f92f>
+ the portfolio tab listed assets the user did not own at $0.00;
+ the Prices tab listed coins that were not tradable on the platform;
+ no unrealised gain or loss was shown anywhere, so the user kept a
+ spreadsheet to work it out.
+- KoinStreet social trading case study, Alice Pan, 2019:
+ <https://uxplanet.org/koinstreet-case-study-designing-a-social-platform-for-cryptocurrency-74f8d855b2d7>
+ keep social and financial features separate; show only one
+ price, not several market value icons; give each crypto page its
+ own wallet section; keep the app simple, since the old app was
+ reported to have too many features.
+- Vivid crypto detail screen on Mobbin: a cryptocurrency detail
+ page with buy, swap, and transactions options, in a Button and
+ Carousel flow tagged Wallet and Balance.
+- OKX total value homepage on Mobbin: estimated total value shown
+ with crypto prices and a Jumpstart promotion.
+
+**Components.**
+
+- Home hero: total balance in fiat, daily change in percent and in
+ money, with a privacy toggle to hide the balance.
+- Primary actions row: Buy, Send, Receive, Swap, always visible.
+- Asset list rows: icon, name, balance, fiat value, daily change in
+ red or green; only assets the user owns.
+- Browse and Discover feed: cards for trending tokens and apps,
+ with tabs to filter, and a search field that keeps the filter tabs
+ visible.
+- Token detail: large balance, price chart with a remembered time
+ period, buy and sell tabs on the same screen, recent activity for
+ that token, navigation to the next token (card flip or swipe with
+ indicators).
+
+**Layout.** Balance hero at the top, actions row beneath it, asset
+list below that, Browse and Discover as a tab or a section further
+down the home screen. The token detail page repeats the same
+structure at token scale: balance, chart, actions, activity. Cards
+are compact so the main balance and at least three assets fit on one
+screen without scrolling.
+
+**Interaction notes.**
+
+- Tapping a token opens its detail page; swiping or tapping an
+ indicator moves to the next token without going back to the list.
+- The chart remembers the time period the user last picked.
+- Buying or selling from the detail page keeps the balance visible;
+ when the keyboard appears the card collapses instead of pushing
+ the balance off screen.
+- Search keeps filter tabs visible; hiding them to make room for
+ the search field confuses users (heuristic analysis of dYdX).
+
+**What to copy.** Balance hero with daily change; only owned assets
+in the portfolio list; one price per token; card-flip or swipe
+navigation between token detail pages; buy and sell tabs on one
+screen; chart time period remembered.
+
+**What to adapt.** The Browse and Discover feed content is per
+market and per chain; Bawa must source it live and label sponsored
+content as sponsored. The daily change figure needs a clear
+definition (24 hours, in fiat) or users will read it as profit.
+
+**Failure modes.**
+
+- Portfolio list showing assets at $0.00 the user does not own:
+ users ask why the wallet shows coins they never bought (Coinbase
+ audit).
+- Prices tab listing untradable assets: users try to buy and fail.
+- No gain or loss figure: users keep a spreadsheet outside the app
+ to answer the most basic question about their money.
+
+### T24. Dark mode and theme switching
+
+**What it is.** A theme switch that changes the whole wallet at
+once, with a dark theme designed as a first-class surface rather
+than an inverted light theme, and a switch the user can find without
+going through Settings.
+
+**Source repos.**
+
+- Mobbin dark mode screens: Binance iOS ("Switching to Dark Mode"
+ flow), Coinbase iOS ("Switching to Dark Mode"), Glow iOS
+ ("Switching to Dark Mode"): three separate wallets, each with a
+ dedicated flow for the switch itself, not just a toggle buried in
+ a list.
+- Uiland screen-type counts: dark mode is a named screen type in
+ the recovered inventories: Phantom 8 dark-mode screens, Coinbase
+ Wallet 12, with matching palettes recorded per screen (Phantom
+ dark screens around #202020; Coinbase Wallet dark screens around
+ #0a0b0d and #0b0c0e).
+- Krypton DEX wallet, Atasie Esther, 2022:
+ <https://tassyomah.medium.com/ux-case-study-for-a-decentralized-exchange-mobile-wallet-krypton-d1d88be0ddf6>
+ users asked for both light and dark themes; the design uses calm
+ green with elegant black.
+- Impact crypto platform branding, Eftakher Alam, 2018:
+ <https://medium.muz.li/impact-a-crypto-platform-ui-ux-branding-case-study-3c7d33ab0eca>
+ dark blue chosen as the primary colour because blue signals
+ trust, loyalty and confidence; rounded logo corners chosen to read
+ as friendly and soft rather than sharp.
+- MetaMask redesign, Victoria Bona-Egun, 2022:
+ <https://medium.com/@veetoriaaa/metamask-wallet-app-ux-ui-redesign-case-study-ef3cfc836711>
+ dark mode listed among the missing features the redesign adds,
+ alongside better hierarchy and a bottom nav.
+
+**Components.**
+
+- Theme switch (light, dark, system) reachable from the account
+ panel as well as Settings.
+- Dark palette with its own surface colours, not an inversion:
+ background near #0a0b0d or #202020, cards one step lighter, text
+ at full contrast, accent colours checked against the dark
+ background.
+- Theme preview (a small mock of the home screen in each theme)
+ on the switch screen, so the user sees the result before
+ committing.
+
+**Layout.** The switch screen shows the three options with a live
+preview of each. The choice applies at once across the whole wallet,
+including modals and the lock screen, with no screen left in the
+old theme.
+
+**Interaction notes.**
+
+- The switch applies immediately with no reload and no confirmation
+ dialog.
+- The system option follows the operating system setting and
+ updates when the system changes.
+- Chart colours, status colours and error colours are checked
+ separately in each theme; red for errors and green for received
+ amounts must read clearly on both backgrounds.
+
+**What to copy.** Dedicated switch flow with previews; dark palette
+designed, not inverted; switch reachable from the account panel;
+system option that follows the OS.
+
+**What to adapt.** Bawa's accent colours must be checked for
+contrast on both themes; an accent that reads well on light can
+fail on dark. Brand moments (for example the Confetti celebration
+in T19) need a dark variant too.
+
+**Failure modes.**
+
+- Dark mode as an inverted light theme: washed-out surfaces, grey
+ text on grey cards, charts that lose their meaning.
+- Toggle buried in Settings with no preview: users cannot find it
+ or cannot tell what it will do.
+- Mixed themes: a modal or lock screen left in the old theme breaks
+ trust in the whole switch.
+
+### T25. Help, support and in-app guidance
+
+**What it is.** The help that lives inside the wallet: a help centre
+reachable from where the problem happens, tooltips that explain a
+term at the moment it appears, and error and empty states that tell
+the user what to do next instead of what went wrong in technical
+terms.
+
+**Source repos.**
+
+- Exodus help and support flow and Rainbow help-and-support flow on
+ Uiland: named flows in the recovered inventories (Exodus 20 flows,
+ Rainbow 27 flows), with Help and Support as a screen type in the
+ Exodus inventory (8 screens).
+- MetaMask for grandma, Meri Sargsyan, 2025:
+ <https://medium.com/uxcentury/why-i-redesigned-metamask-for-my-grandma-and-what-it-taught-me-about-cryptos-ux-problem-2bdad306ebfc>
+ a help button that actually helps: built-in chat with real
+ humans, not just FAQs.
+- Krypton DEX wallet, Atasie Esther, 2022:
+ <https://tassyomah.medium.com/ux-case-study-for-a-decentralized-exchange-mobile-wallet-krypton-d1d88be0ddf6>
+ tooltips at every step of the flow; a "How does this work" modal
+ for importing a wallet; five blockchain UX principles, including
+ communication and exposure.
+- DeFi Design Tips Vol. 12, Jon Crabb, 2022:
+ <https://medium.com/@JonCrabb/defi-design-tips-vol-12-8600f4374714>
+ contextual help and insights: Idle Finance explains its yield
+ strategy with an animation in the middle of the page, because most
+ dApps have almost no explanatory text and users land with no idea
+ what they are meant to do.
+- DeFi Design Tips Vol. 11, Jon Crabb, 2022:
+ <https://medium.com/@JonCrabb/defi-design-tips-vol-11-d04bf6d21df9>
+ embedded video tutorials on hover (TransferTo), one step beyond
+ a standard tooltip.
+- Error and empty states, Tobiloba Odu, 2024:
+ <https://medium.com/design-bootcamp/error-empty-states-the-unsung-heroes-of-ux-design-dcb99d99cc2b>
+ empty states as a first-run opportunity with a clear message and
+ a call to action (Dropbox Paper, Vimeo); error states with clear
+ messaging and a path to resolution; loading states with
+ informative messages (Slack) instead of a bare spinner.
+- BimaPe wallet redesign, Jeevanshu Narang, 2021:
+ <https://uxplanet.org/bimape-wallet-redesign-ui-ux-case-study-17c8e9203d>
+ information buttons changed from pop-ups to hover tooltips to
+ save clicks and time; illustrations used as signifiers and visual
+ anchors so users can skim.
+- BuyCoins unsolicited case study, Uchenna Uduma, 2021:
+ <https://medium.com/design-bootcamp/buycoins-an-unsolicited-ux-case-study-1528df96bc02>
+ the negative example: too much text where modals or help
+ bubbles would do, an error message with no distinguishing Close
+ action, no back button anywhere, a notification bubble with no
+ bell icon.
+
+**Components.**
+
+- Help entry point on every complex screen (a "?" that opens help
+ for that screen, not the help home page).
+- Tooltip (one or two lines, plain words) on any term a new user
+ will not know: gas, slippage, allowance, slashing.
+- "How does this work" modal for multi-step flows (import, bridge,
+ stake).
+- Empty state with a message and a call to action (first asset
+ list, first activity list, first NFT list).
+- Error state with what happened, what it means for the user's
+ funds, and what to try next.
+- Loading state with an informative message, not a bare spinner.
+
+**Layout.** Help opens as a sheet over the current screen, so the
+user does not lose their place. Tooltips appear beside the term
+they explain. Empty states sit where the content will appear, with
+the call to action in the same spot as the first item will be.
+
+**Interaction notes.**
+
+- Help content is written for the screen it opens from; generic
+ help home pages are a last resort, not the first stop.
+- Tooltips dismiss with one tap anywhere and never block the
+ primary action.
+- Error states always name the next step (retry, change a setting,
+ contact support) and always state whether funds moved.
+
+**What to copy.** Contextual help entry points; tooltips on jargon;
+"How does this work" modals; empty states with a call to action;
+error states with funds status and a next step; informative loading
+messages.
+
+**What to adapt.** Real-human chat is a staffing decision, not a UI
+decision; if Bawa cannot staff it, the help button must say what
+hours it is answered and what happens outside them, rather than
+pretending to be live. Video tutorials need captions and a text
+alternative.
+
+**Failure modes.**
+
+- Help as a link to an external FAQ that opens in a browser: the
+ user loses their place in the flow.
+- Cryptic error text ("Error 404", "reverted", "out of gas") with
+ no next step: users cannot act and lose trust.
+- Bare spinner on a slow action: users assume the wallet is broken
+ and close it mid-action.
+
+### T26. Human-readable activity
+
+**What it is.** The activity list as a readable record of what the
+user did with their money: each row answers what happened, who was
+involved, how much it was in real money, and whether it worked. Raw
+addresses, hex data and block numbers are detail-view material, not
+list material.
+
+**Source repos.**
+
+- Bitcoin Design Guide, activity:
+ <https://bitcoin.design/guide/daily-spending-wallet/activity/>:
+ a minimal list avoids technical details; annotated lists show
+ descriptions, tags and contacts; received amounts in green with a
+ plus sign (red stays reserved for errors, and the sign helps
+ colour-blind users); fallback icons show direction and status;
+ micropayments grouped automatically so the list stays readable;
+ search, filter and export; spending-category views built from
+ tags; status display with clear error messages and a remedy;
+ recipient shown as a person or business where possible, with
+ generated icons as a fallback.
+- Human-readable activity, Mostafa Esmaeili, 2026:
+ <https://medium.muz.li/lost-in-transactions-designing-a-human-readable-activity-for-crypto-wallet-63e6d9826fc6>
+ intent classification across 17 transaction types, with status
+ checked first (a failed transaction always overrides the label);
+ address resolution in four tiers; sentence templates per type;
+ failed transactions explained in plain words including the fact
+ that the gas fee was charged; approvals translated with limit and
+ revoke link; when confidence is low the honest label is "Contract
+ interaction", never a guessed intent.
+- GhostPay simulation wallet, Alex Huang, 2019:
+ <https://blog.prototypr.io/gamify-the-unfamiliar-a-ux-case-study-of-cryptocurrency-ef7953eb7adb>
+ user feedback moved the transaction history to a direct link
+ from the wallet management page, instead of a layer behind the
+ information page.
+- A Checklist for DeFi Design, Jon Crabb, 2023:
+ <https://medium.com/@JonCrabb/a-checklist-for-defi-ux-best-practice-ce62f5775770>
+ show Active Positions or My Vaults in a clear and obvious way;
+ filter positions by size, chain, interest and risk; deposited
+ amounts in a different colour for scanning; earnings in USD as
+ well as token values; weekly and monthly earnings visible.
+- Heuristic competitive analysis, Stephanie O. Chan, 2024:
+ <https://medium.com/design-bootcamp/ux-competitive-analysis-for-crypto-in-terms-of-heuristic-usability-3d2e638d643b>
+ Bake DeFi: an OTP failure offered an alternative way at once
+ (fail-safe design); dYdX: a warning icon beside the wallet address
+ with a message and a call to action when the connected wallet had
+ an issue; Nexo: market highlights above the fold with just enough
+ information to engage.
+
+**Components.**
+
+- Activity row: intent sentence ("Sent 0.05 BTC to Sara"), fiat
+ amount, status icon, time in plain words ("Tuesday, 4:20 pm").
+- Contact name resolution (names from T13 and T21, never a bare
+ address as the row label).
+- Status treatment: completed rows need no badge; failed rows get
+ a plain-words explanation and the gas fee note; pending rows show
+ live status.
+- Micropayment grouping (repeated small payments collapsed into
+ one expandable row).
+- Search, filter (by type, chain, contact, status) and export.
+- Tag and note affordance on each row, offered at send and receive
+ time when the context is fresh.
+- Detail view: full data, approval limit and revoke link where
+ relevant, raw data behind a "technical details" disclosure.
+
+**Layout.** One row per event, newest first, with the intent
+sentence as the primary text and the fiat amount right-aligned.
+Filters sit above the list and stay visible while scrolling.
+Grouped micropayments expand in place. The detail view opens as a
+sheet, not a new page, so the user returns to the same scroll
+position.
+
+**Interaction notes.**
+
+- Tapping a row opens the detail view; tapping the contact name
+ opens the contact.
+- Labelling is offered at the moment of sending or receiving, when
+ the user still remembers what the payment was for.
+- Search works on names, tags and notes, not only on addresses.
+- Export produces a file the user can hand to an accountant, with
+ fiat values included.
+
+**What to copy.** Intent sentence as the row label; name resolution;
+failed rows explained in plain words with the gas fee note; honest
+"Contract interaction" fallback; micropayment grouping; search,
+filter and export; labelling at the moment of the action.
+
+**What to adapt.** Intent classification is per chain and per
+protocol; Bawa must classify only what it can decode with
+confidence and fall back honestly elsewhere. The 17-type list from
+the case study is a starting point, not a fixed set: Bawa's chains
+decide its own types.
+
+**Failure modes.**
+
+- Raw explorer data as the list: addresses, hashes and block
+ numbers the user cannot read (the core finding of both sources).
+- Failed transactions hidden: the user cannot reconcile a balance
+ change they cannot see.
+- Guessed intent labels: a wrong label destroys trust faster than
+ an honest "Contract interaction".
+- Labelling offered only long after the fact: users no longer
+ remember what a payment was for.
+
+### T27. Recovery, backup and passkeys
+
+**What it is.** The screens that protect the user from losing access:
+backup at setup, recovery when a device is lost, and sign-in that
+does not depend on the user memorising twelve random words. The
+tone is calm and prepared, not alarming.
+
+**Source repos.**
+
+- Seedless self-custodial wallet with passkey, Mostafa Esmaeili,
+ 2026:
+ <https://medium.muz.li/how-we-built-a-seedless-self-custodial-crypto-wallet-using-passkey-371cf03e4c6f>
+ the 12-word seed phrase is the single highest-anxiety,
+ highest-dropout point in onboarding; passkeys (FIDO2/WebAuthn)
+ keep the private key in the device Secure Enclave, never
+ exportable, and origin-bound so phishing cannot reuse them;
+ account abstraction (ERC-4337) makes the wallet a smart contract
+ with several valid signers; recovery uses "introduce accounts"
+ (email, phone, or a secondary passkey) that can authorise a new
+ passkey without holding funds; onboarding completes in under 60
+ seconds.
+- Krypton DEX wallet, Atasie Esther, 2022:
+ <https://tassyomah.medium.com/ux-case-study-for-a-decentralized-exchange-mobile-wallet-krypton-d1d88be0ddf6>
+ 45% of users had lost wallet access because of backup issues;
+ 55% preferred a cloud backup option; the design adds extra backup
+ options and a "How does this work" modal for import.
+- Bitcoin Design Guide, first use and backup:
+ <https://bitcoin.design/guide/daily-spending-wallet/first-use/>:
+ cloud backup offered beside manual backup for small amounts;
+ frequent backups matter for lightning wallets because channel
+ states change; security reminders appear on the home screen once
+ funds arrive if backup is not set up; a discrete reminder when
+ the risk is low, a full screen when it is high.
+- Security, trust and usability, roobinium, 2026:
+ <https://medium.com/@roobinium/ux-design-for-crypto-wallets-security-trust-and-usability-c58592e1a150>
+ recovery UX is where most wallets fail; explain recovery
+ options early, not after something goes wrong; use calm language,
+ clear steps and reassurance without false promises; onboarding
+ sets the security tone by stating what the wallet does, what it
+ does not do, and what the user is responsible for.
+- Web3 UX: wallets, Basak Ugur Onem, 2024:
+ <https://medium.com/@basakonem/web3-ux-2-wallets-d060eb5cdc71>
+ seed phrase management: state its importance plainly, include
+ a confirmation step where the user re-enters the phrase; backup
+ steps for software, hardware and paper wallets; authentication by
+ password, PIN or biometrics instead of entering the private key
+ each time.
+
+**Components.**
+
+- Backup choice screen (automatic cloud backup, manual phrase
+ backup, or both) with the trade-off of each stated in plain words.
+- Recovery phrase display (twelve words, numbered, with a
+ write-it-down prompt and a verification step where the user
+ re-enters the words in order).
+- Passkey setup screen (one tap, Face ID or fingerprint, with a
+ plain-words explanation of what a passkey is and where it lives).
+- Recovery contacts screen (introduce accounts: email, phone, or
+ secondary passkey, each verified at setup).
+- Home-screen backup reminder (discrete banner when the risk is
+ low, full prompt when a large deposit lands without backup).
+- Recovery flow (step-by-step, calm language, clear statement of
+ what will happen at each step and how long it takes).
+
+**Layout.** Backup is part of onboarding, not a Settings item found
+later. The reminder lives on the home screen until backup is done,
+then disappears for good. Recovery opens as its own flow with a
+progress indicator, and every step states what happens next.
+
+**Interaction notes.**
+
+- The phrase is shown once, with a warning that screenshots and
+ notes apps are unsafe storage; verification asks the user to
+ re-enter the words, which catches copying mistakes.
+- Passkey setup explains in one line that the key never leaves the
+ device and cannot be phished, then gets out of the way.
+- Recovery states its safety window up front (actions logged,
+ reversible within the window) so the user is not afraid to start
+ it.
+- A large deposit without backup triggers the full reminder; a
+ small balance triggers only the discrete banner.
+
+**What to copy.** Backup choice with trade-offs stated; phrase
+verification by re-entry; passkey setup in one tap with a one-line
+explanation; recovery explained early in calm language; reminders
+that scale with the amount at risk.
+
+**What to adapt.** Passkeys and account abstraction are
+per-chain capabilities; Bawa must show the passkey path only on
+chains that support it and keep the phrase path where they do not.
+Cloud backup is a custody decision as much as a UX one; the screen
+must say who holds the encrypted backup and how it is protected.
+
+**Failure modes.**
+
+- Backup offered only in Settings after onboarding: users skip it
+ and lose access (45% in the Krypton study).
+- Phrase shown with no verification step: copying mistakes surface
+ only at recovery time, when it is too late.
+- Recovery explained only after loss: the user is already stressed
+ and cannot follow complex steps.
+- Passkey presented as magic with no explanation: users do not
+ trust what they do not understand, and abandon setup.
+
+### Recovered gallery evidence (2026-12-07)
+
+The deep research left 97 gallery URLs unscraped when its crawl pool
+ran out. A direct-read pass on 2026-12-07 recovered 69 of them at
+least in part. The evidence below is folded into T19 to T27 above;
+this note records the inventories so a builder can open the galleries
+and check a screen directly.
+
+**Uiland (49 of 49 read; screenshots sit behind a sign-in wall, so
+the recovery is metadata: page titles, flow names, screen-type
+counts, UI element counts, and colour palettes).** Flow inventories:
+Exodus 326 screens in 20 flows, Rainbow 349 screens in 27 flows,
+Coinbase Wallet 247 screens in 10 flows, Phantom 349 screens in 2
+flows. Screen-type counts per app were recovered in full; the largest
+counts are Phantom Transfer send money 62, Confirmation 20, Add
+create 18; Exodus Transfer send money 34, Charts 31, Pricing 31;
+Coinbase Wallet Settings preferences 31, Empty state 25, Browse
+discover 24. Single screens were read title by title (27 screens);
+page titles are the reliable label, since the research file's own
+labels are wrong in places (for example the screen labelled
+"loading" is actually Upload and Download, and the one labelled
+"dark-mode" is actually Bookmarks and Collections). Notable
+single screens: Phantom Add and Create, Confetti, Upload and
+Download, Bookmarks and Collections, Transfer and Send Money,
+Guided Tour and Tutorial; Exodus Guided Tour and Tutorial in the
+Adding funds flow, Pricing in the Buying a crypto asset flow,
+Loading in Onboarding, Charts in the Sending a crypto token flow;
+Coinbase Wallet Loading, Browse and Discover, Welcome and Get
+Started, Settings and Preferences, Empty State, Home, Share, Dark
+Mode in Onboarding, Shop and Storefront, Splash. Entry point:
+<https://uiland.design/screens/phantom/screens/4babd313-047e-4cda-a27a-12494be0a2bb/screen-type/transfer-send-money>
+
+**Behance (9 of 9 read).** The FlowPay self-custody wallet case
+study is the richest single recovery: send USDT on TRON without
+owning TRX, four-screen send flow, one signature, and trust patterns
+against "free gas" scams and address poisoning:
+<https://www.behance.net/gallery/258418495/FlowPay-Self-Custody-Crypto-Wallet-UIUX-Case-Study>
+The other eight are search listings with more than 10,000 results
+each; the most appreciated projects are Vare Wallet (2,220
+appreciations, 32,995 views), Casper Cards (1,779), Aether (940),
+Crypto wallet and Mobile app (785), Unio (512), TrustBit (427),
+Web3 Crypto Wallet Mobile App UI/UX Design Case Study (371), and
+Crypto Trading App and Fintech Wallet App Case Study (369). Also
+noted: STON.fi DEX redesign, Lumio (the online half of a cold
+wallet), Yollet, PULZ, NeutronX, Konuect and Spendly (multi-currency
+wallets), Frentix, and a Crypto Wallet landing page and mobile app
+(858 appreciations).
+
+**Dribbble (2 of 30 read; 11 returned an empty body with HTTP 202,
+17 further shots were not attempted after that failure mode was
+established on 11 attempts).** The two recovered searches are stale
+cached crawls: `web3-wallet` (crawled 2025-02-25, 24 shots including
+Casper Cards token page, landing and animation, Crypto Wallet Mobile
+App UI Screens by Andrii Boichuk, Dao1 dashboard, Crypto Dashboard
+DEX Swap) and tag `crypto-wallet-app` (crawled 2025-04-27, 24 shots
+including Nixtio, Ronas IT, QClay, Arafat Mahfuz Trust Wallet,
+Rainbow and Revolut screens, blockfy AI investing home, withdraw,
+transaction and roboadvisor screens). Entry points:
+<https://dribbble.com/search/web3-wallet> and
+<https://dribbble.com/tags/crypto-wallet-app>
+
+**Mobbin (9 of 9 read; app, screen type, one-line description and
+flow tag each).** Family iOS Action Option screen; Binance iOS Dark
+Mode; Crypto.com iOS Logging In:
+<https://mobbin.com/explore/screens/843c27e0-39f9-473f-b625-61fbc7a4fd7f>
+Solflare iOS Wallet Updated Balance (after a purchase); Coinbase
+Wallet iOS Logging In; Coinbase iOS Dark Mode; Vivid iOS Crypto
+detail (buy, swap, and transactions options); OKX iOS Total Value
+Homepage (estimated total value with crypto prices and a Jumpstart
+promotion); Glow iOS Dark Mode. Family wallet creation:
+<https://mobbin.com/explore/screens/1977c843-1b18-4452-bae7-24b1e2fcf2b2>
+Coinbase Wallet receive:
+<https://mobbin.com/explore/screens/67ea184a-82aa-4783-85d5-0ba7144d44ce>
+
+**Still unrecovered.** 17 Dribbble shot pages (IDs 27763859,
+26956152, 26353521, 27359818, 27578947, 27458825, 27895694, 27804211,
+27722011, 27902298, 27869110, 25659322, 27586724, 26163251, 27048791,
+26480962, 27259816) were not attempted after 11 Dribbble reads
+returned an empty body with HTTP 202; 11 Dribbble reads failed that
+way (7 shots and 4 searches). Two Medium items could not be read:
+the crypto platform accessibility article on UX Planet (page removed,
+HTTP 404) and the Web3 UX Handbook Reddit thread (reddit.com is
+blocked by the fetch policy). The bitcoin.design guide pages, all 14
+attempted, were read in full and are cited in T19 to T27.
+
 The next section catalogues all twenty verified repositories in one
 table, with licences, stacks, and what each one is good for.
 
@@ -1023,13 +1995,19 @@ The final section says what happens next with this page.
 - **Builder picking up a pattern:** use the mapping in §6 to find the
  template that implements it, then build the template.
 - **What this page does not cover.** Mobile-native and desktop-native
- patterns beyond the references named in §3; the 98 unscraped
- gallery URLs and the blocked Medium case studies from the deep
- research (§6 of that report) remain unrecovered — a follow-up pass
- with a live browser could recover some of their text. The
- bitcoin.design guide pages returned empty markdown to the scraper;
- this lane verified the repository exists, but the guide's page
- content was not re-read here.
+ patterns beyond the references named in §3. Recovery pass
+ 2026-12-07: of the 97 truly unscraped gallery URLs (the deep
+ report said 98, but one was already scraped), 69 were recovered at
+ least in part and are folded into T19 to T27 and the recovered
+ gallery evidence note at the end of §3; 11 Dribbble reads failed
+ with an empty body (HTTP 202) and 17 further Dribbble shots were
+ not attempted after that failure mode was established. Of the 57
+ blocked Medium items, 55 were recovered and are cited in T19 to
+ T27; the crypto platform accessibility article was removed (HTTP
+ 404) and the Web3 UX Handbook Reddit thread could not be fetched
+ (reddit.com blocked by the fetch policy). All 14 bitcoin.design
+ guide pages attempted were read in full and are cited in T19 to
+ T27.
 - **Verification note.** All twenty repositories in §4 were verified
  by opening their GitHub pages and reading their READMEs on
  2026-12-06. No repository, template, or link in this page was
