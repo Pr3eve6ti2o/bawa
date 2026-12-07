@@ -301,8 +301,11 @@ The full step-by-step version, verified from a clean checkout, is
 5. **Welcome screen** — create a wallet, import one, or add a
  watch-only wallet.
 6. **Dashboard** — a fresh wallet opens on 22 native assets plus 22
- default tokens, grouped by token across chains into 22 rows. A balance shows as unavailable when its
- provider cannot be reached; it is never shown as an invented figure.
+ default tokens, grouped by token across chains into 22 rows. That 22
+ is the default-token set — a funded wallet shows more rows for tokens
+ it holds (32 distinct asset links on a funded watch-only wallet). A
+ balance shows as unavailable when its provider cannot be reached; it
+ is never shown as an invented figure.
 
 No account, no API key, and no funds are needed. Everything runs
 locally; balances come from public read-only endpoints.
@@ -320,7 +323,7 @@ In this section you will find the accuracy trace: every box in every diagram map
 | Builder | `scripts/build-wallet.mjs`, `tools/bawa_cli.py` | One prompt in, a real project out |
 | Example web wallet | `apps/web/`, `apps/web/package.json` | The working proof of the guide |
 | Wallet Core 4.9.3 | `apps/web/package.json:37` (`@trustwallet/wallet-core: 4.9.3`), `apps/web/src/engine/boundary.ts:287` (`loadCore`) | WASM core: mnemonic, derivation, address checks |
-| Dashboard — 22 chains enabled by default, 22 grouped rows | `apps/web/src/screens/dashboard.tsx`, `apps/web/src/wallet/chains.ts:2093` (`SUPPORTED_CHAINS`, 87 entries), `apps/web/src/wallet/tokens.ts:188` (`DEFAULT_TOKENS`, 23 entries — the 23rd is Starknet ETH, payment-picker only, not a dashboard row) | 22 native assets + 22 default tokens, grouped by token across chains |
+| Dashboard — 22 chains enabled by default, 22 grouped rows (default token set) | `apps/web/src/screens/dashboard.tsx`, `apps/web/src/wallet/chains.ts:2093` (`SUPPORTED_CHAINS`, 87 entries), `apps/web/src/wallet/tokens.ts:188` (`DEFAULT_TOKENS`, 23 entries — the 23rd is Starknet ETH, payment-picker only, not a dashboard row) | 22 native assets + 22 default tokens, grouped by token across chains — a funded wallet shows more rows for tokens it holds |
 | 24-word phrase | `apps/web/src/wallet/core.ts:228` (`createWallet`), `core.ts:244` (`HDWallet.createWithEntropy`, 32 bytes) | 24-word BIP-39 phrase from secure entropy |
 | HDWallet.createWithMnemonic | `apps/web/src/wallet/core.ts:315` (`deriveAddresses`), `apps/web/src/engine/boundary.ts:976` (`deriveAddresses`) | Opens the one HD wallet from the phrase |
 | 87 addresses | `apps/web/src/wallet/core.ts:315` (`deriveAddresses`), `core.ts:330` (the `getAddressForCoin`-path comment, pinned by the wiring test), `core.ts:51-139` (`DEFAULT_PATHS`, 87 entries), `core.ts:535` (`deriveAddressesAt`, per-account SOL/TON), `apps/web/src/wallet/chains.ts:798` (`CHAINS`), `chains.ts:76` (`pathFor` field) | One address per chain from one phrase; SOL/TON rotate per account |

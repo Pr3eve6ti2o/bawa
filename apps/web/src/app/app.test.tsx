@@ -471,4 +471,42 @@ describe.sequential('App', () => {
       expect(footer?.className).not.toContain('hidden');
     });
   });
+
+  it('hides the global footer below desktop and fixes the nav on /track, /networks, /alerts and /pay/create, keeping pb-24 (Deep Audit 5, F3)', async () => {
+    // E-N3/E-N4/C-N3/D-N6: the footer + sticky nav covered a primary
+    // control at scroll 0 on all four (first history row, Aptos
+    // toggle, token picker chips, Create button). The Receive-fit
+    // chrome treatment extends to them — footer `hidden
+    // desktop:block`, nav `max-[430px]:fixed`. The padding half does
+    // NOT extend: these are long pages, and Lane C gap 7 documents
+    // that pb-6 lets the last ~40px scroll under the nav. They keep
+    // pb-24 (data-clearance 'nav'), unlike Receive/short pages.
+    // jsdom has no layout, so the hiding/fixing is asserted on the
+    // class, and the padding on the clearance contract.
+    const pageFooter = (div: HTMLDivElement): HTMLElement | undefined =>
+      [...div.querySelectorAll('footer')].find((candidate) =>
+        candidate.textContent?.includes('Your keys never leave this device'),
+      );
+    for (const route of ['/track', '/networks', '/alerts', '/pay/create']) {
+      await withRenderedApp(route, (div) => {
+        const footer = pageFooter(div);
+        expect(footer).not.toBeUndefined();
+        expect(footer?.className).toContain('hidden');
+        expect(footer?.className).toContain('desktop:block');
+        // Two navs carry the "Main navigation" label — the sidebar's
+        // and the mobile bottom nav's. The bottom nav is the mobile-only
+        // one (desktop:hidden); the sidebar nav is desktop-only.
+        const nav = [...div.querySelectorAll('nav[aria-label="Main navigation"]')].find(
+          (candidate) => candidate.className.includes('desktop:hidden'),
+        );
+        expect(nav).not.toBeUndefined();
+        expect(nav?.className).toContain('max-[430px]:fixed');
+        const main = div.querySelector('main');
+        expect(main?.getAttribute('data-clearance')).toBe('nav');
+        expect(main?.className).toContain('pb-24');
+      });
+    }
+    // Four full app renders exceed the 5 s default (the F2 test
+    // renders three) — the timeout is the test's, not the product's.
+  }, 15000);
 });

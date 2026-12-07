@@ -219,6 +219,33 @@ describe('NetworkSelectionScreen', () => {
     }
   });
 
+  it('compacts the list on mobile so the Aptos toggle clears the bottom nav (Deep Audit 5, E-N4)', async () => {
+    // E-N4: the Aptos toggle sat at scroll 0 with its centre under
+    // the bottom nav, and the chrome treatment alone does not move
+    // mid-list rows — a row's position is set by the rows above it.
+    // The section/card gaps tighten and each row loses 8px of
+    // vertical padding below desktop (jsdom has no layout, so the
+    // compaction is asserted on the class; the 44px Switch still
+    // fits, so every row stays a >=44px target).
+    setWallet([...SUPPORTED_CHAINS]);
+    const mounted = await mountScreen();
+    try {
+      const section = mounted.div.querySelector(
+        'section[aria-labelledby="networks-heading"]',
+      );
+      expect(section?.className).toContain('max-desktop:space-y-4');
+      const rows = [...chainList(mounted).querySelectorAll('li')];
+      expect(rows.length).toBeGreaterThan(0);
+      for (const row of rows) {
+        expect(row.className).toContain('max-desktop:py-1');
+        // The desktop padding stays (1B-F06's 44px bar is unchanged).
+        expect(row.className).toContain('py-2');
+      }
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('clicking a chain row toggles it once', async () => {
     const wallet = setWallet([...SUPPORTED_CHAINS]);
     const mounted = await mountScreen();

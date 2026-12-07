@@ -90,7 +90,7 @@ Expected: Vite preview serves the built app at `http://localhost:4173`. For deve
 
 ### Step 5: Open it in the browser
 
-Open `http://localhost:4173`. You should see the Welcome screen, with options to create a wallet, import one, or add a watch-only wallet. Create a fresh wallet, write the 24-word phrase down on paper, and the dashboard opens with 22 native assets plus 22 default tokens (22 grouped rows). A balance shows as unavailable when its provider cannot be reached; it is never shown as an invented figure.
+Open `http://localhost:4173`. You should see the Welcome screen, with options to create a wallet, import one, or add a watch-only wallet. Create a fresh wallet, write the 24-word phrase down on paper, and the dashboard opens with 22 native assets plus 22 default tokens (22 grouped rows for the default token set — a funded wallet shows more rows for tokens it holds). A balance shows as unavailable when its provider cannot be reached; it is never shown as an invented figure.
 
 ## Verify it works
 

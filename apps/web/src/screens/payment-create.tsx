@@ -208,6 +208,14 @@ export function PaymentCreateScreen() {
   const [created, setCreated] = useState<{ params: PaymentPageMultiParams; link: string } | null>(
     null,
   );
+  // Deep Audit 5 (F3, D-N6): step 3's secondary sections — Embed,
+  // Share with a bot, API key — start collapsed behind disclosures,
+  // so the link + QR + Copy fit the first viewport. The merchant
+  // opens the one they need; the content stays mounted inside
+  // (the F2 Send fee-toggle pattern).
+  const [embedOpen, setEmbedOpen] = useState(false);
+  const [botOpen, setBotOpen] = useState(false);
+  const [step3KeyOpen, setStep3KeyOpen] = useState(false);
   const [records, setRecords] = useState<PaymentPageRecord[]>(() => readPaymentPageRecords());
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
 
@@ -669,7 +677,11 @@ export function PaymentCreateScreen() {
       </nav>
 
       {step === 1 && (
-        <div className="space-y-6">
+        // Deep Audit 5 (F3, D-N6): the step container tightens to
+        // space-y-4 below desktop — the same mobile compaction F1
+        // used on Dashboard/Assets — so step 1's Continue sits
+        // closer to the fold.
+        <div className="space-y-6 max-desktop:space-y-4">
           {/* Deep Audit 2 (D-F5): the heading takes programmatic focus
               on step change, and on first load the browser paints the
               :focus-visible ring as a full-width box around it. The
@@ -747,7 +759,8 @@ export function PaymentCreateScreen() {
       )}
 
       {step === 2 && (
-        <div className="space-y-6">
+        // Deep Audit 5 (F3, D-N6): same mobile compaction as step 1.
+        <div className="space-y-6 max-desktop:space-y-4">
           <h2 ref={stepHeadingRef} tabIndex={-1} className="text-xl font-semibold text-ink focus:outline-none">
             Step 2 — Chains &amp; tokens
           </h2>
@@ -1106,7 +1119,8 @@ export function PaymentCreateScreen() {
       )}
 
       {step === 3 && created !== null && (
-        <div className="space-y-6">
+        // Deep Audit 5 (F3, D-N6): same mobile compaction as step 1.
+        <div className="space-y-6 max-desktop:space-y-4">
           <h2
             id="payment-ready-heading"
             ref={stepHeadingRef}
@@ -1183,45 +1197,84 @@ export function PaymentCreateScreen() {
             </p>
           </section>
           <section aria-label="Embed on your website" className="space-y-3">
-            <h3 className="font-semibold text-ink">Embed on your website</h3>
-            <p className="text-base leading-6 text-ink">
-              Paste this link into a button on your website — opening it shows
-              the payment page.
-            </p>
-            <div className="space-y-1">
-              <Label htmlFor="payment-website-snippet">Website snippet</Label>
-              <textarea
-                id="payment-website-snippet"
-                readOnly
-                rows={3}
-                value={websiteSnippet}
-                className="w-full rounded-flat-sm border border-ink bg-paper px-3 py-2 font-mono text-sm text-ink"
-              />
-            </div>
-            <div>
-              <CopyButton value={websiteSnippet} label="Copy website snippet" />
+            {/* Deep Audit 5 (F3, D-N6): starts collapsed — the snippet
+                is secondary to the link + QR above, and keeping it
+                open pushed step 3 to 2.58 viewports. The F2 Send
+                fee-toggle pattern; the content stays mounted inside. */}
+            <button
+              type="button"
+              aria-expanded={embedOpen}
+              aria-controls="pay-embed-body"
+              onClick={() => setEmbedOpen(!embedOpen)}
+              className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-flat-sm py-2 text-left text-base font-semibold text-ink"
+            >
+              <span>Embed on your website</span>
+              <span aria-hidden="true">{embedOpen ? '▾' : '▸'}</span>
+            </button>
+            <div id="pay-embed-body" hidden={!embedOpen} className="space-y-3 pt-1">
+              <p className="text-base leading-6 text-ink">
+                Paste this link into a button on your website — opening it shows
+                the payment page.
+              </p>
+              <div className="space-y-1">
+                <Label htmlFor="payment-website-snippet">Website snippet</Label>
+                <textarea
+                  id="payment-website-snippet"
+                  readOnly
+                  rows={3}
+                  value={websiteSnippet}
+                  className="w-full rounded-flat-sm border border-ink bg-paper px-3 py-2 font-mono text-sm text-ink"
+                />
+              </div>
+              <div>
+                <CopyButton value={websiteSnippet} label="Copy website snippet" />
+              </div>
             </div>
           </section>
           <section aria-label="Share with a bot" className="space-y-3">
-            <h3 className="font-semibold text-ink">Share with a bot</h3>
-            <p className="text-base leading-6 text-ink">
-              Send the payment link to the payer from your bot or chat — opening
-              it shows the payment page.
-            </p>
-            <div>
-              <CopyButton value={created.link} label="Copy link for a bot" />
+            {/* Deep Audit 5 (F3, D-N6): same as Embed above. */}
+            <button
+              type="button"
+              aria-expanded={botOpen}
+              aria-controls="pay-bot-body"
+              onClick={() => setBotOpen(!botOpen)}
+              className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-flat-sm py-2 text-left text-base font-semibold text-ink"
+            >
+              <span>Share with a bot</span>
+              <span aria-hidden="true">{botOpen ? '▾' : '▸'}</span>
+            </button>
+            <div id="pay-bot-body" hidden={!botOpen} className="space-y-3 pt-1">
+              <p className="text-base leading-6 text-ink">
+                Send the payment link to the payer from your bot or chat — opening
+                it shows the payment page.
+              </p>
+              <div>
+                <CopyButton value={created.link} label="Copy link for a bot" />
+              </div>
             </div>
           </section>
           {keyMasked !== null && keyFull !== null && (
             <section aria-label="Your payment API key" className="space-y-1">
-              <h3 className="font-semibold text-ink">Your payment API key</h3>
-              <p className="text-base text-ink">
-                <code className="font-mono text-sm">{keyMasked}</code>{' '}
-                <CopyButton value={keyFull} label="Copy API key" />
-              </p>
-              <p className="text-sm text-muted-foreground">
-                Keep it private — it identifies this phrase&apos;s payment pages.
-              </p>
+              {/* Deep Audit 5 (F3, D-N6): same as Embed above. */}
+              <button
+                type="button"
+                aria-expanded={step3KeyOpen}
+                aria-controls="pay-step3-key-body"
+                onClick={() => setStep3KeyOpen(!step3KeyOpen)}
+                className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-flat-sm py-2 text-left text-base font-semibold text-ink"
+              >
+                <span>Your payment API key</span>
+                <span aria-hidden="true">{step3KeyOpen ? '▾' : '▸'}</span>
+              </button>
+              <div id="pay-step3-key-body" hidden={!step3KeyOpen} className="space-y-1 pt-1">
+                <p className="text-base text-ink">
+                  <code className="font-mono text-sm">{keyMasked}</code>{' '}
+                  <CopyButton value={keyFull} label="Copy API key" />
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Keep it private — it identifies this phrase&apos;s payment pages.
+                </p>
+              </div>
             </section>
           )}
           <div>

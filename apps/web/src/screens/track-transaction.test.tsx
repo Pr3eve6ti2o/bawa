@@ -208,6 +208,24 @@ describe('TrackTransactionScreen', () => {
     }
   });
 
+  it('compacts the page on mobile so the first history row clears the bottom nav (Deep Audit 5, E-N3)', async () => {
+    // E-N3: the first history row sat at scroll 0 with its centre
+    // 3 px above the bottom nav, and the chrome treatment alone does
+    // not move mid-page rows — a row's position is set by the content
+    // above it, and the row height varies with load (Lane E measured
+    // a 106 px row whose centre fell under the nav). The section gaps
+    // tighten and the recent-activity top padding drops below
+    // desktop (jsdom has no layout, so the compaction is asserted
+    // on the class).
+    mounted = mount();
+    const { div } = mounted;
+    const outer = div.querySelector('div.space-y-8');
+    expect(outer?.className).toContain('max-desktop:space-y-6');
+    const section = div.querySelector('section[aria-labelledby="recent-activity-heading"]');
+    expect(section?.className).toContain('max-desktop:space-y-3');
+    expect(section?.className).toContain('max-desktop:pt-4');
+  });
+
   it('shows the confirmed BTC transaction and its explorer link', async () => {
     vi.mocked(lookupTransaction).mockResolvedValue({
       status: 'ok',

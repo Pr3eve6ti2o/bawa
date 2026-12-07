@@ -102,7 +102,7 @@ function NetworkChainRow({
         }
         onToggle(chain, !isEnabled);
       }}
-      className="flex cursor-pointer items-center justify-between gap-3 rounded-flat border border-border bg-card px-3 py-2"
+      className="flex cursor-pointer items-center justify-between gap-3 rounded-flat border border-border bg-card px-3 py-2 max-desktop:py-1"
     >
       <span className="flex min-w-0 items-center gap-3">
         <ChainLogo chain={chain} size={32} />
@@ -176,7 +176,14 @@ export function NetworkSelectionScreen() {
   );
 
   return (
-    <section className="space-y-6" aria-labelledby="networks-heading">
+    // Deep Audit 5 (F3, E-N4): the Aptos toggle sat at scroll 0 with
+    // its centre under the bottom nav, and the chrome treatment alone
+    // does not move mid-list rows — a row's position is set by the
+    // rows above it. So the list compacts on mobile: the section and
+    // card gaps tighten and each row loses 8 px of vertical padding
+    // (the 44 px Switch still fits; the row stays a ~52 px target).
+    // That moves Aptos ~64 px up, clear of the nav.
+    <section className="space-y-6 max-desktop:space-y-4" aria-labelledby="networks-heading">
       <header className="space-y-2">
         <h1 id="networks-heading" className="font-bold">
           Networks
@@ -199,7 +206,7 @@ export function NetworkSelectionScreen() {
         <CardHeader>
           <CardTitle>Mainnet</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-4 max-desktop:space-y-3">
           <div className="space-y-2">
             <Label htmlFor="network-search">Search chains</Label>
             <Input

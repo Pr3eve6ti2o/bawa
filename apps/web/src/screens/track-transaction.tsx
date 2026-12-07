@@ -540,8 +540,17 @@ export function TrackTransactionScreen() {
   }
 
   return (
-    <div className='space-y-8'>
-      <header className='space-y-2'>
+    // Deep Audit 5 (F3, E-N3): the first history row sat at scroll 0
+    // with its centre 3 px above the bottom nav, and the chrome
+    // treatment alone does not move mid-page rows — a row's position
+    // is set by the content above it, and the row height varies with
+    // load (Lane E measured a 106 px row whose centre fell under the
+    // nav). So the page compacts on mobile: the section gaps tighten
+    // (outer, lookup, both forms, recent-activity) and the
+    // recent-activity top padding drops. That moves the first row
+    // ~52 px up, clear of the nav with margin even for a tall row.
+    <div className='space-y-8 max-desktop:space-y-6'>
+      <header className='space-y-2 max-desktop:space-y-1'>
         <h1 className=' font-bold'>Track a transaction</h1>
         <p className='text-sm text-muted-foreground'>
           Look up a hash, or recent activity for an address.
@@ -551,7 +560,7 @@ export function TrackTransactionScreen() {
         </p>
       </header>
 
-      <div className='space-y-6'>
+      <div className='space-y-6 max-desktop:space-y-4'>
         {/* Lane 6 redesign: the chain choice was an 84-button wall
             (the hash input sat ~2,100 px down at 390 px). It is now
             the same search picker Receive and Import already use —
@@ -567,7 +576,7 @@ export function TrackTransactionScreen() {
         />
 
         <form
-          className='space-y-4'
+          className='space-y-4 max-desktop:space-y-3'
           onSubmit={(event) => {
             event.preventDefault();
             void runLookup();
@@ -674,7 +683,7 @@ export function TrackTransactionScreen() {
 
       </div>
 
-      <section aria-labelledby='recent-activity-heading' className='space-y-4 border-t pt-6'>
+      <section aria-labelledby='recent-activity-heading' className='space-y-4 max-desktop:space-y-3 border-t pt-6 max-desktop:pt-4'>
         <h2 id='recent-activity-heading' className=' font-semibold'>
           Recent activity for an address
         </h2>

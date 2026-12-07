@@ -478,6 +478,19 @@ export function AddTokenDialog({
     ) {
       return 'Search is unavailable right now — check your connection and try again shortly.';
     }
+    if (normalized.includes('token details could not be loaded')) {
+      // Deep Audit 5 (D-N5): the detail-fetch failure reason is
+      // already a user-facing sentence with the by-contract
+      // alternative (built in token-search.ts) — show it as-is
+      // instead of the generic "Search failed" fallback, which hid
+      // the alternative and misattributed a detail failure as a
+      // search failure. The rate-limited and timed-out variants are
+      // caught by the branches above; only this one fell through.
+      return (
+        reason ??
+        'CoinGecko token details could not be loaded — try again, or add the token by contract address.'
+      );
+    }
     return `Search failed: ${humanReasonMessage(reason, 'general')}`;
   }
 
@@ -1288,6 +1301,19 @@ export function AddTokenDialog({
                     if (searching) {
                       cancelPendingSearch();
                       setSearching(false);
+                    }
+                  }}
+                  onKeyDown={(event) => {
+                    // Deep Audit 5 (E-N8): Enter in the search box
+                    // used to submit the add-token form — which
+                    // errors "Type a token name, ticker, or contract
+                    // address." even when a name was typed — instead
+                    // of searching. Enter now runs the search, like
+                    // the Search button. (Typing alone never searched:
+                    // the search runs on the button or Enter only.)
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      void onSearch();
                     }
                   }}
                   placeholder="e.g. USDC"

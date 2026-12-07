@@ -1132,7 +1132,8 @@ describe('AddTokenDialog — add token mode', () => {
 describe('AddTokenDialog — find by ticker or name', () => {
   // Lane 1: stub CoinGecko /search + /coins/{id} for the dialog's
   // remote search. `details` maps coin id -> detail payload (or
-  // 'rate-limited' for a 429 on that coin's detail fetch).
+  // 'rate-limited' for a 429 on that coin's detail fetch, or
+  // 'server-error' for a 500 — Deep Audit 5, D-N5).
   // Real SUSHI contract, read live from CoinGecko 2026-11-24: the
   // lowercase form is what CoinGecko returns (and what a search
   // candidate carries).
@@ -1147,7 +1148,7 @@ describe('AddTokenDialog — find by ticker or name', () => {
   };
   function stubCoinGeckoSearch(
     searchCoins: unknown[],
-    details: Record<string, unknown | 'rate-limited'>,
+    details: Record<string, unknown | 'rate-limited' | 'server-error'>,
   ): void {
     vi.stubGlobal(
       'fetch',
@@ -1162,10 +1163,11 @@ describe('AddTokenDialog — find by ticker or name', () => {
         }
         const match = url.match(/\/api\/v3\/coins\/([^?]+)/);
         const detail = match !== null ? details[match[1]!] : undefined;
-        if (detail === 'rate-limited' || detail === undefined) {
+        if (detail === 'rate-limited' || detail === 'server-error' || detail === undefined) {
           return {
             ok: false,
-            status: detail === 'rate-limited' ? 429 : 404,
+            status:
+              detail === 'rate-limited' ? 429 : detail === 'server-error' ? 500 : 404,
             json: async () => ({}),
             headers: { get: () => null },
           };
@@ -1308,6 +1310,68 @@ describe('AddTokenDialog — find by ticker or name', () => {
       expect(document.body.textContent).toContain('Not checked yet');
       // 1B-F02: no 'Verified' badge.
       expect(document.body.textContent).not.toContain('Verified');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('names the detail failure and the by-contract alternative when the detail fetch fails (Deep Audit 5, D-N5)', async () => {
+    // D-N5: a detail fetch that fails (non-timeout, non-429 — here
+    // a 500) used to surface the generic "Search failed: Please try
+    // again later.", which hid the by-contract alternative and
+    // misattributed a detail failure as a search failure. The
+    // specific reason (already a user-facing sentence in
+    // token-search.ts) is now shown as-is.
+    stubCoinGeckoSearch(
+      [{ id: 'sushi', name: 'Sushi', symbol: 'SUSHI' }],
+      { sushi: 'server-error' },
+    );
+    const mounted = await mountDialog();
+    try {
+      const search = document.querySelector<HTMLInputElement>('#add-token-search');
+      setInputValue(search!, 'sushi');
+      await act(async () => {
+        clickButton(document, 'Search');
+      });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      });
+      expect(document.body.textContent).toContain(
+        'CoinGecko token details could not be loaded',
+      );
+      expect(document.body.textContent).toContain('add the token by contract address');
+      expect(document.body.textContent).not.toContain('Search failed: Please try again later.');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('runs the search when Enter is pressed in the search box (Deep Audit 5, E-N8)', async () => {
+    // E-N8: Enter in the search box used to submit the add-token
+    // form — which errors "Type a token name, ticker, or contract
+    // address." even when a name was typed — instead of searching.
+    // Enter now runs the search, like the Search button.
+    stubCoinGeckoSearch(
+      [{ id: 'sushi', name: 'Sushi', symbol: 'SUSHI' }],
+      { sushi: SUSHI_DETAIL },
+    );
+    const mounted = await mountDialog();
+    try {
+      const search = document.querySelector<HTMLInputElement>('#add-token-search');
+      expect(search).not.toBeNull();
+      setInputValue(search!, 'sushi');
+      await act(async () => {
+        search!.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+        );
+      });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      });
+      expect(document.body.textContent).toContain('Sushi (SUSHI)');
+      expect(document.body.textContent).not.toContain(
+        'Type a token name, ticker, or contract address.',
+      );
     } finally {
       await mounted.cleanup();
     }

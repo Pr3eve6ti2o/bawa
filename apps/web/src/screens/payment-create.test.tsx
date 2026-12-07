@@ -347,6 +347,72 @@ describe('payment create wizard', () => {
     }
   });
 
+  it('starts step 3 with Embed, bot and API key collapsed behind disclosures (Deep Audit 5, D-N6)', async () => {
+    // D-N6: step 3 ran to 2.58 viewports with Embed, Share with a
+    // bot and the API key all open. They start collapsed now, so
+    // the link + QR + Copy fit the first viewport; each opens on
+    // tap and the content stays mounted inside (the F2 Send
+    // fee-toggle pattern).
+    setWallet();
+    const { cleanup } = await mount();
+    try {
+      await goToStep2();
+      await chooseSpecificMode();
+      await expandChain('Ethereum');
+      const ethNative = document.querySelector<HTMLInputElement>(
+        'input[aria-label="Ethereum · ETH · Native coin"]',
+      );
+      await act(async () => {
+        ethNative?.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      await fillAmountAndLabel('0.001', 'D-N6 test payment');
+      const createButton = buttonByText('Create payment page');
+      await act(async () => {
+        createButton?.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(document.body.textContent).toContain('Payment page ready');
+      // The link + QR are above the disclosures, still present.
+      expect(document.querySelector('#payment-page-link')).not.toBeNull();
+      expect(document.querySelector('svg title')?.textContent).toBe(
+        'Scan to open the payment page',
+      );
+      // All three secondary sections start collapsed.
+      const embedBody = document.querySelector<HTMLElement>('#pay-embed-body');
+      const botBody = document.querySelector<HTMLElement>('#pay-bot-body');
+      const keyBody = document.querySelector<HTMLElement>('#pay-step3-key-body');
+      expect(embedBody?.hidden).toBe(true);
+      expect(botBody?.hidden).toBe(true);
+      expect(keyBody?.hidden).toBe(true);
+      // The disclosure buttons carry the chevron in their text, so
+      // the exact-match buttonByText misses them — select by the
+      // aria-controls they name.
+      const embedButton = document.querySelector<HTMLButtonElement>(
+        'button[aria-controls="pay-embed-body"]',
+      );
+      expect(embedButton).not.toBeNull();
+      expect(embedButton?.getAttribute('aria-expanded')).toBe('false');
+      // Opening one reveals its content; the others stay collapsed.
+      await act(async () => {
+        embedButton?.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(embedBody?.hidden).toBe(false);
+      expect(embedButton?.getAttribute('aria-expanded')).toBe('true');
+      expect(document.querySelector<HTMLTextAreaElement>('#payment-website-snippet')?.value).toContain(
+        '<a href="',
+      );
+      expect(botBody?.hidden).toBe(true);
+      expect(keyBody?.hidden).toBe(true);
+    } finally {
+      await cleanup();
+    }
+  });
+
   it('derives fresh addresses with one batched call, in chain order (L-02)', async () => {
     // Regression (L-02 / S6-07): the shared receive-derivation
     // refresh carries a generation counter, so parallel

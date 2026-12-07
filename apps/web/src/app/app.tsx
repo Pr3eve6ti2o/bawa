@@ -353,7 +353,26 @@ function AppLayout() {
     isReceiveRoute ||
     isShortPageRoute ||
     pathname === '/swap' ||
-    pathname === '/send';
+    pathname === '/send' ||
+    // Deep Audit 5 (F3, E-N3/E-N4/C-N3/D-N6): the same chrome tax
+    // covers a primary control at scroll 0 on /track (first history
+    // row), /networks (Aptos toggle), /alerts (token picker chips)
+    // and /pay/create (Create button) — so the footer-hiding and
+    // nav-fix halves extend to all four. The padding half does NOT
+    // extend: these are long scrolling pages, and Lane C gap 7
+    // (app.test.tsx) documents that pb-6 lets the last ~40 px of a
+    // long mobile page scroll under the sticky nav (the "Show recent
+    // activity" button on /track). They keep pb-24. /swap is the
+    // same class and returns to the pb-24 F2 originally intended.
+    pathname === '/track' ||
+    pathname === '/networks' ||
+    pathname === '/alerts' ||
+    pathname === '/pay/create';
+  // Deep Audit 5 (F3): only the pages that fit one viewport (Receive
+  // + short pages) take the pb-6 padding half. Every other
+  // chrome-fit route keeps pb-24 so its last content clears the
+  // fixed nav at max scroll.
+  const isFitPaddingRoute = isReceiveRoute || isShortPageRoute;
   // The outlet wrapper class for this route (see outletWrapperClass):
   // null when the screen renders directly in <main>, otherwise the
   // 480px phone cap that widens at desktop: for the task screens.
@@ -517,8 +536,10 @@ function AppLayout() {
               // unchanged). With the footer hidden and the nav out of
               // flow on this route, 24 px is the trailing breathing
               // room after the last control; there is no scroll left
-              // for it to clear.
-              isFocusedFlow ? 'pb-0' : isChromeFitRoute ? 'pb-6' : 'pb-24'
+              // for it to clear. Deep Audit 5 (F3): the long
+              // chrome-fit routes (/swap, /track, /networks, /alerts,
+              // /pay/create) keep pb-24 — Lane C gap 7.
+              isFocusedFlow ? 'pb-0' : isFitPaddingRoute ? 'pb-6' : 'pb-24'
             }`}
           >
             {/* T1-15: the Suspense sits around the Outlet, not the
@@ -560,7 +581,10 @@ function AppLayout() {
                 it in the flow. Deep Audit 5 (F2): the same hiding
                 extends to /swap and /send, where the footer is the
                 same 125 px of the chrome tax pushing Get quote /
-                Review below the fold. The footer is untouched on
+                Review below the fold. Deep Audit 5 (F3): it extends
+                to /track, /networks, /alerts and /pay/create, where
+                the footer is the same tax covering a primary control
+                at scroll 0. The footer is untouched on
                 every other route and at desktop. */}
             <footer
               className={`${isChromeFitRoute ? 'hidden desktop:block ' : ''}mt-8 border-t border-ink pt-4 pb-2 text-sm text-muted-foreground`}
@@ -592,6 +616,11 @@ function AppLayout() {
               // in-flow nav is unchanged. Deep Audit 5 (F2): the
               // same fix extends to /swap — the sticky nav is what
               // covers the To-chain search at scroll 0 there (E-N2).
+              // Deep Audit 5 (F3): it extends to /track, /networks,
+              // /alerts and /pay/create — the sticky nav is what
+              // covers the first history row, the Aptos toggle, the
+              // token picker chips and the Create button at scroll 0
+              // there (E-N3/E-N4/C-N3/D-N6).
               className={`sticky bottom-0 z-10 border-t border-ink bg-paper pb-[env(safe-area-inset-bottom)] desktop:hidden${
                 isChromeFitRoute ? ' max-[430px]:fixed max-[430px]:inset-x-0' : ''
               }`}

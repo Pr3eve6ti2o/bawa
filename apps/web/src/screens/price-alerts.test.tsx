@@ -170,6 +170,28 @@ describe('PriceAlertsScreen', () => {
     }
   });
 
+  it('puts the Watch a price form above Notifications so the token picker clears the bottom nav (Deep Audit 5, C-N3)', async () => {
+    // C-N3: the Notifications card sat above the form, pushing the
+    // token picker chips to the fold where the bottom row sat under
+    // the bottom nav (load-dependent — Lane C measured it 76px
+    // lower). The form is the primary action, so it comes first
+    // now; jsdom has no layout, so the order is asserted on
+    // document position.
+    const mounted = await mountScreen();
+    try {
+      const headings = [...mounted.div.querySelectorAll('h2')].map((h) =>
+        h.textContent?.trim(),
+      );
+      const watchIdx = headings.findIndex((t) => t === 'Watch a price');
+      const notifIdx = headings.findIndex((t) => t === 'Notifications');
+      expect(watchIdx).toBeGreaterThanOrEqual(0);
+      expect(notifIdx).toBeGreaterThanOrEqual(0);
+      expect(watchIdx).toBeLessThan(notifIdx);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('creates a native alert and stores it', async () => {
     const mounted = await mountScreen();
     try {

@@ -384,35 +384,13 @@ export function PriceAlertsScreen() {
         </AlertDescription>
       </Alert>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Notifications</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <p className="text-sm text-muted-foreground">
-            {notificationPermission === 'granted'
-              ? 'Browser notifications are on — a fired alert also appears as a system notification.'
-              : notificationPermission === 'denied'
-                ? 'Browser notifications are blocked for Bawa. Fired alerts still appear here, in the app.'
-                : notificationPermission === 'unsupported'
-                  ? 'This browser does not offer system notifications. Fired alerts still appear here, in the app.'
-                  : 'Fired alerts appear here, in the app. Allow browser notifications to also get them as system notifications.'}
-          </p>
-          {notificationPermission === 'default' && (
-            <div>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => void handleRequestPermission()}
-              >
-                Enable browser notifications
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
+      {/* Deep Audit 5 (F3, C-N3): the Notifications card used to sit
+          above the form, pushing the token picker chips to the fold
+          where the bottom row sat under the bottom nav (load-
+          dependent — Lane C measured it 76 px lower). The form is
+          the primary action, so it comes first now; Notifications
+          moves below it. The chips land ~150 px higher, clear of
+          the nav with margin to spare. */}
       <Card>
         <CardHeader>
           <CardTitle>{editingId === null ? 'Watch a price' : 'Edit alert'}</CardTitle>
@@ -584,6 +562,35 @@ export function PriceAlertsScreen() {
               )}
             </div>
           </form>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Notifications</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-sm text-muted-foreground">
+            {notificationPermission === 'granted'
+              ? 'Browser notifications are on — a fired alert also appears as a system notification.'
+              : notificationPermission === 'denied'
+                ? 'Browser notifications are blocked for Bawa. Fired alerts still appear here, in the app.'
+                : notificationPermission === 'unsupported'
+                  ? 'This browser does not offer system notifications. Fired alerts still appear here, in the app.'
+                  : 'Fired alerts appear here, in the app. Allow browser notifications to also get them as system notifications.'}
+          </p>
+          {notificationPermission === 'default' && (
+            <div>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => void handleRequestPermission()}
+              >
+                Enable browser notifications
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
 
