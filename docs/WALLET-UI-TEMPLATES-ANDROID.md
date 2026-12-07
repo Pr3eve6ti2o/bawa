@@ -22,7 +22,7 @@ The full ranked list. The top 8 are the build order for the next template-driven
 4. **Swap (RESEARCH-ONLY).** No Swap screen exists on Android (0 mentions). The pattern is the research swap anatomy: two stacked amount cards with a flip arrow, a searchable bottom-sheet token selector with per-token balances, quotes before confirm, slippage and price-impact warnings. — §9.1. Evidence: deep §1.4, #21; T11 (Buy/Sell) and the web Swap template §5.
 5. **Price alerts (RESEARCH-ONLY).** The web has a price-alerts screen (the owner's named 24th UX point); Android has none. The pattern is a bell entry on Asset Detail, an alert list with price/percent triggers, and a foreground notification on trigger. — §9.2. Evidence: T14; web §2.3.
 6. **Address book, name-first (RESEARCH-ONLY).** Android has no address book (0 mentions). The pattern is saved names first in the recipient field, recents below, "Save this address" offered after a send — the store is the same shape as the web's `wallet/address-book.ts`. — §9.3. Evidence: M#34; T13.
-7. **Pinned tabs on Asset Detail (Holdings / History / About).** Android Asset Detail is one long scroll (header → balance → actions → derivation → history note). The Trust pattern pins `Holdings | History | About` below the balance so no section needs endless scrolling. — §3.3. Evidence: deep #6; Trust coin detail.
+7. **Pinned tabs on Asset Detail (Holdings / History / About).** Android Asset Detail is one long scroll (header → balance → actions → derivation → history note). The Trust pattern pins `Holdings \| History \| About` below the balance so no section needs endless scrolling. — §3.3. Evidence: deep #6; Trust coin detail.
 8. **Dark-mode theme switching (T24) + light theme.** Android is dark-only (a single `darkColorScheme`); there is no theme setting and no light theme. The pattern is a theme setting (System / Dark / Light) with the light scheme derived from the same Bawa tokens, both themes passing 4.5:1. — §8.2. Evidence: T24; deep §3.
 9. **NFTs (RESEARCH-ONLY).** No NFT screen exists on Android (0 mentions). The pattern is Phantom's NFT management: multi-chain collections, hide/show visibility controls for spam, integrated marketplaces. — §9.4. Evidence: deep §1.9; T10.
 10. **Staking / Earn (RESEARCH-ONLY).** No staking exists on Android. The pattern is the earning estimator as the hero element, risks beside rewards, Earn as a first-class destination. — §9.5. Evidence: deep #20, §1.8; T9.
@@ -36,7 +36,6 @@ The full ranked list. The top 8 are the build order for the next template-driven
 ---
 
 ## 1. Welcome / Onboarding
-
 
 ### 1.1 The job it does
 
@@ -129,8 +128,8 @@ Verified by reading the Android source on mild-elm, main `6be33eb9`. Line number
 ---
 
 ---
-## 2. Portfolio / Home
 
+## 2. Portfolio / Home
 
 ### 2.1 The job it does
 
@@ -224,7 +223,6 @@ Verified by reading the Android source on mild-elm, main `6be33eb9`.
 
 ## 3. Asset Detail
 
-
 ### 3.1 The job it does
 
 Answer three questions in order: **what is this chain worth, what do I hold, and what can I do with it** — without scrolling through everything to reach the actions. Balance first, actions fixed, derivation and history after (MetaMask asset-page order). The detail screen is also where the user verifies the deposit address before accepting funds — the address must be checked against the wallet that owns the key, and the screen says so in plain words.
@@ -258,7 +256,7 @@ Answer three questions in order: **what is this chain worth, what do I hold, and
 | Address-verification note | One plain sentence telling the user to verify the address against the wallet that owns the key, before accepting funds. When derivation failed, the Card names the repo-tools command that derives it. |
 | Recent transactions (top 10) | Cards: truncated hash (titleSmall) + "Status: {name}" (bodySmall). Statuses stay distinct — pending, included, confirmed, failed are never merged. "Showing 10 of N." when truncated. Tap → Transaction Detail. |
 | DetailActionBar | Send / Receive, filled tonal PrimarySolid, white 14sp semibold, 18dp icons, 48dp high, 12dp radius, equal weight, navigationBarsPadding. Pinned bottom; content gets 96dp padding. Disabled while locked. |
-| Pinned tabs (NEW) | `Holdings | History | About`, pinned below the balance, 48dp tall, active tab underlined in the accent colour. **Holdings:** per-network balances + the balance card. **History:** this chain's transactions only, human-readable sentences. **About:** contract, links, market stats. This is the Trust pattern (#6) and the web's §2.3 gap — Android Asset Detail is one long scroll today; the tabs are the structural fix. **MISSING on Android today.** |
+| Pinned tabs (NEW) | `Holdings \| History \| About`, pinned below the balance, 48dp tall, active tab underlined in the accent colour. **Holdings:** per-network balances + the balance card. **History:** this chain's transactions only, human-readable sentences. **About:** contract, links, market stats. This is the Trust pattern (#6) and the web's §2.3 gap — Android Asset Detail is one long scroll today; the tabs are the structural fix. **MISSING on Android today.** |
 | Chart (NEW, research-only shape) | A price chart (line + range switcher `1H 24H 7D 1M 1Y All`) above the balance, 280dp tall, full-width. Android has no chart library wired and no chart data path — this is a research pattern (Trust / Phantom chart cards), not a component that exists. **MISSING on Android today.** |
 | Price-alert bell (NEW, research-only) | Bell icon in the header opening the price-alerts screen; filled state when an alert exists for this token. See §9.2. **MISSING on Android today.** |
 
@@ -314,8 +312,8 @@ Verified by reading the Android source on mild-elm, main `6be33eb9`.
 ---
 
 ---
-## 4. Receive / QR
 
+## 4. Receive / QR
 
 ### 4.1 The job it does
 
@@ -398,7 +396,6 @@ Verified by reading the Android source on mild-elm, main `6be33eb9`.
 ---
 
 ## 5. Send
-
 
 ### 5.1 The job it does
 
@@ -491,7 +488,6 @@ Verified by reading the Android source on mild-elm, main `6be33eb9`.
 
 ## 6. Activity / Transactions
 
-
 ### 6.1 The job it does
 
 Answer "what happened to my money" — with the lookup first and the history second. On Android, Track lives here: the lookup form comes first and the guide second, so the 14-screen contract is kept without adding a fifteenth screen. Two jobs: **look up one transaction by hash** and **see this chain's history**. Every row must answer what happened, who was involved, how much, and whether it succeeded — in one sentence, not a hash.
@@ -570,8 +566,8 @@ Verified by reading the Android source on mild-elm, main `6be33eb9`.
 ---
 
 ---
-## 7. Networks / Wallets / Security
 
+## 7. Networks / Wallets / Security
 
 ### 7.1 The job it does
 
@@ -580,18 +576,21 @@ Three jobs, three screens, one section: **find a network in the directory** (Net
 ### 7.2 Layout
 
 **Networks (NetworkSelectionScreen).**
+
 - Frame: LazyColumn (the 87 mainnet rows compose lazily), 16dp padding, 16dp gaps. No tab bar.
 - Order: ScreenHeader "Networks" → "Mainnet — {N} networks from the registry." → the directory note ("A directory of the networks in this build — the wallet is watch-only per chain, so there is nothing to switch.") → "Mainnet" (titleMedium) → one Card per mainnet chain (ChainLogo 36dp + name titleMedium + "{symbol} · {N} RPC endpoints" bodySmall) → "Testnets" (titleMedium) → one Card per testnet (ChainLogo 36dp + devnet name titleMedium + TestnetBadge).
 - Rows are NOT clickable and there is no selected network to persist. The screen is a directory.
 - Registry-not-loaded state: header + "Network list unavailable — the registry did not load." + the directory note. The app stays usable.
 
 **Wallets (WalletManagementScreen).**
+
 - Frame: single scrolling column, 16dp side padding, 16dp gaps.
 - Order: ScreenHeader "Wallets" → locked state ("Locked — wallets are hidden.") OR imported-wallet cards OR empty state ("No watch-only wallets have been imported." + Button "Import wallet") → footnote: "Imported watch-only wallets are saved on this device. Only extended public keys are stored — never secrets, anywhere in this starter."
 - Each wallet Card: "Chain: {name}" (titleMedium) + "Label: {label}" + "Extended public key: {first 12}…{last 8}" + "Remove" OutlinedButton.
 - Remove confirmation (AlertDialog): title "Remove wallet?" + text "Remove the {chain} watch-only wallet? Its live data will be cleared." + confirm TextButton "Remove" + dismiss TextButton "Cancel". Removing clears the wallet's live data.
 
 **Security & backup (SecuritySettingsScreen).**
+
 - Frame: single scrolling column, 16dp side padding, 16dp gaps.
 - Order: ScreenHeader "Security & backup" → "What this starter does not do" Card (titleMedium + 5 bullets: No mnemonic generation or storage / No private keys / No signing flow — the engine can sign a frozen payload, but no send flow calls it / No vault / No PIN) → Lock/Unlock Button (locked: "Locked — wallets are hidden." + "Unlock" Button; unlocked: "Lock app" Button) → "Locking is a UI state only — it hides wallets in memory and is NOT a security boundary." → "Real backup procedure" Card (titleMedium + "Read the procedure for backing up a real wallet. This starter has no mnemonic to back up." + OutlineActionButton "View backup procedure" → MnemonicBackup).
 
@@ -660,7 +659,6 @@ Verified by reading the Android source on mild-elm, main `6be33eb9`.
 ---
 
 ## 8. Android platform patterns
-
 
 ### 8.1 Material 3 + Bawa tokens (A1)
 
