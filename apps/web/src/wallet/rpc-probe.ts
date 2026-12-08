@@ -10,11 +10,16 @@
  * behind a Primary/Backup badge.
  *
  * Each probe is the smallest call that proves the endpoint serves the
- * right chain: eth_chainId (+ eth_blockNumber for the block height
- * where the host allows it) for EVM chains, getSlot for Solana, the
- * tip height for Bitcoin/Litecoin, getnowblock for TRON,
- * getMasterchainInfo for TON, and BlockCypher's chain info for
- * Dogecoin. Dogecoin's SoChain host has no address-free check — it
+ * right chain: eth_chainId (+ eth_getBalance on the zero address, +
+ * eth_blockNumber for the block height where the host allows it) for
+ * EVM chains, getSlot for Solana, the tip height for
+ * Bitcoin/Litecoin, getnowblock for TRON, getMasterchainInfo for
+ * TON, and BlockCypher's chain info for Dogecoin. The balance read
+ * is a hard gate, not a detail like the block height: Bug Hunt 2
+ * (2026-12-08) showed a World Chain Sepolia endpoint that answered
+ * chain id and block height yet refused eth_getBalance (-32601),
+ * failing one balance on every Assets pass while the probe called
+ * it working. Dogecoin's SoChain host has no address-free check — it
  * only answers balance reads for an address — so it reports
  * `unchecked` with the reason, and the row's "Last balance from"
  * line is its check instead of a guessed one.
@@ -140,6 +145,35 @@ async function probeEvm(
       reason: `Answered as chain ${String(got)}, expected ${evmChainId}`,
     };
   }
+  // Bug Hunt 2 (2026-12-08): chain identity alone does not prove the
+  // endpoint serves balances — World Chain Sepolia's dRPC endpoint
+  // answered eth_chainId and eth_blockNumber yet refused
+  // eth_getBalance (-32601 "the method eth_getBalance does not
+  // exist/is not available"), failing one balance on every pass
+  // while this probe reported it working. A balance read on the zero
+  // address (a valid read for any address) is a hard gate: a refusal
+  // here fails the probe. The block height below stays tolerated
+  // (some hosts refuse it while serving the chain fine) — a balance
+  // refusal is not tolerated, because the wallet cannot read a
+  // balance from an endpoint that refuses it.
+  try {
+    const balanceBody = await postJson(fetchFn, url, {
+      jsonrpc: '2.0',
+      method: 'eth_getBalance',
+      params: ['0x0000000000000000000000000000000000000000', 'latest'],
+      id: 2,
+    });
+    jsonRpcResult(balanceBody);
+  } catch (error: unknown) {
+    return {
+      status: 'failed',
+      latencyMs: Date.now() - startedMs,
+      reason:
+        error instanceof Error
+          ? `eth_getBalance refused: ${error.message}`
+          : 'eth_getBalance refused',
+    };
+  }
   // The block height is the proof detail, but some public hosts
   // refuse it (Cloudflare-eth: -32046) while serving the chain fine —
   // so a refusal here still counts as working, without a height.
@@ -148,7 +182,7 @@ async function probeEvm(
       jsonrpc: '2.0',
       method: 'eth_blockNumber',
       params: [],
-      id: 2,
+      id: 3,
     });
     const block = jsonRpcResult(blockBody);
     if (typeof block === 'string') {

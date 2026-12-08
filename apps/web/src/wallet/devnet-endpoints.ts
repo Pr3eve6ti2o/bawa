@@ -18,8 +18,13 @@
  * Extended 2026-12-08 (owner order: devnet showed 4 chains only — add
  * all of them): 51 more EVM chains + Solana devnet, each verified live
  * from mild-elm on 2026-12-08 (eth_chainId must equal the testnet chain
- * id, plus a fresh block number; Solana getHealth + slot). The new
- * chains carry a testnet RPC (+ a verified fallback where one answers)
+ * id, plus a fresh block number; Solana getHealth + slot). That check
+ * was not enough for World Chain: its dRPC endpoint passed it yet
+ * refuses eth_getBalance (-32601), failing one balance on every pass
+ * — see the worldchain entry and Bug Hunt 2 (2026-12-08); the RPC
+ * probe (wallet/rpc-probe.ts) now gates EVM endpoints on a balance
+ * read too, so a balance-dead endpoint can no longer pass as live.
+ * The new chains carry a testnet RPC (+ a verified fallback where one answers)
  * and a testnet explorer, but NO testnet history base — history stays
  * unavailable for them until a per-chain testnet indexer is verified —
  * and NO broadcast: devnet broadcast stays covered by exception E1
@@ -418,6 +423,17 @@ export const DEVNET_CHAIN_CONFIGS: Record<DevnetChainId, DevnetChainConfig> = {
     evmChainId: 1328,
     explorerTxUrl: 'https://testnet.seistream.app/tx/',
   },
+  // Bug Hunt 2 (2026-12-08): the dRPC Sepolia endpoint answered
+  // eth_chainId (0x12c1) and a fresh block, so the 2026-12-08
+  // verification passed it — but it does NOT serve eth_getBalance
+  // (-32601 "the method eth_getBalance does not exist/is not
+  // available", HTTP 400 from a browser), so every balance pass
+  // failed this one leg and Assets reported "1 balance failed" on
+  // every refresh. Replaced with Thirdweb's keyless Sepolia RPC,
+  // verified live from mild-elm the same day (eth_chainId 0x12c1,
+  // eth_getBalance 0x0 in ~0.6 s, fresh eth_blockNumber). The dRPC
+  // URL is NOT kept as a fallback: a fallback that cannot serve
+  // balances would only burn a failed attempt after the primary.
   worldchain: {
     id: 'worldchain',
     displayName: 'World Chain',
@@ -425,7 +441,7 @@ export const DEVNET_CHAIN_CONFIGS: Record<DevnetChainId, DevnetChainConfig> = {
     symbol: 'ETH',
     networkId: 'eip155:4801',
     apiBaseUrl: 'https://worldchain-sepolia.drpc.org',
-    rpcUrl: 'https://worldchain-sepolia.drpc.org',
+    rpcUrl: 'https://4801.rpc.thirdweb.com',
     evmChainId: 4801,
     explorerTxUrl: 'https://sepolia.worldscan.org/tx/',
   },

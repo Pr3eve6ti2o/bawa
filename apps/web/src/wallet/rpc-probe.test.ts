@@ -31,6 +31,7 @@ describe('probeRpcEndpoint (Lane F, FIX-ALL)', () => {
   it('proves an EVM endpoint with its chain id and block height', async () => {
     const fetchFn = stubFetch([
       () => jsonRpc('0x1'),
+      () => jsonRpc('0x0'),
       () => jsonRpc('0x1940ddc'),
     ]);
     const result = await probeRpcEndpoint(
@@ -63,10 +64,11 @@ describe('probeRpcEndpoint (Lane F, FIX-ALL)', () => {
   it('still counts an EVM endpoint as working when it refuses the block height (Cloudflare shape)', async () => {
     const fetchFn = stubFetch([
       () => jsonRpc('0x1'),
+      () => jsonRpc('0x0'),
       () => ({
         jsonrpc: '2.0',
         error: { code: -32046, message: 'Cannot fulfill request' },
-        id: 2,
+        id: 3,
       }),
     ]);
     const result = await probeRpcEndpoint(
@@ -96,6 +98,51 @@ describe('probeRpcEndpoint (Lane F, FIX-ALL)', () => {
     expect(result.status).toBe('failed');
     if (result.status === 'failed') {
       expect(result.reason).toMatch(/usage limit/);
+    }
+  });
+
+  // Bug Hunt 2 (2026-12-08): World Chain Sepolia's dRPC endpoint
+  // answered eth_chainId and eth_blockNumber yet refused
+  // eth_getBalance (-32601), failing one balance on every Assets
+  // pass while the probe called it working. The probe now gates on
+  // the balance read, so that shape fails here. The chain-id answer
+  // is World Chain's mainnet id (480): the probe reads the mainnet
+  // registry, and this test pins the balance-refusal shape, not the
+  // devnet network.
+  it('fails an EVM endpoint that answers chain id but refuses eth_getBalance (dRPC World Chain shape)', async () => {
+    const seenMethods: string[] = [];
+    const fetchFn = stubFetch([
+      (parsed) => {
+        seenMethods.push(
+          (parsed as { method?: string }).method ?? '',
+        );
+        return jsonRpc('0x1e0');
+      },
+      (parsed) => {
+        seenMethods.push(
+          (parsed as { method?: string }).method ?? '',
+        );
+        return {
+          jsonrpc: '2.0',
+          error: {
+            code: -32601,
+            message:
+              'the method eth_getBalance does not exist/is not available',
+          },
+          id: 2,
+        };
+      },
+    ]);
+    const result = await probeRpcEndpoint(
+      'worldchain',
+      'https://worldchain-sepolia.drpc.org',
+      fetchFn,
+    );
+    expect(seenMethods).toEqual(['eth_chainId', 'eth_getBalance']);
+    expect(result.status).toBe('failed');
+    if (result.status === 'failed') {
+      expect(result.reason).toMatch(/eth_getBalance refused/);
+      expect(result.reason).toMatch(/does not exist/);
     }
   });
 
