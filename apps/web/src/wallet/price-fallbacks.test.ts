@@ -6,6 +6,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   COINLORE_NATIVE_IDS,
+  DEFILLAMA_NATIVE_IDS,
   NATIVE_WRAPPED_TOKENS,
   applyPriceFallbacks,
   bitstampCandlesLimit,
@@ -16,11 +17,13 @@ import {
   fetchCoinLorePrices,
   fetchCoinbaseChartHistory,
   fetchCoinbasePrice,
+  fetchDefiLlamaPrices,
   fetchDexScreenerNativePrices,
   parseBitstampCandles,
   parseCoinLoreResponse,
   parseCoinbaseCandles,
   parseCoinbaseResponse,
+  parseDefiLlamaResponse,
   parseDexScreenerNativeResponse,
 } from './price-fallbacks';
 import {
@@ -643,6 +646,179 @@ describe('fetchCoinbasePrice', () => {
   });
 });
 
+// Live shape, DefiLlama /prices/current/coingecko:<id>, 2026-12-08:
+// frax-ether $1,440.03, velas $0.00003408, telos $0.011796, songbird
+// $0.00067844, bitcoin $47,683.13 (rootstock), pulsechain $0.00000469,
+// xdc $0.025789 — each checked against CoinGecko the same day (within
+// 1.2%). Confidence 0.99+ on every coin.
+function defillamaBatch(): Record<string, unknown> {
+  const timestamp = Date.UTC(2026, 11, 8, 13, 0, 0) / 1000;
+  const coin = (price: number) => ({
+    price,
+    timestamp,
+    confidence: 0.99,
+  });
+  return {
+    coins: {
+      'coingecko:frax-ether': { ...coin(1440.03), symbol: 'frxETH' },
+      'coingecko:velas': { ...coin(0.00003408), symbol: 'VLX' },
+      'coingecko:telos': { ...coin(0.011796), symbol: 'TLOS' },
+      'coingecko:songbird': { ...coin(0.00067844), symbol: 'SGB' },
+      'coingecko:bitcoin': { ...coin(47683.13), symbol: 'BTC' },
+      'coingecko:pulsechain': { ...coin(0.00000469), symbol: 'PLS' },
+      'coingecko:xdce-crowd-sale': { ...coin(0.025789), symbol: 'XDC' },
+    },
+  };
+}
+
+const DEFILLAMA_CHAINS = [
+  'fraxtal',
+  'velas',
+  'telos',
+  'songbird',
+  'rootstock',
+  'pulsechain',
+  'xdc',
+] as const;
+
+describe('DEFILLAMA_NATIVE_IDS', () => {
+  it('maps exactly the seven chains no other fallback covers — and nothing else', () => {
+    expect(DEFILLAMA_NATIVE_IDS).toEqual({
+      fraxtal: 'frax-ether',
+      velas: 'velas',
+      telos: 'telos',
+      songbird: 'songbird',
+      rootstock: 'bitcoin',
+      pulsechain: 'pulsechain',
+      xdc: 'xdce-crowd-sale',
+    });
+    // Rootstock prices as bitcoin: RBTC is BTC locked 1:1 in the
+    // Rootstock bridge, the same shape as ETH-native chains pricing
+    // as ETH. A new chain here must be verified live first, never
+    // added on a guess.
+    expect(Object.keys(DEFILLAMA_NATIVE_IDS)).toHaveLength(7);
+  });
+});
+
+describe('parseDefiLlamaResponse', () => {
+  it('parses fresh quotes for all seven chains with the DefiLlama source', () => {
+    const entries = parseDefiLlamaResponse(defillamaBatch(), [...DEFILLAMA_CHAINS], NOW_MS);
+    expect(entries.fraxtal?.status).toBe('fresh');
+    if (entries.fraxtal?.status === 'fresh') {
+      expect(entries.fraxtal.quote.source).toBe('DefiLlama');
+      expect(entries.fraxtal.quote.usdPrice).toBe('1440.03');
+      expect(entries.fraxtal.quote.providerAssetId).toBe('frax-ether');
+    }
+    expect(entries.velas?.status).toBe('fresh');
+    if (entries.velas?.status === 'fresh') {
+      expect(entries.velas.quote.usdPrice).toBe('0.00003408');
+    }
+    expect(entries.telos?.status).toBe('fresh');
+    if (entries.telos?.status === 'fresh') {
+      expect(entries.telos.quote.usdPrice).toBe('0.011796');
+    }
+    expect(entries.songbird?.status).toBe('fresh');
+    if (entries.songbird?.status === 'fresh') {
+      expect(entries.songbird.quote.usdPrice).toBe('0.00067844');
+    }
+    expect(entries.rootstock?.status).toBe('fresh');
+    if (entries.rootstock?.status === 'fresh') {
+      expect(entries.rootstock.quote.usdPrice).toBe('47683.13');
+      expect(entries.rootstock.quote.providerAssetId).toBe('bitcoin');
+    }
+    expect(entries.pulsechain?.status).toBe('fresh');
+    if (entries.pulsechain?.status === 'fresh') {
+      expect(entries.pulsechain.quote.usdPrice).toBe('0.00000469');
+    }
+    expect(entries.xdc?.status).toBe('fresh');
+    if (entries.xdc?.status === 'fresh') {
+      expect(entries.xdc.quote.usdPrice).toBe('0.025789');
+    }
+  });
+
+  it('leaves a coin the payload does not carry unavailable (missing)', () => {
+    const entries = parseDefiLlamaResponse(
+      { coins: { 'coingecko:frax-ether': { price: 1440.03, timestamp: 1, confidence: 0.99 } } },
+      ['fraxtal', 'telos'],
+      NOW_MS,
+    );
+    expect(entries.fraxtal?.status).toBe('fresh');
+    expect(entries.telos).toEqual({ status: 'unavailable', reason: 'missing' });
+  });
+
+  it('leaves a non-positive or non-finite price unavailable (invalid-price)', () => {
+    const entries = parseDefiLlamaResponse(
+      {
+        coins: {
+          'coingecko:telos': { price: 0, timestamp: 1, confidence: 0.99 },
+          'coingecko:songbird': { price: 'not-a-price', timestamp: 1, confidence: 0.99 },
+        },
+      },
+      ['telos', 'songbird'],
+      NOW_MS,
+    );
+    expect(entries.telos).toEqual({ status: 'unavailable', reason: 'invalid-price' });
+    expect(entries.songbird).toEqual({ status: 'unavailable', reason: 'invalid-price' });
+  });
+
+  it('leaves a low-confidence price unavailable (thin-liquidity) — never shown', () => {
+    const entries = parseDefiLlamaResponse(
+      {
+        coins: {
+          'coingecko:pulsechain': { price: 0.00000469, timestamp: 1, confidence: 0.5 },
+        },
+      },
+      ['pulsechain'],
+      NOW_MS,
+    );
+    expect(entries.pulsechain).toEqual({ status: 'unavailable', reason: 'thin-liquidity' });
+  });
+
+  it('maps a malformed payload to a provider error for every chain', () => {
+    for (const bad of [null, 'nope', { coins: 'nope' }, {}]) {
+      const entries = parseDefiLlamaResponse(bad, ['fraxtal', 'telos'], NOW_MS);
+      expect(entries.fraxtal).toEqual({ status: 'error', reason: 'provider' });
+      expect(entries.telos).toEqual({ status: 'error', reason: 'provider' });
+    }
+  });
+
+  it('leaves a chain with no DefiLlama id unavailable (missing)', () => {
+    const entries = parseDefiLlamaResponse(defillamaBatch(), ['eth'], NOW_MS);
+    expect(entries.eth).toEqual({ status: 'unavailable', reason: 'missing' });
+  });
+});
+
+describe('fetchDefiLlamaPrices', () => {
+  it('batches the requested ids into one keyless call', async () => {
+    const { fetchFn, calls } = stubFetch([
+      { match: 'coins.llama.fi', body: defillamaBatch() },
+    ]);
+    const entries = await fetchDefiLlamaPrices(fetchFn, [...DEFILLAMA_CHAINS], NOW_MS);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toBe(
+      'https://coins.llama.fi/prices/current/coingecko:frax-ether,coingecko:velas,coingecko:telos,coingecko:songbird,coingecko:bitcoin,coingecko:pulsechain,coingecko:xdce-crowd-sale',
+    );
+    for (const chain of DEFILLAMA_CHAINS) {
+      expect(entries[chain]?.status).toBe('fresh');
+    }
+  });
+
+  it('maps a 429 to rate-limited entries', async () => {
+    const { fetchFn } = stubFetch([
+      { match: 'coins.llama.fi', body: { error: 'slow down' }, status: 429 },
+    ]);
+    const entries = await fetchDefiLlamaPrices(fetchFn, ['fraxtal'], NOW_MS);
+    expect(entries.fraxtal).toEqual({ status: 'error', reason: 'rate-limited' });
+  });
+
+  it('returns unavailable (missing) for chains with no DefiLlama id and calls nothing', async () => {
+    const { fetchFn } = stubFetch([]);
+    const entries = await fetchDefiLlamaPrices(fetchFn, ['eth'], NOW_MS);
+    expect(entries.eth).toEqual({ status: 'unavailable', reason: 'missing' });
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+});
+
 describe('applyPriceFallbacks', () => {
   function cgEntries(overrides: Partial<PriceMap>): PriceMap {
     return { ...idlePriceEntries(), ...overrides };
@@ -693,6 +869,9 @@ describe('applyPriceFallbacks', () => {
       // Every other needing chain falls through to DexScreener, which
       // has no pair for it in this stub — honestly unavailable.
       { match: 'tokens/v1', body: [] },
+      // Price-fix (2026-12-08): the seven chains no other fallback
+      // covers are priced by DefiLlama in the same pass.
+      { match: 'coins.llama.fi', body: defillamaBatch() },
     ]);
     const merged = await applyPriceFallbacks(fetchFn, cg, NOW_MS);
     expect(merged.btc?.status).toBe('fresh');
@@ -735,6 +914,18 @@ describe('applyPriceFallbacks', () => {
     expect(calls.some((u) => u.includes('api.coinlore.net'))).toBe(true);
     expect(calls.some((u) => u.includes('tonapi.io'))).toBe(true);
     expect(calls.some((u) => u.includes('api.exchange.coinbase.com'))).toBe(true);
+    expect(calls.some((u) => u.includes('coins.llama.fi'))).toBe(true);
+    // Price-fix (2026-12-08): the seven DefiLlama chains are priced
+    // in the same pass — no chain in the map is left unpriced.
+    for (const chain of DEFILLAMA_CHAINS) {
+      expect(merged[chain]?.status).toBe('fresh');
+      if (merged[chain]?.status === 'fresh') {
+        expect(merged[chain].quote.source).toBe('DefiLlama');
+      }
+    }
+    if (merged.fraxtal?.status === 'fresh') {
+      expect(merged.fraxtal.quote.usdPrice).toBe('1440.03');
+    }
   });
 
   // Lane B V4: Monad and ZetaChain have no CoinLore id and no
@@ -894,6 +1085,58 @@ describe('applyPriceFallbacks', () => {
       expect(merged.eth.quote.source).toBe('CoinLore');
       expect(merged.eth.quote.usdPrice).toBe('1340.12');
     }
+  });
+
+  // Price-fix (2026-12-08): the seven chains no other fallback
+  // covers are priced by DefiLlama when CoinGecko rate-limits.
+  it('prices the seven DefiLlama chains when CoinGecko is rate-limited', async () => {
+    const errorEntry: PriceEntry = { status: 'error', reason: 'rate-limited' };
+    const cg = cgEntries({
+      fraxtal: errorEntry,
+      velas: errorEntry,
+      telos: errorEntry,
+      songbird: errorEntry,
+      rootstock: errorEntry,
+      pulsechain: errorEntry,
+      xdc: errorEntry,
+    });
+    for (const chain of Object.keys(cg) as Array<keyof PriceMap>) {
+      if (!(DEFILLAMA_CHAINS as readonly string[]).includes(chain)) cg[chain] = freshCg(chain, '1');
+    }
+    const { fetchFn, calls } = stubFetch([
+      { match: 'coins.llama.fi', body: defillamaBatch() },
+    ]);
+    const merged = await applyPriceFallbacks(fetchFn, cg, NOW_MS);
+    // One batched call prices all seven — no other provider is
+    // called for them, because no other source covers them.
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toContain('coins.llama.fi');
+    for (const chain of DEFILLAMA_CHAINS) {
+      expect(merged[chain]?.status).toBe('fresh');
+      if (merged[chain]?.status === 'fresh') {
+        expect(merged[chain].quote.source).toBe('DefiLlama');
+      }
+    }
+    if (merged.pulsechain?.status === 'fresh') {
+      expect(merged.pulsechain.quote.usdPrice).toBe('0.00000469');
+    }
+  });
+
+  it('keeps the honest CoinGecko error when DefiLlama is rate-limited too', async () => {
+    const errorEntry: PriceEntry = { status: 'error', reason: 'rate-limited' };
+    const cg = cgEntries({
+      fraxtal: errorEntry,
+      telos: errorEntry,
+    });
+    for (const chain of Object.keys(cg) as Array<keyof PriceMap>) {
+      if (chain !== 'fraxtal' && chain !== 'telos') cg[chain] = freshCg(chain, '1');
+    }
+    const { fetchFn } = stubFetch([
+      { match: 'coins.llama.fi', body: { error: 'slow down' }, status: 429 },
+    ]);
+    const merged = await applyPriceFallbacks(fetchFn, cg, NOW_MS);
+    expect(merged.fraxtal).toEqual(errorEntry);
+    expect(merged.telos).toEqual(errorEntry);
   });
 });
 

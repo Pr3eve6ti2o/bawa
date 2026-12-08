@@ -27,17 +27,18 @@ describe('priceFallbackSourcesFor (Lane F, FIX-ALL)', () => {
     expect(priceFallbackSourcesFor('mantle')).toEqual(['CoinGecko', 'CoinLore', 'DexScreener']);
   });
 
-  it('every chain except the seven named CoinGecko-only chains has a verified second source', () => {
+  it('every chain has a verified second source — the seven DefiLlama chains included', () => {
     // Lane 80-APP (2026-11-24): 77 of 84 chains had a verified
     // native-price fallback; Lane B (2026-11-25) adds Cardano, Kaspa
-    // and Starknet, so 80 of 87 do. The seven below have none — no CoinLore
-    // id, no Coinbase product and no verified wrapped-native contract
-    // for a DexScreener leg — so CoinGecko is their only price source.
-    // Telos and PulseChain have DexScreener chain slugs for token
-    // lookups but no verified wrapped-native contract, so no native
-    // leg. The set is pinned exactly: a new CoinGecko-only chain must
-    // be named here deliberately, never silently.
-    const COINGECKO_ONLY = new Set([
+    // and Starknet, so 80 of 87 did. Price-fix (2026-12-08): the
+    // seven below are priced by DefiLlama's public prices API
+    // (coins.llama.fi), verified live with confidence 0.99+ for all
+    // seven — so 87 of 87 have a second source. Telos and PulseChain
+    // have DexScreener chain slugs for token lookups but no verified
+    // wrapped-native contract, so no native DexScreener leg. The set
+    // is pinned exactly: a new chain with no second source must be
+    // named here deliberately, never silently.
+    const DEFILLAMA_COVERED = new Set([
       'fraxtal',
       'velas',
       'telos',
@@ -46,17 +47,16 @@ describe('priceFallbackSourcesFor (Lane F, FIX-ALL)', () => {
       'pulsechain',
       'xdc',
     ]);
-    const alone: string[] = [];
+    const defillama: string[] = [];
     for (const chain of SUPPORTED_CHAINS) {
       const sources = priceFallbackSourcesFor(chain);
       expect(sources[0]).toBe('CoinGecko');
-      if (COINGECKO_ONLY.has(chain)) {
-        expect(sources).toEqual(['CoinGecko']);
-        alone.push(chain);
-      } else {
-        expect(sources.length).toBeGreaterThanOrEqual(2);
+      expect(sources.length).toBeGreaterThanOrEqual(2);
+      if (DEFILLAMA_COVERED.has(chain)) {
+        expect(sources).toEqual(['CoinGecko', 'DefiLlama']);
+        defillama.push(chain);
       }
     }
-    expect(alone.sort()).toEqual([...COINGECKO_ONLY].sort());
+    expect(defillama.sort()).toEqual([...DEFILLAMA_COVERED].sort());
   });
 });

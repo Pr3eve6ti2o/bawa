@@ -171,6 +171,13 @@ The Pro-gated endpoints Bawa's probe confirmed — bridges, oracles,
 raises, and derivatives — stay out of the wallet until a paid tier is
 bought. Nothing in the wallet depends on them today.
 
+The wallet also uses DefiLlama's free prices API live:
+`coins.llama.fi/prices/current/coingecko:<id>` is the price fallback
+for the seven chains no other source covers (Fraxtal, Velas, Telos,
+Songbird, Rootstock, PulseChain, XDC), added 2026-12-08 after each
+price was verified live against CoinGecko the same day. A price is
+used only when DefiLlama reports confidence 0.9 or above.
+
 ## 8. What the data shows — the harvest findings
 
 This section is what the harvest actually found. Every figure is from

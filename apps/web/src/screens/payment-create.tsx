@@ -53,11 +53,10 @@ import {
   decimalToBaseUnits,
   formatNativeAmountCapped,
 } from '../wallet/chain-amount-format';
-import { fiatMinorUnits, formatFiatUSD } from '../wallet/money';
+import { fiatMinorUnitsForUsdPrice, formatFiatUSD } from '../wallet/money';
 import {
   isFreshQuote,
   usePrices,
-  usdPriceToMinorUnitsPerWhole,
   type PriceEntry,
 } from '../wallet/prices';
 import { useTokenPrices } from '../wallet/token-prices';
@@ -388,10 +387,10 @@ export function PaymentCreateScreen() {
   const amountFiatText = useMemo(() => {
     if (amountBaseUnits === null || devnetEnabled) return null;
     if (priceUsd === null) return null;
-    const minorUnits = fiatMinorUnits(
+    const minorUnits = fiatMinorUnitsForUsdPrice(
       amountBaseUnits,
       priceDecimals,
-      usdPriceToMinorUnitsPerWhole(priceUsd),
+      priceUsd,
     );
     if (minorUnits === null) return null;
     return `≈ ${formatFiatUSD(minorUnits)}`;

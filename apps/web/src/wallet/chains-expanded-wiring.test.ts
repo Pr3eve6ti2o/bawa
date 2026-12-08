@@ -269,7 +269,7 @@ describe('chains-expanded wiring (Lane 80-APP)', () => {
     expect(registered).not.toContain('cosmos');
   });
 
-  it('covers all 87 chains in the price maps, with a fallback for 80', () => {
+  it('covers all 87 chains in the price maps, with a fallback for 87', () => {
     expect(Object.keys(PRICE_IDS).sort()).toEqual([...SUPPORTED_CHAINS].sort());
     expect(Object.keys(PRICE_ASSET_IDS).sort()).toEqual([...SUPPORTED_CHAINS].sort());
     for (const chain of SUPPORTED_CHAINS) {
@@ -278,10 +278,11 @@ describe('chains-expanded wiring (Lane 80-APP)', () => {
     const withFallback = SUPPORTED_CHAINS.filter(
       (chain) => priceFallbackSourcesFor(chain).length > 1,
     );
-    expect(withFallback).toHaveLength(80);
-    // The seven CoinGecko-only chains, named honestly.
+    expect(withFallback).toHaveLength(87);
+    // The seven chains no other fallback covers are priced by
+    // DefiLlama (price-fix, 2026-12-08), named honestly.
     for (const chain of ['fraxtal', 'velas', 'telos', 'songbird', 'rootstock', 'pulsechain', 'xdc'] as const) {
-      expect(priceFallbackSourcesFor(chain)).toEqual(['CoinGecko']);
+      expect(priceFallbackSourcesFor(chain)).toEqual(['CoinGecko', 'DefiLlama']);
     }
   });
 

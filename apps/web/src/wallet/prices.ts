@@ -29,14 +29,14 @@
  * fills the gap from CoinLore (batched, first), DexScreener wrapped
  * natives (base-side, or the exact priceUsd/priceNative implied
  * price for quote-side pairs), TonAPI for TON, Coinbase for LTC.
- * 80 of 87 chains have a fallback (Lane B, 2026-11-25: Cardano,
+ * 87 of 87 chains have a fallback (Lane B, 2026-11-25: Cardano,
  * Kaspa and Starknet add CoinLore for all three and Coinbase for
- * Cardano and Starknet; the seven CoinGecko-only chains are
- * unchanged. Lane 80-APP, 2026-11-24: the
- * 62 expanded chains add CoinLore for 53 and Coinbase for 44; the
- * seven CoinGecko-only chains are Fraxtal, Velas, Telos, Songbird,
- * Rootstock, PulseChain and XDC — no second source answers for them,
- * named honestly in wallet/price-fallbacks.ts. Lane B, 2026-11-24: Gnosis xDAI via
+ * Cardano and Starknet. Lane 80-APP, 2026-11-24: the
+ * 62 expanded chains add CoinLore for 53 and Coinbase for 44.
+ * Price-fix, 2026-12-08: the seven chains no other fallback covers
+ * — Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain and XDC —
+ * are priced by DefiLlama; see wallet/price-fallbacks.ts. Lane B,
+ * 2026-11-24: Gnosis xDAI via
  * CoinLore DAI, Mantle MNT via CoinLore + DexScreener WMNT, Fantom
  * FTM via CoinLore Sonic (S) + DexScreener implied — see
  * wallet/price-fallbacks.ts for the live evidence). The 62 expanded
@@ -66,7 +66,7 @@ import {
 import type { ChainId } from '../engine/boundary';
 import { CHAIN_DECIMALS } from './chain-amount-format';
 import { SUPPORTED_CHAINS } from './chains';
-import { fiatMinorUnits, formatFiatUSD, sumFiatUSD } from './money';
+import { fiatMinorUnitsForUsdPrice, formatFiatUSD, sumFiatUSD } from './money';
 import type { BalanceState } from './balance-state';
 
 import { PRICE_ASSET_IDS, fetchJsonWithTimeout } from './price-helpers';
@@ -172,7 +172,7 @@ export const PRICE_IDS: Record<ChainId, string> = {
 export const MAX_QUOTE_AGE_MS = 10 * 60 * 1000;
 export const PRICE_ATTRIBUTION_TEXT = 'Powered by CoinGecko';
 
-export type PriceSource = 'CoinGecko' | 'DexScreener' | 'TonAPI' | 'CoinLore' | 'Coinbase';
+export type PriceSource = 'CoinGecko' | 'DexScreener' | 'TonAPI' | 'CoinLore' | 'Coinbase' | 'DefiLlama';
 
 export type PriceQuote = {
   chain: ChainId;
@@ -581,7 +581,8 @@ export function loadCachedPrices(nowMs: number, store?: PriceCacheStore): PriceM
         sourceValue === 'DexScreener' ||
         sourceValue === 'TonAPI' ||
         sourceValue === 'CoinLore' ||
-        sourceValue === 'Coinbase'
+        sourceValue === 'Coinbase' ||
+        sourceValue === 'DefiLlama'
           ? sourceValue
           : 'CoinGecko';
       const providerAssetIdValue = record['providerAssetId'];
@@ -1050,6 +1051,13 @@ export async function fetchCoinMarketStats(
   return parseCoinMarketStats(result.payload);
 }
 
+// Price-fix (2026-12-08): this rounds the per-unit price to integer
+// cents, so it must NEVER feed a fiat value — any price under $0.005
+// rounds to 0 and the holding reads $0.00 (a 72,286 PLS holding at
+// $0.00000469 read $0.00). Fiat values go through
+// fiatMinorUnitsForUsdPrice (money.ts), which rounds once at the end.
+// Kept exported and tested as the cents-per-whole conversion; do not
+// add new call sites.
 export function usdPriceToMinorUnitsPerWhole(usdPrice: string): string {
   const invalidMessage =
     'Invalid USD price: expected a finite decimal string greater than zero.';
@@ -1232,10 +1240,14 @@ export function fiatValueForPricedBalance(
     return { kind: 'expired' };
   }
 
-  const minorUnits = fiatMinorUnits(
+  // Price-fix (2026-12-08): balance x price x 100, rounded once at
+  // the end — the old path rounded the per-unit price to integer cents
+  // first, which zeroed any price under $0.005 (a 72,286 PLS holding
+  // at $0.00000469 read $0.00).
+  const minorUnits = fiatMinorUnitsForUsdPrice(
     balance.value,
     decimals,
-    usdPriceToMinorUnitsPerWhole(entry.quote.usdPrice),
+    entry.quote.usdPrice,
   );
   // L-28: a balance too large to price safely is unavailable, not a
   // crash — the value is genuinely unknown, same as no fresh price.
@@ -1356,10 +1368,10 @@ export function portfolioTotal(
     // L-28: a balance too large to price safely contributes nothing
     // and marks the total partial — its value is genuinely unknown,
     // same as a loaded non-zero balance with no fresh price.
-    const minorUnits = fiatMinorUnits(
+    const minorUnits = fiatMinorUnitsForUsdPrice(
       balance.value,
       CHAIN_DECIMALS[chain],
-      usdPriceToMinorUnitsPerWhole(entry.quote.usdPrice),
+      entry.quote.usdPrice,
     );
     if (minorUnits === null) {
       partial = true;

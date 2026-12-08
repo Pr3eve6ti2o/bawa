@@ -1247,17 +1247,18 @@ Build price tracking as a read-only market-data layer. It never touches keys, ne
 
 **Failure mode.** Mapping Polygon to the stale `matic-network` listing prices the wrong asset; map to `polygon-ecosystem-token` and label the real source on every row.
 
-### L.2. Fallbacks: CoinLore, DexScreener, TonAPI, Coinbase
+### L.2. Fallbacks: CoinLore, DexScreener, TonAPI, Coinbase, DefiLlama
 
 Apply fallbacks only to the chains whose CoinGecko quote is not fresh. A chain no source prices keeps its CoinGecko entry, expired, error or unavailable, and is never given a guessed price. Apply the fallbacks in this order:
 
 1. **CoinLore first** (`https://api.coinlore.net/api/ticker/?id=...`, one batched call for every mapped chain). It is first because one call covers many chains and its quotes track CoinGecko tightest. It does not cover TON, Polygon or Litecoin, and two of its listings are excluded as stale and must never be trusted: TON and legacy MATIC.
 2. **DexScreener second** for chains with a verified wrapped-native contract (`tokens/v1/<chain>/<wrapped>`). The price comes from the wrapped native's on-chain pair. A pair with no usable liquidity is not a price.
 3. **TonAPI for TON and Coinbase Exchange for Litecoin** (and the other chains Coinbase lists), the chains CoinLore cannot cover.
+4. **DefiLlama last** for the seven chains no other fallback covers (Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain, XDC) — one batched call to `https://coins.llama.fi/prices/current/coingecko:<id>,...`, keyless, with `access-control-allow-origin: *`. A price is used only when DefiLlama reports confidence 0.9 or above; below that the chain stays unpriced rather than showing a price DefiLlama does not trust. Rootstock prices as bitcoin (RBTC is BTC locked 1:1 in the Rootstock bridge).
 
-Coverage: 80 of 87 chains have at least one verified fallback. Seven chains are CoinGecko-only, Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain and XDC, because no CoinLore id, no Coinbase product and no verified DexScreener leg answers for them. Say so in the UI when one of those chains has no fresh quote; do not hide the gap behind another chain's price. No fallback source returns a timestamp, so treat a fallback quote as fresh from the moment it was fetched and expire it on the same 10-minute rule.
+Coverage: 87 of 87 chains have at least one verified fallback (price-fix, 2026-12-08). The seven chains no other fallback covers — Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain and XDC — are priced by DefiLlama, each price verified live against CoinGecko the same day. Say so in the UI when one of those chains has no fresh quote; do not hide the gap behind another chain's price. No fallback source returns a timestamp, so treat a fallback quote as fresh from the moment it was fetched and expire it on the same 10-minute rule.
 
-**Failure mode.** A CoinGecko-only chain with no fresh quote has no price at all; say so in the UI and mark the total partial, as Section L.4 requires.
+**Failure mode.** A chain with no fresh quote from any source has no price at all; say so in the UI and mark the total partial, as Section L.4 requires.
 
 ### L.3. Token prices
 

@@ -877,6 +877,29 @@ describe('fiatValueForBalance', () => {
     expect(fiatValueForBalance('btc', btc, fresh.btc, NOW_MS + 11 * 60 * 1000))
       .toEqual({ kind: 'expired' });
   });
+
+  it('values a large holding at a sub-cent DefiLlama price (PLS, price-fix 2026-12-08)', () => {
+    // Live harness: 72,286.375144 PLS at the DefiLlama price
+    // $0.0000046879083223325536 is worth $0.34. The old path rounded
+    // the per-unit price to integer cents first (0.000468… -> 0) and
+    // the row read $0.00 and collapsed into the dust group.
+    const pls = { status: 'available', value: '72286375144000000000000' } as const;
+    const entry = {
+      status: 'fresh',
+      quote: {
+        chain: 'pulsechain',
+        assetId: PRICE_ASSET_IDS.pulsechain,
+        providerAssetId: 'pulsechain',
+        usdPrice: '0.0000046879083223325536',
+        providerUpdatedAtMs: NOW_MS - 30_000,
+        fetchedAtMs: NOW_MS,
+        source: 'DefiLlama',
+      },
+    } as const;
+    expect(
+      fiatValueForBalance('pulsechain', pls, entry, NOW_MS),
+    ).toMatchObject({ kind: 'fiat', minorUnits: 34, text: '$0.34' });
+  });
 });
 
 describe('formatUnitPriceUsd', () => {

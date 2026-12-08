@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import Decimal from 'decimal.js';
 import {
   fiatMinorUnits,
+  fiatMinorUnitsForUsdPrice,
   formatFeePreview,
   formatFiatUSD,
   sumFiatUSD,
@@ -226,6 +227,80 @@ describe('fiatMinorUnits', () => {
       fiatMinorUnits('1', 0, 100 as unknown as string),
     ).toThrow(/priceMinorUnitsPerWhole/);
   });
+});
+
+describe('fiatMinorUnitsForUsdPrice', () => {
+  // Price-fix (2026-12-08): the old path rounded the per-unit price
+  // to integer cents first, so a sub-cent price zeroed the value.
+  // Live harness figures: 72,286.375144 PLS at $0.0000046879083… is
+  // worth $0.34 (34 cents), not $0.00; 0.2 TLOS at $0.0117281… is
+  // $0.00 (0.23 cents, rounds to 0 — genuinely dust); 1.59785 SGB at
+  // $0.0006705… is $0.00 (0.11 cents — genuinely dust).
+  it('values a large holding at a sub-cent price (PLS)', () => {
+    expect(
+      fiatMinorUnitsForUsdPrice(
+        '72286375144000000000000',
+        18,
+        '0.0000046879083223325536',
+      ),
+    ).toBe(34);
+  });
+
+  it('rounds genuinely sub-cent holdings to zero (TLOS, SGB)', () => {
+    expect(
+      fiatMinorUnitsForUsdPrice(
+        '200000000000000000',
+        18,
+        '0.011728147868555786',
+      ),
+    ).toBe(0);
+    expect(
+      fiatMinorUnitsForUsdPrice(
+        '1597850000000000000',
+        18,
+        '0.0006705172704089771',
+      ),
+    ).toBe(0);
+  });
+
+  it('matches fiatMinorUnits on ordinary prices', () => {
+    expect(
+      fiatMinorUnitsForUsdPrice('10000000000000000000', 18, '1448.28'),
+    ).toBe(1448280);
+    // 1.5 BTC at $62,683 is $94,024.50 = 9,402,450 cents. (The old
+    // fiatMinorUnits fixture passes 10,000,000 as the pre-rounded
+    // cents-per-whole; this function takes the raw USD price.)
+    expect(fiatMinorUnitsForUsdPrice('150000000', 8, '62683')).toBe(
+      9402450,
+    );
+  });
+
+  it('rounds fractional minor units half up, once at the end', () => {
+    expect(fiatMinorUnitsForUsdPrice('1', 1, '0.05')).toBe(1);
+    expect(fiatMinorUnitsForUsdPrice('1', 1, '0.04')).toBe(0);
+  });
+
+  it('returns null for unsafe results (L-28)', () => {
+    expect(fiatMinorUnitsForUsdPrice('9007199254740992', 0, '1')).toBeNull();
+  });
+
+  it.each(['', '0', '-1', 'not-a-number'])(
+    'throws for an invalid USD price (%j)',
+    (price) => {
+      expect(() =>
+        fiatMinorUnitsForUsdPrice('1000000000000000000', 18, price),
+      ).toThrow(/usdPrice/);
+    },
+  );
+
+  it.each(invalidIntegerStrings)(
+    'rejects invalid balance strings (%j)',
+    (balance) => {
+      expect(() =>
+        fiatMinorUnitsForUsdPrice(balance, 8, '100'),
+      ).toThrow(/balanceBaseUnits/);
+    },
+  );
 });
 
 describe('formatFiatUSD', () => {

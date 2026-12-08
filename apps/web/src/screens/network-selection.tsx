@@ -810,8 +810,9 @@ function RpcEndpointManager() {
  * never a guessed price. The live line below counts, from the last
  * fetched prices on this device, which source is pricing each chain
  * right now; each asset row also names the source that priced it.
- * Gnosis and Mantle have no second source: when CoinGecko has no
- * price for them, the wallet says the price is unavailable.
+ * Every chain now has a second source (price-fix, 2026-12-08): when
+ * CoinGecko has no price for one, the next source in line prices it;
+ * a chain no source prices reads as unavailable.
  */
 const PRICE_SOURCE_ORDER: readonly PriceSource[] = [
   'CoinGecko',
@@ -819,6 +820,7 @@ const PRICE_SOURCE_ORDER: readonly PriceSource[] = [
   'DexScreener',
   'TonAPI',
   'Coinbase',
+  'DefiLlama',
 ];
 
 function PriceSourcesCard() {
@@ -857,7 +859,7 @@ function PriceSourcesCard() {
   return (
     <div className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          Prices: CoinGecko first, then CoinLore, DexScreener, TonAPI, Coinbase. Never guessed.
+          Prices: CoinGecko first, then CoinLore, DexScreener, TonAPI, Coinbase, DefiLlama. Never guessed.
         </p>
         <ol className="list-decimal space-y-1 pl-5 text-base">
           <li>
@@ -880,12 +882,18 @@ function PriceSourcesCard() {
             the five of the twelve chains CoinLore cannot cover that still
             have a second source.
           </li>
+          <li>
+            <span className="font-medium">DefiLlama</span> — next for
+            Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain and
+            XDC, the seven chains no other source covers, from its
+            public prices API.
+          </li>
         </ol>
         <p className="text-sm text-muted-foreground">
-          Seven chains are CoinGecko-alone — Fraxtal, Velas, Telos,
-          Songbird, Rootstock, PulseChain and XDC — with no second
-          source. Every other chain has a second source. Each asset row
-          also names the source that priced it.
+          Every chain now has a second source — the seven chains
+          CoinLore cannot cover (Fraxtal, Velas, Telos, Songbird,
+          Rootstock, PulseChain, XDC) are priced by DefiLlama. Each
+          asset row also names the source that priced it.
         </p>
         <p className="text-sm text-muted-foreground" role="status">
           {liveLine}

@@ -191,6 +191,67 @@ export function fiatMinorUnits(
   return Number(roundedMinorUnits);
 }
 
+/**
+ * Fiat minor units for a balance at a USD price string, or null when
+ * the exact result is not a safe non-negative integer (same L-28
+ * guard as fiatMinorUnits). Unlike fiatMinorUnits, the price is the
+ * raw USD price, not integer minor units per whole: the
+ * multiplication rounds half-up ONCE, at the end. Price-fix
+ * (2026-12-08): the old path rounded the per-unit price to integer
+ * cents first (usdPriceToMinorUnitsPerWhole), which zeroed any price
+ * under $0.005 — a 72,286 PLS holding at $0.00000469 read $0.00 and
+ * collapsed into the sub-cent dust group, even though it is worth
+ * $0.34. A price under a cent is still a price when the balance is
+ * large. Invalid inputs still throw: a malformed balance or price is
+ * a caller bug, not an unpriceable value.
+ */
+export function fiatMinorUnitsForUsdPrice(
+  balanceBaseUnits: string,
+  chainDecimals: number,
+  usdPrice: string,
+): number | null {
+  assertIntegerString(balanceBaseUnits, 'balanceBaseUnits');
+  assertDecimalPlaces(chainDecimals, 'chainDecimals');
+  let price: ReturnType<typeof parseDecimalString>;
+  try {
+    price = parseDecimalString(usdPrice);
+  } catch {
+    throw new Error(
+      'usdPrice must be a finite decimal string greater than zero',
+    );
+  }
+  if (price.isZero || price.neg) {
+    throw new Error(
+      'usdPrice must be a finite decimal string greater than zero',
+    );
+  }
+
+  // Exact BigInt arithmetic (no precision setting, no JS numbers):
+  // balance / 10^chainDecimals * price * 100, rounded half-up to an
+  // integer once, at the end.
+  const roundedMinorUnits = toFixedHalfUp(
+    multiplyParts(
+      multiplyByPowerOfTen(
+        parseDecimalString(balanceBaseUnits),
+        -chainDecimals,
+      ),
+      multiplyByPowerOfTen(price, 2),
+    ),
+    0,
+  );
+
+  const integerMinorUnits = BigInt(roundedMinorUnits);
+  if (
+    integerMinorUnits < 0n ||
+    integerMinorUnits > MAX_SAFE_MINOR_UNITS
+  ) {
+    return null;
+  }
+
+  // The string-to-number conversion, after an exact BigInt safety proof.
+  return Number(roundedMinorUnits);
+}
+
 // Integer minor units (cents) as a dollars string with two fractional
 // digits, e.g. 12345n -> "123.45". Replaces dinero's toDecimal(); the
 // value is already an exact integer, so no library is needed.

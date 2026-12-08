@@ -634,7 +634,8 @@ balance and send have no adapter.
 - **Prices:** all three have a CoinGecko id (`cardano`, `kaspa`,
  `starknet`, `prices.ts`) and a CoinLore fallback
  (`price-fallbacks.ts:232-234`), so the price-fallback count is
- 80 of 87 (§7).
+ 87 of 87 (§7; price-fix, 2026-12-08: the seven chains no other
+ fallback covers are priced by DefiLlama).
 
 **Warning — the Cardano passphrase caveat is a real loss risk.**
 A user who sets a BIP-39 passphrase believing it protects all 87

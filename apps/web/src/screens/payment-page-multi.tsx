@@ -30,11 +30,10 @@ import { Link } from 'react-router';
 import { QRCodeSVG } from 'qrcode.react';
 import { CHAINS, chainConfig } from '../wallet/chains';
 import { CHAIN_DECIMALS, formatNativeAmount } from '../wallet/chain-amount-format';
-import { fiatMinorUnits, formatFiatUSD } from '../wallet/money';
+import { fiatMinorUnitsForUsdPrice, formatFiatUSD } from '../wallet/money';
 import {
   isFreshQuote,
   usePrices,
-  usdPriceToMinorUnitsPerWhole,
   type PriceEntry,
 } from '../wallet/prices';
 import { useTokenPrices } from '../wallet/token-prices';
@@ -287,10 +286,10 @@ export function MultiPayerPage({
   // --- Fiat equivalent of the price (public feeds; devnet shows no fiat) ---
   const priceFiatText = useMemo(() => {
     if (devnet || priceBaseUnits === null || priceUsd === null) return null;
-    const minorUnits = fiatMinorUnits(
+    const minorUnits = fiatMinorUnitsForUsdPrice(
       priceBaseUnits,
       priceDecimals,
-      usdPriceToMinorUnitsPerWhole(priceUsd),
+      priceUsd,
     );
     if (minorUnits === null) return null;
     return `≈ ${formatFiatUSD(minorUnits)}`;

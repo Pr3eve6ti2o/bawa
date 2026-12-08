@@ -44,6 +44,14 @@
  *    native; a gated-out chain stays "Price unavailable".
  * 3. TonAPI rates for TON, Coinbase Exchange ticker for LTC — the
  *    two chains CoinLore cannot cover (see the map notes).
+ * 4. DefiLlama (https://coins.llama.fi/prices/current/coingecko:<id>)
+ *    — one batched call for the seven chains the first three legs
+ *    cannot cover (Fraxtal, Velas, Telos, Songbird, Rootstock,
+ *    PulseChain, XDC). Keyless, CORS `*`, verified live 2026-12-08
+ *    (every price within 1.2% of CoinGecko the same day, confidence
+ *    0.99+). A price whose confidence is below 0.9 is thin-liquidity,
+ *    never a quote. Rootstock prices as bitcoin (RBTC is BTC locked
+ *    1:1), the same shape as the ETH-native chains pricing as ETH.
  *
  * REJECTED live (do not re-add without fresh evidence):
  * - Binance (api.binance.com): HTTP 451 "Service unavailable from
@@ -80,8 +88,11 @@
  *   Binance US / CoinPaprika FTM ($0.48 frozen), Kraken (no FTM
  *   pair, no CORS) and Coinbase MNT/XDAI/FTM (404) stay rejected.
  *
- * Coverage after this module: 80 of 87 chains have at least one
- * fallback (7 are CoinGecko-only). Fantom — the flagged "Price expired" case — is
+ * Coverage after this module: 87 of 87 chains have at least one
+ * fallback. The seven chains no other fallback covers — Fraxtal,
+ * Velas, Telos, Songbird, Rootstock, PulseChain and XDC — are priced
+ * by DefiLlama (price-fix, 2026-12-08; see the DefiLlama leg below).
+ * Fantom — the flagged "Price expired" case — is
  * covered twice: CoinLore Sonic (S) first, then the DexScreener
  * implied price. CoinGecko's `fantom` id was ~8h stale live
  * (last_updated_at 1795417691 vs now 1795446545), so its quote
@@ -367,15 +378,14 @@ const COINBASE_PRODUCT_IDS: Partial<Record<ChainId, string>> = {
  * second where it has the chain (75 chains); DexScreener third where a
  * wrapped contract is verified (13 chains); TonAPI for TON, Coinbase
  * where it has the chain (47 chains), and DexScreener for Polygon —
- * the chains CoinLore cannot cover. 80 of 87 chains have a verified
- * second source (FIX-ALL Lane B added CoinLore for Gnosis, Mantle
- * and Fantom; Lane 80-APP, 2026-11-24, added the expanded chains).
- * Seven are CoinGecko-alone — Fraxtal, Velas, Telos, Songbird,
- * Rootstock, PulseChain and XDC: no CoinLore id, no Coinbase product
- * and no verified DexScreener leg answers for them. (Telos and
- * PulseChain have DexScreener chain slugs for token lookups, but no
- * verified wrapped-native contract, so no native-price leg.) The
- * Networks screen's Prices
+ * the chains CoinLore cannot cover; DefiLlama last for the seven
+ * chains no other leg covers (Fraxtal, Velas, Telos, Songbird,
+ * Rootstock, PulseChain, XDC — price-fix, 2026-12-08). 87 of 87
+ * chains have a verified second source (FIX-ALL Lane B added
+ * CoinLore for Gnosis, Mantle and Fantom; Lane 80-APP, 2026-11-24,
+ * added the expanded chains). (Telos and PulseChain have DexScreener
+ * chain slugs for token lookups, but no verified wrapped-native
+ * contract, so no native-price leg.) The Networks screen's Prices
  * card states the same order in words; keep the two in step when
  * the maps change.
  */
@@ -387,6 +397,7 @@ export function priceFallbackSourcesFor(chain: ChainId): PriceSource[] {
   }
   if (chain === 'ton') sources.push('TonAPI');
   if (COINBASE_PRODUCT_IDS[chain] !== undefined) sources.push('Coinbase');
+  if (DEFILLAMA_NATIVE_IDS[chain] !== undefined) sources.push('DefiLlama');
   return sources;
 }
 
@@ -607,6 +618,144 @@ export async function fetchCoinLorePrices(
     return entries;
   }
   return parseCoinLoreResponse(result.payload, chains, resolvedNowMs);
+}
+
+const DEFILLAMA_BASE_URL = 'https://coins.llama.fi';
+
+/**
+ * Native asset -> CoinGecko id for the DefiLlama leg. The seven
+ * chains no other fallback covers (price-fix, 2026-12-08): no
+ * CoinLore id, no Coinbase product, no verified DexScreener leg.
+ * Each price was verified live 2026-12-08 from
+ * coins.llama.fi/prices/current/coingecko:<id> against CoinGecko
+ * the same day — frax-ether $1,440.03 vs CoinGecko $1,442.91
+ * (-0.20%), velas $0.00003408 vs $0.0000341 (-0.06%), telos
+ * $0.011796 vs $0.011747 (+0.41%), songbird $0.00067844 vs
+ * $0.00067049 (+1.19%), rootstock prices as bitcoin $47,683.13 vs
+ * $47,660 (+0.05%), pulsechain $0.00000469 vs $0.00000469 (+0.04%),
+ * XDC $0.025789 vs $0.025790 (-0.01%). Confidence 0.99+ on every
+ * coin. Rootstock prices as bitcoin because RBTC is BTC locked 1:1
+ * in the Rootstock bridge — the same shape as the ETH-native chains
+ * pricing as ETH and opBNB pricing as BNB.
+ */
+export const DEFILLAMA_NATIVE_IDS: Partial<Record<ChainId, string>> = {
+  fraxtal: 'frax-ether',
+  velas: 'velas',
+  telos: 'telos',
+  songbird: 'songbird',
+  rootstock: 'bitcoin',
+  pulsechain: 'pulsechain',
+  xdc: 'xdce-crowd-sale',
+};
+
+/** Minimum DefiLlama confidence for a price to be trusted. */
+export const DEFILLAMA_MIN_CONFIDENCE = 0.9;
+
+/**
+ * Parse a DefiLlama /prices/current payload into per-chain entries.
+ * Shape: { coins: { 'coingecko:<id>': { price, timestamp, confidence, symbol } } }.
+ * A coin the payload does not carry is unavailable (missing); a
+ * non-positive or non-finite price is invalid-price; a price whose
+ * confidence is present and below DEFILLAMA_MIN_CONFIDENCE is
+ * thin-liquidity — the price exists but DefiLlama does not trust
+ * it, so it must never set the price a row or the total shows.
+ * DefiLlama sends a per-coin last-update timestamp that can lag on
+ * thin coins (pulsechain's lagged ~100 minutes live while its price
+ * matched CoinGecko exactly), so — like every other fallback in
+ * this module — the quote is stamped at fetch time and expires on
+ * the same 10-minute rule.
+ */
+export function parseDefiLlamaResponse(
+  payload: unknown,
+  chains: readonly ChainId[],
+  nowMs: number,
+): Partial<Record<ChainId, PriceEntry>> {
+  const entries: Partial<Record<ChainId, PriceEntry>> = {};
+  const coins = isRecord(payload) ? ownValue(payload, 'coins') : undefined;
+  if (!isRecord(coins)) {
+    for (const chain of chains) {
+      entries[chain] = { status: 'error', reason: 'provider' };
+    }
+    return entries;
+  }
+  for (const chain of chains) {
+    const id = DEFILLAMA_NATIVE_IDS[chain];
+    if (id === undefined) {
+      entries[chain] = { status: 'unavailable', reason: 'missing' };
+      continue;
+    }
+    const coin = ownValue(coins, `coingecko:${id}`);
+    if (!isRecord(coin)) {
+      entries[chain] = { status: 'unavailable', reason: 'missing' };
+      continue;
+    }
+    const price = validUsdPrice(ownValue(coin, 'price'));
+    if (price === null) {
+      entries[chain] = { status: 'unavailable', reason: 'invalid-price' };
+      continue;
+    }
+    const confidence = ownValue(coin, 'confidence');
+    if (
+      typeof confidence === 'number' &&
+      Number.isFinite(confidence) &&
+      confidence < DEFILLAMA_MIN_CONFIDENCE
+    ) {
+      entries[chain] = { status: 'unavailable', reason: 'thin-liquidity' };
+      continue;
+    }
+    entries[chain] = buildFreshQuote(
+      chain,
+      PRICE_ASSET_IDS[chain],
+      id,
+      price,
+      'DefiLlama',
+      nowMs,
+    );
+  }
+  return entries;
+}
+
+/**
+ * DefiLlama prices for the seven chains no other fallback covers.
+ * One batched call for every requested chain — the same shape as
+ * the CoinLore leg. Keyless, CORS `access-control-allow-origin: *`
+ * (verified live 2026-12-08), and the origin is pinned in CSP
+ * connect-src. A failed fetch maps through the shared fetchJson
+ * shape, so a 429 is `rate-limited` for its chains and the caller
+ * keeps the honest CoinGecko state for them.
+ */
+export async function fetchDefiLlamaPrices(
+  fetchFn: FetchFn,
+  chains: readonly ChainId[],
+  nowMs?: number,
+): Promise<Partial<Record<ChainId, PriceEntry>>> {
+  const resolvedNowMs = nowMs ?? Date.now();
+  const keys: string[] = [];
+  for (const chain of chains) {
+    const id = DEFILLAMA_NATIVE_IDS[chain];
+    if (id !== undefined && !keys.includes(`coingecko:${id}`)) {
+      keys.push(`coingecko:${id}`);
+    }
+  }
+  if (keys.length === 0) {
+    const entries: Partial<Record<ChainId, PriceEntry>> = {};
+    for (const chain of chains) {
+      entries[chain] = { status: 'unavailable', reason: 'missing' };
+    }
+    return entries;
+  }
+  const result = await fetchJson(
+    fetchFn,
+    `${DEFILLAMA_BASE_URL}/prices/current/${keys.join(',')}`,
+  );
+  if (result.status === 'error') {
+    const entries: Partial<Record<ChainId, PriceEntry>> = {};
+    for (const chain of chains) {
+      entries[chain] = { ...result.entries };
+    }
+    return entries;
+  }
+  return parseDefiLlamaResponse(result.payload, chains, resolvedNowMs);
 }
 
 export async function fetchDexScreenerNativePrices(
@@ -1079,13 +1228,16 @@ export async function fetchBitstampChartHistory(
 /**
  * Fill the gaps in a CoinGecko price map from the fallbacks, in
  * the order the live research justifies: CoinLore batch first,
- * then DexScreener per wrapped native, then TonAPI for TON and
- * Coinbase for every chain with a Coinbase product. A chain whose
- * CoinGecko quote is already fresh is never re-fetched. A chain
- * no fallback prices keeps its original CoinGecko entry — the
- * honest expired/error/unavailable state, never an invented price.
- * One provider's failure never blocks the others: each leg is
- * caught and the merge continues with the chains it did price.
+ * then — in parallel, since they touch disjoint chain sets —
+ * the Coinbase cross-check of the CoinLore quotes, DexScreener per
+ * wrapped native, TonAPI for TON, Coinbase for every chain with a
+ * Coinbase product, and DefiLlama for the seven chains no other
+ * leg covers. A chain whose CoinGecko quote is already fresh is
+ * never re-fetched. A chain no fallback prices keeps its original
+ * CoinGecko entry — the honest expired/error/unavailable state,
+ * never an invented price. One provider's failure never blocks the
+ * others: each leg is caught and the merge continues with the
+ * chains it did price.
  */
 /**
  * Deep Audit 2 (U-PRICE): CoinLore carries no timestamp, so a stale
@@ -1124,11 +1276,15 @@ export async function applyPriceFallbacks(
   );
   if (needing.length === 0) return merged;
 
+  // Price-fix (2026-12-08): takeFresh only fills a chain that is
+  // still not fresh — a leg must never overwrite a quote an earlier
+  // leg already won. The legs below touch disjoint chain sets, so
+  // this is belt-and-braces, not the mechanism.
   const takeFresh = (
     chain: ChainId,
     entry: PriceEntry | undefined,
   ): void => {
-    if (entry?.status === 'fresh') merged[chain] = entry;
+    if (entry?.status === 'fresh' && !isFresh(chain)) merged[chain] = entry;
   };
 
   // Deep Audit 2 (U-PRICE): hoisted out of the try below — the
@@ -1149,96 +1305,124 @@ export async function applyPriceFallbacks(
     // CoinLore down: the DexScreener leg still runs below.
   }
 
-  // Deep Audit 2 (U-PRICE): cross-check the CoinLore quotes just
-  // taken against the live Coinbase ticker where a product exists
-  // (COINBASE_CROSSCHECK_PRODUCTS — the verified chart products,
-  // re-keyed by chain). CoinLore has no timestamp, so a stale value
-  // would otherwise sit "fresh" and block every later leg — live,
-  // native ETH sat ~19% above the Coinbase chart while WETH priced
-  // live two rows below it. When the live ticker disagrees by more
-  // than 5% the Coinbase quote replaces the CoinLore one. A failed
-  // check keeps the CoinLore quote — a missing cross-check is not a
-  // failure.
-  try {
-    const checkChains = coinLoreChains.filter(
-      (chain) =>
-        merged[chain]?.status === 'fresh' &&
-        merged[chain].quote.source === 'CoinLore' &&
-        COINBASE_CROSSCHECK_PRODUCTS[chain] !== undefined,
-    );
-    if (checkChains.length > 0) {
-      const tickers = await fetchCoinbaseCrosscheckTickers(
-        fetchFn,
-        checkChains,
-        resolvedNowMs,
-      );
-      for (const chain of checkChains) {
-        const coinbase = tickers[chain];
-        const current = merged[chain];
-        if (
-          coinbase?.status === 'fresh' &&
-          current?.status === 'fresh' &&
-          coinbaseDivergesFromCoinLore(
-            current.quote.usdPrice,
-            coinbase.quote.usdPrice,
-          )
-        ) {
-          merged[chain] = coinbase;
+  // Price-fix (2026-12-08): the remaining legs ran sequentially —
+  // CoinLore, then cross-check, then DexScreener, then TonAPI, then
+  // Coinbase — so a rate-limited CoinGecko left the first load
+  // waiting on five round-trips in a row. They touch disjoint chain
+  // sets (the cross-check only replaces quotes CoinLore just won;
+  // DexScreener, TonAPI, Coinbase and DefiLlama only fill chains
+  // that are still not fresh), so they now run in parallel and the
+  // merge below applies them in the old order. One leg's failure
+  // still never blocks the others: each leg catches its own errors.
+  const checkChains = coinLoreChains.filter(
+    (chain) =>
+      merged[chain]?.status === 'fresh' &&
+      merged[chain].quote.source === 'CoinLore' &&
+      COINBASE_CROSSCHECK_PRODUCTS[chain] !== undefined,
+  );
+  const dexChains = (Object.keys(merged) as ChainId[]).filter(
+    (chain) => !isFresh(chain) && NATIVE_WRAPPED_TOKENS[chain] !== undefined,
+  );
+  const coinbaseChains = (Object.keys(merged) as ChainId[]).filter(
+    (chain) => !isFresh(chain) && COINBASE_PRODUCT_IDS[chain] !== undefined,
+  );
+  const defiLlamaChains = (Object.keys(merged) as ChainId[]).filter(
+    (chain) => !isFresh(chain) && DEFILLAMA_NATIVE_IDS[chain] !== undefined,
+  );
+
+  const [tickers, dexEntries, tonEntries, coinbaseEntries, defiLlamaEntries] =
+    await Promise.all([
+      (async (): Promise<Partial<Record<ChainId, PriceEntry>>> => {
+        try {
+          if (checkChains.length === 0) return {};
+          return await fetchCoinbaseCrosscheckTickers(
+            fetchFn,
+            checkChains,
+            resolvedNowMs,
+          );
+        } catch {
+          // Coinbase down: keep the CoinLore quotes.
+          return {};
         }
-      }
-    }
-  } catch {
-    // Coinbase down: keep the CoinLore quotes.
-  }
+      })(),
+      (async (): Promise<Partial<Record<ChainId, PriceEntry>>> => {
+        try {
+          if (dexChains.length === 0) return {};
+          return await fetchDexScreenerNativePrices(
+            fetchFn,
+            dexChains,
+            resolvedNowMs,
+          );
+        } catch {
+          // DexScreener down: the other legs still run.
+          return {};
+        }
+      })(),
+      (async (): Promise<Partial<Record<ChainId, PriceEntry>>> => {
+        try {
+          if (isFresh('ton')) return {};
+          return await fetchTonJettonPrices(
+            fetchFn,
+            [{ key: 'ton', contract: 'TON' }],
+            resolvedNowMs,
+          );
+        } catch {
+          // TonAPI down: keep the CoinGecko entry for TON.
+          return {};
+        }
+      })(),
+      (async (): Promise<Partial<Record<ChainId, PriceEntry>>> => {
+        try {
+          if (coinbaseChains.length === 0) return {};
+          return await fetchCoinbasePrices(
+            fetchFn,
+            coinbaseChains,
+            resolvedNowMs,
+          );
+        } catch {
+          // Coinbase down: keep the CoinGecko entries.
+          return {};
+        }
+      })(),
+      (async (): Promise<Partial<Record<ChainId, PriceEntry>>> => {
+        try {
+          if (defiLlamaChains.length === 0) return {};
+          return await fetchDefiLlamaPrices(
+            fetchFn,
+            defiLlamaChains,
+            resolvedNowMs,
+          );
+        } catch {
+          // DefiLlama down: keep the CoinGecko entries.
+          return {};
+        }
+      })(),
+    ]);
 
-  try {
-    const dexChains = (Object.keys(merged) as ChainId[]).filter(
-      (chain) => !isFresh(chain) && NATIVE_WRAPPED_TOKENS[chain] !== undefined,
-    );
-    if (dexChains.length > 0) {
-      const entries = await fetchDexScreenerNativePrices(
-        fetchFn,
-        dexChains,
-        resolvedNowMs,
-      );
-      for (const chain of dexChains) takeFresh(chain, entries[chain]);
-    }
-  } catch {
-    // DexScreener down: TON/LTC legs still run below.
-  }
-
-  if (!isFresh('ton')) {
-    try {
-      const entries = await fetchTonJettonPrices(
-        fetchFn,
-        [{ key: 'ton', contract: 'TON' }],
-        resolvedNowMs,
-      );
-      takeFresh('ton', entries['ton']);
-    } catch {
-      // TonAPI down: keep the CoinGecko entry for TON.
+  // Merge in the old order. Deep Audit 2 (U-PRICE): the cross-check
+  // replaces a CoinLore quote only when the live Coinbase ticker
+  // disagrees by more than 5% (see coinbaseDivergesFromCoinLore);
+  // a failed check keeps the CoinLore quote — a missing cross-check
+  // is not a failure. The other legs only fill chains that are
+  // still not fresh.
+  for (const chain of checkChains) {
+    const coinbase = tickers[chain];
+    const current = merged[chain];
+    if (
+      coinbase?.status === 'fresh' &&
+      current?.status === 'fresh' &&
+      coinbaseDivergesFromCoinLore(
+        current.quote.usdPrice,
+        coinbase.quote.usdPrice,
+      )
+    ) {
+      merged[chain] = coinbase;
     }
   }
-
-  // Lane B V4: the Coinbase leg is no longer LTC-only — every chain
-  // with a product that still needs a quote gets its ticker. Monad
-  // and ZetaChain have no CoinLore id and no DexScreener leg, so
-  // without this they could never get a fresh quote at all.
-  try {
-    const coinbaseChains = (Object.keys(merged) as ChainId[]).filter(
-      (chain) => !isFresh(chain) && COINBASE_PRODUCT_IDS[chain] !== undefined,
-    );
-    if (coinbaseChains.length > 0) {
-      const entries = await fetchCoinbasePrices(
-        fetchFn,
-        coinbaseChains,
-        resolvedNowMs,
-      );
-      for (const chain of coinbaseChains) takeFresh(chain, entries[chain]);
-    }
-  } catch {
-    // Coinbase down: keep the CoinGecko entries.
-  }
+  for (const chain of dexChains) takeFresh(chain, dexEntries[chain]);
+  takeFresh('ton', tonEntries['ton']);
+  for (const chain of coinbaseChains) takeFresh(chain, coinbaseEntries[chain]);
+  for (const chain of defiLlamaChains) takeFresh(chain, defiLlamaEntries[chain]);
 
   return merged;
 }

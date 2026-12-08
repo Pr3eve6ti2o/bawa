@@ -1001,19 +1001,17 @@ describe('NetworkSelectionScreen — Lane F, FIX-ALL', () => {
     const mounted = await mountScreen();
     try {
       // Lane X (Lane D #137): "Prices: CoinGecko first, then CoinLore,
-      // DexScreener, TonAPI, Coinbase. Never guessed."
+      // DexScreener, TonAPI, Coinbase, DefiLlama. Never guessed."
       expect(mounted.div.textContent).toContain(
-        'Prices: CoinGecko first, then CoinLore, DexScreener, TonAPI, Coinbase. Never guessed.',
+        'Prices: CoinGecko first, then CoinLore, DexScreener, TonAPI, Coinbase, DefiLlama. Never guessed.',
       );
       expect(mounted.div.textContent).toContain('CoinLore');
       expect(mounted.div.textContent).toContain('DexScreener');
       expect(mounted.div.textContent).toContain('TonAPI');
       expect(mounted.div.textContent).toContain('Coinbase');
+      expect(mounted.div.textContent).toContain('DefiLlama');
       expect(mounted.div.textContent).toContain(
-        'Seven chains are CoinGecko-alone — Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain and XDC — with no second source.',
-      );
-      expect(mounted.div.textContent).toContain(
-        'Every other chain has a second source.',
+        'Every chain now has a second source — the seven chains CoinLore cannot cover (Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain, XDC) are priced by DefiLlama.',
       );
       // Lane X (Lane D #138): "No prices yet — open Assets."
       expect(mounted.div.textContent).toContain('No prices yet — open Assets.');

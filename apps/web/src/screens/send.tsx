@@ -43,7 +43,7 @@ import {
   isDevnetBroadcastChain,
 } from '../wallet/devnet-endpoints';
 import { CHAIN_DECIMALS, decimalToBaseUnits, formatNativeWithSymbol } from '../wallet/chain-amount-format';
-import { fiatMinorUnits, formatFeePreview, formatFiatUSD } from '../wallet/money';
+import { fiatMinorUnitsForUsdPrice, formatFeePreview, formatFiatUSD } from '../wallet/money';
 import { describeFeeEstimate, buildFeeBreakdown } from '../wallet/fee-display';
 import { isEnsName, resolveEnsName } from '../wallet/ens';
 import {
@@ -60,7 +60,6 @@ import {
 import type { UtxoFeeTierData } from '../wallet/adapters/types';
 import {
   isFreshQuote,
-  usdPriceToMinorUnitsPerWhole,
   usePrices,
   type PriceEntry,
 } from '../wallet/prices';
@@ -913,12 +912,12 @@ export function SendScreen() {
     if (devnetEnabled) return null;
     if (entry === undefined || entry.status !== 'fresh') return null;
     if (!isFreshQuote(entry.quote, Date.now())) return null;
-    // L-28: fiatMinorUnits returns null for an unpriceable (too large)
+    // L-28: fiatMinorUnitsForUsdPrice returns null for an unpriceable (too large)
     // value instead of throwing — no try/catch needed here any more.
-    const minorUnits = fiatMinorUnits(
+    const minorUnits = fiatMinorUnitsForUsdPrice(
       amountBaseUnits,
       decimals,
-      usdPriceToMinorUnitsPerWhole(entry.quote.usdPrice),
+      entry.quote.usdPrice,
     );
     if (minorUnits === null) return null;
     return `≈ ${formatFiatUSD(minorUnits)}`;

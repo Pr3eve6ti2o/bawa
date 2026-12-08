@@ -27,11 +27,10 @@ import { Link, useSearchParams } from 'react-router';
 import { QRCodeSVG } from 'qrcode.react';
 import { CHAINS, chainConfig } from '../wallet/chains';
 import { CHAIN_DECIMALS, formatNativeAmount } from '../wallet/chain-amount-format';
-import { fiatMinorUnits, formatFiatUSD } from '../wallet/money';
+import { fiatMinorUnitsForUsdPrice, formatFiatUSD } from '../wallet/money';
 import {
   isFreshQuote,
   usePrices,
-  usdPriceToMinorUnitsPerWhole,
   type PriceEntry,
 } from '../wallet/prices';
 import { useTokenPrices } from '../wallet/token-prices';
@@ -200,12 +199,12 @@ function PayerPage({
   const fiatText = useMemo(() => {
     if (priceEntry === undefined || priceEntry.status !== 'fresh') return null;
     if (!isFreshQuote(priceEntry.quote, Date.now())) return null;
-    // L-28: fiatMinorUnits returns null for an unpriceable (too large)
+    // L-28: fiatMinorUnitsForUsdPrice returns null for an unpriceable (too large)
     // value instead of throwing — no try/catch needed here any more.
-    const minorUnits = fiatMinorUnits(
+    const minorUnits = fiatMinorUnitsForUsdPrice(
       expectedBaseUnits,
       decimals,
-      usdPriceToMinorUnitsPerWhole(priceEntry.quote.usdPrice),
+      priceEntry.quote.usdPrice,
     );
     if (minorUnits === null) return null;
     return `≈ ${formatFiatUSD(minorUnits)}`;
