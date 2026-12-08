@@ -307,7 +307,7 @@ has not passed all of them.
  licence rules above, and record any inspection, test or build findings.
 
 2. From the repository root, run `node scripts/validate-registry.mjs`.
- The current baseline prints `OK: 10 files, 148 entries validated` and exits `0`. (Corrected 2026-12-03, final re-pin pass; was "8 files, 146 entries", corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F56; was "7 files, 37 entries".)
+ The current baseline prints `OK: 10 files, 149 entries validated` and exits `0`. (Corrected 2026-12-03, final re-pin pass; was "8 files, 146 entries", corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F56; was "7 files, 37 entries".)
  An intentional addition may change the totals; investigate unexplained changes. A total that moved without an intentional addition means something else changed the registry — find out what before committing.
 
 3. Run `node --test tests/registry.test.mjs`. The current suite contains 44 tests (corrected 2026-12-03, final re-pin pass; was 39);
@@ -330,7 +330,7 @@ has not passed all of them.
 
 ## Current state
 
-The recorded baseline is 148 validated entries across 10 files (corrected 2026-12-03, final re-pin pass; was 146 across 8). `web-wallet` and `android-wallet`
+The recorded baseline is 149 validated entries across 10 files (corrected 2026-12-03, final re-pin pass; was 146 across 8). `web-wallet` and `android-wallet`
 are `STARTER_IMPLEMENTED_AND_VERIFIED` since the acceptance programme (2026-11-10);
 they carried `IMPLEMENTED_AND_VERIFIED` in Phases 6–7 under the old label. Three UI entries remain
 research-only `OPEN`, and the XChain pin is verified in `XChain-Platform/xchain-wallet`; XChain remains never selectable, and no XChain code has been copied. The XChain pin verification is fresh evidence (2026-11-12); the rest of this summary records the existing state.
