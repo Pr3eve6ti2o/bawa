@@ -1,0 +1,16 @@
+Devnet: 56 test networks (was 4) + CSP pins + guide
+
+Devnet grows from 4 chains to 56: the 4 originals (BTC testnet4,
+ETH Sepolia, TRX Nile, TON testnet) + 51 EVM testnets + Solana
+devnet. Every new endpoint was verified reachable live before
+wiring (chain ID / block / slot). Broadcast stays on the 4 E1
+chains only; payment stays on the 4; history on 5 (BTC, ETH, TRX,
+TON, SOL). New EVM adapters carry a throwing broadcast; the SOL
+adapter broadcast stays a disabled stub.
+
+Browser fix (caught live): the 63 new devnet RPC origins were not
+in connect-src, so every new devnet balance showed "Could not
+load balance" while curl returned 200. security-headers.ts now
+pins all 63 (219 -> 282 origins) and the drift guard covers
+DEVNET_CHAIN_CONFIGS too. Guide updated in CREATE-THIS-SPEC §10
+and WALLET-INVENTORY.

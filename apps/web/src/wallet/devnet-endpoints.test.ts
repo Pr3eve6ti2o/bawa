@@ -4,7 +4,9 @@ import { sepolia } from 'viem/chains';
 
 import { CHAINS } from './chains';
 import {
+  DEVNET_BROADCAST_CHAINS,
   DEVNET_CHAIN_CONFIGS,
+  DEVNET_CHAINS,
   DEVNET_NETWORK_IDS,
   chainConfigForDevnetNetwork,
   createDevnetBtcBroadcast,
@@ -12,6 +14,7 @@ import {
   createDevnetTonBroadcast,
   createDevnetTrxBroadcast,
   devnetExplorerTxUrl,
+  isDevnetBroadcastChain,
   isDevnetNetworkId,
 } from './devnet-endpoints';
 import type { FetchTransport } from './adapters/types';
@@ -19,13 +22,101 @@ import type { FetchTransport } from './adapters/types';
 const TXID = 'a'.repeat(64);
 
 describe('devnet chain configs', () => {
-  it('covers exactly the four adapter chains', () => {
+  it('covers the four original chains plus the 2026-12-08 extension (56 total)', () => {
     expect(Object.keys(DEVNET_CHAIN_CONFIGS).sort()).toEqual([
+      'abstract',
+      'apechain',
+      'arb',
+      'astar',
+      'aurora',
+      'avax',
+      'base',
+      'berachain',
+      'bsc',
       'btc',
+      'celo',
+      'chiliz',
+      'conflux',
+      'core',
+      'cronos',
+      'etc',
       'eth',
+      'flare',
+      'flowevm',
+      'fraxtal',
+      'fuse',
+      'gnosis',
+      'hemi',
+      'hyperevm',
+      'immutable',
+      'ink',
+      'iotex',
+      'kava',
+      'linea',
+      'manta',
+      'mantle',
+      'matic',
+      'metis',
+      'mode',
+      'monad',
+      'op',
+      'opbnb',
+      'pulsechain',
+      'ronin',
+      'rootstock',
+      'sei',
+      'sol',
+      'soneium',
+      'songbird',
+      'sonic',
+      'syscoin',
+      'telos',
+      'theta',
       'ton',
       'trx',
+      'unichain',
+      'worldchain',
+      'xdc',
+      'xlayer',
+      'zksync',
+      'zora',
     ]);
+    // DEVNET_CHAINS is derived from the config keys: same set, the
+    // four original chains first, 56 total.
+    expect(DEVNET_CHAINS.length).toBe(56);
+    expect(DEVNET_CHAINS.slice(0, 4)).toEqual(['btc', 'eth', 'trx', 'ton']);
+    expect([...DEVNET_CHAINS].sort()).toEqual(
+      Object.keys(DEVNET_CHAIN_CONFIGS).sort(),
+    );
+  });
+
+  it('every extension EVM chain carries a testnet chain id and RPC, and no history base except Sepolia', () => {
+    for (const chain of DEVNET_CHAINS) {
+      const config = DEVNET_CHAIN_CONFIGS[chain];
+      if (config.evmChainId !== undefined) {
+        expect(config.networkId).toBe(`eip155:${config.evmChainId}`);
+        expect(config.rpcUrl).toMatch(/^https:\/\//);
+        if (chain !== 'eth') {
+          expect(config.historyBaseUrl).toBeUndefined();
+        }
+      }
+    }
+    expect(DEVNET_CHAIN_CONFIGS.eth.historyBaseUrl).toBe(
+      'https://eth-sepolia.blockscout.com/api',
+    );
+    expect(DEVNET_CHAIN_CONFIGS.sol.genesisHash).toBe(
+      'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG',
+    );
+  });
+
+  it('broadcast cover is the four original chains only (exception E1)', () => {
+    expect([...DEVNET_BROADCAST_CHAINS]).toEqual(['btc', 'eth', 'trx', 'ton']);
+    for (const chain of ['btc', 'eth', 'trx', 'ton'] as const) {
+      expect(isDevnetBroadcastChain(chain)).toBe(true);
+    }
+    for (const chain of ['bsc', 'sol', 'base', 'arb'] as const) {
+      expect(isDevnetBroadcastChain(chain)).toBe(false);
+    }
   });
 
   it('uses network ids that never collide with mainnet', () => {

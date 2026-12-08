@@ -66,6 +66,32 @@ import {
   fetchNodeRealTokenHistory,
 } from './nodereal';
 
+// Devnet extension (2026-12-08): the reason a chain's history is
+// unavailable because no history source exists for it — the keyless
+// "not connected" reason (balance-only chains), or the keyed BSC /
+// Base setup reasons when no key is configured. A chain reporting
+// one of these was never going to load history: it is not a failure
+// and must not be named as "temporarily unreachable" (the
+// transaction-history screen excludes these reasons in devnet mode,
+// where the new devnet chains report them by design). Deliberately
+// not a status — the adapter already returns `unavailable` with the
+// human reason; this predicate only recognises that reason.
+export function isHistoryNotConnectedReason(
+  reason: string | undefined,
+): boolean {
+  if (reason === undefined) return false;
+  if (
+    reason === NODEREAL_NOT_CONFIGURED_REASON ||
+    reason === ANKR_NOT_CONFIGURED_REASON
+  ) {
+    return true;
+  }
+  return (
+    reason.startsWith('History is not connected for ') &&
+    reason.includes('no keyless indexer covers this chain')
+  );
+}
+
 // OP-stack L2s (2026-11-29): on these chains the L2 gas price is
 // only part of the fee — the L1 data fee is charged on top, via the
 // GasPriceOracle predeploy at 0x4200...000F (viem's op-stack

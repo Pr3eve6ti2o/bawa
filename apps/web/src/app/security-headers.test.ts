@@ -8,6 +8,7 @@ import {
   SECURITY_HEADERS,
 } from './security-headers';
 import { CHAINS, SUGGESTED_CUSTOM_RPCS } from '../wallet/chains';
+import { DEVNET_CHAIN_CONFIGS } from '../wallet/devnet-endpoints';
 import {
   EXPECTED_WASM_SHA256,
   sha256Hex,
@@ -15,7 +16,7 @@ import {
 } from '../../scripts/wasm-integrity.mjs';
 
 const EXPECTED_CONNECT_SRC =
-  "connect-src 'self' https://mempool.space https://ethereum-rpc.publicnode.com https://eth.drpc.org https://rpc.flashbots.net https://eth.blockscout.com https://explorer.optimism.io https://scrollscan.com https://celo.blockscout.com https://explorer.aurora.dev https://api.routescan.io https://polygon.blockscout.com https://base.blockscout.com https://bscscan.com https://bsc-mainnet.nodereal.io https://arbitrum.blockscout.com https://api.etherscan.io https://lineascan.build https://gnosisscan.io https://api.trongrid.io https://apilist.tronscanapi.com https://tron-rpc.publicnode.com https://toncenter.com https://api.coingecko.com https://api.dexscreener.com https://api.coinlore.net https://api.exchange.coinbase.com https://www.bitstamp.net https://li.quest https://api.velora.xyz https://backend.gas.zip wss://omni-ws.ston.fi https://bsc-rpc.publicnode.com https://polygon-bor-rpc.publicnode.com https://polygon.drpc.org https://arbitrum-rpc.publicnode.com https://arb1.arbitrum.io https://optimism-rpc.publicnode.com https://base-rpc.publicnode.com https://mainnet.base.org https://avalanche-rpc.publicnode.com https://solana-rpc.publicnode.com https://solana.publicnode.com https://litecoinspace.org https://sochain.com https://api.blockcypher.com https://blockstream.info https://bsc-dataseed.binance.org https://bsc-dataseed1.defibit.io https://mainnet.optimism.io https://api.avax.network https://tonapi.io https://gnosis-rpc.publicnode.com https://rpc.gnosischain.com https://celo-rpc.publicnode.com https://forno.celo.org https://linea-rpc.publicnode.com https://rpc.linea.build https://mantle-rpc.publicnode.com https://rpc.mantle.xyz https://scroll-rpc.publicnode.com https://rpc.scroll.io https://opbnb-rpc.publicnode.com https://opbnb-mainnet-rpc.bnbchain.org https://metis-rpc.publicnode.com https://andromeda.metis.io https://mainnet.aurora.dev https://aurora.drpc.org https://rpc.fantom.network https://rpc2.fantom.network https://fantom-mainnet.gateway.tatum.io https://106.rpc.thirdweb.com https://361.rpc.thirdweb.com https://43111.rpc.thirdweb.com https://4689.rpc.thirdweb.com https://480.rpc.thirdweb.com https://50.rpc.thirdweb.com https://57.rpc.thirdweb.com https://60808.rpc.thirdweb.com https://747.rpc.thirdweb.com https://abstract.drpc.org https://apechain.drpc.org https://api.kaspa.org https://api.koios.rest https://api.mainnet.abs.xyz https://api.mainnet.aptoslabs.com https://api.node.glif.io https://api.roninchain.com https://arbitrum-nova-rpc.publicnode.com https://astar.drpc.org https://axelar-rpc.polkachu.com https://axelar-rpc.publicnode.com https://babel-api.mainnet.iotex.io https://berachain-rpc.publicnode.com https://boba-ethereum.gateway.tenderly.co https://celestia-rpc.polkachu.com https://celestia-rpc.publicnode.com https://core.drpc.org https://cosmos-rpc.polkachu.com https://cosmos-rpc.publicnode.com https://cronos-evm-rpc.publicnode.com https://dydx-rpc.polkachu.com https://dydx-rpc.publicnode.com https://etc.etcdesktop.com https://eth-rpc-api.thetatoken.org https://evm-rpc.sei-apis.com https://evm.astar.network https://evm.confluxrpc.com https://evm.confluxrpc.org https://evm.cronos.com https://evm.kava.io https://evmexplorer.velas.com https://flare-api.flare.network https://flare.rpc.thirdweb.com https://fraxtal-rpc.publicnode.com https://fullnode.mainnet.aptoslabs.com https://fuse.drpc.org https://geth-at.etc-network.info https://horizon.stellar.lobstr.co https://horizon.stellar.org https://hyperliquid-rpc.publicnode.com https://immutable-zkevm.drpc.org https://injective-rpc.polkachu.com https://injective-rpc.publicnode.com https://juno-rpc.polkachu.com https://juno-rpc.publicnode.com https://kava-evm-rpc.publicnode.com https://mainnet-api.4160.nodely.dev https://mainnet-api.algonode.cloud https://mainnet-public.mirrornode.hedera.com https://mainnet.boba.network https://mainnet.era.zksync.io https://mainnet.evm.nodes.onflow.org https://mainnet.mirrornode.hedera.com https://mainnet.mode.network https://mainnet.unichain.org https://manta-pacific.drpc.org https://mode.drpc.org https://monad.drpc.org https://mycrypto.rsk.co https://near.drpc.org https://noble-rpc.polkachu.com https://nova.arbitrum.io https://osmosis-rpc.publicnode.com https://pacific-rpc.manta.network https://polkadot-rpc.publicnode.com https://public-node.rsk.co https://pulsechain-rpc.publicnode.com https://ronin.drpc.org https://rpc-gel.inkonchain.com https://rpc-noble.keplr.app https://rpc-qnd.inkonchain.com https://rpc.ankr.com https://rpc.apechain.com https://rpc.berachain.com https://rpc.chiliz.com https://rpc.coredao.org https://rpc.frax.com https://rpc.fuse.io https://rpc.gobob.xyz https://rpc.hemi.network https://rpc.hyperliquid.xyz https://rpc.immutable.com https://rpc.mainnet.near.org https://rpc.mainnet.taiko.xyz https://rpc.monad.xyz https://rpc.osmosis.zone https://rpc.polkadot.io https://rpc.pulsechain.com https://rpc.soneium.org https://rpc.soniclabs.com https://rpc.syscoin.org https://rpc.telos.net https://rpc.tzbeta.net https://rpc.tzkt.io https://rpc.xdc.network https://rpc.xlayer.tech https://rpc.zora.energy https://s1.ripple.com:51234 https://sei-rpc.polkachu.com https://sei-rpc.publicnode.com https://sei.drpc.org https://soneium-rpc.publicnode.com https://songbird-api.flare.network https://sonic-rpc.publicnode.com https://starknet-mainnet.drpc.org https://starknet.drpc.org https://starkscan.co https://taiko-rpc.publicnode.com https://telos.drpc.org https://unichain-rpc.publicnode.com https://worldchain-mainnet.g.alchemy.com https://xlayerrpc.okx.com https://xrplcluster.com https://zetachain-evm.blockpi.network https://zetachain-mainnet.g.allthatnode.com https://zksync.drpc.org https://zora.drpc.org https://etc.blockscout.com https://explorer.fuse.io https://explorer.hemi.xyz https://explorer.mode.network https://explorer.roninchain.com https://explorer.syscoin.org https://flare-explorer.flare.network https://pacific-explorer.manta.network https://songbird-explorer.flare.network https://zetascan.com https://api.scan.pulsechain.com https://ethereum-sepolia-rpc.publicnode.com https://eth-sepolia.blockscout.com https://11155111.rpc.thirdweb.com https://nile.trongrid.io https://api.nileex.io https://testnet.toncenter.com https://tokens.1inch.io https://tokens.pancakeswap.finance https://tokens.uniswap.org https://copenapi.bgwapi.io https://raw.githubusercontent.com";
+  "connect-src 'self' https://mempool.space https://ethereum-rpc.publicnode.com https://eth.drpc.org https://rpc.flashbots.net https://eth.blockscout.com https://explorer.optimism.io https://scrollscan.com https://celo.blockscout.com https://explorer.aurora.dev https://api.routescan.io https://polygon.blockscout.com https://base.blockscout.com https://bscscan.com https://bsc-mainnet.nodereal.io https://arbitrum.blockscout.com https://api.etherscan.io https://lineascan.build https://gnosisscan.io https://api.trongrid.io https://apilist.tronscanapi.com https://tron-rpc.publicnode.com https://toncenter.com https://api.coingecko.com https://api.dexscreener.com https://api.coinlore.net https://api.exchange.coinbase.com https://www.bitstamp.net https://li.quest https://api.velora.xyz https://backend.gas.zip wss://omni-ws.ston.fi https://bsc-rpc.publicnode.com https://polygon-bor-rpc.publicnode.com https://polygon.drpc.org https://arbitrum-rpc.publicnode.com https://arb1.arbitrum.io https://optimism-rpc.publicnode.com https://base-rpc.publicnode.com https://mainnet.base.org https://avalanche-rpc.publicnode.com https://solana-rpc.publicnode.com https://solana.publicnode.com https://litecoinspace.org https://sochain.com https://api.blockcypher.com https://blockstream.info https://bsc-dataseed.binance.org https://bsc-dataseed1.defibit.io https://mainnet.optimism.io https://api.avax.network https://tonapi.io https://gnosis-rpc.publicnode.com https://rpc.gnosischain.com https://celo-rpc.publicnode.com https://forno.celo.org https://linea-rpc.publicnode.com https://rpc.linea.build https://mantle-rpc.publicnode.com https://rpc.mantle.xyz https://scroll-rpc.publicnode.com https://rpc.scroll.io https://opbnb-rpc.publicnode.com https://opbnb-mainnet-rpc.bnbchain.org https://metis-rpc.publicnode.com https://andromeda.metis.io https://mainnet.aurora.dev https://aurora.drpc.org https://rpc.fantom.network https://rpc2.fantom.network https://fantom-mainnet.gateway.tatum.io https://106.rpc.thirdweb.com https://361.rpc.thirdweb.com https://43111.rpc.thirdweb.com https://4689.rpc.thirdweb.com https://480.rpc.thirdweb.com https://50.rpc.thirdweb.com https://57.rpc.thirdweb.com https://60808.rpc.thirdweb.com https://747.rpc.thirdweb.com https://abstract.drpc.org https://apechain.drpc.org https://api.kaspa.org https://api.koios.rest https://api.mainnet.abs.xyz https://api.mainnet.aptoslabs.com https://api.node.glif.io https://api.roninchain.com https://arbitrum-nova-rpc.publicnode.com https://astar.drpc.org https://axelar-rpc.polkachu.com https://axelar-rpc.publicnode.com https://babel-api.mainnet.iotex.io https://berachain-rpc.publicnode.com https://boba-ethereum.gateway.tenderly.co https://celestia-rpc.polkachu.com https://celestia-rpc.publicnode.com https://core.drpc.org https://cosmos-rpc.polkachu.com https://cosmos-rpc.publicnode.com https://cronos-evm-rpc.publicnode.com https://dydx-rpc.polkachu.com https://dydx-rpc.publicnode.com https://etc.etcdesktop.com https://eth-rpc-api.thetatoken.org https://evm-rpc.sei-apis.com https://evm.astar.network https://evm.confluxrpc.com https://evm.confluxrpc.org https://evm.cronos.com https://evm.kava.io https://evmexplorer.velas.com https://flare-api.flare.network https://flare.rpc.thirdweb.com https://fraxtal-rpc.publicnode.com https://fullnode.mainnet.aptoslabs.com https://fuse.drpc.org https://geth-at.etc-network.info https://horizon.stellar.lobstr.co https://horizon.stellar.org https://hyperliquid-rpc.publicnode.com https://immutable-zkevm.drpc.org https://injective-rpc.polkachu.com https://injective-rpc.publicnode.com https://juno-rpc.polkachu.com https://juno-rpc.publicnode.com https://kava-evm-rpc.publicnode.com https://mainnet-api.4160.nodely.dev https://mainnet-api.algonode.cloud https://mainnet-public.mirrornode.hedera.com https://mainnet.boba.network https://mainnet.era.zksync.io https://mainnet.evm.nodes.onflow.org https://mainnet.mirrornode.hedera.com https://mainnet.mode.network https://mainnet.unichain.org https://manta-pacific.drpc.org https://mode.drpc.org https://monad.drpc.org https://mycrypto.rsk.co https://near.drpc.org https://noble-rpc.polkachu.com https://nova.arbitrum.io https://osmosis-rpc.publicnode.com https://pacific-rpc.manta.network https://polkadot-rpc.publicnode.com https://public-node.rsk.co https://pulsechain-rpc.publicnode.com https://ronin.drpc.org https://rpc-gel.inkonchain.com https://rpc-noble.keplr.app https://rpc-qnd.inkonchain.com https://rpc.ankr.com https://rpc.apechain.com https://rpc.berachain.com https://rpc.chiliz.com https://rpc.coredao.org https://rpc.frax.com https://rpc.fuse.io https://rpc.gobob.xyz https://rpc.hemi.network https://rpc.hyperliquid.xyz https://rpc.immutable.com https://rpc.mainnet.near.org https://rpc.mainnet.taiko.xyz https://rpc.monad.xyz https://rpc.osmosis.zone https://rpc.polkadot.io https://rpc.pulsechain.com https://rpc.soneium.org https://rpc.soniclabs.com https://rpc.syscoin.org https://rpc.telos.net https://rpc.tzbeta.net https://rpc.tzkt.io https://rpc.xdc.network https://rpc.xlayer.tech https://rpc.zora.energy https://s1.ripple.com:51234 https://sei-rpc.polkachu.com https://sei-rpc.publicnode.com https://sei.drpc.org https://soneium-rpc.publicnode.com https://songbird-api.flare.network https://sonic-rpc.publicnode.com https://starknet-mainnet.drpc.org https://starknet.drpc.org https://starkscan.co https://taiko-rpc.publicnode.com https://telos.drpc.org https://unichain-rpc.publicnode.com https://worldchain-mainnet.g.alchemy.com https://xlayerrpc.okx.com https://xrplcluster.com https://zetachain-evm.blockpi.network https://zetachain-mainnet.g.allthatnode.com https://zksync.drpc.org https://zora.drpc.org https://etc.blockscout.com https://explorer.fuse.io https://explorer.hemi.xyz https://explorer.mode.network https://explorer.roninchain.com https://explorer.syscoin.org https://flare-explorer.flare.network https://pacific-explorer.manta.network https://songbird-explorer.flare.network https://zetascan.com https://api.scan.pulsechain.com https://ethereum-sepolia-rpc.publicnode.com https://eth-sepolia.blockscout.com https://11155111.rpc.thirdweb.com https://nile.trongrid.io https://api.nileex.io https://testnet.toncenter.com https://api.avax-test.network https://api.devnet.solana.com https://api.testnet.abs.xyz https://arbitrum-sepolia-rpc.publicnode.com https://babel-api.testnet.iotex.io https://base-sepolia-rpc.publicnode.com https://bepolia.rpc.berachain.com https://bsc-testnet-rpc.publicnode.com https://core-testnet.drpc.org https://coston-api.flare.network https://coston2-api.flare.network https://curtis.rpc.caldera.xyz https://data-seed-prebsc-1-s1.bnbchain.org:8545 https://eth-rpc-api-testnet.thetatoken.org https://evm-rpc-testnet.sei-apis.com https://evm-t3.cronos.org https://evm.shibuya.astar.network https://evm.testnet.kava.io https://evmtestnet.confluxrpc.com https://forno.celo-sepolia.celo-testnet.org https://gnosis-chiado-rpc.publicnode.com https://linea-sepolia-rpc.publicnode.com https://manta-pacific-sepolia.drpc.org https://metis-sepolia-rpc.publicnode.com https://monad-testnet.drpc.org https://opbnb-testnet-rpc.bnbchain.org https://opbnb-testnet-rpc.publicnode.com https://optimism-sepolia-rpc.publicnode.com https://pacific-rpc.sepolia-testnet.manta.network https://polygon-amoy-bor-rpc.publicnode.com https://polygon-amoy.drpc.org https://public-node.testnet.rsk.co https://rpc-gel-sepolia.inkonchain.com https://rpc.apothem.network https://rpc.chiadochain.net https://rpc.fusespark.io https://rpc.hyperliquid-testnet.xyz https://rpc.minato.soneium.org https://rpc.mordor.etccooperative.org https://rpc.sepolia.linea.build https://rpc.sepolia.mantle.xyz https://rpc.tanenbaum.io https://rpc.testnet.frax.com https://rpc.testnet.immutable.com https://rpc.testnet.soniclabs.com https://rpc.testnet.telos.net https://rpc.v4.testnet.pulsechain.com https://saigon-testnet.roninchain.com https://sepolia-rollup.arbitrum.io https://sepolia.base.org https://sepolia.era.zksync.dev https://sepolia.mode.network https://sepolia.optimism.io https://sepolia.rpc.zora.energy https://sepolia.unichain.org https://spicy-rpc.chiliz.com https://testnet-rpc.monad.xyz https://testnet.aurora.dev https://testnet.evm.nodes.onflow.org https://testnet.rpc.hemi.network https://testrpc.xlayer.tech https://unichain-sepolia-rpc.publicnode.com https://worldchain-sepolia.drpc.org https://tokens.1inch.io https://tokens.pancakeswap.finance https://tokens.uniswap.org https://copenapi.bgwapi.io https://raw.githubusercontent.com";
 describe('T47 security headers', () => {
   it('CSP allows same-origin scripts plus WASM compilation only', () => {
     const scriptSrc = CONTENT_SECURITY_POLICY.split(';')
@@ -64,7 +65,7 @@ describe('T47 security headers', () => {
     expect(CONTENT_SECURITY_POLICY_META).toContain(FRAME_BUSTER_SCRIPT_SHA256);
   });
 
-  it('CSP blocks plugins, base hijack and framing; connect-src allows only the two hundred and thirteen pinned provider origins plus the six TEMPORARY devnet origins', () => {    expect(CONTENT_SECURITY_POLICY).toContain("object-src 'none'");
+  it('CSP blocks plugins, base hijack and framing; connect-src allows only the two hundred and thirteen pinned provider origins plus the sixty-nine TEMPORARY devnet origins', () => {    expect(CONTENT_SECURITY_POLICY).toContain("object-src 'none'");
     expect(CONTENT_SECURITY_POLICY).toContain("base-uri 'self'");
     expect(CONTENT_SECURITY_POLICY).toContain("frame-ancestors 'none'");
     expect(CONTENT_SECURITY_POLICY).toContain(EXPECTED_CONNECT_SRC);
@@ -76,14 +77,14 @@ describe('T47 security headers', () => {
     expect(connectSrc).toBe(EXPECTED_CONNECT_SRC);
     // DA-149: counting rule, stated once — "origins" below means
     // remote origins, excluding 'self'; the wss origin counts as one.
-    // Exactly two hundred and twenty-three https: OCCURRENCES in the whole
+    // Exactly two hundred and eighty-six https: OCCURRENCES in the whole
     // policy: the five img-src token-icon origins (Lane A, 2026-11-24
-    // — see below) plus the two hundred and eighteen https connect-src
+    // — see below) plus the two hundred and eighty-one https connect-src
     // origins. Three hosts appear in both directives
     // (raw.githubusercontent.com, tokens.1inch.io,
     // tokens.pancakeswap.finance), so the UNIQUE https total is two
-    // hundred and twenty. The connect-src origins number two hundred
-    // and nineteen in total — the STON.fi origin is wss, not https:
+    // hundred and eighty-three. The connect-src origins number two hundred
+    // and eighty-two in total — the STON.fi origin is wss, not https:
     // mempool.space (BTC), ethereum-rpc.publicnode.com (ETH RPC)
     // + eth.blockscout.com (ETH history), api.trongrid.io (TRX),
     // toncenter.com (TON), api.coingecko.com (CoinGecko price feed) +
@@ -152,14 +153,19 @@ describe('T47 security headers', () => {
     // Plus the two Lane F custom-RPC origins (FIX-ALL, 2026-11-24):
     // Flashbots https://rpc.flashbots.net and dRPC
     // https://eth.drpc.org — the one-tap suggestions on the Networks
-    // screen, both verified live (eth_chainId 0x1 + live block tip).    // Plus the six TEMPORARY devnet origins (Lane D,
+    // screen, both verified live (eth_chainId 0x1 + live block tip).    // Plus the sixty-nine TEMPORARY devnet origins (Lane D,
     // 2026-11-22: without them every devnet fetch is refused by the
     // browser — the devnet endpoints are separate origins from mainnet).
     // Lane T2 (G-2, 2026-11-28) adds the sixth: Sepolia thirdweb RPC
     // https://11155111.rpc.thirdweb.com (viem’s Sepolia default; the
     // devnet client passes an explicit publicnode transport today, so
     // no runtime path uses the default — the pin is belt-and-braces
-    // for the devnet mode).
+    // for the devnet mode). Devnet-chains programme (2026-12-08) adds
+    // sixty-three more: the primary + fallback testnet RPC of each of
+    // the 51 new EVM testnets plus Solana devnet — caught live, when
+    // every new devnet balance showed "Could not load balance" in the
+    // browser while curl returned 200 (the mainnet-registry drift
+    // guard did not see devnet configs; it guards them now).
     // Devnet is TEMPORARY: the removal checklist in docs/DECISIONS.md
     // reverts this test and security-headers.ts to the two hundred and
     // thirteen mainnet origins (two hundred and twelve https plus the
@@ -407,6 +413,69 @@ describe('T47 security headers', () => {
       'https://nile.trongrid.io',
       'https://api.nileex.io',
       'https://testnet.toncenter.com',
+      'https://api.avax-test.network',
+      'https://api.devnet.solana.com',
+      'https://api.testnet.abs.xyz',
+      'https://arbitrum-sepolia-rpc.publicnode.com',
+      'https://babel-api.testnet.iotex.io',
+      'https://base-sepolia-rpc.publicnode.com',
+      'https://bepolia.rpc.berachain.com',
+      'https://bsc-testnet-rpc.publicnode.com',
+      'https://core-testnet.drpc.org',
+      'https://coston-api.flare.network',
+      'https://coston2-api.flare.network',
+      'https://curtis.rpc.caldera.xyz',
+      'https://data-seed-prebsc-1-s1.bnbchain.org:8545',
+      'https://eth-rpc-api-testnet.thetatoken.org',
+      'https://evm-rpc-testnet.sei-apis.com',
+      'https://evm-t3.cronos.org',
+      'https://evm.shibuya.astar.network',
+      'https://evm.testnet.kava.io',
+      'https://evmtestnet.confluxrpc.com',
+      'https://forno.celo-sepolia.celo-testnet.org',
+      'https://gnosis-chiado-rpc.publicnode.com',
+      'https://linea-sepolia-rpc.publicnode.com',
+      'https://manta-pacific-sepolia.drpc.org',
+      'https://metis-sepolia-rpc.publicnode.com',
+      'https://monad-testnet.drpc.org',
+      'https://opbnb-testnet-rpc.bnbchain.org',
+      'https://opbnb-testnet-rpc.publicnode.com',
+      'https://optimism-sepolia-rpc.publicnode.com',
+      'https://pacific-rpc.sepolia-testnet.manta.network',
+      'https://polygon-amoy-bor-rpc.publicnode.com',
+      'https://polygon-amoy.drpc.org',
+      'https://public-node.testnet.rsk.co',
+      'https://rpc-gel-sepolia.inkonchain.com',
+      'https://rpc.apothem.network',
+      'https://rpc.chiadochain.net',
+      'https://rpc.fusespark.io',
+      'https://rpc.hyperliquid-testnet.xyz',
+      'https://rpc.minato.soneium.org',
+      'https://rpc.mordor.etccooperative.org',
+      'https://rpc.sepolia.linea.build',
+      'https://rpc.sepolia.mantle.xyz',
+      'https://rpc.tanenbaum.io',
+      'https://rpc.testnet.frax.com',
+      'https://rpc.testnet.immutable.com',
+      'https://rpc.testnet.soniclabs.com',
+      'https://rpc.testnet.telos.net',
+      'https://rpc.v4.testnet.pulsechain.com',
+      'https://saigon-testnet.roninchain.com',
+      'https://sepolia-rollup.arbitrum.io',
+      'https://sepolia.base.org',
+      'https://sepolia.era.zksync.dev',
+      'https://sepolia.mode.network',
+      'https://sepolia.optimism.io',
+      'https://sepolia.rpc.zora.energy',
+      'https://sepolia.unichain.org',
+      'https://spicy-rpc.chiliz.com',
+      'https://testnet-rpc.monad.xyz',
+      'https://testnet.aurora.dev',
+      'https://testnet.evm.nodes.onflow.org',
+      'https://testnet.rpc.hemi.network',
+      'https://testrpc.xlayer.tech',
+      'https://unichain-sepolia-rpc.publicnode.com',
+      'https://worldchain-sepolia.drpc.org',
       // Lane A connect-src trusted-list origins.
       'https://tokens.1inch.io',
       'https://tokens.pancakeswap.finance',
@@ -468,6 +537,29 @@ describe('T47 security headers', () => {
       const apiBase = chain.historyApiBase ?? chain.historyExplorerBase;
       if (apiBase !== undefined) {
         origins.add(new URL(apiBase).origin);
+      }
+    }
+    // Devnet-chains programme (2026-12-08): the devnet configs' RPC
+    // origins must be pinned too — a chain added to devnet without a
+    // matching CSP entry is dead in the browser (caught live: every new
+    // devnet balance showed "Could not load balance" while curl from
+    // the same machine returned 200). The mainnet registry guard above
+    // does not see devnet configs.
+    for (const config of Object.values(DEVNET_CHAIN_CONFIGS)) {
+      // rpcUrl is optional: BTC testnet4 and TON testnet read via
+      // apiBaseUrl only. fallbackApiBaseUrl is Nile's keyless fallback.
+      if (config.rpcUrl !== undefined) {
+        origins.add(new URL(config.rpcUrl).origin);
+      }
+      if (config.fallbackRpcUrl !== undefined) {
+        origins.add(new URL(config.fallbackRpcUrl).origin);
+      }
+      origins.add(new URL(config.apiBaseUrl).origin);
+      if (config.fallbackApiBaseUrl !== undefined) {
+        origins.add(new URL(config.fallbackApiBaseUrl).origin);
+      }
+      if (config.historyBaseUrl !== undefined) {
+        origins.add(new URL(config.historyBaseUrl).origin);
       }
     }
     for (const origin of [...origins].sort()) {

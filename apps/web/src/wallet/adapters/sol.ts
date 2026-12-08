@@ -178,6 +178,15 @@ interface SolanaAdapterOverrides {
   rpcUrls?: EndpointList;
   /** Injectable transport; defaults to the single-attempt HTTP transport. */
   transport?: FetchTransport;
+  /**
+   * Devnet overrides (temporary devnet mode): the CAIP-2 network id,
+   * the genesis hash the identity check pins, and the explorer base
+   * for history links. Unset, the adapter is the mainnet adapter
+   * exactly as before — a devnet RPC is refused by the genesis pin.
+   */
+  networkId?: string;
+  expectedGenesisHash?: string;
+  explorerBaseUrl?: string;
 }
 
 
@@ -356,7 +365,14 @@ function solTx(
   address: string,
   signature: string,
   signatureBlockTime: number,
+  networkId: string,
+  explorerBaseUrl: string,
 ): AdapterTx | null {
+  // A devnet signature only resolves on the explorer with
+  // ?cluster=devnet; a mainnet signature needs no suffix.
+  const explorerSuffix =
+    networkId === NETWORK_ID ? '' : '?cluster=devnet';
+  const explorerUrl = `${explorerBaseUrl}/tx/${signature}${explorerSuffix}`;
   if (!isRecord(raw) || isRecord(raw['error'])) return null;
   const result = isRecord(raw['result']) ? raw['result'] : null;
   if (result === null) return null;
@@ -401,20 +417,20 @@ function solTx(
     return {
       hash: signature,
       chain: 'sol',
-      networkId: NETWORK_ID,
+      networkId,
       direction: tokenLeg.direction,
       amountBaseUnits: tokenLeg.amountBaseUnits,
       token: tokenLeg.token,
       counterparty: tokenLeg.counterparty,
       timestamp: Number.isFinite(blockTime) ? blockTime * 1000 : null,
       status: failed ? 'failed' : 'confirmed',
-      explorerUrl: `https://explorer.solana.com/tx/${signature}`,
+      explorerUrl,
     };
   }
   return {
     hash: signature,
     chain: 'sol',
-    networkId: NETWORK_ID,
+    networkId,
     direction: delta > 0n ? 'in' : delta < 0n ? 'out' : 'self',
     amountBaseUnits: (delta < 0n ? -delta : delta).toString(),
     counterparty: counterpartyForNativeDelta(
@@ -426,7 +442,7 @@ function solTx(
     ),
     timestamp: Number.isFinite(blockTime) ? blockTime * 1000 : null,
     status: failed ? 'failed' : 'confirmed',
-    explorerUrl: `https://explorer.solana.com/tx/${signature}`,
+    explorerUrl,
   };
 }
 
@@ -436,6 +452,16 @@ export function createSolanaAdapter(
   const baseUrl = overrides.baseUrl ?? PRIMARY_URL;
   const fallbackUrl = overrides.fallbackUrl ?? FALLBACK_URL;
   const transport = overrides.transport ?? httpFetchTransport;
+  // Devnet overrides: unset means the mainnet adapter exactly as
+  // before. A devnet registration passes all three, so the identity
+  // check pins the devnet genesis hash and history links point at the
+  // devnet explorer.
+  const networkId = overrides.networkId ?? NETWORK_ID;
+  const expectedGenesisHash =
+    overrides.expectedGenesisHash ?? MAINNET_GENESIS_HASH;
+  const explorerBaseUrl =
+    overrides.explorerBaseUrl ?? 'https://explorer.solana.com';
+  const networkLabel = overrides.networkId === undefined ? 'mainnet' : 'devnet';
   const post = (url: string, method: string, params: unknown[]): Promise<unknown> =>
     transport.request(url, {
       method: 'POST',
@@ -486,7 +512,7 @@ export function createSolanaAdapter(
     );
   let identityChecked = false;
 
-  const requireMainnet = async (): Promise<AdapterResult<never> | null> => {
+  const requireNetwork = async (): Promise<AdapterResult<never> | null> => {
     if (identityChecked) return null;
     let raw: unknown;
     try {
@@ -501,18 +527,20 @@ export function createSolanaAdapter(
           : 'Solana getHealth did not return ok.';
       return { status: 'error', reason: `Network identity check failed: ${message}` };
     }
-    // Lane B L5: getHealth alone does not prove mainnet — a devnet
-    // RPC answers 'ok' too. Pin the mainnet genesis hash, as BTC/LTC
-    // pin theirs: a misconfigured RPC pointing at devnet is refused.
+    // Lane B L5: getHealth alone does not prove the network — a
+    // devnet RPC answers 'ok' too. Pin the expected genesis hash, as
+    // BTC/LTC pin theirs: a misconfigured RPC pointing at another
+    // network is refused. Mainnet is the default; a devnet
+    // registration passes its own hash via expectedGenesisHash.
     try {
       ({ raw } = await rpc('getGenesisHash', [], 'sol.identity'));
     } catch (error: unknown) {
       return toAdapterError(error);
     }
-    if (!isRecord(raw) || raw['result'] !== MAINNET_GENESIS_HASH) {
+    if (!isRecord(raw) || raw['result'] !== expectedGenesisHash) {
       return {
         status: 'error',
-        reason: 'Network identity check failed: Solana genesis hash is not mainnet.',
+        reason: `Network identity check failed: Solana genesis hash is not ${networkLabel}.`,
       };
     }
     identityChecked = true;
@@ -528,7 +556,7 @@ export function createSolanaAdapter(
     if (!isSolanaAddress(address)) {
       return { status: 'error', reason: 'Invalid Solana address' };
     }
-    return requireMainnet();
+    return requireNetwork();
   };
 
   const rpcErrorMessage = (raw: unknown): string | null => {
@@ -585,7 +613,7 @@ export function createSolanaAdapter(
       data: {
         chain: 'sol',
         address,
-        networkId: NETWORK_ID,
+        networkId,
         valueBaseUnits,
         decimals: DECIMALS,
         source,
@@ -655,7 +683,7 @@ export function createSolanaAdapter(
           } catch {
             return null;
           }
-          return solTx(txRaw, address, signature, blockTime);
+          return solTx(txRaw, address, signature, blockTime, networkId, explorerBaseUrl);
         }),
       );
       for (const tx of parsed) {
@@ -677,7 +705,7 @@ export function createSolanaAdapter(
       status: 'ok',
       data: {
         chain: 'sol',
-        networkId: NETWORK_ID,
+        networkId,
         feeBaseUnits: String(SOL_LAMPORTS_PER_SIGNATURE),
         unit: 'lamports',
         note: 'Base fee of 5,000 lamports for one signature; no priority fee is added.',
@@ -728,7 +756,7 @@ export function createSolanaAdapter(
 
   return {
     chain: 'sol',
-    networkId: NETWORK_ID,
+    networkId,
     getBalance,
     getHistory,
     estimateFee,

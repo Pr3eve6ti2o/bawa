@@ -212,14 +212,14 @@ describe('solana adapter — balance', () => {
   });
 
   // Lane B L5: a devnet RPC answering getHealth 'ok' is refused by
-  // the genesis pin (devnet genesis hash, well-known).
+  // the genesis pin (live devnet genesis hash, probed 2026-12-08).
   it('refuses a devnet RPC whose genesis hash is not mainnet', async () => {
     const transport = solTransport({
       getHealth: { jsonrpc: '2.0', id: 2, result: 'ok' },
       getGenesisHash: {
         jsonrpc: '2.0',
         id: 2,
-        result: 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZMiD',
+        result: 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG',
       },
       getBalance: {
         jsonrpc: '2.0',
@@ -346,6 +346,96 @@ describe('solana adapter — balance', () => {
     const adapter = createSolanaAdapter({ transport: { request } });
     const result = await adapter.getBalance(ADDRESS);
     expect(result.status).toBe('error');
+  });
+});
+
+describe('solana adapter — devnet overrides (2026-12-08 extension)', () => {
+  // Live devnet genesis hash, probed on api.devnet.solana.com
+  // 2026-12-08. The network id is its first 32 chars — the same
+  // convention as mainnet.
+  const DEVNET_GENESIS = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
+  const DEVNET_NETWORK_ID = 'solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1';
+
+  it('accepts the devnet genesis hash and reports the devnet network id', async () => {
+    const transport = solTransport({
+      getHealth: { jsonrpc: '2.0', id: 2, result: 'ok' },
+      getGenesisHash: { jsonrpc: '2.0', id: 2, result: DEVNET_GENESIS },
+      getBalance: { jsonrpc: '2.0', id: 1, result: { context: { slot: 1 }, value: 123456789 } },
+    });
+    const adapter = createSolanaAdapter({
+      transport,
+      networkId: DEVNET_NETWORK_ID,
+      expectedGenesisHash: DEVNET_GENESIS,
+      explorerBaseUrl: 'https://explorer.solana.com',
+    });
+    expect(adapter.networkId).toBe(DEVNET_NETWORK_ID);
+    const result = await adapter.getBalance(ADDRESS);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.data.networkId).toBe(DEVNET_NETWORK_ID);
+      expect(result.data.valueBaseUnits).toBe('123456789');
+    }
+  });
+
+  it('refuses a mainnet RPC when the devnet hash is pinned', async () => {
+    const transport = solTransport({
+      getHealth: { jsonrpc: '2.0', id: 2, result: 'ok' },
+      getGenesisHash: { jsonrpc: '2.0', id: 2, result: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d' },
+      getBalance: { jsonrpc: '2.0', id: 1, result: { context: { slot: 1 }, value: 1 } },
+    });
+    const adapter = createSolanaAdapter({
+      transport,
+      networkId: DEVNET_NETWORK_ID,
+      expectedGenesisHash: DEVNET_GENESIS,
+    });
+    const result = await adapter.getBalance(ADDRESS);
+    expect(result.status).toBe('error');
+    if (result.status === 'error') {
+      expect(result.reason).toContain('genesis hash is not devnet');
+    }
+  });
+
+  it('history links point at the devnet explorer', async () => {
+    const SIG = 'sig-devnet-1111111111111111111111111111111111111111111111111111111';
+    const transport = solTransport({
+      getHealth: { jsonrpc: '2.0', id: 2, result: 'ok' },
+      getGenesisHash: { jsonrpc: '2.0', id: 2, result: DEVNET_GENESIS },
+      getSignaturesForAddress: {
+        jsonrpc: '2.0',
+        id: 1,
+        result: [{ signature: SIG, slot: 100, blockTime: 1795392000, confirmationStatus: 'finalized', err: null }],
+      },
+      getTransaction: {
+        [SIG]: {
+          jsonrpc: '2.0',
+          id: 1,
+          result: {
+            blockTime: 1795392000,
+            meta: { err: null, fee: 5000, preBalances: [5000000, 1000000], postBalances: [4995000, 1500000] },
+            transaction: {
+              message: {
+                accountKeys: [{ pubkey: 'Other111111111111111111111111111111111111' }, { pubkey: ADDRESS }],
+              },
+            },
+          },
+        },
+      },
+    });
+    const adapter = createSolanaAdapter({
+      transport,
+      networkId: DEVNET_NETWORK_ID,
+      expectedGenesisHash: DEVNET_GENESIS,
+      explorerBaseUrl: 'https://explorer.solana.com',
+    });
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0]?.explorerUrl).toBe(
+        `https://explorer.solana.com/tx/${SIG}?cluster=devnet`,
+      );
+      expect(result.data[0]?.networkId).toBe(DEVNET_NETWORK_ID);
+    }
   });
 });
 

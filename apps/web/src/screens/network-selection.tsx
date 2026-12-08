@@ -192,7 +192,7 @@ export function NetworkSelectionScreen() {
           {devnetEnabled
             // C-20: a mode is switched off, not removed — same
             // wording as the devnet card.
-            ? "Devnet on — BTC, ETH (Sepolia), TRON (Nile) and TON testnets only; other chains have no testnet here. Switch it off anytime."
+            ? "Devnet on — 56 test networks with live balances and receive. Sending works on BTC, ETH (Sepolia), TRON (Nile) and TON testnet only. Switch it off anytime."
             : "Mainnet by default. Disabled chains hide from Assets."}
         </p>
         <p className="text-sm text-muted-foreground">

@@ -317,15 +317,67 @@ describe('devnet adapters (temporary devnet mode)', () => {
     );
   });
 
-  it('devnet registry: registers four devnet adapters and leaves the mainnet registry untouched', () => {
+  it('devnet registry: registers all 56 devnet adapters and leaves the mainnet registry untouched', () => {
     registerAllAdapters();
     const mainnetBefore = registeredChains().sort();
     registerDevnetAdapters();
     expect(registeredDevnetChains().sort()).toEqual([
+      'abstract',
+      'apechain',
+      'arb',
+      'astar',
+      'aurora',
+      'avax',
+      'base',
+      'berachain',
+      'bsc',
       'btc',
+      'celo',
+      'chiliz',
+      'conflux',
+      'core',
+      'cronos',
+      'etc',
       'eth',
+      'flare',
+      'flowevm',
+      'fraxtal',
+      'fuse',
+      'gnosis',
+      'hemi',
+      'hyperevm',
+      'immutable',
+      'ink',
+      'iotex',
+      'kava',
+      'linea',
+      'manta',
+      'mantle',
+      'matic',
+      'metis',
+      'mode',
+      'monad',
+      'op',
+      'opbnb',
+      'pulsechain',
+      'ronin',
+      'rootstock',
+      'sei',
+      'sol',
+      'soneium',
+      'songbird',
+      'sonic',
+      'syscoin',
+      'telos',
+      'theta',
       'ton',
       'trx',
+      'unichain',
+      'worldchain',
+      'xdc',
+      'xlayer',
+      'zksync',
+      'zora',
     ]);
     expect(registeredChains().sort()).toEqual(mainnetBefore);
     for (const chain of ['btc', 'eth', 'trx', 'ton'] as const) {
@@ -343,6 +395,44 @@ describe('devnet adapters (temporary devnet mode)', () => {
     expect(getDevnetAdapter('eth')?.networkId).toBe('eip155:11155111');
     expect(getDevnetAdapter('trx')?.networkId).toBe('tron:nile');
     expect(getDevnetAdapter('ton')?.networkId).toBe('ton:-3');
+  });
+
+  it('extension EVM adapters point at their testnet, never mainnet', () => {
+    registerDevnetAdapters();
+    for (const chain of ['bsc', 'base', 'arb', 'matic', 'ronin'] as const) {
+      const mainnet = getAdapter(chain);
+      const devnet = getDevnetAdapter(chain);
+      expect(devnet).toBeDefined();
+      expect(devnet?.networkId).toBe(
+        DEVNET_CHAIN_CONFIGS[chain].networkId,
+      );
+      expect(devnet?.networkId).not.toBe(mainnet?.networkId);
+    }
+    // Solana devnet: the devnet genesis hash as the network id.
+    expect(getDevnetAdapter('sol')?.networkId).toBe(
+      'solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1',
+    );
+    expect(getDevnetAdapter('sol')?.networkId).not.toBe(
+      getAdapter('sol')?.networkId,
+    );
+  });
+
+  it('extension EVM chains cannot broadcast in devnet (exception E1 covers the four originals only)', async () => {
+    registerDevnetAdapters();
+    for (const chain of ['bsc', 'base'] as const) {
+      const devnet = getDevnetAdapter(chain);
+      expect(devnet).toBeDefined();
+      await expect(devnet?.broadcast(`0x${'ab'.repeat(100)}`)).rejects.toThrow(
+        /Broadcast is not enabled for this test network/,
+      );
+    }
+    // Solana devnet broadcast stays disabled by construction (the
+    // adapter's broadcast is the shared disabled stub).
+    const sol = getDevnetAdapter('sol');
+    expect(sol).toBeDefined();
+    await expect(sol?.broadcast(`0x${'ab'.repeat(100)}`)).rejects.toThrow(
+      BROADCAST_DISABLED_MESSAGE,
+    );
   });
 
   it('mainnet adapters still throw on broadcast and still reject testnet addresses', async () => {

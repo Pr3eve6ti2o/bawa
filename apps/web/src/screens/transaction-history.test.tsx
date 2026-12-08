@@ -430,29 +430,26 @@ describe('transaction history screen', () => {
   });
 
   it('does not name chains without a devnet adapter as failed in devnet mode (S9-F03)', async () => {
-    // In devnet mode only the four devnet chains have a history
-    // adapter; every other chain reports 'No history adapter is
-    // available for this chain.' because there is no testnet history
-    // source for it. Those chains were never tried, so the empty
-    // state must not name them as "temporarily unreachable" — it
-    // names the devnet scope honestly instead.
+    // In devnet mode only five chains have a testnet history source
+    // (BTC, ETH Sepolia, TRON Nile, TON, SOL devnet); a chain with
+    // no devnet adapter at all — Litecoin here, which has mainnet
+    // history but no devnet adapter — reports 'No history adapter
+    // is available for this chain.' because there is no testnet
+    // history source for it. Those chains were never tried, so the
+    // empty state must not name them as "temporarily unreachable" —
+    // it names the devnet scope honestly instead.
     vi.mocked(availableFor).mockReturnValue([
       'btc',
       'eth',
       'trx',
       'ton',
       'sol',
-      'matic',
+      'ltc',
     ]);
     setWallet(
       {
         ...perChainEmpty(),
-        sol: {
-          status: 'unavailable',
-          reason: 'No history adapter is available for this chain.',
-          txs: [],
-        },
-        matic: {
+        ltc: {
           status: 'unavailable',
           reason: 'No history adapter is available for this chain.',
           txs: [],
@@ -466,7 +463,7 @@ describe('transaction history screen', () => {
       expect(mounted.div.textContent).toContain('No transactions yet');
       expect(mounted.div.textContent).not.toContain("Couldn't check");
       expect(mounted.div.textContent).toContain(
-        'Devnet test mode — only BTC, ETH (Sepolia), TRON (Nile) and TON have testnet history here',
+        'Devnet test mode — only BTC, ETH (Sepolia), TRON (Nile), TON and SOL have testnet history here',
       );
     } finally {
       await mounted.cleanup();
@@ -484,13 +481,49 @@ describe('transaction history screen', () => {
       'trx',
       'ton',
       'sol',
-      'matic',
+      'ltc',
     ]);
     setWallet(
       {
         ...perChainEmpty(),
-        sol: { status: 'unavailable', reason: 'no-adapter', txs: [] },
-        matic: { status: 'unavailable', reason: 'no-adapter', txs: [] },
+        ltc: { status: 'unavailable', reason: 'no-adapter', txs: [] },
+      },
+      undefined,
+      { devnetEnabled: true },
+    );
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain('No transactions yet');
+      expect(mounted.div.textContent).not.toContain("Couldn't check");
+      expect(mounted.div.textContent).toContain('Devnet test mode');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('does not name devnet chains with no testnet history source as failed (S9-F03 extension)', async () => {
+    // Devnet extension (2026-12-08): the new devnet chains have a
+    // balance adapter but no testnet history source, so their
+    // history reports unavailable with the "not connected" reason —
+    // BNB Smart Chain here. That is by design, not a failure, so
+    // the empty state must not name it "temporarily unreachable".
+    vi.mocked(availableFor).mockReturnValue([
+      'btc',
+      'eth',
+      'trx',
+      'ton',
+      'sol',
+      'bsc',
+    ]);
+    setWallet(
+      {
+        ...perChainEmpty(),
+        bsc: {
+          status: 'unavailable',
+          reason:
+            'History is not connected for BNB Smart Chain yet — no keyless indexer covers this chain, so only the balance shows here.',
+          txs: [],
+        },
       },
       undefined,
       { devnetEnabled: true },

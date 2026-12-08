@@ -47,6 +47,7 @@ import { getAdapter, getAdapterForMode, getDevnetAdapter } from './adapters';
 import {
   chainConfigForDevnetNetwork,
   devnetExplorerTxUrl,
+  isDevnetBroadcastChain,
   isDevnetNetworkId,
 } from './devnet-endpoints';
 import {
@@ -2129,12 +2130,15 @@ export async function broadcastSigned(
 
 /**
  * TEMPORARY devnet broadcast (owner order 2026-11-22). Submits a signed
- * transaction through the devnet adapter ONLY. Three gates, in order:
- * devnet mode must be on, the vault must not have test provenance, and
- * the adapter's network id must be a devnet id. The broadcast itself is
- * never retried here — the adapter owns its own transport. Mainnet
- * broadcast lives in broadcastSigned: this function never
- * touches a mainnet adapter or a mainnet network id.
+ * transaction through the devnet adapter ONLY. Four gates, in order:
+ * devnet mode must be on, the vault must not have test provenance, the
+ * chain must be one of the four E1-covered broadcast chains (exception
+ * E1, CONSTRAINTS.md:69, expires 2027-02-20 — the other 52 devnet
+ * chains have no broadcast cover), and the adapter's network id must
+ * be a devnet id. The broadcast itself is never retried here — the
+ * adapter owns its own transport. Mainnet broadcast lives in
+ * broadcastSigned: this function never touches a mainnet adapter or a
+ * mainnet network id.
  */
 export async function broadcastSignedDevnet(
   chain: ChainId,
@@ -2145,6 +2149,13 @@ export async function broadcastSignedDevnet(
     throw new Error('Devnet broadcast requires devnet mode.');
   }
   assertNotTestAccount();
+  if (!isDevnetBroadcastChain(chain)) {
+    throw new Error(
+      `Refusing to broadcast: ${chain} is not one of the four devnet ` +
+        'broadcast chains (exception E1 covers Bitcoin, Ethereum ' +
+        'Sepolia, TRON Nile and TON testnet only).',
+    );
+  }
   const adapter = getDevnetAdapter(chain);
   if (!adapter) {
     throw new Error(`Devnet adapter unavailable for ${chain}.`);

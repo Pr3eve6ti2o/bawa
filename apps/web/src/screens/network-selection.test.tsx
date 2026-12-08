@@ -479,10 +479,12 @@ describe('NetworkSelectionScreen', () => {
     setWallet([...SUPPORTED_CHAINS], { devnetEnabled: true });
     const mounted = await mountScreen();
     try {
-      // Fix-audit-2 Lane C (L-16): the copy names the four testnets
-      // devnet actually covers instead of overstating it.
+      // Fix-audit-2 Lane C (L-16): the copy names what devnet
+      // actually covers instead of overstating it. Devnet extension
+      // (2026-12-08): 56 test networks with live balances and
+      // receive; sending works on the four broadcast chains only.
       expect(mounted.div.textContent).toContain(
-        'Devnet on — BTC, ETH (Sepolia), TRON (Nile) and TON testnets only; other chains have no testnet here. Switch it off anytime.',
+        'Devnet on — 56 test networks with live balances and receive. Sending works on BTC, ETH (Sepolia), TRON (Nile) and TON testnet only. Switch it off anytime.',
       );
       expect(mounted.div.textContent).not.toContain(
         'Mainnet only. This wallet never connects to a test network.',

@@ -5,6 +5,7 @@ import { CHAINS, resolveRpcEndpoints } from '../chains';
 import type { ChainAdapter } from './types';
 import { httpFetchTransport } from './types';
 import {
+  DEVNET_CHAINS,
   DEVNET_CHAIN_CONFIGS,
   createDevnetBtcBroadcast,
   createDevnetEthBroadcast,
@@ -245,15 +246,27 @@ export function getAdapterForMode(
 }
 
 /**
- * Registers the four devnet adapters. First registration wins, like
+ * Registers the devnet adapters. First registration wins, like
  * the mainnet registry. The Sepolia viem client is built here so the
  * factory and the devnet broadcast share one client.
+ *
+ * The four original chains (BTC, ETH Sepolia, TRX, TON) keep their
+ * broadcast: exception E1 covers devnet broadcast for those four
+ * only. The 2026-12-08 extension chains (51 EVM testnets + Solana
+ * devnet) get balances, history where the adapter serves it from the
+ * testnet RPC, and receive — but NO broadcast: their EVM adapters
+ * carry a throwing broadcast, the SOL adapter's broadcast is disabled
+ * by construction, and broadcastSignedDevnet refuses any chain
+ * outside DEVNET_BROADCAST_CHAINS. No testnet history base is wired
+ * for the new chains (none verified), so their history stays
+ * unavailable until a per-chain testnet indexer is verified.
  */
 export function registerDevnetAdapters(): void {
   const btc = DEVNET_CHAIN_CONFIGS.btc;
   const eth = DEVNET_CHAIN_CONFIGS.eth;
   const trx = DEVNET_CHAIN_CONFIGS.trx;
   const ton = DEVNET_CHAIN_CONFIGS.ton;
+  const sol = DEVNET_CHAIN_CONFIGS.sol;
 
   if (!eth.rpcUrl) {
     throw new Error('Sepolia RPC URL missing.');
@@ -300,6 +313,78 @@ export function registerDevnetAdapters(): void {
       broadcast: createDevnetTonBroadcast(httpFetchTransport, ton.apiBaseUrl),
     }),
   ];
+
+  // EVM testnets (2026-12-08 extension): the generic EVM adapter
+  // pointed at each chain's verified testnet RPC. Balances come from
+  // the testnet RPC; history is NOT wired (no testnet indexer
+  // verified — the adapter reports it unavailable, never mainnet
+  // history); broadcast is a throwing stub (E1 covers the four
+  // original chains only — see DEVNET_BROADCAST_CHAINS).
+  for (const chain of DEVNET_CHAINS) {
+    if (
+      chain === 'btc' ||
+      chain === 'eth' ||
+      chain === 'trx' ||
+      chain === 'ton' ||
+      chain === 'sol'
+    ) {
+      continue;
+    }
+    const config = DEVNET_CHAIN_CONFIGS[chain];
+    if (config.rpcUrl === undefined || config.evmChainId === undefined) {
+      throw new Error(`Devnet configuration incomplete for chain: ${chain}.`);
+    }
+    const rpcUrls = [
+      config.rpcUrl,
+      ...(config.fallbackRpcUrl !== undefined
+        ? [config.fallbackRpcUrl]
+        : []),
+    ];
+    created.push(
+      createEvmAdapter(
+        {
+          chain,
+          networkId: config.networkId,
+          rpcUrl: config.rpcUrl,
+          evmChainId: config.evmChainId,
+          chainName: config.displayName,
+          nativeSymbol: config.symbol,
+          source: config.rpcUrl.includes('publicnode.com')
+            ? 'publicnode'
+            : new URL(config.rpcUrl).hostname,
+          // No historyBaseUrl: no testnet indexer verified. The
+          // adapter reports history unavailable for these chains.
+        },
+        {
+          rpcUrls,
+          broadcast: async (): Promise<never> => {
+            throw new Error(
+              'Broadcast is not enabled for this test network: ' +
+                'exception E1 covers devnet broadcast for Bitcoin, ' +
+                'Ethereum Sepolia, TRON Nile and TON testnet only.',
+            );
+          },
+        },
+      ),
+    );
+  }
+
+  // Solana devnet: the mainnet adapter pointed at the devnet RPC,
+  // with the devnet genesis hash pinned (the mainnet pin would refuse
+  // it) and devnet explorer links. Broadcast stays disabled — the
+  // adapter's broadcast is a disabled stub by construction.
+  if (sol.genesisHash === undefined) {
+    throw new Error('Solana devnet genesis hash missing.');
+  }
+  created.push(
+    createSolanaAdapter({
+      baseUrl: sol.apiBaseUrl,
+      rpcUrls: [sol.apiBaseUrl],
+      networkId: sol.networkId,
+      expectedGenesisHash: sol.genesisHash,
+      explorerBaseUrl: 'https://explorer.solana.com',
+    }),
+  );
 
   for (const adapter of created) {
     if (!devnetAdapters.has(adapter.chain)) {

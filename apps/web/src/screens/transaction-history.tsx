@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { HISTORY_MAX_LIMIT, HISTORY_PAGE_SIZE, humanReasonMessage, useWallet } from '../state/wallet-context';
 import type { HistoryState } from '../state/wallet-context';
 import { availableFor, chainConfig } from '../wallet/chains';
+import { isHistoryNotConnectedReason } from '../wallet/adapters/evm';
 import { isEvmChain } from '../engine/watch-only-families';
 import type { ChainId } from '../engine/boundary';
 import type { DerivedAddress, WatchOnlyWallet } from '@bawa/contracts';
@@ -424,21 +425,25 @@ export function TransactionHistoryScreen() {
       (source[chain]?.status === 'unavailable' ||
         source[chain]?.status === 'error') &&
       source[chain]?.reason !== 'no-address' &&
-      // S9-F03 (devnet, 2026-12-04): in devnet mode only the four
-      // devnet chains have a history adapter — every other chain
-      // reports no adapter, as 'no-adapter' on the vault path
-      // (refreshHistory in wallet-context) and 'No history adapter
-      // is available for this chain.' on the direct/tracker path,
-      // because there is no testnet history source for it. That
-      // chain was never tried, so it must not be named as
-      // "temporarily unreachable" — the same rule as 'no-address'
-      // above. Gated on devnet mode so mainnet behaviour is
-      // byte-identical.
+      // S9-F03 (devnet, 2026-12-04): in devnet mode only five chains
+      // have a testnet history source — BTC, ETH (Sepolia), TRON
+      // (Nile), TON and SOL (devnet RPC). Every other chain reports
+      // no adapter, as 'no-adapter' on the vault path (refreshHistory
+      // in wallet-context) and 'No history adapter is available for
+      // this chain.' on the direct/tracker path, because there is no
+      // testnet history source for it — or, since the 2026-12-08
+      // devnet extension, a balance adapter with no testnet history
+      // source (isHistoryNotConnectedReason: the "not connected" /
+      // keyed-setup reasons). That chain was never tried, so it must
+      // not be named as "temporarily unreachable" — the same rule as
+      // 'no-address' above. Gated on devnet mode so mainnet
+      // behaviour is byte-identical.
       !(
         devnetEnabled === true &&
         (source[chain]?.reason === 'no-adapter' ||
           source[chain]?.reason ===
-            'No history adapter is available for this chain.')
+            'No history adapter is available for this chain.' ||
+          isHistoryNotConnectedReason(source[chain]?.reason))
       ),
   );
   // Deep Audit 2 (C-F4): the distinct failure reasons, for the
@@ -728,7 +733,7 @@ export function TransactionHistoryScreen() {
                 {devnetEnabled === true && (
                   <p className="text-sm text-panel-text-muted">
                     Devnet test mode — only BTC, ETH (Sepolia), TRON
-                    (Nile) and TON have testnet history here; other
+                    (Nile), TON and SOL have testnet history here; other
                     chains aren&apos;t checked.
                   </p>
                 )}

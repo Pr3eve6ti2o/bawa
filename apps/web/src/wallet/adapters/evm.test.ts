@@ -3,6 +3,7 @@ import type { PublicClient } from 'viem';
 import {
   clearPinnedEndpoint,
   createEvmAdapter,
+  isHistoryNotConnectedReason,
   parseBlockscoutV2TokenTransfers,
   parseBlockscoutV2TxList,
   type EvmAdapterConfig,
@@ -103,6 +104,31 @@ describe('evm adapter — balance', () => {
     });
     const result = await adapter.getBalance(ADDRESS);
     expect(result).toEqual({ status: 'error', reason: 'boom' });
+  });
+});
+
+describe('isHistoryNotConnectedReason (devnet extension, 2026-12-08)', () => {
+  it('recognises the keyless "not connected" reason', () => {
+    expect(
+      isHistoryNotConnectedReason(
+        'History is not connected for BNB Smart Chain yet — no keyless indexer covers this chain, so only the balance shows here.',
+      ),
+    ).toBe(true);
+  });
+
+  it('recognises the keyed BSC / Base setup reasons', () => {
+    expect(isHistoryNotConnectedReason(NODEREAL_NOT_CONFIGURED_REASON)).toBe(true);
+    expect(isHistoryNotConnectedReason(ANKR_NOT_CONFIGURED_REASON)).toBe(true);
+  });
+
+  it('rejects real failures and missing reasons', () => {
+    expect(isHistoryNotConnectedReason(undefined)).toBe(false);
+    expect(isHistoryNotConnectedReason('no-adapter')).toBe(false);
+    expect(
+      isHistoryNotConnectedReason(
+        'History could not be loaded for BNB Smart Chain right now — its indexer did not answer, so only the balance shows here.',
+      ),
+    ).toBe(false);
   });
 });
 

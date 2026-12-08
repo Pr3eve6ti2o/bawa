@@ -1864,9 +1864,35 @@ it reads **Mainnet** or **Devnet** and switches mode on tap, so the
 mode is always visible wherever the header is, including when a
 screen is empty or the vault is locked.
 
-In devnet the wallet serves four chains — Bitcoin, Ethereum (Sepolia),
-TRON (Nile), and TON (testnet) — through the devnet adapters
-(`wallet/devnet.ts`, `wallet/devnet-endpoints.ts`). Token history in
+In devnet the wallet serves 56 test networks (devnet extension,
+2026-12-08) — Bitcoin testnet4, Ethereum Sepolia, TRON Nile, TON
+testnet, Solana devnet, and 51 EVM testnets — through the devnet
+adapters (`wallet/devnet.ts`, `wallet/devnet-endpoints.ts`). Every
+endpoint was verified reachable live before wiring (chain ID / block
+number / slot); the full set — chain name, testnet name, chain ID and
+RPC endpoint per chain — is the single source of truth in
+`wallet/devnet-endpoints.ts` (`DEVNET_CHAIN_CONFIGS`), not duplicated
+here. Balances are live on all 56. Every devnet RPC origin is also pinned in the browser Content Security Policy (`app/security-headers.ts`, `connect-src`) — a devnet chain added without a matching CSP entry is dead in the browser: its balance shows 'Could not load balance' even though the endpoint answers curl (caught live 2026-12-08). History is available on five —
+BTC, ETH (Sepolia), TRON (Nile), TON and SOL (devnet RPC); the 51
+EVM testnets report history unavailable (no testnet indexer verified
+— never mainnet history). Sending (broadcast) works on the four E1
+chains only — BTC, ETH (Sepolia), TRON (Nile) and TON testnet; the
+other 52 adapters carry a throwing broadcast stub, the Send picker
+offers only the four, and the Send banner says so for a deep-linked
+non-broadcast chain. The 51 EVM testnets: BNB Smart Chain testnet,
+Polygon Amoy, Arbitrum Sepolia, Optimism Sepolia, Base Sepolia,
+Avalanche Fuji, Gnosis Chiado, Celo Sepolia, Linea Sepolia, Mantle
+Sepolia, opBNB testnet, Metis Sepolia, Aurora testnet, zkSync Sepolia,
+Cronos testnet, Kava testnet, Zora Sepolia, Mode Sepolia, Fraxtal
+Hoodi testnet, Berachain Bepolia, Sei Atlantic-2 (EVM), World Chain
+Sepolia, Manta Pacific Sepolia, Unichain Sepolia, Ink Sepolia,
+Abstract Sepolia, Soneium Minato, ApeChain Curtis, Sonic Testnet,
+HyperEVM testnet, Monad testnet, Ronin Saigon, Immutable zkEVM
+testnet, Fuse Spark, Syscoin Tanenbaum, Theta testnet, IoTeX testnet,
+X Layer testnet, Astar Shibuya, Telos testnet, Conflux eSpace testnet,
+Core testnet, Songbird Coston, Rootstock testnet, PulseChain testnet
+v4, XDC Apothem, Chiliz Spicy, Ethereum Classic Mordor, Flare
+Coston2, Hemi Sepolia, Flow EVM testnet. Token history in
 devnet is Sepolia ERC-20 only; TRX and TON token watches are
 native-only because their balance watches read mainnet RPCs. The
 Receive chain picker offers only devnet chains in devnet mode, and

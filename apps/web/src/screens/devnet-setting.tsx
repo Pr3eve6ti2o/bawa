@@ -7,15 +7,19 @@ import {
 import { Label } from '../ui/components/label';
 import { Switch } from '../ui/components/switch';
 import { useDevnetToggle } from '../state/use-devnet-toggle';
-import { DEVNET_CHAIN_CONFIGS } from '../wallet/devnet-endpoints';
+import {
+  DEVNET_CHAINS,
+  DEVNET_CHAIN_CONFIGS,
+} from '../wallet/devnet-endpoints';
 
 // TEMPORARY devnet mode (owner order 2026-11-22): a switch on the
-// Networks screen that moves the wallet onto the four test networks.
+// Networks screen that moves the wallet onto the test networks.
 // Mirrors AutoLockSetting: same Card/Switch shape, no password flow —
 // the switch only flips the mode flag and re-derives the addresses.
 // Test tokens have no value, and devnet can be switched off later without
-// touching mainnet (see docs/DECISIONS.md).
-const DEVNET_CHAINS = ['btc', 'eth', 'trx', 'ton'] as const;
+// touching mainnet (see docs/DECISIONS.md). The chain list is the
+// shared DEVNET_CHAINS from devnet-endpoints.ts — one source of truth,
+// never a local copy (a local literal drifted once already).
 
 export function DevnetSetting() {
   // Fix-all Lane H, item 12: shared with the header's NetworkModePill.

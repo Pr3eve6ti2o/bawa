@@ -163,6 +163,12 @@ describe('DevnetSetting', () => {
       expect(div.textContent).toContain('Ethereum Sepolia');
       expect(div.textContent).toContain('TRON Nile');
       expect(div.textContent).toContain('TON testnet');
+      // 2026-12-08 extension: the new testnets list too.
+      expect(div.textContent).toContain('BNB Smart Chain testnet');
+      expect(div.textContent).toContain('Base Sepolia');
+      expect(div.textContent).toContain('Solana devnet');
+      // One ACTIVE pill per devnet chain (56).
+      expect(div.textContent.match(/ACTIVE/g)?.length).toBe(56);
     } finally {
       cleanup();
     }

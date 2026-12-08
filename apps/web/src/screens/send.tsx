@@ -37,9 +37,10 @@ import {
 } from '../wallet/lookalike';
 import { EVM_TX_CHAINS, isEvmTxChain } from '../engine/watch-only-families';
 import {
+  DEVNET_BROADCAST_CHAINS,
   DEVNET_CHAIN_CONFIGS,
-  DEVNET_CHAINS,
   devnetChainConfigOrUndefined,
+  isDevnetBroadcastChain,
 } from '../wallet/devnet-endpoints';
 import { CHAIN_DECIMALS, decimalToBaseUnits, formatNativeWithSymbol } from '../wallet/chain-amount-format';
 import { fiatMinorUnits, formatFeePreview, formatFiatUSD } from '../wallet/money';
@@ -284,13 +285,15 @@ export function SendScreen() {
   const [chosenAccount, setChosenAccount] = useState<number | null>(null);
   const [switchingAccount, setSwitchingAccount] = useState(false);
   const [chooserError, setChooserError] = useState<string | null>(null);
-  // Devnet mode: only the four devnet chains can send — the other 83
-  // have no test network, and offering one used to crash the details
-  // step (devnetChainConfig throws for them). Mainnet offers all chains.
+  // Devnet mode: only the four E1-covered broadcast chains can send
+  // (exception E1, expires 2027-02-20). The other 52 devnet chains
+  // have test networks and live balances, but no broadcast cover, and
+  // offering one used to crash the details step (devnetChainConfig
+  // throws for chains without a config). Mainnet offers all chains.
   // chainsWithWallet follows the same list, so the starting chain is
   // always a devnet chain in devnet mode.
   const offeredChains: readonly ChainId[] = filterAllowedChains(
-    devnetEnabled ? DEVNET_CHAINS : SUPPORTED_CHAINS,
+    devnetEnabled ? DEVNET_BROADCAST_CHAINS : SUPPORTED_CHAINS,
   );
   const chainsWithWallet: ChainId[] = offeredChains.filter(
     (chain) => (vaultAddresses[chain] ?? []).length > 0,
@@ -694,6 +697,10 @@ export function SendScreen() {
   const devnetName = devnetEnabled
     ? devnetChainConfigOrUndefined(chain)?.devnetName
     : undefined;
+  // Devnet extension (2026-12-08): 56 chains have a test network,
+  // but only the four E1 broadcast chains can actually send — the
+  // banner must not promise a broadcast for the other 52.
+  const devnetCanBroadcast = devnetEnabled && isDevnetBroadcastChain(chain);
   // W-03: the balance the amount step decides on is the CHOSEN
   // address's, not the dashboard total. From the main address that is
   // the context balance (which already aggregates every owned
@@ -2865,17 +2872,21 @@ export function SendScreen() {
           className="rounded-flat-lg border border-ink bg-sun p-4 text-base text-ink"
         >
           {devnetEnabled
-            ? devnetName
+            ? devnetCanBroadcast && devnetName
               ? `Devnet test mode. This send broadcasts to the ${devnetName} test network only. Test tokens have no value.`
-              : `Devnet test mode. ${config.displayName} has no test network — pick a chain with one.`
+              : devnetName
+                ? `Devnet test mode. ${config.displayName} has a test network for balances and receive, but sends broadcast on BTC, ETH (Sepolia), TRON (Nile) and TON testnet only — pick one of those. Test tokens have no value.`
+                : `Devnet test mode. ${config.displayName} has no test network — pick a chain with one.`
             : 'One tap sends it: tapping Send signs the transaction and broadcasts it.'}
         </p>
         )}
         {step === 'details' && devnetEnabled && entryStep === 'chain' && (
           <p className="text-sm text-muted-foreground">
-            {devnetName
+            {devnetCanBroadcast && devnetName
               ? `Devnet test mode — broadcasts to the ${devnetName} test network only.`
-              : `Devnet test mode — ${config.displayName} has no test network.`}
+              : devnetName
+                ? 'Devnet test mode — sending works on BTC, ETH (Sepolia), TRON (Nile) and TON testnet only.'
+                : `Devnet test mode — ${config.displayName} has no test network.`}
           </p>
         )}
       </header>

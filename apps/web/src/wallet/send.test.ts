@@ -2996,6 +2996,44 @@ describe('devnet send (temporary devnet mode)', () => {
     expect(broadcast).not.toHaveBeenCalled();
   });
 
+  it('broadcastSignedDevnet refuses an extension devnet chain without calling broadcast (exception E1)', async () => {
+    // 2026-12-08: devnet grew to 56 chains, but exception E1 covers
+    // broadcast for the four originals only. A registered devnet
+    // adapter on a new testnet (BSC testnet here) must still be
+    // refused before its broadcast is ever called.
+    const broadcast = vi.fn(async () => ({
+      txHash: '0xabc',
+      explorerUrl: 'https://testnet.bscscan.com/tx/0xabc',
+    }));
+    registerDevnetAdapter({
+      chain: 'bsc',
+      networkId: 'eip155:97',
+      getBalance: async () => ({
+        status: 'unavailable',
+        reason: 'stub',
+      }),
+      getHistory: async () => ({
+        status: 'ok',
+        data: [],
+        source: 'stub',
+        fetchedAt: 0,
+      }),
+      estimateFee: async () => ({
+        status: 'unavailable',
+        reason: 'stub',
+      }),
+      getTxInputs: async () => ({
+        status: 'unavailable',
+        reason: 'stub',
+      }),
+      broadcast,
+    });
+    await expect(
+      broadcastSignedDevnet('bsc', '0x02f801', { devnet: true }),
+    ).rejects.toThrow('not one of the four devnet broadcast chains');
+    expect(broadcast).not.toHaveBeenCalled();
+  });
+
   it('broadcastSignedDevnet reports no adapter when none is registered', async () => {
     await expect(
       broadcastSignedDevnet('ton', 'te6ccgEBAQEAAgAA', { devnet: true }),

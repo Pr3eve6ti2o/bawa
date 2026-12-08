@@ -67,10 +67,16 @@ describe('payablePaymentChains (mainnet)', () => {
 });
 
 describe('payablePaymentChains (devnet)', () => {
-  it('is exactly the four devnet chains, mirroring DEVNET_CHAINS', () => {
+  it('is exactly the four E1/history-covered chains — NOT the full devnet set', () => {
+    // 2026-12-08: devnet grew to 56 chains, but payment needs a
+    // history the payer page can poll for the transfer, and the new
+    // chains carry no verified testnet history base — so they are not
+    // payable in devnet. The equality with DEVNET_CHAINS that held
+    // when devnet was four chains no longer holds by design.
     expect([...DEVNET_PAYMENT_CHAINS]).toEqual(['btc', 'eth', 'trx', 'ton']);
-    expect([...payablePaymentChains(true)]).toEqual([...DEVNET_CHAINS]);
-    for (const chain of ['sol', 'starknet', 'aptos', 'bsc']) {
+    expect([...payablePaymentChains(true)]).toEqual(['btc', 'eth', 'trx', 'ton']);
+    expect(DEVNET_CHAINS.length).toBe(56);
+    for (const chain of ['sol', 'starknet', 'aptos', 'bsc', 'base', 'arb']) {
       expect(isPayablePaymentChain(chain as never, true)).toBe(false);
     }
   });

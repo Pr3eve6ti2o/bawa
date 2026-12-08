@@ -1205,8 +1205,10 @@ describe('send screen', () => {
   it('in devnet mode the chain picker offers only the four devnet chains', async () => {
     // The crash: in devnet mode the picker offered all 22 chains, and
     // picking a non-devnet chain (BSC) crashed the details step
-    // (devnetChainConfig throws for it). The picker now offers only the
-    // chains with a test network.
+    // (devnetChainConfig throws for it). The picker now offers only
+    // the four devnet broadcast chains (E1): devnet serves 56 test
+    // networks for balances and receive, but sending works on BTC,
+    // ETH (Sepolia), TRON (Nile) and TON testnet only.
     setWallet({
       devnetEnabled: true,
       vaultAddresses: {
@@ -1271,10 +1273,13 @@ describe('send screen', () => {
     }
   });
 
-  it('a devnet-mode send link for a non-devnet chain shows an honest message, not a crash', async () => {
-    // A shared send link can force a non-devnet chain in devnet mode
-    // (applyPrefill sets the chain and jumps to the details step).
-    // The banner must say the chain has no test network instead of
+  it('a devnet-mode send link for a non-broadcast chain shows an honest message, not a crash', async () => {
+    // A shared send link can force a chain whose testnet cannot
+    // broadcast in devnet mode (applyPrefill sets the chain and
+    // jumps to the details step). BNB Smart Chain has a devnet
+    // testnet for balances and receive, but sends broadcast on the
+    // four E1 chains only — the banner must say so instead of
+    // promising a broadcast to the BSC testnet, and instead of
     // throwing and unmounting the screen.
     setWallet({
       devnetEnabled: true,
@@ -1295,7 +1300,7 @@ describe('send screen', () => {
       // Redesign Lane 3: the full banner shows on the chain step only;
       // the details step keeps the compact one-line devnet note.
       expect(mounted.div.textContent).toContain(
-        'Devnet test mode — BNB Smart Chain has no test network.',
+        'Devnet test mode — sending works on BTC, ETH (Sepolia), TRON (Nile) and TON testnet only.',
       );
       expect(mounted.div.textContent).toContain(
         'Step 3 of 6: Address & amount',
