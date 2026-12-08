@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at 79351de35bceb12d832c8d3a82d2ad2830bfd48e (through 2026-12-07). Days are calendar days (author date);
+// Source: git history at c3e59bba9577189db3c811c3df7c1f31c44ad95c (through 2026-12-08). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,8 +12,8 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "79351de35bceb12d832c8d3a82d2ad2830bfd48e",
-  "generatedAt": "2026-12-07",
+  "generatedFrom": "c3e59bba9577189db3c811c3df7c1f31c44ad95c",
+  "generatedAt": "2026-12-08",
   "days": [
     {
       "date": "2026-10-05",
@@ -720,17 +720,50 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-07",
-      "commits": 2,
-      "filesChanged": 17,
-      "insertions": 461,
-      "deletions": 150,
+      "commits": 24,
+      "filesChanged": 129,
+      "insertions": 8525,
+      "deletions": 7291,
       "labels": [
+        {
+          "label": "Documentation",
+          "commits": 12
+        },
+        {
+          "label": "Android app",
+          "commits": 4
+        },
+        {
+          "label": "Interface polish",
+          "commits": 3
+        },
+        {
+          "label": "Add template screenshots: galleries (20 files)",
+          "commits": 1
+        }
+      ]
+    },
+    {
+      "date": "2026-12-08",
+      "commits": 4,
+      "filesChanged": 21,
+      "insertions": 1472,
+      "deletions": 251,
+      "labels": [
+        {
+          "label": "Detail + proportion: hero stats panel, 26rem…",
+          "commits": 1
+        },
         {
           "label": "Documentation",
           "commits": 1
         },
         {
-          "label": "Fix web audit: ws GHSA-37g9-w4hg-h9qr +…",
+          "label": "Prices",
+          "commits": 1
+        },
+        {
+          "label": "Token verification",
           "commits": 1
         }
       ]
