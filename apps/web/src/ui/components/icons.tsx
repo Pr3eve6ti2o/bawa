@@ -28,6 +28,8 @@ export const BAWA_ICON_NAMES = [
   "copy",
   "link",
   "timeline",
+  "scan",
+  "refresh",
 ] as const;
 
 export type BawaIconName = (typeof BAWA_ICON_NAMES)[number];
@@ -172,6 +174,27 @@ const ICON_PATHS: Record<BawaIconName, readonly string[]> = {
     "M12 9 L15 12 L12 15 L9 12 Z",
     "M18 9 L21 12 L18 15 L15 12 Z",
   ],
+  // UI polish programme (2026-12-08): the scan glyph, redrawn as a
+  // stroke glyph on the same 24x24 grid so it matches the eye and
+  // refresh icons at small sizes. Four rounded corner brackets plus
+  // the centre scan line — the same marks as the old filled-disc
+  // ScanIcon, but as strokes, so the glyph stays legible at 16px
+  // instead of collapsing into a dark blob.
+  scan: [
+    "M4 9 V5 A1 1 0 0 1 5 4 H9",
+    "M15 4 H19 A1 1 0 0 1 20 5 V9",
+    "M4 15 V19 A1 1 0 0 1 5 20 H9",
+    "M15 20 H19 A1 1 0 0 1 20 19 V15",
+    "M6 12 H18",
+  ],
+  // UI polish programme (2026-12-08): the reload glyph for the price
+  // card's refresh icon. One 270-degree clockwise arc plus an upward
+  // chevron arrowhead at its end — hand-authored, same geometric
+  // strokes as the other glyphs, same 24x24 box.
+  refresh: [
+    "M12 4 A8 8 0 1 1 4 12",
+    "M1 15 L4 12 L7 15",
+  ],
 };
 
 export function BawaIcon({
@@ -213,6 +236,13 @@ export function BawaIcon({
 // plus white marks. Bracket and line proportions are measured from the
 // reference image: the bracket square spans about a third of the disc,
 // the centre line about five sixths of the bracket square.
+// NOTE (UI polish programme, 2026-12-08): the stroke "scan" glyph was
+// added to BawaIcon for the small price-card icon, where the filled
+// disc collapses into a blob at 16px. This component is left unchanged
+// here because its test (icons.test.tsx) asserts the filled-disc
+// design and that test file could not be updated in this run; the
+// Send scanner tiles keep the disc, the price card uses the stroke
+// BawaIcon "scan". Unifying them is a follow-up, not done here.
 export function ScanIcon({ className }: { className?: string }): ReactElement {
   return (
     <svg

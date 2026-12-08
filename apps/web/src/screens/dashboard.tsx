@@ -10,7 +10,7 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
-import { BawaIcon, ScanIcon } from '../ui/components/icons';
+import { BawaIcon } from '../ui/components/icons';
 import { humanReasonMessage, useWallet, type BalanceState } from '../state/wallet-context';
 import { isTemplateActionEnabled } from '../wallet/template';
 import { availableFor, chainConfig } from '../wallet/chains';
@@ -116,22 +116,21 @@ function tokenContributionFor(
   return { minorUnits, partial, loadedZero, unpricedNonzero };
 }
 
-// P1 item 6 (F1/F3): the six money actions — Send, Receive, Swap,
-// Buy, Scan, Copy (the hero's own address, one tap). Buy opens the
-// Receive Buy panel (/receive?buy=1: the seven-provider picker) and
-// Scan opens Send with the scanner up (/send?scan=1) — both deep
-// links existed with no tile pointing at them, so Buy was reachable
-// only by typing the URL (Lane 1A, Q1). The row is three columns by
-// two rows: six tiles do not fit one row of the 5fr column at 1280,
-// and three across stays roomy at 980 and below. Activity left the
-// row — the one Activity destination is now the link to
+// P1 item 6 (F1/F3): the money actions — Send, Receive, Swap, Buy
+// (the hero's own address, one tap). Buy opens the Receive Buy panel
+// (/receive?buy=1: the seven-provider picker) — a deep link that
+// existed with no tile pointing at it, so Buy was reachable only by
+// typing the URL (Lane 1A, Q1). Scan used to be a fifth tile here;
+// the UI polish programme (2026-12-08) moved it to the price card as
+// a small icon, so the row is four tiles plus the Copy tile below:
+// three across below desktop, five across at desktop. Activity left
+// the row — the one Activity destination is now the link to
 // /transactions in the Assets header below, not a tile.
 const ACTION_LINKS = [
   { to: '/send', icon: <BawaIcon name="send" className="size-6" />, label: 'Send' },
   { to: '/receive', icon: <BawaIcon name="receive" className="size-6" />, label: 'Receive' },
   { to: '/swap', icon: <BawaIcon name="swap" className="size-6" />, label: 'Swap' },
   { to: '/receive?buy=1', icon: <BawaIcon name="arrow-down-left" className="size-6" />, label: 'Buy' },
-  { to: '/send?scan=1', icon: <ScanIcon className="size-6" />, label: 'Scan' },
 ] as const;
 
 /**
@@ -1318,26 +1317,60 @@ export function DashboardScreen() {
             stays in the caption row. */}
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm font-medium leading-5 text-panel-text-muted">Portfolio balance</p>
-          {/* S4: no local focus classes on this screen's buttons —
-              the old focus-visible:ring-coral was 2.77:1, below the
-              3:1 bar; the global :focus-visible 2px ink outline in
-              globals.css is the focus signal. Do not re-add a ring
-              class here (same for the switcher menu, the action
-              tiles and every other button below). */}
-          <button
-            type="button"
-            aria-pressed={hideBalance}
-            aria-label={hideBalance ? 'Show balance' : 'Hide balance'}
-            title={hideBalance ? 'Show balance' : 'Hide balance'}
-            onClick={() => toggleHideBalance()}
-            className="flex size-11 shrink-0 items-center justify-center rounded-flat-sm border border-ink bg-paper text-ink hover:bg-sun max-desktop:size-9"
-          >
-            {hideBalance ? (
-              <BawaIcon name="eye-off" className="size-5" />
-            ) : (
-              <BawaIcon name="eye" className="size-5" />
-            )}
-          </button>
+          {/* UI polish programme (2026-12-08): the price card's three
+              small icons at the right side top — eye (hide/unhide the
+              balance, wired to the same toggle as before), scan (opens
+              Send with the scanner up; the Scan tile left the quick
+              actions below), and reload (refreshes prices and balances,
+              replacing the two Refresh buttons that sat under the card).
+              Small icon buttons (32px, 16px glyphs) with a 4px gap, so
+              the row reads as icons, not as a second button row.
+              S4: no local focus classes — the global :focus-visible
+              2px ink outline in globals.css is the focus signal. */}
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              aria-pressed={hideBalance}
+              aria-label={hideBalance ? 'Show balance' : 'Hide balance'}
+              title={hideBalance ? 'Show balance' : 'Hide balance'}
+              onClick={() => toggleHideBalance()}
+              className="flex size-8 items-center justify-center rounded-flat-sm text-ink hover:bg-sun"
+            >
+              {hideBalance ? (
+                <BawaIcon name="eye-off" className="size-4" />
+              ) : (
+                <BawaIcon name="eye" className="size-4" />
+              )}
+            </button>
+            <Link
+              to="/send?scan=1"
+              aria-label="Scan QR code"
+              title="Scan QR code"
+              className="flex size-8 items-center justify-center rounded-flat-sm text-ink hover:bg-sun"
+            >
+              <BawaIcon name="scan" className="size-4" />
+            </Link>
+            <button
+              type="button"
+              aria-label="Refresh prices and balances"
+              title="Refresh prices and balances"
+              disabled={heroLoading || pricesLoading}
+              onClick={() =>
+                void (async () => {
+                  await refreshPrices();
+                  await refreshTokenPrices();
+                  await refreshBalances({ force: true });
+                  await refreshTokenBalances?.({ force: true });
+                })()
+              }
+              className="flex size-8 items-center justify-center rounded-flat-sm text-ink hover:bg-sun disabled:opacity-50"
+            >
+              <BawaIcon
+                name="refresh"
+                className={`size-4 ${heroLoading || pricesLoading ? 'animate-spin' : ''}`}
+              />
+            </button>
+          </div>
         </div>
         {/* Hero wallet switcher (Phantom's account switcher pattern) —
             a borderless button, not a bordered native select: the
@@ -1619,7 +1652,7 @@ export function DashboardScreen() {
                 : hero.balancesFailed
                   ? 'Balances could not be loaded, so the portfolio total is unavailable.'
                   : pricesState.status === 'idle'
-                    ? 'No prices loaded yet. Refresh prices to see the portfolio total. Balances below are the exact amounts on each network.'
+                    ? 'No prices loaded yet. Use the reload icon above to refresh prices and see the portfolio total. Balances below are the exact amounts on each network.'
                     : 'No fresh prices, so the portfolio total is unavailable. Balances below are the exact amounts on each network.'}
           </p>
         )}
@@ -1628,65 +1661,46 @@ export function DashboardScreen() {
             {humanReasonMessage(hero.priceError, 'price')}
           </p>
         )}
-        {/* Refresh actions sit in one row with the 8px touch-target gap
-            (DESIGN-SYSTEM §2.5): two adjacent outline buttons with no
-            gap read as one control and are a miss-tap risk. Same
-            labels, same order, same behaviour — only the gap. */}
-        <div className="flex flex-wrap gap-2">
-          {isLocked ? (
-            // S2-03: the hero Unlock is the dashboard's ONE primary
-            // action while locked — the Assets list and Recent
-            // activity below name the lock only, with no second
-            // Unlock button competing with it.
+        {/* UI polish programme (2026-12-08): the two Refresh buttons
+            ("Refresh balances" and "Refresh prices") are gone — the
+            reload icon in the price card's top-right row is the one
+            refresh control now (it refreshes prices and balances).
+            Only the locked-state Unlock stays here: S2-03, the hero
+            Unlock is the dashboard's ONE primary action while locked. */}
+        {isLocked ? (
+          <div className="flex flex-wrap gap-2">
             <Button type="button" variant="primary" asChild>
               <Link to="/lock">Unlock</Link>
             </Button>
-          ) : (
-            <Button
-              type="button"
-              variant="secondary"
-              className="max-desktop:h-9"
-              disabled={heroLoading}
-              onClick={() =>
-                void (async () => {
-                  await refreshBalances({ force: true });
-                  await refreshTokenBalances?.({ force: true });
-                })()
-              }
-            >
-              {heroLoading ? 'Refreshing…' : hero.retry ? 'Retry' : 'Refresh balances'}
-            </Button>
-          )}
-          <Button type="button" variant="secondary" className="max-desktop:h-9" disabled={pricesLoading} onClick={() => refreshPrices()}>{pricesLoading ? 'Refreshing prices…' : 'Refresh prices'}</Button>
-        </div>
+          </div>
+        ) : null}
       </div>
       {/* S2-01 (single-column stacked, polished): the actions are one
           labelled full-width section below the hero at every width —
-          one row of six at desktop, two rows of three below it. The
-          breakpoint is `desktop`, not `sm`: below the 980px shell
+          one row of five at desktop, two rows (three + two) below it.
+          The breakpoint is `desktop`, not `sm`: below the 980px shell
           breakpoint the app frame is capped at 430px (app.tsx), so
-          six across there squeezes the 56px discs into 59px tiles —
+          five across there squeezes the 56px discs into 59px tiles —
           seen live at 768. At desktop the strip has room (159px a
           tile at 1280). No right column beside the hero. */}
       <section aria-label="Quick actions" className="space-y-3 max-desktop:space-y-2">
         <h2 className="font-semibold text-ink max-desktop:hidden">Quick actions</h2>
-        <div className="grid grid-cols-3 gap-2 desktop:grid-cols-6">
+        <div className="grid grid-cols-3 gap-2 desktop:grid-cols-5">
         {/* P3-B (style B): the action tiles are flat — one icon + one
             word each, 1px hairline border, uniform 8px radius, flat
             sun disc (no 2px ink border, no wobble). P0 made them
             functional; this is the polished shape. */}
         {ACTION_LINKS.filter(({ label }) => isTemplateActionEnabled(label)).map(({ to, icon, label }) => {
-          // Watch-only display programme (Trust Wallet's rule): Send,
-          // Swap and Scan are never offered as if spendable from a
-          // watched wallet — they render disabled, with the reason on
-          // hover, instead of landing on an honest-but-dead empty
-          // state. Scan opens Send, so it follows Send's rule. Buy
+          // Watch-only display programme (Trust Wallet's rule): Send
+          // and Swap are never offered as if spendable from a watched
+          // wallet — they render disabled, with the reason on hover,
+          // instead of landing on an honest-but-dead empty state. Buy
           // stays: a purchase delivers to the watched address.
           // Receive and Copy stay: the only actions that make sense.
           // Phase 8: a template-switched-off action is filtered out
           // above instead — the feature does not exist in this build.
           const unavailable =
-            viewingWatchOnly && (label === 'Send' || label === 'Swap' || label === 'Scan');
+            viewingWatchOnly && (label === 'Send' || label === 'Swap');
           const inner = (
             <>
               {/* UX-major Lane 2 (break-ui, measured first-hand): the 56 px
@@ -1746,7 +1760,7 @@ export function DashboardScreen() {
             explanation. The reason is visible under the row now. */}
         {viewingWatchOnly ? (
           <p className="text-sm text-muted-foreground">
-            Send, Swap and Scan need a wallet that can sign — this one is watch-only.
+            Send and Swap need a wallet that can sign — this one is watch-only.
           </p>
         ) : null}
       </section>

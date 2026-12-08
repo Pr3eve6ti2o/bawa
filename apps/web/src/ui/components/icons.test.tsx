@@ -11,6 +11,8 @@ const EXPECTED_ICON_NAMES: readonly BawaIconName[] = [
   "home",
   "coins",
   "receive",
+  "refresh",
+  "scan",
   "send",
   "activity",
   "search",
