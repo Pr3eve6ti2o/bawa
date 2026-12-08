@@ -697,6 +697,34 @@ describe('wallet context — history cache (Lane 3C)', () => {
     }
   }, 20000);
 
+  // Lane D (devnet residuals): two concurrent forced refreshes must
+  // join one in-flight pass instead of firing two. Before the guard,
+  // a detail mount's forced pass landing while the previous screen's
+  // was still running re-hit a 429ing indexer 3x per pass — 6
+  // identical Sepolia txlist requests for one navigation, measured
+  // live. A forced caller joins only a forced in-flight pass (a
+  // background pass skips fresh-cached chains); two forced callers
+  // for the same inputs share the one pass.
+  it('concurrent forced refreshes join one in-flight pass instead of firing two (Lane D)', async () => {
+    const calls: Record<string, number> = {};
+    registerCountingStubs(calls);
+    const mounted = await mountProvider();
+    try {
+      await createVaultAndFetch();
+      expect(calls.eth).toBe(1);
+
+      await act(async () => {
+        await Promise.all([
+          latest?.refreshHistory({ force: true }),
+          latest?.refreshHistory({ force: true }),
+        ]);
+      });
+      expect(calls.eth).toBe(2);
+    } finally {
+      await mounted.cleanup();
+    }
+  }, 20000);
+
   it('history stays on its own 2-slot limiter, apart from the 4-slot balance limiter', () => {
     expect(REFRESH_CONCURRENCY_LIMIT).toBe(4);
     expect(HISTORY_CONCURRENCY_LIMIT).toBe(2);

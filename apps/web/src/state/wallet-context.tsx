@@ -1618,6 +1618,20 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     fingerprint: string;
     hadFailure: boolean;
   } | null>(null);
+  // Lane D (devnet residuals): the in-flight history pass, mirroring
+  // balancePassInFlight / tokenPassInFlight above. History had none:
+  // two concurrent refreshHistory calls (a detail mount's forced pass
+  // landing while the previous screen's was still running, or two
+  // mounts in quick succession) each fired a full pass, so one
+  // 429ing indexer was hit 3x per pass — 6 identical Sepolia txlist
+  // requests in ~5 s on a single Scroll-detail mount, measured live.
+  // The `force` flag is kept so a forced caller never joins a
+  // background pass that skips fresh-cached chains.
+  const historyPassInFlight = useRef<{
+    promise: Promise<void>;
+    fingerprint: string;
+    force: boolean;
+  } | null>(null);
   // A-F13 (Deep Audit 2 follow-up): the rate-limit brake, shared by
   // the native and token balance passes (not history — history has
   // its own M-26 failure cooldown). `hits` counts rate-limited
@@ -1812,6 +1826,18 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     n: devnetEnabledRef.current,
     e: current.current.enabledChains,
     t: [...DEFAULT_TOKENS, ...current.current.customTokens].map((token) => tokenKeyOf(token)),
+  }), []);
+
+  // Lane D (devnet residuals): the history pass's input set — the
+  // same address set + devnet flag as the balance fingerprint, plus
+  // the history window (loadMoreHistory widens it, so a widened pass
+  // must not join a narrow one in flight).
+  const historyFingerprint = useCallback((): string => JSON.stringify({
+    v: current.current.vaultAddresses,
+    a: current.current.addresses,
+    d: current.current.discoveredReceiveAddresses,
+    n: devnetEnabledRef.current,
+    l: historyLimitRef.current,
   }), []);
 
   // Phase 7 (7B-3): the unguarded pass. The guarded entry point is
@@ -2494,13 +2520,17 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
   }, [balanceFingerprint, runRefreshBalances]);
 
-  const refreshHistory = useCallback(async (options?: RefreshHistoryOptions) => {
+  // Lane D (devnet residuals): the unguarded pass. The guarded entry
+  // point is refreshHistory below — the same split as
+  // runRefreshBalances / refreshBalances. Internal callers all go
+  // through the guard; concurrent calls for the same inputs join the
+  // in-flight pass instead of firing a second one.
+  const runRefreshHistory = useCallback(async (force = false) => {
     // Lane 3C: without `force`, a chain whose cache entry is still
     // fresh for the current address is resolved from the cache — no
     // fetch, never marked refreshing. `force: true` re-fetches every
     // chain. Default (no force) is what boot and the background poll
     // use; an explicit user ask forces.
-    const force = options?.force === true;
     // Lane PERF: same no-fetch early return as refreshBalances - do not
     // load the adapters chunk when no chain has a verified history
     // capability plus a real address.
@@ -2798,6 +2828,36 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       if (entry.status === 'rejected') throw entry.reason;
     }
   }, [update, loadAdapters, ownerAddressesFor]);
+
+  // Lane D (devnet residuals): the guarded entry point — concurrent
+  // calls for the same inputs join the in-flight pass (see
+  // refreshBalances for the same shape). A forced caller joins only
+  // a forced in-flight pass: a background pass skips fresh-cached
+  // chains, so joining it would silently skip the forced re-fetch.
+  // A background caller may join a forced pass — it fetches a
+  // superset. The join returns the running pass's promise, so a
+  // caller awaiting it still awaits its own data landing.
+  const refreshHistory = useCallback(async (options?: RefreshHistoryOptions) => {
+    const force = options?.force === true;
+    const fingerprint = historyFingerprint();
+    const inFlight = historyPassInFlight.current;
+    if (
+      inFlight !== null
+      && inFlight.fingerprint === fingerprint
+      && (!force || inFlight.force)
+    ) {
+      return inFlight.promise;
+    }
+    const run = runRefreshHistory(force);
+    historyPassInFlight.current = { promise: run, fingerprint, force };
+    try {
+      await run;
+    } finally {
+      if (historyPassInFlight.current?.promise === run) {
+        historyPassInFlight.current = null;
+      }
+    }
+  }, [historyFingerprint, runRefreshHistory]);
 
   // Audit W-15: widen the history window by one page and re-fetch.
   // The ref is bumped before the fetch so refreshHistory reads the

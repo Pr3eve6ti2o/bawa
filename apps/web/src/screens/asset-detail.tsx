@@ -2470,6 +2470,13 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
                           </button>
                         ) : member.state.status === 'loading' ? (
                           'Loading…'
+                        ) : member.state.status === 'unavailable' ? (
+                          // Lane D (devnet residuals): a member with no
+                          // adapter (Scroll in devnet mode) is
+                          // unavailable, not failed — the list already
+                          // says 'Balance unavailable' for it, so the
+                          // card must say the same honest thing.
+                          'Balance unavailable'
                         ) : (
                           'Could not load balance'
                         )}

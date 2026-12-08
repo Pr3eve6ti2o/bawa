@@ -2203,6 +2203,54 @@ describe('asset detail screen', () => {
     }
   });
 
+  // Lane D (devnet residuals): a grouped member with no adapter —
+  // Scroll in devnet mode — is unavailable, not failed. The member
+  // card used to read "Could not load balance" for it, the same words
+  // as a genuinely failed fetch, while the Assets list correctly said
+  // "Balance unavailable". The card now says the same honest thing
+  // the list says.
+  it('says "Balance unavailable", never "Could not load balance", for a grouped member with no adapter (Lane D)', async () => {
+    vi.mocked(availableFor).mockReturnValue(['eth', 'arb', 'op', 'base', 'scroll', 'linea', 'aurora']);
+    vi.mocked(useWallet).mockReturnValue({
+      xpubs: { eth: { xpub: 'xpub6TestWallet1234567890abcdef' } },
+      addresses: perChain([{ index: 0, address: '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7' }]),
+      vaultAddresses: perChain([] as string[]),
+      hydrating: false,
+      uiState: perChain('loaded'),
+      errors: perChain(null),
+      balances: {
+        ...perChain({ status: 'unavailable', reason: 'no-adapter' }),
+        eth: { status: 'available', value: '1500000000000000000' },
+      },
+      history: perChain(emptyHistory),
+      vaultState: 'unlocked',
+      customTokens: [],
+      tokenBalances: {},
+      refreshTokenBalances: vi.fn(async () => {}),
+      refreshChain: vi.fn(async () => {}),
+      refreshBalances: vi.fn(async () => {}),
+      refreshHistory: vi.fn(async () => {}),
+      setSelectedChain: vi.fn(),
+    } as unknown as ReturnType<typeof useWallet>);
+    const mounted = await mountScreen('/assets/token/eth');
+    try {
+      // The bare mount has no <main> landmark (the shell provides it),
+      // so the card is found by its own detail link, not by a main
+      // scope — the same link the live preview's member card carries.
+      const scrollCard = [...mounted.div.querySelectorAll('ul li')].find(
+        (li) => li.querySelector('a[href="/assets/scroll"]') !== null,
+      );
+      expect(scrollCard).not.toBeUndefined();
+      expect(scrollCard?.textContent).toContain('Balance unavailable');
+      expect(scrollCard?.textContent).not.toContain('Could not load balance');
+      // No member failed, so nothing on the page may claim a load failed.
+      expect(mounted.div.textContent).not.toContain('Could not load balance');
+      expect(mounted.div.querySelector('a[href="/assets/scroll"]')).not.toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   // Deep Audit 4 (A-N4): while one member's fiat is still unsettled,
   // the grouped total card holds on "Loading…" — a sum of only the
   // priced members is partial, and a partial sum must never present
