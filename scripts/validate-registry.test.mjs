@@ -162,14 +162,35 @@ function schemaFiles(overrides = {}) {
   };
 }
 
-test('real registry validates: 10 files, 148 entries', () => {
+// Expected registry entry count, derived from the registry files
+// themselves (profiles + capabilities + engines + ui + chains +
+// tokens), so adding an entry no longer needs a test edit: the old
+// hardcoded 148 went stale when tokens went 22 -> 23 (total 149,
+// registry regenerated at 2166644a).
+function expectedEntryCount(registryDir) {
+  const read = (name) => JSON.parse(readFileSync(join(registryDir, name), 'utf8'));
+  const profiles = read('profiles.json');
+  const collections = [
+    Array.isArray(profiles) ? profiles : profiles.profiles,
+    read('capabilities.json').entries,
+    read('engines.json').entries,
+    read('ui.json').entries,
+    read('chains.json').chains,
+    read('tokens.json').tokens,
+  ];
+  return collections.reduce(
+    (total, collection) => total + (Array.isArray(collection) ? collection.length : 0),
+    0,
+  );
+}
+
+test('real registry validates: 10 files, entry count matches the registry', () => {
   const result = validateAll(REGISTRY_DIR);
   assert.deepEqual(result.errors, []);
   assert.equal(result.counts.files, 10);
-  // 12 profiles + 9 capabilities + 6 engines + 12 ui + 87 chains + 22 tokens
-  // (capabilities 8 -> 9 with the C-M43 op-mainnet entry; ui 11 -> 12 with the
-  // style-b-polished-financial entry; re-pinned at the fix-audit-3 merge).
-  assert.equal(result.counts.entries, 148);
+  // Current breakdown: 12 profiles + 9 capabilities + 6 engines +
+  // 12 ui + 87 chains + 23 tokens = 149.
+  assert.equal(result.counts.entries, expectedEntryCount(REGISTRY_DIR));
 });
 
 // C-L12: the chains/tokens schemas are now loaded and enforced.
