@@ -4,10 +4,14 @@
 // These are pure helpers; the screens assert the rendered result in
 // dashboard.test.tsx, asset-list.test.tsx and asset-detail.test.tsx.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { groupAssetModels, watchOnlyOnlyFundedChains } from './asset-rows';
+import { groupAssetModels, sortByAmountDesc, unpricedValueLabel, watchOnlyOnlyFundedChains } from './asset-rows';
 import { availableFor } from '../wallet/chains';
 import { tokenKey } from '../wallet/tokens';
-import { canonicalTokenSymbol, formatSummedAmount } from './token-groups';
+import {
+  canonicalTokenSymbol,
+  compareSummedAmounts,
+  formatSummedAmount,
+} from './token-groups';
 import type { ChainId } from '../engine/boundary';
 import type { BalanceState } from '../state/wallet-context';
 import type { TokenRecord } from '../wallet/tokens';
@@ -50,6 +54,9 @@ function readyToken(overrides: {
   baseUnits: string;
   decimals?: number;
   minorUnits?: number;
+  /** Token-sort programme: a zero member carries no priced value. */
+  balanceStatus?: 'zero' | 'available';
+  valueText?: string | undefined;
   contract?: string;
   watchAddress?: string;
 }): ReadyModel {
@@ -60,11 +67,13 @@ function readyToken(overrides: {
     title: overrides.title ?? 'Tether USD',
     subtitle: '0x0000…0000',
     symbol: overrides.symbol,
-    balanceStatus: 'available',
+    balanceStatus: overrides.balanceStatus ?? 'available',
     amount: '1',
     listAmount: '1',
-    valueText: '$1.00',
-    valueMinorUnits: overrides.minorUnits ?? 100,
+    valueText: 'valueText' in overrides ? overrides.valueText : '$1.00',
+    ...(overrides.minorUnits === undefined
+      ? {}
+      : { valueMinorUnits: overrides.minorUnits }),
     detail: 'Ethereum',
     price: { kind: 'fresh', text: '$1.00' },
     link: `/assets/${overrides.chain}/${overrides.symbol.toLowerCase()}`,
@@ -129,6 +138,49 @@ describe('formatSummedAmount', () => {
         'USDT',
       ),
     ).toBe('3.5 USDT');
+  });
+});
+
+describe('compareSummedAmounts', () => {
+  it('compares exactly across different decimals', () => {
+    // 1.5 USDT at 6 decimals is less than 2.25 USDT at 18 decimals.
+    expect(
+      compareSummedAmounts(
+        [{ baseUnits: '1500000', decimals: 6 }],
+        [{ baseUnits: '2250000000000000000', decimals: 18 }],
+      ),
+    ).toBe(-1);
+    expect(
+      compareSummedAmounts(
+        [{ baseUnits: '2250000000000000000', decimals: 18 }],
+        [{ baseUnits: '1500000', decimals: 6 }],
+      ),
+    ).toBe(1);
+  });
+
+  it('returns 0 for equal sums, including empty holdings', () => {
+    expect(
+      compareSummedAmounts(
+        [
+          { baseUnits: '1000000', decimals: 6 },
+          { baseUnits: '2000000', decimals: 6 },
+        ],
+        [{ baseUnits: '3000000', decimals: 6 }],
+      ),
+    ).toBe(0);
+    expect(compareSummedAmounts([], [])).toBe(0);
+    expect(
+      compareSummedAmounts([], [{ baseUnits: '0', decimals: 6 }]),
+    ).toBe(0);
+  });
+
+  it('counts an unparseable part as zero, never as a failure', () => {
+    expect(
+      compareSummedAmounts(
+        [{ baseUnits: 'not-a-number', decimals: 6 }],
+        [{ baseUnits: '1', decimals: 6 }],
+      ),
+    ).toBe(-1);
   });
 });
 
@@ -299,6 +351,228 @@ describe('groupAssetModels', () => {
     expect(watchGroup.link).toBe(
       `/assets/token/usdt?wallet=watch:${watchAddress.toLowerCase()}`,
     );
+  });
+
+  it('values an all-zero group at $0.00 even when no member has a price', () => {
+    // Token-sort programme: a nil holding is $0.00, not a dash — 0 x
+    // any price is $0.00, even with no price entry at all.
+    const grouped = groupAssetModels([
+      readyToken({ chain: 'eth', symbol: 'USDT', baseUnits: '0', balanceStatus: 'zero', valueText: undefined }),
+      readyToken({ chain: 'trx', symbol: 'USDT', baseUnits: '0', balanceStatus: 'zero', valueText: undefined }),
+    ]);
+    expect(grouped).toHaveLength(1);
+    const group = first(grouped);
+    expect(group.kind).toBe('ready');
+    if (group.kind === 'ready') {
+      expect(group.balanceStatus).toBe('zero');
+      expect(group.valueText).toBe('$0.00');
+      expect(group.amount).toBe('0 USDT');
+    } else {
+      throw new Error('expected a ready group');
+    }
+  });
+
+  it('keeps a funded group without a price valueless, never $0.00', () => {
+    // Token-sort programme: real holdings with no price feed are
+    // unknown, not worthless — the row reads "No price" at render,
+    // and the model keeps valueText undefined so nothing upstream
+    // can mistake the holding for $0.00.
+    const grouped = groupAssetModels([
+      readyToken({ chain: 'eth', symbol: 'USDT', baseUnits: '1000000', valueText: undefined }),
+      readyToken({ chain: 'trx', symbol: 'USDT', baseUnits: '2000000', valueText: undefined }),
+    ]);
+    expect(grouped).toHaveLength(1);
+    const group = first(grouped);
+    expect(group.kind).toBe('ready');
+    if (group.kind === 'ready') {
+      expect(group.balanceStatus).toBe('available');
+      expect(group.valueText).toBeUndefined();
+      expect(group.valueMinorUnits).toBeUndefined();
+    } else {
+      throw new Error('expected a ready group');
+    }
+  });
+});
+
+describe('unpricedValueLabel', () => {
+  it('reads Loading… while the first price fetch is still in flight', () => {
+    // Token-sort programme: a priced token whose feed is merely slow
+    // must not flash "No price" for seconds on every load. The
+    // signal is the model's own price cell — 'missing' is exactly
+    // the first-fetch-in-flight state.
+    const loading = {
+      ...readyToken({ chain: 'eth', symbol: 'USDT', baseUnits: '1000000', valueText: undefined }),
+      price: { kind: 'missing' } as const,
+    };
+    expect(unpricedValueLabel(loading)).toBe('Loading…');
+  });
+
+  it('reads No price once the feed has settled without a price', () => {
+    const settled = {
+      ...readyToken({ chain: 'eth', symbol: 'USDT', baseUnits: '1000000', valueText: undefined }),
+      price: { kind: 'state', text: 'Price unavailable' } as const,
+    };
+    expect(unpricedValueLabel(settled)).toBe('No price');
+  });
+
+  it('reads No price for a non-ready row, which has no value to load', () => {
+    const loadingRow: Parameters<typeof unpricedValueLabel>[0] = {
+      kind: 'loading',
+      key: 'eth:usdt',
+      title: 'Tether USD',
+      subtitle: '0x0000…0000',
+      link: '/assets/eth/usdt',
+      isToken: true,
+      chain: 'eth',
+      logoChain: null,
+      logoSymbol: 'USDT',
+    };
+    expect(unpricedValueLabel(loadingRow)).toBe('No price');
+  });
+
+  it('reads Loading… for a group while any member’s price is still missing', () => {
+    // The primary (Ethereum) has settled without a price, but the
+    // TRON member's feed is still in flight — the member check, not
+    // just the group's own price cell, must catch it.
+    const group = first(
+      groupAssetModels([
+        {
+          ...readyToken({ chain: 'eth', symbol: 'USDT', baseUnits: '1000000', valueText: undefined }),
+          price: { kind: 'state', text: 'Price unavailable' } as const,
+        },
+        {
+          ...readyToken({ chain: 'trx', symbol: 'USDT', baseUnits: '2000000', valueText: undefined }),
+          price: { kind: 'missing' } as const,
+        },
+      ]),
+    );
+    expect(group.kind).toBe('ready');
+    if (group.kind === 'ready') {
+      expect(group.price.kind).toBe('state');
+      expect(unpricedValueLabel(group)).toBe('Loading…');
+    } else {
+      throw new Error('expected a ready group');
+    }
+  });
+
+  it('reads No price for a group once every member’s feed has settled', () => {
+    const settledPrice = { kind: 'state', text: 'Price unavailable' } as const;
+    const group = first(
+      groupAssetModels([
+        {
+          ...readyToken({ chain: 'eth', symbol: 'USDT', baseUnits: '1000000', valueText: undefined }),
+          price: settledPrice,
+        },
+        {
+          ...readyToken({ chain: 'trx', symbol: 'USDT', baseUnits: '2000000', valueText: undefined }),
+          price: settledPrice,
+        },
+      ]),
+    );
+    expect(group.kind).toBe('ready');
+    if (group.kind === 'ready') {
+      expect(unpricedValueLabel(group)).toBe('No price');
+    } else {
+      throw new Error('expected a ready group');
+    }
+  });
+});
+
+describe('sortByAmountDesc', () => {
+  it('orders ready rows by numeric amount, highest first', () => {
+    const sorted = sortByAmountDesc([
+      readyToken({ chain: 'eth', symbol: 'USDT', baseUnits: '1000000', minorUnits: 100 }),
+      readyToken({ chain: 'trx', symbol: 'USDT', baseUnits: '2500000', minorUnits: 250 }),
+      readyToken({ chain: 'ton', symbol: 'USDT', baseUnits: '500000', minorUnits: 50 }),
+    ]);
+    // The three USDT rows group into one row before sorting in the
+    // real list; sortByAmountDesc itself only orders the models it
+    // is given, so this asserts the comparator through singletons.
+    expect(sorted.map((model) => model.key)).toEqual([
+      'trx:usdt',
+      'eth:usdt',
+      'ton:usdt',
+    ]);
+  });
+
+  it('compares across decimals, not on the formatted string', () => {
+    // 2.25 USDT at 18 decimals beats 1.5 USDT at 6 decimals, even
+    // though its base-unit string is longer.
+    const sorted = sortByAmountDesc([
+      readyToken({ chain: 'eth', symbol: 'USDT', baseUnits: '1500000', decimals: 6 }),
+      readyToken({ chain: 'bsc', symbol: 'USDT', baseUnits: '2250000000000000000', decimals: 18 }),
+    ]);
+    expect(sorted.map((model) => model.key)).toEqual(['bsc:usdt', 'eth:usdt']);
+  });
+
+  it('puts zero-amount rows last among the ready rows', () => {
+    const sorted = sortByAmountDesc([
+      readyToken({ chain: 'eth', symbol: 'USDT', baseUnits: '0', balanceStatus: 'zero', valueText: '$0.00' }),
+      readyToken({ chain: 'trx', symbol: 'USDT', baseUnits: '1000000', minorUnits: 100 }),
+    ]);
+    expect(sorted.map((model) => model.key)).toEqual(['trx:usdt', 'eth:usdt']);
+  });
+
+  it('settles loading rows before failed rows, both after the ready rows', () => {
+    const sorted = sortByAmountDesc([
+      {
+        kind: 'unavailable',
+        key: 'trx:usdt',
+        title: 'Tether USD',
+        subtitle: 'TR7NHq…jLj6t',
+        symbol: 'USDT',
+        statusText: 'Could not load balance',
+        price: { kind: 'state', text: 'Price unavailable' },
+        link: '/assets/trx/usdt',
+        isToken: true,
+        chain: 'trx',
+        logoChain: null,
+        logoSymbol: 'USDT',
+      },
+      readyToken({ chain: 'eth', symbol: 'USDT', baseUnits: '1000000', minorUnits: 100 }),
+      {
+        kind: 'loading',
+        key: 'ton:usdt',
+        title: 'Tether USD',
+        subtitle: 'EQCx…sDs',
+        link: '/assets/ton/usdt',
+        isToken: true,
+        chain: 'ton',
+        logoChain: null,
+        logoSymbol: 'USDT',
+      },
+    ]);
+    expect(sorted.map((model) => model.key)).toEqual([
+      'eth:usdt',
+      'ton:usdt',
+      'trx:usdt',
+    ]);
+  });
+
+  it('keeps equal amounts in their original order, never shuffling', () => {
+    const sorted = sortByAmountDesc([
+      readyToken({ chain: 'eth', symbol: 'USDT', baseUnits: '1000000', minorUnits: 100 }),
+      readyToken({ chain: 'trx', symbol: 'USDT', baseUnits: '1000000', minorUnits: 100 }),
+      readyToken({ chain: 'ton', symbol: 'USDT', baseUnits: '1000000', minorUnits: 100 }),
+    ]);
+    expect(sorted.map((model) => model.key)).toEqual([
+      'eth:usdt',
+      'trx:usdt',
+      'ton:usdt',
+    ]);
+  });
+
+  it('sums a group’s members for its amount', () => {
+    // A USDT group holding 1 + 2 = 3 beats a lone 2.5 holding.
+    const group = first(
+      groupAssetModels([
+        readyToken({ chain: 'eth', symbol: 'USDT', baseUnits: '1000000', minorUnits: 100 }),
+        readyToken({ chain: 'trx', symbol: 'USDT', baseUnits: '2000000', minorUnits: 200 }),
+      ]),
+    );
+    const single = readyToken({ chain: 'ton', symbol: 'USDC', title: 'USD Coin', baseUnits: '2500000', minorUnits: 250 });
+    const sorted = sortByAmountDesc([single, group]);
+    expect(sorted.map((model) => model.key)).toEqual(['group:USDT', 'ton:usdc']);
   });
 });
 

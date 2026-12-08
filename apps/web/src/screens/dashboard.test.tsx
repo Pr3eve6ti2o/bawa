@@ -1329,7 +1329,10 @@ describe('dashboard screen', () => {
       expect(window.localStorage.getItem('bawa:hide-balance:v1')).toBe('1');
       const rowCells = (root: HTMLDivElement): string[] =>
         [...root.querySelectorAll('[data-slot="asset-row"]')].flatMap((row) => {
-          const amount = row.querySelector('div.text-base.text-ink');
+          // Token-sort programme: the amount is a <button> when the
+          // sort toggle is offered, a plain <div> otherwise — the
+          // masked text is the same either way.
+          const amount = row.querySelector('div.text-base.text-ink, button.text-base.text-ink');
           const right = row.querySelector('div[class*="max-w-"]');
           const value = right?.querySelector('div.text-base.font-semibold');
           return [
@@ -1353,7 +1356,9 @@ describe('dashboard screen', () => {
         remounted.div.querySelector('button[aria-label="Show balance"]'),
       ).not.toBeNull();
       const remountedCells = [...remounted.div.querySelectorAll('[data-slot="asset-row"]')].flatMap((row) => {
-        const amount = row.querySelector('div.text-base.text-ink');
+        // Token-sort programme: see rowCells above — the amount is a
+        // <button> when the sort toggle is offered.
+        const amount = row.querySelector('div.text-base.text-ink, button.text-base.text-ink');
         const right = row.querySelector('div[class*="max-w-"]');
         const value = right?.querySelector('div.text-base.font-semibold');
         return [amount?.textContent ?? '', value?.textContent ?? ''];

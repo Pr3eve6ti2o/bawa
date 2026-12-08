@@ -67,3 +67,37 @@ export function formatSummedAmount(
   }
   return formatListAmountWithSymbol(total.toString(), displayDecimals, symbol);
 }
+
+/**
+ * Token-sort programme: compare two holdings' amounts exactly, for
+ * the click-to-sort (highest amount first). The parts may have
+ * different decimals (BSC USDT is 18, the rest are 6), so the
+ * comparison runs in BigInt at the largest decimals among the parts
+ * — exact, never a float comparison — and an unparseable part counts
+ * as zero. Returns -1 / 0 / 1, like a sort comparator. Two holdings
+ * of different tokens are compared by raw count, not by money: the
+ * sort answers "which pile is biggest", and the fiat-value order
+ * stays the default — a raw count across tokens is not a valuation.
+ */
+export function compareSummedAmounts(
+  aParts: readonly SummedAmountPart[],
+  bParts: readonly SummedAmountPart[],
+): number {
+  const scale = Math.max(
+    0,
+    ...aParts.map((part) => part.decimals),
+    ...bParts.map((part) => part.decimals),
+  );
+  const total = (parts: readonly SummedAmountPart[]): bigint => {
+    let sum = 0n;
+    for (const part of parts) {
+      const units = tryBigInt(part.baseUnits);
+      if (units === null) continue;
+      sum += units * 10n ** BigInt(scale - part.decimals);
+    }
+    return sum;
+  };
+  const a = total(aParts);
+  const b = total(bParts);
+  return a < b ? -1 : a > b ? 1 : 0;
+}

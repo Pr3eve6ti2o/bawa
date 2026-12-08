@@ -40,7 +40,7 @@ import {
   tokenSlug,
   type TokenRecord,
 } from '../wallet/tokens';
-import { canonicalTokenSymbol, formatSummedAmount } from './token-groups';
+import { canonicalTokenSymbol, compareSummedAmounts, formatSummedAmount } from './token-groups';
 import { Alert, AlertDescription } from '../ui/components/alert';
 import { Badge } from '../ui/components/badge';
 import { Button } from '../ui/components/button';
@@ -49,6 +49,7 @@ import { Card, CardContent } from '../ui/components/card';
 import { CopyButton } from '../ui/components/copy-button';
 import { Skeleton } from '../ui/components/skeleton';
 import { usePriceFeedAutoRefresh } from './use-live-prices';
+import { useLiveBalances } from './use-live-balances';
 import { usePriceAlertCheck } from './use-price-alerts';
 import { priceAlertTargetParam } from '../wallet/price-alerts';
 import { ChainLogo, TokenLogo } from './token-logo';
@@ -486,6 +487,12 @@ export function AssetDetailScreen() {
   // missing/expired/failed feed reads as such in the Details block.
   const { state: pricesState, refresh: refreshPrices } = usePrices();
   usePriceFeedAutoRefresh(pricesState.status, refreshPrices);
+
+  // Token-sort programme: the balance is live too, like the dashboard
+  // and the asset list — a token received on this chain updates the
+  // hero within the ~45 s poll (or at once on the manual refresh),
+  // instead of waiting for a navigation.
+  useLiveBalances();
 
   // Token price (token route only): the same price feed, one call
   // for the single token. Gated on the token existing — native routes
@@ -1888,8 +1895,20 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
   // then ~60 s refreshes.
   const { state: nativePricesState, refresh: refreshNativePrices } = usePrices();
   usePriceFeedAutoRefresh(nativePricesState.status, refreshNativePrices);
+  // Token-sort programme: the chain cards are live too — a chain that
+  // receives tokens updates its card within the ~45 s poll (or at
+  // once on the manual refresh), like the asset list. Without this
+  // the cards only refreshed on navigation or a manual retry.
+  useLiveBalances();
   const [searchParams] = useSearchParams();
   const [chainFilter, setChainFilter] = useState<string | null>(null);
+  // Token-sort programme: click-to-sort by amount — the Balance
+  // figure on a chain card toggles amount-descending order (the
+  // chain with the highest amount first). It is state, so a balance
+  // refresh re-sorts in the same mode instead of resetting the
+  // choice — a chain that just received tokens and now holds the
+  // most rises to the top on the next render.
+  const [amountSort, setAmountSort] = useState(false);
 
   const canonical = canonicalTokenSymbol(symbol);
   const watchAddress = searchParams.get('wallet')?.startsWith('watch:')
@@ -2141,9 +2160,50 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
   }
 
   const chainsHeld = Array.from(new Set(members.map((member) => member.chain)));
-  const shownMembers = chainFilter === null
-    ? members
-    : members.filter((member) => member.chain === chainFilter);
+  // Token-sort programme: the chain cards in amount-descending order
+  // when the toggle is on — the chain with the highest amount first.
+  // The comparison is on the exact numeric amount
+  // (compareSummedAmounts: BigInt, decimals-normalised), never on
+  // the formatted string, so BSC USDT at 18 decimals still compares
+  // truly against the 6-decimal chains. Zero-amount chains go last;
+  // chains with no amount yet (loading, failed) settle after them,
+  // in chain order. Stable: the original index breaks every tie, so
+  // equal amounts never shuffle — and a balance refresh keeps the
+  // same mode (amountSort is state), so a chain that just received
+  // tokens rises to the top without resetting the user's choice.
+  const shownMembers = useMemo(() => {
+    const filtered =
+      chainFilter === null
+        ? members
+        : members.filter((member) => member.chain === chainFilter);
+    if (!amountSort) return filtered;
+    return [...filtered]
+      .map((member, index) => ({ member, index }))
+      .sort((a, b) => {
+        const aHas = a.member.state.value !== undefined;
+        const bHas = b.member.state.value !== undefined;
+        if (aHas !== bHas) return aHas ? -1 : 1;
+        if (aHas && bHas) {
+          const diff = compareSummedAmounts(
+            [
+              {
+                baseUnits: b.member.state.value as string,
+                decimals: b.member.decimals,
+              },
+            ],
+            [
+              {
+                baseUnits: a.member.state.value as string,
+                decimals: a.member.decimals,
+              },
+            ],
+          );
+          if (diff !== 0) return diff;
+        }
+        return a.index - b.index;
+      })
+      .map(({ member }) => member);
+  }, [members, chainFilter, amountSort]);
 
   // Deep Audit 3 (A-N1): "Value unavailable" is reserved for a value
   // that genuinely cannot be computed (price missing, balance
@@ -2333,11 +2393,34 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
                     <div className="flex items-center justify-between gap-3">
                       <dt className="text-muted-foreground">Balance</dt>
                       <dd className="font-semibold">
-                        {member.state.value !== undefined
-                          ? formatListAmountWithSymbol(member.state.value, member.decimals, canonical)
-                          : member.state.status === 'loading'
-                            ? 'Loading…'
-                            : 'Could not load balance'}
+                        {member.state.value !== undefined ? (
+                          // Token-sort programme: the Balance figure is
+                          // the sort toggle — tap it and the chain with
+                          // the highest amount comes first; tap again
+                          // and the chain order returns. The arrow
+                          // shows while amount-sorted. The card is not
+                          // a link, so the button needs no navigation
+                          // guard. A chain with no amount yet (loading,
+                          // failed) shows its state text, not a button.
+                          <button
+                            type="button"
+                            onClick={() => setAmountSort((current) => !current)}
+                            aria-pressed={amountSort}
+                            title={
+                              amountSort
+                                ? 'Sorted by amount, highest first — click to restore the chain order'
+                                : 'Sort chains by amount, highest first'
+                            }
+                            className="rounded-flat-sm underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                          >
+                            {formatListAmountWithSymbol(member.state.value, member.decimals, canonical)}
+                            {amountSort ? ' ↓' : ''}
+                          </button>
+                        ) : member.state.status === 'loading' ? (
+                          'Loading…'
+                        ) : (
+                          'Could not load balance'
+                        )}
                       </dd>
                     </div>
                     <div className="flex items-center justify-between gap-3">

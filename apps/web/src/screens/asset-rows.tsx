@@ -12,7 +12,13 @@
 // route-preload -> asset-list -> asset-rows cycle (and the
 // screens-imports-app layer violation with it).
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+} from 'react';
 import { Link } from 'react-router';
 import { preloadRoute } from './route-preload';
 import { ensureAdapters, useWallet } from '../state/wallet-context';
@@ -36,7 +42,12 @@ import {
   tokenSlug,
   type TokenRecord,
 } from '../wallet/tokens';
-import { canonicalTokenSymbol, formatSummedAmount } from './token-groups';
+import {
+  canonicalTokenSymbol,
+  compareSummedAmounts,
+  formatSummedAmount,
+  type SummedAmountPart,
+} from './token-groups';
 import {
   fiatValueForTokenBalance,
   type TokenPriceMap,
@@ -653,6 +664,13 @@ function getNativeRowModel(
     // height, and the colour comes from the direction, not the
     // string. It is NOT appended to `detail` any more: a coloured
     // span cannot live inside a plain string.
+  } else if (balance.status === 'zero') {
+    // Token-sort programme: a genuine zero balance is worth $0.00
+    // whatever the feed says — 0 x any price is $0.00, even with no
+    // price entry at all. Without this the value cell showed a dash
+    // for a nil holding, because the entry-missing path never ran
+    // fiatDetail.
+    fiatText = '$0.00';
   }
 
   return {
@@ -830,6 +848,11 @@ function getTokenRowModel(
     // P0-A + P3-B: the 24 h movement rides on the detail line's own
     // coloured span (AssetRow's change24h prop) — see the native
     // model above. Not appended to `detail`.
+  } else if (balance.status === 'zero') {
+    // Token-sort programme: a genuine zero balance is worth $0.00
+    // whatever the feed says — 0 x any price is $0.00, even with no
+    // price entry at all (see the native model above).
+    fiatText = '$0.00';
   }
 
   return {
@@ -933,7 +956,19 @@ function RowSubtitle({ model }: { model: AssetRowModel }) {
   );
 }
 
-function ListRow({ model, hideBalance }: { model: AssetRowModel; hideBalance?: boolean }) {
+function ListRow({
+  model,
+  hideBalance,
+  onAmountClick,
+  amountSortActive,
+}: {
+  model: AssetRowModel;
+  hideBalance?: boolean;
+  /** Token-sort programme: click-to-sort — the amount cell toggles
+      amount-descending order (see AssetRows). */
+  onAmountClick?: (event: ReactMouseEvent<HTMLButtonElement>) => void;
+  amountSortActive?: boolean;
+}) {
   if (model.kind === 'loading') {
     return (
       <RowLoadingStatus
@@ -1014,12 +1049,21 @@ function ListRow({ model, hideBalance }: { model: AssetRowModel; hideBalance?: b
       ticker={model.ticker}
       chainChip={model.chainChip}
       amount={hideBalance === true ? '••••••' : model.amount}
+      onAmountClick={onAmountClick}
+      amountSortActive={amountSortActive}
       // Deep Audit 2 (A-F7): an undecidable value used to render
       // nothing at all — the grouped ETH/BNB rows showed a blank
       // cell while single-chain rows showed $0.00. An unknown value
-      // is a dash, never blank (same as the table variant).
+      // is never blank (same as the table variant). Token-sort
+      // programme: it reads "No price" once the feed has settled
+      // without a price, and "Loading…" while the feed is still in
+      // flight (see unpricedValueLabel) — never a bare dash, and
+      // never a fabricated $0.00 for tokens the feed could not
+      // price. A genuine zero reads $0.00 (see the row models
+      // above), so "No price" only ever means a funded holding
+      // without a price.
       {...(model.valueText === undefined
-        ? { value: '—' }
+        ? { value: unpricedValueLabel(model) }
         : { value: hideBalance === true ? '••••••' : model.valueText })}
       detail={model.detail}
       {...(model.change24h === undefined ? {} : { change24h: model.change24h })}
@@ -1096,7 +1140,20 @@ function TablePriceCell({ price, change }: { price: PriceCell; change?: RowChang
   return <span className="text-xs text-muted-foreground">—</span>;
 }
 
-function TableRow({ model, hideValue, hideBalance }: { model: AssetRowModel; hideValue?: boolean; hideBalance?: boolean }) {
+function TableRow({
+  model,
+  hideValue,
+  hideBalance,
+  onAmountClick,
+  amountSortActive,
+}: {
+  model: AssetRowModel;
+  hideValue?: boolean;
+  hideBalance?: boolean;
+  /** Token-sort programme: click-to-sort (see ListRow). */
+  onAmountClick?: (event: ReactMouseEvent<HTMLButtonElement>) => void;
+  amountSortActive?: boolean;
+}) {
   if (model.kind === 'loading') {
     return (
       <RowLoadingStatus
@@ -1160,12 +1217,13 @@ function TableRow({ model, hideValue, hideBalance }: { model: AssetRowModel; hid
 
   // Lane 2 (redesign): the Value column is just the value. A zero
   // balance shows $0.00 (0 x any price is $0.00 — Lane G) and a funded
-  // row its fiat value; an unknown balance still shows a dash, its
-  // value genuinely is not known. The per-unit price lives in the
-  // Price column and the freshness + source line lives once above the
-  // list (priceProvenanceLine) — the old shape repeated "per BTC ·
-  // Updated just now · CoinGecko" under the value as well, so the same
-  // "per BTC" appeared in two columns on every row.
+  // row its fiat value; an unknown balance reads "No price", never a
+  // bare dash and never a fabricated $0.00 — the holding is real and
+  // funded, only its price is missing (see ListRow). The per-unit
+  // price lives in the Price column and the freshness + source line
+  // lives once above the list (priceProvenanceLine) — the old shape
+  // repeated "per BTC · Updated just now · CoinGecko" under the value
+  // as well, so the same "per BTC" appeared in two columns on every row.
   // H1 (S1 H3): while hidden the Balance and Value cells are masked
   // (the amount times the public price is the total); the Price
   // column stays — public market data.
@@ -1204,8 +1262,29 @@ function TableRow({ model, hideValue, hideBalance }: { model: AssetRowModel; hid
         {/* F5 (polish, L2): the table shows the capped amount (≤6
             decimals) — the full-precision figure used to truncate
             mid-number with "…" here at every width. H1 (S1 H3):
-            while hidden the Balance cell is masked (balanceText). */}
-        {balanceText}
+            while hidden the Balance cell is masked (balanceText).
+            Token-sort programme: the Balance cell is the sort toggle
+            — a button when the list offers it, the plain figure
+            otherwise. The button keeps the cell's own alignment and
+            truncation; the arrow shows while amount-sorted. */}
+        {onAmountClick !== undefined ? (
+          <button
+            type="button"
+            onClick={onAmountClick}
+            aria-pressed={amountSortActive === true}
+            title={
+              amountSortActive === true
+                ? 'Sorted by amount, highest first — click to restore the default order'
+                : 'Sort by amount, highest first'
+            }
+            className="max-w-full truncate rounded-flat-sm underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+          >
+            {balanceText}
+            {amountSortActive === true ? ' ↓' : ''}
+          </button>
+        ) : (
+          balanceText
+        )}
       </span>
       <span className="col-start-2 row-start-2 text-right @md:col-start-auto @md:row-start-auto">
         <TablePriceCell price={model.price} change={model.change24h} />
@@ -1213,7 +1292,10 @@ function TableRow({ model, hideValue, hideBalance }: { model: AssetRowModel; hid
       {hideValue === true ? null : (
         <span className="col-start-2 row-start-1 min-w-0 text-right @md:col-start-auto @md:row-start-auto">
           {valueText === undefined ? (
-            <span className="text-base font-semibold text-muted-foreground">—</span>
+            // Token-sort programme: "Loading…" while the feed is
+            // still in flight, "No price" once it has settled
+            // without a price (see unpricedValueLabel).
+            <span className="text-base font-semibold text-muted-foreground">{unpricedValueLabel(model)}</span>
           ) : (
             <span className="text-base font-bold tabular-nums text-foreground">
               {valueText}
@@ -1299,6 +1381,99 @@ function sortByValueDesc(models: AssetRowModel[]): AssetRowModel[] {
       return a.index - b.index;
     })
     .map((entry) => entry.model);
+}
+
+/**
+ * Token-sort programme: the amount-sort key for one row — its holding
+ * in base units, exact. A single row carries its own base units; a
+ * group sums its ready members (the same exact sum formatSummedAmount
+ * formats). A row with no amount (loading, failed) has no parts, so
+ * it sorts after the rows that do.
+ */
+export function amountPartsOfModel(model: AssetRowModel): SummedAmountPart[] {
+  if (model.kind !== 'ready') return [];
+  if (model.group !== undefined) {
+    const parts: SummedAmountPart[] = [];
+    for (const member of model.group.members) {
+      if (member.kind !== 'ready') continue;
+      if (member.amountBaseUnits === undefined) continue;
+      parts.push({
+        baseUnits: member.amountBaseUnits,
+        decimals: member.amountDecimals ?? 0,
+      });
+    }
+    return parts;
+  }
+  if (model.amountBaseUnits === undefined) return [];
+  return [
+    {
+      baseUnits: model.amountBaseUnits,
+      decimals: model.amountDecimals ?? 0,
+    },
+  ];
+}
+
+/**
+ * Token-sort programme: amount-descending order — the chain with the
+ * highest amount first. The comparison is on the exact numeric
+ * amount (compareSummedAmounts: BigInt, decimals-normalised), never
+ * on the formatted string, and it runs on the true values even while
+ * hide-balance masks the display. Zero-amount rows sort last among
+ * the ready rows; rows with no amount yet (loading, failed) settle
+ * after them — loading before failed, as in the value sort — so a
+ * sort never lifts a failed row above a real holding. Stable: the
+ * original index breaks every tie, so equal amounts never shuffle.
+ */
+export function sortByAmountDesc(models: AssetRowModel[]): AssetRowModel[] {
+  return models
+    .map((model, index) => ({ model, index }))
+    .sort((a, b) => {
+      const aReady = a.model.kind === 'ready';
+      const bReady = b.model.kind === 'ready';
+      if (aReady !== bReady) return aReady ? -1 : 1;
+      if (aReady && bReady) {
+        const diff = compareSummedAmounts(
+          amountPartsOfModel(b.model),
+          amountPartsOfModel(a.model),
+        );
+        if (diff !== 0) return diff;
+        return a.index - b.index;
+      }
+      const tier = (model: AssetRowModel): number =>
+        model.kind === 'loading' ? 0 : 1;
+      const tierDiff = tier(a.model) - tier(b.model);
+      if (tierDiff !== 0) return tierDiff;
+      return a.index - b.index;
+    })
+    .map((entry) => entry.model);
+}
+
+/**
+ * Token-sort programme: the value a row shows when it has no fiat
+ * figure. While the price feed is still in flight the row is loading
+ * — "Loading…", never a premature "No price": a priced token whose
+ * feed is merely slow (USDT reads "No price" for seconds on every
+ * load otherwise) must not be mislabelled as unpriced. The signal is
+ * the model's own price cell: price.kind 'missing' is exactly the
+ * first-fetch-in-flight state (the displayUnit rewrite maps an
+ * idle/unavailable entry to 'missing' while loading, and the
+ * builders' idle entries mean entry-undefined never happens). Once
+ * the feed has settled without a price the cell is a settled state
+ * and the row reads "No price", never a fabricated $0.00. A group
+ * reads loading while any member's price is still missing.
+ */
+export function unpricedValueLabel(model: AssetRowModel): 'Loading…' | 'No price' {
+  if (model.kind !== 'ready') return 'No price';
+  if (model.price.kind === 'missing') return 'Loading…';
+  if (
+    model.group !== undefined &&
+    model.group.members.some(
+      (member) => member.kind === 'ready' && member.price.kind === 'missing',
+    )
+  ) {
+    return 'Loading…';
+  }
+  return 'No price';
 }
 
 /**
@@ -1605,7 +1780,14 @@ function buildGroup(canonical: string, members: AssetRowModel[]): AssetRowModel 
     amount,
     listAmount: amount,
     valueText:
-      valueMinorUnits === undefined ? undefined : formatFiatUSD(valueMinorUnits),
+      valueMinorUnits === undefined
+        ? // Token-sort programme: an all-zero group is worth $0.00
+          // whatever the feed says — 0 x any price is $0.00, even
+          // when no member has a price. A funded group with no
+          // priced member keeps an undefined value: its row reads
+          // "No price", never a fabricated $0.00 for real holdings.
+          (fundedMembers.length === 0 ? '$0.00' : undefined)
+        : formatFiatUSD(valueMinorUnits),
     ...(valueMinorUnits === undefined ? {} : { valueMinorUnits }),
     detail: primary?.detail ?? 'Price unavailable',
     price: primary?.price ?? { kind: 'missing' },
@@ -1926,6 +2108,23 @@ export function AssetRows({
   // the list is open. Collapsed by default — the tail of $0.00 rows
   // is one tap away, not in the way.
   const [showDust, setShowDust] = useState(false);
+  // Token-sort programme: click-to-sort by amount — the amount cell
+  // toggles between the default fiat-value order and
+  // amount-descending (highest amount first). One toggle for the main
+  // list and the watch section alike: every row's amount cell flips
+  // the same mode. It is state, not derived from the rows, so a
+  // balance refresh re-sorts in the same mode instead of resetting
+  // the user's choice — a chain that just received tokens and now
+  // holds the most rises to the top on the next render.
+  const [amountSort, setAmountSort] = useState(false);
+  const toggleAmountSort = (event: ReactMouseEvent<HTMLButtonElement>): void => {
+    // The amount cell sits inside the row's link to the detail: the
+    // click sorts instead of navigating, so both the default action
+    // and the bubble are stopped here.
+    event.preventDefault();
+    event.stopPropagation();
+    setAmountSort((current) => !current);
+  };
   const [watchBalances, setWatchBalances] = useState<Record<string, BalanceState>>({});
   const contextWatchBalances = wallet.watchBalances;
   const effectiveWatchBalances: Record<string, BalanceState> =
@@ -2074,8 +2273,12 @@ export function AssetRows({
         .includes(normalizedQuery),
     );
   }
-  // S1: largest holding first (see sortByValueDesc).
-  visible = sortByValueDesc(visible);
+  // S1: largest holding first (see sortByValueDesc). Token-sort
+  // programme: the amount cell toggles amount-descending instead —
+  // the chain with the highest amount first (see sortByAmountDesc).
+  // The toggle is state, so a balance refresh re-sorts in the same
+  // mode instead of resetting the user's choice.
+  visible = amountSort ? sortByAmountDesc(visible) : sortByValueDesc(visible);
   // Detail+proportion programme: dust — funded rows worth less than
   // $0.01 (valueMinorUnits is fiat cents, so < 1 cent) collapse
   // behind a disclosure, so the tail of $0.00 rows stops doubling
@@ -2182,8 +2385,11 @@ export function AssetRows({
     );
   }
   const watchZeroCount = watchFiltered.filter(isZeroBalance).length;
-  // S1: the watch section sorts by value too (see sortByValueDesc).
-  const watchVisible = sortByValueDesc(watchFiltered.filter((model) => !isZeroBalance(model)));
+  // S1: the watch section sorts by value too (see sortByValueDesc) —
+  // and by amount when the toggle is on, like the main list.
+  const watchVisible = amountSort
+    ? sortByAmountDesc(watchFiltered.filter((model) => !isZeroBalance(model)))
+    : sortByValueDesc(watchFiltered.filter((model) => !isZeroBalance(model)));
   // Watch-only display programme: the per-chain allocation (OKX +
   // Zerion's pattern) — one watched wallet's total, then each chain's
   // subtotal and share of it. Only priced holdings count; an unpriced
@@ -2543,14 +2749,14 @@ export function AssetRows({
             <div className="@container">
               <ul className="divide-y divide-border">
                 {watchVisible.map((model) => (
-                  <TableRow key={model.key} model={model} hideValue={watchAllZeroValue} hideBalance={hideBalance} />
+                  <TableRow key={model.key} model={model} hideValue={watchAllZeroValue} hideBalance={hideBalance} onAmountClick={toggleAmountSort} amountSortActive={amountSort} />
                 ))}
               </ul>
             </div>
           ) : (
             <ul className="divide-y divide-border">
               {watchVisible.map((model) => (
-                <ListRow key={model.key} model={model} hideBalance={hideBalance} />
+                <ListRow key={model.key} model={model} hideBalance={hideBalance} onAmountClick={toggleAmountSort} amountSortActive={amountSort} />
               ))}
             </ul>
           )
@@ -2745,12 +2951,12 @@ export function AssetRows({
         )}
         <ul className="divide-y divide-border">
           {mainVisible.map((model) => (
-            <TableRow key={model.key} model={model} hideValue={allZeroValue} hideBalance={hideBalance} />
+            <TableRow key={model.key} model={model} hideValue={allZeroValue} hideBalance={hideBalance} onAmountClick={toggleAmountSort} amountSortActive={amountSort} />
           ))}
         </ul>
         {dustList(
           dustModels.map((model) => (
-            <TableRow key={model.key} model={model} hideValue={allZeroValue} hideBalance={hideBalance} />
+            <TableRow key={model.key} model={model} hideValue={allZeroValue} hideBalance={hideBalance} onAmountClick={toggleAmountSort} amountSortActive={amountSort} />
           )),
         )}
         </div>
@@ -2785,12 +2991,12 @@ export function AssetRows({
       {allZeroSummary}
       <ul className="divide-y divide-border">
         {mainVisible.map((model) => (
-          <ListRow key={model.key} model={model} hideBalance={hideBalance} />
+          <ListRow key={model.key} model={model} hideBalance={hideBalance} onAmountClick={toggleAmountSort} amountSortActive={amountSort} />
         ))}
       </ul>
       {dustList(
         dustModels.map((model) => (
-          <ListRow key={model.key} model={model} hideBalance={hideBalance} />
+          <ListRow key={model.key} model={model} hideBalance={hideBalance} onAmountClick={toggleAmountSort} amountSortActive={amountSort} />
         )),
       )}
     </>

@@ -1978,6 +1978,73 @@ describe('asset detail screen', () => {
     }
   });
 
+  // Token-sort programme: tapping a chain card's Balance figure sorts
+  // the cards by amount, highest first — and a second tap restores
+  // the chain order. The sort runs on the exact amounts, so TRON's
+  // 2 USDT outranks Ethereum's 1 USDT even though Ethereum's card
+  // comes first in chain order.
+  it('sorts the chain cards by amount on a Balance tap, highest first, and restores the chain order on a second tap (token-sort)', async () => {
+    vi.mocked(availableFor).mockReturnValue(['btc', 'eth', 'trx', 'ton']);
+    vi.mocked(useWallet).mockReturnValue({
+      xpubs: { eth: { xpub: 'xpub6TestWallet1234567890abcdef' } },
+      addresses: perChain([{ index: 0, address: '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7' }]),
+      vaultAddresses: perChain([] as string[]),
+      hydrating: false,
+      uiState: perChain('loaded'),
+      errors: perChain(null),
+      balances: perChain({ status: 'unavailable', reason: 'no-adapter' }),
+      history: perChain(emptyHistory),
+      vaultState: 'unlocked',
+      customTokens: [],
+      tokenBalances: {
+        'eth:0xdac17f958d2ee523a2206206994597c13d831ec7': {
+          status: 'available',
+          value: '1000000',
+        },
+        'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': {
+          status: 'available',
+          value: '2000000',
+        },
+        'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': {
+          status: 'available',
+          value: '500000',
+        },
+      },
+      refreshTokenBalances: vi.fn(async () => {}),
+      refreshChain: vi.fn(async () => {}),
+      refreshBalances: vi.fn(async () => {}),
+      refreshHistory: vi.fn(async () => {}),
+      setSelectedChain: vi.fn(),
+    } as unknown as ReturnType<typeof useWallet>);
+    const mounted = await mountScreen('/assets/token/usdt');
+    try {
+      const balanceButtons = () =>
+        [...mounted.div.querySelectorAll('button[title*="amount"]')].map(
+          (button) => (button.textContent ?? '').trim(),
+        );
+      // Chain order first: Ethereum 1, TRON 2, TON 0.5.
+      expect(balanceButtons()).toEqual(['1 USDT', '2 USDT', '0.5 USDT']);
+      const firstButton = mounted.div.querySelector(
+        'button[title="Sort chains by amount, highest first"]',
+      ) as HTMLButtonElement | null;
+      expect(firstButton).not.toBeNull();
+      await act(async () => {
+        firstButton?.click();
+      });
+      // Highest amount first, with the sort arrow on each figure.
+      expect(balanceButtons()).toEqual(['2 USDT ↓', '1 USDT ↓', '0.5 USDT ↓']);
+      expect(firstButton?.getAttribute('aria-pressed')).toBe('true');
+      // A second tap restores the chain order.
+      await act(async () => {
+        firstButton?.click();
+      });
+      expect(balanceButtons()).toEqual(['1 USDT', '2 USDT', '0.5 USDT']);
+      expect(firstButton?.getAttribute('aria-pressed')).toBe('false');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   // Deep Audit 3 (A-N1): a grouped member whose balance is known to
   // be zero is worth $0.00 — it used to read "Value unavailable",
   // while the same zero balance on the single TRON detail correctly

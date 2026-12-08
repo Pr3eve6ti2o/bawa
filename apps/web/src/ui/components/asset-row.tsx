@@ -1,11 +1,19 @@
 import { cn } from '../lib/utils'
 import { InlineCopyButton } from './inline-copy-button'
-import type { ReactNode } from 'react'
+import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 
 interface AssetRowProps extends React.ComponentProps<'div'> {
   avatar: ReactNode
   symbol: string
   amount: string
+  /** Token-sort programme: click-to-sort — when set, the amount is a
+      button that toggles amount-descending order (highest amount
+      first) instead of navigating to the detail. The row itself stays
+      a link; the button stops the navigation (the caller stops the
+      event). amountSortActive shows the sort arrow while the list is
+      amount-sorted. */
+  onAmountClick?: (event: ReactMouseEvent<HTMLButtonElement>) => void
+  amountSortActive?: boolean
   value?: string
   detail?: string
   /** P3-B (style B): the 24 h movement, coloured by direction
@@ -34,6 +42,8 @@ function AssetRow({
   avatar,
   symbol,
   amount,
+  onAmountClick,
+  amountSortActive,
   value,
   detail,
   change24h,
@@ -93,7 +103,24 @@ function AssetRow({
           {chainChip !== undefined ? (
             <span className="mt-0.5 inline-flex w-fit shrink-0 whitespace-nowrap rounded-flat-sm border border-ink px-1.5 py-0.5 text-xs font-semibold text-ink desktop:hidden">{chainChip}</span>
           ) : null}
-          <div className="text-base tabular-nums text-ink">{amount}</div>
+          {onAmountClick !== undefined ? (
+            <button
+              type="button"
+              onClick={onAmountClick}
+              aria-pressed={amountSortActive === true}
+              title={
+                amountSortActive === true
+                  ? 'Sorted by amount, highest first — click to restore the default order'
+                  : 'Sort by amount, highest first'
+              }
+              className="rounded-flat-sm text-base tabular-nums text-ink underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+            >
+              {amount}
+              {amountSortActive === true ? ' ↓' : ''}
+            </button>
+          ) : (
+            <div className="text-base tabular-nums text-ink">{amount}</div>
+          )}
         </div>
       </div>
       {' '}
