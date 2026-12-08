@@ -120,7 +120,7 @@ How to use this inventory: each row names one file, its owner, the date of the l
 | `docs/wallet-build-skill/style-copy.md` | Pr3eve6ti2o | 2026-12-08 | Wallet-build skill reference: colours, tokens, copy, docs writing rules, voice, templates, type and accessibility (114 lines, 75 rules, source-tagged). |
 | `docs/wallet-build-skill/process.md` | Pr3eve6ti2o | 2026-12-08 | Wallet-build skill reference: gates, live-preview verification, deep testing bar, fix review and decisions, branches, merges and publish, vault/secrets/signing, recovery, verification method, docs rules, audit toolchain, release gates, signing ceremony, fees and swap (287 lines, 239 rules, source-tagged). |
 | `docs/wallet-build-skill/chains-providers.md` | Pr3eve6ti2o | 2026-12-08 | Wallet-build skill reference: chains, registry, derivation, engine, WASM, providers, broadcast and tokens (156 lines, 117 rules, source-tagged). |
-| `docs/wallet-build-skill/status.md` | Pr3eve6ti2o | 2026-12-08 | Wallet-build skill reference: what is done and settled versus what is still open and needs the owner's word (125 lines, 104 rules, source-tagged). |
+| `docs/wallet-build-skill/status.md` | Pr3eve6ti2o | 2026-12-08 | Wallet-build skill reference: what is done and settled versus what is still open and needs the owner's word (127 lines, 106 rules, source-tagged). |
 | `docs/wallet-ui-templates/screenshots/1inch-store-strip-1920.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: 1inch store strip (templates-screenshots). |
 | `docs/wallet-ui-templates/screenshots/bitget-store-strip-1920.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Bitget store strip (templates-screenshots). |
 | `docs/wallet-ui-templates/screenshots/coinbase-home-portfolio.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Coinbase home portfolio (templates-screenshots). |
@@ -218,6 +218,7 @@ How to use this inventory: each row names one file, its owner, the date of the l
 | Doc | Owner | Last changed | Notes |
 | --- | --- | --- | --- |
 | `docs/SECURITY.md` | Pr3eve6ti2o | 2026-12-05 | Canonical security summary. |
+| `docs/SECURITY-FINDINGS.md` | Pr3eve6ti2o | 2026-12-03 | Canonical findings register (14 items). Deferral decisions live in the root `SECURITY-FINDINGS.md`. |
 | `docs/SECURITY-AUDIT-TOOLCHAIN.md` | Pr3eve6ti2o | 2026-12-02 | Audit toolchain (§6: ecdsa adjudication). |
 
 ### ADRs
@@ -248,6 +249,7 @@ How to use this inventory: each row names one file, its owner, the date of the l
 | `docs/runbooks/refresh-failure.md` | Lane P5 | 2026-12-02 | Refresh failure states and triage. |
 | `docs/runbooks/ton-refresh.md` | Lane P5 | 2026-12-01 | TON flakiness. |
 | `docs/runbooks/price-feed.md` | Lane P5 | 2026-12-03 | Price feed by reference only (multichain-create). |
+| `docs/audits/README.md` | Lane P5 | 2026-12-04 | Audit evidence trail: index of audit and review evidence, mapped to commits. |
 
 ### Live docs moved out of Archive (2026-12-01, Phase 4 Lane 4E)
 
@@ -259,6 +261,7 @@ evidence. Moved here so the Archive section holds only `docs/archive/` files.
 | --- | --- | --- | --- |
 | `docs/BSC-SEND-FIX.md` | Pr3eve6ti2o | 2026-12-01 | Dated fix record: EVM signer generalised to chainId 56. |
 | `docs/CREATE-THIS-SPEC.md` | Pr3eve6ti2o | 2026-12-06 | The single 'create this' specification (§0–§32); canonical guide entry point. |
+| `docs/DEEP-AUDIT-DEVNET-PROGRAMME.md` | Pr3eve6ti2o | 2026-12-04 | Deep Audit + Devnet E2E programme record: 5 lanes, merged into token-gaps (2026-11-23). |
 | `docs/DESIGN-SYSTEM.md` | Pr3eve6ti2o | 2026-12-03 | Design system (tokens, contrast, 44 px rule, breakpoints, per-section placement); moved into the repo by the guide-update pass. |
 | `docs/DEVNET-SEND-CRASH-FIX.md` | Pr3eve6ti2o | 2026-12-02 | Dated fix record. |
 | `docs/EXPANSION-PROGRAMME.md` | Pr3eve6ti2o | 2026-12-04 | Expansion programme record: 80+ chains, Solana sending fix, captcha merge, smoothness pass. |
@@ -294,6 +297,7 @@ These 7 live files had no row in the table.
 | `docs/SECURITY-RESEARCH.md` | Pr3eve6ti2o | 2026-12-03 | Security research note (TonTradingBot leak, CI secret-scan gap — now closed). |
 | `docs/CACHING-PATTERN.md` | Pr3eve6ti2o | 2026-12-03 | Caching pattern: history/token-balances/hero-total caches + service worker. |
 | `docs/VELORADEX-QUOTE.md` | Pr3eve6ti2o | 2026-12-01 | VeloraDEX quote record (2026-11-29); Velora is wired into the swap UI. |
+| `docs/SURVEY-L1-REGISTRY-REPORT.md` | Pr3eve6ti2o | 2026-12-01 | Survey L1 registry report (2026-11-29 snapshot; PulseChain API-base split done). |
 | `docs/evidence/05-watch-only-pin-history.md` | Pr3eve6ti2o | 2026-11-30 | Evidence record: watch-only pin history. |
 | `docs/evidence/agents-table-history.md` | Pr3eve6ti2o | 2026-11-30 | Evidence record: agents-table history. |
 
@@ -314,10 +318,14 @@ These 2 live files had no row in the table (second deep-audit finding M-21): `do
 | `docs/archive/mainnet-gap-assessment.md` | Pr3eve6ti2o | 2026-12-03 | Archived mainnet gap assessment. |
 | `docs/archive/archival-tags.md` | Pr3eve6ti2o | 2026-12-02 | Archived archival-tags record. |
 | `docs/archive/branch-doc-status.md` | Pr3eve6ti2o | 2026-12-02 | Archived branch doc status. |
+| `docs/archive/branch-audit.md` | Pr3eve6ti2o | 2026-12-02 | Archived branch audit. |
 | `docs/archive/multibranch-report.md` | Pr3eve6ti2o | 2026-12-02 | Archived consolidated multi-branch audit report (2026-11-14): dependencies verified on every branch. |
 | `docs/archive/bawa-env-rename-plan.md` | Pr3eve6ti2o | 2026-12-02 | Archived env rename plan. |
 | `docs/archive/handoff-2026-11-10.md` | Pr3eve6ti2o | 2026-11-28 | Archived handoff note. |
+| `docs/archive/lane-evidence-2026-11-20/README.md` | Pr3eve6ti2o | 2026-11-20 | Archived lane evidence index. |
+| `docs/archive/lane-evidence-2026-11-20/report-b.md` | Pr3eve6ti2o | 2026-12-02 | Archived lane evidence report B. |
 | `docs/archive/lane-d-diagrams-2026-11-20/AMENDMENT-2026-12-02.md` | Pr3eve6ti2o | 2026-12-02 | Archived lane D diagrams amendment (2026-12-02, fix-audit-3 C-M28): the 2026-11-20 diagram snapshots drifted from the live docs. |
+| `docs/archive/lane-d-diagrams-2026-11-20/AUDIT.md` | Pr3eve6ti2o | 2026-11-20 | Archived lane D diagrams audit. |
 | `docs/archive/web-verification-2026-11-20/README.md` | Pr3eve6ti2o | 2026-12-02 | Archived web verification index — frozen 2026-11-20 evidence. |
 | `docs/archive/web-verification-2026-11-20/implementation-report.md` | Pr3eve6ti2o | 2026-11-20 | Archived web verification implementation report. |
 | `docs/archive/web-verification-2026-11-20/rebuild-evidence.md` | Pr3eve6ti2o | 2026-12-02 | Archived web verification rebuild evidence. |
@@ -335,6 +343,11 @@ These 2 live files had no row in the table (second deep-audit finding M-21): `do
 | `docs/archive/lane-f-layout-evidence-2026-11-20/sol-output-sidebar-nav.md` | Pr3eve6ti2o | 2026-11-20 | Archived lane F Sol output: sidebar nav. |
 | `docs/archive/lane-f-layout-evidence-2026-11-20/sol-prompt-design-spec.md` | Pr3eve6ti2o | 2026-11-20 | Archived lane F Sol prompt: design spec. |
 | `docs/archive/lane-f-layout-evidence-2026-11-20/sol-output-design-spec.md` | Pr3eve6ti2o | 2026-11-20 | Archived lane F Sol output: design spec. |
+| `docs/archive/programme-reports-2026-11-20/ORG-FINALISATION.md` | Pr3eve6ti2o | 2026-12-03 | Archived programme report: org finalisation. |
+| `docs/archive/programme-reports-2026-11-20/MULTICHAIN-ASSESSMENT.md` | Pr3eve6ti2o | 2026-11-20 | Archived programme report: multichain assessment. |
+| `docs/archive/programme-reports-2026-11-20/FINAL-REPORT.md` | Pr3eve6ti2o | 2026-12-02 | Archived programme final report. |
+| `docs/archive/programme-reports-2026-11-20/LANE-C-REPORT.md` | Pr3eve6ti2o | 2026-11-20 | Archived programme report: lane C. |
+| `docs/archive/programme-reports-2026-11-20/DIAGNOSTICS.md` | Pr3eve6ti2o | 2026-12-03 | Archived programme diagnostics. |
 | `docs/archive/lane-d-diagrams-2026-11-20/chain-support-overview-diagram-3.mmd` | Pr3eve6ti2o | 2026-12-02 | Archived lane D diagrams: chain support overview diagram 3 (frozen 2026-11-20). |
 | `docs/archive/lane-d-diagrams-2026-11-20/chain-support-overview-diagram-3.svg` | Pr3eve6ti2o | 2026-12-02 | Archived lane D diagrams: chain support overview diagram 3 — SVG render (frozen 2026-11-20). |
 | `docs/archive/lane-d-diagrams-2026-11-20/one-prompt-wallet-build-workflow-diagram-4.mmd` | Pr3eve6ti2o | 2026-11-20 | Archived lane D diagrams: one prompt wallet build workflow diagram 4 (frozen 2026-11-20). |
@@ -344,6 +357,19 @@ These 2 live files had no row in the table (second deep-audit finding M-21): `do
 | `docs/archive/lane-d-diagrams-2026-11-20/verify-diagrams.py` | Pr3eve6ti2o | 2026-12-03 | Archived lane D diagrams: verify diagrams (frozen 2026-11-20). |
 | `docs/archive/lane-d-diagrams-2026-11-20/web-wallet-components-diagram-2.mmd` | Pr3eve6ti2o | 2026-12-02 | Archived lane D diagrams: web wallet components diagram 2 (frozen 2026-11-20). |
 | `docs/archive/lane-d-diagrams-2026-11-20/web-wallet-components-diagram-2.svg` | Pr3eve6ti2o | 2026-12-02 | Archived lane D diagrams: web wallet components diagram 2 — SVG render (frozen 2026-11-20). |
+| `docs/archive/lane-evidence-2026-11-20/evidence/el-10.json` | Pr3eve6ti2o | 2026-11-20 | Archived record (frozen 2026-11-20). |
+| `docs/archive/lane-evidence-2026-11-20/evidence/el-137.json` | Pr3eve6ti2o | 2026-11-20 | Archived record (frozen 2026-11-20). |
+| `docs/archive/lane-evidence-2026-11-20/evidence/el-42161.json` | Pr3eve6ti2o | 2026-11-20 | Archived record (frozen 2026-11-20). |
+| `docs/archive/lane-evidence-2026-11-20/evidence/el-43114.json` | Pr3eve6ti2o | 2026-12-02 | Archived record (frozen 2026-11-20). |
+| `docs/archive/lane-evidence-2026-11-20/evidence/el-56.json` | Pr3eve6ti2o | 2026-11-20 | Archived record (frozen 2026-11-20). |
+| `docs/archive/lane-evidence-2026-11-20/evidence/el-8453.json` | Pr3eve6ti2o | 2026-11-20 | Archived record (frozen 2026-11-20). |
+| `docs/archive/lane-evidence-2026-11-20/evidence/probe-2026-11-20.jsonl` | Pr3eve6ti2o | 2026-12-02 | Archived record (frozen 2026-11-20). |
+| `docs/archive/lane-evidence-2026-11-20/evidence/wc-registry-extract.json` | Pr3eve6ti2o | 2026-11-20 | Archived record (frozen 2026-11-20). |
+| `docs/archive/lane-evidence-2026-11-20/run-log-a.jsonl` | Pr3eve6ti2o | 2026-11-20 | Archived lane evidence: run log a (frozen 2026-11-20). |
+| `docs/archive/lane-evidence-2026-11-20/run-log-b.jsonl` | Pr3eve6ti2o | 2026-11-20 | Archived lane evidence: run log b (frozen 2026-11-20). |
+| `docs/archive/lane-evidence-2026-11-20/run-log-c.jsonl` | Pr3eve6ti2o | 2026-12-02 | Archived lane evidence: run log c (frozen 2026-11-20). |
+| `docs/archive/lane-evidence-2026-11-20/run-log-d.jsonl` | Pr3eve6ti2o | 2026-11-20 | Archived lane evidence: run log d (frozen 2026-11-20). |
+| `docs/archive/lane-evidence-2026-11-20/run-log-e.jsonl` | Pr3eve6ti2o | 2026-11-20 | Archived lane evidence: run log e (frozen 2026-11-20). |
 | `docs/archive/lane-f-layout-evidence-2026-11-20/RUN-LOG.jsonl` | Pr3eve6ti2o | 2026-12-02 | Archived lane F layout evidence: RUN LOG (frozen 2026-11-20). |
 | `docs/archive/lane-f-layout-evidence-2026-11-20/after-create-1440.json` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after create 1440 (frozen 2026-11-20). |
 | `docs/archive/lane-f-layout-evidence-2026-11-20/after-create-1440.png` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after create 1440 (frozen 2026-11-20). |
