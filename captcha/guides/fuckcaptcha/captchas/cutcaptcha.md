@@ -44,7 +44,7 @@ CutCaptcha ("cut" + "captcha") is a puzzle CAPTCHA where the user selects the co
 ### Practical tips
 - Don't look for `data-sitekey`; CutCaptcha doesn't use it.
 - Cross-origin iframes hide the inner body — use the JS-filename trick for the API key.
-- The service is a single point of failure: if `v2.cutcaptcha.net` is down or its certificate expired, the CAPTCHA simply won't load (this happened in June 2024).
+- The service is a single point of failure: if `v2.cutcaptcha.net` is down or its certificate expired, the CAPTCHA won't load (this happened in June 2024).
 - `cutcaptcha.com` is a parked domain; there are no official docs.
 - Keep cookies/session from solving to submission; the token is tied to the challenge session.
 

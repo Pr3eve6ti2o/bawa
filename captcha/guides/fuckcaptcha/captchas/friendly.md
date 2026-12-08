@@ -10,7 +10,7 @@ Friendly Captcha is a privacy-first, proof-of-work CAPTCHA from Germany. The bro
 #### How to identify:
 - Container `<div class="frc-captcha" data-sitekey="...">`
 - "I am human" button with a progress circle, then a checkmark
-- Hidden input `frc-captcha-response` (the field name can be customized)
+- Hidden input `frc-captcha-response` (the field name can be customised)
 - API calls to `https://global.frcapi.com/api/v2/captcha/` (v2)
 - Script `widget.module.min.js` / `sdk` from Friendly Captcha
 - Text like "Protected by Friendly Captcha"
@@ -43,7 +43,7 @@ Friendly Captcha is a privacy-first, proof-of-work CAPTCHA from Germany. The bro
 2. If the mode requires a click, click the widget with a human-like mouse path.
 3. Wait for the `completed` state or poll the hidden `frc-captcha-response` field.
 4. Submit the form with the response; don't reload the widget afterwards.
-5. If the site uses zero-click, simply wait — the response appears automatically.
+5. If the site uses zero-click, wait — the response appears automatically.
 
 ### Practical tips
 - The PoW is CPU-bound: lower-end machines may take a second or two, so use generous timeouts.

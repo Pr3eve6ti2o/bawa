@@ -121,7 +121,7 @@ and what it does not. The vault's boundary is:
  mnemonic while the vault is unlocked), against a compromised device,
  or against the user giving the password or the words away. No
  browser-side encryption can protect against code that runs inside
- the page while the vault is unlocked — that code can simply read the
+ the page while the vault is unlocked — that code can read the
  decrypted mnemonic from memory. If you need protection against
  those attackers, you need a different mechanism (a hardware wallet,
  a separate device), not a stronger vault password.

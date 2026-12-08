@@ -53,7 +53,7 @@ Audio CAPTCHAs are either standalone ("type what you hear") or an accessibility 
 - Audio endpoints are often rate-limited and flagged faster than visual ones; don't hammer them from one IP.
 - reCAPTCHA audio is heavily abused, so Google may serve distorted clips or block the audio path entirely for suspicious sessions.
 - Some sites disable the audio button unless the page is focused/visible; simulate real interaction.
-- The audio answer is usually case-insensitive, but check the site's behavior before normalizing.
+- The audio answer is usually case-insensitive, but check the site's behaviour before normalizing.
 - Always solve in the same session and submit quickly — audio tokens expire fast.
 
 ---

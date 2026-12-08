@@ -42,7 +42,7 @@ This means OCR alone is not always enough: you must keep the same session/cookie
 | Tool | Description | Success Rate | Link |
 |------|-------------|--------------|------|
 | **ddddocr** | 🔥 Best starting point, works out of the box, no training | 90-99% (simple) | [sml2h3/ddddocr](https://github.com/sml2h3/ddddocr) |
-| **EasyOCR** | Multi-language OCR, easy API | 70-90% | [JaidedAI/EasyOCR](https://github.com/JaidedAI/EasyOCR) |
+| **EasyOCR** | Multi-language OCR, simple API | 70-90% | [JaidedAI/EasyOCR](https://github.com/JaidedAI/EasyOCR) |
 | **PaddleOCR** | Strong on complex/noisy text, many pretrained models | 80-95% | [PaddlePaddle/PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) |
 | **Tesseract** | Classic OCR; needs preprocessing and whitelisting | 50-80% | [tesseract-ocr/tesseract](https://github.com/tesseract-ocr/tesseract) |
 | **MMOCR** | OpenMMLab toolbox: detection + recognition pipelines | 80-98% | [open-mmlab/mmocr](https://github.com/open-mmlab/mmocr) |
@@ -64,7 +64,7 @@ This means OCR alone is not always enough: you must keep the same session/cookie
 - Median/Gaussian blur to reduce speckles; bilateral filter to keep edges.
 - Remove long lines with morphological operations or Hough transform before OCR.
 - Resize 2–4× with Lanczos before OCR; keep the aspect ratio.
-- Invert colors if foreground/background are inverted.
+- Invert colours if foreground/background are inverted.
 - Segment characters with vertical projection and run per-character OCR when spacing is big.
 - Restrict the alphabet (`tessedit_char_whitelist`, `-c tessedit_char_whitelist=...`) to digits/letters actually used.
 - Try several preprocessing variants and pick the result by confidence, not by a single pass.
@@ -104,7 +104,7 @@ If free methods don't work, use API services:
 | **CapMonster** | $0.40 - $0.90 | 10-25s | [capmonster.cloud](https://capmonster.cloud/en/textcaptcha) |
 | **DeathByCaptcha** | ~$1.39 | 15-30s | [deathbycaptcha.com](https://deathbycaptcha.com/api#api_details_upload_captcha) |
 
-Use the **ImageToTextTask** family of task types: you send the image (file/base64) and receive the recognized text.
+Use the **ImageToTextTask** family of task types: you send the image (file/base64) and receive the recognised text.
 
 ---
 

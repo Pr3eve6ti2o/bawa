@@ -218,7 +218,7 @@ options and no returned promises. If your code calls one of these by
 mistake, you get an immediate, unmistakable error — not a silent
 no-op that you might mistake for success. That is the point: a stub
 that throws is safer than a missing export, because a missing export
-fails at import time in a way that is easy to work around, while a
+fails at import time in a way that is readily worked around, while a
 throwing stub fails at the exact moment the forbidden operation is
 attempted.
 

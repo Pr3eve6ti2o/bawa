@@ -109,8 +109,9 @@ Load this when touching a price, balance, feed, poll, retry, chart, history load
 - **Token history honestly unavailable reads "Transaction history is not connected for this token yet".** (DECISIONS.md §68)
 - **History count varies between runs, "of 111", "of 170", "of 270".** That is live chain-history loading, not a regression. (bawa-detail-proportion/REPORT.md, "Not fixed / not verified")
 - **History cache rows record the owned address set they cover and are reusable only for the same set.** (DECISIONS.md §75 Lane 3, §77 W-03)
-- **Cache cross-mode leak is an open defect, 2026-12-04.** A mainnet balance can rehydrate stale in devnet from `bawa:balances-cache:v1`, the same leak pattern as the history cache. Caches must be mode-scoped. (Daily 2026-12-04.md:1559)
+- **Cache cross-mode leak is FIXED (2026-12-04).** Balances-cache and history-cache rows are mode-tagged; boot rehydration skips rows whose mode differs from the boot mode, so a mainnet row never renders in devnet. 5 regression tests in wallet-context-balances-cache.test.tsx (with the fix stashed, exactly 2 fail). Hero-total and token-balances caches were checked and do not leak. The "open defect" line from 2026-12-04 is superseded. (Daily 2026-12-04.md:1559, apps/web/src/state/wallet-context.tsx:1112,1125,1152,1415–1416,2057–2060,2307, code-verified first-hand at cc8004c2)
 - **Caching pattern: versioned-localStorage stale-while-revalidate, 10-minute TTL everywhere.** Balances `bawa:balances-cache:v1`, prices `bawa:prices-cache:v1` plus `bawa:token-prices-cache:v2`, history `bawa:history-cache:v1`, token balances `bawa:token-balances-cache:v1`. Per-chain rows, address match, stale markers, skip-if-fresh and force-on-ask, per-row writes. Move a payload to IndexedDB only on a measured near 1 MB approach, never blocking first paint. (DECISIONS.md §75 Lane 3, §76 Lane W E(4), §77 W-03)
+- **The service worker caches the shell and hashed assets only, never data.** wallet-core.wasm (10.4 MB) is never precached — it is fetched on demand and runtime-cached after first use, so the second derivation is compile-only. (docs/CACHING-PATTERN.md:193–236)
 
 ## Failure naming and honesty
 

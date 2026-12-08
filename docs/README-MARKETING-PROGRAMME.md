@@ -180,7 +180,7 @@ recreating it would only create confusion.
  (`/wallet-core.wasm` → 404; served at `/bawa/wallet-core.wasm` → 200).
  Fixed on both branches in the same table. The fix is recorded because
  it was found while verifying a neighbouring row — the kind of
- adjacent error that is easy to find and easy to forget to record.
+ adjacent error that is spotted at once and forgotten just as fast.
 - **Create-your-own clone branch (token-gaps):** Lane A wrote
  `--branch panel-rebuild/readme-marketing`; that branch has since been
  deleted, so the command no longer works. Fixed to

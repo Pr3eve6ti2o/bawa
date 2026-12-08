@@ -2,7 +2,7 @@
 
 **Complexity: ⭐⭐⭐ (Medium)**
 
-Lemin Captcha (leminnow.com) is a puzzle CAPTCHA, most commonly the "Cropped" type: the user picks the crop that correctly completes the main image. It is image-based, lightweight and has a clean JavaScript API, which makes it relatively easy to automate compared with behavioural systems.
+Lemin Captcha (leminnow.com) is a puzzle CAPTCHA, most commonly the "Cropped" type: the user picks the crop that correctly completes the main image. It is image-based, lightweight and has a clean JavaScript API, which makes it relatively straightforward to automate compared with behavioural systems.
 
 #### How it looks:
 <img src="../../assets/images/captchas/lemin.svg" alt="Lemin Captcha" height="200">
@@ -27,7 +27,7 @@ Lemin Captcha (leminnow.com) is a puzzle CAPTCHA, most commonly the "Cropped" ty
 
 | Method | Description | Success Rate | Link |
 |--------|-------------|--------------|------|
-| **OpenCV** | 🔥 Compare candidate crops with the hole region (edges/color) | 75-90% | [opencv/opencv-python](https://github.com/opencv/opencv-python) |
+| **OpenCV** | 🔥 Compare candidate crops with the hole region (edges/colour) | 75-90% | [opencv/opencv-python](https://github.com/opencv/opencv-python) |
 | **DrissionPage** | Real browser; read `getCaptchaValue()` after solving | 80-95% | [g1879/DrissionPage](https://github.com/g1879/DrissionPage) |
 | **Playwright** | Automate clicks and extract `{answer, challenge_id}` | 80-95% | [microsoft/playwright-python](https://github.com/microsoft/playwright-python) |
 | **ddddocr** | Crop classification fallback | 60-80% | [sml2h3/ddddocr](https://github.com/sml2h3/ddddocr) |
@@ -36,7 +36,7 @@ Lemin Captcha (leminnow.com) is a puzzle CAPTCHA, most commonly the "Cropped" ty
 ### Practical approach
 1. Extract `captchaId` from the script URL and the container's `divId`.
 2. Open the page in a real browser and wait for `leminCroppedCaptcha.getCaptcha().isReady()`.
-3. Grab the main image and candidate crops; score each candidate against the hole (edge continuity, color histograms).
+3. Grab the main image and candidate crops; score each candidate against the hole (edge continuity, colour histograms).
 4. Click the best candidate.
 5. Read `getCaptchaValue()` → `{answer, challenge_id}` and submit the form immediately.
 

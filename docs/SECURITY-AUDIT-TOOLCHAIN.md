@@ -133,7 +133,7 @@ a security verdict.
 | MobSF (Android) | **4.6.4** (PyPI, 31 Oct 2026) | GPL-3.0 | `pip install mobsf==4.6.4` or Docker `opensecurity/mobile-security-framework-mobsf:4.6.4`. Scans the built APK (static). Dynamic analysis needs a rooted emulator (docs: up to API 30) or a physical device (v4.6.2+); our target is API 33–35, so treat dynamic analysis as LIMITED and static as the usable part. MobSF itself had CVEs at <= 4.4.6 — pin >= 4.6.4. |
 | detekt (Kotlin) | **1.23.8** (stable line) | Apache-2.0 | Code smells / complexity ONLY — not a security scanner, do not present it as one. Optional. Do NOT use 2.0.0-alpha.6: it needs Kotlin 2.4 / Gradle 9 / AGP 9 / JDK 25 and is incompatible with this repo (Kotlin 1.9.22 / AGP 8.2.2 / JDK 17). |
 
-Two entries need a warning label, because their output is easy to
+Two entries need a warning label, because their output is often
 over-read. `eslint-plugin-security` is a cheap tripwire only: its
 benchmarked recall is 11/40 (27.5%) at 4.0.1, 0/6 on SQL injection,
 and roughly one true positive per false positive at 2.1.1. It is

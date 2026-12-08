@@ -1175,7 +1175,7 @@ ls jni/proto jni/java/wallet/core/jni
 
 If either directory is still empty or contains only the original checkout files, stop: generation did not run. Treat a missing generated `HDWallet.java` in a fresh checkout as evidence that generation has not run yet, not as evidence that Wallet Core lacks `HDWallet`.
 
-**Failure mode.** If code generation is skipped, the Gradle build fails on missing generated sources, and the failure message names files that do not exist in the checkout, which is easy to misread as a missing Core feature. The cost is a stalled build and a wrong diagnosis.
+**Failure mode.** If code generation is skipped, the Gradle build fails on missing generated sources, and the failure message names files that do not exist in the checkout, which reads as a missing Core feature. The cost is a stalled build and a wrong diagnosis.
 
 **Sources**
 

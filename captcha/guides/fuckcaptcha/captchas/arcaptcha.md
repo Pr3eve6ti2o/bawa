@@ -21,7 +21,7 @@ The official documentation describes these modes. It does not establish that eve
 - A successful widget submission may include a form field named `arcaptcha-token`.
 - Invisible mode may not display a widget until the visitor starts the protected action.
 
-These are clues, not proof: inspect only pages you own or are authorized to assess, and do not treat a public site key as a secret or as authorization to use another site's service.
+These are clues, not proof: inspect only pages you own or are authorised to assess, and do not treat a public site key as a secret or as authorization to use another site's service.
 
 #### How the integration works:
 1. The site loads the ARCaptcha client widget and configures it with its public site key.
@@ -152,4 +152,4 @@ ARCaptcha hosts a public demo page at **[demo.arcaptcha.co](https://demo.arcaptc
 - [Invisible widget](https://docs.arcaptcha.co/invisible%20captcha)
 - [Verify API](https://docs.arcaptcha.co/API/Verify)
 
-This guide covers normal use, authorized integration testing and documented research approaches. Use it only on systems you own or are authorized to test, and respect applicable law, privacy and the terms of the services you use.
+This guide covers normal use, authorised integration testing and documented research approaches. Use it only on systems you own or are authorised to test, and respect applicable law, privacy and the terms of the services you use.

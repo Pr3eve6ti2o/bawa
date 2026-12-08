@@ -29,7 +29,7 @@ The distinction that matters: the API is not broken, and the client code is not 
 - The skill's payment notes describe a monthly free quota (1M basic calls, 100K premium calls) with x402 payment only after it is used up, plus new-user / grace-period quota allocations.
 - What the live probes show is that this quota is allocated to a registered identity, not to an anonymous device-id. Anonymous auth existing in the client does not mean the server serves free data to anonymous callers. The earlier surveys' correction ("anonymous auth exists") is true at code level and false at server level for a fresh caller.
 
-The error is easy to make and worth naming precisely: reading the client source tells you what the client *sends*, not what the server *accepts*. The probes below are the server's answer, and the server's answer is what counts — a browser wallet would make exactly these HTTP calls, and would get exactly these refusals.
+The error is common and worth naming precisely: reading the client source tells you what the client *sends*, not what the server *accepts*. The probes below are the server's answer, and the server's answer is what counts — a browser wallet would make exactly these HTTP calls, and would get exactly these refusals.
 
 ## Live evidence (all from loud-stone, 2026-11-28, curl, no account, no key)
 

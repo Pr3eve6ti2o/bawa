@@ -96,7 +96,7 @@ A completely frictionless risk assessment running invisibly across pages. Instea
 #### Key Characteristics & Action Binding:
 - **Action Binding**: Every token is tied to a specific `action` parameter (e.g. `homepage`, `login`, `checkout`). The backend verifies that `response.action` matches the expected action.
 - **Adaptive Thresholds**: Sites configure custom score cutoffs (e.g., allow `> 0.7`, require email verification for `0.3–0.6`, block `< 0.3`).
-- **Telemetry Factors**: Headless automation detection, mouse entropy, typing cadence, IP ASN reputation, Google account cookies, and historical site browsing behavior.
+- **Telemetry Factors**: Headless automation detection, mouse entropy, typing cadence, IP ASN reputation, Google account cookies, and historical site browsing behaviour.
 
 ---
 

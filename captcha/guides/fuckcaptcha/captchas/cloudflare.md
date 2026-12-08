@@ -21,7 +21,7 @@ Cloudflare is the world's most ubiquitous web infrastructure and security platfo
 ## 🛠️ Architecture & Under the Hood
 
 ### 1. Cloudflare Turnstile Architecture
-Turnstile is designed as a privacy-first alternative to reCAPTCHA that eliminates visual puzzles in favor of machine learning heuristics and cryptographic proofs:
+Turnstile is designed as a privacy-first alternative to reCAPTCHA that eliminates visual puzzles in favour of machine learning heuristics and cryptographic proofs:
 - **Client Script**: Loaded via `https://challenges.cloudflare.com/turnstile/v0/api.js`.
 - **Sandboxed Iframe**: Renders inside an isolated cross-origin iframe (`challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/turnstile/...`).
 - **Telemetry & Signal Evaluation**:
@@ -100,7 +100,7 @@ Cloudflare's Edge Bot Management operates at Layers 3, 4, and 7 before traffic r
 Cloudflare provides official test keys for integration testing. These keys work on all domains (including `localhost` and `127.0.0.1`):
 
 #### Client-Side Dummy Sitekeys:
-| Sitekey | Behavior | Widget Mode | Purpose |
+| Sitekey | Behaviour | Widget Mode | Purpose |
 |---------|----------|-------------|---------|
 | `1x00000000000000000000AA` | **Always passes** | Visible | Test successful form submission flows |
 | `2x00000000000000000000AB` | **Always fails** | Visible | Test client-side error handling & retries |
@@ -230,7 +230,7 @@ This page does not include ready-made scripts. Below is a map of official pages,
 
 | Page | What you actually see |
 |------|------------------------|
-| [developers.cloudflare.com/turnstile/troubleshooting/testing](https://developers.cloudflare.com/turnstile/troubleshooting/testing/) | Official dummy sitekey matrix and the expected `XXXX.DUMMY.TOKEN.XXXX` token behavior |
+| [developers.cloudflare.com/turnstile/troubleshooting/testing](https://developers.cloudflare.com/turnstile/troubleshooting/testing/) | Official dummy sitekey matrix and the expected `XXXX.DUMMY.TOKEN.XXXX` token behaviour |
 | [peet.it/turnstile](https://peet.it/turnstile/) | Clean community widget demo next to a fingerprint lab |
 | [tls.peet.ws](https://tls.peet.ws/) | JA3/JA4, HTTP/2, and Client Hints for the same session — useful for comparing a browser and an HTTP client |
 | [turnstile.zerocdn.com](https://turnstile.zerocdn.com/) | Public bench for watching the iframe and the `cf-turnstile-response` field |

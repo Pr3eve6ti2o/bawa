@@ -41,7 +41,7 @@ VAPTCHA is a Chinese CAPTCHA provider whose widget has evolved from a click-base
 | **Patchright / Camoufox** | Reduce automation signals for invisible/passive mode | 60–85% | [Kaliiiiiiiiii-Vinyzu/patchright-python](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright-python) · [daijro/camoufox](https://github.com/daijro/camoufox) |
 
 ### Practical approach
-1. Load the page and wait for the VAPTCHA widget to initialize.
+1. Load the page and wait for the VAPTCHA widget to initialise.
 2. If the challenge is invisible, wait for the token to appear automatically.
 3. For click challenges, capture the image, run detection/classification, and click the targets in the requested order.
 4. For sliders, compute the gap position and drag with a human-like trajectory.

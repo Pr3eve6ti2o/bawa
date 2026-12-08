@@ -76,12 +76,13 @@ The screens are `dashboard`, `welcome`, `create-wallet`, `import-wallet`,
 `payment-create`.
 
 **Route count, corrected.** The source text of this file said 26
-`<Route>` elements. Re-counted first-hand at main `5937f5d4` (this lane),
-`src/app/app.tsx` declares **28 `<Route>` elements**. The earlier
+`<Route>` elements. Re-counted first-hand at main `cc8004c2`, 2026-12-09
+(Lane D redo-2), `src/app/app.tsx` declares **28 `<Route>` elements**
+(was 28 at main `5937f5d4`, 2026-12-07, receive-fit). The earlier
 26-route note (counted at main `d436dfe3`, 2026-12-04, fix-remainders
-R1-pins lane; re-counted at main `a3a9a246`, docs-refresh-2 — still 26;
-was the merged fix-audit-3 tip `9a8c5477`, 2026-12-03, final re-pin pass;
-was the fix-audit-3-b tip) described 26 as the layout parent, 24 leaf
+R1-pins lane; re-counted 2026-12-04 at main `a3a9a246`, docs-refresh-2 —
+still 26; was the merged fix-audit-3 tip `9a8c5477`, 2026-12-03, final
+re-pin pass; was the fix-audit-3-b tip) described 26 as the layout parent, 24 leaf
 routes and the top-level `/pay` route; the 28 figure counted the
 `<Routes>` container and `<RouteSkeleton>` as well. `backup-shares` is a
 redirect to `mnemonic-backup`, not a separate screen — the earlier
@@ -271,8 +272,9 @@ Paths are relative to `apps/web/` unless marked otherwise.
  and UI lock state.
 - `src/screens/` — **49 non-test files** holding the 22 screens and their
  available, mock or unavailable states (counted first-hand at main
- `5937f5d4`, this lane; the source text said 47, counted 2026-12-04 at
- main `a3a9a246`, docs-refresh-2 — the 22 screens plus
+ `cc8004c2`, 2026-12-09, Lane D redo-2; was 49 at main `5937f5d4`,
+ 2026-12-07, receive-fit; the source text said 47, counted at main
+ `a3a9a246`, docs-refresh-2, 2026-12-04 — the 22 screens plus
  `payment-page-multi` and `payment-status-dot`, added since `d436dfe3`;
  was 45 files at main `d436dfe3`, re-verified 2026-12-04; was 41 files at
  41091d58). `backup-shares` is a redirect to `mnemonic-backup`, not a

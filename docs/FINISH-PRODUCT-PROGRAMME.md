@@ -106,6 +106,8 @@ In this section you will find the judgements recorded during the merge, with the
 - **E2E-02 devnet-derivation race: real app bug**, not fixed by any lane;
  the E2E result below reports it exactly.
 
+(Correction 2026-12-09, Lane D redo-2: "not fixed by any lane" was scoped to this programme (2026-11-23) — the race was fixed the next day by FIX-ALL Lane D (commit 09cf474 on fix-all-d, merged via Lane J as 0455c65): boot re-derives when the persisted record is missing or empty, the refresh guards attempt the prompt-free open before reading lock state, and receive-address derivations have their own generation counter. All three are present in apps/web/src/state/wallet-context.tsx at main cc8004c2, with the regression test "re-derives devnet vault addresses on boot when the record is missing" in apps/web/src/state/wallet-provider.test.tsx (passes first-hand on mild-elm, Node v22.23.4). Note the label moved: the "E2E-02" in this programme's numbering is the devnet-toggle spec, E2E-12 in the current manifest; today's E2E-02 is unlock-lock.spec.ts, rewritten for password-only unlock.)
+
 
 Next: the gates on the final tree.
 ## Gates (final tree, Node 22)

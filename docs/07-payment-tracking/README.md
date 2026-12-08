@@ -630,7 +630,7 @@ Treat these routes as a whitelist of permitted transitions, not a completeness c
 - Require the configured per-chain confirmation criterion (a required canonical-confirmation count or equivalent chain-native confirmation evidence) to be satisfied before entering `confirmed`.
 - Require the chosen chain-finality test (verify that the payment block is covered by a finalized checkpoint or equivalent consensus-finality evidence, or satisfies an explicitly configured reorganization-risk policy for a probabilistic-finality chain) to pass before entering `finalized`.
 - At `paid`, record application acceptance.
-- At `claimed`, record an exclusive, durable fulfilment reservation: an atomic, persistent claim keyed by `<REQUEST_ID>`, enforced by a uniqueness constraint or compare-and-set, with a single authorized delivery owner and the same claim reused on retries.
+- At `claimed`, record an exclusive, durable fulfilment reservation: an atomic, persistent claim keyed by `<REQUEST_ID>`, enforced by a uniqueness constraint or compare-and-set, with a single authorised delivery owner and the same claim reused on retries.
 - At `fulfilled`, record completed delivery: the promised goods, service or credit has been delivered in full, with the completion result durably recorded against `<REQUEST_ID>` and its reservation.
 
 #### Handle `confirmed -> reorged`

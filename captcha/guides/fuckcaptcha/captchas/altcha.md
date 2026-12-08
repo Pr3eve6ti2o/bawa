@@ -2,7 +2,7 @@
 
 **Complexity: ⭐ (Low)**
 
-ALTCHA is an open-source, self-hosted, privacy-first CAPTCHA alternative. Instead of visual puzzles it uses **proof-of-work (PoW)**: the browser computes a cryptographic challenge in the background and submits a signed payload. There is no tracking or fingerprinting by design, so the "bypass" is simply to solve the PoW — no browser interaction is required.
+ALTCHA is an open-source, self-hosted, privacy-first CAPTCHA alternative. Instead of visual puzzles it uses **proof-of-work (PoW)**: the browser computes a cryptographic challenge in the background and submits a signed payload. There is no tracking or fingerprinting by design, so the "bypass" is to solve the PoW — no browser interaction is required.
 
 #### How it looks:
 <img src="../../assets/images/captchas/altcha-captcha.svg" alt="Altcha" height="200">

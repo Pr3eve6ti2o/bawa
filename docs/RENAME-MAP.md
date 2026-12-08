@@ -217,7 +217,7 @@ plus the script's own usage string (`scripts/run-test-suites.mjs:62`).
 preservation, not touched. Verified by running the renamed script:
 `node scripts/run-test-suites.mjs --platform web` → `test web: PASS`,
 `test android: NOT-RUN` (no Android SDK on this machine), `test: OK`.
-The script's own usage string is easy to miss in a rename — it is
+The script's own usage string is often missed in a rename — it is
 inside the file that moved, and it names the file itself — so it is
 listed explicitly here as a reference that was updated.
 

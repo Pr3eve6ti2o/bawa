@@ -2,7 +2,7 @@
 
 **Complexity: ⭐⭐⭐ (Medium)**
 
-Slider CAPTCHAs are a family rather than a single product: a background image with a gap, a puzzle piece, and a track with a handle. The user drags the piece into the gap (or rotates a disc, matches two shapes, or aligns a slider). They are popular because they are cheap to build, mobile-friendly, and easy to wrap in a risk engine.
+Slider CAPTCHAs are a family rather than a single product: a background image with a gap, a puzzle piece, and a track with a handle. The user drags the piece into the gap (or rotates a disc, matches two shapes, or aligns a slider). They are popular because they are cheap to build, mobile-friendly, and straightforward to wrap in a risk engine.
 
 #### How it looks:
 <img src="../../assets/images/captchas/slider.svg" alt="Slider CAPTCHA" height="200">
