@@ -98,4 +98,4 @@ library derives keys, signs transactions, or generates addresses.
  feed and its fallbacks, including the fiat call site.
 - The dependency inventory, licence check, and per-branch verification
  for these libraries are recorded in
- `docs/archive/programme-reports-2026-11-20/LANE-C-REPORT.md`.
+ docs/archive/programme-reports-2026-11-20/LANE-C-REPORT.md.

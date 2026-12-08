@@ -107,7 +107,7 @@ Any one of these ends the acceptance and forces a fresh decision:
 
 - `test/test_ecdsa_guard.py` — the guard test that pins this acceptance.
 - The dependency audit that surfaced the advisory is recorded in
- `docs/archive/programme-reports-2026-11-20/DIAGNOSTICS.md` (dependency
+ docs/archive/programme-reports-2026-11-20/DIAGNOSTICS.md (dependency
  health section, including the reachability trace).
 - [ADR-0001](0001-wallet-core-pin.md) — signing happens in Wallet Core,
  never in Python, which is the fact this acceptance rests on.

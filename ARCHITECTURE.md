@@ -120,7 +120,7 @@ It has one consumer today, not two. It is not a contract layer shared by the web
 
 Decision records live in `docs/adr/` (11 ADRs + index); runbooks in `docs/runbooks/`; doc templates in `docs/templates/`; verification evidence in `docs/evidence/`; audit records in `docs/audits/`; preview screenshots in `docs/preview/`. The dated decision log is `docs/DECISIONS.md` (83 sections, §1–§83); the per-file doc inventory is `docs/inventory.md`.
 
-Other named documents are `docs/CAPABILITY-MAP.md`, `docs/archive/branch-audit.md`, `docs/EXTERNAL-TOOLS.md` and `docs/archive/mainnet-gap-assessment.md`.
+Other named documents are `docs/CAPABILITY-MAP.md`, `docs/EXTERNAL-TOOLS.md` and `docs/archive/mainnet-gap-assessment.md`.
 
 ### `ai/`
 

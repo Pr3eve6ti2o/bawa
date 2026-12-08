@@ -48,7 +48,6 @@ A rollback is a re-deploy of a known-good tag, not a hot-fix committed under pre
 ## 4. After the release
 
 - Record the release in `CHANGELOG.md` by appending a dated entry. Never rewrite or collapse earlier entries. The changelog is a record, not a summary: rewriting history in it destroys the audit trail of what shipped when.
-- Record the release in `docs/audits/README.md` if any audit evidence covers it (report → commit → components → remediation).
 - If the release changed the engine pin, record the new WASM SHA-256 in ADR-0001's successor (a new ADR supersedes; the old one is kept). ADRs are never edited in place — a changed pin is a new decision, recorded as a new ADR that supersedes the old one.
 
 ## 5. Deferred until B-1
@@ -57,4 +56,4 @@ Release branches, signed/DCO commits, the draft-release CI chain, the post-relea
 
 ## Next step
 
-For the launch checklist that gates B-1, see [launch checklist](launch-checklist.md). For the audit trail a release is recorded in, see [the audits index](audits/README.md).
+For the launch checklist that gates B-1, see [launch checklist](launch-checklist.md).

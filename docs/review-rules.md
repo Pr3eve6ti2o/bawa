@@ -124,4 +124,4 @@ The Definition of Done lives in `AGENTS.md` (§8) and applies to every change. A
 
 ## Next step
 
-For the evidence vocabulary findings are written in, see `AGENTS.md` §5. For the audit trail a review feeds into, see [the audits index](audits/README.md). For the style rules review reports themselves follow, see [style guide](STYLE-GUIDE.md).
+For the evidence vocabulary findings are written in, see `AGENTS.md` §5. For the style rules review reports themselves follow, see [style guide](STYLE-GUIDE.md).

@@ -162,7 +162,7 @@ tagline was restored by fix-all Lane H ("This is your address —
 share the drawing, keep the keys."; the QR card footer is now
 "Share the card, keep the keys."); TON Issue 5 is CLOSED with live
 proof and Issue 6 is FIXED (see
-`docs/DEEP-AUDIT-DEVNET-PROGRAMME.md` Lane B, 2026-11-23); the E2E
+docs/DEEP-AUDIT-DEVNET-PROGRAMME.md Lane B, 2026-11-23); the E2E
 harness was fixed by deep-audit Lane E (root-base `build:e2e` +
 `preview:e2e`) and E2E has run on later merged trees; the GitHub
 Pages preview now serves the token-gaps build (`1a85258`,

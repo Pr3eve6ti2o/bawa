@@ -42,7 +42,7 @@ wiring edits (see "Boundary notes"). No other files.
   manifest, but item 31 explicitly requires "expansion tests"; they live
   in that existing test file. No other lane owns it.
 - `SECURITY-FINDINGS.md` at the repo root is created as a deferral
-  register (item 26). Correction to the plan: `docs/SECURITY-FINDINGS.md`
+  register (item 26). Correction to the plan: docs/SECURITY-FINDINGS.md
   DOES exist in this tree (405 lines, ecdsa item 1) — the plan's "verified
   missing" premise was wrong for the docs path. The root file therefore
   records only the deferral decision and points at the docs file as the

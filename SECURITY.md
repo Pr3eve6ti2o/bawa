@@ -48,12 +48,10 @@ To report, open a private vulnerability report on GitHub, describe what you foun
 
 ## What happens after you report
 
-The report is triaged against the maintained branches. A confirmed issue is fixed on `main` (and `panel-rebuild/token-gaps` where it applies) and recorded in [CHANGELOG.md](CHANGELOG.md) and the findings register ([docs/SECURITY-FINDINGS.md](docs/SECURITY-FINDINGS.md)). A deferral, an accepted residual risk, is recorded in the root [SECURITY-FINDINGS.md](SECURITY-FINDINGS.md) with its reason, owner and review date, not silently dropped. If your report turns out to describe intended behaviour, the answer says which documented decision covers it and where that decision lives.
+The report is triaged against the maintained branches. A confirmed issue is fixed on `main` (and `panel-rebuild/token-gaps` where it applies) and recorded in [CHANGELOG.md](CHANGELOG.md). A deferral, an accepted residual risk, is recorded with its reason, owner and review date, not silently dropped. If your report turns out to describe intended behaviour, the answer says which documented decision covers it and where that decision lives.
 
 ## Where the detail lives
 
 - [docs/SECURITY.md](docs/SECURITY.md) — the full security document: threat model, trust boundaries, secret-handling rules, known limitations, disclosure procedure.
-- [docs/SECURITY-FINDINGS.md](docs/SECURITY-FINDINGS.md) — the canonical findings register (14 items).
-- [SECURITY-FINDINGS.md](SECURITY-FINDINGS.md) — the deferral register: accepted residual risks and their review dates.
 - [CONSTRAINTS.md](CONSTRAINTS.md) — the enforced quality contract, including the no-secrets floor and the broadcast rule.
 - [AGENTS.md](AGENTS.md) — repository instructions, including the evidence vocabulary for reporting what was and was not verified.

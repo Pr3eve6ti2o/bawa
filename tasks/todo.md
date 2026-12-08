@@ -11,7 +11,7 @@ but when the §4 checks pass on them.
 - [x] T02 CONSTRAINTS.md (done; PERF.md ratchet updated 2026-11-20: total JS 3,864,036 after the item-28 split) (item 25) + AGENTS.md pointer line.
 - [x] T03 Docs set A (done) (item 29/32/34): `docs/inventory.md`,
   `docs/adr/0009-fetchjson-no-retry.md`, `docs/wallet-lifecycle.md`,
-  `docs/audits/README.md`, `docs/review-rules.md`,
+  docs/audits/README.md, `docs/review-rules.md`,
   `docs/release-procedure.md`, `docs/launch-checklist.md`,
   `docs/runbooks/` (3 files), `tasks/plan.md`, `tasks/todo.md`.
 - [x] T04 `SECURITY-FINDINGS.md` (done; root file is a deferral register only — docs file already existed at 0fd3a2e) root deferral register + `PERF.md`

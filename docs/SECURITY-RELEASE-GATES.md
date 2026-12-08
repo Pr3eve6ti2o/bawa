@@ -144,8 +144,8 @@ Neither starter is claimed safe for real funds. A green gate report, an Astra se
 
 - For the security posture and disclosure procedure, read
  `docs/SECURITY.md`.
-- For the findings and their adjudication, read
- `docs/SECURITY-FINDINGS.md`.
+- For the accepted residual risk and its adjudication, read ADR-0008
+ (`docs/adr/0008-ecdsa-residual-risk.md`).
 - For the audit toolchain, read `docs/SECURITY-AUDIT-TOOLCHAIN.md`.
 - For the mainnet procedure and its rehearsal record, read
  `docs/mainnet/MAINNET-GUIDE.md` and

@@ -309,7 +309,7 @@ afterwards, and the baseline figures stay as the dated record.
  by Lane D): `bip_utils` selects the coincurve backend at runtime
  (`EccConf.USE_COINCURVE` true), the ecdsa-backend wrapper exposes no
  signing method, and our tools never sign — verdict: accepted residual
- risk, no fix version exists. See `docs/SECURITY-FINDINGS.md` §1.
+ risk, no fix version exists. See ADR-0008 (`docs/adr/0008-ecdsa-residual-risk.md`).
  (Also: the pinned `bip-utils` version is 2.12.3, not 2.12.2 as
  written above.)
 - Bandit (`bandit -r tools test`, 1,123 lines): **18 issues — 6
@@ -392,8 +392,8 @@ rules, which is the one rule set this repo most needs.
 
 ## Where to go next
 
-- For the findings these tools produced and their adjudication, read
- `docs/SECURITY-FINDINGS.md`.
+- For the accepted residual risk and its adjudication, read ADR-0008
+ (`docs/adr/0008-ecdsa-residual-risk.md`).
 - For the release gates that decide whether a finding blocks a
  release, read `docs/SECURITY-RELEASE-GATES.md`.
 - For the overall security posture and the standing security rules,
