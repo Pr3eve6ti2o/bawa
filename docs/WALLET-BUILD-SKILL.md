@@ -54,13 +54,13 @@ Read the output like this: typecheck prints nothing on a pass and fails on a sin
 3. Only report a fix as done when the live preview confirms it. Screenshot before and after at each width, and check each screenshot by eye for clipping, overlap and truncation.
 
 ```bash
-cd apps/web/dist
+cd "$(git rev-parse --show-toplevel)/apps/web/dist"
 setsid nohup python3 -m http.server 4173 > /tmp/bawa-serve.log 2>&1 < /dev/null &
 sleep 2
 curl -s -o /dev/null -w "root %{http_code}\n" http://127.0.0.1:4173/
 curl -s http://127.0.0.1:4173/$(ls assets/index-*.js | head -1) | md5sum
 md5sum $(ls assets/index-*.js | head -1)
-pkill -f "http.server 4173"
+pkill -f "[h]ttp.server 4173"
 ```
 
 Read the output like this: root must be 200, and the two md5sums must be identical (the served JS is the built JS, 308a86ce… on 2026-12-08). Never use vite preview for verification: it 404s /bawa/assets/*.js with base /bawa/. A /bawa/ subpath request against this root-base serve 404s by design.
