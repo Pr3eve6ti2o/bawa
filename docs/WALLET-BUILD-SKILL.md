@@ -97,34 +97,49 @@ Read the output like this: the first ls-remote must show main at the new merge h
 ## Common mistakes
 
 ### The stale preview
+
 - **Mistake:** You verify the build on disk while the tunnel still serves the old build.
 - **Why it happens:** The code looks right and the preview is wrong.
 - **Instead:** Check what the tunnel actually serves, and reload once if the first open shows the old build. (chat 2026-11-19)
+
 ### The desktop-only pass
+
 - **Mistake:** You check 1280, call the layout done, and the owner opens it on a phone.
 - **Why it happens:** Desktop feels like the whole app.
 - **Instead:** Verify 390 and 412 as well, plus the owner's actual phone width. Desktop is never proof for mobile. (owner 2026-12-08)
+
 ### The wireframe mock
+
 - **Mistake:** You build a preview with grey placeholder boxes instead of the real assets.
 - **Why it happens:** Placeholders are faster than real assets.
 - **Instead:** Use the real product photos, category art and chain logos with only the prescribed changes applied. The owner rejected wireframe-grade placeholders. (MEMORY.md)
+
 ### The report-only fix
+
 - **Mistake:** You find problems, write them up, and change nothing.
 - **Why it happens:** Writing feels like progress.
 - **Instead:** Fix problems directly in the repository. The owner ordered fixes, not reports about them. (chat 2026-11-20, owner)
+
 ### The invented zero
+
 - **Mistake:** A holding with no price feed gets a fabricated $0.00 because a number looks tidier than words.
 - **Why it happens:** A blank or a word feels unfinished.
 - **Instead:** A funded holding with no feed shows "No price". A price still loading reads "Loading…". (owner 2026-12-08)
+
 ### The branch attic
+
 - **Mistake:** You keep branches alive because a file happens to live on one.
 - **Why it happens:** The branch feels like storage.
 - **Instead:** A branch is only a name pointing at a commit. Move the file into a surviving branch and delete the branch. (chat 2026-11-19, owner)
+
 ### The colour tweak
+
 - **Mistake:** You change a colour because it looks better to you.
 - **Why it happens:** Taste feels like a reason.
 - **Instead:** Colour changes need the owner's explicit word, recorded in DECISIONS.md. The QR Template A colours are fixed and are never re-done. (MEMORY.md)
+
 ### The coordinator's word
+
 - **Mistake:** You report work done because a coordinator said so.
 - **Why it happens:** A report reads like evidence.
 - **Instead:** A coordinator's claim is not evidence. Verify first-hand in the live preview before reporting anything as done. (ALIGNMENT_SYNTHESIS)

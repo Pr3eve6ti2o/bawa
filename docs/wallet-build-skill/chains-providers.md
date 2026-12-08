@@ -77,7 +77,7 @@ Load this file when adding a chain, provider or key, when touching derivation, d
 - **One engine: initWasm() singleton; a rejection does not poison the cache; every chain goes through it.** (docs/wallet-reference-map.md)
 - **Wallet Core API sequence: HDWallet.create, wallet.mnemonic(), HDWallet.createWithMnemonic, getAddressForCoin / getKeyForCoin / getKey.** (docs/wallet-reference-map.md)
 - **Compare APIs and protobuf schemas with the vendored 4.9.3 before adopting anything from master.** (docs/wallet-reference-map.md)
-- **Base units are integers written as canonical decimal strings: 0 or [1-9][0-9]*, with no signs, fractions, exponents or whitespace, parsed with BigInt.** Base units: satoshis (BTC), wei (ETH), SUN (TRON), nanoTON (TON). "1e8" or " 100 " are rejected rather than coerced. (docs/mainnet/MAINNET-UNSIGNED-TX.md L93)
+- **Base units are integers written as canonical decimal strings: 0 or `[1-9][0-9]*`, with no signs, fractions, exponents or whitespace, parsed with BigInt.** Base units: satoshis (BTC), wei (ETH), SUN (TRON), nanoTON (TON). "1e8" or " 100 " are rejected rather than coerced. (docs/mainnet/MAINNET-UNSIGNED-TX.md L93)
 
 ## Derivation policy, profiles and capabilities
 
@@ -129,7 +129,7 @@ Load this file when adding a chain, provider or key, when touching derivation, d
 ## Providers, broadcast and tokens
 
 - **BTC completeness rule: only advertise send after fee, UTXO, sign, broadcast and confirm all work.** (docs/wallet-reference-map.md L160)
-- **Mainnet providers: BTC Electrum over secure WebSocket or a secured proxy, or an HTTP REST indexer; ETH viem createPublicClient on mainnet, chain ID 1; TRX TronGrid https://api.trongrid.io; TON TonCenter mainnet https://toncenter.com/api/v2/jsonRPC.** TronScan is a separate provider with separate keys; do not conflate it with TronGrid. (docs/wallet-reference-map.md L175)
+- **Mainnet providers: BTC Electrum over secure WebSocket or a secured proxy, or an HTTP REST indexer; ETH viem createPublicClient on mainnet, chain ID 1; TRX TronGrid `https://api.trongrid.io`; TON TonCenter mainnet `https://toncenter.com/api/v2/jsonRPC`.** TronScan is a separate provider with separate keys; do not conflate it with TronGrid. (docs/wallet-reference-map.md L175)
 - **Mainnet-first: mainnet is primary, testnets never default or fallback.** A failed mainnet call reports "unavailable", never silently falls back to testnet. No user-facing network switch by default. A mainnet address is never shown alongside a testnet address as interchangeable. (docs/adr/0003-mainnet-first.md L35, L38)
 - **EVM broadcast is live since the first send 2026-11-29 (OP Mainnet). Non-EVM broadcast stays disabled; TON is receive-only.** Non-EVM sends construct and sign offline and stop; the screens say "Send signed — not broadcast". (DECISIONS §73)
 - **The broadcast path is single-tap.** The earlier two-step "Sign offline" then "Send now" flow is gone. (DECISIONS §73)

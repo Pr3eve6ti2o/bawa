@@ -30,7 +30,7 @@ Load this when fitting a screen, dialog, nav, sidebar or viewport, or when judgi
 - **A single isChromeFitRoute covers Receive plus short pages plus /swap plus /send, used for footer-hiding and nav-fixing.** isCompactChromeRoute is gone. (bawa-deep-audit-5/REPORT.md §5)
 - **Mobile chrome tax is 370 px, 0.44 viewports, on every mobile page.** Footer 93 plus main pb 96 plus sticky nav 69 equals 258 px, plus 112 px residual. Measure against it when fitting a mobile screen. (bawa-deep-audit-5/REPORT.md §1)
 - **Keep mobile navigation simple.** Simplified mobile navigation is part of the wallet-quality standard the owner judged the wallet against. The 5-slot bottom nav is the simplified form. (MEMORY.md, Bawa UI/UX verdict, 2026-11-27)
-- **Watch-wallet layout is broken, fix it.** Instead of selecting the chain by sliding horizontally, which is a hassle, add a search bar that displays all chains when clicked, records the choice and keeps it in 'recent' right below the search for easy selection next time. (SC | 382e5342-db43-4811-b237-c33227cf6937 | 2026-11-23)
+- **Watch-wallet layout is broken, fix it.** Instead of selecting the chain by sliding horizontally, which is a hassle, add a search bar that displays all chains when clicked, records the choice and keeps it in 'recent' right below the search for quick selection next time. (SC | 382e5342-db43-4811-b237-c33227cf6937 | 2026-11-23)
 
 ## Quick-action tiles
 
@@ -52,7 +52,7 @@ Load this when fitting a screen, dialog, nav, sidebar or viewport, or when judgi
 
 ## Stepped flows
 
-- **Send and Receive layout must be easy without scrolling.** Add a button to select chains, selecting it loads another button showing tokens, selecting the token shows the panel for amount and QR and address. Same stepped format in Send: step 1 chain, step 2 token, step 3 address and amount, step 4 send. (SC | 382e5342-db43-4811-b237-c33227cf6937 | 2026-11-23, SC | 24a62a31-4888-4179-a085-2097da573427 | 2026-11-23)
+- **Send and Receive layout must work without scrolling.** Add a button to select chains, selecting it loads another button showing tokens, selecting the token shows the panel for amount and QR and address. Same stepped format in Send: step 1 chain, step 2 token, step 3 address and amount, step 4 send. (SC | 382e5342-db43-4811-b237-c33227cf6937 | 2026-11-23, SC | 24a62a31-4888-4179-a085-2097da573427 | 2026-11-23)
 - **Send plus Receive no-scroll stepped flow: Send is chain, token, address plus amount in one step, review, sign, result.** Receive is network grid, token, amount plus QR. Each picker step fits a 390 by 844 viewport with no scroll. On the details steps every forward control sits above the fold and only safety copy scrolls. (docs/UI-UX-ROUND2-PROGRAMME.md:66-70)
 - **Send, Receive, Swap and other multi-step flows use one focused column.** Swap was staged into two steps with Get quote reachable. Swap To-chain search must hit the INPUT. (MEMORY.md, deep-audit-5, 2026-12-07)
 - **Swap genuinely cannot fit one viewport.** Collapsing From and To would hide primary controls. The form is about 750 px at 390 and the quote card has 10 decision rows. (bawa-deep-audit-5/REPORT.md §1, B-N5, bawa-deep-audit-4/REPORT.md §5.1)
