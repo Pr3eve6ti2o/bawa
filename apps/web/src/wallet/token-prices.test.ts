@@ -6,9 +6,11 @@ import { PRICE_IDS } from './prices';
 import { TOKEN_PRICE_CACHE_KEY, useTokenPrices } from './token-prices';
 import {
   TOKEN_PRICE_IDS,
+  fetchDefiLlamaTokenPrices,
   fetchTokenPrices,
   fiatValueForTokenBalance,
   loadCachedTokenPrices,
+  parseDefiLlamaTokenResponse,
   parseTokenPriceResponse,
   saveCachedTokenPrices,
   tokenPriceEntries,
@@ -611,6 +613,272 @@ describe('fetchTokenPrices with the fallback', () => {
   });
 });
 
+describe('fetchDefiLlamaTokenPrices (token-feed follow-up, 2026-12-08)', () => {
+  // Live shape, DefiLlama /prices/current/coingecko:<id>, 2026-12-08
+  // 15:08 UTC — the same minute as the CoinGecko check beside each
+  // price (MON $0.00763352, ZETA $0.064055, USDC $0.999826, LINK
+  // $7.35, ETH $1,421.13): every coin within 0.25% of CoinGecko.
+  function defillamaTokenBatch(): Record<string, unknown> {
+    const timestamp = Date.UTC(2026, 11, 8, 15, 8, 0) / 1000;
+    const coin = (price: number, confidence = 0.99) => ({
+      price,
+      timestamp,
+      confidence,
+    });
+    return {
+      coins: {
+        'coingecko:usd-coin': { ...coin(0.9999596283, 0.999), symbol: 'USDC' },
+        'coingecko:tether': { ...coin(0.99938, 0.999), symbol: 'USDT' },
+        'coingecko:chainlink': { ...coin(7.34632, 0.999), symbol: 'LINK' },
+        'coingecko:ethereum': { ...coin(1422.4432958, 0.999), symbol: 'ETH' },
+        'coingecko:monad': { ...coin(0.0076525871, 0.999), symbol: 'MON' },
+        'coingecko:zetachain': { ...coin(0.0640548826, 0.99), symbol: 'ZETA' },
+      },
+    };
+  }
+
+  const usdcRequest: TokenPriceRequest = {
+    kind: 'coingecko',
+    key: tokenKey('eth', '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'),
+    coingeckoId: 'usd-coin',
+  };
+  const linkRequest: TokenPriceRequest = {
+    kind: 'coingecko',
+    key: tokenKey('eth', '0x514910771AF9Ca656af840dff83E8264EcF986CA'),
+    coingeckoId: 'chainlink',
+  };
+
+  it('parses fresh DefiLlama quotes for listed tokens', () => {
+    const entries = parseDefiLlamaTokenResponse(
+      defillamaTokenBatch(),
+      [usdcRequest, linkRequest],
+      NOW_MS,
+      DEFAULT_TOKENS,
+    );
+    expect(entries[usdcRequest.key]).toMatchObject({
+      status: 'fresh',
+      quote: { usdPrice: '0.9999596283', providerAssetId: 'usd-coin', source: 'DefiLlama' },
+    });
+    expect(entries[linkRequest.key]).toMatchObject({
+      status: 'fresh',
+      quote: { usdPrice: '7.34632', providerAssetId: 'chainlink', source: 'DefiLlama' },
+    });
+  });
+
+  it('leaves a coin the payload does not carry unavailable (missing)', () => {
+    const entries = parseDefiLlamaTokenResponse(
+      { coins: { 'coingecko:usd-coin': { price: 0.9999596283, timestamp: 1, confidence: 0.99 } } },
+      [usdcRequest, linkRequest],
+      NOW_MS,
+      DEFAULT_TOKENS,
+    );
+    expect(entries[usdcRequest.key]?.status).toBe('fresh');
+    expect(entries[linkRequest.key]).toEqual({ status: 'unavailable', reason: 'missing' });
+  });
+
+  it('leaves a non-positive price unavailable (invalid-price)', () => {
+    const entries = parseDefiLlamaTokenResponse(
+      { coins: { 'coingecko:chainlink': { price: 0, timestamp: 1, confidence: 0.99 } } },
+      [linkRequest],
+      NOW_MS,
+      DEFAULT_TOKENS,
+    );
+    expect(entries[linkRequest.key]).toEqual({ status: 'unavailable', reason: 'invalid-price' });
+  });
+
+  it('leaves a low-confidence price unavailable (thin-liquidity) — never shown', () => {
+    const entries = parseDefiLlamaTokenResponse(
+      { coins: { 'coingecko:chainlink': { price: 7.34632, timestamp: 1, confidence: 0.5 } } },
+      [linkRequest],
+      NOW_MS,
+      DEFAULT_TOKENS,
+    );
+    expect(entries[linkRequest.key]).toEqual({ status: 'unavailable', reason: 'thin-liquidity' });
+  });
+
+  it('maps a malformed payload to a provider error for every token', () => {
+    for (const bad of [null, 'nope', { coins: 'nope' }, {}]) {
+      const entries = parseDefiLlamaTokenResponse(bad, [usdcRequest, linkRequest], NOW_MS, DEFAULT_TOKENS);
+      expect(entries[usdcRequest.key]).toEqual({ status: 'error', reason: 'provider' });
+      expect(entries[linkRequest.key]).toEqual({ status: 'error', reason: 'provider' });
+    }
+  });
+
+  it('batches the requested ids into one keyless call', async () => {
+    const calls: string[] = [];
+    const fetchFn = vi.fn(async (url: string) => {
+      calls.push(url);
+      return {
+        ok: true,
+        status: 200,
+        json: async () => defillamaTokenBatch(),
+        headers: { get: (_name: string): string | null => null },
+      };
+    });
+    const entries = await fetchDefiLlamaTokenPrices(
+      fetchFn as unknown as typeof fetch,
+      [usdcRequest, linkRequest],
+      NOW_MS,
+      DEFAULT_TOKENS,
+    );
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toBe(
+      'https://coins.llama.fi/prices/current/coingecko:usd-coin,coingecko:chainlink',
+    );
+    expect(entries[usdcRequest.key]?.status).toBe('fresh');
+    expect(entries[linkRequest.key]?.status).toBe('fresh');
+  });
+
+  it('maps a 429 to rate-limited entries and calls nothing for no requests', async () => {
+    const fetchFn = vi.fn(async (_url: string) => ({
+      ok: false,
+      status: 429,
+      json: async () => ({}),
+      headers: { get: (name: string) => (name === 'Retry-After' ? '5' : null) },
+    }));
+    const entries = await fetchDefiLlamaTokenPrices(
+      fetchFn as unknown as typeof fetch,
+      [usdcRequest],
+      NOW_MS,
+      DEFAULT_TOKENS,
+    );
+    expect(entries[usdcRequest.key]).toEqual({
+      status: 'error',
+      reason: 'rate-limited',
+      retryAfterMs: 5000,
+    });
+    const empty = await fetchDefiLlamaTokenPrices(
+      fetchFn as unknown as typeof fetch,
+      [],
+      NOW_MS,
+      DEFAULT_TOKENS,
+    );
+    expect(empty).toEqual({});
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+
+  it('prices listed tokens from DefiLlama when CoinGecko 429s and DexScreener has no pair', async () => {
+    // Starknet ETH is the proof case: DexScreener indexes Starknet
+    // but the mock returns no pair for it, so the Lane B leg leaves
+    // it unpriced — before this leg, a CoinGecko 429 left it with
+    // no price at all.
+    const starknetEth = tokenKey(
+      'starknet',
+      '0x049d36570d4e46f48e99674bd3fcc84644ddd6b96f7c741b1562b82f9e004dc7',
+    );
+    const fetchFn = vi.fn(async (url: string) => {
+      if (url.includes('api.coingecko.com')) {
+        return {
+          ok: false,
+          status: 429,
+          json: async () => ({}),
+          headers: { get: (name: string) => (name === 'Retry-After' ? '5' : null) },
+        };
+      }
+      if (url.includes('api.dexscreener.com')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => [],
+          headers: { get: (_name: string): string | null => null },
+        };
+      }
+      if (url.includes('coins.llama.fi')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => defillamaTokenBatch(),
+          headers: { get: (_name: string): string | null => null },
+        };
+      }
+      throw new Error(`unexpected fetch: ${url}`);
+    });
+    const requests = tokenIds().filter((r) => r.key === starknetEth || r.key === usdcRequest.key);
+    const entries = await fetchTokenPrices(
+      fetchFn as unknown as typeof fetch,
+      requests,
+      NOW_MS,
+      DEFAULT_TOKENS,
+    );
+    expect(entries[starknetEth]).toMatchObject({
+      status: 'fresh',
+      quote: { usdPrice: '1422.4432958', providerAssetId: 'ethereum', source: 'DefiLlama' },
+    });
+    expect(entries[usdcRequest.key]).toMatchObject({
+      status: 'fresh',
+      quote: { usdPrice: '0.9999596283', providerAssetId: 'usd-coin', source: 'DefiLlama' },
+    });
+  });
+
+  it('does not call DefiLlama when CoinGecko answers', async () => {
+    const calls: string[] = [];
+    const fetchFn = vi.fn(async (url: string) => {
+      calls.push(url);
+      if (url.includes('api.coingecko.com')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => freshTokenPayload(),
+          headers: { get: (_name: string): string | null => null },
+        };
+      }
+      throw new Error(`unexpected fetch: ${url}`);
+    });
+    const entries = await fetchTokenPrices(
+      fetchFn as unknown as typeof fetch,
+      tokenIds(),
+      NOW_MS,
+      DEFAULT_TOKENS,
+    );
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toContain('api.coingecko.com');
+    for (const key of TOKEN_KEYS) {
+      expect(entries[key]).toMatchObject({ quote: { source: 'CoinGecko' } });
+    }
+  });
+
+  it('keeps the honest error when DefiLlama is down', async () => {
+    const downFn = vi.fn(async (url: string) => {
+      if (url.includes('api.coingecko.com')) {
+        return {
+          ok: false,
+          status: 429,
+          json: async () => ({}),
+          headers: { get: (name: string) => (name === 'Retry-After' ? '5' : null) },
+        };
+      }
+      if (url.includes('api.dexscreener.com')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => [],
+          headers: { get: (_name: string): string | null => null },
+        };
+      }
+      if (url.includes('coins.llama.fi')) {
+        return {
+          ok: false,
+          status: 429,
+          json: async () => ({}),
+          headers: { get: (_name: string): string | null => null },
+        };
+      }
+      throw new Error(`unexpected fetch: ${url}`);
+    });
+    const downEntries = await fetchTokenPrices(
+      downFn as unknown as typeof fetch,
+      [usdcRequest],
+      NOW_MS,
+      DEFAULT_TOKENS,
+    );
+    expect(downEntries[usdcRequest.key]).toEqual({
+      status: 'error',
+      reason: 'rate-limited',
+      retryAfterMs: 5000,
+    });
+  });
+});
+
 describe('token price cache', () => {
   function makeStore(initial = ''): { getItem: () => string | null; setItem: (key: string, v: string) => void; value: string } {
     let value = initial;
@@ -701,6 +969,32 @@ describe('token price cache', () => {
     const store = makeStore();
     saveCachedTokenPrices(entries, NOW_MS, [], store as never);
     const loaded = loadCachedTokenPrices(NOW_MS, [antsKey], store as never);
+    expect(loaded).toEqual(entries);
+  });
+
+  it('round-trips a DefiLlama quote with its source intact', () => {
+    // Token-feed follow-up, 2026-12-08: the loader used to drop any
+    // source outside CoinGecko / DexScreener / TonAPI, so a cached
+    // DefiLlama quote would vanish on reload and the row would read
+    // "No price" on a cold start.
+    const usdcKey = tokenKey('eth', '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48');
+    const entries = {
+      [usdcKey]: {
+        status: 'fresh' as const,
+        quote: {
+          chain: 'eth' as const,
+          assetId: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+          providerAssetId: 'usd-coin',
+          usdPrice: '0.9999596283',
+          providerUpdatedAtMs: NOW_MS,
+          fetchedAtMs: NOW_MS,
+          source: 'DefiLlama' as const,
+        },
+      },
+    };
+    const store = makeStore();
+    saveCachedTokenPrices(entries, NOW_MS, DEFAULT_TOKENS, store as never);
+    const loaded = loadCachedTokenPrices(NOW_MS, [usdcKey], store as never);
     expect(loaded).toEqual(entries);
   });
 

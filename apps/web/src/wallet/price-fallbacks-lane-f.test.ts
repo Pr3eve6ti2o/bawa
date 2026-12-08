@@ -27,17 +27,20 @@ describe('priceFallbackSourcesFor (Lane F, FIX-ALL)', () => {
     expect(priceFallbackSourcesFor('mantle')).toEqual(['CoinGecko', 'CoinLore', 'DexScreener']);
   });
 
-  it('every chain has a verified second source — the seven DefiLlama chains included', () => {
+  it('every chain has a verified second source — the nine DefiLlama chains included', () => {
     // Lane 80-APP (2026-11-24): 77 of 84 chains had a verified
     // native-price fallback; Lane B (2026-11-25) adds Cardano, Kaspa
     // and Starknet, so 80 of 87 did. Price-fix (2026-12-08): the
     // seven below are priced by DefiLlama's public prices API
     // (coins.llama.fi), verified live with confidence 0.99+ for all
-    // seven — so 87 of 87 have a second source. Telos and PulseChain
-    // have DexScreener chain slugs for token lookups but no verified
-    // wrapped-native contract, so no native DexScreener leg. The set
-    // is pinned exactly: a new chain with no second source must be
-    // named here deliberately, never silently.
+    // seven — so 87 of 87 have a second source. Token-feed
+    // follow-up (2026-12-08): Monad and ZetaChain join the DefiLlama
+    // map (their only other leg is Coinbase, whose ZETA ticker lagged
+    // ~10% live) — they carry three sources, not two. Telos and
+    // PulseChain have DexScreener chain slugs for token lookups but
+    // no verified wrapped-native contract, so no native DexScreener
+    // leg. The set is pinned exactly: a new chain with no second
+    // source must be named here deliberately, never silently.
     const DEFILLAMA_COVERED = new Set([
       'fraxtal',
       'velas',
@@ -58,5 +61,17 @@ describe('priceFallbackSourcesFor (Lane F, FIX-ALL)', () => {
       }
     }
     expect(defillama.sort()).toEqual([...DEFILLAMA_COVERED].sort());
+    // Monad and ZetaChain: DefiLlama joins their Coinbase leg, so
+    // the merge prefers the DefiLlama quote (see price-fallbacks.ts).
+    expect(priceFallbackSourcesFor('monad')).toEqual([
+      'CoinGecko',
+      'Coinbase',
+      'DefiLlama',
+    ]);
+    expect(priceFallbackSourcesFor('zetachain')).toEqual([
+      'CoinGecko',
+      'Coinbase',
+      'DefiLlama',
+    ]);
   });
 });

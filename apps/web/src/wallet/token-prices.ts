@@ -16,15 +16,25 @@
  * took down all 22 default token prices while the natives fell
  * back; a listed token whose CoinGecko quote is not fresh is
  * priced from DexScreener / TonAPI instead (see fetchTokenPrices).
- * A token no source prices stays "Price unavailable" — the
- * feed never invents a price. The row label shows the quote's real
- * source (see asset-rows / asset-detail), never a hardcoded provider.
+ * Token-feed follow-up (2026-12-08): DefiLlama backs the listed
+ * tokens too — one batched coins.llama.fi/prices/current call for
+ * the ids still unpriced after the DexScreener / TonAPI legs, the
+ * same 0.9 confidence floor as the native leg, only fresh quotes
+ * replace the CoinGecko entry. Before this, a blocked CoinGecko
+ * left every token on a chain DexScreener does not index
+ * (ZetaChain, Gnosis, Aurora) with no price at all. Verified live
+ * 2026-12-08: all twelve default-token ids answer with confidence
+ * 0.95+ and within 0.25% of CoinGecko the same minute. A token no
+ * source prices stays "Price unavailable" — the feed never invents
+ * a price. The row label shows the quote's real source (see
+ * asset-rows / asset-detail), never a hardcoded provider.
  */
 import { useRef } from 'react';
 import { isPlainObject, ownValue } from './guards';
 import {
   PRICE_ATTRIBUTION_TEXT,
   fetchCoingeckoSimplePrices,
+  fetchJsonWithTimeout,
   fiatValueForPricedBalance,
   isCacheableQuote,
   isFreshQuote,
@@ -37,6 +47,11 @@ import {
   type PriceQuote,
   type PriceSource,
 } from './prices';
+import {
+  DEFILLAMA_BASE_URL,
+  DEFILLAMA_MIN_CONFIDENCE,
+} from './price-fallbacks';
+import { buildFreshQuote, validUsdPrice } from './price-helpers';
 import {
   DEXSCREENER_CHAIN_FOR_CHAIN,
   fetchDexScreenerPrices,
@@ -166,6 +181,96 @@ async function fetchCoingeckoTokenPrices(
 }
 
 /**
+ * Parse a DefiLlama /prices/current payload into per-token entries.
+ * Shape: { coins: { 'coingecko:<id>': { price, timestamp,
+ * confidence, symbol } } } — the same shape as the native leg
+ * (parseDefiLlamaResponse in price-fallbacks.ts), keyed by token
+ * instead of chain. A coin the payload does not carry is
+ * unavailable (missing); a non-positive or non-finite price is
+ * invalid-price; a price whose confidence is present and below
+ * DEFILLAMA_MIN_CONFIDENCE is thin-liquidity — the price exists
+ * but DefiLlama does not trust it, so it must never set the price
+ * a row or the total shows. A malformed payload is a provider
+ * error for every requested token. Like every other fallback, the
+ * quote is stamped at fetch time and expires on the same
+ * 10-minute rule.
+ */
+export function parseDefiLlamaTokenResponse(
+  payload: unknown,
+  requests: Extract<TokenPriceRequest, { kind: 'coingecko' }>[],
+  nowMs: number,
+  tokens?: readonly TokenRecord[],
+): TokenPriceMap {
+  const coins = isPlainObject(payload) ? ownValue(payload, 'coins') : undefined;
+  const entries: TokenPriceMap = {};
+  for (const request of requests) {
+    const token = tokens?.find(
+      (candidate) => tokenKey(candidate.chain, candidate.contract) === request.key,
+    );
+    if (!isPlainObject(coins)) {
+      entries[request.key] = { status: 'error', reason: 'provider' };
+      continue;
+    }
+    const coin = ownValue(coins, `coingecko:${request.coingeckoId}`);
+    if (!isPlainObject(coin)) {
+      entries[request.key] = { status: 'unavailable', reason: 'missing' };
+      continue;
+    }
+    const price = validUsdPrice(ownValue(coin, 'price'));
+    if (price === null) {
+      entries[request.key] = { status: 'unavailable', reason: 'invalid-price' };
+      continue;
+    }
+    const confidence = ownValue(coin, 'confidence');
+    if (
+      typeof confidence === 'number' &&
+      Number.isFinite(confidence) &&
+      confidence < DEFILLAMA_MIN_CONFIDENCE
+    ) {
+      entries[request.key] = { status: 'unavailable', reason: 'thin-liquidity' };
+      continue;
+    }
+    entries[request.key] = buildFreshQuote(
+      (token?.chain ?? 'eth') as PriceQuote['chain'],
+      token?.contract ?? request.key,
+      request.coingeckoId,
+      price,
+      'DefiLlama',
+      nowMs,
+    );
+  }
+  return entries;
+}
+
+/**
+ * One batched DefiLlama /prices/current call for the CoinGecko
+ * requests. Same shape as fetchCoingeckoTokenPrices: a failed
+ * fetch maps to per-token error entries (a 429 is rate-limited
+ * with Retry-After honoured), a good payload parses per token.
+ * Keyless, CORS `access-control-allow-origin: *`, and the origin
+ * is pinned in CSP connect-src (see the native leg).
+ */
+export async function fetchDefiLlamaTokenPrices(
+  fetchFn: typeof fetch,
+  requests: Extract<TokenPriceRequest, { kind: 'coingecko' }>[],
+  nowMs: number,
+  tokens?: readonly TokenRecord[],
+): Promise<TokenPriceMap> {
+  const allError = (entry: Extract<PriceEntry, { status: 'error' }>): TokenPriceMap =>
+    Object.fromEntries(requests.map((request) => [request.key, { ...entry }]));
+  if (requests.length === 0) return {};
+  const keys = [...new Set(requests.map((request) => request.coingeckoId))];
+  const result = await fetchJsonWithTimeout(
+    fetchFn,
+    `${DEFILLAMA_BASE_URL}/prices/current/${keys.map((id) => `coingecko:${id}`).join(',')}`,
+  );
+  if (result.status === 'error') {
+    return allError(result.error);
+  }
+  return parseDefiLlamaTokenResponse(result.payload, requests, nowMs, tokens);
+}
+
+/**
  * Prices every requested token: CoinGecko for listed tokens, DexScreener
  * for unlisted EVM/Solana/TRON tokens, TonAPI rates for unlisted TON
  * Jettons — the three fetches run in parallel and merge by tokenKey.
@@ -255,6 +360,32 @@ export async function fetchTokenPrices(
     ]);
     for (const entries of [dexFallbackEntries, tonFallbackEntries]) {
       for (const [key, value] of Object.entries(entries)) {
+        if (value?.status === 'fresh') merged[key] = value;
+      }
+    }
+  }
+
+  // Token-feed follow-up (2026-12-08): DefiLlama backs the listed
+  // tokens too — a CoinGecko 429 used to leave every token on a
+  // chain DexScreener does not index (ZetaChain, Gnosis, Aurora)
+  // with no price at all, and a thin DexScreener pair left the
+  // rest unpriced. Only a fresh DefiLlama quote replaces the
+  // CoinGecko entry; a token DefiLlama does not price keeps its
+  // honest CoinGecko error / unavailable state. Needs the token
+  // records to resolve chain + contract, so a call without them
+  // (unit tests) simply skips this leg, like the Lane B leg above.
+  if (tokens !== undefined) {
+    const stillStale = coingecko.filter(
+      (request) => merged[request.key]?.status !== 'fresh',
+    );
+    if (stillStale.length > 0) {
+      const llamaEntries = await fetchDefiLlamaTokenPrices(
+        fetchFn,
+        stillStale,
+        resolvedNowMs,
+        tokens,
+      );
+      for (const [key, value] of Object.entries(llamaEntries)) {
         if (value?.status === 'fresh') merged[key] = value;
       }
     }
@@ -369,7 +500,7 @@ export function loadCachedTokenPrices(
         !(SUPPORTED_CHAINS as readonly string[]).includes(chain) ||
         typeof contract !== 'string' ||
         typeof providerAssetId !== 'string' ||
-        (source !== 'CoinGecko' && source !== 'DexScreener' && source !== 'TonAPI') ||
+        (source !== 'CoinGecko' && source !== 'DexScreener' && source !== 'TonAPI' && source !== 'DefiLlama') ||
         typeof usdPrice !== 'string' ||
         !isValidUsdPriceString(usdPrice) ||
         typeof providerUpdatedAtMs !== 'number' ||

@@ -650,7 +650,10 @@ describe('fetchCoinbasePrice', () => {
 // frax-ether $1,440.03, velas $0.00003408, telos $0.011796, songbird
 // $0.00067844, bitcoin $47,683.13 (rootstock), pulsechain $0.00000469,
 // xdc $0.025789 — each checked against CoinGecko the same day (within
-// 1.2%). Confidence 0.99+ on every coin.
+// 1.2%). Token-feed follow-up, 2026-12-08: monad $0.00765259 and
+// zetachain $0.06405488, checked against CoinGecko the same minute
+// (15:08 UTC: $0.00763352, +0.25%; $0.064055, 0.00%). Confidence
+// 0.99+ on every coin.
 function defillamaBatch(): Record<string, unknown> {
   const timestamp = Date.UTC(2026, 11, 8, 13, 0, 0) / 1000;
   const coin = (price: number) => ({
@@ -667,6 +670,8 @@ function defillamaBatch(): Record<string, unknown> {
       'coingecko:bitcoin': { ...coin(47683.13), symbol: 'BTC' },
       'coingecko:pulsechain': { ...coin(0.00000469), symbol: 'PLS' },
       'coingecko:xdce-crowd-sale': { ...coin(0.025789), symbol: 'XDC' },
+      'coingecko:monad': { ...coin(0.00765259), symbol: 'MON' },
+      'coingecko:zetachain': { ...coin(0.06405488), symbol: 'ZETA' },
     },
   };
 }
@@ -679,10 +684,12 @@ const DEFILLAMA_CHAINS = [
   'rootstock',
   'pulsechain',
   'xdc',
+  'monad',
+  'zetachain',
 ] as const;
 
 describe('DEFILLAMA_NATIVE_IDS', () => {
-  it('maps exactly the seven chains no other fallback covers — and nothing else', () => {
+  it('maps exactly the nine chains no other fallback covers alone — and nothing else', () => {
     expect(DEFILLAMA_NATIVE_IDS).toEqual({
       fraxtal: 'frax-ether',
       velas: 'velas',
@@ -691,17 +698,19 @@ describe('DEFILLAMA_NATIVE_IDS', () => {
       rootstock: 'bitcoin',
       pulsechain: 'pulsechain',
       xdc: 'xdce-crowd-sale',
+      monad: 'monad',
+      zetachain: 'zetachain',
     });
     // Rootstock prices as bitcoin: RBTC is BTC locked 1:1 in the
     // Rootstock bridge, the same shape as ETH-native chains pricing
     // as ETH. A new chain here must be verified live first, never
     // added on a guess.
-    expect(Object.keys(DEFILLAMA_NATIVE_IDS)).toHaveLength(7);
+    expect(Object.keys(DEFILLAMA_NATIVE_IDS)).toHaveLength(9);
   });
 });
 
 describe('parseDefiLlamaResponse', () => {
-  it('parses fresh quotes for all seven chains with the DefiLlama source', () => {
+  it('parses fresh quotes for all nine chains with the DefiLlama source', () => {
     const entries = parseDefiLlamaResponse(defillamaBatch(), [...DEFILLAMA_CHAINS], NOW_MS);
     expect(entries.fraxtal?.status).toBe('fresh');
     if (entries.fraxtal?.status === 'fresh') {
@@ -733,6 +742,14 @@ describe('parseDefiLlamaResponse', () => {
     expect(entries.xdc?.status).toBe('fresh');
     if (entries.xdc?.status === 'fresh') {
       expect(entries.xdc.quote.usdPrice).toBe('0.025789');
+    }
+    expect(entries.monad?.status).toBe('fresh');
+    if (entries.monad?.status === 'fresh') {
+      expect(entries.monad.quote.usdPrice).toBe('0.00765259');
+    }
+    expect(entries.zetachain?.status).toBe('fresh');
+    if (entries.zetachain?.status === 'fresh') {
+      expect(entries.zetachain.quote.usdPrice).toBe('0.06405488');
     }
   });
 
@@ -796,7 +813,7 @@ describe('fetchDefiLlamaPrices', () => {
     const entries = await fetchDefiLlamaPrices(fetchFn, [...DEFILLAMA_CHAINS], NOW_MS);
     expect(calls).toHaveLength(1);
     expect(calls[0]).toBe(
-      'https://coins.llama.fi/prices/current/coingecko:frax-ether,coingecko:velas,coingecko:telos,coingecko:songbird,coingecko:bitcoin,coingecko:pulsechain,coingecko:xdce-crowd-sale',
+      'https://coins.llama.fi/prices/current/coingecko:frax-ether,coingecko:velas,coingecko:telos,coingecko:songbird,coingecko:bitcoin,coingecko:pulsechain,coingecko:xdce-crowd-sale,coingecko:monad,coingecko:zetachain',
     );
     for (const chain of DEFILLAMA_CHAINS) {
       expect(entries[chain]?.status).toBe('fresh');
@@ -869,8 +886,8 @@ describe('applyPriceFallbacks', () => {
       // Every other needing chain falls through to DexScreener, which
       // has no pair for it in this stub — honestly unavailable.
       { match: 'tokens/v1', body: [] },
-      // Price-fix (2026-12-08): the seven chains no other fallback
-      // covers are priced by DefiLlama in the same pass.
+      // Price-fix (2026-12-08): the nine chains no other fallback
+      // covers alone are priced by DefiLlama in the same pass.
       { match: 'coins.llama.fi', body: defillamaBatch() },
     ]);
     const merged = await applyPriceFallbacks(fetchFn, cg, NOW_MS);
@@ -915,7 +932,7 @@ describe('applyPriceFallbacks', () => {
     expect(calls.some((u) => u.includes('tonapi.io'))).toBe(true);
     expect(calls.some((u) => u.includes('api.exchange.coinbase.com'))).toBe(true);
     expect(calls.some((u) => u.includes('coins.llama.fi'))).toBe(true);
-    // Price-fix (2026-12-08): the seven DefiLlama chains are priced
+    // Price-fix (2026-12-08): the nine DefiLlama chains are priced
     // in the same pass — no chain in the map is left unpriced.
     for (const chain of DEFILLAMA_CHAINS) {
       expect(merged[chain]?.status).toBe('fresh');
@@ -928,35 +945,69 @@ describe('applyPriceFallbacks', () => {
     }
   });
 
-  // Lane B V4: Monad and ZetaChain have no CoinLore id and no
-  // DexScreener leg, so the Coinbase leg is their only fallback —
-  // the old LTC-only leg left them unpriceable when CoinGecko
-  // rate-limited. Each product gets its own ticker (stubFetch
-  // matches first-route-wins, so the specific products come first).
-  it('prices Coinbase-only chains (Monad, ZetaChain) from their own tickers', async () => {
+  // Token-feed follow-up (2026-12-08): Monad and ZetaChain have no
+  // CoinLore id and no DexScreener leg, so Coinbase used to be their
+  // only fallback — and its ZETA-USD last-trade ticker lagged the
+  // market ~10% live (ZETA $0.069331 vs CoinGecko $0.077089). Each
+  // product gets its own ticker (stubFetch matches first-route-wins,
+  // so the specific products come first), and DefiLlama answers too:
+  // the merge prefers DefiLlama over Coinbase where both cover a
+  // chain, so the rows show the DefiLlama price, not the lagging
+  // ticker — while Coinbase still fills them when DefiLlama is down
+  // (see the next test).
+  it('prefers DefiLlama over a lagging Coinbase ticker for Monad and ZetaChain', async () => {
     const errorEntry: PriceEntry = { status: 'error', reason: 'rate-limited' };
     const cg = cgEntries({ monad: errorEntry, zetachain: errorEntry });
     for (const chain of Object.keys(cg) as Array<keyof PriceMap>) {
       if (chain !== 'monad' && chain !== 'zetachain') cg[chain] = freshCg(chain, '1');
     }
     const { fetchFn, calls } = stubFetch([
-      { match: 'products/MON-USD/ticker', body: { price: '0.123456' } },
-      { match: 'products/ZETA-USD/ticker', body: { price: '0.789' } },
+      { match: 'products/MON-USD/ticker', body: { price: '0.007619' } },
+      { match: 'products/ZETA-USD/ticker', body: { price: '0.069331' } },
+      { match: 'coins.llama.fi', body: defillamaBatch() },
+    ]);
+    const merged = await applyPriceFallbacks(fetchFn, cg, NOW_MS);
+    expect(merged.monad?.status).toBe('fresh');
+    if (merged.monad?.status === 'fresh') {
+      expect(merged.monad.quote.source).toBe('DefiLlama');
+      expect(merged.monad.quote.usdPrice).toBe('0.00765259');
+    }
+    expect(merged.zetachain?.status).toBe('fresh');
+    if (merged.zetachain?.status === 'fresh') {
+      expect(merged.zetachain.quote.source).toBe('DefiLlama');
+      expect(merged.zetachain.quote.usdPrice).toBe('0.06405488');
+    }
+    // Both legs ran (two Coinbase tickers + one batched DefiLlama
+    // call); the merge, not the call order, picks the winner.
+    expect(calls).toHaveLength(3);
+    expect(calls.some((u) => u.includes('products/MON-USD/ticker'))).toBe(true);
+    expect(calls.some((u) => u.includes('products/ZETA-USD/ticker'))).toBe(true);
+    expect(calls.some((u) => u.includes('coins.llama.fi'))).toBe(true);
+  });
+
+  it('still prices Monad and ZetaChain from Coinbase when DefiLlama is down', async () => {
+    const errorEntry: PriceEntry = { status: 'error', reason: 'rate-limited' };
+    const cg = cgEntries({ monad: errorEntry, zetachain: errorEntry });
+    for (const chain of Object.keys(cg) as Array<keyof PriceMap>) {
+      if (chain !== 'monad' && chain !== 'zetachain') cg[chain] = freshCg(chain, '1');
+    }
+    const { fetchFn, calls } = stubFetch([
+      { match: 'products/MON-USD/ticker', body: { price: '0.007619' } },
+      { match: 'products/ZETA-USD/ticker', body: { price: '0.069331' } },
+      { match: 'coins.llama.fi', body: { error: 'slow down' }, status: 429 },
     ]);
     const merged = await applyPriceFallbacks(fetchFn, cg, NOW_MS);
     expect(merged.monad?.status).toBe('fresh');
     if (merged.monad?.status === 'fresh') {
       expect(merged.monad.quote.source).toBe('Coinbase');
-      expect(merged.monad.quote.usdPrice).toBe('0.123456');
+      expect(merged.monad.quote.usdPrice).toBe('0.007619');
     }
     expect(merged.zetachain?.status).toBe('fresh');
     if (merged.zetachain?.status === 'fresh') {
       expect(merged.zetachain.quote.source).toBe('Coinbase');
-      expect(merged.zetachain.quote.usdPrice).toBe('0.789');
+      expect(merged.zetachain.quote.usdPrice).toBe('0.069331');
     }
-    expect(calls).toHaveLength(2);
-    expect(calls.some((u) => u.includes('products/MON-USD/ticker'))).toBe(true);
-    expect(calls.some((u) => u.includes('products/ZETA-USD/ticker'))).toBe(true);
+    expect(calls).toHaveLength(3);
   });
 
   it('leaves a fresh CoinGecko quote untouched and tries no fallback', async () => {
@@ -1087,9 +1138,9 @@ describe('applyPriceFallbacks', () => {
     }
   });
 
-  // Price-fix (2026-12-08): the seven chains no other fallback
-  // covers are priced by DefiLlama when CoinGecko rate-limits.
-  it('prices the seven DefiLlama chains when CoinGecko is rate-limited', async () => {
+  // Price-fix (2026-12-08): the nine chains no other fallback
+  // covers alone are priced by DefiLlama when CoinGecko rate-limits.
+  it('prices the nine DefiLlama chains when CoinGecko is rate-limited', async () => {
     const errorEntry: PriceEntry = { status: 'error', reason: 'rate-limited' };
     const cg = cgEntries({
       fraxtal: errorEntry,
@@ -1099,6 +1150,8 @@ describe('applyPriceFallbacks', () => {
       rootstock: errorEntry,
       pulsechain: errorEntry,
       xdc: errorEntry,
+      monad: errorEntry,
+      zetachain: errorEntry,
     });
     for (const chain of Object.keys(cg) as Array<keyof PriceMap>) {
       if (!(DEFILLAMA_CHAINS as readonly string[]).includes(chain)) cg[chain] = freshCg(chain, '1');
@@ -1107,10 +1160,14 @@ describe('applyPriceFallbacks', () => {
       { match: 'coins.llama.fi', body: defillamaBatch() },
     ]);
     const merged = await applyPriceFallbacks(fetchFn, cg, NOW_MS);
-    // One batched call prices all seven — no other provider is
-    // called for them, because no other source covers them.
-    expect(calls).toHaveLength(1);
-    expect(calls[0]).toContain('coins.llama.fi');
+    // One batched DefiLlama call prices all nine. Coinbase is also
+    // called for Monad and ZetaChain (their second leg — the stub
+    // throws for it, which the leg catches), but the merge prefers
+    // DefiLlama, so the rows show the DefiLlama price.
+    expect(calls).toHaveLength(3);
+    expect(calls.some((u) => u.includes('coins.llama.fi'))).toBe(true);
+    expect(calls.some((u) => u.includes('products/MON-USD/ticker'))).toBe(true);
+    expect(calls.some((u) => u.includes('products/ZETA-USD/ticker'))).toBe(true);
     for (const chain of DEFILLAMA_CHAINS) {
       expect(merged[chain]?.status).toBe('fresh');
       if (merged[chain]?.status === 'fresh') {
@@ -1119,6 +1176,12 @@ describe('applyPriceFallbacks', () => {
     }
     if (merged.pulsechain?.status === 'fresh') {
       expect(merged.pulsechain.quote.usdPrice).toBe('0.00000469');
+    }
+    if (merged.monad?.status === 'fresh') {
+      expect(merged.monad.quote.usdPrice).toBe('0.00765259');
+    }
+    if (merged.zetachain?.status === 'fresh') {
+      expect(merged.zetachain.quote.usdPrice).toBe('0.06405488');
     }
   });
 

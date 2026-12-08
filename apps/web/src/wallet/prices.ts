@@ -35,7 +35,12 @@
  * 62 expanded chains add CoinLore for 53 and Coinbase for 44.
  * Price-fix, 2026-12-08: the seven chains no other fallback covers
  * — Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain and XDC —
- * are priced by DefiLlama; see wallet/price-fallbacks.ts. Lane B,
+ * are priced by DefiLlama; token-feed follow-up, 2026-12-08: Monad
+ * and ZetaChain join them (their only other leg was a Coinbase
+ * ticker that lagged ~10% on ZETA live, while DefiLlama tracked
+ * CoinGecko within 0.25% — the merge prefers DefiLlama over
+ * Coinbase where both cover a chain); see
+ * wallet/price-fallbacks.ts. Lane B,
  * 2026-11-24: Gnosis xDAI via
  * CoinLore DAI, Mantle MNT via CoinLore + DexScreener WMNT, Fantom
  * FTM via CoinLore Sonic (S) + DexScreener implied — see

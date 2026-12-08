@@ -284,6 +284,10 @@ describe('chains-expanded wiring (Lane 80-APP)', () => {
     for (const chain of ['fraxtal', 'velas', 'telos', 'songbird', 'rootstock', 'pulsechain', 'xdc'] as const) {
       expect(priceFallbackSourcesFor(chain)).toEqual(['CoinGecko', 'DefiLlama']);
     }
+    // Token-feed follow-up, 2026-12-08: Monad and ZetaChain join
+    // the DefiLlama map on top of their Coinbase leg.
+    expect(priceFallbackSourcesFor('monad')).toEqual(['CoinGecko', 'Coinbase', 'DefiLlama']);
+    expect(priceFallbackSourcesFor('zetachain')).toEqual(['CoinGecko', 'Coinbase', 'DefiLlama']);
   });
 
   it('covers all 87 chains in CHAIN_DECIMALS', () => {
