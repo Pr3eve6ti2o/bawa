@@ -6,7 +6,7 @@
 // chainConfig (display name + symbol) instead of redefining them, maps
 // direction codes to words, and shows the requested ID in the not-found
 // state (the pre-existing test requires it).
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import {
   humanReasonMessage,
@@ -28,6 +28,7 @@ import {
 } from '../wallet/tracker';
 import type { ChainId } from '../engine/boundary';
 import type { AdapterTx } from '../wallet/adapters/types';
+import type { WatchOnlyWallet } from '@bawa/contracts';
 import { TransactionDetails } from './track-transaction';
 import { formatDateTime } from './tx-row';
 
@@ -190,7 +191,8 @@ function explorerUrlsFor(
 
 export function TransactionDetailScreen() {
   const { id } = useParams<{ id: string }>();
-  const { history, refreshHistory, devnetEnabled } = useWallet();
+  const { history, refreshHistory, devnetEnabled, xpubs, addresses } =
+    useWallet();
   // Deep Audit 2 (C-F2): the row that linked here may carry the
   // transaction in router state (see TxRow) — read once, at the top,
   // like every other hook.
@@ -208,6 +210,14 @@ export function TransactionDetailScreen() {
   const [lookup, setLookup] = useState<TrackerLookupOutcome | null>(null);
   const [retryNonce, setRetryNonce] = useState(0);
   const lookupKeyRef = useRef<string | null>(null);
+  // Lane B (history lag, 2026-12-08): a transaction on a watched
+  // wallet, found in that wallet's own history (see the effect below).
+  // It renders through the same `found` card as a context-history hit.
+  const [watchFound, setWatchFound] = useState<{
+    tx: AdapterTx;
+    chain: ChainId;
+  } | null>(null);
+  const watchKeyRef = useRef<string | null>(null);
   // T1-2: the hash in the URL can change without a remount (Back /
   // Forward, direct URL edit). Remember the last hash so the mount
   // effect below can drop the previous hash's check/lookup instead of
@@ -220,6 +230,8 @@ export function TransactionDetailScreen() {
     checkPromiseRef.current = null;
     setCheck(null);
     setLookup(null);
+    setWatchFound(null);
+    watchKeyRef.current = null;
     setRetryNonce((nonce) => nonce + 1);
   }
 
@@ -234,6 +246,8 @@ export function TransactionDetailScreen() {
       checkPromiseRef.current = null;
       setCheck(null);
       setLookup(null);
+      setWatchFound(null);
+      watchKeyRef.current = null;
     }
 
     // Reuse the mount refresh during Strict Mode effect replays and rerenders.
@@ -266,7 +280,7 @@ export function TransactionDetailScreen() {
     };
   }, [id, refreshHistory, retryNonce]);
 
-  const found = (() => {
+  const contextFound = (() => {
     if (!id) return null;
     // Deep Audit 2 (C-F2): the row that linked here already holds
     // the transaction — in watch-only-only state the list renders
@@ -298,6 +312,100 @@ export function TransactionDetailScreen() {
     }
     return null;
   })();
+
+  // Lane B (history lag, 2026-12-08): the watched wallets' histories
+  // are the targets the Activity screen's direct fetch reads — one
+  // derived address per chain that has a watch-only entry. Memoised
+  // on the wallet values (the transaction-history signature pattern),
+  // not the context object identities, so the effect below does not
+  // re-run on every provider update.
+  const watchedHistoryTargets = useMemo(() => {
+    const targets: Array<{ chain: ChainId; address: string }> = [];
+    for (const chain of availableFor('history')) {
+      if ((xpubs?.[chain] ?? null) === null) continue;
+      const address = addresses?.[chain]?.[0]?.address;
+      if (address) targets.push({ chain, address });
+    }
+    return targets;
+  }, [
+    JSON.stringify(
+      Object.values(xpubs ?? {})
+        .filter((entry): entry is WatchOnlyWallet => entry !== null)
+        .map((entry) => `${entry.chain}:${entry.xpub}:${entry.label}`),
+    ),
+    JSON.stringify(
+      Object.entries(addresses ?? {}).map(
+        ([chain, list]) => `${chain}:${list[0]?.address ?? ''}`,
+      ),
+    ),
+  ]);
+
+  // The hit, wherever it came from: router state or context history
+  // above, or a watched wallet's own history below. The lookup effect
+  // and the render both read this one value, so a watched hit renders
+  // the full in-history card instead of the indexer's
+  // "not in this wallet's loaded history" note.
+  const found = contextFound ?? watchFound;
+
+  // Lane B (history lag): the context history above follows the vault
+  // address when a vault exists, so a watched wallet's transaction is
+  // never in it — the detail page used to report "not in this
+  // wallet's loaded history" for a receipt the Activity list already
+  // shows. When the hash is not in context history, ask each watched
+  // wallet's own history (the same tracker read the Activity screen's
+  // direct fetch uses) before the any-chain indexer lookup below
+  // labels it. Runs once per hash; a miss leaves `found` null and the
+  // indexer lookup still runs.
+  useEffect(() => {
+    if (check === null || contextFound !== null || !id) return;
+    const key = `${id}:${retryNonce}`;
+    if (watchKeyRef.current === key) return;
+    watchKeyRef.current = key;
+    if (watchedHistoryTargets.length === 0) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const [{ ensureAdapters, ensureDevnetAdapters }, tracker] =
+          await Promise.all([
+            import('../state/wallet-context'),
+            import('../wallet/tracker'),
+          ]);
+        if (cancelled) return;
+        await (devnetEnabled === true
+          ? ensureDevnetAdapters()
+          : ensureAdapters());
+        if (cancelled) return;
+        const lower = id.toLowerCase();
+        const settled = await Promise.all(
+          watchedHistoryTargets.map(async (target) => {
+            try {
+              const result = await tracker.getRecentActivity(
+                target.chain,
+                target.address,
+                25,
+                { devnet: devnetEnabled === true },
+              );
+              if (result.status !== 'ok') return null;
+              const tx = result.data.find(
+                (candidate) => candidate.hash.toLowerCase() === lower,
+              );
+              return tx ? { tx, chain: target.chain } : null;
+            } catch {
+              return null;
+            }
+          }),
+        );
+        if (cancelled) return;
+        const hit = settled.find((entry) => entry !== null) ?? null;
+        if (hit !== null) setWatchFound(hit);
+      } catch {
+        // No watched hit — the indexer lookup below still runs.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [check, contextFound, id, retryNonce, devnetEnabled, watchedHistoryTargets]);
 
   useEffect(() => {
     if (check === null || found !== null || !id) return;

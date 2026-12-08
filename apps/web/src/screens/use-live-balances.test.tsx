@@ -11,8 +11,12 @@ import { useLiveBalances } from './use-live-balances';
 // flow itself issues no network requests. These tests pin that a
 // portfolio screen fetches balances and token balances once when it
 // appears — and never when the hook is disabled. Lane 3C: history is
-// no longer refreshed here — it refreshes on its own schedule (after
-// balances at boot; on Activity open).
+// no longer refreshed on mount — it refreshes on its own schedule
+// (after balances at boot; on Activity open). Lane B (history lag,
+// 2026-12-08): the 45 s poll ticks DO refresh history (non-forced,
+// after the balance pass settles) — a receipt mined after boot
+// otherwise never reached Home Recent Activity, however long the user
+// waited, while the balance updated within one tick.
 const { refreshBalances, refreshTokenBalances, refreshHistory } =
   vi.hoisted(() => ({
     refreshBalances: vi.fn(async () => {}),
@@ -83,9 +87,41 @@ describe('useLiveBalances', () => {
       expect(refreshTokenBalances).toHaveBeenCalledTimes(1);
       // Lane 3C: history refreshes on its own schedule (after balances
       // at boot; on Activity open), never from the balances poll.
+      // Lane B: the mount tick is the one tick that still never
+      // refreshes history — the boot effect owns it.
       expect(refreshHistory).not.toHaveBeenCalled();
     } finally {
       await mounted.cleanup();
+    }
+  });
+
+  // Lane B (history lag): a poll tick refreshes history non-forced,
+  // after the balance pass settles — never on the mount tick, never
+  // before balances settle.
+  it('refreshes history once per poll tick, after balances settle', async () => {
+    vi.useFakeTimers();
+    try {
+      const mounted = await mountProbe(Probe);
+      try {
+        expect(refreshBalances).toHaveBeenCalledTimes(1);
+        expect(refreshHistory).not.toHaveBeenCalled();
+        await act(async () => {
+          vi.advanceTimersByTime(45_000);
+        });
+        expect(refreshBalances).toHaveBeenCalledTimes(2);
+        expect(refreshTokenBalances).toHaveBeenCalledTimes(2);
+        expect(refreshHistory).toHaveBeenCalledTimes(1);
+        expect(refreshHistory).toHaveBeenCalledWith();
+        await act(async () => {
+          vi.advanceTimersByTime(45_000);
+        });
+        expect(refreshBalances).toHaveBeenCalledTimes(3);
+        expect(refreshHistory).toHaveBeenCalledTimes(2);
+      } finally {
+        await mounted.cleanup();
+      }
+    } finally {
+      vi.useRealTimers();
     }
   });
 

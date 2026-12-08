@@ -320,9 +320,16 @@ export type VaultRefreshOptions = {
  * cache entry is still fresh. The default (no force) is what boot and
  * the background poll use; an explicit user ask (Retry, detail
  * lookups) forces.
+ *
+ * Lane B (history lag, 2026-12-08): `chains` scopes a refresh to the
+ * listed chains — a balance-change trigger re-fetches exactly the
+ * chains whose balance moved, never the whole registry. Chains
+ * outside the list are left entirely untouched (no request, no state
+ * change). Omit it for a full pass, as before.
  */
 export type RefreshHistoryOptions = {
   force?: boolean;
+  chains?: ChainId[];
 };
 
 /**
@@ -1631,6 +1638,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     promise: Promise<void>;
     fingerprint: string;
     force: boolean;
+    // Lane B (history lag): the scope of the in-flight pass, if any.
+    // The dedup below only joins a pass that covers the caller scope.
+    chains: ChainId[] | undefined;
   } | null>(null);
   // A-F13 (Deep Audit 2 follow-up): the rate-limit brake, shared by
   // the native and token balance passes (not history — history has
@@ -2525,12 +2535,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // runRefreshBalances / refreshBalances. Internal callers all go
   // through the guard; concurrent calls for the same inputs join the
   // in-flight pass instead of firing a second one.
-  const runRefreshHistory = useCallback(async (force = false) => {
+  const runRefreshHistory = useCallback(async (force = false, scopedChains?: ChainId[]) => {
     // Lane 3C: without `force`, a chain whose cache entry is still
     // fresh for the current address is resolved from the cache — no
     // fetch, never marked refreshing. `force: true` re-fetches every
     // chain. Default (no force) is what boot and the background poll
     // use; an explicit user ask forces.
+    // Lane B (history lag): a scoped pass (see RefreshHistoryOptions)
+    // re-fetches only the listed chains. The scope arrives as the
+    // second parameter.
     // Lane PERF: same no-fetch early return as refreshBalances - do not
     // load the adapters chunk when no chain has a verified history
     // capability plus a real address.
@@ -2568,6 +2581,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     const startMerge: Partial<Record<ChainId, HistoryState>> = {};
     const results: Partial<Record<ChainId, HistoryState>> = {};
     const pending: Array<Promise<void> | null> = ALL_CHAIN_IDS.map((chain) => {
+      // Lane B (history lag): a scoped pass touches only its chains.
+      // Checked before the request counter below: bumping it for an
+      // untouched chain would orphan an in-flight full pass's result
+      // for that chain.
+      if (scopedChains !== undefined && !scopedChains.includes(chain)) {
+        return null;
+      }
       const request = ++historyRequests.current[chain];
       requests[chain] = request;
       if (!availableFor('history').includes(chain)) {
@@ -2839,17 +2859,28 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // caller awaiting it still awaits its own data landing.
   const refreshHistory = useCallback(async (options?: RefreshHistoryOptions) => {
     const force = options?.force === true;
+    const scopedChains = options?.chains;
     const fingerprint = historyFingerprint();
     const inFlight = historyPassInFlight.current;
+    // A call joins an in-flight pass only when that pass covers the
+    // call scope: an unscoped pass covers everything; a scoped pass
+    // covers only its chains. Joining a narrower pass would silently
+    // drop the chains the caller asked for.
+    const inFlightCovers =
+      inFlight !== null &&
+      (inFlight.chains === undefined ||
+        (scopedChains !== undefined &&
+          scopedChains.every((chain) => inFlight.chains?.includes(chain) === true)));
     if (
       inFlight !== null
       && inFlight.fingerprint === fingerprint
       && (!force || inFlight.force)
+      && inFlightCovers
     ) {
       return inFlight.promise;
     }
-    const run = runRefreshHistory(force);
-    historyPassInFlight.current = { promise: run, fingerprint, force };
+    const run = runRefreshHistory(force, scopedChains);
+    historyPassInFlight.current = { promise: run, fingerprint, force, chains: scopedChains };
     try {
       await run;
     } finally {
@@ -3704,7 +3735,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       added.push(familyChain);
     }
     // No balance/history refresh here: see addXpub above — import
-    // is local, and the viewing screens fetch on mount.
+    // is local, and the viewing screens fetch on mount. (Lane B:
+    // the viewing screens' 45 s poll now refreshes history too, so a
+    // newly watched wallet's history lands within one poll tick of
+    // opening a portfolio screen — no import-time fetch needed.)
     return { added, skipped };
   }, [putWallet]);
 
@@ -4769,6 +4803,59 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         void refreshHistory().catch(() => {});
       });
   }, [hydrated, refreshBalances, refreshHistory, refreshVaultAccounts]);
+
+  // Lane B (history lag, 2026-12-08): a settled native balance that
+  // changes value means a receipt (or a send) landed on that chain —
+  // the balance poll already reports it promptly, but history had no
+  // equivalent trigger: it refreshed only at boot and on Activity
+  // open, so a receipt mined after boot never reached Home Recent
+  // Activity or the detail page's loaded-history check, however long
+  // the user waited (a 0.00001 ETH receipt sat unlisted ~35 min while
+  // the balance showed the new total). A changed balance now
+  // force-refreshes history for exactly those chains, so the receipt
+  // appears within one poll tick of the balance update. A chain arms
+  // only on its first fresh (non-stale) settle: a cache-restored
+  // (stale) value must not fire on the first live pass after boot, or
+  // the boot refresh would double-fetch every chain, and a
+  // loading/unavailable previous value never fires — the first settle
+  // only sets the baseline. A failed pass leaves the baseline and the
+  // armed flag untouched (its entry is not settled, or keeps the old
+  // value stale), so a recovery that lands a changed value still
+  // fires. History never feeds back into balances, so this cannot loop.
+  const settledBalanceRef = useRef<
+    Partial<Record<ChainId, { value: string; armed: boolean }>>
+  >({});
+  useEffect(() => {
+    const changed: ChainId[] = [];
+    for (const chain of ALL_CHAIN_IDS) {
+      const entry = state.balances[chain];
+      if (entry === undefined) continue;
+      if (entry.status !== 'available' && entry.status !== 'zero') continue;
+      const value = entry.value;
+      if (typeof value !== 'string') continue;
+      const prev = settledBalanceRef.current[chain];
+      const fresh = entry.stale !== true;
+      if (fresh) {
+        if (prev !== undefined && prev.armed && prev.value !== value) {
+          changed.push(chain);
+        }
+        settledBalanceRef.current[chain] = {
+          value,
+          armed: true,
+        };
+      } else if (prev === undefined) {
+        // A stale first sighting (a cache restore) sets the baseline
+        // without arming, so the first live pass after boot does not
+        // fire on the restored value alone.
+        settledBalanceRef.current[chain] = {
+          value,
+          armed: false,
+        };
+      }
+    }
+    if (changed.length === 0) return;
+    void refreshHistory({ force: true, chains: changed }).catch(() => {});
+  }, [state.balances, refreshHistory]);
 
   const value = useMemo<WalletContextValue>(() => ({
     ...state, selectedChain, setSelectedChain, addXpub, addWatchOnlyAddress, removeXpub, refreshChain,
