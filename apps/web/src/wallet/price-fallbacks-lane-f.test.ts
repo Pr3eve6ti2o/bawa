@@ -27,7 +27,7 @@ describe('priceFallbackSourcesFor (Lane F, FIX-ALL)', () => {
     expect(priceFallbackSourcesFor('mantle')).toEqual(['CoinGecko', 'CoinLore', 'DexScreener']);
   });
 
-  it('every chain has a verified second source — the nine DefiLlama chains included', () => {
+  it('every chain has a verified second source — the ten DefiLlama chains included', () => {
     // Lane 80-APP (2026-11-24): 77 of 84 chains had a verified
     // native-price fallback; Lane B (2026-11-25) adds Cardano, Kaspa
     // and Starknet, so 80 of 87 did. Price-fix (2026-12-08): the
@@ -71,6 +71,13 @@ describe('priceFallbackSourcesFor (Lane F, FIX-ALL)', () => {
     expect(priceFallbackSourcesFor('zetachain')).toEqual([
       'CoinGecko',
       'Coinbase',
+      'DefiLlama',
+    ]);
+    // Fix-feeds (Lane A, 2026-12-08): Polygon joins the DefiLlama
+    // map on top of its DexScreener WPOL leg.
+    expect(priceFallbackSourcesFor('matic')).toEqual([
+      'CoinGecko',
+      'DexScreener',
       'DefiLlama',
     ]);
   });

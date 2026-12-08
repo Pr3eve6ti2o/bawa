@@ -885,18 +885,19 @@ function PriceSourcesCard() {
           <li>
             <span className="font-medium">DefiLlama</span> — next for
             Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain,
-            XDC, Monad and ZetaChain, the nine chains CoinLore cannot
-            cover that it prices from its public prices API — the
-            seven no other source covers, plus Monad and ZetaChain,
+            XDC, Monad, ZetaChain and Polygon, the ten chains CoinLore
+            cannot cover that it prices from its public prices API —
+            the seven no other source covers, plus Monad and ZetaChain,
             where it is preferred over Coinbase because its quotes
-            track CoinGecko within 0.25% live.
+            track CoinGecko within 0.25% live, plus Polygon, where it
+            backs the DexScreener WPOL leg.
           </li>
         </ol>
         <p className="text-sm text-muted-foreground">
           Every chain now has a second source — DefiLlama prices
-          nine chains CoinLore cannot cover (Fraxtal, Velas, Telos,
-          Songbird, Rootstock, PulseChain, XDC, Monad, ZetaChain).
-          Each asset row also names the source that priced it.
+          ten chains CoinLore cannot cover (Fraxtal, Velas, Telos,
+          Songbird, Rootstock, PulseChain, XDC, Monad, ZetaChain,
+          Polygon). Each asset row also names the source that priced it.
         </p>
         <p className="text-sm text-muted-foreground" role="status">
           {liveLine}

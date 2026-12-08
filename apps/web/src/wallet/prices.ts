@@ -39,7 +39,12 @@
  * and ZetaChain join them (their only other leg was a Coinbase
  * ticker that lagged ~10% on ZETA live, while DefiLlama tracked
  * CoinGecko within 0.25% — the merge prefers DefiLlama over
- * Coinbase where both cover a chain); see
+ * Coinbase where both cover a chain); fix-feeds, 2026-12-08:
+ * Polygon joins them too (its only other leg was the DexScreener
+ * WPOL leg, which produced zero responses in 4/15 live loads —
+ * DefiLlama POL $0.060105489, confidence 0.999, vs CoinGecko
+ * $0.060073, +0.05% the same minute; the WPOL quote still wins
+ * when it answers); see
  * wallet/price-fallbacks.ts. Lane B,
  * 2026-11-24: Gnosis xDAI via
  * CoinLore DAI, Mantle MNT via CoinLore + DexScreener WMNT, Fantom

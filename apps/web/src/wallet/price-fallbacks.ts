@@ -45,12 +45,14 @@
  * 3. TonAPI rates for TON, Coinbase Exchange ticker for LTC — the
  *    two chains CoinLore cannot cover (see the map notes).
  * 4. DefiLlama (https://coins.llama.fi/prices/current/coingecko:<id>)
- *    — one batched call for the nine chains the first three legs
+ *    — one batched call for the ten chains the first three legs
  *    cannot cover alone (Fraxtal, Velas, Telos, Songbird, Rootstock,
  *    PulseChain, XDC — the seven no other leg covers — plus Monad and
  *    ZetaChain, whose only other leg is a Coinbase last-trade ticker
  *    that lagged the market ~10% on ZETA live 2026-12-08 while
- *    DefiLlama tracked CoinGecko within 0.25%; the merge prefers
+ *    DefiLlama tracked CoinGecko within 0.25%, plus Polygon, whose
+ *    only other leg is the DexScreener WPOL leg that produced zero
+ *    responses in 4/15 live loads on 2026-12-08; the merge prefers
  *    DefiLlama over Coinbase where both cover a chain, see
  *    applyPriceFallbacks). Keyless, CORS `*`, verified live
  *    2026-12-08 (every price within 1.2% of CoinGecko the same day,
@@ -95,11 +97,12 @@
  *   pair, no CORS) and Coinbase MNT/XDAI/FTM (404) stay rejected.
  *
  * Coverage after this module: 87 of 87 chains have at least one
- * fallback. The nine chains no other fallback covers alone —
+ * fallback. The ten chains no other fallback covers alone —
  * Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain and XDC
  * (no other leg at all), plus Monad and ZetaChain (Coinbase only)
+ * and Polygon (DexScreener WPOL only)
  * — are priced by DefiLlama (price-fix, 2026-12-08; token-feed
- * follow-up, 2026-12-08; see the DefiLlama leg below).
+ * follow-up, 2026-12-08; fix-feeds, 2026-12-08; see the DefiLlama leg below).
  * Fantom — the flagged "Price expired" case — is
  * covered twice: CoinLore Sonic (S) first, then the DexScreener
  * implied price. CoinGecko's `fantom` id was ~8h stale live
@@ -386,15 +389,18 @@ const COINBASE_PRODUCT_IDS: Partial<Record<ChainId, string>> = {
  * second where it has the chain (75 chains); DexScreener third where a
  * wrapped contract is verified (13 chains); TonAPI for TON, Coinbase
  * where it has the chain (47 chains), and DexScreener for Polygon —
- * the chains CoinLore cannot cover; DefiLlama for the nine chains
+ * the chains CoinLore cannot cover; DefiLlama for the ten chains
  * no other leg covers alone (Fraxtal, Velas, Telos, Songbird,
  * Rootstock, PulseChain, XDC — price-fix, 2026-12-08 — plus Monad
- * and ZetaChain, token-feed follow-up, 2026-12-08). The merge
+ * and ZetaChain, token-feed follow-up, 2026-12-08 — plus Polygon,
+ * fix-feeds, 2026-12-08). The merge
  * prefers DefiLlama over Coinbase where both cover a chain (Monad
  * and ZetaChain only — no other DefiLlama chain has a Coinbase
  * product), because DefiLlama tracked CoinGecko within 0.25% live
  * 2026-12-08 while the Coinbase ZETA-USD last-trade ticker lagged
- * ~10% during that day's move; see applyPriceFallbacks. 87 of 87
+ * ~10% during that day's move; see applyPriceFallbacks. For Polygon
+ * the DexScreener WPOL leg still merges first and DefiLlama only
+ * fills a load the WPOL leg left unpriced. 87 of 87
  * chains have a verified second source (FIX-ALL Lane B added
  * CoinLore for Gnosis, Mantle and Fantom; Lane 80-APP, 2026-11-24,
  * added the expanded chains). (Telos and PulseChain have DexScreener
@@ -662,6 +668,19 @@ export const DEFILLAMA_BASE_URL = 'https://coins.llama.fi';
  * confidence 0.99+ at 15:08 UTC). The merge prefers DefiLlama over
  * Coinbase for these two chains; Coinbase still fills them when
  * DefiLlama is down (see applyPriceFallbacks).
+ *
+ * Fix-feeds (Lane A, 2026-12-08): Polygon joins the map. Its only
+ * other leg was the DexScreener WPOL leg, which produced zero
+ * responses in 4/15 live loads on 2026-12-08 while the same egress
+ * 429'd Coinbase 24–34 times per load — the POL row read
+ * "No price" in those 4 loads and priced in the other 11, then
+ * 3/3 in a follow-up run: a transient egress window on a
+ * single-leg chain, not the code. DefiLlama answers
+ * coingecko:polygon-ecosystem-token live (POL $0.060105489,
+ * confidence 0.999, vs CoinGecko $0.060073, +0.05%, same minute
+ * 2026-12-08). The merge keeps the DexScreener WPOL quote when it
+ * answers and DefiLlama only fills a load the WPOL leg left
+ * unpriced (see applyPriceFallbacks).
  */
 export const DEFILLAMA_NATIVE_IDS: Partial<Record<ChainId, string>> = {
   fraxtal: 'frax-ether',
@@ -673,6 +692,7 @@ export const DEFILLAMA_NATIVE_IDS: Partial<Record<ChainId, string>> = {
   xdc: 'xdce-crowd-sale',
   monad: 'monad',
   zetachain: 'zetachain',
+  matic: 'polygon-ecosystem-token',
 };
 
 /** Minimum DefiLlama confidence for a price to be trusted. */
@@ -743,8 +763,9 @@ export function parseDefiLlamaResponse(
 }
 
 /**
- * DefiLlama prices for the nine chains no other fallback covers
- * alone. One batched call for every requested chain — the same shape as
+ * DefiLlama prices for the ten chains in the map below — the nine
+ * no other fallback covers alone, plus Polygon (fix-feeds,
+ * 2026-12-08). One batched call for every requested chain — the same shape as
  * the CoinLore leg. Keyless, CORS `access-control-allow-origin: *`
  * (verified live 2026-12-08), and the origin is pinned in CSP
  * connect-src. A failed fetch maps through the shared fetchJson
@@ -1258,14 +1279,17 @@ export async function fetchBitstampChartHistory(
  * then — in parallel, since they touch disjoint chain sets —
  * the Coinbase cross-check of the CoinLore quotes, DexScreener per
  * wrapped native, TonAPI for TON, Coinbase for every chain with a
- * Coinbase product, and DefiLlama for the nine chains no other
- * leg covers alone. The merge applies DefiLlama BEFORE Coinbase
+ * Coinbase product, and DefiLlama for the ten chains in its map
+ * (the nine no other leg covers alone, plus Polygon — fix-feeds,
+ * 2026-12-08). The merge applies DefiLlama BEFORE Coinbase
  * (token-feed follow-up, 2026-12-08): the only chains with both
- * legs are Monad and ZetaChain, and DefiLlama tracked CoinGecko
- * within 0.25% live 2026-12-08 while the Coinbase ZETA-USD
+ * DefiLlama and Coinbase legs are Monad and ZetaChain, and DefiLlama
+ * tracked CoinGecko within 0.25% live 2026-12-08 while the Coinbase ZETA-USD
  * last-trade ticker lagged ~10% during that day's move — so a
  * fresh DefiLlama quote wins the row and a fresh Coinbase quote
- * only fills a chain DefiLlama did not price. A chain whose
+ * only fills a chain DefiLlama did not price. Polygon's DexScreener
+ * WPOL leg merges before DefiLlama, so a WPOL quote still wins when
+ * it answers and DefiLlama only fills a load it left unpriced. A chain whose
  * CoinGecko quote is already fresh is never re-fetched. A chain no
  * fallback prices keeps its original CoinGecko entry — the honest
  * expired/error/unavailable state, never an invented price. One
@@ -1342,13 +1366,16 @@ export async function applyPriceFallbacks(
   // CoinLore, then cross-check, then DexScreener, then TonAPI, then
   // Coinbase — so a rate-limited CoinGecko left the first load
   // waiting on five round-trips in a row. They touch disjoint chain
-  // sets (the cross-check only replaces quotes CoinLore just won;
-  // DexScreener, TonAPI, Coinbase and DefiLlama only fill chains
-  // that are still not fresh), so they now run in parallel and the
-  // merge below applies them in the old order, except DefiLlama
-  // merges before Coinbase (token-feed follow-up, 2026-12-08 — see
-  // the merge comment). One leg's failure still never blocks the
-  // others: each leg catches its own errors.
+  // sets, except Polygon — which is in both the DexScreener and the
+  // DefiLlama sets (fix-feeds, 2026-12-08; takeFresh below makes the
+  // merge order decide: DexScreener first, DefiLlama fills only what
+  // it left unpriced). The cross-check only replaces quotes CoinLore
+  // just won; DexScreener, TonAPI, Coinbase and DefiLlama only fill
+  // chains that are still not fresh — so they now run in parallel
+  // and the merge below applies them in the old order, except
+  // DefiLlama merges before Coinbase (token-feed follow-up,
+  // 2026-12-08 — see the merge comment). One leg's failure still
+  // never blocks the others: each leg catches its own errors.
   const checkChains = coinLoreChains.filter(
     (chain) =>
       merged[chain]?.status === 'fresh' &&
@@ -1436,10 +1463,14 @@ export async function applyPriceFallbacks(
 
   // Merge in the old order, except DefiLlama merges before Coinbase
   // (token-feed follow-up, 2026-12-08): the only chains with both
-  // legs are Monad and ZetaChain, and DefiLlama tracked CoinGecko
-  // within 0.25% live while the Coinbase ZETA-USD ticker lagged
-  // ~10% — a fresh DefiLlama quote wins those rows and Coinbase
-  // only fills a chain DefiLlama did not price. Deep Audit 2
+  // DefiLlama and Coinbase legs are Monad and ZetaChain, and
+  // DefiLlama tracked CoinGecko within 0.25% live while the Coinbase
+  // ZETA-USD ticker lagged ~10% — a fresh DefiLlama quote wins those
+  // rows and Coinbase only fills a chain DefiLlama did not price.
+  // Polygon has both DexScreener and DefiLlama legs (fix-feeds,
+  // 2026-12-08): the DexScreener WPOL quote merges first and wins
+  // when it answers, DefiLlama only fills a load it left unpriced.
+  // Deep Audit 2
   // (U-PRICE): the cross-check replaces a CoinLore quote only when
   // the live Coinbase ticker disagrees by more than 5% (see
   // coinbaseDivergesFromCoinLore); a failed check keeps the CoinLore

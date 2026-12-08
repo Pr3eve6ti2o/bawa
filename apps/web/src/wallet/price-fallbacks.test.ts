@@ -168,6 +168,31 @@ function wethPair(overrides: Record<string, unknown> = {}): Record<string, unkno
 
 const WMNT = '0x78c1b0C915c4FAA5FffA6CAbf0219DA63d7f4cb8';
 
+const WPOL = '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270';
+
+// Live shape, DexScreener tokens/v1/polygon/<WPOL>: WPOL is the BASE
+// token, so priceUsd is WPOL's price. Fix-feeds (Lane A),
+// 2026-12-08: the WPOL leg is Polygon's first fallback — it produced
+// zero responses in 4/15 live loads, which is why the POL row read
+// "No price" there and DefiLlama now backs it.
+function wpolPair(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    chainId: 'polygon',
+    dexId: 'quickswap',
+    pairAddress: '0x0000000000000000000000000000000000000000',
+    baseToken: { address: WPOL, name: 'Wrapped POL', symbol: 'WPOL' },
+    quoteToken: {
+      address: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359',
+      name: 'USD Coin',
+      symbol: 'USDC',
+    },
+    priceNative: '0.0601',
+    priceUsd: '0.0601',
+    liquidity: { usd: 5000000, base: 83190000, quote: 5000000 },
+    ...overrides,
+  };
+}
+
 // Live shape, DexScreener tokens/v1/mantle/<WMNT>, 2026-11-24: the
 // single pair is Agni WMNT/USDT0 — WMNT is the BASE token, so
 // priceUsd ($0.4010) is WMNT's price. Liquidity $2,685,603.66;
@@ -652,8 +677,10 @@ describe('fetchCoinbasePrice', () => {
 // xdc $0.025789 — each checked against CoinGecko the same day (within
 // 1.2%). Token-feed follow-up, 2026-12-08: monad $0.00765259 and
 // zetachain $0.06405488, checked against CoinGecko the same minute
-// (15:08 UTC: $0.00763352, +0.25%; $0.064055, 0.00%). Confidence
-// 0.99+ on every coin.
+// (15:08 UTC: $0.00763352, +0.25%; $0.064055, 0.00%). Fix-feeds
+// (Lane A), 2026-12-08: polygon-ecosystem-token $0.060105489,
+// checked against CoinGecko $0.060073 the same minute (+0.05%).
+// Confidence 0.99+ on every coin.
 function defillamaBatch(): Record<string, unknown> {
   const timestamp = Date.UTC(2026, 11, 8, 13, 0, 0) / 1000;
   const coin = (price: number) => ({
@@ -672,6 +699,7 @@ function defillamaBatch(): Record<string, unknown> {
       'coingecko:xdce-crowd-sale': { ...coin(0.025789), symbol: 'XDC' },
       'coingecko:monad': { ...coin(0.00765259), symbol: 'MON' },
       'coingecko:zetachain': { ...coin(0.06405488), symbol: 'ZETA' },
+      'coingecko:polygon-ecosystem-token': { ...coin(0.060105489), symbol: 'POL' },
     },
   };
 }
@@ -686,10 +714,11 @@ const DEFILLAMA_CHAINS = [
   'xdc',
   'monad',
   'zetachain',
+  'matic',
 ] as const;
 
 describe('DEFILLAMA_NATIVE_IDS', () => {
-  it('maps exactly the nine chains no other fallback covers alone — and nothing else', () => {
+  it('maps exactly the ten DefiLlama chains — and nothing else', () => {
     expect(DEFILLAMA_NATIVE_IDS).toEqual({
       fraxtal: 'frax-ether',
       velas: 'velas',
@@ -700,17 +729,18 @@ describe('DEFILLAMA_NATIVE_IDS', () => {
       xdc: 'xdce-crowd-sale',
       monad: 'monad',
       zetachain: 'zetachain',
+      matic: 'polygon-ecosystem-token',
     });
     // Rootstock prices as bitcoin: RBTC is BTC locked 1:1 in the
     // Rootstock bridge, the same shape as ETH-native chains pricing
     // as ETH. A new chain here must be verified live first, never
     // added on a guess.
-    expect(Object.keys(DEFILLAMA_NATIVE_IDS)).toHaveLength(9);
+    expect(Object.keys(DEFILLAMA_NATIVE_IDS)).toHaveLength(10);
   });
 });
 
 describe('parseDefiLlamaResponse', () => {
-  it('parses fresh quotes for all nine chains with the DefiLlama source', () => {
+  it('parses fresh quotes for all ten chains with the DefiLlama source', () => {
     const entries = parseDefiLlamaResponse(defillamaBatch(), [...DEFILLAMA_CHAINS], NOW_MS);
     expect(entries.fraxtal?.status).toBe('fresh');
     if (entries.fraxtal?.status === 'fresh') {
@@ -750,6 +780,12 @@ describe('parseDefiLlamaResponse', () => {
     expect(entries.zetachain?.status).toBe('fresh');
     if (entries.zetachain?.status === 'fresh') {
       expect(entries.zetachain.quote.usdPrice).toBe('0.06405488');
+    }
+    expect(entries.matic?.status).toBe('fresh');
+    if (entries.matic?.status === 'fresh') {
+      expect(entries.matic.quote.source).toBe('DefiLlama');
+      expect(entries.matic.quote.usdPrice).toBe('0.060105489');
+      expect(entries.matic.quote.providerAssetId).toBe('polygon-ecosystem-token');
     }
   });
 
@@ -813,7 +849,7 @@ describe('fetchDefiLlamaPrices', () => {
     const entries = await fetchDefiLlamaPrices(fetchFn, [...DEFILLAMA_CHAINS], NOW_MS);
     expect(calls).toHaveLength(1);
     expect(calls[0]).toBe(
-      'https://coins.llama.fi/prices/current/coingecko:frax-ether,coingecko:velas,coingecko:telos,coingecko:songbird,coingecko:bitcoin,coingecko:pulsechain,coingecko:xdce-crowd-sale,coingecko:monad,coingecko:zetachain',
+      'https://coins.llama.fi/prices/current/coingecko:frax-ether,coingecko:velas,coingecko:telos,coingecko:songbird,coingecko:bitcoin,coingecko:pulsechain,coingecko:xdce-crowd-sale,coingecko:monad,coingecko:zetachain,coingecko:polygon-ecosystem-token',
     );
     for (const chain of DEFILLAMA_CHAINS) {
       expect(entries[chain]?.status).toBe('fresh');
@@ -886,8 +922,8 @@ describe('applyPriceFallbacks', () => {
       // Every other needing chain falls through to DexScreener, which
       // has no pair for it in this stub — honestly unavailable.
       { match: 'tokens/v1', body: [] },
-      // Price-fix (2026-12-08): the nine chains no other fallback
-      // covers alone are priced by DefiLlama in the same pass.
+      // Price-fix (2026-12-08): the ten chains in the DefiLlama map
+      // are priced by DefiLlama in the same pass.
       { match: 'coins.llama.fi', body: defillamaBatch() },
     ]);
     const merged = await applyPriceFallbacks(fetchFn, cg, NOW_MS);
@@ -932,7 +968,7 @@ describe('applyPriceFallbacks', () => {
     expect(calls.some((u) => u.includes('tonapi.io'))).toBe(true);
     expect(calls.some((u) => u.includes('api.exchange.coinbase.com'))).toBe(true);
     expect(calls.some((u) => u.includes('coins.llama.fi'))).toBe(true);
-    // Price-fix (2026-12-08): the nine DefiLlama chains are priced
+    // Price-fix (2026-12-08): the ten DefiLlama chains are priced
     // in the same pass — no chain in the map is left unpriced.
     for (const chain of DEFILLAMA_CHAINS) {
       expect(merged[chain]?.status).toBe('fresh');
@@ -1008,6 +1044,52 @@ describe('applyPriceFallbacks', () => {
       expect(merged.zetachain.quote.usdPrice).toBe('0.069331');
     }
     expect(calls).toHaveLength(3);
+  });
+
+  // Fix-feeds (Lane A, 2026-12-08): Polygon's only fallback was the
+  // DexScreener WPOL leg, which produced zero responses in 4/15 live
+  // loads — the POL row read "No price" in those loads. DefiLlama
+  // now backs it: when the WPOL leg returns nothing, the row prices
+  // from coingecko:polygon-ecosystem-token with the same 0.9
+  // confidence floor as the native leg.
+  it('prices Polygon from DefiLlama when the DexScreener WPOL leg returns nothing', async () => {
+    const errorEntry: PriceEntry = { status: 'error', reason: 'rate-limited' };
+    const cg = cgEntries({ matic: errorEntry });
+    for (const chain of Object.keys(cg) as Array<keyof PriceMap>) {
+      if (chain !== 'matic') cg[chain] = freshCg(chain, '1');
+    }
+    const { fetchFn, calls } = stubFetch([
+      { match: 'tokens/v1/polygon', body: [] },
+      { match: 'coins.llama.fi', body: defillamaBatch() },
+    ]);
+    const merged = await applyPriceFallbacks(fetchFn, cg, NOW_MS);
+    expect(merged.matic?.status).toBe('fresh');
+    if (merged.matic?.status === 'fresh') {
+      expect(merged.matic.quote.source).toBe('DefiLlama');
+      expect(merged.matic.quote.usdPrice).toBe('0.060105489');
+      expect(merged.matic.quote.providerAssetId).toBe('polygon-ecosystem-token');
+    }
+    expect(calls).toHaveLength(2);
+  });
+
+  it('keeps the DexScreener WPOL quote when it answers — DefiLlama only fills the gap', async () => {
+    const errorEntry: PriceEntry = { status: 'error', reason: 'rate-limited' };
+    const cg = cgEntries({ matic: errorEntry });
+    for (const chain of Object.keys(cg) as Array<keyof PriceMap>) {
+      if (chain !== 'matic') cg[chain] = freshCg(chain, '1');
+    }
+    const { fetchFn, calls } = stubFetch([
+      { match: 'tokens/v1/polygon', body: [wpolPair()] },
+      { match: 'coins.llama.fi', body: defillamaBatch() },
+    ]);
+    const merged = await applyPriceFallbacks(fetchFn, cg, NOW_MS);
+    expect(merged.matic?.status).toBe('fresh');
+    if (merged.matic?.status === 'fresh') {
+      expect(merged.matic.quote.source).toBe('DexScreener');
+      expect(merged.matic.quote.usdPrice).toBe('0.0601');
+    }
+    // Both legs ran; the merge order, not the call order, picks the winner.
+    expect(calls).toHaveLength(2);
   });
 
   it('leaves a fresh CoinGecko quote untouched and tries no fallback', async () => {
@@ -1138,9 +1220,11 @@ describe('applyPriceFallbacks', () => {
     }
   });
 
-  // Price-fix (2026-12-08): the nine chains no other fallback
-  // covers alone are priced by DefiLlama when CoinGecko rate-limits.
-  it('prices the nine DefiLlama chains when CoinGecko is rate-limited', async () => {
+  // Price-fix (2026-12-08): the ten chains in the DefiLlama map
+  // are priced by DefiLlama when CoinGecko rate-limits. Polygon
+  // (fix-feeds, 2026-12-08) joins them: its DexScreener leg returns
+  // nothing here, so DefiLlama fills it like the other nine.
+  it('prices the ten DefiLlama chains when CoinGecko is rate-limited', async () => {
     const errorEntry: PriceEntry = { status: 'error', reason: 'rate-limited' };
     const cg = cgEntries({
       fraxtal: errorEntry,
@@ -1152,22 +1236,27 @@ describe('applyPriceFallbacks', () => {
       xdc: errorEntry,
       monad: errorEntry,
       zetachain: errorEntry,
+      matic: errorEntry,
     });
     for (const chain of Object.keys(cg) as Array<keyof PriceMap>) {
       if (!(DEFILLAMA_CHAINS as readonly string[]).includes(chain)) cg[chain] = freshCg(chain, '1');
     }
     const { fetchFn, calls } = stubFetch([
+      { match: 'tokens/v1/polygon', body: [] },
       { match: 'coins.llama.fi', body: defillamaBatch() },
     ]);
     const merged = await applyPriceFallbacks(fetchFn, cg, NOW_MS);
-    // One batched DefiLlama call prices all nine. Coinbase is also
+    // One batched DefiLlama call prices all ten. Coinbase is also
     // called for Monad and ZetaChain (their second leg — the stub
     // throws for it, which the leg catches), but the merge prefers
-    // DefiLlama, so the rows show the DefiLlama price.
-    expect(calls).toHaveLength(3);
+    // DefiLlama, so the rows show the DefiLlama price. The
+    // DexScreener WPOL call returns nothing, so DefiLlama fills
+    // Polygon too.
+    expect(calls).toHaveLength(4);
     expect(calls.some((u) => u.includes('coins.llama.fi'))).toBe(true);
     expect(calls.some((u) => u.includes('products/MON-USD/ticker'))).toBe(true);
     expect(calls.some((u) => u.includes('products/ZETA-USD/ticker'))).toBe(true);
+    expect(calls.some((u) => u.includes('tokens/v1/polygon'))).toBe(true);
     for (const chain of DEFILLAMA_CHAINS) {
       expect(merged[chain]?.status).toBe('fresh');
       if (merged[chain]?.status === 'fresh') {
@@ -1182,6 +1271,9 @@ describe('applyPriceFallbacks', () => {
     }
     if (merged.zetachain?.status === 'fresh') {
       expect(merged.zetachain.quote.usdPrice).toBe('0.06405488');
+    }
+    if (merged.matic?.status === 'fresh') {
+      expect(merged.matic.quote.usdPrice).toBe('0.060105489');
     }
   });
 

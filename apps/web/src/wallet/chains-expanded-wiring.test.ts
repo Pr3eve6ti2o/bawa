@@ -288,6 +288,10 @@ describe('chains-expanded wiring (Lane 80-APP)', () => {
     // the DefiLlama map on top of their Coinbase leg.
     expect(priceFallbackSourcesFor('monad')).toEqual(['CoinGecko', 'Coinbase', 'DefiLlama']);
     expect(priceFallbackSourcesFor('zetachain')).toEqual(['CoinGecko', 'Coinbase', 'DefiLlama']);
+    // Fix-feeds (Lane A, 2026-12-08): Polygon joins the DefiLlama
+    // map on top of its DexScreener WPOL leg — the WPOL leg produced
+    // zero responses in 4/15 live loads, so POL read "No price".
+    expect(priceFallbackSourcesFor('matic')).toEqual(['CoinGecko', 'DexScreener', 'DefiLlama']);
   });
 
   it('covers all 87 chains in CHAIN_DECIMALS', () => {
