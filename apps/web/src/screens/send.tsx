@@ -2674,6 +2674,17 @@ export function SendScreen() {
               Unlock your wallet
             </Link>
           </div>
+          {/* Detail+proportion programme: the focused flow hides the
+              sidebar and bottom nav, so the gate needs its own way
+              back — same back link as the watch-only gate below. */}
+          <p className="text-sm leading-5">
+            <Link
+              to="/"
+              className="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-4"
+            >
+              Back to Home
+            </Link>
+          </p>
         </div>
       );
     }
@@ -2699,6 +2710,37 @@ export function SendScreen() {
               <Link to="/wallets">Manage watched wallets</Link>
             </Button>
           </div>
+          {/* Detail+proportion programme: the gate was a dead end
+              inside the focused flow — no sidebar, no bottom nav,
+              only the header account link or browser back out. A back
+              link gives the way out in-flow, and the card names what
+              a watch-only wallet CAN do, so the page is not three
+              elements over a ~600 px void. */}
+          <p className="text-sm leading-5">
+            <Link
+              to="/"
+              className="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-4"
+            >
+              Back to Home
+            </Link>
+          </p>
+          <div className="space-y-2 rounded-flat-lg border border-ink bg-paper p-4">
+            <p className="text-base font-semibold text-ink">What you can do with this wallet</p>
+            <ul className="space-y-2 text-sm leading-5 text-ink">
+              <li>
+                <Link to="/receive" className="py-3.5 -my-3.5 font-medium text-ink underline underline-offset-4">Receive</Link>
+                {' — share your address to get paid.'}
+              </li>
+              <li>
+                <Link to="/track" className="py-3.5 -my-3.5 font-medium text-ink underline underline-offset-4">Track</Link>
+                {' — look up any hash or address.'}
+              </li>
+              <li>
+                <Link to="/transactions" className="py-3.5 -my-3.5 font-medium text-ink underline underline-offset-4">Activity</Link>
+                {' — see this wallet’s history.'}
+              </li>
+            </ul>
+          </div>
         </div>
       );
     }
@@ -2718,6 +2760,17 @@ export function SendScreen() {
             <Link to="/import-wallet">Import a wallet</Link>
           </Button>
         </div>
+        {/* Detail+proportion programme: the focused flow hides the
+            sidebar and bottom nav, so the gate needs its own way
+            back — same back link as the watch-only gate above. */}
+        <p className="text-sm leading-5">
+          <Link
+            to="/"
+            className="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-4"
+          >
+            Back to Home
+          </Link>
+        </p>
         {pendingLink !== null && (
           <p className="text-sm leading-5 text-muted-foreground">
             Saved — it will fill in when your wallet is ready.

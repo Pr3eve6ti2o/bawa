@@ -59,8 +59,15 @@ const buttonVariants = cva(
         // keeps the paper fill on hover and marks it with an offset
         // shadow instead. Only for filter chips, never a general
         // action button.
+        // Detail+proportion programme: the pressed state IS the
+        // selected mark — sun fill, the same selected language as
+        // the Tokens/NFTs switch and the sidebar active item — so a
+        // filter toggle (Hide zero balances) reads as on without
+        // the coral primary, which reads as a warning/destructive
+        // action. Call sites keep aria-pressed; the variant owns
+        // the visual.
         filter:
-          "border-2 border-ink bg-paper text-ink hover:bg-paper hover:shadow-[2px_2px_0_var(--bawa-ink)] active:scale-[0.98]",
+          "border-2 border-ink bg-paper text-ink hover:bg-paper hover:shadow-[2px_2px_0_var(--bawa-ink)] aria-pressed:bg-sun aria-pressed:hover:bg-sun aria-pressed:hover:shadow-none active:scale-[0.98]",
         ghost:
           "border-0 bg-transparent text-ink underline underline-offset-4",
       },

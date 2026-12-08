@@ -282,15 +282,6 @@ export function SecuritySettingsScreen() {
           </Link>
         </li>
 
-        {/* F3 (polish, I-04): WalletConnect is a status, not a link —
-            it has no chevron and goes nowhere, so it must not wear the
-            link rows' two-ended layout. One muted line, no row mimicry. */}
-        <li
-          className="flex min-h-11 items-center gap-2 px-4 py-3 text-sm text-muted-foreground"
-        >
-          WalletConnect — Not set up
-        </li>
-
         {hasVault && (
           <li className="px-4 py-3">
             {/* Deep Audit 2 (C-F6): the password inputs stretched
@@ -573,9 +564,19 @@ export function SecuritySettingsScreen() {
         </p>
       )}
 
-      <p className="mt-4 text-sm text-muted-foreground">
-        Bawa Web Wallet · Version {APP_VERSION}
-      </p>
+      {/* Detail+proportion programme: WalletConnect is a status, not a
+          setting row — it left the mixed list (toggle / nav / status
+          in one border) and joins the version line in one muted
+          footer group, so the list holds only rows that act and the
+          version no longer floats alone between the card and the
+          footer. F3 (polish, I-04) still holds: one muted line, no
+          row mimicry, no chevron, goes nowhere. */}
+      <div className="mt-4 space-y-1 text-sm text-muted-foreground">
+        <p>WalletConnect — Not set up</p>
+        <p>
+          Bawa Web Wallet · Version {APP_VERSION}
+        </p>
+      </div>
       {/* F3 (polish, I-01/I-05) + send-fix merge-time fix (upstream
           section 59): the no-password warning is said once, in the
           Set-a-password form above - not repeated here - but the

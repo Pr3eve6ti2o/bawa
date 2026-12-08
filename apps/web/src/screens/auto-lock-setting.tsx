@@ -72,9 +72,17 @@ export function AutoLockSetting() {
         </div>
 
         {!hasVault && (
-          <p className="text-base text-ink">
-            No vault yet.
-          </p>
+          <div className="space-y-2">
+            <p className="text-base text-ink">
+              No vault yet.
+            </p>
+            {/* Detail+proportion programme: the dead line gets its
+                way out — a vault is created from here, not only from
+                the Wallets screen. */}
+            <Button type="button" variant="secondary" size="sm" asChild>
+              <Link to="/create-wallet">Create a wallet</Link>
+            </Button>
+          </div>
         )}
 
         {hasVault && !vaultHasPassword && (

@@ -157,7 +157,7 @@ export function AssetListScreen() {
   // Desktop is untouched. Measured shift ~120 px; the button lands
   // at ~649 clean, ~721 in the worst observed failure state.
   return (
-    <div className="space-y-6 max-desktop:space-y-4">
+    <div className="space-y-6 max-desktop:space-y-3">
       <h1 className="font-bold text-panel-text">Assets</h1>
 
       {/*
@@ -208,7 +208,7 @@ export function AssetListScreen() {
           <p className="min-w-40 flex-1 text-base leading-6 font-medium text-ink">
             Watch-only balances. They can’t send.
           </p>
-          <Button type="button" variant="secondary" size="md" className="max-desktop:h-9" asChild>
+          <Button type="button" variant="secondary" size="md" className="max-desktop:h-9 max-desktop:w-full" asChild>
             <Link to="/wallets">Manage watched wallets</Link>
           </Button>
         </div>
@@ -231,7 +231,7 @@ export function AssetListScreen() {
         role="search"
         aria-label="Filter assets"
       >
-        <div className="min-w-44 flex-1">
+        <div className="min-w-64 flex-1">
           <Input
             type="search"
             aria-label="Search assets"
@@ -286,7 +286,7 @@ export function AssetListScreen() {
             type="button"
             aria-pressed={hideZero}
             onClick={() => setHideZero((current) => !current)}
-            variant={hideZero ? 'primary' : 'secondary'}
+            variant="filter"
             size="sm"
             className="max-desktop:h-9"
           >

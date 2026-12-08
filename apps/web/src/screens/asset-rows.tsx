@@ -1922,6 +1922,10 @@ export function AssetRows({
   // promised by a line ("And 11 more chains below.") that led
   // nowhere.
   const [showAllAllocationChains, setShowAllAllocationChains] = useState(false);
+  // Detail+proportion programme: whether the dust disclosure below
+  // the list is open. Collapsed by default — the tail of $0.00 rows
+  // is one tap away, not in the way.
+  const [showDust, setShowDust] = useState(false);
   const [watchBalances, setWatchBalances] = useState<Record<string, BalanceState>>({});
   const contextWatchBalances = wallet.watchBalances;
   const effectiveWatchBalances: Record<string, BalanceState> =
@@ -2072,6 +2076,45 @@ export function AssetRows({
   }
   // S1: largest holding first (see sortByValueDesc).
   visible = sortByValueDesc(visible);
+  // Detail+proportion programme: dust — funded rows worth less than
+  // $0.01 (valueMinorUnits is fiat cents, so < 1 cent) collapse
+  // behind a disclosure, so the tail of $0.00 rows stops doubling
+  // the list's length and the right rail's void shrinks with it. The
+  // rows stay one tap away with their count named; a search shows
+  // matches inline, never hidden. Zero-balance rows are not dust —
+  // Hide zero balances already owns those.
+  const isDustModel = (model: AssetRowModel) =>
+    model.kind === 'ready' &&
+    model.balanceStatus === 'available' &&
+    model.valueMinorUnits !== undefined &&
+    model.valueMinorUnits < 1;
+  const dustModels =
+    normalizedQuery === '' ? visible.filter(isDustModel) : [];
+  const mainVisible =
+    dustModels.length > 0
+      ? visible.filter((model) => !isDustModel(model))
+      : visible;
+  // The dust disclosure, shared by the table and list variants — the
+  // caller passes its own rows, so the table rows keep their
+  // @container context (the block must sit inside it).
+  const dustList = (rows: ReactNode) =>
+    dustModels.length === 0 ? null : (
+      <div className="border-t border-border">
+        <button
+          type="button"
+          aria-expanded={showDust}
+          onClick={() => setShowDust((current) => !current)}
+          className="inline-flex min-h-11 items-center px-4 text-sm font-semibold text-ink underline underline-offset-4"
+        >
+          {showDust
+            ? 'Hide holdings worth less than $0.01'
+            : `${dustModels.length} holding${dustModels.length === 1 ? '' : 's'} worth less than $0.01 — Show`}
+        </button>
+        {showDust ? (
+          <ul className="divide-y divide-border">{rows}</ul>
+        ) : null}
+      </div>
+    );
   // (3) The watch rows: same prices + 24 h change as the HD rows,
   // built from the context's watch balances (or the direct fetch
   // fallback). Zero watch balances collapse into one count line (an
@@ -2343,15 +2386,18 @@ export function AssetRows({
       <>
         <ul className="space-y-1 px-4 pt-2" aria-label="Allocation by chain">
           {/* Deep Audit 5 (Lane F1, E-N7): on phones the collapsed
-              allocation shows its top 3 chains, not 5 — the "Show
+              allocation shows its top 2 chains, not 5 — the "Show
               all N chains" toggle below the list otherwise lands
               under the sticky nav when the retry/loading lines are
-              also showing. Desktop still shows 5. */}
+              also showing, and the first asset row starts under it.
+              Detail+proportion programme: 3 became 2 for the same
+              reason — the first row was still cut by ~80px at scroll
+              0 on phones. Desktop still shows 5. */}
           {(showAllAllocationChains
             ? watchAllocation.chains
             : watchAllocation.chains.slice(0, 5)
           ).map((entry, index) => (
-            <li key={entry.chain} className={`flex items-center gap-2 text-sm${!showAllAllocationChains && index >= 3 ? ' max-desktop:hidden' : ''}`}>
+            <li key={entry.chain} className={`flex items-center gap-2 text-sm${!showAllAllocationChains && index >= 2 ? ' max-desktop:hidden' : ''}`}>
               {/* F5 (polish, L3): the label takes its natural width —
                   the fixed w-28 truncated "BNB Smart Ch…" at every
                   width including 1280, where there is ample room. A
@@ -2410,7 +2456,7 @@ export function AssetRows({
   // rows below it are the watched wallet itself.
   const watchOnlyOnlyAllocation =
     watchOnlyOnly && watchAllocation.chains.length > 0 ? (
-      <section aria-label="Watch-only allocation" className="border-b border-border pb-4">
+      <section aria-label="Watch-only allocation" className="border-b border-border pb-4 max-desktop:pb-2">
         <div className="flex flex-wrap items-center justify-between gap-2 px-4">
           <h3 className="text-base font-semibold text-ink">Watch-only</h3>
           {watchSectionTotalMinorUnits !== null && watchSectionTotalMinorUnits > 0 ? (
@@ -2436,7 +2482,7 @@ export function AssetRows({
     !showWatch ||
     visibleWatchedChains.length === 0 ||
     (normalizedQuery !== '' && watchFiltered.length === 0) ? null : (
-      <section aria-label="Watch-only balances" className="border-b border-border pb-4">
+      <section aria-label="Watch-only balances" className="border-b border-border pb-4 max-desktop:pb-2">
         <div className="flex flex-wrap items-center justify-between gap-2 px-4">
           <h3 className="text-base font-semibold text-ink">Watch-only</h3>
           {watchSectionTotalMinorUnits !== null && watchSectionTotalMinorUnits > 0 ? (
@@ -2664,7 +2710,10 @@ export function AssetRows({
         <div className="@container">
         {searchCount}
         {provenance !== null ? (
-          <div className="px-4 pt-3 pb-1 text-right">
+          // Detail+proportion programme: left-aligned, with the list —
+          // right-aligned it sat orphaned above the table, attached
+          // to no heading.
+          <div className="px-4 pt-3 pb-1 text-left">
             <p className="text-xs text-muted-foreground">{provenance.label}</p>
             <details className="text-xs text-muted-foreground">
               <summary className="min-h-11 cursor-pointer py-3.5">Price sources</summary>
@@ -2695,10 +2744,15 @@ export function AssetRows({
           </div>
         )}
         <ul className="divide-y divide-border">
-          {visible.map((model) => (
+          {mainVisible.map((model) => (
             <TableRow key={model.key} model={model} hideValue={allZeroValue} hideBalance={hideBalance} />
           ))}
         </ul>
+        {dustList(
+          dustModels.map((model) => (
+            <TableRow key={model.key} model={model} hideValue={allZeroValue} hideBalance={hideBalance} />
+          )),
+        )}
         </div>
       </>
     );
@@ -2715,7 +2769,10 @@ export function AssetRows({
       {watchSection}
       {searchCount}
       {provenance !== null ? (
-        <div className="px-4 pt-3 pb-1 text-right">
+        // Detail+proportion programme: left-aligned, with the list —
+        // right-aligned it sat orphaned above the table, attached to
+        // no heading.
+        <div className="px-4 pt-3 pb-1 text-left">
           <p className="text-xs text-muted-foreground">{provenance.label}</p>
           <details className="text-xs text-muted-foreground">
             <summary className="min-h-11 cursor-pointer py-3.5">Price sources</summary>
@@ -2727,10 +2784,15 @@ export function AssetRows({
       {loadingLine}
       {allZeroSummary}
       <ul className="divide-y divide-border">
-        {visible.map((model) => (
+        {mainVisible.map((model) => (
           <ListRow key={model.key} model={model} hideBalance={hideBalance} />
         ))}
       </ul>
+      {dustList(
+        dustModels.map((model) => (
+          <ListRow key={model.key} model={model} hideBalance={hideBalance} />
+        )),
+      )}
     </>
   );
 }

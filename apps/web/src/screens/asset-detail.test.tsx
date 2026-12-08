@@ -1934,7 +1934,12 @@ describe('asset detail screen', () => {
       const allChipBefore = chipButtons.find((button) => button.textContent === 'All');
       expect(allChipBefore?.className).toContain('bg-coral');
       for (const button of chipButtons.filter((candidate) => candidate.textContent !== 'All')) {
-        expect(button.className).not.toContain('hover:bg-sun');
+        // Token-exact: the filter variant also carries
+        // `aria-pressed:hover:bg-sun` (a pressed chip keeps its sun
+        // fill on hover), which contains the substring
+        // 'hover:bg-sun' — an unpressed chip must not carry the
+        // plain hover fill itself.
+        expect(button.className.split(/\s+/)).not.toContain('hover:bg-sun');
         expect(button.className).toContain('hover:shadow-');
       }
       // One card per chain: balance, full contract, detail link.

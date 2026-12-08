@@ -214,8 +214,14 @@ export function SidebarNav({
                           notification badge (it means unread/alert
                           everywhere else) and stole ~18px, clipping
                           "Mnemonic backup" at 224px. The yellow
-                          highlight alone marks the active item now. */}
-                      <span className="min-w-0 leading-snug">{item.label}</span>
+                          highlight alone marks the active item now.
+                          Detail+proportion programme: the label never
+                          wraps — "Development activity" needs ~143px
+                          against ~144px available and wrapped on
+                          sub-pixel rounding. nowrap holds it on one
+                          line; every other label is shorter, so no
+                          item overflows. */}
+                      <span className="min-w-0 whitespace-nowrap leading-snug">{item.label}</span>
                     </span>
                   </>
                 )}

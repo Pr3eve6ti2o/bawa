@@ -1294,14 +1294,21 @@ export function ReceiveScreen() {
             searchable chain picker — search, family grouping, logos,
             Recent + last-used first — not a second picker. Picking a
             network records it as last-used, so the next visit opens
-            straight on its QR. */}
-        <ChainSearchSelect
-          chains={chains}
-          value={chain}
-          onChange={selectChain}
-          id="receive-chain"
-          recentKey={RECEIVE_RECENT_CHAINS_KEY}
-        />
+            straight on its QR.
+            Detail+proportion programme: capped at desktop width — the
+            full-width 992 px select for one control read stretched
+            and empty. The step-1 flow is unchanged by design: the
+            displayed chain is a default, not a selection, and the
+            address appears only once a network is picked. */}
+        <div className="desktop:max-w-md">
+          <ChainSearchSelect
+            chains={chains}
+            value={chain}
+            onChange={selectChain}
+            id="receive-chain"
+            recentKey={RECEIVE_RECENT_CHAINS_KEY}
+          />
+        </div>
         {/* Deep Audit 2 (E-F18): step 1 used to open on Bitcoin for
             an EVM-only wallet with an empty page below and nothing
             telling the user to pick a network. */}

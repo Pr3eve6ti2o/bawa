@@ -112,6 +112,13 @@ export function TxRow({
     tx.timestamp === null
       ? 'Pending'
       : `${formatDate(tx.timestamp)} · ${statusWord(tx)}`;
+  // Detail+proportion programme: a zero-amount transfer is worth
+  // exactly $0.00 at any price — 0 × any price is 0 — so its fiat
+  // value is stated, not invented. Non-zero rows keep no fiat: there
+  // is no historical-price source, and valuing a past transaction at
+  // today's price would invent its value (recorded in LANE2-AUDIT.md
+  // as a deviation from DESIGN-SYSTEM §6).
+  const isZeroAmount = tx.amountBaseUnits === '0';
 
   return (
     // UX-major Lane 2: the standalone row uses the same flat 1 px
@@ -119,8 +126,10 @@ export function TxRow({
     // P3-B (the old rounded-lg + 1 px border was the odd one out,
     // then the wobble was). Lane G3 (T02): the link itself is the
     // tap target, and its two-line content is only 42 px tall — the
-    // min-h-11 below, not the li's p-3, is what holds the 44 px bar.
-    <li className={className ?? 'rounded-flat-lg border border-ink bg-paper px-4 py-3'}>
+    // min-h-11 below, not the li's p-2, is what holds the 44 px bar.
+    // Detail+proportion programme: py-2, not py-3 — the rows read
+    // tall and airy with 12 px padding on a two-line row.
+    <li className={className ?? 'rounded-flat-lg border border-ink bg-paper px-4 py-2'}>
       <Link
         to={`/transactions/${tx.hash}`}
         state={{ tx, chain }}
@@ -154,6 +163,7 @@ export function TxRow({
               transaction-detail screen. */}
           <span className="block text-base font-semibold whitespace-nowrap">
             {formatListAmountWithSymbol(tx.amountBaseUnits, amountDecimals, amountSymbol)}
+            {isZeroAmount ? ' · $0.00' : null}
           </span>
           <span className="mt-0.5 block text-xs text-muted-foreground">
             {dateLine}

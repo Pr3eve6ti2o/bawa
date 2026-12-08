@@ -843,6 +843,106 @@ export function DashboardScreen() {
       : part.status === 'zero'
         ? '$0.00'
         : 'Unavailable';
+  // Detail+proportion programme: the hero's right-hand stats — the
+  // counts and the largest single-chain holding behind the total,
+  // so the desktop
+  // card reads as full instead of 73% empty. Computed from the same
+  // settled balances and prices as the hero total, and following the
+  // same viewed wallet (vault / one watched wallet / all) — a
+  // per-wallet view never shows the aggregate's stats. Gated on
+  // settled below, never shown mid-load. Devnet has no fiat values,
+  // so there is nothing to summarise.
+  // Computed during render, not memoised: the price entries object
+  // keeps its identity across quote updates, so a memo on it would
+  // go stale (first-hand: the panel kept an early partial figure
+  // while the rows and the hero had already settled on the live
+  // one). The scan is tens of iterations — the same cost profile as
+  // the render-time totals above.
+  // The return type is annotated: `largest` is assigned only inside
+  // the scan closure, so an inferred return would narrow it to null.
+  const heroStats: {
+    chains: number;
+    tokens: number;
+    largest: { chain: ChainId; minorUnits: number } | null;
+  } | null = (() => {
+    if (devnetEnabled) return null;
+    const nowMs = Date.now();
+    const fundedChains = new Set<ChainId>();
+    let largest: { chain: ChainId; minorUnits: number } | null = null;
+    const scan = (
+      map: Partial<Record<ChainId, BalanceState>> | Record<ChainId, BalanceState>,
+      chains: readonly ChainId[],
+    ) => {
+      for (const chain of chains) {
+        const balance = (map as Record<ChainId, BalanceState>)[chain];
+        if (balance === undefined) continue;
+        if (
+          balance.status === 'available' &&
+          balance.value !== undefined &&
+          balance.value !== '0'
+        ) {
+          fundedChains.add(chain);
+        }
+        const fiat = fiatValueForBalance(
+          chain,
+          balance,
+          pricesState.entries[chain],
+          nowMs,
+        );
+        if (
+          fiat.kind === 'fiat' &&
+          (largest === null || fiat.minorUnits > largest.minorUnits)
+        ) {
+          largest = { chain, minorUnits: fiat.minorUnits };
+        }
+      }
+    };
+    const isFundedToken = (entry: BalanceState | undefined) =>
+      entry !== undefined &&
+      entry.status === 'available' &&
+      entry.value !== undefined &&
+      entry.value !== '0';
+    let tokensHeld = 0;
+    if (viewingVaultOnly) {
+      scan(balances, heroChains);
+      for (const token of tokenList) {
+        if (
+          isFundedToken(
+            (tokenBalances ?? {})[tokenKey(token.chain, token.contract)],
+          )
+        ) {
+          tokensHeld += 1;
+        }
+      }
+    } else if (selectedWatchAddress !== undefined) {
+      scan(selectedWatchNativeMap, selectedWatchHeroChains);
+      for (const token of tokenList) {
+        if (!selectedWatchChains.includes(token.chain)) continue;
+        if (
+          isFundedToken(
+            (selectedWatchTokenMap ?? {})[
+              tokenKey(token.chain, token.contract)
+            ],
+          )
+        ) {
+          tokensHeld += 1;
+        }
+      }
+    } else {
+      scan(balances, heroChains);
+      scan(watchBalances ?? {}, watchHeroChains);
+      for (const token of tokenList) {
+        const key = tokenKey(token.chain, token.contract);
+        if (
+          isFundedToken((tokenBalances ?? {})[key]) ||
+          isFundedToken((watchTokenBalances ?? {})[key])
+        ) {
+          tokensHeld += 1;
+        }
+      }
+    }
+    return { chains: fundedChains.size, tokens: tokensHeld, largest };
+  })();
   // What the total is missing, named (F1/F10): failed balances and
   // unpriced funded holdings, vault and watched alike — the answer to
   // "what's missing?" that "(Partial)" never gave.
@@ -1286,6 +1386,35 @@ export function DashboardScreen() {
     }
   };
 
+  // Detail+proportion programme: the three meta lines (attribution +
+  // two freshness stamps) render as ONE line joined with " · " — on
+  // desktop they were three stacked grey lines, on phones they ran
+  // together into one wrapping paragraph with no separators. One
+  // joined line reads the same at every width; only the parts that
+  // exist are joined, so a missing stamp leaves no stray separator.
+  // The stamps show for every SETTLED hero (showTimestamps),
+  // including a settled $0.00 (hero-switcher fix, D9); the prices
+  // stamp is the freshness signal for the total, the balances stamp
+  // for the balances half (the 45 s poll keeps it moving).
+  const heroMetaParts: string[] = [];
+  if (hero.showAttribution) heroMetaParts.push(PRICE_ATTRIBUTION_TEXT);
+  const heroPricesAtMs =
+    pricesState.lastFetchedAtMs ??
+    (hero.stale === true ? (cachedHero?.fetchedAtMs ?? null) : null);
+  const heroBalancesAtMs =
+    balancesUpdatedAtMs ??
+    (hero.stale === true ? (cachedHero?.fetchedAtMs ?? null) : null);
+  if (hero.showTimestamps && heroPricesAtMs !== null) {
+    heroMetaParts.push(
+      `Prices updated ${new Date(heroPricesAtMs).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}`,
+    );
+  }
+  if (hero.showTimestamps && heroBalancesAtMs !== null) {
+    heroMetaParts.push(
+      `Balances updated ${new Date(heroBalancesAtMs).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}`,
+    );
+  }
+
   // Deep Audit 5 (Lane F1, E-N1/A-N7): the Assets toolbar — the "Add
   // token / Hide zero balances" row and the Tokens/NFTs switch — sat
   // under the sticky bottom nav at scroll 0 on phones (settled:
@@ -1383,6 +1512,15 @@ export function DashboardScreen() {
             listing every wallet with its own real total, then Add /
             Manage. Never beside the header: only ~137px free there
             at 390px, too narrow for any wallet name. */}
+        {/* Detail+proportion programme: the hero is two columns on
+            desktop — the balance stack left, "At a glance" right —
+            so the card reads as full instead of 73% empty. The
+            caption row above stays full-width (the icon row belongs
+            to the card, not to either column). Below desktop the
+            panel is hidden and the stack is unchanged, so the phone
+            hero keeps its Deep Audit 5 compaction. */}
+        <div className="flex flex-col gap-1 desktop:flex-row desktop:gap-6">
+          <div className="min-w-0 flex-1 space-y-1 max-desktop:space-y-0.5">
         <div className="relative pt-1 max-desktop:pt-0">
           <button
             type="button"
@@ -1581,41 +1719,9 @@ export function DashboardScreen() {
             <span>View-only wallet — can&apos;t send.</span>
           </p>
         )}
-        {hero.showAttribution && (
-          <p className="text-xs leading-4 text-panel-text-muted max-desktop:inline max-desktop:mr-2">{PRICE_ATTRIBUTION_TEXT}</p>
-        )}
-        {/* Lane 4 (UX-major, data): when the prices were last fetched —
-            the freshness signal for the total above. Only once a fetch
-            has landed; before that the rows carry their own states.
-            Hero-switcher fix (D9): the stamps show for every SETTLED
-            hero (showTimestamps), including a settled $0.00 — the
-            $0.00 view used to carry no stamp at all, so it looked
-            stuck with Refreshing… pills and no finish time. */}
-        {hero.showTimestamps &&
-          (pricesState.lastFetchedAtMs ??
-            (hero.stale === true ? (cachedHero?.fetchedAtMs ?? null) : null)) !==
-            null && (
-          <p className="text-xs leading-4 text-panel-text-muted max-desktop:inline max-desktop:mr-2">
-            {`Prices updated ${new Date(
-              pricesState.lastFetchedAtMs ??
-                (cachedHero?.fetchedAtMs as number),
-            ).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}.`}
-          </p>
-        )}
-        {/* Watch-only display programme: when the balances were last
-            refreshed — the freshness signal for the balances half of
-            the total, beside the prices line. The 45 s poll keeps it
-            moving; a still timestamp means the poll is not running. */}
-        {hero.showTimestamps &&
-          (balancesUpdatedAtMs ??
-            (hero.stale === true ? (cachedHero?.fetchedAtMs ?? null) : null)) !==
-            null && (
-          <p className="text-xs leading-4 text-panel-text-muted max-desktop:inline max-desktop:mr-2">
-            {`Balances updated ${new Date(
-              balancesUpdatedAtMs ?? (cachedHero?.fetchedAtMs as number),
-            ).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}.`}
-          </p>
-        )}
+        {heroMetaParts.length > 0 ? (
+          <p className="text-xs leading-4 text-panel-text-muted">{heroMetaParts.join(' · ')}</p>
+        ) : null}
         {hero.partialNote && (
           <p className="text-xs leading-4 text-panel-text-muted">
             Partial total — some balances or prices are missing. Failed balances count as 0, so this total may understate.
@@ -1674,6 +1780,54 @@ export function DashboardScreen() {
             </Button>
           </div>
         ) : null}
+          </div>
+          {/* Detail+proportion programme: "At a glance" — the counts
+              and the largest single-chain holding behind the total, in the card's
+              empty right half on desktop. Desktop only: below desktop
+              the hero is already full-width and the panel would push
+              the Assets toolbar under the sticky nav (Deep Audit 5
+              Lane F1). Hidden while locked (no balances to summarise)
+              and until the hero has settled, so it never shows partial
+              counts. The largest chain's value follows the
+              hide-balance toggle, like the split line. */}
+          {!isLocked && hasSettledHero && !viewedHeroLoading && heroStats !== null ? (
+            <aside
+              data-hero-stats
+              aria-label="Portfolio at a glance"
+              className="hidden w-[19rem] shrink-0 desktop:flex desktop:flex-col desktop:justify-center desktop:gap-2 desktop:border-l desktop:border-border desktop:pl-6"
+            >
+              <p className="text-xs font-semibold text-panel-text-muted">At a glance</p>
+              <p className="flex items-baseline justify-between gap-3 text-sm">
+                <span className="text-panel-text-muted">Chains with funds</span>
+                <span className="font-semibold tabular-nums text-ink">{heroStats.chains}</span>
+              </p>
+              <p className="flex items-baseline justify-between gap-3 text-sm">
+                <span className="text-panel-text-muted">Tokens held</span>
+                <span className="font-semibold tabular-nums text-ink">{heroStats.tokens}</span>
+              </p>
+              <p className="flex items-baseline justify-between gap-3 text-sm">
+                <span className="shrink-0 text-panel-text-muted">Largest chain</span>
+                {heroStats.largest === null ? (
+                  <span className="font-semibold text-ink">—</span>
+                ) : (
+                  // The value wraps rather than truncates — the
+                  // chain name + value + share never fits the panel
+                  // on one line, and a clipped figure is worse than
+                  // a two-line row.
+                  <span className="text-right font-semibold tabular-nums text-ink">
+                    {hideBalance
+                      ? `${chainConfig(heroStats.largest.chain).displayName} · ••••••`
+                      : `${chainConfig(heroStats.largest.chain).displayName} · ${sumFiatUSD([heroStats.largest.minorUnits])}${
+                          displayTotal.minorUnits > 0
+                            ? ` · ${((heroStats.largest.minorUnits / displayTotal.minorUnits) * 100).toFixed(1)}%`
+                            : ''
+                        }`}
+                  </span>
+                )}
+              </p>
+            </aside>
+          ) : null}
+        </div>
       </div>
       {/* S2-01 (single-column stacked, polished): the actions are one
           labelled full-width section below the hero at every width —
@@ -1708,11 +1862,18 @@ export function DashboardScreen() {
                   (page +14 px) — below desktop they render at 40 px, which
                   fits the track with the label. Deep Audit 5 Lane F1:
                   the 40 px discs (plus the hero compaction above) move the
-                  Assets toolbar above the sticky nav at scroll 0. */}
-              <span className="flex size-14 items-center justify-center rounded-flat-sm border border-ink bg-sun text-ink max-desktop:size-10">
+                  Assets toolbar above the sticky nav at scroll 0.
+                  Detail+proportion programme: a disabled tile reads as
+                  intentionally off, not broken — the disc is the muted
+                  surface with a muted icon and the label is muted, and
+                  the tile keeps full opacity (the old whole-tile 40%
+                  fade washed the disc and the label together, so the
+                  pair read as a rendering fault next to the solid
+                  tiles). The reason stays visible under the row. */}
+              <span className={`flex size-14 items-center justify-center rounded-flat-sm border border-ink max-desktop:size-10 ${unavailable ? 'bg-muted text-muted-foreground' : 'bg-sun text-ink'}`}>
                 {icon}
               </span>
-              <span className="text-xs leading-4 font-medium text-ink">{label}</span>
+              <span className={`text-xs leading-4 font-medium ${unavailable ? 'text-muted-foreground' : 'text-ink'}`}>{label}</span>
             </>
           );
           const tileClassName =
@@ -1724,7 +1885,7 @@ export function DashboardScreen() {
               disabled
               title="Unavailable for watch-only wallets"
               aria-label={`${label} (unavailable for watch-only wallets)`}
-              className={`${tileClassName} disabled:cursor-not-allowed disabled:opacity-40`}
+              className={`${tileClassName} disabled:cursor-not-allowed`}
             >
               {inner}
             </button>
@@ -1772,7 +1933,7 @@ export function DashboardScreen() {
           under the header, same row, same level; the NFTs view is the
           honest empty state until an indexer exists. §5.5 (U2a): no
           Breakdown section — see the note where its memo was. */}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 desktop:grid-cols-[minmax(0,1fr)_22rem] desktop:items-start">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 desktop:grid-cols-[minmax(0,1fr)_26rem] desktop:items-start">
           {/* Deep Audit 2 (U-OVF): the grid had no base-breakpoint
               column, so the implicit single column was `auto` and
               sized to the largest min-content contribution — the
@@ -1804,7 +1965,7 @@ export function DashboardScreen() {
                   type="button"
                   aria-pressed={hideZero}
                   onClick={() => setHideZero((current) => !current)}
-                  variant={hideZero ? 'primary' : 'secondary'}
+                  variant="filter"
                   size="sm"
                 >
                   Hide zero balances
@@ -1860,7 +2021,7 @@ export function DashboardScreen() {
               now. It used to be hidden on phones while desktop showed
               it. One instance, one feed — beside the list on desktop,
               directly after it on phones. */}
-          <RecentActivity />
+          <RecentActivity limit={16} />
       </div>
 
     </div>

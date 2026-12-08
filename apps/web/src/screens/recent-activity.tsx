@@ -19,7 +19,7 @@ import { TxRow } from './tx-row';
  * (the "See all" link in the header).
  */
 export const RECENT_ACTIVITY_ROW_LIMIT = 10;
-export function RecentActivity() {
+export function RecentActivity({ limit = RECENT_ACTIVITY_ROW_LIMIT }: { limit?: number } = {}) {
   const { history, refreshHistory, vaultState } = useWallet();
   // While the vault is locked there is no derived address in state, so
   // a history refetch can only fail again with no-address (see
@@ -128,7 +128,12 @@ export function RecentActivity() {
         const hasActivity = rows.length > 0;
         // 1B-F08: the preview shows the latest few rows only; the full
         // list is one tap away at /transactions ("See all" above).
-        const visibleRows = rows.slice(0, RECENT_ACTIVITY_ROW_LIMIT);
+        // Detail+proportion programme: the dashboard passes a wider
+        // limit (16) — the desktop rail is 26rem and the activity
+        // column is the short one, so the preview earns more rows;
+        // the default (10) is unchanged for every other caller and
+        // for the tests that pin the constant.
+        const visibleRows = rows.slice(0, limit);
         const showUnavailable =
           hasActivity ||
           isLocked ||
@@ -196,15 +201,15 @@ export function RecentActivity() {
                       tx={tx}
                       chain={chain}
                       showChainSymbol
-                      className="px-4 py-3"
+                      className="px-4 py-2"
                     />
                   ))}
                 </ul>
                 {/* 1B-F08: the preview is capped — say so, and point at
                     the full list. */}
-                {rows.length > RECENT_ACTIVITY_ROW_LIMIT && (
+                {rows.length > limit && (
                   <p className="text-sm text-panel-text-muted">
-                    {`Showing the latest ${RECENT_ACTIVITY_ROW_LIMIT} of ${rows.length} — `}
+                    {`Showing the latest ${limit} of ${rows.length} — `}
                     <Link
                       to="/transactions"
                       // Deep Audit 2 (E-F10): the footer link was

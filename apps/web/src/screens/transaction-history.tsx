@@ -631,13 +631,19 @@ export function TransactionHistoryScreen() {
             chains row. Same filter state, same "All" default — the
             control changed, the function did not.
           */}
-          <ChainSearchSelect
-            chains={walletChains}
-            value={filter}
-            onChange={setFilter}
-            id="history-chain-filter"
-            allowAll
-          />
+          {/* Detail+proportion programme: the filter is capped at
+              desktop width — a 992 px select for one control reads
+              stretched and empty. Full-width on phones, where the
+              screen is the control's width. */}
+          <div className="desktop:max-w-md">
+            <ChainSearchSelect
+              chains={walletChains}
+              value={filter}
+              onChange={setFilter}
+              id="history-chain-filter"
+              allowAll
+            />
+          </div>
 
           {/* Lane 3C: cached rows are labelled, never passed off as
               live — vault path only, only once some chain has loaded. */}
