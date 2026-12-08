@@ -163,11 +163,11 @@ Read the output like this: the first ls-remote must show main at the new merge h
 
 ## Available connectors
 
-- [GitHub](/opt/hatch/connectors/github/CONNECTOR.md) for repo work, branches, pushes and verification against the remote.
-- [Firecrawl](~/workspace/custom-connectors/custom.firecrawl/CONNECTOR.md) for wallet UI research and web research through its API.
-- [Browserless](~/workspace/custom-connectors/custom.browserless/CONNECTOR.md) for live page fetches through its built-in residential proxy.
+- GitHub — `/opt/hatch/connectors/github/CONNECTOR.md` — for repo work, branches, pushes and verification against the remote.
+- Firecrawl — `~/workspace/custom-connectors/custom.firecrawl/CONNECTOR.md` — for wallet UI research and web research through its API.
+- Browserless — `~/workspace/custom-connectors/custom.browserless/CONNECTOR.md` — for live page fetches through its built-in residential proxy.
 - Use `muse.connector_search` to find other connectors and `muse.skill_search` to find related skills.
-- If nothing here fits, look on the web for a maintained API or MCP server and set it up with [Custom Connectors and MCPs](/opt/muse/skills/custom-connector-setup/SKILL.md), or build a custom connector.
+- If nothing here fits, look on the web for a maintained API or MCP server and set it up with Custom Connectors and MCPs (`/opt/muse/skills/custom-connector-setup/SKILL.md`), or build a custom connector.
 
 ## Websites
 
