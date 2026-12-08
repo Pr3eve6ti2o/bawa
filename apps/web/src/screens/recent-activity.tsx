@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { useWallet } from '../state/wallet-context';
+import type { ChainId } from '../engine/boundary';
 import { availableFor, chainConfig } from '../wallet/chains';
 import { Button } from '../ui/components/button';
 import { Skeleton } from '../ui/components/skeleton';
@@ -19,7 +20,29 @@ import { TxRow } from './tx-row';
  * (the "See all" link in the header).
  */
 export const RECENT_ACTIVITY_ROW_LIMIT = 10;
-export function RecentActivity({ limit = RECENT_ACTIVITY_ROW_LIMIT }: { limit?: number } = {}) {
+export function RecentActivity({
+  limit = RECENT_ACTIVITY_ROW_LIMIT,
+  hideBalance,
+  chains: chainsFilter,
+}: {
+  limit?: number;
+  /**
+   * Lane C (H-02): the dashboard's live eye-toggle state — the
+   * amounts mask with the hero instead of leaking beside it. The
+   * TxRow default (stored value) covers every other caller.
+   */
+  hideBalance?: boolean;
+  /**
+   * Lane C (F-01): the viewed wallet's chains (the dashboard hero
+   * switcher's partition). Without it the rail always showed the
+   * union of every watched wallet's history — viewing a $0.00 BTC
+   * wallet still showed the first wallet's 16 ETH transactions.
+   * When given, only those chains' rows (and their loading /
+   * failure lines) render; the counts read against the filtered
+   * set, never the full 30.
+   */
+  chains?: readonly ChainId[];
+} = {}) {
   const { history, refreshHistory, vaultState } = useWallet();
   // While the vault is locked there is no derived address in state, so
   // a history refetch can only fail again with no-address (see
@@ -53,7 +76,17 @@ export function RecentActivity({ limit = RECENT_ACTIVITY_ROW_LIMIT }: { limit?: 
       </div>
 
       {(() => {
-        const chains = availableFor('history');
+        // Lane C (F-01): a viewed-wallet filter narrows the chain
+        // set itself — rows, loading, settled counts and failure
+        // lines all read against the filtered set, so a BTC view
+        // counts "Checked 1 of 1 chains", never "of 30". An empty
+        // intersection (a wallet with no history-capable chain)
+        // reads as loaded-empty, never as a bare header.
+        const allHistoryChains = availableFor('history');
+        const chains =
+          chainsFilter === undefined
+            ? allHistoryChains
+            : allHistoryChains.filter((chain) => chainsFilter.includes(chain));
 
         const timestampMs = (timestamp: number | string | null | undefined) => {
           if (timestamp == null) return null;
@@ -146,14 +179,16 @@ export function RecentActivity({ limit = RECENT_ACTIVITY_ROW_LIMIT }: { limit?: 
         // (no history mocked/supplied at all) keeps the old "no
         // activity" reading: the real provider always supplies
         // history, so an absent record is a mock, not a failure.
-        const anyLoaded = chains.some((chain) => {
-          const status = history?.[chain]?.status;
-          return (
-            status === undefined ||
-            status === 'loaded' ||
-            status === 'empty'
-          );
-        });
+        const anyLoaded =
+          chains.length === 0 ||
+          chains.some((chain) => {
+            const status = history?.[chain]?.status;
+            return (
+              status === undefined ||
+              status === 'loaded' ||
+              status === 'empty'
+            );
+          });
 
         // Deep Audit 2 (A-F6): fast-path the empty case — when every
         // chain that has answered so far is empty and no rows exist
@@ -202,6 +237,7 @@ export function RecentActivity({ limit = RECENT_ACTIVITY_ROW_LIMIT }: { limit?: 
                       chain={chain}
                       showChainSymbol
                       className="px-4 py-2"
+                      hideBalance={hideBalance}
                     />
                   ))}
                 </ul>

@@ -1978,6 +1978,66 @@ describe('asset detail screen', () => {
     }
   });
 
+  // Lane C (E-03): the grouped detail's own Refresh used to be the
+  // price chart's — it re-fetched the chart and 0 balance RPCs, so a
+  // received token waited for the ~45 s poll. The "Refresh balances"
+  // button re-reads balances and token balances (forced), plus both
+  // price feeds, and disables while running.
+  it('offers a Refresh balances button on the grouped detail that force-refreshes balances (Lane C, E-03)', async () => {
+    vi.mocked(availableFor).mockReturnValue(['btc', 'eth', 'trx', 'ton']);
+    const refreshBalances = vi.fn(async () => {});
+    const refreshTokenBalances = vi.fn(async () => {});
+    vi.mocked(useWallet).mockReturnValue({
+      xpubs: { eth: { xpub: 'xpub6TestWallet1234567890abcdef' } },
+      addresses: perChain([{ index: 0, address: '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7' }]),
+      vaultAddresses: perChain([] as string[]),
+      hydrating: false,
+      uiState: perChain('loaded'),
+      errors: perChain(null),
+      balances: perChain({ status: 'unavailable', reason: 'no-adapter' }),
+      history: perChain(emptyHistory),
+      vaultState: 'unlocked',
+      customTokens: [],
+      tokenBalances: {
+        'eth:0xdac17f958d2ee523a2206206994597c13d831ec7': {
+          status: 'available',
+          value: '1000000',
+        },
+        'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': {
+          status: 'available',
+          value: '2000000',
+        },
+        'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': {
+          status: 'available',
+          value: '500000',
+        },
+      },
+      refreshTokenBalances,
+      refreshChain: vi.fn(async () => {}),
+      refreshBalances,
+      refreshHistory: vi.fn(async () => {}),
+      setSelectedChain: vi.fn(),
+    } as unknown as ReturnType<typeof useWallet>);
+    const mounted = await mountScreen('/assets/token/usdt');
+    try {
+      const button = [...mounted.div.querySelectorAll('button')].find(
+        (candidate) => candidate.textContent === 'Refresh balances',
+      ) as HTMLButtonElement | undefined;
+      expect(button).not.toBeUndefined();
+      // The mount effects already called the refreshers — clear
+      // them so the click below is the only call counted.
+      refreshBalances.mockClear();
+      refreshTokenBalances.mockClear();
+      await act(async () => {
+        button?.click();
+      });
+      expect(refreshBalances).toHaveBeenCalledWith({ force: true });
+      expect(refreshTokenBalances).toHaveBeenCalledWith({ force: true });
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   // Token-sort programme: tapping a chain card's Balance figure sorts
   // the cards by amount, highest first — and a second tap restores
   // the chain order. The sort runs on the exact amounts, so TRON's

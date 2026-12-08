@@ -72,6 +72,7 @@ export function TxRow({
   chain,
   showChainSymbol = false,
   className,
+  hideBalance: hideBalanceProp,
 }: {
   tx: AdapterTx;
   chain: ChainId;
@@ -83,7 +84,26 @@ export function TxRow({
    * card + dividers.
    */
   className?: string;
+  /**
+   * Lane C (H-02): hide the amount when the eye toggle is on — the
+   * hero and the asset rows masked while the activity rail still
+   * printed real amounts. The dashboard passes its live toggle
+   * state; every other caller falls back to the stored value (the
+   * same key the dashboard and AssetRows read), so a masked
+   * dashboard stays masked on /transactions and the chain detail
+   * without a remount-time prop thread.
+   */
+  hideBalance?: boolean;
 }) {
+  const hideBalance =
+    hideBalanceProp ??
+    (() => {
+      try {
+        return globalThis.localStorage?.getItem('bawa:hide-balance:v1') === '1';
+      } catch {
+        return false;
+      }
+    })();
   const symbol = chainConfig(chain).symbol;
   // Watch-only display programme: a token transfer's amount is in
   // the token's smallest units — format it with the token's decimals
@@ -162,8 +182,10 @@ export function TxRow({
               counterparty to "Fr…". Full precision stays on the
               transaction-detail screen. */}
           <span className="block text-base font-semibold whitespace-nowrap">
-            {formatListAmountWithSymbol(tx.amountBaseUnits, amountDecimals, amountSymbol)}
-            {isZeroAmount ? ' · $0.00' : null}
+            {hideBalance
+              ? '••••••'
+              : formatListAmountWithSymbol(tx.amountBaseUnits, amountDecimals, amountSymbol)}
+            {!hideBalance && isZeroAmount ? ' · $0.00' : null}
           </span>
           <span className="mt-0.5 block text-xs text-muted-foreground">
             {dateLine}

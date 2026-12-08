@@ -44,7 +44,10 @@ function setWallet(
   } as unknown as ReturnType<typeof useWallet>);
 }
 
-async function mountComponent() {
+async function mountComponent(props?: {
+  hideBalance?: boolean;
+  chains?: readonly ChainId[];
+}) {
   const div = document.createElement('div');
   document.body.appendChild(div);
   const root = createRoot(div);
@@ -53,7 +56,10 @@ async function mountComponent() {
   await act(async () => {
     root.render(
       <MemoryRouter>
-        <RecentActivity />
+        <RecentActivity
+          hideBalance={props?.hideBalance}
+          chains={props?.chains}
+        />
       </MemoryRouter>,
     );
   });
@@ -287,6 +293,77 @@ describe('recent activity', () => {
       expect(retryButtons(mounted.div)).toHaveLength(0);
       expect(mounted.div.textContent).toContain('Locked. Unlock above to see activity.');
       expect(mounted.div.querySelector('a[href="/lock"]')).toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('masks activity amounts when hide-balance is on (Lane C, H-02)', async () => {
+    // The hero and the asset rows masked while the rail still
+    // printed real amounts — the privacy toggle leaked exactly
+    // where a bystander would see transaction sizes.
+    setWallet(
+      historyFor({
+        eth: {
+          status: 'loaded',
+          txs: [
+            {
+              hash: '0xabc',
+              chain: 'eth',
+              networkId: 'eip155:1',
+              direction: 'out',
+              amountBaseUnits: '250000000000000000',
+              counterparty: '0xRecipient',
+              timestamp: 1700000000000,
+              status: 'confirmed',
+              explorerUrl: 'https://eth.blockscout.com/tx/0xabc',
+            },
+          ],
+        },
+      }),
+    );
+    const mounted = await mountComponent({ hideBalance: true });
+    try {
+      expect(mounted.div.textContent).toContain('••••••');
+      expect(mounted.div.textContent).not.toContain('0.25 ETH');
+      // Direction, counterparty, date and status stay visible —
+      // only the amount masks.
+      expect(mounted.div.textContent).toContain('Sent');
+      expect(mounted.div.textContent).toContain('Confirmed');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows only the viewed wallet’s chains when a chain filter is passed (Lane C, F-01)', async () => {
+    // Viewing one watched wallet must not show another wallet's
+    // history: a BTC view filters the rail to BTC's chains, so the
+    // first wallet's ETH rows vanish and the empty state reads.
+    setWallet(
+      historyFor({
+        eth: {
+          status: 'loaded',
+          txs: [
+            {
+              hash: '0xabc',
+              chain: 'eth',
+              networkId: 'eip155:1',
+              direction: 'out',
+              amountBaseUnits: '250000000000000000',
+              counterparty: '0xRecipient',
+              timestamp: 1700000000000,
+              status: 'confirmed',
+              explorerUrl: 'https://eth.blockscout.com/tx/0xabc',
+            },
+          ],
+        },
+        btc: { status: 'empty', txs: [] },
+      }),
+    );
+    const mounted = await mountComponent({ chains: ['btc'] });
+    try {
+      expect(mounted.div.textContent).not.toContain('0.25 ETH');
+      expect(mounted.div.textContent).toContain('No activity yet');
     } finally {
       await mounted.cleanup();
     }

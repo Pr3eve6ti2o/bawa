@@ -1490,14 +1490,33 @@ export function DashboardScreen() {
                 <BawaIcon name="eye" className="size-4" />
               )}
             </button>
-            <Link
-              to="/send?scan=1"
-              aria-label="Scan QR code"
-              title="Scan QR code"
-              className="flex size-8 items-center justify-center rounded-flat-sm text-ink hover:bg-sun"
-            >
-              <BawaIcon name="scan" className="size-4" />
-            </Link>
+            {/* Lane C (F-02): the scan icon is a dead end for a
+                watch-only view — it landed on /send?scan=1, where
+                the Send screen says sending is impossible and no
+                scanner opens. Same rule as the Send/Swap tiles
+                below: a disabled icon with the reason, never a link
+                to a page that cannot do the job. A vault view, or
+                All wallets with a vault, keeps the link. */}
+            {viewingWatchOnly ? (
+              <button
+                type="button"
+                disabled
+                aria-label="Scan QR code (unavailable for watch-only wallets)"
+                title="Unavailable for watch-only wallets"
+                className="flex size-8 cursor-not-allowed items-center justify-center rounded-flat-sm text-muted-foreground"
+              >
+                <BawaIcon name="scan" className="size-4" />
+              </button>
+            ) : (
+              <Link
+                to="/send?scan=1"
+                aria-label="Scan QR code"
+                title="Scan QR code"
+                className="flex size-8 items-center justify-center rounded-flat-sm text-ink hover:bg-sun"
+              >
+                <BawaIcon name="scan" className="size-4" />
+              </Link>
+            )}
             <button
               type="button"
               aria-label="Refresh prices and balances"
@@ -1687,6 +1706,18 @@ export function DashboardScreen() {
             {hero.updating === true && (
               <p className="text-xs leading-4 text-panel-text-muted">Updating balances…</p>
             )}
+            {/* Lane C (F-03): the total's scope, stated on the hero
+                itself — it sums the tracked holdings only (natives
+                on balance-capable chains plus the tracked token
+                list), so an address that also holds untracked
+                tokens reads far below its real net worth with no
+                hint today (the watch address in the deep test: hero
+                ~$20.5k vs ~$749k on Etherscan, all in tokens the
+                wallet does not track). No discovery feed exists to
+                price the untracked tail, so the honest fix is the
+                label — the figure never presents as the whole
+                net worth. */}
+            <p className="text-xs leading-4 text-panel-text-muted">Tracked holdings only — other tokens this address holds are not counted.</p>
           </>
         )}
         {/* Watch-only display programme: the combined total, with the
@@ -2040,7 +2071,11 @@ export function DashboardScreen() {
               now. It used to be hidden on phones while desktop showed
               it. One instance, one feed — beside the list on desktop,
               directly after it on phones. */}
-          <RecentActivity limit={16} />
+          <RecentActivity
+            limit={16}
+            hideBalance={hideBalance}
+            chains={selectedWatchAddress !== undefined ? selectedWatchChains : undefined}
+          />
       </div>
 
     </div>

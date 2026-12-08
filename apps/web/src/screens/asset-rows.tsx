@@ -1502,6 +1502,28 @@ export function unpricedValueLabel(model: AssetRowModel): 'Loading…' | 'No pri
  * ETH, it is a different asset.
  */
 /**
+ * Lane C (F-01): the chains one watched wallet occupies — the same
+ * partition the dashboard hero uses (watchedWalletChains): each
+ * chain holds a single watched address, so an EVM address fans out
+ * to its whole family while a Bitcoin address occupies Bitcoin
+ * alone. Pure, so the rule is unit-testable. The match is
+ * case-insensitive: stored addresses keep their checksum case.
+ */
+export function watchWalletChains(
+  addresses: Partial<Record<ChainId, Array<{ address: string }>>> | undefined,
+  address: string,
+): ChainId[] {
+  const wanted = address.toLowerCase();
+  const chains: ChainId[] = [];
+  for (const chain of Object.keys(addresses ?? {}) as ChainId[]) {
+    if (addresses?.[chain]?.[0]?.address?.toLowerCase() === wanted) {
+      chains.push(chain);
+    }
+  }
+  return chains;
+}
+
+/**
  * Deep Audit 2 (A-F1): the chains a watch-only-only wallet is
  * funded on, beyond the enabled list. The hero totals every balance
  * chain, so a funded non-enabled chain must join the rows too —
@@ -2089,6 +2111,18 @@ export function AssetRows({
         )
       : watchedChains;
 
+  // Lane C (F-01): the chains one watched wallet occupies — the
+  // same partition the dashboard hero uses (watchedWalletChains).
+  // In the watch-only-only state the main rows ARE the watched
+  // wallets, so a single-wallet filter must keep only that wallet's
+  // chains — before this fix the filter kept the main rows whole,
+  // and viewing a $0.00 BTC wallet still showed the first (EVM)
+  // wallet's holdings and allocation.
+  const filterChains: ReadonlySet<ChainId> | null =
+    typeof walletFilter === 'object'
+      ? new Set(watchWalletChains(wallet.addresses, walletFilter.address))
+      : null;
+
   // (3) The watched balances. The context serves them now
   // (refreshBalances reads the watched address alongside the vault's
   // — see state/wallet-context), so the direct fetch below is only
@@ -2252,6 +2286,15 @@ export function AssetRows({
         ),
       ]
     : [];
+  // Lane C (F-01): a single-wallet watch filter keeps only that
+  // wallet's chains in the main rows (see filterChains above) —
+  // the group step below folds the survivors, so a filtered-out
+  // wallet's grouped rows vanish whole instead of lingering as a
+  // group with no members.
+  const filteredModels =
+    filterChains === null
+      ? models
+      : models.filter((model) => filterChains.has(model.chain));
   // Lane 2: the search query (asset list only) filters the same models
   // — name, symbol or chain, case-insensitive — after the zero filter,
   // so the two compose ("hide zero" + "usd" shows funded stablecoins).
@@ -2261,7 +2304,7 @@ export function AssetRows({
   // §5.8 (U2a): group BEFORE the filters, so hide-zero drops an
   // all-zero group whole and a search matches a group by any member's
   // name, symbol, chain or contract.
-  const groupedModels = groupAssetModels(models);
+  const groupedModels = groupAssetModels(filteredModels);
   const normalizedQuery = query?.trim().toLowerCase() ?? '';
   let visible = hideZero
     ? groupedModels.filter((model) => !isZeroBalance(model))
@@ -2408,8 +2451,14 @@ export function AssetRows({
                 // the hero totals every chain with a watched address.
                 // Filtering it to the 22 enabled chains dropped a
                 // funded holding from the allocation total too.
+                // Lane C (F-01): a single-wallet watch filter keeps
+                // only that wallet's chains here too — otherwise the
+                // "Watch-only" allocation total above the rows stayed
+                // the combined total while the rows below followed
+                // the viewed wallet.
                 (chain) =>
-                  (wallet.addresses?.[chain]?.[0]?.address ?? '') !== '',
+                  (wallet.addresses?.[chain]?.[0]?.address ?? '') !== '' &&
+                  (filterChains === null || filterChains.has(chain)),
               )
               .map((chain) => ({
                 chain,
@@ -2501,6 +2550,7 @@ export function AssetRows({
   }, [
     visibleWatchedChains,
     watchOnlyOnly,
+    filterChains,
     effectiveWatchBalances,
     wallet.watchTokenBalances,
     wallet.balances,

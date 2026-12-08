@@ -1913,9 +1913,12 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
   usePriceFeedAutoRefresh(nativePricesState.status, refreshNativePrices);
   // Token-sort programme: the chain cards are live too — a chain that
   // receives tokens updates its card within the ~45 s poll (or at
-  // once on the manual refresh), like the asset list. Without this
+  // once on the manual refresh below), like the asset list. Without this
   // the cards only refreshed on navigation or a manual retry.
   useLiveBalances();
+  // Lane C (E-03): whether the manual balance refresh below is
+  // running — the button disables while it runs.
+  const [refreshingBalances, setRefreshingBalances] = useState(false);
   const [searchParams] = useSearchParams();
   const [chainFilter, setChainFilter] = useState<string | null>(null);
   // Token-sort programme: click-to-sort by amount — the Balance
@@ -1991,6 +1994,32 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
     if (tokenPricesState.status !== 'idle') return;
     refreshTokenPrices();
   }, [tokenPricesState.status, refreshTokenPrices]);
+
+  // Lane C (E-03): the manual refresh. The grouped detail's only
+  // Refresh used to be the price chart's — it re-fetched the chart
+  // (CoinGecko market_chart + Coinbase candles) and 0 balance RPCs,
+  // so a received token waited for the 45 s poll. This handler
+  // re-reads balances and token balances (forced, like the
+  // dashboard's reload icon) plus both price feeds, and the button
+  // below disables while it runs.
+  async function refreshGroupedBalances(): Promise<void> {
+    if (refreshingBalances) return;
+    setRefreshingBalances(true);
+    try {
+      await Promise.allSettled([
+        refreshBalances !== undefined
+          ? refreshBalances({ force: true })
+          : Promise.resolve(),
+        refreshTokenBalances !== undefined
+          ? refreshTokenBalances({ force: true })
+          : Promise.resolve(),
+        refreshNativePrices(),
+        refreshTokenPrices(),
+      ]);
+    } finally {
+      setRefreshingBalances(false);
+    }
+  }
 
   // Deep Audit 3 (A-N1): a price feed that has not settled yet is
   // loading, not missing — while either feed is idle/loading, a value
@@ -2341,6 +2370,22 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
           ) : null}
         </CardContent>
       </Card>
+
+      {/* Lane C (E-03): the balance refresh — the chart below has
+          its own Refresh, which only re-fetches the chart. This one
+          re-reads the chain balances above, so a received token
+          shows at once instead of waiting for the ~45 s poll. */}
+      <div>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          disabled={refreshingBalances}
+          onClick={() => void refreshGroupedBalances()}
+        >
+          {refreshingBalances ? 'Refreshing…' : 'Refresh balances'}
+        </Button>
+      </div>
 
       {/* Deep Audit 2 (A UG-1): the 7-day price chart, lazy-loaded
           like the single detail's — the grouped detail had none. */}

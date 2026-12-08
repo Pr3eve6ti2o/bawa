@@ -766,6 +766,74 @@ describe('dashboard screen', () => {
     }
   });
 
+  it('disables the price-card scan icon for watch-only wallets instead of linking to a dead-end Send (Lane C, F-02)', async () => {
+    // The icon used to link to /send?scan=1, where the Send screen
+    // says sending is impossible and no scanner opens. Same rule as
+    // the Send/Swap tiles: a disabled control with the reason.
+    const EF_ADDRESS = '0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe';
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'available', value: '1000000000000000000' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+      {
+        vaultState: 'no-vault',
+        watchTokenBalances: {},
+        addresses: {
+          eth: [{ index: 0, address: EF_ADDRESS }],
+        },
+        xpubs: {
+          eth: {
+            chain: 'eth',
+            xpub: EF_ADDRESS,
+            label: 'Ethereum Foundation',
+            derivedCount: 1,
+          },
+        },
+      },
+    );
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.querySelector('a[href="/send?scan=1"]')).toBeNull();
+      const scan = mounted.div.querySelector(
+        'button[aria-label="Scan QR code (unavailable for watch-only wallets)"]',
+      ) as HTMLButtonElement | null;
+      expect(scan).not.toBeNull();
+      expect(scan?.disabled).toBe(true);
+      expect(scan?.title).toBe('Unavailable for watch-only wallets');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('states the hero total covers tracked holdings only (Lane C, F-03)', async () => {
+    // The total sums tracked holdings only — an address that also
+    // holds untracked tokens reads far below its real net worth, so
+    // the scope is labelled on the hero instead of presenting as
+    // the whole net worth.
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'available', value: '1000000000000000000' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+      {
+        balancesUpdatedAtMs: Date.now(),
+      },
+    );
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain(
+        'Tracked holdings only — other tokens this address holds are not counted.',
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('shows the Balances updated stamp on a settled $0.00 vault view (hero-switcher fix, D9)', async () => {
     // Lane 1 D9: the $0.00 view never got a freshness stamp, so it
     // looked stuck with Refreshing… pills and no finish time. The

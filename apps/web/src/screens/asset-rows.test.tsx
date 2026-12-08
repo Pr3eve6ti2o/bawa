@@ -4,7 +4,7 @@
 // These are pure helpers; the screens assert the rendered result in
 // dashboard.test.tsx, asset-list.test.tsx and asset-detail.test.tsx.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { groupAssetModels, sortByAmountDesc, unpricedValueLabel, watchOnlyOnlyFundedChains } from './asset-rows';
+import { groupAssetModels, sortByAmountDesc, unpricedValueLabel, watchOnlyOnlyFundedChains, watchWalletChains } from './asset-rows';
 import { availableFor } from '../wallet/chains';
 import { tokenKey } from '../wallet/tokens';
 import {
@@ -630,5 +630,38 @@ describe('watchOnlyOnlyFundedChains', () => {
       eth: { status: 'available', value: '1000000000000000000' },
     };
     expect(watchOnlyOnlyFundedChains(false, balances, {}, [])).toEqual([]);
+  });
+});
+
+describe('watchWalletChains', () => {
+  // Lane C (F-01): the chains one watched wallet occupies — the
+  // partition the wallet filter uses, so viewing one watched wallet
+  // keeps only its chains in the rows and the allocation.
+  const vitalik = '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045';
+  const btc = 'bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu';
+  const addresses = {
+    eth: [{ address: vitalik }],
+    base: [{ address: vitalik }],
+    btc: [{ address: btc }],
+  };
+
+  it('fans an EVM address out to its whole family', () => {
+    expect(watchWalletChains(addresses, vitalik)).toEqual(['eth', 'base']);
+  });
+
+  it('keeps a Bitcoin address to Bitcoin alone', () => {
+    expect(watchWalletChains(addresses, btc)).toEqual(['btc']);
+  });
+
+  it('matches case-insensitively (stored addresses keep checksum case)', () => {
+    expect(watchWalletChains(addresses, vitalik.toLowerCase())).toEqual([
+      'eth',
+      'base',
+    ]);
+  });
+
+  it('returns nothing for an unknown address or no addresses', () => {
+    expect(watchWalletChains(addresses, '0x0000000000000000000000000000000000000000')).toEqual([]);
+    expect(watchWalletChains(undefined, vitalik)).toEqual([]);
   });
 });
