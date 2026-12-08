@@ -9,6 +9,8 @@ import { AssetRows } from './asset-rows';
 import { AddTokenDialog } from './add-token';
 import { NftEmptyState, TokensNftsSwitch, type AssetTab } from './tokens-nfts-switch';
 import { useLivePrices } from './use-live-prices';
+import { chainConfig, type ChainId } from '../wallet/chains';
+import { DEFAULT_TOKENS, tokenKeyOf } from '../wallet/tokens';
 import { useLiveBalances } from './use-live-balances';
 import { useHideZero } from './use-hide-zero';
 
@@ -35,7 +37,8 @@ function isFailedBalance(balance: BalanceState | undefined): boolean {
  * P1 (Lane S4, P0-C follow-up): the list-level retry, shared by the
  * Assets screen and the dashboard — the dashboard renders AssetRows
  * directly, so the line has to live in both places or the main
- * surface never shows it. One line naming how many balances failed,
+ * surface never shows it. One line naming which balances failed
+ * (chain names, not a bare count),
  * with a Retry that re-fetches them (the same refetch the Refresh
  * button runs). The per-row Retry stays gone (Lane J); this is the
  * list's one retry path. Locked and no-wallet states never see it: a
@@ -43,7 +46,7 @@ function isFailedBalance(balance: BalanceState | undefined): boolean {
  * no-wallet branch hides the list entirely.
  */
 export function FailedBalancesRetry(): ReactNode {
-  const { vaultState, refreshBalances, refreshTokenBalances, balances, tokenBalances, watchBalances, watchTokenBalances, addresses } =
+  const { vaultState, refreshBalances, refreshTokenBalances, balances, tokenBalances, watchBalances, watchTokenBalances, addresses, customTokens } =
     useWallet();
   const [refreshing, setRefreshing] = useState(false);
   async function handleRefresh(): Promise<void> {
@@ -73,12 +76,45 @@ export function FailedBalancesRetry(): ReactNode {
         Object.values(watchTokenBalances ?? {}).filter(isFailedBalance).length
       : 0;
   if (failedBalanceCount === 0) return null;
+  // Balance-loading fix (2026-12-08): the line names the failing
+  // chain(s) instead of a bare count — a user cannot act on "1
+  // balance failed" without knowing which chain. Natives name their
+  // chain; tokens name their symbol when the token is known, else
+  // their chain. One failure reads "Velas balance failed"; several
+  // read "2 balances failed: Velas, Rootstock" (first three named,
+  // then "and N more").
+  const failedNativeLabels = [
+    ...Object.entries(balances ?? {}),
+    ...Object.entries(watchBalances ?? {}),
+  ]
+    .filter(([, balance]) => isFailedBalance(balance))
+    .map(([chain]) => chainConfig(chain as ChainId).displayName);
+  const knownTokens = [...DEFAULT_TOKENS, ...(customTokens ?? [])];
+  const failedTokenLabels = [
+    ...Object.entries(tokenBalances ?? {}),
+    ...Object.entries(watchTokenBalances ?? {}),
+  ]
+    .filter(([, balance]) => isFailedBalance(balance))
+    .map(([key]) => {
+      const record = knownTokens.find((token) => tokenKeyOf(token) === key);
+      if (record !== undefined) return record.symbol;
+      return chainConfig(key.split(':')[0] as ChainId).displayName;
+    });
+  const failedLabels = [
+    ...new Set([...failedNativeLabels, ...failedTokenLabels]),
+  ];
+  const failedLineText =
+    failedLabels.length === 0
+      ? failedBalanceCount === 1
+        ? '1 balance failed'
+        : `${failedBalanceCount} balances failed`
+      : failedBalanceCount === 1
+        ? `${failedLabels[0]} balance failed`
+        : `${failedBalanceCount} balances failed: ${failedLabels.slice(0, 3).join(', ')}${failedLabels.length > 3 ? ` and ${failedLabels.length - 3} more` : ''}`;
   return (
     <div className="flex flex-wrap items-center gap-2" role="status">
       <p className="text-base text-ink">
-        {failedBalanceCount === 1
-          ? '1 balance failed'
-          : `${failedBalanceCount} balances failed`}
+        {failedLineText}
       </p>
       <Button
         type="button"

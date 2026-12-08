@@ -1800,7 +1800,7 @@ describe('dashboard screen', () => {
       expect(mounted.div.textContent).toContain('Could not load balance');
       // One list-level Retry for the one failed balance — and the
       // line sits in the Assets section, above the rows.
-      expect(mounted.div.textContent).toContain('1 balance failed');
+      expect(mounted.div.textContent).toContain('Ethereum balance failed');
       const retryButtons = [...mounted.div.querySelectorAll('button')].filter(
         (candidate) => candidate.textContent === 'Retry',
       );
@@ -1808,7 +1808,7 @@ describe('dashboard screen', () => {
       const assetsSection = mounted.div.querySelector(
         'section[aria-label="Assets"]',
       );
-      expect(assetsSection?.textContent).toContain('1 balance failed');
+      expect(assetsSection?.textContent).toContain('Ethereum balance failed');
       const refresh = mounted.div.querySelector(
         'button[aria-label="Refresh prices and balances"]',
       ) as HTMLButtonElement;
@@ -1824,6 +1824,27 @@ describe('dashboard screen', () => {
         retryButtons[0]?.click();
       });
       expect(mockRefreshBalances).toHaveBeenCalledTimes(3);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('names the failing chains in the retry line instead of a bare count', async () => {
+    // Balance-loading fix (2026-12-08): "1 balance failed" names
+    // nothing — a user cannot act on a count with no chain. Two
+    // failures name both chains.
+    setWallet(
+      balancesFor({
+        btc: { status: 'error', reason: 'rpc-error' },
+        eth: { status: 'error', reason: 'rpc-error' },
+        trx: { status: 'available', value: '0' },
+        ton: { status: 'available', value: '0' },
+      }),
+    );
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain('2 balances failed: Bitcoin, Ethereum');
+      expect(mounted.div.textContent).not.toContain('1 balance failed');
     } finally {
       await mounted.cleanup();
     }

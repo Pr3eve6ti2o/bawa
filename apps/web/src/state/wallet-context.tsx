@@ -1704,7 +1704,19 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       setChain(chain, 'empty');
       return;
     }
-    setChain(chain, 'loading');
+    // Balance-loading fix (2026-12-08): re-derivation keeps the
+    // chain's previous addresses while it runs. The old clear raced
+    // the balance pass — the asset-detail mount effect fires
+    // refreshChain and refreshBalances together, and the pass read
+    // the cleared list and resolved the chain to
+    // 'unavailable'/'no-address' with no fetch, so every detail page
+    // showed "Balance unavailable" for ~45 s (until the poll tick),
+    // on funded chains too. Re-derivation of the same xpub yields
+    // the same addresses, so keeping them is the last-good rule, not
+    // stale data. A failed derivation still clears below (setChain
+    // 'error', []), and a removed wallet still empties above
+    // (setChain 'empty').
+    setChain(chain, 'loading', current.current.addresses[chain] ?? []);
     try {
       const { deriveAddresses } = await import('../engine/boundary');
       const addresses = await deriveAddresses(chain, wallet.xpub, wallet.derivedCount);

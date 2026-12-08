@@ -2576,6 +2576,24 @@ export function AssetRows({
   const watchFailedCount = watchVisible.filter(
     (model) => model.kind === 'unavailable',
   ).length;
+  // Balance-loading fix (2026-12-08): name the failing chain(s) —
+  // the same bare-count problem as the Assets retry line. The models
+  // carry the chain display name as their title.
+  const watchFailedNames = [
+    ...new Set(
+      watchVisible
+        .filter((model) => model.kind === 'unavailable')
+        .map((model) => model.title),
+    ),
+  ];
+  const watchFailedLineText =
+    watchFailedNames.length === 0
+      ? watchFailedCount === 1
+        ? '1 watched balance failed'
+        : `${watchFailedCount} watched balances failed`
+      : watchFailedCount === 1
+        ? `${watchFailedNames[0]} watched balance failed`
+        : `${watchFailedCount} watched balances failed: ${watchFailedNames.slice(0, 3).join(', ')}${watchFailedNames.length > 3 ? ` and ${watchFailedNames.length - 3} more` : ''}`;
   const watchLoading = watchVisible.some((model) => model.kind === 'loading');
   const watchAllZeroValue =
     watchVisible.length > 0 &&
@@ -2719,9 +2737,7 @@ export function AssetRows({
         {watchFailedCount > 0 ? (
           <div className="flex flex-wrap items-center gap-2 px-4 pt-2" role="status">
             <p className="text-base text-ink">
-              {watchFailedCount === 1
-                ? '1 watched balance failed'
-                : `${watchFailedCount} watched balances failed`}
+              {watchFailedLineText}
             </p>
             <Button
               type="button"
