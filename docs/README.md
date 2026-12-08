@@ -41,7 +41,7 @@ Each numbered README is organised around a job, not around a topic. Read only wh
 - [Mainnet guide](mainnet/MAINNET-GUIDE.md) — Everything mainnet-specific: guards, signing, unsigned transactions, and rehearsal. Mainnet is where real funds move, so this guide states the guards first and the procedures second.
 - [Architecture decisions (ADRs)](adr/README.md) — The decision record: what was decided, why, and what was rejected. Read an ADR when a guide tells you to do something that looks odd — the reason is usually recorded there, not in the guide.
 - [Implementation plan](AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md) — The plan for building the wallet, step by step, with what is built and what is not.
-- [Wallet-build skill](WALLET-BUILD-SKILL.md) — The enforceable rules for building the wallet, mined from the owner's pointers across every chat, doc and programme report. Read this before changing the wallet app, because it states what must not change and why.
+- [Wallet-build skill](WALLET-BUILD-SKILL.md) — The enforceable rules for building the wallet, mined from the owner's pointers across every chat, doc and programme report. This file is the router: read it first, then the 7 reference files in docs/wallet-build-skill/. Read this before changing the wallet app, because it states what must not change and why.
 
 ## Recommended reading order
 
