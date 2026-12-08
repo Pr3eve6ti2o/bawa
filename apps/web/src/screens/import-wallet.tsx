@@ -301,6 +301,13 @@ export function ImportWalletScreen() {
   // a valid address for another chain is never rejected for being
   // pasted under the wrong chain.
   const [detectedChain, setDetectedChain] = useState<ChainId | null>(null);
+  // Deep-testing fixes (D-03): whether the chain picker was chosen by
+  // hand in this session. A hand pick wins over auto-detection — a
+  // paste never silently overrides it (a Starknet address used to be
+  // re-routed to Aptos by the legacy 0x+64-hex rule in
+  // detectWatchOnlyChain, and the mis-routed wallet then blocked the
+  // real Aptos import as "already watched").
+  const [chainExplicitlyPicked, setChainExplicitlyPicked] = useState(false);
   // Lane B: the result of the last successful watch-only add — how many
   // chains an address fanned out to, and how many were already watched.
   const [notice, setNotice] = useState<string | null>(null);
@@ -499,14 +506,17 @@ export function ImportWalletScreen() {
   // Lane 5: detect the chain from the pasted value as it is typed,
   // and let the picker follow an unambiguous paste (see
   // detectWatchOnlyChain). The input is never cleared here — only a
-  // rejected submit clears it, as before.
+  // rejected submit clears it, as before. Deep-testing fixes (D-03):
+  // the picker follows a paste only when the user has NOT picked a
+  // chain by hand — an explicit pick wins, and the "Detected:" line
+  // below says so instead of silently re-routing the address.
   function handleWatchOnlyInput(value: string): void {
     setXpub(value);
     setError(null);
     setNotice(null);
     const detected = detectWatchOnlyChain(value);
     setDetectedChain(detected);
-    if (detected !== null && detected !== chain) setChain(detected);
+    if (detected !== null && detected !== chain && !chainExplicitlyPicked) setChain(detected);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -607,7 +617,10 @@ export function ImportWalletScreen() {
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle>Import a wallet</CardTitle>
+            {/* Deep-testing fixes (A-07): the page title is an h1 —
+                CardTitle renders an h2, so the page had no h1. Same
+                classes as CardTitle, so the look is unchanged. */}
+            <h1 className="font-sans text-base font-semibold leading-6 text-ink">Import a wallet</h1>
             <Badge variant="secondary">Watch-only can never sign or spend</Badge>
           </div>
           <CardDescription>
@@ -1043,10 +1056,20 @@ export function ImportWalletScreen() {
                   happened instead of leaving the user to guess. */}
               {detectedChain !== null && (
                 <p className="text-base font-medium text-ink">
-                  Detected: {chainConfig(detectedChain).displayName}
-                  {detectedChain === 'eth'
-                    ? ' — watches all 59 EVM chains.'
-                    : '.'}
+                  {chainExplicitlyPicked && detectedChain !== chain ? (
+                    <>
+                      Detected: {chainConfig(detectedChain).displayName} — but{' '}
+                      {chainConfig(chain).displayName} is picked above, so this will be added as{' '}
+                      {chainConfig(chain).displayName}.
+                    </>
+                  ) : (
+                    <>
+                      Detected: {chainConfig(detectedChain).displayName}
+                      {detectedChain === 'eth'
+                        ? ' — watches all 59 EVM chains.'
+                        : '.'}
+                    </>
+                  )}
                 </p>
               )}
               {chain === 'ton' && (
@@ -1065,7 +1088,13 @@ export function ImportWalletScreen() {
               <ChainSearchSelect
                 chains={chains}
                 value={chain}
-                onChange={setChain}
+                // Deep-testing fixes (D-03): a hand pick marks the
+                // chain as explicitly picked — from here on a paste
+                // never overrides it (see handleWatchOnlyInput).
+                onChange={(next) => {
+                  setChainExplicitlyPicked(true);
+                  setChain(next);
+                }}
                 id="watch-only-chain-search"
                 disabled={isAdding}
               />

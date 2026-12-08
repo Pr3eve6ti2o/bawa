@@ -251,7 +251,10 @@ export function CreateWalletScreen() {
       <section aria-labelledby="create-wallet-title" className="space-y-6">
         <Card>
           <CardHeader>
-            <CardTitle id="create-wallet-title">A wallet already exists</CardTitle>
+            {/* Deep-testing fixes (A-07): the page title is an h1 —
+                CardTitle renders an h2, so the page had no h1. Same
+                classes as CardTitle, so the look is unchanged. */}
+            <h1 id="create-wallet-title" className="font-sans text-base font-semibold leading-6 text-ink">A wallet already exists</h1>
             <CardDescription>
               Vault exists. Add an account from Wallets instead.
             </CardDescription>
@@ -285,7 +288,10 @@ export function CreateWalletScreen() {
     <section aria-labelledby="create-wallet-title" className="space-y-8">
       <Card>
         <CardHeader>
-          <CardTitle id="create-wallet-title">Create a wallet</CardTitle>
+          {/* Deep-testing fixes (A-07): the page title is an h1 —
+              CardTitle renders an h2, so the page had no h1. Same
+              classes as CardTitle, so the look is unchanged. */}
+          <h1 id="create-wallet-title" className="font-sans text-base font-semibold leading-6 text-ink">Create a wallet</h1>
           <CardDescription>
             Made on this device, encrypted. Nothing leaves it.
           </CardDescription>

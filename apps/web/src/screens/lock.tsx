@@ -5,7 +5,6 @@ import {
   Card,
   CardContent,
   CardHeader,
-  CardTitle,
 } from "../ui/components/card";
 import { Input } from "../ui/components/input";
 import { Label } from "../ui/components/label";
@@ -284,9 +283,13 @@ export function LockScreen() {
       >
         <CardHeader style={{ textAlign: "center" }}>
           <PadlockDoodle />
-          <CardTitle
+          {/* Deep-testing fixes (A-07): the page title is an h1 —
+              CardTitle renders an h2, so the page had no h1. Same
+              classes and inline style as CardTitle, so the look is
+              unchanged. */}
+          <h1
             id="lock-title"
-            className="font-display"
+            className="font-display text-base font-semibold leading-6 text-ink"
             style={{ fontSize: "2.25rem", lineHeight: 1.15 }}
           >
             {noVault
@@ -294,7 +297,7 @@ export function LockScreen() {
               : noPassword
                 ? "Open your wallet"
                 : "Unlock your wallet"}
-          </CardTitle>
+          </h1>
           <p style={{ lineHeight: 1.5 }}>
             {noVault
               ? 'No vault exists yet.'

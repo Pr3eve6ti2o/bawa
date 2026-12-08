@@ -6,7 +6,6 @@ import {
   Card,
   CardContent,
   CardHeader,
-  CardTitle,
 } from '../ui/components/card';
 import { filterTemplateItems, isTemplateFeatureEnabled, type TemplateFeature } from '../wallet/template';
 import { TemplateNotIncluded } from './template-not-included';
@@ -529,11 +528,14 @@ function AppLayout() {
             // the pb-24/pb-0 class strings, so a restyle that keeps the
             // clearance contract passes.
             data-clearance={isFocusedFlow ? 'none' : 'nav'}
-            className={`mx-auto w-full max-w-[1024px] flex-1 px-4 desktop:px-6 desktop:py-6 xl:max-w-[1152px] xl:px-8 2xl:max-w-[1440px] ${
+            className={`mx-auto w-full max-w-[1024px] flex-1 px-4 desktop:px-6 desktop:pt-6 ${isReceiveRoute ? 'desktop:pb-2' : 'desktop:pb-6'} xl:max-w-[1152px] xl:px-8 2xl:max-w-[1440px] ${
               // Receive-fit (Lane F) + short pages (F1): on /receive and the short pages the main bottom
-              // padding drops 96 -> 24 px below desktop (desktop:py-6
+              // padding drops 96 -> 24 px below desktop (desktop:pb-6
               // still wins at desktop, so the desktop layout is
-              // unchanged). With the footer hidden and the nav out of
+              // unchanged — except /receive, where desktop:pb-2 pairs
+              // with the footer's desktop:mt-4 below so step 3 fits
+              // one viewport at 1280, Deep-testing fixes F-02).
+              // With the footer hidden and the nav out of
               // flow on this route, 24 px is the trailing breathing
               // room after the last control; there is no scroll left
               // for it to clear. Deep Audit 5 (F3): the long
@@ -587,7 +589,12 @@ function AppLayout() {
                 at scroll 0. The footer is untouched on
                 every other route and at desktop. */}
             <footer
-              className={`${isChromeFitRoute ? 'hidden desktop:block ' : ''}mt-8 border-t border-ink pt-4 pb-2 text-sm text-muted-foreground`}
+              // Deep-testing fixes (F-02): on /receive the footer gap
+              // drops mt-8 -> mt-4 at desktop — with the main's
+              // desktop:pb-2 above, step 3 fits one viewport at 1280
+              // (was 817/800). Mobile is untouched (footer hidden
+              // below desktop on this route).
+              className={`${isChromeFitRoute ? 'hidden desktop:block ' : ''}${isReceiveRoute ? 'mt-8 desktop:mt-4' : 'mt-8'} border-t border-ink pt-4 pb-2 text-sm text-muted-foreground`}
             >
               <p>Bawa Web Wallet — self-custodial. Your keys never leave this device.</p>
               <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
@@ -672,7 +679,7 @@ function NotFound() {
   // Lane G1: the bare heading + small link sat in a wide empty page.
   // The lock screen's centred card is the established treatment for
   // a system state — same shape, same title size, same buttons.
-  // The h2 text stays exactly "Page not found" (app.test.tsx asserts it).
+  // The h1 text stays exactly "Page not found" (app.test.tsx asserts it).
   return (
     <div
       className="bg-paper text-ink"
@@ -688,13 +695,17 @@ function NotFound() {
     >
       <Card style={{ width: "100%", maxWidth: "30rem", boxShadow: "none" }}>
         <CardHeader style={{ textAlign: "center" }}>
-          <CardTitle
+          {/* Deep-testing fixes (A-07): the page title is an h1 —
+              CardTitle renders an h2, so the page had no h1. Same
+              classes and inline style as CardTitle, so the look is
+              unchanged. */}
+          <h1
             id="not-found-title"
-            className="font-display"
+            className="font-display text-base font-semibold leading-6 text-ink"
             style={{ fontSize: "2.25rem", lineHeight: 1.15 }}
           >
             Page not found
-          </CardTitle>
+          </h1>
           <p style={{ lineHeight: 1.5 }}>
             The page you&apos;re looking for doesn&apos;t exist.
           </p>

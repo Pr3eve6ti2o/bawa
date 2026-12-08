@@ -41,6 +41,7 @@ import {
   type TokenRecord,
 } from '../wallet/tokens';
 import { canonicalTokenSymbol, compareSummedAmounts, formatSummedAmount } from './token-groups';
+import { watchOnlyOnlyFundedChains } from './asset-rows';
 import { Alert, AlertDescription } from '../ui/components/alert';
 import { Badge } from '../ui/components/badge';
 import { Button } from '../ui/components/button';
@@ -522,24 +523,33 @@ export function AssetDetailScreen() {
   useEffect(() => {
     if (config === undefined) return;
     if (hydrating) return;
-    void refreshChain(chainId);
-    // Promise.resolve: the real refreshBalances always returns a promise,
-    // but a mocked context may not — history must still run after balances.
-    void Promise.resolve(refreshBalances()).finally(() => {
-      // F5 (polish, D1): this runs unconditionally — the watched
-      // view's history is the direct fetch, and the vault's history
-      // refreshes here in the background. It must NOT be gated on
-      // the viewed wallet: refreshChain (above) clears
-      // addresses[chain] while it re-derives, which would flip the
-      // viewed-wallet flag and re-run this effect in a loop (the
-      // ~25 s flicker the first verify probe caught).
-      // Lane 3C: forced — a mount-adjacent refresh is an explicit
-      // ask for this chain's history, not a background poll.
-      void refreshHistory({ force: true });
+    // Deep-testing fixes (D-01): refreshChain clears addresses[chain]
+    // while it re-derives (setChain 'loading' defaults addresses to
+    // []), and a non-forced refreshBalances run in that window resolves
+    // the chain as {unavailable, no-address} with no fetch — the first
+    // load failed 20/20 and only Retry (force) recovered. The balance,
+    // token-balance and history refreshes therefore wait for
+    // refreshChain to settle (it resolves after the derived addresses
+    // are in state), instead of racing it.
+    void Promise.resolve(refreshChain(chainId)).then(() => {
+      // Promise.resolve: the real refreshBalances always returns a promise,
+      // but a mocked context may not — history must still run after balances.
+      void Promise.resolve(refreshBalances()).finally(() => {
+        // F5 (polish, D1): this runs unconditionally — the watched
+        // view's history is the direct fetch, and the vault's history
+        // refreshes here in the background. It must NOT be gated on
+        // the viewed wallet: refreshChain (above) clears
+        // addresses[chain] while it re-derives, which would flip the
+        // viewed-wallet flag and re-run this effect in a loop (the
+        // ~25 s flicker the first verify probe caught).
+        // Lane 3C: forced — a mount-adjacent refresh is an explicit
+        // ask for this chain's history, not a background poll.
+        void refreshHistory({ force: true });
+      });
+      if (tokenRecord !== undefined) {
+        void refreshTokenBalances();
+      }
     });
-    if (tokenRecord !== undefined) {
-      void refreshTokenBalances();
-    }
   }, [chain, config, hydrating, refreshChain, refreshBalances, refreshHistory, tokenRecord, refreshTokenBalances]);
 
   // §5.8 (U2a): the grouped detail — /assets/token/:symbol — is a
@@ -893,24 +903,30 @@ export function AssetDetailScreen() {
 
   function refreshAll() {
     setMarketStatsAttempt((attempt) => attempt + 1);
-    void refreshChain(chainId);
-    void Promise.resolve(refreshBalances({ force: true })).finally(() => {
-      // F5 (polish, D1): the viewed wallet's history refreshes — the
-      // watched view's direct fetch, not the vault's all-chain batch.
-      if (needsWatchHistory) {
-        if (isToken) {
-          setTokenHistoryAttempt((attempt) => attempt + 1);
+    // Deep-testing fixes (D-01): same race as the mount effect —
+    // refreshChain clears addresses[chain] while it re-derives, and a
+    // refreshBalances run in that window resolves the chain as
+    // {unavailable, no-address} (force does not help: it only bypasses
+    // the fresh-cache skip). Wait for the chain to settle first.
+    void Promise.resolve(refreshChain(chainId)).then(() => {
+      void Promise.resolve(refreshBalances({ force: true })).finally(() => {
+        // F5 (polish, D1): the viewed wallet's history refreshes — the
+        // watched view's direct fetch, not the vault's all-chain batch.
+        if (needsWatchHistory) {
+          if (isToken) {
+            setTokenHistoryAttempt((attempt) => attempt + 1);
+          } else {
+            setWatchHistoryAttempt((attempt) => attempt + 1);
+          }
         } else {
-          setWatchHistoryAttempt((attempt) => attempt + 1);
+          // Lane 3C: forced — a manual refresh is an explicit ask.
+          void refreshHistory({ force: true });
         }
-      } else {
-        // Lane 3C: forced — a manual refresh is an explicit ask.
-        void refreshHistory({ force: true });
+      });
+      if (isToken) {
+        void refreshTokenBalances();
       }
     });
-    if (isToken) {
-      void refreshTokenBalances();
-    }
   }
 
   function handleRemoveToken() {
@@ -1886,7 +1902,7 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
   const {
     balances, tokenBalances, watchBalances, watchTokenBalances,
     customTokens, enabledChains, vaultState, vaultAddresses, addresses,
-    refreshBalances, refreshTokenBalances, hydrating,
+    refreshBalances, refreshTokenBalances, hydrating, devnetEnabled,
   } = useWallet();
   // Deep Audit 3 (A-N1): the grouped detail used to read the price
   // hooks' state without ever refreshing them — its prices came only
@@ -1915,9 +1931,45 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
     ? searchParams.get('wallet')!.slice('watch:'.length)
     : undefined;
 
-  // The chains the list shows (same rule as AssetRows): balance-capable
-  // chains, filtered by the Networks toggle when set.
+  // Deep-testing fixes (D-02): the chains the list shows (same rule
+  // as AssetRows): balance-capable chains, filtered by the Networks
+  // toggle when set — plus, in the watch-only-only state, a chain the
+  // watched wallet is funded on even when it is not enabled. The
+  // dashboard and hero count those holdings, so the token page must
+  // too, or the totals disagree (ETH 10.045977 vs 9.38584 in the live
+  // audit — Zora, a top-5 chain, was missing here). The funded rule
+  // is the AssetRows one (watchOnlyOnlyFundedChains), read from the
+  // same balance maps the members below use.
+  const watchOnlyOnly =
+    devnetEnabled !== true &&
+    vaultState === 'no-vault' &&
+    Object.values(addresses ?? {}).some((list) => (list?.length ?? 0) > 0);
+  const watchOnlyOnlyFunded = useMemo(
+    () =>
+      new Set(
+        watchOnlyOnlyFundedChains(
+          watchOnlyOnly,
+          watchAddress !== undefined ? watchBalances : balances,
+          watchAddress !== undefined ? watchTokenBalances : tokenBalances,
+          [...DEFAULT_TOKENS, ...(customTokens ?? [])],
+        ),
+      ),
+    [watchOnlyOnly, watchAddress, watchBalances, balances, watchTokenBalances, tokenBalances, customTokens],
+  );
   const chains = useMemo(
+    () => availableFor('balance').filter(
+      (chain) =>
+        enabledChains === undefined ||
+        enabledChains.includes(chain) ||
+        watchOnlyOnlyFunded.has(chain),
+    ),
+    [enabledChains, watchOnlyOnlyFunded],
+  );
+  // Token members keep the AssetRows token rule (enabled-only): the
+  // dashboard's token rows are enabled-only too, so a token on a
+  // funded-but-disabled chain joins neither surface — only the native
+  // member (the chain's own asset) joins through the widened list.
+  const tokenChains = useMemo(
     () => availableFor('balance').filter(
       (chain) => enabledChains === undefined || enabledChains.includes(chain),
     ),
@@ -1928,9 +1980,9 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
   // these records (useTokenPrices takes its token list as an argument).
   const memberRecords = useMemo(
     () => [...DEFAULT_TOKENS, ...(customTokens ?? [])].filter(
-      (record) => chains.includes(record.chain) && canonicalTokenSymbol(record.symbol) === canonical,
+      (record) => tokenChains.includes(record.chain) && canonicalTokenSymbol(record.symbol) === canonical,
     ),
-    [customTokens, chains, canonical],
+    [customTokens, tokenChains, canonical],
   );
   const { state: tokenPricesState, refresh: refreshTokenPrices } = useTokenPrices(memberRecords);
   // Same as the single detail: the token feed auto-fetches on mount

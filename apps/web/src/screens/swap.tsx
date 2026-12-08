@@ -2188,76 +2188,6 @@ export function SwapScreen() {
         refuelDepositPriceUsd
       : null;
 
-  // C1: no vault AND no watched address — there is nothing to
-  // quote from. A watch-only wallet passes this gate (C3's locked
-  // gate below is untouched: a locked vault still locks Swap).
-  if (vaultState === 'no-vault' && !hasWatchOnlyAddress) {
-    return (
-      <div className="space-y-6">
-        <h1 className="font-bold tracking-tight">Swap</h1>
-        <p className="text-sm leading-5 text-muted-foreground">
-          No wallet yet. Create or import a wallet first — a swap quote
-          needs your address on the network you swap from.
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <Button asChild size="lg">
-            <Link to="/create-wallet">Create a wallet</Link>
-          </Button>
-          <Button asChild variant="secondary" size="md">
-            <Link to="/import-wallet">Import a wallet</Link>
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
-  if (vaultState === 'locked') {
-    return (
-      <div className="space-y-6">
-        <h1 className="font-bold tracking-tight">Swap</h1>
-        <p className="text-sm leading-5 text-muted-foreground">
-          Your wallet is locked. Unlock it to get a swap quote.
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <Link
-            to="/lock"
-            className="text-base font-medium text-primary underline underline-offset-4"
-          >
-            Unlock your wallet
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
-  // Display rate for the live quote, computed once (display only —
-  // the quote's own amounts are the source of truth).
-  const quoteRate =
-    quoteState.status === 'ok'
-      ? rateText(
-          quoteState.fromAmountBaseUnits,
-          fromToken.decimals,
-          fromToken.symbol,
-          quoteState.quote.toAmountBaseUnits,
-          toToken.decimals,
-          toToken.symbol,
-        )
-      : null;
-
-  // The rate the other way round, from the same quote — "1 USDC ≈
-  // 0.000597 ETH". Display only, same exact helper.
-  const quoteInverseRate =
-    quoteState.status === 'ok'
-      ? rateText(
-          quoteState.quote.toAmountBaseUnits,
-          toToken.decimals,
-          toToken.symbol,
-          quoteState.fromAmountBaseUnits,
-          fromToken.decimals,
-          fromToken.symbol,
-        )
-      : null;
-
   // Provider comparison for the attempted pair: only live quotes
   // compete, and the cheapest wins (Relay, then STON.fi, then LI.FI
   // on ties). The comparison renders only after a quote attempt, so
@@ -2383,6 +2313,76 @@ export function SwapScreen() {
       : executableProvider === 'velora' && veloraState?.status === 'ok'
         ? veloraState.quote.toAmountUsd
         : null;
+
+  // C1: no vault AND no watched address — there is nothing to
+  // quote from. A watch-only wallet passes this gate (C3's locked
+  // gate below is untouched: a locked vault still locks Swap).
+  if (vaultState === 'no-vault' && !hasWatchOnlyAddress) {
+    return (
+      <div className="space-y-6">
+        <h1 className="font-bold tracking-tight">Swap</h1>
+        <p className="text-sm leading-5 text-muted-foreground">
+          No wallet yet. Create or import a wallet first — a swap quote
+          needs your address on the network you swap from.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <Button asChild size="lg">
+            <Link to="/create-wallet">Create a wallet</Link>
+          </Button>
+          <Button asChild variant="secondary" size="md">
+            <Link to="/import-wallet">Import a wallet</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (vaultState === 'locked') {
+    return (
+      <div className="space-y-6">
+        <h1 className="font-bold tracking-tight">Swap</h1>
+        <p className="text-sm leading-5 text-muted-foreground">
+          Your wallet is locked. Unlock it to get a swap quote.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <Link
+            to="/lock"
+            className="text-base font-medium text-primary underline underline-offset-4"
+          >
+            Unlock your wallet
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Display rate for the live quote, computed once (display only —
+  // the quote's own amounts are the source of truth).
+  const quoteRate =
+    quoteState.status === 'ok'
+      ? rateText(
+          quoteState.fromAmountBaseUnits,
+          fromToken.decimals,
+          fromToken.symbol,
+          quoteState.quote.toAmountBaseUnits,
+          toToken.decimals,
+          toToken.symbol,
+        )
+      : null;
+
+  // The rate the other way round, from the same quote — "1 USDC ≈
+  // 0.000597 ETH". Display only, same exact helper.
+  const quoteInverseRate =
+    quoteState.status === 'ok'
+      ? rateText(
+          quoteState.quote.toAmountBaseUnits,
+          toToken.decimals,
+          toToken.symbol,
+          quoteState.fromAmountBaseUnits,
+          fromToken.decimals,
+          fromToken.symbol,
+        )
+      : null;
 
   /**
    * Nonce + gas price for a swap (or approval) transaction. The

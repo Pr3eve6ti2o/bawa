@@ -191,6 +191,11 @@ function validateContractFor(chain: ChainId, raw: string): AddressValidation {
  */
 export const ADD_TOKEN_SEARCH_TIMEOUT_MS = 45_000;
 
+// Deep-testing fixes (B-06): a 0x 40-hex value in the contract field
+// makes Search resolve that contract instead of re-running the stale
+// name/ticker query.
+const CONTRACT_ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
+
 /** One ticker/name resolution: local registry first, then CoinGecko. */
 type QueryResolution =
   | { kind: 'found'; candidates: TokenSearchCandidate[] }
@@ -524,7 +529,15 @@ export function AddTokenDialog({
   };
 
   const onSearch = async () => {
-    const query = searchQuery.trim();
+    // Deep-testing fixes (B-06): the Search button re-ran the stale
+    // name/ticker query even when the contract field held an address
+    // — a dead contract left the old results on screen with no
+    // feedback. A 0x 40-hex contract in the field makes Search resolve
+    // that contract instead (same timeout machinery); the name/ticker
+    // path is unchanged when the field is empty or not an address.
+    const contractValue = contract.trim();
+    const isContractSearch = CONTRACT_ADDRESS_RE.test(contractValue);
+    const query = isContractSearch ? contractValue : searchQuery.trim();
     if (query === '') {
       setSearchError('Type a ticker or name to search for.');
       setSearchCandidates(null);
@@ -556,7 +569,10 @@ export function AddTokenDialog({
       }, ADD_TOKEN_SEARCH_TIMEOUT_MS);
     });
     try {
-      const resolved = await Promise.race([resolveQuery(query), timeout]);
+      const resolved = await Promise.race([
+        isContractSearch ? resolveContract(contractValue) : resolveQuery(query),
+        timeout,
+      ]);
       // A newer search, a query edit, or a dialog close retired
       // this one — the new owner of the UI applies its own state,
       // so this settle touches nothing.
@@ -1357,20 +1373,37 @@ export function AddTokenDialog({
                   className="flex flex-col gap-1 rounded-flat-lg border border-ink bg-paper px-3 py-2"
                 >
                   <p className="text-base font-medium text-ink">
-                    No token found for “{searchNoMatch}”.
+                    {CONTRACT_ADDRESS_RE.test(searchNoMatch)
+                      ? 'No token found at this contract address.'
+                      : `No token found for “${searchNoMatch}”.`}
                   </p>
-                  <p className="text-sm text-ink/70">
-                    We searched your added tokens and CoinGecko — no token
-                    with that name or ticker on any supported chain.
-                  </p>
-                  <p className="text-sm text-ink/70">
-                    Try checking the spelling, searching by ticker, or
-                    adding the token by contract address below.
-                  </p>
-                  <p className="text-sm text-ink/70">
-                    If the token lives on a chain that is turned off,
-                    turn the chain on in Networks and try again.
-                  </p>
+                  {CONTRACT_ADDRESS_RE.test(searchNoMatch) ? (
+                    <>
+                      <p className="text-sm text-ink/70">
+                        We checked the local registry and DexScreener — no
+                        token trades at this address on any supported chain.
+                      </p>
+                      <p className="text-sm text-ink/70">
+                        Check the address is right and that it is a token
+                        contract on a supported chain.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-sm text-ink/70">
+                        We searched your added tokens and CoinGecko — no token
+                        with that name or ticker on any supported chain.
+                      </p>
+                      <p className="text-sm text-ink/70">
+                        Try checking the spelling, searching by ticker, or
+                        adding the token by contract address below.
+                      </p>
+                      <p className="text-sm text-ink/70">
+                        If the token lives on a chain that is turned off,
+                        turn the chain on in Networks and try again.
+                      </p>
+                    </>
+                  )}
                 </div>
               )}
               {searchCandidates !== null && searchCandidates.length > 0 && (

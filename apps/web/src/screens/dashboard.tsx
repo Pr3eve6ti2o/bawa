@@ -21,6 +21,7 @@ import {
   portfolioTotal,
   PRICE_ATTRIBUTION_TEXT,
   type PortfolioTokenContribution,
+  type PriceSource,
 } from '../wallet/prices';
 import { fiatValueForTokenBalance, type TokenPriceMap } from '../wallet/token-prices';
 import { sumFiatUSD } from '../wallet/money';
@@ -1397,7 +1398,25 @@ export function DashboardScreen() {
   // stamp is the freshness signal for the total, the balances stamp
   // for the balances half (the 45 s poll keeps it moving).
   const heroMetaParts: string[] = [];
-  if (hero.showAttribution) heroMetaParts.push(PRICE_ATTRIBUTION_TEXT);
+  // Deep-testing fixes (D-06): the attribution names the source that
+  // actually served a fresh price. CoinGecko stays whenever any fresh
+  // price came from it (its attribution is required when it is used);
+  // when CoinGecko is blocked and a fallback (Coinbase, …) serves the
+  // prices, the line names the fallback instead of crediting a
+  // provider that served nothing. With no fresh price at all the
+  // standing default stays.
+  const freshPriceSources = new Set<PriceSource>();
+  for (const entry of Object.values(pricesState.entries)) {
+    if (entry.status === 'fresh') freshPriceSources.add(entry.quote.source);
+  }
+  for (const entry of Object.values(tokenPricesState.entries)) {
+    if (entry.status === 'fresh') freshPriceSources.add(entry.quote.source);
+  }
+  const heroAttributionText =
+    freshPriceSources.size === 0 || freshPriceSources.has('CoinGecko')
+      ? PRICE_ATTRIBUTION_TEXT
+      : `Powered by ${[...freshPriceSources].sort().join(' and ')}`;
+  if (hero.showAttribution) heroMetaParts.push(heroAttributionText);
   const heroPricesAtMs =
     pricesState.lastFetchedAtMs ??
     (hero.stale === true ? (cachedHero?.fetchedAtMs ?? null) : null);

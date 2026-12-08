@@ -123,7 +123,10 @@ export function SidebarNav({
     <aside className="flex h-full w-full shrink-0 flex-col border-r border-ink bg-paper text-ink">
       <div
         className={[
-          "flex shrink-0 items-center p-4",
+          // Deep-testing fixes (A-03): p-3, not p-4 — 8 px toward the
+          // 69 px the last nav item needs to clear the pinned
+          // Collapse button at 1280.
+          "flex shrink-0 items-center p-3",
           collapsed ? "justify-center" : "",
         ].join(" ")}
       >
@@ -150,12 +153,22 @@ export function SidebarNav({
         aria-label="Main navigation"
         className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-4"
       >
-        {visibleGroups.map((group) => (
+        {visibleGroups.map((group, groupIndex) => (
           <div key={group.heading} role="group" aria-label={group.heading}>
             {!collapsed && (
               <p
                 aria-hidden="true"
-                className="px-3 pb-1 pt-4 text-xs font-bold text-ink/70"
+                // Deep-testing fixes (A-03): the group headings were
+                // pt-4 — with 4 groups the heading space alone pushed
+                // "Development activity" under the pinned Collapse
+                // button at 1280. pt-1 (pt-0 on the first group)
+                // recovers 52 px; the space-y-1 gap between groups
+                // stays, so the groups still read apart.
+                className={
+                  groupIndex === 0
+                    ? "px-3 pb-1 pt-0 text-xs font-bold text-ink/70"
+                    : "px-3 pb-1 pt-1 text-xs font-bold text-ink/70"
+                }
               >
                 {group.heading}
               </p>
@@ -231,7 +244,10 @@ export function SidebarNav({
         ))}
       </nav>
 
-      <footer className="mt-auto shrink-0 border-t border-ink p-3">
+      {/* Deep-testing fixes (A-03): p-2, not p-3 — 8 px toward the
+          69 px the last nav item needs to clear the pinned Collapse
+          button at 1280. */}
+      <footer className="mt-auto shrink-0 border-t border-ink p-2">
         <button
           type="button"
           onClick={onToggleCollapse}
@@ -239,7 +255,12 @@ export function SidebarNav({
           aria-expanded={!collapsed}
           title={collapseLabel}
           className={[
-            "flex w-full items-center gap-3 rounded-flat bg-paper px-3 py-3 text-sm font-semibold text-ink transition-colors hover:bg-sun",
+            // Deep-testing fixes (A-03): py-2, not py-3 — 8 px toward
+            // the 69 px the last nav item needs to clear this pinned
+            // button at 1280. Desktop-only control (the sidebar is
+            // hidden below desktop), so the 44 px touch rule for
+            // phone targets does not bind here.
+            "flex w-full items-center gap-3 rounded-flat bg-paper px-3 py-2 text-sm font-semibold text-ink transition-colors hover:bg-sun",
             collapsed ? "justify-center" : "",
           ].join(" ")}
         >

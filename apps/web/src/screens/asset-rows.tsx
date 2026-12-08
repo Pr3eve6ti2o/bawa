@@ -2590,7 +2590,7 @@ export function AssetRows({
   const allocationBlock =
     watchAllocation.chains.length > 0 ? (
       <>
-        <ul className="space-y-1 px-4 pt-2" aria-label="Allocation by chain">
+        <ul className={showAllAllocationChains ? 'space-y-1 px-4 pt-2' : 'space-y-1 px-4 pt-2 max-desktop:hidden'} aria-label="Allocation by chain">
           {/* Deep Audit 5 (Lane F1, E-N7): on phones the collapsed
               allocation shows its top 2 chains, not 5 — the "Show
               all N chains" toggle below the list otherwise lands
@@ -2598,7 +2598,12 @@ export function AssetRows({
               also showing, and the first asset row starts under it.
               Detail+proportion programme: 3 became 2 for the same
               reason — the first row was still cut by ~80px at scroll
-              0 on phones. Desktop still shows 5. */}
+              0 on phones. Deep-testing fixes (F-01): the collapsed
+              allocation is hidden entirely on phones — the header
+              row and the "Show all N chains" toggle stay, so the
+              breakdown is one tap away and the first asset row
+              peeks above the nav in every state (retry line,
+              price-failure banner). Desktop still shows 5. */}
           {(showAllAllocationChains
             ? watchAllocation.chains
             : watchAllocation.chains.slice(0, 5)
@@ -2891,9 +2896,15 @@ export function AssetRows({
   ).length;
   const priceErrorNotice =
     priceErrorCount > 0 ? (
-      <div className="flex items-center justify-between gap-3 px-4 py-3">
+      <div className="flex items-center justify-between gap-3 px-4 py-3 max-desktop:py-2">
         <p className="text-sm text-muted-foreground">
-          {`Prices couldn't be loaded for ${priceErrorCount} asset${priceErrorCount === 1 ? '' : 's'}. Balances are still shown.`}
+          {`Prices couldn't be loaded for ${priceErrorCount} asset${priceErrorCount === 1 ? '' : 's'}.`}
+          {/* Deep-testing fixes (F-01): the "Balances are still
+              shown." tail is hidden on phones — the rows below show
+              the balances, and the shorter copy keeps this notice to
+              two lines so the first asset row peeks above the nav.
+              The full sentence stays in the DOM (and on desktop). */}
+          <span className="max-desktop:hidden"> Balances are still shown.</span>
         </p>
         {onRefreshPrices !== undefined && (
           <Button type="button" variant="secondary" onClick={() => onRefreshPrices()}>
@@ -2922,7 +2933,7 @@ export function AssetRows({
           <div className="px-4 pt-3 pb-1 text-left">
             <p className="text-xs text-muted-foreground">{provenance.label}</p>
             <details className="text-xs text-muted-foreground">
-              <summary className="min-h-11 cursor-pointer py-3.5">Price sources</summary>
+              <summary className="min-h-11 cursor-pointer py-3.5 max-desktop:min-h-8 max-desktop:py-2">Price sources</summary>
               <p>{provenance.sources}</p>
             </details>
           </div>
@@ -2981,7 +2992,7 @@ export function AssetRows({
         <div className="px-4 pt-3 pb-1 text-left">
           <p className="text-xs text-muted-foreground">{provenance.label}</p>
           <details className="text-xs text-muted-foreground">
-            <summary className="min-h-11 cursor-pointer py-3.5">Price sources</summary>
+            <summary className="min-h-11 cursor-pointer py-3.5 max-desktop:min-h-8 max-desktop:py-2">Price sources</summary>
             <p>{provenance.sources}</p>
           </details>
         </div>

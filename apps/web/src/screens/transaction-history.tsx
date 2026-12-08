@@ -159,6 +159,7 @@ export function TransactionHistoryScreen() {
     vaultState,
     xpubs,
     addresses,
+    uiState,
     vaultAddresses,
     vaultAccount,
     devnetEnabled,
@@ -228,10 +229,22 @@ export function TransactionHistoryScreen() {
   // retry re-fetches the SAME wallet, so the rows stay on screen
   // while the wider window loads; switching wallets clears them.
   const directWalletIdRef = useRef<string | null>(null);
+  // D-05: the signature must include each wallet's RESOLVED address
+  // per chain, not just the chain list. addressFor() returns undefined
+  // until the watched addresses have derived, so the direct effect
+  // used to run once at mount with no targets (direct={} -> "No
+  // transactions yet") and never re-ran when the addresses landed —
+  // the only re-trigger was the 45 s poll. With the addresses in the
+  // signature the effect re-runs the moment derivation lands and the
+  // fetch starts; keepRows keeps any rows already shown.
   const walletsSignature = useMemo(
     () =>
       walletOptions
-        .map((wallet) => `${wallet.id}:${wallet.chains.join(',')}`)
+        .map((wallet) =>
+          `${wallet.id}:${wallet.chains
+            .map((chain) => `${chain}=${wallet.addressFor(chain) ?? ''}`)
+            .join(',')}`,
+        )
         .join('|'),
     [walletOptions],
   );
@@ -469,11 +482,30 @@ export function TransactionHistoryScreen() {
       source[chain]?.status === 'loaded' ||
       source[chain]?.status === 'empty',
   );
+  // Deep-testing fixes (D-05): a watch-only xpub whose derived
+  // addresses have not landed yet has no fetchable target — the direct
+  // effect sets direct={} and directHasNoTargets reads true, so "No
+  // transactions yet" renders while the addresses (and the history
+  // fetch behind them) are still loading. While any selected chain has
+  // an xpub awaiting derivation, the screen shows the loading skeleton
+  // instead of the earned empty state. A derivation that errored
+  // (uiState 'error') is not pending — the empty state stays honest.
+  const directPending =
+    isWatchOnly &&
+    direct !== null &&
+    Object.keys(direct).length === 0 &&
+    (selectedWallet?.chains ?? []).some(
+      (chain) =>
+        (xpubs?.[chain] ?? null) !== null &&
+        (addresses?.[chain] ?? []).length === 0 &&
+        ((uiState?.[chain] ?? 'empty') === 'loading' ||
+          (uiState?.[chain] ?? 'empty') === 'empty'),
+    );
   // Direct path with no fetchable chain at all (a watch-only xpub whose
   // derived addresses have not landed yet): there is nothing to wait
   // for, so the empty state is earned rather than a blank void.
   const directHasNoTargets =
-    isWatchOnly && direct !== null && Object.keys(direct).length === 0;
+    isWatchOnly && direct !== null && Object.keys(direct).length === 0 && !directPending;
 
   // Lane 3C: stale marker — vault path only, only once some chain has
   // loaded. The oldest saved row sets the time ("from <time>").
@@ -662,7 +694,7 @@ export function TransactionHistoryScreen() {
             </p>
           )}
 
-          {anyLoading && rows.length === 0 ? (
+          {((anyLoading || directPending) && rows.length === 0) ? (
             // P0-6: the bare skeleton loaded for 10–35 s with no words
             // at all. The labelled skeleton carries the line
             // ("Loading your activity…") inside the box; the header

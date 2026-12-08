@@ -192,7 +192,7 @@ export function AddressBookScreen() {
   // these mobile-only cuts move the link itself above the nav top
   // (target ~755 @390). Desktop is untouched.
   return (
-    <section className="space-y-6 max-desktop:space-y-4" aria-labelledby="address-book-heading">
+    <section className="space-y-6 max-desktop:space-y-4 max-desktop:pb-24" aria-labelledby="address-book-heading">
       <header className="space-y-2 max-desktop:space-y-1">
         <h1 id="address-book-heading" className="font-bold">
           Address book

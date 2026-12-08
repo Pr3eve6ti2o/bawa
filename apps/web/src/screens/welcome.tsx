@@ -23,7 +23,7 @@ export function WelcomeScreen() {
   // these mobile-only cuts move the link itself above the nav top
   // (target ~756 @390). Desktop is untouched.
   return (
-    <section aria-labelledby="welcome-title" className="mx-auto flex w-full max-w-[480px] flex-col space-y-8 max-desktop:space-y-6 lg:max-w-none">
+    <section aria-labelledby="welcome-title" className="mx-auto flex w-full max-w-[480px] flex-col space-y-8 max-desktop:space-y-6 max-desktop:pb-24 lg:max-w-none">
       {/* S1: the hero sits above the Create/Import cards in the single
           column at every width - no side-by-side columns. The
           hand-drawn border stays. */}

@@ -221,7 +221,11 @@ describe.sequential('App', () => {
       expect(main).not.toBeNull();
       // DA-151: the clearance contract as data, not the pb-24 class.
       expect(main?.getAttribute('data-clearance')).toBe('nav');
-      expect(main?.className).toContain('desktop:py-6');
+      // Deep-testing fixes (F-02): desktop:py-6 is split into
+      // desktop:pt-6 + desktop:pb-6 (/receive takes desktop:pb-2) —
+      // the same 24 px top and bottom here.
+      expect(main?.className).toContain('desktop:pt-6');
+      expect(main?.className).toContain('desktop:pb-6');
     });
   });
 
@@ -337,7 +341,10 @@ describe.sequential('App', () => {
       expect(bottomNav?.className).not.toContain('lg:hidden');
 
       const main = div.querySelector('main');
-      expect(main?.className).toContain('desktop:py-6');
+      // Deep-testing fixes (F-02): desktop:py-6 is split into
+      // desktop:pt-6 + desktop:pb-6 (/receive takes desktop:pb-2).
+      expect(main?.className).toContain('desktop:pt-6');
+      expect(main?.className).toContain('desktop:pb-6');
       expect(main?.className).not.toContain('lg:py-6');
     });
   });
@@ -375,7 +382,7 @@ describe.sequential('App', () => {
     // Create wallet entry goes straight to /create-wallet — so the old
     // route falls through to NotFound instead of rendering a hub.
     await withRenderedApp('/create', (div) => {
-      expect(div.querySelector('h2')?.textContent).toBe('Page not found');
+      expect(div.querySelector('h1')?.textContent).toBe('Page not found');
       expect(div.textContent).toContain('Back to dashboard');
       expect(div.querySelector('#create-title')).toBeNull();
       expect(div.textContent).not.toContain('One wallet, one identity');
