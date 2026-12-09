@@ -4,7 +4,7 @@ Load this file when adding a chain, provider or key, when touching derivation, d
 
 ## Registry counts
 
-- **87 chains in the registry.** 22 curated chains plus 65 expanded chains. 30 chains are payable and history-verified. Balance support covers 66 chains. The registry holds 87 chains, 174 RPCs, 23 tokens and 149 entries. The validator confirms it: node scripts/validate-registry.mjs reports OK, 10 files, 149 entries validated. (MEMORY.md and code-verification.md, verified first-hand at c9b5bd2f, and reports-pointers.md pointer 1223)
+- **95 chains in the registry.** 22 curated chains plus 73 expanded chains. 30 chains are payable and history-verified. Balance support covers 71 chains. The registry holds 95 chains, 191 RPCs, 23 tokens and 157 entries. The validator confirms it: node scripts/validate-registry.mjs reports OK, 10 files, 157 entries validated. (MEMORY.md and code-verification.md, verified first-hand at c9b5bd2f; counts re-verified first-hand at a26e0570, and reports-pointers.md pointer 1223)
 - **Chain rows show a real address format, a real balance and a real price.** Nothing is mocked. (chat 2026-11-19, owner)
 - **Chain logos come from Trust Wallet assets.** Never invent a logo and never use a grey placeholder box where a real asset belongs. Directory names differ from chain names: BSC is smartchain, Gnosis is xdai, Avalanche C-Chain is avalanchec, Dogecoin is doge. Logos are served as WebP: the same Trust Wallet images resized to 96 px and re-encoded at quality 85 (177,228 bytes total versus 2,187,191 for the PNGs, −92%, measured 2026-12-01); the PNG originals were removed in e146f460, and the 96 px WebP q85 files in src/assets/chains and src/assets/tokens are now canonical; three non-square PNGs were padded to square (DA-185) before removal. Adding a logo: fetch logo.png from the pinned commit, verify the upstream info.json name matches the token, store the PNG plus the 96 px WebP q85 under src/assets/chains/ or src/assets/tokens/, and register it in token-logo.tsx CHAIN_LOGOS or TOKEN_LOGOS. Re-pin the commit only when the repo moves and every logo is re-verified against the new pin. (DESIGN-SYSTEM §7, docs/12-chain-registry-and-assets)
 
@@ -26,7 +26,7 @@ Load this file when adding a chain, provider or key, when touching derivation, d
 ## Payable, history and balance sets
 
 - **30 chains are payable and history-verified.** Payment pages offer the 30 payable chains on mainnet and the 4 devnet chains in devnet (btc, eth, trx, ton). A chain that cannot be checked is excluded with an honest note, never silently listed as payable. (MEMORY.md and CREATE-THIS-SPEC P281, docs/DEVNET-SEND-CRASH-FIX.md:50-54)
-- **Balance support covers 66 chains.** (code-verification.md, Vitest run at c9b5bd2f)
+- **Balance support covers 71 chains.** (code-verification.md, Vitest run at c9b5bd2f; re-verified first-hand at a26e0570)
 - **Watch-only is mainnet-only by owner decision 2026-11-23.** Devnet is not threaded through watch-only. (MEMORY.md)
 - **Five chains are history-blocked.** opBNB, Metis, Fantom, Mode and Hemi, as of 2026-12-04. BSC and Base joined history on 2026-12-04 through keyed sources (BSC through NodeReal MegaNode, Base through the Ankr Advanced API multichain). The pick for the remaining five (an Etherscan API key or another indexer) is open and needs the owner's word. (docs/VALUE-PROPOSITION.md:255)
 
@@ -50,7 +50,7 @@ Load this file when adding a chain, provider or key, when touching derivation, d
 - **CoinGecko keyless 429s happen on the shared-IP limit.** They were observed in live runs. The fallbacks and the No price and Unavailable states handle them. A 429 is a feed limit, not proof that a token has no price. (code-verification.md)
 - **Blockscout rate limits apply on Sepolia.** They are a side finding, not a wallet defect. Do not treat a rate-limited explorer read as a missing chain. The 429 storm was reduced from 6 to 3 requests by the fix-everything-not-fixed programme, not eliminated. (ALIGNMENT_SYNTHESIS, D2-042)
 - **Blockscout licence: calling the public hosts as an API consumer is not a derivative work.** Do not self-host Blockscout or copy its code without reading the Blockscout Software Licence v1.1 first; versions before 22 April 2026 fall outside that licence. (docs/GAP-ANALYSIS.md)
-- **Seven chains are CoinGecko-only.** Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain and XDC. They say so in the UI when they have no fresh quote. The gap is not hidden behind another chain's price. (CREATE-THIS-SPEC P101)
+- **The seven former CoinGecko-only chains now have DefiLlama legs.** Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain and XDC joined the DefiLlama map in the 2026-12-08 price fix (14 entries now, with Monad, ZetaChain, Polygon, Plasma, Stable, Provenance and Pharos), so the CoinGecko-only label no longer describes them. The thin-coverage set is now the 16 chains missing from the CoinLore map: TON, Litecoin, Polygon, Fraxtal, Monad, Velas, Telos, Songbird, Rootstock, PulseChain, XDC, ZetaChain, Plasma, Stable, Pharos and Provenance. They say so in the UI when they have no fresh quote. The gap is not hidden behind another chain's price. (CREATE-THIS-SPEC P101)
 - **Velas gateway RECOVERED.** 200 on 6/6 calls across 2 rounds at main 4dda473e, superseding the earlier outage state (48 upstream connection-refused errors across 10 of 10 cycles, no working keyless RPC). If it fails again, the wallet fails honestly as a named Velas balance failed — never masked as a zero or a generic load error. (fix-everything-not-fixed COMPLETE, main 4dda473e, D2-042)
 
 ## Payment pages and the API key
@@ -66,8 +66,8 @@ Load this file when adding a chain, provider or key, when touching derivation, d
 
 ## The missing-chains gap
 
-- **9 of the top 30 chains by TVL are missing from the registry.** Robinhood Chain ($1.51B), Arc ($795M), Plasma ($455M), Anubis ($426M), Stable ($415M), Sui ($409M), Bittensor ($289M), Provenance ($203M) and Pharos ($167M). Each needs a decision: add it or record why it stays out. This is an open gap, not a closed one. (docs/DEFILLAMA.md:285-310)
-- **Hyperliquid L1 is partial.** The registry has hyperevm, the EVM layer, not the L1 ($3.01B). Record the decision for the L1 with the other nine. (docs/DEFILLAMA.md:285-310)
+- **2 of the top 30 chains by TVL are missing from the registry.** Anubis ($426M) and Bittensor ($289M). The other seven named in the 2026-12-08 gap — Robinhood Chain, Arc, Plasma, Stable, Sui, Provenance and Pharos — are now in the registry and SUPPORTED_CHAINS. Each needs a decision: add it or record why it stays out. This is an open gap, not a closed one. (docs/DEFILLAMA.md:285-310)
+- **Hyperliquid L1 is partial.** The registry has hyperevm, the EVM layer, not the L1 ($3.01B). Record the decision for the L1 with the other two. (docs/DEFILLAMA.md:285-310)
 
 ## Engine, WASM and adopted libraries
 
@@ -90,7 +90,7 @@ Load this file when adding a chain, provider or key, when touching derivation, d
 ## Derivation policy, profiles and capabilities
 
 - **Derivation policy identifier bawa-derivation-policy-v1: account 0, receiving branch 0 only.** BTC m/84'/0'/0'/0/i, ETH m/44'/60'/0'/0/i, TRX m/44'/195'/0'/0/i, TON m/44'/607'/0', BIP-39 passphrase empty by policy. (docs/README-FULL.md:326-330)
-- **57 chains share m/44'/60'/0'/0/0: 56 EVM chains with the same 0x address, plus Injective bech32.** Ronin shares the key with a ronin: prefix. (docs/HOW-IT-WORKS.md:164-170)
+- **63 chains share m/44'/60'/0'/0/0: 61 EVM chains with the same 0x address, plus Injective bech32 and Hyperliquid.** Ronin shares the key with a ronin: prefix. (docs/HOW-IT-WORKS.md:164-170)
 - **Bawa uses the empty BIP-39 passphrase in the CLI tools and the guide model.** Reject any non-empty value there, including a single space. Do not trim, do not silently replace. The web wallet accepts a non-empty BIP-39 passphrase at import (25-word form) — that is the wallet's behaviour, not a violation of the guide-model rule. Only 12, 15, 18, 21 or 24-word mnemonics are valid under BIP-39; Bawa generates 24-word. The passphrase is not the app PIN and not the vault unlock passphrase. (docs/android-wallet/ANDROID-GUIDE.md:1751-1774, docs/01-fundamentals)
 - **Fixed derivation policy: account 0, receiving branch 0 only, never branch 1; indices 0 to 2147483647.** The hardened boundary is exactly 2^31: index 2^31 IS hardened; an off-by-one derives a different subtree. (docs/android-wallet/ANDROID-GUIDE.md:1698-1751, docs/01-fundamentals)
 - **A restored wallet that looks empty is a path check first, not lost funds.** Check the path against the table and the BIP-39 passphrase first. (docs/android-wallet/ANDROID-GUIDE.md:1698-1751)

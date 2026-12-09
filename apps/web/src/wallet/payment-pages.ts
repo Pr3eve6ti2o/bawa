@@ -809,7 +809,7 @@ export function addressForMultiOption(
  * but Trust Wallet Core derives its addresses with the ronin:
  * prefix, so detectAddressFormat reports { kind: 'chain', chain:
  * 'ronin' } instead of 'evm' — and the old evm-only check rejected
- * every all-mode page (Ronin is one of the 26 payable chains), so
+ * every all-mode page (Ronin is one of the 30 payable chains), so
  * creation failed with "Invalid payment address." the moment
  * derivation got fast enough to reach the link builder, and the
  * payer-side parse rejected the link too. The payer side already
