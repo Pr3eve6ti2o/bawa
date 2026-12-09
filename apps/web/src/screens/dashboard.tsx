@@ -64,6 +64,17 @@ function isNeverFetchable(balance: BalanceState | undefined): boolean {
   );
 }
 
+// I-18: join the names of holdings with no market price for the hero
+// note ('No market price is available for TRON, ...'). At most three
+// names print in full; the rest count as 'and N more'.
+function formatNoMarketPriceNames(names: readonly string[]): string {
+  const shown = names.slice(0, 3);
+  const rest = names.length - shown.length;
+  return rest > 0
+    ? shown.join(', ') + ', and ' + rest + ' more'
+    : shown.join(', ');
+}
+
 // Hero-switcher fix (D1): the token fiat for one wallet side — the
 // shared loop behind both whole-side memos below. A token lives on
 // its chain, so one watched wallet's tokens are exactly the tokens
@@ -1071,6 +1082,119 @@ export function DashboardScreen() {
     return names;
   }, [devnetEnabled, balances, watchBalances, watchHeroChains, heroChains, pricesState.entries, tokenList, tokenBalances, watchTokenBalances, tokenPricesState.entries, viewingVaultOnly, selectedWatchAddress, selectedWatchNativeMap, selectedWatchHeroChains, selectedWatchTokenMap, selectedWatchChains]);
 
+  // I-18: the viewed wallet's funded holdings whose price no provider
+  // returns at all. The hero figure stays 'Unavailable' whenever
+  // nothing is priced (the three pinned tests plus the standing
+  // never-$0.00-for-a-funded-wallet rule), but the note underneath
+  // must not blame a transient feed failure when the feed itself
+  // settled fine: a chain or token no provider lists has no market
+  // price to retry for, and 'No fresh prices' tells the owner to
+  // wait for a refresh that will never price it. This memo names
+  // those holdings — and only fires when missing prices are the SOLE
+  // cause: any funded holding with a fresh, expired or errored price,
+  // any failed or still-loading balance, or an unsettled feed vetoes
+  // it, so the transient copy below is never mislabelled. Devnet
+  // never fires it (idle entries are 'unavailable' by construction,
+  // and devnet has its own note). Returns null unless at least one
+  // funded holding is missing-priced.
+  const noMarketPriceNames = useMemo((): string[] | null => {
+    if (devnetEnabled) return null;
+    if (pricesState.status !== 'ready') return null;
+    const names: string[] = [];
+    let veto = false;
+    const scanNative = (
+      map: Partial<Record<string, BalanceState>> | Record<string, BalanceState>,
+      chains: readonly string[],
+      watchOnly: boolean,
+    ) => {
+      for (const chain of chains) {
+        if (veto) return;
+        const balance = (map as Record<string, BalanceState>)[chain];
+        if (balance === undefined || isNeverFetchable(balance)) continue;
+        const suffix = watchOnly ? ' (watch-only)' : '';
+        if (
+          balance.status === 'loading' ||
+          balance.status === 'unavailable' ||
+          balance.status === 'error'
+        ) {
+          veto = true;
+          return;
+        }
+        if (balance.status === 'zero') continue;
+        if (balance.value === undefined) {
+          veto = true;
+          return;
+        }
+        if (balance.value === '0') continue;
+        const entry = pricesState.entries[chain as (typeof heroChains)[number]];
+        if (entry === undefined || entry.status !== 'unavailable') {
+          veto = true;
+          return;
+        }
+        names.push(
+          chainConfig(chain as (typeof heroChains)[number]).displayName + suffix,
+        );
+      }
+    };
+    const scanTokens = (
+      map: Record<string, BalanceState> | undefined,
+      watchOnly: boolean,
+      chains: readonly ChainId[] | null,
+    ) => {
+      for (const token of tokenList) {
+        if (veto) return;
+        if (chains !== null && !chains.includes(token.chain)) continue;
+        const balance = (map ?? {})[tokenKey(token.chain, token.contract)];
+        if (balance === undefined || isNeverFetchable(balance)) continue;
+        const suffix = watchOnly ? ' (watch-only)' : '';
+        if (
+          balance.status === 'loading' ||
+          balance.status === 'unavailable' ||
+          balance.status === 'error'
+        ) {
+          veto = true;
+          return;
+        }
+        if (balance.status === 'zero') continue;
+        if (balance.value === undefined) {
+          veto = true;
+          return;
+        }
+        if (balance.value === '0') continue;
+        // A token price the feed has not settled yet is undecidable,
+        // not missing — the token feed settles separately from the
+        // native feed.
+        if (tokenPricesState.status !== 'ready') {
+          veto = true;
+          return;
+        }
+        const entry =
+          tokenPricesState.entries[tokenKey(token.chain, token.contract)];
+        if (entry === undefined || entry.status !== 'unavailable') {
+          veto = true;
+          return;
+        }
+        names.push(
+          token.name + ' (' + chainConfig(token.chain).displayName + ')' + suffix,
+        );
+      }
+    };
+    if (viewingVaultOnly) {
+      scanNative(balances, heroChains, false);
+      scanTokens(tokenBalances, false, heroChains);
+    } else if (selectedWatchAddress !== undefined) {
+      scanNative(selectedWatchNativeMap, selectedWatchHeroChains, true);
+      scanTokens(selectedWatchTokenMap, true, selectedWatchChains);
+    } else {
+      scanNative(balances, heroChains, false);
+      scanNative(watchBalances ?? {}, watchHeroChains, true);
+      scanTokens(tokenBalances, false, null);
+      scanTokens(watchTokenBalances, true, null);
+    }
+    if (veto || names.length === 0) return null;
+    return names;
+  }, [devnetEnabled, balances, watchBalances, watchHeroChains, heroChains, pricesState, tokenList, tokenBalances, watchTokenBalances, tokenPricesState, viewingVaultOnly, selectedWatchAddress, selectedWatchNativeMap, selectedWatchHeroChains, selectedWatchTokenMap, selectedWatchChains]);
+
   // Hero-switcher fix (D1/D8): the hero settles on the VIEWED
   // wallet's loading state, and the first paint never says
   // "Unavailable" — while nothing has settled yet, nextHero stays
@@ -1839,7 +1963,9 @@ export function DashboardScreen() {
                   ? 'Balances could not be loaded, so the portfolio total is unavailable.'
                   : pricesState.status === 'idle'
                     ? 'No prices loaded yet. Use the reload icon above to refresh prices and see the portfolio total. Balances below are the exact amounts on each network.'
-                    : 'No fresh prices, so the portfolio total is unavailable. Balances below are the exact amounts on each network.'}
+                    : noMarketPriceNames !== null
+                      ? 'No market price is available for ' + formatNoMarketPriceNames(noMarketPriceNames) + ', so the portfolio total is unavailable. Balances below are the exact amounts on each network.'
+                      : 'No fresh prices, so the portfolio total is unavailable. Balances below are the exact amounts on each network.'}
           </p>
         )}
         {hero.priceError !== null && (
