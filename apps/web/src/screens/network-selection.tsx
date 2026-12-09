@@ -867,7 +867,7 @@ function PriceSourcesCard() {
             every chain.
           </li>
           <li>
-            <span className="font-medium">CoinLore</span> — next for 75
+            <span className="font-medium">CoinLore</span> — next for 79
             chains.
           </li>
           <li>
@@ -876,28 +876,30 @@ function PriceSourcesCard() {
           </li>
           <li>
             <span className="font-medium">TonAPI</span> for TON,{' '}
-            <span className="font-medium">Coinbase</span> for Litecoin, Monad
-            and ZetaChain, and{' '}
+            <span className="font-medium">Coinbase</span> for Litecoin, Monad,
+            ZetaChain, Plasma and Pharos, and{' '}
             <span className="font-medium">DexScreener</span> for Polygon —
-            the five of the twelve chains CoinLore cannot cover that still
+            the seven of the sixteen chains CoinLore cannot cover that still
             have a second source.
           </li>
           <li>
             <span className="font-medium">DefiLlama</span> — next for
-            Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain,
-            XDC, Monad, ZetaChain and Polygon, the ten chains CoinLore
-            cannot cover that it prices from its public prices API —
-            the seven no other source covers, plus Monad and ZetaChain,
-            where it is preferred over Coinbase because its quotes
-            track CoinGecko within 0.25% live, plus Polygon, where it
-            backs the DexScreener WPOL leg.
+            Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain, XDC,
+            Stable, Provenance, Monad, ZetaChain, Plasma, Pharos and
+            Polygon, the fourteen chains CoinLore cannot cover that it
+            prices from its public prices API — the nine no other source
+            covers, plus Monad, ZetaChain, Plasma and Pharos, where it is
+            preferred over Coinbase because its quotes track CoinGecko
+            within 0.25% live, plus Polygon, where it backs the
+            DexScreener WPOL leg.
           </li>
         </ol>
         <p className="text-sm text-muted-foreground">
           Every chain now has a second source — DefiLlama prices
-          ten chains CoinLore cannot cover (Fraxtal, Velas, Telos,
-          Songbird, Rootstock, PulseChain, XDC, Monad, ZetaChain,
-          Polygon). Each asset row also names the source that priced it.
+          fourteen chains CoinLore cannot cover (Fraxtal, Velas, Telos,
+          Songbird, Rootstock, PulseChain, XDC, Stable, Provenance,
+          Monad, ZetaChain, Plasma, Pharos, Polygon). Each asset row
+          also names the source that priced it.
         </p>
         <p className="text-sm text-muted-foreground" role="status">
           {liveLine}

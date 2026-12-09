@@ -1011,7 +1011,7 @@ describe('NetworkSelectionScreen — Lane F, FIX-ALL', () => {
       expect(mounted.div.textContent).toContain('Coinbase');
       expect(mounted.div.textContent).toContain('DefiLlama');
       expect(mounted.div.textContent).toContain(
-        'Every chain now has a second source — DefiLlama prices ten chains CoinLore cannot cover (Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain, XDC, Monad, ZetaChain, Polygon).',
+        'Every chain now has a second source — DefiLlama prices fourteen chains CoinLore cannot cover (Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain, XDC, Stable, Provenance, Monad, ZetaChain, Plasma, Pharos, Polygon).',
       );
       // Lane X (Lane D #138): "No prices yet — open Assets."
       expect(mounted.div.textContent).toContain('No prices yet — open Assets.');

@@ -218,7 +218,7 @@ type BackupShareCheck = { ok: true } | { ok: false; reason: string };
 /**
  * Checks a set of pasted shares against THIS vault: rebuilds the key and
  * trial-decrypts the vault envelope with it. Returns ok:true only when
- * the shares genuinely restore this vault. A set from another vault, a
+ * the shares genuinely match this vault. A set from another vault, a
  * corrupted share, or shares mixed across two sets all return ok:false
  * with a plain reason — combine() alone cannot tell those apart from a
  * good set, so the trial decryption is the verdict.
@@ -238,7 +238,7 @@ export async function checkBackupShares(
   if (texts.length < threshold) {
     return {
       ok: false,
-      reason: `Enter at least ${threshold} shares — this set needs ${threshold} to restore the vault.`,
+      reason: `Enter at least ${threshold} shares — a check needs ${threshold}.`,
     };
   }
   let keyBytes: Uint8Array;
@@ -266,7 +266,7 @@ export async function checkBackupShares(
     return {
       ok: false,
       reason:
-        'These shares did not restore this vault. Check that every share is copied in full, that no share is entered twice, and that all shares come from the same set.',
+        'These shares did not match this vault. Check that every share is copied in full, that no share is entered twice, and that all shares come from the same set.',
     };
   }
   return { ok: true };

@@ -598,7 +598,7 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
         <CardHeader>
           <CardTitle>Backup shares</CardTitle>
           <CardDescription>
-            {'Split the vault key into shares. Any ' + scheme.threshold + ' of ' + scheme.total + ' shares restore this vault — no single share can.'}
+            {'Split the vault key into shares. Any ' + scheme.threshold + ' of ' + scheme.total + ' shares can be checked against this vault — no single share can.'}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -628,7 +628,7 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
           <CardDescription>
             {vaultState === 'locked'
               ? 'The vault is locked. Unlock it to create shares — checking shares below works while locked.'
-              : 'Choose how many shares to make and how many are needed to restore the vault.'}
+              : 'Choose how many shares to make and how many a check needs.'}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -662,7 +662,7 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
                         })
                       }
                     />
-                    {/* F3 (polish, I-11): the tail ("any 2 restore the
+                    {/* F3 (polish, I-11): the tail ("any 2 verify the
                         vault") never wraps — it orphaned "vault" alone
                         on line 2 at mobile. The whole label text is one
                         span inside the flex label: bare text runs would
@@ -671,7 +671,7 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
                     <span>
                       {option.label} — make {option.total},{' '}
                       <span className="whitespace-nowrap">
-                        any {option.threshold} restore the vault
+                        any {option.threshold} verify the vault
                       </span>
                     </span>
                   </label>
@@ -754,7 +754,7 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
         <CardHeader>
           <CardTitle>Check shares</CardTitle>
           <CardDescription>
-            Paste shares to check they restore the vault.
+            Paste shares to check they match this vault.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -832,7 +832,7 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
                 }
               >
                 {checkResult.ok
-                  ? 'These shares restore this vault.'
+                  ? 'These shares match this vault.'
                   : checkResult.reason}
               </p>
             )}

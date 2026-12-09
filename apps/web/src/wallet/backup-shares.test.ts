@@ -105,7 +105,7 @@ describe('backup shares', () => {
     ).toEqual({
       ok: false,
       reason:
-        'Enter at least 3 shares — this set needs 3 to restore the vault.',
+        'Enter at least 3 shares — a check needs 3.',
     });
     expect(
       await checkBackupShares(
@@ -199,11 +199,11 @@ describe('backup shares', () => {
     ).toEqual({
       ok: false,
       reason:
-        'These shares did not restore this vault. Check that every share is copied in full, that no share is entered twice, and that all shares come from the same set.',
+        'These shares did not match this vault. Check that every share is copied in full, that no share is entered twice, and that all shares come from the same set.',
     });
   });
 
-  it('shares from another vault do not restore this vault', async () => {
+  it('shares from another vault do not match this vault', async () => {
     await setupVault();
     const key = await exportUnlockedKeyBytes();
     const shares = await createBackupShares(key as Uint8Array, 3, 2);
@@ -218,16 +218,16 @@ describe('backup shares', () => {
     ).toEqual({
       ok: false,
       reason:
-        'These shares did not restore this vault. Check that every share is copied in full, that no share is entered twice, and that all shares come from the same set.',
+        'These shares did not match this vault. Check that every share is copied in full, that no share is entered twice, and that all shares come from the same set.',
     });
   });
 
-  it('shares mixed across two sets of the same vault do not restore it', async () => {
+  it('shares mixed across two sets of the same vault do not match it', async () => {
     await setupVault();
     const key = await exportUnlockedKeyBytes();
     const firstSet = await createBackupShares(key as Uint8Array, 3, 2);
     const secondSet = await createBackupShares(key as Uint8Array, 3, 2);
-    // Each set alone restores; a mix of the two does not.
+    // Each set alone matches; a mix of the two does not.
     expect(
       await checkBackupShares(
         [firstSet[0] as string, firstSet[1] as string],
@@ -242,7 +242,7 @@ describe('backup shares', () => {
     ).toEqual({
       ok: false,
       reason:
-        'These shares did not restore this vault. Check that every share is copied in full, that no share is entered twice, and that all shares come from the same set.',
+        'These shares did not match this vault. Check that every share is copied in full, that no share is entered twice, and that all shares come from the same set.',
     });
   });
 
