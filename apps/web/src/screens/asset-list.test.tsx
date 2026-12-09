@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router';
 import { AssetListScreen } from './asset-list';
 import { useWallet } from '../state/wallet-context';
 import { availableFor, chainConfig } from '../wallet/chains';
+import { resetPriceMountFreshnessForTests } from '../wallet/prices';
 import type { ChainId } from '../engine/boundary';
 import type { BalanceState } from '../state/wallet-context';
 
@@ -180,6 +181,12 @@ async function waitForText(mounted: { div: HTMLDivElement }, text: string): Prom
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // Mount-fetch freshness guard (fix-everything-remaining, Lane B,
+  // item 5): the price-feed module remembers a recent fetch, so each
+  // test — a fresh session with its own fetch stub — resets it, or
+  // mounts after the first fetch would start 'ready' with empty
+  // entries and never fetch.
+  resetPriceMountFreshnessForTests();
   // The price hook loads cached prices from localStorage; clear it so
   // each test starts from idle entries and its own stubbed fetch.
   window.localStorage.clear();

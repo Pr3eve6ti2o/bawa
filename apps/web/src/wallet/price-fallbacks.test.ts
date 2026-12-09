@@ -17,6 +17,7 @@ import {
   fetchCoinLorePrices,
   fetchCoinbaseChartHistory,
   fetchCoinbasePrice,
+  fetchCoinbasePrices,
   fetchDefiLlamaPrices,
   fetchDexScreenerNativePrices,
   parseBitstampCandles,
@@ -668,6 +669,45 @@ describe('fetchCoinbasePrice', () => {
     const entry = await fetchCoinbasePrice(fetchFn, 'eth', NOW_MS);
     expect(entry).toEqual({ status: 'unavailable', reason: 'missing' });
     expect(fetchFn).not.toHaveBeenCalled();
+  });
+});
+
+describe('fetchCoinbasePrices', () => {
+  it('fetches each distinct product once for chains that share it', async () => {
+    // Fix-everything-remaining, Lane B, item 5: ~15 chains share
+    // ETH-USD, so a per-chain fan-out fired the hottest ticker 15x
+    // per price fetch. The batch dedupes by product (like the
+    // cross-check leg already does) — one ETH-USD call for three
+    // ETH chains, one MON-USD call, and no call for a chain with no
+    // product.
+    const { fetchFn, calls } = stubFetch([
+      { match: 'api.exchange.coinbase.com', body: { price: '1774.93' } },
+    ]);
+    const entries = await fetchCoinbasePrices(
+      fetchFn,
+      ['zksync', 'zora', 'mode', 'monad', 'eth'],
+      NOW_MS,
+    );
+    expect(calls).toHaveLength(2);
+    expect(calls).toContain('https://api.exchange.coinbase.com/products/ETH-USD/ticker');
+    expect(calls).toContain('https://api.exchange.coinbase.com/products/MON-USD/ticker');
+    for (const chain of ['zksync', 'zora', 'mode', 'monad'] as const) {
+      expect(entries[chain]?.status).toBe('fresh');
+      if (entries[chain]?.status === 'fresh') {
+        expect(Number(entries[chain].quote.usdPrice)).toBeCloseTo(1774.93, 2);
+      }
+    }
+    expect(entries.eth).toEqual({ status: 'unavailable', reason: 'missing' });
+  });
+
+  it('yields the error entry for every chain sharing a failed product', async () => {
+    const { fetchFn, calls } = stubFetch([
+      { match: 'api.exchange.coinbase.com', status: 429, body: {} },
+    ]);
+    const entries = await fetchCoinbasePrices(fetchFn, ['zksync', 'zora'], NOW_MS);
+    expect(calls).toHaveLength(1);
+    expect(entries.zksync?.status).toBe('error');
+    expect(entries.zora?.status).toBe('error');
   });
 });
 

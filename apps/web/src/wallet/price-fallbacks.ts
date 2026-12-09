@@ -868,6 +868,17 @@ export async function fetchDexScreenerNativePrices(
 }
 
 /**
+ * One fetch of a Coinbase product ticker, shared by the chains that map
+ * to it (see fetchCoinbasePrices: ~15 chains share ETH-USD).
+ */
+async function fetchCoinbaseProductTicker(fetchFn: FetchFn, productId: string) {
+  return fetchJson(
+    fetchFn,
+    `${COINBASE_BASE_URL}/products/${productId}/ticker`,
+  );
+}
+
+/**
  * Coinbase Exchange ticker for one chain's product (Lane B V4: the
  * LTC-only fetch generalised — every chain in COINBASE_PRODUCT_IDS
  * gets its own product ticker, parsed by the already-generic
@@ -884,18 +895,22 @@ export async function fetchCoinbasePrice(
   if (productId === undefined) {
     return { status: 'unavailable', reason: 'missing' };
   }
-  const result = await fetchJson(
-    fetchFn,
-    `${COINBASE_BASE_URL}/products/${productId}/ticker`,
-  );
+  const result = await fetchCoinbaseProductTicker(fetchFn, productId);
   if (result.status === 'error') {
     return { ...result.entries };
   }
   return parseCoinbaseResponse(result.payload, chain, resolvedNowMs);
 }
 
-/** One Coinbase ticker per chain, concurrently — same shape as the
- * DexScreener leg (a map back, so the caller takes fresh entries). */
+/**
+ * One Coinbase ticker per distinct product, concurrently — same shape
+ * as the DexScreener leg (a map back, so the caller takes fresh
+ * entries), but deduped by product: ~15 chains share ETH-USD, so the
+ * old per-chain fan-out fired the hottest ticker 15x per price fetch
+ * (the cross-check leg already dedupes this way; the price leg did
+ * not). Chains sharing a product share the quote, each parsed for its
+ * own chain. A failed ticker yields the error entry for all its chains.
+ */
 export async function fetchCoinbasePrices(
   fetchFn: FetchFn,
   chains: readonly ChainId[],
@@ -903,9 +918,26 @@ export async function fetchCoinbasePrices(
 ): Promise<Partial<Record<ChainId, PriceEntry>>> {
   const resolvedNowMs = nowMs ?? Date.now();
   const merged: Partial<Record<ChainId, PriceEntry>> = {};
+  const byProduct = new Map<string, ChainId[]>();
+  for (const chain of chains) {
+    const productId = COINBASE_PRODUCT_IDS[chain];
+    if (productId === undefined) {
+      merged[chain] = { status: 'unavailable', reason: 'missing' };
+      continue;
+    }
+    const group = byProduct.get(productId);
+    if (group !== undefined) group.push(chain);
+    else byProduct.set(productId, [chain]);
+  }
   await Promise.all(
-    chains.map(async (chain) => {
-      merged[chain] = await fetchCoinbasePrice(fetchFn, chain, resolvedNowMs);
+    [...byProduct.entries()].map(async ([productId, productChains]) => {
+      const result = await fetchCoinbaseProductTicker(fetchFn, productId);
+      for (const chain of productChains) {
+        merged[chain] =
+          result.status === 'error'
+            ? { ...result.entries }
+            : parseCoinbaseResponse(result.payload, chain, resolvedNowMs);
+      }
     }),
   );
   return merged;

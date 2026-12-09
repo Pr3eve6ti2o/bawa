@@ -1483,6 +1483,50 @@ type PriceRefreshState<E extends Record<string, PriceEntry>> = {
  * state update and no cache write can follow an unmount in either
  * version.
  */
+
+/**
+ * Mount-fetch freshness (fix-everything-remaining, Lane B, item 5):
+ * the price feed had no mount guard — every screen mount re-fired the
+ * full CoinGecko + fallback fetch (including ~34 Coinbase tickers)
+ * even seconds after the previous mount, so a failing leg was retried
+ * once per mount instead of once per interval (probe1: 76x 429 from
+ * Coinbase across three mounts minutes apart). Balances already have
+ * this guard (BALANCE_REFRESH_FRESHNESS_MS, 15 s); prices get the same
+ * shape at the 60 s refresh interval, keyed by the feed (the native
+ * feed's constant key, the token feed's request key — a changed token
+ * list still fetches immediately). A mount inside the window starts
+ * 'ready' on the cached entries instead of 'idle', so the mount
+ * auto-fetch skips; the 60 s interval and manual refresh still run.
+ * The stamp is set only when a fetch settles with entries — a total
+ * failure (throw) leaves the next mount free to retry.
+ */
+const PRICE_MOUNT_FETCH_FRESH_MS = 60_000;
+const lastPriceFetchCompletedAtMs = new Map<string, number>();
+
+function priceFetchCompletedRecently(key: string, nowMs: number): boolean {
+  const at = lastPriceFetchCompletedAtMs.get(key);
+  return at !== undefined && nowMs - at < PRICE_MOUNT_FETCH_FRESH_MS;
+}
+
+function notePriceFetchCompleted(key: string, nowMs: number): void {
+  for (const [storedKey, at] of lastPriceFetchCompletedAtMs) {
+    if (nowMs - at >= PRICE_MOUNT_FETCH_FRESH_MS) {
+      lastPriceFetchCompletedAtMs.delete(storedKey);
+    }
+  }
+  lastPriceFetchCompletedAtMs.set(key, nowMs);
+}
+
+/**
+ * Test-only: clears the mount-fetch freshness stamps. Vitest module
+ * state persists across tests in a file (and the price tests freeze
+ * Date.now), so a fetch in one test would otherwise make every later
+ * mount in the file start 'ready' instead of 'idle'.
+ */
+export function resetPriceMountFreshnessForTests(): void {
+  lastPriceFetchCompletedAtMs.clear();
+}
+
 export function usePriceRefresh<E extends Record<string, PriceEntry>>(args: {
   initialEntries: () => E;
   networkEntries: () => E;
@@ -1493,11 +1537,22 @@ export function usePriceRefresh<E extends Record<string, PriceEntry>>(args: {
 }): { state: PriceRefreshState<E>; refresh: () => void } {
   const implRef = useRef(args);
   implRef.current = args;
-  const [state, setState] = useState<PriceRefreshState<E>>(() => ({
-    status: 'idle',
-    entries: implRef.current.initialEntries(),
-    lastFetchedAtMs: null,
-  }));
+  const [state, setState] = useState<PriceRefreshState<E>>(() => {
+    const entries = implRef.current.initialEntries();
+    const key = implRef.current.refreshKey ?? 'native';
+    const nowMs = Date.now();
+    // Mount-fetch freshness guard (see above): a fetch for this feed
+    // completed inside the window, so this mount starts settled on the
+    // cached entries instead of re-firing the whole feed.
+    if (priceFetchCompletedRecently(key, nowMs)) {
+      return {
+        status: 'ready',
+        entries,
+        lastFetchedAtMs: lastPriceFetchCompletedAtMs.get(key) ?? null,
+      };
+    }
+    return { status: 'idle', entries, lastFetchedAtMs: null };
+  });
 
   const inFlight = useRef(false);
   const mounted = useRef(true);
@@ -1555,6 +1610,9 @@ export function usePriceRefresh<E extends Record<string, PriceEntry>>(args: {
             entries: mergePreservingFreshEntries(entries, previous.entries),
             lastFetchedAtMs: Date.now(),
           }));
+          // Mount-fetch freshness guard (see above): this fetch settled,
+          // so a mount of the same feed inside the window skips its own.
+          notePriceFetchCompleted(impl.refreshKey ?? 'native', Date.now());
 
           if (values.some((entry) => entry.status === 'fresh')) {
             try {
