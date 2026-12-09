@@ -290,22 +290,27 @@ function AppLayout() {
     }
   }, [vaultState, pathname, navigate]);
   // Focused flows hide the navigation chrome (Safe PageLayout pattern):
-  // the create-wallet flow, the send flow, and the lock screen. Backup
-  // is NOT one (F3, polish S4 I-06): it is a settings screen, and
-  // hiding the chrome there stranded the user with only a "Back to
-  // wallet" link at the bottom of a long page. Leaving mid-reveal is
-  // safe — the words live in panel state and are dropped on unmount.
+  // the create-wallet flow and the lock screen. Backup is NOT one
+  // (F3, polish S4 I-06): it is a settings screen, and hiding the
+  // chrome there stranded the user with only a "Back to wallet" link
+  // at the bottom of a long page. Leaving mid-reveal is safe — the
+  // words live in panel state and are dropped on unmount.
   // /lock IS one (F3, polish S4 I-30): a lock screen with live
   // sidebar/bottom nav lets the user walk straight back into the
-  // wallet, so the gate is decorative. Send review is a state inside
-  // /send rather than its own route, so the whole /send flow hides
-  // the nav; the review step sits inside it. The desktop header
-  // stays: it carries the account context and the Mainnet pill, not
+  // wallet, so the gate is decorative.
+  // /send is NOT one (B1 fix, 2026-12-10): it used to hide the nav
+  // because the review step sits inside /send rather than its own
+  // route, but that left Send shell-less in every wallet state — no
+  // sidebar at desktop, no bottom nav on mobile, only "Back to Home"
+  // to navigate away — while Swap, its sibling Money section, keeps
+  // the full shell in the same states. Send keeps the shell like
+  // Swap now; leaving mid-send is safe (form state drops on
+  // unmount, like Backup mid-reveal). The desktop header stays: it
+  // carries the account context and the Mainnet pill, not
   // navigation — except on /lock, where the account link is also
   // de-linked below (it would be the same bypass through the header).
   const isFocusedFlow =
     pathname === '/create-wallet' ||
-    pathname === '/send' ||
     pathname === '/lock';
   // Receive-fit (Lane F, 2026-12-07): the Receive details step must
   // fit one viewport at 390/412 — the shared chrome below the
@@ -326,8 +331,10 @@ function AppLayout() {
   // Receive it still scrolls (Refuel / What happens next below the
   // form), and at max scroll the last content must still clear the
   // fixed nav (Lane C gap 7) — Receive drops to pb-6 only because
-  // it has no scroll left to clear. /send is a focused flow on pb-0
-  // already. Desktop and every other route are untouched.
+  // it has no scroll left to clear. /send keeps pb-24 too since the
+  // B1 fix (2026-12-10): it is no longer a focused flow on pb-0,
+  // it keeps the nav like /swap. Desktop and every other route are
+  // untouched.
   const isReceiveRoute = pathname === '/receive';
   // Deep Audit 5 (Lane F1, E-N9/E-N10): the short pages get the same
   // Receive-scoped chrome treatment — footer hidden below desktop,
@@ -340,8 +347,9 @@ function AppLayout() {
   // Deep Audit 5 (Lane F2): the same footer-hiding extends to /swap
   // and /send, where the footer is the same 125 px of the chrome tax
   // pushing Get quote / Review below the fold. /swap keeps pb-24 and
-  // /send is a focused flow on pb-0 already, so the padding half does
-  // NOT extend — only the footer-hiding and nav-fix halves do.
+  // /send keeps pb-24 too since the B1 fix (2026-12-10), so the
+  // padding half does NOT extend — only the footer-hiding and
+  // nav-fix halves do.
   const isShortPageRoute =
     pathname === '/welcome' ||
     pathname === '/address-book' ||
@@ -511,9 +519,12 @@ function AppLayout() {
               /track — scrolled under the nav and was half-untappable.
               pb-24 leaves ~30px clear at max scroll. Desktop is
               unchanged: the nav is desktop:hidden and desktop:py-6 still applies.
-              Focused flows (/send, /create-wallet, /lock) hide the bottom nav,
-              so they take pb-0 instead: with pb-24 the /send chain step
-              scrolled 92px into empty space (deep audit, Lane A). */}
+              Focused flows (/create-wallet, /lock) hide the bottom nav,
+              so they take pb-0 instead. /send used to be one of them:
+              with pb-24 the /send chain step scrolled 92px into empty
+              space (deep audit, Lane A) — but the B1 fix (2026-12-10)
+              restores the nav on /send, so it takes pb-24 like /swap
+              and the last content clears the nav at max scroll. */}
           {/* Wide-window content cap: the column steps 1024px -> 1152px
               at xl -> 1440px at 2xl, so on a 1919px viewport it uses the
               window instead of freezing at 1152px. 1440px reuses the old

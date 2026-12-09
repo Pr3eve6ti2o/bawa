@@ -73,13 +73,13 @@ describe('app nav — focused flows and sidebar collapse (Lane A)', () => {
     }
   });
 
-  it.skipIf(!templateAllowsFeature('send'))('hides the sidebar and bottom nav during the send flow (review sits inside /send)', async () => {
+  it.skipIf(!templateAllowsFeature('send'))('keeps the sidebar and bottom nav on the send screen, like swap (B1 fix)', async () => {
     const mounted = await mountApp('/send', 'No wallet yet');
     try {
-      expect(mounted.div.querySelector('aside')).toBeNull();
+      expect(mounted.div.querySelector('aside')).not.toBeNull();
       expect(
         mounted.div.querySelector('nav[aria-label="Main navigation"]'),
-      ).toBeNull();
+      ).not.toBeNull();
     } finally {
       await mounted.cleanup();
     }
