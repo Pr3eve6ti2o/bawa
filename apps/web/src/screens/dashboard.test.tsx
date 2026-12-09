@@ -1538,6 +1538,131 @@ describe('dashboard screen', () => {
     }
   });
 
+  it('names the asset when the hero is Unavailable because no market price exists (I-18)', async () => {
+    // I-18: a funded holding no provider prices must not be blamed
+    // on a transient feed failure — the feed settled fine, TRON
+    // simply has no market price, so the hero says so instead of
+    // 'No fresh prices'. The figure itself stays 'Unavailable': a
+    // funded wallet is never $0.00.
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'zero', value: '0' },
+        trx: { status: 'available', value: '100000000' },
+        ton: { status: 'zero', value: '0' },
+      }),
+    );
+    stubPriceFetch({
+      ok: true,
+      status: 200,
+      json: async () => {
+        const payload = freshPayload();
+        delete payload.tron;
+        return payload;
+      },
+    });
+    const mounted = await mountScreen();
+    try {
+      await clickRefreshPrices(mounted);
+      const start = Date.now();
+      while (
+        Date.now() - start < 5000 &&
+        !(mounted.div.textContent ?? '').includes(
+          'No market price is available for TRON',
+        )
+      ) {
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        });
+      }
+      expect(heroAmount(mounted)).toBe('Unavailable');
+      expect(mounted.div.textContent).toContain(
+        'No market price is available for TRON',
+      );
+      expect(mounted.div.textContent).not.toContain('No fresh prices');
+      expect(mounted.div.textContent).toContain('Price unavailable');
+    } finally {
+      vi.unstubAllGlobals();
+      await mounted.cleanup();
+    }
+  });
+
+  it('keeps the No fresh prices copy when a funded holding is expired (I-18 boundary)', async () => {
+    // I-18 boundary: the missing-price note must never mislabel a
+    // transient failure — an expired price keeps 'No fresh prices'.
+    setWallet(
+      balancesFor({
+        btc: { status: 'available', value: '100000000' },
+        eth: { status: 'zero', value: '0' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+    );
+    stubPriceFetch({
+      ok: true,
+      status: 200,
+      json: async () => freshPayload(11 * 60),
+    });
+    const mounted = await mountScreen();
+    try {
+      await clickRefreshPrices(mounted);
+      expect(heroAmount(mounted)).toBe('Unavailable');
+      expect(mounted.div.textContent).toContain('No fresh prices');
+      expect(mounted.div.textContent).not.toContain(
+        'No market price is available',
+      );
+    } finally {
+      vi.unstubAllGlobals();
+      await mounted.cleanup();
+    }
+  });
+
+  it('names the token when the hero is Unavailable because no market price exists for it (I-18)', async () => {
+    // I-18, token side: 25 USDC with no price from any provider (the
+    // stub payload carries no usd-coin quote) and zero natives — the
+    // hero stays 'Unavailable' and names the token instead of
+    // blaming the feed.
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'zero', value: '0' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+      {
+        tokenBalances: {
+          'eth:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': {
+            status: 'available',
+            value: '25000000',
+          },
+        },
+      },
+    );
+    const mounted = await mountScreen();
+    try {
+      await clickRefreshPrices(mounted);
+      const start = Date.now();
+      while (
+        Date.now() - start < 5000 &&
+        !(mounted.div.textContent ?? '').includes(
+          'No market price is available for USD Coin (Ethereum)',
+        )
+      ) {
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        });
+      }
+      expect(heroAmount(mounted)).toBe('Unavailable');
+      expect(mounted.div.textContent).toContain(
+        'No market price is available for USD Coin (Ethereum)',
+      );
+      expect(mounted.div.textContent).not.toContain('No fresh prices');
+    } finally {
+      vi.unstubAllGlobals();
+      await mounted.cleanup();
+    }
+  });
+
   it('loads the portfolio total on mount without clicking', async () => {
     window.localStorage.clear();
     // Deep Audit 2 (A UG-3): clear() also wipes the hide-zero pin the suite sets — re-pin it off so these tests keep the old default-off behaviour they were written against.
