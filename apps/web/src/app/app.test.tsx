@@ -229,17 +229,22 @@ describe.sequential('App', () => {
     });
   });
 
-  it('focused flows take no bottom-nav clearance: /send main has pb-0, not pb-24', async () => {
-    // Deep audit, Lane A: /send hides the sticky bottom nav
-    // (isFocusedFlow), so the unconditional pb-24 left 92px of dead
-    // scroll below the chain step (scrollH 936 at 390x844, content
-    // ending at 840) — the "zero scroll" claim failed on empty space.
-    // Nav screens keep pb-24 (previous test); focused flows take pb-0.
+  it('send keeps navigation chrome: it is a Money section, not a focused flow', async () => {
+    // B1 fix (2026-12-10): /send used to hide the sidebar and bottom
+    // nav (isFocusedFlow) because the review step sits inside /send,
+    // leaving it shell-less in every wallet state while Swap kept the
+    // full shell. Send keeps the shell like Swap now: sidebar +
+    // bottom nav present, pb-24 clearance so the last content clears
+    // the nav at max scroll.
     await withRenderedApp('/send', (div) => {
+      expect(
+        div.querySelector('nav[aria-label="Main navigation"]'),
+      ).not.toBeNull();
+      expect(div.querySelector('aside')).not.toBeNull();
       const main = div.querySelector('main');
       expect(main).not.toBeNull();
-      // DA-151: the clearance contract as data, not the pb-0 class.
-      expect(main?.getAttribute('data-clearance')).toBe('none');
+      // DA-151: the clearance contract as data, not the pb-24 class.
+      expect(main?.getAttribute('data-clearance')).toBe('nav');
     });
   });
 

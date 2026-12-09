@@ -2680,9 +2680,10 @@ export function SendScreen() {
               Unlock your wallet
             </Link>
           </div>
-          {/* Detail+proportion programme: the focused flow hides the
-              sidebar and bottom nav, so the gate needs its own way
-              back — same back link as the watch-only gate below. */}
+          {/* B1 fix (2026-12-10): /send keeps the shell now, so the
+              gate is no longer a dead end — but the back link stays
+              as the in-flow way back, same as the watch-only gate
+              below. */}
           <p className="text-sm leading-5">
             <Link
               to="/"
@@ -2717,11 +2718,12 @@ export function SendScreen() {
             </Button>
           </div>
           {/* Detail+proportion programme: the gate was a dead end
-              inside the focused flow — no sidebar, no bottom nav,
+              when /send hid the nav — no sidebar, no bottom nav,
               only the header account link or browser back out. A back
               link gives the way out in-flow, and the card names what
               a watch-only wallet CAN do, so the page is not three
-              elements over a ~600 px void. */}
+              elements over a ~600 px void. (B1 fix, 2026-12-10: the
+              nav is back on /send; the back link stays.) */}
           <p className="text-sm leading-5">
             <Link
               to="/"
@@ -2766,9 +2768,11 @@ export function SendScreen() {
             <Link to="/import-wallet">Import a wallet</Link>
           </Button>
         </div>
-        {/* Detail+proportion programme: the focused flow hides the
-            sidebar and bottom nav, so the gate needs its own way
-            back — same back link as the watch-only gate above. */}
+        {/* Detail+proportion programme: the gate used to be a dead
+            end when /send hid the nav, so it needs its own way back
+            — same back link as the watch-only gate above. (B1 fix,
+            2026-12-10: the nav is back on /send; the back link
+            stays.) */}
         <p className="text-sm leading-5">
           <Link
             to="/"
