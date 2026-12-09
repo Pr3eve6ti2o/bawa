@@ -718,7 +718,7 @@ const DEFILLAMA_CHAINS = [
 ] as const;
 
 describe('DEFILLAMA_NATIVE_IDS', () => {
-    it('maps exactly the thirteen DefiLlama chains — and nothing else', () => {
+    it('maps exactly the fourteen DefiLlama chains — and nothing else', () => {
     expect(DEFILLAMA_NATIVE_IDS).toEqual({
       fraxtal: 'frax-ether',
       velas: 'velas',
@@ -733,12 +733,13 @@ describe('DEFILLAMA_NATIVE_IDS', () => {
       plasma: 'plasma',
       stable: 'usdt0',
       provenance: 'hash-2',
+      pharos: 'pharos-network',
     });
     // Rootstock prices as bitcoin: RBTC is BTC locked 1:1 in the
     // Rootstock bridge, the same shape as ETH-native chains pricing
     // as ETH. A new chain here must be verified live first, never
     // added on a guess.
-    expect(Object.keys(DEFILLAMA_NATIVE_IDS)).toHaveLength(13);
+    expect(Object.keys(DEFILLAMA_NATIVE_IDS)).toHaveLength(14);
   });
 });
 

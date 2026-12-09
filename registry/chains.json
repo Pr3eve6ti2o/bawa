@@ -4127,10 +4127,11 @@
       ],
       "explorerUrl": "https://www.pharosscan.xyz",
       "explorerTxUrlPattern": "https://www.pharosscan.xyz/tx/{hash}",
-      "coingeckoId": "pharos",
+      "coingeckoId": "pharos-network",
       "priceSources": [
         "CoinGecko",
-        "Coinbase"
+        "Coinbase",
+        "DefiLlama"
       ],
       "priceFallbackIds": {
         "coinloreId": null,

@@ -2050,7 +2050,7 @@ export const EXPANDED_CHAINS: ExpandedChainFacts[] = [
     explorerTxUrlPattern: "https://www.pharosscan.xyz/tx/{hash}",
     explorerTxLive: false,
     priceSources: {
-      coingeckoId: "pharos",
+      coingeckoId: "pharos-network",
       coinloreId: null,
       coinbaseProduct: "PROS-USD",
       dexScreenerChainId: null,
@@ -2058,7 +2058,7 @@ export const EXPANDED_CHAINS: ExpandedChainFacts[] = [
     iconPath: "defillama/icons/chains/rsz_pharos.jpg",
     iconUrl: "https://icons.llamao.fi/icons/chains/rsz_pharos.jpg",
     sources: ["chainlist", "official-rpc"],
-    notes: "No Trust Wallet Core coin, so the ethereum coin carries the key. Three live keyless RPCs probed 2026-12-09; the first two agree on chain id and zero-address balance. DefiLlama does NOT cover coingecko:pharos (absent from /prices/current, probed 2026-12-09), so the second price source is Coinbase PROS-USD. Explorer base verified 200; tx pattern not live-clicked.",
+    notes: "No Trust Wallet Core coin, so the ethereum coin carries the key. Three live keyless RPCs probed 2026-12-09; the first two agree on chain id and zero-address balance. DefiLlama covers coingecko:pharos-network live (PROS $0.608502, confidence 0.999, probed 2026-12-09 by Lane B, fix-deep-audit) - the dead id 'pharos' was absent from /prices/current, which is why the first probe found no DefiLlama leg; the id is corrected to 'pharos-network' (D1), so the price sources are now CoinGecko, Coinbase PROS-USD and DefiLlama. Explorer base verified 200; tx pattern not live-clicked.",
   },
   {
     key: "sui",

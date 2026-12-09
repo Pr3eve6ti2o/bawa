@@ -398,15 +398,15 @@ const COINBASE_PRODUCT_IDS: Partial<Record<ChainId, string>> = {
  * second where it has the chain (79 chains); DexScreener third where a
  * wrapped contract is verified (13 chains); TonAPI for TON, Coinbase
  * where it has the chain (52 chains), and DexScreener for Polygon —
- * the chains CoinLore cannot cover; DefiLlama for the thirteen chains
+ * the chains CoinLore cannot cover; DefiLlama for the fourteen chains
  * no other leg covers alone (Fraxtal, Velas, Telos, Songbird,
  * Rootstock, PulseChain, XDC — price-fix, 2026-12-08 — plus Monad
  * and ZetaChain, token-feed follow-up, 2026-12-08 — plus Polygon,
  * fix-feeds, 2026-12-08 — plus Plasma, Stable and Provenance, Lane E
- * redo2, 2026-12-09). The merge
- * prefers DefiLlama over Coinbase where both cover a chain (Monad
- * and ZetaChain only — no other DefiLlama chain has a Coinbase
- * product), because DefiLlama tracked CoinGecko within 0.25% live
+ * redo2, 2026-12-09 — plus Pharos, Lane B fix-deep-audit, 2026-12-09).
+ * The merge prefers DefiLlama over Coinbase where both cover a chain
+ * (Monad, ZetaChain, Plasma and Pharos — the chains with both legs),
+ * because DefiLlama tracked CoinGecko within 0.25% live
  * 2026-12-08 while the Coinbase ZETA-USD last-trade ticker lagged
  * ~10% during that day's move; see applyPriceFallbacks. For Polygon
  * the DexScreener WPOL leg still merges first and DefiLlama only
@@ -691,6 +691,12 @@ export const DEFILLAMA_BASE_URL = 'https://coins.llama.fi';
  * 2026-12-08). The merge keeps the DexScreener WPOL quote when it
  * answers and DefiLlama only fills a load the WPOL leg left
  * unpriced (see applyPriceFallbacks).
+ *
+ * Lane B (fix-deep-audit, 2026-12-09): Pharos joins the map. Its
+ * CoinGecko id was the dead 'pharos' (last quote 2024-02-16), so
+ * DefiLlama had no coingecko:pharos entry; with the id corrected
+ * to 'pharos-network', DefiLlama answers coingecko:pharos-network
+ * live (PROS $0.608502, confidence 0.999, probed 2026-12-09).
  */
 export const DEFILLAMA_NATIVE_IDS: Partial<Record<ChainId, string>> = {
   fraxtal: 'frax-ether',
@@ -706,6 +712,13 @@ export const DEFILLAMA_NATIVE_IDS: Partial<Record<ChainId, string>> = {
   plasma: 'plasma',
   stable: 'usdt0',
   provenance: 'hash-2',
+  // Lane B (fix-deep-audit, 2026-12-09): Pharos joins the map now
+  // that its CoinGecko id is corrected to 'pharos-network' (D1) -
+  // DefiLlama covers coingecko:pharos-network live ($0.608502,
+  // confidence 0.999, probed 2026-12-09); the dead id 'pharos'
+  // was absent from /prices/current, which is why Pharos had no
+  // DefiLlama leg before. Third leg after Coinbase, like Plasma.
+  pharos: 'pharos-network',
 };
 
 /** Minimum DefiLlama confidence for a price to be trusted. */
@@ -1292,11 +1305,12 @@ export async function fetchBitstampChartHistory(
  * then — in parallel, since they touch disjoint chain sets —
  * the Coinbase cross-check of the CoinLore quotes, DexScreener per
  * wrapped native, TonAPI for TON, Coinbase for every chain with a
- * Coinbase product, and DefiLlama for the ten chains in its map
- * (the nine no other leg covers alone, plus Polygon — fix-feeds,
- * 2026-12-08). The merge applies DefiLlama BEFORE Coinbase
- * (token-feed follow-up, 2026-12-08): the only chains with both
- * DefiLlama and Coinbase legs are Monad and ZetaChain, and DefiLlama
+ * Coinbase product, and DefiLlama for the fourteen chains in its map
+ * (the nine no other leg covers alone, plus Polygon, Monad,
+ * ZetaChain, Plasma and Pharos). The merge applies DefiLlama BEFORE
+ * Coinbase (token-feed follow-up, 2026-12-08): the chains with both
+ * DefiLlama and Coinbase legs are Monad, ZetaChain, Plasma and
+ * Pharos, and DefiLlama
  * tracked CoinGecko within 0.25% live 2026-12-08 while the Coinbase ZETA-USD
  * last-trade ticker lagged ~10% during that day's move — so a
  * fresh DefiLlama quote wins the row and a fresh Coinbase quote
@@ -1475,8 +1489,9 @@ export async function applyPriceFallbacks(
     ]);
 
   // Merge in the old order, except DefiLlama merges before Coinbase
-  // (token-feed follow-up, 2026-12-08): the only chains with both
-  // DefiLlama and Coinbase legs are Monad and ZetaChain, and
+  // (token-feed follow-up, 2026-12-08): the chains with both
+  // DefiLlama and Coinbase legs are Monad, ZetaChain, Plasma and
+  // Pharos, and
   // DefiLlama tracked CoinGecko within 0.25% live while the Coinbase
   // ZETA-USD ticker lagged ~10% — a fresh DefiLlama quote wins those
   // rows and Coinbase only fills a chain DefiLlama did not price.

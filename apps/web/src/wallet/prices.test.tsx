@@ -110,12 +110,15 @@ function freshPayload(ageMs = 30_000): Record<string, { usd: number; last_update
     starknet: { usd: 0.03029977, last_updated_at: secondsBefore(ageMs) },
     // Lane E (redo2, 2026-12-09): live CoinGecko prices probed
     // 2026-12-09 (plasma $0.02406414, usdt0 $0.999513,
-    // pharos $0.00044469, sui $0.585324, hash-2 $0.00557733).
+    // sui $0.585324, hash-2 $0.00557733). Pharos was quoted here
+    // as $0.00044469 for the dead id 'pharos' (last quote
+    // 2024-02-16); corrected by Lane B (fix-deep-audit,
+    // 2026-12-09) to 'pharos-network', probed live at $0.608291.
     // Robinhood prices as ethereum and Arc as usd-coin (already listed);
     // Hyperliquid L1 prices as hyperliquid (already listed).
     plasma: { usd: 0.02406414, last_updated_at: secondsBefore(ageMs) },
     usdt0: { usd: 0.999513, last_updated_at: secondsBefore(ageMs) },
-    pharos: { usd: 0.00044469, last_updated_at: secondsBefore(ageMs) },
+    'pharos-network': { usd: 0.608291, last_updated_at: secondsBefore(ageMs) },
     sui: { usd: 0.585324, last_updated_at: secondsBefore(ageMs) },
     'hash-2': { usd: 0.00557733, last_updated_at: secondsBefore(ageMs) },
   };
@@ -692,7 +695,7 @@ describe('fetchPrices', () => {
       expect(calls).toHaveLength(1);
       expect(fetchFn).toHaveBeenCalledTimes(1);
       expect(calls[0]!.url).toBe(
-        'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,tron,the-open-network,solana,binancecoin,polygon-ecosystem-token,avalanche-2,litecoin,dogecoin,xdai,celo,mantle,metis-token,fantom,crypto-com-chain,kava,filecoin,frax-ether,berachain-bera,sei-network,apecoin,sonic-3,hyperliquid,monad,ronin,immutable-x,fuse-network-token,velas,syscoin,theta-fuel,iotex,okb,astar,telos,conflux-token,coredaoorg,songbird,pulsechain,xdce-crowd-sale,chiliz,ethereum-classic,flare-networks,zetachain,flow,cosmos,osmosis,ripple,stellar,polkadot,near,aptos,tezos,algorand,hedera-hashgraph,injective-protocol,celestia,dydx-chain,axelar,usd-coin,juno-network,cardano,kaspa,starknet,plasma,usdt0,pharos,sui,hash-2&vs_currencies=usd&include_last_updated_at=true&include_24hr_change=true',
+        'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,tron,the-open-network,solana,binancecoin,polygon-ecosystem-token,avalanche-2,litecoin,dogecoin,xdai,celo,mantle,metis-token,fantom,crypto-com-chain,kava,filecoin,frax-ether,berachain-bera,sei-network,apecoin,sonic-3,hyperliquid,monad,ronin,immutable-x,fuse-network-token,velas,syscoin,theta-fuel,iotex,okb,astar,telos,conflux-token,coredaoorg,songbird,pulsechain,xdce-crowd-sale,chiliz,ethereum-classic,flare-networks,zetachain,flow,cosmos,osmosis,ripple,stellar,polkadot,near,aptos,tezos,algorand,hedera-hashgraph,injective-protocol,celestia,dydx-chain,axelar,usd-coin,juno-network,cardano,kaspa,starknet,plasma,usdt0,pharos-network,sui,hash-2&vs_currencies=usd&include_last_updated_at=true&include_24hr_change=true',
       );
       const headers = (
         calls[0]!.init as { headers: Record<string, string> }

@@ -180,7 +180,7 @@ export const PRICE_IDS: Record<ChainId, string> = {
   arc: 'usd-coin',
   plasma: 'plasma',
   stable: 'usdt0',
-  pharos: 'pharos',
+  pharos: 'pharos-network',
   sui: 'sui',
   provenance: 'hash-2',
   hyperliquid: 'hyperliquid',

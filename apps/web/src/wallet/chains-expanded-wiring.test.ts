@@ -316,6 +316,10 @@ describe('chains-expanded wiring (Lane 80-APP)', () => {
     // Lane E (redo2, 2026-12-09): Plasma joins the DefiLlama map on
     // top of its Coinbase leg.
     expect(priceFallbackSourcesFor('plasma')).toEqual(['CoinGecko', 'Coinbase', 'DefiLlama']);
+    // Lane B (fix-deep-audit, 2026-12-09): Pharos joins the
+    // DefiLlama map on top of its Coinbase leg, now that its
+    // CoinGecko id is corrected to 'pharos-network' (D1).
+    expect(priceFallbackSourcesFor('pharos')).toEqual(['CoinGecko', 'Coinbase', 'DefiLlama']);
     // Token-feed follow-up, 2026-12-08: Monad and ZetaChain join
     // the DefiLlama map on top of their Coinbase leg.
     expect(priceFallbackSourcesFor('monad')).toEqual(['CoinGecko', 'Coinbase', 'DefiLlama']);
