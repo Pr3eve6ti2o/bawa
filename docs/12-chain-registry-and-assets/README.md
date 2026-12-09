@@ -384,7 +384,7 @@ Token tracking in `docs/06` and `docs/07` (ERC-20, TRC-20 and [SPL](https://gith
 - Chain logos live at `blockchains/<chain>/info/logo.png` upstream. The 87 vendored chain logos (one per chain in the 87-chain registry; the 22 listed below were the original curated set), with the directory corrections the registry itself requires: `bitcoin`, `ethereum`, `tron`, `ton`, `solana`, `smartchain` (BNB Smart Chain — NOT `binance`, which is the BNB Beacon Chain mark), `polygon`, `arbitrum`, `optimism`, `base`, `avalanchec`, `litecoin`, `doge`, `xdai` (Gnosis — `gnosis` does not exist upstream), `celo`, `linea`, `mantle`, `scroll`, `opbnb`, `metis`, `aurora`, `fantom`. Each logo's upstream `info.json` name was verified at fetch time.
 - Token logos live at `blockchains/ethereum/assets/<contract>/logo.png` upstream. The 8 vendored token logos: USDC `0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48`, USDT `0xdAC17F958D2ee523a2206206994597C13D831ec7`, DAI `0x6B175474E89094C44Da98b954EedeAC495271d0F`, LINK `0x514910771AF9Ca656af840dff83E8264EcF986CA`, UNI `0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984`, WBTC `0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599`, WETH `0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2`, and USDT0 on Arbitrum `blockchains/arbitrum/assets/0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9/logo.png` (upstream name Tether USD, symbol USDT — the USDT0 contract on Arbitrum).
 - Served as WebP: the same Trust Wallet images, resized to 96 px and re-encoded at quality 85 — 177,228 bytes total (95 files) vs 2,187,191 bytes for the 95 PNGs (-92%, measured 2026-12-01; the 157,482 / 2,044,496 figures were the 87-PNG totals at token-gaps `734cfef`, and the 39,670 / 303,787 figures were the 22-logo totals). The PNG originals were removed in `e146f460` (2026-12-01); the 96 px WebP q85 files in `src/assets/chains` and `src/assets/tokens` are now the canonical vendored sources (95 files, 177,228 bytes total). The three non-square PNGs had been padded to square (DA-185) before removal. (Corrected 2026-12-02, fix-audit-3 C-M47.)
-- Trust Wallet resolves logos by contract address, not by symbol; the wallet's symbol map (plus aliases for the on-chain spellings the registry reports — `USD₮` → USDT, `USD₮0` → USDT0) is this wallet's simplification of that. A token with no registered logo renders an honest empty state (a plain ring, no fill, no ticker text), never a broken image and never a yellow text square (Lane B removed the yellow ticker badge, 2026-11-24). Full detail, including the per-logo fetch notes, is in `apps/web/README.md` ("Chain logos" and "Token logos").
+- Trust Wallet resolves logos by contract address, not by symbol; the wallet's symbol map (plus aliases for the on-chain spellings the registry reports — `USD₮` → USDT, `USD₮0` → USDT0) is this wallet's simplification of that. A token with no registered logo renders the paper-disc fallback (a paper disc with a full-opacity ink ring and a centred chain-link mark), never a broken image and never a yellow text square (Lane E replaced Lane B's plain ring with the paper disc, 2026-11-24). Full detail, including the per-logo fetch notes, is in `apps/web/README.md` ("Chain logos" and "Token logos").
 
 ### Token logos in the web wallet (canonical source)
 
@@ -446,12 +446,14 @@ at the pinned commit — Gnosis (`xdai`), Mantle, Fantom, Ethereum
 USDC, Arbitrum USDT0, Bitcoin.
 
 Fallback chain — what happens when a logo is missing (real logo →
-chain logo → honest empty state, never a yellow text square):
+chain logo → paper-disc fallback, never a yellow text square):
 a registered logo renders as the image; a chain with no chain
 logo falls back to its symbol's token logo; anything still
-missing, or an image that fails to load, renders an honest
-empty state (a plain ring, no fill, no ticker text), never a
-broken image and never a yellow text square. Lane B (2026-11-24)
+missing, or an image that fails to load, renders the paper-disc
+fallback (a paper disc with a full-opacity ink ring and a centred
+chain-link mark), never a broken image and never a yellow text
+square. Lane E (2026-11-24) replaced Lane B's plain ring with the
+paper disc; Lane B (2026-11-24)
 removed the yellow ticker badge the fallback used to render: it
 read as a broken logo (owner, 2026-11-23 — token icons as yellow
 text squares). The symbol is already shown as text beside the

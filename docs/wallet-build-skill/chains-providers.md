@@ -16,7 +16,7 @@ Load this file when adding a chain, provider or key, when touching derivation, d
 - **An xpub is not a wallet backup; it is a watch-only capability.** It cannot recover the wallet. (docs/01-fundamentals)
 - **A derived address is not a balance.** Without a chain-data source the balance is unknown, not zero. (docs/05-watch-only)
 - **Do not change a derivation path without an owner decision.** Derivation is BIP-39 with a 24-word phrase and BIP-32/44 paths on the Trust Wallet Core WASM engine. (DECISIONS §1-§9)
-- **The phrase is 24 words from 32 bytes of entropy.** Production creation uses WebCrypto crypto.getRandomValues into Trust Wallet Core WASM createWithEntropy. (apps/web/src/wallet/core.ts:226-244, code-verified first-hand)
+- **The phrase is 24 words from 32 bytes of entropy.** Production creation uses WebCrypto crypto.getRandomValues into Trust Wallet Core WASM createWithEntropy. (apps/web/src/wallet/core.ts:241-252, code-verified first-hand)
 
 ## Engine pins
 
@@ -62,7 +62,7 @@ Load this file when adding a chain, provider or key, when touching derivation, d
 
 ## CSP
 
-- **CSP connect-src holds 283 origins.** 282 https plus 1 wss (the STON.fi Omniston socket), plus self. Any doc stating 282 undercounts by exactly one: it counts the https origins only and misses wss://omni-ws.ston.fi. (apps/web/src/app/security-headers.ts:213, code-verified first-hand, and code-verification.md)
+- **CSP connect-src holds 301 origins.** 300 https plus 1 wss (the STON.fi Omniston socket), plus self. Any doc stating 300 undercounts by exactly one: it counts the https origins only and misses wss://omni-ws.ston.fi. (apps/web/src/app/security-headers.ts:216, code-verified first-hand at main 0fc15982, and code-verification.md) The count was 284 at ce5fa1dd (283 https plus 1 wss) and grew with the registry by main 0fc15982.
 
 ## The missing-chains gap
 
@@ -153,10 +153,10 @@ Load this file when adding a chain, provider or key, when touching derivation, d
 - **Track looks up a transaction by hash on BTC, ETH, TRX and TON, plus others via adapters.** (docs/HOW-IT-WORKS.md:212-216)
 - **Provider failover must not move requests to an unintended network.** Reject a fallback to mainnet or another network. (docs/android-wallet/ANDROID-GUIDE.md:2242-2264)
 - **TRON fee is bandwidth plus energy, not gas: energy 100 SUN per unit (0.0001 TRX), bandwidth 1,000 SUN per byte.** fee_limit is a caller-supplied cap, not a computed fee. Never call estimateenergy (unsupported on TronGrid); use a triggerconstantcontract dry-run. (docs/archive/mainnet-gap-assessment.md:236-238, docs/mainnet/MAINNET-GUIDE.md:2181-2752)
-- **SIGNING_CHAINS: all EVM_TX_CHAINS (16 EVM chains including ETH and BSC) plus btc, trx, ton and sol.** Any other chain shows an honest unavailable state. (docs/SEND-FLOW.md:240-244)
+- **SIGNING_CHAINS: all EVM_TX_CHAINS (65 EVM chains: the 64 in EVM_WATCH_CHAINS plus Ronin) plus btc, trx, ton and sol — 69 chains in total.** Any other chain shows an honest unavailable state. (apps/web/src/engine/watch-only-families.ts:105-108, apps/web/src/screens/send.tsx:176-182)
 - **SOL sending: the old Wallet Core 4.9.3 Solana signer returned an encoded transaction that was not a valid Solana wire transaction, and was replaced with @solana/web3.js.** send.ts signs with SolTransaction, parses back with SolTransaction.from plus verifySignatures. The old defect is recorded in send.ts:4766 as history. SPL sends support the standard Token program only; Token-2022 mints are not supported (send.ts:5136). For token enumeration, querying the original Token Program does not enumerate both programmes — include Token-2022 where relevant; an empty result under one filter is not proof of no other holdings. (docs/TOKEN-EVERYWHERE-PROGRAMME.md:282-290, docs/06-tracking)
-- **ERC-20 token sending covers 60 EVM-transaction chains. Filecoin (evmChainId 314) has no native send and no token standard.** (docs/TOKEN-EVERYWHERE-PROGRAMME.md:272-276, docs/EXPANSION-PROGRAMME.md:75-77)
-- **Offline signing covers 64 chains (60 EVM-transaction plus BTC, TRX, TON and SOL).** (docs/EXPANSION-PROGRAMME.md:75-77)
+- **ERC-20 token sending covers 65 EVM-transaction chains. Filecoin (evmChainId 314) has no native send and no token standard.** (docs/TOKEN-EVERYWHERE-PROGRAMME.md:272-276, docs/EXPANSION-PROGRAMME.md:75-77)
+- **Offline signing covers 69 chains (65 EVM-transaction plus BTC, TRX, TON and SOL).** (docs/EXPANSION-PROGRAMME.md:75-77)
 - **fetchJettonWalletAddress (TonAPI): wallet_address is an object, raw 0: form; 404 returns null.** (docs/TOKEN-EVERYWHERE-PROGRAMME.md:126-128)
 - **deriveAssociatedTokenAddress is pure PDA math, verified against a @solana/spl-token oracle on 3 vectors.** (docs/TOKEN-EVERYWHERE-PROGRAMME.md:126-128)
 - **1RPC and Blockstream Esplora were removed from the live-services list 2026-12-01.** Esplora is a study reference only; the BTC adapter uses mempool.space. (docs/REFERENCES.md:79-81)

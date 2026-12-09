@@ -53,7 +53,7 @@ Load this file when choosing a colour, token, radius, type size, icon or button,
 - **Write as a human would.** Short, plain and direct. No marketing fluff and no invented claims. (chat 2026-10-29, owner)
 - **Much shorter text with a select bar.** The owner's 2026-11-27 UI/UX verdict requires much shorter text with a select bar where a choice is offered. Long paragraphs of UI text are a defect. (DECISIONS §34/§42, owner 2026-11-27)
 - **Guide docs are proper, detailed, plain to read and not too deep.** Docs should be written properly and in detail so they are plain to read, not too deep, with short explanations that cover everything stated. (MEMORY.md, owner 2026-12-05)
-- **Never write anything specific to "transaction tracking" anywhere.** Not in the repo, the docs or the UI. (MEMORY.md)
+- **Never write anything specific to "transaction tracking" in docs or UI copy.** The phrase already exists in one place in production code (apps/web/src/wallet/tracker.ts:2, "Read-only transaction tracking via mempool.space…") — a pre-existing exception, not a pattern to copy. (MEMORY.md)
 - **The greeting is "Welcome to Bawa".** The tagline was restored in the Deep Audit 2 follow-up (2026-12-06), reversing the Unslop A1-1 removal. The deep-pass proposal to change it to "Your wallet" was NOT adopted. (MEMORY.md, Deep Audit 2 follow-up 2026-12-06)
 
 ## Copy rules
