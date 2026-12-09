@@ -44,7 +44,9 @@
  * WPOL leg, which produced zero responses in 4/15 live loads —
  * DefiLlama POL $0.060105489, confidence 0.999, vs CoinGecko
  * $0.060073, +0.05% the same minute; the WPOL quote still wins
- * when it answers); see
+ * when it answers); Lane E, 2026-12-09: Plasma, Stable,
+ * Provenance and Pharos join them too — fourteen chains in total
+ * are now priced by DefiLlama; see
  * wallet/price-fallbacks.ts. Lane B,
  * 2026-11-24: Gnosis xDAI via
  * CoinLore DAI, Mantle MNT via CoinLore + DexScreener WMNT, Fantom

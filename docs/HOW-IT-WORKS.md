@@ -258,14 +258,16 @@ Everything here is plain language, one screen, no jargon.
  the fix for the remaining four on 2026-11-28 (~13:56 IST) — they need
  a keyed source, and no key is invented. (Update 2026-12-01, Lane C docs refresh: Mode and Hemi joined the blocked set in Phase 1A, so six chains are blocked now; the keyed-source decision for them still needs the owner's word.)
 - **Prices** — the order the wallet tries for prices: CoinGecko first
- for every chain, then CoinLore (75 chains), DexScreener (13 chains,
- from the on-chain price of the wrapped coin), Coinbase (47 chains),
- TonAPI for TON and DefiLlama (7 chains) (`priceFallbackSourcesFor`,
- `apps/web/src/wallet/price-fallbacks.ts:382`). Twelve chains have no
- CoinLore id — fraxtal, ltc, matic, monad, pulsechain, rootstock,
- songbird, telos, ton, velas, xdc, zetachain — and are covered by the
- other legs; seven chains (fraxtal, pulsechain, rootstock, songbird,
- telos, velas, xdc) are covered by DefiLlama (price-fix, 2026-12-08),
+ for every chain, then CoinLore (79 chains), DexScreener (13 chains,
+ from the on-chain price of the wrapped coin), Coinbase (52 chains),
+ TonAPI for TON and DefiLlama (14 chains) (`priceFallbackSourcesFor`,
+ `apps/web/src/wallet/price-fallbacks.ts:382`). Sixteen chains have no
+ CoinLore id — fraxtal, ltc, matic, monad, pharos, plasma, provenance,
+ pulsechain, rootstock, songbird, stable, telos, ton, velas, xdc,
+ zetachain — and are covered by the
+ other legs; fourteen chains (fraxtal, matic, monad, pharos, plasma, provenance,
+ pulsechain, rootstock, songbird, stable, telos, velas, xdc, zetachain)
+ are covered by DefiLlama (price-fix, 2026-12-08),
  so their price shows unavailable only when CoinGecko and DefiLlama
  both fail. Pulsechain and telos declare a DexScreener chain id in
  their chain records but have no wrapped-token entry, so their
