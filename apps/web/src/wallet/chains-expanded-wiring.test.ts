@@ -91,6 +91,14 @@ const EXPECTED: Record<string, string> = {
     cardano: 'addr1qy8ac7qqy0vtulyl7wntmsxc6wex80gvcyjy33qffrhm7sh927ysx5sftuw0dlft05dz3c7revpf7jx0xnlcjz3g69mq4afdhv',
     kaspa: 'kaspa:qqd6e65yefepe9wk0m9vuxdufxd80sphy67gwwd0vdaumzdt4tc9s3qt0lqeh',
     starknet: '0x036d5a79899430e71529a201899de2ba628fa576e7c56de933d9fda68dacfdb4',
+    robinhood: '0x9858EfFD232B4033E47d90003D41EC34EcaEda94',
+    arc: '0x9858EfFD232B4033E47d90003D41EC34EcaEda94',
+    plasma: '0x9858EfFD232B4033E47d90003D41EC34EcaEda94',
+    stable: '0x9858EfFD232B4033E47d90003D41EC34EcaEda94',
+    pharos: '0x9858EfFD232B4033E47d90003D41EC34EcaEda94',
+    sui: '0x5e93a736d04fbb25737aa40bee40171ef79f65fae833749e3c089fe7cc2161f1',
+    provenance: 'pb1fpwxdyscnu2dzjwghpstx7l9xtvsap48l5gnrm',
+    hyperliquid: '0x9858EfFD232B4033E47d90003D41EC34EcaEda94',
 };
 
 // Index-1 addresses (xpub-derived, probe 4): the deriveAddressesAt
@@ -107,6 +115,8 @@ const EXPECTED_INDEX_1: Record<string, string> = {
   cardano: 'addr1qyz85693g4fr8c55mfyxhae8j2u04pydxrgqr73vmwpx3a8927ysx5sftuw0dlft05dz3c7revpf7jx0xnlcjz3g69mqu2c0f9',
   kaspa: 'kaspa:qp6r0d88yj4fazlj057wc35245jfgs87n9jn6nahfg223996dfukvgpgq6pcp',
   starknet: '0x006bdb8b02bdb47c866bfff6462ffd3d73bab079f7d0c12fe7e5f967bf89be73',
+  sui: '0xf7c7a39996ac7f1c307b96c96d65cce0855dcc7ccd021c453964f2f62f98e71f',
+  provenance: 'pb1wqczt252gxx4lnwvfq6036nqanqsf53rqmk59e',
 };
 
 // Full test-vector xpubs (probe 5, 2026-11-24).
@@ -117,7 +127,7 @@ const ZKSYNC_XPUB =
 const STELLAR_XPUB =
   'xpub6CzpMbupTF2cqWtmnPt2ZYfvyvQWwwU2PJimxZh9vWr9UcvjG3rbxGfz5eYxckWdTHjDq5yCDJtcQgzfVFSMMceBNRdwBu3PtmAtVHqR2ZM';
 
-const ED25519_NO_XPUB = ['stellar', 'polkadot', 'near', 'aptos', 'tezos', 'algorand', 'hedera', 'cardano'] as const;
+const ED25519_NO_XPUB = ['stellar', 'polkadot', 'near', 'aptos', 'tezos', 'algorand', 'hedera', 'cardano', 'sui'] as const;
 
 // Lane B: Kaspa and Starknet refuse xpubs for their own reasons, not
 // Ed25519 — Kaspa has no Wallet Core coin to export one with, Starknet
@@ -125,12 +135,13 @@ const ED25519_NO_XPUB = ['stellar', 'polkadot', 'near', 'aptos', 'tezos', 'algor
 const NO_XPUB_REASON: Record<string, RegExp> = {
   kaspa: /no Wallet Core coin/,
   starknet: /private key/,
+  provenance: /no Wallet Core coin/,
 };
 
 describe('chains-expanded wiring (Lane 80-APP)', () => {
-  it('covers all 87 chains: the 22 existing plus the 65 expanded', () => {
-    expect(EXPANDED_CHAINS).toHaveLength(65);
-    expect(SUPPORTED_CHAINS).toHaveLength(87);
+  it('covers all 95 chains: the 22 existing plus the 73 expanded', () => {
+    expect(EXPANDED_CHAINS).toHaveLength(73);
+    expect(SUPPORTED_CHAINS).toHaveLength(95);
     for (const c of EXPANDED_CHAINS) {
       expect(SUPPORTED_CHAINS).toContain(c.key);
       expect(chainConfig(c.key as ChainId).displayName).toBe(c.displayName);
@@ -142,7 +153,7 @@ describe('chains-expanded wiring (Lane 80-APP)', () => {
     }
   });
 
-  it('derives the probe test-vector addresses on all 65 new chains', async () => {
+  it('derives the probe test-vector addresses on all 73 new chains', async () => {
     const addresses = await deriveAddresses(TEST_VECTOR_MNEMONIC);
     for (const [key, expected] of Object.entries(EXPECTED)) {
       expect(addresses[key as keyof typeof addresses], key).toBe(expected);
@@ -166,7 +177,7 @@ describe('chains-expanded wiring (Lane 80-APP)', () => {
     }
   });
 
-  it('exports an xpub for the 55 secp256k1 chains and refuses it for the 8 Ed25519 chains and the 2 no-coin chains', async () => {
+  it('exports an xpub for the 62 secp256k1 chains and refuses it for the 9 Ed25519 chains and the 3 no-coin chains', async () => {
     for (const c of EXPANDED_CHAINS) {
       if ((ED25519_NO_XPUB as readonly string[]).includes(c.key)) {
         await expect(
@@ -230,6 +241,23 @@ describe('chains-expanded wiring (Lane 80-APP)', () => {
       ok: true,
       kind: 'address',
     });
+    // Lane E (redo2, 2026-12-09): Sui validates through Wallet Core,
+    // Provenance through its in-app bech32 validator — both accept a
+    // plain address and refuse an xpub.
+    expect(await validateWatchOnlyImport('sui', EXPECTED.sui!)).toEqual({
+      ok: true,
+      kind: 'address',
+    });
+    expect(await validateWatchOnlyImport('provenance', EXPECTED.provenance!)).toEqual({
+      ok: true,
+      kind: 'address',
+    });
+    expect((await validateWatchOnlyImport('provenance', ZKSYNC_XPUB)).ok).toBe(false);
+    expect(await validateWatchOnlyImport('provenance', 'pb1invalid')).toEqual({
+      ok: false,
+      reason: 'invalid-address',
+      message: 'Invalid PROVENANCE address.',
+    });
     expect((await validateWatchOnlyImport('kaspa', ZKSYNC_XPUB)).ok).toBe(false);
     expect((await validateWatchOnlyImport('starknet', ZKSYNC_XPUB)).ok).toBe(false);
     expect(await validateWatchOnlyImport('kaspa', 'kaspa:invalid')).toEqual({
@@ -244,9 +272,9 @@ describe('chains-expanded wiring (Lane 80-APP)', () => {
     });
   });
 
-  it('keeps the 0x EVM family at 59 chains and the EVM-transaction set at 60', () => {
-    expect(EVM_WATCH_CHAINS).toHaveLength(59);
-    expect(EVM_TX_CHAINS).toHaveLength(60);
+  it('keeps the 0x EVM family at 64 chains and the EVM-transaction set at 65', () => {
+    expect(EVM_WATCH_CHAINS).toHaveLength(64);
+    expect(EVM_TX_CHAINS).toHaveLength(65);
     expect(EVM_TX_CHAINS).toContain('ronin');
     expect(EVM_WATCH_CHAINS).not.toContain('ronin');
     expect(EVM_WATCH_CHAINS).not.toContain('filecoin');
@@ -259,7 +287,7 @@ describe('chains-expanded wiring (Lane 80-APP)', () => {
     expect(isEvmChain('cosmos')).toBe(false);
   });
 
-  it('registers the EVM adapter for all 60 EVM-transaction chains', () => {
+  it('registers the EVM adapter for all 66 EVM-transaction chains', () => {
     registerAllAdapters();
     const registered = registeredChains();
     for (const chain of EVM_TX_CHAINS) {
@@ -269,7 +297,7 @@ describe('chains-expanded wiring (Lane 80-APP)', () => {
     expect(registered).not.toContain('cosmos');
   });
 
-  it('covers all 87 chains in the price maps, with a fallback for 87', () => {
+  it('covers all 95 chains in the price maps, with a fallback for 95', () => {
     expect(Object.keys(PRICE_IDS).sort()).toEqual([...SUPPORTED_CHAINS].sort());
     expect(Object.keys(PRICE_ASSET_IDS).sort()).toEqual([...SUPPORTED_CHAINS].sort());
     for (const chain of SUPPORTED_CHAINS) {
@@ -278,12 +306,16 @@ describe('chains-expanded wiring (Lane 80-APP)', () => {
     const withFallback = SUPPORTED_CHAINS.filter(
       (chain) => priceFallbackSourcesFor(chain).length > 1,
     );
-    expect(withFallback).toHaveLength(87);
-    // The seven chains no other fallback covers are priced by
-    // DefiLlama (price-fix, 2026-12-08), named honestly.
-    for (const chain of ['fraxtal', 'velas', 'telos', 'songbird', 'rootstock', 'pulsechain', 'xdc'] as const) {
+    expect(withFallback).toHaveLength(95);
+    // The nine chains no other fallback covers are priced by
+    // DefiLlama (price-fix, 2026-12-08; Lane E, 2026-12-09: Stable
+    // and Provenance join them), named honestly.
+    for (const chain of ['fraxtal', 'velas', 'telos', 'songbird', 'rootstock', 'pulsechain', 'xdc', 'stable', 'provenance'] as const) {
       expect(priceFallbackSourcesFor(chain)).toEqual(['CoinGecko', 'DefiLlama']);
     }
+    // Lane E (redo2, 2026-12-09): Plasma joins the DefiLlama map on
+    // top of its Coinbase leg.
+    expect(priceFallbackSourcesFor('plasma')).toEqual(['CoinGecko', 'Coinbase', 'DefiLlama']);
     // Token-feed follow-up, 2026-12-08: Monad and ZetaChain join
     // the DefiLlama map on top of their Coinbase leg.
     expect(priceFallbackSourcesFor('monad')).toEqual(['CoinGecko', 'Coinbase', 'DefiLlama']);
@@ -294,25 +326,26 @@ describe('chains-expanded wiring (Lane 80-APP)', () => {
     expect(priceFallbackSourcesFor('matic')).toEqual(['CoinGecko', 'DexScreener', 'DefiLlama']);
   });
 
-  it('covers all 87 chains in CHAIN_DECIMALS', () => {
+  it('covers all 95 chains in CHAIN_DECIMALS', () => {
     expect(Object.keys(CHAIN_DECIMALS).sort()).toEqual([...SUPPORTED_CHAINS].sort());
     // Spot-check the non-18-decimal chains (Trust Wallet Core registry).
     const non18: Record<string, number> = {
       cosmos: 6, osmosis: 6, xrp: 6, tezos: 6, algorand: 6, celestia: 6,
       seicosmos: 6, axelar: 6, noble: 6, juno: 6, stellar: 7, polkadot: 10,
-      near: 24, aptos: 8, hedera: 8, cardano: 6, kaspa: 8,
+      near: 24, aptos: 8, hedera: 8, cardano: 6, kaspa: 8, sui: 9,
+      provenance: 6, hyperliquid: 8,
     };
     for (const [key, decimals] of Object.entries(non18)) {
       expect(CHAIN_DECIMALS[key as keyof typeof CHAIN_DECIMALS], key).toBe(decimals);
     }
   });
 
-  it('has a real logo for all 65 expanded chains', () => {
+  it('has a real logo for all 73 expanded chains', () => {
     // Lane E (2026-11-24): the 28 chains without a Trust Wallet Assets
     // directory now have a bundled real mark (DefiLlama / CoinGecko /
     // Tatum), so every expanded chain resolves to a logo.
     const withIcon = EXPANDED_CHAINS.filter((c) => c.iconUrl !== null).map((c) => c.key);
-    expect(withIcon).toHaveLength(65);
+    expect(withIcon).toHaveLength(73);
     for (const key of withIcon) {
       expect(chainLogoFor(key), key).toBeDefined();
     }

@@ -140,23 +140,23 @@ describe('android registry export', () => {
     assert.equal(tokensDoc.sourceDirty, chainsDoc.sourceDirty);
   });
 
-  test('87 chains: ids match the TS sources', () => {
-    assert.equal(chainKeys.length, 87);
-    assert.equal(supportedChains.length, 87);
+  test('95 chains: ids match the TS sources', () => {
+    assert.equal(chainKeys.length, 95);
+    assert.equal(supportedChains.length, 95);
     assert.deepEqual([...chainKeys].sort(), [...supportedChains].sort());
-    assert.equal(chainsDoc.chainCount, 87);
-    assert.equal(chainsDoc.chains.length, 87);
+    assert.equal(chainsDoc.chainCount, 95);
+    assert.equal(chainsDoc.chains.length, 95);
     assert.deepEqual(
       chainsDoc.chains.map((entry) => entry.id),
       supportedChains,
       'chains.json order follows SUPPORTED_CHAINS',
     );
-    assert.equal(new Set(chainsDoc.chains.map((entry) => entry.id)).size, 87);
+    assert.equal(new Set(chainsDoc.chains.map((entry) => entry.id)).size, 95);
   });
 
-  test('65 expanded chains plus 22 curated chains make the 87', () => {
-    assert.equal(expandedKeys.length, 65);
-    assert.equal(new Set(expandedKeys).size, 65);
+  test('73 expanded chains plus 22 curated chains make the 95', () => {
+    assert.equal(expandedKeys.length, 73);
+    assert.equal(new Set(expandedKeys).size, 73);
     for (const key of expandedKeys) {
       assert.ok(
         supportedChains.includes(key),
@@ -174,19 +174,19 @@ describe('android registry export', () => {
 
   test('every chain in chains.json is in chainSupport and vice versa', () => {
     const supportIds = Object.keys(capabilities.chainSupport);
-    assert.equal(supportIds.length, 87);
+    assert.equal(supportIds.length, 95);
     assert.deepEqual(
       [...chainsDoc.chains.map((entry) => entry.id)].sort(),
       [...supportIds].sort(),
     );
   });
 
-  test('22 tokens: count and identity match the TS source', () => {
-    assert.equal(defaultTokenCount, 22);
-    assert.equal(tokensDoc.tokenCount, 22);
-    assert.equal(tokensDoc.tokens.length, 22);
+  test('23 tokens: count and identity match the TS source', () => {
+    assert.equal(defaultTokenCount, 23);
+    assert.equal(tokensDoc.tokenCount, 23);
+    assert.equal(tokensDoc.tokens.length, 23);
     const keys = tokensDoc.tokens.map((entry) => entry.tokenKey);
-    assert.equal(new Set(keys).size, 22);
+    assert.equal(new Set(keys).size, 23);
     const chainIds = new Set(chainsDoc.chains.map((entry) => entry.id));
     for (const entry of tokensDoc.tokens) {
       assert.ok(chainIds.has(entry.chain), `token on unknown chain ${entry.chain}`);
@@ -196,22 +196,22 @@ describe('android registry export', () => {
       assert.equal(entry.priceSource, 'coingecko');
       assert.ok(entry.priceFallback === 'dexscreener' || entry.priceFallback === 'tonapi');
     }
-    assert.equal(tokensDoc.coverage.chains, 10);
-    assert.equal(tokensDoc.coverage.withCoingeckoId, 22);
-    assert.equal(tokensDoc.coverage.withPriceFallback, 22);
+    assert.equal(tokensDoc.coverage.chains, 11);
+    assert.equal(tokensDoc.coverage.withCoingeckoId, 23);
+    assert.equal(tokensDoc.coverage.withPriceFallback, 23);
   });
 
   // Tatum Fantom gateway added at 4bee1a5c; Phase 1 merge regen
   // (sourceCommit 56e5dfab) added Lane 1A second RPCs for matic/arb/base:
   // the total is 174, not 171.
-  test('RPC total matches the TS source (174 endpoints)', () => {
-    assert.equal(rpcTotalFromSource, 174);
-    assert.equal(chainsDoc.coverage.rpcEndpoints, 174);
+  test('RPC total matches the TS source (191 endpoints)', () => {
+    assert.equal(rpcTotalFromSource, 191);
+    assert.equal(chainsDoc.coverage.rpcEndpoints, 191);
     const total = chainsDoc.chains.reduce(
       (sum, entry) => sum + entry.rpcEndpoints.length,
       0,
     );
-    assert.equal(total, 174);
+    assert.equal(total, 191);
     for (const entry of chainsDoc.chains) {
       assert.ok(entry.rpcEndpoints.length >= 1, `${entry.id} has no RPC`);
       for (const url of entry.rpcEndpoints) {
@@ -222,9 +222,9 @@ describe('android registry export', () => {
   });
 
   test('derivation templates match the expanded facts; SOL/TON have none', () => {
-    // 85 of 87 chains carry a single template; Solana and TON use the
+    // 93 of 95 chains carry a single template; Solana and TON use the
     // Ed25519 scheme, which changes shape with account/index.
-    assert.equal(chainsDoc.coverage.chainsWithDerivationTemplate, 85);
+    assert.equal(chainsDoc.coverage.chainsWithDerivationTemplate, 93);
     const noTemplate = chainsDoc.chains
       .filter((entry) => entry.derivationTemplate === null)
       .map((entry) => entry.id);
@@ -253,8 +253,8 @@ describe('android registry export', () => {
     }
   });
 
-  test('explorers: 75 of 87 chains have one (20 in CHAINS + 65 expanded − 10 overlap)', () => {
-    assert.equal(chainsDoc.coverage.chainsWithExplorer, 75);
+  test('explorers: 84 of 95 chains have one (20 in CHAINS + 73 expanded − 9 overlap)', () => {
+    assert.equal(chainsDoc.coverage.chainsWithExplorer, 84);
     const eth = chainsDoc.chains.find((entry) => entry.id === 'eth');
     assert.equal(eth.explorerUrl, 'https://eth.blockscout.com');
     const btc = chainsDoc.chains.find((entry) => entry.id === 'btc');
@@ -262,15 +262,16 @@ describe('android registry export', () => {
     assert.match(btc.notes ?? '', /No explorer URL/);
   });
 
-  test('address formats: 81 of 87 chains (59 EVM 0x + 22 detection-table chains)', () => {
-    assert.equal(evmWatchChains.length, 59);
+  test('address formats: 86 of 95 chains (64 EVM 0x + 22 detection-table chains)', () => {
+    assert.equal(evmWatchChains.length, 64);
     assert.equal(patternChains.length, 22);
-    assert.equal(chainsDoc.coverage.chainsWithAddressFormat, 81);
+    assert.equal(chainsDoc.coverage.chainsWithAddressFormat, 86);
     const expectedNull = supportedChains.filter(
       (id) => !evmWatchChains.includes(id) && !patternChains.includes(id),
     );
     assert.deepEqual([...expectedNull].sort(), [
-      'algorand', 'aptos', 'cardano', 'kaspa', 'near', 'starknet',
+      'algorand', 'aptos', 'cardano', 'hyperliquid', 'kaspa', 'near', 'provenance',
+      'starknet', 'sui',
     ]);
     const actualNull = chainsDoc.chains
       .filter((entry) => entry.addressFormat === null)
@@ -287,8 +288,8 @@ describe('android registry export', () => {
     }
   });
 
-  test('Trust Wallet coin numbers: 87 of 87; curves: 57 of 87 (the coins table)', () => {
-    assert.equal(chainsDoc.coverage.chainsWithTrustWalletCoinType, 87);
+  test('Trust Wallet coin numbers: 95 of 95; curves: 57 of 95 (the coins table)', () => {
+    assert.equal(chainsDoc.coverage.chainsWithTrustWalletCoinType, 95);
     assert.equal(chainsDoc.coverage.chainsWithCurve, 57);
     const zksync = chainsDoc.chains.find((entry) => entry.id === 'zksync');
     assert.equal(zksync.trustWalletCoinType, 10000324);
@@ -338,11 +339,9 @@ describe('android registry export', () => {
     }
   });
 
-  test('price sources: 80 of 87 have a second source; 7 are CoinGecko-alone', () => {
-    assert.equal(chainsDoc.coverage.chainsWithSecondPriceSource, 80);
-    assert.deepEqual([...chainsDoc.coverage.coingeckoAloneChains].sort(), [
-      'fraxtal', 'pulsechain', 'rootstock', 'songbird', 'telos', 'velas', 'xdc',
-    ]);
+  test('price sources: 95 of 95 have a second source; none is CoinGecko-alone', () => {
+    assert.equal(chainsDoc.coverage.chainsWithSecondPriceSource, 95);
+    assert.deepEqual([...chainsDoc.coverage.coingeckoAloneChains].sort(), []);
     for (const entry of chainsDoc.chains) {
       assert.equal(entry.priceSources[0], 'CoinGecko');
       assert.ok(entry.coingeckoId);
@@ -351,11 +350,21 @@ describe('android registry export', () => {
     assert.deepEqual(ton.priceSources, ['CoinGecko', 'TonAPI']);
   });
 
-  test('testnets: the 4 devnet networks, clearly marked testnet', () => {
-    assert.equal(chainsDoc.testnets.length, 4);
+  test('testnets: the 56 devnet networks, clearly marked testnet', () => {
+    assert.equal(chainsDoc.testnets.length, 56);
     assert.deepEqual(
       chainsDoc.testnets.map((entry) => entry.id),
-      ['btc', 'eth', 'trx', 'ton'],
+      [
+        'btc', 'eth', 'trx', 'ton', 'bsc', 'matic', 'arb', 'op', 'base',
+        'avax', 'gnosis', 'celo', 'linea', 'mantle', 'opbnb', 'metis',
+        'aurora', 'zksync', 'cronos', 'kava', 'zora', 'mode', 'fraxtal',
+        'berachain', 'sei', 'worldchain', 'manta', 'unichain', 'ink',
+        'abstract', 'soneium', 'apechain', 'sonic', 'hyperevm', 'monad',
+        'ronin', 'immutable', 'fuse', 'syscoin', 'theta', 'iotex',
+        'xlayer', 'astar', 'telos', 'conflux', 'core', 'songbird',
+        'rootstock', 'pulsechain', 'xdc', 'chiliz', 'etc', 'flare',
+        'hemi', 'flowevm', 'sol',
+      ],
     );
     for (const entry of chainsDoc.testnets) {
       assert.equal(entry.network, 'testnet');
@@ -469,8 +478,8 @@ describe('android registry export', () => {
       JSON.stringify(first.tokensDoc),
       JSON.stringify(second.tokensDoc),
     );
-    assert.equal(first.chainsDoc.chainCount, 87);
-    assert.equal(first.tokensDoc.tokenCount, 22);
+    assert.equal(first.chainsDoc.chainCount, 95);
+    assert.equal(first.tokensDoc.tokenCount, 23);
   });
 
   test('--check passes on the committed files', () => {

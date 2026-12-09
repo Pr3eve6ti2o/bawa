@@ -6,8 +6,8 @@
 // Owner order 2026-11-23: when an EVM, SOL, TRX or BTC address is added
 // watch-only, the wallet must detect balances from ALL the chains that
 // address belongs to. One EVM address (0x...) is the same address on
-// every EVM chain, so importing it watches all fifty-nine (Lane 80-APP:
-// 16 + 43 new 0x chains); SOL, TRX, BTC, LTC, DOGE and TON addresses
+// every EVM chain, so importing it watches all sixty-five (Lane 80-APP:
+// 16 + 43 new 0x chains; Lane E redo2, 2026-12-09: +6); SOL, TRX, BTC, LTC, DOGE and TON addresses
 // each belong to one chain, so their family is that chain alone.
 //
 // A BTC address cannot fan out to LTC or DOGE: the three UTXO chains use
@@ -26,7 +26,7 @@
 // EVM exactly 42).
 import type { ChainId } from './boundary';
 
-/** The fifty-nine 0x EVM chains: one 0x address is the same address on all of them. Filecoin is not here — its wallet address is f1…, not 0x. Ronin is not here either — its wallet address is ronin:…, so the same value string cannot be stored for it and for a bare-0x chain (wallet-context stores one value per family chain); see EVM_TX_CHAINS. */
+/** The sixty-four 0x EVM chains: one 0x address is the same address on all of them. Filecoin is not here — its wallet address is f1…, not 0x. Ronin is not here either — its wallet address is ronin:…, so the same value string cannot be stored for it and for a bare-0x chain (wallet-context stores one value per family chain); see EVM_TX_CHAINS. Hyperliquid L1 is not here either (Lane E redo2, 2026-12-09): it shares the 0x address but has no EVM chain id and no EVM send, so it is derive-only like Sui and Provenance. */
 export const EVM_WATCH_CHAINS: readonly ChainId[] = [
   'eth',
   'bsc',
@@ -87,10 +87,15 @@ export const EVM_WATCH_CHAINS: readonly ChainId[] = [
   'hemi',
   'bob',
   'flowevm',
+  'robinhood',
+  'arc',
+  'plasma',
+  'stable',
+  'pharos',
 ] as const;
 
 /**
- * All sixty chains whose transactions are EVM transactions — the
+ * All sixty-five chains whose transactions are EVM transactions — the
  * generalised EVM adapter and signer serve them. Ronin is here but not
  * in EVM_WATCH_CHAINS: its transactions are EVM (chain id 2020, 0x
  * addresses on the wire) while its wallet address carries the ronin:
@@ -105,19 +110,19 @@ export const EVM_TX_CHAINS: readonly ChainId[] = [
 const EVM_CHAIN_SET: ReadonlySet<ChainId> = new Set(EVM_WATCH_CHAINS);
 const EVM_TX_CHAIN_SET: ReadonlySet<ChainId> = new Set(EVM_TX_CHAINS);
 
-/** Whether this chain is one of the fifty-nine 0x EVM chains (its wallet address is a bare 0x address). */
+/** Whether this chain is one of the sixty-four 0x EVM chains (its wallet address is a bare 0x address). */
 export function isEvmChain(chain: ChainId): boolean {
   return EVM_CHAIN_SET.has(chain);
 }
 
-/** Whether this chain's transactions are EVM transactions (the generalised EVM adapter + signer serve it) — the 59 0x chains plus Ronin. */
+/** Whether this chain's transactions are EVM transactions (the generalised EVM adapter + signer serve it) — the 65 0x chains plus Ronin. */
 export function isEvmTxChain(chain: ChainId): boolean {
   return EVM_TX_CHAIN_SET.has(chain);
 }
 
 /**
  * Every chain a watch-only import of `chain` fans out to. An EVM chain
- * fans out to all fifty-nine 0x EVM chains; every other chain fans out
+ * fans out to all sixty-five 0x EVM chains; every other chain fans out
  * to itself only.
  */
 export function watchOnlyFamilyChains(chain: ChainId): readonly ChainId[] {

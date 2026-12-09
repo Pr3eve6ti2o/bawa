@@ -1,8 +1,9 @@
 import type { ChainId, WalletCore } from './boundary';
 
 /**
- * WASM CoinType key per chain (all chains except TON, Kaspa and
- * Starknet, which have no Wallet Core coin mapping in the engine). Shared by coinTypeForChain
+ * WASM CoinType key per chain (all chains except TON, Kaspa,
+ * Starknet and Provenance, which have no Wallet Core coin mapping in
+ * the engine). Shared by coinTypeForChain
  * in boundary.ts and coinForChain in wallet/core.ts (which adds the
  * TON case). The table holds key NAMES only — the CoinType values
  * themselves stay inside boundary.ts, per the facade contract there;
@@ -62,6 +63,13 @@ export const COIN_TYPE_KEY_FOR_CHAIN: Partial<
   apechain: 'ethereum',
   sonic: 'sonic',
   hyperevm: 'hyperEVM',
+  robinhood: 'robinhoodChain',
+  arc: 'arc',
+  plasma: 'plasma',
+  stable: 'ethereum',
+  pharos: 'ethereum',
+  sui: 'sui',
+  hyperliquid: 'hyperEVM',
   monad: 'monad',
   ronin: 'ronin',
   immutable: 'ethereum',

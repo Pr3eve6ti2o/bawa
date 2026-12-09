@@ -103,6 +103,43 @@ describe('chain registry — token discovery', () => {
       'https://rpc2.fantom.network',
       'https://fantom-mainnet.gateway.tatum.io',
     ]);
+    // Lane E (redo2, 2026-12-09): each new chain pins the endpoints
+    // probed live that day (eth_chainId + zero-address balance
+    // agreement on the EVM pairs; GraphQL chainIdentifier for Sui;
+    // /status for Provenance; info meta + allMids for Hyperliquid L1).
+    expect(CHAINS.robinhood.rpcEndpoints).toEqual([
+      'https://rpc.mainnet.chain.robinhood.com',
+      'https://robinhood-rpc.publicnode.com',
+      'https://robinhood.drpc.org',
+    ]);
+    expect(CHAINS.arc.rpcEndpoints).toEqual([
+      'https://rpc.mainnet.arc.io',
+      'https://rpc.drpc.mainnet.arc.io',
+    ]);
+    expect(CHAINS.plasma.rpcEndpoints).toEqual([
+      'https://rpc.plasma.to',
+      'https://9745.rpc.thirdweb.com',
+    ]);
+    expect(CHAINS.stable.rpcEndpoints).toEqual([
+      'https://rpc.stable.xyz',
+      'https://stable.drpc.org',
+    ]);
+    expect(CHAINS.pharos.rpcEndpoints).toEqual([
+      'https://rpc.pharos.xyz',
+      'https://pharos.drpc.org',
+      'https://infra.originstake.com/pharos/evm',
+    ]);
+    expect(CHAINS.sui.rpcEndpoints).toEqual([
+      'https://graphql.mainnet.sui.io/graphql',
+      'https://fullnode.mainnet.sui.io:443',
+    ]);
+    expect(CHAINS.provenance.rpcEndpoints).toEqual([
+      'https://rpc.provenance.io',
+      'https://provenance-rpc.kleomedes.network',
+    ]);
+    expect(CHAINS.hyperliquid.rpcEndpoints).toEqual([
+      'https://api.hyperliquid.xyz',
+    ]);
     expect(CHAINS.ltc.rpcEndpoints).toEqual(['https://litecoinspace.org/api']);
     expect(CHAINS.doge.rpcEndpoints).toEqual([
       'https://sochain.com/api/v3',
@@ -110,16 +147,18 @@ describe('chain registry — token discovery', () => {
     ]);
   });
 
-  it('lists all 66 chains for balance once their adapters land', () => {
+  it('lists all 71 chains for balance once their adapters land', () => {
     // Lane 80-APP (2026-11-24): 22 pre-existing chains + the 44 new EVM
     // chains wired to the generic EVM adapter; the 21 derive-only chains
     // (filecoin + 20 non-EVM, incl. the 3 Lane B chains) have no balance
-    // adapter.
+    // adapter. Lane E (redo2, 2026-12-09): 6 more EVM chains join the
+    // adapter set and 3 more chains (Sui, Provenance, Hyperliquid L1)
+    // join derive-only, so 71 of 95 carry a balance.
     const DERIVE_ONLY = new Set([
       'filecoin', 'cosmos', 'osmosis', 'celestia', 'dydx', 'seicosmos',
       'axelar', 'noble', 'juno', 'stellar', 'polkadot', 'near', 'aptos',
       'tezos', 'algorand', 'hedera', 'xrp', 'injective',
-      'cardano', 'kaspa', 'starknet',
+      'cardano', 'kaspa', 'starknet', 'sui', 'provenance', 'hyperliquid',
     ]);
     expect(availableFor('balance')).toEqual(
       SUPPORTED_CHAINS.filter((chain) => !DERIVE_ONLY.has(chain)),

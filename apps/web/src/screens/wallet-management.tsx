@@ -40,11 +40,11 @@ const chains = [
   { id: "ton", name: "TON" },
 ] as const;
 
-// Token gaps, item 6 + item 8, extended by Lane C to all 87 registry
+// Token gaps, item 6 + item 8, extended by Lane C to all 95 registry
 // chains: the WATCH-ONLY list used to cover 13 chains, so a watch-only
 // wallet imported for any of the nine newer chains (e.g. Gnosis) was
 // stored but invisible here. Fix-all Lane H, item 12 (jscpd family W):
-// the watch-only and export lists were the same 87-chain literal
+// the watch-only and export lists were the same 95-chain literal
 // twice — both now derive from SUPPORTED_CHAINS (same order, same
 // display names, verified against chains.ts), so a new registry chain
 // appears in both automatically. The vault section keeps the original
@@ -54,7 +54,7 @@ const watchChains = SUPPORTED_CHAINS.map((id) => ({ id, name: chainConfig(id).di
 // Lane C (bot use case): every chain the vault can export an extended
 // public key for, plus TON and SOL, which have no extended public key
 // (fully hardened paths) — the address itself is what the bot uses.
-// Same 87 as watchChains above — one list, not a second literal.
+// Same 95 as watchChains above — one list, not a second literal.
 const exportChains: ReadonlyArray<{ id: ChainId; name: string }> = watchChains;
 
 // Lane B (Finish the Product, 2026-11-23): the balance of a watched
@@ -232,10 +232,10 @@ export function WalletManagementScreen() {
   // They are public data, but they reveal every address, balance and
   // transaction — so they are never rendered unprompted and never stored.
   const [shownKeys, setShownKeys] = useState<Record<string, string>>({});
-  // Lane 6 redesign: the export list below covers all 87 chains, so it
+  // Lane 6 redesign: the export list below covers all 95 chains, so it
   // gets the same name/symbol/id search the Networks list uses.
   // Merge (Lane 5 + Lane 6): the search lives inside Lane 5's
-  // disclosure below, so the 87-row list stays collapsed until asked
+  // disclosure below, so the 95-row list stays collapsed until asked
   // for and searchable once opened.
   const [exportQuery, setExportQuery] = useState("");
   const exportNeedle = exportQuery.trim();
@@ -1087,7 +1087,7 @@ export function WalletManagementScreen() {
                   For bots that derive addresses — the keys stay hidden
                   until you open them.
                 </p>
-                {/* Lane 5: the 87-row key list used to render in full
+                {/* Lane 5: the 95-row key list used to render in full
                     and make this page ~18,000 px tall on a phone,
                     burying the watch-only section below it. The keys
                     are a bot power feature; they collapse into a
@@ -1110,7 +1110,7 @@ export function WalletManagementScreen() {
                     — so use the address itself.
                   </p>
                   {/* Merge (Lane 5 + Lane 6): Lane 6's search lives
-                      inside Lane 5's disclosure, so the 87-row list is
+                      inside Lane 5's disclosure, so the 95-row list is
                       collapsed until asked for and searchable once open. */}
                   <div className="mt-3 space-y-2">
                     <Label htmlFor="export-chain-search">

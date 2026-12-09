@@ -264,6 +264,14 @@ const CHAIN_NAMES: Record<ChainId, string> = {
   cardano: 'Cardano',
   kaspa: 'Kaspa',
   starknet: 'Starknet',
+  robinhood: 'Robinhood Chain',
+  arc: 'Arc',
+  plasma: 'Plasma',
+  stable: 'Stable',
+  pharos: 'Pharos',
+  sui: 'Sui',
+  provenance: 'Provenance',
+  hyperliquid: 'Hyperliquid L1',
 };
 
 /**
@@ -347,7 +355,7 @@ export async function validateRecipient(
   try {
     const core = await loadCore();
     // Lane 80-APP: the coin for the chain comes from the shared WASM
-    // key table (all 87 chains), not a hardcoded 22-chain map — TON
+    // key table (all 95 chains), not a hardcoded 22-chain map — TON
     // has no entry there, so it keeps its direct lookup.
     const coin =
       chain === 'ton'

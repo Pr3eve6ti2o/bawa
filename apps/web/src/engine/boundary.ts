@@ -23,7 +23,7 @@ import { COIN_TYPE_KEY_FOR_CHAIN } from './coin-type-keys';
 // Single definition: ChainId lives in @bawa/contracts. This re-export keeps the
 // engine's existing import path working with no second copy to drift.
 // (Fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F12: the two
-// 87-chain unions were verified identical before the duplicate was removed.)
+// 95-chain unions were verified identical before the duplicate was removed.)
 export type { ChainId };
 
 const PRIVATE_VERSIONS = new Set([
@@ -157,6 +157,17 @@ const ALLOWED_VERSIONS: Readonly<Record<ChainId, readonly string[]>> = {
   cardano: [],
   kaspa: [],
   starknet: [],
+  // Lane E (redo2, 2026-12-09): the 6 new EVM chains take the shared
+  // xpub version; Sui (Ed25519, no xpub) and Provenance (no Wallet Core
+  // coin, in-app derivation) take none, like Cardano/Kaspa/Starknet.
+  robinhood: ['0488b21e'],
+  arc: ['0488b21e'],
+  plasma: ['0488b21e'],
+  stable: ['0488b21e'],
+  pharos: ['0488b21e'],
+  sui: [],
+  provenance: [],
+  hyperliquid: ['0488b21e'],
 };
 
 /** Chains whose wallet template hardens the final (index) segment. */
@@ -736,7 +747,7 @@ export function validateSolanaAddress(
 // Lane B (Finish the Product, 2026-11-23): a plain public address is
 // accepted too. The returned `kind` tells the caller which it is, so an
 // address can fan out to every chain in its family (one EVM address is
-// the same address on all fifty-nine EVM chains) while an xpub keeps the
+// the same address on all sixty-five EVM chains) while an xpub keeps the
 // one-chain behaviour.
 export type WatchOnlyImportValidation =
   | { ok: true; kind: WatchOnlyValueKind }
@@ -792,6 +803,21 @@ async function validateWatchOnlyAddress(
           ok: false,
           reason: 'invalid-address',
           message: 'Invalid STARKNET address.',
+        };
+  }
+  if (chain === 'provenance') {
+    // Lane E (redo2, 2026-12-09): Provenance has no Wallet Core coin —
+    // validate the pb1 bech32 checksum in-app (lazy import keeps it
+    // out of the first paint).
+    const { isValidProvenanceAddress } = await import(
+      './provenance-address'
+    );
+    return isValidProvenanceAddress(value)
+      ? { ok: true }
+      : {
+          ok: false,
+          reason: 'invalid-address',
+          message: 'Invalid PROVENANCE address.',
         };
   }
   const core = await loadCore();
@@ -926,6 +952,17 @@ export async function deriveAddress(
       );
       if (!isValidStarknetAddress(key)) {
         throw new Error('Invalid STARKNET address.');
+      }
+      return key;
+    }
+    if (chain === 'provenance') {
+      // Lane E (redo2, 2026-12-09): no Wallet Core coin — re-validate
+      // the pb1 bech32 checksum.
+      const { isValidProvenanceAddress } = await import(
+        './provenance-address'
+      );
+      if (!isValidProvenanceAddress(key)) {
+        throw new Error('Invalid PROVENANCE address.');
       }
       return key;
     }

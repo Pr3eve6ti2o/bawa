@@ -6,7 +6,7 @@ import {
 
 describe('test-helpers (1C-F16)', () => {
   it('derives every distinct registry profile, not just the original four', () => {
-    expect(ALL_CHAIN_PROFILE_IDS).toHaveLength(27);
+    expect(ALL_CHAIN_PROFILE_IDS).toHaveLength(30);
     expect(ALL_CHAIN_PROFILE_IDS.slice(0, 4)).toEqual(
       TEST_VAULT_PROFILE_IDS,
     );

@@ -95,7 +95,7 @@ export { ensureAdapters, ensureDevnetAdapters };
 // for any other chain (e.g. SOL) was persisted but dropped on every
 // reload — the Wallets screen showed "No wallets imported" and the
 // Assets row stayed "Balance unavailable" until the wallet was
-// re-added. Hydration now covers all 87 registry chains
+// re-added. Hydration now covers all 95 registry chains
 // (ALL_CHAIN_IDS), like the initial-state checks above it.
 // Maximum wallet-label length enforced at the storage boundary (T43
 // r2b Fix (b)). The shortest 12-word English BIP-39 mnemonic is 47
@@ -114,7 +114,7 @@ type PerChain<T> = Record<ChainId, T>;
 // SUPPORTED_CHAINS here breaks those suites at load time. Must stay in
 // step with SUPPORTED_CHAINS (chains.test.ts pins that list).
 const ALL_CHAIN_IDS = [
-  'btc', 'eth', 'trx', 'ton', 'sol', 'bsc', 'matic', 'arb', 'op', 'base', 'avax', 'ltc', 'doge', 'gnosis', 'celo', 'linea', 'mantle', 'scroll', 'opbnb', 'metis', 'aurora', 'fantom', 'zksync', 'cronos', 'kava', 'filecoin', 'zora', 'mode', 'fraxtal', 'berachain', 'sei', 'arbnova', 'worldchain', 'manta', 'unichain', 'ink', 'abstract', 'soneium', 'apechain', 'sonic', 'hyperevm', 'monad', 'ronin', 'immutable', 'fuse', 'velas', 'syscoin', 'theta', 'iotex', 'xlayer', 'boba', 'taiko', 'astar', 'telos', 'conflux', 'core', 'songbird', 'rootstock', 'pulsechain', 'xdc', 'chiliz', 'etc', 'flare', 'zetachain', 'hemi', 'bob', 'flowevm', 'cosmos', 'osmosis', 'xrp', 'stellar', 'polkadot', 'near', 'aptos', 'tezos', 'algorand', 'hedera', 'injective', 'celestia', 'dydx', 'seicosmos', 'axelar', 'noble', 'juno', 'cardano', 'kaspa', 'starknet',
+  'btc', 'eth', 'trx', 'ton', 'sol', 'bsc', 'matic', 'arb', 'op', 'base', 'avax', 'ltc', 'doge', 'gnosis', 'celo', 'linea', 'mantle', 'scroll', 'opbnb', 'metis', 'aurora', 'fantom', 'zksync', 'cronos', 'kava', 'filecoin', 'zora', 'mode', 'fraxtal', 'berachain', 'sei', 'arbnova', 'worldchain', 'manta', 'unichain', 'ink', 'abstract', 'soneium', 'apechain', 'sonic', 'hyperevm', 'monad', 'ronin', 'immutable', 'fuse', 'velas', 'syscoin', 'theta', 'iotex', 'xlayer', 'boba', 'taiko', 'astar', 'telos', 'conflux', 'core', 'songbird', 'rootstock', 'pulsechain', 'xdc', 'chiliz', 'etc', 'flare', 'zetachain', 'hemi', 'bob', 'flowevm', 'cosmos', 'osmosis', 'xrp', 'stellar', 'polkadot', 'near', 'aptos', 'tezos', 'algorand', 'hedera', 'injective', 'celestia', 'dydx', 'seicosmos', 'axelar', 'noble', 'juno', 'cardano', 'kaspa', 'starknet', 'robinhood', 'arc', 'plasma', 'stable', 'pharos', 'sui', 'provenance', 'hyperliquid',
 ] as const;
 
 // Built from ALL_CHAIN_IDS (not SUPPORTED_CHAINS — see the note above):
@@ -349,7 +349,7 @@ export interface WalletContextValue extends WalletState {
   addXpub(chain: ChainId, xpub: string, label: string): Promise<void>;
   /**
    * Lane B (Finish the Product): add a plain public address watch-only.
-   * The address fans out to every chain in its family (all fifty-nine
+   * The address fans out to every chain in its family (all sixty-five
    * 0x EVM chains for a 0x address — Lane 80-APP; the chain itself for
    * SOL/TRX/BTC/LTC/DOGE/TON and for the non-0x expanded chains).
    * Chains that already have a watch-only entry are skipped, never
@@ -888,7 +888,7 @@ export function createRefreshLimiter(limit: number): RefreshLimiter {
 export const REFRESH_CONCURRENCY_LIMIT = 4;
 
 // A-F13 (Deep Audit 2 follow-up): the balance fan-out. A fresh load
-// fires one native balance read per fetchable chain (~60 EVM chains
+// fires one native balance read per fetchable chain (~66 EVM chains
 // at 2 RPC calls each on a cold page load: eth_chainId verification
 // + eth_getBalance) plus one token read per token chain, and a repeat
 // load re-fired all of it — the providers 429 on the repeat. The

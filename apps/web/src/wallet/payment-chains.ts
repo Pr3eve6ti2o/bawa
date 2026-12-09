@@ -6,7 +6,7 @@
 // working watch would leave the payer staring at "Couldn't check the
 // payment right now" forever — the defect class S6-04 fixes — so the
 // merchant picker is gated on this set, not on receive support (all
-// 87 chains can receive; only these can be checked).
+// 95 chains can receive; only these can be checked).
 //
 // Mainnet gate: `availableFor('history')` — the capability registry's
 // history-verified set (30 chains, probed live; the other adapter

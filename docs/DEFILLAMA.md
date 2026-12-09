@@ -285,27 +285,29 @@ surfaces the smallest pools first.
 ### Coverage the wallet must not miss
 
 Cross-checking the top 30 chains by TVL against Bawa's 87-chain
-registry found **9 chains missing**, plus one partial:
+registry found **9 chains missing**, plus one partial. Lane E (redo2,
+2026-12-09) decided all ten: 8 added to the 95-chain registry, 2
+still out with the reasons recorded in
+`~/workspace/bawa-redo2-fixes/lane-e/REPORT.md`:
 
 | Chain | TVL | Status |
 | --- | --- | --- |
-| Robinhood Chain | $1.51B | Missing from the registry |
-| Arc | $795.20M | Missing from the registry |
-| Plasma | $455.46M | Missing from the registry |
-| Anubis | $425.70M | Missing from the registry |
-| Stable | $415.14M | Missing from the registry |
-| Sui | $409.49M | Missing from the registry |
-| Bittensor | $288.70M | Missing from the registry |
-| Provenance | $203.14M | Missing from the registry |
-| Pharos | $167.25M | Missing from the registry |
-| Hyperliquid L1 | $3.01B | Partial — the registry has `hyperevm` (the EVM layer), not the L1 |
+| Robinhood Chain | $1.51B | Added 2026-12-09 (3 live RPCs, ETH, TWC coin 10004663) |
+| Arc | $795.20M | Added 2026-12-09 (2 live RPCs, USDC, TWC coin 10005042) |
+| Plasma | $455.46M | Added 2026-12-09 (2 live RPCs, XPL, TWC coin 9745) |
+| Anubis | $425.70M | Still out — single live RPC and no price leg for the native gas asset (see REPORT.md) |
+| Stable | $415.14M | Added 2026-12-09 (2 live RPCs, USDT0) |
+| Sui | $409.49M | Added 2026-12-09 (GraphQL endpoint; JSON-RPC deprecated) |
+| Bittensor | $288.70M | Still out — no Wallet Core coin and no in-app sr25519 derivation (see REPORT.md) |
+| Provenance | $203.14M | Added 2026-12-09 (2 live RPCs, HASH, in-app bech32 derivation) |
+| Pharos | $167.25M | Added 2026-12-09 (3 live RPCs, PROS) |
+| Hyperliquid L1 | $3.01B | Added 2026-12-09 (info API; the registry now has the L1 as well as `hyperevm`) |
 
 This is exactly the kind of pointer the harvest exists to catch: nine
-of the thirty largest chains by TVL are not in the wallet's registry,
-and the sixth-largest chain is only half represented. Each one needs a
-decision — add it to the registry (derivation, RPC, history, price) or
-record why it stays out. Until that decision is made, the gap is open,
-not closed. The full per-chain checklist is in
+of the thirty largest chains by TVL were not in the wallet's registry,
+and the sixth-largest chain was only half represented. Eight are now
+in; the two still out have their reasons recorded, not left open.
+The full per-chain checklist is in
 `~/workspace/defillama-harvest/data/WALLET-BUILD-POINTERS.md`.
 
 ### What the harvest could not get

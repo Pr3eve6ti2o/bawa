@@ -275,8 +275,8 @@ describe('TokenLogo', () => {
     // itself: every SUPPORTED_CHAINS entry resolves to a real logo,
     // either chain-keyed (CHAIN_LOGOS) or through its native symbol
     // (the four originals, served by the symbol map).
-    expect(SUPPORTED_CHAINS.length).toBe(87);
-    expect(Object.keys(CHAIN_LOGOS).length).toBe(83);
+    expect(SUPPORTED_CHAINS.length).toBe(95);
+    expect(Object.keys(CHAIN_LOGOS).length).toBe(91);
     const symbolServed: Record<string, string> = {
       btc: 'BTC',
       eth: 'ETH',

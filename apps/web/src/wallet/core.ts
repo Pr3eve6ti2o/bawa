@@ -137,6 +137,14 @@ const DEFAULT_PATHS: Readonly<Record<ChainId, string>> = Object.freeze({
   cardano: "m/1852'/1815'/0'/0/0",
   kaspa: "m/44'/111111'/0'/0/0",
   starknet: "m/44'/9004'/0'/0/0",
+  robinhood: "m/44'/60'/0'/0/0",
+  arc: "m/44'/60'/0'/0/0",
+  plasma: "m/44'/60'/0'/0/0",
+  stable: "m/44'/60'/0'/0/0",
+  pharos: "m/44'/60'/0'/0/0",
+  sui: "m/44'/784'/0'/0'/0'",
+  provenance: "m/44'/505'/0'/0/0",
+  hyperliquid: "m/44'/60'/0'/0/0",
 });
 
 function coinForChain(core: WalletCore, chain: ChainId): WalletCoin {
@@ -379,7 +387,9 @@ const COMPRESSED_PUBKEY_CHAINS: ReadonlySet<ChainId> = new Set([
 ]);
 
 // Lane 80-APP (2026-11-24): the seven expanded Ed25519 chains join TON
-// and SOL — their keys are Ed25519, never secp256k1. Calling
+// and SOL — their keys are Ed25519, never secp256k1. Lane E (redo2,
+// 2026-12-09) adds Sui the same way (TWC sui coin, fully-hardened
+// m/44'/784'/0'/0'/0' path). Calling
 // getPublicKeySecp256k1 on one throws across the WASM boundary uncaught
 // and aborts the instance (exception catching is disabled in the WASM
 // build), poisoning every later core call in the same test file. Every
@@ -398,6 +408,7 @@ const ED25519_CHAINS: ReadonlySet<ChainId> = new Set([
   'algorand',
   'hedera',
   'cardano',
+  'sui',
 ]);
 async function deriveOneAddress(
   core: WalletCore,
@@ -422,6 +433,35 @@ async function deriveOneAddress(
           const address = kaspaAddressFromCompressedPubkey(bytes);
           if (!isValidKaspaAddress(address)) {
             throw new Error('Wallet returned an invalid Kaspa address.');
+          }
+          return address;
+        } finally {
+          bytes.fill(0);
+        }
+      } finally {
+        pubkey.delete();
+      }
+    } finally {
+      key.delete();
+    }
+  }
+  if (chain === 'provenance') {
+    // Lane E (redo2, 2026-12-09): Provenance has no Wallet Core coin —
+    // the secp256k1 key at the 505 path (ethereum coin as curve
+    // carrier) is bech32-encoded in-app (engine/provenance-address).
+    // Lazy import keeps the encoder out of the first paint.
+    const { isValidProvenanceAddress, provenanceAddressFromCompressedPubkey } =
+      await import('../engine/provenance-address');
+    const path = pathFor(chain, account, index);
+    const key = wallet.getKey(core.CoinType.ethereum, path);
+    try {
+      const pubkey = key.getPublicKeySecp256k1(true);
+      try {
+        const bytes = pubkey.data();
+        try {
+          const address = provenanceAddressFromCompressedPubkey(bytes);
+          if (!isValidProvenanceAddress(address)) {
+            throw new Error('Wallet returned an invalid Provenance address.');
           }
           return address;
         } finally {
@@ -704,18 +744,22 @@ const ED25519_NO_XPUB_CHAINS: ReadonlySet<ChainId> = new Set([
   'algorand',
   'hedera',
   'cardano',
+  'sui',
 ]);
 
 // Lane B (2026-11-25): Kaspa and Starknet have no extended public key
 // either, for different reasons — Kaspa has no Wallet Core coin to
 // export one with, and Starknet keys are ground from a private key, so
 // no address can be derived from a public key. They throw with their
-// own honest message, not the Ed25519 one.
-const NO_XPUB_CHAINS: Readonly<Record<'kaspa' | 'starknet', string>> = {
+// own honest message, not the Ed25519 one. Lane E (redo2, 2026-12-09)
+// adds Provenance the same way as Kaspa (no Wallet Core coin).
+const NO_XPUB_CHAINS: Readonly<Record<'kaspa' | 'starknet' | 'provenance', string>> = {
   kaspa:
     'KASPA has no Wallet Core coin, so no extended public key can be exported for it.',
   starknet:
     'STARKNET addresses are derived from a private key (grindKey) and cannot be derived from an extended public key.',
+  provenance:
+    'PROVENANCE has no Wallet Core coin, so no extended public key can be exported for it.',
 };
 export async function getAccountExtendedPublicKey(
   mnemonic: string,
@@ -736,7 +780,7 @@ export async function getAccountExtendedPublicKey(
       `${chain.toUpperCase()} uses fully hardened Ed25519 derivation and cannot derive children from an xpub.`,
     );
   }
-  if (chain === 'kaspa' || chain === 'starknet') {
+  if (chain === 'kaspa' || chain === 'starknet' || chain === 'provenance') {
     // Lane B: no extended public key for a different reason each —
     // see NO_XPUB_CHAINS above.
     throw new Error(NO_XPUB_CHAINS[chain]);

@@ -37,7 +37,7 @@ import type { PriceEntry, PriceQuote, PriceSource } from './prices';
 // CAIP-19 native-asset ids. The slip44 is the NATIVE coin's (BNB 714,
 // POL 966, AVAX 9000, CELO 527) — not ETH's 60, which the EVM chains
 // that settle in ETH share. Must match chainConfig(chain).assetId;
-// the wiring test pins the equality for all 87 chains.
+// the wiring test pins the equality for all 95 chains.
 export const PRICE_ASSET_IDS: Record<ChainId, string> = {
   btc: 'bip122:000000000019d6689c085ae165831e93/slip44:0',
   eth: 'eip155:1/slip44:60',
@@ -126,6 +126,14 @@ export const PRICE_ASSET_IDS: Record<ChainId, string> = {
   cardano: 'cardano:mainnet/slip44:1815',
   kaspa: 'kaspa:mainnet/slip44:111111',
   starknet: 'starknet:SN_MAIN/slip44:9004',
+  robinhood: 'eip155:4663/slip44:60',
+  arc: 'eip155:5042/slip44:60',
+  plasma: 'eip155:9745/slip44:60',
+  stable: 'eip155:988/slip44:60',
+  pharos: 'eip155:1672/slip44:60',
+  sui: 'sui:mainnet/slip44:784',
+  provenance: 'cosmos:pio-mainnet-1/slip44:505',
+  hyperliquid: 'hyperliquid:mainnet/slip44:60',
 };
 
 const PRICE_FETCH_TIMEOUT_MS = 10_000;

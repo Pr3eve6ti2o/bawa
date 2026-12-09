@@ -29,7 +29,7 @@
  * fills the gap from CoinLore (batched, first), DexScreener wrapped
  * natives (base-side, or the exact priceUsd/priceNative implied
  * price for quote-side pairs), TonAPI for TON, Coinbase for LTC.
- * 87 of 87 chains have a fallback (Lane B, 2026-11-25: Cardano,
+ * 95 of 95 chains have a fallback (Lane B, 2026-11-25: Cardano,
  * Kaspa and Starknet add CoinLore for all three and Coinbase for
  * Cardano and Starknet. Lane 80-APP, 2026-11-24: the
  * 62 expanded chains add CoinLore for 53 and Coinbase for 44.
@@ -176,6 +176,14 @@ export const PRICE_IDS: Record<ChainId, string> = {
   cardano: 'cardano',
   kaspa: 'kaspa',
   starknet: 'starknet',
+  robinhood: 'ethereum',
+  arc: 'usd-coin',
+  plasma: 'plasma',
+  stable: 'usdt0',
+  pharos: 'pharos',
+  sui: 'sui',
+  provenance: 'hash-2',
+  hyperliquid: 'hyperliquid',
 };
 
 
@@ -655,7 +663,7 @@ export function parsePriceResponse(
     }, nowMs);
   };
 
-  // Built from PRICE_IDS (the 87-chain id map) so a new chain can never
+  // Built from PRICE_IDS (the 95-chain id map) so a new chain can never
   // silently miss its parsed entry.
   return Object.fromEntries(
     (Object.keys(PRICE_IDS) as ChainId[]).map((chain) => [

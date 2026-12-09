@@ -274,13 +274,13 @@ describe('text spacing', () => {
       // the screen is one headline, one line and two cards. The spacing
       // check moves to the new copy: words must not run together.
       expect(mounted.div.textContent).toContain(
-        'One recovery phrase for 87 chains. Your keys never leave this device.',
+        'One recovery phrase for 95 chains. Your keys never leave this device.',
       );
       expect(mounted.div.textContent).not.toContain('Onerecovery phrase');
       expect(mounted.div.textContent).toContain(
-        'One phrase for 87 chains. Set a password, write down 24 words.',
+        'One phrase for 95 chains. Set a password, write down 24 words.',
       );
-      expect(mounted.div.textContent).not.toContain('Onephrase for 87 chains');
+      expect(mounted.div.textContent).not.toContain('Onephrase for 95 chains');
       expect(mounted.div.textContent).toContain(
         'Restore from a phrase, or watch any wallet from its public address.',
       );

@@ -8,12 +8,12 @@ import {
 /** Chains with no Trust Wallet Assets directory at the verified pin —
  * Lane E sourced their icons from DefiLlama / CoinGecko / Tatum; Lane B
  * adds Kaspa and Starknet (CoinGecko coin images). */
-const NO_ICON_KEYS = ["zora", "mode", "fraxtal", "berachain", "arbnova", "worldchain", "unichain", "ink", "abstract", "soneium", "apechain", "immutable", "fuse", "velas", "xlayer", "taiko", "astar", "telos", "core", "songbird", "pulsechain", "chiliz", "flare", "hemi", "bob", "flowevm", "celestia", "dydx", "kaspa", "starknet"] as const;
+const NO_ICON_KEYS = ["zora", "mode", "fraxtal", "berachain", "arbnova", "worldchain", "unichain", "ink", "abstract", "soneium", "apechain", "immutable", "fuse", "velas", "xlayer", "taiko", "astar", "telos", "core", "songbird", "pulsechain", "chiliz", "flare", "hemi", "bob", "flowevm", "celestia", "dydx", "kaspa", "starknet", "stable", "pharos", "provenance", "hyperliquid"] as const;
 
 describe('chains-expanded (Lane 80-DATA)', () => {
-  it('has 65 verified new chains', () => {
-    expect(EXPANDED_CHAIN_COUNT).toBe(65);
-    expect(EXPANDED_CHAINS).toHaveLength(65);
+  it('has 73 verified new chains', () => {
+    expect(EXPANDED_CHAIN_COUNT).toBe(73);
+    expect(EXPANDED_CHAINS).toHaveLength(73);
   });
 
   it('has unique keys', () => {
@@ -21,9 +21,16 @@ describe('chains-expanded (Lane 80-DATA)', () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
+  // Hyperliquid L1 is the one expanded chain with a single official API
+  // host (api.hyperliquid.xyz, verified live 2026-12-09); every other
+  // chain has at least two live-verified endpoints.
+  const SINGLE_ENDPOINT_CHAINS = ['hyperliquid'];
+
   it('gives every chain at least two live-verified https RPCs with evidence', () => {
     for (const c of EXPANDED_CHAINS) {
-      expect(c.rpcEndpoints.length, c.key).toBeGreaterThanOrEqual(2);
+      expect(c.rpcEndpoints.length, c.key).toBeGreaterThanOrEqual(
+        SINGLE_ENDPOINT_CHAINS.includes(c.key) ? 1 : 2,
+      );
       expect(c.rpcEvidence.length, c.key).toBe(c.rpcEndpoints.length);
       for (const url of c.rpcEndpoints) {
         expect(url.startsWith('https://'), c.key + ' ' + url).toBe(true);
@@ -71,7 +78,7 @@ describe('chains-expanded (Lane 80-DATA)', () => {
 
   it('has no duplicate EVM chain ids', () => {
     const ids = EXPANDED_CHAINS.filter((c) => c.evmChainId !== null).map((c) => c.evmChainId);
-    expect(ids).toHaveLength(45);
+    expect(ids).toHaveLength(50);
     expect(new Set(ids).size).toBe(ids.length);
   });
 

@@ -164,20 +164,20 @@ describe('detectAddressFormat', () => {
 });
 
 describe('describeRecipientDetection', () => {
-  it('says a 0x address works on all 59 EVM chains', () => {
+  it('says a 0x address works on all 64 EVM chains', () => {
     expect(onEth(ETH_ADDRESS)).toEqual({
       tone: 'info',
       text: `Detected: 0x address — the same address on all ${EVM_CHAIN_COUNT} EVM chains.`,
     });
   });
 
-  it('keeps the 59 0x chains distinct from the 60 EVM transaction chains', () => {
-    expect(EVM_TX_CHAINS.length).toBe(60);
-    expect(EVM_CHAIN_COUNT).toBe(59);
+  it('keeps the 64 0x chains distinct from the 65 EVM transaction chains', () => {
+    expect(EVM_TX_CHAINS.length).toBe(65);
+    expect(EVM_CHAIN_COUNT).toBe(64);
   });
 
   it('keeps the 0x watch-only family at fifty-nine (Ronin excluded by design)', () => {
-    expect(EVM_WATCH_CHAINS.length).toBe(59);
+    expect(EVM_WATCH_CHAINS.length).toBe(64);
   });
 
   it('warns when a 0x address is pasted on a non-EVM chain', () => {

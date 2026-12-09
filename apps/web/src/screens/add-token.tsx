@@ -13,7 +13,7 @@
  *   A token no source finds gets the same pointer, not a dead error.
  *   The add is two steps: the first Add press checks the token and
  *   shows a pre-add preview, the second press adds it.
- * - "Add chain": enable one of the 87 registry chains. No free-text
+ * - "Add chain": enable one of the 95 registry chains. No free-text
  *   chain field — an 88th chain is impossible by design. Lane E
  *   (2026-11-24): each row shows the chain's real logo (ChainLogo)
  *   — the 28 chains that used to have no logo now have one.
@@ -252,7 +252,7 @@ export function AddTokenDialog({
   const [searchCandidates, setSearchCandidates] = useState<
     TokenSearchCandidate[] | null
   >(null);
-  // Lane 5: the Add-chain list is 87 rows with no way to find one.
+  // Lane 5: the Add-chain list is 95 rows with no way to find one.
   // Same filter helper as the watch-only chain picker.
   const [chainQuery, setChainQuery] = useState('');
   const [searching, setSearching] = useState(false);
@@ -323,7 +323,7 @@ export function AddTokenDialog({
   }, [open ]);
 
   // The addable chains are the registry chains with derivation —
-  // availableFor('derive') is the full 87 in production. The
+  // availableFor('derive') is the full 95 in production. The
   // screen layer only depends on the two chains-module names the
   // screen tests mock (availableFor, chainConfig); importing
   // SUPPORTED_CHAINS here broke those tests at module load even

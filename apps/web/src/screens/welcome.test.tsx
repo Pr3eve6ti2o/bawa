@@ -244,7 +244,7 @@ describe('welcome screen — one headline, one line, two cards (P0-4)', () => {
       expect(text).toContain('Welcome to Bawa');
       // The one line (plan P0-4): the whole intro is this sentence.
       expect(text).toContain(
-        'One recovery phrase for 87 chains. Your keys never leave this device.',
+        'One recovery phrase for 95 chains. Your keys never leave this device.',
       );
       // The essay is gone: no intro paragraphs, no "What this wallet
       // does" list, no guide-for-AI-agents paragraph, no mode aside.
@@ -253,7 +253,7 @@ describe('welcome screen — one headline, one line, two cards (P0-4)', () => {
       );
       expect(text).not.toContain('Bawa is also a guide for humans and AI agents');
       expect(text).not.toContain('What this wallet does');
-      expect(text).not.toContain('Receive on 87 chains');
+      expect(text).not.toContain('Receive on 95 chains');
       expect(text).not.toContain('Real balances and prices');
       expect(text).not.toContain('Add tokens');
       expect(text).not.toContain(
@@ -268,7 +268,7 @@ describe('welcome screen — one headline, one line, two cards (P0-4)', () => {
       expect(text).toContain('Import a wallet');
       // Shorter card copy (Lane B rewrites).
       expect(text).toContain(
-        'One phrase for 87 chains. Set a password, write down 24 words.',
+        'One phrase for 95 chains. Set a password, write down 24 words.',
       );
       expect(text).toContain(
         'Restore from a phrase, or watch any wallet from its public address.',

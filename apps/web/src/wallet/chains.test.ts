@@ -31,7 +31,7 @@ import type { ChainId } from '../engine/boundary';
 import { isEvmTxChain } from '../engine/watch-only-families';
 
 describe('chains registry', () => {
-  it('supports exactly eighty-seven mainnet chains', () => {
+  it('supports exactly ninety-five mainnet chains', () => {
     expect([...SUPPORTED_CHAINS].sort()).toEqual([
       'abstract',
       'algorand',
@@ -39,6 +39,7 @@ describe('chains registry', () => {
       'aptos',
       'arb',
       'arbnova',
+      'arc',
       'astar',
       'aurora',
       'avax',
@@ -71,6 +72,7 @@ describe('chains registry', () => {
       'hedera',
       'hemi',
       'hyperevm',
+      'hyperliquid',
       'immutable',
       'injective',
       'ink',
@@ -91,8 +93,12 @@ describe('chains registry', () => {
       'op',
       'opbnb',
       'osmosis',
+      'pharos',
+      'plasma',
       'polkadot',
+      'provenance',
       'pulsechain',
+      'robinhood',
       'ronin',
       'rootstock',
       'scroll',
@@ -102,8 +108,10 @@ describe('chains registry', () => {
       'soneium',
       'songbird',
       'sonic',
+      'stable',
       'starknet',
       'stellar',
+      'sui',
       'syscoin',
       'taiko',
       'telos',
@@ -128,6 +136,7 @@ describe('chains registry', () => {
       'aptos',
       'arb',
       'arbnova',
+      'arc',
       'astar',
       'aurora',
       'avax',
@@ -160,6 +169,7 @@ describe('chains registry', () => {
       'hedera',
       'hemi',
       'hyperevm',
+      'hyperliquid',
       'immutable',
       'injective',
       'ink',
@@ -180,8 +190,12 @@ describe('chains registry', () => {
       'op',
       'opbnb',
       'osmosis',
+      'pharos',
+      'plasma',
       'polkadot',
+      'provenance',
       'pulsechain',
+      'robinhood',
       'ronin',
       'rootstock',
       'scroll',
@@ -191,8 +205,10 @@ describe('chains registry', () => {
       'soneium',
       'songbird',
       'sonic',
+      'stable',
       'starknet',
       'stellar',
+      'sui',
       'syscoin',
       'taiko',
       'telos',
@@ -336,7 +352,7 @@ describe('chains registry', () => {
     expect(pathFor('sol', 1, 2)).toBe("m/44'/501'/1'/0'/2'");
   });
 
-  it('lists all eighty-seven chains for derive, restore and receive', () => {
+  it('lists all ninety-five chains for derive, restore and receive', () => {
     // Lane 80-APP (2026-11-24): derivation is probe-verified for all 65
     // expanded chains, now in chains.ts in production
     // (chains-expanded-wiring.test.ts cross-checks them against the
@@ -347,11 +363,15 @@ describe('chains registry', () => {
     expect(availableFor('receive')).toEqual([...SUPPORTED_CHAINS]);
   });
 
-  it('lists sixty-six chains for balance, thirty chains for history, and three for fee-quote', () => {
+  it('lists seventy-one chains for balance, thirty chains for history, and three for fee-quote', () => {
     // Lane 80-APP (2026-11-24): the 44 newly-wired EVM chains use the
     // generic EVM adapter, so balance covers 66 chains — every chain
     // except the 21 derive-only chains (filecoin + the 20 non-EVM
-    // chains), which have no adapter. Balance for the 44 was verified
+    // chains), which have no adapter. Lane E (redo2, 2026-12-09) adds
+    // five more EVM balance chains (robinhood, arc, plasma, stable,
+    // pharos), so balance covers 71 and derive-only is 24. Lane E (redo2, 2026-12-09) adds
+    // five more EVM balance chains (robinhood, arc, plasma, stable,
+    // pharos), so balance covers 71 and derive-only is 24. Balance for the 44 was verified
     // by live mainnet cross-check 2026-11-24 (two RPCs agree on chain
     // id and balance), except ronin (primary only — backup 400/500).
     expect(availableFor('balance')).toEqual([
@@ -421,6 +441,11 @@ describe('chains registry', () => {
       'hemi',
       'bob',
       'flowevm',
+      'robinhood',
+      'arc',
+      'plasma',
+      'stable',
+      'pharos',
     ]);
     // Lane C, item 16 (2026-11-23): ltc/doge/sol history is verified —
     // adapters + live mainnet cross-check 2026-11-23 (second source).
@@ -1233,38 +1258,15 @@ describe('capabilities.json registry shape and identity', () => {
   ] as const;
 
   // Explicit allowlists, independent of the forbidden-words check. The
-  // merged tree lists eighty-seven mainnet chains; only the four
+  // merged tree lists ninety-five mainnet chains; only the four
   // engine-supported chains have supported registry coins.
   const mainnetNetworkIds = [
-    'bip122:000000000019d6689c085ae165831e93',
-    'eip155:1',
-    'tron:0x2b6653dc',
-    'ton:-239',
-    'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp',
-    'eip155:56',
-    'eip155:137',
-    'eip155:42161',
-    'eip155:10',
-    'eip155:8453',
-    'eip155:43114',
-    'bip122:12a765e31ffd4059bada1e25190f6e98c99d9714d334efa41a195a7e7e04bfe2',
-    'bip122:1a91e3dace36e2be3bf030a65679fe821aa1d6ef92e7c9902eb318182c355691',
-    'eip155:100',
-    'eip155:42220',
-    'eip155:59144',
-    'eip155:5000',
-    'eip155:534352',
-    'eip155:204',
-    'eip155:1088',
-    'eip155:1313161554',
-    'eip155:250',
-    // Lane 80-APP (2026-11-24): the 62 expanded-chain network IDs.
-    // Lane B (2026-11-25): Cardano, Kaspa and Starknet join them.
-    'cardano:mainnet',
-    'kaspa:mainnet',
-    'starknet:SN_MAIN',
     'algorand:wGHE2Pwdvd7S12BL5FaOP20EGYesN73ktiC1qzkkit8=',
     'aptos:1',
+    'bip122:000000000019d6689c085ae165831e93',
+    'bip122:12a765e31ffd4059bada1e25190f6e98c99d9714d334efa41a195a7e7e04bfe2',
+    'bip122:1a91e3dace36e2be3bf030a65679fe821aa1d6ef92e7c9902eb318182c355691',
+    'cardano:mainnet',
     'cosmos:axelar-dojo-1',
     'cosmos:celestia',
     'cosmos:cosmoshub-4',
@@ -1274,24 +1276,34 @@ describe('capabilities.json registry shape and identity', () => {
     'cosmos:noble-1',
     'cosmos:osmosis-1',
     'cosmos:pacific-1',
+    'cosmos:pio-mainnet-1',
+    'eip155:1',
+    'eip155:10',
+    'eip155:100',
     'eip155:1030',
     'eip155:106',
+    'eip155:1088',
     'eip155:1116',
     'eip155:122',
     'eip155:130',
+    'eip155:1313161554',
     'eip155:1329',
     'eip155:13371',
+    'eip155:137',
     'eip155:14',
     'eip155:143',
     'eip155:146',
     'eip155:167000',
+    'eip155:1672',
     'eip155:169',
     'eip155:1868',
     'eip155:19',
     'eip155:196',
     'eip155:2020',
+    'eip155:204',
     'eip155:2222',
     'eip155:25',
+    'eip155:250',
     'eip155:252',
     'eip155:2741',
     'eip155:288',
@@ -1303,13 +1315,22 @@ describe('capabilities.json registry shape and identity', () => {
     'eip155:361',
     'eip155:369',
     'eip155:40',
+    'eip155:42161',
     'eip155:42170',
+    'eip155:42220',
     'eip155:43111',
+    'eip155:43114',
+    'eip155:4663',
     'eip155:4689',
     'eip155:480',
     'eip155:50',
+    'eip155:5000',
+    'eip155:5042',
+    'eip155:534352',
+    'eip155:56',
     'eip155:57',
     'eip155:57073',
+    'eip155:59144',
     'eip155:592',
     'eip155:60808',
     'eip155:61',
@@ -1317,13 +1338,23 @@ describe('capabilities.json registry shape and identity', () => {
     'eip155:747',
     'eip155:7777777',
     'eip155:80094',
+    'eip155:8453',
     'eip155:88888',
+    'eip155:9745',
+    'eip155:988',
     'eip155:999',
     'hedera:mainnet',
+    'hyperliquid:mainnet',
+    'kaspa:mainnet',
     'near:mainnet',
     'polkadot:91b171bb158e2d3848fa23a9f1c25182fb8e20313b2c1eb49219da7a70ce90c3',
+    'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp',
+    'starknet:SN_MAIN',
     'stellar:pubnet',
+    'sui:mainnet',
     'tezos:NetXdQprcVkpaWU',
+    'ton:-239',
+    'tron:0x2b6653dc',
     'xrpl:0',
   ] as const;
 
@@ -1559,7 +1590,7 @@ describe('capabilities.json registry shape and identity', () => {
     },
   );
 
-  it('allows only the eighty-seven explicitly listed mainnet network IDs', async () => {
+  it('allows only the ninety-five explicitly listed mainnet network IDs', async () => {
     expect.assertions(2);
     const coins = await readRegistryCoins();
 
@@ -1596,7 +1627,7 @@ describe('capabilities.json registry shape and identity', () => {
     },
   );
 
-  it('has unique network IDs across the eighty-seven listed chains', async () => {
+  it('has unique network IDs across the ninety-five listed chains', async () => {
     expect.assertions(2);
     const coins = await readRegistryCoins();
     const liveIds = Object.values(CHAINS).map((chain) => chain.networkId);
@@ -1604,7 +1635,7 @@ describe('capabilities.json registry shape and identity', () => {
       (coin) => coin.networkId,
     );
 
-    expect(new Set(liveIds).size).toBe(87);
+    expect(new Set(liveIds).size).toBe(95);
     expect(new Set(registryIds).size).toBe(4);
   });
 
@@ -1617,7 +1648,7 @@ describe('capabilities.json registry shape and identity', () => {
     // same coin type, same path — so path uniqueness can only hold
     // across the four engine chains.
     // Verified first-hand on the merged tree: 24 unique live paths
-    // across 87 chains (probe-paths 2026-11-24; Lane B adds the three
+    // across 95 chains (probe-paths 2026-11-24; Lane B adds the three
     // new paths — CIP-1852, 111111 and 9004).
     const livePaths = implementedCoins.map(([, coin]) =>
       pathFor(coin.bawaChainId, 0, 0),
@@ -1937,7 +1968,7 @@ describe('simulation and evidence levels (S7, items 9+23 chains halves)', () => 
   it('lists the simulate-covered chains for simulate (1A-F35)', () => {
     const covered = SUPPORTED_CHAINS.filter(simulateVerified);
     expect(availableFor('simulate').sort()).toEqual([...covered].sort());
-    expect(covered).toHaveLength(65);
+    expect(covered).toHaveLength(70);
   });
 
   it.each(SUPPORTED_CHAINS)(
@@ -1996,11 +2027,13 @@ describe('simulation and evidence levels (S7, items 9+23 chains halves)', () => 
           // BSC + Base keyed history hosts 2026-12-04
           // (payment-chain allowlist lane: NodeReal MegaNode for
           // BSC, Ankr Advanced API for Base; single source — the
-          // host itself, stated in the evidence).
+          // host itself, stated in the evidence), and the five
+          // Lane E balance chains 2026-12-09 (two pinned RPCs agree
+          // on chain id and zero-address balance).
           // Any of the dates is accepted; the rule that a verified
           // balance/history needs a dated cross-check stays intact.
           expect(entry.evidence).toMatch(
-            /live mainnet cross-check 2026-(11-(19|22|23|24|28)|12-(01|04))/,
+            /live mainnet cross-check 2026-(11-(19|22|23|24|28)|12-(01|04|09))/,
           );
         } else if (entry.status === 'verified') {
           expect(entry.evidence).toMatch(/send\.test\.ts|core\.test\.ts/);

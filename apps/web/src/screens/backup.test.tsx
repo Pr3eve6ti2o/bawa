@@ -352,14 +352,14 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       expect(text).toContain('bawa-ltc-bip84-v1');
       expect(text).toContain('bawa-doge-bip44-v1');
       const profiles = div.querySelector('[aria-labelledby="backup-profiles"]');
-      expect(profiles?.querySelectorAll('li').length).toBe(27);
+      expect(profiles?.querySelectorAll('li').length).toBe(30);
     } finally {
       await cleanup();
     }
   });
 
   it('names every recovery profile in plain words, not bare internal IDs', async () => {
-    // F3 (polish, I-07): 20 of 27 rows used to show only an internal
+    // F3 (polish, I-07): 20 of 30 rows used to show only an internal
     // ID ("bawa-cosmos-bip44-v1") while the screen tells the user to
     // "back up the profile names". Every row now leads with a human
     // name; the ID stays as small secondary text.
@@ -403,7 +403,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       // carries a human name first.
       const profiles = div.querySelector('[aria-labelledby="backup-profiles"]');
       const items = [...(profiles?.querySelectorAll('li') ?? [])];
-      expect(items).toHaveLength(27);
+      expect(items).toHaveLength(30);
       for (const item of items) {
         const name = item.querySelector('span > span')?.textContent ?? '';
         expect(name).not.toMatch(/^bawa-/);
@@ -415,20 +415,20 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
 
   it('states the stored-profiles note once, above the list', async () => {
     // F3 (polish, I-08): "Stored with this vault." used to repeat on
-    // all 27 rows. One line above the list says it; rows only carry a
+    // all 30 rows. One line above the list says it; rows only carry a
     // note when they are NOT stored.
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, ALL_CHAIN_PROFILE_IDS);
     const { div, cleanup } = await mountApp('/mnemonic-backup');
     try {
       const text = div.textContent ?? '';
-      expect(text).toContain('All 27 profiles are stored with this vault.');
+      expect(text).toContain('All 30 profiles are stored with this vault.');
       expect((text.match(/Stored with this vault\./g) ?? []).length).toBe(0);
     } finally {
       await cleanup();
     }
   });
 
-  it('marks all twenty-seven profiles stored for a vault created with them', async () => {
+  it('marks all thirty profiles stored for a vault created with them', async () => {
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, ALL_CHAIN_PROFILE_IDS);
     const { div, cleanup } = await mountApp('/mnemonic-backup');
     try {
@@ -438,7 +438,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       }
       expect(text).not.toContain('Not stored with this vault');
       const profiles = div.querySelector('[aria-labelledby="backup-profiles"]');
-      expect(profiles?.querySelectorAll('li').length).toBe(27);
+      expect(profiles?.querySelectorAll('li').length).toBe(30);
     } finally {
       await cleanup();
     }

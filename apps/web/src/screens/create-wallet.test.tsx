@@ -275,7 +275,7 @@ describe('create wallet screen', () => {
     }
   });
 
-  it('creates the vault with all twenty-seven profileIds and clears the words', async () => {
+  it('creates the vault with all thirty profileIds and clears the words', async () => {
     const mounted = await mountScreen();
     try {
       await generate(mounted.div);
@@ -326,6 +326,9 @@ describe('create wallet screen', () => {
         'bawa-cardano-cip1852-v1',
         'bawa-kaspa-bip44-v1',
         'bawa-starknet-bip44-v1',
+        'bawa-sui-bip44-v1',
+        'bawa-provenance-bip44-v1',
+        'bawa-hyperliquid-bip44-v1',
       ], '');
       expect(mockRefreshVaultAccounts).toHaveBeenCalledTimes(1);
       // S3-A follow-up: Create completed, so the backup-done flag is
@@ -564,6 +567,9 @@ describe('create wallet screen', () => {
         'bawa-cardano-cip1852-v1',
         'bawa-kaspa-bip44-v1',
         'bawa-starknet-bip44-v1',
+        'bawa-sui-bip44-v1',
+        'bawa-provenance-bip44-v1',
+        'bawa-hyperliquid-bip44-v1',
       ], 'TREZOR');
       expect(isPassphraseUsed()).toBe(true);
       expect(mounted.div.textContent).toContain('Your wallet is ready');

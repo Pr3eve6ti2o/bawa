@@ -18,7 +18,7 @@
 // - search box (name, symbol or chain id);
 // - chain-family grouping (EVM / Solana / Bitcoin / TRON / TON /
 //   Cosmos / Other), with the Recent picks first — the list is
-//   grouped, never a flat 87;
+//   grouped, never a flat 95;
 // - logo + name + chain on every row (ChainLogo, the real chain mark);
 // - the last-used chain is recorded on every pick (LAST_USED_CHAIN_KEY)
 //   so the flows can pre-select it and the common case needs no chain

@@ -110,7 +110,7 @@ void function boundaryTypeContracts(
   // Lane 80-APP (2026-11-24): sixty-two more chains join the registry,
   // so the pin is 84 chains.
   // Lane B (2026-11-25): Cardano, Kaspa and Starknet join the registry,
-  // so the pin is 87 chains.
+  // so the pin is 95 chains.
   expectTypeOf<ChainId>().toEqualTypeOf<
     | 'btc'
     | 'eth'
@@ -199,6 +199,14 @@ void function boundaryTypeContracts(
     | 'cardano'
     | 'kaspa'
     | 'starknet'
+    | 'robinhood'
+    | 'arc'
+    | 'plasma'
+    | 'stable'
+    | 'pharos'
+    | 'sui'
+    | 'provenance'
+    | 'hyperliquid'
   >();
   expectTypeOf<ChainId>().toEqualTypeOf<import('@bawa/contracts').ChainId>();
 

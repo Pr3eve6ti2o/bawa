@@ -8,7 +8,7 @@
  * never appears in the asset rows, which filter by balance-verified
  * chains — it is here so the payment picker can offer it) — the
  * curated default view, not the wallet's chain count (see
- * DEFAULT_ENABLED_CHAINS below; the registry holds 87 chains); the
+ * DEFAULT_ENABLED_CHAINS below; the registry holds 95 chains); the
  * natives come from the chain registry (CHAINS). Contracts were verified twice:
  * in-repo (apps/web/README.md "Token logos") and live against
  * CoinGecko (2026-11-22 for the first 8, 2026-11-23 for the 13
@@ -183,6 +183,7 @@ export const COINGECKO_PLATFORM_FOR_CHAIN: Partial<Record<ChainId, string>> = {
   zetachain: 'zetachain',
   hemi: 'hemi',
   flowevm: 'flow-evm',
+  starknet: 'starknet',
 };
 
 export const DEFAULT_TOKENS: TokenRecord[] = [

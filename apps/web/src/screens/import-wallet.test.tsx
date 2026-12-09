@@ -286,7 +286,7 @@ describe.sequential('ImportWalletScreen TON (R01)', () => {
     }
   });
 
-  it('offers all 87 chains in the watch-only search, including SOL', async () => {
+  it('offers all 95 chains in the watch-only search, including SOL', async () => {
     // Token gaps, item 6 + item 8: the watch-only picker offered only
     // BTC/ETH/TRX/TON even though validation, derivation and the label
     // map already cover all 84 registry chains — a SOL address could not
@@ -310,7 +310,7 @@ describe.sequential('ImportWalletScreen TON (R01)', () => {
       });
       const options = [...div.querySelectorAll('[role="option"]')];
       // Phase 11, Lane F: the picker offers the template's share of
-      // the registry — all 87 in-repo, only Ethereum under minimal.
+      // the registry — all 95 in-repo, only Ethereum under minimal.
       expect(options).toHaveLength(templateExpectedChains(SUPPORTED_CHAINS).length);
       for (const [name, chain] of [
         ['Bitcoin', 'btc'],
@@ -1220,7 +1220,7 @@ describe.sequential('ImportWalletScreen watch-only address fan-out (Lane B)', ()
     }
   });
 
-  it('fans one EVM address out to 59 chains and reports it', async () => {
+  it('fans one EVM address out to 64 chains and reports it', async () => {
     const { div, cleanup } = await mountImportScreen();
     try {
       await clickTabTrigger(div, 'Watch-only');
@@ -1234,13 +1234,13 @@ describe.sequential('ImportWalletScreen watch-only address fan-out (Lane B)', ()
       await act(async () => {
         for (
           let i = 0;
-          i < 40 && !div.textContent?.includes('Watching this address on 59 chains');
+          i < 40 && !div.textContent?.includes('Watching this address on 64 chains');
           i++
         ) {
           await new Promise((resolve) => setTimeout(resolve, 50));
         }
       });
-      expect(div.textContent).toContain('Watching this address on 59 chains.');
+      expect(div.textContent).toContain('Watching this address on 64 chains.');
       // One grouped row: the truncated address once, with the family badges.
       expect(div.textContent).toContain('0x9858EfFD23');
       expect(div.textContent).toContain('EcaEda94');
@@ -1262,7 +1262,7 @@ describe.sequential('ImportWalletScreen watch-only address fan-out (Lane B)', ()
       // first eight show and the rest sit behind a disclosure. The
       // badges above stay in the DOM (inside the disclosure), so the
       // assertions above still hold; this pins the disclosure itself.
-      expect(div.textContent).toContain('Show 51 more chains');
+      expect(div.textContent).toContain('Show 56 more chains');
       // The full address never appears in the DOM.
       expect(div.textContent).not.toContain(EVM_ADDRESS);
     } finally {
@@ -1288,7 +1288,7 @@ describe.sequential('ImportWalletScreen watch-only address fan-out (Lane B)', ()
       await act(async () => {
         for (
           let i = 0;
-          i < 40 && !div.textContent?.includes('Watching this address on 59 chains');
+          i < 40 && !div.textContent?.includes('Watching this address on 64 chains');
           i++
         ) {
           await new Promise((resolve) => setTimeout(resolve, 50));
@@ -1309,7 +1309,7 @@ describe.sequential('ImportWalletScreen watch-only address fan-out (Lane B)', ()
           await new Promise((resolve) => setTimeout(resolve, 50));
         }
       });
-      expect(div.textContent).toContain('already watched on all 59 chains');
+      expect(div.textContent).toContain('already watched on all 64 chains');
       expect(toastSpy).toHaveBeenCalledTimes(1);
     } finally {
       toastSpy.mockRestore();

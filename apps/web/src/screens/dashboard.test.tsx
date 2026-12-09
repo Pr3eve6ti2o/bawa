@@ -24,7 +24,7 @@ vi.mock('../wallet/chains', () => {
     // P1 Lane S1: add-token now statically imports the shared
     // ChainSearchSelect, which reads SUPPORTED_CHAINS at module scope
     // — the mock must provide it or the suite fails to collect. The
-    // dashboard's own 22-chain fixture set, not the full 87.
+    // dashboard's own 22-chain fixture set, not the full 95.
     SUPPORTED_CHAINS: [
       'btc', 'eth', 'trx', 'ton', 'sol', 'bsc', 'matic', 'arb', 'op',
       'base', 'avax', 'gnosis', 'celo', 'linea', 'mantle', 'scroll',

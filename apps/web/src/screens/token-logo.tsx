@@ -69,6 +69,14 @@ import junoLogo from '../assets/chains/juno.webp';
 import cardanoLogo from '../assets/chains/cardano.webp';
 import kaspaLogo from '../assets/chains/kaspa.webp';
 import starknetLogo from '../assets/chains/starknet.webp';
+import robinhoodLogo from '../assets/chains/robinhood.webp';
+import arcLogo from '../assets/chains/arc.webp';
+import plasmaLogo from '../assets/chains/plasma.webp';
+import stableLogo from '../assets/chains/stable.webp';
+import pharosLogo from '../assets/chains/pharos.webp';
+import suiLogo from '../assets/chains/sui.webp';
+import provenanceLogo from '../assets/chains/provenance.webp';
+import hyperliquidLogo from '../assets/chains/hyperliquid.webp';
 import zoraLogo from '../assets/chains/zora.webp';
 import modeLogo from '../assets/chains/mode.webp';
 import fraxtalLogo from '../assets/chains/fraxtal.webp';
@@ -287,6 +295,14 @@ export const CHAIN_LOGOS: Record<string, string> = {
   flowevm: flowevmLogo,
   celestia: celestiaLogo,
   dydx: dydxLogo,
+  robinhood: robinhoodLogo,
+  arc: arcLogo,
+  plasma: plasmaLogo,
+  stable: stableLogo,
+  pharos: pharosLogo,
+  sui: suiLogo,
+  provenance: provenanceLogo,
+  hyperliquid: hyperliquidLogo,
 };
 
 export function chainLogoFor(chain: string): string | undefined {

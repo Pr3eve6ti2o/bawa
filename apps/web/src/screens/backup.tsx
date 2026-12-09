@@ -64,9 +64,9 @@ const BACKUP_TABS: ReadonlyArray<{ id: BackupTab; label: string }> = [
 
 const MAX_CHECK_BOXES = 5;
 
-// One row per DISTINCT derivation profile across all 87 supported
+// One row per DISTINCT derivation profile across all 95 supported
 // chains — the same dedup the create and import flows use when they
-// store the vault's profileIds. The sixty chains with an EVM
+// store the vault's profileIds. The sixty-six chains with an EVM
 // chain id share bawa-evm-bip44-v1, so they collapse to one "Ethereum" row; Solana,
 // Litecoin and Dogecoin have their own profiles and get their own
 // rows. The old four-chain list understated what the phrase

@@ -96,7 +96,7 @@
  *   Binance US / CoinPaprika FTM ($0.48 frozen), Kraken (no FTM
  *   pair, no CORS) and Coinbase MNT/XDAI/FTM (404) stay rejected.
  *
- * Coverage after this module: 87 of 87 chains have at least one
+ * Coverage after this module: 95 of 95 chains have at least one
  * fallback. The ten chains no other fallback covers alone —
  * Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain and XDC
  * (no other leg at all), plus Monad and ZetaChain (Coinbase only)
@@ -255,6 +255,10 @@ export const COINLORE_NATIVE_IDS: Partial<Record<ChainId, string>> = {
   cardano: '257',
   kaspa: '70485',
   starknet: '136109',
+  robinhood: '80',
+  arc: '33285',
+  sui: '93845',
+  hyperliquid: '148109',
 };
 
 /**
@@ -381,26 +385,32 @@ const COINBASE_PRODUCT_IDS: Partial<Record<ChainId, string>> = {
   axelar: 'AXL-USD',
   cardano: 'ADA-USD',
   starknet: 'STRK-USD',
+  robinhood: 'ETH-USD',
+  plasma: 'XPL-USD',
+  pharos: 'PROS-USD',
+  sui: 'SUI-USD',
+  hyperliquid: 'HYPE-USD',
 };
 
 /**
  * The price sources the wallet tries, in order, for one chain
  * (Lane F, FIX-ALL, 2026-11-24). CoinGecko is always first; CoinLore
- * second where it has the chain (75 chains); DexScreener third where a
+ * second where it has the chain (79 chains); DexScreener third where a
  * wrapped contract is verified (13 chains); TonAPI for TON, Coinbase
- * where it has the chain (47 chains), and DexScreener for Polygon —
- * the chains CoinLore cannot cover; DefiLlama for the ten chains
+ * where it has the chain (52 chains), and DexScreener for Polygon —
+ * the chains CoinLore cannot cover; DefiLlama for the thirteen chains
  * no other leg covers alone (Fraxtal, Velas, Telos, Songbird,
  * Rootstock, PulseChain, XDC — price-fix, 2026-12-08 — plus Monad
  * and ZetaChain, token-feed follow-up, 2026-12-08 — plus Polygon,
- * fix-feeds, 2026-12-08). The merge
+ * fix-feeds, 2026-12-08 — plus Plasma, Stable and Provenance, Lane E
+ * redo2, 2026-12-09). The merge
  * prefers DefiLlama over Coinbase where both cover a chain (Monad
  * and ZetaChain only — no other DefiLlama chain has a Coinbase
  * product), because DefiLlama tracked CoinGecko within 0.25% live
  * 2026-12-08 while the Coinbase ZETA-USD last-trade ticker lagged
  * ~10% during that day's move; see applyPriceFallbacks. For Polygon
  * the DexScreener WPOL leg still merges first and DefiLlama only
- * fills a load the WPOL leg left unpriced. 87 of 87
+ * fills a load the WPOL leg left unpriced. 95 of 95
  * chains have a verified second source (FIX-ALL Lane B added
  * CoinLore for Gnosis, Mantle and Fantom; Lane 80-APP, 2026-11-24,
  * added the expanded chains). (Telos and PulseChain have DexScreener
@@ -693,6 +703,9 @@ export const DEFILLAMA_NATIVE_IDS: Partial<Record<ChainId, string>> = {
   monad: 'monad',
   zetachain: 'zetachain',
   matic: 'polygon-ecosystem-token',
+  plasma: 'plasma',
+  stable: 'usdt0',
+  provenance: 'hash-2',
 };
 
 /** Minimum DefiLlama confidence for a price to be trusted. */

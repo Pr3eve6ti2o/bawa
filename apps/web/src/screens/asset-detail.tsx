@@ -323,7 +323,7 @@ export function AssetDetailScreen() {
   // The registry is the source of truth for "known chain": chainConfig
   // throws on an unknown chain (the screen tests mock it to return
   // undefined instead), so both shapes read as unknown here. This
-  // replaces the old hardcoded 4-chain guard — all 87 chains have a
+  // replaces the old hardcoded 4-chain guard — all 95 chains have a
   // detail screen now (Lane B C2: the route is generic, /assets/:chain).
   const config = (() => {
     try {

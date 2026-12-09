@@ -95,6 +95,14 @@ export const CHAIN_DECIMALS: Record<ChainId, number> = {
   cardano: 6,
   kaspa: 8,
   starknet: 18,
+  robinhood: 18,
+  arc: 18,
+  plasma: 18,
+  stable: 18,
+  pharos: 18,
+  sui: 9,
+  provenance: 6,
+  hyperliquid: 8,
 };
 
 /**

@@ -153,7 +153,15 @@
           "juno",
           "cardano",
           "kaspa",
-          "starknet"
+          "starknet",
+          "robinhood",
+          "arc",
+          "plasma",
+          "stable",
+          "pharos",
+          "sui",
+          "provenance",
+          "hyperliquid"
         ]
       },
       "additionalProperties": {

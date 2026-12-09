@@ -5,7 +5,7 @@
  *   derivation path builder, RPC endpoints, history indexer, and the
  *   capability table with its evidence. A path or profileId change
  *   changes recovered addresses, so both are pinned recovery profiles.
- * - SUPPORTED_CHAINS: the 87 chain ids the wallet supports, in order.
+ * - SUPPORTED_CHAINS: the 95 chain ids the wallet supports, in order.
  * - SOLANA_PROFILES: Solana recovery profiles that are NOT supported
  *   (e.g. the Phantom bip44Change profile), recorded so a reader can
  *   tell "unsupported on purpose" from "not yet added".
@@ -61,7 +61,7 @@ interface ChainConfig {
   displayName: string;
   symbol: string;
   /** Wallet Core CoinType property name. */
-  coinTypeName: 'bitcoin' | 'ethereum' | 'tron' | 'ton' | 'solana' | 'smartChain' | 'polygon' | 'arbitrum' | 'optimism' | 'base' | 'avalancheCChain' | 'litecoin' | 'dogecoin' | 'xdai' | 'celo' | 'linea' | 'mantle' | 'scroll' | 'opBNB' | 'metis' | 'aurora' | 'fantom' | 'zksync' | 'cronosChain' | 'kavaEvm' | 'filecoin' | 'seiEVM' | 'arbitrumNova' | 'mantaPacific' | 'sonic' | 'hyperEVM' | 'monad' | 'ronin' | 'thetaFuel' | 'ioTeXEVM' | 'boba' | 'confluxeSpace' | 'rootstock' | 'ethereumClassic' | 'zetaEVM' | 'cosmos' | 'osmosis' | 'xrp' | 'stellar' | 'polkadot' | 'near' | 'aptos' | 'tezos' | 'algorand' | 'hedera' | 'nativeInjective' | 'tia' | 'dydx' | 'sei' | 'axelar' | 'noble' | 'juno' | 'cardano' | 'kaspa' | 'starknet';
+  coinTypeName: 'bitcoin' | 'ethereum' | 'tron' | 'ton' | 'solana' | 'smartChain' | 'polygon' | 'arbitrum' | 'optimism' | 'base' | 'avalancheCChain' | 'litecoin' | 'dogecoin' | 'xdai' | 'celo' | 'linea' | 'mantle' | 'scroll' | 'opBNB' | 'metis' | 'aurora' | 'fantom' | 'zksync' | 'cronosChain' | 'kavaEvm' | 'filecoin' | 'seiEVM' | 'arbitrumNova' | 'mantaPacific' | 'sonic' | 'hyperEVM' | 'monad' | 'ronin' | 'thetaFuel' | 'ioTeXEVM' | 'boba' | 'confluxeSpace' | 'rootstock' | 'ethereumClassic' | 'zetaEVM' | 'cosmos' | 'osmosis' | 'xrp' | 'stellar' | 'polkadot' | 'near' | 'aptos' | 'tezos' | 'algorand' | 'hedera' | 'nativeInjective' | 'tia' | 'dydx' | 'sei' | 'axelar' | 'noble' | 'juno' | 'cardano' | 'kaspa' | 'starknet' | 'robinhoodChain' | 'arc' | 'plasma' | 'sui' | 'provenance';
   /** CAIP-2 network identifier (mainnet only). */
   networkId: string;
   /** CAIP-19 native asset identifier (slip44 namespace). */
@@ -520,7 +520,7 @@ const BALANCE_EVIDENCE_2026_11_24 =
   + 'on chain id and balance) for balance.';
 
 /**
- * Lane 80-APP: derivation evidence for the 65 expanded chains
+ * Lane 80-APP: derivation evidence for the 73 expanded chains
  * (Wallet Core 4.9.3 probe 2026-11-24, BIP-39 test-vector mnemonic:
  * getAddressForCoin and the explicit-key path agree and
  * CoinTypeExt.validate is true; the xpub round-trip agrees too for the
@@ -579,6 +579,25 @@ const STARKNET_DERIVE_EVIDENCE =
   "Verified by in-app Stark-curve probe 2026-11-25 (BIP-39 test-vector mnemonic; double-derivation + grindKey + Argent proxy address agree with the OKX js-wallet-sdk test vectors; no xpub round-trip — Starknet keys are ground from a private key, so no address can be derived from an extended public key)";
 
 /**
+ * Lane E (redo2, 2026-12-09): derivation + balance evidence for the
+ * 8 DefiLlama top-30 chains. Derivation was probed first-hand with
+ * Wallet Core 4.9.3 (BIP-39 test-vector mnemonic): the five new EVM
+ * chains and Hyperliquid L1 share the 0x9858… address via the
+ * Ethereum / hyperEVM coin; Sui derives 0x5e93… at the fully-hardened
+ * m/44'/784'/0'/0'/0' path (getAddressForCoin default agrees);
+ * Provenance derives pb1fpwx… via the in-app bech32 encoder, which
+ * reproduces the Wallet Core Cosmos address for the same mnemonic.
+ * Balance was probed live the same day: the two pinned RPCs on each
+ * new EVM chain agree on chain id and zero-address balance.
+ */
+const LANE_E_DERIVE_EVIDENCE =
+  "Verified by Wallet Core 4.9.3 derivation probe 2026-12-09 (BIP-39 test-vector mnemonic; getAddressForCoin and the explicit-key path agree; CoinTypeExt.validate true; xpub round-trip agrees for the secp256k1 chains; Sui has no extended public key — fully hardened Ed25519 derivation; Provenance has no Wallet Core coin, so no extended public key can be exported for it)";
+const LANE_E_BALANCE_EVIDENCE =
+  'Verified by apps/web/src/wallet/adapters/evm.test.ts (generic EVM adapter) + '
+  + 'live mainnet cross-check 2026-12-09 (two independent RPC endpoints agree '
+  + 'on chain id and zero-address balance) for balance.';
+
+/**
  * Lane 80-APP: the 44 expanded EVM chains with a live balance adapter.
  * Same shape as capabilitiesForBalanceChain (balance verified, history /
  * fee-quote / send blocked — no keyless indexer or fee quote is wired
@@ -593,8 +612,9 @@ function capabilitiesForExpandedBalanceChain(
   balanceEvidenceOverride?: string,
   historyVerified = false,
   historyEvidence?: string,
+  deriveEvidenceOverride?: string,
 ): Capabilities {
-  const base = capabilitiesForExpandedChain(chain, true);
+  const base = capabilitiesForExpandedChain(chain, true, deriveEvidenceOverride);
   return {
     ...base,
     balance: {
@@ -769,9 +789,9 @@ export const GENERATED_CHAIN_FACTS: Record<
   },
 };
 // END GENERATED CHAIN FACTS
-// Lane C (bundle-size gate): the 60 chains filled in by this helper
+// Lane C (bundle-size gate): the 65 chains filled in by this helper
 // share the same CAIP-2 / CAIP-19 / profile facts, so the records carry
-// only the chain id and this helper fills in the rest. (61 chains carry
+// only the chain id and this helper fills in the rest. (66 chains carry
 // a numeric evmChainId in all; eth is the one exception — its facts are
 // literal in GENERATED_CHAIN_FACTS, not filled in here.) networkId is always
 // `eip155:<evmChainId>`; assetId is `eip155:<id>/slip44:<slip44>`
@@ -2088,9 +2108,103 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
       HISTORY_EVIDENCE_2026_12_04_STARKNET,
     ),
   },
+  robinhood: {
+    id: 'robinhood',
+    displayName: 'Robinhood Chain',
+    symbol: 'ETH',
+    coinTypeName: 'robinhoodChain',
+    ...evmChainFacts(4663),
+    pathFor: expandedPathFor(EVM_PATH),
+    rpcEndpoints: ['https://rpc.mainnet.chain.robinhood.com', 'https://robinhood-rpc.publicnode.com', 'https://robinhood.drpc.org'],
+    evmChainId: 4663,
+    capabilities: capabilitiesForExpandedBalanceChain('robinhood', LANE_E_BALANCE_EVIDENCE, false, undefined, LANE_E_DERIVE_EVIDENCE),
+  },
+  arc: {
+    id: 'arc',
+    displayName: 'Arc',
+    symbol: 'USDC',
+    coinTypeName: 'arc',
+    ...evmChainFacts(5042),
+    pathFor: expandedPathFor(EVM_PATH),
+    rpcEndpoints: ['https://rpc.mainnet.arc.io', 'https://rpc.drpc.mainnet.arc.io'],
+    evmChainId: 5042,
+    capabilities: capabilitiesForExpandedBalanceChain('arc', LANE_E_BALANCE_EVIDENCE, false, undefined, LANE_E_DERIVE_EVIDENCE),
+  },
+  plasma: {
+    id: 'plasma',
+    displayName: 'Plasma',
+    symbol: 'XPL',
+    coinTypeName: 'plasma',
+    ...evmChainFacts(9745),
+    pathFor: expandedPathFor(EVM_PATH),
+    rpcEndpoints: ['https://rpc.plasma.to', 'https://9745.rpc.thirdweb.com'],
+    evmChainId: 9745,
+    capabilities: capabilitiesForExpandedBalanceChain('plasma', LANE_E_BALANCE_EVIDENCE, false, undefined, LANE_E_DERIVE_EVIDENCE),
+  },
+  stable: {
+    id: 'stable',
+    displayName: 'Stable',
+    symbol: 'USDT0',
+    coinTypeName: 'ethereum',
+    ...evmChainFacts(988),
+    pathFor: expandedPathFor(EVM_PATH),
+    rpcEndpoints: ['https://rpc.stable.xyz', 'https://stable.drpc.org'],
+    evmChainId: 988,
+    capabilities: capabilitiesForExpandedBalanceChain('stable', LANE_E_BALANCE_EVIDENCE, false, undefined, LANE_E_DERIVE_EVIDENCE),
+  },
+  pharos: {
+    id: 'pharos',
+    displayName: 'Pharos',
+    symbol: 'PROS',
+    coinTypeName: 'ethereum',
+    ...evmChainFacts(1672),
+    pathFor: expandedPathFor(EVM_PATH),
+    rpcEndpoints: ['https://rpc.pharos.xyz', 'https://pharos.drpc.org', 'https://infra.originstake.com/pharos/evm'],
+    evmChainId: 1672,
+    capabilities: capabilitiesForExpandedBalanceChain('pharos', LANE_E_BALANCE_EVIDENCE, false, undefined, LANE_E_DERIVE_EVIDENCE),
+  },
+  sui: {
+    id: 'sui',
+    displayName: 'Sui',
+    symbol: 'SUI',
+    coinTypeName: 'sui',
+    networkId: 'sui:mainnet',
+    assetId: 'sui:mainnet/slip44:784',
+    profileId: 'bawa-sui-bip44-v1',
+    pathFor: expandedPathFor("m/44'/784'/{account}'/0'/{index}'"),
+    rpcEndpoints: ['https://graphql.mainnet.sui.io/graphql', 'https://fullnode.mainnet.sui.io:443'],
+    evmChainId: null,
+    capabilities: capabilitiesForExpandedChain('sui', false, LANE_E_DERIVE_EVIDENCE),
+  },
+  provenance: {
+    id: 'provenance',
+    displayName: 'Provenance',
+    symbol: 'HASH',
+    coinTypeName: 'provenance',
+    networkId: 'cosmos:pio-mainnet-1',
+    assetId: 'cosmos:pio-mainnet-1/slip44:505',
+    profileId: 'bawa-provenance-bip44-v1',
+    pathFor: expandedPathFor("m/44'/505'/{account}'/0/{index}"),
+    rpcEndpoints: ['https://rpc.provenance.io', 'https://provenance-rpc.kleomedes.network'],
+    evmChainId: null,
+    capabilities: capabilitiesForExpandedChain('provenance', false, LANE_E_DERIVE_EVIDENCE),
+  },
+  hyperliquid: {
+    id: 'hyperliquid',
+    displayName: 'Hyperliquid',
+    symbol: 'HYPE',
+    coinTypeName: 'hyperEVM',
+    networkId: 'hyperliquid:mainnet',
+    assetId: 'hyperliquid:mainnet/slip44:60',
+    profileId: 'bawa-hyperliquid-bip44-v1',
+    pathFor: expandedPathFor(EVM_PATH),
+    rpcEndpoints: ['https://api.hyperliquid.xyz'],
+    evmChainId: null,
+    capabilities: capabilitiesForExpandedChain('hyperliquid', true, LANE_E_DERIVE_EVIDENCE),
+  },
 };
 
-export const SUPPORTED_CHAINS: readonly ChainId[] = ['btc', 'eth', 'trx', 'ton', 'sol', 'bsc', 'matic', 'arb', 'op', 'base', 'avax', 'ltc', 'doge', 'gnosis', 'celo', 'linea', 'mantle', 'scroll', 'opbnb', 'metis', 'aurora', 'fantom', 'zksync', 'cronos', 'kava', 'filecoin', 'zora', 'mode', 'fraxtal', 'berachain', 'sei', 'arbnova', 'worldchain', 'manta', 'unichain', 'ink', 'abstract', 'soneium', 'apechain', 'sonic', 'hyperevm', 'monad', 'ronin', 'immutable', 'fuse', 'velas', 'syscoin', 'theta', 'iotex', 'xlayer', 'boba', 'taiko', 'astar', 'telos', 'conflux', 'core', 'songbird', 'rootstock', 'pulsechain', 'xdc', 'chiliz', 'etc', 'flare', 'zetachain', 'hemi', 'bob', 'flowevm', 'cosmos', 'osmosis', 'xrp', 'stellar', 'polkadot', 'near', 'aptos', 'tezos', 'algorand', 'hedera', 'injective', 'celestia', 'dydx', 'seicosmos', 'axelar', 'noble', 'juno', 'cardano', 'kaspa', 'starknet'];
+export const SUPPORTED_CHAINS: readonly ChainId[] = ['btc', 'eth', 'trx', 'ton', 'sol', 'bsc', 'matic', 'arb', 'op', 'base', 'avax', 'ltc', 'doge', 'gnosis', 'celo', 'linea', 'mantle', 'scroll', 'opbnb', 'metis', 'aurora', 'fantom', 'zksync', 'cronos', 'kava', 'filecoin', 'zora', 'mode', 'fraxtal', 'berachain', 'sei', 'arbnova', 'worldchain', 'manta', 'unichain', 'ink', 'abstract', 'soneium', 'apechain', 'sonic', 'hyperevm', 'monad', 'ronin', 'immutable', 'fuse', 'velas', 'syscoin', 'theta', 'iotex', 'xlayer', 'boba', 'taiko', 'astar', 'telos', 'conflux', 'core', 'songbird', 'rootstock', 'pulsechain', 'xdc', 'chiliz', 'etc', 'flare', 'zetachain', 'hemi', 'bob', 'flowevm', 'cosmos', 'osmosis', 'xrp', 'stellar', 'polkadot', 'near', 'aptos', 'tezos', 'algorand', 'hedera', 'injective', 'celestia', 'dydx', 'seicosmos', 'axelar', 'noble', 'juno', 'cardano', 'kaspa', 'starknet', 'robinhood', 'arc', 'plasma', 'stable', 'pharos', 'sui', 'provenance', 'hyperliquid'];
 
 // The Wallet Core default Solana profile is now supported as bawa-sol-bip44-v1; only the Phantom bip44Change profile stays unsupported.
 interface UnsupportedProfile {

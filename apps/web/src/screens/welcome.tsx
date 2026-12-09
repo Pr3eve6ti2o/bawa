@@ -43,7 +43,7 @@ export function WelcomeScreen() {
           Welcome to <span className="bawa-marker">Bawa</span>
         </h1>
         <p className="mt-2 max-w-xl text-base text-ink max-desktop:mt-1">
-          One recovery phrase for 87 chains. Your keys never leave this device.
+          One recovery phrase for 95 chains. Your keys never leave this device.
         </p>
       </div>
 
@@ -52,7 +52,7 @@ export function WelcomeScreen() {
           <CardHeader className="px-6 pt-6 max-desktop:pt-4">
             <CardTitle>Create a wallet</CardTitle>
             <CardDescription>
-              One phrase for 87 chains. Set a password, write down 24 words.
+              One phrase for 95 chains. Set a password, write down 24 words.
             </CardDescription>
           </CardHeader>
           <CardContent className="mt-auto px-6 pb-6 max-desktop:pb-4">

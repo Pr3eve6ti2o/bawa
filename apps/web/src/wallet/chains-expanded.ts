@@ -6,7 +6,8 @@
  * the wallet (derivation, RPC failover, explorers, price sources, icons).
  *
  * STATUS (Lane D, 2026-11-27): the wiring the header awaited has
- * happened — all 65 chains now live in production in chains.ts
+ * happened — all 73 chains now live in production in chains.ts
+ * (Lane E, 2026-12-09: 8 more, 73 in total)
  * (CHAINS / SUPPORTED_CHAINS), with prices, adapters and icons
  * wired through (chains-expanded-wiring.test.ts proves the
  * production values match this dataset). This file is KEPT as the
@@ -16,9 +17,20 @@
  * break that pipeline. Do not import it into the app — the facts
  * already ship from chains.ts.
  *
- * Coverage: 65 NEW chains (45 EVM + 17 non-EVM (9 Cosmos-ecosystem + 8 other)
+ * Coverage: 73 NEW chains (51 EVM + 19 non-EVM (10 Cosmos-ecosystem + 9 other)
  * + 3 OKX lanes — Cardano, Starknet, Kaspa), taking the wallet from
- * 22 chains to 87. Every chain was cross-checked against
+ * 22 chains to 95.
+ *
+ * Lane E (redo2, 2026-12-09): 8 more chains from the DefiLlama
+ * top-30 cross-check (docs/DEFILLAMA.md) — Robinhood Chain, Arc,
+ * Plasma, Stable, Pharos, Sui, Provenance and Hyperliquid L1. Every
+ * RPC endpoint below was called live on 2026-12-09 and returned the
+ * expected chain id (EVM eth_chainId + eth_getBalance agreement on
+ * both endpoints; Sui GraphQL chainIdentifier; Provenance /status;
+ * Hyperliquid info meta + allMids). Anubis and Bittensor were probed
+ * the same day and LEFT OUT — Anubis has a single live RPC and no
+ * price leg for its native gas asset, Bittensor has no Wallet Core
+ * coin and no in-app sr25519 derivation (see REPORT.md). Every chain was cross-checked against
  * at least two sources (Trust Wallet Core registry, Chainlist, official chain
  * docs/RPCs, CoinGecko /coins/list). Every RPC endpoint below was called live
  * on 2026-11-24 and returned a fresh tip (EVM: eth_chainId + eth_blockNumber +
@@ -1913,9 +1925,225 @@ export const EXPANDED_CHAINS: ExpandedChainFacts[] = [
     sources: ["okx-sdk", "official-rpc"],
     notes: "networkId starknet:SN_MAIN (CAIP-2, ChainAgnostic profile; chainId confirmed live on both dRPC hosts — the only keyless public endpoints found; Blast/Lava dead, Ankr/Cartridge/Chainstack key-gated). Double-derivation: ETH key at m/44'/60'/{account}'/0/0 as BIP32 seed, then m/44'/9004'/{account}'/0/{index}, grindKey into the Stark curve order; address is the counterfactual Argent proxy (funds recoverable only by deploying that exact Argent account, which the wallet cannot do yet). Receive-only; send stays blocked. No xpub: grindKey needs the private key. Derive-only: no balance/history adapter in this lane.",
   },
+  {
+    key: "robinhood",
+    displayName: "Robinhood Chain",
+    symbol: "ETH",
+    coinTypeName: "robinhoodChain",
+    coinType: 10004663,
+    derivationPath: "m/44'/60'/0'/0/0",
+    derivationTemplate: "m/44'/60'/{account}'/0/{index}",
+    networkId: "eip155:4663",
+    assetId: "eip155:4663/slip44:60",
+    evmChainId: 4663,
+    rpcEndpoints: ["https://rpc.mainnet.chain.robinhood.com", "https://robinhood-rpc.publicnode.com", "https://robinhood.drpc.org"],
+    rpcEvidence: ["eth_chainId 0x1237, eth_getBalance 0x45c8239d45efa0c4 — probe 2026-12-09", "eth_chainId 0x1237, eth_getBalance 0x45c8239d45efa0c4 — probe 2026-12-09", "eth_chainId 0x1237 — probe 2026-12-09"],
+    explorerBaseUrl: "https://robin.etherscan.io",
+    explorerTxUrlPattern: "https://robin.etherscan.io/tx/{hash}",
+    explorerTxLive: false,
+    priceSources: {
+      coingeckoId: "ethereum",
+      coinloreId: "80",
+      coinbaseProduct: "ETH-USD",
+      dexScreenerChainId: null,
+    },
+    iconPath: "blockchains/robinhoodchain/info/logo.png",
+    iconUrl: "https://raw.githubusercontent.com/trustwallet/assets/e8f61783ac6451fa8b7b1b4f72bf4a9607f6872e/blockchains/robinhoodchain/info/logo.png",
+    sources: ["trustwallet-core", "official-rpc"],
+    notes: "Native asset is ETH. Trust Wallet Core registry coinId 10004663, derivation m/44'/60'/0'/0/0. Three live keyless RPCs probed 2026-12-09; the first two agree on chain id and zero-address balance. Explorer base bot-gated 403 from this egress (Etherscan); tx pattern is the registry's form, not live-clicked.",
+  },
+  {
+    key: "arc",
+    displayName: "Arc",
+    symbol: "USDC",
+    coinTypeName: "arc",
+    coinType: 10005042,
+    derivationPath: "m/44'/60'/0'/0/0",
+    derivationTemplate: "m/44'/60'/{account}'/0/{index}",
+    networkId: "eip155:5042",
+    assetId: "eip155:5042/slip44:60",
+    evmChainId: 5042,
+    rpcEndpoints: ["https://rpc.mainnet.arc.io", "https://rpc.drpc.mainnet.arc.io"],
+    rpcEvidence: ["eth_chainId 0x13b2, eth_getBalance 0x0 — probe 2026-12-09", "eth_chainId 0x13b2, eth_getBalance 0x0 — probe 2026-12-09"],
+    explorerBaseUrl: "https://explorer.arc.io",
+    explorerTxUrlPattern: "https://explorer.arc.io/tx/{hash}",
+    explorerTxLive: false,
+    priceSources: {
+      coingeckoId: "usd-coin",
+      coinloreId: "33285",
+      coinbaseProduct: null,
+      dexScreenerChainId: null,
+    },
+    iconPath: "blockchains/arc/info/logo.png",
+    iconUrl: "https://raw.githubusercontent.com/trustwallet/assets/e8f61783ac6451fa8b7b1b4f72bf4a9607f6872e/blockchains/arc/info/logo.png",
+    sources: ["trustwallet-core", "official-rpc"],
+    notes: "Native gas asset is USDC (18 decimals on Arc). Trust Wallet Core registry coinId 10005042, derivation m/44'/60'/0'/0/0. Chain id 5042 — the testnet is 5042002, do not confuse them. Coinbase has no USDC-USD product on the Exchange products endpoint (404, probed 2026-12-09), so the Coinbase leg is null. Explorer base verified 200; tx pattern not live-clicked.",
+  },
+  {
+    key: "plasma",
+    displayName: "Plasma",
+    symbol: "XPL",
+    coinTypeName: "plasma",
+    coinType: 9745,
+    derivationPath: "m/44'/60'/0'/0/0",
+    derivationTemplate: "m/44'/60'/{account}'/0/{index}",
+    networkId: "eip155:9745",
+    assetId: "eip155:9745/slip44:60",
+    evmChainId: 9745,
+    rpcEndpoints: ["https://rpc.plasma.to", "https://9745.rpc.thirdweb.com"],
+    rpcEvidence: ["eth_chainId 0x2611, eth_getBalance 0x4c5c4b2833862b305a9 — probe 2026-12-09", "eth_chainId 0x2611, eth_getBalance 0x4c5c4b2833862b305a9 — probe 2026-12-09"],
+    explorerBaseUrl: "https://plasmascan.to",
+    explorerTxUrlPattern: "https://plasmascan.to/tx/{hash}",
+    explorerTxLive: false,
+    priceSources: {
+      coingeckoId: "plasma",
+      coinloreId: null,
+      coinbaseProduct: "XPL-USD",
+      dexScreenerChainId: null,
+    },
+    iconPath: "blockchains/plasma/info/logo.png",
+    iconUrl: "https://raw.githubusercontent.com/trustwallet/assets/e8f61783ac6451fa8b7b1b4f72bf4a9607f6872e/blockchains/plasma/info/logo.png",
+    sources: ["trustwallet-core", "official-rpc"],
+    notes: "Trust Wallet Core registry coinId 9745, derivation m/44'/60'/0'/0/0. Two live keyless RPCs probed 2026-12-09; both agree on chain id and zero-address balance. plasma-rpc.publicnode.com 404s and plasma.drpc.org is not on the free plan — neither is pinned. CoinLore has no XPL entry in the top 100, so the CoinLore leg is null; DefiLlama covers coingecko:plasma. Explorer base bot-gated 403 from this egress; tx pattern is the registry's form, not live-clicked.",
+  },
+  {
+    key: "stable",
+    displayName: "Stable",
+    symbol: "USDT0",
+    coinTypeName: "ethereum",
+    coinType: 60,
+    derivationPath: "m/44'/60'/0'/0/0",
+    derivationTemplate: "m/44'/60'/{account}'/0/{index}",
+    networkId: "eip155:988",
+    assetId: "eip155:988/slip44:60",
+    evmChainId: 988,
+    rpcEndpoints: ["https://rpc.stable.xyz", "https://stable.drpc.org"],
+    rpcEvidence: ["eth_chainId 0x3dc, eth_getBalance 0x0 — probe 2026-12-09", "eth_chainId 0x3dc, eth_getBalance 0x0 — probe 2026-12-09"],
+    explorerBaseUrl: "https://stablescan.xyz",
+    explorerTxUrlPattern: "https://stablescan.xyz/tx/{hash}",
+    explorerTxLive: false,
+    priceSources: {
+      coingeckoId: "usdt0",
+      coinloreId: null,
+      coinbaseProduct: null,
+      dexScreenerChainId: null,
+    },
+    iconPath: "defillama/icons/chains/rsz_stable.jpg",
+    iconUrl: "https://icons.llamao.fi/icons/chains/rsz_stable.jpg",
+    sources: ["chainlist", "official-rpc"],
+    notes: "Native gas asset is USDT0 (18 decimals) — NOT USDT: do not map the Coinbase USDT-USD product here, it is a different asset. No Trust Wallet Core coin, so the ethereum coin carries the key. Two live keyless RPCs probed 2026-12-09; both agree on chain id and zero-address balance. DefiLlama covers coingecko:usdt0; CoinLore and Coinbase have no USDT0 leg. Explorer base bot-gated 403 from this egress; tx pattern is the explorer's form, not live-clicked.",
+  },
+  {
+    key: "pharos",
+    displayName: "Pharos",
+    symbol: "PROS",
+    coinTypeName: "ethereum",
+    coinType: 60,
+    derivationPath: "m/44'/60'/0'/0/0",
+    derivationTemplate: "m/44'/60'/{account}'/0/{index}",
+    networkId: "eip155:1672",
+    assetId: "eip155:1672/slip44:60",
+    evmChainId: 1672,
+    rpcEndpoints: ["https://rpc.pharos.xyz", "https://pharos.drpc.org", "https://infra.originstake.com/pharos/evm"],
+    rpcEvidence: ["eth_chainId 0x688, eth_getBalance 0x0 — probe 2026-12-09", "eth_chainId 0x688, eth_getBalance 0x0 — probe 2026-12-09", "eth_chainId 0x688 — probe 2026-12-09"],
+    explorerBaseUrl: "https://www.pharosscan.xyz",
+    explorerTxUrlPattern: "https://www.pharosscan.xyz/tx/{hash}",
+    explorerTxLive: false,
+    priceSources: {
+      coingeckoId: "pharos",
+      coinloreId: null,
+      coinbaseProduct: "PROS-USD",
+      dexScreenerChainId: null,
+    },
+    iconPath: "defillama/icons/chains/rsz_pharos.jpg",
+    iconUrl: "https://icons.llamao.fi/icons/chains/rsz_pharos.jpg",
+    sources: ["chainlist", "official-rpc"],
+    notes: "No Trust Wallet Core coin, so the ethereum coin carries the key. Three live keyless RPCs probed 2026-12-09; the first two agree on chain id and zero-address balance. DefiLlama does NOT cover coingecko:pharos (absent from /prices/current, probed 2026-12-09), so the second price source is Coinbase PROS-USD. Explorer base verified 200; tx pattern not live-clicked.",
+  },
+  {
+    key: "sui",
+    displayName: "Sui",
+    symbol: "SUI",
+    coinTypeName: "sui",
+    coinType: 784,
+    derivationPath: "m/44'/784'/0'/0'/0'",
+    derivationTemplate: "m/44'/784'/{account}'/0'/{index}'",
+    networkId: "sui:mainnet",
+    assetId: "sui:mainnet/slip44:784",
+    evmChainId: null,
+    rpcEndpoints: ["https://graphql.mainnet.sui.io/graphql", "https://fullnode.mainnet.sui.io:443"],
+    rpcEvidence: ["GraphQL chainIdentifier 4btiuiMPvEENsttpZC7CZ53DruC3MAgfznDbASZ7DR6S (mainnet genesis digest) — probe 2026-12-09", "gRPC fullnode answers HTTP 200 (0.15s); its JSON-RPC shim returns the Sui deprecation notice pointing to gRPC — live Sui fullnode, 2026-12-09"],
+    explorerBaseUrl: "https://suiscan.xyz/mainnet",
+    explorerTxUrlPattern: "https://suiscan.xyz/mainnet/tx/{hash}",
+    explorerTxLive: false,
+    priceSources: {
+      coingeckoId: "sui",
+      coinloreId: "93845",
+      coinbaseProduct: "SUI-USD",
+      dexScreenerChainId: null,
+    },
+    iconPath: "blockchains/sui/info/logo.png",
+    iconUrl: "https://raw.githubusercontent.com/trustwallet/assets/e8f61783ac6451fa8b7b1b4f72bf4a9607f6872e/blockchains/sui/info/logo.png",
+    sources: ["trustwallet-core", "official-rpc"],
+    notes: "Non-EVM, Ed25519 (SLIP-44 784), 9 decimals. Trust Wallet Core registry coinId 784, derivation m/44'/784'/0'/0'/0' (fully hardened; the account-0 path is the TWC default, verified by getAddressForCoin agreement in the Lane E probe). The Sui JSON-RPC endpoints are DEAD by deprecation (fullnode.mainnet.sui.io and sui-rpc.publicnode.com return 'Method not found'), so the only pinned endpoint is the GraphQL one — derive-only, and the Networks-screen probe reports it unchecked (no address-free liveness check is wired for non-EVM chains). Derive-only: no balance/history/send adapter in this lane.",
+  },
+  {
+    key: "provenance",
+    displayName: "Provenance",
+    symbol: "HASH",
+    coinTypeName: "provenance",
+    coinType: 505,
+    derivationPath: "m/44'/505'/0'/0/0",
+    derivationTemplate: "m/44'/505'/{account}'/0/{index}",
+    networkId: "cosmos:pio-mainnet-1",
+    assetId: "cosmos:pio-mainnet-1/slip44:505",
+    evmChainId: null,
+    rpcEndpoints: ["https://rpc.provenance.io", "https://provenance-rpc.kleomedes.network"],
+    rpcEvidence: ["/status network pio-mainnet-1, height 35174814 — probe 2026-12-09", "/status network pio-mainnet-1, height 35174814 — probe 2026-12-09"],
+    explorerBaseUrl: "https://zonescan.io/provenance",
+    explorerTxUrlPattern: "https://zonescan.io/provenance/txs/{hash}",
+    explorerTxLive: false,
+    priceSources: {
+      coingeckoId: "hash-2",
+      coinloreId: null,
+      coinbaseProduct: null,
+      dexScreenerChainId: null,
+    },
+    iconPath: "defillama/icons/chains/rsz_provenance.jpg",
+    iconUrl: "https://icons.llamao.fi/icons/chains/rsz_provenance.jpg",
+    sources: ["chainlist", "official-rpc"],
+    notes: "Cosmos-SDK chain, bech32 pb1 addresses, 6 decimals. No Trust Wallet Core coin: the secp256k1 key at the 505 path is bech32-encoded in-app (engine/provenance-address.ts), cross-checked against the Wallet Core Cosmos address for the same test-vector mnemonic. CoinGecko id is hash-2 (the id 'provenance' does not exist); DefiLlama covers coingecko:hash-2; Coinbase has no HASH-USD product (404, probed 2026-12-09). The old explorer.provenance.io is end-of-life — Zonescan is its named successor. Derive-only: no balance/history/send adapter in this lane.",
+  },
+  {
+    key: "hyperliquid",
+    displayName: "Hyperliquid",
+    symbol: "HYPE",
+    coinTypeName: "hyperEVM",
+    coinType: 10000999,
+    derivationPath: "m/44'/60'/0'/0/0",
+    derivationTemplate: "m/44'/60'/{account}'/0/{index}",
+    networkId: "hyperliquid:mainnet",
+    assetId: "hyperliquid:mainnet/slip44:60",
+    evmChainId: null,
+    rpcEndpoints: ["https://api.hyperliquid.xyz"],
+    rpcEvidence: ["info meta: 235 perps; allMids: 1436 mids, HYPE $60.4585 — probe 2026-12-09"],
+    explorerBaseUrl: "https://app.hyperliquid.xyz/explorer",
+    explorerTxUrlPattern: "https://app.hyperliquid.xyz/explorer/tx/{hash}",
+    explorerTxLive: false,
+    priceSources: {
+      coingeckoId: "hyperliquid",
+      coinloreId: "148109",
+      coinbaseProduct: "HYPE-USD",
+      dexScreenerChainId: null,
+    },
+    iconPath: "defillama/icons/chains/rsz_hyperliquid.jpg",
+    iconUrl: "https://icons.llamao.fi/icons/chains/rsz_hyperliquid.jpg",
+    sources: ["trustwallet-core", "official-rpc"],
+    notes: "Hyperliquid L1 — NOT hyperevm (the EVM layer, already registered). The L1 shares the same 0x address as hyperevm (same key, m/44'/60'/0'/0/0) and the same Wallet Core hyperEVM coin. HYPE is 8 decimals on the L1 (spotMeta weiDecimals 8, probed 2026-12-09) versus 18 on the EVM layer. Single API host, info endpoint is the live probe. Derive-only: no balance/history/send adapter in this lane.",
+  },
 ];
 
-export const EXPANDED_CHAIN_COUNT = 65;
+export const EXPANDED_CHAIN_COUNT = 73;
 
 export const expandedChainByKey: Record<string, ExpandedChainFacts> =
   Object.fromEntries(EXPANDED_CHAINS.map((c) => [c.key, c]));

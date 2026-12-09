@@ -3,10 +3,10 @@
   "generator": "node apps/web/scripts/generate-android-registry.mjs",
   "registry": "chains",
   "version": 1,
-  "generatedAt": "2026-12-04T16:37:48.977Z",
-  "sourceCommit": "a96b0d52d688bca0c79010ea9d4944780cace980",
-  "sourceDirty": false,
-  "chainCount": 87,
+  "generatedAt": "2026-12-09T10:44:18.255Z",
+  "sourceCommit": "06e5d7de577cf7b55afe7373302085a5a87a18ba",
+  "sourceDirty": true,
+  "chainCount": 95,
   "chains": [
     {
       "id": "btc",
@@ -74,7 +74,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -256,7 +256,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -303,7 +303,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -317,7 +317,8 @@
       "coingeckoId": "polygon-ecosystem-token",
       "priceSources": [
         "CoinGecko",
-        "DexScreener"
+        "DexScreener",
+        "DefiLlama"
       ],
       "priceFallbackIds": {
         "coinloreId": null,
@@ -348,7 +349,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -394,7 +395,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -440,7 +441,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -486,7 +487,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -623,7 +624,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -668,7 +669,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -714,7 +715,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -759,7 +760,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -805,7 +806,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -851,7 +852,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -897,7 +898,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -942,7 +943,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -987,7 +988,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -1034,7 +1035,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -1079,7 +1080,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -1124,7 +1125,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -1214,7 +1215,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -1260,7 +1261,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -1306,7 +1307,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -1319,7 +1320,8 @@
       "explorerTxUrlPattern": "https://fraxscan.com/tx/{hash}",
       "coingeckoId": "frax-ether",
       "priceSources": [
-        "CoinGecko"
+        "CoinGecko",
+        "DefiLlama"
       ],
       "priceFallbackIds": {
         "coinloreId": null,
@@ -1350,7 +1352,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -1396,7 +1398,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -1441,7 +1443,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -1486,7 +1488,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -1532,7 +1534,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -1577,7 +1579,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -1623,7 +1625,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -1669,7 +1671,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -1715,7 +1717,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -1761,7 +1763,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -1807,7 +1809,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -1852,7 +1854,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -1897,7 +1899,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -1911,7 +1913,8 @@
       "coingeckoId": "monad",
       "priceSources": [
         "CoinGecko",
-        "Coinbase"
+        "Coinbase",
+        "DefiLlama"
       ],
       "priceFallbackIds": {
         "coinloreId": null,
@@ -1985,7 +1988,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -2031,7 +2034,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -2076,7 +2079,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -2089,7 +2092,8 @@
       "explorerTxUrlPattern": "https://evmexplorer.velas.com/tx/{hash}",
       "coingeckoId": "velas",
       "priceSources": [
-        "CoinGecko"
+        "CoinGecko",
+        "DefiLlama"
       ],
       "priceFallbackIds": {
         "coinloreId": null,
@@ -2120,7 +2124,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -2165,7 +2169,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/500'/0'/0/0",
       "derivationTemplate": "m/44'/500'/{account}'/0/{index}",
@@ -2209,7 +2213,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/304'/0'/0/0",
       "derivationTemplate": "m/44'/304'/{account}'/0/{index}",
@@ -2254,7 +2258,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -2299,7 +2303,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -2344,7 +2348,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -2390,7 +2394,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -2435,7 +2439,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -2448,7 +2452,8 @@
       "explorerTxUrlPattern": "https://teloscan.io/tx/{hash}",
       "coingeckoId": "telos",
       "priceSources": [
-        "CoinGecko"
+        "CoinGecko",
+        "DefiLlama"
       ],
       "priceFallbackIds": {
         "coinloreId": null,
@@ -2479,7 +2484,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -2523,7 +2528,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -2568,7 +2573,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -2581,7 +2586,8 @@
       "explorerTxUrlPattern": "https://songbird-explorer.flare.network/tx/{hash}",
       "coingeckoId": "songbird",
       "priceSources": [
-        "CoinGecko"
+        "CoinGecko",
+        "DefiLlama"
       ],
       "priceFallbackIds": {
         "coinloreId": null,
@@ -2612,7 +2618,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/137'/0'/0/0",
       "derivationTemplate": "m/44'/137'/{account}'/0/{index}",
@@ -2625,7 +2631,8 @@
       "explorerTxUrlPattern": "https://explorer.rsk.co/tx/{hash}",
       "coingeckoId": "bitcoin",
       "priceSources": [
-        "CoinGecko"
+        "CoinGecko",
+        "DefiLlama"
       ],
       "priceFallbackIds": {
         "coinloreId": null,
@@ -2655,7 +2662,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -2668,7 +2675,8 @@
       "explorerTxUrlPattern": "https://scan.pulsechain.com/tx/{hash}",
       "coingeckoId": "pulsechain",
       "priceSources": [
-        "CoinGecko"
+        "CoinGecko",
+        "DefiLlama"
       ],
       "priceFallbackIds": {
         "coinloreId": null,
@@ -2699,7 +2707,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -2712,7 +2720,8 @@
       "explorerTxUrlPattern": "https://xdcscan.com/tx/{hash}",
       "coingeckoId": "xdce-crowd-sale",
       "priceSources": [
-        "CoinGecko"
+        "CoinGecko",
+        "DefiLlama"
       ],
       "priceFallbackIds": {
         "coinloreId": null,
@@ -2743,7 +2752,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -2789,7 +2798,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/61'/0'/0/0",
       "derivationTemplate": "m/44'/61'/{account}'/0/{index}",
@@ -2834,7 +2843,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -2880,7 +2889,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -2894,7 +2903,8 @@
       "coingeckoId": "zetachain",
       "priceSources": [
         "CoinGecko",
-        "Coinbase"
+        "Coinbase",
+        "DefiLlama"
       ],
       "priceFallbackIds": {
         "coinloreId": null,
@@ -2924,7 +2934,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -2970,7 +2980,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -3016,7 +3026,7 @@
         "patterns": [
           "^0x[0-9a-fA-F]{40}$"
         ],
-        "description": "0x-prefixed 40-hex-char address; the same address on all 59 EVM chains."
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
       },
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
@@ -3901,6 +3911,350 @@
         "wrappedNativeDexChain": null
       },
       "notes": "No curve recorded in source (registry/capabilities.json coins has no entry for this chain). No address format recorded in source (not in address-detection.ts CHAIN_PATTERNS and not an EVM 0x chain)."
+    },
+    {
+      "id": "robinhood",
+      "name": "Robinhood Chain",
+      "symbol": "ETH",
+      "network": "mainnet",
+      "coinType": 60,
+      "assetSlip44": 60,
+      "coinTypeName": "robinhoodChain",
+      "trustWalletCoinType": 10004663,
+      "curve": null,
+      "evmChainId": 4663,
+      "networkId": "eip155:4663",
+      "assetId": "eip155:4663/slip44:60",
+      "profileId": "bawa-evm-bip44-v1",
+      "addressFormat": {
+        "kind": "evm",
+        "label": "Ethereum (0x)",
+        "patterns": [
+          "^0x[0-9a-fA-F]{40}$"
+        ],
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
+      },
+      "derivationPath": "m/44'/60'/0'/0/0",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "decimals": 18,
+      "rpcEndpoints": [
+        "https://rpc.mainnet.chain.robinhood.com",
+        "https://robinhood-rpc.publicnode.com",
+        "https://robinhood.drpc.org"
+      ],
+      "explorerUrl": "https://robin.etherscan.io",
+      "explorerTxUrlPattern": "https://robin.etherscan.io/tx/{hash}",
+      "coingeckoId": "ethereum",
+      "priceSources": [
+        "CoinGecko",
+        "CoinLore",
+        "Coinbase"
+      ],
+      "priceFallbackIds": {
+        "coinloreId": "80",
+        "coinbaseProduct": "ETH-USD",
+        "dexscreenerChainId": null,
+        "wrappedNativeContract": null,
+        "wrappedNativeDexChain": null
+      },
+      "notes": "No curve recorded in source (registry/capabilities.json coins has no entry for this chain)."
+    },
+    {
+      "id": "arc",
+      "name": "Arc",
+      "symbol": "USDC",
+      "network": "mainnet",
+      "coinType": 60,
+      "assetSlip44": 60,
+      "coinTypeName": "arc",
+      "trustWalletCoinType": 10005042,
+      "curve": null,
+      "evmChainId": 5042,
+      "networkId": "eip155:5042",
+      "assetId": "eip155:5042/slip44:60",
+      "profileId": "bawa-evm-bip44-v1",
+      "addressFormat": {
+        "kind": "evm",
+        "label": "Ethereum (0x)",
+        "patterns": [
+          "^0x[0-9a-fA-F]{40}$"
+        ],
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
+      },
+      "derivationPath": "m/44'/60'/0'/0/0",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "decimals": 18,
+      "rpcEndpoints": [
+        "https://rpc.mainnet.arc.io",
+        "https://rpc.drpc.mainnet.arc.io"
+      ],
+      "explorerUrl": "https://explorer.arc.io",
+      "explorerTxUrlPattern": "https://explorer.arc.io/tx/{hash}",
+      "coingeckoId": "usd-coin",
+      "priceSources": [
+        "CoinGecko",
+        "CoinLore"
+      ],
+      "priceFallbackIds": {
+        "coinloreId": "33285",
+        "coinbaseProduct": null,
+        "dexscreenerChainId": null,
+        "wrappedNativeContract": null,
+        "wrappedNativeDexChain": null
+      },
+      "notes": "No curve recorded in source (registry/capabilities.json coins has no entry for this chain)."
+    },
+    {
+      "id": "plasma",
+      "name": "Plasma",
+      "symbol": "XPL",
+      "network": "mainnet",
+      "coinType": 60,
+      "assetSlip44": 60,
+      "coinTypeName": "plasma",
+      "trustWalletCoinType": 9745,
+      "curve": null,
+      "evmChainId": 9745,
+      "networkId": "eip155:9745",
+      "assetId": "eip155:9745/slip44:60",
+      "profileId": "bawa-evm-bip44-v1",
+      "addressFormat": {
+        "kind": "evm",
+        "label": "Ethereum (0x)",
+        "patterns": [
+          "^0x[0-9a-fA-F]{40}$"
+        ],
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
+      },
+      "derivationPath": "m/44'/60'/0'/0/0",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "decimals": 18,
+      "rpcEndpoints": [
+        "https://rpc.plasma.to",
+        "https://9745.rpc.thirdweb.com"
+      ],
+      "explorerUrl": "https://plasmascan.to",
+      "explorerTxUrlPattern": "https://plasmascan.to/tx/{hash}",
+      "coingeckoId": "plasma",
+      "priceSources": [
+        "CoinGecko",
+        "Coinbase",
+        "DefiLlama"
+      ],
+      "priceFallbackIds": {
+        "coinloreId": null,
+        "coinbaseProduct": "XPL-USD",
+        "dexscreenerChainId": null,
+        "wrappedNativeContract": null,
+        "wrappedNativeDexChain": null
+      },
+      "notes": "No curve recorded in source (registry/capabilities.json coins has no entry for this chain)."
+    },
+    {
+      "id": "stable",
+      "name": "Stable",
+      "symbol": "USDT0",
+      "network": "mainnet",
+      "coinType": 60,
+      "assetSlip44": 60,
+      "coinTypeName": "ethereum",
+      "trustWalletCoinType": 60,
+      "curve": null,
+      "evmChainId": 988,
+      "networkId": "eip155:988",
+      "assetId": "eip155:988/slip44:60",
+      "profileId": "bawa-evm-bip44-v1",
+      "addressFormat": {
+        "kind": "evm",
+        "label": "Ethereum (0x)",
+        "patterns": [
+          "^0x[0-9a-fA-F]{40}$"
+        ],
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
+      },
+      "derivationPath": "m/44'/60'/0'/0/0",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "decimals": 18,
+      "rpcEndpoints": [
+        "https://rpc.stable.xyz",
+        "https://stable.drpc.org"
+      ],
+      "explorerUrl": "https://stablescan.xyz",
+      "explorerTxUrlPattern": "https://stablescan.xyz/tx/{hash}",
+      "coingeckoId": "usdt0",
+      "priceSources": [
+        "CoinGecko",
+        "DefiLlama"
+      ],
+      "priceFallbackIds": {
+        "coinloreId": null,
+        "coinbaseProduct": null,
+        "dexscreenerChainId": null,
+        "wrappedNativeContract": null,
+        "wrappedNativeDexChain": null
+      },
+      "notes": "No curve recorded in source (registry/capabilities.json coins has no entry for this chain)."
+    },
+    {
+      "id": "pharos",
+      "name": "Pharos",
+      "symbol": "PROS",
+      "network": "mainnet",
+      "coinType": 60,
+      "assetSlip44": 60,
+      "coinTypeName": "ethereum",
+      "trustWalletCoinType": 60,
+      "curve": null,
+      "evmChainId": 1672,
+      "networkId": "eip155:1672",
+      "assetId": "eip155:1672/slip44:60",
+      "profileId": "bawa-evm-bip44-v1",
+      "addressFormat": {
+        "kind": "evm",
+        "label": "Ethereum (0x)",
+        "patterns": [
+          "^0x[0-9a-fA-F]{40}$"
+        ],
+        "description": "0x-prefixed 40-hex-char address; the same address on all 64 EVM chains."
+      },
+      "derivationPath": "m/44'/60'/0'/0/0",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "decimals": 18,
+      "rpcEndpoints": [
+        "https://rpc.pharos.xyz",
+        "https://pharos.drpc.org",
+        "https://infra.originstake.com/pharos/evm"
+      ],
+      "explorerUrl": "https://www.pharosscan.xyz",
+      "explorerTxUrlPattern": "https://www.pharosscan.xyz/tx/{hash}",
+      "coingeckoId": "pharos",
+      "priceSources": [
+        "CoinGecko",
+        "Coinbase"
+      ],
+      "priceFallbackIds": {
+        "coinloreId": null,
+        "coinbaseProduct": "PROS-USD",
+        "dexscreenerChainId": null,
+        "wrappedNativeContract": null,
+        "wrappedNativeDexChain": null
+      },
+      "notes": "No curve recorded in source (registry/capabilities.json coins has no entry for this chain)."
+    },
+    {
+      "id": "sui",
+      "name": "Sui",
+      "symbol": "SUI",
+      "network": "mainnet",
+      "coinType": 784,
+      "assetSlip44": 784,
+      "coinTypeName": "sui",
+      "trustWalletCoinType": 784,
+      "curve": null,
+      "evmChainId": null,
+      "networkId": "sui:mainnet",
+      "assetId": "sui:mainnet/slip44:784",
+      "profileId": "bawa-sui-bip44-v1",
+      "addressFormat": null,
+      "derivationPath": "m/44'/784'/0'/0'/0'",
+      "derivationTemplate": "m/44'/784'/{account}'/0'/{index}'",
+      "decimals": 9,
+      "rpcEndpoints": [
+        "https://graphql.mainnet.sui.io/graphql",
+        "https://fullnode.mainnet.sui.io:443"
+      ],
+      "explorerUrl": "https://suiscan.xyz/mainnet",
+      "explorerTxUrlPattern": "https://suiscan.xyz/mainnet/tx/{hash}",
+      "coingeckoId": "sui",
+      "priceSources": [
+        "CoinGecko",
+        "CoinLore",
+        "Coinbase"
+      ],
+      "priceFallbackIds": {
+        "coinloreId": "93845",
+        "coinbaseProduct": "SUI-USD",
+        "dexscreenerChainId": null,
+        "wrappedNativeContract": null,
+        "wrappedNativeDexChain": null
+      },
+      "notes": "No curve recorded in source (registry/capabilities.json coins has no entry for this chain). No address format recorded in source (not in address-detection.ts CHAIN_PATTERNS and not an EVM 0x chain)."
+    },
+    {
+      "id": "provenance",
+      "name": "Provenance",
+      "symbol": "HASH",
+      "network": "mainnet",
+      "coinType": 505,
+      "assetSlip44": 505,
+      "coinTypeName": "provenance",
+      "trustWalletCoinType": 505,
+      "curve": null,
+      "evmChainId": null,
+      "networkId": "cosmos:pio-mainnet-1",
+      "assetId": "cosmos:pio-mainnet-1/slip44:505",
+      "profileId": "bawa-provenance-bip44-v1",
+      "addressFormat": null,
+      "derivationPath": "m/44'/505'/0'/0/0",
+      "derivationTemplate": "m/44'/505'/{account}'/0/{index}",
+      "decimals": 6,
+      "rpcEndpoints": [
+        "https://rpc.provenance.io",
+        "https://provenance-rpc.kleomedes.network"
+      ],
+      "explorerUrl": "https://zonescan.io/provenance",
+      "explorerTxUrlPattern": "https://zonescan.io/provenance/txs/{hash}",
+      "coingeckoId": "hash-2",
+      "priceSources": [
+        "CoinGecko",
+        "DefiLlama"
+      ],
+      "priceFallbackIds": {
+        "coinloreId": null,
+        "coinbaseProduct": null,
+        "dexscreenerChainId": null,
+        "wrappedNativeContract": null,
+        "wrappedNativeDexChain": null
+      },
+      "notes": "No curve recorded in source (registry/capabilities.json coins has no entry for this chain). No address format recorded in source (not in address-detection.ts CHAIN_PATTERNS and not an EVM 0x chain)."
+    },
+    {
+      "id": "hyperliquid",
+      "name": "Hyperliquid",
+      "symbol": "HYPE",
+      "network": "mainnet",
+      "coinType": 60,
+      "assetSlip44": 60,
+      "coinTypeName": "hyperEVM",
+      "trustWalletCoinType": 10000999,
+      "curve": null,
+      "evmChainId": null,
+      "networkId": "hyperliquid:mainnet",
+      "assetId": "hyperliquid:mainnet/slip44:60",
+      "profileId": "bawa-hyperliquid-bip44-v1",
+      "addressFormat": null,
+      "derivationPath": "m/44'/60'/0'/0/0",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "decimals": 8,
+      "rpcEndpoints": [
+        "https://api.hyperliquid.xyz"
+      ],
+      "explorerUrl": "https://app.hyperliquid.xyz/explorer",
+      "explorerTxUrlPattern": "https://app.hyperliquid.xyz/explorer/tx/{hash}",
+      "coingeckoId": "hyperliquid",
+      "priceSources": [
+        "CoinGecko",
+        "CoinLore",
+        "Coinbase"
+      ],
+      "priceFallbackIds": {
+        "coinloreId": "148109",
+        "coinbaseProduct": "HYPE-USD",
+        "dexscreenerChainId": null,
+        "wrappedNativeContract": null,
+        "wrappedNativeDexChain": null
+      },
+      "notes": "No curve recorded in source (registry/capabilities.json coins has no entry for this chain). No address format recorded in source (not in address-detection.ts CHAIN_PATTERNS and not an EVM 0x chain)."
     }
   ],
   "testnets": [
@@ -3963,26 +4317,798 @@
       "explorerTxUrl": "https://testnet.tonviewer.com/transaction/",
       "genesisHash": null,
       "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "bsc",
+      "name": "BNB Smart Chain",
+      "devnetName": "BNB Smart Chain testnet",
+      "symbol": "BNB",
+      "network": "testnet",
+      "networkId": "eip155:97",
+      "apiBaseUrl": "https://bsc-testnet-rpc.publicnode.com",
+      "rpcUrl": "https://bsc-testnet-rpc.publicnode.com",
+      "historyBaseUrl": null,
+      "evmChainId": 97,
+      "explorerTxUrl": "https://testnet.bscscan.com/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "matic",
+      "name": "Polygon",
+      "devnetName": "Polygon Amoy",
+      "symbol": "POL",
+      "network": "testnet",
+      "networkId": "eip155:80002",
+      "apiBaseUrl": "https://polygon-amoy-bor-rpc.publicnode.com",
+      "rpcUrl": "https://polygon-amoy-bor-rpc.publicnode.com",
+      "historyBaseUrl": null,
+      "evmChainId": 80002,
+      "explorerTxUrl": "https://amoy.polygonscan.com/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "arb",
+      "name": "Arbitrum One",
+      "devnetName": "Arbitrum Sepolia",
+      "symbol": "ETH",
+      "network": "testnet",
+      "networkId": "eip155:421614",
+      "apiBaseUrl": "https://arbitrum-sepolia-rpc.publicnode.com",
+      "rpcUrl": "https://arbitrum-sepolia-rpc.publicnode.com",
+      "historyBaseUrl": null,
+      "evmChainId": 421614,
+      "explorerTxUrl": "https://sepolia.arbiscan.io/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "op",
+      "name": "OP Mainnet",
+      "devnetName": "Optimism Sepolia",
+      "symbol": "ETH",
+      "network": "testnet",
+      "networkId": "eip155:11155420",
+      "apiBaseUrl": "https://optimism-sepolia-rpc.publicnode.com",
+      "rpcUrl": "https://optimism-sepolia-rpc.publicnode.com",
+      "historyBaseUrl": null,
+      "evmChainId": 11155420,
+      "explorerTxUrl": "https://sepolia-optimism.etherscan.io/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "base",
+      "name": "Base",
+      "devnetName": "Base Sepolia",
+      "symbol": "ETH",
+      "network": "testnet",
+      "networkId": "eip155:84532",
+      "apiBaseUrl": "https://base-sepolia-rpc.publicnode.com",
+      "rpcUrl": "https://base-sepolia-rpc.publicnode.com",
+      "historyBaseUrl": null,
+      "evmChainId": 84532,
+      "explorerTxUrl": "https://sepolia.basescan.org/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "avax",
+      "name": "Avalanche C-Chain",
+      "devnetName": "Avalanche Fuji",
+      "symbol": "AVAX",
+      "network": "testnet",
+      "networkId": "eip155:43113",
+      "apiBaseUrl": "https://api.avax-test.network/ext/bc/C/rpc",
+      "rpcUrl": "https://api.avax-test.network/ext/bc/C/rpc",
+      "historyBaseUrl": null,
+      "evmChainId": 43113,
+      "explorerTxUrl": "https://testnet.snowtrace.io/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "gnosis",
+      "name": "Gnosis",
+      "devnetName": "Gnosis Chiado",
+      "symbol": "XDAI",
+      "network": "testnet",
+      "networkId": "eip155:10200",
+      "apiBaseUrl": "https://gnosis-chiado-rpc.publicnode.com",
+      "rpcUrl": "https://gnosis-chiado-rpc.publicnode.com",
+      "historyBaseUrl": null,
+      "evmChainId": 10200,
+      "explorerTxUrl": "https://blockscout.chiadochain.net/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "celo",
+      "name": "Celo",
+      "devnetName": "Celo Sepolia",
+      "symbol": "CELO",
+      "network": "testnet",
+      "networkId": "eip155:11142220",
+      "apiBaseUrl": "https://forno.celo-sepolia.celo-testnet.org",
+      "rpcUrl": "https://forno.celo-sepolia.celo-testnet.org",
+      "historyBaseUrl": null,
+      "evmChainId": 11142220,
+      "explorerTxUrl": "https://celo-sepolia.blockscout.com/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "linea",
+      "name": "Linea",
+      "devnetName": "Linea Sepolia",
+      "symbol": "ETH",
+      "network": "testnet",
+      "networkId": "eip155:59141",
+      "apiBaseUrl": "https://linea-sepolia-rpc.publicnode.com",
+      "rpcUrl": "https://linea-sepolia-rpc.publicnode.com",
+      "historyBaseUrl": null,
+      "evmChainId": 59141,
+      "explorerTxUrl": "https://sepolia.lineascan.build/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "mantle",
+      "name": "Mantle",
+      "devnetName": "Mantle Sepolia",
+      "symbol": "MNT",
+      "network": "testnet",
+      "networkId": "eip155:5003",
+      "apiBaseUrl": "https://rpc.sepolia.mantle.xyz",
+      "rpcUrl": "https://rpc.sepolia.mantle.xyz",
+      "historyBaseUrl": null,
+      "evmChainId": 5003,
+      "explorerTxUrl": "https://sepolia.mantlescan.xyz/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "opbnb",
+      "name": "opBNB",
+      "devnetName": "opBNB testnet",
+      "symbol": "BNB",
+      "network": "testnet",
+      "networkId": "eip155:5611",
+      "apiBaseUrl": "https://opbnb-testnet-rpc.publicnode.com",
+      "rpcUrl": "https://opbnb-testnet-rpc.publicnode.com",
+      "historyBaseUrl": null,
+      "evmChainId": 5611,
+      "explorerTxUrl": "https://testnet.opbnbscan.com/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "metis",
+      "name": "Metis",
+      "devnetName": "Metis Sepolia",
+      "symbol": "METIS",
+      "network": "testnet",
+      "networkId": "eip155:59902",
+      "apiBaseUrl": "https://metis-sepolia-rpc.publicnode.com",
+      "rpcUrl": "https://metis-sepolia-rpc.publicnode.com",
+      "historyBaseUrl": null,
+      "evmChainId": 59902,
+      "explorerTxUrl": "https://sepolia-explorer.metis.io/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "aurora",
+      "name": "Aurora",
+      "devnetName": "Aurora testnet",
+      "symbol": "ETH",
+      "network": "testnet",
+      "networkId": "eip155:1313161555",
+      "apiBaseUrl": "https://testnet.aurora.dev",
+      "rpcUrl": "https://testnet.aurora.dev",
+      "historyBaseUrl": null,
+      "evmChainId": 1313161555,
+      "explorerTxUrl": "https://testnet.aurorascan.dev/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "zksync",
+      "name": "ZKsync Era",
+      "devnetName": "zkSync Sepolia",
+      "symbol": "ETH",
+      "network": "testnet",
+      "networkId": "eip155:300",
+      "apiBaseUrl": "https://sepolia.era.zksync.dev",
+      "rpcUrl": "https://sepolia.era.zksync.dev",
+      "historyBaseUrl": null,
+      "evmChainId": 300,
+      "explorerTxUrl": "https://sepolia.explorer.zksync.io/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "cronos",
+      "name": "Cronos",
+      "devnetName": "Cronos testnet",
+      "symbol": "CRO",
+      "network": "testnet",
+      "networkId": "eip155:338",
+      "apiBaseUrl": "https://evm-t3.cronos.org",
+      "rpcUrl": "https://evm-t3.cronos.org",
+      "historyBaseUrl": null,
+      "evmChainId": 338,
+      "explorerTxUrl": "https://testnet.cronoscan.com/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "kava",
+      "name": "Kava",
+      "devnetName": "Kava testnet",
+      "symbol": "KAVA",
+      "network": "testnet",
+      "networkId": "eip155:2221",
+      "apiBaseUrl": "https://evm.testnet.kava.io",
+      "rpcUrl": "https://evm.testnet.kava.io",
+      "historyBaseUrl": null,
+      "evmChainId": 2221,
+      "explorerTxUrl": "https://testnet.mintscan.io/kava",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "zora",
+      "name": "Zora",
+      "devnetName": "Zora Sepolia",
+      "symbol": "ETH",
+      "network": "testnet",
+      "networkId": "eip155:999999999",
+      "apiBaseUrl": "https://sepolia.rpc.zora.energy",
+      "rpcUrl": "https://sepolia.rpc.zora.energy",
+      "historyBaseUrl": null,
+      "evmChainId": 999999999,
+      "explorerTxUrl": "https://sepolia.explorer.zora.energy/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "mode",
+      "name": "Mode",
+      "devnetName": "Mode Sepolia",
+      "symbol": "ETH",
+      "network": "testnet",
+      "networkId": "eip155:919",
+      "apiBaseUrl": "https://sepolia.mode.network",
+      "rpcUrl": "https://sepolia.mode.network",
+      "historyBaseUrl": null,
+      "evmChainId": 919,
+      "explorerTxUrl": "https://sepolia.explorer.mode.network/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "fraxtal",
+      "name": "Fraxtal",
+      "devnetName": "Fraxtal Hoodi testnet",
+      "symbol": "frxETH",
+      "network": "testnet",
+      "networkId": "eip155:2523",
+      "apiBaseUrl": "https://rpc.testnet.frax.com",
+      "rpcUrl": "https://rpc.testnet.frax.com",
+      "historyBaseUrl": null,
+      "evmChainId": 2523,
+      "explorerTxUrl": "https://hoodi.fraxscan.com/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "berachain",
+      "name": "Berachain",
+      "devnetName": "Berachain Bepolia",
+      "symbol": "BERA",
+      "network": "testnet",
+      "networkId": "eip155:80069",
+      "apiBaseUrl": "https://bepolia.rpc.berachain.com",
+      "rpcUrl": "https://bepolia.rpc.berachain.com",
+      "historyBaseUrl": null,
+      "evmChainId": 80069,
+      "explorerTxUrl": "https://bepolia.berascan.com/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "sei",
+      "name": "Sei",
+      "devnetName": "Sei Atlantic-2 (EVM)",
+      "symbol": "SEI",
+      "network": "testnet",
+      "networkId": "eip155:1328",
+      "apiBaseUrl": "https://evm-rpc-testnet.sei-apis.com",
+      "rpcUrl": "https://evm-rpc-testnet.sei-apis.com",
+      "historyBaseUrl": null,
+      "evmChainId": 1328,
+      "explorerTxUrl": "https://testnet.seistream.app/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "worldchain",
+      "name": "World Chain",
+      "devnetName": "World Chain Sepolia",
+      "symbol": "ETH",
+      "network": "testnet",
+      "networkId": "eip155:4801",
+      "apiBaseUrl": "https://worldchain-sepolia.drpc.org",
+      "rpcUrl": "https://4801.rpc.thirdweb.com",
+      "historyBaseUrl": null,
+      "evmChainId": 4801,
+      "explorerTxUrl": "https://sepolia.worldscan.org/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "manta",
+      "name": "Manta Pacific",
+      "devnetName": "Manta Pacific Sepolia",
+      "symbol": "ETH",
+      "network": "testnet",
+      "networkId": "eip155:3441006",
+      "apiBaseUrl": "https://pacific-rpc.sepolia-testnet.manta.network/http",
+      "rpcUrl": "https://pacific-rpc.sepolia-testnet.manta.network/http",
+      "historyBaseUrl": null,
+      "evmChainId": 3441006,
+      "explorerTxUrl": "https://pacific-explorer.sepolia-testnet.manta.network/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "unichain",
+      "name": "Unichain",
+      "devnetName": "Unichain Sepolia",
+      "symbol": "ETH",
+      "network": "testnet",
+      "networkId": "eip155:1301",
+      "apiBaseUrl": "https://unichain-sepolia-rpc.publicnode.com",
+      "rpcUrl": "https://unichain-sepolia-rpc.publicnode.com",
+      "historyBaseUrl": null,
+      "evmChainId": 1301,
+      "explorerTxUrl": "https://sepolia.uniscan.xyz/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "ink",
+      "name": "Ink",
+      "devnetName": "Ink Sepolia",
+      "symbol": "ETH",
+      "network": "testnet",
+      "networkId": "eip155:763373",
+      "apiBaseUrl": "https://rpc-gel-sepolia.inkonchain.com",
+      "rpcUrl": "https://rpc-gel-sepolia.inkonchain.com",
+      "historyBaseUrl": null,
+      "evmChainId": 763373,
+      "explorerTxUrl": "https://explorer-sepolia.inkonchain.com/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "abstract",
+      "name": "Abstract",
+      "devnetName": "Abstract Sepolia",
+      "symbol": "ETH",
+      "network": "testnet",
+      "networkId": "eip155:11124",
+      "apiBaseUrl": "https://api.testnet.abs.xyz",
+      "rpcUrl": "https://api.testnet.abs.xyz",
+      "historyBaseUrl": null,
+      "evmChainId": 11124,
+      "explorerTxUrl": "https://sepolia.abscan.org/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "soneium",
+      "name": "Soneium",
+      "devnetName": "Soneium Minato",
+      "symbol": "ETH",
+      "network": "testnet",
+      "networkId": "eip155:1946",
+      "apiBaseUrl": "https://rpc.minato.soneium.org",
+      "rpcUrl": "https://rpc.minato.soneium.org",
+      "historyBaseUrl": null,
+      "evmChainId": 1946,
+      "explorerTxUrl": "https://soneium-minato.blockscout.com/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "apechain",
+      "name": "ApeChain",
+      "devnetName": "ApeChain Curtis",
+      "symbol": "APE",
+      "network": "testnet",
+      "networkId": "eip155:33111",
+      "apiBaseUrl": "https://curtis.rpc.caldera.xyz/http",
+      "rpcUrl": "https://curtis.rpc.caldera.xyz/http",
+      "historyBaseUrl": null,
+      "evmChainId": 33111,
+      "explorerTxUrl": "https://curtis.explorer.caldera.xyz/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "sonic",
+      "name": "Sonic",
+      "devnetName": "Sonic Testnet",
+      "symbol": "S",
+      "network": "testnet",
+      "networkId": "eip155:14601",
+      "apiBaseUrl": "https://rpc.testnet.soniclabs.com",
+      "rpcUrl": "https://rpc.testnet.soniclabs.com",
+      "historyBaseUrl": null,
+      "evmChainId": 14601,
+      "explorerTxUrl": "https://testnet.sonicscan.org/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "hyperevm",
+      "name": "HyperEVM",
+      "devnetName": "HyperEVM testnet",
+      "symbol": "HYPE",
+      "network": "testnet",
+      "networkId": "eip155:998",
+      "apiBaseUrl": "https://rpc.hyperliquid-testnet.xyz/evm",
+      "rpcUrl": "https://rpc.hyperliquid-testnet.xyz/evm",
+      "historyBaseUrl": null,
+      "evmChainId": 998,
+      "explorerTxUrl": "https://testnet.hyperliquidscan.com/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "monad",
+      "name": "Monad",
+      "devnetName": "Monad testnet",
+      "symbol": "MON",
+      "network": "testnet",
+      "networkId": "eip155:10143",
+      "apiBaseUrl": "https://testnet-rpc.monad.xyz",
+      "rpcUrl": "https://testnet-rpc.monad.xyz",
+      "historyBaseUrl": null,
+      "evmChainId": 10143,
+      "explorerTxUrl": "https://testnet.monadexplorer.com/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "ronin",
+      "name": "Ronin",
+      "devnetName": "Ronin Saigon",
+      "symbol": "RON",
+      "network": "testnet",
+      "networkId": "eip155:202601",
+      "apiBaseUrl": "https://saigon-testnet.roninchain.com/rpc",
+      "rpcUrl": "https://saigon-testnet.roninchain.com/rpc",
+      "historyBaseUrl": null,
+      "evmChainId": 202601,
+      "explorerTxUrl": "https://saigon-explorer.roninchain.com/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "immutable",
+      "name": "Immutable zkEVM",
+      "devnetName": "Immutable zkEVM testnet",
+      "symbol": "IMX",
+      "network": "testnet",
+      "networkId": "eip155:13473",
+      "apiBaseUrl": "https://rpc.testnet.immutable.com",
+      "rpcUrl": "https://rpc.testnet.immutable.com",
+      "historyBaseUrl": null,
+      "evmChainId": 13473,
+      "explorerTxUrl": "https://explorer.testnet.immutable.com/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "fuse",
+      "name": "Fuse",
+      "devnetName": "Fuse Spark",
+      "symbol": "FUSE",
+      "network": "testnet",
+      "networkId": "eip155:123",
+      "apiBaseUrl": "https://rpc.fusespark.io",
+      "rpcUrl": "https://rpc.fusespark.io",
+      "historyBaseUrl": null,
+      "evmChainId": 123,
+      "explorerTxUrl": "https://explorer.fusespark.io/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "syscoin",
+      "name": "Syscoin",
+      "devnetName": "Syscoin Tanenbaum",
+      "symbol": "SYS",
+      "network": "testnet",
+      "networkId": "eip155:5700",
+      "apiBaseUrl": "https://rpc.tanenbaum.io",
+      "rpcUrl": "https://rpc.tanenbaum.io",
+      "historyBaseUrl": null,
+      "evmChainId": 5700,
+      "explorerTxUrl": "https://tanenbaum.io/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "theta",
+      "name": "Theta",
+      "devnetName": "Theta testnet",
+      "symbol": "TFUEL",
+      "network": "testnet",
+      "networkId": "eip155:365",
+      "apiBaseUrl": "https://eth-rpc-api-testnet.thetatoken.org/rpc",
+      "rpcUrl": "https://eth-rpc-api-testnet.thetatoken.org/rpc",
+      "historyBaseUrl": null,
+      "evmChainId": 365,
+      "explorerTxUrl": "https://testnet-explorer.thetatoken.org/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "iotex",
+      "name": "IoTeX",
+      "devnetName": "IoTeX testnet",
+      "symbol": "IOTX",
+      "network": "testnet",
+      "networkId": "eip155:4690",
+      "apiBaseUrl": "https://babel-api.testnet.iotex.io",
+      "rpcUrl": "https://babel-api.testnet.iotex.io",
+      "historyBaseUrl": null,
+      "evmChainId": 4690,
+      "explorerTxUrl": "https://testnet.iotexscan.io/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "xlayer",
+      "name": "X Layer",
+      "devnetName": "X Layer testnet",
+      "symbol": "OKB",
+      "network": "testnet",
+      "networkId": "eip155:1952",
+      "apiBaseUrl": "https://testrpc.xlayer.tech",
+      "rpcUrl": "https://testrpc.xlayer.tech",
+      "historyBaseUrl": null,
+      "evmChainId": 1952,
+      "explorerTxUrl": "https://www.oklink.com/xlayer-test/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "astar",
+      "name": "Astar",
+      "devnetName": "Astar Shibuya",
+      "symbol": "ASTR",
+      "network": "testnet",
+      "networkId": "eip155:81",
+      "apiBaseUrl": "https://evm.shibuya.astar.network",
+      "rpcUrl": "https://evm.shibuya.astar.network",
+      "historyBaseUrl": null,
+      "evmChainId": 81,
+      "explorerTxUrl": "https://shibuya.subscan.io/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "telos",
+      "name": "Telos",
+      "devnetName": "Telos testnet",
+      "symbol": "TLOS",
+      "network": "testnet",
+      "networkId": "eip155:41",
+      "apiBaseUrl": "https://rpc.testnet.telos.net",
+      "rpcUrl": "https://rpc.testnet.telos.net",
+      "historyBaseUrl": null,
+      "evmChainId": 41,
+      "explorerTxUrl": "https://testnet.teloscan.io/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "conflux",
+      "name": "Conflux eSpace",
+      "devnetName": "Conflux eSpace testnet",
+      "symbol": "CFX",
+      "network": "testnet",
+      "networkId": "eip155:71",
+      "apiBaseUrl": "https://evmtestnet.confluxrpc.com",
+      "rpcUrl": "https://evmtestnet.confluxrpc.com",
+      "historyBaseUrl": null,
+      "evmChainId": 71,
+      "explorerTxUrl": "https://testnet.confluxscan.io/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "core",
+      "name": "Core",
+      "devnetName": "Core testnet",
+      "symbol": "CORE",
+      "network": "testnet",
+      "networkId": "eip155:1114",
+      "apiBaseUrl": "https://core-testnet.drpc.org",
+      "rpcUrl": "https://core-testnet.drpc.org",
+      "historyBaseUrl": null,
+      "evmChainId": 1114,
+      "explorerTxUrl": "https://scan.test.btcs.network/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "songbird",
+      "name": "Songbird",
+      "devnetName": "Songbird Coston",
+      "symbol": "SGB",
+      "network": "testnet",
+      "networkId": "eip155:16",
+      "apiBaseUrl": "https://coston-api.flare.network/ext/C/rpc",
+      "rpcUrl": "https://coston-api.flare.network/ext/C/rpc",
+      "historyBaseUrl": null,
+      "evmChainId": 16,
+      "explorerTxUrl": "https://coston-explorer.flare.network/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "rootstock",
+      "name": "Rootstock",
+      "devnetName": "Rootstock testnet",
+      "symbol": "RBTC",
+      "network": "testnet",
+      "networkId": "eip155:31",
+      "apiBaseUrl": "https://public-node.testnet.rsk.co",
+      "rpcUrl": "https://public-node.testnet.rsk.co",
+      "historyBaseUrl": null,
+      "evmChainId": 31,
+      "explorerTxUrl": "https://explorer.testnet.rootstock.io/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "pulsechain",
+      "name": "PulseChain",
+      "devnetName": "PulseChain testnet v4",
+      "symbol": "PLS",
+      "network": "testnet",
+      "networkId": "eip155:943",
+      "apiBaseUrl": "https://rpc.v4.testnet.pulsechain.com",
+      "rpcUrl": "https://rpc.v4.testnet.pulsechain.com",
+      "historyBaseUrl": null,
+      "evmChainId": 943,
+      "explorerTxUrl": "https://scan.v4.testnet.pulsechain.com/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "xdc",
+      "name": "XDC Network",
+      "devnetName": "XDC Apothem",
+      "symbol": "XDC",
+      "network": "testnet",
+      "networkId": "eip155:51",
+      "apiBaseUrl": "https://rpc.apothem.network",
+      "rpcUrl": "https://rpc.apothem.network",
+      "historyBaseUrl": null,
+      "evmChainId": 51,
+      "explorerTxUrl": "https://apothem.blocksscan.io/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "chiliz",
+      "name": "Chiliz",
+      "devnetName": "Chiliz Spicy",
+      "symbol": "CHZ",
+      "network": "testnet",
+      "networkId": "eip155:88882",
+      "apiBaseUrl": "https://spicy-rpc.chiliz.com",
+      "rpcUrl": "https://spicy-rpc.chiliz.com",
+      "historyBaseUrl": null,
+      "evmChainId": 88882,
+      "explorerTxUrl": "https://spicy-explorer.chiliz.com/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "etc",
+      "name": "Ethereum Classic",
+      "devnetName": "Ethereum Classic Mordor",
+      "symbol": "ETC",
+      "network": "testnet",
+      "networkId": "eip155:63",
+      "apiBaseUrl": "https://rpc.mordor.etccooperative.org",
+      "rpcUrl": "https://rpc.mordor.etccooperative.org",
+      "historyBaseUrl": null,
+      "evmChainId": 63,
+      "explorerTxUrl": "https://mordor.etcexplorer.io/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "flare",
+      "name": "Flare",
+      "devnetName": "Flare Coston2",
+      "symbol": "FLR",
+      "network": "testnet",
+      "networkId": "eip155:114",
+      "apiBaseUrl": "https://coston2-api.flare.network/ext/C/rpc",
+      "rpcUrl": "https://coston2-api.flare.network/ext/C/rpc",
+      "historyBaseUrl": null,
+      "evmChainId": 114,
+      "explorerTxUrl": "https://coston2-explorer.flare.network/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "hemi",
+      "name": "Hemi",
+      "devnetName": "Hemi Sepolia",
+      "symbol": "ETH",
+      "network": "testnet",
+      "networkId": "eip155:743111",
+      "apiBaseUrl": "https://testnet.rpc.hemi.network/rpc",
+      "rpcUrl": "https://testnet.rpc.hemi.network/rpc",
+      "historyBaseUrl": null,
+      "evmChainId": 743111,
+      "explorerTxUrl": "https://testnet.explorer.hemi.xyz/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "flowevm",
+      "name": "Flow EVM",
+      "devnetName": "Flow EVM testnet",
+      "symbol": "FLOW",
+      "network": "testnet",
+      "networkId": "eip155:545",
+      "apiBaseUrl": "https://testnet.evm.nodes.onflow.org",
+      "rpcUrl": "https://testnet.evm.nodes.onflow.org",
+      "historyBaseUrl": null,
+      "evmChainId": 545,
+      "explorerTxUrl": "https://evm-testnet.flowscan.io/tx/",
+      "genesisHash": null,
+      "fallbackApiBaseUrl": null
+    },
+    {
+      "id": "sol",
+      "name": "Solana",
+      "devnetName": "Solana devnet",
+      "symbol": "SOL",
+      "network": "testnet",
+      "networkId": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "apiBaseUrl": "https://api.devnet.solana.com",
+      "rpcUrl": "https://api.devnet.solana.com",
+      "historyBaseUrl": null,
+      "evmChainId": null,
+      "explorerTxUrl": "https://explorer.solana.com/tx/",
+      "genesisHash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+      "fallbackApiBaseUrl": null
     }
   ],
   "coverage": {
-    "chains": 87,
-    "testnets": 4,
-    "rpcEndpoints": 174,
-    "chainsWithExplorer": 76,
-    "chainsWithDerivationTemplate": 85,
-    "chainsWithAddressFormat": 81,
-    "chainsWithTrustWalletCoinType": 87,
+    "chains": 95,
+    "testnets": 56,
+    "rpcEndpoints": 191,
+    "chainsWithExplorer": 84,
+    "chainsWithDerivationTemplate": 93,
+    "chainsWithAddressFormat": 86,
+    "chainsWithTrustWalletCoinType": 95,
     "chainsWithCurve": 57,
-    "chainsWithSecondPriceSource": 80,
-    "coingeckoAloneChains": [
-      "fraxtal",
-      "velas",
-      "telos",
-      "songbird",
-      "rootstock",
-      "pulsechain",
-      "xdc"
-    ]
+    "chainsWithSecondPriceSource": 95,
+    "coingeckoAloneChains": []
   }
 }

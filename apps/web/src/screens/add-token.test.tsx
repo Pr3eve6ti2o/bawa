@@ -317,7 +317,7 @@ describe('AddTokenDialog — add chain mode', () => {
           (button) => button.textContent?.trim() === 'Add',
         ),
       );
-      // Phase 11, Lane F: 87 registry chains minus the 12 enabled in
+      // Phase 11, Lane F: 95 registry chains minus the 12 enabled in
       // this fixture — under a narrowed template, the template's share
       // of the registry minus the enabled chains it also offers
       // (10 under a curated template).

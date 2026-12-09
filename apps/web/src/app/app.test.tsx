@@ -110,7 +110,7 @@ describe.sequential('App', () => {
       // P0-4: Welcome is one headline + one line + two cards — the mode
       // aside is gone (the header pill says Mainnet).
       expect(div.textContent).toContain(
-        'One recovery phrase for 87 chains. Your keys never leave this device.',
+        'One recovery phrase for 95 chains. Your keys never leave this device.',
       );
       expect(div.textContent).not.toContain(
         'Mainnet by default. Devnet test mode is available from Networks.',

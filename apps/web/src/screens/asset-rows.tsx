@@ -922,6 +922,14 @@ function RowTitle({ model }: { model: AssetRowModel }) {
       {model.ticker !== undefined ? (
         <span className="ml-2 text-sm font-normal text-muted-foreground">{model.ticker}</span>
       ) : null}
+      {/* Lane E (redo2): a space before the chip — the title, ticker
+          and chip are adjacent inline boxes with no whitespace between
+          them, so there was no soft wrap opportunity: in the narrow
+          table grid at 390px the chip stayed on the title line and
+          overprinted the value column (39px on the ETH "19 chains"
+          row). The space lets the chip drop to its own line when the
+          title line is too short; the chip itself stays nowrap. */}
+      {' '}
       {model.chainChip !== undefined ? (
         <span className="ml-2 whitespace-nowrap rounded-flat-sm border border-ink px-1.5 py-0.5 text-xs font-semibold text-ink">{model.chainChip}</span>
       ) : null}

@@ -68,7 +68,7 @@ export function expandUniquePrefix(value: string): string {
 // into the single chain the watch-only picker needs. Behaviour is
 // preserved exactly — the differential test in
 // wallet/address-detection-differential.test.ts pins it:
-//   - a 0x address is the same address on all 59 EVM chains, so the
+//   - a 0x address is the same address on all 64 EVM chains, so the
 //     picker keeps its legacy reading of 'eth';
 //   - bare base58 (32-44 chars) is deliberately NOT detected as
 //     Solana here: too many chains share the shape, so the picker
@@ -91,7 +91,7 @@ export function detectWatchOnlyChain(value: string): ChainId | null {
 }
 
 // Merge lane (2026-11-24): the picker used to hardcode the original 22
-// chains while validation, derivation and labels already covered all 87
+// chains while validation, derivation and labels already covered all 95
 // registry chains — the picker is now the full SUPPORTED_CHAINS list.
 // Phase 8: the watch-only chain search offers only chains this
 // build's template allows. The picker itself filters again.
@@ -99,7 +99,7 @@ const chains: ChainId[] = filterAllowedChains([...SUPPORTED_CHAINS]);
 // Token gaps, item 6 + item 8: the picker used to list only the first
 // four chains even though validation (validateWatchOnlyImport), address
 // derivation (deriveAddresses, incl. the single-address SOL/TON path)
-// and the input labels below already cover all 87 registry chains. A
+// and the input labels below already cover all 95 registry chains. A
 // Solana or Dogecoin address could not be watched at all.
 
 type ImportInputConfig = {
@@ -209,6 +209,16 @@ const inputConfigByChain: Record<ChainId, ImportInputConfig> = {
   cardano: { label: 'Cardano address (addr1…)', placeholder: 'addr1…' },
   kaspa: { label: 'Kaspa address (kaspa:…)', placeholder: 'kaspa:…' },
   starknet: { label: 'Starknet address (0x…)', placeholder: '0x…' },
+  // Lane E (redo2, 2026-12-09): the 6 new EVM chains take the shared
+  // 0x/xpub input; Sui and Provenance are address-only (no xpub).
+  robinhood: { label: 'Robinhood Chain address (0x…) or account public key (xpub)', placeholder: '0x… or xpub…' },
+  arc: { label: 'Arc address (0x…) or account public key (xpub)', placeholder: '0x… or xpub…' },
+  plasma: { label: 'Plasma address (0x…) or account public key (xpub)', placeholder: '0x… or xpub…' },
+  stable: { label: 'Stable address (0x…) or account public key (xpub)', placeholder: '0x… or xpub…' },
+  pharos: { label: 'Pharos address (0x…) or account public key (xpub)', placeholder: '0x… or xpub…' },
+  sui: { label: 'Sui address (0x…)', placeholder: '0x…' },
+  provenance: { label: 'Provenance address (pb1…)', placeholder: 'pb1…' },
+  hyperliquid: { label: 'Hyperliquid L1 address (0x…) or account public key (xpub)', placeholder: '0x… or xpub…' },
 };
 
 const MIN_PASSWORD_LENGTH = 8;
@@ -566,7 +576,7 @@ export function ImportWalletScreen() {
       // below (validation.kind). Re-validating here called the
       // validator twice per submit.
       // Lane B: a plain address fans out to every chain in its family
-      // (one 0x address covers all 59 EVM chains); an extended key
+      // (one 0x address covers all 64 EVM chains); an extended key
       // watches one chain, as before.
       if (validation.kind === 'address') {
         const { added, skipped } = await addWatchOnlyAddress(chain, publicKey, label.trim());
@@ -1066,7 +1076,7 @@ export function ImportWalletScreen() {
                     <>
                       Detected: {chainConfig(detectedChain).displayName}
                       {detectedChain === 'eth'
-                        ? ' — watches all 59 EVM chains.'
+                        ? ' — watches all 65 EVM chains.'
                         : '.'}
                     </>
                   )}
@@ -1140,7 +1150,7 @@ export function ImportWalletScreen() {
                   // Lane B: one address import fans out to a whole family
                   // (59 rows for one 0x address). Group by the stored
                   // value so one import is one row with all its chain
-                  // badges, instead of fifty-nine near-identical rows.
+                  // badges, instead of sixty-five near-identical rows.
                   const groups = new Map<string, WatchOnlyWallet[]>();
                   for (const wallet of imported) {
                     const list = groups.get(wallet.xpub) ?? [];
@@ -1207,7 +1217,7 @@ export function ImportWalletScreen() {
             <div className="mt-3 space-y-3">
               <Alert>
                 <AlertDescription>
-                  One 0x address watches all 59 EVM chains.
+                  One 0x address watches all 64 EVM chains.
                 </AlertDescription>
               </Alert>
               {/* The tracking warning lives here, in this disclosure —

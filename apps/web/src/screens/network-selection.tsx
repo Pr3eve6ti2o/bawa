@@ -1,6 +1,6 @@
 // network-selection.tsx — NetworkSelectionScreen: the Networks screen.
 //
-// Which of the 87 chains are enabled (22 of 87 by default), with
+// Which of the 95 chains are enabled (22 of 95 by default), with
 // search, filter chips and per-chain toggles, plus the devnet toggle.
 // Toggling a chain re-derives that chain's addresses and re-runs its
 // balance/history checks; disabling a chain hides it everywhere
@@ -119,13 +119,13 @@ function NetworkChainRow({
   );
 }
 
-// The /networks screen reads the 87-chain registry directly and lets
+// The /networks screen reads the 95-chain registry directly and lets
 // the owner enable or disable each chain (token-discovery programme).
 // A disabled chain's rows are hidden from /assets and the dashboard;
 // its derived addresses stay in the vault, so re-enabling restores
 // them without any re-derivation. Nothing is deleted here.
 //
-// Lane 6 redesign: the list was one flat 87-row run of tall cards
+// Lane 6 redesign: the list was one flat 95-row run of tall cards
 // with the devnet switch, the RPC manager and prices buried below it.
 // Now the mode switch (devnet) is first, the list is searchable and
 // grouped by chain family (P1 item 7, M5), and the RPC manager and
@@ -142,7 +142,7 @@ export function NetworkSelectionScreen() {
   // filter Receive's chain picker uses).
   // Phase 8: the toggle list is this build's template allowlist, not
   // the whole registry — a narrowed template must not offer a toggle
-  // that would widen it again. Unrestricted builds get all 87 back.
+  // that would widen it again. Unrestricted builds get all 95 back.
   const familyLists = useMemo(() => {
     const sorted = filterAllowedChains(
       [...SUPPORTED_CHAINS].sort((a, b) =>
@@ -286,7 +286,7 @@ export function NetworkSelectionScreen() {
             <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-6 rounded-r-flat-lg bg-gradient-to-l from-paper to-transparent" />
           </div>
           {/* Desktop layout (desktop-layout-v2): the Mainnet lists run
-              in two columns at lg — a single 87-row column stretched
+              in two columns at lg — a single 95-row column stretched
               the full width and left most of a desktop viewport empty.
               Below lg they stay single-column lists, so the mobile
               layout is untouched. */}
@@ -480,7 +480,7 @@ function RpcEndpointManager() {
 
   const checkAll = async () => {
     // L-6: the all-chains run is sequential and can take minutes, so
-    // it reports progress ("Checking 12 of 87") and cancels — the
+    // it reports progress ("Checking 12 of 95") and cancels — the
     // button used to read only "Checking…" with no way out.
     checkAllCancelRef.current = false;
     setCheckAllDone(0);
@@ -655,7 +655,7 @@ function RpcEndpointManager() {
           </p>
         )}
 
-        {/* Lane 6 redesign: this list repeated all 87 chains a second
+        {/* Lane 6 redesign: this list repeated all 95 chains a second
             time (the Mainnet list above already shows every chain).
             It now shows the one chain picked above; the global
             actions (switch all, reset all, check all) still cover
