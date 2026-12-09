@@ -138,7 +138,7 @@ describe('BackupScreen shares tab (locked vault)', () => {
     }
   });
 
-  it('locked: checking shares still proves they restore the vault', async () => {
+  it('locked: checking shares still proves they match the vault', async () => {
     localStorage.clear();
     deleteVault();
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, [
@@ -159,7 +159,7 @@ describe('BackupScreen shares tab (locked vault)', () => {
       await act(async () => {
         findButton(mounted.div, 'Check shares').click();
       });
-      await waitForText(mounted.div, 'These shares restore this vault.');
+      await waitForText(mounted.div, 'These shares match this vault.');
       expect(vi.mocked(checkBackupShares)).toHaveBeenCalledWith(
         [FAKE_SHARES[0], FAKE_SHARES[1]],
         2,

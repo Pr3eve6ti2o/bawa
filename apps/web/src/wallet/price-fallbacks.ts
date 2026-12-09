@@ -42,19 +42,19 @@
  *    dexPairQualifies gate — $50,000 minimum liquidity, 1-hour
  *    minimum pair age — so a dust or fresh pool never prices a
  *    native; a gated-out chain stays "Price unavailable".
- * 3. TonAPI rates for TON, Coinbase Exchange ticker for LTC — the
- *    two chains CoinLore cannot cover (see the map notes).
+ * 3. TonAPI rates for TON, Coinbase Exchange ticker for LTC — two
+ *    of the sixteen chains CoinLore cannot cover (see the map notes).
  * 4. DefiLlama (https://coins.llama.fi/prices/current/coingecko:<id>)
- *    — one batched call for the ten chains the first three legs
- *    cannot cover alone (Fraxtal, Velas, Telos, Songbird, Rootstock,
- *    PulseChain, XDC — the seven no other leg covers — plus Monad and
- *    ZetaChain, whose only other leg is a Coinbase last-trade ticker
- *    that lagged the market ~10% on ZETA live 2026-12-08 while
- *    DefiLlama tracked CoinGecko within 0.25%, plus Polygon, whose
- *    only other leg is the DexScreener WPOL leg that produced zero
- *    responses in 4/15 live loads on 2026-12-08; the merge prefers
- *    DefiLlama over Coinbase where both cover a chain, see
- *    applyPriceFallbacks). Keyless, CORS `*`, verified live
+ *    — one batched call for the fourteen chains the first three
+ *    legs cannot cover alone (Fraxtal, Velas, Telos, Songbird,
+ *    Rootstock, PulseChain, XDC, Stable and Provenance — the nine no
+ *    other leg covers — plus Monad, ZetaChain, Plasma and Pharos,
+ *    whose only other leg is a Coinbase last-trade ticker that lagged
+ *    the market ~10% on ZETA live 2026-12-08 while DefiLlama tracked
+ *    CoinGecko within 0.25%, plus Polygon, whose only other leg is
+ *    the DexScreener WPOL leg that produced zero responses in 4/15
+ *    live loads on 2026-12-08; the merge prefers DefiLlama over
+ *    Coinbase where both cover a chain, see applyPriceFallbacks). Keyless, CORS `*`, verified live
  *    2026-12-08 (every price within 1.2% of CoinGecko the same day,
  *    confidence 0.99+). A price whose confidence is below 0.9 is
  *    thin-liquidity, never a quote. Rootstock prices as bitcoin (RBTC
@@ -97,12 +97,14 @@
  *   pair, no CORS) and Coinbase MNT/XDAI/FTM (404) stay rejected.
  *
  * Coverage after this module: 95 of 95 chains have at least one
- * fallback. The ten chains no other fallback covers alone —
- * Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain and XDC
- * (no other leg at all), plus Monad and ZetaChain (Coinbase only)
- * and Polygon (DexScreener WPOL only)
+ * fallback. The fourteen chains in the DefiLlama map — Fraxtal,
+ * Velas, Telos, Songbird, Rootstock, PulseChain, XDC, Stable and
+ * Provenance (no other leg at all), plus Monad, ZetaChain, Plasma
+ * and Pharos (Coinbase only) and Polygon (DexScreener WPOL only)
  * — are priced by DefiLlama (price-fix, 2026-12-08; token-feed
- * follow-up, 2026-12-08; fix-feeds, 2026-12-08; see the DefiLlama leg below).
+ * follow-up, 2026-12-08; fix-feeds, 2026-12-08; Lane E redo2,
+ * 2026-12-09; Lane B fix-deep-audit, 2026-12-09; see the DefiLlama
+ * leg below).
  * Fantom — the flagged "Price expired" case — is
  * covered twice: CoinLore Sonic (S) first, then the DexScreener
  * implied price. CoinGecko's `fantom` id was ~8h stale live
@@ -399,7 +401,7 @@ const COINBASE_PRODUCT_IDS: Partial<Record<ChainId, string>> = {
  * wrapped contract is verified (13 chains); TonAPI for TON, Coinbase
  * where it has the chain (52 chains), and DexScreener for Polygon —
  * the chains CoinLore cannot cover; DefiLlama for the fourteen chains
- * no other leg covers alone (Fraxtal, Velas, Telos, Songbird,
+ * in its map (Fraxtal, Velas, Telos, Songbird,
  * Rootstock, PulseChain, XDC — price-fix, 2026-12-08 — plus Monad
  * and ZetaChain, token-feed follow-up, 2026-12-08 — plus Polygon,
  * fix-feeds, 2026-12-08 — plus Plasma, Stable and Provenance, Lane E
@@ -789,10 +791,11 @@ export function parseDefiLlamaResponse(
 }
 
 /**
- * DefiLlama prices for the ten chains in the map below — the nine
- * no other fallback covers alone, plus Polygon (fix-feeds,
- * 2026-12-08). One batched call for every requested chain — the same shape as
- * the CoinLore leg. Keyless, CORS `access-control-allow-origin: *`
+ * DefiLlama prices for the fourteen chains in the map below — the
+ * nine no other fallback covers alone, plus Monad, ZetaChain, Plasma
+ * and Pharos (Coinbase too — the merge prefers DefiLlama), plus
+ * Polygon (fix-feeds, 2026-12-08). One batched call for every
+ * requested chain — the same shape as the CoinLore leg. Keyless, CORS `access-control-allow-origin: *`
  * (verified live 2026-12-08), and the origin is pinned in CSP
  * connect-src. A failed fetch maps through the shared fetchJson
  * shape, so a 429 is `rate-limited` for its chains and the caller

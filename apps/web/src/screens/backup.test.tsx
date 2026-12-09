@@ -624,13 +624,13 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
   });
 
   it('shares tab states the chosen scheme in the header, not always 2 of 3', async () => {
-    // UX-major Lane 5: the intro used to say 'Any 2 of 3 shares restore
-    // this vault' even after the user picked 3 of 5. The header now
-    // follows the selected scheme.
+    // UX-major Lane 5: the intro used to stay on 'Any 2 of 3 shares'
+    // even after the user picked 3 of 5. The header now follows the
+    // selected scheme.
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
     const { div, cleanup } = await mountApp('/mnemonic-backup?tab=shares');
     try {
-      expect(div.textContent).toContain('Any 2 of 3 shares restore');
+      expect(div.textContent).toContain('Any 2 of 3 shares can be checked against this vault');
       const radio = div.querySelector(
         'input[value="3 of 5"]',
       ) as HTMLInputElement | null;
@@ -638,8 +638,8 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       await act(async () => {
         radio!.click();
       });
-      expect(div.textContent).toContain('Any 3 of 5 shares restore');
-      expect(div.textContent).not.toContain('Any 2 of 3 shares restore');
+      expect(div.textContent).toContain('Any 3 of 5 shares can be checked against this vault');
+      expect(div.textContent).not.toContain('Any 2 of 3 shares can be checked against this vault');
     } finally {
       await cleanup();
     }
@@ -810,7 +810,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       await act(async () => {
         findButton(div, 'Check shares').click();
       });
-      await waitForText(div, 'These shares restore this vault.');
+      await waitForText(div, 'These shares match this vault.');
       expect(vi.mocked(checkBackupShares)).toHaveBeenCalledWith(
         [FAKE_SHARES[0], FAKE_SHARES[1]],
         2,
@@ -818,14 +818,14 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
 
       vi.mocked(checkBackupShares).mockResolvedValue({
         ok: false,
-        reason: 'These shares did not restore this vault.',
+        reason: 'These shares did not match this vault.',
       });
       await act(async () => {
         findButton(div, 'Check shares').click();
       });
       await waitForText(
         div,
-        'These shares did not restore this vault.',
+        'These shares did not match this vault.',
       );
     } finally {
       await cleanup();
