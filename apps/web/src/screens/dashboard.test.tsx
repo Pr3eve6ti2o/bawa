@@ -7,6 +7,7 @@ import { DashboardScreen } from './dashboard';
 import { useWallet } from '../state/wallet-context';
 import { availableFor, chainConfig } from '../wallet/chains';
 import { DEFAULT_TOKENS, tokenKeyOf } from '../wallet/tokens';
+import { resetPriceMountFreshnessForTests } from '../wallet/prices';
 import type { ChainId } from '../engine/boundary';
 import type { BalanceState } from '../state/wallet-context';
 import { templateAllowsFeature } from '../wallet/template-test';
@@ -160,6 +161,11 @@ async function mountScreen() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // Mount-fetch freshness guard (fix-everything-remaining, Lane B,
+  // item 5): the price-feed module remembers a recent fetch, so each
+  // test — a fresh session with its own fetch stub — resets it, or
+  // mounts after the first fetch would start 'ready' and never fetch.
+  resetPriceMountFreshnessForTests();
   // Phase 4 (3B F9): the hide-zero preference persists in
   // localStorage. Deep Audit 2 (A UG-3) made hide-zero default ON,
   // so the suite pins it OFF here — most tests assert on zero rows.

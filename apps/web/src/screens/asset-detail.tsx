@@ -954,7 +954,15 @@ export function AssetDetailScreen() {
         <BawaIcon name="arrow-left" className="size-5" aria-hidden="true" />
       </Link>
 
-      <div className="space-y-4 rounded-flat-lg border border-ink bg-paper p-4">
+      <div className="rounded-flat-lg border border-ink bg-paper p-4 desktop:flex desktop:gap-6">
+        {/* D7 (fix-everything-remaining, Lane B): the desktop void —
+            the hero card is 992px wide at 1280 with its content tucked
+            top-left, so a desktop-only "At a glance" panel fills the
+            right-hand column, mirroring the dashboard hero's panel
+            (same width, divider and row treatment). Mobile is
+            untouched: the panel is hidden below the desktop breakpoint
+            and the left column keeps its stacked layout. */}
+        <div className="min-w-0 flex-1 space-y-4">
         <div className="flex items-center gap-3">
           {/* Lane G: the real chain/token mark — the hand-drawn blob
               with the ticker text inside rendered as a crossed-out
@@ -1120,6 +1128,48 @@ export function AssetDetailScreen() {
             Last loaded balance — may be out of date.
           </p>
         ) : null}
+        </div>
+        <aside
+          aria-label="Asset at a glance"
+          className="hidden w-[19rem] shrink-0 desktop:flex desktop:flex-col desktop:justify-center desktop:gap-2 desktop:border-l desktop:border-border desktop:pl-6"
+        >
+          <p className="text-xs font-semibold text-panel-text-muted">At a glance</p>
+          <p className="flex items-baseline justify-between gap-3 text-sm">
+            <span className="text-panel-text-muted">Price</span>
+            {unitPrice.kind === 'fresh' ? (
+              <span className="text-right font-semibold tabular-nums text-ink">
+                {unitPrice.text}
+                <span className="block text-xs font-normal text-panel-text-muted">
+                  {`per ${displaySymbol} · ${priceSource}`}
+                </span>
+              </span>
+            ) : (
+              <span className="font-semibold text-ink">
+                {unitPrice.kind === 'expired' ? 'Price expired' : unitPrice.kind === 'error' ? 'Price error' : 'Price unavailable'}
+              </span>
+            )}
+          </p>
+          {/* The 24h row is omitted when the feed sent no 24h figure —
+              like the hero line above, never a fabricated 0.00%. */}
+          {change24hPct !== undefined ? (
+            <p className="flex items-baseline justify-between gap-3 text-sm">
+              <span className="text-panel-text-muted">24h</span>
+              <span className={`font-semibold tabular-nums ${change24hPct > 0 ? 'text-success' : change24hPct < 0 ? 'text-error' : 'text-ink'}`}>
+                {change24hPct > 0 ? (
+                  <span aria-hidden="true">▲ </span>
+                ) : change24hPct < 0 ? (
+                  <span aria-hidden="true">▼ </span>
+                ) : null}
+                {formatChangePct(change24hPct)}
+                {change24hStale ? ' · stale' : ''}
+              </span>
+            </p>
+          ) : null}
+          <p className="flex items-baseline justify-between gap-3 text-sm">
+            <span className="text-panel-text-muted">Network</span>
+            <span className="text-right font-semibold text-ink">{networkLabel}</span>
+          </p>
+        </aside>
       </div>
 
       {/*

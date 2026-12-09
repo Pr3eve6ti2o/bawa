@@ -844,6 +844,35 @@ export function DashboardScreen() {
       : part.status === 'zero'
         ? '$0.00'
         : 'Unavailable';
+
+  // H1 (fix-everything-remaining, Lane B): the split line holds its
+  // last settled text across re-polls, like the figure holds
+  // lastHeroRef. During a poll, balances without a last-good value
+  // reset to 'loading' (wallet-context startMerge), so
+  // viewedHeroLoading goes true for the ~4 s the retry takes and the
+  // old `!viewedHeroLoading` gate unmounted the line every ~45 s while
+  // the figure stayed held. The hold updates only when settled, so a
+  // genuinely Unavailable side still replaces the held text once it
+  // settles; the raw part texts are held (never the masked form), so
+  // the hide-balance toggle still applies at render time.
+  const lastSplitRef = useRef<{ vault: string; watch: string } | null>(null);
+  const settledVaultSplitText =
+    heroWallet === 'all' && vaultPart !== null && watchPart !== null && !devnetEnabled && !viewedHeroLoading
+      ? partText(vaultPart)
+      : null;
+  const settledWatchSplitText =
+    heroWallet === 'all' && vaultPart !== null && watchPart !== null && !devnetEnabled && !viewedHeroLoading
+      ? partText(watchPart)
+      : null;
+  useEffect(() => {
+    if (settledVaultSplitText !== null && settledWatchSplitText !== null) {
+      lastSplitRef.current = { vault: settledVaultSplitText, watch: settledWatchSplitText };
+    }
+  }, [settledVaultSplitText, settledWatchSplitText]);
+  const splitToShow =
+    settledVaultSplitText !== null && settledWatchSplitText !== null
+      ? { vault: settledVaultSplitText, watch: settledWatchSplitText }
+      : lastSplitRef.current;
   // Detail+proportion programme: the hero's right-hand stats — the
   // counts and the largest single-chain holding behind the total,
   // so the desktop
@@ -1724,15 +1753,16 @@ export function DashboardScreen() {
             watched part shown separately (MetaMask Portfolio's
             pattern) — "Your wallets $X · Watched $Y" — so the two are
             never confused. Only on "All wallets" with both sides, and
-            only once settled: mid-load both sides read Unavailable.
+            only once settled; mid-load it holds the last settled text
+            (H1 fix above), never Unavailable.
             H1 (S1 H3): while hidden both parts read •••••• — the old
             line printed the exact amounts one line under a masked
             figure, so the toggle hid nothing. */}
-        {hasSettledHero && !viewedHeroLoading && heroWallet === 'all' && vaultPart !== null && watchPart !== null && !devnetEnabled && (
+        {hasSettledHero && heroWallet === 'all' && splitToShow !== null && !devnetEnabled && (
           <p className="text-sm leading-5 font-medium text-ink">
             {hideBalance
               ? 'Your wallets •••••• · Watched ••••••'
-              : `Your wallets ${partText(vaultPart)} · Watched ${partText(watchPart)}`}
+              : `Your wallets ${splitToShow.vault} · Watched ${splitToShow.watch}`}
           </p>
         )}
         {heroAddress !== undefined && (

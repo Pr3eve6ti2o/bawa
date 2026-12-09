@@ -21,6 +21,7 @@ import {
   parsePriceResponse,
   portfolioTotal,
   quoteFreshnessLabel,
+  resetPriceMountFreshnessForTests,
   saveCachedPrices,
   usePrices,
   unitPriceForChain,
@@ -1208,6 +1209,7 @@ describe('usePrices', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    resetPriceMountFreshnessForTests();
     originalFetch = globalThis.fetch;
     latest = null;
     vi.spyOn(Date, 'now').mockReturnValue(NOW_MS);
@@ -1316,6 +1318,57 @@ describe('usePrices', () => {
       expect(Number.isFinite(latest!.state.lastFetchedAtMs)).toBe(true);
     } finally {
       await cleanup();
+    }
+  });
+
+  it('skips the mount fetch when the same feed fetched inside the freshness window', async () => {
+    // Mount-fetch freshness guard (fix-everything-remaining, Lane B,
+    // item 5): a remount seconds after a fetch settles starts 'ready'
+    // on the cached entries instead of re-firing the whole feed, so a
+    // failing leg is retried once per interval, not once per mount.
+    localStorage.removeItem(PRICE_CACHE_KEY);
+    const cleanups: Array<() => void | Promise<void>> = [];
+    try {
+      const stub = vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => freshPayload(),
+        headers: { get: () => null },
+      }));
+      vi.stubGlobal('fetch', stub);
+      cleanups.push((await mount()).cleanup);
+      await act(async () => {
+        latest?.refresh();
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(latest!.state.status).toBe('ready');
+      expect(stub).toHaveBeenCalled();
+
+      const secondStub = vi.fn();
+      vi.stubGlobal('fetch', secondStub);
+      cleanups.push((await mount()).cleanup);
+      // Same frozen clock, so the first fetch is inside the window:
+      // the remount starts settled and fetches nothing.
+      expect(latest!.state.status).toBe('ready');
+      expect(latest!.state.lastFetchedAtMs).toBe(NOW_MS);
+      expect(secondStub).not.toHaveBeenCalled();
+
+      // Past the window the remount starts idle again (and may fetch).
+      vi.spyOn(Date, 'now').mockReturnValue(NOW_MS + 61_000);
+      cleanups.push((await mount()).cleanup);
+      expect(latest!.state.status).toBe('idle');
+      expect(secondStub).not.toHaveBeenCalled();
+    } finally {
+      for (const cleanup of cleanups) {
+        try {
+          await cleanup();
+        } catch {
+          // Best-effort test teardown.
+        }
+      }
+      localStorage.removeItem(PRICE_CACHE_KEY);
     }
   });
 
@@ -1889,6 +1942,7 @@ describe('usePrices devnet (temporary devnet mode)', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    resetPriceMountFreshnessForTests();
     devnetLatest = null;
     localStorage.clear();
     vi.spyOn(Date, 'now').mockReturnValue(NOW_MS);
