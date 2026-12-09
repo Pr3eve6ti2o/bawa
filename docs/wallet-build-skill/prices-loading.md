@@ -45,7 +45,7 @@ Load this when touching a price, balance, feed, poll, retry, chart, history load
 - **A quote past its 10-minute freshness, MAX_QUOTE_AGE_MS, reads "Price expired".** A failed or missing quote reads "Price unavailable". The row label shows the quote's real source, CoinGecko, CoinLore, DexScreener, TonAPI or Coinbase, never a hardcoded provider. (CREATE-THIS-SPEC.md:1301-1320)
 - **A fallback quote is fresh from the moment it was fetched and expires on the same 10-minute rule.** No fallback source returns a timestamp. (CREATE-THIS-SPEC.md:1301-1320)
 - **A chain whose only price is a low-liquidity DEX pair is treated as unverified.** The pair can feed a token row, but it must not dominate the total. A token with no verified price shows "price unavailable" and contributes nothing to the total. (CREATE-THIS-SPEC.md:1301-1320)
-- **The seven CoinGecko-only chains say so in the UI when they have no fresh quote.** Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain and XDC. The gap is not hidden behind another chain's price. (CREATE-THIS-SPEC.md:1301-1320)
+- **The seven former CoinGecko-only chains say so in the UI when they have no fresh quote.** Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain and XDC. They now have DefiLlama legs, so the CoinGecko-only label no longer describes them; the thin-coverage set is now the 16 chains missing from the CoinLore map. The gap is not hidden behind another chain's price. (CREATE-THIS-SPEC.md:1301-1320)
 - **Fantom price "always Price expired" is an open defect.** Source truncated, 2026-11-24 programme. Record it as open, not as a rule to keep. (MEMORY.md §16, open defects)
 
 ## Loading states and skeletons
@@ -69,7 +69,7 @@ Load this when touching a price, balance, feed, poll, retry, chart, history load
 - **The detail-screen balance race is fixed so real balances appear within 5 seconds.** (MEMORY.md, fix-everything follow-up, 2026-12-08)
 - **Prices poll about every 60 seconds, pause while hidden, refresh on visibility.** (bawa-perf-research/REPORT.md §2)
 - **The poll is the bounded auto-retry.** A failed fetch recovers on the next tick and its last-good value stays visible meanwhile, so a failed balance never silently counts as $0. (CREATE-THIS-SPEC.md:1622-1682)
-- **Manual reload runs refreshPrices, then refreshBalances with force, then refreshTokenBalances with force.** Clicking the reload icon produced 26 balance and price-host requests in 15 seconds live. (code-verification.md §1(d), `apps/web/src/screens/dashboard.tsx:1556-1559`)
+- **Manual reload runs refreshPrices, then refreshBalances with force, then refreshTokenBalances with force.** Clicking the reload icon produced 26 balance and price-host requests in 15 seconds live. (code-verification.md §1(d), `apps/web/src/screens/dashboard.tsx:1680-1683`)
 - **Poll timing observed live: one tick of 15 requests landing 30 to 45 seconds into a 60 second window.** Consistent with the 45 second interval from mount. No second tick was awaited. (code-verification.md §1(d))
 - **There is no push channel.** No websocket, no push service. Bawa has no backend and no keys in the browser. The only WebSocket in the app source is the STON.fi Omniston RFQ socket for swap quotes, not balances or prices. (code-verification.md §1(d))
 - **Import is purely local.** Adding a watch-only address or xpub issues no balance or history refresh. Balances still show with no reload or manual refresh because useLiveBalances fetches once on mount and then polls every 45 seconds. (CREATE-THIS-SPEC.md:1713-1732)
