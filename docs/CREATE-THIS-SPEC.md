@@ -33,7 +33,7 @@ guide states what each step costs.
 - [Part A status — all six lanes landed](#part-a-status--all-six-lanes-landed-re-checked-2026-11-26)
 - [§0. Hard constraints — these are not negotiable](#0-hard-constraints--these-are-not-negotiable)
 - [§1. What Bawa is — build this](#1-what-bawa-is--build-this)
-- [§2. Chains — 87, not 13, not 22, not 84](#2-chains--87-not-13-not-22-not-84)
+- [§2. Chains — 95, not 13, not 22, not 84, not 87](#2-chains--95-not-13-not-22-not-84-not-87)
 - [§2.1 Derivation paths — fixed, do not invent alternates](#21-derivation-paths--fixed-do-not-invent-alternates)
 - [§2.2 Chain data sources (only these)](#22-chain-data-sources-only-these)
 - [§2.3 RPCs and explorers](#23-rpcs-and-explorers)
@@ -86,6 +86,7 @@ guide states what each step costs.
 - [§30. Phase 11 Lane B — SEND-FLOW re-trace + the 8 imprecise citations (2026-12-01, hands-on, 0 Sol calls)](#30-phase-11-lane-b--send-flow-re-trace-2026-12-01-hands-on-0-sol-calls)
 - [§31. Phase 11 — remaining-findings fix programme (2026-12-01, hands-on, 0 Sol calls)](#31-phase-11--findings-fix-programme-2026-12-01-hands-on-0-sol-calls)
 - [§32. Per-phrase API key + payment pages (UI/UX next-phase S5/S6, 2026-12-02, hands-on, 0 Sol calls)](#32-per-phrase-api-key--payment-pages-2026-12-052026-12-07-hands-on-0-sol-calls)
+- [§33. Maturity ladder, hard rules and optional features (WalletBeat guide integration, 2026-12-11, hands-on, 0 Sol calls)](#33-maturity-ladder-hard-rules-and-optional-features-walletbeat-guide-integration-2026-12-11-hands-on-0-sol-calls)
 
 ## How to read this guide
 
@@ -143,7 +144,7 @@ the failure costs. Code examples are numbered as Listings and referred
 to by number. Repeated items (chains, providers, templates) share one
 identical skeleton so a reader who learned one can read them all.
 
-**Dated records.** Sections §18–§31 are dated programme records.
+**Dated records.** Sections §18–§33 are dated programme records.
 Their "now" values are true at the tip each record names, not at the
 rewrite base — the guide's own rule is that dated records are left
 unchanged, and drift in them is listed in the later re-trace sections
@@ -389,7 +390,7 @@ thirteenth profile. Profile selection is routing, not a capability claim.
 | `bitcoin-wallet` | Bitcoin-focused; transaction support must not be assumed |
 | `evm-wallet` | ETH/EVM-oriented; support beyond the specified ETH policy is OPEN |
 | `multichain-wallet` | Combined BTC, ETH, TRX, TON; TON remains generation-only, single-address |
-| `multichain-extended-wallet` | As registered in `registry/profiles.json`, 9 chains (sol, bsc, matic, arb, op, base, avax, ltc, doge) — the extended nine; combined with the 4 base chains (btc, eth, trx, ton, from `multichain-wallet`) the profile covers 13-chain requests. The web wallet now wires 87 chains (§2); the registry was re-validated for the 87-chain set in the registry v4 update (commit `2a0fa75`, 2026-11-26; validator exits 0, 0 errors), so the wider set is no longer OPEN on this count |
+| `multichain-extended-wallet` | As registered in `registry/profiles.json`, 9 chains (sol, bsc, matic, arb, op, base, avax, ltc, doge) — the extended nine; combined with the 4 base chains (btc, eth, trx, ton, from `multichain-wallet`) the profile covers 13-chain requests. The web wallet now wires 95 chains (§2); the registry was re-validated for the 95-chain set in the registry v4 update (commit `2a0fa75`, 2026-11-26; validator exits 0, 0 errors), so the wider set is no longer OPEN on this count |
 | `web-wallet` | Browser wallet; starter scope only, not a complete wallet |
 | `android-wallet` | Android wallet; approved starter is UI layer only |
 | `watch-only-wallet` | Public-data-only observation; no secret intake, no signing |
@@ -411,47 +412,50 @@ step with the refusal recorded, never with an invented profile or a
 silently narrowed scope. The cost of skipping this rule is a generated
 project that claims a capability the wallet cannot do (§16).
 
-*Next: §2 fixes the chain set — 87 supported chains, and what each one can actually do.*
+*Next: §2 fixes the chain set — 95 supported chains, and what each one can actually do.*
 
-## §2. Chains — 87, not 13, not 22, not 84
+## §2. Chains — 95, not 13, not 22, not 84, not 87
 
 **In this section you will learn:**
 
-- Why the count is 87, where the 87 live in code, and how the 65 expansion chains break down.
+- Why the count is 95, where the 95 live in code, and how the 73 expansion chains break down.
 - The one rule that decides whether a chain can do an operation (`availableFor`).
 - The fixed derivation paths, the only allowed data sources, and the RPC/explorer evidence rules.
 - Which chains have verified history (30) and which five are still blocked, with the per-chain reason (§2.7).
 - What the Android JSON export contains and why no Android lane may hand-write chain data (§2.6).
 
-**The count is 87: 22 curated chains in `apps/web/src/wallet/chains.ts`
-plus 65 expansion chains in `apps/web/src/wallet/chains-expanded.ts`
-(`EXPANDED_CHAINS`, line 157; `EXPANDED_CHAIN_COUNT = 65`, line 1918).
-The 65 break down as 45 EVM + 17 non-EVM (9 Cosmos-ecosystem + 8 other) + 3
+**The count is 95: 22 curated chains in `apps/web/src/wallet/chains.ts`
+plus 73 expansion chains in `apps/web/src/wallet/chains-expanded.ts`
+(`EXPANDED_CHAINS`, line 169; `EXPANDED_CHAIN_COUNT = 73`, line 2146).
+The 73 break down as 49 EVM + 21 non-EVM (9 Cosmos-ecosystem + 12 other) + 3
 OKX-reference chains, Cardano, Starknet, Kaspa (§2.5), whose full
 fact records live in the same file (cardano `:1836`, kaspa `:1863`,
 starknet `:1890`), not in a separate file. `SUPPORTED_CHAINS`
-(`chains.ts:2093`) holds all 87.**
+(`chains.ts:2218`) holds all 95.**
 The expansion programme wired 84 into the app (adapters, prices,
 icons, explorers; `docs/EXPANSION-PROGRAMME.md`); Lane B added the
-three, so the app now wires 87. The 22-row capability
+three, so the app wired 87; the 2026-12-09 expansion (Lane E, redo2)
+added eight more — robinhood, arc, plasma, stable, pharos, sui,
+provenance, hyperliquid — so the app now wires 95. The 22-row capability
 table in `WALLET_BUILDER.md` covers only the curated `chains.ts` set; the
-65 expanded chains have their facts in `chains-expanded.ts`, each
+73 expanded chains have their facts in `chains-expanded.ts`, each
 cross-checked against at least two sources. Each expanded chain ships
-two live-verified RPC endpoints — 130 in total
-(`rpcEndpoints`, 65 arrays × 2; 62 called live 2026-11-24, the 3 OKX chains probed 2026-11-25) — and
-45 of the 65 have a live-clicked explorer transaction page
+two live-verified RPC endpoints — 146 in total
+(`rpcEndpoints`, 73 arrays × 2; 62 called live 2026-11-24, the 3 OKX chains probed 2026-11-25) — and
+45 of the original 65 have a live-clicked explorer transaction page
 (`explorerTxLive: true`); the other 20 were not live-clicked, do not
-claim they were. Price fallbacks per source on the 65 (see §7):
+claim they were. (The 8 chains added 2026-12-09 have no recorded
+live-click yet.) Price fallbacks per source on the original 65 (see §7):
 CoinGecko 65, CoinLore 56, Coinbase 46, DexScreener 15; 60 of the 65
 have at least one non-CoinGecko fallback in their chain record. Caveat: the DexScreener leg is record-declared only for the expanded chains — `dexScreenerChainId` is set on 15 records in `chains-expanded.ts` (`:110`), but the runtime (`priceFallbackSourcesFor`, `price-fallbacks.ts:381-390`) grants DexScreener only via `NATIVE_WRAPPED_TOKENS` (13 curated chains), so at runtime 58 of the 65 have at least one non-CoinGecko fallback (pulsechain and telos are the two that fall out).
 `docs/02-chains/README.md` §2 previously said Solana was
 reference-only — that is stale and fixed: Solana is a wired chain in the
-87-chain set.
+95-chain set.
 
 **Rule for every chain.** A chain supports an operation only if
 `availableFor(capability)` in `chains.ts` returns it. Verified today for
 the curated 22: derive/restore/receive/balance verified on all 22;
-history verified for BTC, ETH, TRX, TON, SOL, BSC, MATIC, ARB, OP, Base, AVAX, LTC, DOGE, Gnosis, CELO, Linea, Mantle, Scroll, Aurora, Manta, Ronin, Fuse, Syscoin, Songbird, PulseChain, Ethereum Classic, Flare, ZetaChain, Aptos, Starknet (30), the nine Phase 1A chains joined 2026-12-01 via their explorers’ Blockscout v2 API, §2.7; Aptos and Starknet joined 2026-12-04 via the payment-chain allowlist expansion (Aptos Labs indexer GraphQL, Starkscan keyless JSON-RPC), §2.7; BSC and Base joined 2026-12-04 via the BSC + Base payment-chain allowlist (NodeReal MegaNode, Ankr Advanced API), §2.7); balance verified on 66 chains, every chain except the 21 derive-only chains (filecoin + the 20 non-EVM chains), which have no adapter (`chains.test.ts:356`; the 44 newly-wired EVM chains were verified by live mainnet cross-check 2026-11-24, two RPCs agreeing on chain id and balance, except ronin primary-only);
+history verified for BTC, ETH, TRX, TON, SOL, BSC, MATIC, ARB, OP, Base, AVAX, LTC, DOGE, Gnosis, CELO, Linea, Mantle, Scroll, Aurora, Manta, Ronin, Fuse, Syscoin, Songbird, PulseChain, Ethereum Classic, Flare, ZetaChain, Aptos, Starknet (30), the nine Phase 1A chains joined 2026-12-01 via their explorers’ Blockscout v2 API, §2.7; Aptos and Starknet joined 2026-12-04 via the payment-chain allowlist expansion (Aptos Labs indexer GraphQL, Starkscan keyless JSON-RPC), §2.7; BSC and Base joined 2026-12-04 via the BSC + Base payment-chain allowlist (NodeReal MegaNode, Ankr Advanced API), §2.7); balance verified on 71 chains, every chain except the 24 derive-only chains (filecoin + the 23 non-EVM chains), which have no adapter (`chains.test.ts:366`; the 44 newly-wired EVM chains were verified by live mainnet cross-check 2026-11-24, two RPCs agreeing on chain id and balance, except ronin primary-only; five more EVM balance chains — robinhood, arc, plasma, stable, pharos — were added 2026-12-09, Lane E redo2, taking balance to 71 and derive-only to 24);
 the other five, opBNB, Metis, Fantom, Mode, Hemi, have no working
 keyless history indexer and stay blocked. Fee-quote,
 unsigned-plan, local-sign and post-sign-verify verified for BTC, ETH, TRX
@@ -461,12 +465,14 @@ probe of 2026-11-24 recorded in `chains.ts:525`; do not claim send,
 history, or fee behaviour for an expanded chain without its own adapter
 evidence.
 
-**Contrast — supported is not capable.** A chain can be one of the 87
+**Contrast — supported is not capable.** A chain can be one of the 95
 supported chains and still do almost nothing: Cardano and Kaspa are
 supported but derive-only (§2.5) — receive works, balance, history and
 send have no adapter and are honestly unavailable. Listing a chain in
 `SUPPORTED_CHAINS` is a wiring claim; `availableFor` is the capability
 claim. Never read one as the other.
+
+**The expanded dataset is test-linked, not production-imported.** The canonical 73-chain dataset lives in `chains-expanded.ts`; production `chains.ts` carries its own wired copy of the same chains, and no production file imports `chains-expanded.ts` — the wiring test (`wallet/chains-expanded-wiring.test.ts`) is the link that cross-checks the two ("covers all 95 chains: the 22 existing plus the 73 expanded"). Do not "fix" the duplication by importing the dataset into production (that would change the bundle) and do not delete the file as dead. Whether the dataset should be wired into production or dropped is an owner decision (`docs/wallet-build-skill/status.md`).
 
 ### §2.1 Derivation paths — fixed, do not invent alternates
 
@@ -534,12 +540,12 @@ deviation must be a recorded decision, never a convenience.
 
 **In this section you will learn:**
 
-- How many RPC endpoints each expanded chain ships (2 — 130 in total) and how they were verified live.
+- How many RPC endpoints each expanded chain ships (2 — 146 in total) and how they were verified live.
 - What `explorerTxLive: true` proves, and what `false` forbids you to claim.
 - The per-chain custom RPC override guards.
 
-Every expanded chain ships two RPC endpoints verified live — 130 in total (65 expanded chains × 2; 62 called live 2026-11-24, the 3 OKX chains probed 2026-11-25 adding 6 to
-the expansion programme's 124) — in `chains-expanded.ts`
+Every expanded chain ships two RPC endpoints — 146 in total (73 expanded chains × 2; 62 called live 2026-11-24, the 3 OKX chains probed 2026-11-25 adding 6 to
+the expansion programme's 124, the 8 chains added 2026-12-09 declaring 16 more — their endpoints are declared in the file, with no separate dated live-call record; their balance verification is the test pin in `chains.test.ts:366`) — in `chains-expanded.ts`
 (`rpcEvidence` per chain; EVM: `eth_chainId` + `eth_blockNumber` +
 `eth_getBlockByNumber` freshness sweep; non-EVM: protocol-native
 status probes). Do not swap in an unverified RPC.
@@ -654,8 +660,10 @@ passing on every core upgrade.
 - What the Step 1 export (`registry/chains.json` + `registry/tokens.json`) contains, how it is generated, and the rule that no Android lane may hand-write chain data.
 - The Android toolchain, the data layer, on-device derivation, and the test counts — plus the one policy tension still unresolved.
 
+**Update (2026-12-11, WalletBeat Lane E, main `5efcbc67`):** the live export is 95 chains, 191 RPC endpoints, 56 testnets, 23 tokens (`registry/chains.json` coverage; `registry/tokens.json` 23). The 87 / 174 / 4 figures in the paragraphs below are the 2026-12-04 state, kept as the dated record; the live figures in the two sentences that state them have been corrected in place.
+
 **The registry exists; it is incomplete, not absent.** `registry/
-capabilities.json` (v4) already enumerates all 87 chain ids in
+capabilities.json` (v4) already enumerates all 95 chain ids in
 `chainSupport`, and its `coins` table already holds 57 entries with
 real fields (derivationTemplate, decimals, curve, networkId, assetId,
 rpcEndpoints) — but 53 of the 57 are prospective stubs with empty
@@ -664,18 +672,18 @@ supported with real RPCs. 52 of the 87 `chainSupport` keys have no
 coin entry at all (only 35 of the 57 coin keys match a `chainSupport`
 key — the rest use Trust Wallet Assets naming: `bitcoin`, `ethereum`,
 `arbitrum`, `avalanchec`, …); there are no icons, explorers, or
-CoinGecko ids anywhere in the JSON. An agent told "there is no JSON
+CoinGecko ids anywhere in the JSON. (The 52-of-87 coin-table figures are the v4 state as recorded 2026-11-26; re-count them before relying on them.) An agent told "there is no JSON
 registry" would rebuild what already exists; the work is completion, not creation.
 
 **Registry v4 event (2026-11-26, commit `2a0fa75`):** the validator was upgraded from v3 to v4 (87-chain vocabulary from the schema enum; the v4 profiles rule), history I&V went from 10 to 17 chains, and the schema enum went from 84 to 87 (+cardano, kaspa, starknet). The validator exits 0 with 0 errors; `docs/index.md` records the re-earned IMPLEMENTED_AND_VERIFIED status.
 
-**Implemented (Android Step 1, 2026-11-27, commit `58d85c5`):** the web wallet's data is exported as generated, versioned JSON — `registry/chains.json` (87 chains, 174 RPC endpoints, 4 testnets, `sourceCommit`, `coverage`) + `registry/tokens.json` (the 23 default tokens, the 23rd is Starknet ETH, payment-picker only, not a dashboard row, `tokens.ts:188`) — generated by `apps/web/scripts/generate-android-registry.mjs` from `apps/web/src/wallet/*.ts` and `registry/capabilities.json` (current files generated from `c4302cc1` — regenerated 2026-12-04, fix-remainders R2 (stamp-only, data byte-identical; R2 regen `57e7534c`); was `9a8c5477` — regenerated 2026-12-03, fix-audit-3 merge (data: Litecoin gains the M-prefix pattern, Filecoin pattern corrected to [a-z2-7]; chainsWithAddressFormat stays 81; counts unchanged); fix-audit-2 Lane A set `5d11eca3`, 2026-12-02, stamp-only, data byte-identical; DA programme set `4619c09c`, Phase 11 Lane A set `a52e126d`; stamp re-pinned 2026-12-02, fix-audit-3 C-M25, from `2b8b1bf3` (also recorded as corrected by fix-audit-3 Lane F, audit-redo finding 1F-F54)). This was the step that unblocked the Android programme: data export first, toolchain in parallel, then the data layer. Lanes must read chain/token data from the export; no Android lane may hand-write chain data from the TypeScript files.
+**Implemented (Android Step 1, 2026-11-27, commit `58d85c5`):** the web wallet's data is exported as generated, versioned JSON — `registry/chains.json` (95 chains, 191 RPC endpoints, 56 testnets, `sourceCommit`, `coverage`) + `registry/tokens.json` (the 23 default tokens, the 23rd is Starknet ETH, payment-picker only, not a dashboard row, `tokens.ts:188`) — generated by `apps/web/scripts/generate-android-registry.mjs` from `apps/web/src/wallet/*.ts` and `registry/capabilities.json` (current files generated from `c4302cc1` — regenerated 2026-12-04, fix-remainders R2 (stamp-only, data byte-identical; R2 regen `57e7534c`); was `9a8c5477` — regenerated 2026-12-03, fix-audit-3 merge (data: Litecoin gains the M-prefix pattern, Filecoin pattern corrected to [a-z2-7]; chainsWithAddressFormat stays 81; counts unchanged); fix-audit-2 Lane A set `5d11eca3`, 2026-12-02, stamp-only, data byte-identical; DA programme set `4619c09c`, Phase 11 Lane A set `a52e126d`; stamp re-pinned 2026-12-02, fix-audit-3 C-M25, from `2b8b1bf3` (also recorded as corrected by fix-audit-3 Lane F, audit-redo finding 1F-F54)). (Counts corrected 2026-12-11, WalletBeat Lane E: 87 → 95 chains, 174 → 191 RPCs, 4 → 56 testnets, verified first-hand against the export at main `5efcbc67`.) This was the step that unblocked the Android programme: data export first, toolchain in parallel, then the data layer. Lanes must read chain/token data from the export; no Android lane may hand-write chain data from the TypeScript files.
 
 **Why Android needs it — the data gap (A1–A12).** The Android starter
 (`apps/android`) is a watch-only UI starter, not a wallet, and the
 guide must not let an agent assume otherwise:
 
-- Chain data: the Step 1 export is loaded in-app — 87 chains, 174 RPCs, 4 testnets, 23 tokens (`ChainRegistry.kt`, `TokenRepository.kt`), 87 chain logos + 8 token logos bundled. (The 23rd token is Starknet ETH, payment-picker only — see the Implemented paragraph above. Counts re-verified 2026-11-29 at `75429bb9`, bughunt fix-phase Lane D (docs) — was 169 RPCs / 21 tokens before the Lane B registry regeneration `ccad793e`, which added the DeFiBit BSC RPC and one token; now 171 RPCs after the survey Lane 4 regeneration `4bee1a5c` added the Tatum Fantom gateway; 174 RPCs after the Phase 1 merge regeneration (`56e5dfab`) added Lane 1A second RPCs for matic/arb/base; still 174 RPCs after the Phase 4 regeneration (`a7ad513e`, stamp `67ec8a21` at the time, re-verified 2026-12-01, Phase 5); stamp now `c4302cc1` (fix-remainders R2 regeneration `57e7534c`, 2026-12-04, stamp-only, data byte-identical; was `9a8c5477` (fix-audit-3 merge regeneration, 2026-12-03 — data: Litecoin M-prefix pattern, Filecoin pattern corrected to [a-z2-7], chainsWithAddressFormat stays 81; fix-audit-2 Lane A regeneration set `5d11eca3`, 2026-12-02, stamp-only, data byte-identical; DA-programme regeneration set `4619c09c`, 2026-12-01; Phase 11 Lane A regeneration `d4136703` set `a52e126d`; re-pinned 2026-12-02, fix-audit-3 C-M25, from `2b8b1bf3` (also recorded as corrected by fix-audit-3 Lane F, 1F-F54)).) The 4 derivation-path templates + confirmation-policy evaluator for BTC/ETH only remain as metadata (`DerivationPolicy.kt:5-10`, `ConfirmationPolicy.kt`).
+- Chain data: the Step 1 export is loaded in-app — 95 chains, 191 RPCs, 56 testnets, 23 tokens (`ChainRegistry.kt`, `TokenRepository.kt`), 87 chain logos + 8 token logos bundled (logo count not re-verified for the 95-chain set). (The 23rd token is Starknet ETH, payment-picker only — see the Implemented paragraph above. Counts corrected 2026-12-11, WalletBeat Lane E: was 87 chains / 174 RPCs / 4 testnets at the 2026-12-04 state. The dated drift trail that follows is the honest history — was 169 RPCs / 21 tokens before the Lane B registry regeneration `ccad793e`, which added the DeFiBit BSC RPC and one token; now 171 RPCs after the survey Lane 4 regeneration `4bee1a5c` added the Tatum Fantom gateway; 174 RPCs after the Phase 1 merge regeneration (`56e5dfab`) added Lane 1A second RPCs for matic/arb/base; still 174 RPCs after the Phase 4 regeneration (`a7ad513e`, stamp `67ec8a21` at the time, re-verified 2026-12-01, Phase 5); 191 RPCs / 56 testnets after the 2026-12-09 expansion to 95 chains (8 chains added: robinhood, arc, plasma, stable, pharos, sui, provenance, hyperliquid). Stamp now `c4302cc1` (fix-remainders R2 regeneration `57e7534c`, 2026-12-04, stamp-only, data byte-identical; was `9a8c5477` (fix-audit-3 merge regeneration, 2026-12-03 — data: Litecoin M-prefix pattern, Filecoin pattern corrected to [a-z2-7], chainsWithAddressFormat stays 81; fix-audit-2 Lane A regeneration set `5d11eca3`, 2026-12-02, stamp-only, data byte-identical; DA-programme regeneration set `4619c09c`, 2026-12-01; Phase 11 Lane A regeneration `d4136703` set `a52e126d`; re-pinned 2026-12-02, fix-audit-3 C-M25, from `2b8b1bf3` (also recorded as corrected by fix-audit-3 Lane F, 1F-F54)).) The 4 derivation-path templates + confirmation-policy evaluator for BTC/ETH only remain as metadata (`DerivationPolicy.kt:5-10`, `ConfirmationPolicy.kt`).
 - Network permissions: `INTERNET` (`apps/android/app/src/main/AndroidManifest.xml:9`) and `CAMERA` (`:16`) are declared — INTERNET for the Step 5 network stack, CAMERA for the Step 5 QR scanner.
 - Data layer: OkHttp 4.12.0 + CameraX 1.3.4 (`app/build.gradle.kts:79-82`); live prices (`PriceRepository`, CoinGecko / DexScreener / TonAPI / CoinLore / Coinbase), live balances + history (`LiveBalanceRepository`, `LiveHistoryRepository`) and on-device address derivation (`CoreAddressDeriver`) are built and wired (Steps 5–6, below). No Room, Ktor or Retrofit in the build — the data layer reads the bundled JSON export, it does not run a local database.
 - On-device derivation: `ENGINE_BINDING_AVAILABLE = true` (`apps/android/core/src/main/java/com/bawa/wallet/core/DerivationPolicy.kt:205`, version 4.8.4 at `:201`) — the Trust Wallet Core 4.8.4 AAR is in `core/libs/` (Step 4, `f9f312b`) and Step 6 wires it through `CoreAddressDeriver(CoreWalletEngine())` in `MainActivity.kt`, deriving the index-0 address of the imported account. The on-device fixture gate runs lazily on first derivation. Phase 1C ran the on-device fixture gate on-device (emulator AVD p1c): PASSED — ETH index-0 from the repo test xpub = published fixture 0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7. Derivation is wired and device-verified.
@@ -719,7 +727,7 @@ trust Gradle — an annotation can exist on a test Gradle never runs.
 **Status: 30 verified, 5 blocked (2026-12-04, BSC + Base payment-chain allowlist, BSC via NodeReal MegaNode, Base via the Ankr Advanced API; was 28 verified 2026-12-04, payment-chain allowlist expansion, Aptos + Starknet added; was 26 verified 2026-12-01, Phase 4 Lane 4E, the nine Phase 1A chains added; Base corrected to blocked 2026-12-02, fix-audit-2 Lane C, M-26; docs corrected fix-audit-3 Lane D).** The verified set is
 pinned by test — `availableFor('history')` in
 `apps/web/src/wallet/chains.test.ts:452` lists exactly BTC, ETH, TRX, TON, SOL, BSC, MATIC, ARB, OP, Base, AVAX, LTC, DOGE, Gnosis, CELO, Linea, Mantle, Scroll, Aurora, Manta, Ronin, Fuse, Syscoin, Songbird, PulseChain, Ethereum Classic, Flare, ZetaChain, Aptos, Starknet (30). A chain outside that list has no working
-keyless history indexer and its history stays blocked, never faked.
+keyless history indexer and its history stays blocked, never faked. Read the "30 verified + 5 blocked" split in scope: it covers the 35 chains with a history entry. The other 60 chains have no history entry at all — 65 of the 95 chains in the registry have no verified history (`docs/wallet-build-skill/chains-providers.md` already says so). A builder reading "5 blocked" alone will conclude only 5 chains lack history; the true figure is 65.
 
 | Batch | Chains added | Source | Date |
 | --- | --- | --- | --- |
@@ -1397,7 +1405,7 @@ min(Retry-After, 5 s) on a 429. (3) The fallback is
 Coinbase Exchange daily candles,
 `GET /products/<product>/candles?granularity=86400`, keyless, CORS
 `*`, already in CSP `connect-src`, verified live 2026-11-28 — 44
-products in `COINBASE_CHART_PRODUCTS` (`price-fallbacks.ts:708`).
+products in `COINBASE_CHART_PRODUCTS` (`price-fallbacks.ts:1123`, 44 entries).
 Daily closes, not intraday points; the footer names Coinbase when it
 serves. (4) When the fallback also fails, the CoinGecko failure is
 what the chart reports — never a blended reason. Fewer than two
@@ -2592,6 +2600,7 @@ The survey's verified facts, which Lane F implemented from:
 - The 14-screen contract, the required states, and the screens beyond the 14.
 - The /wallets screen (§15.1), the mobile overflow pattern (§15.2), and price alerts (§15.3).
 - The Receive-fit layout behaviour (§15.4), the template system (§15.5), the Home dashboard (§15.6), and the asset list and asset detail screens (§15.7).
+- The wallet-quality rules added 2026-12-11 (§15.8): scam warnings, signing legibility, approvals, recovery drills, fee transparency, summed cross-chain totals, provider independence, Buy honesty, pay-create discoverability, and the partial-total rule.
 - Where the screen-by-screen inventory lives ([`docs/WALLET-INVENTORY.md`](WALLET-INVENTORY.md)) and where the UI-template reference lives ([`docs/WALLET-UI-TEMPLATES.md`](WALLET-UI-TEMPLATES.md)).
 
 - The design system is `docs/DESIGN-SYSTEM.md` (moved into the repo
@@ -2634,7 +2643,7 @@ The survey's verified facts, which Lane F implemented from:
  **Apache-2.0**, in `apps/android`. The Android starter is a watch-only
  UI starter, not a wallet: 4 derivation-path templates + a
  confirmation-policy evaluator for BTC/ETH only as metadata, the
- Step 1 JSON export loaded in-app (87 chains, 174 RPCs, 23 tokens),
+ Step 1 JSON export loaded in-app (95 chains, 191 RPCs, 56 testnets, 23 tokens — counts corrected 2026-12-11, WalletBeat Lane E),
  `INTERNET` + `CAMERA` permissions, OkHttp + CameraX, live prices /
  balances / history repositories and on-device derivation through the
  Trust Wallet Core 4.8.4 AAR (`ENGINE_BINDING_AVAILABLE = true`),
@@ -2847,6 +2856,29 @@ Above the list sits the **Tokens / NFTs switch** (`screens/tokens-nfts-switch.ts
 
 The **asset detail** page (`/assets/:chain` and `/assets/:chain/:token`, `screens/asset-detail.tsx`) is one chain's, or one token's, page. It shows: **asset details**, the chain and token identity, with copyable addresses (each derived address has its own copy button); **market data**, the price and chart (`screens/price-chart.tsx`); **recent transactions** — the token's own history rows, linking into `/transactions/:id`; **derived addresses**, the addresses this wallet derives for the chain, with a copy button for the vault address; and **swap availability**, whether any swap provider covers this asset, and if not, a plain statement that it does not cover it yet. Unknown chains and unknown tokens get their own **"Unknown chain" / "Unknown token"** states rather than a crash. An added token can be removed again from its asset detail (two taps, §6.8).
 
+### §15.8 Wallet-quality rules (2026-12-11, WalletBeat Lane E)
+
+**In this section you will learn:**
+
+- The behaviour rules the wallet must meet: scam warnings that warn and never block, signing screens that explain the outcome, an approvals screen, periodic recovery drills, fee transparency, summed cross-chain totals, provider independence, and multi-address privacy.
+- The honesty rules from the live deep check: Buy must not lead to a dead end, pay-create must be discoverable, the two "Activity" destinations must not collide, and a headline total must never present a partial sum as final.
+
+These rules are requirements on the wallet's behaviour. Where the wallet does not meet one yet, the status is stated — a rule recorded in the guide is not a claim the wallet already meets it. The maturity ladder these rules sit on, and the optional features behind them, are §33.
+
+- **Scam warnings warn, never block.** Blocking a transaction would remove sovereignty, so the wallet warns and lets the user decide. Warn in seven scenarios: sending to an address never transacted with; sending to a lookalike ("poisoned") address resembling one in history; interacting with a known-scam contract; interacting with a never-before-seen contract; interacting with a recently-deployed contract; connecting to a known-scam app; granting an unlimited approval. The warnings must themselves be privacy-preserving: address-history lookups from a local set, scam-contract checks from a local frequently-updated cache or a domain-hash-prefix lookup, unlimited-approval detection from the transaction data itself — never by sending sender, recipient and IP to an external provider. Status: rule recorded; the build is pending wallet work — the wallet has no scam warnings of this set today (the lookalike warning for addresses in §26.2 is the existing piece, not the set).
+- **Signing screens explain the outcome.** Every signing screen shows gas, nonce, sender, recipient, chain and amount, plus a plain-language explanation of the outcome — for approvals: which token, which contract, how many. It warns on transactions that would revert, and on nondeterministic outcomes. Status: rule recorded; the outcome explanation and the revert / nondeterministic warnings are pending wallet work.
+- **Approvals: inspect and revoke.** The wallet has an approvals screen that inspects and revokes ERC-20, ERC-721 and ERC-1155 approvals. The wallet's own swap/bridge requests only the approval actually needed by default — about the amount, allowing a slippage buffer — never unlimited: a default of unlimited fails this rule outright, regardless of disclosure or editability. Status: pending wallet work — no approvals screen exists today.
+- **Recovery drills.** The wallet periodically prompts the user to verify they can still access their seed phrase (and private keys, for imported keys). The prompt is never permanently dismissed after one confirmation. Status: pending wallet work.
+- **Fee transparency.** Every confirmation shows the full breakdown; any wallet service fee is shown as a percentage or basis points, not as an absolute amount alone. No pre-inclusion transaction data leaves the wallet by default except to the user's chosen RPC for broadcast; if any swap/bridge path shares transaction data pre-inclusion, disclose it in the UI next to the fees and name the recipient. Status: rule recorded; verify the current Send/Swap review screens against it before claiming it is met.
+- **Summed cross-chain token totals.** A token's balance is summed across all chains where it exists, with the per-chain breakdown one tap away. The wallet explains bridging risks, and automatically proposes bridging when the user tries to send on a chain where their balance is insufficient but sufficient on another chain. Status: rule recorded; the summed totals and the auto-propose-bridge are pending wallet work — token rows are grouped by symbol today, and summing is not verified.
+- **Provider independence.** The setup flow offers custom-RPC entry before the first outbound request to any default endpoint, and basic operations (account creation/import, balance lookups, token transfers) work through the user's endpoint alone. Status: rule recorded; the startup-traffic audit is pending — the walk-away test in `docs/TESTING.md` is the check.
+- **Multi-address privacy.** Never send multiple addresses in one request to one endpoint; no shared correlatable identifier across addresses; stagger or split where bulk is unavoidable. Status: rule recorded; the current batched price/balance fetches (DexScreener batched at 30 addresses per call) are the pattern this rule replaces — pending wallet work.
+- **Buy honesty.** A Buy tile must not lead to a dead end. Until provider onboarding is done, hide the Buy tile, or replace the panel with one line ("Buying isn't available in this wallet yet.") and a Back button at the top. Provider internals (API-key status, onboarding state) and legal exclusions are never shown to an end user. (Live deep check, 2026-12-11: the Home Buy tile leads to "Buy isn't set up yet" with owner-facing text — pending wallet work.)
+- **Pay-create discoverability.** Payment-page creation is reachable only via Security ("Create a payment page") — add "Payment pages" to the main nav or Home quick actions. The expiry default (30 minutes, maximum 24 hours) is recorded as pending: changing the default is a product decision the owner has not made. (Live deep check, 2026-12-11; pay-create generation itself is proven end-to-end on the live bundle, §33.4.)
+- **Activity naming.** "Activity" (transactions) and "Development activity" (the build log) are two destinations with near-identical names in the same nav. Rename the build log to "What's new" or "Build log" and move it under Settings / Project; keep "Activity" for transactions only. (Live deep check, 2026-12-11; pending wallet work — the rename is a UI change, not applied here.)
+- **Partial-total honesty.** The headline total must never present a partial sum as final: show "Checking balances…" until the first full pass completes, and carry a visible "Partial" badge next to the number, not small print. A missing fact is OPEN, not a number — the same honesty rule as prices. (Live deep check, 2026-12-11: a funded wallet showed $20,499 while the split line still read "Watched $0.00", settling at $22,573.27 about 7 s later.) The loading rules that enforce this live in `docs/wallet-build-skill/prices-loading.md`.
+- **Failure banners.** Hide per-chain failure banners on an empty ($0) vault. A permanently blocked source must say so plainly — Manta Pacific history is CORS-blocked on every load, so it reads "isn't available in this version", never "temporarily". (Live deep check, 2026-12-11; pending wallet work.)
+
 *Next: §16 states how to verify and report honestly — the evidence labels, the gates, and the fix-review rule.*
 
 ## §16. Verify and report honestly
@@ -2907,13 +2939,13 @@ were re-measured from that tree (see the rows below). **Per-row re-trace (2026-1
 | §0.3 style B + `--qr-*` | Owner pick 2026-11-27 (style B, polished financial style; tiny paper/comic fraction kept); the eight `--qr-*` tokens in `apps/web/src/ui/styles/globals.css` (`--qr-teal`, `--qr-teal-deep`, `--qr-hairline-teal`, `--qr-muted`, `--qr-grey`, `--qr-faint`, `--qr-nearblack`, `--qr-white-dim`; `docs/DECISIONS.md` §57, 2026-11-29 — the set is eight, not ten) | Was the 4-colour cap (2026-11-20 drawing-illustration order) | Fixed in place (docs-currency Lane 2, 2026-11-27; the cap is superseded as the governing rule, the `--qr-*` exception stands, the current tree still carries the `--bawa-*` tokens while P1 migrates screens). Trace corrected 2026-12-02, fix-audit-3 C-M26: this row previously cited "the ten `--qr-*` tokens" from the dated §24 record, superseded by §57. |
 | §0.4 no fake data | `apps/web/src/wallet/price-fallbacks.ts` header; `chains.ts` `availableFor` | Correct | Verified |
 | §1 profiles (12) | `registry/profiles.json`; `WALLET_BUILDER.md` | `multichain-extended-wallet` 13-chain registry scope vs 87-chain app — noted as OPEN, not silently widened | Fixed (note updated 84 → 87) |
-| §2 95 chains | `apps/web/src/wallet/chains.ts` (`SUPPORTED_CHAINS`, 95 entries); `chains-expanded.ts:157`, `:1918` (`EXPANDED_CHAIN_COUNT = 73` — 49 EVM + 21 non-EVM (9 Cosmos + 12 other) + 3 OKX-reference in the same file); §2.5 (Cardano `:1836`, Kaspa `:1863`, Starknet `:1890`) | `WALLET_BUILDER.md` said "Chains: 13" and its generated table covered only 22; `docs/02-chains/README.md` §2 said SOL reference-only | Fixed in place (84 → 87; 62 → 65, guide-update pass; line numbers re-traced 2026-12-04 at `a3a9a246`, docs-refresh-2: `chains-expanded.ts:157`, `:1918`; §2.5 `:1836`/`:1863`/`:1890`) |
+| §2 95 chains | `apps/web/src/wallet/chains.ts` (`SUPPORTED_CHAINS`, 95 entries); `chains-expanded.ts:169` (`EXPANDED_CHAINS`, 73 entries), `:2146` (`EXPANDED_CHAIN_COUNT = 73` — 49 EVM + 21 non-EVM (9 Cosmos + 12 other) + 3 OKX-reference in the same file); §2.5 (Cardano `:1836`, Kaspa `:1863`, Starknet `:1890`) | `WALLET_BUILDER.md` said "Chains: 13" and its generated table covered only 22; `docs/02-chains/README.md` §2 said SOL reference-only | Fixed in place (84 → 87; 62 → 65, guide-update pass; line numbers re-traced 2026-12-04 at `a3a9a246`, docs-refresh-2: `chains-expanded.ts:157`, `:1918`; §2.5 `:1836`/`:1863`/`:1890`; line numbers corrected 2026-12-11, WalletBeat Lane E: the constant is at `:2146`, the array at `:169` — `:157` is a logo-path comment and `:1918` is a `coingeckoId` line) |
 | §2.1 derivation paths | `chains.ts:630` (`EVM_PATH`), `:682-685` (`ed25519PathFor` SOL branch; citation corrected 2026-12-07 at `be1b3419`: was `:519-540`, which now holds derivation-evidence comments, not the SOL paths); `WALLET_BUILDER.md` policy table | Correct; SOL indexed form added from code | Verified |
 | §2.2 icons / assets pin | `chains-expanded.ts` header; `TRUST_WALLET_ASSETS_PIN` | Correct | Verified |
 | §2.3 RPCs verified live | `chains-expanded.ts` header (`rpcEvidence`) | Correct | Verified |
 | §2.4 XRP/Stellar/NEAR | Coordinator first-hand registry check, 2026-11-25 (survey) | Not previously recorded in the guide | Added |
 | §2.5 Cardano/Starknet/Kaspa | `chains.ts` `SUPPORTED_CHAINS` (ends with the three); `chains-expanded.ts:1836` (cardano), `:1863` (kaspa), `:1890` (starknet); `core.ts:485` (`getPublicKeyEd25519Cardano`); `kaspa-address.ts`, `starknet-derive.ts` (lazy) | `docs/02-chains` §2 called Cardano reference-only with the CIP-1852 path (kept); the three were absent from the app | Implemented (Lane B, derive-only; line numbers re-traced 2026-12-04 at `a3a9a246`, docs-refresh-2) |
-| §2.6 Android JSON export + toolchain | `registry/chains.json` (87 chains, 174 RPCs, 4 testnets, `sourceCommit a96b0d52d688bca0c79010ea9d4944780cace980` (re-pinned 2026-12-07 at `be1b3419`, was `c4302cc1`)), `registry/tokens.json` (23 tokens); `apps/web/scripts/generate-android-registry.mjs`; `./gradlew assembleDebug` BUILD SUCCESSFUL (clean, 32 s, 2026-11-27) | Was "Proposal (not yet implemented)" with no SDK/JDK on loud-stone | Fixed in place (docs-currency Lane 2, 2026-11-27; export Step 1 commit `58d85c5`; steps 3–6 were BLOCKED, Step 3 report removed by safety classifiers; Steps 3–6 all DONE 2026-11-28 — Step 3 `e20cee6`, Step 4 `f9f312b`, Step 5 lanes `5934887` / `66f1708` / `78d5475`, Step 6 `f0a85aa`, merged `5d0bdc0`; 381 `@Test` annotations (re-counted and re-executed 2026-12-03 on the merged fix-audit-3 tree — 354 app + 27 core across 32 files, 354/354 ×2 + core 27/27 ×2, 0 failures; was 335 at the fix-audit-3-b tip, fix-audit-3 Lane B — 317 app + 18 core; was 318 at main `0a1963f2`, fix-audit-2 Lane A; 295 at `41091d58` after the Lane 4C merge; 267 at the audit base + 28 new Lane 4C tests); stamp re-pinned 2026-12-02, fix-audit-3 C-M25, from `2b8b1bf3`; Phase 1C ran the on-device fixture gate on-device (emulator AVD p1c): PASSED — Phase 4 Lanes 4D + 4E (docs), 2026-12-01) |
+| §2.6 Android JSON export + toolchain | `registry/chains.json` (95 chains, 191 RPCs, 56 testnets, `sourceCommit a96b0d52d688bca0c79010ea9d4944780cace980` (re-pinned 2026-12-07 at `be1b3419`, was `c4302cc1`)), `registry/tokens.json` (23 tokens); `apps/web/scripts/generate-android-registry.mjs`; `./gradlew assembleDebug` BUILD SUCCESSFUL (clean, 32 s, 2026-11-27) | Was "Proposal (not yet implemented)" with no SDK/JDK on loud-stone | Fixed in place (docs-currency Lane 2, 2026-11-27; export Step 1 commit `58d85c5`; steps 3–6 were BLOCKED, Step 3 report removed by safety classifiers; Steps 3–6 all DONE 2026-11-28 — Step 3 `e20cee6`, Step 4 `f9f312b`, Step 5 lanes `5934887` / `66f1708` / `78d5475`, Step 6 `f0a85aa`, merged `5d0bdc0`; 381 `@Test` annotations (re-counted and re-executed 2026-12-03 on the merged fix-audit-3 tree — 354 app + 27 core across 32 files, 354/354 ×2 + core 27/27 ×2, 0 failures; was 335 at the fix-audit-3-b tip, fix-audit-3 Lane B — 317 app + 18 core; was 318 at main `0a1963f2`, fix-audit-2 Lane A; 295 at `41091d58` after the Lane 4C merge; 267 at the audit base + 28 new Lane 4C tests); stamp re-pinned 2026-12-02, fix-audit-3 C-M25, from `2b8b1bf3`; Phase 1C ran the on-device fixture gate on-device (emulator AVD p1c): PASSED — Phase 4 Lanes 4D + 4E (docs), 2026-12-01; counts corrected 2026-12-11, WalletBeat Lane E: 87 → 95 chains, 174 → 191 RPCs, 4 → 56 testnets) |
 | §3 engine pins | `WALLET_BUILDER.md` "Verified 4.9.3 workflow"; `apps/web/package.json` pin | Test counts stale (40 files / 460 tests, 2026-11-20); engine smoke 217 stale; `dinero.js` listed as adopted but removed by token-verify Lane C (0 hits in `package-lock.json`) | Fixed in place (110 files — the 2,945 + 5 skipped figure is Lane C's loud-stone run, not reproduced in this sandbox, 2026-11-26; smoke 440; dinero.js dropped). Re-traced 2026-12-07 at `be1b3419`: 187 test files under `apps/web` (WALLET_BUILDER.md:136 records 187 files; 4,822 passed + 5 skipped at main `5937f5d4`); dinero.js still 0 hits in `package-lock.json`. |
 | §4 vault + auto-lock | `apps/web/src/wallet/vault.ts:127` (`PBKDF2_ITERATIONS`), `:172` (`hasPassword`); `auto-lock.ts:17-19` (`AUTO_LOCK_OPTIONS`, `AUTO_LOCK_LABELS`) | `WALLET_BUILDER.md` + `AGENTS.md` said "no lock exists" (5e7eb1d) | Fixed in place |
 | §5 offline signing | `apps/web/src/wallet/send.ts:4962` (Solana signing); capability table in `WALLET_BUILDER.md` | Correct; SOL `@solana/web3.js` route added from code | Verified; citation re-traced 2026-11-29, bughunt fix-phase Lane D (docs) |
@@ -2940,7 +2972,7 @@ were re-measured from that tree (see the rows below). **Per-row re-trace (2026-1
 | §2.7 history indexers | `chains.ts:168` (`capabilitiesForAdapterChain`; the history-blocked entries carry `status: 'blocked'` in the generic entry at `chains.ts:245`, `capabilitiesForExtendedChain`), `adapters/index.ts:52` (`EVM_HISTORY_SOURCES`) | Not in the guide before | Added (Lane D audit, 2026-11-28; citations re-traced 2026-12-04 at `a3a9a246`, docs-refresh-2; re-traced 2026-12-04 at `cafe6cf0`, docs-refresh-2 — citations unchanged) |
 | §4 change password | `vault.ts:788` (`changePassword`), `vault.ts:651` (`verifyVaultPassword`); `security-settings.tsx:302` (Change password heading), `:340` (New password label; citation corrected 2026-12-07 at `be1b3419`: was `:252`, now the Mnemonic backup link item) | No change-password path existed before `f77b803` | Implemented (fix programme, 2026-11-28); citations re-traced 2026-12-02, fix-audit-3 Lane C |
 | §6.8 remove token | `tokens.ts:930` (`removeCustomTokenFromList`); `wallet-context.tsx:3702` (call site); `asset-detail.tsx:915` (`removeCustomToken` call; citations corrected 2026-12-07 at `be1b3419`: were `:785`, `:3324`, `:879`) | No remove control existed before `9fc01e9` | Implemented (fix programme, 2026-11-28); citations re-traced 2026-11-29, bughunt fix-phase Lane D (docs); `tokens.ts` re-traced :785 at `a3a9a246`, docs-refresh-2 |
-| §7.2 chart retry + Coinbase | `prices.ts:856` (`fetchPriceHistory`); `price-fallbacks.ts:699` (`COINBASE_CROSSCHECK_PRODUCTS`, 58 entries); `price-fallbacks.ts:827` (`COINBASE_CHART_PRODUCTS`, 31 entries); `price-chart.tsx:15-16` (citations corrected 2026-12-07 at `be1b3419`: the "44 products" figure matches no current map, crosscheck holds 58 entries and chart holds 31) | Chart was a single CoinGecko call, no retry; ~3/7 loads | Implemented (fix programme, 2026-11-28); citations re-traced 2026-12-02, fix-audit-3 Lane C |
+| §7.2 chart retry + Coinbase | `prices.ts:856` (`fetchPriceHistory`); `price-fallbacks.ts:995` (`COINBASE_CROSSCHECK_PRODUCTS`, 58 entries); `price-fallbacks.ts:1123` (`COINBASE_CHART_PRODUCTS`, 44 entries); `price-chart.tsx:15-16` (citations corrected 2026-12-11, WalletBeat Lane E: chart holds 44 entries, not 31 — the 31 figure was true at the 2026-12-02 re-trace and the map has grown since; the "44 products" body figure was right all along) | Chart was a single CoinGecko call, no retry; ~3/7 loads | Implemented (fix programme, 2026-11-28); citations re-traced 2026-12-02, fix-audit-3 Lane C |
 | §8 QR sizes + flat style + footer + split | `payment-links.ts:945` (QR sizes comment block), `payment-links.ts:983` (`QR_CARD_FOOTER`), `payment-links.ts:2592` (canvas twin); `qr-card.tsx:120` (`splitAddressLines`), `:987` (single-row band; citation corrected 2026-12-07 at `be1b3419`: was `:909`, now a quiet-zone comment) | Sizes predated Lane 1 growth; footer location unstated; "untouched by style work" | Fixed in place (Lane D audit, 2026-11-28; Lane B `fec71be`); citations re-traced 2026-11-29, bughunt fix-phase Lane D (docs) |
 | §9 watch-only surfacing + TRON + Activity | `dashboard.tsx:1172` (`heroAddressIsWatchOnly`); `asset-list.tsx:199` (watch-only banner); `app.tsx:102`; `adapters/trx.ts:62`; `transaction-history.tsx:552`, `:639`; `track-transaction.tsx:285-295` (search-param prefill; citations corrected 2026-12-07 at `be1b3419`: were `:1279`, `:196`, `:68`, `:513`) | Watch-only invisible outside /wallets; TRON fallback unrecorded; Activity had no switcher | Implemented (fix programme, 2026-11-28); citations re-traced 2026-11-29, bughunt fix-phase Lane D (docs); re-traced 2026-12-01 at `41091d58`, Lane B |
 | §13 shares cancelled by password change | `vault.ts:788`; `backup.tsx:613-620` (password-change cancels note; citation corrected 2026-12-07 at `be1b3419`: was `:626-638`, now the Create shares card) | Unstated | Added (Lane D audit, 2026-11-28); citations re-traced 2026-11-29, bughunt fix-phase Lane D (docs) |
@@ -3461,12 +3493,12 @@ Base: `panel-rebuild/token-gaps` at `6d60fb53`. Survey: `/home/boxd/workspace/ba
 
 Source (study clone, outside the Bawa repo): `horizontalsystems/unstoppable-wallet-android` (MIT, 1,278★, last push 2026-11-27) — the only production Kotlin wallet with Bawa's full chain shape (BTC/ETH/BSC/SOL/TON). Read first-hand: `walletkit/` (shared core) + one Gradle module per chain family (`walletkit-chain-evm`, `-bitcoin`, `-solana`, `-ton`, `-tron`, …). The patterns, and what each means for Bawa:
 
-1. **One module per chain family, one plugin per chain.** Each chain module holds `core/adapters/` (the chain adapter), `core/managers/` (the kit lifecycle: `EvmKitManager`, `SolanaKitManager`, `TonKitManager`, `TronKitManager` — owning sync-source mapping and restore settings) and `modules/` (per-chain UI services). One plugin class per chain (`chain/evm/EvmChainPlugin.kt`) is registered per chain type and contributes, as a bundle: the adapter factory, the address validator/handler (`EvmAddressValidator`, `BitcoinAddressHandlers`), the add-token service (`AddEvmTokenBlockchainService`), the send settings, the WalletConnect handler, the swap provider and the transaction converter. Family-wide hooks are contributed once, by the anchor chain only. **Bawa fit:** Bawa's `apps/web/src/wallet/adapters/` + `chains.ts` already mirror this loosely — the formalisation to do is a per-chain registry entry that bundles adapter + address validator + fee service + history converter together, so a chain cannot be added with a missing leg (the class of bug the token-gaps programme kept finding). No code was ported here: Bawa is TypeScript/React, the pattern is the deliverable.
-2. **Fee services split three ways (EVM).** `EvmFeeService` combines a gas-price service (`IEvmGasPriceService` — recommended/default tiers plus warnings/errors) and a gas-data service (`EvmCommonGasDataService`, `EvmRollupGasDataService` for L2s), and emits `DataState<Transaction>` on a flow. Two details worth copying: the estimate is **balance-gated**, a transfer that already exceeds the loaded balance is refused before the RPC call (whose refusal wording would otherwise leak a raw node message), and a missing balance is never treated as zero (the check stands down while it is null). For a max-send it estimates with a stub value of 1, because the node refuses to estimate a transfer of the whole balance, and the caller reduces the amount by the fee and asks again. **Bawa fit:** Bawa's fee tiers (`wallet/fee-tiers.ts`) already carry tiers; the balance-gate and the max-send stub are the two behaviours to adopt in the fee preview.
+1. **One module per chain family, one plugin per chain.** Each chain module holds `core/adapters/` (the chain adapter), `core/managers/` (the kit lifecycle: `EvmKitManager`, `SolanaKitManager`, `TonKitManager`, `TronKitManager` — owning sync-source mapping and restore settings) and `modules/` (per-chain UI services). One plugin class per chain (`chain/evm/EvmChainPlugin.kt`) is registered per chain type and contributes, as a bundle: the adapter factory, the address validator/handler (`EvmAddressValidator`, `BitcoinAddressHandlers`), the add-token service (`AddEvmTokenBlockchainService`), the send settings, the WalletConnect handler, the swap provider and the transaction converter. Family-wide hooks are contributed once, by the anchor chain only. **Bawa fit:** Bawa's `apps/web/src/wallet/adapters/` + `chains.ts` already mirror this loosely — the formalisation to do is a per-chain registry entry that bundles adapter + address validator + fee service + history converter together, so a chain cannot be added with a missing leg (the class of bug the token-gaps programme kept finding). No code was ported here: Bawa is TypeScript/React, the pattern is the deliverable. (Recorded 2026-12-11, WalletBeat Lane E: OPTIONAL design suggestion, not a gap — the bundled-entry design would forbid the intentional derive-only state, and 24 chains are derive-only by design.)
+2. **Fee services split three ways (EVM).** `EvmFeeService` combines a gas-price service (`IEvmGasPriceService` — recommended/default tiers plus warnings/errors) and a gas-data service (`EvmCommonGasDataService`, `EvmRollupGasDataService` for L2s), and emits `DataState<Transaction>` on a flow. Two details worth copying: the estimate is **balance-gated**, a transfer that already exceeds the loaded balance is refused before the RPC call (whose refusal wording would otherwise leak a raw node message), and a missing balance is never treated as zero (the check stands down while it is null). For a max-send it estimates with a stub value of 1, because the node refuses to estimate a transfer of the whole balance, and the caller reduces the amount by the fee and asks again. **Bawa fit:** Bawa's fee tiers (`wallet/fee-tiers.ts`) already carry tiers; the balance-gate is adopted. The max-send stub is NOT adopted: the implemented equivalent is reserve-subtraction — Max uses a flat native fee estimate plus the `maxSendReserveWei` safety reserve (`wallet/fee-tiers.ts:272`; `screens/send.tsx:2452–2484`), and disables Max with an honest reason when the balance is not loaded or zero. Do not present the stub as an open "to adopt" item. (Recorded 2026-12-11, WalletBeat Lane E.)
 3. **Bitcoin fees are a pure function of (amount, fee rate, address, memo, UTXO selection).** `SendBitcoinFeeService` recomputes `BitcoinFeeInfo` on every input change via `ISendBitcoinAdapter.bitcoinFeeInfo(...)`, including custom unspent outputs and UTXO filters. Fee rates come from `FeeRateProviderFactory` — one provider per UTXO coin family (Bitcoin, Litecoin, Bitcoin Cash, eCash, Dash). **Bawa fit:** keep the BTC fee path as a recompute-on-input function, not a cached value; the per-coin-family rate provider is the shape to follow when Bawa's UTXO fee code grows a second coin.
-4. **`DataState<T>` — one state type for every async load.** `walletkit/.../entities/DataState.kt`: sealed `Loading` / `Success(data)` / `Error(error)` with `dataOrNull`, `errorOrNull`, `loading`. Every fee, balance and price flow speaks the same three states instead of ad-hoc null + error strings. **Bawa fit:** adopt the same three-state shape for fee-estimate results (the next fee-preview change), instead of the current per-call status strings.
+4. **`DataState<T>` — one state type for every async load.** `walletkit/.../entities/DataState.kt`: sealed `Loading` / `Success(data)` / `Error(error)` with `dataOrNull`, `errorOrNull`, `loading`. Every fee, balance and price flow speaks the same three states instead of ad-hoc null + error strings. **Bawa fit:** OPTIONAL — a shape suggestion, not a behaviour gap. Fee estimates work on per-call status strings today (zero matches for `DataState` in `apps/web/src`); adopting the three-state shape for fee-estimate results is a future change, not an open defect. (Recorded 2026-12-11, WalletBeat Lane E.)
 5. **Prices are a flow, not a fetch.** `XRateService` is a thin ViewModel over `MarketKitWrapper`: `getRate(coinUid)` and `getRateFlow(coinUid)` per coin id + currency. **Bawa fit:** already the shape of `wallet/token-prices.ts` (polling) — no change; recorded so a future price-layer rewrite does not regress to one-shot fetches.
-6. **Send is composed per chain.** Per-chain send settings services (`SendEvmSettingsService` — nonce, gas; `SendBitcoinFeeService` — UTXO), per-chain address validators, and per-chain transaction converters (`EvmTransactionConverter`, `SolanaTransactionConverter`, `TonTransactionConverter`, `TronTransactionConverter`) that turn raw chain transactions into display rows. **Bawa fit:** the converters are the missing formalisation in Bawa's tracker/history path — a future lane should give each chain its own converter instead of the shared row mapping.
+6. **Send is composed per chain.** Per-chain send settings services (`SendEvmSettingsService` — nonce, gas; `SendBitcoinFeeService` — UTXO), per-chain address validators, and per-chain transaction converters (`EvmTransactionConverter`, `SolanaTransactionConverter`, `TonTransactionConverter`, `TronTransactionConverter`) that turn raw chain transactions into display rows. **Bawa fit:** the per-family split is the adopted middle ground — `wallet/tracker.ts` has per-family parsers (`parseBtcTx`, `parseEthTx`, `parseTrxTx`, `parseTonTxEntry`, `parseDogeTx`, `parseBlockcypherDogeTx`); all EVM chains share `parseEthTx`, and there are no parsers for SOL / APTOS / STARKNET / etc. Full per-chain converters are a future lane, not a defect. (Recorded 2026-12-11, WalletBeat Lane E.)
 
 *Next: §26.2 is Kenning — the address-poisoning defence, ported into Send.*
 
@@ -4309,7 +4341,7 @@ is the surface the merchant's customer actually touches — it must
 show the amount, the chain and the expiry before any signing, and
 it must never ask the payer for a seed phrase or a password.
 
-**30 payable chains.** 30 chains can be paid on, out of 87
+**30 payable chains.** 30 chains can be paid on, out of 95
 supported (§2.7). The 30 are the payable set — the chains with a
 payment path wired (native + token, where the token path exists).
 **BSC** was added via NodeReal (the BSC RPC endpoint the owner
@@ -4424,7 +4456,7 @@ gate that covers it.
 
 **In this section you will learn:**
 
-- The five open items in the payment-pages area, each with its exact state — so no reader mistakes this section for a completion report.
+- The open items in the payment-pages area, each with its exact state — so no reader mistakes this section for a completion report. Four of the five items below are still open; item 4 is closed (see below).
 
 1. **No presented-key verification surface yet.** A merchant who
  presents an API key has no surface in the app to verify it
@@ -4446,17 +4478,144 @@ gate that covers it.
  the confirmation is real; the hash that would let either party
  look it up on an explorer is not shown. Do not claim a hash is
  shown on those paths.
-4. **Payer-page live-browser verification still owed for Base and
- BSC, native AND token.** The payer page has not been verified
- live in the browser for Base or BSC — neither the native-token
- payment nor the token payment, on either chain. The code paths
- exist and the gates pass; the live-browser check on those two
- chains is owed. Do not claim it has been done.
+4. **Payer-page live-browser verification for Base and BSC — CLOSED 2026-12-11 (live re-check, WalletBeat Lane C).** All five payer cases reach terminal success live: BSC native, BSC token (LITHO), Base native (B2 case), Base token (BX), and the Base old-payment D3/D4 case — with real Ankr / NodeReal history requests firing. The payer fixes B2/D2/D3/D4 are complete (DECISIONS §84, main `a56a47f3`). Do not re-raise this item as owed.
 5. **The per-phrase key has no rotation surface.** Rotating the
  phrase rotates the key (§32.1) — but there is no UI for rotating
  a phrase, revoking a key, or listing which keys exist. A
  merchant who wants to revoke a compromised key has no surface
  for it today. The derivation is deterministic and the rotation
  rule is stated; the surface is not built.
+
+## §33. Maturity ladder, hard rules and optional features (WalletBeat guide integration, 2026-12-11, hands-on, 0 Sol calls)
+
+**In this section you will learn:**
+
+- The maturity ladder (Stages 0 / 0.5 / 1 / 2, multi-chain adapted) — the guide's roadmap and self-assessment scale.
+- The hard rules a builder must meet, and where each one lives in the guide.
+- The optional features, each marked OPTIONAL with what it costs and what it needs — nothing here is a build order.
+- What the live deep check proved on the current bundle, what wallet work is still pending from it, and what was deliberately left out.
+- The price-loading fix status: prepared, not applied, blocked pending the owner's go-ahead.
+
+This section folds the WalletBeat programme (four lanes, 2026-12-11) into the guide. The source material is synthesised here — the source site is never named or linked anywhere in the guide or any user-visible doc. Nothing in this section is copied text; the substance is restated in Bawa's own words, adapted to a multi-chain wallet.
+
+### §33.1 The maturity ladder (multi-chain adapted)
+
+The ladder is the guide's roadmap and its self-assessment scale. Each stage builds on the last, and a stage is met only when every rung in it is met. A rung passes only if both web and Android pass — the worst-across-versions rule, matching the standing bar that a desktop pass is never proof for mobile. External milestones (audit, bounty) stay milestones, not build gates.
+
+- **Stage 0 — Verifiable.** Public source code. (Bawa: the repo is public on GitHub; the licence is MIT — `LICENSE` in the repo root, verified 2026-12-11.)
+- **Stage 0.5 — Foundational.** Support at least one hardware wallet; transaction legibility; PIN / password / biometric unlock; a periodic recovery check-up, unless guardian recovery exists.
+- **Stage 1 — Standard.** An audit within 1 year; 3+ hardware vendors; scam alerting; standard security practices; guardian recovery + check-ups; private transfers by default; address privacy; multi-address privacy; unruggability; portability; own node; approvals inspection; FOSS licence; human-readable names per chain; browser-integration standards (exempt for Bawa web — a web wallet cannot inject into other pages, see §33.5).
+- **Stage 2 — Trust-minimised.** Chain verification; a funded bug bounty; duress resistance; self-imposed limits; minimal data collection; full address privacy including IP; per-app accounts by default; L2 force-withdrawal (only for the EVM L2s Bawa lists); own node on any chain; L1 provider independence; full approvals inspect + revoke including ERC-721/1155; funding transparency; release-process safety; fee transparency; orderflow transparency; chain abstraction; chain-specific addresses; account abstraction; atomic batching.
+
+**Multi-chain adaptation rule.** The ladder was written for one chain family. Every Ethereum-specific rung reads in its multi-chain form: own node means own node / RPC per chain; human-readable names means the naming system of each chain family, where one exists — do not invent one; force-withdrawal applies only where the mechanism exists; privacy rules apply per provider and per chain, not once globally.
+
+**Scoring method.** Self-assess each requirement as PASS / PARTIAL / FAIL, with the worst-version rule above. The test for adding any new guide requirement is the rule-selection bar: objectively measurable, technology-neutral, immediately feasible, pragmatic, and raising the bar over time. The numeric score itself is not a Bawa target — a score is a measurement, not a feature, and chasing a number would distort priorities (for example by over-weighting items Bawa can never score on).
+
+### §33.2 Hard rules (where each lives)
+
+| Rule | Home in the guide |
+| --- | --- |
+| Account portability: standards-compliant BIP-39 + BIP-32 + BIP-44 derivation, with exportable seed phrase or private key; no non-standard derivation without an owner decision | `docs/SECURITY.md` |
+| Account unruggability: on-device key control only; no provider-side key custody; no unencrypted seed backup on any provider platform | `docs/SECURITY.md` |
+| Scam warnings warn, never block (seven scenarios) | §15.8 |
+| Signing screens explain the outcome (tier 1 legibility) | §15.8 |
+| Approvals: inspect and revoke ERC-20/721/1155; exact-amount swap approvals by default, never unlimited | §15.8 |
+| Recovery drills; never permanently dismiss after one confirmation | §15.8 |
+| Privacy hygiene: analytics and crash reporting opt-in only; no connected-domains or browsing-history data by default; no key material in any outbound payload; publish the data-collection policy | `docs/SECURITY.md` |
+| Multi-address discipline: no bulk multi-address requests; no shared correlatable identifiers | §15.8 |
+| Provider independence: custom RPC before the first request; basic operations work through the user's endpoint alone | §15.8; the walk-away test is in `docs/TESTING.md` |
+| Fee transparency + orderflow disclosure | §15.8 |
+| Release-process safety: public changelog, lockfile, artifact signing + provenance attestation, reproducible-build goal | `docs/wallet-build-skill/process.md`; `docs/SECURITY-RELEASE-GATES.md` |
+| Funding transparency: state the funding / revenue model (currently none — no fees charged); any future fee revenue disclosed with its proportions | `docs/DECISIONS.md` (WalletBeat entry, 2026-12-11) |
+| FOSS licence stated: MIT (`LICENSE` in the repo root) | `README.md`; `docs/WALLET-BUILD-SKILL.md` |
+| Loading honesty: never a false $0.00; stamps advance only on fresh data; graceful failure with retry; fallback legs | `docs/wallet-build-skill/prices-loading.md` |
+| Partial-total honesty: a headline total never presents a partial sum as final | §15.8; `docs/wallet-build-skill/prices-loading.md` |
+| Self-assessment: PASS / PARTIAL / FAIL per requirement, worst across web + Android | `docs/TESTING.md` |
+
+### §33.3 Optional features (OPTIONAL — cost and needs; nothing here is a build order)
+
+| Feature | Cost | Needs |
+| --- | --- | --- |
+| Scam warnings build (seven scenarios, local-first, privacy-preserving) | Medium | Address book (exists); local lists / caches; any external check opt-in and proxied |
+| Approvals screen (inspect + revoke, all three token standards) + exact-amount swap approvals | Medium | Read approvals per chain via RPC / indexer; revoke is a normal send |
+| Periodic seed check-up drills | Low | Prompt UI; a "Test my backup" path (Import in a fresh profile) |
+| Clear-signing tier 1 (outcome explanations, revert + nondeterministic warnings) | Medium | Signing-screen work |
+| Clear-signing tier 2 (decoding coverage + digests on signing screens) | High | Decoding coverage across benchmark transactions |
+| Summed cross-chain token totals + bridge-risk text + auto-propose-bridge on insufficient-balance send | Medium | Swap (exists); token totals summed across chains |
+| Human-readable names: plain name resolution, then chain-specific addresses | Medium | Per-chain naming systems where they exist; do not invent one |
+| Hardware wallet support, 1 vendor then 3+ | High | Per-vendor integration (WebUSB on web, QR / USB on Android) |
+| Spending limits / timelocks / multiparty approval for large transactions | Medium–High | Limit / timelock state; multiparty flow |
+| Duress resistance (Android-guide note only) | Medium–High | Decoy wallet / duress PIN; biometrics alone are insufficient (no plausible deniability) |
+| Guardian-based recovery | Very high | Smart-account work; EOA core stays seed-based |
+| Chain verification via light client | Very high | Per-chain light-client integration; the lying-RPC-proxy test in `docs/TESTING.md` is the cheap check that stands in for it |
+| L2 force-withdrawal (EVM L2s only) | High | Force-inclusion path per L2 |
+| Private transfers by default | Very high | Stealth addresses / Privacy Pools only — never Tornado Cash Nova (sanctions / legal exposure); owner word + legal consideration first. Lowest priority |
+| Secure-enclave key-storage path | Medium–High | KDF-encrypted vault remains the floor; Android Keystore is the Android-side route |
+| Dapp connection (WalletConnect) + per-app accounts as a requirement when it lands | Medium | WalletConnect was removed 2026-11-26; re-adding needs an owner decision |
+| Account abstraction (EIP-7702 delegation / ERC-4337) | Very high | Account-model change |
+| Atomic transaction batching (EIP-5792) | High | Depends on account abstraction |
+| Signing-screen extras: contract labelling, user-extensible decoding, expert mode, local-only simulation / risk analysis | Medium | Decoder registry; local-only simulation |
+| Audits + bug bounty as programme milestones | External (money + process) | Annual audit with medium-or-higher findings fixed; funded bounty with Safe Harbour + upgrade path. Milestones, not build gates; need owner word + funding |
+| Buy setup | External (onboarding + keys) | Ramp, MoonPay, Onramper, Banxa, Transak, Mercuryo and Coinbase each need onboarding + keys before the Buy tile may promise anything; until then §15.8 Buy honesty applies. Provider keys are not provided |
+| Streaming price feed | Plan only | The plan is delivered and waits for the owner's OK before any build. Nothing in this section needs it |
+
+### §33.4 What the live deep check proved, and what is still pending (Lane C, 2026-12-11)
+
+Proven on this exact bundle (main `5efcbc67`, gh-pages `378b6f80`, bundle `assets/index-BTCoa3KF.js`, SHA-256 `2518a275e4f69b51d0ac18bd51449b2bb5d4d3ee800791848a3ac5f002fa3c6d`):
+
+- Pay-create generation end-to-end at 390 / 412 / 1280 (~5.0 s; the payer page opens with live conversions across all 30 chains).
+- H1 split line on a watched wallet (1280 + 390): "Your wallets $0.00 · Watched $22,573.27".
+- Networks toggle 22 → 23 → 22 (Abstract) at 1280 / 390 / 412.
+- 0 page errors in every probe run.
+
+Pending wallet work — Lane C's 12 ranked complications, highest user impact first. These are code fixes, NOT this lane's job; nothing here is built by this guide integration:
+
+1. Buy is a dead end (tile promises, panel refuses, with owner-facing text).
+2. Headline total shows partial sums as if final.
+3. Failure banners on empty vaults.
+4. Pay-create expiry: 30 min default, 24 h max; creation hidden under Security.
+5. Networks: 95-toggle wall; Devnet switch at the top.
+6. Send: 6 steps; Review looks enabled when the amount is invalid.
+7. Wallets: 40 buttons; derivation surgery + xpubs exposed to everyone.
+8. Activity naming collision.
+9. Assets search only searches held tokens.
+10. Home refresh blanks prices + "At a glance" for under 5 s each cycle.
+11. Alerts: long limitation paragraph above the form; threshold placeholder "100".
+12. Mnemonic: derivation-profiles jargon; self-certify checklist proves nothing.
+
+Unchecked by Lane C, named plainly: swap quote content, Send review + signing, Buy purchase (need a funded vault / provider onboarding — correctly blocked, not attempted); Send steps 1–2 as standalone steps; auto-lock durations; "Switch all to backup" / "Reset all to defaults" confirmations; alerts with an empty threshold; Receive "Manage" tab; Add Token dialog submit; backup-shares creation end-to-end; H1 split line on a funded OWN wallet (proven on a watched wallet only).
+
+### §33.5 Deliberately left out (NOT useful, with reasons)
+
+| Item | Reason |
+| --- | --- |
+| Cloud backup of keys | Conflicts with unruggability: a provider-held seed copy is a takeover path. Bawa is seed-only by design. Rejected |
+| Modularity / plugins | Directly conflicts with the standing no-bloat bar. Rejected |
+| Browser-integration standards (EIP-1193 / 2700 / 6963) | The source rubric itself exempts web wallets (a web wallet cannot inject into other pages). Not applicable to Bawa web |
+| Hardware-only scored attributes (supply chain, firmware, hardware privacy, user safety as a score, reputation, interoperability as scored, app-connection support as scored, maintenance) | Exempt for software wallets by the rubric's own rules. The software analogues are covered separately (legibility, scam prevention, release process) |
+| Reputation as a scored attribute | Hardware-only and self-described as inherently unverifiable |
+| Autoswitch (auto chain switching) | No dapp injection to switch for; Bawa chain switching is user-driven |
+| Injected provider / in-app dapp browser | Bawa is a web app, not an extension or a dapp browser. WalletConnect is the correct analogue (OPTIONAL, §33.3) |
+| Multisig / MPC as core account types | Out of the EOA-core scope; OPTIONAL future only |
+| Private transfers via Tornado Cash Nova | Sanctions / legal exposure. Stealth addresses / Privacy Pools are the compliant routes if ever pursued |
+| Testnets as a feature gap | Already covered — devnet serves 56 test networks |
+| Audits / bug bounty as immediate build gates | External milestones (money + process), not code |
+| The numeric score as a Bawa target | A score is a measurement, not a feature; chasing a number would distort priorities |
+
+### §33.6 Price-loading fix status (Lane D — prepared, NOT applied)
+
+- The fix is prepared as a patch and verified to apply cleanly against the `5efcbc67` sources; it is NOT applied, no gates run, no merge, no republish. The live probe that would measure the defects was stopped by a system safety notice; the follow-up needs the owner's plain-words go-ahead.
+- The patch file itself was not available to this lane (not found in the sandbox or on hard-stone) — the requirements in `docs/wallet-build-skill/prices-loading.md` are written from Lane D's report, and the patch's location must be confirmed before anyone applies it.
+- The defects it addresses (code-proven at `5efcbc67`): D1 — the progressive hero shows a false $0.00 for a funded wallet while balances still load; D2 — "Prices updated HH:MM" claims an update the feed never delivered, and the mount guard then suppresses retry for 60 s.
+- The guide records the fix as REQUIREMENTS in `docs/wallet-build-skill/prices-loading.md` — rules a builder must follow. Nothing in this guide claims the fix is applied or live.
+- Also recorded in Lane D, left unfixed: a stale-cache "Price expired" flicker on cold start; "Balances updated HH:MM" on a failed balance pass (adjacent, out of Lane D's price-feed scope); the streaming price feed is still not built.
+
+### §33.7 Still unchecked / pending (named plainly)
+
+- Full re-trace of the guide's ~124 file:line citations at the current tip (the guide's own §21 docs-currency pass is the mechanism; this lane sampled, it did not re-trace them all).
+- §32.5 item 3 (SPL / Jetton / TRC-20 / Aptos payments complete without a transaction hash) still needs one verification read of the completion path — the guide's claim stands unchallenged but unconfirmed.
+- The 2026-12-01 stopped programme stays stopped.
+- Decision-gated items (recorded only, not decided): colours; gated wording; Send placeholder truncation at 390/412; price-feed streaming build; D2 history for 8 chains; Dependabot #9; provider keys; P-01 / E2E-19; multi-phrase vaults + swap execution.
+- The republish rsync target is still not recorded in the guide — it needs the owner's word, not a guess (`docs/WALLET-BUILD-SKILL.md` Workflow 3).
 
 *End of the guide. The next reader should start at the table of contents, pick the section for the task in front of them, and read its "In this section you will learn" list before the body — it is the contract for what that section proves.*

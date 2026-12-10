@@ -4,7 +4,7 @@
 
 This document states Bawa's security posture: the intended deployment
 trust boundary, the assets to protect, the threat model, the
-filesystem rules, the per-phrase API key design, the dependency and
+self-custody hard rules, the filesystem rules, the per-phrase API key design, the dependency and
 supply-chain rules, the known limitations, and the vulnerability
 disclosure procedure. After reading it you will be able to explain
 what Bawa trusts and what it assumes is hostile, list the assets in
@@ -90,6 +90,19 @@ attacker and the seed is the encryption password.
 Bawa assumes the online application may be monitored, logged, restarted or compromised. The architecture therefore avoids sending seed material to the watch-only runtime. Every design decision in this document follows from that one assumption: if the online side is assumed hostile, then the only safe design is one in which the online side has nothing worth stealing.
 
 Generation requires a controlling terminal. At startup, `generate.js` opens `/dev/tty` and exits with a fatal error and status 1 if no controlling terminal is available. The generator writes the mnemonic and data key only to that terminal's file descriptor, keeping them out of normal stdout/stderr. This reduces accidental logging through stdout/stderr, but terminal output can still be captured or recorded, for example by `script` or through `tmux` capture or logging. Writing to the controlling terminal does not guarantee protection from a compromised OS, debugger, core dump, swap, memory capture or malicious terminal. The `/dev/tty` discipline is a reduction in accidental exposure, not a security boundary: it stops the mnemonic from landing in a log file by default, and it does nothing at all against an attacker who can read the terminal, the process memory, or the swap file. Do not present it as more than that.
+
+## Self-custody hard rules (2026-12-11)
+
+These rules are the properties the whole self-custody claim rests on. They are stated here so a future change cannot silently break one. The behaviour rules that sit on top of them (scam warnings, approvals, recovery drills, fee transparency) are in `docs/CREATE-THIS-SPEC.md` §15.8; the maturity ladder they belong to is §33.
+
+- **Account portability.** Standards-compliant BIP-39 + BIP-32 + BIP-44 derivation, with an exportable seed phrase or private key. Bawa already has this shape (24-word phrase, Trust Wallet Core WASM paths, exportable seed + private key) — the rule exists so a future change cannot silently break it. No non-standard derivation without an owner decision.
+- **Account unruggability.** On-device key control only. No external party, developer included, can take over the account without consent: no keys on external servers, no provider-side reconstruction, no unencrypted seed backup on any provider platform, ever. Pre-approved transactions with explicit user-set limits (time / amount / destination-bound) still count as self-sovereign.
+- **Key-storage floor.** OS CSPRNG only (Node `crypto.randomBytes`); a standardised-KDF-encrypted vault; no key material generated off-device. Minimal-permissions rule for Android: declare only the permissions the wallet needs, with reasons. The secure-enclave / passkey path is OPTIONAL (see §33.3); the KDF-encrypted vault remains the floor.
+- **Privacy hygiene.** Analytics and crash reporting are opt-in only, off by default. Never send connected domains, visited apps or address lists without explicit consent. Never put key material in any outbound payload, including crash reports. Publish the data-collection policy in the repo. The traffic audit in `docs/TESTING.md` is the check that proves this instead of asserting it.
+- **Address correlation.** By default, no external entity can link an address to personal information. Unproxied requests inherently reveal IP + address together; proxy or decouple where feasible. Full proxying is OPTIONAL (it needs a relay / proxy; the relay proxy is already an open owner decision).
+- **Orderflow.** No pre-inclusion transaction data leaves the wallet by default except to the user's chosen RPC for broadcast. If any swap / bridge path shares transaction data pre-inclusion, disclose it in the UI next to the fees and name the recipient.
+- **Funding transparency.** Bawa charges no fees and has no funding or revenue — state that plainly. Any future revenue (for example swap fees) must be disclosed with its proportion.
+- **Licence.** MIT (`LICENSE` in the repo root). The licence is stated explicitly so the open-source claim is checkable, not assumed.
 
 ## Filesystem rules
 

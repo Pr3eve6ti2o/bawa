@@ -34,19 +34,19 @@ Do not use this skill for other projects. Do not use it to re-decide anything th
 - The screen and the viewport under test (390, 412, 1280).
 - The wallet state under test (watch-only, with wallet, locked, unlocked, loading, empty, error).
 - The base commit on main the work starts from.
-- A fresh detached worktree on mild-elm for the work. If the owner order is missing, ask for it before building. If the viewport is missing, test all three. If the wallet state is missing, test every state.
+- A fresh detached worktree on hard-stone for the work. If the owner order is missing, ask for it before building. If the viewport is missing, test all three. If the wallet state is missing, test every state. (Corrected 2026-12-11, WalletBeat Lane E: mild-elm is stopped, out of credits on the Minute June account; hard-stone is the Bawa VM by owner order 2026-12-09, reached by `boxd machine exec hard-stone --region fra`, Node 22 at `/home/boxd/node22`.)
 
 ## Workflow 1: Build or change a wallet screen
 
 1. Read this skill, the relevant DECISIONS.md sections, and the relevant guide sections before touching code.
-2. Work in a fresh detached worktree off origin main on mild-elm, on one short-lived branch for the programme.
+2. Work in a fresh detached worktree off origin main on hard-stone, on one short-lived branch for the programme.
 3. Put the fix in the actual files, never only in a note or a report, run the gates, then verify in live preview (Workflow 2). Never weaken a gate.
 
 ```bash
 cd apps/web && npm run typecheck && npm run build && npm test && npm run lint
 ```
 
-Read the output like this: typecheck prints nothing on a pass and fails on a single type error; build must end with "Palette audit passed" and a total JS under 6,000,000 bytes; Vitest prints a passed count (4,926 passed, 5 skipped, 189 files at main 4dda473e on 2026-12-09) and exits 0; lint prints nothing on a pass. Any non-zero exit is a FAIL, not a warning to waive.
+Read the output like this: typecheck prints nothing on a pass and fails on a single type error; build must end with "Palette audit passed" and a total JS under 6,000,000 bytes; Vitest prints a passed count (4,988 passed, 5 skipped, 190 files at main a56a47f3 on 2026-12-10) and exits 0; lint prints nothing on a pass. Any non-zero exit is a FAIL, not a warning to waive.
 
 ## Workflow 2: Verify in live preview
 
@@ -81,7 +81,19 @@ git push origin --delete docs/wallet-build-skill-redo
 git ls-remote origin docs/wallet-build-skill-redo
 ```
 
-Read the output like this: the first ls-remote must show main at the new merge hash; the second must print nothing (the branch ref is gone). The republish sequence is prose, not a block: Node 22 first, npm ci at root and apps/web, build in apps/web, load keys from .bawa-payment-keys, rsync dist, copy index.html to 404.html, push HEAD to gh-pages, verify the live root serves the new bundle and the old bundle count is zero. No literal rsync target is recorded in this skill, so do not invent one.
+Read the output like this: the first ls-remote must show main at the new merge hash; the second must print nothing (the branch ref is gone). The republish sequence is prose, not a block: Node 22 first, npm ci at root and apps/web, build in apps/web, load keys from .bawa-payment-keys, rsync dist, copy index.html to 404.html, push HEAD to gh-pages, verify the live root serves the new bundle and the old bundle count is zero. No literal rsync target is recorded in this skill, so do not invent one — the target needs the owner's word. The sequence in full, with the target as an explicit placeholder:
+
+```bash
+export PATH=/home/boxd/node22/bin:$PATH   # Node 22 on hard-stone
+npm ci && cd apps/web && npm ci && npm run build
+# load keys from .bawa-payment-keys (never print a key value)
+rsync -av dist/ <RSYNC TARGET — not recorded; ask the owner>/
+cp dist/index.html dist/404.html   # run where the published tree is staged
+git push origin HEAD:gh-pages
+# verify: live root serves the new bundle, old bundle count is zero
+```
+
+(Corrected 2026-12-11, WalletBeat Lane E: the sequence is now written out step by step; the rsync target is still the one literal nobody may invent.)
 
 ## Decision frameworks
 
@@ -156,7 +168,7 @@ Read the output like this: the first ls-remote must show main at the new merge h
 - docs/wallet-build-skill/chains-providers.md — chains, registry, derivation, engine, WASM, providers, broadcast and tokens.
 - docs/wallet-build-skill/status.md — what is done and settled versus what is still open and needs the owner's word.
 - Start-here doc set: AGENTS.md, then llms.txt (generated, never hand-edited), then docs/index.md, then CREATE-THIS-SPEC.md. Docs are organised by Diátaxis; docs/index.md is the map, files are NOT moved into quadrant directories. (docs/index.md:21-23)
-- The canonical spec is docs/CREATE-THIS-SPEC.md (§0–§32). Decisions live in docs/DECISIONS.md (sections 1 to 84) as dated sections; a new note never claims a section number (the coordinator assigns numbers at merge). Evidence labels are exact: DOCUMENTED_NOT_TESTED and IMPLEMENTED_AND_VERIFIED (plus the other labels in process.md); never soften one into another. The phase-to-skill routing table lives in AGENTS.md §7: read it before starting any phase. docs/README-FULL.md is a verbatim historical snapshot: do not edit it. Diagram rules: at most 9 nodes, both SVG and Mermaid formats by owner order 2026-11-23, every box traced to a real file. (docs/index.md:9-11, docs/review-rules.md:121-123, docs/DOCUMENTATION.md, chat 2026-11-21/22, owner)
+- The canonical spec is docs/CREATE-THIS-SPEC.md (§0–§33). Decisions live in docs/DECISIONS.md (sections 1 to 84) as dated sections; a new note never claims a section number (the coordinator assigns numbers at merge). Evidence labels are exact: DOCUMENTED_NOT_TESTED and IMPLEMENTED_AND_VERIFIED (plus the other labels in process.md); never soften one into another. The phase-to-skill routing table lives in AGENTS.md §7: read it before starting any phase. docs/README-FULL.md is a verbatim historical snapshot: do not edit it. Diagram rules: at most 9 nodes, both SVG and Mermaid formats by owner order 2026-11-23, every box traced to a real file. (docs/index.md:9-11, docs/review-rules.md:121-123, docs/DOCUMENTATION.md, chat 2026-11-21/22, owner)
 - docs/DESIGN-SYSTEM.md and docs/STYLE-GUIDE.md carry tokens, radii, semantic colour and contrast values. docs/TESTING.md and docs/SECURITY.md carry the test gates and the security posture.
 - docs/DEFILLAMA.md, docs/FREE-INFRASTRUCTURE.md and docs/FREE-PAID-GUIDE.md carry free and paid provider guidance. docs/WALLET-UI-TEMPLATES.md and docs/WALLET-UI-TEMPLATES-ANDROID.md carry the template rules for web and Android.
 - docs/inventory.md is the doc register. Every doc in the repo is listed here with its count. README.md is the root README. Professional, diagrams as static SVGs with .mmd sources kept.
@@ -210,6 +222,6 @@ Read the output like this: the first ls-remote must show main at the new merge h
 
 - Bawa side chat, 716 turns firmly verified for the second deep redo (620 side-chat from saved JSONs + 33 Astra chat 1 + 42 Astra chat 2 + 21 VM chat), 2026-10-29 to 2026-12-08, plus 2 hand-attested side-chat turns and 1 unverifiable Main-chat turn (719 claimed in total). The first redo's 736 was corrected −17 (AC2 50→42, VC 30→21); the Lane B2 recount report has no surviving file, so the 42 and 21 rest on first-hand live re-paging, and the 2 hand-attested side-chat turns share identical attestation (same unsaved live page, index line only — no saved page, DB lookup times out), so there is no surviving basis to call one of them firmly verified and the other weak; the first redo's 621 firm / 1 weak split is not re-derivable. The Main-chat +1 has no eseq, content or date and the DB path times out, so it stays unverified. Mined as chat-pointers.md with 466 pointer bullets.
 - MEMORY.md, read in full at the 834-line file (106 pointers M2-001–M2-106), plus December daily files (45 pointers D2-001–D2-045). Mined as memory-pointers.md with 345 pointers (399 bullets including error bullets, open-item bullets and honesty notes) in the first redo; the second redo re-mined the 834-line file.
-- DECISIONS.md sections 1 to 84, and the guide docs CREATE-THIS-SPEC sections 0 to 32, DEFILLAMA, FREE-INFRASTRUCTURE, FREE-PAID-GUIDE, WALLET-UI-TEMPLATES, WALLET-UI-TEMPLATES-ANDROID, DESIGN-SYSTEM, STYLE-GUIDE, TESTING and SECURITY.
+- DECISIONS.md sections 1 to 84, and the guide docs CREATE-THIS-SPEC sections 0 to 33, DEFILLAMA, FREE-INFRASTRUCTURE, FREE-PAID-GUIDE, WALLET-UI-TEMPLATES, WALLET-UI-TEMPLATES-ANDROID, DESIGN-SYSTEM, STYLE-GUIDE, TESTING and SECURITY.
 - Programme reports: 538 inventoried, 538 processed line by line by the rule-based extractor — not a claim that a human eyeballed all 136,615 lines (the 3 Section D mild-elm files the second redo called unreadable are readable on mild-elm and were read in the deep-verification round 2), mined as reports-pointers.md with 1,232 pointers in the first redo; the second redo re-mined 23,322 pointers plus 3 contradictions. Docs: 146 inventoried, 146 read (153 at the current HEAD including the 7 skill references), mined as docs-pointers-core.md (431), docs-pointers-rest1.md (658), docs-pointers-rest2.md (529), docs-pointers-rest2x.md (307), docs-pointers-rest3.md (308): 2,233 pointers in the first redo; the second redo swept a further 1,334 pointers across 27 docs. Daily files November/September: 63 files, 7,821 pointers across three series — narrative D3-001–D3-7254 (7,254), machine D3-M001–M566 (566) and hand D3-H001 (1) — not a contiguous D3-001–D3-7821 range. Format models: the Muse-local skill template, the shopping, flight-booking and restaurant-reservations SKILL.md files, writing-skills, write-a-skill, and the simplify-software.org study of 1,792 skills. Mined as format-evaluation.md.
 - The mining trace lives outside the repo at ~/workspace/bawa-wallet-build-skill-redo2/mining/ (reports-ledger.md, memory-ledger.md, daily-ledger-nov-oct-sep.md). The first redo's trace lives at ~/workspace/bawa-wallet-build-skill-deep-redo/mining/ (chat-pointers.md, memory-pointers.md, reports-pointers.md, docs-pointers-core.md, docs-pointers-rest1.md, docs-pointers-rest2.md, docs-pointers-rest2x.md, docs-pointers-rest3.md, truncated-turns.md, code-verification.md, format-evaluation.md, reports-inventory.md, docs-inventory.md). Neither is in the repo; the counts above are the record.

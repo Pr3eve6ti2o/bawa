@@ -4727,3 +4727,13 @@ Next: docs/HOW-IT-WORKS.md describes the running system these decisions produced
 **Failure mode and cost:** a payment to a busy address was never detected, a Base payment never completed, a failed check claimed to have just checked, and polling died on first detection. Cost: the payer waited on a page that had stopped looking.
 
 Next: docs/HOW-IT-WORKS.md describes the running system these decisions produced, and docs/CREATE-THIS-SPEC.md records the build steps that implement them.
+
+## WalletBeat guide integration (2026-12-11, Lane E — hands-on, 0 Sol calls)
+
+No section number is claimed here; the coordinator assigns numbers at merge.
+
+- **Funding transparency.** Bawa charges no fees and has no funding or revenue. Any future revenue (for example swap fees) must be disclosed with its proportion. Recorded in `docs/SECURITY.md` (self-custody hard rules) and `docs/CREATE-THIS-SPEC.md` §33.
+- **Audits and bug bounty are OPTIONAL milestones, not gates.** The external audit exists since 2026-11-30 (see §81 Finding 6); the threat-model gate stays open and no release gate has passed (OI-058). Audits + a bug bounty programme are recorded as optional milestones in `docs/CREATE-THIS-SPEC.md` §33.3 — they are planned, not built, and not a build order.
+- **Lane D price-loading fix: NOT applied.** The fix is prepared as a patch and blocked pending the owner's plain-words go-ahead. The guide records the loading-honesty requirements only (`docs/wallet-build-skill/prices-loading.md`, "Loading honesty requirements (2026-12-11, Lane D rules)"): never a false $0.00 for a funded wallet, stamps advance only on fresh data, graceful failure with retry, fallback legs. Nothing in the guide claims the fix is live.
+- **Optional features.** The additional features the owner wants, each marked OPTIONAL with its cost and needs, are in `docs/CREATE-THIS-SPEC.md` §33.3 (approvals screen, scam warnings, seed drills, Buy setup, streaming price feed as plan-only, and the rest). Nothing there is a build order.
+- **Maturity ladder.** The guide's roadmap is now the Stages maturity ladder in `docs/CREATE-THIS-SPEC.md` §33.1 (multi-chain adapted, worst-across-versions). The hard rules are §33.2; the verification methods (traffic audit, lying-provider test, walk-away test) are in `docs/TESTING.md`.

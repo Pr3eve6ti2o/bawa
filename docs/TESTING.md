@@ -4,7 +4,7 @@ Bawa uses layered testing because a wallet implementation can be internally cons
 
 ## Who this document is for
 
-This document is for a reader who needs the testing strategy — what is covered, what is not, and where the gaps are. After reading it you will be able to state the deterministic standards vectors required, what the current automated coverage actually comprises, what independent differential verification checks, what the negative and security tests cover, what TON-specific coverage exists, and what the application integration tests do — and what is still missing.
+This document is for a reader who needs the testing strategy — what is covered, what is not, and where the gaps are. After reading it you will be able to state the deterministic standards vectors required, what the current automated coverage actually comprises, what independent differential verification checks, what the negative and security tests cover, what TON-specific coverage exists, what the application integration tests do, and how the wallet's privacy and sovereignty claims are verified instead of asserted — and what is still missing.
 
 **Scope.** Five layers: deterministic standards vectors, independent differential verification, negative/security tests, TON-specific coverage, and application integration tests. The required coverage is not all implemented — this document says plainly what is missing. The current Trust Wallet Core generator contains public regression fixtures; full published-vector coverage is FAIL (vectors covering TRX and indices 1–2, not only BTC/ETH index 0). The root README used to carry this as a §18 table; the rewritten README no longer has that section, so the FAIL is recorded here instead.
 
@@ -51,7 +51,7 @@ Trust Wallet Core ──────┐
 bip_utils ──────────────┘
 ~~~
 
-The pinned bip-utils==2.12.3 dependency is not imported by runtime wallet-generation code.
+The pinned bip-utils==2.14.1 dependency is not imported by runtime wallet-generation code. (Pin source: `requirements.txt` — corrected 2026-12-11, WalletBeat Lane E; the 2.12.3 figure that stood in this file and in `docs/wallet-build-skill/status.md` and `process.md` was stale.)
 
 Run from the repository root:
 
@@ -140,6 +140,18 @@ reconciliation
 ~~~
 
 Exercise duplicate observations, provider failures, restarts, reorgs and late payments.
+
+## Wallet verification methods (2026-12-11)
+
+In this section you will learn the three runnable methods that turn the wallet's privacy and sovereignty claims into tests instead of assertions — and the self-assessment scale they feed.
+
+Privacy and sovereignty claims ("no address is linked to personal information", "the wallet works through the user's own node alone", "a lying provider cannot invent balances") are not proven by reading the code. Each needs a run. These are the methods; Bawa needs its own small equivalents (scripts + a test runbook), not a dependency on another project's tooling.
+
+- **Traffic audit (mitmproxy).** Run the wallet in a dedicated browser profile (or an emulated Android device) behind a local proxy, capture every request, and annotate what each request carries: address? IP? seed or key material? browsing history? orderflow? The audit proves the address-correlation and privacy-hygiene rules in `docs/SECURITY.md` instead of asserting them. Any request that carries key material is a failure, not a finding to triage.
+- **Lying-provider test.** Point the wallet at a local proxy that forwards to a real upstream but inflates every balance result (for example ×1,000,000) and see whether the wallet displays the fake balance, warns, or refuses. Adapt the lied-about method per chain's balance path (chains that read balances from an indexer API instead of a chain call need the lie adapted to their path). This is the cheap check that stands in for a full light-client integration — the light client itself is OPTIONAL (§33.3), the test is not.
+- **Walk-away test.** Deny everything except the user's chosen RPC endpoint (and only plain chain-API methods), then test account creation (before and after RPC configuration), import, native + token balance lookups, a token send, and the balance update after the send — with only that endpoint reachable. This proves the provider-independence rule in §15.8. Generalise it across chains: "only the user's configured endpoints reachable".
+
+**Self-assessment.** Score each requirement PASS / PARTIAL / FAIL, with the worst-version rule: web and Android must both pass for the item to pass. Say how each claim is verified: self-evident (visible in UI / code), independently audited, or unverified — an unverified claim is not a requirement. The test for adding any new guide requirement is the rule-selection bar: objectively measurable, technology-neutral, immediately feasible, pragmatic, and raising the bar over time.
 
 Entry point: the test taxonomy and the release gates for this revision live in docs/10-operations-and-testing/. The executable suites are the smoke suite at test/smoke.test.js plus the register-links suite at test/register-links.test.js, run together with npm test from tools/hdwallet-gen (429 smoke checks + 28 register-links checks = 457 total, re-run 2026-12-02 on the fix-audit-3 Lane E tree, base `4f9b33d9`), and the differential test at test/differential_test.py. (Corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F31; was "docs/10" and "412 + 28 = 440".) Use npm run check from tools/hdwallet-gen to verify the tools' syntax and the daemon's startup probe, and.github/workflows/ci.yml for the CI steps. The supported Node range is >=22 <23.
 

@@ -34,7 +34,7 @@ const llmsTxt = `# Bawa
 
 - [AGENTS.md](${GH}/AGENTS.md): Repository instructions — read first. Honesty state, routing table, fixed policy, evidence vocabulary, definition of done.
 - [Documentation index](${GH}/docs/index.md): The single entry point for Bawa documentation; Diátaxis map (tutorials, how-to, reference, explanation).
-- [Create-this spec](${GH}/docs/CREATE-THIS-SPEC.md): The canonical guide (§0–§32) — every capability as explicit, ordered, machine-readable instructions, each section traced to repo evidence. §32 covers payment pages (/pay) and the per-phrase API key (bwk_, HKDF-SHA256-derived, one per phrase).
+- [Create-this spec](${GH}/docs/CREATE-THIS-SPEC.md): The canonical guide (§0–§33) — every capability as explicit, ordered, machine-readable instructions, each section traced to repo evidence. §32 covers payment pages (/pay) and the per-phrase API key (bwk_, HKDF-SHA256-derived, one per phrase); §33 covers the maturity ladder, hard rules and optional features.
 - [Documentation system](${GH}/docs/DOCUMENTATION.md): How the docs are organised, written and checked (Diátaxis spine, context engineering, docs-as-code, the checks).
 
 ## Reference

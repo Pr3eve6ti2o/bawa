@@ -134,6 +134,15 @@ The `NOVA_*` collision required a rename to **`BAWA_*` with guarded migration** 
 
 **Unblocks when:** consumers, configuration, documentation and tests use the new namespace, and the migration is implemented and tested. Guard legacy-variable use explicitly, reject conflicting or ambiguous old/new values, and prevent silent reuse of another application's `NOVA_*` settings. Migration diagnostics must not print secret values.
 
+## Update, migration and rollback procedure (2026-12-11)
+
+Recorded 2026-12-11, WalletBeat Lane E. This is the app-level procedure that was previously missing — it closes the "no documented update, migration or rollback procedure exists" gap in `docs/wallet-build-skill/status.md` for the update and rollback parts.
+
+- **Update.** Merge the change to `main` on one short-lived branch, then republish per WALLET-BUILD-SKILL.md Workflow 3: Node 22 first, `npm ci` at root and `apps/web`, build in `apps/web`, load keys from `.bawa-payment-keys` (never print a key value), rsync `dist`, copy `index.html` to `404.html` where the published tree is staged, push HEAD to `gh-pages`, then verify the live root serves the new bundle and the old bundle count is zero. A republish without the verify step is not a completed update.
+- **Rollback.** Republish the previous main build: rebuild from the previous main commit, push to `gh-pages`, and run the same verify step as a republish (live root serves the previous bundle, the broken bundle count is zero). The rollback target is the previous main commit, not a hand-edited live tree — never patch the published tree directly.
+- **Migration.** None documented for local vault / cache data. Vault and cache keys are versioned; a format change needs its own owner decision and its own migration step, recorded here before it ships.
+- **Still open.** Signed-release verification, release checksums and provenance are not recorded in the repository. Recording the commit is the minimum check, not proof of authenticity.
+
 ## What this repo is not
 
 This repo is not a hosted wallet, a custody service or an exchange. It is not production-ready or audited.
