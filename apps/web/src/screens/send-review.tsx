@@ -166,6 +166,24 @@ export function reviewHeroSizeClass(amount: string): string {
   return 'text-base';
 }
 
+/**
+ * R16 (Lane B): the Amount row's size, by the length of its number
+ * part — the same length-based shrink as the hero. The old comment
+ * claimed the number token is at most 20 chars; formatNativeWithSymbol
+ * emits full precision, so a large amount is 26 chars (the hero's own
+ * longest-realistic figure) and a 29-char number is possible. At
+ * text-base a 26-char number is ~258 px before the symbol, so long
+ * numbers step down to text-sm, then text-xs — the full amount is
+ * always shown, never truncated or split mid-number.
+ */
+export function reviewRowAmountSizeClass(amount: string): string {
+  const digits = amount.split(' ')[0] ?? amount;
+  const len = digits.length;
+  if (len <= 20) return 'text-base';
+  if (len <= 26) return 'text-sm';
+  return 'text-xs';
+}
+
 export function SendReview({
   chainName,
   symbol,
@@ -280,9 +298,14 @@ export function SendReview({
             {/* Lane B: no break-words here — an exact figure must never
                 split mid-number (that is how a fee read as nonsense on
                 a phone). It wraps only at spaces; the number token is
-                at most 20 chars at 18 decimals (~192 px) and fits the
-                ~200 px value column at 390 px. */}
-            <dd className="min-w-0 text-right text-base tabular-nums">
+                NOT bounded at 20 chars (formatNativeWithSymbol emits
+                full precision — 26 chars is the longest realistic
+                number), so long numbers step down by
+                reviewRowAmountSizeClass instead of overflowing the
+                ~280 px value column at 390 px (R16). */}
+            <dd
+              className={`min-w-0 text-right tabular-nums ${reviewRowAmountSizeClass(amount)}`}
+            >
               {amount}
             </dd>
           </div>

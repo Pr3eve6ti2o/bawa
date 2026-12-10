@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
-import { SendReview, reviewHeroSizeClass, type SendReviewProps } from './send-review';
+import { SendReview, reviewHeroSizeClass, reviewRowAmountSizeClass, type SendReviewProps } from './send-review';
 
 const RECIPIENT = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
 
@@ -210,6 +210,14 @@ describe('SendReview amount/fee display (Lane B, Send-flow fix)', () => {
     expect(reviewHeroSizeClass('0.000000000123456789012345 ETH')).toBe(
       'text-base',
     );
+  });
+
+  it('reviewRowAmountSizeClass steps down for long numbers (R16)', () => {
+    expect(reviewRowAmountSizeClass('0.001 ETH')).toBe('text-base');
+    expect(reviewRowAmountSizeClass('12345678901234567890 ETH')).toBe('text-base');
+    expect(reviewRowAmountSizeClass('123456789012345678901 ETH')).toBe('text-sm');
+    expect(reviewRowAmountSizeClass('12345678901234567890123456 ETH')).toBe('text-sm');
+    expect(reviewRowAmountSizeClass('12345678901234567890123456789 ETH')).toBe('text-xs');
   });
 
   it('shows the fee as one clean number with exactly one unit', () => {
