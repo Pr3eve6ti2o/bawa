@@ -18,9 +18,15 @@ their funds are gone.
 The version under review was 4.9.3. Two facts shaped the decision. First,
 the WASM binary shipped with 4.9.3 had already been verified hands-on: the
 file is 10,422,325 bytes, and its SHA-256 hash is
-`13a18a38…77217` (full hash recorded in the review notes), matching the
-published release. The npm tarball's sha512 is recorded alongside it, so a
-later install can be checked against the same values. Second, a known
+`13a18a380202879c6877bccd38621e1af58f65b923dbe4d438dbffdd32c77217`, matching the
+published release. The npm tarball's sha512 is
+`sha512-u3qRg55bmjWATkNaUWfL08WAYZBEHRwlugLUXTWtzaLBWk6ztPn/1rqmtb/NeTI+LcKoS5RO5r4Xej2J0uyUbA==`,
+so a later install can be checked against the same values. (Both values are
+also pinned in code: the WASM hash in
+`apps/web/scripts/wasm-integrity.mjs` and the tarball integrity in
+`scripts/check-lockfiles.mjs`; the pin gate
+`scripts/check-pinned-dependencies.js` requires this ADR to record them
+literally.) Second, a known
 vulnerability, CVE-2023-31290, had been reported against Wallet Core. The
 review checked whether 4.9.3 was affected and found it was not: the
 vulnerable code path is absent from this version.
