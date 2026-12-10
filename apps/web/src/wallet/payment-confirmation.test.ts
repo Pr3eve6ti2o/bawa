@@ -181,7 +181,7 @@ describe('EVM chain view (ETH rule: finalised + 12)', () => {
     });
     expect(view.status).toBe('reverted');
     const verdict = assessPaymentTx('eth', tx(), view);
-    expect(verdict.state).toBe('included');
+    expect(verdict.state).toBe('reverted');
     expect(verdict.settlementEligible).toBe(false);
   });
 
@@ -357,7 +357,7 @@ describe('TRX chain view (solidified)', () => {
     });
     expect(view.status).toBe('reverted');
     const verdict = assessPaymentTx('trx', tx({ hash: TRX_HASH }), view);
-    expect(verdict.state).toBe('included');
+    expect(verdict.state).toBe('reverted');
     expect(verdict.settlementEligible).toBe(false);
   });
 

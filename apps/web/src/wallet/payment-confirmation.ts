@@ -87,6 +87,7 @@ export interface PaymentPolicyVerdict {
     | 'included'
     | 'seen'
     | 'reorged'
+    | 'reverted'
     | 'unknown'
     | 'unavailable';
   /** True only when the pinned policy says the transfer is settled. */
@@ -617,8 +618,14 @@ export function assessPaymentTx(
     return UNAVAILABLE(view.reason);
   }
   if (view.status === 'reverted') {
+    // R10 (Lane B): a reverted receipt moved no funds and can never
+    // confirm — it is its own verdict state, not 'included'. Calling
+    // it included let derivePaymentStatus count the amount as
+    // received (settling with the full amount shown) for a payment
+    // that never arrived; derivePaymentStatus now excludes reverted
+    // transfers from the received total.
     return {
-      state: 'included',
+      state: 'reverted',
       settlementEligible: false,
       confirmations: null,
       reason: view.reason,

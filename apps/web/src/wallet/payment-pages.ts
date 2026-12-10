@@ -535,6 +535,14 @@ export function derivePaymentStatus(
   if (expected === null) throw new Error('Invalid payment amount.');
   const counted = incoming
     .filter((tx) => tx.status !== 'failed' && /^\d+$/.test(tx.amountBaseUnits))
+    .filter((tx) => {
+      // R10 (Lane B): a reverted transfer moved no funds — it is not
+      // counted as received, the same way a failed transfer is not.
+      // The hash guard keeps hash-less rows (Aptos has no chain view,
+      // so no verdict) out of the verdict lookup.
+      if (tx.hash === '') return true;
+      return verdicts?.get(tx.hash)?.state !== 'reverted';
+    })
     .slice()
     .sort((a, b) => {
       if (a.timestamp === null && b.timestamp === null) return 0;

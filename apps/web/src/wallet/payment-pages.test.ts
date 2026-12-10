@@ -317,6 +317,32 @@ describe('payment status machine', () => {
     expect(result.receivedBaseUnits).toBe('0');
   });
 
+  it('does not count a reverted transfer as received (R10)', () => {
+    // A reverted receipt moved no funds — the page shows the payment
+    // as not received at all, not as settling with the full amount.
+    const reverted = new Map([
+      [
+        '0xabc',
+        {
+          state: 'reverted' as const,
+          settlementEligible: false,
+          confirmations: null,
+          reason: 'Transaction failed on-chain.',
+        },
+      ],
+    ]);
+    const result = derivePaymentStatus(
+      btcParams(),
+      [tx({ amountBaseUnits: '5000000000' })],
+      NOW,
+      reverted,
+    );
+    expect(result.status).toBe('pending');
+    expect(result.receivedBaseUnits).toBe('0');
+    expect(result.remainingBaseUnits).toBe('5000000000');
+    expect(result.completingTx).toBeNull();
+  });
+
   it('is partial underpaid, with the remaining amount', () => {
     const result = derivePaymentStatus(
       btcParams(),
