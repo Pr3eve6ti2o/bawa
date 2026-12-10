@@ -432,7 +432,7 @@ Treat a recovery wallet whose stated capabilities appear to match the checklist 
 
 ### Verification status
 
-Treat this guide as vector-verified and refusal-verified for creation and restore: the integrated browser flow was run on 2026-11-08 (V2) in a real headless browser, 14 PASS / 0 FAIL / 3 INFO across 17 steps, covering the fixture gate, 24-word creation, all four chains showing addresses, and a vault round trip through reload, with 0 console errors. Live spend was not exercised (no testnet funds were available).
+Treat this guide as vector-verified and refusal-verified for creation and restore: the integrated browser flow was run on 2026-11-08 (V2) in a real headless browser, 14 PASS / 0 FAIL / 3 INFO across 17 steps, covering the fixture gate, 24-word creation, all four chains showing addresses, and a vault round trip through reload, with 0 console errors on that narrow creation/restore load. Live spend was not exercised (no testnet funds were available).
 
 > **Recorded run — V2, 2026-11-08**
 >
@@ -965,7 +965,7 @@ If you suspect compromise of a vault file, phrase or signing key:
 
 No incident has been recorded for this guide. Keep this procedure available so you do not invent one under pressure.
 
-A vulnerability disclosure procedure is documented in `SECURITY.md:143` (`docs/SECURITY.md`, GitHub private vulnerability reporting for this repository; no private email contact is published). (Lane C correction 2026-12-01, the "no procedure" claim is superseded.)
+A vulnerability disclosure procedure is documented in `docs/SECURITY.md:143` (`docs/SECURITY.md`, GitHub private vulnerability reporting for this repository; no private email contact is published). (Lane C correction 2026-12-01, the "no procedure" claim is superseded.)
 
 ### Ship and check the Content Security Policy
 
@@ -1031,7 +1031,7 @@ Consult repo docs 08, 13, 14, 15, 16 and `SECURITY.md` at `e3b65fb832db287fdc8d5
 
 ### Open items
 
-- Vulnerability disclosure procedure now exists (`SECURITY.md:143`, GitHub private vulnerability reporting). `OI-065` closed by this correction (Lane C, 2026-12-01). See Doc 3, Consolidated open-items register, `OI-065`.
+- Vulnerability disclosure procedure now exists (`docs/SECURITY.md:143`, GitHub private vulnerability reporting). `OI-065` closed by this correction (Lane C, 2026-12-01). See Doc 3, Consolidated open-items register, `OI-065`.
 - No external security review has been scoped or run. See Doc 3, Consolidated open-items register, `OI-055`.
 - No recovery rehearsal has been executed. See Doc 3, Consolidated open-items register, `OI-056`.
 - CSP: verify only against the served build (Section J); do not treat a policy example as a deployed-build result. See Doc 3, Consolidated open-items register, `OI-057`.
