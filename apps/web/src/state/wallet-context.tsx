@@ -20,6 +20,14 @@ import { reconcilePendingBroadcastsNow } from './pending-broadcast-reconcile';
 import type { AdapterBalance, AdapterResult, AdapterTx, ChainAdapter } from '../wallet/adapters/types';
 import { messageOf } from '../wallet/adapters/types';
 import {
+  ANKR_KEY_REJECTED_REASON,
+  ANKR_NOT_CONFIGURED_REASON,
+} from '../wallet/adapters/ankr';
+import {
+  NODEREAL_KEY_REJECTED_REASON,
+  NODEREAL_NOT_CONFIGURED_REASON,
+} from '../wallet/adapters/nodereal';
+import {
   DEFAULT_ENABLED_CHAINS,
   DEFAULT_TOKENS,
   addCustomTokenToList,
@@ -700,6 +708,23 @@ export function humanReasonMessage(
   }
   if (normalized === 'no history adapter is available for this chain.') {
     return 'No history adapter is available for this chain.';
+  }
+  // Payer-history key reasons (Lane D F1): the Ankr/NodeReal
+  // not-configured and key-rejected sentences are the app's own
+  // words — pass them through verbatim instead of the generic
+  // fallback, so the payer page names the real failure (a missing
+  // or rejected history key) rather than "Please try again later."
+  if (normalized === ANKR_NOT_CONFIGURED_REASON.toLowerCase()) {
+    return ANKR_NOT_CONFIGURED_REASON;
+  }
+  if (normalized === NODEREAL_NOT_CONFIGURED_REASON.toLowerCase()) {
+    return NODEREAL_NOT_CONFIGURED_REASON;
+  }
+  if (normalized === ANKR_KEY_REJECTED_REASON.toLowerCase()) {
+    return ANKR_KEY_REJECTED_REASON;
+  }
+  if (normalized === NODEREAL_KEY_REJECTED_REASON.toLowerCase()) {
+    return NODEREAL_KEY_REJECTED_REASON;
   }
   // Short human label for an indexer outage — the track screen's
   // activity tests use it for the non-transient failure path.

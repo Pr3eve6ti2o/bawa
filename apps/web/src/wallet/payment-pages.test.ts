@@ -984,6 +984,24 @@ describe('formatConfirmations (S6-04)', () => {
 describe('isPaymentWatchUnavailable (S6-04)', () => {
   it('matches only the no-adapter failure', () => {
     expect(isPaymentWatchUnavailable('No history adapter is available for this chain.')).toBe(true);
+    // Lane D F1: a missing or rejected history key is a configuration
+    // failure on the merchant's side, so it points at the merchant too.
+    expect(
+      isPaymentWatchUnavailable(
+        'Ankr history is not set up yet — set VITE_ANKR_API_KEY (a free Ankr Advanced API key) to enable Base payment history.',
+      ),
+    ).toBe(true);
+    expect(
+      isPaymentWatchUnavailable(
+        'NodeReal history is not set up yet — set VITE_NODEREAL_API_KEY (a free NodeReal MegaNode key) to enable BSC payment history.',
+      ),
+    ).toBe(true);
+    expect(
+      isPaymentWatchUnavailable('Ankr API key rejected — check the configured VITE_ANKR_API_KEY.'),
+    ).toBe(true);
+    expect(
+      isPaymentWatchUnavailable('NodeReal API key rejected — check the configured VITE_NODEREAL_API_KEY.'),
+    ).toBe(true);
     expect(isPaymentWatchUnavailable('HTTP 429')).toBe(false);
     expect(isPaymentWatchUnavailable('')).toBe(false);
   });

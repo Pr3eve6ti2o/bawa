@@ -712,10 +712,17 @@ export function formatPaymentCountdown(ms: number): string {
  * S6-04: true when the watch failed because the chain has no
  * history adapter at all — the page can never check that network,
  * so the error must say so (and point at the merchant) instead of
- * blaming the payer's connection.
+ * blaming the payer's connection. Lane D F1: a missing or rejected
+ * history key (Ankr/NodeReal) is the same kind of failure — a
+ * configuration problem on the merchant's side, not the payer's
+ * connection — so it points at the merchant too.
  */
 export function isPaymentWatchUnavailable(reason: string): boolean {
-  return reason.includes('No history adapter is available');
+  return (
+    reason.includes('No history adapter is available') ||
+    reason.includes('history is not set up yet') ||
+    reason.includes('API key rejected')
+  );
 }
 
 // 1B-F36: explorer address URL for the three balance-watch chains

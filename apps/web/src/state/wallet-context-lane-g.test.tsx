@@ -174,6 +174,40 @@ describe('wallet context — reason messages (Lane G)', () => {
     expect(humanReasonMessage('no-adapter', 'balance')).not.toContain('no-adapter');
   });
 
+  // Lane D F1: the payer-history key reasons are the app's own words —
+  // they pass through verbatim instead of the generic fallback, so the
+  // payer page names the real failure (missing/rejected Ankr/NodeReal key).
+  it('passes the payer-history key reasons through verbatim', () => {
+    expect(
+      humanReasonMessage(
+        'Ankr history is not set up yet — set VITE_ANKR_API_KEY (a free Ankr Advanced API key) to enable Base payment history.',
+        'history',
+      ),
+    ).toBe(
+      'Ankr history is not set up yet — set VITE_ANKR_API_KEY (a free Ankr Advanced API key) to enable Base payment history.',
+    );
+    expect(
+      humanReasonMessage(
+        'NodeReal history is not set up yet — set VITE_NODEREAL_API_KEY (a free NodeReal MegaNode key) to enable BSC payment history.',
+        'history',
+      ),
+    ).toBe(
+      'NodeReal history is not set up yet — set VITE_NODEREAL_API_KEY (a free NodeReal MegaNode key) to enable BSC payment history.',
+    );
+    expect(
+      humanReasonMessage(
+        'Ankr API key rejected — check the configured VITE_ANKR_API_KEY.',
+        'history',
+      ),
+    ).toBe('Ankr API key rejected — check the configured VITE_ANKR_API_KEY.');
+    expect(
+      humanReasonMessage(
+        'NodeReal API key rejected — check the configured VITE_NODEREAL_API_KEY.',
+        'history',
+      ),
+    ).toBe('NodeReal API key rejected — check the configured VITE_NODEREAL_API_KEY.');
+  });
+
   // L-43: the old "any reason with a space is shown as-is" branch let
   // raw provider wording reach the screen. Spaced provider text now
   // falls back to the generic sentence, like any unknown code; only
