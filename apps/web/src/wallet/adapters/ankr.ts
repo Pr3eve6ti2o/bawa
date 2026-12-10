@@ -327,8 +327,9 @@ export interface AnkrTokenTransfersParseOptions {
  * base units is ambiguous from the docs alone. This module prefers
  * `valueRawInteger` when it is a non-empty digit string, else
  * `value` when it is a digit string, else the page is malformed.
- * Live verification against a known funded address must settle
- * this before the capability flip.
+ * Settled by live verification 2026-12-04 (see the module header):
+ * `valueRawInteger` is the base-units digit string, and the
+ * capability has already flipped.
  */
 export function parseTokenTransfers(
   body: unknown,

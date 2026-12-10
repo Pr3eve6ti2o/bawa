@@ -996,6 +996,21 @@ describe('NetworkSelectionScreen — Lane F, FIX-ALL', () => {
     }
   });
 
+  it('marks Base and BSC history as needing an API key (R21)', async () => {
+    setWallet([...SUPPORTED_CHAINS]);
+    const mounted = await mountScreen();
+    try {
+      await selectRpcChain(mounted, 'Base');
+      const base = rpcRow(mounted, 'Base');
+      expect(base.textContent).toContain('needs an Ankr API key');
+      await selectRpcChain(mounted, 'BNB Smart Chain');
+      const bsc = rpcRow(mounted, 'BNB Smart Chain');
+      expect(bsc.textContent).toContain('needs a NodeReal API key');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('Prices card shows the fallback chain in order and the live line', async () => {
     setWallet([...SUPPORTED_CHAINS]);
     const mounted = await mountScreen();

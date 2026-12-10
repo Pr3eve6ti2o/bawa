@@ -344,6 +344,17 @@ function historySourceFor(chain: ChainId): string | null {
 }
 
 /**
+ * R21 (Lane B): Base (Ankr) and BSC (NodeReal) history need a
+ * build-time API key — without it the adapter reports unavailable
+ * and history refresh fails honestly. The Networks row names the
+ * key so these two are not presented as ordinary keyless sources.
+ */
+const HISTORY_KEY_GATED: Partial<Record<ChainId, string>> = {
+  base: 'an Ankr',
+  bsc: 'a NodeReal',
+};
+
+/**
  * RPC endpoints (UI/UX fixes, item 19; extended Lane F, FIX-ALL,
  * 2026-11-24): automatic failover plus a manual manager. Every
  * balance read tries the chain's endpoints in order, so a dead
@@ -788,6 +799,9 @@ function RpcEndpointManager() {
                   {historySource === null
                     ? 'History: no working source — history unavailable for this chain.'
                     : `History: ${historySource}` +
+                      (HISTORY_KEY_GATED[chain] !== undefined
+                        ? ` · needs ${HISTORY_KEY_GATED[chain]} API key`
+                        : '') +
                       (historyState?.status === 'error'
                         ? ' · failed to load'
                         : historyState?.status === 'loaded' ||

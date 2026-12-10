@@ -200,7 +200,10 @@ interface GasZipQuoteLine {
   chainId: number;
   /** Delivered amount, in the destination chain's smallest units. */
   expectedBaseUnits: string;
-  /** Delivered amount, native units as gas.zip reports it. */
+  /** Delivered amount, in the destination chain's smallest units
+   * (base units — the API's `expectedNative` value is parsed through
+   * asBaseUnits, so the stored value is base units, not the native
+   * decimal the field name suggests). */
   expectedNative: string;
   /** Destination gas, in wei (0 for non-EVM destinations). */
   gasWei: string | null;
