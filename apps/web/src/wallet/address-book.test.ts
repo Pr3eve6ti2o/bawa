@@ -86,7 +86,7 @@ describe('readAddressBook format validation (1A-F06)', () => {
     expect(readAddressBook(store)).toHaveLength(1);
   });
 
-  it('validates the six chains detectAddressFormat has no pattern for', () => {
+  it('validates the nine chains detectAddressFormat has no pattern for (R9)', () => {
     const store = storeWith([
       {
         id: '1',
@@ -132,8 +132,44 @@ describe('readAddressBook format validation (1A-F06)', () => {
         chain: 'aptos',
       },
       { id: '8', label: 'NEAR', address: 'alice.near', chain: 'near' },
+      {
+        id: '9',
+        label: 'SUI',
+        address: `0x${'cd'.repeat(32)}`,
+        chain: 'sui',
+      },
+      {
+        id: '10',
+        label: 'SUI bad (EVM shape is not a Sui address)',
+        address: `0x${'cd'.repeat(20)}`,
+        chain: 'sui',
+      },
+      {
+        id: '11',
+        label: 'PROVENANCE',
+        address: 'pb1k3u8zz47dha90uhws7e5jz72unp6jxauz35xgr',
+        chain: 'provenance',
+      },
+      {
+        id: '12',
+        label: 'PROVENANCE bad',
+        address: 'pb1garbage',
+        chain: 'provenance',
+      },
+      {
+        id: '13',
+        label: 'HYPERLIQUID',
+        address: `0x${'ab'.repeat(20)}`,
+        chain: 'hyperliquid',
+      },
+      {
+        id: '14',
+        label: 'HYPERLIQUID bad (64 hex is not an L1 address)',
+        address: `0x${'ab'.repeat(32)}`,
+        chain: 'hyperliquid',
+      },
     ]);
     const kept = readAddressBook(store).map((entry) => entry.id);
-    expect(kept).toEqual(['1', '3', '4', '6', '7', '8']);
+    expect(kept).toEqual(['1', '3', '4', '6', '7', '8', '9', '11', '13']);
   });
 });

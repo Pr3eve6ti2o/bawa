@@ -18,6 +18,7 @@
 
 import type { ChainId } from '../engine/boundary';
 import { isValidKaspaAddress } from '../engine/kaspa-address';
+import { isValidProvenanceAddress } from '../engine/provenance-address';
 import { isValidStarknetAddress } from '../engine/starknet-derive';
 import { isEvmChain } from '../engine/watch-only-families';
 import { detectAddressFormat } from './address-detection';
@@ -79,17 +80,17 @@ function isEntry(value: unknown): value is AddressBookEntry {
 
 /**
  * Sync format check for one (chain, address) pair. `detectAddressFormat`
- * covers the 59 0x chains plus the 22 patterned non-EVM chains; the six
- * chains it has no pattern for get a dedicated validator or a minimal
- * shape below. Anything that positively matches another chain's form —
- * or no known form for a covered chain — is not that chain's address.
+ * covers the 64 0x chains plus the 22 patterned non-EVM chains; the nine
+ * chains it has no pattern for get a dedicated validator below. Anything
+ * that positively matches another chain's form — or no known form for a
+ * covered chain — is not that chain's address.
  */
 function isAddressFormatValidForChain(
   chain: ChainId,
   address: string,
 ): boolean {
   if (address.length === 0 || /\s/.test(address)) return false;
-  // Chains detectAddressFormat has no pattern for (87 - 59 - 22 = 6).
+  // Chains detectAddressFormat has no pattern for (95 - 64 - 22 = 9).
   if (chain === 'kaspa') return isValidKaspaAddress(address);
   if (chain === 'starknet') return isValidStarknetAddress(address);
   if (chain === 'cardano') {
@@ -107,6 +108,20 @@ function isAddressFormatValidForChain(
       /^[a-z0-9_.-]{2,64}$/.test(address) ||
       /^[0-9a-fA-F]{64}$/.test(address)
     );
+  }
+  if (chain === 'sui') {
+    // A Sui address is 0x + 64 hex — the same shape
+    // detectAddressFormat reads as a private key, so the chain
+    // context must decide here: in the address book the chain is
+    // known, so the shape is an address, not a secret. (Lane B R9.)
+    return /^0x[0-9a-fA-F]{64}$/.test(address);
+  }
+  if (chain === 'provenance') return isValidProvenanceAddress(address);
+  if (chain === 'hyperliquid') {
+    // Hyperliquid L1 addresses are plain 0x + 40 hex (EVM form on the
+    // L1); the chain is not an EVM-tx chain, so the generic evm branch
+    // below would drop it. (Lane B R9.)
+    return /^0x[0-9a-fA-F]{40}$/.test(address);
   }
   const format = detectAddressFormat(address);
   if (format === null) return false;
