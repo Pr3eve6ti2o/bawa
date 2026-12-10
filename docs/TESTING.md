@@ -51,7 +51,7 @@ Trust Wallet Core ──────┐
 bip_utils ──────────────┘
 ~~~
 
-The pinned bip-utils==2.14.1 dependency is not imported by runtime wallet-generation code. (Pin source: `requirements.txt` — corrected 2026-12-11, WalletBeat Lane E; the 2.12.3 figure that stood in this file and in `docs/wallet-build-skill/status.md` and `process.md` was stale.)
+The pinned bip-utils==2.14.1 dependency is not imported by runtime wallet-generation code. (Pin source: `requirements.txt` — corrected 2026-12-11; the 2.12.3 figure that stood in this file and in `docs/wallet-build-skill/status.md` and `process.md` was stale.)
 
 Run from the repository root:
 

@@ -136,7 +136,7 @@ The `NOVA_*` collision required a rename to **`BAWA_*` with guarded migration** 
 
 ## Update, migration and rollback procedure (2026-12-11)
 
-Recorded 2026-12-11, WalletBeat Lane E. This is the app-level procedure that was previously missing — it closes the "no documented update, migration or rollback procedure exists" gap in `docs/wallet-build-skill/status.md` for the update and rollback parts.
+Recorded 2026-12-11. This is the app-level procedure that was previously missing — it closes the "no documented update, migration or rollback procedure exists" gap in `docs/wallet-build-skill/status.md` for the update and rollback parts.
 
 - **Update.** Merge the change to `main` on one short-lived branch, then republish per WALLET-BUILD-SKILL.md Workflow 3: Node 22 first, `npm ci` at root and `apps/web`, build in `apps/web`, load keys from `.bawa-payment-keys` (never print a key value), rsync `dist`, copy `index.html` to `404.html` where the published tree is staged, push HEAD to `gh-pages`, then verify the live root serves the new bundle and the old bundle count is zero. A republish without the verify step is not a completed update.
 - **Rollback.** Republish the previous main build: rebuild from the previous main commit, push to `gh-pages`, and run the same verify step as a republish (live root serves the previous bundle, the broken bundle count is zero). The rollback target is the previous main commit, not a hand-edited live tree — never patch the published tree directly.

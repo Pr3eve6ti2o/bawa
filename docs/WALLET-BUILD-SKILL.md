@@ -34,7 +34,7 @@ Do not use this skill for other projects. Do not use it to re-decide anything th
 - The screen and the viewport under test (390, 412, 1280).
 - The wallet state under test (watch-only, with wallet, locked, unlocked, loading, empty, error).
 - The base commit on main the work starts from.
-- A fresh detached worktree on hard-stone for the work. If the owner order is missing, ask for it before building. If the viewport is missing, test all three. If the wallet state is missing, test every state. (Corrected 2026-12-11, WalletBeat Lane E: mild-elm is stopped, out of credits on the Minute June account; hard-stone is the Bawa VM by owner order 2026-12-09, reached by `boxd machine exec hard-stone --region fra`, Node 22 at `/home/boxd/node22`.)
+- A fresh detached worktree on hard-stone for the work. If the owner order is missing, ask for it before building. If the viewport is missing, test all three. If the wallet state is missing, test every state. (Corrected 2026-12-11: mild-elm is stopped, out of credits on the Minute June account; hard-stone is the Bawa VM by owner order 2026-12-09, reached by `boxd machine exec hard-stone --region fra`, Node 22 at `/home/boxd/node22`.)
 
 ## Workflow 1: Build or change a wallet screen
 
@@ -93,7 +93,7 @@ git push origin HEAD:gh-pages
 # verify: live root serves the new bundle, old bundle count is zero
 ```
 
-(Corrected 2026-12-11, WalletBeat Lane E: the sequence is now written out step by step; the rsync target is still the one literal nobody may invent.)
+(Corrected 2026-12-11: the sequence is now written out step by step; the rsync target is still the one literal nobody may invent.)
 
 ## Decision frameworks
 

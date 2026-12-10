@@ -4728,7 +4728,7 @@ Next: docs/HOW-IT-WORKS.md describes the running system these decisions produced
 
 Next: docs/HOW-IT-WORKS.md describes the running system these decisions produced, and docs/CREATE-THIS-SPEC.md records the build steps that implement them.
 
-## WalletBeat guide integration (2026-12-11, Lane E — hands-on, 0 Sol calls)
+## Guide integration (2026-12-11, hands-on, 0 Sol calls)
 
 No section number is claimed here; the coordinator assigns numbers at merge.
 
