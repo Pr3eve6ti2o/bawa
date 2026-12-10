@@ -195,8 +195,8 @@ function RecoveryPhrasePanel({
           <CardTitle>Recovery phrase</CardTitle>
           <CardDescription>
             {isPassphraseUsed()
-              ? "Your 24 words plus your BIP-39 passphrase are the backup."
-              : "Your 24 words are the only backup."}
+              ? "Your recovery words plus your BIP-39 passphrase are the backup."
+              : "Your recovery words are the only backup."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -211,7 +211,7 @@ function RecoveryPhrasePanel({
                 ? "Confirm your vault password."
                 : "Confirm you want to show the words — no password protects them."}
             </li>
-            <li>Write down the 24 words, in order, on paper.</li>
+            <li>Write down the words, in order, on paper.</li>
             <li>
               Test recovery before you need it: restore the words in a
               fresh browser profile, from{' '}
@@ -226,7 +226,7 @@ function RecoveryPhrasePanel({
           </ol>
           {isPassphraseUsed() && (
             <p className="text-base leading-6">
-              This wallet also uses a BIP-39 passphrase. These 24 words
+              This wallet also uses a BIP-39 passphrase. These words
               alone are not the whole backup — restoring from the words
               without the exact passphrase gives a different wallet.
               Keep the passphrase with the words, on paper, and never
@@ -316,11 +316,11 @@ function RecoveryPhrasePanel({
           {/* T43 (d): the backup screen states what an xpub alone
               cannot do. An extended public key restores watch-only
               monitoring, never spending access — spending is restored
-              from the 24 words. */}
+              from the recovery words. */}
           <p className="text-base text-ink">
             An extended public key alone cannot recover spending access.
             It only restores watch-only monitoring. Spending access is
-            restored from the 24 words.
+            restored from the recovery words.
           </p>
         </section>
 
@@ -443,8 +443,8 @@ function RecoveryPhrasePanel({
             <div className="flex flex-wrap gap-3">
               <CopyButton
                 value={words.join(' ')}
-                label="Copy all 24 words"
-                copyLabel="Copy all 24 words"
+                label={`Copy all ${words.length} words`}
+                copyLabel={`Copy all ${words.length} words`}
                 flat
                 sensitive
               />
@@ -453,9 +453,9 @@ function RecoveryPhrasePanel({
               </Button>
             </div>
             {/* DA-124: the warning belongs to the copy action itself —
-                the clipboard holds all 24 words until it clears. */}
+                the clipboard holds all the words until it clears. */}
             <p className="text-sm text-muted-foreground">
-              Copying puts all 24 words on the clipboard and clears it
+              Copying puts all {words.length} words on the clipboard and clears it
               after 60 seconds. Only paste them somewhere safe.
             </p>
           </div>
@@ -468,7 +468,7 @@ function RecoveryPhrasePanel({
 /**
  * Backup shares (N-of-M) for the vault key.
  *
- * The shares split the vault's raw key, never the 24 words. Creating a
+ * The shares split the vault's raw key, never the recovery words. Creating a
  * set needs the vault unlocked; checking a set only needs the stored
  * envelope, so it works while the vault is locked too — the pasted
  * shares are proven by trial-decrypting the real vault, which is the
