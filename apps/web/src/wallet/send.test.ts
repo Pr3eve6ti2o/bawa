@@ -3501,6 +3501,43 @@ describe('signEvmCalldataOffline (swap-execution lane)', () => {
     });
   });
 
+  it('verifies a Ronin contract call against the raw ronin: sender (R2)', async () => {
+    // R2 (Lane B): the production callers (swap.tsx refuel deposit,
+    // ERC-20 approval, swap execution) pass the derived `from` RAW
+    // (ronin:0x…), while viem recovers a plain 0x sender — without
+    // DA-012 normalisation every Ronin contract call failed
+    // post-sign verification.
+    const mnemonic = await createWallet();
+    const addresses = await deriveAddresses(mnemonic, '');
+    const signed = await signEvmCalldataOffline(
+      'ronin',
+      mnemonic,
+      '',
+      ROUTER,
+      '0',
+      DATA,
+      '0',
+      '215013',
+      '100579361',
+      { recipient: RECIPIENT },
+    );
+    expect(signed.ok).toBe(true);
+    if (!signed.ok) return;
+    expect(signed.from).toBe(addresses.ronin);
+    expect(signed.from.startsWith('ronin:')).toBe(true);
+    expect(parseTransaction(signed.signedTxHex).chainId).toBe(2020);
+    const verified = await verifyEvmCallSignedTx(signed.signedTxHex, {
+      from: signed.from,
+      to: ROUTER,
+      valueBaseUnits: '0',
+      data: DATA,
+      nonce: '0',
+      chainId: 2020,
+      gasLimitBaseUnits: '215013',
+    });
+    expect(verified).toEqual({ ok: true });
+  });
+
   it('signs a zero-value token swap on Base (chain id 8453)', async () => {
     const mnemonic = await createWallet();
     const signed = await signEvmCalldataOffline(

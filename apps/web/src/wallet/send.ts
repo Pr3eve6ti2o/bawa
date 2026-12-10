@@ -3781,7 +3781,15 @@ export async function verifyEvmCallSignedTx(
 ): Promise<{ ok: true } | { ok: false; reason: string }> {
   try {
     const parsed = parseTransaction(signedTxHex);
-    if (parsed.to?.toLowerCase() !== intent.to.toLowerCase()) {
+    // DA-012: normalise the intent addresses — a Ronin address carries
+    // the wallet's own `ronin:` prefix while viem recovers a plain 0x
+    // sender, so an unnormalised comparison would refuse every Ronin
+    // contract call (fail-closed, but wrongly). Mirrors
+    // verifyEthSignedTx / verifyEvmTokenSignedTx.
+    if (
+      parsed.to?.toLowerCase() !==
+      normalizeEvmAddress(intent.to).toLowerCase()
+    ) {
       return {
         ok: false,
         reason: 'Signed contract-call destination does not match the signing intent.',
@@ -3851,7 +3859,7 @@ export async function verifyEvmCallSignedTx(
         reason: 'Signed contract-call failed post-sign verification.',
       };
     }
-    if (recovered.toLowerCase() !== intent.from.toLowerCase()) {
+    if (recovered.toLowerCase() !== normalizeEvmAddress(intent.from).toLowerCase()) {
       return {
         ok: false,
         reason: 'Signed contract-call sender does not match the signing intent.',
