@@ -11,7 +11,7 @@ import { Badge } from '../ui/components/badge';
 import { Link, useSearchParams } from 'react-router';
 import { chainConfig, SUPPORTED_CHAINS } from '../wallet/chains';
 import { CHAIN_DECIMALS, formatListAmountWithSymbol, formatNativeWithSymbol } from '../wallet/chain-amount-format';
-import { formatDate, formatDateTime } from './tx-row';
+import { formatDate, formatDateTime, txRowKey } from './tx-row';
 import {
   hashShape,
   lookupTransaction,
@@ -744,7 +744,7 @@ export function TrackTransactionScreen() {
           <>
             <ul className='space-y-2'>
               {activity.result.data.slice(0, 10).map((tx) => (
-                <li key={tx.hash}>
+                <li key={txRowKey(tx)}>
                   <Link
                     to={`/transactions/${encodeURIComponent(tx.hash)}`}
                     className='flex flex-wrap items-center justify-between gap-2 rounded-flat-sm border p-3 text-base hover:bg-panel-hover'

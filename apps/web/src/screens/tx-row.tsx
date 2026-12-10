@@ -67,6 +67,19 @@ function statusWord(tx: AdapterTx): string {
  * transaction at today's price would invent its value (recorded in
  * LANE2-AUDIT.md as a deviation from DESIGN-SYSTEM §6).
  */
+
+/**
+ * R17 (Lane B): the React key for a history row. Hashed rows key by
+ * hash; hash-less rows (Aptos: the adapter returns no hash) key by
+ * hash + timestamp + amount, so multiple Aptos transfers do not
+ * collide on the empty string — React would log duplicate-key
+ * warnings and could reuse the wrong row's state on updates. (The
+ * same composite as the R5 merge key.)
+ */
+export function txRowKey(tx: AdapterTx): string {
+  return `${tx.hash}:${tx.timestamp ?? ''}:${tx.amountBaseUnits}`;
+}
+
 export function TxRow({
   tx,
   chain,

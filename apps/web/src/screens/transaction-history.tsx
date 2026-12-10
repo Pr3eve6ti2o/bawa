@@ -11,7 +11,7 @@ import type { AdapterTx } from '../wallet/adapters/types';
 import type { TrackerActivityResult } from '../wallet/tracker';
 import { Button } from '../ui/components/button';
 import { ChainSearchSelect } from './chain-search-select';
-import { TxRow } from './tx-row';
+import { TxRow, txRowKey } from './tx-row';
 import { Skeleton } from '../ui/components/skeleton';
 
 // Watch-only display programme: the live interval for the watched
@@ -824,7 +824,7 @@ export function TransactionHistoryScreen() {
           ) : (
             <ul className="space-y-3">
               {rows.map((tx) => (
-                <TxRow key={`${tx.chain}:${tx.hash}`} tx={tx} chain={tx.chain} showChainSymbol />
+                <TxRow key={`${tx.chain}:${txRowKey(tx)}`} tx={tx} chain={tx.chain} showChainSymbol />
               ))}
             </ul>
           )}

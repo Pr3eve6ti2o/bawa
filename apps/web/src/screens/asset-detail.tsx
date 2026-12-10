@@ -19,7 +19,7 @@ import { shortenAddress } from '../wallet/address-detection';
 import { CHAIN_DECIMALS, formatListAmountWithSymbol, formatNativeWithSymbol } from '../wallet/chain-amount-format';
 import { COMPARE_CHAINS } from '../wallet/swap-providers';
 import { AddressIdenticon } from '../ui/components/address-identicon';
-import { TxRow } from './tx-row';
+import { TxRow, txRowKey } from './tx-row';
 import {
   PRICE_IDS,
   fetchCoinMarketStats,
@@ -1581,7 +1581,7 @@ export function AssetDetailScreen() {
             <>
               <ul className="space-y-3">
                 {tokenHistory.data.map((tx) => (
-                  <TxRow key={tx.hash} tx={tx} chain={chainId} />
+                  <TxRow key={txRowKey(tx)} tx={tx} chain={chainId} />
                 ))}
               </ul>
               {/* Partials fix (2026-11-28): name the history source
@@ -1658,7 +1658,7 @@ export function AssetDetailScreen() {
             <>
               <ul className="space-y-3">
                 {watchHistory.data.map((tx) => (
-                  <TxRow key={tx.hash} tx={tx} chain={chainId} />
+                  <TxRow key={txRowKey(tx)} tx={tx} chain={chainId} />
                 ))}
               </ul>
               {/* Partials fix (2026-11-28): name the history source
@@ -1701,7 +1701,7 @@ export function AssetDetailScreen() {
             ) : null}
             <ul className="space-y-3">
               {recentTxs.map((tx) => (
-                <TxRow key={tx.hash} tx={tx} chain={chainId} />
+                <TxRow key={txRowKey(tx)} tx={tx} chain={chainId} />
               ))}
             </ul>
             <Link
