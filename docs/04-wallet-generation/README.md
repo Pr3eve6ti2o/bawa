@@ -523,7 +523,7 @@ watch-only chain lists, the Networks toggles and the enabled-chains
 state are all restricted to it — a minimal-starter build offers
 Ethereum and nothing else anywhere, and a vault imported from a wider
 build is clamped to it. The full wallet declares `allowedChains: "all"`,
-so its pickers still offer all 87 chains exactly as before. A template
+so its pickers still offer all 95 chains exactly as before. A template
 never changes derivation, signing or broadcast policy.
 
 Verify a generated template the same way as the starter: `npm ci`,

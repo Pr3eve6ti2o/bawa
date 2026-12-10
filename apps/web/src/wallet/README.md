@@ -31,24 +31,24 @@ this file exists: a reader needs a map before they can work in it.
 
 | File | What it does |
 | --- | --- |
-| `chains.ts` | The chain registry: 87 chains, their metadata, derivation paths, RPC endpoints, history indexers, and capability tables. The source of truth for what the wallet supports. |
-| `chains-expanded.ts` | The 65 chains beyond the core set, in the same registry shape as `chains.ts`. Together with the core set they make 87. |
+| `chains.ts` | The chain registry: 95 chains, their metadata, derivation paths, RPC endpoints, history indexers, and capability tables. The source of truth for what the wallet supports. |
+| `chains-expanded.ts` | The 73 chains beyond the core set, in the same registry shape as `chains.ts`. Together with the core set they make 95. |
 | `tokens.ts` | The 23 default tokens, with their metadata, logos, and verification sources. |
 | `vault.ts` | The encrypted vault: PBKDF2 with 600,000 iterations, AES-256-GCM. Holds the seed phrase while unlocked, drops it on lock. |
 | `core.ts` | Key derivation: `deriveAddresses`, `deriveAddressesAt`, and `deriveFromXpub`. The per-chain pubkey rules live here (Bitcoin 33-byte compressed, Ethereum and Tron 65-byte uncompressed, TON Ed25519). |
-| `send.ts` | Offline signing for all four launch chains, plus `broadcastSigned` (EVM only — non-EVM broadcast throws) and `markBroadcastUnknown`. |
-| `chains.test.ts` | Pins the capability lists: 66 chains for balance, 30 for history, 3 for fee-quote, 4 for unsigned-plan and local-sign. |
+| `send.ts` | Offline signing for the 69 signing chains (`SIGNING_CHAINS`), plus `broadcastSigned` (EVM only — non-EVM broadcast throws) and `markBroadcastUnknown`. |
+| `chains.test.ts` | Pins the capability lists: 71 chains for balance, 30 for history, 3 for fee-quote, 4 for unsigned-plan and local-sign. |
 | `prices.ts` | The price feed: CoinGecko by default, with the fallbacks from ADR-0007, and the 10-minute freshness rule. |
 | `passphrase.ts` | The BIP-39 passphrase session handling: the passphrase-used flag and the session passphrase. |
 | `format.ts` | Money and amount formatting: exact decimal handling, never floating-point. |
-| `qr-scanner.tsx` | The standalone QR scanner component (decode path verified; unwired into Send). |
+| `qr-scanner.tsx` | The standalone QR scanner component (decode path verified; wired into Send via `/send?scan=1`). |
 | `payment-pages.ts` (and related files) | The merchant payment pages: 30 payable chains, detection, confirmation, and the payer flow. |
 | `tracker.ts` | The payment detection and confirmation tracking for payment pages. |
 
 ## The chain registry
 
 `chains.ts` is the wallet's source of truth for per-chain facts. Each of
-the 87 chains has one entry with its display name, CAIP-2/CAIP-19
+the 95 chains has one entry with its display name, CAIP-2/CAIP-19
 identifiers, derivation path builder, RPC endpoints, history indexer, and
 capability table with its evidence. A path or profile change alters
 recovered addresses, so the derivation paths and recovery profiles are
@@ -56,14 +56,15 @@ pinned: changing one is a deliberate, reviewed act, not a casual edit.
 
 The capability counts, pinned by `chains.test.ts`, are:
 
-- **Balance: 66 chains.** Every chain except the 21 derive-only chains
- (Filecoin plus 20 non-EVM chains), which have no adapter.
+- **Balance: 71 chains.** Every chain except the 24 derive-only chains,
+ which have no adapter.
 - **History: 30 chains.** Bitcoin, Ethereum, Tron, Toncoin, Solana, BSC,
  Polygon, Arbitrum, Optimism, Base, Avalanche, Litecoin, Dogecoin,
  Gnosis, Celo, Linea, Mantle, Scroll, Aurora, Manta, Ronin, Fuse,
  Syscoin, Songbird, PulseChain, Ethereum Classic, Flare, ZetaChain,
- Aptos, and Starknet. Five chains stay blocked with no working public
- history indexer: opBNB, Metis, Fantom, Mode, and Hemi.
+ Aptos, and Starknet. Five EVM chains stay blocked with an attempted-but-
+ unwired indexer (opBNB, Metis, Fantom, Mode, Hemi); 65 chains in total
+ are history-blocked.
 - **Fee-quote: 3 chains** — Bitcoin, Ethereum, Tron. TON's fee-quote
  stays blocked: it needs the unsigned message, and no fee is invented.
 - **Unsigned-plan and local-sign: 4 chains** — Bitcoin, Ethereum, Tron,
@@ -126,7 +127,8 @@ are the engine's confirmation policy for Tron and TON (see
 ## Prices
 
 Live fiat prices come from the feed decided in ADR-0007: CoinGecko by
-default, with CoinLore, DexScreener, TonAPI, and Coinbase as fallbacks,
+default, with CoinLore, DexScreener, TonAPI, DefiLlama (preferred over
+Coinbase), and Coinbase as fallbacks,
 keyless, with a 10-minute freshness rule and "Powered by CoinGecko"
 attribution. When no provider can price a token, the wallet shows no fiat
 value for it and says the total is unavailable. It never invents a price.
@@ -151,7 +153,8 @@ Two boundaries govern this directory, and both are load-bearing:
 ## Where to look next
 
 - `adapters/README.md` — the chain adapters: 14 modules, what each one
- fetches, and the five chains still blocked for history.
+ fetches, and the five EVM chains still blocked for history (65 chains in
+ total are history-blocked).
 - `../engine/confirmation-policy.md` — how Tron and TON transactions
  are confirmed.
 - `../README.md` (apps/web) — the web starter guide.

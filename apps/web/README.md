@@ -8,9 +8,9 @@ adapters. Prices come from CoinGecko, with DexScreener and TonAPI as
 fallback for tokens CoinGecko does not list, so there is a portfolio fiat
 total. Secrets never leave the browser.
 
-It ships with 87 chains (22 enabled by default); the list is
+It ships with 95 chains (22 enabled by default); the list is
 `SUPPORTED_CHAINS` in `src/wallet/chains.ts`. The guide covers the full
-Trust Wallet Core registry of 168 chains, and this wallet supports 87 of
+Trust Wallet Core registry of 168 chains, and this wallet supports 95 of
 them.
 
 ## Contents
@@ -48,10 +48,11 @@ local `file:` dependency.
 
 ## What works
 
-- Import one extended public key (xpub) per chain for BTC, ETH and TRX.
- Keys are validated before storage.
+- Import one extended public key (xpub) per chain for any secp256k1 chain
+ (61 of the 73 expanded chains export one; the original three — BTC, ETH
+ and TRX — work the same way). Keys are validated before storage.
 - Import a TON public address for watch-only access.
-- Derive the first five addresses per chain for BTC, ETH and TRX, at
+- Derive the first five addresses per xpub-imported chain, at
  indices 0–4, in the browser. The engine is `@trustwallet/wallet-core`
  4.9.3, loaded as WASM. Derivation uses
  `HDWallet.getPublicKeyFromExtended` and
@@ -75,16 +76,10 @@ The screens are `dashboard`, `welcome`, `create-wallet`, `import-wallet`,
 `security-settings`, `lock`, `activity-timeline`, `payment-page` and
 `payment-create`.
 
-**Route count, corrected.** The source text of this file said 26
-`<Route>` elements. Re-counted first-hand at main `cc8004c2`, 2026-12-09
-(Lane D redo-2), `src/app/app.tsx` declares **28 `<Route>` elements**
-(was 28 at main `5937f5d4`, 2026-12-07, receive-fit). The earlier
-26-route note (counted at main `d436dfe3`, 2026-12-04, fix-remainders
-R1-pins lane; re-counted 2026-12-04 at main `a3a9a246`, docs-refresh-2 —
-still 26; was the merged fix-audit-3 tip `9a8c5477`, 2026-12-03, final
-re-pin pass; was the fix-audit-3-b tip) described 26 as the layout parent, 24 leaf
-routes and the top-level `/pay` route; the 28 figure counted the
-`<Routes>` container and `<RouteSkeleton>` as well. `backup-shares` is a
+**Route count, corrected.** Re-counted first-hand at main `e0a03008`, 2026-12-10
+(Lane D3), `src/app/app.tsx` declares **26 `<Route>` elements** (25 with a
+`path`, 25 distinct paths). The earlier 28 figure counted the `<Routes>`
+container and `<RouteSkeleton>` as well. `backup-shares` is a
 redirect to `mnemonic-backup`, not a separate screen — the earlier
 23-screen count counted it. The `/alerts` screen arrived with the survey
 follow-through, `docs/DECISIONS.md` §75; the `/pay` and `/pay/create`
@@ -173,7 +168,7 @@ TON is derived at `m/44'/607'/0'` (V4 R2) — see the TON entry below.
  deliverable address the purchase lands on by default — the widget
  itself is the network picker. There is deliberately no in-app
  success/exit feedback: a message listener plus its outcome states cost
- ~1 KB against 1,002,431 B of headroom (2026-12-04), and the purchase is
+ ~1 KB against 976,462 B of headroom (2026-12-04, cafe6cf0), and the purchase is
  completed and confirmed inside the Coinbase pop-up, with the delivery
  showing up as a normal incoming transaction. The widget URL is built in
  [`src/wallet/onramp.ts`](src/wallet/onramp.ts) as a faithful port of
@@ -181,7 +176,7 @@ TON is derived at `m/44'/607'/0'` (V4 R2) — see the TON entry below.
  SDK itself is NOT bundled, because its whole 7.3 KB survives the build
  (no `sideEffects: false`, and Vite's per-module override defeats both a
  treeshake rule and a `resolveId` plugin; three builds proved it)
- against 1,002,431 B of headroom (2026-12-04), and a separate `/buy`
+ against 976,462 B of headroom (2026-12-04, cafe6cf0), and a separate `/buy`
  route is not built — the Buy UI lives in the Receive screen reusing its
  components. A second entry point on the Receive details step was cut —
  the dashboard tile is the one entry point. Parity tests mirror the
@@ -301,16 +296,15 @@ rendered by the chain-keyed `chainLogoFor` map in
 `src/screens/token-logo.tsx` (so Arbitrum, Optimism and Base no longer
 all fall back to the Ethereum logo) and by the `ChainLogo` component
 (`src/screens/token-logo.tsx`) in place of ticker-letter chips.
-Each logo is stored twice: the original PNG (canonical source, 833,053
-bytes total) and a 96 px WebP at quality 85 (97,446 bytes total, -88%),
-matching the existing chain-logo convention. Lane G (2026-11-23) adds
+Each logo is stored once, as a 96 px WebP at quality 85 — the tree carries
+WebP only (95 files, 167,716 bytes total); no PNG chain logos are bundled. Lane G (2026-11-23) adds
 the nine late-registry chain logos from the same source and pinned
 commit (Gnosis, Celo, Linea, Mantle, Scroll, opBNB, Metis, Aurora,
 Fantom), with one directory correction: Gnosis is `blockchains/xdai`
 (not `blockchains/gnosis`, which does not exist). Each logo's upstream
 `info.json` name was verified at fetch time. Lane 80-APP (2026-11-24)
 adds the thirty-four expanded-chain logos from the same source and
-pinned commit (87 chain logos now), with directory
+pinned commit (87 chain logos at that point — 95 today), with directory
 corrections where the Bawa key differs from the Trust Wallet directory
 (Kava `kavaevm`, Sei EVM `seievm` vs Sei Cosmos `sei`, IoTeX
 `iotexevm`, Conflux `cfxevm`, Ethereum Classic `classic`, ZetaChain
@@ -332,7 +326,8 @@ per-chain source is recorded in the canonical dataset
 `chains-expanded.ts` (iconPath / iconUrl); the production chain data
 lives in `chains.ts`. Same convention as the rest: original PNG plus 96 px WebP at
 quality 85 (28 logos, 56 files, 1,146,342 bytes PNG, 50,208 bytes
-WebP). The three logos from the 87-chain expansion (Cardano, Kaspa, Starknet, 2026-11-25) come from the same Trust Wallet Assets pin and complete the set. All 87 registry chains now have a real logo. The Flare source
+WebP) — the PNGs from those lanes are not in the current tree, which carries
+WebP only (see above). The three logos from the expansion to 87 chains (Cardano, Kaspa, Starknet, 2026-11-25) come from the same Trust Wallet Assets pin and complete the set. All 95 registry chains now have a real logo. The Flare source
 had a checkerboard baked into its corners; the bundled PNG has those
 corners made transparent instead. The fallback for a logo that fails
 to load is no longer the faded empty ring: it is a paper disc with an
@@ -376,7 +371,8 @@ TRC-20 `balanceOf` via TronGrid) and real prices from the CoinGecko
 token feed (`src/wallet/token-prices.ts`); they must never be shown with
 a fabricated balance. The original seven (USDC, USDT, DAI, LINK, UNI,
 WBTC on Ethereum; USDT on TRON) are the first entries; the other
-fourteen arrived with the token-discovery work (2026-11-24). A token with no registered logo renders an
+fifteen arrived with the token-discovery work (2026-11-24) — fourteen
+discovery tokens plus WETH, which arrived with Lane G (2026-11-23). A token with no registered logo renders an
 honest empty state (a plain ring, no fill, no ticker text), never a
 broken image and never a yellow text square (Lane B, 2026-11-24 —
 the yellow ticker badge read as a broken logo).
@@ -416,7 +412,7 @@ pure-PDA math as the ATA derivation, `deriveMetaplexMetadataAddress`
 in `src/wallet/adapters/token-balances.ts`, verified against the
 live chain for BONK). The CoinGecko platform map
 (`COINGECKO_PLATFORM_FOR_CHAIN` in `src/wallet/tokens.ts`) covers
-63 of the 87 chains — 60 EVM platforms + Solana + TRON + TON; the
+64 of the 95 chains — 61 EVM platforms + Solana + TRON + TON; the
 other 24 chains have no platform entry in this map (Bob among them) —
 and corrects the old Metis slug
 (`metis-andromeda`, not `metis`).

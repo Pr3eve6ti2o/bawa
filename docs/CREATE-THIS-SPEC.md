@@ -14,7 +14,7 @@ trace table (§17).
 187 files / 4,822 passed + 5 skipped / 0 failed; build
 5,073,206 bytes total JS against the 6,000,000-byte budget
 (§0.2); live site serves entry `index-BXoaQnSf.js`. Chain counts at
-this base: 87 chains supported, 30 chains payable (§2, §2.7,
+this base: 95 chains supported, 30 chains payable (§2, §2.7,
 §32.2). Nothing in this rewrite changes those numbers — it adds
 depth and clarity to the guide that records them.
 
@@ -164,7 +164,7 @@ failure mode and what it costs. Nothing else is called out.
 | Derivation path | The BIP-44-style path (for example `m/44'/60'/0'/0/i`) that fixes which key a chain uses. Paths are fixed in this guide — never invented (§2.1). |
 | Vault | The encrypted local store holding the seed. AES-GCM-256 under a PBKDF2-derived key, password optional (§4). |
 | Adapter | The per-chain module that talks to that chain's RPCs and explorers — balances, history, broadcast. A chain can do an operation only when its adapter (or `availableFor`) says so (§2, §5). |
-| Supported chain | One of the 87 chains wired into the app (§2). Listing a chain never implies it can do an operation. |
+| Supported chain | One of the 95 chains wired into the app (§2). Listing a chain never implies it can do an operation. |
 | Payable chain | One of the 30 chains with a verified history indexer, which is what payment pages (§32) and the payer watch require. Payable is a subset of supported (§2.7, §32.2). |
 | History indexer | The service that answers "what transactions touched this address" — an explorer API, a Blockscout v2 API, or a keyed provider API (§2.7). |
 | Clear signing (ERC-7730) | Showing a contract call as human-readable rows (Send, To, Amount) before the user approves it, from a curated metadata snapshot (§14). |
@@ -374,8 +374,8 @@ Wallet Core 4.9.3 WASM). The builder entry point is
 `node scripts/build-wallet.mjs "<request>"`, which classifies, generates
 into `generated/<profile-id>`, verifies, and writes a JSON report; or
 `node scripts/generate-project.mjs <profile-id>` for an explicit profile.
-What the example wallet actually contains today — 25 routes, 23 screen
-components, 87 chains, 30 with verified history, 7 buy providers, 4 swap
+What the example wallet actually contains today — 25 routes, 22 screen
+components, 95 chains, 30 with verified history, 7 buy providers, 4 swap
 providers, 7 QR card templates — is counted in
 [`docs/WALLET-INVENTORY.md`](WALLET-INVENTORY.md), verified against the code at `5937f5d4`;
 read it before describing the wallet from this spec alone.
@@ -396,7 +396,7 @@ thirteenth profile. Profile selection is routing, not a capability claim.
 | `web-minimal-starter` (T1) | Phase 8 template: single-chain (Ethereum) HD wallet — create/import, balance, send, receive with QR |
 | `web-multichain-portfolio` (T2) | Phase 8 template: 22 curated chains, dashboard with progressive hero, prices with fallbacks, history where verified, watch-only add |
 | `web-merchant-receive` (T3) | Phase 8 template: receive-only — receive, QR cards, payment links, watch-only tracking, no send path |
-| `web-power-user` (T4) | Phase 8 template: all 87 chains, swaps, price alerts, address book, multi-account |
+| `web-power-user` (T4) | Phase 8 template: all 95 chains, swaps, price alerts, address book, multi-account |
 
 The four templates are labelled T1–T4 in briefs. Their definitions live as nested `template` objects in `registry/profiles.json` — T1 at `:747`, T2 at `:876`, T3 at `:999`, T4 at `:1194` — not as per-template `template.json` files in-tree: the generator writes a profile's `template` object out as `template.json` in the generated copy only (see `docs/04-wallet-generation/README.md` §14).
 
@@ -525,7 +525,7 @@ deviation must be a recorded decision, never a convenience.
  evidence meeting the same bar (two sources + live RPC tip).
 - Icons: `apps/web/src/assets/chains/` (96 px WebP q85 — the vendored canonical source; the PNG originals were removed in `e146f460`),
  wired through `CHAIN_LOGOS` in `apps/web/src/screens/token-logo.tsx`.
- All 87 chains have a real icon; load failure shows only the deliberate
+ All 95 chains have a real icon; load failure shows only the deliberate
  paper-and-ink link mark, never a yellow ticker square.
 
 *Next: §2.3 states the RPC and explorer evidence rules — two live endpoints per chain, and what `explorerTxLive` does and does not mean.*
@@ -821,7 +821,7 @@ figures carry dated correction notes where they stood.
  `package-lock.json`), `mnemonic-words` **2.0.0**; `bip39` **3.1.2** as
  a devDependency used only as a test oracle.
 - Python tools: Python **>=3.11**, `cryptography` **50.0.2**,
- `bip-utils` **2.12.3**.
+ `bip-utils` **2.14.1**.
 
 **Verification workflow (from `apps/web`, after `npm ci`).** Run the
 four commands in order; each must exit 0 before the next means
@@ -1054,12 +1054,12 @@ obfuscation to pretend otherwise.
  Solana wire transaction, so the app builds and signs with
  `@solana/web3.js` instead. Broadcast stays disabled; native SOL and
  SPL USDC sign offline and verify in the browser.
-- **Other chains: a send builder exists — the "no adapter or send builder exists" claim was wrong.** The generalised EVM signer (`signEvmOffline`, `send.ts:1788`) covers all 60 EVM-transaction chains, and SOL offline signing exists (`signSolOffline`, `send.ts:4962`, stated in the bullet above). Beyond those builders, a capability the code does not verify stays blocked, and no capability is ever faked.
+- **Other chains: a send builder exists — the "no adapter or send builder exists" claim was wrong.** The generalised EVM signer (`signEvmOffline`, `send.ts:1788`) covers all 65 EVM-transaction chains, and SOL offline signing exists (`signSolOffline`, `send.ts:4962`, stated in the bullet above). Beyond those builders, a capability the code does not verify stays blocked, and no capability is ever faked.
 - **Pre-send simulation shipped (G-02, 2026-12-04, §22).** `simulate` is no longer candidate-only: `apps/web/src/wallet/run-send-simulation.ts` runs a live preview + freshness check before every signing, and simulation is verified on 21 of the 22 curated chains — every chain with a mainnet adapter (the 60 EVM-transaction chains, SOL, LTC) except DOGE, whose preview refuses because its inputs are honestly unavailable (`simulateCovered`, `chains.ts:146`, 1A-F35). A chain without an adapter fails simulation closed (adapter-unavailable), so its `simulate` stays a candidate. Simulation is a pre-check, never confirmation.
 - EVM send builder: generalised EVM signer (chainId 56 for BSC;
  `docs/BSC-SEND-FIX.md`). The Receive/Send QR flow, the 22-button grid
  fix (single "Create wallet" button with a message saying what it is
- and that creating it gives access to 87 chains —
+ and that creating it gives access to 95 chains —
  `welcome.tsx`; the count is the full
  wired set, 22 enabled by default), and the Scan icon are covered by
  the finish-product programme (`docs/FINISH-PRODUCT-PROGRAMME.md`).
@@ -1504,7 +1504,7 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
 - **The Receive screen flow** (`screens/receive.tsx`) works in three
  layers, in order. (1) **Pick a chain, then a token.** The chain picker
  offers only the chains the build's template allows (§15.5); the token
- step lists that chain's assets. All 87 chains can receive; the picker
+ step lists that chain's assets. All 95 chains can receive; the picker
  is about what this build shows, not what the network supports.
  (2) **Pick what the QR code contains.** Three content templates: the
  plain **address**, a **payment request** (address plus amount), and a
@@ -2378,7 +2378,7 @@ Relay waits on a proxy.
  cover the pair and are cheaper, and falls back to LI.FI otherwise.
 
 **Coverage honesty:** no provider covers the Cosmos-family / Cardano /
-Starknet slice of Bawa's 87 chains, nor LTC, DOGE, Stellar or Filecoin
+Starknet slice of Bawa's 95 chains, nor LTC, DOGE, Stellar or Filecoin
 — the exact uncovered set is computed in code (`UNCOVERED_CHAINS` in
 `swap-providers.ts`; a chain is offered in the pickers when at least
 one provider covers it, the rest are listed as uncovered with the
@@ -2736,7 +2736,7 @@ by Add Token) and `screens/add-token.tsx` /
 item that must not widen gets `minmax(0,1fr)`; a truncating flex
 child gets `min-w-0` and its badge gets `shrink-0`; a scrollable
 overlay gets a `max-h` in `dvh` plus `overflow-y-auto`. Verified in
-Playwright Chromium at 390, 412 and 1280 px: 23 screens, 0 overflow
+Playwright Chromium at 390, 412 and 1280 px: 22 screens, 0 overflow
 / 0 offenders each, including vault + deep states and the Receive
 Cake details step.
 
@@ -2907,7 +2907,7 @@ were re-measured from that tree (see the rows below). **Per-row re-trace (2026-1
 | §0.3 style B + `--qr-*` | Owner pick 2026-11-27 (style B, polished financial style; tiny paper/comic fraction kept); the eight `--qr-*` tokens in `apps/web/src/ui/styles/globals.css` (`--qr-teal`, `--qr-teal-deep`, `--qr-hairline-teal`, `--qr-muted`, `--qr-grey`, `--qr-faint`, `--qr-nearblack`, `--qr-white-dim`; `docs/DECISIONS.md` §57, 2026-11-29 — the set is eight, not ten) | Was the 4-colour cap (2026-11-20 drawing-illustration order) | Fixed in place (docs-currency Lane 2, 2026-11-27; the cap is superseded as the governing rule, the `--qr-*` exception stands, the current tree still carries the `--bawa-*` tokens while P1 migrates screens). Trace corrected 2026-12-02, fix-audit-3 C-M26: this row previously cited "the ten `--qr-*` tokens" from the dated §24 record, superseded by §57. |
 | §0.4 no fake data | `apps/web/src/wallet/price-fallbacks.ts` header; `chains.ts` `availableFor` | Correct | Verified |
 | §1 profiles (12) | `registry/profiles.json`; `WALLET_BUILDER.md` | `multichain-extended-wallet` 13-chain registry scope vs 87-chain app — noted as OPEN, not silently widened | Fixed (note updated 84 → 87) |
-| §2 87 chains | `apps/web/src/wallet/chains.ts` (`SUPPORTED_CHAINS`, 87 entries); `chains-expanded.ts:157`, `:1918` (`EXPANDED_CHAIN_COUNT = 65` — 45 EVM + 17 non-EVM (9 Cosmos + 8 other) + 3 OKX-reference in the same file); §2.5 (Cardano `:1836`, Kaspa `:1863`, Starknet `:1890`) | `WALLET_BUILDER.md` said "Chains: 13" and its generated table covered only 22; `docs/02-chains/README.md` §2 said SOL reference-only | Fixed in place (84 → 87; 62 → 65, guide-update pass; line numbers re-traced 2026-12-04 at `a3a9a246`, docs-refresh-2: `chains-expanded.ts:157`, `:1918`; §2.5 `:1836`/`:1863`/`:1890`) |
+| §2 95 chains | `apps/web/src/wallet/chains.ts` (`SUPPORTED_CHAINS`, 95 entries); `chains-expanded.ts:157`, `:1918` (`EXPANDED_CHAIN_COUNT = 73` — 49 EVM + 21 non-EVM (9 Cosmos + 12 other) + 3 OKX-reference in the same file); §2.5 (Cardano `:1836`, Kaspa `:1863`, Starknet `:1890`) | `WALLET_BUILDER.md` said "Chains: 13" and its generated table covered only 22; `docs/02-chains/README.md` §2 said SOL reference-only | Fixed in place (84 → 87; 62 → 65, guide-update pass; line numbers re-traced 2026-12-04 at `a3a9a246`, docs-refresh-2: `chains-expanded.ts:157`, `:1918`; §2.5 `:1836`/`:1863`/`:1890`) |
 | §2.1 derivation paths | `chains.ts:630` (`EVM_PATH`), `:682-685` (`ed25519PathFor` SOL branch; citation corrected 2026-12-07 at `be1b3419`: was `:519-540`, which now holds derivation-evidence comments, not the SOL paths); `WALLET_BUILDER.md` policy table | Correct; SOL indexed form added from code | Verified |
 | §2.2 icons / assets pin | `chains-expanded.ts` header; `TRUST_WALLET_ASSETS_PIN` | Correct | Verified |
 | §2.3 RPCs verified live | `chains-expanded.ts` header (`rpcEvidence`) | Correct | Verified |

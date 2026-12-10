@@ -162,7 +162,7 @@
 //   https://4801.rpc.thirdweb.com (the dRPC endpoint it replaces
 //   answers chain id but refuses eth_getBalance). Devnet is TEMPORARY: the removal
 //   checklist in docs/DECISIONS.md reverts this line and the test to the
-//   213 mainnet origins.
+//   231 mainnet origins.
 //   Lane F (FIX-ALL, 2026-11-24): two more mainnet origins for the
 //   one-tap custom RPCs on the Networks screen — Flashbots
 //   https://rpc.flashbots.net and dRPC https://eth.drpc.org, both

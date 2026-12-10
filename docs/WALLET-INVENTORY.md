@@ -48,7 +48,7 @@ Scope limits, stated up front:
 - **Chain.** One blockchain the wallet supports (for example Ethereum, Solana, Bitcoin). The registry holds 87 of them.
 - **Adapter.** The per-chain module that talks to that chain's network: balances, history, fees, signing, broadcast. One adapter file per chain family lives in `apps/web/src/wallet/adapters/`.
 - **Capability.** One thing the wallet can do on one chain (receive, balance, history, fee quote, unsigned plan, local sign), each marked `verified` or `blocked` per chain in `apps/web/src/wallet/chains.ts`. A capability is never faked: if it is blocked, the screen says so.
-- **History.** The list of past transfers for an address, read from a chain's indexer or explorer. 30 of the 87 chains have verified history; the other 57 do not.
+- **History.** The list of past transfers for an address, read from a chain's indexer or explorer. 30 of the 95 chains have verified history; the other 65 do not.
 - **Template.** A build-time configuration (`apps/web/template.json`) that narrows which chains and features a generated wallet shows. The wallet in this repo ships the full template: the 22 curated chains with every feature on.
 - **Payment page.** A public web page a merchant creates from the wallet (`/pay/create`) that lets a stranger pay them. The payer opens it without a wallet of their own (`/pay?...`).
 - **Payer.** The stranger who pays on a payment page. The payer page watches a fresh address for the payment and reports its status.
@@ -218,7 +218,7 @@ In this section you will learn how the user asks to be paid: picking a chain and
 
 `apps/web/src/screens/receive.tsx` works in three layers:
 
-1. **Pick a chain, then a token.** The chain picker offers only the chains the build's template allows (§15); the token step lists that chain's assets. All 87 chains can receive; the picker is about what this build shows, not what the network supports.
+1. **Pick a chain, then a token.** The chain picker offers only the chains the build's template allows (§15); the token step lists that chain's assets. All 95 chains can receive; the picker is about what this build shows, not what the network supports.
 2. **Pick what the QR code contains.** Three content templates: the plain **address**, a **payment request** (address plus amount), and a **link** (a Bawa send link). The selected template is shown large; the other two sit below it, small, and tapping one swaps it in.
 3. **Pick how the card looks.** Seven card templates from `wallet/payment-links.ts` (`QR_CARD_TEMPLATES`), default **B — Paper**:
 
@@ -453,7 +453,7 @@ In this section you will learn the honest limits: the features that are missing,
 
 - **NFTs.** The Tokens/NFTs switch exists (§5.1) but the NFTs view says "No NFTs yet": there is no NFT indexer yet.
 - **WalletConnect.** Removed in the providers programme (2026-11-26). The wallet does not connect to dapps through WalletConnect.
-- **History on 57 chains.** Only 30 of the 87 chains have verified history. The other 57 can receive and show balances where an adapter exists, but their past transfers are not listed. Five chains stay blocked for want of a keyless history source: opBNB, Fantom, Metis, Mode, and Hemi.
+- **History blocked on 65 chains.** Only 30 of the 95 chains have verified history. The other 65 can receive and show balances where an adapter exists, but their past transfers are not listed. Five chains stay blocked for want of a keyless history source: opBNB, Fantom, Metis, Mode, and Hemi.
 - **Fee quotes on most chains.** Only btc, eth, and trx have a verified fee quote; other chains show the fee the adapter returns at send time, not a pre-quoted one.
 - **Background price alerts.** Alerts fire in the foreground only (§12). There is no push delivery.
 - **DOGE pre-send simulation.** Simulation is verified on 21 of the 22 curated chains; DOGE refuses because its preview inputs are honestly unavailable.

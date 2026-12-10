@@ -28,7 +28,7 @@ Load this file when adding a chain, provider or key, when touching derivation, d
 - **30 chains are payable and history-verified.** Payment pages offer the 30 payable chains on mainnet and the 4 devnet chains in devnet (btc, eth, trx, ton). A chain that cannot be checked is excluded with an honest note, never silently listed as payable. (MEMORY.md and CREATE-THIS-SPEC P281, docs/DEVNET-SEND-CRASH-FIX.md:50-54)
 - **Balance support covers 71 chains.** (code-verification.md, Vitest run at c9b5bd2f; re-verified first-hand at a26e0570)
 - **Watch-only is mainnet-only by owner decision 2026-11-23.** Devnet is not threaded through watch-only. (MEMORY.md)
-- **Five chains are history-blocked.** opBNB, Metis, Fantom, Mode and Hemi, as of 2026-12-04. BSC and Base joined history on 2026-12-04 through keyed sources (BSC through NodeReal MegaNode, Base through the Ankr Advanced API multichain). The pick for the remaining five (an Etherscan API key or another indexer) is open and needs the owner's word. (docs/VALUE-PROPOSITION.md:255)
+- **Five EVM chains are history-blocked with an attempted-but-unwired indexer.** opBNB, Metis, Fantom, Mode and Hemi, as of 2026-12-04. 65 chains in total are history-blocked. BSC and Base joined history on 2026-12-04 through keyed sources (BSC through NodeReal MegaNode, Base through the Ankr Advanced API multichain). The pick for the remaining five (an Etherscan API key or another indexer) is open and needs the owner's word. (docs/VALUE-PROPOSITION.md:255)
 
 ## Devnet
 
