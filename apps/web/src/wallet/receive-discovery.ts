@@ -287,7 +287,9 @@ export function sumBaseUnits(values: string[]): string | null {
  * Merge histories from several owned addresses into one list: deduped
  * by transaction hash, newest first (unknown timestamps last), capped
  * at `limit` rows. A transaction that touched two owned addresses
- * (an internal move) appears once.
+ * (an internal move) appears once. Hash-less rows (Aptos: the adapter
+ * returns no hash) dedupe on amount + timestamp instead (R5) — keying
+ * them on hash alone dropped all but the first.
  */
 export function mergeHistories(
   lists: AdapterTx[][],
@@ -297,8 +299,11 @@ export function mergeHistories(
   const merged: AdapterTx[] = [];
   for (const list of lists) {
     for (const tx of list) {
-      if (seen.has(tx.hash)) continue;
-      seen.add(tx.hash);
+      // R5 (Lane B): same rule as incomingTxMergeKey in payment-pages.ts.
+      const key =
+        tx.hash === '' ? `|${tx.amountBaseUnits}|${tx.timestamp ?? ''}` : tx.hash;
+      if (seen.has(key)) continue;
+      seen.add(key);
       merged.push(tx);
     }
   }

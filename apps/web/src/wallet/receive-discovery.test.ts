@@ -67,6 +67,17 @@ describe('mergeHistories', () => {
     );
     expect(merged).toHaveLength(2);
   });
+
+  it('keeps two hash-less Aptos rows with different timestamps (R5)', () => {
+    // Aptos rows carry hash '' — keying on hash alone collapsed
+    // every transfer to one address into a single row.
+    const merged = mergeHistories([
+      [tx('', 100), tx('', 200)],
+      [tx('', 100)],
+    ]);
+    expect(merged).toHaveLength(2);
+    expect(merged.map((entry) => entry.timestamp)).toEqual([200, 100]);
+  });
 });
 
 describe('discovery persistence', () => {

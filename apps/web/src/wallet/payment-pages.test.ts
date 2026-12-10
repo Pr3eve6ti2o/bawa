@@ -27,6 +27,7 @@ import {
   validateMultiPaymentPageParams,
   derivePaymentStatus,
   formatPaymentAmount,
+  incomingTxMergeKey,
   newPaymentId,
   parsePaymentPageLink,
   paymentDecimals,
@@ -1004,6 +1005,34 @@ describe('isPaymentWatchUnavailable (S6-04)', () => {
     ).toBe(true);
     expect(isPaymentWatchUnavailable('HTTP 429')).toBe(false);
     expect(isPaymentWatchUnavailable('')).toBe(false);
+  });
+});
+
+describe('incomingTxMergeKey (R5)', () => {
+  const incoming = (overrides: Partial<PaymentIncomingTx>): PaymentIncomingTx => ({
+    hash: '',
+    amountBaseUnits: '100',
+    status: 'confirmed',
+    confirmations: 1,
+    blockHeight: 1,
+    feeBaseUnits: null,
+    explorerUrl: null,
+    timestamp: 1000,
+    ...overrides,
+  });
+
+  it('keys hashed rows by hash', () => {
+    expect(incomingTxMergeKey(incoming({ hash: '0xa' }))).toBe('0xa');
+    expect(incomingTxMergeKey(incoming({ hash: '0xa', amountBaseUnits: '200' }))).toBe('0xa');
+  });
+
+  it('keys hash-less Aptos rows by amount + timestamp', () => {
+    const a = incomingTxMergeKey(incoming({}));
+    const b = incomingTxMergeKey(incoming({ timestamp: 2000 }));
+    const c = incomingTxMergeKey(incoming({ amountBaseUnits: '200' }));
+    expect(a).not.toBe(b);
+    expect(a).not.toBe(c);
+    expect(a).toBe(incomingTxMergeKey(incoming({})));
   });
 });
 

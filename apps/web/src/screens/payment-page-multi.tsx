@@ -66,6 +66,7 @@ import {
   formatLastChecked,
   formatPaymentAmount,
   formatPaymentCountdown,
+  incomingTxMergeKey,
   isPaymentWatchUnavailable,
   multiPriceBaseUnits,
   multiPriceDecimals,
@@ -503,18 +504,22 @@ export function MultiPayerPage({
             }
           }
           // Merge the deep scan's finds into the shallow poll (union
-          // by hash; the shallow row wins on conflict — it is the
+          // by merge key; the shallow row wins on conflict — it is the
           // newest read). A failed shallow check keeps the deep-found
           // transfers visible instead of blanking the payment.
+          // R5: the key is the hash for hashed rows, amount+timestamp
+          // for hash-less Aptos rows — keying on hash alone collapsed
+          // multiple Aptos transfers into one.
           if (deepFoundRef.current.length > 0) {
-            const byHash = new Map<string, PaymentIncomingTx>();
-            for (const tx of nextIncoming) byHash.set(tx.hash, tx);
+            const byKey = new Map<string, PaymentIncomingTx>();
+            for (const tx of nextIncoming) byKey.set(incomingTxMergeKey(tx), tx);
             for (const found of deepFoundRef.current) {
-              if (!byHash.has(found.hash)) {
-                byHash.set(found.hash, adapterTxToIncoming(found));
+              const incoming = adapterTxToIncoming(found);
+              if (!byKey.has(incomingTxMergeKey(incoming))) {
+                byKey.set(incomingTxMergeKey(incoming), incoming);
               }
             }
-            nextIncoming = [...byHash.values()];
+            nextIncoming = [...byKey.values()];
           }
         }
         setIncoming(nextIncoming);

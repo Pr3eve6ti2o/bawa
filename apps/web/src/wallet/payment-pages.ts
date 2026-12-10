@@ -437,6 +437,19 @@ export interface PaymentIncomingTx {
   timestamp: number | null;
 }
 
+/**
+ * R5 (Lane B): the merge key for incoming payer transfers. Hashed
+ * rows dedupe by hash (the shallow row wins on conflict — it is the
+ * newest read). Hash-less rows (Aptos: the adapter returns no hash)
+ * cannot dedupe by hash — two transfers to one address would
+ * collapse to one and the received total would drop on the next poll
+ * — so they key on amount + timestamp instead. (mergeHistories in
+ * receive-discovery.ts applies the same rule to AdapterTx rows.)
+ */
+export function incomingTxMergeKey(tx: PaymentIncomingTx): string {
+  return tx.hash === '' ? `|${tx.amountBaseUnits}|${tx.timestamp ?? ''}` : tx.hash;
+}
+
 export interface PaymentStatusResult {
   status: PaymentStatus;
   /** Total received, base units (failed transfers excluded). */
