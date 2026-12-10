@@ -52,6 +52,7 @@
  *   `access-control-allow-origin`, so the browser can call it.
  */
 import type { ChainId } from '../../engine/boundary';
+import { isRecord } from '../guards';
 import {
   toAdapterError,
   type AdapterResult,
@@ -109,10 +110,6 @@ export function noderealEndpoint(apiKey: string): string {
 // ---------------------------------------------------------------------------
 // Small JSON guards (same shape as the Ankr parsers in ankr.ts).
 // ---------------------------------------------------------------------------
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0;

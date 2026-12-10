@@ -17,6 +17,7 @@
 // user's to fix (edit/delete on the screen).
 
 import type { ChainId } from '../engine/boundary';
+import { isRecord } from './guards';
 import { isValidKaspaAddress } from '../engine/kaspa-address';
 import { isValidProvenanceAddress } from '../engine/provenance-address';
 import { isValidStarknetAddress } from '../engine/starknet-derive';
@@ -48,10 +49,6 @@ function defaultStore(): AddressBookStore | null {
   } catch {
     return null;
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
 
 function isEntry(value: unknown): value is AddressBookEntry {

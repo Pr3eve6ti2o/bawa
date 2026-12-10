@@ -40,6 +40,7 @@
 // market has already moved away from.
 
 import type { ChainId } from '../engine/boundary';
+import { isRecord } from './guards';
 import { SUPPORTED_CHAINS, chainConfig } from './chains';
 import { isFreshQuote, type PriceEntry } from './prices';
 import { tokenKey } from './tokens';
@@ -92,10 +93,6 @@ function defaultStore(): PriceAlertStore | null {
   } catch {
     return null;
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
 
 function isChain(value: unknown): value is ChainId {

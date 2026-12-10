@@ -84,5 +84,14 @@ export function isValidProvenanceAddress(address: string): boolean {
     if (value === -1) return false;
     values.push(value);
   }
-  return bech32Polymod([...hrpExpand('pb'), ...values]) === BECH32_CONSTANT;
+  if (bech32Polymod([...hrpExpand('pb'), ...values]) !== BECH32_CONSTANT) {
+    return false;
+  }
+  // R62 (Lane D2): the checksum alone does not prove the payload size —
+  // decode the 32 data groups and assert 20 bytes, like the Kaspa
+  // validator (isValidKaspaAddress checks the decoded payload length).
+  // The 38-char length implies it today, but the direct check means a
+  // future length change cannot silently admit a wrong-size payload.
+  const decoded = convertBits(values.slice(0, 32), 5, 8);
+  return decoded !== null && decoded.length === 20;
 }

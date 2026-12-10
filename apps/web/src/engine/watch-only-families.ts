@@ -6,8 +6,8 @@
 // Owner order 2026-11-23: when an EVM, SOL, TRX or BTC address is added
 // watch-only, the wallet must detect balances from ALL the chains that
 // address belongs to. One EVM address (0x...) is the same address on
-// every EVM chain, so importing it watches all sixty-five (Lane 80-APP:
-// 16 + 43 new 0x chains; Lane E redo2, 2026-12-09: +6); SOL, TRX, BTC, LTC, DOGE and TON addresses
+// every EVM chain, so importing it watches all sixty-four (Lane 80-APP:
+// 16 + 43 new 0x chains; Lane E redo2, 2026-12-09: +5); SOL, TRX, BTC, LTC, DOGE and TON addresses
 // each belong to one chain, so their family is that chain alone.
 //
 // A BTC address cannot fan out to LTC or DOGE: the three UTXO chains use
@@ -115,14 +115,14 @@ export function isEvmChain(chain: ChainId): boolean {
   return EVM_CHAIN_SET.has(chain);
 }
 
-/** Whether this chain's transactions are EVM transactions (the generalised EVM adapter + signer serve it) — the 65 0x chains plus Ronin. */
+/** Whether this chain's transactions are EVM transactions (the generalised EVM adapter + signer serve it) — the 64 0x chains plus Ronin. */
 export function isEvmTxChain(chain: ChainId): boolean {
   return EVM_TX_CHAIN_SET.has(chain);
 }
 
 /**
  * Every chain a watch-only import of `chain` fans out to. An EVM chain
- * fans out to all sixty-five 0x EVM chains; every other chain fans out
+ * fans out to all sixty-four 0x EVM chains; every other chain fans out
  * to itself only.
  */
 export function watchOnlyFamilyChains(chain: ChainId): readonly ChainId[] {

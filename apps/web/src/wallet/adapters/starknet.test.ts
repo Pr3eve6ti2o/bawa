@@ -249,7 +249,8 @@ describe('createStarknetAdapter', () => {
     expect(result?.status).toBe('ok');
     if (result?.status !== 'ok') return;
     expect(result.data).toHaveLength(1);
-    expect(result.data[0]).toMatchObject({ direction: 'self', hash: TX_OUT });
+    // R46 (Lane D2): a self-transfer names no counterparty.
+    expect(result.data[0]).toMatchObject({ direction: 'self', hash: TX_OUT, counterparty: null });
   });
 
   it('reports an incoming transfer with the sender as counterparty', async () => {

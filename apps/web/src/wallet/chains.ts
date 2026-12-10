@@ -532,9 +532,9 @@ const BALANCE_EVIDENCE_2026_11_24 =
  * (Wallet Core 4.9.3 probe 2026-11-24, BIP-39 test-vector mnemonic:
  * getAddressForCoin and the explicit-key path agree and
  * CoinTypeExt.validate is true; the xpub round-trip agrees too for the
- * 55 secp256k1 chains, and is absent — Ed25519/Stark chains have no
+ * 61 secp256k1 chains, and is absent — Ed25519/Stark chains have no
  * extended public key, and Kaspa has no Wallet Core coin — for the
- * other ten).
+ * other twelve).
  */
 function capabilitiesForExpandedChain(
   chain: ChainId,
@@ -652,8 +652,8 @@ function capabilitiesForExpandedBalanceChain(
  * {index} — one address per account — so the index is ignored for them.
  */
 // Lane C (bundle-size gate): the default EVM derivation path,
-// shared by the 57 chains that use it — one literal instead of
-// 57 copies. expandedPathFor substitutes {account} and {index}
+// shared by the 63 chains that use it — one literal instead of
+// 63 copies. expandedPathFor substitutes {account} and {index}
 // and asserts both, exactly as the inline functions did.
 const EVM_PATH = "m/44'/60'/{account}'/0/{index}";
 
@@ -732,6 +732,9 @@ function ed25519PathFor(
 // values with Bawa-added fields (profileId, rpcEndpoints, xpubVersion
 // from SLIP-0132 version bytes — the upstream registry carries xpub
 // labels only).
+// Scope (R59): only the registry's 4 'supported' coins (btc/eth/trx/ton) —
+// 'supported' means a complete derivation profile; the other 53 coins are
+// 'prospective' and the other 91 app chains are hand-written here.
 export const GENERATED_CHAIN_FACTS: Record<
   'btc' | 'eth' | 'trx' | 'ton',
   Pick<

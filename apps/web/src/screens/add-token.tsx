@@ -14,7 +14,7 @@
  *   The add is two steps: the first Add press checks the token and
  *   shows a pre-add preview, the second press adds it.
  * - "Add chain": enable one of the 95 registry chains. No free-text
- *   chain field — an 88th chain is impossible by design. Lane E
+ *   chain field — a 96th chain is impossible by design. Lane E
  *   (2026-11-24): each row shows the chain's real logo (ChainLogo)
  *   — the 28 chains that used to have no logo now have one.
  *
@@ -1105,7 +1105,7 @@ export function AddTokenDialog({
         ? pickedCandidate
         : null;
     if (kind === 'evm') {
-      // EVM has 61 chains: the contract has to say which one(s).
+      // EVM has 65 chains: the contract has to say which one(s).
       // A picked candidate already names its chain — no detection
       // round-trip for it.
       if (picked !== null) {

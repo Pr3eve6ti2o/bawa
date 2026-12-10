@@ -144,9 +144,9 @@ function hashChainHint(id: string): 'btc' | 'eth' | 'sol' | null {
 // problem one level down — it is EVM-shaped, not Ethereum-shaped,
 // so it gets every EVM chain's explorer, each labelled with its
 // chain (V-4): a Base or Arbitrum hash used to get one Ethereum
-// Blockscout link that 404s. The candidates come from the registry's
+// Blockscout link that 404s. The candidates come from chains.ts's
 // historyExplorerBase, so a chain added there gains its link here
-// with no second list to drift. The 21 links render behind a
+// with no second list to drift. The 22 links render behind a
 // disclosure, not inline (1B-F11). In devnet mode there is only one
 // EVM test network with an explorer — Sepolia — so the hash gets
 // that one link, never a mainnet one. A Solana signature gets

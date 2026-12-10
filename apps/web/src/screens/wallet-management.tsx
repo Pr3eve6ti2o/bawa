@@ -2,7 +2,7 @@
 //
 // The vault (Backed up state), Create more accounts (1 / 10 / 50),
 // Rename, and the imported watch-only wallets with their chain chips
-// ("Watching this address on 59 chains" for an EVM address). Adding a
+// ("Watching this address on 64 chains" for an EVM address). Adding a
 // watch-only address is detected per chain family and confirmed with
 // the "Watch-only wallet added." toast.
 
@@ -1257,7 +1257,7 @@ export function WalletManagementScreen() {
           <ul className="space-y-4">
           {(() => {
             // Lane 5: one import is one card. A plain 0x address fans
-            // out to 59 chains, and the old code rendered a full Card
+            // out to 64 chains, and the old code rendered a full Card
             // per chain — one watched address was 59 cards tall, and
             // the section sat at y=17,628 on a 390 px phone. The group
             // keeps the same per-chain balance (same component, same

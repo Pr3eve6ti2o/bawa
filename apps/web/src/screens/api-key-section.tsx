@@ -39,14 +39,14 @@
 // Verify step is its first one. A merchant who pasted the key into a
 // server or integration can check whether that copy is still the
 // current key for this phrase. The pasted candidate lives in component
-// state only, is cleared after every check, and is never logged or
+// state only, is cleared when the vault locks, and is never logged or
 // persisted.
 //
 // SECRET HANDLING (dashboard-ui): the stored key is never rendered —
 // the masked display is prefix + dots + last 4, and the full value
 // appears only behind the eye toggle (an explicit reveal action) or
 // in the clipboard via Copy. The verify candidate is stored on paste
-// (typing into the field) and cleared after the check, never persisted.
+// (typing into the field) and cleared when the vault locks, never persisted.
 //
 // MOTION: there is no animation library in this app and step changes
 // render instantly (no entrance replay, no poll-driven animation —

@@ -58,6 +58,7 @@ import {
 import {
   BROADCAST_DISABLED_MESSAGE,
   type ChainAdapter,
+  type TonWalletVersion as AdapterTonWalletVersion,
   type UtxoInput,
 } from './adapters/types';
 import { CHAIN_DECIMALS, decimalToBaseUnits, tryBigInt } from './chain-amount-format';
@@ -2875,9 +2876,12 @@ type TonSignedTx =
 
 // Only v4r2 is a supported TON wallet version here: address derivation
 // is V4R2-only, so signTonOffline / signJettonOffline refuse any other
-// value with 'unsupported-version' before signing. The type carries
-// just v4r2 so a caller cannot be promised a version that fails loudly;
-// the runtime guard stays for cast or plain-JS callers.
+// value with 'unsupported-version' before signing. The signer options
+// accept the adapter's TonWalletVersion (R45, Lane D2, 2026-12-10) so
+// the version the adapter read can flow through from send.tsx; the
+// runtime guard below is what refuses a non-v4r2 version, loudly and
+// by name. This type stays 'v4r2' for the domain/request shapes, which
+// only ever carry the version that actually signed.
 export type TonWalletVersion = 'v4r2';
 
 /** Domain-binding context handed to the external signer. */
@@ -2974,7 +2978,7 @@ export async function signTonOffline(
   amountNano: string,
   seqno: number,
   options?: {
-    walletVersion?: TonWalletVersion;
+    walletVersion?: AdapterTonWalletVersion;
     signer?: TonExternalSigner;
     domain?: SignatureDomain;
     devnet?: boolean;
@@ -3026,17 +3030,14 @@ export async function signTonOffline(
   // V4R2-only. Any other value fails loudly naming the version, before
   // either signing path runs.
   const walletVersion = options?.walletVersion ?? 'v4r2';
-  const coreWalletVersion =
-    walletVersion === 'v4r2'
-      ? TW.TheOpenNetwork.Proto.WalletVersion.WALLET_V4_R2
-      : undefined;
-  if (coreWalletVersion === undefined) {
+  if (walletVersion !== 'v4r2') {
     return {
       ok: false,
       code: 'unsupported-version',
       reason: `Unsupported TON wallet version "${walletVersion}": address derivation supports v4r2 only.`,
     };
   }
+  const coreWalletVersion = TW.TheOpenNetwork.Proto.WalletVersion.WALLET_V4_R2;
   if (
     !/^[0-9]+$/.test(amountNano) ||
     BigInt(amountNano) <= 0n ||
@@ -3381,16 +3382,23 @@ type EvmTokenSignIntent = {
   /**
    * W-02: the gas limit the signer used (from eth_estimateGas).
    * Absent, the check falls back to the fixed ERC20_GAS_LIMIT.
+   * R44 (Lane D2): the fee fields the signer used, asserted only
+   * when the intent carries them — a type-2 intent carries
+   * maxFeePerGasWei (+ maxPriorityFeePerGasWei), a legacy intent
+   * carries gasPriceWei, mirroring EthSignIntent.
    */
   gasLimitBaseUnits?: string;
+  maxFeePerGasWei?: string;
+  maxPriorityFeePerGasWei?: string;
+  gasPriceWei?: string;
 };
 
 /**
  * Post-sign verification for an ERC-20 transfer (mirrors
  * verifyEthSignedTx): the signed transaction is re-decoded with viem
  * and contract / zero value / calldata / nonce / chain id / gas limit
- * are asserted against the signing intent, and the sender is recovered
- * from the signature. Never throws.
+ * / the fee fields are asserted against the signing intent, and the
+ * sender is recovered from the signature. Never throws.
  */
 export async function verifyEvmTokenSignedTx(
   signedTxHex: `0x${string}`,
@@ -3452,6 +3460,32 @@ export async function verifyEvmTokenSignedTx(
         reason: 'Signed token transaction gas limit does not match the signing intent.',
       };
     }
+    // R44 (Lane D2): the fee fields are the ones the signer used.
+    // viem parses a zero-valued RLP fee field as undefined, so an
+    // absent field reads as 0n here (the same rule
+    // recoverEvmTxSender uses). Asserted only when the intent
+    // carries them — the signer passes the picked tier's fields
+    // (see signEvmTokenOffline), mirroring verifyEthSignedTx.
+    if (intent.maxFeePerGasWei !== undefined) {
+      if (
+        (parsed.maxFeePerGas ?? 0n) !== BigInt(intent.maxFeePerGasWei) ||
+        (parsed.maxPriorityFeePerGas ?? 0n) !==
+          BigInt(intent.maxPriorityFeePerGasWei ?? '0')
+      ) {
+        return {
+          ok: false,
+          reason: 'Signed token transaction fee does not match the signing intent.',
+        };
+      }
+    }
+    if (intent.gasPriceWei !== undefined) {
+      if ((parsed.gasPrice ?? 0n) !== BigInt(intent.gasPriceWei)) {
+        return {
+          ok: false,
+          reason: 'Signed token transaction fee does not match the signing intent.',
+        };
+      }
+    }
     // W-01: either the legacy fee fields (gasPrice + v) or the
     // type-2 signature field (yParity) must be present. The type-2
     // fee fields are NOT required here: viem parses a zero-valued
@@ -3504,7 +3538,7 @@ export async function verifyEvmTokenSignedTx(
  * no estimate was available). The chain id comes from the registry,
  * the from address from deriveAddresses()[chain], and the signing key
  * is the chain's own key (Lane 80-APP: the 60'-path chains share the
- * ETH key, the five non-60'-path EVM chains use their own coin path).
+ * ETH key, the four non-60'-path EVM chains use their own coin path).
  * The signing intent binds the contract, the token amount, the nonce
  * and the recipient — the recipient is decoded from the transfer
  * calldata at signing time and checked against the intent (and again
@@ -3700,7 +3734,7 @@ export async function signEvmTokenOffline(
         };
 
   // The chain's own key signs (Lane 80-APP): the 60'-path chains share
-  // the ETH key, the five non-60'-path EVM chains use their own coin path.
+  // the ETH key, the four non-60'-path EVM chains use their own coin path.
   // W-03: the signer takes the path at the signing index, so the key
   // matches the `from` address above (at index 0 this is the default
   // path, exactly as before). The shared tail keeps W-01's type-2
@@ -3723,8 +3757,9 @@ export async function signEvmTokenOffline(
   }
   // DA-012: post-sign verification runs here, inside the signer, before
   // the signed payload can reach any broadcast — contract, zero value,
-  // calldata, nonce, chain id, gas limit and recovered sender are
-  // asserted against the signing intent (see verifyEvmTokenSignedTx).
+  // calldata, nonce, chain id, gas limit, the fee fields and the
+  // recovered sender are asserted against the signing intent
+  // (see verifyEvmTokenSignedTx).
   const verified = await verifyEvmTokenSignedTx(signed.signedTxHex, {
     from: normalizeEvmAddress(from),
     contract: tokenContract,
@@ -3733,6 +3768,15 @@ export async function signEvmTokenOffline(
     nonce,
     chainId,
     gasLimitBaseUnits: gasLimit.toString(),
+    // R44 (Lane D2): the fee fields the signer actually used — the
+    // same spread the native signer passes to verifyEthSignedTx, so
+    // the fee check above runs on every production token send.
+    ...(fee.kind === 'eip1559'
+      ? {
+          maxFeePerGasWei: fee.maxFeePerGas.toString(),
+          maxPriorityFeePerGasWei: fee.maxPriorityFeePerGas.toString(),
+        }
+      : { gasPriceWei: fee.gasPrice.toString() }),
   });
   if (!verified.ok) {
     return {
@@ -3883,7 +3927,7 @@ export async function verifyEvmCallSignedTx(
  * transfer calldata) cannot express. The chain id comes from the
  * registry, the from address from deriveAddressesAt()[chain] at the
  * signing index, and the signing key is the chain's own key (Lane
- * 80-APP: the 60'-path chains share the ETH key, the five non-60'-path
+ * 80-APP: the 60'-path chains share the ETH key, the four non-60'-path
  * EVM chains use their own coin path). The signing intent binds the
  * call target,
  * the payable value, the nonce and the reviewed destination
@@ -3955,7 +3999,7 @@ export async function signEvmCallOffline(
       (value) => typeof value === 'string' && /^[0-9]+$/.test(value),
     ) ||
     !/^0x[0-9a-fA-F]{40}$/.test(normalizeEvmAddress(to)) ||
-    !/^0x[0-9a-fA-F]*$/.test(data) ||
+    !/^0x([0-9a-fA-F]{2})*$/.test(data) ||
     BigInt(gasLimitBaseUnits) < 21_000n ||
     BigInt(gasLimitBaseUnits) > 10_000_000n
   ) {
@@ -4386,6 +4430,8 @@ export async function signTrc20Offline(
   // any key is derived. The review intent carries `to` = the TRC-20
   // contract and `recipient` = the payee (send.tsx
   // buildReviewIntent), the same shape as the ERC-20 token signer.
+  // 1A-F31 names the same check — deduplicated 2026-12-10 (Lane D2
+  // R44): the second, byte-identical block below is removed.
   if (options?.intent !== undefined) {
     try {
       assertIntentMatchesTransaction(options.intent, {
@@ -4404,28 +4450,6 @@ export async function signTrc20Offline(
     }
   }
   const amount = toSafeInt(amountBaseUnits);
-  // 1A-F31: bind the signed transaction to the reviewed intent — a
-  // tampered recipient or amount is refused here, before any key is
-  // derived. The on-chain `to` is the token contract; the real payee
-  // rides in `recipient`, matching buildReviewIntent and the
-  // EVM-token signer.
-  if (options?.intent !== undefined) {
-    try {
-      assertIntentMatchesTransaction(options.intent, {
-        chain: 'trx',
-        to: tokenContract,
-        amountBaseUnits,
-        sequence: '',
-        recipient: to,
-      });
-    } catch {
-      return {
-        ok: false,
-        code: 'intent-mismatch',
-        reason: 'Transaction does not match the approved intent.',
-      };
-    }
-  }
   let headerBytes: {
     txTrieRoot: Uint8Array;
     parentHash: Uint8Array;
@@ -4591,7 +4615,7 @@ export async function signJettonOffline(
   amountBaseUnits: string,
   seqno: number,
   options?: {
-    walletVersion?: TonWalletVersion;
+    walletVersion?: AdapterTonWalletVersion;
     devnet?: boolean;
     account?: number;
     // W-03: the HD receive index to sign from (default 0, the main
@@ -4652,17 +4676,14 @@ export async function signJettonOffline(
     }
   }
   const walletVersion = options?.walletVersion ?? 'v4r2';
-  const coreWalletVersion =
-    walletVersion === 'v4r2'
-      ? TW.TheOpenNetwork.Proto.WalletVersion.WALLET_V4_R2
-      : undefined;
-  if (coreWalletVersion === undefined) {
+  if (walletVersion !== 'v4r2') {
     return {
       ok: false,
       code: 'unsupported-version',
       reason: `Unsupported TON wallet version "${walletVersion}": address derivation supports v4r2 only.`,
     };
   }
+  const coreWalletVersion = TW.TheOpenNetwork.Proto.WalletVersion.WALLET_V4_R2;
   if (
     !/^[0-9]+$/.test(amountBaseUnits) ||
     BigInt(amountBaseUnits) <= 0n ||

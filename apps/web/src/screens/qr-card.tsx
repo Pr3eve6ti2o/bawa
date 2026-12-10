@@ -901,7 +901,7 @@ export function QrCard({
       // its intrinsic 218 size (the PNG export serialises it
       // unchanged), CSS scales the display. Every other template
       // renders its code at its fixed size, className untouched.
-      // Compact (F2): every template scales the same way, to 160 px.
+      // Compact (F2): every template scales the same way, to 120 px.
       className={qrSvgClassName}
       // UX-major Lane 1: C has no tile, so its quiet zone is the
       // margin alone — 6 modules there (was 4 everywhere), the

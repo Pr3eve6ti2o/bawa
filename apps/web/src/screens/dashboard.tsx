@@ -2198,7 +2198,7 @@ export function DashboardScreen() {
                 <Card className="mt-3">
                   {devnetEnabled && (
                     <p className="border-b px-4 pt-4 text-base text-ink">
-                      Devnet: 4 test networks only. No total — test tokens have no value. Prices below are live market prices.
+                      Devnet: 56 test networks (sends work on 4). No total — test tokens have no value. Prices below are live market prices.
                     </p>
                   )}
                   {/* Deep Audit 4 (E-F4 unification, Option A): the

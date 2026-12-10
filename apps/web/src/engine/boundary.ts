@@ -85,10 +85,10 @@ const ALLOWED_VERSIONS: Readonly<Record<ChainId, readonly string[]>> = {
   // validateExtendedKey is never called for ton (validateWatchOnlyImport
   // routes ton to validateTonAddress); the empty list is a backstop.
   ton: [],
-  // Lane 80-APP (2026-11-24): the 55 secp256k1 expanded chains export
+  // Lane 80-APP (2026-11-24): the 61 secp256k1 expanded chains export
   // the standard xpub (0488b21e) and round-trip index 0/1 through it
-  // (Wallet Core 4.9.3 probe 4); the 7 Ed25519 chains export a key no
-  // derivation can consume, so they allow none — like TON/SOL.
+  // (Wallet Core 4.9.3 probe 4); the other 12 export no usable xpub,
+  // so they allow none — like TON/SOL.
   zksync: ['0488b21e'],
   cronos: ['0488b21e'],
   kava: ['0488b21e'],
@@ -209,7 +209,8 @@ const DERIVATION_PREFIXES: Readonly<Partial<Record<Exclude<ChainId, 'ton' | 'sol
   trx: "m/44'/195'/0'/0",
   // Lane 80-APP: the account-level prefix (derivation path minus the
   // index segment). The 8 Ed25519 prefixes (Lane B adds Cardano) are unreachable — those
-  // chains allow no xpub version — but the Record type requires them.
+  // chains allow no xpub version — and the type is Partial since DA-123,
+  // so chains without a prefix (sui, provenance) simply omit it.
   // Phase 4 (3A F13): the six prefixes below are the wallet's own
   // account-level templates; deriveAddress appends the index the way
   // each template does (hardened for algorand/aptos/polkadot/tezos,
@@ -747,7 +748,7 @@ export function validateSolanaAddress(
 // Lane B (Finish the Product, 2026-11-23): a plain public address is
 // accepted too. The returned `kind` tells the caller which it is, so an
 // address can fan out to every chain in its family (one EVM address is
-// the same address on all sixty-five EVM chains) while an xpub keeps the
+// the same address on all sixty-four EVM chains) while an xpub keeps the
 // one-chain behaviour.
 export type WatchOnlyImportValidation =
   | { ok: true; kind: WatchOnlyValueKind }

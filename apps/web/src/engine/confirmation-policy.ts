@@ -9,10 +9,10 @@
 // This module is a pure, provider-independent evaluator: it takes one
 // chain observation and returns a settlement assessment. It performs no
 // network access, holds no secrets, and never sends, signs or broadcasts
-// anything. A live provider / transaction-observation path does not exist
-// in either starter yet, so this evaluator is the enforcement point its
-// future caller must use; until a caller supplies real observations, no
-// payment may be treated as confirmed.
+// anything. The live provider / transaction-observation path exists now
+// (see 1C-F01 below): the caller feeds real observations into this
+// evaluator on every history pass and on boot. Until a caller supplies
+// real observations, no payment may be treated as confirmed.
 //
 // 1C-F01 (Lane D, 2026-12-02): the caller exists now —
 // state/pending-broadcast-reconcile.ts feeds real observations from the

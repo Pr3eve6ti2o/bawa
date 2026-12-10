@@ -48,12 +48,13 @@
  * Rate ceiling: 20 history reads/min per IP (x-ratelimit-limit: 20,
  * policy rpc_read_history;w=60). A single-token payment page polling
  * every 30 s needs ~4 history reads/min — inside the ceiling. The
- * payer page polls every 3 s, so a Starknet watch can exhaust the
- * keyless budget inside its 60 s budget and then reports the honest
- * "couldn't check" state until the window resets (the S6-04 pattern);
- * the payment is still detected on the polls that succeed. The daily
- * keyless budget is unproven (no credits-remaining header) — see the
- * probe report.
+ * payer page polls Starknet every 10 s (STARKNET_PAYMENT_POLL_INTERVAL_MS
+ * in wallet/payment-pages.ts — the adapter makes two queries per poll,
+ * from=X and to=X, so 10 s polling is 12/min, a safe margin inside the
+ * ceiling); the honest "couldn't check" state (the S6-04 pattern) still
+ * applies when the window is exhausted, and the payment is still
+ * detected on the polls that succeed. The daily keyless budget is
+ * unproven (no credits-remaining header) — see the probe report.
  *
  * Balance / fee-quote / tx-inputs are NOT connected: no keyless
  * balance source is wired for Starknet, and the capability registry
@@ -227,6 +228,7 @@ export function createStarknetAdapter(
   };
 
   /** Block-number -> timestamp ms, cached per instance (one light read per block). */
+  const BLOCK_TIMESTAMP_CACHE_MAX = 1_000;
   const blockTimestamps = new Map<number, number>();
   const blockTimestamp = async (blockNumber: number): Promise<number | null> => {
     const cached = blockTimestamps.get(blockNumber);
@@ -249,6 +251,13 @@ export function createStarknetAdapter(
         : null;
     if (timestamp === null) return null;
     const ms = timestamp * 1000;
+    // R46 (Lane D2): the cache is bounded — a long watch keeps adding
+    // distinct blocks, so the oldest entry is evicted past the cap
+    // (Map keeps insertion order).
+    if (blockTimestamps.size >= BLOCK_TIMESTAMP_CACHE_MAX) {
+      const oldest = blockTimestamps.keys().next().value;
+      if (oldest !== undefined) blockTimestamps.delete(oldest);
+    }
     blockTimestamps.set(blockNumber, ms);
     return ms;
   };
@@ -293,7 +302,9 @@ export function createStarknetAdapter(
       networkId: NETWORK_ID,
       direction: isOut && isIn ? 'self' : isOut ? 'out' : 'in',
       amountBaseUnits,
-      counterparty: padFelt(isOut ? to : from),
+      // R46 (Lane D2): a self-transfer names no counterparty — the
+      // watched address is both sides (the TON adapter's precedent).
+      counterparty: isOut && isIn ? null : padFelt(isOut ? to : from),
       timestamp: null,
       status: 'confirmed',
       explorerUrl: `${EXPLORER_BASE}/tx/${hash}`,

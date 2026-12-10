@@ -855,7 +855,7 @@ export async function buildRegistry(options = {}) {
       }
 
       // Trust Wallet Core coin number + curve: the expanded facts carry
-      // the number for all 65 expanded chains; the coins table carries
+      // the number for all 73 expanded chains; the coins table carries
       // both for the 57 mapped coins (which covers all 22 curated
       // chains). Where both exist they must agree.
       const expandedEntry = expandedByKey.get(id);

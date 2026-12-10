@@ -22,6 +22,7 @@
 import templateJson from '../../template.json';
 
 import { SUPPORTED_CHAINS, type ChainId } from './chains';
+import { isRecord } from './guards';
 import { DEFAULT_ENABLED_CHAINS } from './tokens';
 
 /** Features a template can switch off. Every feature defaults to on. */
@@ -59,10 +60,6 @@ export interface TemplateConfig {
    */
   allowedChains: TemplateChainSet;
   features: Record<TemplateFeature, boolean>;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /**
@@ -167,7 +164,7 @@ export function filterAllowedChains(
  * (`DEFAULT_ENABLED_CHAINS` in `wallet/tokens.ts`) — the list lives in
  * exactly one place, and the caller (`wallet-context`) supplies it, so
  * this function stays a pure mapping from the template value.
- * 'all' returns all 87 supported chains; an explicit list returns itself.
+ * 'all' returns all 95 supported chains; an explicit list returns itself.
  */
 export function templateDefaultChains(): ChainId[] | null {
   if (TEMPLATE_CONFIG.chains === 'all') return [...SUPPORTED_CHAINS];

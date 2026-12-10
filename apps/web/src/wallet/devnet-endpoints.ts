@@ -1051,7 +1051,7 @@ export function createDevnetTonBroadcast(
 
 /**
  * Non-throwing variant of devnetChainConfig for screens that can show
- * chains without a devnet (receive lists all eighty-seven chains; only
+ * chains without a devnet (receive lists all ninety-five chains; only
  * the chains in DEVNET_CHAIN_CONFIGS have a test network). Returns
  * undefined when the chain stays mainnet-only.
  */

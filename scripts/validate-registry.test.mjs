@@ -189,7 +189,7 @@ test('real registry validates: 10 files, entry count matches the registry', () =
   assert.deepEqual(result.errors, []);
   assert.equal(result.counts.files, 10);
   // Current breakdown: 12 profiles + 9 capabilities + 6 engines +
-  // 12 ui + 87 chains + 23 tokens = 149.
+  // 12 ui + 95 chains + 23 tokens = 157.
   assert.equal(result.counts.entries, expectedEntryCount(REGISTRY_DIR));
 });
 
@@ -542,5 +542,35 @@ test('1E-F25: a coin missing slip44 fails the generator side too', async () => {
   assert.throws(
     () => generateChainsValidateCoins({ coins: { bitcoin: coin } }),
     /coins\.bitcoin\.slip44: missing required field/,
+  );
+});
+
+test('R59 (Lane D2): the generator emits only the 4 supported coins; a prospective coin may carry a bawaChainId', async () => {
+  const { validateCoins: generateChainsValidateCoins } = await import(
+    '../apps/web/scripts/generate-chains.mjs'
+  );
+  const registry = JSON.parse(
+    readFileSync(join(REGISTRY_DIR, 'capabilities.json'), 'utf8'),
+  );
+  // The live registry passes validation (before R59 --check exited 1
+  // on the 35 prospective coins carrying a bawaChainId).
+  const supported = generateChainsValidateCoins(registry);
+  assert.deepEqual(
+    supported.map((entry) => entry.bawaChainId),
+    ['btc', 'eth', 'trx', 'ton'],
+  );
+  // A prospective coin with a bawaChainId is accepted, not an error:
+  // validated alongside a supported coin, it adds no error and is not
+  // emitted (validateCoins throws on a registry with no supported entry
+  // at all, so the prospective coin is checked in company, not alone).
+  const prospective = registry.coins.base;
+  assert.equal(prospective.status, 'prospective');
+  assert.equal(prospective.bawaChainId, 'base');
+  const again = generateChainsValidateCoins({
+    coins: { bitcoin: coinFixture(), base: prospective },
+  });
+  assert.deepEqual(
+    again.map((entry) => entry.bawaChainId),
+    ['btc'],
   );
 });

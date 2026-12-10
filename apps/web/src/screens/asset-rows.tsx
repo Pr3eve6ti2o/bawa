@@ -926,8 +926,8 @@ function RowTitle({ model }: { model: AssetRowModel }) {
           and chip are adjacent inline boxes with no whitespace between
           them, so there was no soft wrap opportunity: in the narrow
           table grid at 390px the chip stayed on the title line and
-          overprinted the value column (39px on the ETH "19 chains"
-          row). The space lets the chip drop to its own line when the
+          overprinted the value column (39px on the ETH "7 chains"
+          row — 22 chains when all chains are shown). The space lets the chip drop to its own line when the
           title line is too short; the chip itself stays nowrap. */}
       {' '}
       {model.chainChip !== undefined ? (
@@ -1932,7 +1932,7 @@ interface AssetRowsProps {
  * Refresh on the hosting screen. Lane 2 (dashboard row count): every
  * main-list row IS a link to its asset detail in every state — ready,
  * failed, or still loading — so the linked-row count is the full list
- * (44 on the dashboard: 22 natives + 22 default tokens) whatever the
+ * (44 on the dashboard: 22 natives + 22 of the 23 default tokens) whatever the
  * network does; a 429 that fails a balance can no longer drop the
  * count to 41–42. Watch-only rows link to their watched detail (F5,
  * D1) — the detail disables Send/Swap there. The row
@@ -2372,7 +2372,7 @@ export function AssetRows({
   // (3) The watch rows: same prices + 24 h change as the HD rows,
   // built from the context's watch balances (or the direct fetch
   // fallback). Zero watch balances collapse into one count line (an
-  // EVM watch import fans out to 59 chains): the section lists
+  // EVM watch import fans out to 64 chains): the section lists
   // funded, failed and loading rows only. The same search query
   // filters both lists.
   // Watch-only display programme: the watched TOKENS ride here too —

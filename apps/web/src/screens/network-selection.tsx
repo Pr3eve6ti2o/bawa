@@ -873,7 +873,7 @@ function PriceSourcesCard() {
   return (
     <div className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          Prices: CoinGecko first, then CoinLore, DexScreener, TonAPI, Coinbase, DefiLlama. Never guessed.
+          Prices: CoinGecko first, then CoinLore, DexScreener, TonAPI, DefiLlama, Coinbase. Never guessed.
         </p>
         <ol className="list-decimal space-y-1 pl-5 text-base">
           <li>
@@ -886,26 +886,29 @@ function PriceSourcesCard() {
           </li>
           <li>
             <span className="font-medium">DexScreener</span> — next for
-            13 chains, from the on-chain price of the wrapped coin.
+            19 chains, from the on-chain price of the wrapped coin.
           </li>
           <li>
-            <span className="font-medium">TonAPI</span> for TON,{' '}
-            <span className="font-medium">Coinbase</span> for Litecoin, Monad,
-            ZetaChain, Plasma and Pharos, and{' '}
-            <span className="font-medium">DexScreener</span> for Polygon —
-            the seven of the sixteen chains CoinLore cannot cover that still
-            have a second source.
+            <span className="font-medium">TonAPI</span> for TON — its
+            only second source.
           </li>
           <li>
             <span className="font-medium">DefiLlama</span> — next for
             Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain, XDC,
             Stable, Provenance, Monad, ZetaChain, Plasma, Pharos and
             Polygon, the fourteen chains CoinLore cannot cover that it
-            prices from its public prices API — the nine no other source
+            prices from its public prices API — the eight no other source
             covers, plus Monad, ZetaChain, Plasma and Pharos, where it is
             preferred over Coinbase because its quotes track CoinGecko
             within 0.25% live, plus Polygon, where it backs the
             DexScreener WPOL leg.
+          </li>
+          <li>
+            <span className="font-medium">Coinbase</span> for Litecoin, Monad,
+            ZetaChain, Plasma and Pharos, and{' '}
+            <span className="font-medium">DexScreener</span> for Polygon —
+            the six of the sixteen chains CoinLore cannot cover that still
+            have a second source.
           </li>
         </ol>
         <p className="text-sm text-muted-foreground">

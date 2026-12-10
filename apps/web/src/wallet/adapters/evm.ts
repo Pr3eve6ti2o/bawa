@@ -1,7 +1,7 @@
 /**
  * Generalised EVM adapter (token discovery).
  *
- * One factory for the 61 EVM chains that share the eth.ts pattern:
+ * One factory for the 65 EVM chains that share the eth.ts pattern:
  * a viem public client on the chain's pinned RPC, chain-id checked on
  * every call, native balance via getBalance, nonce tx inputs, and a
  * 21000-gas native-transfer fee estimate. History reads the

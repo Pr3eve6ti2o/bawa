@@ -1016,9 +1016,13 @@ describe('NetworkSelectionScreen — Lane F, FIX-ALL', () => {
     const mounted = await mountScreen();
     try {
       // Lane X (Lane D #137): "Prices: CoinGecko first, then CoinLore,
-      // DexScreener, TonAPI, Coinbase, DefiLlama. Never guessed."
+      // DexScreener, TonAPI, DefiLlama, Coinbase. Never guessed." —
+      // R54 (Lane D2): the order is the code's merge order
+      // (price-fallbacks.ts: DexScreener, TonAPI, DefiLlama, Coinbase);
+      // DefiLlama moved before Coinbase in the 2026-12-08 token-feed
+      // follow-up, TonAPI stays before DefiLlama.
       expect(mounted.div.textContent).toContain(
-        'Prices: CoinGecko first, then CoinLore, DexScreener, TonAPI, Coinbase, DefiLlama. Never guessed.',
+        'Prices: CoinGecko first, then CoinLore, DexScreener, TonAPI, DefiLlama, Coinbase. Never guessed.',
       );
       expect(mounted.div.textContent).toContain('CoinLore');
       expect(mounted.div.textContent).toContain('DexScreener');

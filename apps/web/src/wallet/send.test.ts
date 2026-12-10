@@ -2466,10 +2466,10 @@ describe('offline signing — determinism and TON external signer', () => {
 
   it('TON rejects v3r2 without a signer with unsupported-version', async () => {
     const result = await signTonOffline(...tonArgs, {
-      // The narrowed TonWalletVersion type carries v4r2 only; the cast
-      // exercises the runtime guard for a version the type no longer
-      // promises (L-04).
-      walletVersion: 'v3r2' as unknown as 'v4r2',
+      // R45 (Lane D2): the signer options accept the adapter's
+      // TonWalletVersion, so a non-v4r2 version reaches the runtime
+      // guard directly (no cast) and refuses loudly.
+      walletVersion: 'v3r2',
     });
 
     expect(result).toMatchObject({ ok: false, code: 'unsupported-version' });
@@ -3207,6 +3207,39 @@ describe('signEvmTokenOffline (Lane 2)', () => {
       reason:
         'Signed token transaction calldata does not match the signing intent.',
     });
+    // R44 (Lane D2): the verifier asserts the fee fields when the
+    // intent carries them, like verifyEthSignedTx — the signed tx
+    // carries max fee 20 Gwei, zero tip.
+    await expect(
+      verifyEvmTokenSignedTx(signed.signedTxHex, {
+        from: signed.from,
+        contract: usdc.contract,
+        to: TO,
+        amountBaseUnits: '25000000',
+        nonce: '3',
+        chainId: 1,
+        maxFeePerGasWei: '21000000000',
+        maxPriorityFeePerGasWei: '0',
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      reason:
+        'Signed token transaction fee does not match the signing intent.',
+    });
+    // And it accepts the same tx when the intent carries the signed
+    // fee fields.
+    await expect(
+      verifyEvmTokenSignedTx(signed.signedTxHex, {
+        from: signed.from,
+        contract: usdc.contract,
+        to: TO,
+        amountBaseUnits: '25000000',
+        nonce: '3',
+        chainId: 1,
+        maxFeePerGasWei: '20000000000',
+        maxPriorityFeePerGasWei: '0',
+      }),
+    ).resolves.toEqual({ ok: true });
   });
 
   it('signs a BSC USDT transfer (18 decimals); chain id 56, sender is the BSC address', async () => {
@@ -6204,6 +6237,32 @@ describe('signEvmCallOffline (Lane 3, refuel deposit)', () => {
       ok: false,
       reason:
         'Signed contract-call chain id does not match the signing intent.',
+    });
+  });
+
+  it('refuses odd-length calldata: the calldata must be whole bytes', async () => {
+    const mnemonic = await createWallet();
+    // R44 (Lane D2): signEvmCallOffline used to accept odd-length hex
+    // (0x[0-9a-fA-F]*) while signEvmCalldataOffline requires whole
+    // bytes — the regexes are aligned now, so both refuse it here,
+    // before any key is derived.
+    await expect(
+      signEvmCallOffline(
+        'eth',
+        mnemonic,
+        '',
+        DEPOSIT_TO,
+        DEPOSIT_VALUE,
+        '0x123',
+        '3',
+        '20000000000',
+        '180000',
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: 'invalid-input',
+      reason:
+        'Value, nonce, gas price and gas limit must be unsigned decimal integer strings, the call target an EVM address, and the calldata 0x hex.',
     });
   });
 
