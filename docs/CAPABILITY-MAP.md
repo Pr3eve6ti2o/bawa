@@ -328,7 +328,7 @@ Labels are scoped to the capability named, not to the wallet as a whole.
 | Broadcast | IMPLEMENTED_AND_VERIFIED (EVM scope) | Mainnet broadcast is implemented for EVM via `broadcastSigned` behind the single Send tap (§73); the first live mainnet send succeeded 2026-11-29. Non-EVM chains still cannot broadcast. A devnet-only broadcast path also exists behind gates (exception E1, `CONSTRAINTS.md`, owner order 2026-11-22, expires 2027-02-20); devnet TON test sends have run on it. |
 | Funded mainnet execution / M-35 | IMPLEMENTED_AND_VERIFIED (one live send) | M-35 as a rehearsal remains unexecuted (funding was declined 2026-11-13), but a funded mainnet send has since run: the first live mainnet send succeeded 2026-11-29 (OP Mainnet, 0.000048964274351392 ETH, tx `0x51fb1b…a682a05`, block 160,185,250). |
 | Balances and history | IMPLEMENTED_AND_VERIFIED | Read-only mainnet adapters implement getBalance and getHistory. The `web-wallet` profile in `registry/profiles.json` lists "read-only mainnet balances and transaction history via per-chain adapters, verified against a second source" as implemented. |
-| Prices | IMPLEMENTED_AND_VERIFIED | CoinGecko price feed with CoinLore / Coinbase / DexScreener / TonAPI / DefiLlama fallbacks (`apps/web/src/wallet/prices.ts`, `price-fallbacks.ts`); 87 of 87 chains have a second price source — DefiLlama covers the seven no other fallback reaches (price-fix, 2026-12-08; see ADR-0007). |
+| Prices | IMPLEMENTED_AND_VERIFIED | CoinGecko price feed with CoinLore / Coinbase / DexScreener / TonAPI / DefiLlama fallbacks (`apps/web/src/wallet/prices.ts`, `price-fallbacks.ts`); 95 of 95 chains have a second price source — DefiLlama covers 14 (9 CoinGecko+DefiLlama-only: fraxtal, velas, telos, songbird, rootstock, pulsechain, xdc, stable, provenance) (price-fix, 2026-12-08; see ADR-0007). |
 | Swaps, staking and bridges | IMPLEMENTED_AND_VERIFIED (swap execution, §74) | Swap execution is implemented (§74, 2026-11-30): LI.FI + Velora quotes, exact-amount ERC-20 approval, offline signing, broadcast → submitted → confirmed with explorer link; STON.fi TON broadcast; gas.zip refuel as a real deposit. Staking and bridges are not implemented. |
 | WalletConnect | — | No integration code (removed by the providers programme, 2026-11-26 — no projectId). |
 | Hardware signing | DOCUMENTED_NOT_TESTED | `docs/09` describes it; the local test-only signer is not a hardware flow. |
@@ -339,10 +339,10 @@ Labels are scoped to the capability named, not to the wallet as a whole.
 | GUI watch-only withdrawal | EXTERNALLY_DEPENDENT | **M-39 OPEN**; external GUI verification is outstanding, and import is not withdrawal. |
 | Recovery rehearsal | UNVERIFIED | `tools/decrypt_seed.py` exists; README’s verified-on table lists the rehearsal as not run. |
 | Live testnet spend | — | Devnet TON test sends have run (3 app sends; see `DEVNET-ISSUES.md` at the repo root); BTC/ETH/TRX devnet sends stay NOT PROVEN (unfunded — faucet gap). Mainnet broadcast is implemented for EVM (§73) — the first live mainnet send succeeded 2026-11-29. |
-| Generic EVM beyond ETH | IMPLEMENTED_AND_VERIFIED (signing scope) | The generalised offline EVM signer covers all 60 EVM-transaction chains (BSC send fix, `31012a6`); broadcast is implemented for EVM via the single Send tap (§73). |
+| Generic EVM beyond ETH | IMPLEMENTED_AND_VERIFIED (signing scope) | The generalised offline EVM signer covers all 65 EVM-transaction chains (BSC send fix, `31012a6`); broadcast is implemented for EVM via the single Send tap (§73). |
 | TON send | UNVERIFIED | TON offline signing is implemented; TON broadcast is not implemented in-app (receive-only on mainnet), and no live TON send has been executed. |
 | TON xpub | — | No TON xpub capability is evidenced; `derive-ton.js` does not establish it. |
-| Chains beyond BTC/ETH/TRX/TON in code | IMPLEMENTED_AND_VERIFIED (wiring scope) | The example wallet wires 87 chains (22 curated + 65 expansion); network operations are verified for btc, eth, trx, ton only. |
+| Chains beyond BTC/ETH/TRX/TON in code | IMPLEMENTED_AND_VERIFIED (wiring scope) | The example wallet wires 95 chains (22 curated + 73 expansion); network operations are verified for btc, eth, trx, ton only. |
 
 Next: how to read this map.
 

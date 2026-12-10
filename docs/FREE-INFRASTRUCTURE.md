@@ -14,7 +14,7 @@
 > §6, not in the free tables.
 >
 > **What this guide is not.** It does not list an endpoint for every one of
-> the 87 chains Bawa supports; the chain registry (`registry/chains.json`)
+> the 95 chains Bawa supports; the chain registry (`registry/chains.json`)
 > holds those. It does not repeat the BSC and Base history lesson in full;
 > that lives in `docs/FREE-PAID-GUIDE.md` §5. It lists no provider that was
 > not verified on its own page. Providers that could not be verified are

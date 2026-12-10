@@ -74,10 +74,11 @@ TronGrid's `getnowblock` returning a block above zero is what proves the
 adapter is talking to mainnet. TronScan is used only as an explorer link,
 never as a provider.
 
-## History: 30 chains, 5 blocked
+## History: 30 chains verified, 65 blocked
 
 History is verified for 30 chains (the exact list is pinned in
-`../chains.test.ts`). The five chains that stay blocked are:
+`../chains.test.ts`). Five of the 65 blocked chains are EVM chains with an
+attempted-but-unwired indexer:
 
 | Chain | Why it is blocked |
 | --- | --- |
@@ -97,8 +98,10 @@ allowlist lane wired them to keyed indexers: BSC history now comes from
 the NodeReal MegaNode indexer and Base history from the Ankr Advanced API.
 Both were probed live, returning real transactions, before the wiring
 landed. Their history is verified — through a keyed source, not a keyless
-one — and the key is read once at startup from the build environment, not
-shipped in the page.
+one — and the key is a build-time `VITE_*` variable baked into the public
+bundle, not read at runtime from the build environment. Keeping the key
+off the page would need a signing/proxy service, which needs the owner's
+word (see SEC-1 in the Lane B code-audit report).
 
 ## Broadcast
 
@@ -129,7 +132,7 @@ until separately authorised (ADR-0003).
 - `../README.md` — the wallet core logic this directory serves.
 - `../chains.ts` — the chain registry, including the capability tables
  the adapters feed.
-- `../chains.test.ts` — the pinned capability lists (66 balance, 30
+- `../chains.test.ts` — the pinned capability lists (71 balance, 30
  history, 3 fee-quote).
 - `../../engine/confirmation-policy.md` — how Tron and TON transactions
  are confirmed once observed.

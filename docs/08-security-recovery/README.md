@@ -385,7 +385,7 @@ Next: §7 covers disclosure and the review gate.
 
 In this section you will learn that the disclosure channel exists, what open items and required work remain, and that the external security review gate stands at FAIL.
 
-**RESOLVED (Lane A docs audit, 2026-11-28, token-gaps `ceade79`):** a vulnerability-disclosure procedure now exists — root `SECURITY.md:21` documents the vulnerability-disclosure procedure, with private reporting through GitHub’s private vulnerability reporting. The "no channel exists" heading and the open item below are the pre-resolution record, retained as written; the procedure is live, so do not carry this forward as an open item.
+**RESOLVED (Lane A docs audit, 2026-11-28, token-gaps `ceade79`):** a vulnerability-disclosure procedure now exists — root `SECURITY.md:43` documents the vulnerability-disclosure procedure, with private reporting through GitHub’s private vulnerability reporting. The "no channel exists" heading and the open item below are the pre-resolution record, retained as written; the procedure is live, so do not carry this forward as an open item.
 
 **Was OPEN — owned by the maintainers.** No vulnerability-disclosure procedure existed, and neither `SECURITY.md` supplied a contact or channel.
 
@@ -1363,7 +1363,7 @@ INDICATIVE COST GUIDANCE — CHECK DATES APPLY ONLY TO THE FIGURES EXPLICITLY MA
 | Ceilings | Ranged from thousands to more than US$10 million |
 | Platform fee | Was roughly another tenth of the rewards paid |
 
-Set the scope, the severity scale, the payout rules and the response times before launch; a bounty without a working disclosure route is not a programme (see §7 — a disclosure route IS documented: root `SECURITY.md:21`, GitHub private vulnerability reporting; the “no reporting route” wording here is the pre-resolution record, corrected 2026-12-01, Phase 4 Lane 4E).
+Set the scope, the severity scale, the payout rules and the response times before launch; a bounty without a working disclosure route is not a programme (see §7 — a disclosure route IS documented: root `SECURITY.md:43`, GitHub private vulnerability reporting; the “no reporting route” wording here is the pre-resolution record, corrected 2026-12-01, Phase 4 Lane 4E).
 
 ### Transaction monitoring and simulation
 

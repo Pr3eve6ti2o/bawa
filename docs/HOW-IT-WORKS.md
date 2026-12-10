@@ -32,7 +32,7 @@ This page is for a reader who wants the whole repository in plain terms, how it 
 ## Terminology
 
 - **Guide (`docs/`):** the sixteen sections plus the machine-readable `registry/` — the instructions that tell a person (or an AI agent) how to build a complete professional wallet from resources that actually exist.
-- **Example web wallet (`apps/web/`):** the working proof of the guide — a fully functional example wallet built using it. It creates a real HD wallet in the browser, derives addresses on 87 chains, reads real balances and prices, and lets you receive, track and add tokens. It sends funds on mainnet on EVM chains only, via the single Send tap; non-EVM chains still cannot broadcast.
+- **Example web wallet (`apps/web/`):** the working proof of the guide — a fully functional example wallet built using it. It creates a real HD wallet in the browser, derives addresses on 95 chains, reads real balances and prices, and lets you receive, track and add tokens. It sends funds on mainnet on EVM chains only, via the single Send tap; non-EVM chains still cannot broadcast.
 - **Accuracy trace:** the table below that maps every diagram box to the real file behind it.
 
 
@@ -46,7 +46,7 @@ The **guide** (`docs/`, sixteen sections, plus the machine-readable
 professional wallet from resources that actually exist. The **example
 web wallet** (`apps/web/`) is the working proof of that guide: a fully
 functional example wallet built using it. It creates a real HD wallet in
-the browser, derives addresses on 87 chains, reads real balances and
+the browser, derives addresses on 95 chains, reads real balances and
 prices from public endpoints, and lets you receive, track, and add
 tokens. It never invents a balance or a price, and it sends funds
 on mainnet on EVM chains only, via the single Send tap (signing offline, broadcast on tap, never auto-send); non-EVM chains still cannot broadcast.
@@ -89,7 +89,7 @@ flowchart TB
     accDescr: One 24-word phrase opens one HD wallet; the vault encrypts it on the device and the core derives one address per chain.
 
     phrase["24-word phrase — createWallet()"] --> hd["HDWallet.createWithMnemonic"]
-    hd --> addrs["87 addresses — getAddressForCoin"]
+    hd --> addrs["95 addresses — getAddressForCoin"]
     phrase --> vault["Vault — bawa-vault"]
     vault --> kdf["PBKDF2 600,000 → AES-GCM-256"]
     addrs --> evm["57 chains — one shared key"]
@@ -116,7 +116,7 @@ flowchart TB
     accTitle: Balances, prices and flows
     accDescr: Addresses feed public RPC balances and cached prices; Receive, Track and Add Token read them, and Send broadcasts on EVM chains via the single Send tap — non-EVM chains still cannot broadcast.
 
-    addrs2["Addresses on 87 chains"] --> balances["Balances — public RPCs, up to 3 per chain"]
+    addrs2["Addresses on 95 chains"] --> balances["Balances — public RPCs, up to 3 per chain"]
     balances --> prices["Prices — CoinGecko, CoinLore, Coinbase, DexScreener, TonAPI"]
     balances --> receive["Receive — address + QR"]
     balances --> track["Track — by transaction hash"]
@@ -150,7 +150,7 @@ What each part means, in the wallet's own terms:
  launcher `tools/bawa_cli.py`) turns one plain request — "Create a Web
  wallet" — into a real project from those resources. The guide covers
  the full Trust Wallet Core registry of 168 chains; the example wallet
- ships with 87 in the registry, 22 enabled by default.
+ ships with 95 in the registry, 22 enabled by default.
 - **Wallet Core 4.9.3** — Trust Wallet Core as WASM, loaded by
  `loadCore`. It owns the mnemonic, the derivation and the address
  checks; the app never implements cryptography itself.
@@ -159,10 +159,11 @@ What each part means, in the wallet's own terms:
  mnemonic is exactly 24 words. One phrase, one account, one wallet
  identity: there is no keypair per token and no single address that
  works on every chain.
-- **87 addresses** — `deriveAddresses` opens the one HD wallet and
- derives one address per chain. 57 chains share the
- `m/44'/60'/0'/0/0` key — 56 EVM chains, which render it as the same
- 0x address, plus Injective (Cosmos, same key, bech32 address).
+- **95 addresses** — `deriveAddresses` opens the one HD wallet and
+ derives one address per chain. 63 chains share the
+ `m/44'/60'/0'/0/0` key — 61 EVM chains, which render it as the same
+ 0x address, plus Injective (Cosmos, same key, bech32 address) and
+ Hyperliquid L1.
  Ronin shares the key with a `ronin:` prefix. The rest have their own
  paths: Bitcoin `m/84'/0'/0'/0/0`, Litecoin `m/84'/2'/0'/0/0`, TRON
  `m/44'/195'/0'/0/0`, Dogecoin `m/44'/3'/0'/0/0`, TON `m/44'/607'/0'`
@@ -172,7 +173,8 @@ What each part means, in the wallet's own terms:
  stays the same (`deriveAddressesAt`, `core.ts:535`; `pathFor`,
  `chains.ts:76`).
 - **Vault** — the phrase is stored in `bawa-vault` as an envelope
- (`version`, `kdf`, `saltB64`, `ivB64`, `ciphertextB64`) encrypted with
+ (`version`, `kdf`, `ivB64`, `ciphertextB64` — the salt lives inside `kdf`
+ as `saltB64`, not as a top-level field) encrypted with
  AES-GCM-256 under a key derived by PBKDF2 with 600,000 iterations
  (SHA-256). No plaintext secret is stored anywhere. There is no auto-unlock and no stored key (owner order 2026-11-28, `a606beb`): the vault unlocks by password only, the password is optional, and the derived key lives in memory only while the vault is open; any legacy `bawa-vault-key` entry is deleted on boot, never read. Backups live in `bawa-vault-backup`, accounts in
  `bawa-vault-accounts:v1`.
@@ -182,8 +184,8 @@ What each part means, in the wallet's own terms:
  Watch-only is mainnet-only.
 - **14 adapter modules** — one per family (Bitcoin, Ethereum, TRON,
  TON, Solana, Litecoin, Dogecoin, Aptos, Starknet) plus the generic EVM adapter
- (`evm.ts`), which serves all 61 EVM chains (every chain carrying an
- `evmChainId`, Filecoin included — the transaction signer covers 60,
+ (`evm.ts`), which serves all 66 EVM chains (every chain carrying an
+ `evmChainId`, Filecoin included — the transaction signer covers 65,
  `EVM_TX_CHAINS`, Filecoin excluded), `token-balances`
  for token reads, the shared UTXO helpers (`utxo-shared.ts`), and the
  keyed history adapters (`ankr.ts` for Base, `nodereal.ts` for BNB Smart
@@ -198,7 +200,8 @@ What each part means, in the wallet's own terms:
  never as zero or as a made-up number.
 - **Prices** — CoinGecko first for listed assets, with a 10-minute
  cache. When a CoinGecko quote is stale or missing, native assets fall
- back to CoinLore and Coinbase (LTC only); unlisted tokens fall back to
+ back to CoinLore, Coinbase (52 chains) and DefiLlama (14 chains,
+ preferred over Coinbase); unlisted tokens fall back to
  DexScreener (EVM, Solana, TRON) and TonAPI rates (TON Jettons). When
  no source has a price, the wallet says the price is unavailable. The
  full per-provider entries, with free and paid tiers, are in
@@ -251,14 +254,16 @@ Everything here is plain language, one screen, no jargon.
  worked, not just the label.
 - **History** — under each chain, the source the wallet reads past
  transactions from, or "no working source — history unavailable for
- this chain" where none is wired. Six chains have no working history
- source (BNB Chain, opBNB, Metis, Fantom, Mode, Hemi); their
- history stays unavailable, never faked. Gnosis was the fifth — fixed
+ this chain" where none is wired. Five chains have no working history
+ source (opBNB, Metis, Fantom, Mode, Hemi); their
+ history stays unavailable, never faked. BNB Chain left the blocked set
+ on 2026-12-04, when its history was wired to the keyed NodeReal indexer.
+ Gnosis was the fifth — fixed
  2026-11-28 via keyless gnosisscan.io (`d06a224`); the owner ordered
  the fix for the remaining four on 2026-11-28 (~13:56 IST) — they need
- a keyed source, and no key is invented. (Update 2026-12-01, Lane C docs refresh: Mode and Hemi joined the blocked set in Phase 1A, so six chains are blocked now; the keyed-source decision for them still needs the owner's word.)
+ a keyed source, and no key is invented. (Update 2026-12-10, Lane D3: BNB Chain left the blocked set on 2026-12-04, so five chains are blocked now; the keyed-source decision for them still needs the owner's word.)
 - **Prices** — the order the wallet tries for prices: CoinGecko first
- for every chain, then CoinLore (79 chains), DexScreener (13 chains,
+ for every chain, then CoinLore (79 chains), DexScreener (19 chains,
  from the on-chain price of the wrapped coin), Coinbase (52 chains),
  TonAPI for TON and DefiLlama (14 chains) (`priceFallbackSourcesFor`,
  `apps/web/src/wallet/price-fallbacks.ts:382`). Sixteen chains have no
@@ -269,9 +274,10 @@ Everything here is plain language, one screen, no jargon.
  pulsechain, rootstock, songbird, stable, telos, velas, xdc, zetachain)
  are covered by DefiLlama (price-fix, 2026-12-08),
  so their price shows unavailable only when CoinGecko and DefiLlama
- both fail. Pulsechain and telos declare a DexScreener chain id in
- their chain records but have no wrapped-token entry, so their
- DexScreener leg cannot run as written. The card also counts, from the
+ both fail. Telos declares a DexScreener chain id in
+ its chain record but has no wrapped-token entry, so its
+ DexScreener leg cannot run as written. Pulsechain gained a wrapped entry
+ (WPLS) with the R18 expansion, so its DexScreener leg runs now. The card also counts, from the
  prices already on this device, which source is pricing each chain
  right now; each asset row names the source that priced it.
 - **Reset all to defaults** — puts every chain back to the addresses the
@@ -325,16 +331,16 @@ In this section you will find the accuracy trace: every box in every diagram map
 | Builder | `scripts/build-wallet.mjs`, `tools/bawa_cli.py` | One prompt in, a real project out |
 | Example web wallet | `apps/web/`, `apps/web/package.json` | The working proof of the guide |
 | Wallet Core 4.9.3 | `apps/web/package.json:37` (`@trustwallet/wallet-core: 4.9.3`), `apps/web/src/engine/boundary.ts:287` (`loadCore`) | WASM core: mnemonic, derivation, address checks |
-| Dashboard — 22 chains enabled by default, 22 grouped rows (default token set) | `apps/web/src/screens/dashboard.tsx`, `apps/web/src/wallet/chains.ts:2093` (`SUPPORTED_CHAINS`, 87 entries), `apps/web/src/wallet/tokens.ts:188` (`DEFAULT_TOKENS`, 23 entries — the 23rd is Starknet ETH, payment-picker only, not a dashboard row) | 22 native assets + 22 default tokens, grouped by token across chains — a funded wallet shows more rows for tokens it holds |
+| Dashboard — 22 chains enabled by default, 22 grouped rows (default token set) | `apps/web/src/screens/dashboard.tsx`, `apps/web/src/wallet/chains.ts:2093` (`SUPPORTED_CHAINS`, 95 entries), `apps/web/src/wallet/tokens.ts:188` (`DEFAULT_TOKENS`, 23 entries — the 23rd is Starknet ETH, payment-picker only, not a dashboard row) | 22 native assets + 22 default tokens, grouped by token across chains — a funded wallet shows more rows for tokens it holds |
 | 24-word phrase | `apps/web/src/wallet/core.ts:228` (`createWallet`), `core.ts:244` (`HDWallet.createWithEntropy`, 32 bytes) | 24-word BIP-39 phrase from secure entropy |
 | HDWallet.createWithMnemonic | `apps/web/src/wallet/core.ts:315` (`deriveAddresses`), `apps/web/src/engine/boundary.ts:976` (`deriveAddresses`) | Opens the one HD wallet from the phrase |
-| 87 addresses | `apps/web/src/wallet/core.ts:315` (`deriveAddresses`), `core.ts:330` (the `getAddressForCoin`-path comment, pinned by the wiring test), `core.ts:51-139` (`DEFAULT_PATHS`, 87 entries), `core.ts:535` (`deriveAddressesAt`, per-account SOL/TON), `apps/web/src/wallet/chains.ts:798` (`CHAINS`), `chains.ts:76` (`pathFor` field) | One address per chain from one phrase; SOL/TON rotate per account |
+| 95 addresses | `apps/web/src/wallet/core.ts:315` (`deriveAddresses`), `core.ts:330` (the `getAddressForCoin`-path comment, pinned by the wiring test), `core.ts:51-139` (`DEFAULT_PATHS`, 95 entries), `core.ts:535` (`deriveAddressesAt`, per-account SOL/TON), `apps/web/src/wallet/chains.ts:798` (`CHAINS`), `chains.ts:76` (`pathFor` field) | One address per chain from one phrase; SOL/TON rotate per account |
 | Vault — bawa-vault | `apps/web/src/wallet/vault.ts:117` (`VAULT_STORAGE_KEY`), `vault.ts:118` (`VAULT_BACKUP_STORAGE_KEY`), `vault.ts:125` (`LEGACY_VAULT_KEY_STORAGE_KEY`, delete-only), `vault.ts:880` (`VAULT_ACCOUNTS_KEY`) | Encrypted on-device vault; localStorage keys |
 | PBKDF2 600,000 → AES-GCM-256 | `apps/web/src/wallet/vault.ts:127` (`PBKDF2_ITERATIONS = 600_000`), `vault.ts:144` (`PBKDF2_HASH = 'SHA-256'`), `vault.ts:2` (AES-GCM-256, file-header note), `vault.ts:155` (`VaultEnvelope`) | Key derivation and envelope fields |
 | 57 chains — one shared key | `apps/web/src/wallet/core.ts:51-139` (`DEFAULT_PATHS`: 57 chains at `m/44'/60'/0'/0/0` — 56 EVM chains plus Injective, which uses the same path but is Cosmos, not EVM) | One key across the 57 chains; the 56 EVM chains render it as the same 0x address (Ronin shares the key with a `ronin:` prefix); Injective renders it bech32 |
 | BTC · TRX · TON · SOL · LTC · DOGE | `apps/web/src/wallet/core.ts:51-139` (`DEFAULT_PATHS`), `apps/web/src/wallet/chains.ts:76` (`pathFor` field; TON V4 R2, workchain 0 — `chains.ts:841`) | Per-chain derivation paths |
 | Watch-only — xpubs only, no secret | `apps/web/src/engine/boundary.ts:808` (`validateWatchOnlyImport`), `apps/web/src/state/wallet-context.tsx:108` (`bawa-watch-only-xpubs`) | Public extended keys only; mainnet-only |
-| Addresses on 87 chains | As "87 addresses" above | The addresses every flow starts from |
+| Addresses on 95 chains | As "95 addresses" above | The addresses every flow starts from |
 | Balances — public RPCs, up to 3 per chain | `apps/web/src/wallet/chains.ts:2325` (`MAX_RPC_ENDPOINTS_PER_CHAIN = 3`), `chains.ts:2406` (`resolveRpcEndpoints`), `apps/web/src/wallet/adapters/index.ts:93` (`registerAllAdapters`), `apps/web/src/state/wallet-context.tsx:2182` (`refreshBalances`) | Balance refresh across enabled chains; failures show as unavailable |
 | Networks — connections, prices, history | `apps/web/src/screens/network-selection.tsx` (`RpcEndpointManager`, `PriceSourcesCard`), `apps/web/src/wallet/chains.ts` (`makePrimaryEndpoint`, `isCustomRpcOriginUsable`, `SUGGESTED_CUSTOM_RPCS`), `apps/web/src/wallet/rpc-probe.ts` (`probeRpcEndpoint`), `apps/web/src/wallet/price-fallbacks.ts` (`priceFallbackSourcesFor`), `apps/web/src/state/wallet-context.tsx` (`BalanceState.source`) | One screen to see and switch RPCs, check them live, and see price and history sources; every switch refreshes balances at once |
 | Prices — CoinGecko, CoinLore, Coinbase, DexScreener, TonAPI | `apps/web/src/wallet/prices.ts:172` (`MAX_QUOTE_AGE_MS`, 10 minutes), `prices.ts:175` (`PriceSource`), `prices.ts:440` (`PRICE_CACHE_KEY`), `prices.ts:696` (`fetchPrices`), `prices.ts:1356` (`usePrices`), `apps/web/src/wallet/price-fallbacks.ts:382` (`priceFallbackSourcesFor`), `price-fallbacks.ts:971` (`applyPriceFallbacks`, CoinLore + Coinbase native fallbacks), `apps/web/src/wallet/dex-prices.ts:291` (`fetchDexScreenerPrices`), `apps/web/src/wallet/token-prices.ts:174` (fallback-order comment), `token-prices.ts:423` (`useTokenPrices`) | Live prices; honest "unavailable" when no source has one |

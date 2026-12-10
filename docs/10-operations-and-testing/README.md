@@ -98,7 +98,7 @@ Distinguish declared dependency values and compatibility ranges from the pins an
 | --- | --- | --- | --- | --- |
 | Trust Wallet Core | `tools/hdwallet-gen` | `4.9.3` | `4.9.3`; reference engine: `4.9.2` (published 2026-11-06; tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`; npm registry returns 200) | Pinned; the live EIP-1559 proof was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08) and re-run on 4.9.3 (D31); in-browser offline signing is implemented (`apps/web/src/wallet/send.ts` signers; devnet TON sends ran on `panel-rebuild/devnet-temp`); mainnet broadcast is implemented for EVM chains via the single Send tap (DECISIONS.md §73), and non-EVM chains still cannot broadcast. |
 | cryptography | Python | `==50.0.2` | `==50.0.2` | Pinned |
-| bip-utils | Python | `==2.12.3` | `==2.12.3` | Pinned |
+| bip-utils | Python | `==2.14.1` | `==2.14.1` | Pinned |
 | Node | repo | `>=22 <23` | record the full tested version separately | Verified on Node v22.23.4 on the VM (D22, 2026-11-08; official tarball, SHA-256 verified): the full repository suite was re-run with no result changes. Separately, the operator's 2026-11-09 run on Node v24.22.2, outside the declared range, passed `npm run check`, `npm test` (28/28), differential testing and `py_compile`, all with exit 0. |
 | Python | repo | `>=3.11` | Unresolved (tested 3.12.3; CI uses 3.13) | Range, not a pin |
 | npm | repo | no version specified | Unresolved | Unresolved required pin; resolve before any npm-based release validation |
@@ -1088,7 +1088,7 @@ python -m pip install -r requirements.txt
 `requirements.txt` pins:
 
 - `cryptography==50.0.2`
-- `bip-utils==2.12.3`
+- `bip-utils==2.14.1`
 
 Keep those pins. Bawa does not document substitute versions for installation failures; confirm a supported remedy with the maintainer rather than editing the requirements to make installation proceed.
 

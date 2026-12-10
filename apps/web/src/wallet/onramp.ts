@@ -8,9 +8,9 @@
 // NOT bundled, deliberately, and this is why:
 //
 // - The full SDK (initOnRamp/CBPayInstance + pixel/iframe code) is
-//   7,282 B in the build — small against the bundle's ~1.1 MB of
-//   headroom (4,872,965 of 6,000,000 bytes used at bffd7f8e,
-//   2026-12-02), so headroom is not the reason it is excluded.
+//   7,282 B in the build — small against the bundle's ~0.8 MB of
+//   headroom (5,185,811 of 6,000,000 bytes used at e0a03008,
+//   2026-12-10), so headroom is not the reason it is excluded.
 // - It ships no "sideEffects": false, so the bundler keeps all of
 //   it even when only generateOnRampURL is used — proven with three
 //   builds: a treeshake.moduleSideEffects rule and a resolveId
