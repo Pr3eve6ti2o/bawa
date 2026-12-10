@@ -12,11 +12,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   PUBLIC_LABELS,
+  addressBody,
   buildKnownAddresses,
   compareAddresses,
   diffSpans,
   dismissLookalike,
   findPoisoningDust,
+  fixedPrefixLength,
   groupAddress,
   isDismissedLookalike,
   isDustAmount,
@@ -267,6 +269,30 @@ describe('compare / isLookalike (Kenning lookalike.rs tests)', () => {
     expect(sim.sameSuffix).toBe(5);
     expect(sim.differing).toBe(fake.length - 11);
     expect(isLookalike(sim, false)).toBe(true);
+  });
+});
+
+describe('Litecoin segwit prefix (R4)', () => {
+  it('strips 5 chars from ltc1q/ltc1p, 4 from bc1q/tb1q', () => {
+    expect(fixedPrefixLength('ltc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh', 'bitcoin')).toBe(5);
+    expect(fixedPrefixLength('ltc1pabcdefghijkmnpqrstuvwxyz0123456789abcde', 'bitcoin')).toBe(5);
+    expect(fixedPrefixLength('bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh', 'bitcoin')).toBe(4);
+    expect(fixedPrefixLength('tb1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh', 'bitcoin')).toBe(4);
+  });
+
+  it('starts the LTC body after the version character', () => {
+    expect(addressBody('ltc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh', 'bitcoin')).toBe(
+      'xy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh',
+    );
+  });
+
+  it('does not count the shared version character in samePrefix', () => {
+    // Both addresses share 'ltc1q' + the first 2 body characters; the
+    // old 4-char strip left the shared 'q' in the body and counted
+    // samePrefix 3 for a pair that genuinely matches only 2.
+    const a = 'ltc1q' + 'a'.repeat(38);
+    const b = 'ltc1q' + 'aa' + 'q'.repeat(36);
+    expect(compareAddresses(a, b, 'bitcoin').samePrefix).toBe(2);
   });
 });
 

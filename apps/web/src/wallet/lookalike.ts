@@ -82,16 +82,20 @@ export function lookalikeFamily(chain: ChainId): LookalikeFamily {
 
 /**
  * Length of the fixed prefix Kenning strips before comparing.
- * EVM `0x` (2); Tron `T` (1); segwit bech32 `bc1q`/`bc1p`/`tb1q`/
- * `ltc1q` (4: human-readable part + `1` + version character);
- * legacy Bitcoin `1`/`3` (1). Solana, TON and anything else: 0.
+ * EVM `0x` (2); Tron `T` (1); segwit bech32 — `bc1q`/`bc1p`/`tb1q`
+ * (4: 2-char human-readable part + `1` + version character) and
+ * `ltc1q`/`ltc1p` (5: 3-char human-readable part + `1` + version
+ * character); legacy Bitcoin `1`/`3` (1). Solana, TON and anything
+ * else: 0. (Lane B R4: ltc1 was 4, leaving the version character
+ * `q` in the compared body and inflating samePrefix by 1.)
  */
 export function fixedPrefixLength(address: string, family: LookalikeFamily): number {
   const value = address.trim();
   if (family === 'evm') return value.startsWith('0x') || value.startsWith('0X') ? 2 : 0;
   if (family === 'tron') return value.startsWith('T') ? 1 : 0;
   if (family === 'bitcoin') {
-    if (/^(bc1|tb1|ltc1)[qp]/.test(value)) return 4;
+    if (/^(bc1|tb1)[qp]/.test(value)) return 4;
+    if (/^ltc1[qp]/.test(value)) return 5;
     if (value.startsWith('1') || value.startsWith('3')) return 1;
     return 0;
   }
