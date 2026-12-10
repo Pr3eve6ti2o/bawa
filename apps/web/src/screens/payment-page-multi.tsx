@@ -29,6 +29,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { QRCodeSVG } from 'qrcode.react';
 import { CHAINS, chainConfig } from '../wallet/chains';
+import { paymentTokenWatch } from '../wallet/payment-chains';
 import { CHAIN_DECIMALS, formatNativeAmount } from '../wallet/chain-amount-format';
 import { fiatMinorUnitsForUsdPrice, formatFiatUSD } from '../wallet/money';
 import {
@@ -771,10 +772,14 @@ export function MultiPayerPage({
 
   const expiresInMs = params.expiresAtMs - nowMs;
   const selectedConfig = selected === null ? null : chainConfig(selected.chain);
+  // R6 (Lane B): the balance watch covers sol/ton/trx token payments
+  // only. Starknet tokens use token history (paymentTokenWatch is
+  // 'history'), so a completed Starknet token payment HAS a hash and
+  // must not show the "details aren't shown" note alongside it.
   const isTokenBalanceWatch =
     selected !== null &&
     selected.tokenContract !== undefined &&
-    CHAINS[selected.chain].evmChainId === null;
+    paymentTokenWatch(selected.chain, devnet) === 'balance';
   const completingTx = status.completingTx;
   const explorerUrl = enriched?.explorerUrl ?? completingTx?.explorerUrl ?? null;
   const addressExplorerUrl =

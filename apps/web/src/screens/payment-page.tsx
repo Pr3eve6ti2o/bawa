@@ -26,6 +26,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { QRCodeSVG } from 'qrcode.react';
 import { CHAINS, chainConfig } from '../wallet/chains';
+import { paymentTokenWatch } from '../wallet/payment-chains';
 import { CHAIN_DECIMALS, formatNativeAmount } from '../wallet/chain-amount-format';
 import { fiatMinorUnitsForUsdPrice, formatFiatUSD } from '../wallet/money';
 import {
@@ -574,8 +575,13 @@ function PayerPage({
   }
 
   const expiresInMs = params.expiresAtMs - nowMs;
+  // R6 (Lane B): the balance watch covers sol/ton/trx token payments
+  // only. Starknet tokens use token history (paymentTokenWatch is
+  // 'history'), so a completed Starknet token payment HAS a hash and
+  // must not show the "details aren't shown" note. (This page is
+  // mainnet-only, so the devnet flag is false.)
   const isTokenBalanceWatch =
-    params.tokenContract !== undefined && CHAINS[params.chain].evmChainId === null;
+    params.tokenContract !== undefined && paymentTokenWatch(params.chain, false) === 'balance';
   const completingTx = status.completingTx;
   const explorerUrl = enriched?.explorerUrl ?? completingTx?.explorerUrl ?? null;
   // 1B-F36: the balance watch has no transaction hash, so the
