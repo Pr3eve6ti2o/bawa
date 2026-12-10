@@ -134,18 +134,15 @@ const verifiedByCoreTests = (capability: CapabilityName): CapabilityEntry => ({
 });
 
 /**
- * 1A-F35: the chains simulateSend covers — every chain with a mainnet
- * adapter (the EVM_TX chains, sol, ltc) except doge, whose preview
- * refuses because its inputs are honestly unavailable, so no
- * simulation ever succeeds there. A chain without an adapter fails
- * simulation closed (adapter-unavailable), so its simulate stays a
- * candidate. The adapter-chain function (btc/eth/trx/ton) is covered
- * wholesale: all four have adapters and working previews, and they
- * never reach this predicate.
+ * 1A-F35 (corrected, Lane B R3): the chains runSendSimulation covers
+ * — the EVM_TX chains + sol only (66). BTC/LTC/DOGE/TRX/TON have no
+ * simulation leg in V1 and return null, so they are not covered here
+ * even though LTC has a working fee preview (previewSendAmount is
+ * not simulateSend). Doge's preview refuses, so it is excluded too.
  */
 function simulateCovered(chain: ChainId): boolean {
   if (chain === 'doge') return false;
-  return isEvmTxChain(chain) || chain === 'sol' || chain === 'ltc';
+  return isEvmTxChain(chain) || chain === 'sol';
 }
 
 const verifiedSimulate = (): CapabilityEntry => ({
@@ -210,12 +207,23 @@ function capabilitiesForAdapterChain(
               'TON signed BOC is not re-parsed (no BOC parser vendored); verification is no-error + 32-byte hash + BOC magic only.',
           }
         : verifiedBySendTests('post-sign-verify'),
-    // Item 9 (chains half): verified — simulateSend / simulateTokenSend
-    // run in send.ts (live preview + freshness check) and the send
-    // screen runs one before every signing. Simulation is a pre-check,
-    // never confirmation. (1A-F35: was 'candidate' with "no simulation
-    // runs yet" although simulateSend is implemented and wired in.)
-    simulate: verifiedSimulate(),
+    // Item 9 (chains half): verified for eth only — runSendSimulation
+    // has legs for the EVM-tx chains + Solana (66 chains). BTC/TRX/TON
+    // have no simulation leg in V1 (runSendSimulation returns null;
+    // DECISIONS §83), so their simulate stays a candidate, not a
+    // verified claim. (Lane B R3: was 'verified' for all four adapter
+    // chains, conflating the working fee preview with simulation.)
+    simulate:
+      chain === 'eth'
+        ? verifiedSimulate()
+        : {
+            status: 'candidate',
+            evidenceLevel: 'probe-only',
+            evidence:
+              'Candidate for item 9: runSendSimulation has no leg for this chain in V1 ' +
+              '(BTC/LTC/DOGE/TRX/TON return null) — the pre-send review says so honestly ' +
+              '(DECISIONS §83). Simulation is a pre-check, never confirmation.',
+          },
   };
 }
 

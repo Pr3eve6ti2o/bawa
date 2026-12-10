@@ -105,7 +105,9 @@ user's explicit Send tap, on mainnet only. Non-EVM broadcast throws: the
 wallet signs offline and stops, and the screens say so.
 
 Pre-send simulation (G-02) runs before signing and shows the expected
-outcome. It is verified for 21 of 22 curated chains. A simulation that
+outcome. It is verified for 17 of 22 curated chains (16 EVM + Solana;
+BTC, Tron, Toncoin, Litecoin and Dogecoin have no simulation leg in V1 — see
+DECISIONS §83). A simulation that
 cannot run reports itself as unavailable; it never shows a simulated
 success it did not compute.
 

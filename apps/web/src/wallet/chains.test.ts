@@ -1936,18 +1936,14 @@ describe('generated chain facts and ed25519 paths (S6b, item 22)', () => {
 });
 
 describe('simulation and evidence levels (S7, items 9+23 chains halves)', () => {
-  // 1A-F35: simulate is verified where simulateSend covers the chain
-  // (an adapter-backed chain with a working preview), and a candidate
-  // elsewhere — doge's preview refuses, and chains without an adapter
+  // 1A-F35 (corrected, Lane B R3): simulate is verified only where
+  // runSendSimulation has a leg — the EVM-tx chains + sol (66).
+  // BTC/LTC/DOGE/TRX/TON return null (no simulation leg in V1), so
+  // they are candidates, not verified, even where a fee preview
+  // exists. Doge's preview refuses, and chains without an adapter
   // fail simulation closed.
   const simulateVerified = (chain: ChainId): boolean =>
-    chain !== 'doge' &&
-    (isEvmTxChain(chain) ||
-      chain === 'btc' ||
-      chain === 'trx' ||
-      chain === 'ton' ||
-      chain === 'sol' ||
-      chain === 'ltc');
+    chain !== 'doge' && (isEvmTxChain(chain) || chain === 'sol');
 
   it.each(SUPPORTED_CHAINS)(
     'declares simulate verified where simulateSend covers %s, candidate elsewhere (1A-F35)',
@@ -1968,7 +1964,7 @@ describe('simulation and evidence levels (S7, items 9+23 chains halves)', () => 
   it('lists the simulate-covered chains for simulate (1A-F35)', () => {
     const covered = SUPPORTED_CHAINS.filter(simulateVerified);
     expect(availableFor('simulate').sort()).toEqual([...covered].sort());
-    expect(covered).toHaveLength(70);
+    expect(covered).toHaveLength(66);
   });
 
   it.each(SUPPORTED_CHAINS)(
