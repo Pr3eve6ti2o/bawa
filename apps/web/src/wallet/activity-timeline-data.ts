@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at a56a47f3a6cabc6320ea492626dd6faa2d9ceccf (through 2026-12-10). Days are calendar days (author date);
+// Source: git history at decc8f31f69611c1fc890154d36d68640fbcbb23 (through 2026-12-10). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,7 +12,7 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "a56a47f3a6cabc6320ea492626dd6faa2d9ceccf",
+  "generatedFrom": "decc8f31f69611c1fc890154d36d68640fbcbb23",
   "generatedAt": "2026-12-10",
   "days": [
     {
@@ -520,10 +520,10 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-11-29",
-      "commits": 90,
-      "filesChanged": 333,
-      "insertions": 23989,
-      "deletions": 4199,
+      "commits": 93,
+      "filesChanged": 336,
+      "insertions": 24018,
+      "deletions": 4207,
       "labels": [
         {
           "label": "Documentation",
@@ -620,10 +620,10 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-03",
-      "commits": 57,
-      "filesChanged": 134,
-      "insertions": 8872,
-      "deletions": 1550,
+      "commits": 60,
+      "filesChanged": 136,
+      "insertions": 8894,
+      "deletions": 1572,
       "labels": [
         {
           "label": "Interface polish",
@@ -695,10 +695,10 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-06",
-      "commits": 74,
-      "filesChanged": 273,
-      "insertions": 37633,
-      "deletions": 22170,
+      "commits": 78,
+      "filesChanged": 276,
+      "insertions": 37852,
+      "deletions": 22470,
       "labels": [
         {
           "label": "Documentation",
@@ -720,22 +720,22 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-07",
-      "commits": 24,
+      "commits": 28,
       "filesChanged": 129,
-      "insertions": 8525,
-      "deletions": 7291,
+      "insertions": 9200,
+      "deletions": 7361,
       "labels": [
         {
           "label": "Documentation",
           "commits": 12
         },
         {
-          "label": "Android app",
-          "commits": 4
+          "label": "Interface polish",
+          "commits": 6
         },
         {
-          "label": "Interface polish",
-          "commits": 3
+          "label": "Android app",
+          "commits": 4
         },
         {
           "label": "Add template screenshots: galleries (20 files)",
@@ -795,13 +795,25 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-10",
-      "commits": 2,
-      "filesChanged": 18,
-      "insertions": 2149,
-      "deletions": 148,
+      "commits": 49,
+      "filesChanged": 136,
+      "insertions": 3792,
+      "deletions": 810,
       "labels": [
         {
           "label": "Documentation",
+          "commits": 4
+        },
+        {
+          "label": "Interface polish",
+          "commits": 4
+        },
+        {
+          "label": "History",
+          "commits": 3
+        },
+        {
+          "label": "Security",
           "commits": 2
         }
       ]
