@@ -474,7 +474,19 @@ export function PriceChart({
 
   const first = plotted[0];
   const lastPoint = plotted[plotted.length - 1];
-  const midPoint = plotted[Math.floor(plotted.length / 2)];
+  // R14 (Lane B): the mid axis label sits at the temporal midpoint of
+  // the window — the point closest to (first + last) / 2 — not the
+  // middle index, which for an unevenly sampled series is not the
+  // temporal midpoint of the range.
+  const midPoint =
+    first !== undefined && lastPoint !== undefined
+      ? plotted.reduce((best, point) =>
+          Math.abs(point.timeMs - (first.timeMs + lastPoint.timeMs) / 2) <
+          Math.abs(best.timeMs - (first.timeMs + lastPoint.timeMs) / 2)
+            ? point
+            : best,
+        )
+      : undefined;
   const periodChange =
     first !== undefined &&
     lastPoint !== undefined &&

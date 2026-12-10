@@ -1041,6 +1041,49 @@ describe('price chart', () => {
     }
   });
 
+  it('labels the mid axis at the temporal midpoint, not the middle index (R14)', async () => {
+    // Unevenly sampled: four points in the first days, one 100 days
+    // later. The middle index is 3 Jan; the temporal midpoint of the
+    // window is 20 Feb, whose closest point is 4 Jan.
+    const day = 86_400_000;
+    const base = Date.UTC(2026, 0, 1, 12);
+    const points = [0, 1, 2, 3, 100].map((offset, index) => [
+      base + offset * day,
+      60000 + index,
+    ]);
+    const fetchStub = vi.fn(async (url: RequestInfo | URL) => {
+      if (String(url).includes('coins/markets')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => marketsPayload(),
+          headers: { get: (): string | null => null },
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ prices: points }),
+        headers: { get: (): string | null => null },
+      };
+    });
+    vi.stubGlobal('fetch', fetchStub);
+    const { div, cleanup } = await mountChart('bitcoin');
+    try {
+      await flush();
+      const axisRow = div.querySelector(
+        'div.flex.justify-between.text-xs',
+      );
+      const spans = axisRow?.querySelectorAll('span');
+      expect(spans?.length).toBe(3);
+      expect(spans?.[0]?.textContent).toBe('1 Jan');
+      expect(spans?.[1]?.textContent).toBe('4 Jan');
+      expect(spans?.[2]?.textContent).toBe('11 Apr');
+    } finally {
+      await cleanup();
+    }
+  });
+
   // Lane 2A: when the markets call fails the rail used to shrink to
   // two rows (window High/Low) with Volume and Market cap gone.
   // The rail now keeps all four rows: window range labelled with
