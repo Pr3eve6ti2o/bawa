@@ -354,10 +354,13 @@ export function isCacheableQuote(quote: PriceQuote, nowMs: number): boolean {
 /**
  * Item 11/12: a failed refresh must not blank prices already on
  * screen. Keep the last good quote for a key when the new fetch ends
- * in error; only keys with no previous quote show the error. Generic
- * over the map type so the native and token feeds share it.
+ * in error; only keys with no previous quote show the error. The
+ * previous quote is kept fresh OR expired (R12) — an expired quote
+ * still carries the last known value, so the row shows "Price
+ * expired" instead of "Price unavailable". Generic over the map type
+ * so the native and token feeds share it.
  */
-function mergePreservingFreshEntries<
+export function mergePreservingFreshEntries<
   T extends Record<string, PriceEntry>,
 >(next: T, previous: T): T {
   // A generic map cannot be indexed for writing (TS2862), so merge over
@@ -367,7 +370,10 @@ function mergePreservingFreshEntries<
   for (const key of Object.keys(merged)) {
     const current = merged[key];
     const prev = previous[key];
-    if (current?.status === 'error' && prev?.status === 'fresh') {
+    if (
+      current?.status === 'error' &&
+      (prev?.status === 'fresh' || prev?.status === 'expired')
+    ) {
       merged[key] = prev;
     }
     // F5 (polish, L4): a fallback quote carries no 24 h movement, so

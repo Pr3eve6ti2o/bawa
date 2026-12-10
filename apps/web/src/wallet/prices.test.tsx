@@ -16,6 +16,7 @@ import {
   formatUnitPriceUsd,
   isFreshQuote,
   loadCachedPrices,
+  mergePreservingFreshEntries,
   parseCoinMarketStats,
   parsePriceHistory,
   parsePriceResponse,
@@ -27,7 +28,7 @@ import {
   unitPriceForChain,
   usdPriceToMinorUnitsPerWhole,
 } from './prices';
-import type { PriceQuote } from './prices';
+import type { PriceEntry, PriceQuote } from './prices';
 import type { BalanceState } from './balance-state';
 import { SUPPORTED_CHAINS } from './chains';
 import type { ChainId } from '../engine/boundary';
@@ -313,6 +314,34 @@ describe('isFreshQuote', () => {
     };
 
     expect(isFreshQuote(quote, NOW_MS)).toBe(false);
+  });
+});
+
+describe('mergePreservingFreshEntries (R12)', () => {
+  const errorEntry: PriceEntry = { status: 'error', reason: 'network' };
+
+  it('keeps an expired previous quote when the new fetch errors', () => {
+    const previous: Record<string, PriceEntry> = {
+      btc: { status: 'expired', quote: quoteAt(MAX_QUOTE_AGE_MS + 1) },
+    };
+    const next: Record<string, PriceEntry> = { btc: errorEntry };
+    const merged = mergePreservingFreshEntries(next, previous);
+    expect(merged.btc).toEqual(previous.btc);
+  });
+
+  it('keeps a fresh previous quote when the new fetch errors', () => {
+    const previous: Record<string, PriceEntry> = {
+      btc: { status: 'fresh', quote: quoteAt(30_000) },
+    };
+    const next: Record<string, PriceEntry> = { btc: errorEntry };
+    const merged = mergePreservingFreshEntries(next, previous);
+    expect(merged.btc).toEqual(previous.btc);
+  });
+
+  it('shows the error when there is no previous quote', () => {
+    const next: Record<string, PriceEntry> = { btc: errorEntry };
+    const merged = mergePreservingFreshEntries(next, {});
+    expect(merged.btc).toEqual(errorEntry);
   });
 });
 
