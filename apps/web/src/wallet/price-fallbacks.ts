@@ -275,11 +275,25 @@ export const COINLORE_NATIVE_IDS: Partial<Record<ChainId, string>> = {
  *    implied $0.02973, mantle WMNT base-side $0.4010 (Agni
  *    WMNT/USDT0, $2.69M liquidity, live 2026-11-24).
  *
- * Linea and Aurora return [] from tokens/v1 for WETH (live), so
- * they have no DexScreener leg. TRX has no verified WTRX contract
- * on file; Metis has no verified wrapped contract. Gnosis returns
- * [] from tokens/v1 for WXDAI and GNO (live 2026-11-24), so it
- * has no DexScreener leg — CoinLore (DAI) covers it instead.
+ * Six more verified live 2026-12-10 (Lane D2 R18, tokens/v1
+ * base-side pairs): zksync WETH $1,461.54 (SyncSwap, $3.26M
+ * liquidity), cronos WCRO $0.03564 (VVS Finance, $4.63M),
+ * worldchain WETH $1,464.16 (Uniswap, $103k), unichain WETH
+ * $1,460.59 (Uniswap, $779k), manta WETH $1,461.50 (QuickSwap,
+ * $141k), pulsechain WPLS $0.000004150 (PulseX, $572k). The map
+ * is now 19 chains.
+ *
+ * Linea and Aurora return [] from tokens/v1 for WETH (live;
+ * Linea re-confirmed 2026-12-10), so they have no DexScreener
+ * leg. TRX has no verified WTRX contract on file; Metis has no
+ * verified wrapped contract (both candidates return [] live
+ * 2026-12-10). Mode returns [] for WETH (live 2026-12-10).
+ * Blast is not a wallet chain (no registry entry), so there is
+ * nothing to add for it. Telos WTLOS appears only quote-side with $22,970
+ * liquidity, below the $50,000 floor, so it has no leg until a
+ * qualifying pair exists. Gnosis returns [] from tokens/v1 for
+ * WXDAI and GNO (live 2026-11-24), so it has no DexScreener leg
+ * — CoinLore (DAI) covers it instead.
  */
 export const NATIVE_WRAPPED_TOKENS: Partial<
   Record<ChainId, { dexChain: string; contract: string }>
@@ -335,6 +349,30 @@ export const NATIVE_WRAPPED_TOKENS: Partial<
   fantom: {
     dexChain: 'fantom',
     contract: '0x21be370d5312f44cB42ce377BC9b8a0cEF1A4C83',
+  },
+  zksync: {
+    dexChain: 'zksync',
+    contract: '0x5AEa5775959fBC2557Cc8789bC1bf90A239D9a91',
+  },
+  cronos: {
+    dexChain: 'cronos',
+    contract: '0x5C7F8A570d578ED84E63fdFA7b1eE72dEae1AE23',
+  },
+  worldchain: {
+    dexChain: 'worldchain',
+    contract: '0x4200000000000000000000000000000000000006',
+  },
+  unichain: {
+    dexChain: 'unichain',
+    contract: '0x4200000000000000000000000000000000000006',
+  },
+  manta: {
+    dexChain: 'manta',
+    contract: '0x0Dc808adcE2099A9F62AA87D9670745AbA741746',
+  },
+  pulsechain: {
+    dexChain: 'pulsechain',
+    contract: '0xA1077a294dDE1B09bB078844df61a5a8796F6eeB',
   },
 };
 
@@ -398,7 +436,7 @@ const COINBASE_PRODUCT_IDS: Partial<Record<ChainId, string>> = {
  * The price sources the wallet tries, in order, for one chain
  * (Lane F, FIX-ALL, 2026-11-24). CoinGecko is always first; CoinLore
  * second where it has the chain (79 chains); DexScreener third where a
- * wrapped contract is verified (13 chains); TonAPI for TON, Coinbase
+ * wrapped contract is verified (19 chains); TonAPI for TON, Coinbase
  * where it has the chain (52 chains), and DexScreener for Polygon —
  * the chains CoinLore cannot cover; DefiLlama for the fourteen chains
  * in its map (Fraxtal, Velas, Telos, Songbird,
