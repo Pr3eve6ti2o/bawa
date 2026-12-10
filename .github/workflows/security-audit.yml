@@ -4,8 +4,8 @@
 # cannot fail CI; every scan step is continue-on-error and the raw
 # logs are uploaded as an artifact for the audit lanes to read.
 # Action versions: checkout/setup-node/setup-python match the repo's
-# own ci.yml, pinned to full commit SHAs per repo policy; setup-go v5
-# (40f1582b2485089dde7abd97c1529aa768e1baff) + Go 1.27.3 per the
+# own ci.yml, pinned to full commit SHAs per repo policy; setup-go v7
+# (d8cbb8045d7f43706b9177cceb36c1f91a6644d5) + Go 1.27.3 per the
 # OSV-Scanner v2.7.1 changelog.
 name: Security audit (manual)
 
