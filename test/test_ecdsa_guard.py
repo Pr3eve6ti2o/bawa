@@ -18,9 +18,20 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 class TestEcdsaGuard(unittest.TestCase):
     def test_coincurve_is_active_backend(self):
-        from bip_utils.ecc.conf import EccConf
+        # bip-utils 2.14 removed bip_utils.ecc.conf / EccConf.USE_COINCURVE:
+        # secp256k1_keys.py and secp256k1_point.py now do `import coincurve`
+        # unconditionally at module top and build every key/point object
+        # from coincurve.PublicKey / coincurve.PrivateKey, so there is no
+        # fallback backend left to select. This asserts the same
+        # fail-closed fact in the new shape: the secp256k1 modules bind
+        # coincurve, and importing them fails outright if coincurve is
+        # absent (verified first-hand on 2.14.1).
+        import coincurve
 
-        self.assertIs(EccConf.USE_COINCURVE, True)
+        from bip_utils.ecc.secp256k1 import secp256k1_keys, secp256k1_point
+
+        self.assertIs(secp256k1_keys.coincurve, coincurve)
+        self.assertIs(secp256k1_point.coincurve, coincurve)
 
     def test_coincurve_and_ecdsa_pinned(self):
         lock = os.path.join(ROOT, "requirements.lock")
