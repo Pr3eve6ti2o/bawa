@@ -351,9 +351,40 @@ describe('NATIVE_WRAPPED_TOKENS', () => {
       dexChain: 'mantle',
       contract: WMNT,
     });
+    // Verified live 2026-12-10 (Lane D2 R18): tokens/v1 base-side pairs.
+    expect(NATIVE_WRAPPED_TOKENS.zksync).toEqual({
+      dexChain: 'zksync',
+      contract: '0x5AEa5775959fBC2557Cc8789bC1bf90A239D9a91',
+    });
+    expect(NATIVE_WRAPPED_TOKENS.cronos).toEqual({
+      dexChain: 'cronos',
+      contract: '0x5C7F8A570d578ED84E63fdFA7b1eE72dEae1AE23',
+    });
+    expect(NATIVE_WRAPPED_TOKENS.worldchain).toEqual({
+      dexChain: 'worldchain',
+      contract: '0x4200000000000000000000000000000000000006',
+    });
+    expect(NATIVE_WRAPPED_TOKENS.unichain).toEqual({
+      dexChain: 'unichain',
+      contract: '0x4200000000000000000000000000000000000006',
+    });
+    expect(NATIVE_WRAPPED_TOKENS.manta).toEqual({
+      dexChain: 'manta',
+      contract: '0x0Dc808adcE2099A9F62AA87D9670745AbA741746',
+    });
+    expect(NATIVE_WRAPPED_TOKENS.pulsechain).toEqual({
+      dexChain: 'pulsechain',
+      contract: '0xA1077a294dDE1B09bB078844df61a5a8796F6eeB',
+    });
     // No verified wrapped contract for TRX or Metis.
     expect(NATIVE_WRAPPED_TOKENS.trx).toBeUndefined();
     expect(NATIVE_WRAPPED_TOKENS.metis).toBeUndefined();
+    // Mode returns [] from tokens/v1 for WETH (live
+    // 2026-12-10); Telos WTLOS is quote-side only below the $50k
+    // liquidity floor, so it has no leg yet. (Blast is not a wallet
+    // chain — no registry entry — so it has no pin here.)
+    expect(NATIVE_WRAPPED_TOKENS.mode).toBeUndefined();
+    expect(NATIVE_WRAPPED_TOKENS.telos).toBeUndefined();
     // BTC, LTC, DOGE and TON have no DEX-wrapped native.
     expect(NATIVE_WRAPPED_TOKENS.btc).toBeUndefined();
     expect(NATIVE_WRAPPED_TOKENS.ltc).toBeUndefined();
@@ -362,8 +393,8 @@ describe('NATIVE_WRAPPED_TOKENS', () => {
     expect(NATIVE_WRAPPED_TOKENS.gnosis).toBeUndefined();
   });
 
-  it('covers exactly 13 chains (Lane B C2: the module comment at price-fallbacks.ts says "a wrapped contract is verified (13 chains)" — update the count there when this map grows)', () => {
-    expect(Object.keys(NATIVE_WRAPPED_TOKENS)).toHaveLength(13);
+  it('covers exactly 19 chains (Lane B C2: the module comment at price-fallbacks.ts says "a wrapped contract is verified (19 chains)" — update the count there when this map grows)', () => {
+    expect(Object.keys(NATIVE_WRAPPED_TOKENS)).toHaveLength(19);
   });
 });
 
@@ -1326,6 +1357,9 @@ describe('applyPriceFallbacks', () => {
     }
     const { fetchFn, calls } = stubFetch([
       { match: 'tokens/v1/polygon', body: [] },
+      // R18 (2026-12-10): pulsechain has a DexScreener wrapped entry
+      // now, so its leg runs first and returns nothing here.
+      { match: 'tokens/v1/pulsechain', body: [] },
       { match: 'coins.llama.fi', body: defillamaBatch() },
     ]);
     const merged = await applyPriceFallbacks(fetchFn, cg, NOW_MS);
@@ -1334,8 +1368,9 @@ describe('applyPriceFallbacks', () => {
     // — the stub throws for it, which the leg catches), but the merge
     // prefers DefiLlama, so the rows show the DefiLlama price. The
     // DexScreener WPOL call returns nothing, so DefiLlama fills
-    // Polygon too.
-    expect(calls).toHaveLength(6);
+    // Polygon too; the PulseChain DexScreener call likewise returns
+    // nothing, so DefiLlama fills it too.
+    expect(calls).toHaveLength(7);
     expect(calls.some((u) => u.includes('coins.llama.fi'))).toBe(true);
     expect(calls.some((u) => u.includes('products/MON-USD/ticker'))).toBe(true);
     expect(calls.some((u) => u.includes('products/ZETA-USD/ticker'))).toBe(true);

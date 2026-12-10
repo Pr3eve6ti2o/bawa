@@ -36,18 +36,19 @@ describe('priceFallbackSourcesFor (Lane F, FIX-ALL)', () => {
     // seven — so 87 of 87 have a second source. Token-feed
     // follow-up (2026-12-08): Monad and ZetaChain join the DefiLlama
     // map (their only other leg is Coinbase, whose ZETA ticker lagged
-    // ~10% live) — they carry three sources, not two. Telos and
-    // PulseChain have DexScreener chain slugs for token lookups but
-    // no verified wrapped-native contract, so no native DexScreener
-    // leg. The set is pinned exactly: a new chain with no second
-    // source must be named here deliberately, never silently.
+    // ~10% live) — they carry three sources, not two. Telos has a
+    // DexScreener chain slug for token lookups but no verified
+    // wrapped-native contract (quote-side only, below the $50k
+    // floor), so no native DexScreener leg. PulseChain left this
+    // set in R18 (2026-12-10): its verified WPLS contract gives it
+    // a DexScreener leg. The set is pinned exactly: a new chain with
+    // no second source must be named here deliberately, never silently.
     const DEFILLAMA_COVERED = new Set([
       'fraxtal',
       'velas',
       'telos',
       'songbird',
       'rootstock',
-      'pulsechain',
       'xdc',
     ]);
     const defillama: string[] = [];
@@ -76,6 +77,13 @@ describe('priceFallbackSourcesFor (Lane F, FIX-ALL)', () => {
     // Fix-feeds (Lane A, 2026-12-08): Polygon joins the DefiLlama
     // map on top of its DexScreener WPOL leg.
     expect(priceFallbackSourcesFor('matic')).toEqual([
+      'CoinGecko',
+      'DexScreener',
+      'DefiLlama',
+    ]);
+    // R18 (2026-12-10): PulseChain joins the DefiLlama map on top
+    // of its DexScreener WPLS leg.
+    expect(priceFallbackSourcesFor('pulsechain')).toEqual([
       'CoinGecko',
       'DexScreener',
       'DefiLlama',

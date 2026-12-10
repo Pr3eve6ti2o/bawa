@@ -307,12 +307,19 @@ describe('chains-expanded wiring (Lane 80-APP)', () => {
       (chain) => priceFallbackSourcesFor(chain).length > 1,
     );
     expect(withFallback).toHaveLength(95);
-    // The nine chains no other fallback covers are priced by
+    // The eight chains no other fallback covers are priced by
     // DefiLlama (price-fix, 2026-12-08; Lane E, 2026-12-09: Stable
-    // and Provenance join them), named honestly.
-    for (const chain of ['fraxtal', 'velas', 'telos', 'songbird', 'rootstock', 'pulsechain', 'xdc', 'stable', 'provenance'] as const) {
+    // and Provenance join them), named honestly. PulseChain left
+    // this set in R18 (2026-12-10): its verified WPLS contract
+    // gives it a DexScreener leg on top of DefiLlama.
+    for (const chain of ['fraxtal', 'velas', 'telos', 'songbird', 'rootstock', 'xdc', 'stable', 'provenance'] as const) {
       expect(priceFallbackSourcesFor(chain)).toEqual(['CoinGecko', 'DefiLlama']);
     }
+    expect(priceFallbackSourcesFor('pulsechain')).toEqual([
+      'CoinGecko',
+      'DexScreener',
+      'DefiLlama',
+    ]);
     // Lane E (redo2, 2026-12-09): Plasma joins the DefiLlama map on
     // top of its Coinbase leg.
     expect(priceFallbackSourcesFor('plasma')).toEqual(['CoinGecko', 'Coinbase', 'DefiLlama']);
