@@ -304,7 +304,7 @@ export async function restoreWallet(
  */
 /**
  * All registry chains' addresses from one address function (Lane
- * 80-APP: iterates SUPPORTED_CHAINS — 87 after the Lane B addition —
+ * 80-APP: iterates SUPPORTED_CHAINS — after the Lane B addition —
  * instead of a hardcoded 22-chain literal, so a new chain can never
  * be registered without being derived). The deriveAddresses /
  * deriveAddressesAt pair differ only in how a single address is
@@ -599,9 +599,9 @@ export async function deriveAddressesAt(
 /**
  * Derive ONE chain's address at a non-default account/index (L-42).
  * The result equals deriveAddressesAt(...)[chain] exactly — same path,
- * same key, same encoding — but without deriving the other 86 chains.
+ * same key, same encoding — but without deriving the other 94 chains.
  * The receive-discovery scan probes one chain per index (up to 20
- * probes per scan); deriving all chains per probe wasted 86
+ * probes per scan); deriving all chains per probe wasted 94
  * derivations per probe for an address it never used.
  */
 export async function deriveAddressAt(

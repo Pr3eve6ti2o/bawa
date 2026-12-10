@@ -52,6 +52,7 @@ import {
   transition,
 } from '../engine/confirmation-policy';
 import type { Evaluation } from '../engine/confirmation-policy';
+import { isRecord } from '../wallet/guards';
 import { fetchJson, fetchWithTimeout } from '../wallet/adapters/types';
 import { lookupTransaction } from '../wallet/tracker';
 import type { TrackedTx } from '../wallet/tracker';
@@ -65,10 +66,6 @@ import type {
   BroadcastReconcileOutcome,
   PendingBroadcast,
 } from './pending-broadcasts';
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 /** Mempool.space-compatible API bases (BTC + LTC share the shape). */
 const MEMPOOL_API_BASE: Record<'btc' | 'ltc', { mainnet: string; devnet: string }> = {

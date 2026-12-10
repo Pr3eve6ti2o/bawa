@@ -332,9 +332,9 @@ export function validateOperationsV2(files) {
     );
   }
 
-  // Registry v4: the chainSupport vocabulary is the full 87-chain set from
+  // Registry v4: the chainSupport vocabulary is the full 95-chain set from
   // the registry schema (chainSupport.propertyNames.enum), the contract for
-  // chainSupport keys. Profile chains are validated against the 87-chain
+  // chainSupport keys. Profile chains are validated against the 95-chain
   // registry ids (chains.json; L-4) — CHAINS is only the fallback when
   // chains.json is absent (validateReferences).
   const chainSupportChains =
@@ -881,16 +881,20 @@ export async function validateCapabilityDrift(
 // reverted — it broke 66 chains.test.ts shape checks, because the
 // mapped coins have no derivation profile; the finding's second
 // option, documenting the snapshot-only meaning, is the fix.)
-// A supported coin with null rpcEndpoints, or a prospective coin
-// with a set bawaChainId, is a shape the validator accepts but the
-// table no longer uses — null rpcEndpoints is the table's shape for
-// unmapped coins only, not an error.
+// A supported coin with null rpcEndpoints is a shape the validator
+// accepts but the table no longer uses — null rpcEndpoints is the
+// table's shape for unmapped coins only, not an error. A prospective
+// coin with a set bawaChainId is accepted too (R59, Lane D2,
+// 2026-12-10): 35 prospective coins carry one, naming the live app
+// chain the coin maps to.
 // First-hand counts at the fix (2026-12-01): 57 coins,
 // 4 supported / 53 prospective, 53 with a null bawaChainId, every
-// coin carrying all 18 fields. rpcEndpoints is an array of http(s)
-// URLs for the 4 supported coins and null for the 53 prospective
-// coins (no endpoint recorded yet) — null is the table's shape,
-// not an error.
+// coin carrying all 18 fields. Counts re-verified 2026-12-10 (R59):
+// still 57 coins, 4 supported / 53 prospective, but 35 of the
+// prospective coins now carry a bawaChainId (18 with null).
+// rpcEndpoints is an array of http(s) URLs for the 4 supported coins
+// and null for the 53 prospective coins (no endpoint recorded yet) —
+// null is the table's shape, not an error.
 // 1E-F25: the coins required-field set is shared with
 // apps/web/scripts/generate-chains.mjs REQUIRED_FIELDS — the two lists
 // must stay identical (agreement test in validate-registry.test.mjs).

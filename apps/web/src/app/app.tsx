@@ -144,8 +144,8 @@ function HomeScreen() {
 // /mnemonic-backup, alongside the existing /create-wallet, /security,
 // /lock). Below desktop: every one of them keeps the 480px cap: the mobile
 // layout is untouched.
-// /swap (added after the tag) keeps HEAD's 480px cap
-// at desktop: too — it was never widened there.
+// /swap joins the wide list at desktop (S11 below): the 480px cap stays
+// on phones only.
 // P10: matching runs on the path with trailing slashes stripped.
 // GitHub Pages redirects /bawa/assets to /bawa/assets/, and the
 // trailing slash used to match startsWith('/assets/') and wrap the

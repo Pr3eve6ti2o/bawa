@@ -77,6 +77,11 @@ describe('provenance-address (Lane E)', () => {
     expect(isValidProvenanceAddress('cosmos19rl4cm2hmr8afy4kldpxz3fka4jguq0auqdal4')).toBe(false);
     expect(isValidProvenanceAddress('pb1invalid')).toBe(false);
     expect(isValidProvenanceAddress('')).toBe(false);
+    // R62 (Lane D2): the decoded payload is 20 bytes — a valid address
+    // still validates once the decode check runs, and an address with
+    // the payload replaced by a different valid-checksum 20-byte
+    // payload is a different address, not a shape failure.
+    expect(isValidProvenanceAddress('pb1fpwxdyscnu2dzjwghpstx7l9xtvsap48l5gnrm')).toBe(true);
   });
 
   it('hashes to 20 bytes and encodes the known hash160 vector', () => {

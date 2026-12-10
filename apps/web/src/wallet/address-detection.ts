@@ -19,9 +19,9 @@
 //      warned about here and blocked in validateRecipient (send.ts).
 //
 // What this is NOT, stated plainly:
-//   - A 0x address is the same address on all 59 EVM chains, so chain
+//   - A 0x address is the same address on all 64 EVM chains, so chain
 //     auto-detection from a bare 0x address is IMPOSSIBLE — the module
-//     says "the same address on all 65 EVM chains" instead of guessing
+//     says "the same address on all 64 EVM chains" instead of guessing
 //     one. Chain auto-detection from a bare address only exists for
 //     formats that belong to exactly one chain (bc1 → Bitcoin, T… →
 //     TRON, UQ/EQ → TON, bare base58 32–44 → Solana, …).
@@ -61,11 +61,11 @@ import { isEvmTxChain } from '../engine/watch-only-families';
 import type { TokenRecord } from './tokens';
 
 /** The EVM chains sharing one 0x address string — the fifty-nine
-    0x EVM chains (watch-only-families). Ronin is the sixtieth EVM
+    0x EVM chains (watch-only-families). Ronin is the sixty-fifth EVM
     transaction chain, but its addresses are shown with a ronin:
     prefix, not as 0x strings, so it is not counted here. Hardcoded
     in the copy, with a unit test asserting EVM_CHAIN_COUNT stays 64
-    and EVM_TX_CHAINS.length stays 60, so a chain change fails the
+    and EVM_TX_CHAINS.length stays 65, so a chain change fails the
     test instead of silently shipping a stale number. */
 export const EVM_CHAIN_COUNT = 64;
 
@@ -156,7 +156,7 @@ function isFilecoinAddress(value: string): boolean {
 }
 
 // One-chain formats, most specific first. A bare 0x address is NOT in
-// this table — it belongs to all 65 EVM chains at once (see above) —
+// this table — it belongs to all 64 EVM chains at once (see above) —
 // and bare base58 32–44 chars is last: it is Solana only once every
 // prefixed form above it has failed to match. A `validate` entry
 // checksum-gates a shape whose prefix overlaps the Solana fallback

@@ -156,8 +156,11 @@ export type TxInput =
       seqno: number;
       /**
        * TON wallet contract version the seqno was read for (item 4).
-       * Present when the adapter was configured with a version; `send.ts`
-       * (P3, item 8) must dispatch on this value instead of assuming V4R2.
+       * Present when the adapter was configured with a version; the
+       * send flow passes it to signTonOffline / signJettonOffline
+       * (R45, Lane D2, 2026-12-10 — P3 item 8 wired), which sign
+       * V4R2 only and refuse any other version loudly instead of
+       * assuming V4R2.
        */
       walletVersion?: TonWalletVersion;
     };

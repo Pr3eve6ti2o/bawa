@@ -157,7 +157,7 @@ import type { SendApprovalStage } from './send-approval';
 import type { ChainId } from '../engine/boundary';
 
 // Chains with offline signing today (wallet/send.ts). Lane 80-APP
-// (2026-11-24): all sixty-six EVM-transaction chains join — the general
+// (2026-11-24): all sixty-five EVM-transaction chains join — the general
 // EVM signer covers each with its own chain id and key — alongside
 // BTC, TRX and TON. Solana joined in the expansion (Lane SOL):
 // native SOL and SPL transfers are signed with @solana/web3.js from
@@ -165,11 +165,11 @@ import type { ChainId } from '../engine/boundary';
 // produce a valid wire transaction — see wallet/send.ts).
 // SIGNING_CHAINS gates NATIVE sends only. Token sends are gated
 // separately, on tokenStandardFor(chain): every chain with a token
-// standard (all 66 EVM-transaction chains, TRON, TON, Solana) signs token
-// transfers offline. (C-8: 59 is the EVM-transaction chain count; 57 is the
+// standard (all 65 EVM-transaction chains, TRON, TON, Solana) signs token
+// transfers offline. (C-8: 65 is the EVM-transaction chain count; 63 is the
 // count sharing the default derivation path, EVM_PATH in
 // wallet/chains.ts — the two numbers count different things.)
-// Chains with no token standard (24 of them, including BTC, LTC and DOGE)
+// Chains with no token standard (27 of them, including BTC, LTC and DOGE)
 // cannot send tokens at all. Filecoin, the non-EVM expanded chains,
 // LTC and DOGE have no native send: the screen says so honestly
 // instead of offering one.
@@ -1910,7 +1910,10 @@ export function SendScreen() {
           // the payee and the amount before any key is derived.
           // 1A-F31: the review intent binds the signed transfer to
           // what the user reviewed.
-          { devnet: devnetEnabled, account: vaultAccount.account, intent: reviewIntent ?? undefined, tokenContract: tokenToSend.contract, addressIndex: signingIndex },
+          // R45 (Lane D2): the version the adapter read travels with
+          // the seqno — the signer signs V4R2 only and refuses any
+          // other version loudly instead of assuming V4R2.
+          { walletVersion: inputs.data.walletVersion, devnet: devnetEnabled, account: vaultAccount.account, intent: reviewIntent ?? undefined, tokenContract: tokenToSend.contract, addressIndex: signingIndex },
         );
         if (!result.ok) return result;
         return signedTxResult(result.messageHash, result.signedBocBase64, 'Signed message (base64 BOC)');
@@ -2065,6 +2068,10 @@ export function SendScreen() {
           inputs.data.seqno,
           // W-03: sign from the chosen receive address (default 0).
           {
+            // R45 (Lane D2): the version the adapter read travels with
+            // the seqno — the signer signs V4R2 only and refuses any
+            // other version loudly instead of assuming V4R2.
+            walletVersion: inputs.data.walletVersion,
             devnet: devnetEnabled,
             account: vaultAccount.account,
             addressIndex: signingIndex,
@@ -2993,9 +3000,9 @@ export function SendScreen() {
         />
       )}
       {/* Redesign Lane 3: the chain picker is a search picker, not an
-          87-chip wall. Measured before: the chip group alone was
+          95-chip wall. Measured before: the chip group alone was
           1,180 px tall at 390 px — the step never fit, and finding a
-          chain meant scanning all 87. The search picker is the same
+          chain meant scanning all 95. The search picker is the same
           component the watch-only screen uses (search + Recent row +
           listbox); Send keeps its own Recent list so the two never
           mix. Deviation from DESIGN-SYSTEM §6 "chain step is chips

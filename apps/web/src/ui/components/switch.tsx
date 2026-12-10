@@ -14,11 +14,11 @@ import { cn } from "../lib/utils"
 // 4px shortfall on the right when checked.)
 //
 // Lane 4A (Section 4, desktop shell): the hit area is 44px tall —
-// the 48x28 track was under the 44px touch rule on all 88
+// the 48x28 track was under the 44px touch rule on all 95
 // /networks toggles + Devnet + Auto-lock (Section 0 inventory).
 // The root is the hit area (h-11) and the inner span is the visual
 // track (still 48x28, same thumb travel); -my-2 keeps the layout
-// height at 28px, so the 87-row Networks list does not grow a row.
+// height at 28px, so the 95-row Networks list does not grow a row.
 // The checked fill lives on the track span via group-data (the
 // Radix data-state is on the root, which carries `group`); the
 // thumb keeps its own data-state translate, as before. `peer` is

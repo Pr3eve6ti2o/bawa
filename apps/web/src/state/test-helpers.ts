@@ -4,7 +4,7 @@
 // the fast-path fixture for the wallet-provider tests, which boot a
 // vault and derive/discover per profile. That four-profile scope is
 // deliberate: those tests exercise the provider, not profile
-// coverage, and booting all twenty-seven profiles there would pay
+// coverage, and booting all thirty profiles there would pay
 // the per-profile derivation cost on every test.
 //
 // ALL_CHAIN_PROFILE_IDS is every distinct profile the chain registry

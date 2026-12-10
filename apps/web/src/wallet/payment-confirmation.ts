@@ -340,8 +340,8 @@ function tronNotIncluded(hash: string): PaymentChainView {
  * Two endpoints, because neither carries both facts:
  * gettransactionbyid has the execution result but no blockNumber
  * (verified live 2026-12-03: three included transactions, all
- * without it — the tracker/reconcile path that reads blockNumber
- * from gettransactionbyid therefore never sees an inclusion block),
+ * without it — which is why the inclusion block is read from
+ * gettransactioninfobyid instead),
  * so the inclusion block comes from gettransactioninfobyid, and the
  * solidified block from walletsolidity/getnowblock. A transaction
  * known to the indexer but with no execution result yet is

@@ -97,7 +97,8 @@ export const PAYMENT_POLL_BUDGET_MS = 60_000;
 /**
  * Payer-page history window (B2): one deep-scan page holds this many
  * transfers, and a deep scan walks at most PAYMENT_HISTORY_MAX_PAGES
- * pages — 250 transfers — stopping early once the incoming total
+ * pages — 250 transfers at the theoretical max (5 pages x 50); per-chain
+ * caps are lower (Aptos 10, BSC 100, Starknet 20) — stopping early once the incoming total
  * covers the expected amount. The old window was a single page of
  * 10 transfers, so a payment to a busy or reused address (whose
  * newest transfers are all outgoing) was never detected. A deep scan

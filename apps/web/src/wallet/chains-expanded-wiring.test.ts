@@ -177,7 +177,7 @@ describe('chains-expanded wiring (Lane 80-APP)', () => {
     }
   });
 
-  it('exports an xpub for the 62 secp256k1 chains and refuses it for the 9 Ed25519 chains and the 3 no-coin chains', async () => {
+  it('exports an xpub for the 61 secp256k1 chains and refuses it for the 9 Ed25519 chains and the 3 no-coin chains', async () => {
     for (const c of EXPANDED_CHAINS) {
       if ((ED25519_NO_XPUB as readonly string[]).includes(c.key)) {
         await expect(
@@ -287,7 +287,7 @@ describe('chains-expanded wiring (Lane 80-APP)', () => {
     expect(isEvmChain('cosmos')).toBe(false);
   });
 
-  it('registers the EVM adapter for all 66 EVM-transaction chains', () => {
+  it('registers the EVM adapter for all 65 EVM-transaction chains', () => {
     registerAllAdapters();
     const registered = registeredChains();
     for (const chain of EVM_TX_CHAINS) {

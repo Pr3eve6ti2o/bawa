@@ -913,7 +913,7 @@ export function createRefreshLimiter(limit: number): RefreshLimiter {
 export const REFRESH_CONCURRENCY_LIMIT = 4;
 
 // A-F13 (Deep Audit 2 follow-up): the balance fan-out. A fresh load
-// fires one native balance read per fetchable chain (~66 EVM chains
+// fires one native balance read per fetchable chain (~65 EVM chains
 // at 2 RPC calls each on a cold page load: eth_chainId verification
 // + eth_getBalance) plus one token read per token chain, and a repeat
 // load re-fired all of it — the providers 429 on the repeat. The
@@ -1286,7 +1286,7 @@ function readCachedHistory(): Partial<Record<ChainId, CachedHistory>> {
         const normalized = normalizeCachedHistoryTx(tx);
         if (normalized !== null) txs.push(normalized);
       }
-      // Stored txs are capped at 25 per chain (the getHistory limit);
+      // Stored txs are capped at 100 per chain (HISTORY_MAX_LIMIT);
       // an 'empty' row holds no txs by construction.
       // W-03: entries written before discovery carry no `addresses`
       // list — they were fetched for the main address alone, so that
@@ -2392,7 +2392,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         // A-F13: wave 2 waits on the gate (wave 1 settled, or the
         // delay elapsed) before it takes any limiter slot, so the
         // cold-load burst peaks at the enabled chains instead of all
-        // ~87 at once. The vault fetch and the watched-address fetch
+        // ~95 at once. The vault fetch and the watched-address fetch
         // run together through the shared limiter, so a watched
         // balance lands with the vault's instead of a refresh behind.
         // W-03: the vault fetch sums every owned address (main +
@@ -2934,7 +2934,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     await refreshHistory({ force: true });
   }, [refreshHistory]);
 
-  // Token balances (token discovery): the 7 default tokens plus the
+  // Token balances (token discovery): the 23 default tokens plus the
   // user-added ones, each read with its real on-chain balance via
   // fetchTokenBalance (ERC-20 eth_call / TRC-20 triggerconstant-
   // contract). Same last-good/stale shape as refreshBalances, same
@@ -3713,7 +3713,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   // Lane B (Finish the Product): add a plain public address watch-only,
   // fanned out to every chain in its family. One 0x address is the same
-  // address on all fifty-nine 0x EVM chains (Lane 80-APP), so importing
+  // address on all sixty-four 0x EVM chains (Lane 80-APP), so importing
   // it watches all of
   // them; every other address family is a single chain. The stored value
   // is the address itself (derivedCount 1): refreshChain derives it via
@@ -4417,7 +4417,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       let address: string | undefined;
       await vault.withMnemonicAsync(async (mnemonic) => {
         // L-42: derive only the scanned chain's address — the old code
-        // derived all 87 chains per scanned index and used one.
+        // derived all 95 chains per scanned index and used one.
         address = devnet
           ? await core.deriveDevnetAddressAt(
               mnemonic,

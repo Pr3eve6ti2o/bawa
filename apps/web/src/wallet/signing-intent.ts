@@ -143,8 +143,8 @@ export function assertIntentMatchesTransaction(
 /**
  * Chains the PartialSigner facade can sign for: BTC, TRX, TON, and every
  * EVM-transaction chain (Lane 80-APP, 2026-11-24: the generalised EVM
- * signer covers all sixty — the 59 0x chains plus Ronin — with the
- * chain's own key; the 60'-path chains share the ETH key, the five
+ * signer covers all sixty-five — the 64 0x chains plus Ronin — with the
+ * chain's own key; the 60'-path chains share the ETH key, the four
  * non-60'-path EVM chains use their own coin path). Filecoin, SOL, LTC,
  * DOGE and the non-EVM expanded chains have no signer here.
  */

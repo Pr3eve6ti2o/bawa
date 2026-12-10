@@ -37,6 +37,7 @@
  * chains above.
  */
 import type { ChainId } from '../engine/boundary';
+import { isRecord } from './guards';
 import { CHAINS } from './chains';
 
 export type RpcProbeResult =
@@ -98,10 +99,6 @@ async function getText(fetchFn: FetchFn, url: string): Promise<string> {
   } finally {
     clearTimeout(timer);
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function jsonRpcResult(body: unknown): unknown {

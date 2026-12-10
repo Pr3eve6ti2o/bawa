@@ -28,6 +28,7 @@
 // accounts never leaks one account's receiving addresses into another's.
 
 import type { ChainId } from '../engine/boundary';
+import { isRecord } from './guards';
 import type { AdapterTx } from './adapters/types';
 
 /** BIP-44 gap limit: stop a scan after this many consecutive unused addresses. */
@@ -48,10 +49,6 @@ export type DiscoveredReceiveState = Partial<
 >;
 
 export const RECEIVE_DISCOVERY_KEY = 'bawa-discovered-receive:v1';
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function isStoredAddress(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0;

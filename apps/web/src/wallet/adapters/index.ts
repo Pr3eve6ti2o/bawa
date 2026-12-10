@@ -91,7 +91,7 @@ export function registeredChains(): ChainId[] {
 
 /**
  * Registers the Phase 2 mainnet adapters plus the token-discovery
- * adapters (six EVM chains via the generalised EVM factory, Solana,
+ * adapters (all 65 EVM-transaction chains via the generalised EVM factory, Solana,
  * Litecoin, Dogecoin). Call once at startup. First registration wins:
  * never clobber an adapter registered earlier (e.g. a test stub, or an
  * adapter registered before lazy loading ran).
@@ -126,7 +126,7 @@ export function registerAllAdapters(): void {
   // and the adapter config is derived from it — never duplicated here.
   // The history endpoint is pinned the same way (Lane B): only chains
   // whose keyless indexer was probed live carry one.
-  // Lane 80-APP: all sixty EVM-transaction chains (the 59 0x chains
+  // Lane 80-APP: all sixty-five EVM-transaction chains (the 64 0x chains
   // plus Ronin — the adapter normalises Ronin's ronin: prefix in
   // evm.ts). Filecoin is not an adapter chain: its wallet address is
   // f1…, not 0x, so viem cannot serve it.

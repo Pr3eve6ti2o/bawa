@@ -113,9 +113,9 @@ type ImportInputConfig = {
 const inputConfigByChain: Record<ChainId, ImportInputConfig> = {
   // Lane B (Finish the Product): every chain accepts a plain public
   // address as well as its extended key. An address fans out to every
-  // chain in its family (one 0x address covers all 59 0x EVM chains —
+  // chain in its family (one 0x address covers all 64 0x EVM chains —
   // Lane 80-APP; Ronin keeps its ronin: prefix and Filecoin its f1
-  // form, so neither joins the 0x family). The twelve address-only
+  // form, so neither joins the 0x family). The fourteen address-only
   // chains accept an address only: they have no extended public key.
   btc: { label: 'Bitcoin address or account public key (xpub / zpub)', placeholder: 'bc1… or xpub…' },
   eth: { label: 'Ethereum address (0x…) or account public key (xpub)', placeholder: '0x… or xpub…' },
@@ -1079,7 +1079,7 @@ export function ImportWalletScreen() {
                     <>
                       Detected: {chainConfig(detectedChain).displayName}
                       {detectedChain === 'eth'
-                        ? ' — watches all 65 EVM chains.'
+                        ? ' — watches all 64 EVM chains.'
                         : '.'}
                     </>
                   )}
@@ -1151,7 +1151,7 @@ export function ImportWalletScreen() {
               <ul className="space-y-2">
                 {(() => {
                   // Lane B: one address import fans out to a whole family
-                  // (59 rows for one 0x address). Group by the stored
+                  // (64 rows for one 0x address). Group by the stored
                   // value so one import is one row with all its chain
                   // badges, instead of sixty-five near-identical rows.
                   const groups = new Map<string, WatchOnlyWallet[]>();
@@ -1168,7 +1168,7 @@ export function ImportWalletScreen() {
                           one jumbled phrase). It has its own line now. */}
                       <span className="block text-base font-medium">{wallets[0]?.label || 'Unlabelled wallet'}</span>
                       <div className="flex flex-wrap items-center gap-2">
-                        {/* Lane G1: one 0x import fanned out to 59 badges
+                        {/* Lane G1: one 0x import fanned out to 64 badges
                             over eleven rows, dominating the row. Show the
                             first eight; the rest sit one tap away in the
                             disclosure. The full list stays in the DOM, so

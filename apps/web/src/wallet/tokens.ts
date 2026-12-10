@@ -3,7 +3,7 @@
  *
  * A token is identified by network + contract, never by symbol alone
  * (docs/12). The 23 default tokens below are the token half of the
- * curated default list (22 natives + 22 tokens = 44 rows; the 23rd
+ * curated default list (22 natives + 22 of the 23 default tokens = 44 rows; the 23rd
  * token is Starknet ETH, whose chain has no verified balance — it
  * never appears in the asset rows, which filter by balance-verified
  * chains — it is here so the payment picker can offer it) — the
@@ -446,7 +446,7 @@ export function tokenKeyOf(record: TokenRecord): string {
   return tokenKey(record.chain, record.contract);
 }
 
-/** True when the record is one of the 22 verified default tokens. */
+/** True when the record is one of the 23 verified default tokens. */
 export function isDefaultToken(record: TokenRecord): boolean {
   const key = tokenKeyOf(record);
   return DEFAULT_TOKENS.some((candidate) => tokenKeyOf(candidate) === key);
@@ -692,7 +692,7 @@ export function tokenSlug(record: TokenRecord): string {
     : record.contract.toLowerCase();
 }
 
-/** Chains that can hold an ERC-20 token by contract address — the sixty EVM-transaction chains (Lane 80-APP: the 44 new adapter chains join the 16 existing; Filecoin's f1 address cannot hold an ERC-20). */
+/** Chains that can hold an ERC-20 token by contract address — the sixty-five EVM-transaction chains (Lane 80-APP: the 44 new adapter chains join the 16 existing; Lane E redo2, 2026-12-09: +5; Filecoin's f1 address cannot hold an ERC-20). */
 export const EVM_TOKEN_CHAINS: readonly ChainId[] = EVM_TX_CHAINS;
 
 type TokenStandard =
@@ -943,7 +943,7 @@ export function removeCustomTokenFromList(
 // --- Persistence (localStorage, versioned keys, public data only) ---
 // Follows the existing precedent (bawa-watch-only-xpubs,
 // bawa-vault-addresses:v1): versioned JSON, best-effort writes, never
-// secrets. The 22 default tokens are NOT stored here — they live in code
+// secrets. The 23 default tokens are NOT stored here — they live in code
 // so a fresh wallet always loads the 44; this key holds user-added
 // tokens only.
 
@@ -967,10 +967,10 @@ function defaultStore(): TokenStore | null {
 
 /**
  * The curated default view (Lane 80-APP, 2026-11-24): the 22 chains the
- * wallet shipped with, in registry order. The registry now holds 87
- * chains, but the default view stays curated — the 65 new chains are
+ * wallet shipped with, in registry order. The registry now holds 95
+ * chains, but the default view stays curated — the 73 new chains are
  * reachable via Add Token / chain management, never dumped into the
- * default dashboard (which stays 44 rows: 22 natives + 22 default
+ * default dashboard (which stays 44 rows: 22 natives + 22 of the 23 default
  * tokens). A stored enabled-chains list still wins over this default.
  */
 export const DEFAULT_ENABLED_CHAINS: readonly ChainId[] = [

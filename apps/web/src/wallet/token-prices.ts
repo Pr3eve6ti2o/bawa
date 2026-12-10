@@ -5,7 +5,7 @@
  * token-keyed map keyed by tokenKey (`${chain}:${contract}`). Same
  * keyless budget shape, same 10-minute freshness, same 429/backoff
  * shape — one batched /simple/price call per refresh for the default
- * 22 tokens. User-added tokens resolve their CoinGecko id once at add
+ * 23 tokens. User-added tokens resolve their CoinGecko id once at add
  * time (token-balances resolveTokenCoingeckoId) and join the batch.
  *
  * Tokens CoinGecko does NOT list are priced by the fallback in
@@ -13,7 +13,7 @@
  * DexScreener for EVM/Solana/TRON tokens, TonAPI rates for TON
  * Jettons. Lane B (2026-11-24): the same legs now back up the
  * CoinGecko-LISTED tokens too — before this, a blocked CoinGecko
- * took down all 22 default token prices while the natives fell
+ * took down all 23 default token prices while the natives fell
  * back; a listed token whose CoinGecko quote is not fresh is
  * priced from DexScreener / TonAPI instead (see fetchTokenPrices).
  * Token-feed follow-up (2026-12-08): DefiLlama backs the listed
@@ -318,7 +318,7 @@ export async function fetchTokenPrices(
 
   // Lane B (2026-11-24): back up the CoinGecko-listed tokens from
   // DexScreener / TonAPI when their CoinGecko quote is not fresh —
-  // a blocked CoinGecko used to take down all 22 default token
+  // a blocked CoinGecko used to take down all 23 default token
   // prices while the natives fell back. Only a fresh fallback quote
   // replaces the CoinGecko entry; a token no fallback prices keeps
   // its honest CoinGecko error / unavailable state. Needs the token

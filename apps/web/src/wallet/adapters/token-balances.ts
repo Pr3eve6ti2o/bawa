@@ -1178,7 +1178,7 @@ async function fetchSplTokenMetadata(input: {
   return { ok: true, metadata };
 }
 
-/** SPL balanceOf: sums the owner's token accounts for the mint. */
+/** SPL balanceOf: the owner's associated token account (ATA) for the mint. */
 /**
  * SPL balanceOf: the owner's associated token account (ATA) for the
  * mint, read with getAccountInfo (jsonParsed). The ATA derivation is

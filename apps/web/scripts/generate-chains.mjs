@@ -1,6 +1,18 @@
 // Generate the static chain facts in apps/web/src/wallet/chains.ts from
 // registry/capabilities.json, the single static-metadata catalog.
 //
+// SCOPE (R59, Lane D2, 2026-12-10): the block covers only the registry's
+// 4 'supported' coins (bitcoin, ethereum, tron, ton) — 'supported' means
+// the coin has a complete derivation profile in this repo (networkId,
+// assetId, profileId); the other 53 coins are 'prospective' and the
+// other 91 app chains are hand-written in chains.ts. Promoting the 53
+// was tried and reverted (1H-F69: it broke 66 chains.test.ts shape
+// checks). So `--check` guards those 4 chains' facts, not all 95 —
+// that is the design, not a gap; a registry promotion that adds a
+// fifth supported coin changes the block and fails --check until it is
+// regenerated. A prospective coin may carry a bawaChainId naming the
+// app chain it maps to (35 do); it is not emitted.
+//
 // Usage (from apps/web):
 //   node scripts/generate-chains.mjs           rewrite the generated block
 //   node scripts/generate-chains.mjs --check   exit 1 when the block drifts
@@ -154,9 +166,16 @@ export function validateCoins(registry) {
           `generate-chains: registry/capabilities.json ${label(key, 'bawaChainId')}: a supported entry needs a non-empty bawaChainId`,
         );
       }
-      if (isProspective && entry.bawaChainId !== null) {
+      // R59 (Lane D2, 2026-12-10): a prospective coin MAY carry a
+      // bawaChainId — 35 do on the live registry, naming the app chain
+      // the coin maps to (scroll, base, ...). The old rule (prospective
+      // needs null) made `node scripts/generate-chains.mjs --check`
+      // exit 1 with 35 errors while scripts/validate-registry.mjs
+      // accepts the shape. Uniqueness is still enforced below, and
+      // only status 'supported' coins are emitted (see the header).
+      if (isProspective && entry.bawaChainId !== null && !isNonEmptyString(entry.bawaChainId)) {
         errors.push(
-          `generate-chains: registry/capabilities.json ${label(key, 'bawaChainId')}: a prospective entry needs bawaChainId null, found '${entry.bawaChainId}'`,
+          `generate-chains: registry/capabilities.json ${label(key, 'bawaChainId')}: a prospective bawaChainId must be null or a non-empty string`,
         );
       }
       if (isNonEmptyString(entry.bawaChainId)) {
@@ -332,10 +351,12 @@ function tsValue(field, value) {
 // Deterministic: same registry input emits byte-identical output (registry
 // order, fixed field order, fixed formatting).
 function generateBlock(supported) {
-  // The key type is the supported-chain union from the registry (coins with
-  // a non-null bawaChainId), not ChainId: the other listed chains have no
-  // generated facts, so Record<ChainId, ...> would demand entries that do
-  // not exist (TS2740 once ChainId grew past the four supported chains).
+  // The key type is the supported-chain union from the registry (coins
+  // with status 'supported' — the four adapter chains, btc/eth/trx/ton),
+  // not ChainId: the other listed chains have no generated facts, so
+  // Record<ChainId, ...> would demand entries that do not exist (TS2740
+  // once ChainId grew past the four supported chains). A prospective coin
+  // may carry a bawaChainId (35 do) without being emitted.
   const chainUnion = supported
     .map((entry) => `'${entry.bawaChainId}'`)
     .join(' | ');
@@ -349,6 +370,9 @@ function generateBlock(supported) {
     '// values with Bawa-added fields (profileId, rpcEndpoints, xpubVersion',
     '// from SLIP-0132 version bytes — the upstream registry carries xpub',
     '// labels only).',
+    '// Scope (R59): only the registry\'s 4 \'supported\' coins (btc/eth/trx/ton) —',
+    '// \'supported\' means a complete derivation profile; the other 53 coins are',
+    '// \'prospective\' and the other 91 app chains are hand-written here.',
     'export const GENERATED_CHAIN_FACTS: Record<',
     `  ${chainUnion},`,
     '  Pick<',
