@@ -73,15 +73,18 @@ export function expandUniquePrefix(value: string): string {
 //   - bare base58 (32-44 chars) is deliberately NOT detected as
 //     Solana here: too many chains share the shape, so the picker
 //     stays where the user put it for those;
-//   - 0x + 64 hex keeps its legacy reading of 'aptos' (in the Send
-//     recipient field the same shape is warned about as a possible
-//     private key — context-dependent, both readings asserted).
+//   - 0x + 64 hex is deliberately NOT detected at all (R13): the
+//     shape is an Aptos address, a Starknet address, and a 32-byte
+//     private key at once — no format check can tell them apart
+//     (isValidAptosAddress and isValidStarknetAddress both accept
+//     it), so guessing 'aptos' mis-routed Starknet pastes. The
+//     picker stays where the user put it and they pick the chain;
+//     a hand pick wins over auto-detection (D-03).
 // Extended keys (xpub/zpub/Ltub/dpub/...) never match: they carry no
 // address prefix to detect from.
 export function detectWatchOnlyChain(value: string): ChainId | null {
   const input = value.trim();
   if (input === '') return null;
-  if (/^0x[0-9a-fA-F]{64}$/.test(input)) return 'aptos';
   const format = detectAddressFormat(input);
   if (format === null) return null;
   if (format.kind === 'evm') return 'eth';

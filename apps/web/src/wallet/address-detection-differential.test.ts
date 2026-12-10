@@ -8,9 +8,12 @@
 // expected values come from it at runtime, not from the new code.
 //
 // TWO documented divergences, asserted explicitly:
-//   1. 0x + 64 hex: legacy says 'aptos' (an Aptos address shape);
-//      the new detector says private-key. In a recipient field the
-//      safe reading wins — it is warned about as a key, never sent.
+//   1. 0x + 64 hex: the legacy detector used to say 'aptos' (an
+//      Aptos address shape); since R13 it returns null — the shape
+//      is an Aptos address, a Starknet address and a private key at
+//      once, so no guess is made. The new detector says private-key.
+//      In a recipient field the safe reading wins — it is warned
+//      about as a key, never sent.
 //   2. bare base58 32–44 chars: legacy returns null (it has no
 //      Solana pattern); the new detector says Solana. This is the
 //      addition, not a disagreement.
@@ -80,9 +83,12 @@ describe('differential: new detector vs legacy detectWatchOnlyChain', () => {
     }
   });
 
-  it('documents the 0x+64hex divergence: legacy aptos, new private-key warning', () => {
+  it('documents the 0x+64hex divergence: ambiguous, so no chain is guessed (R13)', () => {
     const key = `0x${'11'.repeat(32)}`;
-    expect(detectWatchOnlyChain(key)).toBe('aptos');
+    // R13: the shape is an Aptos address, a Starknet address and a
+    // private key at once — the watch-only picker guesses nothing
+    // and stays where the user put it.
+    expect(detectWatchOnlyChain(key)).toBeNull();
     expect(detectAddressFormat(key)).toEqual({
       kind: 'secret',
       secret: 'private-key',
