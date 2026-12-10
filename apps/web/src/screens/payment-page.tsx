@@ -36,6 +36,8 @@ import {
 import { useTokenPrices } from '../wallet/token-prices';
 import { DEFAULT_TOKENS, shortContract, tokenKey, type TokenRecord } from '../wallet/tokens';
 import {
+  getPaymentHistory,
+  getPaymentTokenHistory,
   getRecentActivity,
   getRecentTokenActivity,
   lookupTransaction,
@@ -58,6 +60,7 @@ import {
   paymentDecimals,
   paymentExpectedBaseUnits,
   paymentPollIntervalMs,
+  paymentSetTxs,
   paymentSymbol,
   type PaymentIncomingTx,
   type PaymentPageParams,
@@ -246,6 +249,14 @@ function PayerPage({
   const [addressExpanded, setAddressExpanded] = useState(false);
   const checkingRef = useRef(false);
   const budgetStartRef = useRef(Date.now());
+  // B2: the deep scan runs once per link — deepDoneRef marks it done
+  // for this run, deepFoundRef holds the incoming transfers it found
+  // so later shallow polls merge them in instead of re-scanning.
+  const deepDoneRef = useRef(false);
+  const deepFoundRef = useRef<AdapterTx[]>([]);
+  // D4: whether polling was stopped by a terminal state (as opposed
+  // to the 60 s budget). A demotion out of terminal re-arms it.
+  const terminalStopRef = useRef(false);
   // C-M07: policy verdicts by transaction hash. A `confirmed`
   // verdict is cached (the page stops polling at terminal states);
   // any other verdict is re-fetched on the next check while a
@@ -286,63 +297,125 @@ function PayerPage({
       }
       await ensureAdapters();
       let nextIncoming: PaymentIncomingTx[] = [];
-      if (params.tokenContract !== undefined) {
-        // Starknet token history rides the same path: its adapter
-        // implements getTokenHistory over starknet_getEvents (the
-        // EVM branch is the token-history branch, not an EVM-only
-        // one — paymentTokenWatch('starknet') is 'history').
-        if (CHAINS[params.chain].evmChainId !== null || params.chain === 'starknet') {
-          const result = await getRecentTokenActivity(
-            params.chain,
-            params.tokenContract,
-            params.address,
-            10,
-          );
+      // D2: stamped only when a history/balance read below returns
+      // ok — a failed check leaves "Not checked yet" in place.
+      let succeeded = false;
+      // B2: the deep scan runs once per link, before the shallow
+      // poll: it walks the history pages until the incoming transfers
+      // cover the expected amount, so a payment to a busy/reused
+      // address is found even when it sits below the 10-row window.
+      // A failed scan still marks the run done (no 3 s retry
+      // hammering) and falls through to the shallow poll below; a
+      // successful scan answers this check on its own. Balance-watch
+      // chains (SPL/Jetton/TRC-20) have no transfer history, so they
+      // never scan.
+      const useHistory =
+        params.tokenContract === undefined ||
+        CHAINS[params.chain].evmChainId !== null ||
+        params.chain === 'starknet';
+      let deepRanOk = false;
+      if (useHistory && !deepDoneRef.current && expectedBaseUnits !== '0') {
+        const deep =
+          params.tokenContract !== undefined
+            ? await getPaymentTokenHistory(
+                params.chain,
+                params.tokenContract,
+                params.address,
+                expectedBaseUnits,
+              )
+            : await getPaymentHistory(
+                params.chain,
+                params.address,
+                expectedBaseUnits,
+              );
+        deepDoneRef.current = true;
+        if (deep.status === 'ok') {
+          deepFoundRef.current = deep.data;
+          succeeded = true;
+          deepRanOk = true;
+          nextIncoming = deep.data
+            .filter((tx) => tx.direction === 'in')
+            .map(adapterTxToIncoming);
+        }
+      }
+      if (!deepRanOk) {
+        if (params.tokenContract !== undefined) {
+          // Starknet token history rides the same path: its adapter
+          // implements getTokenHistory over starknet_getEvents (the
+          // EVM branch is the token-history branch, not an EVM-only
+          // one — paymentTokenWatch('starknet') is 'history').
+          if (CHAINS[params.chain].evmChainId !== null || params.chain === 'starknet') {
+            const result = await getRecentTokenActivity(
+              params.chain,
+              params.tokenContract,
+              params.address,
+              10,
+            );
+            if (result.status !== 'ok') {
+              setWatchError(result.reason);
+            } else {
+              succeeded = true;
+              nextIncoming = result.data
+                .filter((tx) => tx.direction === 'in')
+                .map(adapterTxToIncoming);
+            }
+          } else {
+            // SPL / Jetton / TRC-20: no token-transfer history exists,
+            // so watch the confirmed token balance of the fresh address.
+            // The address starts at zero, so any balance is this payment.
+            const result = await fetchTokenBalance({
+              chain: params.chain,
+              contract: params.tokenContract,
+              ownerAddress: params.address,
+              decimals,
+            });
+            if (result.status !== 'ok') {
+              setWatchError(result.reason);
+            } else {
+              succeeded = true;
+              if (
+                result.data.valueBaseUnits !== '0' &&
+                /^\d+$/.test(result.data.valueBaseUnits)
+              ) {
+                nextIncoming = [
+                  {
+                    hash: '',
+                    amountBaseUnits: result.data.valueBaseUnits,
+                    status: 'confirmed',
+                    confirmations: null,
+                    blockHeight: null,
+                    feeBaseUnits: null,
+                    explorerUrl: null,
+                    timestamp: null,
+                  },
+                ];
+              }
+            }
+          }
+        } else {
+          const result = await getRecentActivity(params.chain, params.address, 10);
           if (result.status !== 'ok') {
             setWatchError(result.reason);
           } else {
+            succeeded = true;
             nextIncoming = result.data
               .filter((tx) => tx.direction === 'in')
               .map(adapterTxToIncoming);
           }
-        } else {
-          // SPL / Jetton / TRC-20: no token-transfer history exists,
-          // so watch the confirmed token balance of the fresh address.
-          // The address starts at zero, so any balance is this payment.
-          const result = await fetchTokenBalance({
-            chain: params.chain,
-            contract: params.tokenContract,
-            ownerAddress: params.address,
-            decimals,
-          });
-          if (result.status !== 'ok') {
-            setWatchError(result.reason);
-          } else if (
-            result.data.valueBaseUnits !== '0' &&
-            /^\d+$/.test(result.data.valueBaseUnits)
-          ) {
-            nextIncoming = [
-              {
-                hash: '',
-                amountBaseUnits: result.data.valueBaseUnits,
-                status: 'confirmed',
-                confirmations: null,
-                blockHeight: null,
-                feeBaseUnits: null,
-                explorerUrl: null,
-                timestamp: null,
-              },
-            ];
-          }
         }
-      } else {
-        const result = await getRecentActivity(params.chain, params.address, 10);
-        if (result.status !== 'ok') {
-          setWatchError(result.reason);
-        } else {
-          nextIncoming = result.data
-            .filter((tx) => tx.direction === 'in')
-            .map(adapterTxToIncoming);
+        // Merge the deep scan's finds into the shallow poll (union
+        // by hash; the shallow row wins on conflict — it is the
+        // newest read). A failed shallow check keeps the deep-found
+        // transfers visible instead of blanking the payment.
+        if (deepFoundRef.current.length > 0) {
+          const byHash = new Map<string, PaymentIncomingTx>();
+          for (const tx of nextIncoming) byHash.set(tx.hash, tx);
+          for (const found of deepFoundRef.current) {
+            if (!byHash.has(found.hash)) {
+              byHash.set(found.hash, adapterTxToIncoming(found));
+            }
+          }
+          nextIncoming = [...byHash.values()];
         }
       }
       setIncoming(nextIncoming);
@@ -350,7 +423,7 @@ function PayerPage({
       // old code set it at the end of the try, so a failed check
       // still stamped a fresh time — the page claimed it had just
       // checked when the check had just failed.
-      setLastCheckedMs(Date.now());
+      if (succeeded) setLastCheckedMs(Date.now());
       // C-M07: when the amount has been reached, a success state is
       // at stake — fetch the policy verdict for every counted
       // transfer that needs one, so the pinned policy (BTC 6 /
@@ -361,7 +434,12 @@ function PayerPage({
       // transfer's verdict `unavailable` the same way.
       const preliminary = derivePaymentStatus(params, nextIncoming, Date.now());
       if (preliminary.status === 'completed' || preliminary.status === 'overpaid') {
-        const missing = preliminary.countedTxs.filter((tx) => {
+        // D3: verdicts are fetched for the payment set only — the
+        // transfers up to and including the completing one. A later
+        // unrelated transfer to a reused address is not part of this
+        // payment and must never veto completion (see paymentSetTxs).
+        const paymentSet = paymentSetTxs(preliminary.countedTxs, preliminary.completingTx);
+        const missing = paymentSet.filter((tx) => {
           if (tx.hash === '' || !supportsPaymentChainView(params.chain)) {
             return false;
           }
@@ -421,11 +499,30 @@ function PayerPage({
   );
 
   // Terminal states stop auto-polling; the payer can still check again.
+  // D4: a demotion out of terminal (a verdict demotion, or a late
+  // partial payment after expiry) re-arms polling — the old effect
+  // only ever stopped it, so polling died on the first detecting
+  // check and never resumed. The 60 s budget path sets autoPolling
+  // false without touching terminalStopRef, so "paused after 60 s"
+  // stays paused until a manual "Check again".
   const isTerminal =
     status.status === 'completed' || status.status === 'expired' || status.status === 'overpaid';
   useEffect(() => {
-    if (isTerminal) setAutoPolling(false);
+    if (isTerminal) {
+      terminalStopRef.current = true;
+      setAutoPolling(false);
+    } else if (terminalStopRef.current) {
+      terminalStopRef.current = false;
+      setAutoPolling(true);
+    }
   }, [isTerminal]);
+
+  // B2: a new link starts a fresh deep scan.
+  useEffect(() => {
+    deepDoneRef.current = false;
+    deepFoundRef.current = [];
+    terminalStopRef.current = false;
+  }, [paramsKey]);
 
   // Enrich the completing transfer with confirmations / block / fee.
   useEffect(() => {
@@ -461,6 +558,10 @@ function PayerPage({
   function handleCheckAgain() {
     budgetStartRef.current = Date.now();
     setAutoPolling(true);
+    // B2: a manual check re-runs the deep scan, so a payment that
+    // landed after the first scan is found on the wider window too.
+    deepDoneRef.current = false;
+    deepFoundRef.current = [];
     // C-M07: a manual check re-fetches every verdict, including
     // cached `confirmed` ones, so a reorg after settlement is not
     // hidden by the cache.

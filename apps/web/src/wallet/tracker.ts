@@ -21,6 +21,10 @@ import { base64ToHex } from './adapters/ton';
 import { sochainConfirmedToKoinu } from './adapters/doge';
 import { fetchJson } from './adapters/types';
 import type { AdapterResult, AdapterTx, TxStatus } from './adapters/types';
+import {
+  PAYMENT_HISTORY_MAX_PAGES,
+  PAYMENT_HISTORY_PAGE_SIZE,
+} from './payment-pages';
 
 // Lane B (Finish the Product, 2026-11-23): the EVM chains whose hash
 // lookup shares ETH's Blockscout v2 shape — same response, different
@@ -1139,4 +1143,126 @@ export async function getRecentActivity(
     return { status: 'unavailable', reason: 'No history adapter is available for this chain.' };
   }
   return adapter.getHistory(address, clamped);
+}
+
+// B2: the payer's deep scan. The 10-transaction window missed
+// payments to busy/reused addresses — the target incoming transfer
+// can sit dozens of rows down, behind a flood of outgoing ones.
+// This walk pages the history (newest first) and stops early as
+// soon as the incoming, non-failed transfers cover the expected
+// amount, so a fresh merchant address costs one page and a busy
+// address costs only the pages it needs — at most
+// PAYMENT_HISTORY_MAX_PAGES. A page that errors fails the whole
+// read: a partial page could hide the payment. Rows are deduped by
+// hash (NodeReal lists one tx in both direction pages) and returned
+// newest first; the caller merges them with its shallow poll.
+function paymentWalkCovered(
+  txs: AdapterTx[],
+  expectedBaseUnits: string,
+): boolean {
+  let expected: bigint;
+  try {
+    expected = BigInt(expectedBaseUnits);
+  } catch {
+    return false;
+  }
+  let incoming = 0n;
+  for (const tx of txs) {
+    if (tx.direction !== 'in' || tx.status === 'failed') continue;
+    try {
+      incoming += BigInt(tx.amountBaseUnits);
+    } catch {
+      continue;
+    }
+    if (incoming >= expected) return true;
+  }
+  return false;
+}
+
+export async function getPaymentHistory(
+  chain: ChainId,
+  address: string,
+  expectedBaseUnits: string,
+  opts?: { devnet?: boolean; maxPages?: number },
+): Promise<TrackerActivityResult> {
+  const adapter = getAdapterForMode(chain, opts?.devnet === true);
+  if (!adapter) {
+    return { status: 'unavailable', reason: 'No history adapter is available for this chain.' };
+  }
+  const maxPages = Math.max(
+    1,
+    Math.trunc(opts?.maxPages ?? PAYMENT_HISTORY_MAX_PAGES),
+  );
+  if (adapter.getHistoryPage === undefined) {
+    // No paginating source on this chain: one window of
+    // PAYMENT_HISTORY_PAGE_SIZE rows, same shape as the shallow poll
+    // but wider than the old 10.
+    return adapter.getHistory(address, PAYMENT_HISTORY_PAGE_SIZE);
+  }
+  const seen = new Set<string>();
+  const rows: AdapterTx[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < maxPages; page += 1) {
+    const result = await adapter.getHistoryPage(
+      address,
+      PAYMENT_HISTORY_PAGE_SIZE,
+      cursor,
+    );
+    if (result.status !== 'ok') return result;
+    for (const row of result.data.txs) {
+      if (seen.has(row.hash)) continue;
+      seen.add(row.hash);
+      rows.push(row);
+    }
+    if (paymentWalkCovered(rows, expectedBaseUnits)) break;
+    if (result.data.nextCursor === null) break;
+    cursor = result.data.nextCursor;
+  }
+  rows.sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0));
+  return { status: 'ok', data: rows, source: 'payment-scan', fetchedAt: Date.now() };
+}
+
+export async function getPaymentTokenHistory(
+  chain: ChainId,
+  contract: string,
+  address: string,
+  expectedBaseUnits: string,
+  opts?: { devnet?: boolean; maxPages?: number },
+): Promise<TrackerActivityResult> {
+  const adapter = getAdapterForMode(chain, opts?.devnet === true);
+  if (!adapter) {
+    return { status: 'unavailable', reason: 'No history adapter is available for this chain.' };
+  }
+  const maxPages = Math.max(
+    1,
+    Math.trunc(opts?.maxPages ?? PAYMENT_HISTORY_MAX_PAGES),
+  );
+  if (adapter.getTokenHistoryPage === undefined) {
+    if (adapter.getTokenHistory === undefined) {
+      return { status: 'unavailable', reason: 'Token history is not available for this chain yet.' };
+    }
+    return adapter.getTokenHistory(contract, address, PAYMENT_HISTORY_PAGE_SIZE);
+  }
+  const seen = new Set<string>();
+  const rows: AdapterTx[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < maxPages; page += 1) {
+    const result = await adapter.getTokenHistoryPage(
+      contract,
+      address,
+      PAYMENT_HISTORY_PAGE_SIZE,
+      cursor,
+    );
+    if (result.status !== 'ok') return result;
+    for (const row of result.data.txs) {
+      if (seen.has(row.hash)) continue;
+      seen.add(row.hash);
+      rows.push(row);
+    }
+    if (paymentWalkCovered(rows, expectedBaseUnits)) break;
+    if (result.data.nextCursor === null) break;
+    cursor = result.data.nextCursor;
+  }
+  rows.sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0));
+  return { status: 'ok', data: rows, source: 'payment-scan', fetchedAt: Date.now() };
 }

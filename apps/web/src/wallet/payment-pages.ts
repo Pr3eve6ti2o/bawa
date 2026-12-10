@@ -94,6 +94,21 @@ export function paymentPollIntervalMs(chain: ChainId): number {
 /** …for at most this long per auto-check run, then pause and offer "Check again" (OKX a2a pattern). */
 export const PAYMENT_POLL_BUDGET_MS = 60_000;
 
+/**
+ * Payer-page history window (B2): one deep-scan page holds this many
+ * transfers, and a deep scan walks at most PAYMENT_HISTORY_MAX_PAGES
+ * pages — 250 transfers — stopping early once the incoming total
+ * covers the expected amount. The old window was a single page of
+ * 10 transfers, so a payment to a busy or reused address (whose
+ * newest transfers are all outgoing) was never detected. A deep scan
+ * runs once per auto-check run and on a manual "Check again"; the
+ * 3 s polls in between read only the newest page and merge in what
+ * the scan found, so a busy address costs at most one scan per run
+ * instead of one scan per poll (Ankr allows 50 requests/minute).
+ */
+export const PAYMENT_HISTORY_PAGE_SIZE = 50;
+export const PAYMENT_HISTORY_MAX_PAGES = 5;
+
 /** Max label length, enforced at build and parse time. */
 export const PAYMENT_LABEL_MAX_LENGTH = 80;
 
@@ -445,6 +460,26 @@ function compareBaseUnits(a: string, b: string): number {
 }
 
 /**
+ * The transfers that constitute this payment: the counted transfers
+ * up to and including the completing transfer, in chronological
+ * order. A transfer that arrives AFTER the payment is already
+ * complete is not part of this payment — it is an overpayment or an
+ * unrelated transfer to a reused address — and it never vetoes
+ * completion (D3). Transfers BEFORE the completing transfer do
+ * count: a partial payment is part of the payment and must confirm
+ * too. Empty when no transfer completed the payment yet.
+ */
+export function paymentSetTxs(
+  countedTxs: readonly PaymentIncomingTx[],
+  completingTx: PaymentIncomingTx | null,
+): PaymentIncomingTx[] {
+  if (completingTx === null) return [];
+  const index = countedTxs.indexOf(completingTx);
+  if (index === -1) return [];
+  return countedTxs.slice(0, index + 1);
+}
+
+/**
  * Derive the payment status from the incoming transfers to the fresh
  * address. Pure: the watcher supplies the transfers, this decides.
  *
@@ -464,6 +499,18 @@ function compareBaseUnits(a: string, b: string): number {
  * verdict exists. A verdict of `unavailable` (no chain view for the
  * chain, or a failed fetch) falls back to the adapter status, so the
  * page keeps working where the policy cannot be checked yet.
+ *
+ * D3: confirmation is judged on the PAYMENT SET only — the counted
+ * transfers up to and including the completing transfer
+ * (paymentSetTxs). The old rule required EVERY counted transfer to
+ * confirm, so an unrelated newer unfinalized incoming transfer to
+ * a reused address vetoed completion forever: on Base (finalised
+ * lag ~25 minutes, blocks ~0.2 s apart) any busy address always
+ * had a newer unfinalized transfer, and the payment never
+ * completed even though the payment itself was finalised with
+ * thousands of confirmations. A transfer after completion is not
+ * this payment, so it cannot veto it; a transfer before completion
+ * is part of this payment, so it still must confirm.
  */
 export function derivePaymentStatus(
   params: PaymentPageParams,
@@ -496,14 +543,19 @@ export function derivePaymentStatus(
       : (BigInt(expected) - BigInt(received)).toString();
   const expired = nowMs > params.expiresAtMs;
   // C-M05: `overpaid` is a success state, so — like `completed` — it
-  // is shown only once every counted transfer is confirmed on-chain.
-  // An overpayment that is still unconfirmed is `settling`, never a
-  // success state before confirmation (see the module header).
+  // is shown only once every transfer in the payment set is
+  // confirmed on-chain. An overpayment that is still unconfirmed is
+  // `settling`, never a success state before confirmation (see the
+  // module header).
   // C-M07: a policy verdict, when present and available, replaces
   // the adapter status as the confirmation test for that transfer.
+  // D3: only the payment set (paymentSetTxs) must confirm — a
+  // transfer after completion is not this payment and never vetoes
+  // it, so a busy reused address cannot block completion.
+  const paymentSet = paymentSetTxs(counted, completingTx);
   const allConfirmed =
-    counted.length > 0 &&
-    counted.every((tx) => {
+    paymentSet.length > 0 &&
+    paymentSet.every((tx) => {
       const verdict = verdicts?.get(tx.hash);
       if (verdict !== undefined && verdict.state !== 'unavailable') {
         return verdict.settlementEligible;

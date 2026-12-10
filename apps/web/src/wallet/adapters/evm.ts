@@ -51,6 +51,7 @@ import {
   type FeeEstimate,
   type FeeTierData,
   type FetchTransport,
+  type HistoryPage,
   type TxInput,
 } from './types';
 import { withRetry } from '../retry';
@@ -58,12 +59,16 @@ import {
   ANKR_NOT_CONFIGURED_REASON,
   ankrBlockchainAlias,
   fetchAnkrHistory,
+  fetchAnkrHistoryPage,
   fetchAnkrTokenHistory,
+  fetchAnkrTokenHistoryPage,
 } from './ankr';
 import {
   NODEREAL_NOT_CONFIGURED_REASON,
   fetchNodeRealHistory,
+  fetchNodeRealHistoryPage,
   fetchNodeRealTokenHistory,
+  fetchNodeRealTokenHistoryPage,
 } from './nodereal';
 
 // Devnet extension (2026-12-08): the reason a chain's history is
@@ -1492,6 +1497,120 @@ export function createEvmAdapter(
     return fetchAccountTransactions('tokentx', address, limit, contract);
   };
 
+  // B2: one page of history for the payer's deep scan. Only the
+  // keyed sources paginate — Ankr (Base, pageToken) and NodeReal
+  // (BSC, pageKey per direction). Every other chain has no paginating
+  // source, so the page call reports unavailable and the caller falls
+  // back to the single getHistory/getTokenHistory fetch. The keyed
+  // routing mirrors fetchAccountTransactions above exactly (same
+  // !historyBaseUrl gate, same chain/key order); a chain whose key
+  // is not configured never reaches this method — see
+  // pagedHistorySupported below, which leaves the methods undefined
+  // there instead of reporting unavailable on every page.
+  const fetchAccountTransactionsPage = async (
+    action: 'txlist' | 'tokentx',
+    address: string,
+    limit: number,
+    cursor?: string,
+    contract?: string,
+  ): Promise<AdapterResult<HistoryPage>> => {
+    const normalized = normalizeEvmAddress(address);
+    if (!isAddress(normalized)) {
+      return { status: 'error', reason: invalidEvmAddressReason(config.chain) };
+    }
+    if (!historyBaseUrl) {
+      if (config.chain === 'bsc' && historyNodeRealApiKey !== undefined) {
+        return contract === undefined
+          ? await fetchNodeRealHistoryPage(
+              historyNodeRealApiKey,
+              address,
+              limit,
+              config.chain,
+              networkId,
+              transport,
+              historyExplorerBase,
+              cursor,
+            )
+          : await fetchNodeRealTokenHistoryPage(
+              historyNodeRealApiKey,
+              contract,
+              address,
+              limit,
+              config.chain,
+              networkId,
+              transport,
+              historyExplorerBase,
+              cursor,
+            );
+      }
+      if (historyAnkrApiKey !== undefined && ankrBlockchain !== null) {
+        return contract === undefined
+          ? await fetchAnkrHistoryPage(
+              historyAnkrApiKey,
+              ankrBlockchain,
+              address,
+              limit,
+              config.chain,
+              networkId,
+              transport,
+              historyExplorerBase,
+              cursor,
+            )
+          : await fetchAnkrTokenHistoryPage(
+              historyAnkrApiKey,
+              ankrBlockchain,
+              contract,
+              address,
+              limit,
+              config.chain,
+              networkId,
+              transport,
+              historyExplorerBase,
+              cursor,
+            );
+      }
+    }
+    return {
+      status: 'unavailable',
+      reason: `Paged history is not available for ${config.chainName} — this chain has no paginating history source.`,
+    };
+  };
+
+  const getHistoryPage = async (
+    address: string,
+    limit = 20,
+    cursor?: string,
+  ): Promise<AdapterResult<HistoryPage>> =>
+    fetchAccountTransactionsPage('txlist', address, limit, cursor);
+
+  const getTokenHistoryPage = async (
+    contract: string,
+    address: string,
+    limit = 20,
+    cursor?: string,
+  ): Promise<AdapterResult<HistoryPage>> => {
+    if (!isAddress(contract)) {
+      return { status: 'error', reason: 'Invalid token contract address' };
+    }
+    return fetchAccountTransactionsPage(
+      'tokentx',
+      address,
+      limit,
+      cursor,
+      contract,
+    );
+  };
+
+  // B2: paged history exists only where a keyed source paginates
+  // (NodeReal on BSC, Ankr on Base) and the key is configured. An
+  // unkeyed chain leaves the methods undefined so the tracker falls
+  // back to the single-page fetch instead of failing the deep scan
+  // with an unavailable on every page.
+  const pagedHistorySupported =
+    historyBaseUrl === undefined &&
+    ((config.chain === 'bsc' && historyNodeRealApiKey !== undefined) ||
+      (historyAnkrApiKey !== undefined && ankrBlockchain !== null));
+
   const estimateFee = async (): Promise<AdapterResult<FeeEstimate>> => {
     try {
       const { value: gasPrice, source } = await runOnHealthyClient(
@@ -1747,6 +1866,7 @@ export function createEvmAdapter(
     getBalance,
     getHistory,
     getTokenHistory,
+    ...(pagedHistorySupported ? { getHistoryPage, getTokenHistoryPage } : {}),
     estimateFee,
     estimateFeeTiers,
     estimateCallGas,

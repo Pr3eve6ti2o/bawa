@@ -880,6 +880,226 @@ describe('evm adapter — keyed history (Ankr Base + NodeReal BSC, payment-chain
   });
 });
 
+describe('evm adapter — paged history (B2)', () => {
+  const BASE: EvmAdapterConfig = {
+    chain: 'base',
+    networkId: 'eip155:8453',
+    rpcUrl: 'https://base-rpc.publicnode.com',
+    evmChainId: 8453,
+    chainName: 'Base',
+    nativeSymbol: 'ETH',
+    source: 'publicnode',
+    historyExplorerBase: 'https://base.blockscout.com',
+  };
+  const USDC_BASE = '0x833589fcd6edb6e08f4c7c32d4f71b54bd029029';
+
+  it('exposes getHistoryPage for keyed Base and walks Ankr pages', async () => {
+    const fetchMock = vi.fn(async (_url: string, init?: { body: string }) => {
+      const sent = JSON.parse(String(init?.body ?? '{}')) as {
+        params: { pageToken?: string };
+      };
+      const firstPage = sent.params.pageToken === undefined;
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          jsonrpc: '2.0',
+          id: 1,
+          result: {
+            transactions: [
+              {
+                from: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
+                hash: firstPage
+                  ? '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+                  : '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+                status: '0x1',
+                timestamp: '0x3b9aca00',
+                to: ADDRESS,
+                value: '0x61321',
+              },
+            ],
+            ...(firstPage ? { nextPageToken: 'tok-2' } : {}),
+          },
+        }),
+      };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const adapter = createEvmAdapter(BASE, {
+      client: mockClient({ getChainId: vi.fn(async () => 8453) }),
+      historyAnkrApiKey: 'tok123',
+    });
+    expect(adapter.getHistoryPage).toBeDefined();
+    const first = await adapter.getHistoryPage?.(ADDRESS, 50);
+    expect(first?.status).toBe('ok');
+    if (first?.status !== 'ok') return;
+    expect(first.data.txs).toHaveLength(1);
+    expect(first.data.nextCursor).toBe('tok-2');
+    const second = await adapter.getHistoryPage?.(
+      ADDRESS,
+      50,
+      first.data.nextCursor as string,
+    );
+    expect(second?.status).toBe('ok');
+    if (second?.status !== 'ok') return;
+    expect(second.data.txs).toHaveLength(1);
+    expect(second.data.nextCursor).toBeNull();
+    const sentSecond = JSON.parse(
+      (fetchMock.mock.calls[1]?.[1] as { body: string }).body,
+    ) as { params: { pageToken?: string } };
+    expect(sentSecond.params.pageToken).toBe('tok-2');
+  });
+
+  it('exposes getTokenHistoryPage for keyed Base (Ankr token transfers)', async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        jsonrpc: '2.0',
+        id: 1,
+        result: {
+          transfers: [
+            {
+              blockHeight: 15112582,
+              blockchain: 'base',
+              contractAddress: USDC_BASE,
+              fromAddress: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
+              timestamp: 1511258315,
+              toAddress: ADDRESS,
+              tokenDecimals: 6,
+              tokenName: 'USD Coin',
+              tokenSymbol: 'USDC',
+              transactionHash:
+                '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+              value: '25000000',
+              valueRawInteger: '25000000',
+            },
+          ],
+          nextPageToken: 'tok-3',
+        },
+      }),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    const adapter = createEvmAdapter(BASE, {
+      client: mockClient({ getChainId: vi.fn(async () => 8453) }),
+      historyAnkrApiKey: 'tok123',
+    });
+    const page = await adapter.getTokenHistoryPage?.(USDC_BASE, ADDRESS, 50);
+    expect(page?.status).toBe('ok');
+    if (page?.status !== 'ok') return;
+    expect(page.data.txs).toHaveLength(1);
+    expect(page.data.txs[0]).toMatchObject({
+      amountBaseUnits: '25000000',
+      token: { symbol: 'USDC', decimals: 6 },
+    });
+    expect(page.data.nextCursor).toBe('tok-3');
+  });
+
+  it('exposes getHistoryPage for keyed BSC and walks NodeReal pages', async () => {
+    const fetchMock = vi.fn(async (_url: string, init?: { body: string }) => {
+      const sent = JSON.parse(String(init?.body ?? '{}')) as {
+        params: { toAddress?: string; pageKey?: string }[];
+      };
+      const isIncoming = sent.params[0]?.toAddress !== undefined;
+      const pageKey = sent.params[0]?.pageKey;
+      const row = (hash: string, from: string, to: string) => ({
+        hash,
+        category: 'external',
+        blockNum: '0x1b6ba0d',
+        from,
+        to,
+        value: '0x2386f26fc10000',
+        asset: 'BNB',
+        blockTimeStamp: 1685718068,
+        receiptsStatus: 1,
+      });
+      return {
+        ok: true,
+        status: 200,
+        json: async () =>
+          pageKey === undefined
+            ? {
+                result: {
+                  transfers: [
+                    isIncoming
+                      ? row(
+                          '0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
+                          '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
+                          ADDRESS,
+                        )
+                      : row(
+                          '0xdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd',
+                          ADDRESS,
+                          '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
+                        ),
+                  ],
+                  pageKey: isIncoming ? 'in-key-2' : 'out-key-2',
+                },
+              }
+            : {
+                result: {
+                  transfers: [
+                    isIncoming
+                      ? row(
+                          '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
+                          '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
+                          ADDRESS,
+                        )
+                      : row(
+                          '0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff',
+                          ADDRESS,
+                          '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
+                        ),
+                  ],
+                },
+              },
+      };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const adapter = createEvmAdapter(BSC, {
+      client: mockClient(),
+      historyNodeRealApiKey: 'nrkey123',
+    });
+    expect(adapter.getHistoryPage).toBeDefined();
+    const first = await adapter.getHistoryPage?.(ADDRESS, 50);
+    expect(first?.status).toBe('ok');
+    if (first?.status !== 'ok') return;
+    expect(first.data.txs).toHaveLength(2);
+    expect(first.data.nextCursor).not.toBeNull();
+    const second = await adapter.getHistoryPage?.(
+      ADDRESS,
+      50,
+      first.data.nextCursor as string,
+    );
+    expect(second?.status).toBe('ok');
+    if (second?.status !== 'ok') return;
+    expect(second.data.txs).toHaveLength(2);
+    expect(second.data.nextCursor).toBeNull();
+    // The second round carried both direction pageKeys back.
+    const secondRound = fetchMock.mock.calls.slice(2);
+    expect(secondRound).toHaveLength(2);
+    const keys = secondRound
+      .map(
+        (call) =>
+          (JSON.parse((call[1] as { body: string }).body) as {
+            params: { pageKey?: string }[];
+          }).params[0]?.pageKey,
+      )
+      .sort();
+    expect(keys).toEqual(['in-key-2', 'out-key-2']);
+  });
+
+  it('does not expose paged history without the key (tracker falls back to the single fetch)', async () => {
+    const baseAdapter = createEvmAdapter(BASE, {
+      client: mockClient({ getChainId: vi.fn(async () => 8453) }),
+    });
+    expect(baseAdapter.getHistoryPage).toBeUndefined();
+    expect(baseAdapter.getTokenHistoryPage).toBeUndefined();
+    const bscAdapter = createEvmAdapter(BSC, { client: mockClient() });
+    expect(bscAdapter.getHistoryPage).toBeUndefined();
+    expect(bscAdapter.getTokenHistoryPage).toBeUndefined();
+  });
+});
+
 describe('evm adapter — broadcast (send-fix Lane D)', () => {
   it('submits the signed raw transaction and returns the hash', async () => {
     const sendRawTransaction = vi.fn(

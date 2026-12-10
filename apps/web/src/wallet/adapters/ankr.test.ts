@@ -20,7 +20,10 @@ import {
   buildTokenTransfersBody,
   buildTransactionsByAddressBody,
   fetchAnkrHistory,
+  fetchAnkrHistoryPage,
   fetchAnkrTokenHistory,
+  fetchAnkrTokenHistoryPage,
+  parseAnkrNextPageToken,
   parseTokenTransfers,
   parseTransactionsByAddress,
 } from './ankr';
@@ -86,6 +89,13 @@ describe('ankr_getTransactionsByAddress request', () => {
     expect(
       (body.params as Record<string, unknown>).blockchain,
     ).toEqual(['base']);
+  });
+
+  it('carries a pageToken when one is given, and omits it otherwise (B2)', () => {
+    const withToken = buildTransactionsByAddressBody(ADDRESS, 'base', 50, 'tok-page-2');
+    expect((withToken.params as Record<string, unknown>).pageToken).toBe('tok-page-2');
+    const withoutToken = buildTransactionsByAddressBody(ADDRESS, 'base', 50);
+    expect((withoutToken.params as Record<string, unknown>).pageToken).toBeUndefined();
   });
 });
 
@@ -553,6 +563,140 @@ describe('fetchAnkrTokenHistory', () => {
         amountBaseUnits: '3420332',
         token: { symbol: 'KNC', decimals: 18 },
       });
+    }
+  });
+});
+
+describe('Ankr pagination (B2)', () => {
+  it('reads nextPageToken from the response, null when absent', () => {
+    expect(
+      parseAnkrNextPageToken({ result: { transactions: [], nextPageToken: 'tok-2' } }),
+    ).toBe('tok-2');
+    expect(parseAnkrNextPageToken({ result: { transactions: [] } })).toBeNull();
+    expect(
+      parseAnkrNextPageToken({ result: { transactions: [], nextPageToken: '' } }),
+    ).toBeNull();
+    expect(parseAnkrNextPageToken({ result: { transactions: [], nextPageToken: 7 } })).toBeNull();
+    expect(parseAnkrNextPageToken({})).toBeNull();
+  });
+
+  it('carries a pageToken on the token-transfers body when one is given', () => {
+    const body = buildTokenTransfersBody(ADDRESS, 'base', 50, 'tok-page-2');
+    expect((body.params as Record<string, unknown>).pageToken).toBe('tok-page-2');
+    expect(
+      (buildTokenTransfersBody(ADDRESS, 'base', 50).params as Record<string, unknown>).pageToken,
+    ).toBeUndefined();
+  });
+
+  it('fetchAnkrHistoryPage returns the page rows plus the next cursor', async () => {
+    const transport: FetchTransport = {
+      request: vi.fn(async () => ({
+        jsonrpc: '2.0',
+        id: 1,
+        result: {
+          transactions: [
+            {
+              from: OTHER,
+              hash: '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+              status: '0x1',
+              timestamp: '0x3b9aca00',
+              to: ADDRESS,
+              value: '0x61321',
+            },
+          ],
+          nextPageToken: 'tok-2',
+        },
+      })),
+    } as unknown as FetchTransport;
+    const page = await fetchAnkrHistoryPage(
+      'tok123',
+      'base',
+      ADDRESS,
+      50,
+      'base',
+      'eip155:8453',
+      transport,
+    );
+    expect(page.status).toBe('ok');
+    if (page.status === 'ok') {
+      expect(page.data.txs).toHaveLength(1);
+      expect(page.data.txs[0]).toMatchObject({ direction: 'in', amountBaseUnits: '398113' });
+      expect(page.data.nextCursor).toBe('tok-2');
+    }
+  });
+
+  it('fetchAnkrHistoryPage sends the given pageToken and reports null at the last page', async () => {
+    const transport: FetchTransport = {
+      request: vi.fn(async () => ({
+        jsonrpc: '2.0',
+        id: 1,
+        result: { transactions: [] },
+      })),
+    } as unknown as FetchTransport;
+    const page = await fetchAnkrHistoryPage(
+      'tok123',
+      'base',
+      ADDRESS,
+      50,
+      'base',
+      'eip155:8453',
+      transport,
+      undefined,
+      'tok-2',
+    );
+    const init = (
+      transport.request as unknown as { mock: { calls: unknown[][] } }
+    ).mock.calls[0]?.[1] as { body: string };
+    const sent = JSON.parse(init.body) as Record<string, unknown>;
+    expect((sent.params as Record<string, unknown>).pageToken).toBe('tok-2');
+    expect(page.status).toBe('ok');
+    if (page.status === 'ok') {
+      expect(page.data.txs).toHaveLength(0);
+      expect(page.data.nextCursor).toBeNull();
+    }
+  });
+
+  it('fetchAnkrTokenHistoryPage returns token rows plus the next cursor', async () => {
+    const transport: FetchTransport = {
+      request: vi.fn(async () => ({
+        jsonrpc: '2.0',
+        id: 1,
+        result: {
+          transfers: [
+            {
+              blockHeight: 15112582,
+              blockchain: 'base',
+              contractAddress: KNC_CONTRACT,
+              fromAddress: OTHER,
+              timestamp: 1511258315,
+              toAddress: ADDRESS,
+              tokenDecimals: 18,
+              tokenName: 'Kyber Network Crystal',
+              tokenSymbol: 'KNC',
+              transactionHash:
+                '0x55a34d5d25f9b5a9b5c6d0a5b0a1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9',
+              value: '3420332',
+              valueRawInteger: '3420332',
+            },
+          ],
+          nextPageToken: 'tok-3',
+        },
+      })),
+    } as unknown as FetchTransport;
+    const page = await fetchAnkrTokenHistoryPage(
+      'tok123',
+      'base',
+      KNC_CONTRACT,
+      ADDRESS,
+      50,
+      'base',
+      'eip155:8453',
+      transport,
+    );
+    expect(page.status).toBe('ok');
+    if (page.status === 'ok') {
+      expect(page.data.txs).toHaveLength(1);
+      expect(page.data.nextCursor).toBe('tok-3');
     }
   });
 });

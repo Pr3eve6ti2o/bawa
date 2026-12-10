@@ -33,6 +33,7 @@ import {
   paymentExpectedBaseUnits,
   paymentPageExpiryState,
   paymentPollIntervalMs,
+  paymentSetTxs,
   readPaymentPageRecords,
   savePaymentPageRecord,
   type PaymentIncomingTx,
@@ -541,6 +542,121 @@ describe('payment status machine', () => {
             confirmations: null,
             reason: 'Inclusion block is no longer canonical at its height.',
           },
+        ],
+      ]),
+    );
+    expect(result.status).toBe('settling');
+  });
+
+  it('paymentSetTxs is the transfers up to and including the completing transfer (D3)', () => {
+    const first = tx({ hash: '0xfirst', amountBaseUnits: '2000000000', timestamp: NOW - 3000 });
+    const second = tx({ hash: '0xsecond', amountBaseUnits: '3000000000', timestamp: NOW - 2000 });
+    const later = tx({ hash: '0xlater', amountBaseUnits: '1000000000', timestamp: NOW - 1000 });
+    const result = derivePaymentStatus(btcParams(), [first, second, later], NOW);
+    expect(result.completingTx?.hash).toBe('0xsecond');
+    expect(paymentSetTxs(result.countedTxs, result.completingTx).map((entry) => entry.hash)).toEqual([
+      '0xfirst',
+      '0xsecond',
+    ]);
+    expect(paymentSetTxs([], null)).toEqual([]);
+  });
+
+  it('completes when the payment set confirms even though a later transfer is unconfirmed (D3)', () => {
+    // The Base veto: an unrelated newer unfinalized incoming transfer
+    // used to block completion. Only the transfers that constitute
+    // this payment — up to the completing transfer — must confirm.
+    // A later zero-value transfer (a contract call to the same
+    // address) is not part of the payment.
+    const paid = tx({ amountBaseUnits: '5000000000', timestamp: NOW - 2000 });
+    const later = tx({
+      hash: '0xlater',
+      status: 'pending',
+      confirmations: 0,
+      blockHeight: null,
+      amountBaseUnits: '0',
+      timestamp: NOW - 1000,
+    });
+    const result = derivePaymentStatus(btcParams(), [paid, later], NOW);
+    expect(result.status).toBe('completed');
+    expect(result.completingTx?.hash).toBe('0xabc');
+  });
+
+  it('is overpaid, not settling, when the payment set confirms and a later transfer is unconfirmed (D3)', () => {
+    const paid = tx({ amountBaseUnits: '5000000000', timestamp: NOW - 2000 });
+    const later = tx({
+      hash: '0xlater',
+      status: 'pending',
+      confirmations: 0,
+      blockHeight: null,
+      amountBaseUnits: '1000000000',
+      timestamp: NOW - 1000,
+    });
+    const result = derivePaymentStatus(btcParams(), [paid, later], NOW);
+    expect(result.status).toBe('overpaid');
+  });
+
+  it('stays settling when an earlier partial transfer in the payment set is unconfirmed (D3)', () => {
+    // The earlier partial IS part of this payment (it counts toward
+    // the total before the completing transfer), so it must confirm
+    // too — the fix narrows the veto to the payment set, it does
+    // not drop the earlier transfers from it.
+    const first = tx({
+      hash: '0xfirst',
+      status: 'pending',
+      confirmations: 0,
+      blockHeight: null,
+      amountBaseUnits: '2000000000',
+      timestamp: NOW - 2000,
+    });
+    const second = tx({ hash: '0xsecond', amountBaseUnits: '3000000000', timestamp: NOW - 1000 });
+    const result = derivePaymentStatus(btcParams(), [first, second], NOW);
+    expect(result.status).toBe('settling');
+    expect(result.completingTx?.hash).toBe('0xsecond');
+  });
+
+  it('a later unconfirmed verdict does not veto a confirmed payment set (D3)', () => {
+    const paid = tx({ amountBaseUnits: '5000000000', timestamp: NOW - 2000 });
+    const later = tx({
+      hash: '0xlater',
+      status: 'pending',
+      confirmations: 0,
+      blockHeight: null,
+      amountBaseUnits: '0',
+      timestamp: NOW - 1000,
+    });
+    const result = derivePaymentStatus(
+      btcParams(),
+      [paid, later],
+      NOW,
+      new Map([
+        [
+          '0xabc',
+          { state: 'confirmed', settlementEligible: true, confirmations: 12, reason: 'confirmed' },
+        ],
+        [
+          '0xlater',
+          { state: 'included', settlementEligible: false, confirmations: 2, reason: 'included' },
+        ],
+      ]),
+    );
+    expect(result.status).toBe('completed');
+  });
+
+  it('stays settling when the completing transfer itself is unconfirmed by verdict (D3)', () => {
+    const paid = tx({ amountBaseUnits: '5000000000', timestamp: NOW - 2000 });
+    const later = tx({ hash: '0xlater', amountBaseUnits: '0', timestamp: NOW - 1000 });
+    const result = derivePaymentStatus(
+      btcParams(),
+      [paid, later],
+      NOW,
+      new Map([
+        [
+          '0xabc',
+          { state: 'included', settlementEligible: false, confirmations: 2, reason: 'included' },
+        ],
+        [
+          '0xlater',
+          { state: 'confirmed', settlementEligible: true, confirmations: 12, reason: 'confirmed' },
         ],
       ]),
     );

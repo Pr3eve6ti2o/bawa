@@ -57,6 +57,7 @@ import {
   type AdapterResult,
   type AdapterTx,
   type FetchTransport,
+  type HistoryPage,
 } from './types';
 
 /** Build-time env var carrying the shared NodeReal API key. */
@@ -325,7 +326,10 @@ async function fetchAssetTransfersPage(
   pageSize: number,
   options: NodeRealTransfersParseOptions,
   transport: FetchTransport,
-): Promise<AdapterResult<NodeRealParsedRow[]>> {
+  pageKey?: string,
+): Promise<
+  AdapterResult<{ rows: NodeRealParsedRow[]; nextPageKey: string | null }>
+> {
   let body: unknown;
   try {
     body = await transport.request(
@@ -334,7 +338,7 @@ async function fetchAssetTransfersPage(
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(
-          buildAssetTransfersBody(direction, categories, pageSize),
+          buildAssetTransfersBody(direction, categories, pageSize, pageKey),
         ),
       },
       NODEREAL_TIMEOUT_MS,
@@ -362,24 +366,84 @@ async function fetchAssetTransfersPage(
       reason: 'NodeReal returned malformed history — a row failed validation.',
     };
   }
-  return { status: 'ok', data: rows, source: 'nodereal', fetchedAt: Date.now() };
+  return {
+    status: 'ok',
+    data: { rows, nextPageKey: parseNodeRealNextPageKey(body) },
+    source: 'nodereal',
+    fetchedAt: Date.now(),
+  };
+}
+
+/**
+ * B2: the cursor for the next page — `result.pageKey`, a non-empty
+ * string. Absent, empty or mistyped means no more pages: a missing
+ * key is the last page, never an error, so the walk ends cleanly
+ * instead of failing the read. (The API's pageKey shape is the one
+ * live-probed 2026-12-04; whether the field is present on every
+ * response is a live-verification item.)
+ */
+export function parseNodeRealNextPageKey(body: unknown): string | null {
+  if (!isRecord(body) || !isRecord(body.result)) return null;
+  const key = body.result.pageKey;
+  return typeof key === 'string' && key !== '' ? key : null;
+}
+
+/**
+ * B2: the two direction pageKeys travel as one opaque cursor — a
+ * JSON string of `{ inKey, outKey }`. One page round fetches both
+ * directions, so the cursor must carry both; null means that side
+ * has no further pages. A cursor that encodes both nulls is itself
+ * null (no more pages), and a malformed cursor decodes to null so
+ * the caller can report it instead of silently re-fetching page 1.
+ */
+export function encodeNodeRealPageCursor(
+  inKey: string | null,
+  outKey: string | null,
+): string | null {
+  if (inKey === null && outKey === null) return null;
+  return JSON.stringify({ inKey, outKey });
+}
+
+export function decodeNodeRealPageCursor(
+  cursor: string,
+): { inKey: string | null; outKey: string | null } | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(cursor) as unknown;
+  } catch {
+    return null;
+  }
+  if (!isRecord(parsed)) return null;
+  const inKey = parsed.inKey;
+  const outKey = parsed.outKey;
+  if (
+    (inKey !== null && typeof inKey !== 'string') ||
+    (outKey !== null && typeof outKey !== 'string')
+  ) {
+    return null;
+  }
+  return { inKey: inKey as string | null, outKey: outKey as string | null };
 }
 
 /**
  * Merge two direction pages (incoming + outgoing) into one
- * newest-first list, deduped by hash. A failed direction fails the
- * whole read — a partial page could hide a payment.
+ * newest-first list, deduped by hash, plus the cursor for the next
+ * round (null when both sides are exhausted). A failed direction
+ * fails the whole read — a partial page could hide a payment.
+ *
+ * No slicing here: a page round is at most 10 rows per direction,
+ * and the paged callers accumulate whole rounds. The single-page
+ * callers slice to their limit after the merge.
  */
 function mergeDirectionPages(
-  incoming: AdapterResult<NodeRealParsedRow[]>,
-  outgoing: AdapterResult<NodeRealParsedRow[]>,
-  limit: number,
-): AdapterResult<AdapterTx[]> {
+  incoming: AdapterResult<{ rows: NodeRealParsedRow[]; nextPageKey: string | null }>,
+  outgoing: AdapterResult<{ rows: NodeRealParsedRow[]; nextPageKey: string | null }>,
+): AdapterResult<{ rows: NodeRealParsedRow[]; nextCursor: string | null }> {
   if (incoming.status !== 'ok') return incoming;
   if (outgoing.status !== 'ok') return outgoing;
   const seen = new Set<string>();
   const merged: NodeRealParsedRow[] = [];
-  for (const row of [...incoming.data, ...outgoing.data]) {
+  for (const row of [...incoming.data.rows, ...outgoing.data.rows]) {
     if (seen.has(row.tx.hash)) continue;
     seen.add(row.tx.hash);
     merged.push(row);
@@ -389,7 +453,75 @@ function mergeDirectionPages(
   merged.sort((a, b) => b.blockNum - a.blockNum);
   return {
     status: 'ok',
-    data: merged.slice(0, limit).map((row) => row.tx),
+    data: {
+      rows: merged,
+      nextCursor: encodeNodeRealPageCursor(
+        incoming.data.nextPageKey,
+        outgoing.data.nextPageKey,
+      ),
+    },
+    source: 'nodereal',
+    fetchedAt: Date.now(),
+  };
+}
+
+/** One page round (both directions) of native (BNB) history for one address on BSC. Single attempt per direction. */
+export async function fetchNodeRealHistoryPage(
+  apiKey: string,
+  address: string,
+  limit: number,
+  chain: ChainId,
+  networkId: string,
+  transport: FetchTransport,
+  explorerBase?: string,
+  cursor?: string,
+): Promise<AdapterResult<HistoryPage>> {
+  const options: NodeRealTransfersParseOptions = {
+    address: address.toLowerCase(),
+    explorerBase,
+    chain,
+    networkId,
+  };
+  const pageSize = Math.min(Math.max(limit, 1), NODEREAL_PAGE_SIZE);
+  let keys: { inKey: string | null; outKey: string | null } = {
+    inKey: null,
+    outKey: null,
+  };
+  if (cursor !== undefined) {
+    const decoded = decodeNodeRealPageCursor(cursor);
+    if (decoded === null) {
+      return { status: 'error', reason: 'NodeReal page cursor is invalid.' };
+    }
+    keys = decoded;
+  }
+  const [incoming, outgoing] = await Promise.all([
+    fetchAssetTransfersPage(
+      apiKey,
+      { toAddress: address },
+      ['external'],
+      pageSize,
+      options,
+      transport,
+      keys.inKey ?? undefined,
+    ),
+    fetchAssetTransfersPage(
+      apiKey,
+      { fromAddress: address },
+      ['external'],
+      pageSize,
+      options,
+      transport,
+      keys.outKey ?? undefined,
+    ),
+  ]);
+  const merged = mergeDirectionPages(incoming, outgoing);
+  if (merged.status !== 'ok') return merged;
+  return {
+    status: 'ok',
+    data: {
+      txs: merged.data.rows.map((row) => row.tx),
+      nextCursor: merged.data.nextCursor,
+    },
     source: 'nodereal',
     fetchedAt: Date.now(),
   };
@@ -405,32 +537,86 @@ export async function fetchNodeRealHistory(
   transport: FetchTransport,
   explorerBase?: string,
 ): Promise<AdapterResult<AdapterTx[]>> {
+  const page = await fetchNodeRealHistoryPage(
+    apiKey,
+    address,
+    limit,
+    chain,
+    networkId,
+    transport,
+    explorerBase,
+  );
+  if (page.status !== 'ok') return page;
+  return {
+    status: 'ok',
+    data: page.data.txs.slice(0, limit),
+    source: 'nodereal',
+    fetchedAt: Date.now(),
+  };
+}
+
+/** One page round (both directions) of token history for one contract + address on BSC. Single attempt per direction. */
+export async function fetchNodeRealTokenHistoryPage(
+  apiKey: string,
+  contract: string,
+  address: string,
+  limit: number,
+  chain: ChainId,
+  networkId: string,
+  transport: FetchTransport,
+  explorerBase?: string,
+  cursor?: string,
+): Promise<AdapterResult<HistoryPage>> {
   const options: NodeRealTransfersParseOptions = {
     address: address.toLowerCase(),
+    contract: contract.toLowerCase(),
     explorerBase,
     chain,
     networkId,
   };
   const pageSize = Math.min(Math.max(limit, 1), NODEREAL_PAGE_SIZE);
+  let keys: { inKey: string | null; outKey: string | null } = {
+    inKey: null,
+    outKey: null,
+  };
+  if (cursor !== undefined) {
+    const decoded = decodeNodeRealPageCursor(cursor);
+    if (decoded === null) {
+      return { status: 'error', reason: 'NodeReal page cursor is invalid.' };
+    }
+    keys = decoded;
+  }
   const [incoming, outgoing] = await Promise.all([
     fetchAssetTransfersPage(
       apiKey,
       { toAddress: address },
-      ['external'],
+      ['20'],
       pageSize,
       options,
       transport,
+      keys.inKey ?? undefined,
     ),
     fetchAssetTransfersPage(
       apiKey,
       { fromAddress: address },
-      ['external'],
+      ['20'],
       pageSize,
       options,
       transport,
+      keys.outKey ?? undefined,
     ),
   ]);
-  return mergeDirectionPages(incoming, outgoing, limit);
+  const merged = mergeDirectionPages(incoming, outgoing);
+  if (merged.status !== 'ok') return merged;
+  return {
+    status: 'ok',
+    data: {
+      txs: merged.data.rows.map((row) => row.tx),
+      nextCursor: merged.data.nextCursor,
+    },
+    source: 'nodereal',
+    fetchedAt: Date.now(),
+  };
 }
 
 /** Token history for one contract + address on BSC. Single attempt per direction. */
@@ -444,31 +630,21 @@ export async function fetchNodeRealTokenHistory(
   transport: FetchTransport,
   explorerBase?: string,
 ): Promise<AdapterResult<AdapterTx[]>> {
-  const options: NodeRealTransfersParseOptions = {
-    address: address.toLowerCase(),
-    contract: contract.toLowerCase(),
-    explorerBase,
+  const page = await fetchNodeRealTokenHistoryPage(
+    apiKey,
+    contract,
+    address,
+    limit,
     chain,
     networkId,
+    transport,
+    explorerBase,
+  );
+  if (page.status !== 'ok') return page;
+  return {
+    status: 'ok',
+    data: page.data.txs.slice(0, limit),
+    source: 'nodereal',
+    fetchedAt: Date.now(),
   };
-  const pageSize = Math.min(Math.max(limit, 1), NODEREAL_PAGE_SIZE);
-  const [incoming, outgoing] = await Promise.all([
-    fetchAssetTransfersPage(
-      apiKey,
-      { toAddress: address },
-      ['20'],
-      pageSize,
-      options,
-      transport,
-    ),
-    fetchAssetTransfersPage(
-      apiKey,
-      { fromAddress: address },
-      ['20'],
-      pageSize,
-      options,
-      transport,
-    ),
-  ]);
-  return mergeDirectionPages(incoming, outgoing, limit);
 }
