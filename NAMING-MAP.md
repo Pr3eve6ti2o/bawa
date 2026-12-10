@@ -99,7 +99,7 @@ All adopt-proper renames in §1 apply here too (same files, same problems), plus
 | Full `tests/*.mjs` suite | 380/382 pass; the 2 failures are pre-existing on base `e493720` (see below), not caused by these renames |
 | `apps/web`: `npx tsc --noEmit` | PASS, exit 0 |
 | `apps/web`: `npm run build` | PASS, built in 1.31s |
-| `apps/web`: `npx vitest run` | 457/457 PASS across 40 files |
+| `apps/web`: `npx vitest run` | 5007 passed + 5 skipped across 191 files (2026-12-10, main `e8e2f30e`) |
 | `python3 tools/check-links.py` | OK (113 files) |
 | `python3 -m py_compile tools/bawa_cli.py` | OK |
 | Stale-name sweeps (`derive_daemon`, `scripts/build.mjs`, `wallet/format`, `GUI-WATCH-ONLY`, `TON-WATCH-ONLY`, `security-AUDIT`, `UI-UX-REFERENCE-research`, `PR1-EVIDENCE`, `SDK-PICK`) | Only the intentional historical remainders in §3 |

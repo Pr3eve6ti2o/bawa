@@ -710,7 +710,7 @@ The **2026-11-09 baseline** records the following results, with verify2 T1 at ma
 - **T1 public derivation: `derive.js` 9/9 and `compare.js` 9/9**, checked against independent `bip_utils` re-derivation.
 - **T1 decrypt round trip: 4/4.** This covers the tested decrypt round trips, not recovery after losing the original installation.
 - **T1 repository test suite: `npm test` 28/28.** The differential test recorded **byte-identical** output: agreement byte for byte in that comparison.
-- **T2 web draft in a real browser: 19 PASS / 0 FAIL / 3 INFO**, with **0 console errors, 0 page errors and 0 failed requests**. The **3 INFO remain INFO**; they are not additional passes.
+- **T2 web draft in a real browser: 19 PASS / 0 FAIL / 3 INFO**, with **0 console errors, 0 page errors and 0 failed requests** on that narrow T2 load. The **3 INFO remain INFO**; they are not additional passes.
 - **T3 spot checks of the 200-finding fix: 9 MATCH / 0 MISMATCH.** These were spot checks, not a new claim that every finding had been checked.
 
 [M27 §2.4; M27 §2.5/§8; M16-F14]
@@ -3089,7 +3089,7 @@ These are the results recorded at the **2026-11-09 evidence baseline**. Separate
 | Suite | Date basis | Scope and recorded result |
 |---|---|---|
 | **T1 — repo tools** | 2026-11-09 baseline | **15 PASS**; live generation under a real pty; decrypt round trip **4/4**; `derive.js` **9/9** and `compare.js` **9/9** against independent `bip_utils` re-derivation; daemon protocol, including bad-chain rejection; `npm test` **28/28**; differential test **byte-identical**. |
-| **T2 — Web draft** | 2026-11-09 baseline | Real-browser testing: **19 PASS / 0 FAIL / 3 INFO**; **0 console errors**, **0 page errors**, **0 failed requests**. The **3 INFO remain INFO**, not additional passes. |
+| **T2 — Web draft** | 2026-11-09 baseline | Real-browser testing: **19 PASS / 0 FAIL / 3 INFO**; **0 console errors**, **0 page errors**, **0 failed requests** on that narrow T2 load. The **3 INFO remain INFO**, not additional passes. |
 | **T3 — fix spot checks** | 2026-11-09 baseline | **9 MATCH / 0 MISMATCH** in spot checks of the **200-finding fix**. These are spot-check results, not a claim that every finding was independently retested. |
 
 **Re-verification 2026-11-12 (T07).** Retain the 2026-11-09 figures above as the dated baseline. First-hand re-runs on `muse-vm` at tip `981d0ba` (Node v22.23.4; wallet-core 4.8.4) differ: `npm test` passes 130/130 assertions (exit 0; the suite expanded from 181 lines at `56396a20` to 1225); `derive.js` matches 3/3 index-0 fixture addresses (BTC/ETH/TRX; exit 0).

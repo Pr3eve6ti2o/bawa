@@ -11,7 +11,7 @@ or a list of transactions. It never sees a secret (see Boundaries below).
 - [Scope and size](#scope-and-size)
 - [The adapters](#the-adapters)
 - [How an adapter works](#how-an-adapter-works)
-- [History: 30 chains, 5 blocked](#history-30-chains-5-blocked)
+- [History: 30 chains verified, 65 blocked](#history-30-chains-verified-65-blocked)
 - [Broadcast](#broadcast)
 - [Boundaries](#boundaries)
 - [Where to look next](#where-to-look-next)
