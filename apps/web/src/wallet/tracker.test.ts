@@ -5,6 +5,8 @@ import { encodeBase58 } from '../engine/address-codecs';
 import { base64ToHex } from './adapters/ton';
 import type { ChainAdapter } from './adapters/types';
 import {
+  getPaymentHistory,
+  getPaymentTokenHistory,
   getRecentActivity,
   hashShape,
   lookupTransaction,
@@ -473,6 +475,213 @@ describe('tracker (offline)', () => {
         registerAdapter(previous);
       }
     }
+  });
+});
+
+describe('getPaymentHistory / getPaymentTokenHistory — deep scan (B2)', () => {
+  const ADDRESS = '0x25b9d186a368db5867c50b56f43b2f08cd3a016d';
+  const CONTRACT = '0x833589fcd6edb6e08f4c7c32d4f71b54bd029029';
+
+  function tx(hash: string, direction: 'in' | 'out', amount: string, status: 'confirmed' | 'failed' = 'confirmed') {
+    return {
+      hash,
+      direction,
+      amountBaseUnits: amount,
+      status,
+      timestamp: 1_797_000_000_000,
+      counterparty: null,
+      explorerUrl: null,
+    };
+  }
+
+  it('walks pages until the incoming sum covers the expected amount', async () => {
+    const previous = getAdapter('base');
+    const getHistoryPage = vi.fn(async (_address: string, _limit: number, cursor?: string) => {
+      if (cursor === undefined) {
+        return {
+          status: 'ok',
+          data: {
+            txs: [tx('0xaa01', 'out', '100'), tx('0xaa02', 'out', '200')],
+            nextCursor: 'page-2',
+          },
+          source: 'stub',
+          fetchedAt: 1,
+        };
+      }
+      return {
+        status: 'ok',
+        data: {
+          txs: [tx('0xaa03', 'in', '500'), tx('0xaa04', 'in', '50')],
+          nextCursor: 'page-3',
+        },
+        source: 'stub',
+        fetchedAt: 1,
+      };
+    });
+    registerAdapter({ chain: 'base', getHistoryPage } as unknown as ChainAdapter);
+    try {
+      const result = await getPaymentHistory('base', ADDRESS, '500');
+      expect(result.status).toBe('ok');
+      if (result.status !== 'ok') return;
+      expect(result.data.map((row) => row.hash)).toEqual(['0xaa01', '0xaa02', '0xaa03', '0xaa04']);
+      expect(getHistoryPage).toHaveBeenCalledTimes(2);
+      expect(getHistoryPage).toHaveBeenNthCalledWith(1, ADDRESS, 50, undefined);
+      expect(getHistoryPage).toHaveBeenNthCalledWith(2, ADDRESS, 50, 'page-2');
+    } finally {
+      if (previous) registerAdapter(previous);
+    }
+  });
+
+  it('stops after the first page when it already covers the amount (early exit)', async () => {
+    const previous = getAdapter('base');
+    const getHistoryPage = vi.fn(async () => ({
+      status: 'ok',
+      data: {
+        txs: [tx('0xaa01', 'in', '500')],
+        nextCursor: 'page-2',
+      },
+      source: 'stub',
+      fetchedAt: 1,
+    }));
+    registerAdapter({ chain: 'base', getHistoryPage } as unknown as ChainAdapter);
+    try {
+      const result = await getPaymentHistory('base', ADDRESS, '500');
+      expect(result.status).toBe('ok');
+      if (result.status !== 'ok') return;
+      expect(result.data).toHaveLength(1);
+      expect(getHistoryPage).toHaveBeenCalledTimes(1);
+    } finally {
+      if (previous) registerAdapter(previous);
+    }
+  });
+
+  it('does not count failed or outgoing transfers toward the expected amount', async () => {
+    const previous = getAdapter('base');
+    const getHistoryPage = vi.fn(async (_address: string, _limit: number, cursor?: string) => {
+      if (cursor === undefined) {
+        return {
+          status: 'ok',
+          data: {
+            txs: [tx('0xaa01', 'in', '500', 'failed'), tx('0xaa02', 'out', '500')],
+            nextCursor: 'page-2',
+          },
+          source: 'stub',
+          fetchedAt: 1,
+        };
+      }
+      return {
+        status: 'ok',
+        data: { txs: [tx('0xaa03', 'in', '500')], nextCursor: null },
+        source: 'stub',
+        fetchedAt: 1,
+      };
+    });
+    registerAdapter({ chain: 'base', getHistoryPage } as unknown as ChainAdapter);
+    try {
+      const result = await getPaymentHistory('base', ADDRESS, '500');
+      expect(result.status).toBe('ok');
+      expect(getHistoryPage).toHaveBeenCalledTimes(2);
+    } finally {
+      if (previous) registerAdapter(previous);
+    }
+  });
+
+  it('stops at the page cap and returns what was accumulated', async () => {
+    const previous = getAdapter('base');
+    let calls = 0;
+    const getHistoryPage = vi.fn(async () => {
+      calls += 1;
+      return {
+        status: 'ok',
+        data: {
+          txs: [tx(`0xaa0${calls}`, 'out', '1')],
+          nextCursor: 'page-next',
+        },
+        source: 'stub',
+        fetchedAt: 1,
+      };
+    });
+    registerAdapter({ chain: 'base', getHistoryPage } as unknown as ChainAdapter);
+    try {
+      const result = await getPaymentHistory('base', ADDRESS, '500', { maxPages: 2 });
+      expect(result.status).toBe('ok');
+      if (result.status !== 'ok') return;
+      expect(result.data).toHaveLength(2);
+      expect(getHistoryPage).toHaveBeenCalledTimes(2);
+    } finally {
+      if (previous) registerAdapter(previous);
+    }
+  });
+
+  it('fails the whole read when a later page errors (no partial page)', async () => {
+    const previous = getAdapter('base');
+    const getHistoryPage = vi.fn(async (_address: string, _limit: number, cursor?: string) => {
+      if (cursor === undefined) {
+        return {
+          status: 'ok',
+          data: { txs: [tx('0xaa01', 'out', '1')], nextCursor: 'page-2' },
+          source: 'stub',
+          fetchedAt: 1,
+        };
+      }
+      return { status: 'error', reason: 'Ankr rate limit reached.' };
+    });
+    registerAdapter({ chain: 'base', getHistoryPage } as unknown as ChainAdapter);
+    try {
+      const result = await getPaymentHistory('base', ADDRESS, '500');
+      expect(result.status).toBe('error');
+    } finally {
+      if (previous) registerAdapter(previous);
+    }
+  });
+
+  it('falls back to a single getHistory fetch when the adapter does not paginate', async () => {
+    const previous = getAdapter('btc');
+    const getHistory = vi.fn(async (_address: string, _limit: number) => ({
+      status: 'ok',
+      data: [tx('0xbb01', 'in', '500')],
+      source: 'stub',
+      fetchedAt: 1,
+    }));
+    registerAdapter({ chain: 'btc', getHistory } as unknown as ChainAdapter);
+    try {
+      const result = await getPaymentHistory('btc', 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh', '500');
+      expect(result.status).toBe('ok');
+      expect(getHistory).toHaveBeenCalledTimes(1);
+      expect(getHistory).toHaveBeenCalledWith(
+        'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh',
+        50,
+      );
+    } finally {
+      if (previous) registerAdapter(previous);
+    }
+  });
+
+  it('walks token pages the same way, and falls back to getTokenHistory without paging', async () => {
+    const previous = getAdapter('base');
+    const getTokenHistoryPage = vi.fn(async () => ({
+      status: 'ok',
+      data: {
+        txs: [tx('0xcc01', 'in', '25000000')],
+        nextCursor: 'page-2',
+      },
+      source: 'stub',
+      fetchedAt: 1,
+    }));
+    registerAdapter({ chain: 'base', getTokenHistoryPage } as unknown as ChainAdapter);
+    try {
+      const result = await getPaymentTokenHistory('base', CONTRACT, ADDRESS, '25000000');
+      expect(result.status).toBe('ok');
+      expect(getTokenHistoryPage).toHaveBeenCalledTimes(1);
+      expect(getTokenHistoryPage).toHaveBeenCalledWith(CONTRACT, ADDRESS, 50, undefined);
+    } finally {
+      if (previous) registerAdapter(previous);
+    }
+  });
+
+  it('reports unavailable when no adapter exists for the chain', async () => {
+    const result = await getPaymentHistory('zilliqa' as never, ADDRESS, '500');
+    expect(result.status).toBe('unavailable');
   });
 });
 

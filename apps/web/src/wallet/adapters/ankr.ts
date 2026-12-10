@@ -53,6 +53,7 @@ import {
   type AdapterResult,
   type AdapterTx,
   type FetchTransport,
+  type HistoryPage,
 } from './types';
 
 /** Build-time env var carrying the shared Ankr Advanced API token. */
@@ -159,11 +160,16 @@ function secondsToMs(value: unknown): number | null {
  * the documented request example passes only address + blockchain +
  * pageSize + descOrder, so the adapter follows that shape; whether a
  * range is required is a live-verification item.
+ *
+ * B2: `pageToken` walks the history — the token the previous page
+ * returned as `nextPageToken` fetches the next (older) page. Omitted
+ * on the first page.
  */
 export function buildTransactionsByAddressBody(
   address: string,
   blockchain: 'base',
   pageSize: number,
+  pageToken?: string,
 ): Record<string, unknown> {
   return {
     jsonrpc: '2.0',
@@ -174,6 +180,7 @@ export function buildTransactionsByAddressBody(
       blockchain: [blockchain],
       descOrder: true,
       pageSize,
+      ...(pageToken !== undefined ? { pageToken } : {}),
     },
   };
 }
@@ -271,11 +278,15 @@ export function parseTransactionsByAddress(
  * string, but the parameter is an array). There is NO
  * `contractAddress` parameter, so the adapter filters client-side by
  * contract (case-insensitive) after the call.
+ *
+ * B2: `pageToken` walks the transfers the same way as the native
+ * history (see buildTransactionsByAddressBody).
  */
 export function buildTokenTransfersBody(
   address: string,
   blockchain: 'base',
   pageSize: number,
+  pageToken?: string,
 ): Record<string, unknown> {
   return {
     jsonrpc: '2.0',
@@ -286,6 +297,7 @@ export function buildTokenTransfersBody(
       blockchain: [blockchain],
       descOrder: true,
       pageSize,
+      ...(pageToken !== undefined ? { pageToken } : {}),
     },
   };
 }
@@ -407,17 +419,31 @@ function classifyAnkrError(error: unknown): string {
   return message;
 }
 
-/** Native history for one address on one Ankr chain. Single attempt. */
-export async function fetchAnkrHistory(
+/**
+ * B2: the cursor for the next page — `result.nextPageToken`, a
+ * non-empty string (Ankr docs: "a current page token provided at
+ * the end of the response body"). Absent, empty or mistyped means
+ * no more pages: a missing token is the last page, never an error,
+ * so the walk ends cleanly instead of failing the read.
+ */
+export function parseAnkrNextPageToken(body: unknown): string | null {
+  if (!isRecord(body) || !isRecord(body.result)) return null;
+  const token = body.result.nextPageToken;
+  return typeof token === 'string' && token !== '' ? token : null;
+}
+
+/** One page of native history for one address on one Ankr chain. Single attempt. */
+export async function fetchAnkrHistoryPage(
   apiKey: string,
   blockchain: 'base',
   address: string,
-  limit: number,
+  pageSize: number,
   chain: ChainId,
   networkId: string,
   transport: FetchTransport,
   explorerBase?: string,
-): Promise<AdapterResult<AdapterTx[]>> {
+  pageToken?: string,
+): Promise<AdapterResult<HistoryPage>> {
   let body: unknown;
   try {
     body = await transport.request(
@@ -426,7 +452,7 @@ export async function fetchAnkrHistory(
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(
-          buildTransactionsByAddressBody(address, blockchain, limit),
+          buildTransactionsByAddressBody(address, blockchain, pageSize, pageToken),
         ),
       },
       ANKR_TIMEOUT_MS,
@@ -460,14 +486,18 @@ export async function fetchAnkrHistory(
       reason: 'Ankr returned malformed history — a row failed validation.',
     };
   }
-  return { status: 'ok', data: rows, source: 'ankr', fetchedAt: Date.now() };
+  return {
+    status: 'ok',
+    data: { txs: rows, nextCursor: parseAnkrNextPageToken(body) },
+    source: 'ankr',
+    fetchedAt: Date.now(),
+  };
 }
 
-/** Token history for one contract + address on one Ankr chain. Single attempt. */
-export async function fetchAnkrTokenHistory(
+/** Native history for one address on one Ankr chain. Single attempt. */
+export async function fetchAnkrHistory(
   apiKey: string,
   blockchain: 'base',
-  contract: string,
   address: string,
   limit: number,
   chain: ChainId,
@@ -475,6 +505,33 @@ export async function fetchAnkrTokenHistory(
   transport: FetchTransport,
   explorerBase?: string,
 ): Promise<AdapterResult<AdapterTx[]>> {
+  const page = await fetchAnkrHistoryPage(
+    apiKey,
+    blockchain,
+    address,
+    limit,
+    chain,
+    networkId,
+    transport,
+    explorerBase,
+  );
+  if (page.status !== 'ok') return page;
+  return { status: 'ok', data: page.data.txs, source: 'ankr', fetchedAt: Date.now() };
+}
+
+/** One page of token history for one contract + address on one Ankr chain. Single attempt. */
+export async function fetchAnkrTokenHistoryPage(
+  apiKey: string,
+  blockchain: 'base',
+  contract: string,
+  address: string,
+  pageSize: number,
+  chain: ChainId,
+  networkId: string,
+  transport: FetchTransport,
+  explorerBase?: string,
+  pageToken?: string,
+): Promise<AdapterResult<HistoryPage>> {
   let body: unknown;
   try {
     body = await transport.request(
@@ -483,7 +540,7 @@ export async function fetchAnkrTokenHistory(
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(
-          buildTokenTransfersBody(address, blockchain, limit),
+          buildTokenTransfersBody(address, blockchain, pageSize, pageToken),
         ),
       },
       ANKR_TIMEOUT_MS,
@@ -518,5 +575,37 @@ export async function fetchAnkrTokenHistory(
       reason: 'Ankr returned malformed history — a row failed validation.',
     };
   }
-  return { status: 'ok', data: rows, source: 'ankr', fetchedAt: Date.now() };
+  return {
+    status: 'ok',
+    data: { txs: rows, nextCursor: parseAnkrNextPageToken(body) },
+    source: 'ankr',
+    fetchedAt: Date.now(),
+  };
+}
+
+/** Token history for one contract + address on one Ankr chain. Single attempt. */
+export async function fetchAnkrTokenHistory(
+  apiKey: string,
+  blockchain: 'base',
+  contract: string,
+  address: string,
+  limit: number,
+  chain: ChainId,
+  networkId: string,
+  transport: FetchTransport,
+  explorerBase?: string,
+): Promise<AdapterResult<AdapterTx[]>> {
+  const page = await fetchAnkrTokenHistoryPage(
+    apiKey,
+    blockchain,
+    contract,
+    address,
+    limit,
+    chain,
+    networkId,
+    transport,
+    explorerBase,
+  );
+  if (page.status !== 'ok') return page;
+  return { status: 'ok', data: page.data.txs, source: 'ankr', fetchedAt: Date.now() };
 }

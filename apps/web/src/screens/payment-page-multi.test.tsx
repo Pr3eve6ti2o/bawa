@@ -11,11 +11,18 @@ import { MemoryRouter } from 'react-router';
 import { PaymentPageScreen } from './payment-page';
 import { ensureAdapters, ensureDevnetAdapters } from '../state/ensure-adapters';
 import {
+  getPaymentHistory,
+  getPaymentTokenHistory,
   getRecentActivity,
   getRecentTokenActivity,
   lookupTransaction,
 } from '../wallet/tracker';
 import { fetchTokenBalance } from '../wallet/adapters/token-balances';
+import {
+  assessPaymentTx,
+  fetchPaymentChainView,
+  supportsPaymentChainView,
+} from '../wallet/payment-confirmation';
 import { buildMultiPaymentPageLink, type PaymentPageMultiParams } from '../wallet/payment-pages';
 import { encodeBtcBech32 } from '../wallet/devnet';
 
@@ -25,6 +32,8 @@ vi.mock('../state/ensure-adapters', () => ({
 }));
 
 vi.mock('../wallet/tracker', () => ({
+  getPaymentHistory: vi.fn(),
+  getPaymentTokenHistory: vi.fn(),
   getRecentActivity: vi.fn(),
   getRecentTokenActivity: vi.fn(),
   lookupTransaction: vi.fn(),
@@ -32,6 +41,12 @@ vi.mock('../wallet/tracker', () => ({
 
 vi.mock('../wallet/adapters/token-balances', () => ({
   fetchTokenBalance: vi.fn(),
+}));
+
+vi.mock('../wallet/payment-confirmation', () => ({
+  assessPaymentTx: vi.fn(),
+  fetchPaymentChainView: vi.fn(),
+  supportsPaymentChainView: vi.fn(),
 }));
 
 function freshQuote(usdPrice: string) {
@@ -183,8 +198,30 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.mocked(ensureAdapters).mockResolvedValue({} as never);
   vi.mocked(ensureDevnetAdapters).mockResolvedValue({} as never);
+  // B2: the deep scan is unavailable by default, so existing tests
+  // exercise the shallow poll exactly as before; tests for the scan
+  // override these two mocks.
+  vi.mocked(getPaymentHistory).mockResolvedValue({
+    status: 'unavailable',
+    reason: 'test: no deep scan',
+  } as never);
+  vi.mocked(getPaymentTokenHistory).mockResolvedValue({
+    status: 'unavailable',
+    reason: 'test: no deep scan',
+  } as never);
   vi.mocked(getRecentActivity).mockResolvedValue(okHistory([]) as never);
   vi.mocked(getRecentTokenActivity).mockResolvedValue(okHistory([]) as never);
+  // D4: policy verdicts confirm by default, so the existing completed
+  // tests still pass; the D4 test overrides assessPaymentTx with an
+  // `included` verdict to force a demotion.
+  vi.mocked(supportsPaymentChainView).mockReturnValue(true);
+  vi.mocked(fetchPaymentChainView).mockResolvedValue({} as never);
+  vi.mocked(assessPaymentTx).mockReturnValue({
+    state: 'confirmed',
+    settlementEligible: true,
+    confirmations: 12,
+    reason: 'test: confirmed',
+  } as never);
   vi.mocked(lookupTransaction).mockResolvedValue({
     status: 'ok',
     data: {
@@ -484,6 +521,112 @@ describe('multi-token payer page', () => {
       await selectToken('SOL · Solana');
       expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
       expect(document.body.textContent).toContain('Pay on Solana only');
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('D2: a failed check never stamps "Last checked" (S6-04 regression)', async () => {
+    vi.mocked(getRecentActivity).mockResolvedValue({
+      status: 'unavailable',
+      reason: 'HTTP 429',
+    } as never);
+    const { cleanup } = await mount(multiLink(multiParams()));
+    try {
+      await selectToken('ETH · Ethereum');
+      expect(document.body.textContent).toContain('Not checked yet');
+      expect(document.body.textContent).not.toContain('Checked just now');
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('B2: the deep scan finds a payment the 10-row shallow poll misses, once per selection', async () => {
+    // The shallow poll sees nothing (busy address, payment below the
+    // window); the deep scan returns the covering transfer, still
+    // unconfirmed so the page keeps polling instead of going terminal.
+    vi.mocked(getPaymentHistory).mockResolvedValue(
+      okHistory([
+        {
+          hash: '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
+          chain: 'eth',
+          networkId: 'eip155:1',
+          direction: 'in',
+          amountBaseUnits: '10000000000000000',
+          counterparty: null,
+          timestamp: Date.now() - 60_000,
+          status: 'pending',
+          explorerUrl: 'https://example.invalid/tx/abc',
+        },
+      ]) as never,
+    );
+    const { cleanup } = await mount(multiLink(multiParams()));
+    try {
+      await selectToken('ETH · Ethereum');
+      expect(document.body.textContent).toContain('Payment detected');
+      expect(vi.mocked(getPaymentHistory)).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(getPaymentHistory)).toHaveBeenCalledWith(
+        'eth',
+        ETH_ADDRESS,
+        '10000000000000000',
+        { devnet: false },
+      );
+      // The deep scan answered the first check, so the shallow poll
+      // did not run on selection.
+      expect(vi.mocked(getRecentActivity)).not.toHaveBeenCalled();
+      // Later ticks run the shallow poll, not another deep scan.
+      const deepCalls = vi.mocked(getPaymentHistory).mock.calls.length;
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3_000);
+      });
+      expect(vi.mocked(getPaymentHistory).mock.calls.length).toBe(deepCalls);
+      expect(vi.mocked(getRecentActivity)).toHaveBeenCalledWith(
+        'eth',
+        ETH_ADDRESS,
+        10,
+        { devnet: false },
+      );
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('D4: a verdict demotion out of terminal re-arms auto-polling', async () => {
+    // The payment reaches the amount, so the preliminary status is
+    // completed (terminal — polling stops); the policy verdict then
+    // comes back `included`, demoting the page to settling. Polling
+    // must resume instead of dying at the momentary terminal flip.
+    vi.mocked(getRecentActivity).mockResolvedValue(
+      okHistory([
+        {
+          hash: '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
+          chain: 'eth',
+          networkId: 'eip155:1',
+          direction: 'in',
+          amountBaseUnits: '10000000000000000',
+          counterparty: null,
+          timestamp: Date.now() - 60_000,
+          status: 'confirmed',
+          explorerUrl: 'https://example.invalid/tx/abc',
+        },
+      ]) as never,
+    );
+    vi.mocked(assessPaymentTx).mockReturnValue({
+      state: 'included',
+      settlementEligible: false,
+      confirmations: 1,
+      reason: 'test: included, not settled',
+    } as never);
+    const { cleanup } = await mount(multiLink(multiParams()));
+    try {
+      await selectToken('ETH · Ethereum');
+      expect(document.body.textContent).toContain('Payment detected');
+      expect(document.body.textContent).not.toContain('Purchase complete');
+      const callsAfterDemotion = vi.mocked(getRecentActivity).mock.calls.length;
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3_000);
+      });
+      expect(vi.mocked(getRecentActivity).mock.calls.length).toBeGreaterThan(callsAfterDemotion);
     } finally {
       await cleanup();
     }

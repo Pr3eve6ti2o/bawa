@@ -65,6 +65,17 @@ export interface FeeEstimate {
 }
 
 /**
+ * One page of history (B2): the transfers on the page, newest first,
+ * plus the opaque cursor for the next page — null when there are no
+ * more pages. An adapter whose source does not paginate returns the
+ * whole window with a null cursor.
+ */
+export interface HistoryPage {
+  txs: AdapterTx[];
+  nextCursor: string | null;
+}
+
+/**
  * Live EVM fee data for the Slow / Standard / Fast tiers (P2-A, M2):
  * the max fee per gas and max priority fee per gas the chain's RPC
  * reports right now (viem estimateFeesPerGas), in wei. A legacy chain
@@ -264,6 +275,19 @@ export interface ChainAdapter {
     limit?: number,
   ): Promise<AdapterResult<AdapterTx[]>>;
   /**
+   * One page of history plus the cursor for the next page (null = no
+   * more pages). Optional: only adapters whose source paginates
+   * implement it (Ankr `pageToken`, NodeReal `pageKey`). The payer
+   * deep scan (B2) walks pages through it; other callers keep using
+   * getHistory / getTokenHistory. The cursor is opaque — the caller
+   * passes back exactly what the previous page returned.
+   */
+  getHistoryPage?(
+    address: string,
+    limit?: number,
+    cursor?: string,
+  ): Promise<AdapterResult<HistoryPage>>;
+  /**
    * Watch-only display programme: the transfers of one token for one
    * address (Etherscan-compatible `tokentx`), so an asset-detail
    * token route can show real history instead of "No history for this
@@ -277,6 +301,17 @@ export interface ChainAdapter {
     address: string,
     limit?: number,
   ): Promise<AdapterResult<AdapterTx[]>>;
+  /**
+   * One page of token history plus the cursor for the next page
+   * (null = no more pages). The token-history twin of
+   * getHistoryPage — same contract, same opaque cursor.
+   */
+  getTokenHistoryPage?(
+    contract: string,
+    address: string,
+    limit?: number,
+    cursor?: string,
+  ): Promise<AdapterResult<HistoryPage>>;
   estimateFee(): Promise<AdapterResult<FeeEstimate>>;
   /**
    * Gas estimate for one EVM contract call (Lane 3, refuel deposit):

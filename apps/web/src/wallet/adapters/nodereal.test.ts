@@ -18,11 +18,16 @@ import {
   NODEREAL_PAGE_SIZE,
   NODEREAL_RATE_LIMIT_REASON,
   buildAssetTransfersBody,
+  decodeNodeRealPageCursor,
+  encodeNodeRealPageCursor,
   fetchNodeRealHistory,
+  fetchNodeRealHistoryPage,
   fetchNodeRealTokenHistory,
+  fetchNodeRealTokenHistoryPage,
   noderealApiKey,
   noderealEndpoint,
   parseAssetTransfers,
+  parseNodeRealNextPageKey,
 } from './nodereal';
 import type { FetchTransport } from './types';
 
@@ -444,5 +449,173 @@ describe('fetchNodeRealTokenHistory', () => {
     for (const body of seen as { params: { category: string[] }[] }[]) {
       expect(body.params[0]?.category).toEqual(['20']);
     }
+  });
+});
+
+describe('NodeReal pagination (B2)', () => {
+  it('reads pageKey from the response, null when absent', () => {
+    expect(
+      parseNodeRealNextPageKey({ result: { transfers: [], pageKey: 'key-2' } }),
+    ).toBe('key-2');
+    expect(parseNodeRealNextPageKey({ result: { transfers: [] } })).toBeNull();
+    expect(
+      parseNodeRealNextPageKey({ result: { transfers: [], pageKey: '' } }),
+    ).toBeNull();
+    expect(
+      parseNodeRealNextPageKey({ result: { transfers: [], pageKey: 7 } }),
+    ).toBeNull();
+    expect(parseNodeRealNextPageKey({})).toBeNull();
+  });
+
+  it('encodes and decodes the two-direction page cursor, null when both sides end', () => {
+    expect(encodeNodeRealPageCursor(null, null)).toBeNull();
+    const cursor = encodeNodeRealPageCursor('in-key', null);
+    expect(cursor).not.toBeNull();
+    expect(decodeNodeRealPageCursor(cursor as string)).toEqual({ inKey: 'in-key', outKey: null });
+    expect(decodeNodeRealPageCursor('not-json')).toBeNull();
+    expect(decodeNodeRealPageCursor('{"inKey":7}')).toBeNull();
+  });
+
+  it('fetchNodeRealHistoryPage returns the merged page and null when neither side paginates', async () => {
+    const transport: FetchTransport = {
+      request: vi.fn(async (_url: string, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? '{}')) as {
+          params: { toAddress?: string }[];
+        };
+        return {
+          result: {
+            transfers: [
+              body.params[0]?.toAddress !== undefined
+                ? nativeRow()
+                : nativeRow({
+                    hash: '0x464312b4a08b3996f39f8fd1222c0ef10a9578cc44a2bf97fb4f9e09f74fbb3a',
+                    from: ADDRESS,
+                    to: OTHER,
+                  }),
+            ],
+          },
+        };
+      }),
+    } as unknown as FetchTransport;
+    const page = await fetchNodeRealHistoryPage(
+      'nrkey123',
+      ADDRESS,
+      10,
+      'bsc',
+      'eip155:56',
+      transport,
+      'https://bscscan.com',
+    );
+    expect(page.status).toBe('ok');
+    if (page.status !== 'ok') return;
+    expect(page.data.txs).toHaveLength(2);
+    expect(page.data.nextCursor).toBeNull();
+  });
+
+  it('fetchNodeRealHistoryPage walks to the next page with the returned pageKeys', async () => {
+    const seen: unknown[] = [];
+    const transport: FetchTransport = {
+      request: vi.fn(async (_url: string, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? '{}')) as {
+          params: { toAddress?: string; pageKey?: string }[];
+        };
+        seen.push(body);
+        const isIncoming = body.params[0]?.toAddress !== undefined;
+        const pageKey = body.params[0]?.pageKey;
+        if (pageKey === undefined) {
+          // First round: one row per direction, each side offers a next page.
+          return {
+            result: {
+              transfers: [
+                isIncoming
+                  ? nativeRow()
+                  : nativeRow({
+                      hash: '0x464312b4a08b3996f39f8fd1222c0ef10a9578cc44a2bf97fb4f9e09f74fbb3a',
+                      from: ADDRESS,
+                      to: OTHER,
+                    }),
+              ],
+              pageKey: isIncoming ? 'in-key-2' : 'out-key-2',
+            },
+          };
+        }
+        // Second round: one more row per direction, no further pages.
+        return {
+          result: {
+            transfers: [
+              isIncoming
+                ? nativeRow({
+                    hash: '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+                    blockNum: '0x1b6b800',
+                  })
+                : nativeRow({
+                    hash: '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+                    blockNum: '0x1b6b700',
+                    from: ADDRESS,
+                    to: OTHER,
+                  }),
+            ],
+          },
+        };
+      }),
+    } as unknown as FetchTransport;
+    const first = await fetchNodeRealHistoryPage(
+      'nrkey123',
+      ADDRESS,
+      10,
+      'bsc',
+      'eip155:56',
+      transport,
+      'https://bscscan.com',
+    );
+    expect(first.status).toBe('ok');
+    if (first.status !== 'ok') return;
+    expect(first.data.txs).toHaveLength(2);
+    expect(first.data.nextCursor).not.toBeNull();
+    const second = await fetchNodeRealHistoryPage(
+      'nrkey123',
+      ADDRESS,
+      10,
+      'bsc',
+      'eip155:56',
+      transport,
+      'https://bscscan.com',
+      first.data.nextCursor as string,
+    );
+    expect(second.status).toBe('ok');
+    if (second.status !== 'ok') return;
+    expect(second.data.txs).toHaveLength(2);
+    expect(second.data.nextCursor).toBeNull();
+    // The second round carried both pageKeys back to the API.
+    const secondRound = (seen as { params: { pageKey?: string }[] }[]).slice(2);
+    expect(secondRound.map((body) => body.params[0]?.pageKey).sort()).toEqual([
+      'in-key-2',
+      'out-key-2',
+    ]);
+  });
+
+  it('fetchNodeRealTokenHistoryPage returns token rows plus the next cursor', async () => {
+    const transport: FetchTransport = {
+      request: vi.fn(async () => ({
+        jsonrpc: '2.0',
+        id: 1,
+        result: { transfers: [tokenRow()], pageKey: 'tok-key-2' },
+      })),
+    } as unknown as FetchTransport;
+    const page = await fetchNodeRealTokenHistoryPage(
+      'nrkey123',
+      JUN_CONTRACT,
+      ADDRESS,
+      10,
+      'bsc',
+      'eip155:56',
+      transport,
+      'https://bscscan.com',
+    );
+    expect(page.status).toBe('ok');
+    if (page.status !== 'ok') return;
+    expect(page.data.txs).toHaveLength(1);
+    expect(page.data.txs[0]?.token).toEqual({ symbol: 'JUN', decimals: 18 });
+    expect(page.data.nextCursor).not.toBeNull();
   });
 });
