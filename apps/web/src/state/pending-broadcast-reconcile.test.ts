@@ -113,7 +113,10 @@ describe('resolvePendingBroadcast', () => {
       lookup: lookupOk(trackedTx()),
     });
     expect(outcome.resolution).toBe('unknown');
-    expect(outcome.nextState).toBeUndefined();
+    // R1 (Lane B): the reorg is now recorded — the entry stays for
+    // human review with state 'reorged' instead of silently keeping
+    // its previous state.
+    expect(outcome.nextState).toBe('reorged');
   });
 
   it('BTC with a failed canonical fetch fails closed to unknown (1C-F01)', async () => {

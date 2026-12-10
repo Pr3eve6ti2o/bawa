@@ -489,6 +489,20 @@ export function transition(
     };
   }
 
+  // R1 (Lane B): a reorged evaluation revokes any prior status — the
+  // module's own fail-closed rule ("a hash mismatch at the inclusion
+  // height returns reorged and revokes any prior confirmed status").
+  // Without this arm the default preserved the current state, so a
+  // reorged BTC/LTC evaluation left the entry 'included'/'confirmed'
+  // and the reorg was invisible in the store.
+  if (evaluation.state === 'reorged') {
+    return {
+      state: 'reorged',
+      manualReview: wasSettled,
+      reason: evaluation.reason,
+    };
+  }
+
   if (current === 'reorged' && evaluation.state === 'included') {
     return {
       state: 'included',

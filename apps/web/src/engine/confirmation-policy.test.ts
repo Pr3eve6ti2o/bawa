@@ -4,6 +4,7 @@ import {
   BTC_CONFIRMATIONS_REQUIRED,
   ETH_CONFIRMATIONS_MINIMUM,
   type ConfirmationObservation,
+  type Evaluation,
   POLICY_VERSION,
   TRX_REQUIRED_SUPER_REPRESENTATIVES,
   TRX_TOTAL_SUPER_REPRESENTATIVES,
@@ -581,6 +582,31 @@ describe('transition', () => {
       manualReview: false,
     })
   })
+
+  it('moves any current state to reorged on a reorged evaluation (R1)', () => {
+    const evaluation = assessConfirmation(
+      btc({ canonicalBlockHashAtInclusionHeight: HASH_B }),
+    );
+
+    expect(evaluation).toMatchObject({ status: 'reorged' });
+
+    const reorged: Evaluation = {
+      state: 'reorged',
+      confirmed: false,
+      reason: evaluation.reason,
+      policyVersion: POLICY_VERSION,
+    };
+    for (const current of ['unknown', 'seen', 'included', 'confirmed', 'reorged'] as const) {
+      expect(transition(current, reorged, false).state).toBe('reorged');
+    }
+
+    // A settled payment needs manual review; an unsettled one does not.
+    expect(transition('confirmed', reorged, true)).toMatchObject({
+      state: 'reorged',
+      manualReview: true,
+    });
+    expect(transition('included', reorged, false).manualReview).toBe(false);
+  });
 
   it('moves reorged to included, not confirmed, after an included evaluation', () => {
     const evaluation = evaluateTron(
