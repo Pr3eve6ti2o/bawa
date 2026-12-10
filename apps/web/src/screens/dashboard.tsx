@@ -1986,13 +1986,54 @@ export function DashboardScreen() {
             </Button>
           </div>
         ) : null}
+        {/* Lane D3 (F2): "At a glance" on mobile — the desktop panel
+            below is hidden below desktop, so phones never saw the
+            counts at all (Lane C F2). This compact strip shows the
+            same three stats in one row inside the hero card, so the
+            phone hero keeps its Deep Audit 5 compaction: one short
+            strip, not the tall desktop panel, and it never pushes
+            the Assets toolbar under the sticky nav. Same gates as
+            the desktop panel (unlocked, settled, not loading, stats
+            present) and the same hide-balance masking on the
+            largest chain's value. */}
+        {!isLocked && hasSettledHero && !viewedHeroLoading && heroStats !== null ? (
+          <div
+            data-hero-stats-mobile
+            aria-label="Portfolio at a glance"
+            className="mt-2 border-t border-border pt-2 desktop:hidden"
+          >
+            <p className="text-xs font-semibold text-panel-text-muted">At a glance</p>
+            <dl className="mt-1 grid grid-cols-3 gap-2">
+              <div>
+                <dt className="text-xs text-panel-text-muted">Chains with funds</dt>
+                <dd className="text-sm font-semibold tabular-nums text-ink">{heroStats.chains}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-panel-text-muted">Tokens held</dt>
+                <dd className="text-sm font-semibold tabular-nums text-ink">{heroStats.tokens}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-panel-text-muted">Largest chain</dt>
+                <dd className="text-sm font-semibold tabular-nums text-ink">
+                  {heroStats.largest === null
+                    ? '—'
+                    : hideBalance
+                      ? `${chainConfig(heroStats.largest.chain).displayName} · ••••••`
+                      : `${chainConfig(heroStats.largest.chain).displayName} · ${sumFiatUSD([heroStats.largest.minorUnits])}`}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        ) : null}
           </div>
           {/* Detail+proportion programme: "At a glance" — the counts
               and the largest single-chain holding behind the total, in the card's
-              empty right half on desktop. Desktop only: below desktop
-              the hero is already full-width and the panel would push
-              the Assets toolbar under the sticky nav (Deep Audit 5
-              Lane F1). Hidden while locked (no balances to summarise)
+              empty right half on desktop. The full panel is desktop
+              only: below desktop the hero is already full-width and
+              the panel would push the Assets toolbar under the sticky
+              nav (Deep Audit 5 Lane F1); phones get the compact
+              one-row strip above instead (Lane D3, Lane C F2).
+              Hidden while locked (no balances to summarise)
               and until the hero has settled, so it never shows partial
               counts. The largest chain's value follows the
               hide-balance toggle, like the split line. */}
