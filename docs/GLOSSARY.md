@@ -104,5 +104,5 @@ Codes used in README.md, CAPABILITY-MAP.md and WALLET_BUILDER.md for audit findi
 |---|---|---|
 | **G-02** | Next-build item from the audit-redo Phase 5 ranking: pre-send transaction simulation (EVM + Solana engines, review UI, tap-time revert gate); merged 2026-12-05 at main `1f8bcb64`. | `docs/DECISIONS.md` §83 |
 | **S1–S6** | UI/UX next-phase programme lanes: S1 tokens/prices, S2 live chart, S3 swap panel, S4 desktop shell, S5 API key, S6 payment pages. | `README.md:44` |
-| **1A-F35** | Audit-redo Lane A finding F35 (2026-12-03): pre-send simulation verified on 21 of 22 chains (`simulateSend`/`simulateTokenSend` live preview + freshness check before signing; Dogecoin stays candidate). | `WALLET_BUILDER.md:171` |
+| **1A-F35** | Audit-redo Lane A finding F35 (2026-12-03): pre-send simulation verified on 21 of 22 chains (`simulateSend`/`simulateTokenSend` live preview + freshness check before signing; Dogecoin stays candidate). Current figure (2026-12-11): simulation verified on 17 of 22 curated chains. | `WALLET_BUILDER.md:171` |
 | **C-M15** | Fix-audit-3 Lane C finding M15 (2026-12-02): Base history is blocked, not verified — the history count was corrected 27 → 26. | `REVERIFY-PROGRAMME.md:391` |

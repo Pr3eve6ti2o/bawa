@@ -1036,7 +1036,7 @@ obfuscation to pretend otherwise.
 
 - Which chains sign offline, which broadcast, and why signing and broadcasting are separate claims.
 - Where the "Nothing here broadcasts" comments live, per signer.
-- What pre-send simulation covers (21 of 22 curated chains) and what it cannot prove.
+- What pre-send simulation covers (17 of 22 curated chains) and what it cannot prove.
 - The address-poisoning guard on Send (Kenning) and its thresholds.
 
 - Offline signing and unsigned-transaction construction exist in the web
@@ -4325,7 +4325,7 @@ page is created with the per-phrase API key (§32.1); the merchant's
 server never holds the seed phrase. **Expiry options** are
 `PAYMENT_EXPIRY_OPTIONS` at `payment-pages.ts:74` — the test
 expects minutes `[15, 30, 60, 1440]` (15 minutes, 30 minutes, 1
-hour, 24 hours). An expired page cannot be paid; the payer sees the
+hour, 24 hours). Expiry closes a page only while it is underpaid — a full or overpayment that lands after expiry still counts; the payer sees the
 expiry, not a dead link.
 
 **The payer page.** The payer opens the link, sees the amount, the
