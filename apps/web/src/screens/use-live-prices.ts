@@ -61,6 +61,9 @@ export function useLivePrices() {
 
   const { state: pricesState, refresh: refreshPrices } = usePrices();
   const pricesLoading = pricesState.status === 'loading';
+  // G10: whether the feed has settled once this session — the rows
+  // read an expired cached quote as loading until it has.
+  const pricesSettled = pricesState.hasSettled;
   usePriceFeedAutoRefresh(pricesState.status, refreshPrices);
 
   // Token prices (token discovery): the same CoinGecko feed, one batched
@@ -73,6 +76,7 @@ export function useLivePrices() {
   const { state: tokenPricesState, refresh: refreshTokenPrices } =
     useTokenPrices(tokenList);
   const tokenPricesLoading = tokenPricesState.status === 'loading';
+  const tokenPricesSettled = tokenPricesState.hasSettled;
   usePriceFeedAutoRefresh(tokenPricesState.status, refreshTokenPrices);
 
   // Price alerts (repo-survey follow-through, Lane 3): the checker
@@ -85,9 +89,11 @@ export function useLivePrices() {
   return {
     pricesState,
     pricesLoading,
+    pricesSettled,
     refreshPrices,
     tokenPricesState,
     tokenPricesLoading,
+    tokenPricesSettled,
     refreshTokenPrices,
     tokenList,
   };

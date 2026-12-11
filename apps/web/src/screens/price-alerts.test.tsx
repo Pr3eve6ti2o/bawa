@@ -64,6 +64,7 @@ function mockPrices(
       status: 'ready',
       entries: { eth: freshEntry(price) } as PriceMap,
       lastFetchedAtMs: nativeAt,
+      hasSettled: true,
     } satisfies PricesState,
     pricesLoading: false,
     refreshPrices: vi.fn(),

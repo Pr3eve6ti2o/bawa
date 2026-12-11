@@ -595,7 +595,7 @@ export async function loadWalletCore() {
   if (!pkg || typeof pkg.initWasm !== 'function' || !pkg.TW) {
     throw new SigningError('Wallet-core package does not expose initWasm/TW as expected');
   }
-  let version = null;
+  let version;
   try {
     version = createRequire(import.meta.url)(join(packagePath, 'package.json')).version;
   } catch {
@@ -655,7 +655,7 @@ export function assertIsolation(isolation) {
   if (!isAbsolute(isolation.dir)) {
     throw new SigningError('Isolation required: isolation directory is not an absolute path');
   }
-  let dirStat = null;
+  let dirStat;
   try {
     dirStat = statSync(isolation.dir);
   } catch {
@@ -679,7 +679,7 @@ export function assertIsolation(isolation) {
   if (typeof isolation.assertIsolated !== 'function') {
     throw new SigningError('Isolation required: handle has no assertIsolated() function; refusing to sign');
   }
-  let ok = false;
+  let ok;
   try {
     ok = isolation.assertIsolated();
   } catch {

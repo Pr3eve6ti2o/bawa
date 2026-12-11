@@ -39,6 +39,7 @@ import {
   validateRpcEndpoint,
 } from '../wallet/chains';
 import { filterAllowedChains } from '../wallet/template';
+import { DEFAULT_ENABLED_CHAINS } from '../wallet/tokens';
 import type { ChainId } from '../engine/boundary';
 import { probeRpcEndpoint, type RpcProbeResult } from '../wallet/rpc-probe';
 import { loadCachedPrices, type PriceSource } from '../wallet/prices';
@@ -166,6 +167,25 @@ export function NetworkSelectionScreen() {
   const familyChains = familyLists[family];
   const visible =
     needle === '' ? familyChains : filterChains(familyChains, needle);
+  // Reverify fix (Networks density): the flat list put 105+ visible
+  // toggle buttons on this screen — every other screen is at most
+  // 18. The primary list is now the chains that matter first: the
+  // ones enabled plus the ones on by default (22 on a fresh wallet).
+  // The rest sit behind one "More chains" disclosure — the same
+  // native <details> pattern the RPC and Prices cards below use, so
+  // every toggle stays in the DOM and reachable. Searching is an
+  // explicit look for a chain, so search results are never folded
+  // away; the family filter partitions the same way within itself.
+  const defaultChains = useMemo(
+    () => new Set<ChainId>(DEFAULT_ENABLED_CHAINS),
+    [],
+  );
+  const isPrimary = (chain: ChainId) =>
+    enabled.has(chain) || defaultChains.has(chain);
+  const primaryChains =
+    needle === '' ? visible.filter(isPrimary) : visible;
+  const moreChains =
+    needle === '' ? visible.filter((chain) => !isPrimary(chain)) : [];
   const rowFor = (chain: ChainId) => (
     <NetworkChainRow
       key={chain}
@@ -296,7 +316,23 @@ export function NetworkSelectionScreen() {
               chain ID.
             </p>
           ) : (
-            <ul aria-label="Chain list" className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-2 lg:space-y-0">{visible.map(rowFor)}</ul>
+            <>
+              <ul aria-label="Chain list" className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-2 lg:space-y-0">{primaryChains.map(rowFor)}</ul>
+              {moreChains.length > 0 && (
+                <details className="rounded-flat-lg border border-ink bg-paper">
+                  <summary className="cursor-pointer px-4 py-3 text-base font-semibold text-ink">
+                    {`More chains (${moreChains.length})`}
+                  </summary>
+                  <div className="px-4 pb-4">
+                    <p className="pb-3 text-sm text-muted-foreground">
+                      Off by default. Turn on any you use — search above
+                      finds a chain by name, symbol or chain ID.
+                    </p>
+                    <ul aria-label="More chains" className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-2 lg:space-y-0">{moreChains.map(rowFor)}</ul>
+                  </div>
+                </details>
+              )}
+            </>
           )}
         </CardContent>
       </Card>

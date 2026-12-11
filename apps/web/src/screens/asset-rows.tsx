@@ -370,6 +370,11 @@ function fiatDetail(
   displayUnit: UnitPrice,
   devnet: boolean,
   isGenuineZero: boolean,
+  // G10: false only on a cold start whose first price fetch has not
+  // settled — an expired cached quote then reads as loading, never
+  // as a settled "Price expired". Undefined (a caller that does not
+  // thread the signal) keeps the settled reading.
+  priceFeedSettled: boolean | undefined = true,
 ): { fiatText: string | undefined; detail: string } {
   const effectiveFiat =
     devnet && fiat.kind === 'fiat' ? { kind: 'zero' as const } : fiat;
@@ -381,7 +386,9 @@ function fiatDetail(
     displayUnit.kind === 'fresh'
       ? displayUnit.text
       : displayUnit.kind === 'expired'
-        ? 'Price expired'
+        ? priceFeedSettled === false
+          ? 'Loading…'
+          : 'Price expired'
         : displayUnit.kind === 'unavailable'
           ? 'Price unavailable'
           : displayUnit.kind === 'error'
@@ -414,7 +421,13 @@ function fiatDetail(
         detail: priceLine,
       };
     case 'expired':
-      return { fiatText: undefined, detail: 'Price expired' };
+      // G10: before the first settle this is the persisted cache
+      // still being refreshed — loading, with no fiat figure (never
+      // a fabricated $0.00, never the stale quote as fresh).
+      return {
+        fiatText: undefined,
+        detail: priceFeedSettled === false ? 'Loading…' : 'Price expired',
+      };
     case 'unavailable':
       return { fiatText: undefined, detail: 'Price unavailable' };
     case 'error':
@@ -538,6 +551,8 @@ function getNativeRowModel(
   // (see ListRow / TableRow) — the detail is watch-only, so it can
   // never offer Send.
   watch?: { address: string; balance: BalanceState },
+  // G10: see fiatDetail.
+  pricesSettled?: boolean,
 ): AssetRowModel {
   const { balances } = wallet;
   const config = chainConfig(chain);
@@ -561,8 +576,14 @@ function getNativeRowModel(
   // While the first fetch is still in flight, idle entries read as
   // 'unavailable' — show nothing rather than a premature failure.
   // A refetch keeps the last settled entries, so those still show.
+  // G10: the same rule for an expired cached quote on a cold start —
+  // until the feed first settles it is loading ('missing', which the
+  // value cell reads as "Loading…"), not a settled "Price expired".
+  // After a settle, an expired quote keeps its label even while a
+  // later refetch is in flight.
   const displayUnit: UnitPrice =
-    pricesLoading === true && unit.kind === 'unavailable'
+    (pricesLoading === true && unit.kind === 'unavailable') ||
+    (pricesSettled === false && unit.kind === 'expired')
       ? { kind: 'missing' }
       : unit;
   // F5 (polish, D1): a watch row links to its asset detail with
@@ -658,6 +679,7 @@ function getNativeRowModel(
       displayUnit,
       devnet,
       balance.status === 'zero',
+      pricesSettled,
     ));
     // P0-A + P3-B: the 24 h movement rides on the detail line's own
     // coloured span (AssetRow's change24h prop) — no extra row
@@ -730,6 +752,8 @@ function getTokenRowModel(
   // The subtitle keeps the contract (the copycat check); the badge
   // carries the watch label (see ListRow's subline rule).
   watch?: { address: string; balance: BalanceState },
+  // G10: see fiatDetail.
+  tokenPricesSettled?: boolean,
 ): AssetRowModel {
   const key = tokenKeyOf(token);
   const chainName = chainConfig(token.chain).displayName;
@@ -760,8 +784,12 @@ function getTokenRowModel(
         : rawBalance;
   const entry: PriceEntry | undefined = tokenPrices?.[key];
   const unit = unitPriceForChain(entry, nowMs);
+  // G10: same cold-start rule as the native model — an expired
+  // cached token quote reads as loading until the token feed first
+  // settles, then keeps its "Price expired" label.
   const displayUnit: UnitPrice =
-    tokenPricesLoading === true && unit.kind === 'unavailable'
+    (tokenPricesLoading === true && unit.kind === 'unavailable') ||
+    (tokenPricesSettled === false && unit.kind === 'expired')
       ? { kind: 'missing' }
       : unit;
   // P0-A: the 24 h movement for this row, computed once (see the
@@ -844,6 +872,7 @@ function getTokenRowModel(
       displayUnit,
       devnet,
       balance.status === 'zero',
+      tokenPricesSettled,
     ));
     // P0-A + P3-B: the 24 h movement rides on the detail line's own
     // coloured span (AssetRow's change24h prop) — see the native
@@ -1838,10 +1867,20 @@ interface AssetRowsProps {
   prices?: PriceMap;
   pricesNowMs?: number;
   pricesLoading?: boolean;
+  /**
+   * G10: whether the native price feed has settled once this
+   * session (useLivePrices). False on a cold start still refreshing
+   * an expired cache — those rows read as loading, not "Price
+   * expired". Undefined keeps the settled reading for callers that
+   * do not thread it.
+   */
+  pricesSettled?: boolean;
   /** Token prices, keyed by tokenKey — from useTokenPrices. */
   tokenPrices?: TokenPriceMap;
   tokenPricesNowMs?: number;
   tokenPricesLoading?: boolean;
+  /** G10: the token feed's settled signal — see pricesSettled. */
+  tokenPricesSettled?: boolean;
   variant?: 'list' | 'table';
   /**
    * Lane 2: client-side search text from the asset list's filter bar
@@ -1973,9 +2012,11 @@ export function AssetRows({
   prices,
   pricesNowMs,
   pricesLoading,
+  pricesSettled,
   tokenPrices,
   tokenPricesNowMs,
   tokenPricesLoading,
+  tokenPricesSettled,
   variant,
   query,
   onClearQuery,
@@ -2287,10 +2328,10 @@ export function AssetRows({
   const models: AssetRowModel[] = showMain
     ? [
         ...chains.map((chain) =>
-          getNativeRowModel(chain, wallet, prices, nowMs, pricesLoading, devnet),
+          getNativeRowModel(chain, wallet, prices, nowMs, pricesLoading, devnet, undefined, pricesSettled),
         ),
         ...tokens.map((token) =>
-          getTokenRowModel(token, wallet, tokenPrices, tokenNowMs, tokenPricesLoading, devnet),
+          getTokenRowModel(token, wallet, tokenPrices, tokenNowMs, tokenPricesLoading, devnet, undefined, tokenPricesSettled),
         ),
       ]
     : [];
@@ -2397,6 +2438,7 @@ export function AssetRows({
             pricesLoading,
             devnet,
             { address, balance: effectiveWatchBalances[chain] ?? { status: 'loading' } },
+            pricesSettled,
           ),
         ),
         ...(wallet.watchTokenBalances === undefined
@@ -2418,6 +2460,7 @@ export function AssetRows({
                         (wallet.watchTokenBalances ?? {})[tokenKeyOf(token)] ??
                         { status: 'loading' },
                     },
+                    tokenPricesSettled,
                   ),
                 ),
             )),

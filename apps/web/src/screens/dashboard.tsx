@@ -206,9 +206,11 @@ export function DashboardScreen() {
   const {
     pricesState,
     pricesLoading,
+    pricesSettled,
     refreshPrices,
     tokenPricesState,
     tokenPricesLoading,
+    tokenPricesSettled,
     refreshTokenPrices,
     tokenList,
   } = useLivePrices();
@@ -2415,7 +2417,7 @@ export function DashboardScreen() {
                       (DA-128c) preserves that gap for the whole load
                       burst — the $2,369 mid-load divergence seen in
                       one 1280 probe run. */}
-                  <AssetRows hideLockedUnlock hideZero={hideZero} hideBalance={hideBalance} onShowAll={() => setHideZero(false)} prices={pricesState.entries} pricesNowMs={Date.now()} pricesLoading={pricesLoading} tokenPrices={tokenPricesState.entries} tokenPricesNowMs={Date.now()} tokenPricesLoading={tokenPricesLoading} heroUpdating={viewedHeroLoading} watchTotalMinorUnits={hasSettledHero ? viewedWatchTotalMinorUnits : null} walletFilter={viewingVaultOnly ? 'vault' : selectedWatchAddress !== undefined ? { kind: 'watch', address: selectedWatchAddress } : 'all'} onRefreshPrices={() => { refreshPrices(); refreshTokenPrices(); }} />
+                  <AssetRows hideLockedUnlock hideZero={hideZero} hideBalance={hideBalance} onShowAll={() => setHideZero(false)} prices={pricesState.entries} pricesNowMs={Date.now()} pricesLoading={pricesLoading} pricesSettled={pricesSettled} tokenPrices={tokenPricesState.entries} tokenPricesNowMs={Date.now()} tokenPricesLoading={tokenPricesLoading} tokenPricesSettled={tokenPricesSettled} heroUpdating={viewedHeroLoading} watchTotalMinorUnits={hasSettledHero ? viewedWatchTotalMinorUnits : null} walletFilter={viewingVaultOnly ? 'vault' : selectedWatchAddress !== undefined ? { kind: 'watch', address: selectedWatchAddress } : 'all'} onRefreshPrices={() => { refreshPrices(); refreshTokenPrices(); }} />
                 </Card>
               </>
             ) : (

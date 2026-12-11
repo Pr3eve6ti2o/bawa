@@ -56,7 +56,7 @@ function freshEntry(price: string, chain: 'eth' | 'base' = 'eth'): PriceEntry {
 }
 
 function pricesState(entries: PriceMap): PricesState {
-  return { status: 'ready', entries, lastFetchedAtMs: NOW };
+  return { status: 'ready', entries, lastFetchedAtMs: NOW, hasSettled: true };
 }
 
 function tokenPricesState(entries: TokenPriceMap): {
@@ -180,7 +180,7 @@ describe('checkPriceAlerts', () => {
     seedAlert(ethAlert());
     const notify = vi.fn();
     const fired = checkPriceAlerts(
-      { status: 'idle', entries: {} as PriceMap, lastFetchedAtMs: null },
+      { status: 'idle', entries: {} as PriceMap, lastFetchedAtMs: null, hasSettled: false },
       { status: 'idle', entries: {} },
       NOW,
       notify,

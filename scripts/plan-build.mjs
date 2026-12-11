@@ -131,6 +131,7 @@ export function loadRegistry(registryDir = DEFAULT_REGISTRY_DIR) {
   } catch (error) {
     throw new Error(
       `cannot read registry profiles at ${profilesPath}: ${error.message}`,
+      { cause: error },
     );
   }
   try {
@@ -138,6 +139,7 @@ export function loadRegistry(registryDir = DEFAULT_REGISTRY_DIR) {
   } catch (error) {
     throw new Error(
       `cannot read registry capabilities at ${capabilitiesPath}: ${error.message}`,
+      { cause: error },
     );
   }
   try {
@@ -145,6 +147,7 @@ export function loadRegistry(registryDir = DEFAULT_REGISTRY_DIR) {
   } catch (error) {
     throw new Error(
       `cannot read registry chains at ${chainsPath}: ${error.message}`,
+      { cause: error },
     );
   }
   const profileList = Array.isArray(profiles) ? profiles : profiles.profiles;

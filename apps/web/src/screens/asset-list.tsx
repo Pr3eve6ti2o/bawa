@@ -181,7 +181,7 @@ export function AssetListScreen() {
       setRefreshing(false);
     }
   }
-  const { pricesState, pricesLoading, refreshPrices, tokenPricesState, tokenPricesLoading, refreshTokenPrices } =
+  const { pricesState, pricesLoading, pricesSettled, refreshPrices, tokenPricesState, tokenPricesLoading, tokenPricesSettled, refreshTokenPrices } =
     useLivePrices();
 
   // Deep Audit 5 (Lane F1, E-N7): the "Show all N chains" button sat
@@ -341,7 +341,7 @@ export function AssetListScreen() {
 
       {assetTab === 'tokens' ? (
         <Card>
-          <AssetRows variant="table" hideZero={hideZero} onShowAll={() => setHideZero(false)} prices={pricesState.entries} pricesNowMs={Date.now()} pricesLoading={pricesLoading} tokenPrices={tokenPricesState.entries} tokenPricesNowMs={Date.now()} tokenPricesLoading={tokenPricesLoading} query={query} onClearQuery={() => setQuery('')} onRefreshPrices={() => { refreshPrices(); refreshTokenPrices(); }} />
+          <AssetRows variant="table" hideZero={hideZero} onShowAll={() => setHideZero(false)} prices={pricesState.entries} pricesNowMs={Date.now()} pricesLoading={pricesLoading} pricesSettled={pricesSettled} tokenPrices={tokenPricesState.entries} tokenPricesNowMs={Date.now()} tokenPricesLoading={tokenPricesLoading} tokenPricesSettled={tokenPricesSettled} query={query} onClearQuery={() => setQuery('')} onRefreshPrices={() => { refreshPrices(); refreshTokenPrices(); }} />
         </Card>
       ) : (
         <NftEmptyState />

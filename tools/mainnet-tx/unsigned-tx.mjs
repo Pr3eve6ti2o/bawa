@@ -291,11 +291,10 @@ export function buildBtcP2wpkhUnsignedTx(input) {
   const remainder = totalInputSats - amountSats - feeSats;
   if (remainder < 0n) throw new Error('Invalid btc input: inputs do not cover amount plus fee');
   let changeSats = 0n;
-  if (remainder === 0n) {
-    changeSats = 0n;
-  } else if (remainder < BTC_DUST_SATS) {
-    throw new Error('Invalid btc input: change below the dust floor');
-  } else {
+  if (remainder !== 0n) {
+    if (remainder < BTC_DUST_SATS) {
+      throw new Error('Invalid btc input: change below the dust floor');
+    }
     if (changeProgram === null) {
       throw new Error('Invalid btc input: changeAddress required for change');
     }
