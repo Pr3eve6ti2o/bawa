@@ -1,19 +1,22 @@
 # Price feed: streaming leg, fallback and token icons
 
-Status: **built, wired into the screens, config-gated off by
-default** (fix-everything Batch 4 built the router/adapters/merge
-on 2026-12-11; Batch 5a wired them into the price state the same
-day). REST polling (CoinGecko primary, the fallback chain in
-`price-fallbacks.ts`) remains the settled truth and runs exactly
-as before. The streaming leg is additive: with
-`VITE_PRICE_FEED_STREAM` unset or `off`, nothing connects, the
-router chunk is never loaded, `usePrices` returns the REST state
-by reference, and the wallet behaves byte for byte as it did
-before. With `cex` (or `cex+pools`) at build time, live ticks
-merge into the native price rows on every screen that reads
-`usePrices` — dashboard, asset list, asset detail, send, swap and
-the payment pages. Default-on for all users needs the owner's
-word.
+Status: **built, wired into the screens, CEX streaming default-on**
+(fix-everything Batch 4 built the router/adapters/merge on
+2026-12-11; Batch 5a wired them into the price state the same
+day; owner decision 2026-12-12 turned the CEX leg default-on,
+DECISIONS section 99). REST polling (CoinGecko primary, the
+fallback chain in `price-fallbacks.ts`) remains the settled
+truth and runs exactly as before. The streaming leg is additive:
+with `VITE_PRICE_FEED_STREAM` unset or empty the mode is `cex`
+and live Binance/Bybit/OKX ticks merge into the native price
+rows on every screen that reads `usePrices` — dashboard, asset
+list, asset detail, send, swap and the payment pages. Explicit
+`off` (or any typo) connects nothing, never loads the router
+chunk, and `usePrices` returns the REST state by reference.
+`cex+pools` additionally allows DEX pool legs, which stay
+unconfigured until a pool is approved. Each user's browser
+connects directly to the venue and the row names the venue;
+Bawa does not redistribute venue data.
 
 Live evidence (hard-stone, 2026-12-11, keyless): Binance
 `wss://data-stream.binance.vision` miniTicker ~1/s/symbol, latency
@@ -149,8 +152,8 @@ All optional; nothing needs a key for the public parts.
 
 | Variable | Meaning |
 | --- | --- |
-| `VITE_PRICE_FEED_STREAM` | `off` (default), `cex`, or `cex+pools`. Anything unrecognised means `off` — a deploy typo must never enable the stream. |
-| `VITE_PRICE_FEED_PUBLIC_RPC` | Owner permission switch: `1` allows the public Solana/EVM WebSocket endpoints as pool-leg defaults. Default off. |
+| `VITE_PRICE_FEED_STREAM` | Unset/empty = `cex` (default-on), `off`, or `cex+pools`. Anything unrecognised means `off` — a deploy typo must never enable more than the approved default. |
+| `VITE_PRICE_FEED_PUBLIC_RPC` | Owner permission switch: `1` allows the public PublicNode Solana/EVM WebSocket endpoints as pool-leg defaults. Default off. The Solana Foundation endpoint is never a shipped default (documented not for production use). |
 | `VITE_SOLANA_RPC_WS_URL` | Owner's Solana RPC WebSocket URL (e.g. Helius). Unset: public endpoint only if the permission switch is on, else the Solana leg is off. |
 | `VITE_EVM_RPC_WS_URL` | Owner's EVM RPC WebSocket URL. Same rule. |
 | `JUPITER_API_KEY` | Build-time icon ingest only, optional, never a `VITE_` variable and never in the bundle. Keyless Jupiter allows 0.5 requests/second, enough for batch ingest. |
@@ -158,7 +161,7 @@ All optional; nothing needs a key for the public parts.
 CSP: five pinned `wss` origins were added to `connect-src`
 (301 -> 306 pinned origins): `wss://data-stream.binance.vision`,
 `wss://stream.bybit.com`, `wss://ws.okx.com:8443`,
-`wss://api.mainnet-beta.solana.com`,
+`wss://solana-rpc.publicnode.com`,
 `wss://ethereum-rpc.publicnode.com`. CSP is static, so the origins
 are pinned even while the stream flag is off; pinning is not
 connecting. A custom RPC WebSocket origin must be pinned in
@@ -212,24 +215,27 @@ small against documented public streams, with zero new runtime
 dependencies. Recorded in `docs/DECISIONS.md` §95. CCXT Pro
 remains the right call only if a Node price service appears later.
 
-## Blocked on owner inputs (exact list)
+## Decisions recorded 2026-12-12
 
-1. **Demo memecoin confirmation.** Bonk
-   (`DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263`) is only a
-   candidate, and its best Raydium v4 pool ($18,867) fails the
-   wallet's own $50,000 liquidity floor. Needed: confirm Bonk with
-   demo-only thin-pool labelling, or name another token with a
-   pool that clears the floor, or approve Orca Whirlpool/Meteora
-   DLMM decoders so Bonk's real top pools ($178k-$187k) are
-   usable. Until then the demo config stays off and the floor is
-   enforced in code.
-2. **Public-endpoint permission or RPC URLs.** The public Solana
-   and EVM WebSocket endpoints are proven keyless but have no
-   SLA. Needed: permission to ship them as defaults
-   (`VITE_PRICE_FEED_PUBLIC_RPC=1`), or `VITE_SOLANA_RPC_WS_URL` /
-   `VITE_EVM_RPC_WS_URL` values. Until then pool legs stay off in
-   production builds.
+1. **Memecoin leg: Option A, no leg.** Bonk's best Raydium v4
+   pool ($18,867 on 2026-12-11) fails the wallet's own $50,000
+   liquidity floor, and the floor stays enforced — no demo-only
+   thin-pool labelling. Bonk's real top pools are Orca Whirlpool
+   / Meteora DLMM, which need new decoders and their own batch
+   if the owner ever orders one. Until then no memecoin pool is
+   configured and `cex+pools` streams the same CEX majors as
+   `cex`.
+2. **Public endpoints: PublicNode only.** The Solana public
+   default is `wss://solana-rpc.publicnode.com` (production use
+   explicitly permitted, shared and rate-limited, no SLA),
+   pinned in `connect-src`; the Solana Foundation endpoint is
+   documented as not intended for production and is never a
+   shipped default. The EVM public default stays
+   `wss://ethereum-rpc.publicnode.com`. Both remain behind the
+   `VITE_PRICE_FEED_PUBLIC_RPC=1` permission switch or
+   owner-supplied RPC URLs, and pool legs remain opt-in.
 3. **`JUPITER_API_KEY`** — optional; keyless 0.5 requests/second
    suffices for icon ingest. Blocks nothing.
-4. **Stream default-on** — the flag ships `off`; the owner's word
-   is needed before default-on for all users.
+4. **Stream default-on: done.** Unset/empty means `cex` in code
+   (not a republish variable, so a forgetful republish cannot
+   silently turn it off); explicit `off` disables it.

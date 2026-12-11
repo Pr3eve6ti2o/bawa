@@ -104,8 +104,11 @@ function binanceFrame(symbol: string, close: string, eventMs: number): string {
 }
 
 describe('config', () => {
-  it('defaults off and treats typos as off', () => {
-    expect(parsePriceFeedConfig({}).mode).toBe('off');
+  it('defaults to cex, honours explicit off, treats typos as off', () => {
+    expect(parsePriceFeedConfig({}).mode).toBe('cex');
+    expect(parsePriceFeedConfig({ VITE_PRICE_FEED_STREAM: '' }).mode).toBe('cex');
+    expect(parsePriceFeedConfig({ VITE_PRICE_FEED_STREAM: '  ' }).mode).toBe('cex');
+    expect(parsePriceFeedConfig({ VITE_PRICE_FEED_STREAM: 'off' }).mode).toBe('off');
     expect(parsePriceFeedConfig({ VITE_PRICE_FEED_STREAM: 'on' }).mode).toBe('off');
     expect(parsePriceFeedConfig({ VITE_PRICE_FEED_STREAM: 'cex' }).mode).toBe('cex');
     expect(
@@ -121,7 +124,7 @@ describe('config', () => {
       VITE_PRICE_FEED_STREAM: 'cex+pools',
       VITE_PRICE_FEED_PUBLIC_RPC: '1',
     });
-    expect(withPermission.solanaRpcWsUrl).toBe('wss://api.mainnet-beta.solana.com');
+    expect(withPermission.solanaRpcWsUrl).toBe('wss://solana-rpc.publicnode.com');
     expect(withPermission.evmRpcWsUrl).toBe('wss://ethereum-rpc.publicnode.com');
     const own = parsePriceFeedConfig({
       VITE_PRICE_FEED_STREAM: 'cex+pools',
@@ -228,7 +231,7 @@ describe('router', () => {
   it('opens nothing when mode is off', () => {
     const { sockets, factory } = fakeFactory();
     const handle = subscribePriceTicks([BTC], () => {}, {
-      config: parsePriceFeedConfig({}),
+      config: parsePriceFeedConfig({ VITE_PRICE_FEED_STREAM: 'off' }),
       socketFactory: factory,
     });
     expect(sockets).toHaveLength(0);

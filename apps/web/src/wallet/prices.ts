@@ -1772,7 +1772,7 @@ export function usePrices(
     sleep: options?.sleep,
   });
   // Batch 5a: streamed ticks overlay the REST state when
-  // VITE_PRICE_FEED_STREAM enables them; flag off (default) returns
+  // VITE_PRICE_FEED_STREAM enables them; explicit off returns
   // the REST state by reference and opens no socket. Every screen
   // reading usePrices gets the stream through this one seam.
   const state = useStreamedNativePrices(rest.state, PRICE_IDS);
