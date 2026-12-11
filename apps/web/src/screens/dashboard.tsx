@@ -130,8 +130,8 @@ function tokenContributionFor(
 }
 
 // P1 item 6 (F1/F3): the money actions — Send, Receive, Swap, Buy
-// (the hero's own address, one tap). Buy opens the Receive Buy panel
-// (/receive?buy=1: the seven-provider picker). Since DECISIONS
+// (the hero's own address, one tap). Buy opens its own route
+// (/buy: the seven-provider picker). Since DECISIONS
 // section 86 the Buy tile renders only while a provider is configured
 // (anyBuyProviderUsable); the route and its honest panel stay for deep
 // links. Scan used to be a fifth tile here; the UI polish programme
@@ -144,7 +144,7 @@ const ACTION_LINKS = [
   { to: '/send', icon: <BawaIcon name="send" className="size-6" />, label: 'Send' },
   { to: '/receive', icon: <BawaIcon name="receive" className="size-6" />, label: 'Receive' },
   { to: '/swap', icon: <BawaIcon name="swap" className="size-6" />, label: 'Swap' },
-  { to: '/receive?buy=1', icon: <BawaIcon name="arrow-down-left" className="size-6" />, label: 'Buy' },
+  { to: '/buy', icon: <BawaIcon name="arrow-down-left" className="size-6" />, label: 'Buy' },
 ] as const;
 
 /**

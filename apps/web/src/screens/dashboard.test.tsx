@@ -2428,7 +2428,7 @@ describe('dashboard screen', () => {
       expect(text).toContain('0 BTC');
       // Real actions exist: Send / Receive / Swap / Copy (P1 item
       // 6). The Buy tile is hidden while no provider is configured
-      // (DECISIONS section 86); the /receive?buy=1 route stays for
+      // (DECISIONS section 86); the /buy route stays for
       // deep links. Scan lives in the price card now, not a tile.
       // Phase 11, Lane F: Send and Swap render only where the template
       // keeps their feature on; Receive is never gated.
@@ -2444,7 +2444,7 @@ describe('dashboard screen', () => {
       } else {
         expect(mounted.div.querySelector('a[href="/swap"]')).toBeNull();
       }
-      expect(mounted.div.querySelector('a[href="/receive?buy=1"]')).toBeNull();
+      expect(mounted.div.querySelector('a[href="/buy"]')).toBeNull();
       expect(mounted.div.querySelector('a[href="/send?scan=1"]')).not.toBeNull();
       // No fixture or demo content anywhere on the page.
       expect(text).not.toContain('$12,480');
@@ -2580,7 +2580,7 @@ describe('dashboard screen', () => {
   it('shows four money actions on the homepage while no buy provider is configured: Send, Receive, Swap, Copy', async () => {
     // P1 item 6 (F1/F3): the dashboard action row is the money
     // actions. Buy is a tile now (Lane 1A, Q1): the Buy provider
-    // picker lives at /receive?buy=1, so the tile points there instead
+    // picker lives at /buy, so the tile points there
     // of leaving Buy reachable only by typing the URL. Scan lives in
     // the price card now (a small icon linking to /send?scan=1), not
     // a tile. Activity left the row (the one Activity destination is
@@ -2644,7 +2644,7 @@ describe('dashboard screen', () => {
         (candidate) => candidate.textContent === 'Copy',
       );
       expect(copyTiles).toHaveLength(1);
-      expect(mounted.div.querySelector('a[href="/receive?buy=1"]')).toBeNull();
+      expect(mounted.div.querySelector('a[href="/buy"]')).toBeNull();
       expect(actionsGrid?.className).toContain('desktop:grid-cols-4');
     } finally {
       await mounted.cleanup();
@@ -2664,7 +2664,7 @@ describe('dashboard screen', () => {
       );
       const mounted = await mountScreen();
       try {
-        const buy = mounted.div.querySelector('a[href="/receive?buy=1"]');
+        const buy = mounted.div.querySelector('a[href="/buy"]');
         expect(buy).not.toBeNull();
         expect(buy?.textContent).toContain('Buy');
         const actionsGrid = mounted.div.querySelector(

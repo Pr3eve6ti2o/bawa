@@ -42,6 +42,8 @@ export const loadBackup = () =>
   }));
 export const loadReceive = () =>
   import('./receive').then((m) => ({ default: m.ReceiveScreen }));
+export const loadBuy = () =>
+  import('./buy').then((m) => ({ default: m.BuyScreen }));
 export const loadSend = () =>
   import('./send').then((m) => ({ default: m.SendScreen }));
 export const loadTransactionHistory = () =>
@@ -120,6 +122,7 @@ export const ROUTE_PRELOADERS: Record<string, () => Promise<unknown>> = {
   '/import-wallet': loadImportWallet,
   '/mnemonic-backup': loadBackup,
   '/receive': loadReceive,
+  '/buy': loadBuy,
   '/send': loadSend,
   '/transactions': loadTransactionHistory,
   '/track': loadTrackTransaction,
