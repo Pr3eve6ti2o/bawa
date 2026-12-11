@@ -142,6 +142,15 @@ async function mountScreen() {
   });
   return {
     div,
+    rerender: async () => {
+      await act(async () => {
+        root.render(
+          <MemoryRouter initialEntries={['/']}>
+            <DashboardScreen />
+          </MemoryRouter>,
+        );
+      });
+    },
     cleanup: async () => {
       try {
         await act(async () => {
@@ -166,6 +175,12 @@ beforeEach(() => {
   // test — a fresh session with its own fetch stub — resets it, or
   // mounts after the first fetch would start 'ready' and never fetch.
   resetPriceMountFreshnessForTests();
+  // Lane E: the hero-total cache persists in localStorage across
+  // tests in this file, so a settled figure saved by one test
+  // seeded the next test's hero (the Lane D skeleton test failed
+  // in the full file while passing alone). Each test is a fresh
+  // session with no last-known total unless it seeds one itself.
+  window.localStorage.removeItem('bawa:hero-total-cache:v1');
   // Phase 4 (3B F9): the hide-zero preference persists in
   // localStorage. Deep Audit 2 (A UG-3) made hide-zero default ON,
   // so the suite pins it OFF here — most tests assert on zero rows.
@@ -599,9 +614,13 @@ describe('dashboard screen', () => {
   // Phase 7 (7B-2, progressive hero): once one native balance has
   // landed, the hero shows the settled-subset total at once instead
   // of holding the skeleton until the slowest chain settles — here
-  // 1 BTC (≈ $62,683.00) while ETH is still loading. The figure is
-  // marked updating, with no Partial badge and no freshness stamps
-  // while it is still growing; the full total replaces it in place.
+  // 1 BTC (≈ $62,683.00) while ETH is still loading.
+  // Lane E (G6) deliberately reverses the old expectation: the
+  // subset is a partial sum, so it carries the Partial badge and
+  // the still-loading note from the first paint instead of
+  // presenting as final with only an "Updating balances…" line.
+  // Freshness stamps still wait for the first settle (no last-good
+  // stamps exist yet); the full total replaces it in place.
   it('shows the settled-subset total with an updating note while one chain still loads (Phase 7, 7B-2)', async () => {
     setWallet(
       balancesFor({
@@ -617,9 +636,319 @@ describe('dashboard screen', () => {
       await waitForHeroAmount(mounted, '$62,683.00');
       expect(heroAmount(mounted)).toBe('$62,683.00');
       expect(mounted.div.textContent).toContain('Updating balances…');
-      expect(mounted.div.textContent).not.toContain('Partial');
+      expect(mounted.div.textContent).toContain('Partial');
+      expect(mounted.div.textContent).toContain('Partial total — still loading');
       expect(mounted.div.textContent).not.toContain('Prices updated');
       expect(mounted.div.textContent).not.toContain('Balances updated');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  // Lane D (price-loading fix, 2026-12-11): the progressive hero must
+  // never show $0.00 while a viewed balance is still loading — the
+  // settled subset is only the chains that have landed, so a funded
+  // chain that has not landed yet would read as a false $0.00 in
+  // 36px bold with only an "Updating balances…" line beneath it.
+  // Here BTC, TRX and TON have landed as zero while ETH still loads:
+  // the hero holds the loading skeleton until something real lands
+  // or loading completes.
+  it('holds the loading skeleton instead of a $0.00 progressive total while a chain still loads (Lane D)', async () => {
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'loading' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+    );
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.querySelector('[aria-label="Loading balances"]')).not.toBeNull();
+      expect(mounted.div.querySelector('[data-hero-total]')).toBeNull();
+      expect(mounted.div.textContent).not.toContain('Updating balances…');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  // Lane E (G2, dust): a landed dust balance priced under half a
+  // cent totals status 'total' with minorUnits 0 and text '$0.00' —
+  // the progressive hero must hold the skeleton for it exactly as
+  // for a zero subset, or a funded chain still loading reads as an
+  // empty wallet.
+  it('holds the skeleton for a dust-priced subset that rounds to $0.00 while a chain loads (Lane E, G2)', async () => {
+    // The vault-only view takes its side total directly (the
+    // combined view already collapses a zero-minor total to
+    // Unavailable), so that is where dust painted $0.00.
+    const EF_ADDRESS = '0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe';
+    setWallet(
+      balancesFor({
+        btc: { status: 'available', value: '1' },
+        eth: { status: 'loading' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+      {
+        watchBalances: balancesFor({
+          eth: { status: 'zero', value: '0' },
+        }),
+        watchTokenBalances: {},
+        addresses: {
+          eth: [{ index: 0, address: EF_ADDRESS }],
+        },
+        xpubs: {
+          eth: {
+            chain: 'eth',
+            xpub: EF_ADDRESS,
+            label: 'Ethereum Foundation',
+            derivedCount: 1,
+          },
+        },
+        vaultAddresses: {
+          eth: ['0x5Cdd0fBa789b1BCcaab1CC6cEdFe8D9742077E26'],
+        },
+        vaultAccount: { account: 0, index: 0 },
+      },
+    );
+    const mounted = await mountScreen();
+    try {
+      // Wait for prices to land (the list provenance line), so the
+      // subset total is really the dust $0.00, then assert the hero
+      // never painted it.
+      const start = Date.now();
+      while (Date.now() - start < 4_000) {
+        if (mounted.div.textContent?.includes('Updated just now')) break;
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        });
+      }
+      expect(mounted.div.textContent).toContain('Updated just now');
+      await selectHeroWallet(mounted, 'My wallet');
+      expect(mounted.div.querySelector('[aria-label="Loading balances"]')).not.toBeNull();
+      expect(mounted.div.querySelector('[data-hero-total]')).toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  // Lane E (G1, cache poisoning): the hero-total cache must only
+  // ever hold a settled total. While the watched side still loads,
+  // the progressive figure shows but nothing is persisted — the
+  // full-input total in that window understates (or reads $0.00),
+  // and persisting it would seed the next open with a false
+  // "Last known total". Once settled, the figure is saved.
+  it('never caches a progressive hero total, only the settled one (Lane E, G1)', async () => {
+    const EF_ADDRESS = '0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe';
+    window.localStorage.removeItem('bawa:hero-total-cache:v1');
+    const extra = {
+      watchTokenBalances: {},
+      addresses: {
+        eth: [{ index: 0, address: EF_ADDRESS }],
+      },
+      xpubs: {
+        eth: {
+          chain: 'eth',
+          xpub: EF_ADDRESS,
+          label: 'Ethereum Foundation',
+          derivedCount: 1,
+        },
+      },
+      vaultAddresses: {
+        eth: ['0x5Cdd0fBa789b1BCcaab1CC6cEdFe8D9742077E26'],
+      },
+      vaultAccount: { account: 0, index: 0 },
+    };
+    setWallet(
+      balancesFor({
+        btc: { status: 'available', value: '100000000' },
+        eth: { status: 'zero', value: '0' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+      {
+        ...extra,
+        watchBalances: balancesFor({
+          eth: { status: 'loading' },
+        }),
+      },
+    );
+    const mounted = await mountScreen();
+    try {
+      await waitForHeroAmount(mounted, '$62,683.00');
+      expect(heroAmount(mounted)).toBe('$62,683.00');
+      expect(mounted.div.textContent).toContain('Updating balances…');
+      expect(window.localStorage.getItem('bawa:hero-total-cache:v1')).toBeNull();
+      // The watched side settles at zero: now the settled total is
+      // cached for the next open.
+      setWallet(
+        balancesFor({
+          btc: { status: 'available', value: '100000000' },
+          eth: { status: 'zero', value: '0' },
+          trx: { status: 'zero', value: '0' },
+          ton: { status: 'zero', value: '0' },
+        }),
+        {
+          ...extra,
+          watchBalances: balancesFor({
+            eth: { status: 'zero', value: '0' },
+          }),
+        },
+      );
+      await mounted.rerender();
+      await waitForHeroAmount(mounted, '$62,683.00');
+      const cached = window.localStorage.getItem('bawa:hero-total-cache:v1');
+      expect(cached).not.toBeNull();
+      expect(cached).toContain('$62,683.00');
+    } finally {
+      window.localStorage.removeItem('bawa:hero-total-cache:v1');
+      await mounted.cleanup();
+    }
+  });
+
+  // Lane E (G4): the switcher menu must not print a loading side's
+  // total — a zero vault beside a still-loading watched wallet used
+  // to read "All wallets $0.00". The combined line reads
+  // "Updating…" while the settled vault keeps its honest $0.00.
+  it('shows Updating… in the switcher menu for a loading side, never $0.00 (Lane E, G4)', async () => {
+    const EF_ADDRESS = '0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe';
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'zero', value: '0' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+      {
+        watchBalances: balancesFor({
+          eth: { status: 'loading' },
+        }),
+        watchTokenBalances: {},
+        addresses: {
+          eth: [{ index: 0, address: EF_ADDRESS }],
+        },
+        xpubs: {
+          eth: {
+            chain: 'eth',
+            xpub: EF_ADDRESS,
+            label: 'Ethereum Foundation',
+            derivedCount: 1,
+          },
+        },
+        vaultAddresses: {
+          eth: ['0x5Cdd0fBa789b1BCcaab1CC6cEdFe8D9742077E26'],
+        },
+        vaultAccount: { account: 0, index: 0 },
+      },
+    );
+    const mounted = await mountScreen();
+    try {
+      await act(async () => {
+        mounted.div.querySelector<HTMLButtonElement>('#hero-wallet')?.click();
+      });
+      const items = [...mounted.div.querySelectorAll('#hero-wallet-menu button')];
+      const allItem = items.find((item) => item.textContent?.includes('All wallets'));
+      expect(allItem?.textContent).toContain('Updating…');
+      expect(allItem?.textContent).not.toContain('$0.00');
+      const vaultItem = items.find((item) => item.textContent?.includes('My wallet'));
+      expect(vaultItem?.textContent).toContain('$0.00');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  // Lane E (G3): switching from a settled $0.00 vault view to a
+  // still-loading watched view must not keep painting the vault's
+  // $0.00 as the watched wallet's figure — the hero shows the
+  // loading skeleton until something of the viewed wallet lands.
+  it('shows the skeleton, not the previous wallet figure, after switching to a loading wallet (Lane E, G3)', async () => {
+    const EF_ADDRESS = '0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe';
+    const extra = {
+      watchTokenBalances: {},
+      addresses: {
+        eth: [{ index: 0, address: EF_ADDRESS }],
+      },
+      xpubs: {
+        eth: {
+          chain: 'eth',
+          xpub: EF_ADDRESS,
+          label: 'Ethereum Foundation',
+          derivedCount: 1,
+        },
+      },
+      vaultAddresses: {
+        eth: ['0x5Cdd0fBa789b1BCcaab1CC6cEdFe8D9742077E26'],
+      },
+      vaultAccount: { account: 0, index: 0 },
+    };
+    const zeroVault = balancesFor({
+      btc: { status: 'zero', value: '0' },
+      eth: { status: 'zero', value: '0' },
+      trx: { status: 'zero', value: '0' },
+      ton: { status: 'zero', value: '0' },
+    });
+    setWallet(zeroVault, {
+      ...extra,
+      watchBalances: balancesFor({
+        eth: { status: 'zero', value: '0' },
+      }),
+    });
+    const mounted = await mountScreen();
+    try {
+      await waitForHeroAmount(mounted, '$0.00');
+      await selectHeroWallet(mounted, 'My wallet');
+      expect(heroAmount(mounted)).toBe('$0.00');
+      // The watched side starts loading again (a poll with no
+      // last-good value), then the owner switches to it.
+      setWallet(zeroVault, {
+        ...extra,
+        watchBalances: balancesFor({
+          eth: { status: 'loading' },
+        }),
+      });
+      await mounted.rerender();
+      await selectHeroWallet(mounted, 'Ethereum Foundation');
+      expect(mounted.div.querySelector('[aria-label="Loading balances"]')).not.toBeNull();
+      expect(mounted.div.querySelector('[data-hero-total]')).toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  // Lane E (G7): across a re-poll the freshness stamps and the
+  // "At a glance" panel hold their last settled state (with the
+  // Updating marker) instead of blanking/unmounting for the poll.
+  it('holds stamps and At a glance across a re-poll (Lane E, G7)', async () => {
+    const settled = balancesFor({
+      btc: { status: 'available', value: '100000000' },
+      eth: { status: 'zero', value: '0' },
+      trx: { status: 'zero', value: '0' },
+      ton: { status: 'zero', value: '0' },
+    });
+    setWallet(settled, { balancesUpdatedAtMs: Date.now() });
+    const mounted = await mountScreen();
+    try {
+      await waitForHeroAmount(mounted, '$62,683.00');
+      expect(mounted.div.textContent).toContain('Prices updated');
+      expect(mounted.div.textContent).toContain('Balances updated');
+      expect(mounted.div.textContent).toContain('At a glance');
+      // A poll resets the ETH balance to loading (no last-good).
+      setWallet(
+        balancesFor({
+          btc: { status: 'available', value: '100000000' },
+          eth: { status: 'loading' },
+          trx: { status: 'zero', value: '0' },
+          ton: { status: 'zero', value: '0' },
+        }),
+        { balancesUpdatedAtMs: Date.now() },
+      );
+      await mounted.rerender();
+      expect(mounted.div.textContent).toContain('Updating balances…');
+      expect(mounted.div.textContent).toContain('Partial');
+      expect(mounted.div.textContent).toContain('Prices updated');
+      expect(mounted.div.textContent).toContain('Balances updated');
+      expect(mounted.div.textContent).toContain('At a glance');
+      expect(mounted.div.textContent).toContain('Chains with funds');
     } finally {
       await mounted.cleanup();
     }
@@ -1078,7 +1407,12 @@ describe('dashboard screen', () => {
     }
   });
 
-  it('names a failed price once above the list on zero balances when the feed is rate-limited (F4, I-19)', async () => {
+  it('shows no price banner on a settled all-zero wallet when the feed is rate-limited (Lane E, G8)', async () => {
+    // Lane E (G8) deliberately reverses the F4 expectation for this
+    // case: every settled visible balance is zero, so no holding's
+    // value is misstated by the missing prices and the banner is
+    // noise on an empty wallet. A funded wallet keeps the banner
+    // (next test); an unknown/failed balance keeps it too.
     window.localStorage.clear();
     // Deep Audit 2 (A UG-3): clear() also wipes the hide-zero pin the suite sets — re-pin it off so these tests keep the old default-off behaviour they were written against.
     window.localStorage.setItem('bawa:hide-zero:v1', 'false');
@@ -1089,6 +1423,19 @@ describe('dashboard screen', () => {
         trx: { status: 'zero', value: '0' },
         ton: { status: 'zero', value: '0' },
       }),
+      {
+        tokenBalances: {
+          'eth:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': { status: 'zero', value: '0' },
+          'eth:0xdac17f958d2ee523a2206206994597c13d831ec7': { status: 'zero', value: '0' },
+          'eth:0x6b175474e89094c44da98b954eedeac495271d0f': { status: 'zero', value: '0' },
+          'eth:0x514910771af9ca656af840dff83e8264ecf986ca': { status: 'zero', value: '0' },
+          'eth:0x1f9840a85d5af5bf1d1762f925bdaddc4201f984': { status: 'zero', value: '0' },
+          'eth:0x2260fac5e5542a773aa44fbcfedf7c193bc2c599': { status: 'zero', value: '0' },
+          'eth:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2': { status: 'zero', value: '0' },
+          'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': { status: 'zero', value: '0' },
+          'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': { status: 'zero', value: '0' },
+        },
+      },
     );
     // No Retry-After header, so the hook's back-off is 1000 ms then
     // 2000 ms and the auto-fetch settles within the 4 s wait below.
@@ -1102,10 +1449,41 @@ describe('dashboard screen', () => {
       await act(async () => {
         await new Promise<void>((resolve) => setTimeout(resolve, 4_000));
       });
-      expect(mounted.div.textContent).toContain("Prices couldn't be loaded");
+      expect(mounted.div.textContent).not.toContain("Prices couldn't be loaded");
       expect(mounted.div.textContent).not.toContain('Price error');
       expect(mounted.div.textContent).toContain('$0.00');
       expect(mounted.div.textContent).not.toContain('$62,683.00');
+    } finally {
+      vi.unstubAllGlobals();
+      await mounted.cleanup();
+    }
+  });
+
+  it('names a failed price once above the list on a funded wallet when the feed is rate-limited (Lane E, G8)', async () => {
+    // The G8 suppression is only for a settled all-zero wallet: a
+    // funded holding whose price failed keeps the banner + Retry.
+    window.localStorage.clear();
+    window.localStorage.setItem('bawa:hide-zero:v1', 'false');
+    setWallet(
+      balancesFor({
+        btc: { status: 'available', value: '100000000' },
+        eth: { status: 'zero', value: '0' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+    );
+    stubPriceFetch({
+      ok: false,
+      status: 429,
+      headers: { get: () => null },
+    });
+    const mounted = await mountScreen();
+    try {
+      await act(async () => {
+        await new Promise<void>((resolve) => setTimeout(resolve, 4_000));
+      });
+      expect(mounted.div.textContent).toContain("Prices couldn't be loaded");
+      expect(mounted.div.textContent).not.toContain('Price error');
     } finally {
       vi.unstubAllGlobals();
       await mounted.cleanup();

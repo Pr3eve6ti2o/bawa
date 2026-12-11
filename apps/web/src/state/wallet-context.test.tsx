@@ -374,6 +374,84 @@ describe('wallet context — balance source (Lane F, FIX-ALL)', () => {
   });
 });
 
+describe('wallet context — balances stamp honesty (Lane E, G9)', () => {
+  it('advances the Balances updated stamp only when a balance lands fresh', async () => {
+    // Lane E (G9): a balance pass where every fetch fails must keep
+    // the last real "Balances updated" time instead of stamping the
+    // failed settle as an update.
+    let mode: 'ok' | 'fail' = 'ok';
+    const adapter = (chain: string) => ({
+      chain,
+      networkId: `test:${chain}`,
+      getBalance: async () =>
+        mode === 'ok'
+          ? {
+              status: 'ok' as const,
+              data: {
+                chain,
+                address: 'test-address',
+                networkId: `test:${chain}`,
+                valueBaseUnits: '0',
+                decimals: 18,
+                source: '1rpc.io',
+                fetchedAt: 0,
+              },
+              source: '1rpc.io',
+              fetchedAt: 0,
+            }
+          : { status: 'unavailable' as const, reason: 'unsupported' },
+      getHistory: async () => ({
+        status: 'ok' as const,
+        data: [],
+        source: '1rpc.io',
+        fetchedAt: 0,
+      }),
+      estimateFee: async () => ({ status: 'unavailable' as const, reason: 'test' }),
+      getTxInputs: async () => ({ status: 'unavailable' as const, reason: 'test' }),
+      broadcast: async () => {
+        throw new Error('disabled');
+      },
+    });
+    vi.mocked(getAdapter).mockImplementation(
+      ((chain: string) => adapter(chain)) as unknown as typeof getAdapter,
+    );
+    await createVault(VECTOR_MNEMONIC, TEST_PASSWORD, TEST_PROFILES, 'TREZOR');
+    const mounted = await mountProvider();
+    try {
+      await act(async () => {
+        await exposed!.refreshVaultAccounts();
+      });
+      await act(async () => {
+        for (let i = 0; i < 100; i += 1) {
+          if (exposed?.balances.eth.status === 'zero') break;
+          await new Promise((resolve) => {
+            setTimeout(resolve, 100);
+          });
+        }
+      });
+      expect(exposed?.balances.eth.status).toBe('zero');
+      const stampAfterGood = exposed?.balancesUpdatedAtMs;
+      expect(typeof stampAfterGood).toBe('number');
+
+      // A minute later every balance fetch fails: the stamp must
+      // not advance to the failed settle.
+      mode = 'fail';
+      const later = (stampAfterGood as number) + 60_000;
+      vi.spyOn(Date, 'now').mockReturnValue(later);
+      try {
+        await act(async () => {
+          await exposed!.refreshBalances({ force: true });
+        });
+      } finally {
+        vi.restoreAllMocks();
+      }
+      expect(exposed?.balancesUpdatedAtMs).toBe(stampAfterGood);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+});
+
 describe('wallet context — refresh concurrency cap (marketing fix, Lane 1)', () => {
   // The 44-row dashboard used to fire every balance/history/token read
   // at once (~50 requests in the first second); the free tiers 429 and

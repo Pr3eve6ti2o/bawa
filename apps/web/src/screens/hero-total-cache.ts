@@ -150,7 +150,6 @@ export function saveCachedHeroTotal(entry: CachedHeroTotal): void {
 export interface HeldHeroSeed {
   text: string;
   noPriceFeed: boolean;
-  retry: boolean;
   partialNote: boolean;
   quietNote: boolean;
   freshZeroNote: boolean;
@@ -166,7 +165,6 @@ export function heldHeroFromCachedTotal(cached: CachedHeroTotal): HeldHeroSeed {
   return {
     text: cached.text,
     noPriceFeed: false,
-    retry: false,
     partialNote: cached.partial,
     quietNote: false,
     freshZeroNote: false,

@@ -1970,6 +1970,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     // stored state alone cannot tell a failed pass from a clean one.
     // A failed pass is never fresh (the next mount tick re-runs it).
     let hadFailure = false;
+    // Lane E (G9): whether at least one balance actually landed
+    // fresh this pass (an adapter 'ok', vault or watch side), and
+    // the newest fresh-cache row a skip resolved from. The
+    // "Balances updated HH:MM" stamp advances only on a fresh
+    // landing — a pass where every fetch failed keeps the last
+    // real update time instead of claiming an update. A pass that
+    // only skipped fresh cache rows stamps their fetch time, never
+    // now, so the stamp never overclaims their age.
+    let landedFresh = false;
+    let skippedFreshAtMs: number | null = null;
     // Watch-only display programme (2026-11-28): the second fetch per
     // chain — a watched address's own balance, read alongside the
     // vault's through the same limiter + bounded retry. Only when a
@@ -2013,11 +2023,27 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       ) {
         return;
       }
+      // Lane E (G9): a streaming flush advances the stamp only
+      // when it carries a balance that landed fresh — a flush of
+      // failures (error/unavailable, or last-good marked stale)
+      // keeps the previous stamp. A partial-discovery aggregate
+      // did land its primary balance, so it counts.
+      const flushLandedFresh = [
+        ...Object.values(freshResults),
+        ...Object.values(freshWatchResults),
+      ].some(
+        (value) =>
+          value !== undefined &&
+          (value.status === 'available' || value.status === 'zero') &&
+          (value.stale !== true || value.reason === 'partial-discovery'),
+      );
       update(previous => ({
         ...previous,
         balances: { ...previous.balances, ...freshResults },
         watchBalances: { ...previous.watchBalances, ...freshWatchResults },
-        balancesUpdatedAtMs: Date.now(),
+        balancesUpdatedAtMs: flushLandedFresh
+          ? Date.now()
+          : previous.balancesUpdatedAtMs,
       }));
     };
     const scheduleStreamFlush = (): void => {
@@ -2061,6 +2087,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       }
       const hasLastGood = previous.status === 'available' || previous.status === 'zero';
       if (result.status === 'ok') {
+        landedFresh = true;
         const fetchedAtMs = Date.now();
         // Lane F (FIX-ALL): keep the answering host on the state, so
         // the Networks screen can show which RPC served this balance
@@ -2334,6 +2361,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         && cachedEntry.fetchedAtMs > balanceFailedPassAt.current
         && ownerAddressesFor(chain).length === 1;
       if (skipVault && cachedEntry !== undefined) {
+        skippedFreshAtMs = Math.max(skippedFreshAtMs ?? 0, cachedEntry.fetchedAtMs);
         // Resolve from the cache. The row is fresh by the skip's own
         // window (at most BALANCE_FRESH_SKIP_MS old), so it lands as
         // a fresh value, not a stale one — a skipped row must not
@@ -2483,14 +2511,22 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     collectFresh(results, merged, freshResults);
     collectFresh(watchResults, mergedWatch, freshWatchResults);
     // The run settled: record when, so screens can show "Balances
-    // updated HH:MM" — the freshness signal for the hero total. The
-    // timestamp lands even when every chain resolved immediately
-    // (no fetch), because a refresh did run.
+    // updated HH:MM" — the freshness signal for the hero total.
+    // Lane E (G9): the stamp advances only when a balance landed
+    // fresh this pass; a fully failed pass keeps the previous
+    // stamp, and a skip-only pass stamps the cached rows' fetch
+    // time (never now) when that is newer than the held stamp.
     update(previous => ({
       ...previous,
       balances: { ...previous.balances, ...freshResults },
       watchBalances: { ...previous.watchBalances, ...freshWatchResults },
-      balancesUpdatedAtMs: Date.now(),
+      balancesUpdatedAtMs: landedFresh
+        ? Date.now()
+        : skippedFreshAtMs !== null &&
+            (previous.balancesUpdatedAtMs === null ||
+              skippedFreshAtMs > previous.balancesUpdatedAtMs)
+          ? skippedFreshAtMs
+          : previous.balancesUpdatedAtMs,
     }));
     // Phase 7 (7B-3): stamp the completed pass before the rejection
     // re-throw below — the results have landed either way. A pass
@@ -3042,6 +3078,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     // the stored state, for the same last-good reason as the native
     // pass. A failed pass is never fresh.
     let hadFailure = false;
+    // Lane E (G9): the token half of the native stamp rule — the
+    // shared "Balances updated" stamp advances from this pass only
+    // when a token balance landed fresh, or stamps a skipped fresh
+    // cache row's fetch time when that is newer.
+    let landedFresh = false;
+    let skippedFreshAtMs: number | null = null;
     // Watch-only display programme (2026-11-28): the watched
     // address's token balances, same rule as the natives — only when a
     // vault address exists AND a watched address exists that differs.
@@ -3071,15 +3113,28 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         any = true;
       }
       if (!any) return;
+      // Lane E (G9): a late landing that is a fresh balance
+      // advances the stamp; a late failure keeps it.
+      const lateLandedFresh = Object.values(partial).some(
+        (value) =>
+          (value.status === 'available' || value.status === 'zero') &&
+          (value.stale !== true || value.reason === 'partial-discovery'),
+      );
       if (into === results) {
         update((previous) => ({
           ...previous,
           tokenBalances: { ...previous.tokenBalances, ...partial },
+          balancesUpdatedAtMs: lateLandedFresh
+            ? Date.now()
+            : previous.balancesUpdatedAtMs,
         }));
       } else {
         update((previous) => ({
           ...previous,
           watchTokenBalances: { ...previous.watchTokenBalances, ...partial },
+          balancesUpdatedAtMs: lateLandedFresh
+            ? Date.now()
+            : previous.balancesUpdatedAtMs,
         }));
       }
     };
@@ -3170,6 +3225,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           noteBalanceRateLimit();
         }
         if (result.status === 'ok') {
+          landedFresh = true;
           into[key] = balanceStateFromValue(result.data.valueBaseUnits, Date.now());
         } else if (hasLastGood && previous !== undefined) {
           into[key] = { ...previous, refreshing: false, stale: true, reason: result.reason };
@@ -3254,6 +3310,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           previous !== undefined &&
           (previous.status === 'available' || previous.status === 'zero');
         if (result.status === 'ok') {
+          landedFresh = true;
           into[entry.key] = balanceStateFromValue(result.data.valueBaseUnits, Date.now());
         } else if (hasLastGood && previous !== undefined) {
           into[entry.key] = { ...previous, refreshing: false, stale: true, reason: result.reason };
@@ -3465,6 +3522,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         && cachedToken.fetchedAtMs > tokenFailedPassAt.current
         && ownerAddressesFor(token.chain).length === 1;
       if (skipVault && cachedToken !== undefined) {
+        skippedFreshAtMs = Math.max(skippedFreshAtMs ?? 0, cachedToken.fetchedAtMs);
         // Same rule as the native skip: replace a missing or older
         // in-state row with the cached row, keep a same-or-fresher
         // row exactly as it is, and drop the "refreshing" marker
@@ -3615,12 +3673,21 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
     // The run settled: record when, so screens can show "Balances
     // updated HH:MM" — the freshness signal for the hero total.
+    // Lane E (G9): same stamp rule as the native pass — advance
+    // only on a fresh token landing, stamp a skipped fresh row's
+    // fetch time when newer, otherwise keep the previous stamp.
     update(previous => ({
       ...previous,
       tokenBalances: { ...previous.tokenBalances, ...freshResults },
       watchTokenBalances: { ...previous.watchTokenBalances, ...freshWatchResults },
       tokenBalancesSettled: true,
-      balancesUpdatedAtMs: Date.now(),
+      balancesUpdatedAtMs: landedFresh
+        ? Date.now()
+        : skippedFreshAtMs !== null &&
+            (previous.balancesUpdatedAtMs === null ||
+              skippedFreshAtMs > previous.balancesUpdatedAtMs)
+          ? skippedFreshAtMs
+          : previous.balancesUpdatedAtMs,
     }));
     // Phase 7 (7B-3): stamp the completed token pass before the
     // rejection re-throw below — same rule as the native pass: a

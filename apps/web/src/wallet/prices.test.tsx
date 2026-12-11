@@ -1426,6 +1426,167 @@ describe('usePrices', () => {
     }
   });
 
+  it('does not stamp an update or arm the mount guard when a fetch delivers no fresh quote (Lane D)', async () => {
+    // Lane D (price-loading fix, 2026-12-11): a settle with zero fresh
+    // entries — CoinGecko 429s and every fallback leg answers empty —
+    // must not claim "Prices updated HH:MM" and must not suppress the
+    // next mount's retry for 60 s. The stamp and the guard advance
+    // only on a fetch that delivered a fresh quote.
+    localStorage.removeItem(PRICE_CACHE_KEY);
+    const stub = vi.fn(async (url: unknown): Promise<StubPriceResponse> => {
+      if (typeof url === 'string' && url.includes('api.coingecko.com')) {
+        return {
+          ok: false,
+          status: 429,
+          headers: {
+            get: (name: string) =>
+              name.toLowerCase() === 'retry-after' ? '1' : null,
+          },
+        };
+      }
+      return fallbackEmptyResponse();
+    });
+    vi.stubGlobal('fetch', stub);
+    const { cleanup } = await mount();
+    try {
+      await act(async () => {
+        latest?.refresh();
+        // The hook retries a rate-limited fetch twice (1 s + 2 s
+        // back-off) before settling on the errors; wait it out.
+        await new Promise((resolve) => setTimeout(resolve, 4000));
+      });
+      expect(latest!.state.status).toBe('ready');
+      const entries = Object.values(latest!.state.entries);
+      expect(entries).toHaveLength(95);
+      for (const entry of entries) expect(entry.status).not.toBe('fresh');
+      // Three CoinGecko attempts, and still no update stamp: the
+      // fetch delivered nothing fresh.
+      expect(coinGeckoCalls(stub)).toHaveLength(3);
+      expect(latest!.state.lastFetchedAtMs).toBeNull();
+    } finally {
+      await cleanup();
+    }
+    // A remount right after the failed fetch starts idle and may
+    // retry — the guard was not armed by a fetch that delivered
+    // nothing fresh.
+    const secondStub = vi.fn();
+    vi.stubGlobal('fetch', secondStub);
+    const second = await mount();
+    try {
+      expect(latest!.state.status).toBe('idle');
+      expect(latest!.state.lastFetchedAtMs).toBeNull();
+      expect(secondStub).not.toHaveBeenCalled();
+    } finally {
+      await second.cleanup();
+    }
+  });
+
+  it('keeps the last update stamp when a fetch throws or fetch is unavailable (Lane E, G5)', async () => {
+    // Lane E (G5): after one good fetch, a thrown fetch (and the
+    // no-fetch branch) must keep the last real "Prices updated"
+    // stamp and the last-good entries, not blank the stamp.
+    localStorage.removeItem(PRICE_CACHE_KEY);
+    const good = vi.fn(async (url: unknown): Promise<StubPriceResponse> => {
+      if (typeof url === 'string' && url.includes('api.coingecko.com')) {
+        return { ok: true, status: 200, json: async () => freshPayload(), headers: { get: () => null } };
+      }
+      return fallbackEmptyResponse();
+    });
+    vi.stubGlobal('fetch', good);
+    const { cleanup } = await mountWithSleep(async () => {});
+    try {
+      await act(async () => {
+        latest?.refresh();
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(latest!.state.status).toBe('ready');
+      expect(latest!.state.lastFetchedAtMs).toBe(NOW_MS);
+
+      // Five seconds later the network dies: the stamp stays at the
+      // last real update, and last-good quotes are kept.
+      vi.spyOn(Date, 'now').mockReturnValue(NOW_MS + 5_000);
+      const down = vi.fn(async () => { throw new Error('down'); });
+      vi.stubGlobal('fetch', down);
+      await act(async () => {
+        latest?.refresh();
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(latest!.state.status).toBe('ready');
+      expect(latest!.state.lastFetchedAtMs).toBe(NOW_MS);
+      expect(
+        Object.values(latest!.state.entries).some((entry) => entry.status === 'fresh'),
+      ).toBe(true);
+
+      // The no-fetch branch keeps the stamp too.
+      vi.stubGlobal('fetch', undefined);
+      delete (globalThis as Record<string, unknown>).fetch;
+      await act(async () => { latest?.refresh(); });
+      expect(latest!.state.status).toBe('ready');
+      expect(latest!.state.lastFetchedAtMs).toBe(NOW_MS);
+    } finally {
+      await cleanup();
+      localStorage.removeItem(PRICE_CACHE_KEY);
+    }
+  });
+
+  it('stamps a minority-fresh settle but does not arm the mount guard (Lane E, partial-fresh)', async () => {
+    // Partial-fresh decision: the stamp advances on at least one
+    // fresh quote (one real quote is a real update), but the
+    // mount-fetch guard arms only on a majority-fresh settle, so a
+    // mostly-failed feed retries on remount instead of sitting on
+    // stale entries for 60 s.
+    localStorage.removeItem(PRICE_CACHE_KEY);
+    const stub = vi.fn(async (url: unknown): Promise<StubPriceResponse> => {
+      if (typeof url === 'string' && url.includes('api.coingecko.com')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            bitcoin: { usd: 62683, last_updated_at: secondsBefore(30_000) },
+          }),
+          headers: { get: () => null },
+        };
+      }
+      return fallbackEmptyResponse();
+    });
+    vi.stubGlobal('fetch', stub);
+    const first = await mount();
+    try {
+      await act(async () => {
+        latest?.refresh();
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(latest!.state.status).toBe('ready');
+      const fresh = Object.values(latest!.state.entries).filter(
+        (entry) => entry.status === 'fresh',
+      );
+      expect(fresh.length).toBeGreaterThan(0);
+      expect(fresh.length * 2).toBeLessThanOrEqual(95);
+      expect(latest!.state.lastFetchedAtMs).toBe(NOW_MS);
+    } finally {
+      await first.cleanup();
+    }
+    // A remount right after starts idle and may retry — the guard
+    // was not armed by a minority-fresh settle.
+    const secondStub = vi.fn();
+    vi.stubGlobal('fetch', secondStub);
+    const second = await mount();
+    try {
+      expect(latest!.state.status).toBe('idle');
+      expect(secondStub).not.toHaveBeenCalled();
+    } finally {
+      await second.cleanup();
+      localStorage.removeItem(PRICE_CACHE_KEY);
+    }
+  });
+
   it('ignores duplicate refresh calls while loading', async () => {
     const stub = vi.fn(() => new Promise(() => {}));
     vi.stubGlobal('fetch', stub);

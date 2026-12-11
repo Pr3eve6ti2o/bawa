@@ -2968,8 +2968,15 @@ export function AssetRows({
         model.price.kind === 'state' &&
         model.price.text === '—'),
   ).length;
+  // Lane E (G8): on a settled all-zero wallet the price banner is
+  // noise — every visible balance is zero, so no holding's value is
+  // misstated by a missing price, and the hero already says
+  // "Nothing here yet". Suppress it only then: any funded row, or
+  // any unknown/failed row that could hold funds (allZeroBalances
+  // requires every visible row ready-zero), keeps the banner. The
+  // balance-failure retry line is separate and stays.
   const priceErrorNotice =
-    priceErrorCount > 0 ? (
+    priceErrorCount > 0 && !allZeroBalances ? (
       <div className="flex items-center justify-between gap-3 px-4 py-3 max-desktop:py-2">
         <p className="text-sm text-muted-foreground">
           {`Prices couldn't be loaded for ${priceErrorCount} asset${priceErrorCount === 1 ? '' : 's'}.`}

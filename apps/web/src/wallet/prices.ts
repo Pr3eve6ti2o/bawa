@@ -1586,9 +1586,12 @@ export function usePriceRefresh<E extends Record<string, PriceEntry>>(args: {
     };
 
     if (typeof globalThis.fetch !== 'function') {
+      // Lane E (G5): keep the last real update stamp — a fetch that
+      // never ran must not blank "Prices updated HH:MM".
       setState((previous) => ({
         ...networkError,
         entries: mergePreservingFreshEntries(network, previous.entries),
+        lastFetchedAtMs: previous.lastFetchedAtMs,
       }));
       return;
     }
@@ -1613,16 +1616,44 @@ export function usePriceRefresh<E extends Record<string, PriceEntry>>(args: {
             continue;
           }
 
+          // Lane D (price-loading fix, 2026-12-11): the "Prices
+          // updated HH:MM" stamp advances only when this fetch
+          // actually delivered at least one fresh quote. A settle
+          // with zero fresh entries — a 429 after retries, every
+          // fallback leg down — keeps the previous stamp (the last
+          // time prices really updated), instead of claiming an
+          // update that never happened. The displayed entries are
+          // unchanged: the merge above still keeps the last-good
+          // quotes.
+          // Lane E (partial-fresh decision, 2026-12-11): the stamp
+          // keeps the at-least-one-fresh rule — one real quote is a
+          // real update — but the mount-fetch freshness guard arms
+          // only when a MAJORITY of entries are fresh. One fresh
+          // quote out of 95 must not suppress a remount retry for
+          // the other 94 error/stale entries for 60 s; the 60 s
+          // interval still retries either way.
+          const freshCount = values.filter(
+            (entry) => entry.status === 'fresh',
+          ).length;
+          const deliveredFresh = freshCount > 0;
+          const majorityFresh = freshCount * 2 > values.length;
           setState((previous) => ({
             status: 'ready',
             entries: mergePreservingFreshEntries(entries, previous.entries),
-            lastFetchedAtMs: Date.now(),
+            lastFetchedAtMs: deliveredFresh
+              ? Date.now()
+              : previous.lastFetchedAtMs,
           }));
-          // Mount-fetch freshness guard (see above): this fetch settled,
-          // so a mount of the same feed inside the window skips its own.
-          notePriceFetchCompleted(impl.refreshKey ?? 'native', Date.now());
+          // Mount-fetch freshness guard (see above): this fetch
+          // settled with a majority of fresh quotes, so a mount of
+          // the same feed inside the window skips its own. A
+          // minority-fresh settle leaves the next mount free to
+          // retry the mostly-failed feed.
+          if (majorityFresh) {
+            notePriceFetchCompleted(impl.refreshKey ?? 'native', Date.now());
+          }
 
-          if (values.some((entry) => entry.status === 'fresh')) {
+          if (deliveredFresh) {
             try {
               impl.saveCache(entries);
             } catch {
@@ -1633,9 +1664,13 @@ export function usePriceRefresh<E extends Record<string, PriceEntry>>(args: {
         }
       } catch {
         if (mounted.current) {
+          // Lane E (G5): a thrown fetch keeps the last real update
+          // stamp and the last-good entries — it must not blank
+          // "Prices updated HH:MM" after one good fetch.
           setState((previous) => ({
             ...networkError,
             entries: mergePreservingFreshEntries(network, previous.entries),
+            lastFetchedAtMs: previous.lastFetchedAtMs,
           }));
         }
       } finally {
