@@ -70,25 +70,32 @@ function parseJson(data: unknown): unknown {
 /** Binance combined-stream miniTicker frame -> tick (pure). */
 export function parseBinanceMiniTicker(
   frame: unknown,
-  requestsBySymbol: Map<string, PriceFeedRequest>,
+  requestsBySymbol: Map<string, PriceFeedRequest[]>,
   receivedTsMs: number,
-): PriceTick | null {
-  if (!isRecord(frame)) return null;
+): PriceTick[] {
+  if (!isRecord(frame)) return [];
   const data = isRecord(frame.data) ? frame.data : frame;
-  if (data.e !== '24hrMiniTicker') return null;
+  if (data.e !== '24hrMiniTicker') return [];
   const symbol = typeof data.s === 'string' ? data.s : '';
-  const request = requestsBySymbol.get(symbol);
-  if (!request) return null;
-  return makeTick({
-    chain: request.chain,
-    tokenId: request.tokenId,
-    symbol: request.symbol,
-    priceUsd: data.c,
-    quoteAsset: 'USDT',
-    source: 'binance',
-    exchangeTsMs: typeof data.E === 'number' ? data.E : Number.NaN,
-    receivedTsMs,
-  });
+  const requests = requestsBySymbol.get(symbol);
+  if (!requests) return [];
+  // One venue symbol can price several chains (ETHUSDT prices every
+  // ETH-settling chain): fan out one tick per request identity.
+  const ticks: PriceTick[] = [];
+  for (const request of requests) {
+    const tick = makeTick({
+      chain: request.chain,
+      tokenId: request.tokenId,
+      symbol: request.symbol,
+      priceUsd: data.c,
+      quoteAsset: 'USDT',
+      source: 'binance',
+      exchangeTsMs: typeof data.E === 'number' ? data.E : Number.NaN,
+      receivedTsMs,
+    });
+    if (tick) ticks.push(tick);
+  }
+  return ticks;
 }
 
 export type BybitTickerState = Map<string, Record<string, unknown>>;
@@ -101,55 +108,62 @@ export type BybitTickerState = Map<string, Record<string, unknown>>;
  */
 export function parseBybitTicker(
   frame: unknown,
-  requestsBySymbol: Map<string, PriceFeedRequest>,
+  requestsBySymbol: Map<string, PriceFeedRequest[]>,
   state: BybitTickerState,
   receivedTsMs: number,
-): PriceTick | null {
-  if (!isRecord(frame) || typeof frame.topic !== 'string') return null;
-  if (!frame.topic.startsWith('tickers.')) return null;
+): PriceTick[] {
+  if (!isRecord(frame) || typeof frame.topic !== 'string') return [];
+  if (!frame.topic.startsWith('tickers.')) return [];
   const symbol = frame.topic.slice('tickers.'.length);
-  const request = requestsBySymbol.get(symbol);
-  if (!request || !isRecord(frame.data)) return null;
+  const requests = requestsBySymbol.get(symbol);
+  if (!requests || !isRecord(frame.data)) return [];
   const merged =
     frame.type === 'snapshot'
       ? { ...frame.data }
       : { ...(state.get(symbol) ?? {}), ...frame.data };
   state.set(symbol, merged);
-  return makeTick({
-    chain: request.chain,
-    tokenId: request.tokenId,
-    symbol: request.symbol,
-    priceUsd: merged.lastPrice,
-    quoteAsset: 'USDT',
-    source: 'bybit',
-    exchangeTsMs: typeof frame.ts === 'number' ? frame.ts : Number.NaN,
-    receivedTsMs,
-  });
+  const ticks: PriceTick[] = [];
+  for (const request of requests) {
+    const tick = makeTick({
+      chain: request.chain,
+      tokenId: request.tokenId,
+      symbol: request.symbol,
+      priceUsd: merged.lastPrice,
+      quoteAsset: 'USDT',
+      source: 'bybit',
+      exchangeTsMs: typeof frame.ts === 'number' ? frame.ts : Number.NaN,
+      receivedTsMs,
+    });
+    if (tick) ticks.push(tick);
+  }
+  return ticks;
 }
 
 /** OKX tickers frame -> ticks (pure; data is an array). */
 export function parseOkxTickers(
   frame: unknown,
-  requestsBySymbol: Map<string, PriceFeedRequest>,
+  requestsBySymbol: Map<string, PriceFeedRequest[]>,
   receivedTsMs: number,
 ): PriceTick[] {
   if (!isRecord(frame) || !Array.isArray(frame.data)) return [];
   const ticks: PriceTick[] = [];
   for (const row of frame.data) {
     if (!isRecord(row) || typeof row.instId !== 'string') continue;
-    const request = requestsBySymbol.get(row.instId);
-    if (!request) continue;
-    const tick = makeTick({
-      chain: request.chain,
-      tokenId: request.tokenId,
-      symbol: request.symbol,
-      priceUsd: row.last,
-      quoteAsset: 'USDT',
-      source: 'okx',
-      exchangeTsMs: typeof row.ts === 'string' ? Number(row.ts) : Number.NaN,
-      receivedTsMs,
-    });
-    if (tick) ticks.push(tick);
+    const requests = requestsBySymbol.get(row.instId);
+    if (!requests) continue;
+    for (const request of requests) {
+      const tick = makeTick({
+        chain: request.chain,
+        tokenId: request.tokenId,
+        symbol: request.symbol,
+        priceUsd: row.last,
+        quoteAsset: 'USDT',
+        source: 'okx',
+        exchangeTsMs: typeof row.ts === 'string' ? Number(row.ts) : Number.NaN,
+        receivedTsMs,
+      });
+      if (tick) ticks.push(tick);
+    }
   }
   return ticks;
 }
@@ -176,10 +190,13 @@ export function connectCexVenue(input: {
 }): CexConnection {
   const factory = input.socketFactory ?? defaultSocketFactory;
   const now = input.now ?? Date.now;
-  const bySymbol = new Map<string, PriceFeedRequest>();
+  const bySymbol = new Map<string, PriceFeedRequest[]>();
   for (const request of input.requests) {
     if (request.cexSymbol) {
-      bySymbol.set(venueSymbol(input.venue, request.cexSymbol), request);
+      const symbol = venueSymbol(input.venue, request.cexSymbol);
+      const existing = bySymbol.get(symbol);
+      if (existing) existing.push(request);
+      else bySymbol.set(symbol, [request]);
     }
   }
   const symbols = [...bySymbol.keys()];
@@ -218,11 +235,13 @@ export function connectCexVenue(input: {
     const receivedTsMs = now();
     try {
       if (input.venue === 'binance') {
-        const tick = parseBinanceMiniTicker(frame, bySymbol, receivedTsMs);
-        if (tick) input.onTick(tick);
+        for (const tick of parseBinanceMiniTicker(frame, bySymbol, receivedTsMs)) {
+          input.onTick(tick);
+        }
       } else if (input.venue === 'bybit') {
-        const tick = parseBybitTicker(frame, bySymbol, bybitState, receivedTsMs);
-        if (tick) input.onTick(tick);
+        for (const tick of parseBybitTicker(frame, bySymbol, bybitState, receivedTsMs)) {
+          input.onTick(tick);
+        }
       } else {
         for (const tick of parseOkxTickers(frame, bySymbol, receivedTsMs)) {
           input.onTick(tick);

@@ -159,18 +159,28 @@ describe('tick validation: never a false $0.00', () => {
 
 describe('CEX parsers', () => {
   it('parses Binance miniTicker and ignores other streams', () => {
-    const bySymbol = new Map([['BTCUSDT', BTC]]);
+    const bySymbol = new Map([['BTCUSDT', [BTC]]]);
     const frame = JSON.parse(binanceFrame('BTCUSDT', '46912.88', 5_000)) as unknown;
-    const tick = parseBinanceMiniTicker(frame, bySymbol, 5_135);
+    const [tick] = parseBinanceMiniTicker(frame, bySymbol, 5_135);
     expect(tick?.priceUsd).toBe('46912.88');
     expect(tick?.source).toBe('binance');
     expect(tick?.quoteAsset).toBe('USDT');
-    expect(parseBinanceMiniTicker({ data: { e: 'aggTrade' } }, bySymbol, 1)).toBeNull();
-    expect(parseBinanceMiniTicker('junk', bySymbol, 1)).toBeNull();
+    expect(parseBinanceMiniTicker({ data: { e: 'aggTrade' } }, bySymbol, 1)).toEqual([]);
+    expect(parseBinanceMiniTicker('junk', bySymbol, 1)).toEqual([]);
+  });
+
+  it('fans one venue symbol out to every chain it prices', () => {
+    const arb = { chain: 'arb', tokenId: 'arb-eth', symbol: 'ETH', cexSymbol: 'ETHUSDT' };
+    const base = { chain: 'base', tokenId: 'base-eth', symbol: 'ETH', cexSymbol: 'ETHUSDT' };
+    const bySymbol = new Map([['ETHUSDT', [arb, base]]]);
+    const frame = JSON.parse(binanceFrame('ETHUSDT', '1445.37', 5_000)) as unknown;
+    const ticks = parseBinanceMiniTicker(frame, bySymbol, 5_135);
+    expect(ticks.map((t) => t.chain)).toEqual(['arb', 'base']);
+    expect(ticks.every((t) => t.priceUsd === '1445.37')).toBe(true);
   });
 
   it('merges Bybit snapshot then delta', () => {
-    const bySymbol = new Map([['BTCUSDT', BTC]]);
+    const bySymbol = new Map([['BTCUSDT', [BTC]]]);
     const state = new Map();
     const snapshot = {
       topic: 'tickers.BTCUSDT',
@@ -178,7 +188,7 @@ describe('CEX parsers', () => {
       ts: 1_000,
       data: { symbol: 'BTCUSDT', lastPrice: '46948.9', bid1Price: '46948.8' },
     };
-    expect(parseBybitTicker(snapshot, bySymbol, state, 1_125)?.priceUsd).toBe('46948.9');
+    expect(parseBybitTicker(snapshot, bySymbol, state, 1_125)[0]?.priceUsd).toBe('46948.9');
     const delta = {
       topic: 'tickers.BTCUSDT',
       type: 'delta',
@@ -186,20 +196,20 @@ describe('CEX parsers', () => {
       data: { symbol: 'BTCUSDT', bid1Price: '46950.0' },
     };
     // Delta without lastPrice reuses the snapshot value.
-    expect(parseBybitTicker(delta, bySymbol, state, 2_125)?.priceUsd).toBe('46948.9');
+    expect(parseBybitTicker(delta, bySymbol, state, 2_125)[0]?.priceUsd).toBe('46948.9');
     const delta2 = {
       topic: 'tickers.BTCUSDT',
       type: 'delta',
       ts: 3_000,
       data: { symbol: 'BTCUSDT', lastPrice: '46951.0' },
     };
-    expect(parseBybitTicker(delta2, bySymbol, state, 3_125)?.priceUsd).toBe('46951.0');
+    expect(parseBybitTicker(delta2, bySymbol, state, 3_125)[0]?.priceUsd).toBe('46951.0');
   });
 
   it('parses OKX tickers and maps venue symbols', () => {
     expect(venueSymbol('okx', 'SOLUSDT')).toBe('SOL-USDT');
     expect(venueSymbol('binance', 'SOLUSDT')).toBe('SOLUSDT');
-    const bySymbol = new Map([['SOL-USDT', SOL]]);
+    const bySymbol = new Map([['SOL-USDT', [SOL]]]);
     const ticks = parseOkxTickers(
       {
         arg: { channel: 'tickers', instId: 'SOL-USDT' },
@@ -562,6 +572,7 @@ describe('hard rules by construction', () => {
       'price-feed-cex.ts',
       'price-feed-pools.ts',
       'price-feed-merge.ts',
+      'price-feed-wiring.ts',
     ]) {
       const source = readFileSync(new URL('./' + file, import.meta.url), 'utf8');
       const imports = [...source.matchAll(/^import[^;]+;/gm)].map((m) => m[0]);

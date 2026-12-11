@@ -82,6 +82,7 @@ import { fiatMinorUnitsForUsdPrice, formatFiatUSD, sumFiatUSD } from './money';
 import type { BalanceState } from './balance-state';
 
 import { PRICE_ASSET_IDS, fetchJsonWithTimeout } from './price-helpers';
+import { useStreamedNativePrices } from './price-feed-wiring';
 // Re-exported for existing importers (chains-expanded-wiring.test.ts
 // reads PRICE_ASSET_IDS from here). The definitions live in
 // price-helpers.ts so the prices <-> price-fallbacks <-> dex-prices
@@ -1740,7 +1741,7 @@ export function usePrices(
   // the per-unit price instead of a fiat value (see dashboard.tsx and
   // asset-rows.tsx). Test tokens are valueless, so no dollar value is
   // ever computed from a devnet balance.
-  return usePriceRefresh<PriceMap>({
+  const rest = usePriceRefresh<PriceMap>({
     initialEntries: () => {
       try {
         return loadCachedPrices(Date.now()) ?? idlePriceEntries();
@@ -1770,4 +1771,10 @@ export function usePrices(
     },
     sleep: options?.sleep,
   });
+  // Batch 5a: streamed ticks overlay the REST state when
+  // VITE_PRICE_FEED_STREAM enables them; flag off (default) returns
+  // the REST state by reference and opens no socket. Every screen
+  // reading usePrices gets the stream through this one seam.
+  const state = useStreamedNativePrices(rest.state, PRICE_IDS);
+  return { state, refresh: rest.refresh };
 }
