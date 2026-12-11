@@ -31,7 +31,7 @@ about support on another chain, even if the two chains look similar.
 | Path | Contents |
 | --- | --- |
 | `registry/profiles.json` | 12 wallet profiles, each with a v2 `operations` map (10 wallet-build operations) |
-| `registry/capabilities.json` | Version 4: 87-chain `chainSupport` roll-up (v4, 2026-11-26, commit `2a0fa75`), each entry recording 10 operations; `coins` table holds 57 entries |
+| `registry/capabilities.json` | Version 4: 95-chain `chainSupport` roll-up (v4 introduced 2026-11-26 at 87 chains, commit `2a0fa75`; 8 chains added 2026-12-09), each entry recording 10 operations; `coins` table holds 57 entries |
 | `registry/engines.json` | 6 engine entries |
 | `registry/ui.json` | 11 UI entries, including 3 research-only `OPEN` entries |
 
@@ -341,7 +341,7 @@ map. The rebuilt web wallet verifies offline send (`plan-transfer` +
 `local-sign`, all four chains; post-sign verification for BTC/ETH/TRX) and
 read-only balances/history; EVM broadcast is implemented (first live mainnet send 2026-11-29, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250); other chains still cannot broadcast. (Correction 2026-12-01, Phase 4 Lane 4E.)
 (Superseded in part — see Registry v4 above: `capabilities.json` is now
-version 4 with 87-chain `chainSupport`, and offline local-sign now covers
+version 4 with 95-chain `chainSupport` (87 at the v4 event, 8 added 2026-12-09), and offline local-sign now covers
 BTC/ETH/TRX/TON/SOL plus the generalised EVM signer for all 61 EVM
 chains (60 with native send; Filecoin, `evmChainId` 314, has no native send).)
 

@@ -2,7 +2,7 @@
 
 A record of how this project evolved: milestones by date, what was built in
 each period, and the key numbers. This document is the written companion to
-the in-app **Development activity** section (`/activity-timeline`), which shows
+the in-app **What's new** section (`/activity-timeline`, renamed from "Development activity" on 2026-12-11), which shows
 the same history as a chart and a day-by-day progress log.
 
 > **Scope note.** The root `README.md` and the README Showcase are untouched.
@@ -371,9 +371,9 @@ In this section you will learn what happened on 4 December 2026, the latest day 
 Next: where to look next.
 ## Where to look next
 
-In this section you will find where to look next: the in-app Development activity section and the documents that carry each period forward.
+In this section you will find where to look next: the in-app What's new section and the documents that carry each period forward.
 
-- **In the app:** the Development activity section (`/activity-timeline`)
+- **In the app:** the What's new section (`/activity-timeline`)
  shows this history as a chart and a day-by-day log, regenerated from git
  history at build time.
 - **The guide:** `docs/CREATE-THIS-SPEC.md` is the complete specification for

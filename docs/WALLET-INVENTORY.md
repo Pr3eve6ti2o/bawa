@@ -130,7 +130,7 @@ Five routes sit behind `TemplateRoute` (`send`, `swap`, `wallets`, `address-book
 
 ### 2.2 Navigation
 
-The sidebar (`apps/web/src/app/sidebar-nav.tsx`) groups the routes for the user: Home, Assets, Receive, Send, Swap, Activity, Track; then Price alerts; then Wallets, Address book, Security, Networks, Mnemonic backup; then Development activity. On narrow screens the same destinations live in a bottom navigation bar. The header carries the network-mode pill (§10.3), which reads Mainnet or Devnet and switches mode on tap.
+The sidebar (`apps/web/src/app/sidebar-nav.tsx`) groups the routes for the user: Home, Assets, Receive, Send, Swap, Activity, Track; then Price alerts; then Wallets, Address book, Security, Networks, Mnemonic backup; then What's new. On narrow screens the same destinations live in a bottom navigation bar. The header carries the network-mode pill (§10.3), which reads Mainnet or Devnet and switches mode on tap.
 
 ### 2.3 Safety nets
 
@@ -282,7 +282,7 @@ In this section you will learn the four ways the wallet shows the past: the hist
 
 ### 9.4 What's new — `/activity-timeline`
 
-`apps/web/src/screens/activity-timeline.tsx` renders the wallet's own Development Activity Timeline from generated data (`wallet/activity-timeline-data.ts`). It has two sections: **Milestones** (the dated programme landings) and a **Progress log** (the dated entries). The content and history live in `docs/DEVELOPMENT-TIMELINE.md` and the README; this screen is the in-app home for the same record.
+`apps/web/src/screens/activity-timeline.tsx` renders the wallet's own build-log timeline ("What's new") from generated data (`wallet/activity-timeline-data.ts`). It has two sections: **Milestones** (the dated programme landings) and a **Progress log** (the dated entries). The content and history live in `docs/DEVELOPMENT-TIMELINE.md` and the README; this screen is the in-app home for the same record.
 
 The next section covers the Networks screen, where the user chooses which chains are on and where they are read from.
 

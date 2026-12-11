@@ -17,7 +17,7 @@ ask them, not by the guide order.
 > **Scope note (2026-11-27):** the guide set this FAQ belongs to is
 > testnet-scoped, and most answers below describe that guide model. The
 > example wallet in this repository is different: it is a mainnet,
-> self-custodial HD wallet in the browser (87 chains, 22 enabled by
+> self-custodial HD wallet in the browser (95 chains, 22 enabled by
 > default) with real balances and history. Where an answer below states
 > a capability, it is marked as the guide model or the example wallet.
 > The distinction matters because the two models give different answers
@@ -169,7 +169,7 @@ See [Signing & hardware](09-signing-and-hardware/README.md).
 ### Can I build a wallet app from Bawa?
 
 Use Bawa as a development reference — and as a working example wallet:
-this repository ships a self-custodial web wallet (87 chains, 22
+this repository ships a self-custodial web wallet (95 chains, 22
 enabled by default) and an Android starter. Use its examples to
 generate a wallet on a trusted computer, derive public addresses
 without the seed and check results against an independent implementation.

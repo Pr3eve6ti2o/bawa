@@ -1,6 +1,6 @@
 # Create the example web wallet
 
-> **Current state (2026-12-11, price-loading fix landed):** main is at `3cafcc95`; the live site serves bundle `index-CRj4_ZYy.js` (gh-pages `b9c84f95`); the bundle budget is 6,000,000 bytes. The `5efcbc67` / `index-BTCoa3KF.js` state in the update notes below is the earlier same-day record. The dated update notes below are the record of how the live build moved; read the newest one first, then the procedure.
+> **Current state (2026-12-11, simplification + Fix 1 landed):** wallet code is merged at main `94a09d43`; the live site serves bundle `index-CJWbE67z.js` (gh-pages `28c1c1a3`); the bundle budget is 6,000,000 bytes; Vitest is 191 files, 5,023 passed + 5 skipped, and root lint is 0 errors. Docs-only merges after `94a09d43` do not republish, so the live bundle stays this one until the next wallet fix — verify against a fresh `ls-remote` before quoting any of these pins. The dated update notes below are the record of how the live build moved; read the newest one first, then the procedure.
 >
 > _Last verified: 2026-11-29, from `panel-rebuild/token-gaps` at `75429bb9` (Node v22.23.4; `npm run build` exit 0, total JS 4,578,155, entry `index-Ba_-F3Kb.js` at that tip — the live site serves this build, gh-pages `4282736b`; vitest 130 files, 3,591 passed + 5 skipped). The Welcome screen render in headless Chromium (Create, Import and Watch-a-wallet options) and the preview-root / `wallet-core.wasm` 200s were verified 2026-11-27 at `33f1ff1` (not re-run in this lane — no live browser for a subagent)._
 >

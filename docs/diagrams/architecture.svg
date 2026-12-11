@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="770" viewBox="0 0 900 770" role="img" aria-labelledby="archTitle archDesc">
   <title id="archTitle">Bawa architecture — HD core, vault, providers, outputs, send</title>
-  <desc id="archDesc">Bawa is an HD-wallet reference and AI Wallet Builder: one 24-word phrase, one account, 87 chains. The guide and registry build the example web wallet through scripts/build-wallet.mjs. The wallet runs on Trust Wallet Core 4.9.3 (WASM). One 24-word phrase derives addresses on 87 chains; the phrase is kept in an encrypted vault (PBKDF2 600,000, AES-GCM-256). Balances come from 9 public adapter modules and prices from CoinGecko with fallbacks (80 of 87 chains; a chain with no source shows unavailable, never an invented price). Send builds an intent and signs offline; EVM mainnet broadcast is live since 2026-11-29 (first live send, OP Mainnet), and only the devnet path can submit non-EVM sends. Android wallet is built (incomplete); further wallets are planned, not built. Every box traces to a real file in docs/HOW-IT-WORKS.md.</desc>
+  <desc id="archDesc">Bawa is an HD-wallet reference and AI Wallet Builder: one 24-word phrase, one account, 95 chains. The guide and registry build the example web wallet through scripts/build-wallet.mjs. The wallet runs on Trust Wallet Core 4.9.3 (WASM). One 24-word phrase derives addresses on 95 chains; the phrase is kept in an encrypted vault (PBKDF2 600,000, AES-GCM-256). Balances come from 9 public adapter modules and prices from CoinGecko with fallback legs across the 95 chains; a chain with no source shows unavailable, never an invented price. Send builds an intent and signs offline; EVM mainnet broadcast is live since 2026-11-29 (first live send, OP Mainnet), and only the devnet path can submit non-EVM sends. Android wallet is built (incomplete); further wallets are planned, not built. Every box traces to a real file in docs/HOW-IT-WORKS.md.</desc>
   <style>
     .t { font-family: "Baloo 2", "Trebuchet MS", Verdana, sans-serif; fill: #2B2B2B; }
     .b { font-family: Inter, "Trebuchet MS", Verdana, sans-serif; fill: #2B2B2B; }
@@ -26,15 +26,15 @@
   <!-- Purpose banner -->
   <rect class="tintS" x="16" y="10" width="868" height="48" rx="10"/>
   <text class="t" x="30" y="30" font-size="15.5" font-weight="700">Bawa — an HD-wallet reference + AI Wallet Builder</text>
-  <text class="b" x="884" y="30" font-size="11.5" text-anchor="end">Trust Wallet Core 4.9.3 · 87 chains · mainnet</text>
-  <text class="b" x="30" y="48" font-size="11.5">One 24-word phrase, one account, 87 chains. The guide and builder turn this core into real wallets.</text>
+  <text class="b" x="884" y="30" font-size="11.5" text-anchor="end">Trust Wallet Core 4.9.3 · 95 chains · mainnet</text>
+  <text class="b" x="30" y="48" font-size="11.5">One 24-word phrase, one account, 95 chains. The guide and builder turn this core into real wallets.</text>
 
   <!-- Row 1 : Build -->
   <rect class="panel" x="16" y="66" width="420" height="64" rx="12"/>
   <rect class="accent" x="30" y="80" width="11" height="11" rx="2"/>
   <text class="t" x="48" y="91" font-size="14" font-weight="700">Guide + registry</text>
   <text class="b" x="30" y="107" font-size="11">docs/ 01–16 · WALLET_BUILDER.md — entry point</text>
-  <text class="b" x="30" y="122" font-size="11">Guide: 168 chains · wallet ships 87</text>
+  <text class="b" x="30" y="122" font-size="11">Guide: 168 chains · wallet ships 95</text>
 
   <path class="arrow" d="M436,98 L476,98" marker-end="url(#ah)"/>
   <text class="lbl" x="456" y="88" font-size="10.5" text-anchor="middle">builds</text>
@@ -52,7 +52,7 @@
   <!-- Row 2 : Keys -->
   <rect class="panel" x="16" y="150" width="440" height="142" rx="12"/>
   <rect class="sun" x="30" y="160" width="11" height="11" rx="2" stroke="#2B2B2B" stroke-width="1.5"/>
-  <text class="t" x="48" y="171" font-size="15.5" font-weight="700">HD core — one phrase, 87 addresses</text>
+  <text class="t" x="48" y="171" font-size="15.5" font-weight="700">HD core — one phrase, 95 addresses</text>
   <text class="m" x="30" y="186" font-size="10.5">via Trust Wallet Core 4.9.3 (WASM) — loadCore()</text>
   <text class="m" x="30" y="200" font-size="10.5">createWallet(passphrase = '') — 32 random bytes → 24 words</text>
   <text class="m" x="30" y="214" font-size="10.5">deriveAddresses(mnemonic, passphrase = '') — one HDWallet</text>
@@ -75,7 +75,7 @@
 
   <!-- Arrow Row 2 -> Row 3 : addresses feed balances -->
   <path class="arrow" d="M236,292 L236,312" marker-end="url(#ah)"/>
-  <text class="lbl" x="228" y="307" font-size="10.5" text-anchor="end">87 addresses → balances</text>
+  <text class="lbl" x="228" y="307" font-size="10.5" text-anchor="end">95 addresses → balances</text>
 
   <!-- Row 3 : Providers -->
   <rect class="panel" x="16" y="312" width="440" height="84" rx="12"/>
@@ -91,8 +91,8 @@
   <text class="t" x="504" y="333" font-size="15.5" font-weight="700">Prices — CoinGecko + fallbacks</text>
   <text class="b" x="486" y="349" font-size="11">api.coingecko.com/api/v3 · 10-minute cache</text>
   <text class="b" x="486" y="362" font-size="11">CoinLore · Coinbase (LTC) · DexScreener · TonAPI</text>
-  <text class="b" x="486" y="375" font-size="11">80 of 87 chains have a fallback — 7 are CoinGecko-only</text>
-  <text class="b" x="486" y="388" font-size="11">fraxtal · velas · telos · songbird · rootstock · pulsechain · xdc</text>
+  <text class="b" x="486" y="375" font-size="11">95 chains priced with fallback legs — thin coverage labelled honestly</text>
+  <text class="b" x="486" y="388" font-size="11">CoinLore · DexScreener · TonAPI · DefiLlama legs</text>
 
   <!-- Outputs row -->
   <text class="t" x="16" y="414" font-size="13.5" font-weight="700">Outputs — what the core becomes</text>

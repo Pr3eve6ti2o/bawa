@@ -35,21 +35,21 @@ Run the prompts in order. Each prompt is copy-paste; replace the bracketed input
 ### Prompt W1 — Route and scaffold
 
 - **Input:** your one-sentence request; a clean checkout; Node 22.
-- **Prompt:** "Read AGENTS.md, docs/BUILD-WITH-PROMPTS.md and WALLET_BUILDER.md. Route this request to a validated profile: [request]. Generate the project with the installed generator, inspect the generated tree before changing anything, and report the profile, its validation status, and every OPEN fact. Do not invent a profile or a capability."
-- **Expected output:** a generated project, the profile name and status, and an OPEN list.
-- **Gate:** the generated tree exists and its own verification runs; OPEN facts are named, not filled.
+- **Prompt:** "Read AGENTS.md, docs/BUILD-WITH-PROMPTS.md and WALLET_BUILDER.md. Route this request to a validated profile: [request]. Generate the project with `node scripts/generate-project.mjs <profile-id>` (output `generated/<profile-id>`), or run the whole classify-generate-verify flow with `scripts/build-wallet.mjs "<request>"`. A profile is validated only if it exists in `registry/profiles.json` and its generated tree passes its own verification (`node verify.mjs` in the generated directory for CLI profiles; setup, build and test inside the generated copy for web and Android) — a profile name with no registry entry, or a tree that does not verify, is OPEN, not validated. Inspect the generated tree before changing anything, and report the profile, its validation status, and every OPEN fact. Do not invent a profile or a capability."
+- **Expected output:** a generated project at `generated/<profile-id>`, the profile name and validation status, and an OPEN list.
+- **Gate:** the generated tree exists and its own verification runs green; OPEN facts are named, not filled.
 
 ### Prompt W2 — Engine and chains
 
-- **Input:** the generated project; spec §2, §2.1, §3.
-- **Prompt:** "Wire the pinned engine exactly as spec §3 states (@trustwallet/wallet-core 4.9.3, exact pin, WASM hash verified, copy-wasm as an explicit build step). Load chain data from the registry export (95 chains, 191 RPCs, 56 testnets, 23 tokens) — never hand-write chain data. Derivation paths are fixed by spec §2.1; do not invent alternates. A chain supports an operation only if availableFor returns it."
+- **Input:** the generated project; spec §2, §2.1, §3; the export files `registry/chains.json` and `registry/tokens.json`.
+- **Prompt:** "Wire the pinned engine exactly as spec §3 states (@trustwallet/wallet-core 4.9.3, exact pin, WASM hash verified, copy-wasm as an explicit build step). Load chain data from the registry export at `registry/chains.json` + `registry/tokens.json` (95 chains, 191 RPCs, 56 testnets, 23 tokens) — never hand-write chain data. Derivation paths are fixed by spec §2.1; do not invent alternates. A chain supports an operation only if availableFor returns it."
 - **Expected output:** derivation fixtures passing, chain registry loaded, capability answers coming from `availableFor`.
 - **Gate:** derivation tests green; the Cardano passphrase caveat test (spec §2.5) passes; no chain data typed by hand.
 
 ### Prompt W3 — Vault and unlock
 
 - **Input:** spec §4; `docs/SECURITY.md`.
-- **Prompt:** "Build the encrypted local vault to spec §4: vault key in memory only while open, no derived key ever written to storage, password-only unlock, legacy stored keys deleted on boot. Locked state hides derived addresses and clears balances and history; watch-only stays visible. Auto-lock is an optional setting, off by default."
+- **Prompt:** "Build the encrypted local vault to spec §4: vault key in memory only while open, no derived key ever written to storage, password-only unlock, legacy stored keys deleted on boot. Locked state hides derived addresses and clears balances and history; watch-only stays visible. Auto-lock is an optional setting, off by default, and it binds a password vault only: with a password set, the switch and duration work; with no password, the control is disabled with its explanation, because there is nothing to lock."
 - **Expected output:** create, import, lock and unlock flows; nothing secret in storage.
 - **Gate:** lock, reload, and prove no address or balance renders before unlock; storage contains no key material.
 
@@ -65,14 +65,49 @@ Run the prompts in order. Each prompt is copy-paste; replace the bracketed input
 - **Input:** spec §5, §8, §14, §15.8; benchmarks in `docs/TESTING.md`.
 - **Prompt:** "Build Receive (QR card, per-template sizes, decode-verified) and Send (offline signing on the 69 signing chains, broadcast only on the user's explicit Send tap, EVM broadcast live, non-EVM honestly unavailable). Every signing screen shows amount, recipient, chain, fees and a plain-language outcome, warns on revert and nondeterministic outcomes, and never requests an unlimited approval by default."
 - **Expected output:** Receive and Send flows; signing screens that pass the benchmark set.
-- **Gate:** all ten clear-signing benchmarks render legibly at three widths; QR codes decode-verify; no broadcast without the explicit tap.
+- **Gate:** all ten clear-signing benchmarks in `docs/TESTING.md` render legibly at 390, 412 and 1280 against the benchmark fixtures named there (a plain ERC-20 transfer through a nested multisend and a nondeterministic outcome; screenshot each at the three widths, dated — a benchmark with no fixture is OPEN, not passed); QR codes decode-verify; Send Review is disabled with its reason on a known-invalid amount or recipient; no broadcast without the explicit tap.
+
+### Prompt W5b — Swap, with checking-only quotes
+
+- **Input:** spec §12A, §15.8; the provider set the spec names.
+- **Prompt:** "Build Swap on the spec's provider routes with exact-amount approvals by default, never unlimited. A quote fetches and displays even at $0 balance, labelled checking only — you cannot swap it yet — while every execution gate stays shut without funds. Provider, route, fee and recipient are named on the review screen; pre-inclusion data sharing, if any path does it, is disclosed next to the fees with the recipient named (spec §33.1 rung 2.15 is FAIL until that disclosure exists — do not claim it)."
+- **Expected output:** quote, review and execution flows; a $0 wallet can read a quote and cannot execute one.
+- **Gate:** live quote at 1280 and auto-quote at 390 / 412 on a $0 vault, checking-only note visible; no unlimited approval requested on any path.
+
+### Prompt W5c — Activity, Track and the build log
+
+- **Input:** spec §15.8, §33.4 items 8 and 16.
+- **Prompt:** "Build Activity (transactions only) and Track: counted progress while history loads, a short hash on every tracked row, a footer naming the data source (public indexers), and an address field that wraps instead of clipping a long address. The build log is a separate destination labelled What's new — never Activity."
+- **Expected output:** history and tracking screens; no naming collision.
+- **Gate:** a long address is fully visible at 390 / 412 / 1280 with no clipping and no document overflow; rows show short hashes.
+
+### Prompt W5d — Networks and Wallets, density under disclosure
+
+- **Input:** spec §15.8, §33.4 items 5, 7 and 14.
+- **Prompt:** "Build Networks and Wallets under the disclosure rule: a long list folds behind a disclosure that states its count, never silently. Networks shows enabled-plus-default chains first (22 on a fresh wallet) with the rest behind More chains (73), Devnet below Mainnet, a defaults line stating what is on and why, and bulk actions (Switch all to backup, Reset all to defaults) two-tap armed with Cancel. Wallets keeps addresses and public keys behind an Advanced disclosure. Assets search labels its universe (Search your assets, held only) and signposts Add token discovery by name or ticker."
+- **Expected output:** both screens usable one-handed; visible-button counts in the low thirties, not over a hundred.
+- **Gate:** count visible buttons at 1280 / 390 / 412 before and after opening each disclosure; one stray tap on a bulk action changes nothing; search results are never folded.
+
+### Prompt W5e — Buy honesty and price alerts
+
+- **Input:** spec §15.8, §33.3 Buy setup row, §33.4 items 1 and 11.
+- **Prompt:** "Build Buy honestly: until a provider is onboarded with keys, Buy is one plain panel saying it is not set up, with Back at the top and a Receive-instead route — no provider picker, no API-key or onboarding internals, no legal exclusions shown to an end user. Build price alerts with their limitation in one line (foreground-only, no push without a server) and the threshold placeholder prefilled near the current price."
+- **Expected output:** a Buy panel that promises nothing it cannot do; alerts that state their limit once.
+- **Gate:** no provider name, key status or onboarding state renders while unconfigured, at three widths; the alerts limitation is one line.
+
+### Prompt W5f — Payment pages: create and payer
+
+- **Input:** spec §32; `WALLET_BUILDER.md` payment-pages section.
+- **Prompt:** "Build payment-page creation and the payer page to spec §32: one derived API key per phrase, masked display, rotation revokes, and the payer page opening with live conversions across the payment chains. Completion on balance-watch paths is a balance delta, weaker than a confirmed transaction — never describe it as confirmation. The expiry default (30 minutes, 24 hours maximum) and pay-create discoverability are recorded decisions: build what the spec states and record the rest as OPEN, do not change the default on your own word."
+- **Expected output:** create flow end to end and a payer page that converts live.
+- **Gate:** generation completes end to end at 390 / 412 / 1280; the payer page opens with conversions; a rotated key stops verifying immediately.
 
 ### Prompt W6 — Quality rules and ladder self-assessment
 
 - **Input:** spec §15.8, §33.1, §33.2; `docs/TESTING.md`.
 - **Prompt:** "Check the wallet against spec §15.8 and the §33.2 hard rules, then self-assess every §33.1 rung as PASS, PARTIAL, FAIL, EXEMPT or UNRATED with dated evidence, worst across web and Android. Run the traffic audit, lying-provider and walk-away tests from docs/TESTING.md. Report what is proven, what is pending and what is UNRATED — never guess a status."
 - **Expected output:** a dated rung table and the three test results.
-- **Gate:** no rung claimed PASS without its acceptance test; UNRATED items name the verification owed.
+- **Gate:** no rung claimed PASS without its acceptance test; UNRATED items name the verification owed. The three tests run as `docs/TESTING.md` states them: the traffic audit annotates what every outbound request carries (address, IP, amounts) from a recorded session; the lying-provider test points the wallet at a provider that returns wrong chain data and proves the wallet catches it instead of displaying it; the walk-away test configures only the user's own endpoints before the first sensitive request and proves basic operations work through them alone. A test named without its run is NOT-RUN, never a pass.
 
 ### Prompt W7 — Ship
 
@@ -94,35 +129,35 @@ Android is another builder's workstream, but the guide covers building it: the s
 
 ### Prompt A2 — Scaffold explicitly
 
-- **Input:** the decision list; Node 22; JDK 17 and the Android SDK.
-- **Prompt:** "Generate the Android starter explicitly with node scripts/generate-project.mjs android-wallet. The one-prompt planner rejects Android create (create: NOT_SUPPORTED) because the app cannot create a wallet on-device — do not fight the rejection; create with the repo tools and import only the extended public key. Set ANDROID_HOME before Gradle; without it the build fails with SDK location not found."
+- **Input:** the decision list; Node 22; JDK 17 and the Android SDK. On hard-stone the SDK is at `/home/boxd/Android/Sdk`, so `export ANDROID_HOME=/home/boxd/Android/Sdk` before any Gradle run — without it the build fails in under a second with "SDK location not found" and the project has no `local.properties` to fall back on. On a fresh machine, install JDK 17 and the Android command-line tools first and set `ANDROID_HOME` to the SDK root the same way; do not guess a path that does not exist.
+- **Prompt:** "Generate the Android starter explicitly with node scripts/generate-project.mjs android-wallet. The one-prompt planner rejects Android create (create: NOT_SUPPORTED) because the app cannot create a wallet on-device — do not fight the rejection; create with the repo tools and import only the extended public key. Set ANDROID_HOME before Gradle (on hard-stone: /home/boxd/Android/Sdk); without it the build fails with SDK location not found."
 - **Expected output:** a generated Android project that builds.
 - **Gate:** `./gradlew assembleDebug` succeeds; the create rejection is recorded, not worked around silently.
 
 ### Prompt A3 — Data layer from the export
 
-- **Input:** spec §2.6; the registry export.
-- **Prompt:** "Load chain, RPC, testnet and token data from the Step 1 JSON export (95 chains, 191 RPCs, 56 testnets, 23 tokens) through the data layer. Never hand-write chain data from the TypeScript files. Record the bundled-logo gap honestly: 87 chain logos plus 8 token logos are bundled, so 8 chains have no Android logo yet."
-- **Expected output:** registry, balances, prices and history over the export.
-- **Gate:** counts match the export; the 8 missing logos are a named gap with a fallback mark, not a crash or a fake logo.
+- **Input:** spec §2.6; the registry export at `registry/chains.json` + `registry/tokens.json`.
+- **Prompt:** "Load chain, RPC, testnet and token data from the Step 1 JSON export (`registry/chains.json` + `registry/tokens.json`: 95 chains, 191 RPCs, 56 testnets, 23 tokens) through the data layer. Never hand-write chain data from the TypeScript files. Know the trap: the copy bundled in the app (`apps/android/app/src/main/assets/registry/`) is stale at 87 chains, 174 RPCs, 4 testnets, 22 tokens, and the generator writes only `registry/` — regenerating does not sync the bundled copy. Syncing it is the Android owner's step; until it lands, state both figures and never claim the app carries 95. Record the bundled-logo gap honestly: 87 chain logos plus 8 token logos are bundled, so 8 chains have no Android logo yet."
+- **Expected output:** registry, balances, prices and history over the export, with the bundled-copy figures stated separately from the `registry/` figures.
+- **Gate:** counts match the export they are claimed against (bundled copy and `registry/` named apart); the 8 missing logos are a named gap with a fallback mark, not a crash or a fake logo.
 
 ### Prompt A4 — Derivation behind the fixture gate
 
 - **Input:** spec §2.1, §2.6; `apps/android/TWC-AAR.md`.
-- **Prompt:** "Bind on-device derivation through the Trust Wallet Core AAR behind the fixture gate: the on-device fixture must reproduce the published test address before any real derivation is trusted. State the wallet-core version in use and how it relates to the web pin (see the version decision below) — never let two versions drift apart unrecorded."
+- **Prompt:** "Bind on-device derivation through the Trust Wallet Core AAR behind the fixture gate: the on-device fixture gate (the Phase 1C gate: derivation runs lazily on first use and must reproduce the published test address on device or emulator) must pass before any real derivation is trusted. State the wallet-core version in use and how it relates to the web pin (see the version decision below) — never let two versions drift apart unrecorded."
 - **Expected output:** index-0 derivation from an imported account, fixture-proven on device or emulator.
 - **Gate:** the fixture gate passes on a device or emulator, not only in unit tests.
 
 ### Prompt A5 — Verify and self-assess
 
 - **Input:** spec §33.1; `docs/TESTING.md`.
-- **Prompt:** "Run the Android unit tests, then self-assess the §33.1 rungs for Android alone and combined with web (worst across versions). Android is watch-only today: rungs that bind signing are recorded as not yet binding, not as PASS."
-- **Expected output:** test counts and a dated rung table.
-- **Gate:** Gradle executed-test counts agree with the annotation count; no signing rung claimed for a watch-only build.
+- **Prompt:** "Run the Android unit tests, then build the watch-only UI surface the starter actually has — Home, Assets, Receive (watch address and QR) and the watch-only Send refusal state (a watch-only wallet cannot sign, and the screen must say so plainly instead of offering a dead Send) — and verify each screen on device or emulator at phone widths. Then self-assess the §33.1 rungs for Android alone and combined with web (worst across versions). Android is watch-only today: rungs that bind signing are recorded as not yet binding, not as PASS."
+- **Expected output:** test counts, the verified watch-only screens, and a dated rung table.
+- **Gate:** Gradle executed-test counts agree with the annotation count; Receive shows the watch address and a decodable QR; Send refuses honestly; no signing rung claimed for a watch-only build.
 
 ### Android first decisions
 
-These are the first three decisions an Android builder hits. Options and a recommendation are recorded; where the owner has not decided, it says decision needed — do not invent an owner decision.
+These are the first four decisions an Android builder hits. Options and a recommendation are recorded; where the owner has not decided, it says decision needed — do not invent an owner decision.
 
 1. **Create rejection.** The one-prompt planner rejects Android `create` because the app cannot create a wallet on-device; the route is explicit generation plus importing an extended public key created with the repo tools. Options: (a) keep the rejection and the import route (current, honest); (b) build on-device creation, which makes Android a signing wallet and pulls in the vault, unlock and backup rules in full. Recommendation: keep (a) until the owner orders a signing Android wallet; (b) is a product decision, not a fix. Decision needed: only if (b) is wanted.
 2. **Mainnet-only versus testnet-only tension.** Watch-only is mainnet-only by owner order (2026-11-23), while the Android starter's own header states testnet-only. Options: (a) mainnet watch-only, matching the owner order and the web wallet; (b) testnet-only, matching the starter header. Recommendation: (a) — the owner order is newer and explicit, and devnet must never be threaded through watch-only silently. Decision needed: the owner resolves the tension in writing before Android watch-only work ships either way.
@@ -133,7 +168,7 @@ These are the first three decisions an Android builder hits. Options and a recom
 
 Republish after every merged wallet fix; docs-only merges need no republish. This is the form the landed republish of 2026-12-11 actually used, recorded so an agent can ship from the guide.
 
-1. Fetch first; merge to main only from a fresh base. Verify the merge with a fresh `ls-remote`, delete the branch local and remote, and verify the branch ref is gone.
+1. Fetch first; merge to main only from a fresh base. Verify the merge with a fresh `ls-remote`. Delete the branch (local and remote) only after the live verification in step 8 passes — never before it — and verify the branch ref is gone with a fresh `ls-remote`.
 2. Node 22 first (`PATH=/home/boxd/node22/bin:$PATH` on hard-stone). Run `npm ci` at the repo root and in `apps/web`.
 3. Load the build keys from the payer-keys file held outside the repo. The loader pattern, with no key values ever printed or committed:
 
@@ -142,15 +177,23 @@ Republish after every merged wallet fix; docs-only merges need no republish. Thi
    . "$HOME/.bawa-payment-keys"   # outside the repo; defines the VITE_ keys
    set +a
    # Confirm each required key is set, by name only — never echo a value:
-   for k in VITE_NODEREAL_API_KEY VITE_COINGECKO_DEMO_KEY; do
+   # All 11 VITE_ keys the code reads, checked by name only. The first
+   # three power live data paths and must be set; the rest are provider
+   # keys whose absence is the honest unconfigured state, recorded, not
+   # silently dropped.
+   for k in VITE_ANKR_API_KEY VITE_NODEREAL_API_KEY VITE_COINGECKO_DEMO_KEY \
+            VITE_RAMP_HOST_API_KEY VITE_MOONPAY_API_KEY VITE_ONRAMPER_API_KEY \
+            VITE_BANXA_PARTNER_REF VITE_MERCURYO_WIDGET_ID \
+            VITE_COINBASE_ONRAMP_APP_ID VITE_RELAY_PROXY_URL \
+            VITE_WALLETCONNECT_PROJECT_ID; do
      eval "test -n \"\$$k\"" && echo "$k set" || echo "$k MISSING"
    done
    ```
 
-   If the file or a key is missing, stop. A build without the keys silently drops the keyed history and price paths — that exact failure has happened in this repo and must not repeat.
+   If the file is missing, or any of `VITE_ANKR_API_KEY` (Base history), `VITE_NODEREAL_API_KEY` (BNB Smart Chain history) or `VITE_COINGECKO_DEMO_KEY` (prices) is missing, stop. A build without them silently drops the keyed history and price paths — that exact failure has happened in this repo (the BSC key once dropped from every republish because the key file stored the name without the `VITE_` prefix the app reads), and a check that names only two keys can drop the Ankr key the same way. The remaining eight are Buy-provider, Relay-proxy and WalletConnect keys: missing is their current honest state (Buy shows its not-set-up panel), so record which are set and which are missing in the republish report — never print a value.
 4. Build in `apps/web` (`npm run build`, which runs the explicit copy-wasm step first).
 5. Verify the keys are baked into the bundle by count only: grep the built assets for each key's presence and record the count of files containing it. Never print a key value, in a log, a report or a commit.
-6. Rsync the built `dist/` into a `gh-pages` worktree, in this form:
+6. Create the `gh-pages` worktree if it does not exist (`git worktree add <gh-pages-worktree> gh-pages`, fetching first so the branch is current), then rsync the built `dist/` into it, in this form:
 
    ```sh
    rsync -a --delete --exclude=.git --exclude=.nojekyll apps/web/dist/ <gh-pages-worktree>/
@@ -159,12 +202,12 @@ Republish after every merged wallet fix; docs-only merges need no republish. Thi
 
    The trailing slash on the source and the `--delete` prune matter: stale bundles must not linger. `.git` and `.nojekyll` in the worktree are preserved by the excludes.
 7. Commit in the worktree and push `HEAD:refs/heads/gh-pages`. Verify with a fresh `ls-remote`.
-8. Expect CDN lag of about a minute. Then verify first-hand: the live root returns 200 serving the new bundle, the superseded bundle returns 404, and the wallet renders with 0 page errors at 390, 412 and 1280. A push is not a publish until the live bundle is seen.
+8. Expect CDN lag of about a minute. Extract the new bundle name from the built `apps/web/dist/index.html` (the `assets/index-<hash>.js` it references) and the superseded name from the live root before the push. Then verify first-hand: the live root returns 200 serving the new bundle, the superseded bundle returns 404, and the wallet renders with 0 page errors at 390, 412 and 1280. A push is not a publish until the live bundle is seen. Only now delete the merged branch, local and remote, and verify the ref is gone.
 9. Rollback is a republish of the previous main build through the same steps, with the same verification.
 
 ## Notes a builder should not have to rediscover
 
 - The signing-isolation worker does not exist yet: key-handling and network code are not runtime-isolated today. Dependency sandboxing is OPTIONAL in spec §33.3; do not claim isolation that is not built.
 - `use-hide-zero.ts` is the hide-zero-balances screen module; it is real behaviour (zero rows hidden by the toggle) even though older guide text never named it.
-- The EVM watch set and the EVM-transaction set are both 65 chains; offline signing covers 69 chains (65 EVM plus BTC, TRX, TON, SOL). Older text saying 64 watch chains is corrected.
+- The EVM watch set is 64 chains and the EVM-transaction set is 65 (the watch set plus Ronin); offline signing covers 69 chains (65 EVM plus BTC, TRX, TON, SOL). Older text saying both sets are 65 is corrected — 64 watch is the true figure, pinned by tests.
 - Payment completion on balance-watch paths (SPL, Jetton, TRC-20) is a balance delta, weaker than a confirmed transaction (spec §32.5 item 3). Never describe it as transaction confirmation.
