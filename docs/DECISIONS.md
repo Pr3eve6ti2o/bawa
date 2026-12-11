@@ -4984,3 +4984,32 @@ BNBUSDT, BTCUSDT incl. Rootstock); chains without a curated pair
 keep REST only. No native pool is configured, so cex+pools streams
 the same CEX majors as cex until a pool is approved. Default-on
 still needs the owner's word. Full record: docs/PRICE-FEED.md.
+
+## §97 — Final recheck fixes: cycle, smoke wording, Buy docs, showcase (fix-everything programme, final recheck loop, 2026-12-11; hands-on Muse, 0 external-model calls)
+
+Decision: the adversarial recheck of Batches 1-6 found no regression in
+the gated changes themselves (expiry default, Buy tile/panel, link
+colour, placeholder, price-feed gating, Fuse/ETC policy, registry
+export all verified live and in code), and fixed the flaws around
+them. (1) The one dependency cycle check-wallet-cycles reported
+(asset-rows -> route-preload -> asset-detail -> asset-rows, present
+before this programme) is broken the established way: loadAssetDetail
+moves to app/asset-detail-preload.ts and registers under
+'/assets-detail', mirroring loadAssetList. (2) The Batch 1 README
+rewrite dropped two recorded M-16 phrases, failing the node smoke
+tests in CI while local gates stayed green; the passphrase-policy
+bullet carries the recorded wording again. (3) A backticked build
+artefact path in docs/BUILD-WITH-PROMPTS.md failed check-links in the
+CI docs job (which has no dist build, so local checks passed); the
+path is written without backticks, which also lets the later
+docs-checks steps (drift, citations, markdownlint, Vale) run in CI
+instead of stopping at the link step. (4) Guide §12/§12.1 and the
+README Buy row now state the §86 tile-hidden/honest-panel position
+instead of describing a tile and picker as the current surface, and
+the README home showcase screenshots are retaken from the live site
+(they showed the retired Buy and Scan tiles). (5) The payment-page
+Label field is marked required: canCreate requires it, and the live
+probe found Create disabled with no reason given. CI jobs that were
+already failing before this programme for other reasons (Android
+registry drift, root/quality suites) are unchanged by this batch and
+remain named in the programme report.

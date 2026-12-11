@@ -62,7 +62,7 @@ Unlike a generated wallet tutorial, every step resolves to something real — a 
 | Receive | QR card in three modes (address, payment request, share link), seven card templates, copy and share |
 | Send | Offline signing on 69 chains (65 EVM + BTC, TRX, TON, SOL); broadcast EVM-only, single tap, never auto-send. Non-EVM mainnet broadcast is disabled. Pre-send simulation verified on 17 of 22 curated chains |
 | Swap | LI.FI, Velora (same-chain EVM) and STON.fi (TON) quotes with exact-amount approval, offline signing, broadcast and confirmation. Relay quotes run behind your own proxy and are not live execution. A funded swap is still on the unchecked list |
-| Buy | One honest panel: no provider (Ramp, MoonPay, Onramper, Banxa, Transak, Mercuryo, Coinbase) is configured yet, and the panel says so instead of showing a dead picker |
+| Buy | Tile hidden while no provider is configured; the `/receive?buy=1` deep link opens one honest panel: no provider (Ramp, MoonPay, Onramper, Banxa, Transak, Mercuryo, Coinbase) is configured yet, and the panel says so instead of showing a dead picker |
 | Payment pages + API key | Working — see the next section. 30 payable chains, a fresh address per page, and the payer page needs no wallet |
 | Devnet | 56 devnet chains for testing; payment pages in devnet are limited to 4 chains and labelled as test pages |
 | Price alerts, address book, custom networks, token search | In the wallet; see the capability map for per-operation status |
@@ -250,7 +250,7 @@ Use the starters: the [Web starter](WALLET_BUILDER.md) (`apps/web`, React 19 + V
 Bawa is **not** a hosted wallet, custody service or exchange. The full security policy is [SECURITY.md](SECURITY.md).
 
 - **Vault:** the phrase is encrypted with AES-GCM-256 under a key derived with PBKDF2 (600,000 iterations). The password is optional — without one the envelope key comes from the empty password and is effectively unprotected, and the UI says so. The vault key lives in memory only, so reloading the page re-locks by design. Auto-lock is off by default and does nothing without a password.
-- **Passphrase policy:** BIP-39, 24 words, empty BIP-39 passphrase. The same phrase with a different passphrase is a different wallet — record the policy with the phrase. If a restored wallet looks empty, re-derive your recorded first address with the recorded path and policy before concluding anything; never re-fund a guess. See the [full manual](docs/README-FULL.md) for the troubleshooting table.
+- **Passphrase policy:** BIP-39, 24 words, empty BIP-39 passphrase. The same phrase with a different passphrase is a different wallet — record the recorded BIP-39 passphrase policy with the phrase. If a restored wallet looks empty, re-derive your recorded first address with the recorded path and policy; do not conclude the funds were never sent to that address, and never re-fund a guess. See the [full manual](docs/README-FULL.md) for the troubleshooting table.
 - **Watch-only** data (xpubs, addresses, labels) is public and stored as such; it can never sign, and it is mainnet-only.
 - **Send:** mainnet broadcast is EVM-only, on the single Send tap, never auto-send. The first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250). Non-EVM chains cannot broadcast.
 - **Limits:** funded swap/Send/Buy and some history sources still need funds or provider keys to verify. There is no backup store for the vault, and recovery rehearsal has never been executed.

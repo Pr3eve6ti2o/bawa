@@ -2096,6 +2096,12 @@ itself is the network picker. There is deliberately no in-app
 success/exit feedback: the purchase completes inside the pop-up and
 the delivery shows up as a normal incoming transaction.
 
+**Update (2026-12-11, DECISIONS §86):** the dashboard Buy tile is
+hidden while no provider is configured, so this flow starts from the
+`/receive?buy=1` deep link, which opens one honest "Buy isn't set up
+yet" panel — not a picker — until a provider key is configured. The
+tile returns automatically on the first build that configures one.
+
 The survey's verified facts, which Lane D implemented from:
 
 - **SDK:** `@coinbase/cbpay-js` **2.4.0**, MIT, zero dependencies, from
@@ -2157,7 +2163,9 @@ cannot work as-is — it needs a signing backend/proxy first. That is
 why Ramp (on-ramps) is the only one that can work from a static page
 once configured, its key is public by design, while MoonPay /
 Transak wait on a backend. No provider key is configured yet (see
-below), so Buy shows "not set up yet" for every provider today. The
+below), so today the Buy tile is hidden and the deep link shows one
+honest "Buy isn't set up yet" panel (DECISIONS §86); the picker rows
+below render only once a provider is configured. The
 same constraint decides the swaps providers (§12A).
 
 | # | Provider | Key in the app (safe) | Secret (server-only, never in the app) | Works from a static page? |
