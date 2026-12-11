@@ -66,7 +66,7 @@ Unlike a generated wallet tutorial, every step resolves to something real — a 
 | Payment pages + API key | Working — see the next section. 30 payable chains, a fresh address per page, and the payer page needs no wallet |
 | Devnet | 56 devnet chains for testing; payment pages in devnet are limited to 4 chains and labelled as test pages |
 | Price alerts, address book, custom networks, token search | In the wallet; see the capability map for per-operation status |
-| Price-feed streaming | Wired into the price rows, config-gated off by default (`VITE_PRICE_FEED_STREAM`): enabling it streams Binance/Bybit/OKX WebSocket ticks into the native price state (Raydium v4 / Uniswap v3 pool legs built, awaiting an approved pool) behind the existing REST polling, which stays the settled truth. Default-on and public-RPC pool legs need the owner's word — see [docs/PRICE-FEED.md](docs/PRICE-FEED.md) |
+| Price-feed streaming | Wired into the price rows, CEX streaming default-on (`VITE_PRICE_FEED_STREAM` unset = `cex`, explicit `off` disables): it streams Binance/Bybit/OKX WebSocket ticks into the native price state (Raydium v4 / Uniswap v3 pool legs built, awaiting an approved pool) behind the existing REST polling, which stays the settled truth. Pool legs stay opt-in behind an approved pool and the public-RPC permission switch; no memecoin leg is configured — see [docs/PRICE-FEED.md](docs/PRICE-FEED.md) |
 | Optional features | The guide lists 5 required-build + 33 optional features, each with its cost and needs (`docs/CREATE-THIS-SPEC.md` §33.3). Nothing optional is a build order |
 
 Per-chain, per-operation truth (derive, receive, balance, history, fee quote, signing, simulation) is in [docs/CAPABILITY-MAP.md](docs/CAPABILITY-MAP.md). A chain supports an operation only when that table says so.
@@ -96,7 +96,7 @@ Each page gets a fresh, never-before-shown address per chain, derived from your 
 
 Payment pages work on the **30 history-verified chains** — the chains the payer page can actually check. Other chains can receive, but a page that cannot be checked would leave the payer staring at an error, so they are named as unavailable instead of listed. Token payments are watched by token history on EVM chains and Starknet, by confirmed balance for SPL / Jetton / TRC-20 tokens (a weaker proof than a confirmed transaction — the guide says never to call it confirmation), and native-only on BTC, LTC, DOGE and Aptos. In devnet, pages are limited to BTC, Ethereum Sepolia, TRON Nile and TON testnet, and are labelled test pages — never share one as a real payment.
 
-Note for whoever republishes the live site: BNB Smart Chain and Base payment history need build-time keys (`VITE_NODEREAL_API_KEY`, `VITE_ANKR_API_KEY` — see [Configuration](#configuration)). A republish built without them silently breaks those payer checks.
+Note for whoever republishes the live site: BNB Smart Chain and Base payment history need build-time keys (`VITE_NODEREAL_API_KEY`, `VITE_ANKR_API_KEY` — see [Configuration](#configuration)). A republish built without them breaks those payer checks, so republish builds set `BAWA_REQUIRE_PAYER_KEYS=1`: the build's payer-key guard then fails instead of shipping keyless (keyless development and CI builds only warn).
 
 ### What the payer sees
 
@@ -230,18 +230,18 @@ All fifteen are optional — the wallet runs without any of them, and a feature 
 | `VITE_RELAY_PROXY_URL` | Relay swap quotes via your proxy — no key in the app (`apps/web/src/wallet/relay-quotes.ts`) |
 | `VITE_COINGECKO_DEMO_KEY` | CoinGecko demo-tier price API key, sent as `x-cg-demo-api-key` (`apps/web/src/wallet/prices.ts`) |
 | `VITE_RAMP_HOST_API_KEY` | Ramp buy provider (`apps/web/src/wallet/buy-providers.ts`) |
-| `VITE_MOONPAY_API_KEY` | MoonPay buy provider — publishable key only, never the secret key (`apps/web/src/wallet/buy-providers.ts`) |
+| `VITE_MOONPAY_API_KEY` | MoonPay buy provider — publishable `pk_` key only; anything else (including a secret key) reads as not-configured and is never echoed (`apps/web/src/wallet/buy-providers.ts`) |
 | `VITE_ONRAMPER_API_KEY` | Onramper buy provider (`apps/web/src/wallet/buy-providers.ts`) |
 | `VITE_BANXA_PARTNER_REF` | Banxa buy provider — partner subdomain for the referral path (`apps/web/src/wallet/buy-providers.ts`) |
 | `VITE_MERCURYO_WIDGET_ID` | Mercuryo buy provider — widget ID in the redirect URL (`apps/web/src/wallet/buy-providers.ts`) |
 | `VITE_COINBASE_ONRAMP_APP_ID` | Coinbase Onramp buy provider — public project ID (`apps/web/src/wallet/onramp.ts`) |
-| `VITE_PRICE_FEED_STREAM` | Price-feed streaming mode: `off` (default), `cex`, `cex+pools` (`apps/web/src/wallet/price-feed-wiring.ts`) |
+| `VITE_PRICE_FEED_STREAM` | Price-feed streaming mode: unset/empty = `cex` (default-on), `off`, `cex+pools`; a typo means `off` (`apps/web/src/wallet/price-feed-types.ts`) |
 | `VITE_PRICE_FEED_PUBLIC_RPC` | `1` permits public Solana/EVM WebSocket endpoints for pool legs; default off |
 | `VITE_SOLANA_RPC_WS_URL` | Your Solana RPC WebSocket URL for the Raydium v4 leg |
 | `VITE_EVM_RPC_WS_URL` | Your EVM RPC WebSocket URL for the Uniswap v3 leg |
 | `VITE_WALLETCONNECT_PROJECT_ID` | Currently unused — WalletConnect was removed; named only as the restore path in tests and docs |
 
-Where a value goes: put it in `apps/web/.env` (copy `apps/web/.env.example`), export it in your shell, or set it as a CI secret at build time. These are build-time variables: Vite inlines them into the public bundle, so treat every value as public and never commit a real key (`.env` is gitignored). Warning: a live-site republish built with zero `VITE_*` keys silently breaks BNB Smart Chain and Base payment-history checks.
+Where a value goes: put it in `apps/web/.env` (copy `apps/web/.env.example`), export it in your shell, or set it as a CI secret at build time. These are build-time variables: Vite inlines them into the public bundle, so treat every value as public and never commit a real key (`.env` is gitignored). Activation is exact: a provider turns on only when its variable above is set at build time in `apps/web/.env`, the shell, or CI secrets — there is no runtime setting. Transak additionally needs a signing backend and can never activate by key alone; MoonPay/Onramper/Mercuryo address pre-fill likewise needs a signing backend, so those rows open without a pre-filled address and say so. Warning: a live-site republish built with zero `VITE_*` keys breaks BNB Smart Chain and Base payment-history checks — set `BAWA_REQUIRE_PAYER_KEYS=1` for republish builds so the payer-key guard fails the build instead. The guard also reports Buy/Relay and price-feed configuration presence by name only (warn-only).
 
 Use the starters: the [Web starter](WALLET_BUILDER.md) (`apps/web`, React 19 + Vite + Tailwind, MIT) and the [Android starter](WALLET_BUILDER.md) (`apps/android`, Kotlin + Compose + Material 3, Apache-2.0).
 

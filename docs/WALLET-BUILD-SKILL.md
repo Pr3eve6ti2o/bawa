@@ -95,7 +95,7 @@ set -a; . "$HOME/.bawa-payment-keys"; set +a
 for k in VITE_NODEREAL_API_KEY VITE_COINGECKO_DEMO_KEY; do
   eval "test -n \"\$$k\"" && echo "$k set" || echo "$k MISSING"
 done
-npm run build
+BAWA_REQUIRE_PAYER_KEYS=1 npm run build   # strict payer-key guard: fails keyless
 # Verify keys are baked by count only (files containing each key), never by value.
 rsync -a --delete --exclude=.git --exclude=.nojekyll dist/ <gh-pages-worktree>/
 cp <gh-pages-worktree>/index.html <gh-pages-worktree>/404.html
