@@ -552,8 +552,8 @@ the current placement is already right — restyle it, don't move it.
 ### Create / Import (`screens/create-wallet.tsx`, `import-wallet.tsx`, `welcome.tsx`, `/create-wallet`, `/import-wallet`, `/welcome`)
 - Exactly ONE "Create wallet" button in the whole app (owner order).
  It opens the create flow and carries a small message saying what it
- is and that creating it gives access to 87 chains (finish-product
- Lane I; app is at 87 chains as of the 2026-11-26 guide-update pass). No duplicate create entry anywhere (sidebar,
+ is and that creating it gives access to 95 chains (finish-product
+ Lane I; app was at 87 chains as of the 2026-11-26 guide-update pass and is at 95 chains as of 2026-12-11). No duplicate create entry anywhere (sidebar,
  welcome — one each, same target). (Corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F47: was "sidebar, More sheet, welcome" — the More button and its sheet are gone, §4.2.)
 - Create flow: one choice visible at a time; the multichain/HD choice
  is explicit (one 24-word phrase, one account, each chain's address
@@ -593,7 +593,7 @@ the current placement is already right — restyle it, don't move it.
  same button, same target, both places.
 
 ### Networks (`screens/network-selection.tsx`, `/networks`)
-- List of 87 chains, searchable, grouped alphabetically. Each row: logo, name, chain ID, current RPC status. (Corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F47: was "grouped (Popular first, then alphabetical)" — there is no Popular grouping in the code; "Popular" has zero hits in `apps/web/src/` outside tests about the removed strip.)
+- List of 95 chains, searchable, grouped alphabetically. Each row: logo, name, chain ID, current RPC status. (Corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F47: was "grouped (Popular first, then alphabetical)" — there is no Popular grouping in the code; "Popular" has zero hits in `apps/web/src/` outside tests about the removed strip.)
  Devnet toggle lives here AND on the header pill — same flag, both
  places, same failure copy. Selecting a network never navigates away
  silently; it confirms in place.
@@ -779,7 +779,7 @@ What was checked, and what changed:
 | Mobile header title 15 px (§4.2) | **Wrong — 16 px (`text-base`).** |
 | Sidebar 11 links, no Track (§4.3) | **Stale — 13 links: Track + Price alerts joined Money.** |
 | Sidebar active item has a coral square marker (§4.3) | **Stale — the square was removed (polish F1, S13).** |
-| 87 chains; QR default B; frame-buster; CSP | Confirmed. |
+| 87 chains; QR default B; frame-buster; CSP | Confirmed at the time; chain count superseded — 95 chains as of 2026-12-11. |
 
 
 Next: Appendix A, the skills actually used.

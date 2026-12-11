@@ -162,7 +162,7 @@ if (existsSync(join(repoRoot, '.git'))) {
       if (!/Current state/.test(line)) return;
       const pin = line.match(/main[^`\n]{0,20}`([0-9a-f]{7,40})`/);
       if (!pin) return;
-      let resolved = '';
+      let resolved;
       try { resolved = git(['rev-parse', '--verify', pin[1] + '^{commit}']); } catch { resolved = ''; }
       if (!resolved) {
         fail(relPath + ':' + (i + 1) + ': Current state pin `' + pin[1] + '` does not resolve to a commit');
