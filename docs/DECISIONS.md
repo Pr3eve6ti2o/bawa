@@ -5115,3 +5115,29 @@ deep link keeps the honest setup panel. Configured, `/buy` lists
 all seven providers with readiness chips; destination still
 prefers the selected chain (section 100), Transak stays
 needs-backend and MoonPay pre-fill stays backend-gated.
+
+## §102 — Creation, welcome and import polish (UI-upgrade programme, Batch 4, 2026-12-12; hands-on Muse, 0 external-model calls)
+
+Decision: Welcome is one headline, one line (95 chains, keys on this
+device) and two equal full-width actions (Create primary, Import
+secondary) with a quiet watch-only link; the hand-drawn hero, marker
+highlight and repeated card headlines are removed. Create uses one
+calm stepper (Password, Recovery phrase, Confirm, Done) driven by
+the real step state with an accessible progress bar, replacing the
+progress circles, step cards and mobile disclosure that explained
+the same steps three ways. The vault password comes first via the
+shared PasswordField, its optional truth stated once; the BIP-39
+passphrase sits behind an Advanced disclosure with its consequence
+in one line. The phrase grid is hidden until revealed (hide/reveal
+toggle, continuing gated until seen once), copy keeps its 60-second
+clipboard warning, and confirmation still requires the same three
+words. The ready step summarises the chain count and next actions
+(Go to wallet, Receive, backup checklist) with no raw address dump.
+Import uses a Phrase / Private key / Watch-only segmented control:
+phrase paste normalises whitespace only, validation errors are
+inline and specific, the passphrase explanation sits behind
+Advanced, and the password step matches Create. Private keys are
+refused honestly — Bawa restores from a phrase and a key alone
+cannot restore this wallet, so no private-key field exists.
+Watch-only stays mainnet-only and can never sign. Entropy, vault
+encryption, backup verification and import validation are unchanged.

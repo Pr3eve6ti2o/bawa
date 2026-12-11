@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import { App } from '../app/app';
 import { toast } from '../ui/components/toast';
-import { expandUniquePrefix } from './import-wallet';
+import { expandUniquePrefix, normalisePhrasePaste } from './import-wallet';
 import { deriveAddresses } from '../wallet/core';
 import { deleteVault, hasVault, vaultProvenance } from '../wallet/vault';
 import {
@@ -50,7 +50,7 @@ function setInputValue(input: HTMLInputElement, value: string): void {
 // wait for it to appear before the tests touch its controls.
 async function waitForImportScreen(div: HTMLDivElement): Promise<void> {
   await act(async () => {
-    for (let i = 0; i < 40 && !div.querySelector('#wallet-xpub'); i++) {
+    for (let i = 0; i < 40 && !div.querySelector('#recovery-phrase') && !div.querySelector('#wallet-xpub'); i++) {
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
   });
@@ -164,9 +164,7 @@ describe.sequential('ImportWalletScreen TON (R01)', () => {
           ? -1
           : [...div.querySelectorAll('*')].indexOf(node);
       expect(position(addressInput)).toBeLessThan(position(chainSearch));
-      expect(div.textContent).toContain(
-        'Paste any address — the chain is detected automatically.',
-      );
+      expect(div.textContent).toContain('Mainnet only.');
     } finally {
       await cleanup();
     }
@@ -181,7 +179,7 @@ describe.sequential('ImportWalletScreen TON (R01)', () => {
     try {
       await clickTabTrigger(div, 'Watch-only');
       for (const text of [
-        'What watch-only can and cannot do',
+        'Watch-only limits',
         'Which key?',
       ]) {
         const summary = [...div.querySelectorAll('summary')].find((s) =>
@@ -274,7 +272,7 @@ describe.sequential('ImportWalletScreen TON (R01)', () => {
       expect(main).not.toBeNull();
       const outlet = main?.children[0] as Element | undefined;
       const root = outlet?.children[0] as Element | undefined;
-      expect(root?.className).toContain('space-y-8');
+      expect(root?.className).toContain('space-y-6');
       expect(root?.className).not.toContain('lg:grid');
       expect(root?.className).not.toContain('lg:grid-cols-[5fr_7fr]');
       expect(root?.className).not.toMatch(
@@ -558,8 +556,8 @@ describe.sequential('ImportWalletScreen (T41)', () => {
         watchOnlyTab!.click();
       });
       // Lane X (Lane D #42): "Labels are plain text. No secrets."
-      expect(div.textContent).toContain('Labels are plain text.');
-      expect(div.textContent).toContain('No secrets.');
+      expect(div.textContent).toContain('Never paste a private key or phrase.');
+      expect(div.textContent).toContain('Mainnet only.');
     } finally {
       try {
         await act(async () => {
@@ -651,9 +649,8 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
   }
 
   async function openPhraseMode(div: HTMLDivElement) {
-    // Lane C: the restore tab is now labelled "Restore full wallet"
-    // (restore-first is the default mode).
-    await clickButton(div, 'Restore full wallet');
+    // Batch 4 segmented control: Phrase is the default segment.
+    await clickButton(div, 'Phrase');
     expect(div.querySelector('#recovery-phrase')).not.toBeNull();
   }
 
@@ -665,6 +662,39 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
     });
     await clickButton(div, 'Restore wallet');
   }
+
+  it('normalises pasted phrase whitespace without altering words', () => {
+    expect(normalisePhrasePaste('  abandon\n abandon\t about  ')).toBe(
+      'abandon abandon about',
+    );
+  });
+
+  it('segmented control offers Phrase, Private key and Watch-only; private key is refused honestly', async () => {
+    const { div, cleanup } = await mountImportScreen();
+    try {
+      const group = div.querySelector('[role="group"][aria-label="Import mode"]');
+      expect(group).not.toBeNull();
+      const labels = [...(group?.querySelectorAll('button') ?? [])].map(
+        (button) => button.textContent,
+      );
+      expect(labels).toEqual(['Phrase', 'Private key', 'Watch-only']);
+      await clickButton(div, 'Private key');
+      expect(div.textContent).toContain('Private keys are not imported');
+      expect(div.querySelector('#recovery-phrase')).toBeNull();
+      expect(div.querySelector('#wallet-xpub')).toBeNull();
+      await clickButton(div, 'Use a recovery phrase');
+      expect(div.querySelector('#recovery-phrase')).not.toBeNull();
+      // Passphrase guidance sits behind Advanced, closed by default.
+      const advanced = [...div.querySelectorAll('details')].find((d) =>
+        d.querySelector('summary')?.textContent?.includes('Advanced'),
+      );
+      expect(advanced).not.toBeUndefined();
+      expect(advanced?.open).toBe(false);
+      expect(advanced?.textContent).toContain('a different passphrase opens a different');
+    } finally {
+      await cleanup();
+    }
+  });
 
   it('rejects an invalid recovery phrase and clears the input', async () => {
     const { div, cleanup } = await mountImportScreen();
@@ -920,7 +950,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
       expect(second.div.textContent).toContain('Add an account from your current phrase');
       await clickButton(second.div, 'Replace vault with this phrase');
       await waitFor(second.div, () =>
-        (second.div.textContent ?? '').includes('Replacing deletes the current wallet'),
+        (second.div.textContent ?? '').includes('This deletes the current wallet'),
       );
       await clickButton(second.div, 'Yes, replace the vault');
       // Back in the normal save flow, phrase still loaded.

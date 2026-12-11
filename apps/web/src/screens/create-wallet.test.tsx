@@ -123,7 +123,10 @@ async function acknowledgeRisk(div: HTMLDivElement) {
     boxes.forEach((box) => (box as HTMLButtonElement).click());
   });
   await act(async () => {
-    findButton(div, 'I understand — show my recovery phrase').click();
+    findButton(div, 'Show my recovery phrase').click();
+  });
+  await act(async () => {
+    findButton(div, 'Reveal phrase').click();
   });
   await settle();
 }
@@ -167,20 +170,29 @@ describe('create wallet screen', () => {
     }
   });
 
-  it('gives the mobile "What happens next" disclosure a 44px touch target (Lane G2)', async () => {
-    // The step intro is a disclosure on phones (lg:hidden) and its
-    // summary was a 292x20 tap target at 390px. jsdom does no layout,
-    // so the test asserts the Lane 4B expansion classes.
-    const { div, cleanup } = await mountScreen();
+  it('shows an accessible stepper for the real step state', async () => {
+    const mounted = await mountScreen();
     try {
-      const summary = [...div.querySelectorAll('summary')].find((s) =>
-        s.textContent?.includes('What happens next'),
+      const stepper = mounted.div.querySelector('ol[aria-label="Creation progress"]');
+      expect(stepper).not.toBeNull();
+      expect(stepper?.textContent).toContain('Password');
+      expect(stepper?.textContent).toContain('Recovery phrase');
+      expect(stepper?.textContent).toContain('Confirm');
+      expect(stepper?.textContent).toContain('Done');
+      const current = stepper?.querySelector('[aria-current="step"]');
+      expect(current?.textContent).toContain('Password');
+      const bar = mounted.div.querySelector('[role="progressbar"]');
+      expect(bar?.getAttribute('aria-valuenow')).toBe('1');
+      expect(bar?.getAttribute('aria-valuemax')).toBe('4');
+      // Passphrase sits behind the Advanced disclosure, closed by default.
+      const advanced = [...mounted.div.querySelectorAll('details')].find((d) =>
+        d.querySelector('summary')?.textContent?.includes('Advanced'),
       );
-      expect(summary).not.toBeUndefined();
-      expect(summary?.classList.contains('py-3.5')).toBe(true);
-      expect(summary?.classList.contains('-my-3.5')).toBe(true);
+      expect(advanced).not.toBeUndefined();
+      expect(advanced?.open).toBe(false);
+      expect(advanced?.querySelector('#vault-passphrase')).not.toBeNull();
     } finally {
-      await cleanup();
+      await mounted.cleanup();
     }
   });
 
@@ -194,9 +206,9 @@ describe('create wallet screen', () => {
       const label = mounted.div.querySelector('label[for="vault-passphrase"]');
       expect(label?.textContent).toContain('BIP-39 passphrase (optional)');
       expect(mounted.div.textContent).toContain(
-        'the same 24 words with a different passphrase',
+        'a different passphrase opens a different wallet',
       );
-      expect(mounted.div.textContent).toContain('not your vault password');
+      expect(mounted.div.textContent).toContain('Not your vault password');
     } finally {
       await mounted.cleanup();
     }
@@ -244,7 +256,7 @@ describe('create wallet screen', () => {
       });
       await settle();
       expect(createVault).not.toHaveBeenCalled();
-      expect(mounted.div.textContent).toContain('do not match the recovery phrase');
+      expect(mounted.div.textContent).toContain('do not match your phrase');
     } finally {
       await mounted.cleanup();
     }
@@ -337,24 +349,17 @@ describe('create wallet screen', () => {
       // The mnemonic is cleared: no recovery word is shown any more.
       expect(mounted.div.textContent).not.toContain('abandon');
       expect(mounted.div.textContent).toContain('Your wallet is ready');
-      // P1 (Lane S4, P0-B follow-up): the /create hub's honest-limit
-      // line lives here now, where the addresses are shown.
-      expect(mounted.div.textContent).toContain(
-        'There is no single address that works on every chain',
-      );
-      // Ethereum first.
+      // Batch 4 ready step: chains summary + next actions, no raw
+      // address dump.
       const text = mounted.div.textContent as string;
-      expect(text.indexOf('Ethereum')).toBeLessThan(text.indexOf('Bitcoin'));
-      expect(text.indexOf('Bitcoin')).toBeLessThan(text.indexOf('TRON'));
-      expect(text.indexOf('TRON')).toBeLessThan(text.indexOf('TON'));
-      const stepCards = mounted.div.querySelectorAll('[data-slot="step-card"]');
-      expect(stepCards.length).toBe(4);
-      expect(stepCards[3]?.getAttribute('data-state')).toBe('completed');
-      expect(stepCards[2]?.getAttribute('data-state')).toBe('completed');
-      expect(text).toContain(TEST_ADDRESSES.btc[0]);
-      expect(text).toContain(TEST_ADDRESSES.eth[0]);
-      expect(text).toContain(TEST_ADDRESSES.trx[0]);
-      expect(text).toContain(TEST_ADDRESSES.ton[0]);
+      expect(text).toContain('95 chains ready');
+      expect(text).toContain('each network has its own address');
+      expect(text).not.toContain(TEST_ADDRESSES.btc[0]);
+      expect(text).not.toContain(TEST_ADDRESSES.eth[0]);
+      expect(mounted.div.querySelector('a[href="/"]')?.textContent).toContain('Go to wallet');
+      expect(mounted.div.querySelector('a[href="/receive"]')).not.toBeNull();
+      const bar = mounted.div.querySelector('[role="progressbar"]');
+      expect(bar?.getAttribute('aria-valuenow')).toBe('4');
     } finally {
       await mounted.cleanup();
     }
@@ -457,9 +462,8 @@ describe('create wallet screen', () => {
       expect(mockResetReceiveRotation).toHaveBeenCalledTimes(1);
       // Create did not complete: the backup-done flag stays unset.
       expect(readBackupDone()).toBe(false);
-      const stepCards = mounted.div.querySelectorAll('[data-slot="step-card"]');
-      expect(stepCards.length).toBe(4);
-      expect(stepCards[3]?.getAttribute('data-state')).toBe('pending');
+      const bar = mounted.div.querySelector('[role="progressbar"]');
+      expect(bar?.getAttribute('aria-valuenow')).toBe('3');
       const text = mounted.div.textContent as string;
       expect(text).toContain('could not be saved');
       expect(text).not.toContain('Your wallet is ready');
@@ -495,9 +499,8 @@ describe('create wallet screen', () => {
       expect(mockRefreshVaultAccounts).not.toHaveBeenCalled();
       // Create did not complete: the backup-done flag stays unset.
       expect(readBackupDone()).toBe(false);
-      const stepCards = mounted.div.querySelectorAll('[data-slot="step-card"]');
-      expect(stepCards.length).toBe(4);
-      expect(stepCards[3]?.getAttribute('data-state')).toBe('pending');
+      const bar = mounted.div.querySelector('[role="progressbar"]');
+      expect(bar?.getAttribute('aria-valuenow')).toBe('3');
       const text = mounted.div.textContent as string;
       expect(text).toContain('could not be saved');
       expect(text).not.toContain('Your wallet is ready');
@@ -588,14 +591,14 @@ describe('create wallet screen', () => {
         findButton(mounted.div, 'Generate recovery phrase').click();
       });
       await settle();
-      expect(mounted.div.textContent).toContain('Check the risks first');
+      expect(mounted.div.textContent).toContain('Before you see your phrase');
       expect(mounted.div.textContent).not.toContain('abandon');
       expect(mounted.div.textContent).not.toContain('I have written them down');
       const boxes = [...mounted.div.querySelectorAll('[id^="risk-check-"]')];
       expect(boxes.length).toBe(3);
       const continueButton = findButton(
         mounted.div,
-        'I understand — show my recovery phrase',
+        'Show my recovery phrase',
       );
       expect(continueButton.disabled).toBe(true);
       // Two of three ticked: still gated.
@@ -615,8 +618,20 @@ describe('create wallet screen', () => {
       });
       await settle();
       expect(mounted.div.textContent).toContain('Write down your recovery phrase');
+      // Reveal/hide: hidden until revealed, and continuing is gated
+      // until the phrase has been seen once.
+      expect(mounted.div.textContent).not.toContain('abandon');
+      expect(findButton(mounted.div, 'I have written them down').disabled).toBe(true);
+      await act(async () => {
+        findButton(mounted.div, 'Reveal phrase').click();
+      });
       expect(mounted.div.textContent).toContain('abandon');
-      expect(mounted.div.textContent).toContain('I have written them down');
+      expect(findButton(mounted.div, 'I have written them down').disabled).toBe(false);
+      await act(async () => {
+        findButton(mounted.div, 'Hide phrase').click();
+      });
+      expect(mounted.div.textContent).not.toContain('abandon');
+      expect(findButton(mounted.div, 'I have written them down').disabled).toBe(false);
     } finally {
       await mounted.cleanup();
     }
@@ -631,7 +646,7 @@ describe('create wallet screen', () => {
       // Item 17 (Lane X, Lane D #31): no delete wall any more — another
       // account comes from the Wallets screen.
       expect(mounted.div.textContent).toContain(
-        'Add an account from Wallets instead.',
+        'Add an account in Wallets.',
       );
       expect(mounted.div.textContent).not.toContain(
         'To start over, delete the existing vault',
@@ -665,18 +680,13 @@ describe('create wallet screen', () => {
       // DA-124: a sensitive copy says how long it lingers, and the
       // warning sits on the copy action itself.
       expect(button.textContent).toBe('Copied — clears in 60 s');
-      expect(mounted.div.textContent).toContain('clears it after 60 seconds');
+      expect(mounted.div.textContent).toContain('clears the clipboard after 60 seconds');
     } finally {
       await mounted.cleanup();
     }
   });
 
-  it('copies each address from step 4', async () => {
-    const writeText = vi.fn(async () => {});
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText },
-      configurable: true,
-    });
+  it('ready step shows no raw addresses to copy', async () => {
     const mounted = await mountScreen();
     try {
       await generate(mounted.div);
@@ -698,15 +708,8 @@ describe('create wallet screen', () => {
       });
       await settle();
       expect(mounted.div.textContent).toContain('Your wallet is ready');
-      const button = mounted.div.querySelector(
-        '[aria-label="Copy Ethereum address"]',
-      ) as HTMLButtonElement;
-      expect(button).not.toBeNull();
-      await act(async () => {
-        button.click();
-      });
-      expect(writeText).toHaveBeenCalledWith(TEST_ADDRESSES.eth[0]);
-      expect(button.textContent).toBe('Copied');
+      expect(mounted.div.querySelector('[aria-label="Copy Ethereum address"]')).toBeNull();
+      expect(mounted.div.textContent).not.toContain(TEST_ADDRESSES.eth[0]);
     } finally {
       await mounted.cleanup();
     }

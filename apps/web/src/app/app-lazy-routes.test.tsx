@@ -111,10 +111,10 @@ describe('re-lazied routes resolve to their screens', () => {
   // backup'), so waiting on the title breaks out on the skeleton
   // before the chunk loads.
   it('renders CreateWallet at /create-wallet', async () => {
-    const mounted = await mountApp('/create-wallet', 'Step 1 of 4');
+    const mounted = await mountApp('/create-wallet', 'Recovery phrase');
     try {
       expect(mounted.div.textContent).toContain('Create a wallet');
-      expect(mounted.div.textContent).toContain('Step 1 of 4');
+      expect(mounted.div.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('1');
     } finally {
       await mounted.cleanup();
     }
