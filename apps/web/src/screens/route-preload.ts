@@ -14,11 +14,12 @@
 // asset-rows. It lives in app/asset-list-preload.ts instead (app is
 // imported by no screen) and app/app.tsx registers it into
 // ROUTE_PRELOADERS at startup, so hovering the Assets nav item still
-// preloads the list chunk exactly as before.
-export const loadAssetDetail = () =>
-  import('./asset-detail').then((m) => ({
-    default: m.AssetDetailScreen,
-  }));
+// preloads the list chunk exactly as before. The asset-detail loader
+// is the same shape (asset-detail imports asset-rows, so a loader edge
+// here closed asset-rows -> route-preload -> asset-detail ->
+// asset-rows, the one cycle check-wallet-cycles reported): it lives in
+// app/asset-detail-preload.ts and app.tsx registers it under the
+// '/assets-detail' key preloadRoute looks up for detail paths.
 export const loadCreateWallet = () =>
   import('./create-wallet').then((m) => ({
     default: m.CreateWalletScreen,
@@ -109,7 +110,8 @@ export function isTransactionDetailPath(to: string): boolean {
   return /^\/transactions\/[^/]+/.test(to);
 }
 
-// Mutable by design: app/app.tsx registers the '/assets' loader at
+// Mutable by design: app/app.tsx registers the '/assets' and
+// '/assets-detail' loaders at
 // startup (see the header note - the loader cannot live in this
 // module). Nothing else writes to this map.
 export const ROUTE_PRELOADERS: Record<string, () => Promise<unknown>> = {
@@ -132,7 +134,8 @@ export const ROUTE_PRELOADERS: Record<string, () => Promise<unknown>> = {
   '/pay/create': loadPaymentCreate,
 };
 
-/** Register one more route preloader (app/app.tsx registers '/assets'). */
+/** Register one more route preloader (app/app.tsx registers '/assets'
+ * and '/assets-detail'). */
 export function registerRoutePreloader(path: string, loader: () => Promise<unknown>): void {
   ROUTE_PRELOADERS[path] = loader;
 }
@@ -149,7 +152,7 @@ export function preloadRoute(to: string): void {
   const loader =
     ROUTE_PRELOADERS[to] ??
     (isAssetDetailPath(to)
-      ? loadAssetDetail
+      ? ROUTE_PRELOADERS['/assets-detail']
       : isTransactionDetailPath(to)
         ? loadTransactionDetail
         : ROUTE_PRELOADERS[firstSegment]);

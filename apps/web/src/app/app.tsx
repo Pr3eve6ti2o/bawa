@@ -23,15 +23,15 @@ import { WelcomeScreen } from '../screens/welcome';
 // asset-detail pulled it in via swap-providers → stonfi-quotes.
 // The loaders + preloadRoute live in ../screens/route-preload so the
 // asset-row links can preload the detail chunk without importing this
-// file. The /assets list loader is the exception: it lives in
-// ./asset-list-preload and registers itself below, because asset-list
-// imports asset-rows - a loader edge in route-preload would close the
-// asset-rows -> route-preload -> asset-list -> asset-rows cycle
-// (Lane G, Phase 11).
+// file. The /assets list and asset-detail loaders are the exceptions:
+// they live in ./asset-list-preload and ./asset-detail-preload and
+// register below, because asset-list and asset-detail import
+// asset-rows - a loader edge in route-preload would close the
+// asset-rows -> route-preload -> asset-list/asset-detail ->
+// asset-rows cycles (Lane G, Phase 11; final recheck).
 import {
   loadActivityTimeline,
   loadAddressBook,
-  loadAssetDetail,
   loadBackup,
   loadCreateWallet,
   loadImportWallet,
@@ -51,6 +51,7 @@ import {
   preloadRoute,
   registerRoutePreloader,
 } from '../screens/route-preload';
+import { loadAssetDetail } from './asset-detail-preload';
 import { loadAssetList } from './asset-list-preload';
 import { RouteSkeleton, routeKeyForPathname } from './route-skeleton';
 
@@ -59,6 +60,7 @@ import { RouteSkeleton, routeKeyForPathname } from './route-skeleton';
 // it is registered here at startup; hovering the Assets nav item still
 // preloads the list chunk.
 registerRoutePreloader('/assets', loadAssetList);
+registerRoutePreloader('/assets-detail', loadAssetDetail);
 
 const AssetDetailScreen = lazy(loadAssetDetail);
 const CreateWalletScreen = lazy(loadCreateWallet);

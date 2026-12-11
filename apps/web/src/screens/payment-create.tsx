@@ -881,7 +881,7 @@ export function PaymentCreateScreen() {
                 )}
               </div>
               <div className="space-y-1">
-                <Label htmlFor="payment-label">Label</Label>
+                <Label htmlFor="payment-label">Label (required)</Label>
                 <Input
                   id="payment-label"
                   type="text"

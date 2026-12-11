@@ -17,11 +17,18 @@ vi.mock('./asset-detail', () => {
   return { AssetDetailScreen: () => null };
 });
 
+import { loadAssetDetail } from '../app/asset-detail-preload';
 import {
   isAssetDetailPath,
   isTransactionDetailPath,
   preloadRoute,
+  registerRoutePreloader,
 } from './route-preload';
+
+// The asset-detail loader lives in the app layer (asset-detail imports
+// asset-rows, so a loader edge in route-preload closed a cycle) and
+// app.tsx registers it at startup; mirror that registration here.
+registerRoutePreloader('/assets-detail', loadAssetDetail);
 
 describe('isTransactionDetailPath', () => {
   it('matches a transaction id, not the list or another route', () => {

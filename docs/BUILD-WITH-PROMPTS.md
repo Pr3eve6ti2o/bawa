@@ -202,7 +202,7 @@ Republish after every merged wallet fix; docs-only merges need no republish. Thi
 
    The trailing slash on the source and the `--delete` prune matter: stale bundles must not linger. `.git` and `.nojekyll` in the worktree are preserved by the excludes.
 7. Commit in the worktree and push `HEAD:refs/heads/gh-pages`. Verify with a fresh `ls-remote`.
-8. Expect CDN lag of about a minute. Extract the new bundle name from the built `apps/web/dist/index.html` (the `assets/index-<hash>.js` it references) and the superseded name from the live root before the push. Then verify first-hand: the live root returns 200 serving the new bundle, the superseded bundle returns 404, and the wallet renders with 0 page errors at 390, 412 and 1280. A push is not a publish until the live bundle is seen. Only now delete the merged branch, local and remote, and verify the ref is gone.
+8. Expect CDN lag of about a minute. Extract the new bundle name from the built index.html in the apps/web dist folder (the `assets/index-<hash>.js` it references) and the superseded name from the live root before the push. Then verify first-hand: the live root returns 200 serving the new bundle, the superseded bundle returns 404, and the wallet renders with 0 page errors at 390, 412 and 1280. A push is not a publish until the live bundle is seen. Only now delete the merged branch, local and remote, and verify the ref is gone.
 9. Rollback is a republish of the previous main build through the same steps, with the same verification.
 
 ## Notes a builder should not have to rediscover
