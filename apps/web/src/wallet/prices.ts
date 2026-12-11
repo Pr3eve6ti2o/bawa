@@ -1613,16 +1613,34 @@ export function usePriceRefresh<E extends Record<string, PriceEntry>>(args: {
             continue;
           }
 
+          // Lane D (price-loading fix, 2026-12-11): the "Prices
+          // updated HH:MM" stamp and the mount-fetch freshness guard
+          // advance only when this fetch actually delivered at least
+          // one fresh quote. A settle with zero fresh entries — a 429
+          // after retries, every fallback leg down — keeps the
+          // previous stamp (the last time prices really updated) and
+          // leaves the next mount free to retry, instead of claiming
+          // an update that never happened and suppressing the retry
+          // for 60 s. The displayed entries are unchanged: the merge
+          // above still keeps the last-good quotes.
+          const deliveredFresh = values.some(
+            (entry) => entry.status === 'fresh',
+          );
           setState((previous) => ({
             status: 'ready',
             entries: mergePreservingFreshEntries(entries, previous.entries),
-            lastFetchedAtMs: Date.now(),
+            lastFetchedAtMs: deliveredFresh
+              ? Date.now()
+              : previous.lastFetchedAtMs,
           }));
           // Mount-fetch freshness guard (see above): this fetch settled,
-          // so a mount of the same feed inside the window skips its own.
-          notePriceFetchCompleted(impl.refreshKey ?? 'native', Date.now());
+          // with a fresh quote, so a mount of the same feed inside the
+          // window skips its own.
+          if (deliveredFresh) {
+            notePriceFetchCompleted(impl.refreshKey ?? 'native', Date.now());
+          }
 
-          if (values.some((entry) => entry.status === 'fresh')) {
+          if (deliveredFresh) {
             try {
               impl.saveCache(entries);
             } catch {

@@ -1426,6 +1426,61 @@ describe('usePrices', () => {
     }
   });
 
+  it('does not stamp an update or arm the mount guard when a fetch delivers no fresh quote (Lane D)', async () => {
+    // Lane D (price-loading fix, 2026-12-11): a settle with zero fresh
+    // entries — CoinGecko 429s and every fallback leg answers empty —
+    // must not claim "Prices updated HH:MM" and must not suppress the
+    // next mount's retry for 60 s. The stamp and the guard advance
+    // only on a fetch that delivered a fresh quote.
+    localStorage.removeItem(PRICE_CACHE_KEY);
+    const stub = vi.fn(async (url: unknown): Promise<StubPriceResponse> => {
+      if (typeof url === 'string' && url.includes('api.coingecko.com')) {
+        return {
+          ok: false,
+          status: 429,
+          headers: {
+            get: (name: string) =>
+              name.toLowerCase() === 'retry-after' ? '1' : null,
+          },
+        };
+      }
+      return fallbackEmptyResponse();
+    });
+    vi.stubGlobal('fetch', stub);
+    const { cleanup } = await mount();
+    try {
+      await act(async () => {
+        latest?.refresh();
+        // The hook retries a rate-limited fetch twice (1 s + 2 s
+        // back-off) before settling on the errors; wait it out.
+        await new Promise((resolve) => setTimeout(resolve, 4000));
+      });
+      expect(latest!.state.status).toBe('ready');
+      const entries = Object.values(latest!.state.entries);
+      expect(entries).toHaveLength(95);
+      for (const entry of entries) expect(entry.status).not.toBe('fresh');
+      // Three CoinGecko attempts, and still no update stamp: the
+      // fetch delivered nothing fresh.
+      expect(coinGeckoCalls(stub)).toHaveLength(3);
+      expect(latest!.state.lastFetchedAtMs).toBeNull();
+    } finally {
+      await cleanup();
+    }
+    // A remount right after the failed fetch starts idle and may
+    // retry — the guard was not armed by a fetch that delivered
+    // nothing fresh.
+    const secondStub = vi.fn();
+    vi.stubGlobal('fetch', secondStub);
+    const second = await mount();
+    try {
+      expect(latest!.state.status).toBe('idle');
+      expect(latest!.state.lastFetchedAtMs).toBeNull();
+      expect(secondStub).not.toHaveBeenCalled();
+    } finally {
+      await second.cleanup();
+    }
+  });
+
   it('ignores duplicate refresh calls while loading', async () => {
     const stub = vi.fn(() => new Promise(() => {}));
     vi.stubGlobal('fetch', stub);

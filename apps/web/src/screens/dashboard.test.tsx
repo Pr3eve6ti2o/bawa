@@ -625,6 +625,33 @@ describe('dashboard screen', () => {
     }
   });
 
+  // Lane D (price-loading fix, 2026-12-11): the progressive hero must
+  // never show $0.00 while a viewed balance is still loading — the
+  // settled subset is only the chains that have landed, so a funded
+  // chain that has not landed yet would read as a false $0.00 in
+  // 36px bold with only an "Updating balances…" line beneath it.
+  // Here BTC, TRX and TON have landed as zero while ETH still loads:
+  // the hero holds the loading skeleton until something real lands
+  // or loading completes.
+  it('holds the loading skeleton instead of a $0.00 progressive total while a chain still loads (Lane D)', async () => {
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'loading' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+    );
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.querySelector('[aria-label="Loading balances"]')).not.toBeNull();
+      expect(mounted.div.querySelector('[data-hero-total]')).toBeNull();
+      expect(mounted.div.textContent).not.toContain('Updating balances…');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   // Deep Audit 3 (E-F4): the Watch-only section total must carry its
   // "Updating…" marker while the HERO is still updating, even when no
   // row is loading. The hero's loading signal covers more than the

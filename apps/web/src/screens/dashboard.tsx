@@ -841,12 +841,21 @@ export function DashboardScreen() {
   // priced, nothing zero) keeps the skeleton (D8: a fresh wallet
   // with everything still loading shows the skeleton, never
   // "Unavailable" in 36px bold).
+  // Lane D (price-loading fix, 2026-12-11): a subset that totals to
+  // $0.00 also keeps the skeleton while any viewed balance is still
+  // loading — the settled subset is only the chains that have landed,
+  // so a funded chain that has not landed yet would read as a false
+  // $0.00 in 36px bold with only an "Updating balances…" line
+  // beneath it. A non-zero progressive total may still show (it can
+  // only understate, never read as empty); the settled zero hero
+  // shows $0.00 honestly once loading completes.
   const hasProgressiveHero =
     viewedHeroLoading &&
     viewedHeroBalances.some(
       (b) => b?.status === 'available' || b?.status === 'zero',
     ) &&
-    progressiveTotal.status !== 'unavailable';
+    progressiveTotal.status !== 'unavailable' &&
+    progressiveTotal.status !== 'zero';
   // One side of the split line: the priced figure, $0.00 for a
   // genuinely empty side, Unavailable when that side failed to load.
   const partText = (part: HeroTotal): string =>
@@ -1210,7 +1219,9 @@ export function DashboardScreen() {
   // all belong to the settled total, which replaces it in place.
   // A subset that totals to Unavailable never renders (see
   // hasProgressiveHero): the skeleton stays until something real
-  // has landed.
+  // has landed. A subset that totals to $0.00 never renders either
+  // (Lane D, 2026-12-11): an unlanded funded chain would read as a
+  // false $0.00 in 36px bold.
   const progressiveHero: typeof lastHeroRef.current = {
     text: progressiveTotal.status === 'zero' ? '$0.00' : progressiveTotal.text,
     noPriceFeed: false,
