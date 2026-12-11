@@ -70,6 +70,8 @@ test('E2E-13 shared/downloaded QR is a real PNG encoding the payment URI', async
   // named "Download card" — the earlier 'Download QR' name never
   // matched and the click timed out waiting for it.
   const directDownload = page.waitForEvent('download', { timeout: 30_000 });
+  // Deep Audit 4 (F2): Download card lives in the Manage panel.
+  await page.getByRole('tab', { name: 'Manage' }).click();
   await page.getByRole('button', { name: 'Download card' }).click();
   const direct = await directDownload;
   expect(direct.suggestedFilename()).toMatch(/\.png$/);

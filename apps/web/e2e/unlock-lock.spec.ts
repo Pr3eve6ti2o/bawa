@@ -3,6 +3,7 @@ import {
   createTestWallet,
   gotoInApp,
   setupMaskedScreenshots,
+  showZeroBalances,
   unlockIfLocked,
 } from './helpers';
 
@@ -36,9 +37,10 @@ test('E2E-02 vault locks on reload and re-opens with the password (no auto-unloc
   // vault content.
   await gotoInApp(page, 'Home');
   await unlockIfLocked(page);
-  await expect(page.getByText(/^0( \S+)?$/).first()).toBeVisible({
-    timeout: 60_000,
-  });
+  await showZeroBalances(page);
+  await expect(
+    page.locator('main li a[href="/assets/token/eth"]').first(),
+  ).toContainText('0 ETH', { timeout: 60_000 });
 
   // The Security screen states auto-lock is off in password-only terms:
   // unlocked until locked or reloaded, password needed after a reload.
@@ -65,9 +67,10 @@ test('E2E-02 vault locks on reload and re-opens with the password (no auto-unloc
   await expect(page.getByText(/^0( \S+)?$/).first()).toHaveCount(0);
   await unlockIfLocked(page);
   await gotoInApp(page, 'Home');
-  await expect(page.getByText(/^0( \S+)?$/).first()).toBeVisible({
-    timeout: 60_000,
-  });
+  await showZeroBalances(page);
+  await expect(
+    page.locator('main li a[href="/assets/token/eth"]').first(),
+  ).toContainText('0 ETH', { timeout: 60_000 });
 
   // "Lock now" locks the vault from the Security screen; the app
   // navigates to the lock screen, and unlocking returns to Security.

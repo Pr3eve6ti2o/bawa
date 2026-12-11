@@ -10,65 +10,67 @@ import {
   createTestWallet,
   gotoInApp,
   setupMaskedScreenshots,
+  assetRowStats,
+  groupedMemberChains,
+  showZeroBalances,
   unlockIfLocked,
 } from './helpers';
 
 setupMaskedScreenshots();
 
-// Asset rows show the symbol only ("XDAI", not "Gnosis"), and
-// symbols collide across chains (ETH is Ethereum, Linea, Scroll
-// and Aurora), so each row is located by its asset link.
-const NEW_CHAINS = [
-  'gnosis',
-  'celo',
-  'linea',
-  'mantle',
-  'scroll',
-  'opbnb',
-  'metis',
-  'aurora',
-  'fantom',
-] as const;
 
 test('E2E-09 nine new chains settle on the dashboard', async ({ page }) => {
   test.setTimeout(300_000);
   await createTestWallet(page);
   await gotoInApp(page, 'Home');
   await unlockIfLocked(page);
+  await showZeroBalances(page);
 
   // Lane D #49: a settled zero row shows the amount figure ('0 BTC')
   // + '$0.00', never the words 'Zero balance'.
-  const zeroText = page.getByText(/^0( \S+)?$/);
-  const failedText = page.locator(
-    'text=/^(Balance unavailable|Could not load balance)$/',
-  );
-  const settled = async () =>
-    (await zeroText.count()) + (await failedText.count());
-
-  await expect.poll(settled, { timeout: 60_000 }).toBeGreaterThanOrEqual(1);
-  await expect.poll(settled, { timeout: 60_000 }).toBe(44);
+  // §5.8 grouping: 44 underlying balances in 22 grouped rows.
+  await expect
+    .poll(
+      async () => {
+        const stats = await assetRowStats(page);
+        return stats.underlying === 44 && stats.zero + stats.failed === 44;
+      },
+      { timeout: 120_000 },
+    )
+    .toBe(true);
 
   const retries = page.getByRole('button', { name: 'Retry' });
   const retryCount = await retries.count();
   for (let i = 0; i < retryCount; i++) {
     await retries.nth(0).click();
   }
-  if (retryCount > 0) {
-    await expect.poll(settled, { timeout: 30_000 }).toBe(44);
-  }
+  const stats = await assetRowStats(page);
+  expect(stats.rows).toBe(22);
+  expect(stats.underlying).toBe(44);
+  expect(stats.zero + stats.failed).toBe(44);
+  expect(stats.zero).toBeGreaterThanOrEqual(41);
 
-  const zero = await zeroText.count();
-  const failed = await failedText.count();
-  expect(zero + failed).toBe(44);
-  expect(zero).toBeGreaterThanOrEqual(41);
-
-  for (const chain of NEW_CHAINS) {
+  // The nine new chains settle: five are single rows, Linea /
+  // Scroll / Aurora fold into the ETH group and opBNB into the
+  // BNB group — the group members were counted above, and each
+  // chain is named in its group detail.
+  for (const chain of ['gnosis', 'celo', 'mantle', 'metis', 'fantom']) {
     const row = page.locator(`a[href="/assets/${chain}"]`).first();
     await expect(row).toContainText(
       /\b0 \S+|Could not load balance|Balance unavailable/,
     );
   }
+  const memberChains = await groupedMemberChains(page);
+  for (const name of ['Linea', 'Scroll', 'Aurora']) {
+    expect(memberChains).toContain(name);
+  }
+  expect(
+    memberChains.some((name) => /opbnb/i.test(name)),
+  ).toBe(true);
 
+  await gotoInApp(page, 'Home');
+  await unlockIfLocked(page);
+  await showZeroBalances(page);
   await page.screenshot({ path: 'test-results/lane-b/item14-dashboard-1919.png' });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(500);

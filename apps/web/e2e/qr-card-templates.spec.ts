@@ -66,10 +66,11 @@ test('E2E-18 every template shares a PNG decoding to the payment URI', async ({
   const card = page.locator('[data-template]').first();
   await expect(card).toHaveAttribute('data-template', 'b');
 
-  // P1 Lane S4 item 11: the template picker lives behind Share in a
-  // closed "Customise card" disclosure — its buttons are in the DOM
-  // while closed but not clickable until it is opened (same shape as
-  // the Networks RPC-manager disclosure).
+  // Deep Audit 4 (F2): the details step is two panels — QR code
+  // (share) and Manage. The template picker sits in Manage, behind
+  // the closed "Customise card" disclosure; the Share button sits
+  // in the QR-code panel, so each template round-trips the tabs.
+  await page.getByRole('tab', { name: 'Manage' }).click();
   await page.locator('summary', { hasText: 'Customise card' }).click();
   await expect(
     page.getByRole('button', { name: 'Show Paper card style' }),
@@ -83,6 +84,7 @@ test('E2E-18 every template shares a PNG decoding to the payment URI', async ({
     await expect(card).toHaveAttribute('data-template', template.id);
     await expect(pickerButton).toHaveAttribute('aria-pressed', 'true');
 
+    await page.getByRole('tab', { name: 'QR code' }).click();
     const shareDownload = page.waitForEvent('download', { timeout: 30_000 });
     await page.getByRole('button', { name: 'Share', exact: true }).click();
     const shared = await shareDownload;
@@ -99,6 +101,7 @@ test('E2E-18 every template shares a PNG decoding to the payment URI', async ({
     });
     expect(sharedCode, `${template.label} PNG must decode as a QR code`).not.toBeNull();
     expect(sharedCode!.data).toBe(expectedUri);
+    await page.getByRole('tab', { name: 'Manage' }).click();
   }
 
   // The card + picker at every viewport (browser-first check; the

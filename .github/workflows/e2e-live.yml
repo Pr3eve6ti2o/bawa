@@ -1,0 +1,59 @@
+# Live-network E2E (Batch 8 E2E split, 2026-12-12).
+#
+# Explicit opt-in only: this workflow runs on workflow_dispatch and
+# nothing else. It is NOT part of push/PR CI and never blocks a merge.
+# It runs the same Playwright specs and assertions as the mocked CI
+# job, but with E2E_LIVE=1, so no network fixture is installed and
+# every RPC, price and indexer request goes to the real endpoints.
+# That is the coverage that proves the wallet works against today's
+# live networks; it is also slow and can flake on a third-party
+# endpoint, which is exactly why it is manual. See docs/TESTING.md.
+#
+# Failure screenshots contain no secret-bearing regions (the harness
+# masks the recovery-phrase and password fields); no tracing runs on
+# credential-bearing tests.
+name: E2E live network (opt-in, non-blocking)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-live:
+    name: E2E live network (opt-in)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # checkout@v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # setup-node@v7.1.0
+        with:
+          node-version: '22.23.4'
+
+      - name: Install web dependencies
+        working-directory: apps/web
+        run: npm ci --no-audit --no-fund
+
+      - name: Install Playwright Chromium
+        working-directory: apps/web
+        run: npx playwright install --with-deps chromium
+
+      - name: Build (root-base build for E2E, ADR-0011)
+        working-directory: apps/web
+        run: npm run build:e2e
+
+      - name: Run E2E tests (live network, opt-in)
+        working-directory: apps/web
+        run: npm run test:e2e:live
+
+      - name: Upload E2E failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # upload-artifact@v7.0.2
+        with:
+          name: playwright-report-live
+          path: apps/web/playwright-report/
+          retention-days: 7

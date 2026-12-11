@@ -422,6 +422,54 @@ describe('AddTokenDialog — add token mode', () => {
     }
   });
 
+  it('probes enabled EVM chains when DexScreener has no pair for the contract', async () => {
+    // Batch 8 E2E split: a real token with no DexScreener pair
+    // (ANTS on BSC) could not be added at all — detection resolved
+    // nowhere and the dialog refused it. The fallback probes the
+    // enabled EVM chains on-chain and previews the one chain where
+    // verification succeeds; no chain is guessed.
+    const ANTS_CONTRACT = '0x74346aE29A2823DA37695d35A6d47cC4F57C06b4';
+    stubDexSearch({});
+    setWallet({
+      vaultAddresses: {
+        eth: [ETH_ADDRESS], bsc: [ETH_ADDRESS], matic: [ETH_ADDRESS],
+        arb: [ETH_ADDRESS], op: [ETH_ADDRESS], base: [ETH_ADDRESS],
+        avax: [ETH_ADDRESS], trx: [TRON_ADDRESS],
+        btc: [], ton: [], sol: [], ltc: [], doge: [],
+      },
+    });
+    vi.mocked(verifyEvmToken).mockImplementation(async ({ chain }) =>
+      chain === 'bsc'
+        ? {
+            ok: true,
+            metadata: { name: '蚂蚁', symbol: 'ANTS', decimals: 18 },
+            balanceBaseUnits: '0',
+          }
+        : { ok: false, error: 'not a token contract here' },
+    );
+    const mounted = await mountDialog();
+    try {
+      const input = document.querySelector<HTMLInputElement>('#add-token-contract');
+      setInputValue(input!, ANTS_CONTRACT);
+      await submitForm(document);
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      });
+      expect(previewRegion()).not.toBeNull();
+      expect(previewRegion()?.textContent).toContain('蚂蚁 (ANTS)');
+      // Every enabled EVM chain was probed, plus the preview's own
+      // verification on the resolved chain.
+      const probedChains = vi
+        .mocked(verifyEvmToken)
+        .mock.calls.map(([arg]) => arg.chain);
+      expect(new Set(probedChains)).toEqual(
+        new Set(['eth', 'bsc', 'matic', 'arb', 'op', 'base', 'avax']),
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('says a pasted Bitcoin address is a native coin, not a token', async () => {
     // U1 (§5.3): native coins have no tokens to add — a Bitcoin
     // address gets that answer, not a token-contract format error.

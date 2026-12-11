@@ -1,4 +1,5 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { installDeterministicNetwork } from './network-fixtures';
 
 /** Disposable vault password used by every E2E test. Never a real password. */
 export const TEST_PASSWORD = 'correct horse battery staple';
@@ -17,6 +18,13 @@ export const TEST_PASSWORD = 'correct horse battery staple';
  * phrase (the manifest's rule).
  */
 export function setupMaskedScreenshots(): void {
+  // Deterministic network fixture (Batch 8 split): mocked mode is the
+  // default and what CI runs; E2E_LIVE=1 opts into real networks and
+  // installs nothing. Registered before the spec body, so a spec's
+  // own routes (failover aborts, the G-02 mock) take precedence.
+  test.beforeEach(async ({ page }) => {
+    await installDeterministicNetwork(page);
+  });
   test.afterEach(async ({ page }, testInfo: TestInfo) => {
     if (testInfo.status === 'passed') return;
     const candidates = [
@@ -298,4 +306,98 @@ export async function unlockIfLocked(page: Page, password: string = TEST_PASSWOR
   await page.waitForURL((url) => !url.pathname.endsWith('/lock'), {
     timeout: 30_000,
   });
+}
+
+/**
+ * Shows zero-balance rows. Hide-zero defaults ON (Deep Audit 2), so
+ * a fresh wallet's 44 zero rows are not in the DOM until the toggle
+ * is pressed — specs that count or read zero rows must press it
+ * first, exactly as a user would. No-op when zeros already show or
+ * the toggle is not on this screen.
+ */
+export async function showZeroBalances(page: Page): Promise<void> {
+  const toggle = page.getByRole('button', { name: 'Hide zero balances' }).first();
+  if ((await toggle.count()) === 0) return;
+  if ((await toggle.getAttribute('aria-pressed')) === 'true') {
+    await toggle.click();
+  }
+}
+
+export interface AssetRowStats {
+  /** Grouped rows displayed (22 for the default wallet). */
+  rows: number;
+  /** Underlying per-chain balances the rows fold (44 by default). */
+  underlying: number;
+  /** Underlying balances settled at an honest zero. */
+  zero: number;
+  /** Underlying balances settled unavailable/failed. */
+  failed: number;
+}
+
+/**
+ * Counts settled balances through the grouped asset list (§5.8:
+ * 44 underlying balances fold into 22 grouped rows — ETH across
+ * 7 chains, USDT across 10, and so on). A grouped row names its
+ * failed members ("N balances unavailable"); the rest of its
+ * members are the zero amount it shows. Zero rows must already be
+ * shown (showZeroBalances) or they are not in the DOM. List-only:
+ * navigating into groups and back can re-lock/reload the vault
+ * and turn settled rows unavailable, so counting never navigates.
+ */
+export async function assetRowStats(page: Page): Promise<AssetRowStats> {
+  const rowLinks = page.locator('main li a[href^="/assets/"]');
+  const count = await rowLinks.count();
+  let underlying = 0;
+  let zero = 0;
+  let failed = 0;
+  for (let i = 0; i < count; i += 1) {
+    const text = (await rowLinks.nth(i).innerText()).replace(/\s+/g, ' ');
+    const chip = /(\d+) chains/.exec(text);
+    const chains = chip ? Number(chip[1]) : 1;
+    underlying += chains;
+    const failedNote = /(\d+) balances? unavailable/.exec(text);
+    if (chains > 1) {
+      const groupFailed = failedNote ? Number(failedNote[1]) : 0;
+      failed += groupFailed;
+      if (/\b0 \S+/.test(text)) zero += chains - groupFailed;
+    } else if (/Could not load balance|Balance unavailable/.test(text)) {
+      failed += 1;
+    } else if (/\b0 \S+/.test(text)) {
+      zero += 1;
+    }
+  }
+  return { rows: count, underlying, zero, failed };
+}
+
+/**
+ * Member chain display names inside the grouped rows, read from
+ * each group detail page. Navigates away from the list (a full
+ * load per group; the detail names its chains even while locked),
+ * so call it after list assertions are done.
+ */
+export async function groupedMemberChains(page: Page): Promise<string[]> {
+  const rowLinks = page.locator('main li a[href^="/assets/token/"]');
+  const count = await rowLinks.count();
+  const hrefs: string[] = [];
+  for (let i = 0; i < count; i += 1) {
+    const href = await rowLinks.nth(i).getAttribute('href');
+    if (href !== null) hrefs.push(href);
+  }
+  const names: string[] = [];
+  for (const href of hrefs) {
+    await page.goto(href);
+    await page
+      .getByText(/holdings across/)
+      .waitFor({ timeout: 30_000 })
+      .catch(() => undefined);
+    const mainText = await page.locator('main').innerText();
+    for (const name of [
+      'Ethereum', 'Arbitrum One', 'OP Mainnet', 'Base', 'Linea',
+      'Scroll', 'Aurora', 'BNB Smart Chain', 'opBNB', 'Polygon',
+      'Avalanche C-Chain', 'TRON', 'Solana', 'TON',
+    ]) {
+      if (mainText.includes(name) && !names.includes(name)) names.push(name);
+    }
+  }
+  return names;
 }

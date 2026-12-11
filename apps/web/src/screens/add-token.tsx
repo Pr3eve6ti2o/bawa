@@ -438,6 +438,56 @@ export function AddTokenDialog({
     return { kind: 'error', reason: remote.reason };
   };
 
+  // Batch 8 (E2E split) product fix: an EVM contract with no
+  // DexScreener pair (ANTS on BSC, aGnoGHO on Gnosis — both real,
+  // both pair-less) could not be added at all after the chain
+  // picker was removed: detection resolved nowhere and the dialog
+  // refused a real token. The fallback probes the enabled EVM
+  // chains on-chain (eth_getCode + metadata + balance via
+  // verifyEvmToken, the same verification the preview runs) and
+  // offers the chain(s) where the contract actually is a token.
+  // No chain is guessed: a chain only counts when verification
+  // succeeds there, and several successes become the pick list.
+  const probeContractOnEnabledChains = async (
+    normalized: string,
+  ): Promise<QueryResolution> => {
+    const { verifyEvmToken } = await import(
+      '../wallet/adapters/token-balances'
+    );
+    const evmChains = enabledChains.filter(
+      (chainId) => chainConfig(chainId).evmChainId !== null,
+    );
+    const results = await Promise.all(
+      evmChains.map(async (chainId) => {
+        const ownerAddress = ownerAddressFor(wallet, chainId);
+        if (ownerAddress === undefined) return null;
+        if (isAlreadyAdded(chainId, normalized)) return null;
+        const verification = await verifyEvmToken({
+          chain: chainId,
+          contract: normalized,
+          ownerAddress,
+        }).catch(() => null);
+        if (verification === null || !verification.ok) return null;
+        return {
+          chain: chainId,
+          contract: normalized,
+          name: verification.metadata.name,
+          symbol: verification.metadata.symbol,
+          decimals: verification.metadata.decimals,
+          coingeckoId: '',
+          verified: false,
+        };
+      }),
+    );
+    const candidates = results.filter(
+      (candidate): candidate is NonNullable<typeof candidate> =>
+        candidate !== null,
+    );
+    return candidates.length > 0
+      ? { kind: 'found', candidates }
+      : { kind: 'not-found' };
+  };
+
   // U1 (§5.3): a token that is already in the wallet answers
   // "Already added" even when its chain is off — the duplicate
   // check runs before the turned-off guidance, so a re-add is never
@@ -1127,7 +1177,14 @@ export function AddTokenDialog({
       }
       setChecking(true);
       try {
-        const resolved = await withSearchTimeout(resolveContract(normalized));
+        let resolved = await withSearchTimeout(resolveContract(normalized));
+        if (resolved.kind === 'not-found') {
+          // No pair anywhere: probe the enabled EVM chains on-chain
+          // before refusing (see probeContractOnEnabledChains).
+          resolved = await withSearchTimeout(
+            probeContractOnEnabledChains(normalized),
+          );
+        }
         if (resolved.kind === 'error') {
           setError(
             searchFailureMessage(resolved.reason),

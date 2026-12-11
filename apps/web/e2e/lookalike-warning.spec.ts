@@ -48,19 +48,28 @@ test('E2E-17 lookalike of your own address warns and blocks Review', async ({
   await gotoInApp(page, 'Send');
   await unlockTestWallet(page);
   await expect(page.getByRole('heading', { name: 'Send' })).toBeVisible();
-  // The fresh wallet's Send opens on Bitcoin; the poisoned address is
-  // an Ethereum lookalike, so switch chains first. Change steps back
-  // one step at a time (details → token → chain), so click until the
-  // chain picker is showing — at most twice.
+  // Send opens on the last-used chain's details step (Ethereum for
+  // a fresh wallet, which is where the poisoned lookalike belongs);
+  // step back to the network picker only when it opens elsewhere.
   for (let i = 0; i < 3; i++) {
-    if ((await page.getByRole('heading', { name: 'Choose a network' }).count()) > 0) break;
-    await page.getByRole('button', { name: 'Change', exact: true }).click();
+    if (
+      (await page.getByText('Address & amount · Ethereum').count()) > 0 ||
+      (await page.getByRole('heading', { name: 'Choose a network' }).count()) > 0
+    )
+      break;
+    await page
+      .getByRole('button', { name: /Change (token|network)/ })
+      .first()
+      .click();
   }
-  await expect(page.getByRole('heading', { name: 'Choose a network' })).toBeVisible();
-  await page.getByPlaceholder('Search chains…').fill('Ethereum');
-  await page.getByRole('option', { name: /Ethereum/ }).first().click();
-  await expect(page.getByRole('heading', { name: 'Token · Ethereum' })).toBeVisible();
-  await page.getByRole('button', { name: /Ethereum · ETH · Native coin/ }).click();
+  if (
+    (await page.getByRole('heading', { name: 'Choose a network' }).count()) > 0
+  ) {
+    await page.getByPlaceholder('Search chains…').fill('Ethereum');
+    await page.getByRole('option', { name: /Ethereum/ }).first().click();
+    await expect(page.getByRole('heading', { name: 'Token · Ethereum' })).toBeVisible();
+    await page.getByRole('button', { name: /Ethereum · ETH · Native coin/ }).click();
+  }
   await expect(page.getByText('Address & amount · Ethereum')).toBeVisible();
   const recipient = page.locator('#send-recipient');
   await expect(recipient).toBeVisible({ timeout: 30_000 });

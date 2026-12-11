@@ -39,11 +39,12 @@ test('E2E-05 refresh failure is shown honestly', async ({ page }) => {
   // is on the hostname, not the port: the harness port is overridable
   // (E2E_PORT, ADR-0011), and a hardcoded port would abort the app's
   // own requests on any other port.
-  await page.route('**/*', async (route) => {
+  const blockExternal = async (route: Parameters<Parameters<typeof page.route>[1]>[0]) => {
     const url = new URL(route.request().url());
     if (url.hostname === '127.0.0.1') await route.continue();
     else await route.abort();
-  });
+  };
+  await page.route('**/*', blockExternal);
   await createTestWallet(page);
 
   // gotoInApp from the create-ready step does a full load (no shell
@@ -76,7 +77,10 @@ test('E2E-05 refresh failure is shown honestly', async ({ page }) => {
   // state now appears for real (every history loads empty). Phase 4
   // (3B F37): the reload can land on the lock screen when the vault
   // is locked — unlock first, then assert the empty state.
-  await page.unrouteAll({ behavior: 'wait' });
+  // Remove only this spec's block: unrouteAll would also remove the
+  // deterministic network fixture in mocked mode, silently turning
+  // the recovery half into a live-network test.
+  await page.unroute('**/*', blockExternal);
   await page.goto('/transactions');
   await unlockIfLocked(page);
   await expect(page.getByText('No transactions yet').first()).toBeVisible({

@@ -1,5 +1,5 @@
 {
-  "$schema": "E2E harness manifest \u2014 repo-study Phase 3, item 27. The harness is the critical-path check for the web wallet: it runs the built app in Chromium and its verdict is machine-enforced (CI fails unless every case passes). This file is the contract the specs implement; a spec that contradicts it is wrong, not the manifest. It lists every spec file in e2e/ \u2014 18 cases, E2E-01\u2026E2E-18 \u2014 so the contract describes the whole suite it governs.",
+  "$schema": "E2E harness manifest — repo-study Phase 3, item 27. The harness is the critical-path check for the web wallet: it runs the built app in Chromium and its verdict is machine-enforced (CI fails unless every case passes). This file is the contract the specs implement; a spec that contradicts it is wrong, not the manifest. It lists every spec file in e2e/ — 19 cases, E2E-01…E2E-19 — so the contract describes the whole suite it governs.",
   "browserCheckProcedure": {
     "reconThenAction": "before acting on a page, the spec reads the page first (waits for the expected heading / state) and only then interacts; a spec never clicks a selector it has not seen rendered",
     "stableSelectors": "prefer role/text selectors (getByRole, getByText) over CSS classes; the app has no data-testid attributes, so specs must not invent them"
@@ -62,7 +62,7 @@
       "file": "e2e/refresh-failure.spec.ts",
       "id": "E2E-05",
       "phase": "refresh-failure",
-      "requires": "none \u2014 the case runs; wallet-refresh.ts was deleted by FIX-ALL Lane H (2026-11-24) and the refresh lives in wallet-context.tsx; the pre-wallet-refresh wording (failure state + Retry) was corrected by the merge lane",
+      "requires": "none — the case runs; wallet-refresh.ts was deleted by FIX-ALL Lane H (2026-11-24) and the refresh lives in wallet-context.tsx; the pre-wallet-refresh wording (failure state + Retry) was corrected by the merge lane",
       "title": "A blocked refresh fabricates nothing and recovers honestly"
     },
     {
@@ -208,22 +208,38 @@
       "id": "E2E-18",
       "phase": "qr-templates",
       "title": "Every QR template shares a PNG decoding to the payment URI"
+    },
+    {
+      "asserts": [
+        "review shows the Simulation section and an ok simulation sends",
+        "a reverting simulation blocks the send with the reason",
+        "an unavailable simulation still sends"
+      ],
+      "covers": "G-02 send simulation gate: ok / reverting / unavailable simulation outcomes on the Send review step (the simulation RPC is mocked by the spec in both modes)",
+      "file": "e2e/g02-send-simulation.spec.ts",
+      "id": "E2E-19",
+      "phase": "send-simulation",
+      "title": "Send simulation gate (G-02)"
     }
   ],
   "harness": {
-    "command": "npm run build:e2e, then npm run test:e2e (apps/web)",
+    "command": "npm run build:e2e, then npm run test:e2e (apps/web) for the deterministic mocked run CI enforces; npm run test:e2e:live (E2E_LIVE=1) for the explicit opt-in live-network run",
     "config": "apps/web/playwright.config.ts",
     "continueAfterFailure": true,
+    "modes": {
+      "live": "explicit opt-in only (E2E_LIVE=1, npm run test:e2e:live, or the manual e2e-live workflow): no fixture installed, the same specs run against the real endpoints; never part of push/PR CI",
+      "mocked": "default and CI: e2e/network-fixtures.ts intercepts every non-local request (RPC, price, indexer) with protocol-shaped canned answers; same specs and assertions, deterministic and bounded"
+    },
     "runner": "Playwright (@playwright/test), Chromium only",
-    "server": "vite preview of dist/ on http://127.0.0.1:4193 \u2014 started by the config's webServer block (preview:e2e), never by hand. The dist/ must be the root-base build (npm run build:e2e): the Pages build (base '/bawa/') 404s the spec routes and the suite fails at boot (ADR-0011). On a shared machine set E2E_PORT to a free port, or the tests silently attach to whatever already holds 4193.",
-    "verdict": "exit 0 only when every case passes; any failure fails the CI e2e job",
+    "server": "vite preview of dist/ on http://127.0.0.1:4193 — started by the config's webServer block (preview:e2e), never by hand. The dist/ must be the root-base build (npm run build:e2e): the Pages build (base '/bawa/') 404s the spec routes and the suite fails at boot (ADR-0011). On a shared machine set E2E_PORT to a free port, or the tests silently attach to whatever already holds 4193.",
+    "verdict": "exit 0 only when every case passes; any failure fails the CI e2e job (mocked mode). The live run is manual and non-blocking.",
     "workers": 1
   },
   "securityBoundaries": {
     "disposableWalletsOnly": "every wallet is created by the app under test during the run, with a fresh disposable vault password; never a production or existing phrase, never funded, never a real-funds key",
-    "failureScreenshotsMaskSecrets": "the config sets screenshot 'off' because Playwright cannot mask regions in automatic failure shots, and a shot of the create flow would capture the recovery phrase. Instead every spec registers the shared afterEach helper from e2e/helpers.ts, which on failure takes a screenshot masked over every secret-bearing region: the phrase word grid (the section headed 'Write down your recovery phrase'), the confirm-words inputs, and every input[type=password]. If a secret-bearing region cannot be located precisely, the helper masks the whole main element \u2014 a useless screenshot beats a leaked phrase",
+    "failureScreenshotsMaskSecrets": "the config sets screenshot 'off' because Playwright cannot mask regions in automatic failure shots, and a shot of the create flow would capture the recovery phrase. Instead every spec registers the shared afterEach helper from e2e/helpers.ts, which on failure takes a screenshot masked over every secret-bearing region: the phrase word grid (the section headed 'Write down your recovery phrase'), the confirm-words inputs, and every input[type=password]. If a secret-bearing region cannot be located precisely, the helper masks the whole main element — a useless screenshot beats a leaked phrase",
     "noNetworkSecrets": "specs never read or print the mnemonic, the password, or any derived key; assertions are on visible state (screen headings, button states, address presence) only",
-    "noTracing": "trace is 'off' in the config and no spec may enable it \u2014 a trace would record the recovery phrase and vault password as typed",
+    "noTracing": "trace is 'off' in the config and no spec may enable it — a trace would record the recovery phrase and vault password as typed",
     "noVideo": "video is 'off' for the same reason"
   }
 }

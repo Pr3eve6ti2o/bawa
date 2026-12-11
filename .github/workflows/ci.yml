@@ -419,9 +419,18 @@ jobs:
   # Failure screenshots contain no secret-bearing regions (the harness
   # masks the recovery-phrase and password fields); no tracing runs on
   # credential-bearing tests.
+  #
+  # Deterministic mocked mode (Batch 8 E2E split, 2026-12-12): CI runs
+  # the same specs and assertions with every non-local request
+  # answered by e2e/network-fixtures.ts (route interception for RPC,
+  # price and indexer traffic), so the job is bounded and cannot flake
+  # on a third-party endpoint. The live-network run is explicit
+  # opt-in only: .github/workflows/e2e-live.yml (workflow_dispatch,
+  # E2E_LIVE=1), never part of push/PR CI. See docs/TESTING.md.
   e2e:
+    name: E2E (mocked, deterministic)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 15
     needs: web
     steps:
       - name: Checkout
@@ -444,9 +453,9 @@ jobs:
         working-directory: apps/web
         run: npm run build:e2e
 
-      - name: Run E2E tests
+      - name: Run E2E tests (mocked network, deterministic)
         working-directory: apps/web
-        run: npx playwright test
+        run: npm run test:e2e
 
       - name: Upload E2E failure artifacts
         if: failure()
