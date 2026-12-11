@@ -241,7 +241,6 @@ export function DashboardScreen() {
   const lastHeroRef = useRef<{
     text: string;
     noPriceFeed: boolean;
-    retry: boolean;
     partialNote: boolean;
     quietNote: boolean;
     freshZeroNote: boolean;
@@ -277,7 +276,6 @@ export function DashboardScreen() {
       ? {
           text: 'Unavailable',
           noPriceFeed: false,
-          retry: false,
           partialNote: false,
           quietNote: false,
           freshZeroNote: false,
@@ -849,13 +847,18 @@ export function DashboardScreen() {
   // beneath it. A non-zero progressive total may still show (it can
   // only understate, never read as empty); the settled zero hero
   // shows $0.00 honestly once loading completes.
+  // Lane E (G2, dust): status alone is not enough — a landed dust
+  // balance priced under half a cent totals status 'total'/'partial'
+  // with minorUnits 0 and text '$0.00', so the figure itself must be
+  // non-zero before it may paint while anything is still loading.
   const hasProgressiveHero =
     viewedHeroLoading &&
     viewedHeroBalances.some(
       (b) => b?.status === 'available' || b?.status === 'zero',
     ) &&
     progressiveTotal.status !== 'unavailable' &&
-    progressiveTotal.status !== 'zero';
+    progressiveTotal.status !== 'zero' &&
+    progressiveTotal.minorUnits > 0;
   // One side of the split line: the priced figure, $0.00 for a
   // genuinely empty side, Unavailable when that side failed to load.
   const partText = (part: HeroTotal): string =>
@@ -993,6 +996,28 @@ export function DashboardScreen() {
     }
     return { chains: fundedChains.size, tokens: tokensHeld, largest };
   })();
+  // Lane E (G7): hold the last SETTLED "At a glance" stats across a
+  // re-poll, like the split line holds its text (H1). The panel used
+  // to unmount for the whole poll whenever a no-last-good chain reset
+  // to loading, so the card visibly lost a section every 45 s. The
+  // hold is keyed by the viewed wallet — one wallet's stats never
+  // stand in for another's — and only a settled computation replaces
+  // it, so a first load still shows no panel until it settles.
+  const lastHeroStatsRef = useRef<{
+    wallet: string;
+    stats: NonNullable<typeof heroStats>;
+  } | null>(null);
+  useEffect(() => {
+    if (!viewedHeroLoading && heroStats !== null) {
+      lastHeroStatsRef.current = { wallet: heroWallet, stats: heroStats };
+    }
+  }, [viewedHeroLoading, heroStats, heroWallet]);
+  const heroStatsToShow =
+    !viewedHeroLoading
+      ? heroStats
+      : lastHeroStatsRef.current?.wallet === heroWallet
+        ? lastHeroStatsRef.current.stats
+        : null;
   // What the total is missing, named (F1/F10): failed balances and
   // unpriced funded holdings, vault and watched alike — the answer to
   // "what's missing?" that "(Partial)" never gave.
@@ -1213,10 +1238,15 @@ export function DashboardScreen() {
   // Phase 7 (7B-2, progressive hero): while the viewed wallet is
   // still loading, the hero shows the settled-subset total (above)
   // as soon as one native balance has landed, instead of holding
-  // the skeleton until the slowest chain settles. The figure is
-  // marked updating, with no Partial badge, no timestamps and no
-  // fresh-zero / quiet / partial notes while it is partial — those
-  // all belong to the settled total, which replaces it in place.
+  // the skeleton until the slowest chain settles.
+  // Lane E (G6): the subset is a partial sum by construction, so it
+  // carries the Partial badge and the still-loading note variant
+  // from the first paint — a climbing figure with only a small
+  // "Updating balances…" line presented a partial sum as final.
+  // Lane E (G7): the freshness stamps and attribution hold their
+  // last settled state across the poll instead of blanking the
+  // moment a non-zero subset lands; on a first load there is no
+  // last settled state, so they stay off until the hero settles.
   // A subset that totals to Unavailable never renders (see
   // hasProgressiveHero): the skeleton stays until something real
   // has landed. A subset that totals to $0.00 never renders either
@@ -1225,13 +1255,12 @@ export function DashboardScreen() {
   const progressiveHero: typeof lastHeroRef.current = {
     text: progressiveTotal.status === 'zero' ? '$0.00' : progressiveTotal.text,
     noPriceFeed: false,
-    retry: false,
-    partialNote: false,
+    partialNote: true,
     quietNote: false,
     freshZeroNote: false,
-    showAttribution: false,
-    isPartial: false,
-    showTimestamps: false,
+    showAttribution: lastHeroRef.current.showAttribution,
+    isPartial: true,
+    showTimestamps: lastHeroRef.current.showTimestamps,
     priceError: null,
     balancesFailed: false,
     stale: false,
@@ -1261,7 +1290,6 @@ export function DashboardScreen() {
             return {
               text: '$0.00',
               noPriceFeed: false,
-              retry: false,
               partialNote: false,
               quietNote: total.partial && !isLocked,
               // Fix-all Lane H, item 4b: a genuinely fresh $0.00 (every
@@ -1279,7 +1307,6 @@ export function DashboardScreen() {
             return {
               text: total.text,
               noPriceFeed: false,
-              retry: false,
               partialNote: false,
               quietNote: false,
               freshZeroNote: false,
@@ -1296,7 +1323,6 @@ export function DashboardScreen() {
               // wraps the 36px figure to two lines at 390px.
               text: total.text,
               noPriceFeed: false,
-              retry: false,
               partialNote: true,
               quietNote: false,
               freshZeroNote: false,
@@ -1310,7 +1336,6 @@ export function DashboardScreen() {
             return {
               text: 'Unavailable',
               noPriceFeed: true,
-              retry: allHeroFailed,
               partialNote: false,
               quietNote: false,
               freshZeroNote: false,
@@ -1333,11 +1358,24 @@ export function DashboardScreen() {
 
   const hero = nextHero ?? lastHeroRef.current;
 
+  // Lane E (G3): which wallet the held hero belongs to. Switching
+  // from a settled view to a still-loading one used to keep painting
+  // the previous wallet's figure unmarked — a settled $0.00 vault
+  // view followed by a loading funded watch view read as an empty
+  // funded wallet. When the held figure belongs to another wallet
+  // and the viewed wallet has no progressive figure yet, the hero
+  // shows the loading skeleton instead. The cached seed belongs to
+  // the default 'all' view.
+  const lastHeroWalletRef = useRef<string>('all');
+  const heldHeroIsOtherWallet =
+    nextHero === null && lastHeroWalletRef.current !== heroWallet;
+
   useEffect(() => {
     if (nextHero !== null) {
       lastHeroRef.current = nextHero;
+      lastHeroWalletRef.current = heroWallet;
     }
-  }, [nextHero]);
+  }, [nextHero, heroWallet]);
 
   // Hero-switcher fix (D8): whether any hero has EVER settled.
   // Before the first settle the figure is a loading skeleton, never
@@ -1360,8 +1398,16 @@ export function DashboardScreen() {
   // once per distinct figure, not once per render.
   const lastSavedHeroKeyRef = useRef<string | null>(null);
   useEffect(() => {
+    // Lane E (G1, cache poisoning): save only a SETTLED total. This
+    // effect used to fire for a progressive hero too and persisted
+    // displayTotal — the full-input total — while a side was still
+    // loading, where combineTotals reads zero + unavailable(loading)
+    // as $0.00. That overwrote a good cached figure with a false
+    // $0.00 (or an understated partial), which the next open then
+    // seeded as the "Last known total".
     if (
       nextHero === null ||
+      viewedHeroLoading ||
       heroWallet !== 'all' ||
       devnetEnabled ||
       isLocked
@@ -1380,7 +1426,7 @@ export function DashboardScreen() {
       fetchedAtMs: Date.now(),
       fingerprint: heroFingerprint,
     });
-  }, [nextHero, heroWallet, devnetEnabled, isLocked, displayTotal, heroFingerprint]);
+  }, [nextHero, viewedHeroLoading, heroWallet, devnetEnabled, isLocked, displayTotal, heroFingerprint]);
 
   // Lane 3A: the fingerprint can complete after mount (watched
   // addresses arrive during hydration), so a cached figure that
@@ -1476,17 +1522,62 @@ export function DashboardScreen() {
   };
   const vaultLabel = `My wallet — Account ${(vaultAccount?.account ?? 0) + 1}`;
   const walletCount = (hasVault ? 1 : 0) + watchedWallets.length;
+  // Lane E (G4): a switcher-menu total for a side that is still
+  // loading reads "Updating…", never the loading total itself —
+  // combineTotals reads a zero side plus a still-loading funded
+  // side as $0.00, so the menu used to print "All wallets $0.00"
+  // during load. A settled side keeps its real figure (a settled
+  // $0.00 vault beside a loading watch wallet is honest).
+  const vaultSideLoading =
+    heroBalances.some((b) => b?.status === 'loading') ||
+    tokenList.some(
+      (token) =>
+        (tokenBalances ?? {})[tokenKey(token.chain, token.contract)]?.status ===
+        'loading',
+    );
+  const watchSideLoading =
+    watchHeroChains.some(
+      (chain) => (watchBalances ?? {})[chain]?.status === 'loading',
+    ) ||
+    tokenList.some(
+      (token) =>
+        (watchTokenBalances ?? {})[tokenKey(token.chain, token.contract)]
+          ?.status === 'loading',
+    );
+  const combinedSideLoading =
+    (hasVault && vaultSideLoading) ||
+    (hasWatchAddresses && watchSideLoading) ||
+    (!hasVault && vaultSideLoading);
+  const watchedWalletLoading = (address: string): boolean => {
+    const chains = (watchedWalletChains.get(address.toLowerCase()) ?? []).filter(
+      (chain) =>
+        (hasVault ? watchHeroChains : watchOnlyOnlyHeroChains).includes(chain),
+    );
+    const nativeMap = hasVault ? (watchBalances ?? {}) : balances;
+    const tokenMap = hasVault ? watchTokenBalances : tokenBalances;
+    return (
+      chains.some((chain) => nativeMap[chain]?.status === 'loading') ||
+      tokenList.some(
+        (token) =>
+          chains.includes(token.chain) &&
+          (tokenMap ?? {})[tokenKey(token.chain, token.contract)]?.status ===
+            'loading',
+      )
+    );
+  };
+  const menuTotalText = (loading: boolean, total: HeroTotal | null | undefined): string =>
+    loading ? 'Updating…' : total !== null && total !== undefined ? partText(total) : 'Unavailable';
   const heroOptions: HeroWalletOption[] = (() => {
     const options: HeroWalletOption[] = [];
     const multiple = walletCount > 1;
     if (multiple) {
-      options.push({ value: 'all', label: 'All wallets', totalText: partText(combinedTotal) });
+      options.push({ value: 'all', label: 'All wallets', totalText: menuTotalText(combinedSideLoading, combinedTotal) });
     }
     if (hasVault) {
       options.push({
         value: multiple ? 'vault' : 'all',
         label: vaultLabel,
-        totalText: vaultPart !== null ? partText(vaultPart) : 'Unavailable',
+        totalText: menuTotalText(vaultSideLoading, vaultPart),
       });
     }
     for (const wallet of watchedWallets) {
@@ -1495,11 +1586,11 @@ export function DashboardScreen() {
         value: multiple ? `watch:${wallet.address.toLowerCase()}` : 'all',
         label: wallet.label !== '' ? wallet.label : shortenAddress(wallet.address),
         detail: 'Watch-only',
-        totalText: total !== undefined ? partText(total) : 'Unavailable',
+        totalText: menuTotalText(watchedWalletLoading(wallet.address), total),
       });
     }
     if (options.length === 0) {
-      options.push({ value: 'all', label: 'All wallets', totalText: partText(combinedTotal) });
+      options.push({ value: 'all', label: 'All wallets', totalText: menuTotalText(combinedSideLoading, combinedTotal) });
     }
     return options;
   })();
@@ -1597,6 +1688,10 @@ export function DashboardScreen() {
       `Balances updated ${new Date(heroBalancesAtMs).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}`,
     );
   }
+  // Lane E (G3): the figure is a skeleton before the first settle,
+  // and again when the held figure belongs to another wallet while
+  // the viewed wallet is still loading with nothing landed yet.
+  const showHeroSkeleton = !hasSettledHero || heldHeroIsOtherWallet;
 
   // Deep Audit 5 (Lane F1, E-N1/A-N7): the Assets toolbar — the "Add
   // token / Hide zero balances" row and the Tokens/NFTs switch — sat
@@ -1851,14 +1946,14 @@ export function DashboardScreen() {
             is a loading skeleton, never "Unavailable" in 36px bold.
             (D4): the Partial state is a badge on its own line under
             the figure, never a suffix that wraps the number. */}
-        {!hasSettledHero ? (
+        {showHeroSkeleton ? (
           <p role="status" aria-label="Loading balances" className="pt-1">
             <span className="block h-9 w-48 max-w-full animate-pulse rounded-flat-sm bg-ink/10" />
             <span className="mt-1 block text-xs leading-4 text-panel-text-muted">Loading balances…</span>
           </p>
         ) : (
           <>
-            <p data-hero-total="true" className={`break-words tabular-nums ${heroFigureSizeClass} font-bold tracking-tight text-ink`}><NumberTicker text={heroText} /></p>
+            <p data-hero-total="true" aria-busy={hero.updating === true} className={`break-words tabular-nums ${heroFigureSizeClass} font-bold tracking-tight text-ink`}><NumberTicker text={heroText} /></p>
             {hero.isPartial && (
               <p className="pt-1 max-desktop:pt-0">
                 <Badge size="sm" variant="secondary">Partial</Badge>
@@ -1868,7 +1963,7 @@ export function DashboardScreen() {
               <p className="text-xs leading-4 text-panel-text-muted">Last known total — updating…</p>
             )}
             {hero.updating === true && (
-              <p className="text-xs leading-4 text-panel-text-muted">Updating balances…</p>
+              <p role="status" aria-live="polite" className="text-xs leading-4 text-panel-text-muted">Updating balances…</p>
             )}
             {/* Lane C (F-03): the total's scope, stated on the hero
                 itself — it sums the tracked holdings only (natives
@@ -1934,18 +2029,20 @@ export function DashboardScreen() {
             <span>View-only wallet — can&apos;t send.</span>
           </p>
         )}
-        {heroMetaParts.length > 0 ? (
+        {!showHeroSkeleton && heroMetaParts.length > 0 ? (
           <p className="text-xs leading-4 text-panel-text-muted">{heroMetaParts.join(' · ')}</p>
         ) : null}
-        {hero.partialNote && (
+        {!showHeroSkeleton && hero.partialNote && (
           <p className="text-xs leading-4 text-panel-text-muted">
-            Partial total — some balances or prices are missing. Failed balances count as 0, so this total may understate.
+            {hero.updating === true
+              ? 'Partial total — still loading, so this total may rise as balances land.'
+              : 'Partial total — some balances or prices are missing. Failed balances count as 0, so this total may understate.'}
             {missingHoldings.length > 0
               ? ` Missing: ${missingHoldings.slice(0, 3).join('; ')}${missingHoldings.length > 3 ? `; and ${missingHoldings.length - 3} more` : ''}.`
               : ''}
           </p>
         )}
-        {hero.quietNote && (
+        {!showHeroSkeleton && hero.quietNote && (
           <p className="text-xs leading-4 text-panel-text-muted">Some balances couldn&apos;t be checked.</p>
         )}
         {/* (3) The fresh-zero note is the HD wallet's empty state. It
@@ -1956,7 +2053,7 @@ export function DashboardScreen() {
             watch-only-only state never mounts this screen at all
             (Home renders Welcome there — app.tsx), so no
             watch-only-only copy belongs here. */}
-        {hero.freshZeroNote && !hasWatchAddresses && (
+        {!showHeroSkeleton && hero.freshZeroNote && !hasWatchAddresses && (
           <div className="space-y-2">
             <p className="text-xs leading-4 text-panel-text-muted">Nothing here yet.</p>
             <Button type="button" variant="secondary" size="sm" asChild>
@@ -1964,7 +2061,7 @@ export function DashboardScreen() {
             </Button>
           </div>
         )}
-        {hero.noPriceFeed && (
+        {!showHeroSkeleton && hero.noPriceFeed && (
           <p className="text-xs leading-4 text-panel-text-muted">
             {isLocked
               ? 'Locked. Unlock to see balances.'
@@ -1979,7 +2076,7 @@ export function DashboardScreen() {
                       : 'No fresh prices, so the portfolio total is unavailable. Balances below are the exact amounts on each network.'}
           </p>
         )}
-        {hero.priceError !== null && (
+        {!showHeroSkeleton && hero.priceError !== null && (
           <p className="text-xs leading-4 text-ink">
             {humanReasonMessage(hero.priceError, 'price')}
           </p>
@@ -2007,30 +2104,30 @@ export function DashboardScreen() {
             the desktop panel (unlocked, settled, not loading, stats
             present) and the same hide-balance masking on the
             largest chain's value. */}
-        {!isLocked && hasSettledHero && !viewedHeroLoading && heroStats !== null ? (
+        {!isLocked && hasSettledHero && !showHeroSkeleton && heroStatsToShow !== null ? (
           <div
             data-hero-stats-mobile
             aria-label="Portfolio at a glance"
             className="mt-2 border-t border-border pt-2 desktop:hidden"
           >
-            <p className="text-xs font-semibold text-panel-text-muted">At a glance</p>
+            <p className="text-xs font-semibold text-panel-text-muted">At a glance{viewedHeroLoading ? ' · Updating…' : ''}</p>
             <dl className="mt-1 grid grid-cols-3 gap-2">
               <div>
                 <dt className="text-xs text-panel-text-muted">Chains with funds</dt>
-                <dd className="text-sm font-semibold tabular-nums text-ink">{heroStats.chains}</dd>
+                <dd className="text-sm font-semibold tabular-nums text-ink">{heroStatsToShow.chains}</dd>
               </div>
               <div>
                 <dt className="text-xs text-panel-text-muted">Tokens held</dt>
-                <dd className="text-sm font-semibold tabular-nums text-ink">{heroStats.tokens}</dd>
+                <dd className="text-sm font-semibold tabular-nums text-ink">{heroStatsToShow.tokens}</dd>
               </div>
               <div>
                 <dt className="text-xs text-panel-text-muted">Largest chain</dt>
                 <dd className="text-sm font-semibold tabular-nums text-ink">
-                  {heroStats.largest === null
+                  {heroStatsToShow.largest === null
                     ? '—'
                     : hideBalance
-                      ? `${chainConfig(heroStats.largest.chain).displayName} · ••••••`
-                      : `${chainConfig(heroStats.largest.chain).displayName} · ${sumFiatUSD([heroStats.largest.minorUnits])}`}
+                      ? `${chainConfig(heroStatsToShow.largest.chain).displayName} · ••••••`
+                      : `${chainConfig(heroStatsToShow.largest.chain).displayName} · ${sumFiatUSD([heroStatsToShow.largest.minorUnits])}`}
                 </dd>
               </div>
             </dl>
@@ -2048,24 +2145,24 @@ export function DashboardScreen() {
               and until the hero has settled, so it never shows partial
               counts. The largest chain's value follows the
               hide-balance toggle, like the split line. */}
-          {!isLocked && hasSettledHero && !viewedHeroLoading && heroStats !== null ? (
+          {!isLocked && hasSettledHero && !showHeroSkeleton && heroStatsToShow !== null ? (
             <aside
               data-hero-stats
               aria-label="Portfolio at a glance"
               className="hidden w-[19rem] shrink-0 desktop:flex desktop:flex-col desktop:justify-center desktop:gap-2 desktop:border-l desktop:border-border desktop:pl-6"
             >
-              <p className="text-xs font-semibold text-panel-text-muted">At a glance</p>
+              <p className="text-xs font-semibold text-panel-text-muted">At a glance{viewedHeroLoading ? ' · Updating…' : ''}</p>
               <p className="flex items-baseline justify-between gap-3 text-sm">
                 <span className="text-panel-text-muted">Chains with funds</span>
-                <span className="font-semibold tabular-nums text-ink">{heroStats.chains}</span>
+                <span className="font-semibold tabular-nums text-ink">{heroStatsToShow.chains}</span>
               </p>
               <p className="flex items-baseline justify-between gap-3 text-sm">
                 <span className="text-panel-text-muted">Tokens held</span>
-                <span className="font-semibold tabular-nums text-ink">{heroStats.tokens}</span>
+                <span className="font-semibold tabular-nums text-ink">{heroStatsToShow.tokens}</span>
               </p>
               <p className="flex items-baseline justify-between gap-3 text-sm">
                 <span className="shrink-0 text-panel-text-muted">Largest chain</span>
-                {heroStats.largest === null ? (
+                {heroStatsToShow.largest === null ? (
                   <span className="font-semibold text-ink">—</span>
                 ) : (
                   // The value wraps rather than truncates — the
@@ -2074,10 +2171,10 @@ export function DashboardScreen() {
                   // a two-line row.
                   <span className="text-right font-semibold tabular-nums text-ink">
                     {hideBalance
-                      ? `${chainConfig(heroStats.largest.chain).displayName} · ••••••`
-                      : `${chainConfig(heroStats.largest.chain).displayName} · ${sumFiatUSD([heroStats.largest.minorUnits])}${
-                          displayTotal.minorUnits > 0
-                            ? ` · ${((heroStats.largest.minorUnits / displayTotal.minorUnits) * 100).toFixed(1)}%`
+                      ? `${chainConfig(heroStatsToShow.largest.chain).displayName} · ••••••`
+                      : `${chainConfig(heroStatsToShow.largest.chain).displayName} · ${sumFiatUSD([heroStatsToShow.largest.minorUnits])}${
+                          !viewedHeroLoading && displayTotal.minorUnits > 0
+                            ? ` · ${((heroStatsToShow.largest.minorUnits / displayTotal.minorUnits) * 100).toFixed(1)}%`
                             : ''
                         }`}
                   </span>

@@ -4571,15 +4571,15 @@ Proven on this exact bundle (main `5efcbc67`, gh-pages `378b6f80`, bundle `asset
 Pending wallet work — Lane C's 12 ranked complications, highest user impact first. These are code fixes, NOT this lane's job; nothing here is built by this guide integration:
 
 1. Buy is a dead end (tile promises, panel refuses, with owner-facing text).
-2. Headline total shows partial sums as if final.
-3. Failure banners on empty vaults.
+2. Headline total shows partial sums as if final. FIXED 2026-12-11 (Lane E): the progressive figure carries the Partial badge and a still-loading note from the first paint, never a false $0.00 (zero and dust subsets hold the skeleton), and the hero cache is written only from a settled total.
+3. Failure banners on empty vaults. FIXED 2026-12-11 (Lane E): the price banner is suppressed on a settled all-zero wallet; funded or unknown balances keep it, and the balance-failure retry stays.
 4. Pay-create expiry: 30 min default, 24 h max; creation hidden under Security.
 5. Networks: 95-toggle wall; Devnet switch at the top.
 6. Send: 6 steps; Review looks enabled when the amount is invalid.
 7. Wallets: 40 buttons; derivation surgery + xpubs exposed to everyone.
 8. Activity naming collision.
 9. Assets search only searches held tokens.
-10. Home refresh blanks prices + "At a glance" for under 5 s each cycle.
+10. Home refresh blanks prices + "At a glance" for under 5 s each cycle. FIXED 2026-12-11 (Lane E): stamps, attribution and the glance panel hold their last settled state across a poll with an Updating marker.
 11. Alerts: long limitation paragraph above the form; threshold placeholder "100".
 12. Mnemonic: derivation-profiles jargon; self-certify checklist proves nothing.
 
@@ -4602,13 +4602,12 @@ Unchecked by Lane C, named plainly: swap quote content, Send review + signing, B
 | Audits / bug bounty as immediate build gates | External milestones (money + process), not code |
 | The numeric score as a Bawa target | A score is a measurement, not a feature; chasing a number would distort priorities |
 
-### §33.6 Price-loading fix status (Lane D — prepared, NOT applied)
+### §33.6 Price-loading fix status (Lane D diagnosis, Lane E fix landed 2026-12-11)
 
-- The fix is prepared as a patch and verified to apply cleanly against the `5efcbc67` sources; it is NOT applied, no gates run, no merge, no republish. The live probe that would measure the defects was stopped by a system safety notice; the follow-up needs the owner's plain-words go-ahead.
-- The patch file itself was not available to this lane (not found in the sandbox or on hard-stone) — the requirements in `docs/wallet-build-skill/prices-loading.md` are written from Lane D's report, and the patch's location must be confirmed before anyone applies it.
-- The defects it addresses (code-proven at `5efcbc67`): D1 — the progressive hero shows a false $0.00 for a funded wallet while balances still load; D2 — "Prices updated HH:MM" claims an update the feed never delivered, and the mount guard then suppresses retry for 60 s.
-- The guide records the fix as REQUIREMENTS in `docs/wallet-build-skill/prices-loading.md` — rules a builder must follow. Nothing in this guide claims the fix is applied or live.
-- Also recorded in Lane D, left unfixed: a stale-cache "Price expired" flicker on cold start; "Balances updated HH:MM" on a failed balance pass (adjacent, out of Lane D's price-feed scope); the streaming price feed is still not built.
+- Status: LANDED. The owner approved applying the prepared patch on 2026-12-11, then ordered a deep redo; the redo verification confirmed both defects and found the patch incomplete, so the landed fix extends it (cache poisoning, dust $0.00, held hero across wallet switch, switcher-menu totals, throw-path stamp wipe, partial-sum disclosure, stamp and glance blanking, empty-vault banners, the balances stamp, and the dead retry field). Gates, merge and republish are recorded in the lane report; the rules live in `docs/wallet-build-skill/prices-loading.md`.
+- The defects (code-proven at `5efcbc67`, and the false $0.00 caught live once on a funded watched wallet): D1 — the progressive hero showed a false $0.00 for a funded wallet while balances still loaded; D2 — "Prices updated HH:MM" claimed an update the feed never delivered, and the mount guard then suppressed retry for 60 s.
+- Partial-fresh decision: the prices stamp advances on at least one fresh quote; the mount-fetch guard arms only on a majority-fresh settle, so a mostly-failed feed retries on remount.
+- Left as named follow-ups, not built: a stale-cache "Price expired" flicker on cold start; slow-RPC timeout tuning (bounded already); the streaming price feed is still not built and waits for the owner's OK.
 
 ### §33.7 Still unchecked / pending (named plainly)
 
