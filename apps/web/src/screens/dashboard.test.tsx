@@ -954,6 +954,37 @@ describe('dashboard screen', () => {
     }
   });
 
+  // Lane E (live-caught): during hydration every viewed balance
+  // can still be never-fetchable with nothing loading, and the
+  // total reads zero over that empty set. The hero must hold the
+  // skeleton until a viewed balance actually lands, never paint a
+  // settled $0.00 for a wallet whose balances have not started.
+  it('holds the skeleton when no viewed balance has landed yet (Lane E)', async () => {
+    const EF_ADDRESS = '0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe';
+    setWallet(balancesFor({}), {
+      vaultState: 'no-vault',
+      watchTokenBalances: {},
+      addresses: {
+        eth: [{ index: 0, address: EF_ADDRESS }],
+      },
+      xpubs: {
+        eth: {
+          chain: 'eth',
+          xpub: EF_ADDRESS,
+          label: 'Ethereum Foundation',
+          derivedCount: 1,
+        },
+      },
+    });
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.querySelector('[aria-label="Loading balances"]')).not.toBeNull();
+      expect(mounted.div.querySelector('[data-hero-total]')).toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   // Deep Audit 3 (E-F4): the Watch-only section total must carry its
   // "Updating…" marker while the HERO is still updating, even when no
   // row is loading. The hero's loading signal covers more than the

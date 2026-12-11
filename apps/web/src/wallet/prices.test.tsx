@@ -1059,6 +1059,17 @@ describe('portfolioTotal', () => {
     });
   });
 
+  it('returns unavailable, never zero, for an empty chain list (Lane E)', () => {
+    // Live-caught 2026-12-11: during hydration the watched side's
+    // chain list is briefly empty and the all-zero check is
+    // vacuously true, so a funded watched wallet painted a settled
+    // $0.00 for one frame. No chains is undecidable, never zero.
+    expect(portfolioTotal(zeros, fresh, NOW_MS, [])).toEqual({
+      status: 'unavailable', text: 'Unavailable', partial: false,
+      minorUnits: 0,
+    });
+  });
+
   it('totals 1 BTC alongside three zero balances', () => {
     expect(portfolioTotal({ ...zeros, btc }, fresh, NOW_MS)).toMatchObject({
       status: 'total', text: '$62,683.00',

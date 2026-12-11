@@ -1330,6 +1330,21 @@ export function portfolioTotal(
   minorUnits: number;
 } {
   const list = chains.map((chain) => balances[chain]);
+  // Lane E (live-caught, 2026-12-11): an empty chain list must not
+  // total as $0.00. The all-zero check below is vacuously true for
+  // no chains, and during hydration the watched side's chain list
+  // is briefly empty (every balance still never-fetchable), so a
+  // funded watched wallet painted a settled $0.00 for one frame
+  // before its balances started loading. No chains and no priced
+  // token contribution is undecidable, never zero.
+  if (
+    chains.length === 0 &&
+    (tokenContribution === undefined ||
+      (tokenContribution.minorUnits.length === 0 &&
+        !tokenContribution.loadedZero))
+  ) {
+    return { status: 'unavailable', text: 'Unavailable', partial: false, minorUnits: 0 };
+  }
   // A chain still loading means the total is not decidable yet; the
   // dashboard holds the previous hero text in that case. Loading is not
   // a failure, so it is the one status that still yields 'unavailable'.
