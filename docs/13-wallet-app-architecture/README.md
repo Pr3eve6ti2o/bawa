@@ -731,9 +731,9 @@ In the required Lock state, reveal no wallet screens until unlocked. Keep Lock s
 > - Distinct transaction statuses and explicit empty states.
 > - No wallet screens exposed while locked, and no bypass of backup confirmation through unlocking.
 
-### Development activity timeline
+### What's new timeline
 
-`/activity-timeline` (`screens/activity-timeline.tsx`) renders the wallet's own Development Activity Timeline from generated data (`wallet/activity-timeline-data.ts`). It has two sections: **Milestones** (the dated programme landings) and a **Progress log** (the dated entries). The content and history live in `docs/DEVELOPMENT-TIMELINE.md` and the README; this screen is the in-app home for the same record. The timeline is generated at build time from git history, so a stale build shows a stale timeline — the screen never claims to be live data. The full screen inventory, including this screen, is [`docs/WALLET-INVENTORY.md`](../WALLET-INVENTORY.md) §9.4.
+`/activity-timeline` (`screens/activity-timeline.tsx`) renders the wallet's own build-log timeline (nav label "What's new" since 2026-12-11) from generated data (`wallet/activity-timeline-data.ts`). It has two sections: **Milestones** (the dated programme landings) and a **Progress log** (the dated entries). The content and history live in `docs/DEVELOPMENT-TIMELINE.md` and the README; this screen is the in-app home for the same record. The timeline is generated at build time from git history, so a stale build shows a stale timeline — the screen never claims to be live data. The full screen inventory, including this screen, is [`docs/WALLET-INVENTORY.md`](../WALLET-INVENTORY.md) §9.4.
 
 ### Safety nets
 

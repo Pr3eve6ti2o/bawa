@@ -37,6 +37,17 @@
 //     did. (AGENTS.md §1 pins the tip — it was outside this check's scope
 //     until the 2026-12-02 fix-audit-3 Lane E pass caught it stale.)
 //
+// Rule 7 (added 2026-12-11, closing a proven blind spot): a "Current
+// state" line in a rule-6 file may pin the wallet-code commit only if
+// that commit is an ancestor of HEAD and no wallet code (apps/web/src)
+// has changed since it. A date on the line is not freshness — the stale
+// CREATE-EXAMPLE-WALLET current-state line carried the same day's date
+// and passed rule 6 while pinning a superseded build. Docs-only merges
+// after the pinned commit keep passing (they do not republish); the
+// next wallet-code merge fails until the line is updated. The check
+// needs git history (CI checks out with fetch-depth: 0); outside a git
+// checkout it is skipped and says so, never silently passed as checked.
+//
 // A tip pin is any backticked 7–40 hex hash named as the live tip by one of
 // "tip", "branch", "main", "serves/serving" or "at HEAD" within 40 characters
 // before it — the phrasings the docs actually use ("tip `…`", "at main `…`",
@@ -44,7 +55,8 @@
 // matched: "commit `…`" / "merge `…`" / "worktree HEAD `…`" — those are
 // historical build records, not live-tip claims, and flagging them would
 // force dates onto evidence lines that are not live claims.
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 
 const repoRoot = resolve(process.argv[2] || '.');
@@ -140,9 +152,41 @@ for (const relPath of ['docs/TESTING.md', 'docs/CREATE-EXAMPLE-WALLET.md', 'docs
   });
 }
 
+// Rule 7: "Current state" pins must still describe the wallet code.
+let rule7Note = 'rule 7 checked';
+if (existsSync(join(repoRoot, '.git'))) {
+  const git = (args) => execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8' }).trim();
+  for (const relPath of ['docs/TESTING.md', 'docs/CREATE-EXAMPLE-WALLET.md', 'docs/CAPABILITY-MAP.md', 'AGENTS.md']) {
+    const doc = checkFile(relPath);
+    doc.lines.forEach((line, i) => {
+      if (!/Current state/.test(line)) return;
+      const pin = line.match(/main[^`\n]{0,20}`([0-9a-f]{7,40})`/);
+      if (!pin) return;
+      let resolved = '';
+      try { resolved = git(['rev-parse', '--verify', pin[1] + '^{commit}']); } catch { resolved = ''; }
+      if (!resolved) {
+        fail(relPath + ':' + (i + 1) + ': Current state pin `' + pin[1] + '` does not resolve to a commit');
+        return;
+      }
+      let ancestor = true;
+      try { git(['merge-base', '--is-ancestor', resolved, 'HEAD']); } catch { ancestor = false; }
+      if (!ancestor) {
+        fail(relPath + ':' + (i + 1) + ': Current state pin `' + pin[1] + '` is not an ancestor of HEAD');
+        return;
+      }
+      const changed = git(['rev-list', '--count', resolved + '..HEAD', '--', 'apps/web/src']);
+      if (changed !== '0') {
+        fail(relPath + ':' + (i + 1) + ': Current state pin `' + pin[1] + '` is stale — ' + changed + ' wallet-code commit(s) since it; update the current-state line');
+      }
+    });
+  }
+} else {
+  rule7Note = 'rule 7 SKIPPED (no .git checkout — current-state freshness unchecked)';
+}
+
 if (failures.length > 0) {
   console.log('live-claim check: FAIL (' + failures.length + ' problem(s))');
   failures.forEach((f) => console.log('  - ' + f));
   process.exit(1);
 }
-console.log('live-claim check: OK — no pinned live-build claim in README.md, apps/web/README.md, ARCHITECTURE.md, docs/TESTING.md, docs/CREATE-EXAMPLE-WALLET.md, docs/CAPABILITY-MAP.md, AGENTS.md');
+console.log('live-claim check: OK — no pinned live-build claim in README.md, apps/web/README.md, ARCHITECTURE.md, docs/TESTING.md, docs/CREATE-EXAMPLE-WALLET.md, docs/CAPABILITY-MAP.md, AGENTS.md; ' + rule7Note);
