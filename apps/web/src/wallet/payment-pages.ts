@@ -70,7 +70,9 @@ export type PaymentPageLinkResult =
   | { ok: true; params: PaymentPageParams }
   | { ok: false; reason: string };
 
-/** Expiry choices the merchant picks from; default 30 minutes. */
+/** Expiry choices the merchant picks from; default 24 hours
+ * (DECISIONS section 87: expiry is a soft deadline, late payment
+ * still counts, so the long default fits shared links). */
 export const PAYMENT_EXPIRY_OPTIONS = [
   { minutes: 15, label: '15 minutes' },
   { minutes: 30, label: '30 minutes' },
@@ -78,7 +80,7 @@ export const PAYMENT_EXPIRY_OPTIONS = [
   { minutes: 1440, label: '24 hours' },
 ] as const;
 
-export const DEFAULT_PAYMENT_EXPIRY_MINUTES = 30;
+export const DEFAULT_PAYMENT_EXPIRY_MINUTES = 1440;
 
 /** Payer-page watcher: poll the fresh address this often… */
 export const PAYMENT_POLL_INTERVAL_MS = 3_000;

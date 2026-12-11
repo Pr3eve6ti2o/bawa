@@ -88,7 +88,7 @@ Each seed phrase has one API key, shown on the Security page and in the payment-
 Open **Create payment page** (`/pay/create`) in the unlocked wallet:
 
 1. **Your key** — confirm the masked key this page belongs to.
-2. **Chains & tokens** — choose "All payable tokens" or a chosen set, set one price (amount + pricing token), a label (up to 80 characters) and an expiry: 15 minutes, 30 minutes (default), 1 hour or 24 hours.
+2. **Chains & tokens** — choose "All payable tokens" or a chosen set, set one price (amount + pricing token), a label (up to 80 characters) and an expiry: 15 minutes, 30 minutes, 1 hour or 24 hours (default).
 3. **Embed & share** — copy the link, show the QR code, paste the website-button snippet, or send the link from your bot or chat.
 
 Each page gets a fresh, never-before-shown address per chain, derived from your xpub, so any payment to it belongs to that invoice. The link is self-contained — chain, fresh address, amount, token, label, expiry, id — and carries no seed, no xpub and no API key. Your last 20 pages are kept in the browser so you can find a shared link again.
@@ -202,6 +202,7 @@ The single entry point is [docs/index.md](docs/index.md). Every document below h
 | Capability map | [docs/CAPABILITY-MAP.md](docs/CAPABILITY-MAP.md) |
 | Wallet lifecycle | [docs/wallet-lifecycle.md](docs/wallet-lifecycle.md) |
 | Security | [SECURITY.md](SECURITY.md) |
+| Incident log | [docs/INCIDENTS.md](docs/INCIDENTS.md) — disclosure practice, current record, design-against classes |
 | Changelog | [CHANGELOG.md](CHANGELOG.md) |
 | Credits | [docs/CREDITS.md](docs/CREDITS.md) |
 | Licence | [LICENSE](LICENSE) |

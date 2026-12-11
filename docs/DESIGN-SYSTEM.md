@@ -172,10 +172,13 @@ named `--qr-*` tokens (`--qr-teal #023139`, `--qr-teal-deep #011F29`,
 `--qr-teal-band #0E2127`, `--qr-teal-copy #1B2023`, `--qr-bar #121818`,
 `--qr-muted #7A9491`, `--qr-grey #6B7280`, `--qr-faint #9CA3AF`,
 `--qr-nearblack #111111`, `--qr-white-dim #FFE9E4`). (Dated addition,
-2026-11-29, DECISIONS §57 — the QR-colour fix: the set is now EIGHT
+2026-11-29, DECISIONS §57 — the QR-colour fix: the set became EIGHT
 tokens. `--qr-teal-band`, `--qr-teal-copy` and `--qr-bar` are retired;
 `--qr-hairline-teal #2A4A52` is added; `--qr-muted` is now `#A7C4C1`.
-The §24 list above stays as the dated record.) They are used ONLY
+Dated addition, 2026-12-11, DECISIONS §85: `--qr-white-dim` is retired
+(2.42:1 on coral, no code use left), so the set is now SEVEN tokens;
+link text uses coral-deep at 5.27:1 and sun/coral are fill-only with
+ink foreground. The §24 list above stays as the dated record.) They are used ONLY
 by the Receive QR card (`screens/qr-card.tsx`, seven templates A–G,
 default B) and its PNG exporter (`wallet/payment-links.ts`,
 `DEFAULT_QR_CARD_TEMPLATE = 'b'`). The palette audit allowlists exactly
@@ -762,7 +765,7 @@ What was checked, and what changed:
 | Claim in this doc | Verdict at `6d60fb53` |
 |---|---|
 | 4-colour base + semantic colour (§2.1) | Confirmed — all nine literals in `globals.css` at the stated values. |
-| QR palette eight tokens (§2.2) | Confirmed — `--qr-teal`, `--qr-teal-deep`, `--qr-hairline-teal`, `--qr-muted #A7C4C1`, `--qr-grey`, `--qr-faint`, `--qr-nearblack`, `--qr-white-dim`; default template B. |
+| QR palette seven tokens (§2.2) | Confirmed — `--qr-teal`, `--qr-teal-deep`, `--qr-hairline-teal`, `--qr-muted #A7C4C1`, `--qr-grey`, `--qr-faint`, `--qr-nearblack` (`--qr-white-dim` retired 2026-12-11, DECISIONS §85); default template B. |
 | h1/h2/h3 35/30/25 px (§2.3) | **Wrong — corrected to 28/24/20 px** (the title tokens). |
 | display-lg 40/48; body-sm 13/20; 2xs 11/16 (§2.3) | **Wrong — display-lg is 36/40; body-sm and 2xs tokens do not exist.** |
 | Bottom-nav labels 11 px (§2.3) | **Wrong — 12 px (`text-xs`).** |

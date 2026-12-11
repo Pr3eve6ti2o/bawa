@@ -739,6 +739,18 @@ export function buyProviderReadiness(id: BuyProviderId): BuyProviderReadiness {
   }
 }
 
+/** True when at least one provider is configured and can be opened
+ * from this static page. One definition drives both the Home Buy tile
+ * (hidden while false, DECISIONS section 86) and the Receive Buy panel
+ * (honest panel while false, picker once true), so they cannot drift. */
+export function anyBuyProviderUsable(): boolean {
+  return buyProviders().some(
+    (provider) =>
+      provider.readiness === 'ready' ||
+      provider.readiness === 'ready-no-prefill',
+  );
+}
+
 /** The provider table in rank order (Ramp first, Coinbase last). */
 export function buyProviders(): BuyProviderInfo[] {
   return [

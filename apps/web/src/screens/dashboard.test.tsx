@@ -2426,11 +2426,10 @@ describe('dashboard screen', () => {
       // Real balances from the context, formatted from base units.
       expect(text).toContain('1.5 ETH');
       expect(text).toContain('0 BTC');
-      // Real actions exist: Send / Receive / Swap / Buy / Copy
-      // (P1 item 6). The Buy tile is real now (Lane 1A, Q1): the Buy
-      // provider picker exists at /receive?buy=1 with seven providers,
-      // so the old "no on-ramp provider is configured" reason no
-      // longer holds. Scan lives in the price card now, not a tile.
+      // Real actions exist: Send / Receive / Swap / Copy (P1 item
+      // 6). The Buy tile is hidden while no provider is configured
+      // (DECISIONS section 86); the /receive?buy=1 route stays for
+      // deep links. Scan lives in the price card now, not a tile.
       // Phase 11, Lane F: Send and Swap render only where the template
       // keeps their feature on; Receive is never gated.
       if (templateAllowsFeature('send')) {
@@ -2445,7 +2444,7 @@ describe('dashboard screen', () => {
       } else {
         expect(mounted.div.querySelector('a[href="/swap"]')).toBeNull();
       }
-      expect(mounted.div.querySelector('a[href="/receive?buy=1"]')).not.toBeNull();
+      expect(mounted.div.querySelector('a[href="/receive?buy=1"]')).toBeNull();
       expect(mounted.div.querySelector('a[href="/send?scan=1"]')).not.toBeNull();
       // No fixture or demo content anywhere on the page.
       expect(text).not.toContain('$12,480');
@@ -2578,8 +2577,8 @@ describe('dashboard screen', () => {
     }
   });
 
-  it('shows five money actions on the homepage: Send, Receive, Swap, Buy, Copy', async () => {
-    // P1 item 6 (F1/F3): the dashboard action row is the five money
+  it('shows four money actions on the homepage while no buy provider is configured: Send, Receive, Swap, Copy', async () => {
+    // P1 item 6 (F1/F3): the dashboard action row is the money
     // actions. Buy is a tile now (Lane 1A, Q1): the Buy provider
     // picker lives at /receive?buy=1, so the tile points there instead
     // of leaving Buy reachable only by typing the URL. Scan lives in
@@ -2599,10 +2598,10 @@ describe('dashboard screen', () => {
     try {
       // Phase 11, Lane F: the action row is the template's money
       // actions — Send and Swap only where their feature is on,
-      // Receive always, Buy always (its route is never gated),
-      // Copy always (a button, not a link). The grid is three
-      // columns by two rows below desktop and one row of five at
-      // desktop, whatever the count (S2-01).
+      // Receive always, Copy always (a button, not a link). Buy is
+      // hidden while no provider is configured (DECISIONS section
+      // 86); its route stays for deep links. The grid is three
+      // columns below desktop and one row of four at desktop.
       const expectedLinks = [
         ...(templateAllowsFeature('send')
           ? [{ to: '/send', label: 'Send' }]
@@ -2611,7 +2610,6 @@ describe('dashboard screen', () => {
         ...(templateAllowsFeature('swap')
           ? [{ to: '/swap', label: 'Swap' }]
           : []),
-        { to: '/receive?buy=1', label: 'Buy' },
       ];
       for (const { to, label } of expectedLinks) {
         const link = mounted.div.querySelector(
@@ -2646,8 +2644,38 @@ describe('dashboard screen', () => {
         (candidate) => candidate.textContent === 'Copy',
       );
       expect(copyTiles).toHaveLength(1);
+      expect(mounted.div.querySelector('a[href="/receive?buy=1"]')).toBeNull();
+      expect(actionsGrid?.className).toContain('desktop:grid-cols-4');
     } finally {
       await mounted.cleanup();
+    }
+  });
+
+  it('shows the Buy tile again once a buy provider is configured', async () => {
+    vi.stubEnv('VITE_RAMP_HOST_API_KEY', 'ramp-key');
+    try {
+      setWallet(
+        balancesFor({
+          btc: { status: 'available', value: '100000000' },
+          eth: { status: 'available', value: '0' },
+          trx: { status: 'available', value: '0' },
+          ton: { status: 'available', value: '0' },
+        }),
+      );
+      const mounted = await mountScreen();
+      try {
+        const buy = mounted.div.querySelector('a[href="/receive?buy=1"]');
+        expect(buy).not.toBeNull();
+        expect(buy?.textContent).toContain('Buy');
+        const actionsGrid = mounted.div.querySelector(
+          'a[href="/receive"]',
+        )?.parentElement;
+        expect(actionsGrid?.className).toContain('desktop:grid-cols-5');
+      } finally {
+        await mounted.cleanup();
+      }
+    } finally {
+      vi.unstubAllEnvs();
     }
   });
 
@@ -3171,7 +3199,7 @@ describe('dashboard screen', () => {
   it('stacks the hero and quick actions in one column (S1)', async () => {
     // S1 (single-column stacked): the hero and the quick actions stack
     // in one column at every width - no 7fr/5fr grid, no baseline
-    // alignment. S2-01: the five money actions (Send / Receive / Swap /
+    // alignment. S2-01: the money actions (Send / Receive / Swap /
     // Buy / Copy) sit in one labelled "Quick actions" section below
     // the hero — one row of five at desktop, two rows (three + two)
     // below it. This pins S1's single-column arrangement plus the
@@ -3187,7 +3215,7 @@ describe('dashboard screen', () => {
       expect(firstAction).not.toBeNull();
       const actions = firstAction?.parentElement;
       expect(actions?.className).toContain('grid-cols-3');
-      expect(actions?.className).toContain('desktop:grid-cols-5');
+      expect(actions?.className).toContain('desktop:grid-cols-4');
       expect(actions?.className).not.toContain('lg:self-end');
       // S2-01: the grid lives in its own labelled section with a
       // visible heading, not as a bare grid under the hero.
@@ -3199,13 +3227,12 @@ describe('dashboard screen', () => {
       expect(heroGrid?.className).toContain('space-y-6');
       expect(heroGrid?.className).not.toContain('lg:grid-cols-[7fr_5fr]');
       // The whole actions column is the template's money actions: the
-      // gated links plus Buy and the Copy button, nothing added
-      // or removed.
+      // gated links and the Copy button, nothing added or removed
+      // (Buy hidden while unconfigured, DECISIONS section 86).
       const expectedLinks =
         (templateAllowsFeature('send') ? 1 : 0) +
         1 +
-        (templateAllowsFeature('swap') ? 1 : 0) +
-        1;
+        (templateAllowsFeature('swap') ? 1 : 0);
       expect(actions?.querySelectorAll(':scope > a')).toHaveLength(expectedLinks);
       expect(actions?.querySelectorAll(':scope > button')).toHaveLength(1);
       expect(actions?.children).toHaveLength(expectedLinks + 1);

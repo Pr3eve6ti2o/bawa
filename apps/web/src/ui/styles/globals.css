@@ -110,14 +110,14 @@
 
   /* QR-card template colours (QR-cards programme, Lane E,
      2026-11-25; design/DESIGN.md in bawa-qr-cards). The 4-colour
-     cap above still governs the whole app — these eight values are
+     cap above still governs the whole app — these seven values are
      the one confined exception, used ONLY by the Receive QR card's
      seven templates (screens/qr-card.tsx) and the PNG exporter that
      draws the same card (wallet/payment-links.ts). Template A
      (Dark Teal) is a single flat field; Template C (Minimal)
-     needs its greys; Template D's subtitle is white at 85% over
-     coral, pre-blended to a solid so no rgba literal is needed
-     (--qr-white-dim is that blend, not a new colour job). No other
+     needs its greys. Template D's subtitle is ink on coral
+     (5.03:1); the old --qr-white-dim blend (2.42:1 on coral) was
+     retired 2026-12-11 (DECISIONS section 85). No other
      screen may use them; the palette audit allowlists exactly
      these literals (scripts/palette-audit.mjs).
      QR-colour fix, Lane B, 2026-11-29 (owner order ~01:34 IST):
@@ -138,7 +138,6 @@
   --qr-grey: #6B7280;
   --qr-faint: #9CA3AF;
   --qr-nearblack: #111111;
-  --qr-white-dim: #FFE9E4;
 
   --bawa-stroke: 2px;
   --bawa-border: 2px solid var(--bawa-ink);
@@ -456,7 +455,6 @@
   --color-qr-grey: var(--qr-grey);
   --color-qr-faint: var(--qr-faint);
   --color-qr-nearblack: var(--qr-nearblack);
-  --color-qr-white-dim: var(--qr-white-dim);
 
   --radius-bawa: var(--bawa-radius);
   --radius-bawa-sm: var(--bawa-radius-sm);

@@ -466,7 +466,7 @@ export function TransactionDetailScreen() {
       <header className="mb-6">
         <Link
           to="/transactions"
-          className="inline-flex min-h-11 items-center text-base font-medium text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+          className="inline-flex min-h-11 items-center text-base font-medium text-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
         >
           ← Transactions
         </Link>
@@ -560,7 +560,7 @@ export function TransactionDetailScreen() {
                   href={found.tx.explorerUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center font-medium text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+                  className="inline-flex min-h-11 items-center font-medium text-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
                 >
                   View on explorer
                 </a>
@@ -651,7 +651,7 @@ export function TransactionDetailScreen() {
               <div className="mt-5 flex flex-wrap items-center gap-3">
                 <Link
                   to={trackHref}
-                  className="inline-flex min-h-11 items-center text-base font-medium text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+                  className="inline-flex min-h-11 items-center text-base font-medium text-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
                 >
                   Look it up on Track
                 </Link>
@@ -664,7 +664,7 @@ export function TransactionDetailScreen() {
                       href={explorer.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-11 items-center text-base font-medium text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+                      className="inline-flex min-h-11 items-center text-base font-medium text-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
                     >
                       {explorer.label}
                     </a>
@@ -675,7 +675,7 @@ export function TransactionDetailScreen() {
                   // behind a disclosure instead of flooding the panel
                   // with 21 links for one hash.
                   <details>
-                    <summary className="cursor-pointer text-base font-medium text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
+                    <summary className="cursor-pointer text-base font-medium text-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
                       {`Check on an explorer (${explorerUrls.length} chains)`}
                     </summary>
                     <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -685,7 +685,7 @@ export function TransactionDetailScreen() {
                           href={explorer.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-base font-medium text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+                          className="text-base font-medium text-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
                         >
                           {explorer.label}
                         </a>
@@ -703,7 +703,7 @@ export function TransactionDetailScreen() {
             )}
             <Link
               to="/transactions"
-              className="mt-5 inline-flex min-h-11 items-center text-base font-medium text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+              className="mt-5 inline-flex min-h-11 items-center text-base font-medium text-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
             >
               Back to transactions
             </Link>

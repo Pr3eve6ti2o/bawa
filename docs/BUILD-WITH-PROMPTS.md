@@ -98,7 +98,7 @@ Run the prompts in order. Each prompt is copy-paste; replace the bracketed input
 ### Prompt W5f — Payment pages: create and payer
 
 - **Input:** spec §32; `WALLET_BUILDER.md` payment-pages section.
-- **Prompt:** "Build payment-page creation and the payer page to spec §32: one derived API key per phrase, masked display, rotation revokes, and the payer page opening with live conversions across the payment chains. Completion on balance-watch paths is a balance delta, weaker than a confirmed transaction — never describe it as confirmation. The expiry default (30 minutes, 24 hours maximum) and pay-create discoverability are recorded decisions: build what the spec states and record the rest as OPEN, do not change the default on your own word."
+- **Prompt:** "Build payment-page creation and the payer page to spec §32: one derived API key per phrase, masked display, rotation revokes, and the payer page opening with live conversions across the payment chains. Completion on balance-watch paths is a balance delta, weaker than a confirmed transaction — never describe it as confirmation. The expiry default is 24 hours (24 hours maximum; DECISIONS §87) and pay-create discoverability is a recorded decision: build what the spec states and record the rest as OPEN, do not change the default on your own word."
 - **Expected output:** create flow end to end and a payer page that converts live.
 - **Gate:** generation completes end to end at 390 / 412 / 1280; the payer page opens with conversions; a rotated key stops verifying immediately.
 
@@ -157,7 +157,7 @@ Android is another builder's workstream, but the guide covers building it: the s
 
 ### Android first decisions
 
-These are the first four decisions an Android builder hits. Options and a recommendation are recorded; where the owner has not decided, it says decision needed — do not invent an owner decision.
+These are the first four decisions an Android builder hits. Options and a recommendation are recorded, and the recommendations are the recorded position (DECISIONS §92, 2026-12-11, guide-side only — no Android code changed and registry sync of the bundled copy remains the Android owner's step). Where an item still needs the owner's word, it says so — do not invent an owner decision.
 
 1. **Create rejection.** The one-prompt planner rejects Android `create` because the app cannot create a wallet on-device; the route is explicit generation plus importing an extended public key created with the repo tools. Options: (a) keep the rejection and the import route (current, honest); (b) build on-device creation, which makes Android a signing wallet and pulls in the vault, unlock and backup rules in full. Recommendation: keep (a) until the owner orders a signing Android wallet; (b) is a product decision, not a fix. Decision needed: only if (b) is wanted.
 2. **Mainnet-only versus testnet-only tension.** Watch-only is mainnet-only by owner order (2026-11-23), while the Android starter's own header states testnet-only. Options: (a) mainnet watch-only, matching the owner order and the web wallet; (b) testnet-only, matching the starter header. Recommendation: (a) — the owner order is newer and explicit, and devnet must never be threaded through watch-only silently. Decision needed: the owner resolves the tension in writing before Android watch-only work ships either way.

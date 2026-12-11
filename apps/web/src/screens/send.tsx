@@ -2682,7 +2682,7 @@ export function SendScreen() {
           <div className="flex flex-wrap gap-3">
             <Link
               to="/lock"
-              className="inline-flex min-h-11 items-center text-base font-medium text-primary underline underline-offset-4"
+              className="inline-flex min-h-11 items-center text-base font-medium text-link underline underline-offset-4"
             >
               Unlock your wallet
             </Link>
@@ -3321,9 +3321,10 @@ export function SendScreen() {
                 onChange={(event) => handleRecipientChange(event.target.value)}
                 onBlur={() => void handleRecipientBlur()}
                 placeholder={
-                  isEvmTxChain(chain)
-                    ? `Enter ${/^[AEIOU]/.test(config.displayName) ? 'an' : 'a'} ${config.displayName} address or .eth name`
-                    : `Enter ${/^[AEIOU]/.test(config.displayName) ? 'an' : 'a'} ${config.displayName} address`
+                  // DECISIONS section 88: short enough to fit the
+                  // 172px input at 390px width, .eth hint included.
+                  // The chain name is already on screen.
+                  isEvmTxChain(chain) ? 'Address or .eth name' : 'Enter address'
                 }
                 autoComplete="off"
                 aria-invalid={recipientError !== null}
@@ -3883,7 +3884,7 @@ export function SendScreen() {
               {vaultState !== 'unlocked' && (
                 <Link
                   to="/lock"
-                  className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4"
                 >
                   Go to the lock screen to unlock
                 </Link>
@@ -3985,7 +3986,7 @@ export function SendScreen() {
                 href={devnetBroadcast.explorerUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-block min-h-11 break-all py-2.5 font-medium text-primary underline underline-offset-4"
+                className="inline-block min-h-11 break-all py-2.5 font-medium text-link underline underline-offset-4"
               >
                 {devnetBroadcast.explorerUrl}
               </a>
@@ -4011,7 +4012,7 @@ export function SendScreen() {
                   href={mainnetBroadcast.explorerUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-block min-h-11 break-all py-2.5 font-medium text-primary underline underline-offset-4"
+                  className="inline-block min-h-11 break-all py-2.5 font-medium text-link underline underline-offset-4"
                 >
                   {mainnetBroadcast.explorerUrl}
                 </a>
@@ -4051,7 +4052,7 @@ export function SendScreen() {
                   href={`${config.historyExplorerBase}/tx/${signState.txHash}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center break-all font-medium text-primary underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center break-all font-medium text-link underline underline-offset-4"
                 >
                   Check this transaction on the explorer
                 </a>
@@ -4073,7 +4074,7 @@ export function SendScreen() {
                     href={`${config.historyExplorerBase}/tx/${signState.txHash}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-11 items-center break-all font-medium text-primary underline underline-offset-4"
+                    className="inline-flex min-h-11 items-center break-all font-medium text-link underline underline-offset-4"
                   >
                     Check this transaction on the explorer
                   </a>
@@ -4164,7 +4165,7 @@ export function SendScreen() {
             )}
           <Link
             to="/"
-            className="inline-flex min-h-11 items-center text-base font-medium text-primary underline underline-offset-4"
+            className="inline-flex min-h-11 items-center text-base font-medium text-link underline underline-offset-4"
           >
             Back to dashboard
           </Link>

@@ -4737,3 +4737,127 @@ No section number is claimed here; the coordinator assigns numbers at merge.
 - **Lane D price-loading fix: NOT applied.** The fix is prepared as a patch and blocked pending the owner's plain-words go-ahead. The guide records the loading-honesty requirements only (`docs/wallet-build-skill/prices-loading.md`, "Loading honesty requirements (2026-12-11, Lane D rules)"): never a false $0.00 for a funded wallet, stamps advance only on fresh data, graceful failure with retry, fallback legs. Nothing in the guide claims the fix is live.
 - **Optional features.** The additional features the owner wants, each marked OPTIONAL with its cost and needs, are in `docs/CREATE-THIS-SPEC.md` §33.3 (approvals screen, scam warnings, seed drills, Buy setup, streaming price feed as plan-only, and the rest). Nothing there is a build order.
 - **Maturity ladder.** The guide's roadmap is now the Stages maturity ladder in `docs/CREATE-THIS-SPEC.md` §33.1 (multi-chain adapted, worst-across-versions). The hard rules are §33.2; the verification methods (traffic audit, lying-provider test, walk-away test) are in `docs/TESTING.md`.
+
+## §85 — Colours: link text moves to the link token, qr-white-dim retired, no brand recolour (fix-everything programme, Batch 2, 2026-12-11; hands-on Muse, 0 external-model calls)
+
+Decision: the core palette is unchanged and Receive/QR cards stay flat
+(the gradients were removed 2026-11-29; Paper is the default template).
+The one measured contrast failure is fixed: 41 `text-primary` link usages
+(coral `#FF6B4A` on paper `#FFFDF7`, 2.77:1, below WCAG AA 4.5:1 for normal
+text) now use the existing `text-link` token (coral-deep `#C23A1D` on paper,
+5.27:1, computed by WCAG relative luminance). Button fills are untouched:
+ink on coral is 5.03:1. `--qr-white-dim` (`#FFE9E4`, 2.42:1 on coral) had
+no code use left — the Poster subtitle is already ink on coral — so the
+token, its utility mapping and its palette-audit allowlist entry are
+retired; the confined QR token set is seven, not eight. Standing rule
+recorded: sun and coral are fill-only colours that always carry ink text
+or icons; they never carry white text and never appear as text on paper.
+A brand recolour was rejected: every core pairing that carries text
+already passes AA, and a recolour would break the palette pin, the QR
+templates and the PNG exporter for no measured gain.
+
+## §86 — Buy tile hidden while no provider is configured (fix-everything programme, Batch 2, 2026-12-11; hands-on Muse, 0 external-model calls)
+
+Decision: the Home Buy tile renders only when at least one buy provider
+is configured. One predicate, `anyBuyProviderUsable()` in
+`wallet/buy-providers.ts` (any provider whose readiness is `ready` or
+`ready-no-prefill`), drives both the dashboard tile and the Receive Buy
+panel, so the two cannot drift. The `/receive?buy=1` route and its honest
+"Buy isn't set up yet" panel stay for deep links and bookmarks. With Buy
+hidden the quick-actions grid is four tiles (mobile 3+1, desktop
+`grid-cols-4`); the tile and the five-tile grid return automatically on
+the first build that configures a provider. Rationale: a primary home
+tile that cannot complete its named action is a broken promise on the
+first screen; the honest panel fixed the destination, not the promise.
+Consumer wallets show Buy only where a provider actually serves the user.
+
+## §87 — Payment-page expiry default 24 hours (fix-everything programme, Batch 2, 2026-12-11; hands-on Muse, 0 external-model calls)
+
+Decision: `DEFAULT_PAYMENT_EXPIRY_MINUTES` changes from 30 to 1440
+(24 hours). The options are unchanged (15 minutes, 30 minutes, 1 hour,
+24 hours). Rationale: expiry is a soft deadline, not a price lock — the
+amount is fixed in crypto and a payment landing after expiry still counts
+— so a long default costs little, while a 30-minute default manufactures
+expired-link friction for the common case, a link shared by message or
+email and paid hours later. Merchants who want checkout urgency pick
+15 or 30 minutes explicitly. Guide and README wording that stated the
+old default is updated in the same batch.
+
+## §88 — Send recipient placeholder shortened to fit phones (fix-everything programme, Batch 2, 2026-12-11; hands-on Muse, 0 external-model calls)
+
+Decision: the Send recipient placeholder is "Address or .eth name" on EVM
+chains and "Enter address" on non-EVM chains, replacing the chain-named
+strings that needed 304px in a 172px input at 390px width (194px at
+412px), which cut off the .eth hint the placeholder exists for. The chain
+name is already on screen (asset/chain selector and the "Recipient
+address" label) and errors still name the chain. No layout change: Scan
+and Paste keep their visible labels and the input keeps 16px text (no iOS
+focus zoom). The short strings have invariant width, so no long chain
+name can re-break the fit.
+
+## §89 — Public incident log published (fix-everything programme, Batch 2, 2026-12-11; hands-on Muse, 0 external-model calls)
+
+Decision: `docs/INCIDENTS.md` is published, linked from `SECURITY.md`
+and the README. It states the disclosure practice (what gets an entry,
+a new entry within 72 hours of confirming a user-affecting incident,
+dated updates, never silently edited, entry fields and severity scale,
+and the never-publish list), an honest empty state ("No known incidents
+affecting user funds or keys as of 2026-12-11"), and a design-against
+list of seven classes in Bawa's own words: extension/dependency
+supply-chain compromise; seed leakage into analytics or crash reporting;
+reduced-entropy key generation; shipping-data/support phishing;
+bridge/aggregator drains; secrets in logs and over-powerful sessions;
+and key-derivation/signing implementation leaks. The last two classes
+were added after assessing the newest field incidents (2026-11-19 and
+2026-12-10) against the previous five-class list; the guide's incident
+count is corrected and dated in §33.8 (23 at the 2026-12-11 re-check of
+the production log; the earlier 16 matched neither surface). No internal
+programme incident is backfilled as a user incident.
+
+## §90 — chains-expanded.ts kept as the test-linked oracle (fix-everything programme, Batch 2, 2026-12-11; hands-on Muse, 0 external-model calls)
+
+Decision: neither wire nor drop. `wallet/chains-expanded.ts` (73 entries)
+stays as the independent dataset that `chains-expanded-wiring.test.ts`
+cross-checks production `chains.ts` against; production carries its own
+wired copy of all 95 chains and no production file imports the dataset.
+Wiring it in would pull oracle-only fields towards the bundle and make
+the cross-check tautological (production compared with itself); dropping
+it would lose the independent dataset, the assets-pin check and the
+wiring cross-check. The duplication is deliberate and test-policed. This
+closes the gated wire-or-drop item; the guide and status wording now
+state the decided position instead of an open owner decision.
+
+## §91 — G12 timeout tuning closed unchanged, constants pinned (fix-everything programme, Batch 2, 2026-12-11; hands-on Muse, 0 external-model calls)
+
+Decision: no value change. The balance first-pass race stays 5 s
+(`FIRST_PASS_BALANCE_TIMEOUT_MS`; it frees the slot without aborting, and
+the late result still lands; basis: slowest single healthy request
+observed about 3 s) and the price fetch abort stays 10 s
+(`PRICE_FETCH_TIMEOUT_MS`, now exported so it can be pinned). Both
+constants are pinned by a test so silent drift is caught. Rationale:
+there is no measured problem to tune against — the hero settles in about
+5.2–5.9 s with honest loading states, and no healthy-feed price abort has
+been reproduced — while blind tuning risks turning a slow-but-working
+feed into an error state. Revisit trigger: p95 price-fetch or balance
+latency data, a reproduced healthy-feed abort, or the price-feed
+streaming build's latency measurement superseding this item.
+
+## §92 — Android first decisions recorded guide-side (fix-everything programme, Batch 2, 2026-12-11; hands-on Muse, 0 external-model calls)
+
+Decision record (guide-side only; no Android code changed, and registry
+sync of the bundled Android copy remains the Android owner's step). The
+four first decisions in `docs/BUILD-WITH-PROMPTS.md` stand with these
+recommendations: (1) create rejection — keep the explicit-generation plus
+extended-public-key import route until the owner orders a signing Android
+wallet; on-device creation is a product decision, not a fix. (2)
+mainnet-only versus testnet-only — mainnet watch-only, matching the
+owner order of 2026-11-23 and the web wallet; devnet is never threaded
+through watch-only silently, and the starter header tension is the
+Android owner's to resolve in writing. (3) wallet-core versions —
+rebuild the Android AAR at 4.9.3 to match the web pin at the next Android
+build; until then the 4.8.4 divergence stays explicitly recorded with
+derivation fixture proof. (4) eight missing chain logos — bundle them
+from the same pinned asset source as the web icons; record any
+licensing-blocked chain by name. The bundled registry copy is stale
+(87 chains against the registry export's 95); syncing it is named as the
+Android owner's step and no figure in the guide claims otherwise.
