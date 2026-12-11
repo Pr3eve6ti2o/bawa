@@ -4933,4 +4933,3 @@ keeps the old behaviour and is recorded as null, with CI `--check`
 still catching drift. The Android bundled registry copy remains stale
 (87 chains) and syncing it remains the Android owner's step; this
 batch does not touch Android code or its bundled copy.
-
