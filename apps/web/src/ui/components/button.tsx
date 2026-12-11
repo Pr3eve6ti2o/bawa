@@ -53,6 +53,8 @@ const buttonVariants = cva(
           "border-2 border-ink bg-coral text-ink hover:bg-coral-dark active:scale-[0.98]",
         secondary:
           "border-2 border-ink bg-paper text-ink hover:bg-sun active:scale-[0.98]",
+        destructive:
+          "border-2 border-link bg-paper text-link hover:bg-link hover:text-paper active:scale-[0.98]",
         // Deep Audit 2 (E-F13): filter — a mutually-exclusive filter
         // chip. Secondary's sun hover reads as a second selected
         // filter next to the coral active chip, so this variant
