@@ -29,7 +29,6 @@ import { ChainSearchSelect, readLastUsedChain } from './chain-search-select';
 import { useBeforeUnloadGuard } from './use-beforeunload-guard';
 import { WalletReadyActions } from './wallet-ready-actions';
 import { Alert, AlertDescription } from '../ui/components/alert';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/components/tabs';
 import { Badge } from '../ui/components/badge';
 import { Button } from '../ui/components/button';
 import { CopyButton } from '../ui/components/copy-button';
@@ -43,6 +42,12 @@ import {
 import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
 import { toast } from '../ui/components/toast';
+import {
+  Disclosure,
+  PageHeader,
+  PasswordField,
+  SegmentedControl,
+} from '../ui/components/patterns';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 
 // Unique-prefix completion for the recovery-phrase input (repo-study
@@ -233,7 +238,7 @@ const CHAIN_LABELS: Record<string, string> = {
   ton: 'TON',
 };
 
-type ImportMode = 'phrase' | 'watch-only';
+type ImportMode = 'phrase' | 'private-key' | 'watch-only';
 type PhraseStep = 'enter' | 'preview' | 'saved' | 'same' | 'different';
 
 /**
@@ -264,13 +269,21 @@ function DerivedAddressesList({
           ) : (
             <div className="text-base font-semibold">{CHAIN_LABELS[chainId]}</div>
           )}
-          <code className="block break-all rounded-flat bg-muted p-3 text-sm">
+          <code className="block break-all rounded-flat-sm border border-border bg-paper p-3 font-mono text-sm leading-5 text-ink">
             {derived[chainId]}
           </code>
         </li>
       ))}
     </ul>
   );
+}
+
+// Paste handling: phrases copied from paper notes or other wallets
+// often arrive with line breaks or repeated spaces. Normalise the
+// whitespace only — the words themselves are never altered, and the
+// same validation runs on submit.
+export function normalisePhrasePaste(value: string): string {
+  return value.replace(/\s+/g, ' ').trim();
 }
 
 export function ImportWalletScreen() {
@@ -337,6 +350,7 @@ export function ImportWalletScreen() {
   // Whether the just-saved vault was created without a password, so the
   // "Wallet restored" card can say so plainly.
   const [savedWithoutPassword, setSavedWithoutPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
   // The BIP-39 passphrase (extra word) that came with the pasted
   // phrase, if any — from the split, never typed separately. It is never
   // stored; it shapes the previewed addresses below.
@@ -464,16 +478,17 @@ export function ImportWalletScreen() {
     event.preventDefault();
     if (isSaving || normalizedMnemonic === null) return;
     setPhraseError(null);
+    setPasswordError(null);
     // The password is optional (owner order 2026-11-28): both fields
     // empty means no password — the wallet is then unprotected and
     // anyone with this device can open it. A password that IS set must
     // be at least 8 characters and match its repeat.
     if (vaultPassword.length > 0 && vaultPassword.length < MIN_PASSWORD_LENGTH) {
-      setPhraseError(`Vault password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+      setPasswordError(`Use at least ${MIN_PASSWORD_LENGTH} characters, or leave both empty.`);
       return;
     }
     if (vaultPassword !== vaultPasswordConfirm) {
-      setPhraseError('Passwords do not match.');
+      setPasswordError('Passwords do not match.');
       return;
     }
     setIsSaving(true);
@@ -617,47 +632,41 @@ export function ImportWalletScreen() {
   }
 
   return (
-    // S1 (single-column stacked): the intro card and the mode-specific
-    // form stack full-width, one below another, at every width - no
-    // left/right split.
-    <div className="space-y-8">
-      {/* DA-130: the Tabs root wraps the intro Card and the panels
-          below it, so the panels render as TabsContent inside the
-          Radix structure (trigger-panel aria linkage). className
-          "contents" makes the root generate no box - the Card and the
-          panels stay direct children of the single-column stack. */}
-      <Tabs value={mode} onValueChange={(value) => setMode(value as ImportMode)} className="contents">
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {/* Deep-testing fixes (A-07): the page title is an h1 —
-                CardTitle renders an h2, so the page had no h1. Same
-                classes as CardTitle, so the look is unchanged. */}
-            <h1 className="font-sans text-base font-semibold leading-6 text-ink">Import a wallet</h1>
-            <Badge variant="secondary">Watch-only can never sign or spend</Badge>
-          </div>
-          <CardDescription>
-            Restore from a phrase, or watch from a public key.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-             <TabsList aria-label="Import mode">
-               <TabsTrigger value="phrase">Restore full wallet</TabsTrigger>
-               <TabsTrigger value="watch-only">Watch-only</TabsTrigger>
-             </TabsList>
-        </CardContent>
-      </Card>
+    <div className="mx-auto w-full max-w-[640px] space-y-6">
+      <PageHeader title="Import a wallet" />
+      <SegmentedControl
+        ariaLabel="Import mode"
+        options={[
+          { value: 'phrase', label: 'Phrase' },
+          { value: 'private-key', label: 'Private key' },
+          { value: 'watch-only', label: 'Watch-only' },
+        ]}
+        value={mode}
+        onChange={setMode}
+        className="flex w-full [&>button]:flex-1"
+      />
 
-      {/* Right column at lg: every mode-specific block lives in this
-          one wrapper so the intro keeps the left column to itself.
-          The wrapper is a plain div below lg, so the mobile order and
-          spacing are unchanged. */}
-      {/* DA-130: below lg the outer space-y-6 no longer separates
-          the Card from the panels (they are grandchildren now, inside
-          the display:contents Tabs root), so the wrapper carries its
-          own mt-6 below lg; at lg the grid gap does it (lg:mt-0). */}
-      <div className="mt-6 space-y-6 lg:mt-0">
-      <TabsContent value="phrase" className="space-y-6">
+      {mode === 'private-key' && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Private keys are not imported</CardTitle>
+            <CardDescription>
+              Bawa restores from a recovery phrase. A private key alone
+              cannot restore this wallet, so it is never accepted or stored here.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <Button type="button" size="lg" className="w-full" onClick={() => setMode('phrase')}>
+              Use a recovery phrase
+            </Button>
+            <Button type="button" variant="secondary" size="lg" className="w-full" onClick={() => setMode('watch-only')}>
+              Watch an address instead
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      <div className="space-y-6">
       {mode === 'phrase' && vaultExists && (
         <Alert>
           <AlertDescription>
@@ -669,10 +678,8 @@ export function ImportWalletScreen() {
       {mode === 'phrase' && phraseStep === 'enter' && (
         <Card>
           <CardHeader>
-            <CardTitle>Restore from a recovery phrase</CardTitle>
-            <CardDescription>
-              Enter the words in order. Used once, then cleared.
-            </CardDescription>
+            <CardTitle>Recovery phrase</CardTitle>
+            <CardDescription>12–24 words, in order. Cleared after use.</CardDescription>
           </CardHeader>
           <CardContent>
             <form className="space-y-4" noValidate onSubmit={(event) => void handlePhraseSubmit(event)}>
@@ -688,6 +695,15 @@ export function ImportWalletScreen() {
                       setPhrase(event.target.value);
                       setPhraseError(null);
                     }}
+                    onPaste={(event) => {
+                      const pasted = event.clipboardData.getData('text');
+                      if (pasted === '') return;
+                      event.preventDefault();
+                      setPhrase(normalisePhrasePaste(pasted));
+                      setPhraseError(null);
+                    }}
+                    aria-invalid={phraseError !== null}
+                    aria-describedby={phraseError ? 'recovery-phrase-error' : undefined}
                     onKeyDown={(event) => {
                       if (event.key !== 'Tab' || event.shiftKey) return;
                       const expanded = expandUniquePrefix(phrase);
@@ -699,7 +715,7 @@ export function ImportWalletScreen() {
                     autoComplete="off"
                     autoCapitalize="none"
                     spellCheck={false}
-                    placeholder="12 to 25 words, in order"
+                    placeholder="word word word…"
                   />
                   {/* Lane 5: live word count (DESIGN-SYSTEM §6). The
                       old placeholder carried the whole instruction and
@@ -720,31 +736,20 @@ export function ImportWalletScreen() {
                       })()}
                     </p>
                   )}
-                  <p className="text-sm text-muted-foreground">
-                    Type words in order. Tab completes a word.
-                  </p>
-                  <details>
-                    <summary className="cursor-pointer text-sm font-medium text-ink min-h-11 py-3.5">
-                      About the 25th word
-                    </summary>
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      If your wallet uses an extra word (a 25th word), paste
-                      all 25 words here — the extra word is your BIP-39
-                      passphrase, used to derive the addresses below (for
-                      most chains — Cardano addresses do not change with
-                      the extra word). It is never stored. The same 24
-                      words with a different passphrase — or none — give
-                      different addresses, including in the CLI tools and
-                      recovery docs, which use the empty passphrase.
+                  <Disclosure title="Advanced">
+                    <p className="text-sm leading-5 text-muted-foreground">
+                      BIP-39 passphrase (25th word): paste all 25 words above.
+                      Never stored; a different passphrase opens a different
+                      wallet (Cardano addresses do not change).
                     </p>
-                  </details>
+                  </Disclosure>
                 </div>
                 {phraseError && (
-                  <Alert variant="destructive" role="alert">
-                    <AlertDescription>{phraseError}</AlertDescription>
-                  </Alert>
+                  <p id="recovery-phrase-error" role="alert" className="text-sm font-medium leading-5 text-error-text">
+                    {phraseError}
+                  </p>
                 )}
-                <Button type="submit" size="md" disabled={isRestoring}>
+                <Button type="submit" size="lg" className="w-full" disabled={isRestoring}>
                   {isRestoring ? 'Restoring…' : 'Restore wallet'}
                 </Button>
               </fieldset>
@@ -757,19 +762,14 @@ export function ImportWalletScreen() {
         <Card>
           <CardHeader>
             <CardTitle>This is the same recovery phrase</CardTitle>
-            <CardDescription>
-              The addresses match your current wallet. You can add a new
-              account from this phrase — there is no need to delete
-              anything.
-            </CardDescription>
+            <CardDescription>Addresses match. Add an account — nothing to delete.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <DerivedAddressesList derived={derived} copyable={false} />
             {addedAccount !== null ? (
               <>
                 <p role="status" className="text-base leading-6">
-                  {accountName(addedAccount)} added. It is a new account
-                  from the same recovery phrase, with its own addresses.
+                  {accountName(addedAccount)} added, with its own addresses.
                 </p>
                 <Button asChild size="wrap">
                   <Link to="/wallets">See your accounts</Link>
@@ -780,11 +780,7 @@ export function ImportWalletScreen() {
                 {vaultPassphraseNeeded && splitPassphrase !== '' && (
                   <Alert>
                     <AlertDescription>
-                      This wallet uses a BIP-39 passphrase, and this
-                      browser does not know it right now. Unlock your
-                      wallet with your BIP-39 passphrase first, then add
-                      the account — adding it now would derive the wrong
-                      addresses.
+                      Unlock with your BIP-39 passphrase first — adding now would derive the wrong addresses.
                     </AlertDescription>
                   </Alert>
                 )}
@@ -832,8 +828,8 @@ export function ImportWalletScreen() {
             </CardTitle>
             <CardDescription>
               {compareUnavailable
-                ? 'Your wallet is locked, so this phrase could not be compared with it yet.'
-                : 'The addresses do not match your current wallet.'}
+                ? 'Unlock to compare this phrase.'
+                : 'Addresses do not match your current wallet.'}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -844,10 +840,7 @@ export function ImportWalletScreen() {
               </p>
             ) : (
               <p className="text-base leading-6">
-                The addresses do not match your current wallet. You can
-                replace the vault with this phrase — the current wallet
-                is removed from this device, so only continue if you
-                have its recovery phrase written down.
+                Replacing removes the current wallet from this device. Continue only with its phrase written down.
               </p>
             )}
             {/* Deep Audit 2 (D-F6): the different-phrase screen used
@@ -860,9 +853,7 @@ export function ImportWalletScreen() {
             {!compareUnavailable && replaceArmed && (
               <Alert>
                 <AlertDescription>
-                  Replacing deletes the current wallet from this device.
-                  Its recovery phrase can still restore it — but only if
-                  you have it written down. Continue?
+                  This deletes the current wallet from this device. Its phrase can restore it only if written down. Continue?
                 </AlertDescription>
               </Alert>
             )}
@@ -938,20 +929,13 @@ export function ImportWalletScreen() {
         <Card>
           <CardHeader>
             <CardTitle>Check the restored addresses</CardTitle>
-            <CardDescription>
-              Check these are your addresses. If not, stop.
-            </CardDescription>
+            <CardDescription>Check these are yours. If not, stop.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {splitPassphrase !== '' && (
               <Alert>
                 <AlertDescription>
-                  An extra word was used as your BIP-39 passphrase to
-                  derive these addresses (Cardano addresses excepted —
-                  they do not change with the extra word). It is never
-                  stored — you will need it again if you restore this
-                  wallet elsewhere, and the same 24 words without it
-                  restore a different wallet.
+                  An extra word was used as your BIP-39 passphrase (Cardano excepted). Never stored — without it, these words restore a different wallet.
                 </AlertDescription>
               </Alert>
             )}
@@ -970,37 +954,28 @@ export function ImportWalletScreen() {
              </Button>
              <form className="space-y-4" noValidate onSubmit={(event) => void handleSaveSubmit(event)}>
               <fieldset disabled={isSaving} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="import-vault-password">Vault password (optional)</Label>
-                  <Input
-                    id="import-vault-password"
-                    type="password"
-                    autoComplete="new-password"
-                    value={vaultPassword}
-                    onChange={(event) => setVaultPassword(event.target.value)}
-                  />
-                  <p className="text-base text-ink">
-                    Optional — leave both fields empty for no password. A
-                    password must be at least 8 characters. Without one,
-                    anyone with this device can open the wallet.
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="import-vault-password-confirm">Repeat vault password</Label>
-                  <Input
-                    id="import-vault-password-confirm"
-                    type="password"
-                    autoComplete="new-password"
-                    value={vaultPasswordConfirm}
-                    onChange={(event) => setVaultPasswordConfirm(event.target.value)}
-                  />
-                </div>
+                <PasswordField
+                  id="import-vault-password"
+                  label="Vault password (optional)"
+                  autoComplete="new-password"
+                  value={vaultPassword}
+                  onChange={(event) => setVaultPassword(event.target.value)}
+                  hint="Leave both empty for no password — anyone with this device can then open it. At least 8 characters if set."
+                />
+                <PasswordField
+                  id="import-vault-password-confirm"
+                  label="Repeat vault password"
+                  autoComplete="new-password"
+                  value={vaultPasswordConfirm}
+                  onChange={(event) => setVaultPasswordConfirm(event.target.value)}
+                  error={passwordError ?? undefined}
+                />
                 {phraseError && (
                   <Alert variant="destructive" role="alert">
                     <AlertDescription>{phraseError}</AlertDescription>
                   </Alert>
                 )}
-                <Button type="submit" size="wrap">
+                <Button type="submit" size="lg" className="w-full">
                   {isSaving ? 'Saving…' : 'Save to vault'}
                 </Button>
               </fieldset>
@@ -1015,19 +990,26 @@ export function ImportWalletScreen() {
             <CardTitle>Wallet restored</CardTitle>
             <CardDescription>
               {savedWithoutPassword
-                ? "Your recovery phrase is stored in this browser's vault without a password — anyone with this device can open it. Your phrase was cleared from this screen."
-                : "Your recovery phrase is stored encrypted in this browser's vault. Your phrase was cleared from this screen."}
+                ? 'Stored without a password — anyone with this device can open it.'
+                : 'Stored encrypted on this device.'}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <DerivedAddressesList derived={derived} copyable />
-            <WalletReadyActions />
+            <p className="text-base leading-6 text-ink">
+              {`${SUPPORTED_CHAINS.length} chains ready — each network has its own address.`}
+            </p>
+            <div className="flex flex-col gap-3">
+              <Button asChild size="lg" className="w-full">
+                <Link to="/">Go to wallet</Link>
+              </Button>
+              <Button asChild variant="secondary" size="lg" className="w-full">
+                <Link to="/receive">Receive</Link>
+              </Button>
+              <WalletReadyActions />
+            </div>
           </CardContent>
         </Card>
       )}
-      </TabsContent>
-
-      <TabsContent value="watch-only" className="space-y-6">
       {mode === 'watch-only' && (
         <>
           {/* Lane 5: the form comes first. The two warning paragraphs
@@ -1035,6 +1017,14 @@ export function ImportWalletScreen() {
               and Add button were all below the fold on a phone. The
               warnings are unchanged — they now live in a disclosure
               below the imported list, where they are one tap away. */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Watch-only</CardTitle>
+              <CardDescription>
+                Mainnet only. Public address or key — can never sign.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
           <form
             className="space-y-4"
             noValidate
@@ -1050,14 +1040,17 @@ export function ImportWalletScreen() {
                 or an address valid on more than one chain). */}
             <div className="space-y-2">
               <Label htmlFor="wallet-xpub">{inputConfigByChain[chain].label}</Label>
-              <p className="text-xs text-muted-foreground">
-                Paste any address — the chain is detected automatically.
-              </p>
               <Input
                 id="wallet-xpub" name="xpub" type="text"
                 className="font-mono"
                 value={xpub}
                 onChange={(event) => handleWatchOnlyInput(event.target.value)}
+                onPaste={(event) => {
+                  const pasted = event.clipboardData.getData('text');
+                  if (pasted === '') return;
+                  event.preventDefault();
+                  handleWatchOnlyInput(pasted.trim());
+                }}
                 autoComplete="off" autoCapitalize="none" spellCheck={false}
                 placeholder={inputConfigByChain[chain].placeholder} disabled={isAdding}
                 aria-invalid={error !== null}
@@ -1072,7 +1065,7 @@ export function ImportWalletScreen() {
                   {chainExplicitlyPicked && detectedChain !== chain ? (
                     <>
                       Detected: {chainConfig(detectedChain).displayName} — but{' '}
-                      {chainConfig(chain).displayName} is picked above, so this will be added as{' '}
+                      {chainConfig(chain).displayName} is picked below, so this will be added as{' '}
                       {chainConfig(chain).displayName}.
                     </>
                   ) : (
@@ -1111,9 +1104,6 @@ export function ImportWalletScreen() {
                 id="watch-only-chain-search"
                 disabled={isAdding}
               />
-              <p className="text-xs text-muted-foreground">
-                Only needed when detection can’t settle the chain — an xpub, or an address valid on more than one chain.
-              </p>
             </div>
 
             <div className="space-y-2">
@@ -1125,7 +1115,6 @@ export function ImportWalletScreen() {
                 placeholder="e.g. Savings" autoComplete="off" disabled={isAdding}
                 maxLength={40}
               />
-              <p className="text-xs text-muted-foreground">Labels are plain text. No secrets.</p>
             </div>
 
             {error && (
@@ -1138,15 +1127,17 @@ export function ImportWalletScreen() {
                 {notice}
               </p>
             )}
-            <Button type="submit" size="md" disabled={isAdding}>
+            <Button type="submit" size="lg" className="w-full" disabled={isAdding}>
               {isAdding ? 'Adding…' : 'Add'}
             </Button>
           </form>
+            </CardContent>
+          </Card>
 
           <section aria-labelledby="imported-wallets" className="space-y-3">
             <h2 id="imported-wallets" className="font-semibold">Imported wallets</h2>
             {imported.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No wallets imported yet.</p>
+              <p className="text-sm text-muted-foreground">None yet.</p>
             ) : (
               <ul className="space-y-2">
                 {(() => {
@@ -1168,12 +1159,7 @@ export function ImportWalletScreen() {
                           one jumbled phrase). It has its own line now. */}
                       <span className="block text-base font-medium">{wallets[0]?.label || 'Unlabelled wallet'}</span>
                       <div className="flex flex-wrap items-center gap-2">
-                        {/* Lane G1: one 0x import fanned out to 64 badges
-                            over eleven rows, dominating the row. Show the
-                            first eight; the rest sit one tap away in the
-                            disclosure. The full list stays in the DOM, so
-                            the badge assertions still hold. */}
-                        {wallets.slice(0, 8).map((wallet) => (
+                                          {wallets.slice(0, 8).map((wallet) => (
                           <Badge key={wallet.chain} variant="secondary">{wallet.chain.toUpperCase()}</Badge>
                         ))}
                         {wallets.length > 8 && (
@@ -1206,16 +1192,16 @@ export function ImportWalletScreen() {
               which references it with aria-describedby, points at
               visible help (1B-F23). */}
           <p id="watch-only-notice" className="text-sm leading-5 text-muted-foreground">
-            Public keys or addresses only — never a private key.
+            Never paste a private key or phrase.
           </p>
-          <details className="rounded-flat-lg border border-ink bg-paper p-4">
+          <details className="rounded-flat-lg border border-border bg-paper p-4">
             {/* Lane G2: this summary was a 324x20 tap target at
                 390px. py-3.5 with -my-3.5 expands the hit area to
                 44px+ without changing the layout — the Lane 4B
                 pattern. The details' own p-4 absorbs the negative
                 margins. */}
             <summary className="cursor-pointer text-sm font-semibold text-ink py-3.5 -my-3.5">
-              What watch-only can and cannot do
+              Watch-only limits
             </summary>
             <div className="mt-3 space-y-3">
               <Alert>
@@ -1241,9 +1227,8 @@ export function ImportWalletScreen() {
                   Which key?
                 </summary>
                 <p className="mt-2 text-sm leading-5 text-muted-foreground">
-                  Import the account-level key (depth 3, account 0) for the
-                  selected chain, or paste a public address — an address
-                  watches every chain it belongs to. Private extended keys
+                  Account-level key (depth 3, account 0), or a public address
+                  (watches every chain it belongs to). Private extended keys
                   (xprv/zprv) are rejected.
                 </p>
               </details>
@@ -1251,18 +1236,11 @@ export function ImportWalletScreen() {
           </details>
         </>
       )}
-      </TabsContent>
 
-      {/* Lane G1: this link was a direct grid child of the section,
-          so at desktop it rendered under the short left intro card,
-          floating mid-page while the right column ran longer. It lives
-          in the right wrapper now, under the form; the mobile order
-          (after the panels) is unchanged. */}
       <Link to="/" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">
         Back to wallet
       </Link>
       </div>
-      </Tabs>
     </div>
   );
 }

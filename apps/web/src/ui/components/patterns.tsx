@@ -354,3 +354,94 @@ export function StatusLine({
     </p>
   );
 }
+
+export function Stepper({
+  steps,
+  current,
+  ariaLabel,
+  className,
+}: {
+  steps: readonly string[];
+  /** 1-based index of the active step. */
+  current: number;
+  ariaLabel: string;
+  className?: string;
+}) {
+  const clamped = Math.min(Math.max(current, 1), steps.length);
+  return (
+    <div className={cn("space-y-3", className)}>
+      <ol
+        aria-label={ariaLabel}
+        className="grid gap-2"
+        style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}
+      >
+        {steps.map((label, index) => {
+          const step = index + 1;
+          const state = step < clamped ? "done" : step === clamped ? "current" : "todo";
+          return (
+            <li
+              key={label}
+              aria-current={state === "current" ? "step" : undefined}
+              className="flex min-w-0 flex-col items-center gap-1.5 text-center"
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "flex size-9 shrink-0 items-center justify-center rounded-full border text-sm font-semibold",
+                  state === "done" && "border-border bg-sun text-ink",
+                  state === "current" && "border-ink bg-coral text-ink",
+                  state === "todo" && "border-border bg-paper text-muted-foreground",
+                )}
+              >
+                {state === "done" ? "✓" : step}
+              </span>
+              <span
+                className={cn(
+                  "text-sm leading-5",
+                  state === "current"
+                    ? "font-semibold text-ink"
+                    : "text-muted-foreground",
+                )}
+              >
+                {label}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <div
+        role="progressbar"
+        aria-label={`${ariaLabel}: step ${clamped} of ${steps.length}, ${steps[clamped - 1]}`}
+        aria-valuemin={1}
+        aria-valuemax={steps.length}
+        aria-valuenow={clamped}
+        className="h-1 overflow-hidden rounded-full bg-border"
+      >
+        <div
+          aria-hidden="true"
+          className="h-full rounded-full bg-coral transition-[width]"
+          style={{ width: `${(clamped / steps.length) * 100}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+export function Disclosure({
+  title,
+  children,
+  className,
+}: {
+  title: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <details className={cn("rounded-flat-lg border border-border bg-paper px-4", className)}>
+      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-ink">
+        {title}
+      </summary>
+      <div className="space-y-3 pb-4">{children}</div>
+    </details>
+  );
+}

@@ -244,7 +244,7 @@ describe('welcome screen — one headline, one line, two cards (P0-4)', () => {
       expect(text).toContain('Welcome to Bawa');
       // The one line (plan P0-4): the whole intro is this sentence.
       expect(text).toContain(
-        'One recovery phrase for 95 chains. Your keys never leave this device.',
+        '95 chains, one recovery phrase. Keys stay on this device.',
       );
       // The essay is gone: no intro paragraphs, no "What this wallet
       // does" list, no guide-for-AI-agents paragraph, no mode aside.
@@ -266,13 +266,10 @@ describe('welcome screen — one headline, one line, two cards (P0-4)', () => {
       // The two cards are the screen.
       expect(text).toContain('Create a wallet');
       expect(text).toContain('Import a wallet');
-      // Shorter card copy (Lane B rewrites).
-      expect(text).toContain(
-        'One phrase for 95 chains. Set a password, write down 24 words.',
-      );
-      expect(text).toContain(
-        'Restore from a phrase, or watch any wallet from its public address.',
-      );
+      // Batch 4: no repeated card headlines or descriptions.
+      expect(text).not.toContain('Set a password, write down 24 words');
+      expect(text.split('Create a wallet')).toHaveLength(2);
+      expect(text.split('Import a wallet')).toHaveLength(2);
     } finally {
       await mounted.cleanup();
     }
@@ -290,9 +287,18 @@ describe('welcome screen — one headline, one line, two cards (P0-4)', () => {
       expect(
         mounted.div.querySelector('a[href="/create-wallet"]'),
       ).not.toBeNull();
-      expect(
-        mounted.div.querySelector('a[href="/import-wallet"]'),
-      ).not.toBeNull();
+      const importLink = mounted.div.querySelector('a[href="/import-wallet"]');
+      expect(importLink).not.toBeNull();
+      // Equal full-width actions: same size classes on both.
+      const createLink = mounted.div.querySelector('a[href="/create-wallet"]');
+      for (const link of [createLink, importLink]) {
+        expect(link?.className).toContain('w-full');
+        expect(link?.className).toContain('h-14');
+      }
+      // No hand-drawn hero or marker highlight.
+      expect(mounted.div.querySelector('.rounded-bawa')).toBeNull();
+      expect(mounted.div.querySelector('.bawa-marker')).toBeNull();
+      expect(mounted.div.querySelector('.font-display')).toBeNull();
     } finally {
       await mounted.cleanup();
     }
@@ -302,7 +308,7 @@ describe('welcome screen — one headline, one line, two cards (P0-4)', () => {
     const mounted = await mountIntro();
     try {
       const text = mounted.div.textContent ?? '';
-      expect(text).toContain('Just want to look?');
+      expect(text).toContain('Just looking?');
       const link = mounted.div.querySelector(
         'a[href="/import-wallet?mode=watch-only"]',
       );

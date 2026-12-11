@@ -196,7 +196,10 @@ async function acknowledgeRisk(div: HTMLDivElement) {
     boxes.forEach((box) => (box as HTMLButtonElement).click());
   });
   await act(async () => {
-    findButton(div, 'I understand — show my recovery phrase').click();
+    findButton(div, 'Show my recovery phrase').click();
+  });
+  await act(async () => {
+    findButton(div, 'Reveal phrase').click();
   });
   await settle();
 }
@@ -274,19 +277,11 @@ describe('text spacing', () => {
       // the screen is one headline, one line and two cards. The spacing
       // check moves to the new copy: words must not run together.
       expect(mounted.div.textContent).toContain(
-        'One recovery phrase for 95 chains. Your keys never leave this device.',
+        '95 chains, one recovery phrase. Keys stay on this device.',
       );
-      expect(mounted.div.textContent).not.toContain('Onerecovery phrase');
+      expect(mounted.div.textContent).not.toContain('95chains');
       expect(mounted.div.textContent).toContain(
-        'One phrase for 95 chains. Set a password, write down 24 words.',
-      );
-      expect(mounted.div.textContent).not.toContain('Onephrase for 95 chains');
-      expect(mounted.div.textContent).toContain(
-        'Restore from a phrase, or watch any wallet from its public address.',
-      );
-      expect(mounted.div.textContent).not.toContain('Restorefrom a phrase');
-      expect(mounted.div.textContent).toContain(
-        'Just want to look? Watch a wallet from its public address',
+        'Just looking? Watch a wallet',
       );
       expect(mounted.div.textContent).not.toContain('look?Watch');
     } finally {
@@ -338,10 +333,12 @@ describe('text spacing', () => {
   it('create step counter reads with real spaces', async () => {
     const mounted = await mountScreen(<CreateWalletScreen />, '/create-wallet');
     try {
-      expect(mounted.div.textContent).toContain(
-        'Step 1 of 4: Choose a vault password (optional)',
-      );
-      expect(mounted.div.textContent).not.toContain('Step1of 4');
+      // Stepper labels read as separate words.
+      expect(mounted.div.textContent).toContain('Recovery phrase');
+      expect(mounted.div.textContent).not.toContain('Recoveryphrase');
+      expect(
+        mounted.div.querySelector('[role="progressbar"]')?.getAttribute('aria-label'),
+      ).toContain('step 1 of 4, Password');
 
       await generate(mounted.div);
       expect(mounted.div.textContent).toContain('1. abandon');
