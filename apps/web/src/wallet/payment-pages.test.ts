@@ -276,8 +276,8 @@ describe('payment page links', () => {
     ).toThrow('Invalid payment token decimals.');
   });
 
-  it('defaults expiry to 30 minutes with merchant-adjustable options', () => {
-    expect(DEFAULT_PAYMENT_EXPIRY_MINUTES).toBe(30);
+  it('defaults expiry to 24 hours with merchant-adjustable options', () => {
+    expect(DEFAULT_PAYMENT_EXPIRY_MINUTES).toBe(1440);
     expect(PAYMENT_EXPIRY_OPTIONS.map((option) => option.minutes)).toEqual([15, 30, 60, 1440]);
   });
 

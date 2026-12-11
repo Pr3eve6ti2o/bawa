@@ -571,7 +571,7 @@ export function AssetDetailScreen() {
         </p>
         <Link
           to="/"
-          className="inline-block text-base font-medium text-primary underline underline-offset-4"
+          className="inline-block text-base font-medium text-link underline underline-offset-4"
         >
           Back to dashboard
         </Link>
@@ -590,13 +590,13 @@ export function AssetDetailScreen() {
         <div className="flex flex-wrap gap-4">
           <Link
             to="/assets"
-            className="text-base font-medium text-primary underline underline-offset-4"
+            className="text-base font-medium text-link underline underline-offset-4"
           >
             Back to Assets
           </Link>
           <Link
             to="/"
-            className="text-base font-medium text-primary underline underline-offset-4"
+            className="text-base font-medium text-link underline underline-offset-4"
           >
             Back to dashboard
           </Link>
@@ -1396,7 +1396,7 @@ export function AssetDetailScreen() {
                           href={tokenExplorer.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
+                          className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4"
                         >
                           {`View token on ${tokenExplorer.label}`}
                         </a>
@@ -2275,13 +2275,13 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
         <div className="flex flex-wrap gap-4">
           <Link
             to="/assets"
-            className="text-base font-medium text-primary underline underline-offset-4"
+            className="text-base font-medium text-link underline underline-offset-4"
           >
             Back to Assets
           </Link>
           <Link
             to="/"
-            className="text-base font-medium text-primary underline underline-offset-4"
+            className="text-base font-medium text-link underline underline-offset-4"
           >
             Back to dashboard
           </Link>
@@ -2531,7 +2531,7 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
                       // Deep Audit 2 (E-F7): the link was 74x20px —
                       // under the 24px WCAG 2.2 AA minimum. Same
                       // visible size, 24px hit area.
-                      className="inline-flex min-h-6 shrink-0 items-center px-1 text-sm font-medium text-primary underline underline-offset-4"
+                      className="inline-flex min-h-6 shrink-0 items-center px-1 text-sm font-medium text-link underline underline-offset-4"
                     >
                       View detail
                     </Link>

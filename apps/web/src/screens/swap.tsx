@@ -2345,7 +2345,7 @@ export function SwapScreen() {
         <div className="flex flex-wrap gap-3">
           <Link
             to="/lock"
-            className="text-base font-medium text-primary underline underline-offset-4"
+            className="text-base font-medium text-link underline underline-offset-4"
           >
             Unlock your wallet
           </Link>
@@ -3346,7 +3346,7 @@ export function SwapScreen() {
                   // Lane 3B: 44px tap target on mobile (inline-flex
                   // min-h-11, Lane 1B inline-link pattern) — this
                   // Retry only renders when a balance fetch fails.
-                  className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4"
                 >
                   Retry
                 </button>
@@ -4002,7 +4002,7 @@ export function SwapScreen() {
                         rel="noreferrer"
                         // Lane 3B: 44px tap target on mobile
                         // (inline-flex min-h-11, Lane 1B pattern).
-                        className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
+                        className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4"
                       >
                         View on Explorer
                       </a>
@@ -4060,7 +4060,7 @@ export function SwapScreen() {
                   href={execState.explorerUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4"
                 >
                   View on Explorer
                 </a>
@@ -4080,7 +4080,7 @@ export function SwapScreen() {
                   href={execState.explorerUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4"
                 >
                   View on Explorer
                 </a>
@@ -4112,7 +4112,7 @@ export function SwapScreen() {
                   href={execState.explorerUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4"
                 >
                   View on Explorer
                 </a>
@@ -4135,7 +4135,7 @@ export function SwapScreen() {
                     rel="noreferrer"
                     // Lane 3B: 44px tap target on mobile
                     // (inline-flex min-h-11, Lane 1B pattern).
-                    className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
+                    className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4"
                   >
                     View on Explorer
                   </a>
@@ -4475,7 +4475,7 @@ export function SwapScreen() {
                               rel="noreferrer"
                               // Lane 3B: 44px tap target on mobile
                               // (inline-flex min-h-11, Lane 1B pattern).
-                              className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
+                              className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4"
                             >
                               View on Explorer
                             </a>
@@ -4762,7 +4762,7 @@ export function SwapScreen() {
                       // Lane 3B: 44px tap target on mobile (inline-flex
                       // min-h-11, Lane 1B inline-link pattern) — this
                       // Retry only renders when a balance fetch fails.
-                      className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
+                      className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4"
                     >
                       Retry
                     </button>
@@ -5008,7 +5008,7 @@ export function SwapScreen() {
                         rel="noreferrer"
                         // Lane 3B: 44px tap target on mobile
                         // (inline-flex min-h-11, Lane 1B pattern).
-                        className="inline-flex min-h-11 items-center text-base font-medium text-primary underline underline-offset-4"
+                        className="inline-flex min-h-11 items-center text-base font-medium text-link underline underline-offset-4"
                       >
                         View on explorer
                       </a>
@@ -5084,7 +5084,7 @@ export function SwapScreen() {
             to="/send"
             // Lane 3B: 44px tap target on mobile (inline-flex min-h-11,
             // Lane 1B inline-link pattern).
-            className="mt-2 inline-flex min-h-11 items-center text-base font-medium text-primary underline underline-offset-4"
+            className="mt-2 inline-flex min-h-11 items-center text-base font-medium text-link underline underline-offset-4"
           >
             Send on the same network instead
           </Link>

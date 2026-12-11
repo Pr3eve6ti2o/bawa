@@ -136,7 +136,9 @@ export const PRICE_ASSET_IDS: Record<ChainId, string> = {
   hyperliquid: 'hyperliquid:mainnet/slip44:60',
 };
 
-const PRICE_FETCH_TIMEOUT_MS = 10_000;
+/** Price fetch abort timeout. Pinned by test (DECISIONS
+ * section 91, G12 closed unchanged; revisit on p95 data). */
+export const PRICE_FETCH_TIMEOUT_MS = 10_000;
 
 /**
  * True for an abort: the price fetch timed out (AbortController fired).

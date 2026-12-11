@@ -13,7 +13,7 @@ function containingAll(...patterns: RegExp[]): RegExp {
 
 describe('globals.css', () => {
   it('uses exactly the permitted palette colours, case-insensitively', () => {
-    // The four Bawa colours, plus the eight QR-card template colours
+    // The four Bawa colours, plus the seven QR-card template colours
     // (QR-cards programme, Lane E, 2026-11-25; design/DESIGN.md in
     // bawa-qr-cards). The --qr-* tokens are the one confined
     // exception to the 4-colour cap, used only by the Receive QR
@@ -37,7 +37,7 @@ describe('globals.css', () => {
       .join(' ');
 
     expect(palette).toMatch(
-      /^#011F29 #023139 #111111 #177245 #2A4A52 #2B2B2B #5B5850 #6B7280 #9CA3AF #A7C4C1 #B42318 #C23A1D #E7F3EA #F76847 #FF6B4A #FFD93B #FFE9E4 #FFFDF7$/,
+      /^#011F29 #023139 #111111 #177245 #2A4A52 #2B2B2B #5B5850 #6B7280 #9CA3AF #A7C4C1 #B42318 #C23A1D #E7F3EA #F76847 #FF6B4A #FFD93B #FFFDF7$/,
     );
   });
 
@@ -156,5 +156,49 @@ describe('globals.css', () => {
     expect(css).toMatch(/h1\s*\{[^}]*font-size:\s*var\(--text-title-md\)/);
     expect(css).toMatch(/h2\s*\{[^}]*font-size:\s*var\(--text-title-sm\)/);
     expect(css).toMatch(/h3\s*\{[^}]*font-size:\s*var\(--text-body-lg\)/);
+  });
+});
+
+describe('link colour contrast (DECISIONS section 85)', () => {
+  function luminance(hex: string): number {
+    const channel = (value: number) => {
+      const c = value / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    const r = channel(parseInt(hex.slice(1, 3), 16));
+    const gg = channel(parseInt(hex.slice(3, 5), 16));
+    const b = channel(parseInt(hex.slice(5, 7), 16));
+    return 0.2126 * r + 0.7152 * gg + 0.0722 * b;
+  }
+  function contrast(a: string, b: string): number {
+    const hi = Math.max(luminance(a), luminance(b));
+    const lo = Math.min(luminance(a), luminance(b));
+    return (hi + 0.05) / (lo + 0.05);
+  }
+
+  it('link text (coral-deep on paper) passes WCAG AA; coral text would not', () => {
+    expect(contrast('#C23A1D', '#FFFDF7')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#C23A1D', '#FFFDF7')).toBeCloseTo(5.27, 1);
+    expect(contrast('#FF6B4A', '#FFFDF7')).toBeLessThan(4.5);
+    expect(css).toMatch(/--link:\s*var\(--bawa-coral-deep\)/);
+  });
+
+  it('no text-primary remains in app source (links use text-link)', async () => {
+    const fsPromises = await import('node:fs/promises');
+    const path = await import('node:path');
+    const root = new URL('../../', import.meta.url).pathname;
+    let offenders = 0;
+    async function walk(dir: string): Promise<void> {
+      for (const entry of await fsPromises.readdir(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) await walk(full);
+        else if (/\.tsx$/.test(entry.name) && !entry.name.includes('.test.')) {
+          const text = await fsPromises.readFile(full, 'utf8');
+          offenders += text.split('text-primary').length - 1;
+        }
+      }
+    }
+    await walk(root);
+    expect(offenders).toBe(0);
   });
 });

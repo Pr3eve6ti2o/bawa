@@ -53,5 +53,6 @@ The report is triaged against the maintained branches. A confirmed issue is fixe
 ## Where the detail lives
 
 - [docs/SECURITY.md](docs/SECURITY.md) — the full security document: threat model, trust boundaries, secret-handling rules, known limitations, disclosure procedure.
+- [docs/INCIDENTS.md](docs/INCIDENTS.md) — the public incident log: disclosure practice, the current record, and the failure classes the wallet is designed against.
 - [CONSTRAINTS.md](CONSTRAINTS.md) — the enforced quality contract, including the no-secrets floor and the broadcast rule.
 - [AGENTS.md](AGENTS.md) — repository instructions, including the evidence vocabulary for reporting what was and was not verified.

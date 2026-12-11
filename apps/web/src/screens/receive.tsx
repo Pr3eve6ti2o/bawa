@@ -35,6 +35,7 @@ import {
   buildOnramperUrl,
   buildRampUrl,
   buyDestinationsFor,
+  anyBuyProviderUsable,
   buyProviders,
   mercuryoWidgetId,
   moonpayPublishableKey,
@@ -1171,7 +1172,7 @@ export function ReceiveScreen() {
         <p className="text-base text-ink">
           <Link
             to="/receive"
-            className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
+            className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4"
           >
             Back to Receive
           </Link>
@@ -1197,9 +1198,10 @@ export function ReceiveScreen() {
             )}
             {(() => {
               const providers = buyProviders();
-              const anyUsable = providers.some(
-                (provider) => buyRowFor(provider).buttonLabel !== null,
-              );
+              // One predicate with the Home Buy tile (DECISIONS
+              // section 86): configured provider, picker; none, the
+              // honest panel below.
+              const anyUsable = anyBuyProviderUsable();
               const selected =
                 providers.find((provider) => provider.id === selectedBuyProvider) ??
                 providers[0];

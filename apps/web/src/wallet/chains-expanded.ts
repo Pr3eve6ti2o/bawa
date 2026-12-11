@@ -15,7 +15,8 @@
  * generator (scripts/generate-android-registry.mjs) and its test
  * (tests/android-registry.test.mjs) read it, so dropping it would
  * break that pipeline. Do not import it into the app — the facts
- * already ship from chains.ts.
+ * already ship from chains.ts. Decided 2026-12-11 (DECISIONS
+ * section 90): neither wire nor drop; this oracle role is permanent.
  *
  * Coverage: 73 NEW chains (51 EVM + 19 non-EVM (10 Cosmos-ecosystem + 9 other)
  * + 3 OKX lanes — Cardano, Starknet, Kaspa), taking the wallet from

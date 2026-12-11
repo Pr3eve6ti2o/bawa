@@ -65,7 +65,6 @@ export const allowed = new Set([
   '#9CA3AF', // QR Minimal wordmark
   '#111111', // QR Minimal ink
   '#111', // QR Minimal ink, minified form (Tailwind shortens #111111)
-  '#FFE9E4', // QR Poster subtitle (white 85% on coral, pre-blended)
   // Tailwind v4 framework internals: no visible colour in this app.
   '#0000', // Transparent: shadow/ring defaults and the preflight button reset.
   '#0000001A', // Default shadow colour in the unused `.shadow` utility rule.

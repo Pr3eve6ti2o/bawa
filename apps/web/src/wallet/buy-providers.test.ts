@@ -12,6 +12,7 @@ import {
   buildRampUrl,
   buyDestinationsFor,
   buyProviderReadiness,
+  anyBuyProviderUsable,
   buyProviders,
   isRampAssetBlockedInEuEea,
   isRampStablecoinBlockedInTexas,
@@ -68,6 +69,12 @@ describe('buy provider config', () => {
     vi.stubEnv('VITE_RAMP_HOST_API_KEY', '   ');
     expect(rampHostApiKey()).toBeNull();
     expect(buyProviderReadiness('ramp')).toBe('not-configured');
+  });
+
+  it('anyBuyProviderUsable is false unconfigured and true once one provider is set', () => {
+    expect(anyBuyProviderUsable()).toBe(false);
+    vi.stubEnv('VITE_RAMP_HOST_API_KEY', 'ramp-key');
+    expect(anyBuyProviderUsable()).toBe(true);
   });
 
   it('Transak always needs a backend, even with keys set', () => {

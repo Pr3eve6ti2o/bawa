@@ -553,7 +553,7 @@ export function WalletManagementScreen() {
                 <>
                   <Link
                     to="/mnemonic-backup"
-                    className="font-medium text-primary underline underline-offset-4 py-3.5 -my-3.5"
+                    className="font-medium text-link underline underline-offset-4 py-3.5 -my-3.5"
                   >
                     Back up your recovery phrase
                   </Link>
@@ -634,7 +634,7 @@ export function WalletManagementScreen() {
                 one, delete this vault first in{" "}
                 <Link
                   to="/security"
-                  className="font-medium text-primary underline underline-offset-4 py-3.5 -my-3.5"
+                  className="font-medium text-link underline underline-offset-4 py-3.5 -my-3.5"
                 >
                   Security settings
                 </Link>
@@ -650,7 +650,7 @@ export function WalletManagementScreen() {
               unlock it with your passphrase first —{" "}
               <Link
                 to="/lock"
-                className="font-medium text-primary underline underline-offset-4 py-3.5 -my-3.5"
+                className="font-medium text-link underline underline-offset-4 py-3.5 -my-3.5"
               >
                 Unlock
               </Link>
@@ -910,7 +910,7 @@ export function WalletManagementScreen() {
                     vault in{" "}
                     <Link
                       to="/security"
-                      className="font-medium text-primary underline underline-offset-4 py-3.5 -my-3.5"
+                      className="font-medium text-link underline underline-offset-4 py-3.5 -my-3.5"
                     >
                       Security settings
                     </Link>
@@ -1025,7 +1025,7 @@ export function WalletManagementScreen() {
               {isLocked ? (
                 <p className="text-sm text-muted-foreground">
                   Locked —{' '}
-                  <Link to="/lock" className="font-medium text-primary underline underline-offset-4">
+                  <Link to="/lock" className="font-medium text-link underline underline-offset-4">
                     unlock to see addresses
                   </Link>
                   .
@@ -1068,7 +1068,7 @@ export function WalletManagementScreen() {
                 that chain&apos;s asset page — see{' '}
                 <Link
                   to="/assets"
-                  className="font-medium text-primary underline underline-offset-4 py-3.5 -my-3.5"
+                  className="font-medium text-link underline underline-offset-4 py-3.5 -my-3.5"
                 >
                   all assets
                 </Link>
@@ -1082,7 +1082,7 @@ export function WalletManagementScreen() {
                 Saved recipient addresses live in your{' '}
                 <Link
                   to="/address-book"
-                  className="font-medium text-primary underline underline-offset-4 py-3.5 -my-3.5"
+                  className="font-medium text-link underline underline-offset-4 py-3.5 -my-3.5"
                 >
                   address book
                 </Link>

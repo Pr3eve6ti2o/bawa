@@ -13,6 +13,7 @@ import { Link } from 'react-router';
 import { BawaIcon } from '../ui/components/icons';
 import { humanReasonMessage, useWallet, type BalanceState } from '../state/wallet-context';
 import { isTemplateActionEnabled } from '../wallet/template';
+import { anyBuyProviderUsable } from '../wallet/buy-providers';
 import { availableFor, chainConfig } from '../wallet/chains';
 import type { ChainId } from '../engine/boundary';
 import {
@@ -130,14 +131,15 @@ function tokenContributionFor(
 
 // P1 item 6 (F1/F3): the money actions — Send, Receive, Swap, Buy
 // (the hero's own address, one tap). Buy opens the Receive Buy panel
-// (/receive?buy=1: the seven-provider picker) — a deep link that
-// existed with no tile pointing at it, so Buy was reachable only by
-// typing the URL (Lane 1A, Q1). Scan used to be a fifth tile here;
-// the UI polish programme (2026-12-08) moved it to the price card as
-// a small icon, so the row is four tiles plus the Copy tile below:
-// three across below desktop, five across at desktop. Activity left
-// the row — the one Activity destination is now the link to
-// /transactions in the Assets header below, not a tile.
+// (/receive?buy=1: the seven-provider picker). Since DECISIONS
+// section 86 the Buy tile renders only while a provider is configured
+// (anyBuyProviderUsable); the route and its honest panel stay for deep
+// links. Scan used to be a fifth tile here; the UI polish programme
+// (2026-12-08) moved it to the price card as a small icon, so the row
+// is the action tiles plus the Copy tile below: three across below
+// desktop, four or five across at desktop. Activity left the row —
+// the one Activity destination is now the link to /transactions in
+// the Assets header below, not a tile.
 const ACTION_LINKS = [
   { to: '/send', icon: <BawaIcon name="send" className="size-6" />, label: 'Send' },
   { to: '/receive', icon: <BawaIcon name="receive" className="size-6" />, label: 'Receive' },
@@ -2249,17 +2251,24 @@ export function DashboardScreen() {
           tile at 1280). No right column beside the hero. */}
       <section aria-label="Quick actions" className="space-y-3 max-desktop:space-y-2">
         <h2 className="font-semibold text-ink max-desktop:hidden">Quick actions</h2>
-        <div className="grid grid-cols-3 gap-2 desktop:grid-cols-5">
+        <div
+          className={`grid grid-cols-3 gap-2 ${anyBuyProviderUsable() ? 'desktop:grid-cols-5' : 'desktop:grid-cols-4'}`}
+        >
         {/* P3-B (style B): the action tiles are flat — one icon + one
             word each, 1px hairline border, uniform 8px radius, flat
             sun disc (no 2px ink border, no wobble). P0 made them
             functional; this is the polished shape. */}
-        {ACTION_LINKS.filter(({ label }) => isTemplateActionEnabled(label)).map(({ to, icon, label }) => {
+        {ACTION_LINKS.filter(
+          ({ label }) =>
+            isTemplateActionEnabled(label) &&
+            (label !== 'Buy' || anyBuyProviderUsable()),
+        ).map(({ to, icon, label }) => {
           // Watch-only display programme (Trust Wallet's rule): Send
           // and Swap are never offered as if spendable from a watched
           // wallet — they render disabled, with the reason on hover,
           // instead of landing on an honest-but-dead empty state. Buy
-          // stays: a purchase delivers to the watched address.
+          // (when a provider is configured) stays: a purchase
+          // delivers to the watched address.
           // Receive and Copy stay: the only actions that make sense.
           // Phase 8: a template-switched-off action is filtered out
           // above instead — the feature does not exist in this build.
