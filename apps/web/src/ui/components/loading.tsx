@@ -42,7 +42,7 @@ const ROUTE_NAMES: Record<string, string> = {
   // Lane H: the Development Activity Timeline is a real route
   // (app.tsx); without an entry the loader showed the raw
   // capitalised segment ("Activity-timeline").
-  'activity-timeline': 'Development activity',
+  'activity-timeline': "What's new",
   'backup-shares': 'Backup',
   security: 'Security',
   lock: 'Lock',

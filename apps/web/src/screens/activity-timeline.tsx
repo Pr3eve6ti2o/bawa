@@ -355,7 +355,7 @@ export function ActivityTimelineScreen() {
     <div className="min-w-0 space-y-6">
       <header className="min-w-0 space-y-2">
         <h1 className="font-display text-2xl font-bold text-ink">
-          Development activity
+          What's new
         </h1>
         <p className="text-base text-ink">
           The build log for this wallet — what changed, day by day,
@@ -417,7 +417,7 @@ export function ActivityTimelineScreen() {
 
       {days.length > 0 ? (
         <section
-          aria-label="Development activity chart"
+          aria-label="What's new chart"
           className="min-w-0 space-y-4 rounded-flat-lg border border-ink bg-paper p-4"
         >
           <h2 className="font-semibold text-ink">

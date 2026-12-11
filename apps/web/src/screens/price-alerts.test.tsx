@@ -162,7 +162,7 @@ describe('PriceAlertsScreen', () => {
   it('states the foreground-only limit and shows the empty state', async () => {
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('Alerts work while Bawa is open');
+      expect(mounted.div.textContent).toContain('Alerts fire only while Bawa is open');
       expect(mounted.div.textContent).toContain('No price alerts yet.');
       expect(mounted.div.textContent).toContain('Now $2,500.00');
     } finally {

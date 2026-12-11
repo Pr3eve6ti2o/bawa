@@ -270,9 +270,9 @@ export function AssetListScreen() {
         <div className="min-w-64 flex-1">
           <Input
             type="search"
-            aria-label="Search assets"
+            aria-label="Search your assets"
             className="max-desktop:h-10"
-            placeholder="Search name, symbol or chain"
+            placeholder="Search your assets"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
@@ -284,7 +284,8 @@ export function AssetListScreen() {
             row — the mark lives only in the Add Token flow. */}
         {query.trim() !== '' ? (
           <p className="w-full px-2 text-xs leading-4 text-ink">
-            Searching name, symbol, chain or contract address.
+            Searching your assets by name, symbol, chain or contract
+            address. Use Add token to find any other token.
           </p>
         ) : null}
         <div className="flex flex-wrap items-center gap-2">

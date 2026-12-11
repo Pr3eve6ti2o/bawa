@@ -762,7 +762,13 @@ describe('NetworkSelectionScreen — RPC endpoints (UI/UX fixes, item 19)', () =
         (b) => b.textContent === 'Switch all to backup',
       );
       expect(switchAll).toBeDefined();
+      // Lane G: switch-all is two-tap now — first tap only arms.
       await clickButton(switchAll!);
+      const switchConfirm = [...mounted.div.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Tap again to switch all to backup',
+      );
+      expect(switchConfirm).toBeDefined();
+      await clickButton(switchConfirm!);
       expect(rowFor(mounted, 'Ethereum').textContent).toContain(
         'eth.drpc.org',
       );
@@ -800,6 +806,10 @@ describe('NetworkSelectionScreen — RPC endpoints (UI/UX fixes, item 19)', () =
         (b) => b.textContent === 'Switch all to backup',
       );
       await clickButton(switchAll!);
+      const switchConfirm2 = [...mounted.div.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Tap again to switch all to backup',
+      );
+      await clickButton(switchConfirm2!);
       expect(rowFor(mounted, 'Ethereum').textContent).toContain(
         'eth.drpc.org',
       );

@@ -1168,6 +1168,14 @@ export function ReceiveScreen() {
     return (
       <div className="space-y-3">
         <h1 className="font-bold text-ink">Buy crypto</h1>
+        <p className="text-base text-ink">
+          <Link
+            to="/receive"
+            className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
+          >
+            Back to Receive
+          </Link>
+        </p>
         {buyUnavailable !== null ? (
           <Card>
             <div className="flex flex-col items-start gap-2 p-4">
@@ -1197,13 +1205,31 @@ export function ReceiveScreen() {
                 providers[0];
               if (selected === undefined) return null;
               const row = buyRowFor(selected);
+              // Lane G: with no provider configured, the picker and
+              // per-provider setup internals are owner-facing noise.
+              // One honest panel instead; the picker returns as soon
+              // as any provider is usable.
+              if (!anyUsable) {
+                return (
+                  <Card>
+                    <div className="flex flex-col items-start gap-2 p-4">
+                      <p className="text-base font-semibold text-ink">
+                        Buy isn&apos;t set up yet
+                      </p>
+                      <p className="text-base text-ink">
+                        No buy provider is configured in this wallet yet,
+                        so there is nothing to buy with here. You can
+                        still receive crypto to your address.
+                      </p>
+                      <Button asChild variant="secondary" size="md">
+                        <Link to="/receive">Receive instead</Link>
+                      </Button>
+                    </div>
+                  </Card>
+                );
+              }
               return (
                 <>
-                  {!anyUsable && (
-                    <p className="text-base font-semibold text-ink">
-                      Buy isn&apos;t set up yet
-                    </p>
-                  )}
                   <div className="space-y-2">
                     <Label htmlFor="buy-provider">Provider</Label>
                     <select
@@ -1243,19 +1269,8 @@ export function ReceiveScreen() {
                 </>
               );
             })()}
-            <p className="text-base text-ink">
-              Fees are indicative.
-            </p>
           </>
         )}
-        <p className="text-base text-ink">
-          <Link
-            to="/receive"
-            className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
-          >
-            Back to Receive
-          </Link>
-        </p>
       </div>
     );
   }

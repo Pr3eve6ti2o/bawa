@@ -1510,15 +1510,16 @@ describe('send screen', () => {
       });
       await waitForText(mounted.div, 'Amount exceeds available balance.');
       expect(mounted.div.textContent).toContain('Amount exceeds available balance.');
-      await click(mounted.div, 'Review');
-      await waitForText(mounted.div, 'Check before you review');
+      // Lane G: Review is disabled with a reason while the amount is
+      // known-invalid — it no longer looks tappable and goes nowhere.
+      const review = [...mounted.div.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Review',
+      ) as HTMLButtonElement | undefined;
+      expect(review?.disabled).toBe(true);
+      expect(mounted.div.textContent).toContain(
+        'Fix the highlighted field above to review this send.',
+      );
       expect(mounted.div.textContent).not.toContain('Review your send');
-      // Lane G4: the amount-error link is the short one-line case —
-      // it measured 20px at 390px before the min-h-11 fix.
-      const amountSummary = mounted.div.querySelector('div[role="alert"]');
-      expect(
-        amountSummary?.querySelector('a')?.classList.contains('min-h-11'),
-      ).toBe(true);
     } finally {
       await mounted.cleanup();
     }

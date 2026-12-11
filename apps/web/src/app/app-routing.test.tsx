@@ -252,7 +252,7 @@ describe('app routing — development activity timeline (Lane H)', () => {
       // markers are other screens' content), so it spends its full
       // ~5 s before returning — the lazy chunk loads during that
       // wait. Poll for the screen's own marker, not the heading:
-      // the sidebar link carries the same "Development activity"
+      // the sidebar link carries the same "What's new"
       // text on every screen, so only "Progress log" proves the
       // screen itself rendered.
       for (let i = 0; i < 50; i += 1) {
@@ -264,7 +264,7 @@ describe('app routing — development activity timeline (Lane H)', () => {
         });
       }
       expect(mounted.div.querySelector('h1')?.textContent).toBe(
-        'Development activity',
+        "What's new",
       );
       expect(mounted.div.textContent).toContain('Progress log');
       expect(mounted.div.textContent).not.toContain('Recent transactions');

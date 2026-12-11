@@ -197,10 +197,10 @@ export function NetworkSelectionScreen() {
         </p>
         <p className="text-sm text-muted-foreground">
           {enabled.size} of {familyLists.all.length} chains enabled.
+          Chains on by default are the ones checked end to end; turn on
+          any others you use.
         </p>
       </header>
-
-      <DevnetSetting />
 
       <Card>
         <CardHeader>
@@ -301,6 +301,11 @@ export function NetworkSelectionScreen() {
         </CardContent>
       </Card>
 
+      {/* Lane G: test networks sit below Mainnet, not above it — a
+          stray tap at the top of the page used to flip the wallet
+          into devnet. */}
+      <DevnetSetting />
+
       {/* P1 item 7 (F36): the RPC manager and the Prices card live
           behind disclosures now — Networks is the toggle list first.
           Native <details> keeps the content in the DOM while closed,
@@ -389,9 +394,11 @@ function RpcEndpointManager() {
   const [refreshing, setRefreshing] = useState(false);
   // 1B-F38: resetting ALL custom RPC endpoints is destructive — the
   // button arms on the first tap and only resets on the second, like
-  // Delete vault / Forget all. (The sibling "Switch all to backup"
-  // stays one-tap: it is reversible and non-destructive.)
+  // Delete vault / Forget all. Lane G: "Switch all to backup" arms
+  // the same way — one stray tap used to rewrite every chain's RPC
+  // order with no confirmation.
   const [resetArmed, setResetArmed] = useState(false);
+  const [switchArmed, setSwitchArmed] = useState(false);
   // L-6: progress + cancel for the all-chains run (see checkAll).
   const [checkAllDone, setCheckAllDone] = useState(0);
   const [checkingAll, setCheckingAll] = useState(false);
@@ -601,15 +608,27 @@ function RpcEndpointManager() {
           <button
             type="button"
             className="min-h-11 rounded-flat-sm border px-3 py-2 text-sm font-medium"
-            onClick={switchAll}
+            onClick={() => {
+              if (!switchArmed) {
+                setSwitchArmed(true);
+                return;
+              }
+              setSwitchArmed(false);
+              switchAll();
+            }}
           >
-            Switch all to backup
+            {switchArmed
+              ? 'Tap again to switch all to backup'
+              : 'Switch all to backup'}
           </button>
-          {resetArmed && (
+          {(resetArmed || switchArmed) && (
             <button
               type="button"
               className="min-h-11 rounded-flat-sm border px-3 py-2 text-sm font-medium"
-              onClick={() => setResetArmed(false)}
+              onClick={() => {
+                setResetArmed(false);
+                setSwitchArmed(false);
+              }}
             >
               Cancel
             </button>

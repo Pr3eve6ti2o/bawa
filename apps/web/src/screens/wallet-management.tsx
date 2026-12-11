@@ -1005,6 +1005,16 @@ export function WalletManagementScreen() {
                   {accountError}
                 </p>
               )}
+              {/* Lane G: addresses and public keys are reference
+                  material, not daily actions — they sit behind one
+                  Advanced disclosure so accounts, create and
+                  watch-only stay the visible page. Everything stays
+                  reachable in one tap. */}
+              <details className="rounded-flat-lg border border-ink bg-paper p-4">
+                <summary className="cursor-pointer text-sm font-semibold text-ink min-h-11 py-3.5">
+                  Advanced — addresses and public keys
+                </summary>
+                <div className="space-y-3 pt-2">
               <h2 className="font-semibold">Addresses for this account</h2>
               {/* S3-03: one address per chain, for the account above —
                   stated here so the list never reads as four loose
@@ -1235,6 +1245,8 @@ export function WalletManagementScreen() {
                 )}
                 </details>
               </div>
+                </div>
+              </details>
             </>
           )}
         </CardContent>

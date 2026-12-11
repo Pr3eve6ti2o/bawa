@@ -1223,9 +1223,7 @@ export function SwapScreen() {
         ? 'Enter an amount to get a quote.'
         : amountBlockingError !== null
           ? amountBlockingError
-          : amountExceedsBalance
-            ? 'Amount exceeds available balance.'
-            : isSamePair
+          : isSamePair
               ? 'Choose a different token or network'
               : recipientError !== null
                 ? recipientError
@@ -3643,7 +3641,7 @@ export function SwapScreen() {
           )}
         </div>
       )}
-      {quoteState.status === 'ok' && !isSamePair && !amountExceedsBalance && (
+      {quoteState.status === 'ok' && !isSamePair && (
         <section
           aria-labelledby="swap-quote-heading"
           className="space-y-2 rounded-flat-sm border border-ink bg-paper p-4 text-base"
@@ -3651,6 +3649,12 @@ export function SwapScreen() {
           <h2 id="swap-quote-heading" className="font-semibold">
             Quote
           </h2>
+          {amountExceedsBalance && (
+            <p role="status" className="text-sm text-ink">
+              This amount is more than your available balance, so this
+              quote is for checking only — you cannot swap it yet.
+            </p>
+          )}
           {swapRiskWarning !== null && (
             <p role="status" className="text-sm text-ink">
               {swapRiskWarning}
