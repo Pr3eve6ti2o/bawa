@@ -1724,10 +1724,19 @@ export function DashboardScreen() {
   for (const entry of Object.values(tokenPricesState.entries)) {
     if (entry.status === 'fresh') freshPriceSources.add(entry.quote.source);
   }
+  // Batch 5a: name every source that served a fresh price —
+  // CoinGecko first (its attribution is required when used), then
+  // fallbacks and streamed venues (Binance/Bybit/OKX) — instead of
+  // collapsing to CoinGecko alone and hiding the stream.
   const heroAttributionText =
-    freshPriceSources.size === 0 || freshPriceSources.has('CoinGecko')
+    freshPriceSources.size === 0
       ? PRICE_ATTRIBUTION_TEXT
-      : `Powered by ${[...freshPriceSources].sort().join(' and ')}`;
+      : 'Powered by ' +
+        [...freshPriceSources]
+          .sort((a, b) =>
+            a === 'CoinGecko' ? -1 : b === 'CoinGecko' ? 1 : a.localeCompare(b),
+          )
+          .join(' and ');
   if (hero.showAttribution) heroMetaParts.push(heroAttributionText);
   const heroPricesAtMs =
     pricesState.lastFetchedAtMs ??
