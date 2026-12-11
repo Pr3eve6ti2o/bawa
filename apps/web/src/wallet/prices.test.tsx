@@ -1412,6 +1412,8 @@ describe('usePrices', () => {
     }
   });
 
+  // 15 s budget: the fixed 4 s back-off wait measures ~4.06 s in CI,
+  // too close to the 5 s default under load. Assertions unchanged.
   it('reports network errors when fetch throws', async () => {
     // No previous quotes: the refresh must settle with network errors.
     localStorage.removeItem(PRICE_CACHE_KEY);
@@ -1435,8 +1437,9 @@ describe('usePrices', () => {
     } finally {
       await cleanup();
     }
-  });
+  }, 15_000);
 
+  // 15 s budget: same fixed 4 s back-off wait as above.
   it('does not stamp an update or arm the mount guard when a fetch delivers no fresh quote (Lane D)', async () => {
     // Lane D (price-loading fix, 2026-12-11): a settle with zero fresh
     // entries — CoinGecko 429s and every fallback leg answers empty —
@@ -1490,7 +1493,7 @@ describe('usePrices', () => {
     } finally {
       await second.cleanup();
     }
-  });
+  }, 15_000);
 
   it('keeps the last update stamp when a fetch throws or fetch is unavailable (Lane E, G5)', async () => {
     // Lane E (G5): after one good fetch, a thrown fetch (and the
