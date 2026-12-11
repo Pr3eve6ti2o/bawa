@@ -467,18 +467,30 @@ export function unavailableResult<T>(reason: string): AdapterResult<T> {
  * so the caller's withRetry can retry the whole sweep. The Solana
  * adapter's per-call primary→fallback is the pattern this generalises.
  * Never returns a partial result.
+ *
+ * R20: the surfaced last error also carries `endpointErrors` (every
+ * endpoint's error, in order). Without it, a pinned error shape from
+ * an early endpoint is masked by a later endpoint's transient failure
+ * — exactly the ETC finalised-block case, where the primary answers
+ * the pinned unsupported shape and the fallback times out.
  */
 export async function tryEndpoints<T>(
   endpoints: string[],
   attempt: (endpoint: string) => Promise<T>,
 ): Promise<{ result: T; endpoint: string }> {
   let lastError: unknown = new Error('No RPC endpoints configured.');
+  const endpointErrors: unknown[] = [];
   for (const endpoint of endpoints) {
     try {
       return { result: await attempt(endpoint), endpoint };
     } catch (error: unknown) {
       lastError = error;
+      endpointErrors.push(error);
     }
+  }
+  if (typeof lastError === 'object' && lastError !== null) {
+    (lastError as { endpointErrors?: unknown[] }).endpointErrors =
+      endpointErrors;
   }
   throw lastError;
 }

@@ -19,7 +19,9 @@ import { expectTypeOf } from 'vitest';
 import {
   assessConfirmation,
   BTC_CONFIRMATIONS_REQUIRED,
+  ETC_CONFIRMATIONS_REQUIRED,
   ETH_CONFIRMATIONS_MINIMUM,
+  FUSE_CONFIRMATIONS_REQUIRED,
   evaluateTon,
   evaluateTron,
   POLICY_VERSION,
@@ -60,6 +62,9 @@ expectTypeOf<ConfirmationObservation>().toEqualTypeOf<{
   canonicalBlockHashAtInclusionHeight: string | null;
   tipHeight: number | null;
   finalized: boolean;
+  finalitySource?: 'finalized' | 'confirmations-only';
+  confirmationsRequired?: number;
+  chainLabel?: string;
   stale: boolean;
 }>();
 expectTypeOf<ConfirmationObservation['finalized']>().toEqualTypeOf<boolean>();
@@ -92,6 +97,8 @@ assessConfirmation(stringInclusionHeight);
 // Policy constants must retain their literal types.
 expectTypeOf<typeof BTC_CONFIRMATIONS_REQUIRED>().toEqualTypeOf<6>();
 expectTypeOf<typeof ETH_CONFIRMATIONS_MINIMUM>().toEqualTypeOf<12>();
+expectTypeOf<typeof FUSE_CONFIRMATIONS_REQUIRED>().toEqualTypeOf<12>();
+expectTypeOf<typeof ETC_CONFIRMATIONS_REQUIRED>().toEqualTypeOf<100>();
 expectTypeOf<typeof POLICY_VERSION>().toEqualTypeOf<'trx-ton-1'>();
 expectTypeOf<typeof TRX_REQUIRED_SUPER_REPRESENTATIVES>().toEqualTypeOf<19>();
 expectTypeOf<typeof TRX_TOTAL_SUPER_REPRESENTATIVES>().toEqualTypeOf<27>();

@@ -583,6 +583,15 @@ function PayerPage({
   const isTokenBalanceWatch =
     params.tokenContract !== undefined && paymentTokenWatch(params.chain, false) === 'balance';
   const completingTx = status.completingTx;
+  // R20: on Fuse/ETC there is no finalised source, so the verdict
+  // reason naming the confirmations-only rule is shown on the page
+  // — the weaker rule is never silent.
+  const completingVerdict =
+    completingTx !== null ? verdicts.get(completingTx.hash) : undefined;
+  const confirmationsOnlyReason =
+    completingVerdict?.finalitySource === 'confirmations-only'
+      ? completingVerdict.reason
+      : null;
   const explorerUrl = enriched?.explorerUrl ?? completingTx?.explorerUrl ?? null;
   // 1B-F36: the balance watch has no transaction hash, so the
   // completed state links the address itself instead.
@@ -750,6 +759,15 @@ function PayerPage({
               Do not send more to this address.
             </p>
           )}
+
+          {confirmationsOnlyReason !== null &&
+            (status.status === 'settling' ||
+              status.status === 'completed' ||
+              status.status === 'overpaid') && (
+              <p className="text-sm leading-6 text-muted-foreground">
+                {confirmationsOnlyReason}
+              </p>
+            )}
 
           {completingTx !== null && completingTx.hash !== '' && (
             <dl className="space-y-1 text-sm">

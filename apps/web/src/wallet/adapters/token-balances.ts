@@ -181,6 +181,13 @@ function createJsonRpcClient(
               if (isRecord(error) && typeof error['data'] === 'string') {
                 (thrown as Error & { data?: string }).data = error['data'];
               }
+              // R20: preserve the JSON-RPC error code too, so a
+              // caller can pin an exact unsupported-feature shape
+              // (code + message) instead of matching message text
+              // alone. Additive: existing callers read message/data.
+              if (isRecord(error) && typeof error['code'] === 'number') {
+                (thrown as Error & { code?: number }).code = error['code'];
+              }
               throw thrown;
             }
             return body['result'];

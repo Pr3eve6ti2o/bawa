@@ -71,6 +71,21 @@ export interface ConfirmationObservation {
   // ETH only: true when the inclusion block is in the canonical
   // finalised chain. Ignored for BTC.
   finalized: boolean;
+  // R20: where the finality evidence came from. Absent means the
+  // ordinary finalised-source rule (the ETH arm). The
+  // 'confirmations-only' value is the Fuse/ETC arm: the chain has
+  // no finalised source, so settlement needs canonical inclusion
+  // plus confirmationsRequired confirmations, and the reason must
+  // name that weaker rule. Only valid on chain 'eth' (the EVM arm)
+  // with finalized false.
+  finalitySource?: 'finalized' | 'confirmations-only';
+  // Confirmations-only arm only: the required confirmation count.
+  // The evaluator refuses anything below the ETH extra minimum, so
+  // a caller cannot weaken the arm below the pinned floor.
+  confirmationsRequired?: number;
+  // Confirmations-only arm only: the chain's display name, used in
+  // the reason so the weaker rule is never silent.
+  chainLabel?: string;
   // True when the observation is stale or the fetch that produced it
   // failed (timeout, rate limit, unavailable provider).
   stale: boolean;
@@ -95,6 +110,20 @@ export const BTC_CONFIRMATIONS_REQUIRED = 6;
 // ETH: extra minimum retained alongside finality; unsourced, never a
 // standalone threshold. Finalised inclusion remains mandatory.
 export const ETH_CONFIRMATIONS_MINIMUM = 12;
+
+// R20 (DECISIONS section 93): Fuse and Ethereum Classic have no
+// finalised-block source on their pinned RPCs (probed live
+// 2026-12-11), so payment confirmation on those two chains uses a
+// confirmations-only arm instead of silently falling back to the
+// adapter status. These are chosen policy floors, not sourced
+// thresholds: Fuse 12 (about 60 seconds at its 5-second AuRa block
+// interval, matching the ETH extra minimum) and ETC 100 (about
+// 22 minutes at about 13-second blocks; deeper because ETC is
+// proof-of-work with a documented deep-reorganisation history in
+// 2019-2020, and exchanges have used dozens to hundreds of
+// confirmations since). Neither number is a finality guarantee.
+export const FUSE_CONFIRMATIONS_REQUIRED = 12;
+export const ETC_CONFIRMATIONS_REQUIRED = 100;
 
 // DA-112: a count that must be a non-negative integer — heights,
 // block numbers, seqnos, SR counts. Number.isInteger already
@@ -155,6 +184,35 @@ export function assessConfirmation(
   if (typeof observation.finalized !== 'boolean') {
     return unknown('Invalid observation: finalised flag is missing or not a boolean.');
   }
+  // R20: the confirmations-only arm is valid only as a complete,
+  // self-consistent package. Anything partial or contradictory is
+  // unknown, never a silent downgrade to a weaker rule.
+  const confirmationsOnly = observation.finalitySource === 'confirmations-only';
+  if (
+    observation.finalitySource !== undefined &&
+    observation.finalitySource !== 'finalized' &&
+    !confirmationsOnly
+  ) {
+    return unknown('Invalid observation: finality source is not recognised.');
+  }
+  if (confirmationsOnly) {
+    if (
+      observation.chain !== 'eth' ||
+      observation.finalized !== false ||
+      !isValidNonNegativeInteger(observation.confirmationsRequired ?? null) ||
+      (observation.confirmationsRequired as number) < ETH_CONFIRMATIONS_MINIMUM ||
+      typeof observation.chainLabel !== 'string' ||
+      observation.chainLabel.trim() === ''
+    ) {
+      return unknown('Invalid observation: confirmations-only policy needs an EVM chain, no finalised claim, a required count at or above the pinned floor and a chain label.');
+    }
+  } else if (
+    observation.confirmationsRequired !== undefined ||
+    observation.chainLabel !== undefined ||
+    (observation.finalitySource === 'finalized' && observation.chain !== 'eth')
+  ) {
+    return unknown('Invalid observation: confirmations-only fields without the confirmations-only finality source.');
+  }
 
   // Not yet included: seen in the mempool only, never confirmed. A
   // mempool observation carrying block data contradicts itself.
@@ -170,7 +228,9 @@ export function assessConfirmation(
       confirmations: null,
       settlementEligible: false,
       settlementLabel: 'seen, not included',
-      reason: 'Transaction observed but not included in a block.',
+      reason: confirmationsOnly
+        ? observation.chainLabel + ': transaction observed but not included in a block; no finalised source, confirmations-only policy needs ' + observation.confirmationsRequired + ' confirmations.'
+        : 'Transaction observed but not included in a block.',
     };
   }
   if (!isValidHeight(observation.inclusionHeight)) {
@@ -202,11 +262,40 @@ export function assessConfirmation(
       confirmations: null,
       settlementEligible: false,
       settlementLabel: 'reorged - do not settle',
-      reason: 'Inclusion block is no longer canonical at its height: the transaction was displaced by a reorganisation. Any prior confirmed status is revoked; preserve the audit trail.',
+      reason:
+        'Inclusion block is no longer canonical at its height: the transaction was displaced by a reorganisation. Any prior confirmed status is revoked; preserve the audit trail.' +
+        (confirmationsOnly
+          ? ' (' + observation.chainLabel + ': no finalised source, confirmations-only policy.)'
+          : ''),
     };
   }
 
   const confirmations = tipHeight - inclusionHeight + 1;
+
+  // R20 confirmations-only arm (Fuse/ETC): canonical hash already
+  // verified above, exactly as for every other arm. Settlement only
+  // at or above the required count, and the label and reason name
+  // the weaker rule — this arm never claims finality.
+  if (confirmationsOnly) {
+    const required = observation.confirmationsRequired as number;
+    const label = observation.chainLabel as string;
+    if (confirmations >= required) {
+      return {
+        status: 'confirmed',
+        confirmations,
+        settlementEligible: true,
+        settlementLabel: 'confirmed for settlement (confirmations-only)',
+        reason: label + ': ' + confirmations + ' confirmations, no finalised source; confirmations-only policy met.',
+      };
+    }
+    return {
+      status: 'included',
+      confirmations,
+      settlementEligible: false,
+      settlementLabel: 'unconfirmed for settlement',
+      reason: label + ': ' + confirmations + ' of ' + required + ' confirmations, no finalised source; confirmations-only policy not met yet.',
+    };
+  }
 
   // BTC/LTC: 6 confirmations (bitcoin.org guidance for high-value
   // transfers; Litecoin shares the 6-confirmation settlement

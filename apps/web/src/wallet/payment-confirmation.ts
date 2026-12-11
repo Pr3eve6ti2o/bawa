@@ -13,7 +13,11 @@
 // it cannot reach.
 //
 // What is wired: BTC (mempool.space), every EVM chain (the pinned
-// RPC client, assessed under the ETH rule: finalised + 12), TRX
+// RPC client, assessed under the ETH rule: finalised + 12 — except
+// Fuse and Ethereum Classic, whose pinned RPCs have no finalised
+// source and which use the R20 confirmations-only arm: canonical
+// hash plus 12 (Fuse) / 100 (ETC) confirmations, labelled as such),
+// TRX
 // (Trongrid: gettransactionbyid for the execution result,
 // gettransactioninfobyid for the inclusion block — gettransactionbyid
 // carries no blockNumber, verified live 2026-12-03 on three included
@@ -38,8 +42,10 @@
 import { CHAINS, type ChainId } from './chains';
 import {
   assessConfirmation,
+  ETC_CONFIRMATIONS_REQUIRED,
   evaluateTon,
   evaluateTron,
+  FUSE_CONFIRMATIONS_REQUIRED,
   type ConfirmationObservation,
   type Evaluation,
   type TonObservation,
@@ -94,6 +100,12 @@ export interface PaymentPolicyVerdict {
   settlementEligible: boolean;
   confirmations: number | null;
   reason: string;
+  /**
+   * R20: 'confirmations-only' on Fuse/ETC, where there is no
+   * finalised source. The payer pages show the reason whenever this
+   * is set, so the weaker rule is never silent. Absent elsewhere.
+   */
+  finalitySource?: 'finalized' | 'confirmations-only';
 }
 
 export interface FetchPaymentChainViewDeps {
@@ -125,6 +137,85 @@ function parseHexQuantity(value: unknown): number | null {
 
 function strip0x(hash: string): string {
   return hash.startsWith('0x') || hash.startsWith('0X') ? hash.slice(2) : hash;
+}
+
+/**
+ * R20 allowlist: the only chains that may use the confirmations-only
+ * arm, each with the exact finalised-block error shape its pinned
+ * RPCs returned live on 2026-12-11 (read-only probe of
+ * eth_getBlockByNumber ['finalized', false], with eth_blockNumber
+ * answering normally on the same endpoints):
+ * - Fuse (rpc.fuse.io and fuse.drpc.org): code -39001,
+ *   message 'Unknown block error'.
+ * - Ethereum Classic (etc.etcdesktop.com): code -32000, message
+ *   'finalized block not found'. The fallback endpoint
+ *   (geth-at.etc-network.info) timed out in the same probe, which is
+ *   why detection also reads the per-endpoint errors tryEndpoints
+ *   carries on the surfaced error.
+ * Detection is exact code + exact message on an allowlisted chain
+ * only. A null result, a malformed result, a different code or
+ * message, or the same shape on any other chain is NOT unsupported:
+ * it keeps the ordinary error path. If an endpoint later serves a
+ * real finalised block, the ordinary finalised + 12 rule applies
+ * again with no code change.
+ */
+export const CONFIRMATIONS_ONLY_CHAINS = {
+  fuse: {
+    chainLabel: 'Fuse',
+    confirmationsRequired: FUSE_CONFIRMATIONS_REQUIRED,
+    rpcErrorCode: -39001,
+    rpcErrorMessage: 'Unknown block error',
+  },
+  etc: {
+    chainLabel: 'Ethereum Classic',
+    confirmationsRequired: ETC_CONFIRMATIONS_REQUIRED,
+    rpcErrorCode: -32000,
+    rpcErrorMessage: 'finalized block not found',
+  },
+} as const satisfies Partial<
+  Record<
+    ChainId,
+    {
+      chainLabel: string;
+      confirmationsRequired: number;
+      rpcErrorCode: number;
+      rpcErrorMessage: string;
+    }
+  >
+>;
+
+export type ConfirmationsOnlyChain = keyof typeof CONFIRMATIONS_ONLY_CHAINS;
+
+function isConfirmationsOnlyChain(
+  chain: ChainId,
+): chain is ConfirmationsOnlyChain {
+  return chain === 'fuse' || chain === 'etc';
+}
+
+/**
+ * True only when the finalised-block call failed with the exact
+ * pinned unsupported shape for an allowlisted chain. The error may
+ * be the surfaced last-endpoint error carrying `endpointErrors`
+ * (see tryEndpoints): any endpoint's pinned shape counts, because a
+ * later endpoint's transient failure must not mask it.
+ */
+export function isFinalizedUnsupportedError(
+  chain: ChainId,
+  error: unknown,
+): boolean {
+  if (!isConfirmationsOnlyChain(chain)) return false;
+  const pinned = CONFIRMATIONS_ONLY_CHAINS[chain];
+  const candidates: unknown[] = [error];
+  if (typeof error === 'object' && error !== null) {
+    const carried = (error as { endpointErrors?: unknown }).endpointErrors;
+    if (Array.isArray(carried)) candidates.push(...carried);
+  }
+  return candidates.some(
+    (candidate) =>
+      candidate instanceof Error &&
+      candidate.message === pinned.rpcErrorMessage &&
+      (candidate as Error & { code?: unknown }).code === pinned.rpcErrorCode,
+  );
 }
 
 const MEMPOOL_SPACE_API = 'https://mempool.space/api';
@@ -217,7 +308,14 @@ async function fetchBtcChainView(
  * finalised block number, and the canonical block hash at the
  * inclusion height. Assessed under the ETH rule (finalised + 12)
  * for every EVM chain — the conservative reading of the pinned
- * policy for chains the evaluator does not name separately.
+ * policy for chains the evaluator does not name separately — except
+ * the R20 allowlist (Fuse, Ethereum Classic): when the finalised
+ * call fails with that chain's exact pinned unsupported shape, the
+ * observation carries the confirmations-only arm (canonical hash
+ * still mandatory, settlement only at the chain's required count,
+ * reason naming the weaker rule). Every other finalised failure —
+ * transient, malformed, or on a non-allowlisted chain — keeps the
+ * ordinary error path, exactly as before R20.
  */
 async function fetchEvmChainView(
   chain: ChainId,
@@ -235,7 +333,13 @@ async function fetchEvmChainView(
       return { status: 'error', reason: 'Unexpected chain tip response shape.' };
     }
     if (receiptRaw === null) {
-      // No receipt yet: mempool-only.
+      // No receipt yet: mempool-only. On an R20 chain the seen
+      // verdict still names the confirmations-only requirement, so
+      // the weaker rule is visible from the first sighting; seen
+      // never settles either way.
+      const allowlisted = isConfirmationsOnlyChain(chain)
+        ? CONFIRMATIONS_ONLY_CHAINS[chain]
+        : null;
       return {
         status: 'ok',
         kind: 'confirmation',
@@ -248,6 +352,13 @@ async function fetchEvmChainView(
           tipHeight,
           finalized: false,
           stale: false,
+          ...(allowlisted !== null
+            ? {
+                finalitySource: 'confirmations-only' as const,
+                confirmationsRequired: allowlisted.confirmationsRequired,
+                chainLabel: allowlisted.chainLabel,
+              }
+            : {}),
         },
       };
     }
@@ -269,17 +380,29 @@ async function fetchEvmChainView(
     }
     const inclusionHeight = parseHexQuantity(receiptRaw.blockNumber) as number;
     const inclusionBlockHash = strip0x(receiptRaw.blockHash as string);
-    const finalizedRaw = await client.request({
-      method: 'eth_getBlockByNumber',
-      params: ['finalized', false],
-    });
-    if (
-      !isRecord(finalizedRaw) ||
-      parseHexQuantity(finalizedRaw.number) === null
-    ) {
-      return { status: 'error', reason: 'Unexpected finalised block response shape.' };
+    // The finalised call is caught separately (R20): only the exact
+    // pinned unsupported shape on an allowlisted chain continues,
+    // under the confirmations-only arm. A malformed finalised
+    // result is still an error on every chain, allowlisted or not —
+    // null and non-record results are not an unsupported shape.
+    let finalizedNumber: number | null = null;
+    let confirmationsOnly = false;
+    try {
+      const finalizedRaw = await client.request({
+        method: 'eth_getBlockByNumber',
+        params: ['finalized', false],
+      });
+      if (
+        !isRecord(finalizedRaw) ||
+        parseHexQuantity(finalizedRaw.number) === null
+      ) {
+        return { status: 'error', reason: 'Unexpected finalised block response shape.' };
+      }
+      finalizedNumber = parseHexQuantity(finalizedRaw.number) as number;
+    } catch (error: unknown) {
+      if (!isFinalizedUnsupportedError(chain, error)) throw error;
+      confirmationsOnly = true;
     }
-    const finalizedNumber = parseHexQuantity(finalizedRaw.number) as number;
     const canonicalRaw = await client.request({
       method: 'eth_getBlockByNumber',
       params: [`0x${inclusionHeight.toString(16)}`, false],
@@ -299,8 +422,17 @@ async function fetchEvmChainView(
           canonicalRaw.hash as string,
         ),
         tipHeight,
-        finalized: inclusionHeight <= finalizedNumber,
+        finalized:
+          finalizedNumber !== null && inclusionHeight <= finalizedNumber,
         stale: false,
+        ...(confirmationsOnly && isConfirmationsOnlyChain(chain)
+          ? {
+              finalitySource: 'confirmations-only' as const,
+              confirmationsRequired:
+                CONFIRMATIONS_ONLY_CHAINS[chain].confirmationsRequired,
+              chainLabel: CONFIRMATIONS_ONLY_CHAINS[chain].chainLabel,
+            }
+          : { finalitySource: 'finalized' as const }),
       },
     };
   } catch (error: unknown) {
@@ -669,5 +801,8 @@ export function assessPaymentTx(
     settlementEligible: assessment.settlementEligible,
     confirmations: assessment.confirmations,
     reason: assessment.reason,
+    ...(view.observation.finalitySource !== undefined
+      ? { finalitySource: view.observation.finalitySource }
+      : {}),
   };
 }
