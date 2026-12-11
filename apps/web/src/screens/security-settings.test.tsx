@@ -54,12 +54,27 @@ function setInputValue(input: HTMLInputElement, value: string): void {
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
+
+async function openDisclosure(div: HTMLDivElement, title: string): Promise<void> {
+  const button = Array.from(div.querySelectorAll('button')).find(
+    (candidate) =>
+      candidate.getAttribute('aria-expanded') === 'false' &&
+      (candidate.textContent ?? '').startsWith(title),
+  );
+  if (button !== undefined) {
+    await act(async () => {
+      button.click();
+    });
+  }
+}
+
 async function fillChangePasswordForm(
   div: HTMLDivElement,
   current: string,
   next: string,
   confirm: string,
 ): Promise<void> {
+  await openDisclosure(div, 'Change password');
   const currentInput = div.querySelector(
     '#change-current-password',
   ) as HTMLInputElement;
@@ -94,6 +109,7 @@ async function fillSetPasswordForm(
   next: string,
   confirm: string,
 ): Promise<void> {
+  await openDisclosure(div, 'Set a password');
   const newInput = div.querySelector(
     '#change-new-password',
   ) as HTMLInputElement;
@@ -112,6 +128,7 @@ async function fillRemovePasswordForm(
   div: HTMLDivElement,
   current: string,
 ): Promise<void> {
+  await openDisclosure(div, 'Remove password');
   const currentInput = div.querySelector(
     '#remove-current-password',
   ) as HTMLInputElement;
@@ -216,10 +233,7 @@ describe('security settings screen', () => {
       expect(text).toContain('Your phrase stays encrypted on this device');
       expect(text).not.toContain('Sending is off until approved');
       expect(text).not.toContain('Offline signing only');
-      expect(text).toContain('Sending is on');
-      expect(text).toContain(
-        'tapping Send signs the transaction offline and broadcasts it in one tap',
-      );
+      expect(text).not.toContain('Sending is on');
       expect(text).not.toContain('Send now');
 
     } finally {
@@ -236,7 +250,7 @@ describe('security settings screen', () => {
       // with this device can open it" — the password still guards a
       // reload.
       expect(text).toContain(
-        'Off — your wallet stays unlocked until you lock it or reload this page.',
+        'Stays unlocked until you lock it or reload this page.',
       );
       expect(text).not.toContain('Off — anyone with this device can open it.');
       expect(text).not.toContain('Vault stays unlocked');
@@ -252,7 +266,7 @@ describe('security settings screen', () => {
       expect(select).not.toBeNull();
       expect(select?.querySelectorAll('option')).toHaveLength(6);
       expect(autoLockMounted.div.textContent ?? '').toContain(
-        'locks after 5 minutes without activity',
+        'Locks after 5 minutes without activity.',
       );
     } finally {
       await mounted.cleanup();
@@ -275,7 +289,7 @@ describe('security settings screen', () => {
     }
   });
 
-  it('requires two taps to delete a locked vault and refreshes accounts', async () => {
+  it('requires typing DELETE to delete a locked vault and refreshes accounts', async () => {
     const { deleteVault } = await import('../wallet/vault');
     vi.mocked(deleteVault).mockClear();
     const refreshVaultAccounts = vi.fn(async () => {});
@@ -296,10 +310,14 @@ describe('security settings screen', () => {
         deleteButton!.click();
       });
 
-      // F3 (polish, I-03): the armed state is danger (Primary/coral),
-      // not sun-yellow, and a Cancel disarms it.
-      expect(deleteButton?.textContent).toBe('Tap again to confirm');
-      expect(deleteButton?.className).toContain('bg-coral');
+      // Type-to-confirm: the confirm button stays disabled until
+      // DELETE is typed, and Cancel disarms it.
+      const confirmButton = () =>
+        Array.from(div.querySelectorAll('button')).find(
+          (button) => button.textContent === 'Delete vault',
+        ) as HTMLButtonElement | undefined;
+      expect(confirmButton()).not.toBeUndefined();
+      expect(confirmButton()?.disabled).toBe(true);
       expect(deleteVault).not.toHaveBeenCalled();
       expect(refreshVaultAccounts).not.toHaveBeenCalled();
       const cancelButton = Array.from(div.querySelectorAll('button')).find(
@@ -309,16 +327,24 @@ describe('security settings screen', () => {
       await act(async () => {
         cancelButton!.click();
       });
-      expect(deleteButton?.textContent).toBe('Delete');
+      expect(div.querySelector('#delete-vault-confirm')).toBeNull();
       expect(deleteVault).not.toHaveBeenCalled();
 
+      const deleteAgain = Array.from(div.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Delete',
+      );
       await act(async () => {
-        deleteButton!.click();
+        deleteAgain!.click();
       });
-      expect(deleteButton?.textContent).toBe('Tap again to confirm');
-
+      const confirmInput = div.querySelector(
+        '#delete-vault-confirm',
+      ) as HTMLInputElement;
       await act(async () => {
-        deleteButton!.click();
+        setInputValue(confirmInput, 'DELETE');
+      });
+      expect(confirmButton()?.disabled).toBe(false);
+      await act(async () => {
+        confirmButton()!.click();
       });
 
       expect(deleteVault).toHaveBeenCalledTimes(1);
@@ -345,9 +371,17 @@ describe('security settings screen', () => {
       await act(async () => {
         deleteButton!.click();
       });
-      expect(deleteButton?.textContent).toBe('Tap again to confirm');
+      const confirmInput = div.querySelector(
+        '#delete-vault-confirm',
+      ) as HTMLInputElement;
       await act(async () => {
-        deleteButton!.click();
+        setInputValue(confirmInput, 'DELETE');
+      });
+      const confirmButton = Array.from(div.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Delete vault',
+      );
+      await act(async () => {
+        confirmButton!.click();
       });
       expect(deleteVault).toHaveBeenCalledTimes(1);
       expect(refreshVaultAccounts).not.toHaveBeenCalled();
@@ -356,7 +390,11 @@ describe('security settings screen', () => {
       expect(div.textContent).toContain(
         'The vault could not be deleted. Please try again.',
       );
-      expect(deleteButton?.textContent).toBe('Delete');
+      expect(
+        Array.from(div.querySelectorAll('button')).find(
+          (button) => button.textContent === 'Delete',
+        ),
+      ).not.toBeUndefined();
     } finally {
       await cleanup();
     }
@@ -372,7 +410,7 @@ describe('security settings screen', () => {
     }
   });
 
-  it('is one flat list: backup + Networks link rows, no Wallets/Networks link-cards', async () => {
+  it('groups sections with h2 headings; Networks sits under Preferences', async () => {
     // P1 (S3-B, item 9 — F34): the two-column card grid is gone. One
     // single-column list; Backup, Backup shares and Networks are
     // one-line link rows; the Connected-wallets and Connections
@@ -387,7 +425,17 @@ describe('security settings screen', () => {
       expect(section.className).not.toContain('lg:grid-cols-2');
       expect(section.className).not.toContain('max-w-2xl');
       expect(mounted.div.innerHTML).not.toContain('lg:col-span-2');
-      expect(mounted.div.querySelector('ul')).not.toBeNull();
+      const headings = [...mounted.div.querySelectorAll('h2')].map(
+        (heading) => heading.textContent,
+      );
+      expect(headings).toContain('Locking');
+      expect(headings).toContain('Password');
+      expect(headings).toContain('Backup');
+      expect(headings).toContain('API key');
+      expect(headings).toContain('Danger zone');
+      expect(headings).toContain('Preferences');
+      // No invalid list nesting: no ul at all on this screen.
+      expect(mounted.div.querySelector('ul')).toBeNull();
       const backupLink = mounted.div.querySelector(
         'a[href="/mnemonic-backup"]',
       ) as HTMLAnchorElement | null;
@@ -460,6 +508,11 @@ describe('security settings screen', () => {
     setWallet('unlocked');
     const mounted = await mountScreen();
     try {
+      // Collapsed behind its row until opened.
+      expect(
+        mounted.div.querySelector('#change-current-password'),
+      ).toBeNull();
+      await openDisclosure(mounted.div, 'Change password');
       expect(
         mounted.div.querySelector('#change-current-password'),
       ).not.toBeNull();
@@ -718,13 +771,11 @@ describe('security settings screen', () => {
     try {
       const text = mounted.div.textContent ?? '';
       expect(text).toContain('API key');
-      expect(text).toContain(
-        'Create payment pages without sharing your recovery phrase.',
-      );
-      expect(text).toContain('Phrase 1');
+      expect(text).toContain('gates nothing server-side today');
+      expect(text).not.toContain('Phrase 1');
       expect(text).toContain('Created 2 Dec 2026');
-      expect(text).toContain('Account xpub · Ethereum');
-      expect(text).toContain('xpub6TestWal…90abcdef');
+      // xpub lives under Advanced, closed by default.
+      expect(text).not.toContain('Account xpub · Ethereum');
       expect(text).toContain('Regenerate');
       // Masked by default: the fake key's middle never renders.
       expect(text).not.toContain('a'.repeat(39));
@@ -769,6 +820,8 @@ describe('security settings screen', () => {
     setWallet('unlocked');
     const mounted = await mountScreen();
     try {
+      await openDisclosure(mounted.div, 'Change password');
+      await openDisclosure(mounted.div, 'Remove password');
       const toggles = [...mounted.div.querySelectorAll('button')].filter(
         (candidate) =>
           // The API key section has its own "Show API key" toggle —

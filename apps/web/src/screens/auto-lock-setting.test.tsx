@@ -80,10 +80,10 @@ describe('AutoLockSetting', () => {
       // Password-only: off no longer means anyone can open it — the
       // vault still needs its password after a reload.
       expect(div.textContent).toContain(
-        'Off — your wallet stays unlocked until you lock it or reload this page.',
+        'Stays unlocked until you lock it or reload this page.',
       );
       expect(div.textContent).not.toContain(
-        'Off — anyone with this device can open it.',
+        'anyone with this device can open it',
       );
     } finally {
       cleanup();
@@ -95,9 +95,7 @@ describe('AutoLockSetting', () => {
     const { div, cleanup } = mount();
 
     try {
-      expect(div.textContent).toContain(
-        'No password is set, so there is nothing to lock',
-      );
+      expect(div.textContent).toContain('Nothing to lock.');
       // F3 (polish, I-01): the risk sentence lives once, in the
       // Set-a-password form on the Security screen — this row only
       // says why the switch is inert.
@@ -160,9 +158,9 @@ describe('AutoLockSetting', () => {
     const { div, cleanup } = mount();
 
     try {
-      expect(div.textContent).toContain('Auto-lock is on');
+      expect(div.textContent).toContain('On ·');
       expect(div.textContent).toContain(
-        'locks after 5 minutes without activity',
+        'Locks after 5 minutes without activity.',
       );
     } finally {
       cleanup();
@@ -174,9 +172,9 @@ describe('AutoLockSetting', () => {
     const { div, cleanup } = mount();
 
     try {
-      expect(div.textContent).toContain('Auto-lock is on');
+      expect(div.textContent).toContain('On ·');
       expect(div.textContent).toContain(
-        'locks immediately when you leave this page',
+        'Locks immediately when you leave this page.',
       );
     } finally {
       cleanup();
