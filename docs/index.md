@@ -20,9 +20,10 @@ How to use this index: if you are an agent (or a human in a hurry), read [Start 
 
 ## Start here
 
-- **For agents (and humans in a hurry)**, the smallest high-signal set first: [AGENTS.md](../AGENTS.md) (repo rules), [llms.txt](../apps/web/public/llms.txt) (agent-readable map, generated, never hand-edited; see [DOCUMENTATION.md](DOCUMENTATION.md)), this index, then [CREATE-THIS-SPEC.md](CREATE-THIS-SPEC.md) (the full spec, §0–§32). Detail just-in-time, never the whole corpus up front.
+- **For agents (and humans in a hurry)**, the smallest high-signal set first: [AGENTS.md](../AGENTS.md) (repo rules), [llms.txt](../apps/web/public/llms.txt) (agent-readable map, generated, never hand-edited; see [DOCUMENTATION.md](DOCUMENTATION.md)), this index, then [BUILD-WITH-PROMPTS.md](BUILD-WITH-PROMPTS.md) to build (the ordered prompt sequence), and [CREATE-THIS-SPEC.md](CREATE-THIS-SPEC.md) (the full spec, §0–§33) for the capability in front of you. Detail just-in-time, never the whole corpus up front.
 
 - [AGENTS.md](../AGENTS.md) — `DOCUMENTED_NOT_TESTED`: read first for repository instructions.
+- [Build with prompts](BUILD-WITH-PROMPTS.md) — `DOCUMENTED_NOT_TESTED`: the ordered copy-paste prompt sequence for building the web or Android wallet, the Android first decisions, and the complete republish procedure. Start here to build.
 - [WALLET_BUILDER.md](../WALLET_BUILDER.md) — `DOCUMENTED_NOT_TESTED`: route a request through the builder.
 - [CREATE-THIS-SPEC.md](CREATE-THIS-SPEC.md) — the single "create this" specification: every capability as explicit, ordered, machine-readable instructions with real files, numbers and constraints, each section traced to repo evidence; Part A sections (Bitget verifier, Cardano/Starknet/Kaspa, Coinbase Onramp, Shamir, ERC-7730) have all landed; WalletConnect was REMOVED in the providers programme (2026-11-26), not implemented. Read this with `WALLET_BUILDER.md` and `AGENTS.md`.
 - [Wallet inventory](WALLET-INVENTORY.md) — `DOCUMENTED_NOT_TESTED`: the counted state of the live web wallet, 25 routes, 22 screen components, 95 chains, 30 with verified history, 7 buy providers, 4 swap providers, 7 QR card templates, every claim traced to its file at `5937f5d4`. Read this before describing the wallet from the spec alone.

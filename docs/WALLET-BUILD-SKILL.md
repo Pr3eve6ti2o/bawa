@@ -6,6 +6,8 @@ This skill builds, fixes and audits the Bawa self-custodial multi-chain HD walle
 
 Violating the letter of these rules is violating the spirit of these rules. A rule that looks inconvenient in the moment is still the rule. If a rule and a shortcut disagree, follow the rule and say so.
 
+Entry route: to build, start at `docs/BUILD-WITH-PROMPTS.md` (the ordered prompt sequence); for the rules, `AGENTS.md` then `docs/CREATE-THIS-SPEC.md` (§0–§33) then this skill; to route a request, `WALLET_BUILDER.md`; for the map, `docs/index.md`. Every entry document agrees on this route — one that does not is stale.
+
 ## Standing rules
 
 - **No fake money, no fabricated prices.** Never invent a balance, price, fee or total. A missing fact is OPEN, not a number. A funded holding with no price feed shows "No price", never a fabricated $0.00. While a price is still loading it reads "Loading…", never a false 0. A chain no source prices keeps its expired or error entry. A token whose only pairs fail the liquidity gate is unavailable and excluded from the portfolio total. (owner 2026-12-08, CREATE-THIS-SPEC §7)
@@ -74,26 +76,35 @@ Read the output like this: root must be 200, and the two md5sums must be identic
 
 ```bash
 git fetch origin && git rebase origin/main
-git checkout main && git merge --ff-only docs/wallet-build-skill-redo
+git checkout main && git merge --ff-only <branch>
 git push origin main
 git ls-remote origin main
-git push origin --delete docs/wallet-build-skill-redo
-git ls-remote origin docs/wallet-build-skill-redo
+git push origin --delete <branch>
+git ls-remote origin <branch>
 ```
 
-Read the output like this: the first ls-remote must show main at the new merge hash; the second must print nothing (the branch ref is gone). The republish sequence is prose, not a block: Node 22 first, npm ci at root and apps/web, build in apps/web, load keys from .bawa-payment-keys, rsync dist, copy index.html to 404.html, push HEAD to gh-pages, verify the live root serves the new bundle and the old bundle count is zero. No literal rsync target is recorded in this skill, so do not invent one — the target needs the owner's word. The sequence in full, with the target as an explicit placeholder:
+Read the output like this: the first ls-remote must show main at the new merge hash; the second must print nothing (the branch ref is gone). (The dead branch name this block previously hardcoded is removed — substitute the branch you actually merged.)
+
+The republish sequence, complete and in the form the landed 2026-12-11 republish used (the full procedure with rollback is in `docs/BUILD-WITH-PROMPTS.md`):
 
 ```bash
 export PATH=/home/boxd/node22/bin:$PATH   # Node 22 on hard-stone
-npm ci && cd apps/web && npm ci && npm run build
-# load keys from .bawa-payment-keys (never print a key value)
-rsync -av dist/ <RSYNC TARGET — not recorded; ask the owner>/
-cp dist/index.html dist/404.html   # run where the published tree is staged
-git push origin HEAD:gh-pages
-# verify: live root serves the new bundle, old bundle count is zero
+npm ci && cd apps/web && npm ci
+# Load keys from the payer-keys file outside the repo; never print a value.
+set -a; . "$HOME/.bawa-payment-keys"; set +a
+for k in VITE_NODEREAL_API_KEY VITE_COINGECKO_DEMO_KEY; do
+  eval "test -n \"\$$k\"" && echo "$k set" || echo "$k MISSING"
+done
+npm run build
+# Verify keys are baked by count only (files containing each key), never by value.
+rsync -a --delete --exclude=.git --exclude=.nojekyll dist/ <gh-pages-worktree>/
+cp <gh-pages-worktree>/index.html <gh-pages-worktree>/404.html
+git -C <gh-pages-worktree> push origin HEAD:refs/heads/gh-pages
+# Expect about a minute of CDN lag, then verify: live root 200 on the new
+# bundle, superseded bundle 404, 0 page errors at 390 / 412 / 1280.
 ```
 
-(Corrected 2026-12-11: the sequence is now written out step by step; the rsync target is still the one literal nobody may invent.)
+If the keys file or a key is missing, stop — a keyless build silently drops the keyed history and price paths. (Recorded in full 2026-12-11, closing the earlier "rsync target not recorded" state.)
 
 ## Decision frameworks
 

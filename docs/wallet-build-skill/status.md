@@ -45,7 +45,7 @@ Load this file when a rule's standing is in doubt, before re-raising anything th
 - **Token-gaps code carry-over.** (ALIGNMENT_SYNTHESIS)
 - **2 missing top-30 registry chains (Anubis and Bittensor) plus Hyperliquid L1 partial.** Add them or record why each stays out. (docs/DEFILLAMA.md:285-310 and MEMORY.md)
 - **Provider keys are approved but values not provided.** Ramp, MoonPay, Onramper, Banxa, Transak, Relay, STON.fi. Relay proxy spend and the proxy origin in CSP at deploy time are open. NodeReal key (demo versus own) and Blockscout PRO free key are open. Never invent a key or endpoint. (MEMORY.md, open items §16)
-- **Five still-blocked history chains.** opBNB, Metis, Fantom, Mode and Hemi need an Etherscan API key or another indexer. (MEMORY.md, open items §16 and docs/VALUE-PROPOSITION.md:255)
+- **Five still-blocked history chains in the curated set.** opBNB, Metis, Fantom, Mode and Hemi need an Etherscan API key or another indexer. Scope: these five are the curated-history subset — registry-wide, 65 of the 95 chains have history blocked and 30 are verified. Do not quote "five blocked" as the registry-wide figure. (MEMORY.md, open items §16 and docs/VALUE-PROPOSITION.md:255)
 - **Multi-phrase vaults are plan only.** A-08, options A, B and C plus an owner decision in DECISIONS §19. Not built. (docs/FIX-ALL-PROGRAMME.md:152-156 and audit-redo REPORT §9 A-08)
 - **Price alerts for history-blocked chains need a keyed source.** That is an owner decision. Background push for price alerts (A-06) needs a server and is not built. (MEMORY.md, open items §16 and audit-redo REPORT §9 A-06)
 - **chains-expanded.ts is unwired.** 2,150 lines, test-only, the 73-entry dataset. Wire it or drop it. That is an owner decision. (bughunt REPORT Lane D, D-15)
