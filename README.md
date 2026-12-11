@@ -66,6 +66,7 @@ Unlike a generated wallet tutorial, every step resolves to something real — a 
 | Payment pages + API key | Working — see the next section. 30 payable chains, a fresh address per page, and the payer page needs no wallet |
 | Devnet | 56 devnet chains for testing; payment pages in devnet are limited to 4 chains and labelled as test pages |
 | Price alerts, address book, custom networks, token search | In the wallet; see the capability map for per-operation status |
+| Price-feed streaming | Built, config-gated off by default (`VITE_PRICE_FEED_STREAM`): Binance/Bybit/OKX WebSocket ticks plus Raydium v4 / Uniswap v3 pool legs behind the existing REST polling, which stays the settled truth. Default-on and public-RPC pool legs need the owner's word — see [docs/PRICE-FEED.md](docs/PRICE-FEED.md) |
 | Optional features | The guide lists 5 required-build + 33 optional features, each with its cost and needs (`docs/CREATE-THIS-SPEC.md` §33.3). Nothing optional is a build order |
 
 Per-chain, per-operation truth (derive, receive, balance, history, fee quote, signing, simulation) is in [docs/CAPABILITY-MAP.md](docs/CAPABILITY-MAP.md). A chain supports an operation only when that table says so.
@@ -220,7 +221,7 @@ The single entry point is [docs/index.md](docs/index.md). Every document below h
 
 ### Build-time environment variables (`VITE_*`)
 
-All eleven are optional — the wallet runs without any of them, and a feature whose key is missing says so instead of inventing data. Default for every variable: unset. The full key story, including the Relay proxy and the no-config-slot cases, is `docs/CREATE-THIS-SPEC.md` §20.
+All fifteen are optional — the wallet runs without any of them, and a feature whose key is missing says so instead of inventing data. Default for every variable: unset. The full key story, including the Relay proxy and the no-config-slot cases, is `docs/CREATE-THIS-SPEC.md` §20.
 
 | Variable | Unlocks |
 | --- | --- |
@@ -234,6 +235,10 @@ All eleven are optional — the wallet runs without any of them, and a feature w
 | `VITE_BANXA_PARTNER_REF` | Banxa buy provider — partner subdomain for the referral path (`apps/web/src/wallet/buy-providers.ts`) |
 | `VITE_MERCURYO_WIDGET_ID` | Mercuryo buy provider — widget ID in the redirect URL (`apps/web/src/wallet/buy-providers.ts`) |
 | `VITE_COINBASE_ONRAMP_APP_ID` | Coinbase Onramp buy provider — public project ID (`apps/web/src/wallet/onramp.ts`) |
+| `VITE_PRICE_FEED_STREAM` | Price-feed streaming mode: `off` (default), `cex`, `cex+pools` (`apps/web/src/wallet/price-feed.ts`) |
+| `VITE_PRICE_FEED_PUBLIC_RPC` | `1` permits public Solana/EVM WebSocket endpoints for pool legs; default off |
+| `VITE_SOLANA_RPC_WS_URL` | Your Solana RPC WebSocket URL for the Raydium v4 leg |
+| `VITE_EVM_RPC_WS_URL` | Your EVM RPC WebSocket URL for the Uniswap v3 leg |
 | `VITE_WALLETCONNECT_PROJECT_ID` | Currently unused — WalletConnect was removed; named only as the restore path in tests and docs |
 
 Where a value goes: put it in `apps/web/.env` (copy `apps/web/.env.example`), export it in your shell, or set it as a CI secret at build time. These are build-time variables: Vite inlines them into the public bundle, so treat every value as public and never commit a real key (`.env` is gitignored). Warning: a live-site republish built with zero `VITE_*` keys silently breaks BNB Smart Chain and Base payment-history checks.
