@@ -237,6 +237,13 @@ jobs:
       - name: Check live-build claims
         run: node scripts/check-live-claim.mjs
 
+      - name: Check guide citations
+        # Warning-count gate (guide §33.7): broken or out-of-range
+        # file:line citations in docs/CREATE-THIS-SPEC.md fail; the
+        # drifted/absent counts print as warnings so drift stays
+        # visible without blocking docs work.
+        run: node scripts/check-guide-citations.mjs
+
       - name: Lint Markdown
         # Scoped to the live docs (see docs/DOCUMENTATION.md): the rest of
         # the tree is grandfathered — 3,420 pre-existing issues, mostly
