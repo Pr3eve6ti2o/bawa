@@ -501,6 +501,10 @@ describe('createPartialSigner facade', () => {
     { chain: 'ton', signatureLength: 64 },
   ] as const;
 
+  // 30 s budget: deriveAddresses derives all 95 chains for two
+  // mnemonics plus eight partial signers; measured 5269 ms on the CI
+  // runner, over the 5 s default (run 48851317367). Assertions are
+  // unchanged; only this test's budget moves.
   it('matches deriveAddresses on every chain for the ETH vector and a fresh mnemonic', async () => {
     const mnemonic = await createWallet();
     const fixtures = [
@@ -525,7 +529,7 @@ describe('createPartialSigner facade', () => {
         expect(signer.address).toBe(addresses[chain]);
       }
     }
-  });
+  }, 30_000);
 
   it('rejects a 31-byte digest on every chain', async () => {
     const mnemonic = await createWallet();

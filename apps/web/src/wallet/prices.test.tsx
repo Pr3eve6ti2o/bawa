@@ -2365,7 +2365,11 @@ describe('price history (Lane 4, UX-major data)', () => {
   // Lane 2A: the 7D fallback is hourly candles now, so the fixture
   // spaces its closes an hour apart.
   function coinbaseCandles(): unknown[][] {
-    const nowSec = Math.floor(Date.now() / 1000);
+    // Newest candle 60 s in the past, never the current second: the
+    // parser captures nowMs before the fetch and drops future points,
+    // so a current-second stamp flakes to 6 points when a second
+    // boundary crosses mid-test (CI run 48851317367).
+    const nowSec = Math.floor(Date.now() / 1000) - 60;
     const closes = [59000, 59500, 60000, 60500, 61000, 61500, 62000];
     return closes
       .map((close, index) => {
@@ -2593,7 +2597,8 @@ describe('price history (Lane 4, UX-major data)', () => {
   // Bitstamp leg. These tests FAIL until the fallback is enabled
   // for days <= 1.
   it('S4-02: falls back to Coinbase hourly candles for the 24H window when CoinGecko rate-limits', async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    // 60 s in the past: see coinbaseCandles above (future-filter race).
+    const nowSec = Math.floor(Date.now() / 1000) - 60;
     const calls: string[] = [];
     const sleep = vi.fn(async () => {});
     const fetchFn = vi.fn(async (url: RequestInfo | URL) => {
@@ -2634,7 +2639,9 @@ describe('price history (Lane 4, UX-major data)', () => {
   });
 
   it('S4-02: falls back to Bitstamp 5-minute candles for the 24H window when CoinGecko rate-limits and Coinbase has no product', async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    // 60 s in the past: see coinbaseCandles above (future-filter race);
+    // the oldest candle stays 240 s inside the 24H window.
+    const nowSec = Math.floor(Date.now() / 1000) - 60;
     const calls: string[] = [];
     const sleep = vi.fn(async () => {});
     const fetchFn = vi.fn(async (url: RequestInfo | URL) => {
@@ -2685,7 +2692,8 @@ describe('price history (Lane 4, UX-major data)', () => {
     // and the app sees 'network', not 'rate-limited' — the
     // rate-limited branch never runs. The fallback must still
     // serve the chart after the one transient retry.
-    const nowSec = Math.floor(Date.now() / 1000);
+    // 60 s in the past: see coinbaseCandles above (future-filter race).
+    const nowSec = Math.floor(Date.now() / 1000) - 60;
     const calls: string[] = [];
     const sleeps: number[] = [];
     const sleep = vi.fn(async (ms: number) => {

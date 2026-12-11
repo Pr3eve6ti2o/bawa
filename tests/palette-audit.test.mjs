@@ -32,8 +32,11 @@ const REAL_COLOR_MIXES = [
   'color-mix(in oklab, var(--ring) 50%, transparent)',
 ];
 
-test('1E-F28: the allow-set is 22 hex literals + 1 functional form', () => {
-  assert.equal(allowed.size, 22);
+test('1E-F28: the allow-set is 21 hex literals + 1 functional form', () => {
+  // 22 -> 21 in 7ffd85a8 (gated UI decisions), which removed the
+  // #FFE9E4 QR Poster subtitle literal; this pin was not moved with
+  // it and failed in CI (run 48851317367).
+  assert.equal(allowed.size, 21);
   assert.equal(allowedFunctional.size, 1);
   assert.ok(allowedFunctional.has('rgb(from red r g b)'));
 });
@@ -98,5 +101,7 @@ test('1E-F28: the real audit still passes on the real dist', () => {
     { cwd: join(repoRoot, 'apps', 'web'), encoding: 'utf8' },
   );
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /Palette audit passed: 4 files scanned, \d+ approved colour literals\./);
+  // File count not pinned: SPA route fallbacks took dist from 4 to
+  // 24 scanned files; the gate is that the audit passes on real dist.
+  assert.match(result.stdout, /Palette audit passed: \d+ files scanned, \d+ approved colour literals\./);
 });

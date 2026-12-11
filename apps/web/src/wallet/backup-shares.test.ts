@@ -234,11 +234,17 @@ describe('backup shares', () => {
         2,
       ),
     ).toEqual({ ok: true });
+    // Share numbers are drawn per set, so firstSet[0] and an arbitrary
+    // second-set share can share a number; that pair reports the
+    // duplicate-share reason, not the mismatch this test pins. Pick a
+    // second-set share with a different number (distinct within a set,
+    // so one always exists).
+    const firstNumber = decodeShare(firstSet[0] as string).at(-1);
+    const mixedShare = secondSet.find(
+      (share) => decodeShare(share).at(-1) !== firstNumber,
+    ) as string;
     expect(
-      await checkBackupShares(
-        [firstSet[0] as string, secondSet[1] as string],
-        2,
-      ),
+      await checkBackupShares([firstSet[0] as string, mixedShare], 2),
     ).toEqual({
       ok: false,
       reason:

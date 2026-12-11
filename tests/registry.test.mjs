@@ -97,15 +97,17 @@ test('the real registry validates with the expected counts', async () => {
   // capabilities, engines, ui, chains, tokens). The validator now loads the
   // chains/tokens schemas too (C-L12); the old count of 7 predates tokens.json.
   assert.equal(counts.files, 10);
-  // 149 = profiles 12 + capabilities 9 + engines 6 + ui 12 +
-  // chains 87 + tokens 23: validateAll counts every collection, not
+  // 157 = profiles 12 + capabilities 9 + engines 6 + ui 12 +
+  // chains 95 + tokens 23: validateAll counts every collection, not
   // profiles alone. Capabilities went 8 -> 9 with the C-M43 op-mainnet entry;
   // ui went 11 -> 12 with the style-b-polished-financial entry on the
   // fix-audit-3 HEAD side (lanes A/D/F). Tokens went 22 -> 23 with the
   // Starknet ETH entry (DexScreener price fallback) on the registry-regen
-  // lane. Verified first-hand at the merge:
-  // node scripts/validate-registry.mjs reports 149 entries.
-  assert.equal(counts.entries, 149);
+  // lane. Chains went 87 -> 95 in the chain-expansion programme; this
+  // pin was not moved with it and failed in CI (run 48851317367).
+  // Verified first-hand:
+  // node scripts/validate-registry.mjs reports 157 entries.
+  assert.equal(counts.entries, 157);
 });
 
 test('a profile missing its required status is rejected', async (t) => {
