@@ -128,15 +128,21 @@ function findInputByLabel(div: HTMLDivElement, text: string): HTMLInputElement {
   return input;
 }
 
-function setInputValue(input: HTMLInputElement | null | undefined, value: string): void {
+function setInputValue(
+  input: HTMLInputElement | HTMLTextAreaElement | null | undefined,
+  value: string,
+): void {
   if (!input) {
     throw new Error('Input not found');
   }
   act(() => {
-    const setter = Object.getOwnPropertyDescriptor(
-      window.HTMLInputElement.prototype,
-      'value',
-    )?.set;
+    // The activity address field is a wrapping textarea (a full
+    // address must stay visible at 390 px); the rest are inputs.
+    const prototype =
+      input instanceof window.HTMLTextAreaElement
+        ? window.HTMLTextAreaElement.prototype
+        : window.HTMLInputElement.prototype;
+    const setter = Object.getOwnPropertyDescriptor(prototype, 'value')?.set;
     if (!setter) {
       throw new Error('Native input value setter not found');
     }
@@ -206,6 +212,16 @@ describe('TrackTransactionScreen', () => {
         expect(options.join(' ')).not.toContain(chain);
       }
     }
+  });
+
+  it('keeps a full address visible in a wrapping field, never clipped (reverify fix)', async () => {
+    mounted = mount();
+    const field = mounted.div.querySelector('#activity-address');
+    // A single-line input clipped a 42-character address at 390 px;
+    // the field wraps instead, so the whole address stays visible.
+    expect(field?.tagName).toBe('TEXTAREA');
+    expect(field?.className).toContain('break-all');
+    expect(field?.className).toContain('[field-sizing:content]');
   });
 
   it('compacts the page on mobile so the first history row clears the bottom nav (Deep Audit 5, E-N3)', async () => {

@@ -241,6 +241,16 @@ export type PricesState = {
   status: 'idle' | 'loading' | 'ready';
   entries: PriceMap;
   lastFetchedAtMs: number | null;
+  /**
+   * G10: true once a fetch for this feed has settled in this session
+   * (or a mount starts settled inside the mount-fetch freshness
+   * window). Until then the entries are the persisted cache, and an
+   * expired cached quote must read as loading on the rows, never as
+   * a settled "Price expired". Distinct from lastFetchedAtMs, which
+   * only advances when a fetch delivers a fresh quote — a settle
+   * with zero fresh quotes still settles the feed.
+   */
+  hasSettled: boolean;
 };
 
 export function isFreshQuote(quote: PriceQuote, nowMs: number): boolean {
@@ -1483,6 +1493,8 @@ type PriceRefreshState<E extends Record<string, PriceEntry>> = {
   status: 'idle' | 'loading' | 'ready';
   entries: E;
   lastFetchedAtMs: number | null;
+  /** G10: see PricesState.hasSettled. */
+  hasSettled: boolean;
 };
 
 /**
@@ -1572,9 +1584,12 @@ export function usePriceRefresh<E extends Record<string, PriceEntry>>(args: {
         status: 'ready',
         entries,
         lastFetchedAtMs: lastPriceFetchCompletedAtMs.get(key) ?? null,
+        // A fetch for this feed settled inside the freshness window,
+        // so the cached entries are a settled state, not a cold start.
+        hasSettled: true,
       };
     }
-    return { status: 'idle', entries, lastFetchedAtMs: null };
+    return { status: 'idle', entries, lastFetchedAtMs: null, hasSettled: false };
   });
 
   const inFlight = useRef(false);
@@ -1598,6 +1613,9 @@ export function usePriceRefresh<E extends Record<string, PriceEntry>>(args: {
       status: 'ready',
       entries: network,
       lastFetchedAtMs: null,
+      // The fetch attempt has settled (failed): rows may now name an
+      // expired quote as expired instead of still loading (G10).
+      hasSettled: true,
     };
 
     if (typeof globalThis.fetch !== 'function') {
@@ -1654,6 +1672,7 @@ export function usePriceRefresh<E extends Record<string, PriceEntry>>(args: {
           const majorityFresh = freshCount * 2 > values.length;
           setState((previous) => ({
             status: 'ready',
+            hasSettled: true,
             entries: mergePreservingFreshEntries(entries, previous.entries),
             lastFetchedAtMs: deliveredFresh
               ? Date.now()

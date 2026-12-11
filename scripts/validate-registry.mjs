@@ -23,7 +23,7 @@ export function loadJson(path) {
   try {
     return JSON.parse(readFileSync(path, "utf8"));
   } catch (error) {
-    throw new Error(`${path}: ${error.message}`);
+    throw new Error(`${path}: ${error.message}`, { cause: error });
   }
 }
 
@@ -649,7 +649,7 @@ export function validateProfileClaims(files) {
 export function validateEnginePin(files, repoRoot, strict) {
   const errors = [];
   const toolPkgPath = join(repoRoot, "tools", "hdwallet-gen", "package.json");
-  let toolPkg = null;
+  let toolPkg;
   try {
     toolPkg = JSON.parse(readFileSync(toolPkgPath, "utf8"));
   } catch {

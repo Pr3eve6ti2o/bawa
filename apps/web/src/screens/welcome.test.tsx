@@ -159,7 +159,7 @@ describe('welcome screen \u2014 Popular chains strip removed (Lane J)', () => {
     const refresh = vi.fn();
     setWallet('no-vault', balancesFor({}));
     setPrices(
-      { status: 'idle', entries: idlePriceEntries(), lastFetchedAtMs: null },
+      { status: 'idle', entries: idlePriceEntries(), lastFetchedAtMs: null, hasSettled: false },
       refresh,
     );
     const mounted = await mountScreen();
@@ -206,7 +206,7 @@ describe('welcome screen \u2014 Popular chains strip removed (Lane J)', () => {
     entries.eth = freshQuote('eth', '1741.66');
     entries.trx = freshQuote('trx', '0.306439');
     entries.ton = freshQuote('ton', '1.02');
-    setPrices({ status: 'ready', entries, lastFetchedAtMs: Date.now() });
+    setPrices({ status: 'ready', entries, lastFetchedAtMs: Date.now(), hasSettled: true });
     const mounted = await mountScreen();
     try {
       const text = mounted.div.textContent ?? '';
@@ -231,7 +231,7 @@ describe('welcome screen — one headline, one line, two cards (P0-4)', () => {
   async function mountIntro() {
     setWallet('no-vault', balancesFor({}));
     setPrices(
-      { status: 'idle', entries: idlePriceEntries(), lastFetchedAtMs: null },
+      { status: 'idle', entries: idlePriceEntries(), lastFetchedAtMs: null, hasSettled: false },
       () => {},
     );
     return mountScreen();

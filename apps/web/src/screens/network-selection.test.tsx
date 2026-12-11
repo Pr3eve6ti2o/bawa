@@ -18,6 +18,7 @@ import {
   filterChains,
 } from './chain-search-select';
 import type { ChainId } from '../engine/boundary';
+import { DEFAULT_ENABLED_CHAINS } from '../wallet/tokens';
 
 vi.mock('../state/wallet-context', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../state/wallet-context')>()),
@@ -169,6 +170,41 @@ describe('NetworkSelectionScreen', () => {
           (id) => `${CHAIN_FAMILY_LABELS[id]} (${familyCounts.get(id) ?? 0})`,
         ),
       ]);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('keeps non-default chains behind a More chains disclosure on a fresh wallet', async () => {
+    // Reverify fix (Networks density): 105+ visible toggles became
+    // the enabled-or-default chains up front, the rest behind one
+    // disclosure. Every toggle stays in the DOM and reachable.
+    setWallet([...DEFAULT_ENABLED_CHAINS]);
+    const mounted = await mountScreen();
+    try {
+      const offered = templateExpectedChains(SUPPORTED_CHAINS);
+      const primary = chainList(mounted).querySelectorAll('[role="switch"]');
+      const moreList = mounted.div.querySelector('ul[aria-label="More chains"]');
+      const more = moreList?.querySelectorAll('[role="switch"]') ?? [];
+      expect(primary.length + more.length).toBe(offered.length);
+      if (offered.length > DEFAULT_ENABLED_CHAINS.length) {
+        expect(primary.length).toBeLessThan(offered.length);
+        expect(more.length).toBeGreaterThan(0);
+        const details = moreList?.closest('details');
+        expect(details).not.toBeNull();
+        expect(details?.open).toBe(false);
+        expect(details?.querySelector('summary')?.textContent).toContain(
+          `More chains (${more.length})`,
+        );
+        // No enabled chain is folded away.
+        for (const toggle of more) {
+          expect(toggle.getAttribute('aria-checked')).toBe('false');
+        }
+      }
+      // The defaults line and the enabled count stay up front.
+      expect(mounted.div.textContent).toContain(
+        'Chains on by default are the ones checked end to end',
+      );
     } finally {
       await mounted.cleanup();
     }

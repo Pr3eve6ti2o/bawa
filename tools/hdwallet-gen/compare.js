@@ -59,7 +59,7 @@ function readFileCapped(filePath, maxBytes) {
     );
   } catch (err) {
     if (err.code === "ELOOP") {
-      throw new Error(`env file is a symlink: ${filePath}`);
+      throw new Error(`env file is a symlink: ${filePath}`, { cause: err });
     }
     throw err;
   }

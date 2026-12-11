@@ -228,7 +228,7 @@ export function destroyCredentialFile(filePath) {
       `Cannot open credential file for destruction: ${redactText(absolute)} (${error.code ?? 'open failed'})`,
     );
   }
-  let size = 0;
+  let size;
   try {
     const stat = fstatSync(fd);
     if (!stat.isFile()) {

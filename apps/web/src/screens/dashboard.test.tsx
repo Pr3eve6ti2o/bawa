@@ -7,7 +7,11 @@ import { DashboardScreen } from './dashboard';
 import { useWallet } from '../state/wallet-context';
 import { availableFor, chainConfig } from '../wallet/chains';
 import { DEFAULT_TOKENS, tokenKeyOf } from '../wallet/tokens';
-import { resetPriceMountFreshnessForTests } from '../wallet/prices';
+import {
+  resetPriceMountFreshnessForTests,
+  saveCachedPrices,
+  type PriceMap,
+} from '../wallet/prices';
 import type { ChainId } from '../engine/boundary';
 import type { BalanceState } from '../state/wallet-context';
 import { templateAllowsFeature } from '../wallet/template-test';
@@ -1910,6 +1914,81 @@ describe('dashboard screen', () => {
     } finally {
       vi.unstubAllGlobals();
       await mounted.cleanup();
+    }
+  });
+
+  it('reads an expired cached price as loading on cold start until the first fetch settles (G10)', async () => {
+    setWallet(
+      balancesFor({
+        btc: { status: 'available', value: '100000000' },
+        eth: { status: 'available', value: '0' },
+        trx: { status: 'available', value: '0' },
+        ton: { status: 'available', value: '0' },
+      }),
+    );
+    // A price cache older than the 10-minute freshness rule: the
+    // cold-start rows hold an expired quote while the first fetch
+    // is still in flight.
+    const cachedAtMs = Date.now() - 11 * 60_000;
+    saveCachedPrices(
+      {
+        btc: {
+          status: 'fresh',
+          quote: {
+            chain: 'btc',
+            assetId: 'bitcoin',
+            providerAssetId: 'bitcoin',
+            usdPrice: '62683',
+            providerUpdatedAtMs: cachedAtMs,
+            fetchedAtMs: cachedAtMs,
+            source: 'CoinGecko',
+          },
+        },
+      } as PriceMap,
+      cachedAtMs,
+    );
+    // Every fetch (native, token, fallback legs) parks until the
+    // test releases it, so the first settle is fully controlled.
+    const pendingFetches: Array<(response: unknown) => void> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        () =>
+          new Promise((resolve) => {
+            pendingFetches.push(resolve);
+          }),
+      ),
+    );
+    const mounted = await mountScreen();
+    try {
+      // First fetch still pending: loading, never a settled
+      // "Price expired", and never the stale figure as fresh.
+      expect(mounted.div.textContent).not.toContain('Price expired');
+      expect(mounted.div.textContent).toContain('Loading…');
+      expect(mounted.div.textContent).not.toContain('$62,683.00');
+      // The fetch settles with the quote still expired: the label
+      // returns — it is a settled state now.
+      for (let round = 0; round < 20; round += 1) {
+        if (mounted.div.textContent?.includes('Price expired')) break;
+        await act(async () => {
+          for (const resolveFetch of pendingFetches.splice(0)) {
+            resolveFetch({
+              ok: true,
+              status: 200,
+              json: async () => freshPayload(11 * 60),
+              headers: { get: () => null },
+            });
+          }
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+      }
+      expect(mounted.div.textContent).toContain('Price expired');
+      expect(mounted.div.textContent).not.toContain('$62,683.00');
+    } finally {
+      vi.unstubAllGlobals();
+      await mounted.cleanup();
+      window.localStorage.clear();
+      window.localStorage.setItem('bawa:hide-zero:v1', 'false');
     }
   });
 

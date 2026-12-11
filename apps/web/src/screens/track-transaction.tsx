@@ -701,14 +701,34 @@ export function TrackTransactionScreen() {
         >
           <div className='space-y-2'>
             <Label htmlFor='activity-address'>Address</Label>
-            <Input
+            {/* Reverify fix: a single-line input visually clipped a
+                full 42-character address at 390 px (value intact,
+                display cut). The field is a wrapping textarea now —
+                the whole address stays visible at every width, and
+                longer addresses wrap instead of scrolling sideways.
+                field-sizing grows it only when the address wraps, so
+                the one-line height is unchanged where it fits. Enter
+                still submits, as the input did. */}
+            <textarea
               id='activity-address'
               value={address}
+              rows={1}
+              autoComplete='off'
+              spellCheck={false}
+              autoCapitalize='off'
+              autoCorrect='off'
               onChange={(event) => {
                 setAddressTouched(true);
                 setAddress(event.target.value);
               }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }
+              }}
               required
+              className='min-h-12 w-full min-w-0 resize-none break-all rounded-flat-sm border border-ink bg-paper px-4 py-3 text-base text-ink [field-sizing:content] focus-visible:border-ink'
             />
           </div>
           <Button

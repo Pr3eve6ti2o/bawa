@@ -356,7 +356,7 @@ function acquirePublishLock(encPath) {
       throw err;
     }
 
-    let owned = false;
+    let owned;
     try {
       owned = fs.readFileSync(lockPath, "utf8").trim() === String(process.pid);
     } catch (_) {
@@ -412,7 +412,7 @@ function fsyncDir(dir) {
 // close it — only a kernel flock on a stable, never-unlinked inode would
 // (no Node stdlib binding exists for it). See acquirePublishLock.
 function assertPublishLockHeld(lockPath, lockPid, encPath) {
-  let owner = null;
+  let owner;
   try {
     owner = fs.readFileSync(lockPath, "utf8").trim();
   } catch (_) {
@@ -433,7 +433,7 @@ function publishSeedBundle({ encPath, tmpPath, force, lockPath, lockPid }) {
       fs.linkSync(tmpPath, encPath);
     } catch (err) {
       if (err.code === "EEXIST") {
-        throw new Error("Refusing to overwrite existing seed.enc.json; pass --force to replace");
+        throw new Error("Refusing to overwrite existing seed.enc.json; pass --force to replace", { cause: err });
       }
       throw err;
     }
@@ -462,7 +462,7 @@ function backupExistingBundle(encPath) {
     srcFd = fs.openSync(encPath, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
   } catch (err) {
     if (err.code === "ELOOP") {
-      throw new Error("refusing symlinked seed bundle: " + encPath);
+      throw new Error("refusing symlinked seed bundle: " + encPath, { cause: err });
     }
     throw err;
   }

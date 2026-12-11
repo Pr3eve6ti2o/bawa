@@ -540,6 +540,8 @@ type TokenPricesState = {
   status: 'idle' | 'loading' | 'ready';
   entries: TokenPriceMap;
   lastFetchedAtMs: number | null;
+  /** G10: see PricesState.hasSettled in prices.ts. */
+  hasSettled: boolean;
 };
 
 /**

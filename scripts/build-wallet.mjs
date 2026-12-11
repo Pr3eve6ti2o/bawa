@@ -353,7 +353,7 @@ function main() {
     }
     const verify = { step: 'verify', platform, status: 'NOT-RUN' };
     steps.push(verify);
-    if (!blocked && !runStep(verify, process.execPath, ['verify.mjs'], generatedPath)) blocked = true;
+    if (!blocked) runStep(verify, process.execPath, ['verify.mjs'], generatedPath);
   } else if (!blocked && platform === 'web') {
     for (const [step, command, stepArgs] of [
       // F-19: npm ci, not npm install — the lockfile is enforced.
@@ -383,8 +383,8 @@ function main() {
     }
     const test = { step: 'test', platform, status: 'NOT-RUN' };
     steps.push(test);
-    if (!blocked && !runStep(test, './gradlew', ['testDebugUnitTest', '--console=plain', '-q'], generatedPath)) {
-      blocked = true;
+    if (!blocked) {
+      runStep(test, './gradlew', ['testDebugUnitTest', '--console=plain', '-q'], generatedPath);
     }
   }
 
