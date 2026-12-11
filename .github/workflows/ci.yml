@@ -243,7 +243,7 @@ jobs:
         # table/list style in the big guides — and is not linted in CI.
         # A lane that substantially rewrites a grandfathered file adds
         # it to this list.
-        run: npx --yes markdownlint-cli2@0.24.2 "README.md" "CHANGELOG.md" "AGENTS.md" "CONTRIBUTING.md" "docs/CREATE-THIS-SPEC.md" "docs/TESTING.md" "docs/CREATE-EXAMPLE-WALLET.md" "docs/CAPABILITY-MAP.md" "docs/SEND-FLOW.md" "docs/index.md" "docs/inventory.md" "docs/DOCUMENTATION.md" "docs/STYLE-GUIDE.md" "docs/templates/*.md" "docs/android-wallet/ANDROID-GUIDE.md" "apps/web/README.md" "apps/web/AGENTS.md" "apps/android/README.md" "apps/android/DATA-LAYER.md" "apps/android/AGENTS.md" "registry/AGENTS.md" "docs/DECISIONS.md" "docs/FREE-PAID-GUIDE.md"
+        run: npx --yes markdownlint-cli2@0.24.2 "README.md" "CHANGELOG.md" "AGENTS.md" "CONTRIBUTING.md" "docs/CREATE-THIS-SPEC.md" "docs/TESTING.md" "docs/CREATE-EXAMPLE-WALLET.md" "docs/BUILD-WITH-PROMPTS.md" "docs/CAPABILITY-MAP.md" "docs/SEND-FLOW.md" "docs/index.md" "docs/inventory.md" "docs/DOCUMENTATION.md" "docs/STYLE-GUIDE.md" "docs/templates/*.md" "docs/android-wallet/ANDROID-GUIDE.md" "apps/web/README.md" "apps/web/AGENTS.md" "apps/android/README.md" "apps/android/DATA-LAYER.md" "apps/android/AGENTS.md" "registry/AGENTS.md" "docs/DECISIONS.md" "docs/FREE-PAID-GUIDE.md"
 
       - name: Lint prose (Vale, pinned v3.12.0)
         # Pinned Vale binary (bughunt fix-phase Lane D (docs), 2026-11-29).

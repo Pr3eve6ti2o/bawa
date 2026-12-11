@@ -1,6 +1,6 @@
 # Create the example web wallet
 
-> **Current state (2026-12-11):** main is at `5efcbc67`; the live site serves bundle `index-BTCoa3KF.js`; the bundle budget is 6,000,000 bytes. The dated update notes below are the record of how the live build moved; read the newest one first, then the procedure.
+> **Current state (2026-12-11, price-loading fix landed):** main is at `3cafcc95`; the live site serves bundle `index-CRj4_ZYy.js` (gh-pages `b9c84f95`); the bundle budget is 6,000,000 bytes. The `5efcbc67` / `index-BTCoa3KF.js` state in the update notes below is the earlier same-day record. The dated update notes below are the record of how the live build moved; read the newest one first, then the procedure.
 >
 > _Last verified: 2026-11-29, from `panel-rebuild/token-gaps` at `75429bb9` (Node v22.23.4; `npm run build` exit 0, total JS 4,578,155, entry `index-Ba_-F3Kb.js` at that tip — the live site serves this build, gh-pages `4282736b`; vitest 130 files, 3,591 passed + 5 skipped). The Welcome screen render in headless Chromium (Create, Import and Watch-a-wallet options) and the preview-root / `wallet-core.wasm` 200s were verified 2026-11-27 at `33f1ff1` (not re-run in this lane — no live browser for a subagent)._
 >
@@ -131,7 +131,7 @@ Check your network connection and run `npm ci` again. No other step can proceed 
 
 ## What to read next
 
-- [README](../README.md) — what Bawa is, and the note on the 87 chains this wallet supports versus the 168 chains the guide covers.
+- [README](../README.md) — what Bawa is, and the note on the 95 chains this wallet supports versus the 168 chains the guide covers.
 - [Guide index](index.md) — the full guide.
 - [Web starter README](../apps/web/README.md) — what works, what is mock, and the security notes.
 - [Wallet lifecycle](wallet-lifecycle.md) — cold-test the wallet safely, then delete the vault.

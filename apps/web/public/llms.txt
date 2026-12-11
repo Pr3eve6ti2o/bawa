@@ -1,11 +1,12 @@
 # Bawa
 
-> Bawa is the AI Wallet Builder's wallet-engine and canonical-guide repository: one plain request should produce a real, buildable crypto wallet project. It is not a demonstrated full transaction wallet. Offline signing exists for BTC/ETH/TRX/TON/SOL plus 60 EVM chains; mainnet broadcast is implemented for EVM chains behind the user's explicit Send tap. Watch-only is mainnet-only. Never describe documentation as implemented or untested features as working.
+> Bawa is the AI Wallet Builder's wallet-engine and canonical-guide repository: one plain request should produce a real, buildable crypto wallet project. It is not a demonstrated full transaction wallet. Offline signing exists for 69 chains (65 EVM-transaction chains plus BTC, TRX, TON and SOL); mainnet broadcast is implemented for EVM chains behind the user's explicit Send tap. Watch-only is mainnet-only. Never describe documentation as implemented or untested features as working.
 
 ## Start here
 
 - [AGENTS.md](https://github.com/Pr3eve6ti2o/bawa/blob/main/AGENTS.md): Repository instructions — read first. Honesty state, routing table, fixed policy, evidence vocabulary, definition of done.
 - [Documentation index](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/index.md): The single entry point for Bawa documentation; Diátaxis map (tutorials, how-to, reference, explanation).
+- [Build with prompts](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/BUILD-WITH-PROMPTS.md): The ordered copy-paste prompt sequence for building the web or Android wallet, with per-step inputs, expected outputs and gates. Start here to build.
 - [Create-this spec](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/CREATE-THIS-SPEC.md): The canonical guide (§0–§33) — every capability as explicit, ordered, machine-readable instructions, each section traced to repo evidence. §32 covers payment pages (/pay) and the per-phrase API key (bwk_, HKDF-SHA256-derived, one per phrase); §33 covers the maturity ladder, hard rules and optional features.
 - [Documentation system](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/DOCUMENTATION.md): How the docs are organised, written and checked (Diátaxis spine, context engineering, docs-as-code, the checks).
 
@@ -13,7 +14,7 @@
 
 - [WALLET_BUILDER.md](https://github.com/Pr3eve6ti2o/bawa/blob/main/WALLET_BUILDER.md): Route a request through the builder.
 - [CONSTRAINTS.md](https://github.com/Pr3eve6ti2o/bawa/blob/main/CONSTRAINTS.md): The written quality bar. Do not weaken it to make a change pass.
-- [Decisions](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/DECISIONS.md): Dated decision log (§1–§81 and later dated notes).
+- [Decisions](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/DECISIONS.md): Dated decision log (§1–§84 and later dated notes).
 - [Capability map](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/CAPABILITY-MAP.md): What the wallet can and cannot do, by capability.
 - [Free or Paid guide](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/FREE-PAID-GUIDE.md): Free and Paid paths side by side for every chain and service — per-chain decision table for the 30 payable chains, copy-pasteable setup, and the BSC/Base lesson.
 - [Testing guide](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/TESTING.md): Test commands, scope and dated verification records.

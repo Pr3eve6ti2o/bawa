@@ -18,7 +18,7 @@
 
 **95 chains** in the example wallet (22 enabled by default) · **168 chains** in the guide · **23 default tokens** · **457 checks** (429 smoke + 28 register-links, `tools/hdwallet-gen`) passing in a clean clone · **first live mainnet send succeeded 2026-11-29** — EVM broadcast via the single Send tap, never auto-send.
 
-New here? Read [What Bawa is](#what-bawa-is), then [Create your own](#create-your-own) to build one. If you want the code map instead, read [ARCHITECTURE.md](ARCHITECTURE.md); if you want the build rules, read [CONSTRAINTS.md](CONSTRAINTS.md).
+New here? Read [What Bawa is](#what-bawa-is), then [Create your own](#create-your-own) to build one. Building with an AI agent? Start at [docs/BUILD-WITH-PROMPTS.md](docs/BUILD-WITH-PROMPTS.md) — the ordered prompt sequence every entry document routes to. If you want the code map instead, read [ARCHITECTURE.md](ARCHITECTURE.md); if you want the build rules, read [CONSTRAINTS.md](CONSTRAINTS.md).
 
 <details>
 <summary>Contents</summary>
