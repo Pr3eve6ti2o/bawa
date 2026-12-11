@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   assessConfirmation,
   BTC_CONFIRMATIONS_REQUIRED,
+  ETC_CONFIRMATIONS_REQUIRED,
   ETH_CONFIRMATIONS_MINIMUM,
+  FUSE_CONFIRMATIONS_REQUIRED,
   type ConfirmationObservation,
   type Evaluation,
   POLICY_VERSION,
@@ -772,5 +774,106 @@ describe('DA-120(a) chain validation', () => {
     );
     expect(result.status).toBe('unknown');
     expect(result.reason).toMatch(/chain is not a recognised chain/);
+  });
+});
+
+describe('R20 confirmations-only arm (Fuse/ETC)', () => {
+  const fuse = (overrides: Partial<ConfirmationObservation> = {}) =>
+    eth({
+      finalized: false,
+      finalitySource: 'confirmations-only',
+      confirmationsRequired: FUSE_CONFIRMATIONS_REQUIRED,
+      chainLabel: 'Fuse',
+      ...overrides,
+    });
+
+  it('pins the chosen policy floors', () => {
+    expect(FUSE_CONFIRMATIONS_REQUIRED).toBe(12);
+    expect(ETC_CONFIRMATIONS_REQUIRED).toBe(100);
+  });
+
+  it('Fuse: included below 12, confirmed at 12, reason names the weaker rule', () => {
+    const below = assessConfirmation(fuse({ tipHeight: 110 }));
+    expect(below.status).toBe('included');
+    expect(below.settlementEligible).toBe(false);
+    expect(below.confirmations).toBe(11);
+    expect(below.reason).toContain('Fuse: 11 of 12 confirmations, no finalised source');
+    const at = assessConfirmation(fuse({ tipHeight: 111 }));
+    expect(at.status).toBe('confirmed');
+    expect(at.settlementEligible).toBe(true);
+    expect(at.settlementLabel).toContain('confirmations-only');
+    expect(at.reason).toContain('no finalised source; confirmations-only policy met');
+  });
+
+  it('ETC: included at 99, confirmed at 100', () => {
+    const etc = (tipHeight: number) =>
+      fuse({
+        confirmationsRequired: ETC_CONFIRMATIONS_REQUIRED,
+        chainLabel: 'Ethereum Classic',
+        tipHeight,
+      });
+    expect(assessConfirmation(etc(198)).status).toBe('included');
+    expect(assessConfirmation(etc(198)).settlementEligible).toBe(false);
+    const at = assessConfirmation(etc(199));
+    expect(at.status).toBe('confirmed');
+    expect(at.reason).toContain('Ethereum Classic: 100 confirmations');
+  });
+
+  it('canonical hash is still mandatory: mismatch reorgs, missing is unknown', () => {
+    const mismatch = assessConfirmation(
+      fuse({ tipHeight: 200, canonicalBlockHashAtInclusionHeight: HASH_B }),
+    );
+    expect(mismatch.status).toBe('reorged');
+    expect(mismatch.settlementEligible).toBe(false);
+    expect(mismatch.reason).toContain('confirmations-only');
+    const missing = assessConfirmation(
+      fuse({ tipHeight: 200, canonicalBlockHashAtInclusionHeight: null }),
+    );
+    expect(missing.status).toBe('unknown');
+    expect(missing.settlementEligible).toBe(false);
+  });
+
+  it('refuses a weakened or contradictory arm', () => {
+    // Below the pinned floor.
+    expect(
+      assessConfirmation(fuse({ confirmationsRequired: 1, tipHeight: 200 })).status,
+    ).toBe('unknown');
+    // Finalised claim riding on the confirmations-only arm.
+    expect(
+      assessConfirmation(fuse({ finalized: true, tipHeight: 200 })).status,
+    ).toBe('unknown');
+    // No chain label: the weaker rule would be silent.
+    expect(
+      assessConfirmation(fuse({ chainLabel: undefined, tipHeight: 200 })).status,
+    ).toBe('unknown');
+    // Arm fields without the arm.
+    expect(
+      assessConfirmation(
+        eth({ finalitySource: undefined, confirmationsRequired: 12, chainLabel: 'Fuse' }),
+      ).status,
+    ).toBe('unknown');
+    // The arm on a non-EVM chain.
+    expect(
+      assessConfirmation(
+        btc({
+          finalitySource: 'confirmations-only',
+          confirmationsRequired: 12,
+          chainLabel: 'Fuse',
+          tipHeight: 200,
+        }),
+      ).status,
+    ).toBe('unknown');
+  });
+
+  it('seen names the confirmations-only requirement', () => {
+    const result = assessConfirmation(
+      fuse({
+        inclusionHeight: null,
+        inclusionBlockHash: null,
+        canonicalBlockHashAtInclusionHeight: null,
+      }),
+    );
+    expect(result.status).toBe('seen');
+    expect(result.reason).toContain('confirmations-only policy needs 12 confirmations');
   });
 });

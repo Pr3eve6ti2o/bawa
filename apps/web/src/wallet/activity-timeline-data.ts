@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at decc8f31f69611c1fc890154d36d68640fbcbb23 (through 2026-12-10). Days are calendar days (author date);
+// Source: git history at 386431aaf76d35625f09607118a1da5a302ca3b8 (through 2026-12-11). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,8 +12,8 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "decc8f31f69611c1fc890154d36d68640fbcbb23",
-  "generatedAt": "2026-12-10",
+  "generatedFrom": "386431aaf76d35625f09607118a1da5a302ca3b8",
+  "generatedAt": "2026-12-11",
   "days": [
     {
       "date": "2026-10-05",
@@ -795,14 +795,14 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-10",
-      "commits": 49,
-      "filesChanged": 136,
-      "insertions": 3792,
-      "deletions": 810,
+      "commits": 53,
+      "filesChanged": 143,
+      "insertions": 4165,
+      "deletions": 954,
       "labels": [
         {
           "label": "Documentation",
-          "commits": 4
+          "commits": 6
         },
         {
           "label": "Interface polish",
@@ -813,8 +813,33 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
           "commits": 3
         },
         {
-          "label": "Security",
+          "label": "Chain support",
           "commits": 2
+        }
+      ]
+    },
+    {
+      "date": "2026-12-11",
+      "commits": 17,
+      "filesChanged": 92,
+      "insertions": 2856,
+      "deletions": 865,
+      "labels": [
+        {
+          "label": "Documentation",
+          "commits": 7
+        },
+        {
+          "label": "Prices",
+          "commits": 3
+        },
+        {
+          "label": "Chain support",
+          "commits": 1
+        },
+        {
+          "label": "Lane G simplification",
+          "commits": 1
         }
       ]
     }

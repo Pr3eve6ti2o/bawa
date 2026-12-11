@@ -3,9 +3,9 @@
   "generator": "node apps/web/scripts/generate-android-registry.mjs",
   "registry": "chains",
   "version": 1,
-  "generatedAt": "2026-12-09T10:44:18.255Z",
-  "sourceCommit": "06e5d7de577cf7b55afe7373302085a5a87a18ba",
-  "sourceDirty": true,
+  "generatedAt": "2026-12-11T16:24:51.734Z",
+  "sourceCommit": "7ffd85a8d2037fabf2878fba0e00be8b874db9d7",
+  "sourceDirty": false,
   "chainCount": 95,
   "chains": [
     {
@@ -1050,14 +1050,15 @@
       "priceSources": [
         "CoinGecko",
         "CoinLore",
+        "DexScreener",
         "Coinbase"
       ],
       "priceFallbackIds": {
         "coinloreId": "80",
         "coinbaseProduct": "ETH-USD",
         "dexscreenerChainId": null,
-        "wrappedNativeContract": null,
-        "wrappedNativeDexChain": null
+        "wrappedNativeContract": "0x5AEa5775959fBC2557Cc8789bC1bf90A239D9a91",
+        "wrappedNativeDexChain": "zksync"
       }
     },
     {
@@ -1095,14 +1096,15 @@
       "priceSources": [
         "CoinGecko",
         "CoinLore",
+        "DexScreener",
         "Coinbase"
       ],
       "priceFallbackIds": {
         "coinloreId": "33819",
         "coinbaseProduct": "CRO-USD",
         "dexscreenerChainId": null,
-        "wrappedNativeContract": null,
-        "wrappedNativeDexChain": null
+        "wrappedNativeContract": "0x5C7F8A570d578ED84E63fdFA7b1eE72dEae1AE23",
+        "wrappedNativeDexChain": "cronos"
       }
     },
     {
@@ -1503,14 +1505,15 @@
       "priceSources": [
         "CoinGecko",
         "CoinLore",
+        "DexScreener",
         "Coinbase"
       ],
       "priceFallbackIds": {
         "coinloreId": "80",
         "coinbaseProduct": "ETH-USD",
         "dexscreenerChainId": "worldchain",
-        "wrappedNativeContract": null,
-        "wrappedNativeDexChain": null
+        "wrappedNativeContract": "0x4200000000000000000000000000000000000006",
+        "wrappedNativeDexChain": "worldchain"
       },
       "notes": "No curve recorded in source (registry/capabilities.json coins has no entry for this chain)."
     },
@@ -1549,14 +1552,15 @@
       "priceSources": [
         "CoinGecko",
         "CoinLore",
+        "DexScreener",
         "Coinbase"
       ],
       "priceFallbackIds": {
         "coinloreId": "80",
         "coinbaseProduct": "ETH-USD",
         "dexscreenerChainId": "manta",
-        "wrappedNativeContract": null,
-        "wrappedNativeDexChain": null
+        "wrappedNativeContract": "0x0Dc808adcE2099A9F62AA87D9670745AbA741746",
+        "wrappedNativeDexChain": "manta"
       }
     },
     {
@@ -1594,14 +1598,15 @@
       "priceSources": [
         "CoinGecko",
         "CoinLore",
+        "DexScreener",
         "Coinbase"
       ],
       "priceFallbackIds": {
         "coinloreId": "80",
         "coinbaseProduct": "ETH-USD",
         "dexscreenerChainId": null,
-        "wrappedNativeContract": null,
-        "wrappedNativeDexChain": null
+        "wrappedNativeContract": "0x4200000000000000000000000000000000000006",
+        "wrappedNativeDexChain": "unichain"
       },
       "notes": "No curve recorded in source (registry/capabilities.json coins has no entry for this chain)."
     },
@@ -2676,14 +2681,15 @@
       "coingeckoId": "pulsechain",
       "priceSources": [
         "CoinGecko",
+        "DexScreener",
         "DefiLlama"
       ],
       "priceFallbackIds": {
         "coinloreId": null,
         "coinbaseProduct": null,
         "dexscreenerChainId": "pulsechain",
-        "wrappedNativeContract": null,
-        "wrappedNativeDexChain": null
+        "wrappedNativeContract": "0xA1077a294dDE1B09bB078844df61a5a8796F6eeB",
+        "wrappedNativeDexChain": "pulsechain"
       },
       "notes": "No curve recorded in source (registry/capabilities.json coins has no entry for this chain)."
     },

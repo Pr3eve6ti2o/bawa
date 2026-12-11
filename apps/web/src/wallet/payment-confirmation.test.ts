@@ -7,7 +7,9 @@ import { Buffer } from 'node:buffer';
 import { describe, expect, it } from 'vitest';
 import {
   assessPaymentTx,
+  CONFIRMATIONS_ONLY_CHAINS,
   fetchPaymentChainView,
+  isFinalizedUnsupportedError,
   supportsPaymentChainView,
   type PaymentPolicyVerdict,
 } from './payment-confirmation';
@@ -48,6 +50,10 @@ function evmClient(opts: {
   finalized?: number;
   canonicalHash?: string;
   throwOn?: string;
+  /** Error thrown by the finalised-block call only. */
+  finalizedError?: Error;
+  /** Raw result of the finalised-block call (shape tests). */
+  finalizedResult?: unknown;
 }): EvmRpcClient {
   // `??` would swallow an explicit `receipt: null` (mempool-only),
   // so the default applies only when the key is absent.
@@ -76,7 +82,11 @@ function evmClient(opts: {
       if (args.method === 'eth_blockNumber') return hex(tip);
       if (args.method === 'eth_getBlockByNumber') {
         const [tag] = args.params ?? [];
-        if (tag === 'finalized') return { number: hex(finalized), hash: `0x${'22'.repeat(32)}` };
+        if (tag === 'finalized') {
+          if (opts.finalizedError !== undefined) throw opts.finalizedError;
+          if (opts.finalizedResult !== undefined) return opts.finalizedResult;
+          return { number: hex(finalized), hash: `0x${'22'.repeat(32)}` };
+        }
         return { number: tag, hash: canonicalHash };
       }
       throw new Error(`unexpected method ${args.method}`);
@@ -480,5 +490,136 @@ describe('assessPaymentTx guards', () => {
       reason: 'BTC: 6 confirmations, at least the customary 6.',
     };
     expect(verdict.settlementEligible).toBe(true);
+  });
+});
+
+describe('R20 confirmations-only fallback (Fuse/ETC)', () => {
+  const rpcError = (code: number, message: string): Error => {
+    const error = new Error(message) as Error & { code?: number };
+    error.code = code;
+    return error;
+  };
+  const fuseError = () => rpcError(-39001, 'Unknown block error');
+  const etcError = () => rpcError(-32000, 'finalized block not found');
+
+  it('pins the allowlist to Fuse 12 and ETC 100 with the live-probed shapes', () => {
+    expect(CONFIRMATIONS_ONLY_CHAINS.fuse.confirmationsRequired).toBe(12);
+    expect(CONFIRMATIONS_ONLY_CHAINS.etc.confirmationsRequired).toBe(100);
+    expect(isFinalizedUnsupportedError('fuse', fuseError())).toBe(true);
+    expect(isFinalizedUnsupportedError('etc', etcError())).toBe(true);
+    // Cross-chain shapes, wrong code and message-only do not count.
+    expect(isFinalizedUnsupportedError('fuse', etcError())).toBe(false);
+    expect(isFinalizedUnsupportedError('etc', fuseError())).toBe(false);
+    expect(isFinalizedUnsupportedError('fuse', rpcError(-32000, 'Unknown block error'))).toBe(false);
+    expect(isFinalizedUnsupportedError('fuse', new Error('Unknown block error'))).toBe(false);
+    expect(isFinalizedUnsupportedError('eth', fuseError())).toBe(false);
+    expect(isFinalizedUnsupportedError('op', etcError())).toBe(false);
+  });
+
+  it('detects the pinned shape carried in endpointErrors (ETC fallback timeout)', () => {
+    const surfaced = new Error('Network error: timed out') as Error & {
+      endpointErrors?: unknown[];
+    };
+    surfaced.endpointErrors = [etcError(), new Error('Network error: timed out')];
+    expect(isFinalizedUnsupportedError('etc', surfaced)).toBe(true);
+    const transientOnly = new Error('Network error: timed out') as Error & {
+      endpointErrors?: unknown[];
+    };
+    transientOnly.endpointErrors = [new Error('HTTP 503'), new Error('Network error: timed out')];
+    expect(isFinalizedUnsupportedError('etc', transientOnly)).toBe(false);
+  });
+
+  it('Fuse: settling at 1 and 11 confirmations, confirmed at 12, never silent', async () => {
+    for (const [tip, state, eligible] of [
+      [100, 'included', false],
+      [110, 'included', false],
+      [111, 'confirmed', true],
+    ] as const) {
+      const view = await fetchPaymentChainView('fuse', EVM_HASH, {
+        evmClient: evmClient({ tip, finalizedError: fuseError() }),
+      });
+      expect(view.status).toBe('ok');
+      const verdict = assessPaymentTx('fuse', tx(), view);
+      expect(verdict.state).toBe(state);
+      expect(verdict.settlementEligible).toBe(eligible);
+      expect(verdict.finalitySource).toBe('confirmations-only');
+      expect(verdict.reason).toContain('Fuse:');
+      expect(verdict.reason).toContain('no finalised source');
+    }
+  });
+
+  it('ETC: settling at 99 confirmations, confirmed at 100', async () => {
+    const below = await fetchPaymentChainView('etc', EVM_HASH, {
+      evmClient: evmClient({ tip: 198, finalizedError: etcError() }),
+    });
+    const belowVerdict = assessPaymentTx('etc', tx(), below);
+    expect(belowVerdict.state).toBe('included');
+    expect(belowVerdict.settlementEligible).toBe(false);
+    expect(belowVerdict.reason).toContain('Ethereum Classic: 99 of 100 confirmations');
+    const at = await fetchPaymentChainView('etc', EVM_HASH, {
+      evmClient: evmClient({ tip: 199, finalizedError: etcError() }),
+    });
+    const atVerdict = assessPaymentTx('etc', tx(), at);
+    expect(atVerdict.state).toBe('confirmed');
+    expect(atVerdict.settlementEligible).toBe(true);
+    expect(atVerdict.finalitySource).toBe('confirmations-only');
+  });
+
+  it('Fuse/ETC: canonical hash mismatch reorgs even past the required count', async () => {
+    const view = await fetchPaymentChainView('fuse', EVM_HASH, {
+      evmClient: evmClient({
+        tip: 500,
+        finalizedError: fuseError(),
+        canonicalHash: `0x${'33'.repeat(32)}`,
+      }),
+    });
+    const verdict = assessPaymentTx('fuse', tx(), view);
+    expect(verdict.state).toBe('reorged');
+    expect(verdict.settlementEligible).toBe(false);
+  });
+
+  it('transient finalised failure on Fuse stays unavailable (no silent arm)', async () => {
+    const view = await fetchPaymentChainView('fuse', EVM_HASH, {
+      evmClient: evmClient({ finalizedError: new Error('HTTP 503') }),
+    });
+    expect(view.status).toBe('error');
+    expect(assessPaymentTx('fuse', tx(), view).state).toBe('unavailable');
+  });
+
+  it('null finalised result on Fuse is an error shape, not unsupported', async () => {
+    const view = await fetchPaymentChainView('fuse', EVM_HASH, {
+      evmClient: evmClient({ finalizedResult: null }),
+    });
+    expect(view.status).toBe('error');
+    expect(assessPaymentTx('fuse', tx(), view).state).toBe('unavailable');
+  });
+
+  it('the pinned shape on a non-allowlisted chain stays unavailable', async () => {
+    const view = await fetchPaymentChainView('op', EVM_HASH, {
+      evmClient: evmClient({ finalizedError: fuseError() }),
+    });
+    expect(view.status).toBe('error');
+    expect(assessPaymentTx('op', tx(), view).state).toBe('unavailable');
+  });
+
+  it('a real finalised block on Fuse uses the ordinary finalised rule', async () => {
+    const view = await fetchPaymentChainView('fuse', EVM_HASH, {
+      evmClient: evmClient({ tip: 111, finalized: 110 }),
+    });
+    const verdict = assessPaymentTx('fuse', tx(), view);
+    expect(verdict.state).toBe('confirmed');
+    expect(verdict.finalitySource).toBe('finalized');
+    expect(verdict.reason).toContain('finalised inclusion');
+  });
+
+  it('mempool-only Fuse payment is seen and names the requirement', async () => {
+    const view = await fetchPaymentChainView('fuse', EVM_HASH, {
+      evmClient: evmClient({ receipt: null }),
+    });
+    const verdict = assessPaymentTx('fuse', tx({ status: 'pending' }), view);
+    expect(verdict.state).toBe('seen');
+    expect(verdict.settlementEligible).toBe(false);
+    expect(verdict.finalitySource).toBe('confirmations-only');
+    expect(verdict.reason).toContain('confirmations-only policy needs 12');
   });
 });

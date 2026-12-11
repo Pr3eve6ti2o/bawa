@@ -320,6 +320,39 @@ describe('payer page', () => {
     }
   });
 
+  it('shows the confirmations-only reason while a Fuse payment settles (R20)', async () => {
+    vi.mocked(getRecentActivity).mockResolvedValue(
+      okHistory([
+        historyTx({
+          chain: 'fuse',
+          hash: `0x${'ab'.repeat(32)}`,
+          amountBaseUnits: '1000000000000000000',
+        }),
+      ]) as never,
+    );
+    vi.mocked(assessPaymentTx).mockReturnValue({
+      state: 'included',
+      settlementEligible: false,
+      confirmations: 3,
+      reason:
+        'Fuse: 3 of 12 confirmations, no finalised source; confirmations-only policy not met yet.',
+      finalitySource: 'confirmations-only',
+    } as never);
+    const exp = Math.floor(Date.now() / 1000) + 1800;
+    const { cleanup } = await mount(
+      `/pay?chain=fuse&to=${ETH_ADDRESS}&amount=1&label=Test%20payment&exp=${exp}&id=test-fuse`,
+    );
+    try {
+      expect(document.body.textContent).toContain('Payment detected');
+      expect(document.body.textContent).toContain(
+        'Fuse: 3 of 12 confirmations, no finalised source',
+      );
+      expect(document.body.textContent).not.toContain('Payment received');
+    } finally {
+      await cleanup();
+    }
+  });
+
   it('shows expired once the link passes its expiry unpaid', async () => {
     const { cleanup } = await mount(btcLink(-60));
     try {

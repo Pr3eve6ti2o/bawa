@@ -508,7 +508,8 @@ export function paymentSetTxs(
  * transfer hash (from `wallet/payment-confirmation.ts`). A verdict
  * rules when present and available: a transfer counts as confirmed
  * only when the pinned policy says so (BTC 6 confirmations; ETH
- * finalised + 12; TRX solidified; TON anchored and delivered — TON
+ * finalised + 12; Fuse/ETC confirmations-only 12/100 with canonical
+ * hash, R20; TRX solidified; TON anchored and delivered — TON
  * caps at `included` from the single-transaction view, see
  * `wallet/payment-confirmation.ts`) — the adapter's
  * `status === 'confirmed'` alone never settles a payment once a

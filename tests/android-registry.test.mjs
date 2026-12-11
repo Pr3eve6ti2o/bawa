@@ -127,6 +127,8 @@ describe('android registry export', () => {
     assert.equal(chainsDoc.generator, 'node apps/web/scripts/generate-android-registry.mjs');
     assert.match(chainsDoc.sourceCommit ?? '', /^[0-9a-f]{40}$/);
     assert.equal(typeof chainsDoc.sourceDirty, 'boolean');
+    // R8: the committed export must be pinned to a clean commit.
+    assert.equal(chainsDoc.sourceDirty, false);
     assert.equal(typeof chainsDoc.generatedAt, 'string');
     assert.ok(!Number.isNaN(Date.parse(chainsDoc.generatedAt)));
   });
@@ -489,5 +491,15 @@ describe('android registry export', () => {
     });
     assert.equal(result.status, 0, result.stderr || result.stdout);
     assert.match(result.stdout, /OK — registry\/chains\.json and registry\/tokens\.json match the sources/);
+  });
+});
+
+describe('R8 dirty-write refusal', () => {
+  test('refuses a dirty stamp, allows clean, null and --allow-dirty', async () => {
+    const { dirtyWriteRefusal } = await import(generatorPath);
+    assert.match(dirtyWriteRefusal(true, false), /refusing to write/);
+    assert.equal(dirtyWriteRefusal(true, true), null);
+    assert.equal(dirtyWriteRefusal(false, false), null);
+    assert.equal(dirtyWriteRefusal(null, false), null);
   });
 });

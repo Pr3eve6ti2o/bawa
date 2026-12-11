@@ -2,8 +2,10 @@
 // registry/tokens.json) from the web wallet's TypeScript sources.
 //
 // Usage (from the repo root or from apps/web):
-//   node apps/web/scripts/generate-android-registry.mjs           rewrite the JSON files
+//   node apps/web/scripts/generate-android-registry.mjs           rewrite the JSON files (refuses when a data source is uncommitted)
 //   node apps/web/scripts/generate-android-registry.mjs --check   exit 1 when the JSON files drift, or when the live capabilities drift from chainSupport
+//   node apps/web/scripts/generate-android-registry.mjs --allow-dirty
+//                                                                 rewrite even from a dirty data-source tree (inspection only; never commit that output)
 //
 // Direction: the web wallet is the source of truth. The generator reads
 // the evaluated TS modules (CHAINS, EXPANDED_CHAINS, DEFAULT_TOKENS,
@@ -49,6 +51,11 @@
 // after JSON round-tripping. `sourceCommit` is the last commit that
 // touched any data source file, so unrelated commits do not stale the
 // export; `sourceDirty` records uncommitted changes in those files.
+// R8 (DECISIONS section 94): a plain regeneration refuses to write
+// when `sourceDirty` would be true, because the committed export
+// must be pinned to a clean commit (registry/AGENTS.md). Commit the
+// data sources first, then regenerate. `--allow-dirty` exists for
+// inspection only and its output must never be committed.
 import { execFileSync } from 'node:child_process';
 import {
   existsSync,
@@ -1231,19 +1238,40 @@ function printSummary(chainsDoc, tokensDoc, warnings) {
 
 function usage() {
   return (
-    'usage: node apps/web/scripts/generate-android-registry.mjs [--check]\n' +
-    '  (no flag)  rewrite registry/chains.json and registry/tokens.json\n' +
-    '  --check    exit 1 when either file differs from the sources,\n' +
-    '             or when the live CHAINS capabilities drift from registry/capabilities.json chainSupport\n' +
+    'usage: node apps/web/scripts/generate-android-registry.mjs [--check] [--allow-dirty]\n' +
+    '  (no flag)     rewrite registry/chains.json and registry/tokens.json;\n' +
+    '                refuses when a data source is uncommitted (sourceDirty)\n' +
+    '  --check       exit 1 when either file differs from the sources,\n' +
+    '                or when the live CHAINS capabilities drift from registry/capabilities.json chainSupport\n' +
+    '  --allow-dirty rewrite even from a dirty data-source tree (inspection\n' +
+    '                only; never commit that output)\n' +
     'Run from the repo root or from apps/web.'
+  );
+}
+
+// R8: the refusal for a dirty write, or null when the write may
+// proceed. Only an explicitly dirty stamp refuses; a null stamp
+// (git unavailable) keeps the old behaviour and is recorded as null
+// in the export, where --check in CI still catches drift.
+export function dirtyWriteRefusal(sourceDirty, allowDirty) {
+  if (sourceDirty !== true || allowDirty) return null;
+  return (
+    'generate-android-registry: refusing to write: a data source is ' +
+    'uncommitted, so the export would carry sourceDirty: true and ' +
+    'would not be pinned to a clean commit. Commit the data sources ' +
+    'first, then regenerate. (--allow-dirty writes anyway for ' +
+    'inspection; never commit that output.)'
   );
 }
 
 async function main(argv) {
   let check = false;
+  let allowDirty = false;
   for (const arg of argv) {
     if (arg === '--check') {
       check = true;
+    } else if (arg === '--allow-dirty') {
+      allowDirty = true;
     } else if (arg === '--help' || arg === '-h') {
       console.log(usage());
       return 0;
@@ -1255,6 +1283,11 @@ async function main(argv) {
   const { chainsDoc, tokensDoc, warnings } = await buildRegistry();
   validateDocs(chainsDoc, tokensDoc);
   if (!check) {
+    const refusal = dirtyWriteRefusal(chainsDoc.sourceDirty, allowDirty);
+    if (refusal !== null) {
+      console.error(refusal);
+      return 1;
+    }
     writeJson(CHAINS_JSON_PATH, chainsDoc);
     writeJson(TOKENS_JSON_PATH, tokensDoc);
     console.log(

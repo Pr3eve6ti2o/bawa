@@ -260,6 +260,21 @@ describe('tryEndpoints — RPC failover (UI/UX fixes, item 19)', () => {
     expect(attempt).toHaveBeenCalledTimes(2);
   });
 
+  it('carries every endpoint error on the surfaced last error (R20)', async () => {
+    const attempt = vi.fn(async (endpoint: string) => {
+      throw new Error(`down: ${endpoint}`);
+    });
+    const error = await tryEndpoints(
+      ['https://a.invalid', 'https://b.invalid'],
+      attempt,
+    ).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(Error);
+    const carried = (error as { endpointErrors?: unknown[] }).endpointErrors;
+    expect(carried).toHaveLength(2);
+    expect((carried?.[0] as Error).message).toBe('down: https://a.invalid');
+    expect((carried?.[1] as Error).message).toBe('down: https://b.invalid');
+  });
+
   it('throws on an empty endpoint list', async () => {
     await expect(tryEndpoints([], async () => 'x')).rejects.toThrow(
       /no .*endpoint/i,

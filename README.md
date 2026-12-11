@@ -104,7 +104,7 @@ The payer opens the link (`/pay`) with no wallet, no vault and no account. They 
 The page then watches the fresh address and reports honestly:
 
 - **Pending** — nothing received yet. **Partial** — underpaid, with the remaining amount to send. **Settling** — payment detected, not yet confirmed. **Completed** — confirmed on-chain, with transaction hash and explorer link. **Overpaid** and **Expired** are reported as themselves.
-- Success is never shown before on-chain confirmation, including for overpayment. Bitcoin needs 6 confirmations; Ethereum and EVM chains need finalised inclusion plus 12 confirmations; TRON needs a solidified block. Only the transfers that make up your payment must confirm — a later unrelated transfer to the same address cannot block completion, and earlier partial payments must confirm. A payment that lands after expiry still counts; expiry only closes a page that is still underpaid.
+- Success is never shown before on-chain confirmation, including for overpayment. Bitcoin needs 6 confirmations; Ethereum and EVM chains need finalised inclusion plus 12 confirmations — except Fuse and Ethereum Classic, whose networks offer no finalised-block source, so they need canonical inclusion plus 12 confirmations (Fuse) or 100 confirmations (Ethereum Classic) under a confirmations-only rule the payer page names while settling and after completion; TRON needs a solidified block. Only the transfers that make up your payment must confirm — a later unrelated transfer to the same address cannot block completion, and earlier partial payments must confirm. A payment that lands after expiry still counts; expiry only closes a page that is still underpaid.
 
 ### How your system knows it was paid
 

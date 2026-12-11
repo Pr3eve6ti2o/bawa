@@ -4861,3 +4861,76 @@ from the same pinned asset source as the web icons; record any
 licensing-blocked chain by name. The bundled registry copy is stale
 (87 chains against the registry export's 95); syncing it is named as the
 Android owner's step and no figure in the guide claims otherwise.
+
+## §93 — Fuse/ETC confirmations-only payment policy (R20; fix-everything programme, Batch 3, 2026-12-11; hands-on Muse, 0 external-model calls)
+
+Decision: Fuse and Ethereum Classic payment confirmation uses a
+confirmations-only arm — canonical block hash at the inclusion height
+(mandatory, exactly as on every other arm) plus at least 12
+confirmations on Fuse and at least 100 on Ethereum Classic — instead
+of the previous silent fallback to the adapter status, which could
+settle a payment at 1 confirmation with no policy verdict and no
+label. The arm is entered only on an allowlist of two chains and only
+when the finalised-block call fails with that chain's exact pinned
+error shape, probed live read-only on 2026-12-11 against the pinned
+RPCs (`eth_getBlockByNumber` with the `finalized` tag, with
+`eth_blockNumber` answering normally on the same endpoints): Fuse
+(both endpoints) returns code -39001, "Unknown block error";
+Ethereum Classic (primary endpoint) returns code -32000, "finalized
+block not found", and its fallback endpoint timed out in the same
+probe — which is why endpoint failover now carries every endpoint's
+error on the surfaced error, so a later transient failure cannot mask
+the pinned shape. A null or malformed finalised result, a different
+code or message, a transient failure, or the same shape on any other
+chain is not "unsupported" and keeps the ordinary error path; if an
+endpoint later serves a real finalised block, the ordinary
+finalised-plus-12 rule applies again with no code change.
+
+The counts are chosen policy floors, not sourced thresholds, and
+neither is a finality guarantee. Fuse 12 matches the ETH extra
+minimum and is about 60 seconds at Fuse's 5-second AuRa block
+interval, where the network's own material treats one confirmation as
+practically final. Ethereum Classic 100 is about 22 minutes at
+roughly 13-second blocks, set deeper because ETC is proof-of-work
+with a documented deep-reorganisation history (2019–2020 attacks with
+reorganisations of thousands of blocks, after which exchanges raised
+deposit requirements to dozens-to-hundreds of confirmations and the
+project itself advised far higher during the attacks). A
+confirmations-only rule cannot replicate finality against that class
+of attack at any usable count; high-value ETC payments should wait
+far longer than this floor or not rely on the payment page alone, and
+the floor exists so the page never again settles at 1 confirmation
+unlabelled. The verdict reason names the rule ("Fuse: 11 of 12
+confirmations, no finalised source; confirmations-only policy not met
+yet") and both payer pages display that reason while settling and
+after completion, so the weaker rule is never silent and the
+completed copy never claims finality on these chains. Residual,
+stated plainly: a transient total RPC failure on these chains still
+yields an unavailable verdict and the documented adapter fallback,
+the same as every other chain; only the pinned unsupported shape
+enters the arm. No real crypto was moved; proof is the live read-only
+probe plus fake-client and evaluator unit tests (below/at the count,
+reorg on hash mismatch, transient and non-allowlisted shapes staying
+unavailable).
+
+## §94 — Registry export pinned clean; generator refuses dirty writes (R8; fix-everything programme, Batch 3, 2026-12-11; hands-on Muse, 0 external-model calls)
+
+Decision: `registry/chains.json` and `registry/tokens.json` are
+regenerated from a clean tree (95 chains, 191 RPC endpoints, 56
+testnets, 23 tokens; `sourceDirty: false`; the regeneration also
+picked up wrapped-native contract data the stale export lacked), the
+generator `--check` passes, and `validate-registry` is OK. To stop
+recurrence at the write rather than only in CI (where `--check`
+already runs), a plain regeneration now refuses to write when a data
+source is uncommitted, because that output would carry
+`sourceDirty: true` and would not be pinned to a clean commit
+(`registry/AGENTS.md` already required this at commit time; the
+2026-12-09 export broke its own rule). The workflow is: commit the
+data sources first, then regenerate and commit the export. An
+explicit `--allow-dirty` flag writes anyway for inspection only, and
+its output must never be committed. A null stamp (git unavailable)
+keeps the old behaviour and is recorded as null, with CI `--check`
+still catching drift. The Android bundled registry copy remains stale
+(87 chains) and syncing it remains the Android owner's step; this
+batch does not touch Android code or its bundled copy.
+
