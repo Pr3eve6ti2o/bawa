@@ -11,9 +11,19 @@
     "check": "node --check generate.js && node --check extended-key.js && node --check derive.js && node --check derive-daemon.js && node --check derive-ton.js && node --check compare.js && node --check env-file.js",
     "test": "node ../../test/smoke.test.js && node ../../test/register-links.test.js"
   },
-  "keywords": ["hd-wallet", "bip32", "bip39", "bip44", "bip84", "bitcoin", "ethereum", "tron", "ton"],
+  "keywords": [
+    "hd-wallet",
+    "bip32",
+    "bip39",
+    "bip44",
+    "bip84",
+    "bitcoin",
+    "ethereum",
+    "tron",
+    "ton"
+  ],
   "license": "MIT",
   "dependencies": {
-    "@trustwallet/wallet-core": "4.9.3"
+    "@trustwallet/wallet-core": "4.10.0"
   }
 }

@@ -642,10 +642,13 @@ export function validateProfileClaims(files) {
   return errors;
 }
 
-// T46: the profile engine version must match the exact pin declared
-// by the tool that implements it (tools/hdwallet-gen/package.json),
-// not merely a revision listed in engines.json — agreement between
-// two registry files cannot catch a coordinated wrong version.
+// T46: the profile engine version must match the exact web pin
+// (apps/web/package.json), not merely a revision listed in
+// engines.json — agreement between two registry files cannot catch
+// a coordinated wrong version. The tools pin is validated as an
+// exact version too: since 2026-12-12 it is a recorded split
+// (tools 4.10.0, web 4.9.3, DECISIONS section 100), so profiles
+// describing generated web wallets keep the web engine version.
 export function validateEnginePin(files, repoRoot, strict) {
   const errors = [];
   const toolPkgPath = join(repoRoot, "tools", "hdwallet-gen", "package.json");
@@ -669,24 +672,40 @@ export function validateEnginePin(files, repoRoot, strict) {
     return errors;
   }
 
+  let webPin;
+  try {
+    const webPkg = JSON.parse(
+      readFileSync(join(repoRoot, "apps", "web", "package.json"), "utf8"),
+    );
+    webPin = webPkg?.dependencies?.["@trustwallet/wallet-core"];
+  } catch {
+    webPin = undefined;
+  }
+  if (typeof webPin !== "string" || !/^\d+\.\d+\.\d+$/.test(webPin)) {
+    errors.push(
+      "ERROR apps/web/package.json: engine pin for @trustwallet/wallet-core must be an exact X.Y.Z version, not a range or a missing value",
+    );
+    return errors;
+  }
+
   const profiles = Array.isArray(files.profiles)
     ? files.profiles
     : (files.profiles?.profiles ?? []);
   // C-M39: the recorded engine split — the android-wallet profile
   // runs the 4.8.4 AAR by owner decision (register M-04 gated), not
-  // the 4.9.3 tools pin. Every other trust-wallet-core profile must
-  // match the tools pin; android-wallet must match the recorded
-  // Android engine. scripts/check-pinned-dependencies.js check 6
-  // enforces the same split against the code and the AAR file.
+  // the web pin. Every other trust-wallet-core profile must match
+  // the web pin; android-wallet must match the recorded Android
+  // engine. scripts/check-pinned-dependencies.js check 6 enforces
+  // the same split against the code and the AAR file.
   const ANDROID_ENGINE_VERSION = "4.8.4";
   profiles.forEach((profile, index) => {
     const label = `profiles.json.profiles[${profile?.id ?? index}]`;
     if (profile?.engine?.name !== "trust-wallet-core") return;
     const isAndroid = profile.id === "android-wallet";
-    const expected = isAndroid ? ANDROID_ENGINE_VERSION : pin;
+    const expected = isAndroid ? ANDROID_ENGINE_VERSION : webPin;
     if (profile.engine.version !== expected) {
       errors.push(
-        `ERROR ${label}.engine.version: '${profile.engine.version}' does not match the ${isAndroid ? "recorded Android engine" : "tools/hdwallet-gen pin"} '${expected}'`,
+        `ERROR ${label}.engine.version: '${profile.engine.version}' does not match the ${isAndroid ? "recorded Android engine" : "apps/web pin"} '${expected}'`,
       );
     }
   });

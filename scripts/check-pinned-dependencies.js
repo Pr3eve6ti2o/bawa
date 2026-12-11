@@ -6,9 +6,11 @@
 // publish/build time (CI `apps/web` job; see docs/release-procedure.md
 // §2) and verifies the pins that have to agree across the repo:
 //
-//   1. `@trustwallet/wallet-core` is exactly 4.9.3 in BOTH package.json
-//      files (apps/web, tools/hdwallet-gen) and BOTH lockfiles resolve
-//      4.9.3 (spec + resolved). The lockfile half overlaps
+//   1. `@trustwallet/wallet-core` is at its recorded pin in each
+//      package.json and lockfile: apps/web 4.9.3, tools/hdwallet-gen
+//      4.10.0 (recorded split, 2026-12-12, DECISIONS section 100;
+//      the web bump is a separate qualification batch). The
+//      lockfile half overlaps
 //      scripts/check-lockfiles.mjs on purpose: that script runs BEFORE
 //      `npm ci` (pre-install gate); this one runs at publish time.
 //   2. The WASM hash in apps/web/scripts/wasm-integrity.mjs equals the
@@ -35,7 +37,8 @@
 //      modification that was actually made. patches/README.md carries
 //      the same note.
 //   6. The recorded engine split (C-M39): the web WASM engine is
-//      4.9.3 (check 1) while the Android AAR engine is 4.8.4 — a
+//      4.9.3 (check 1), tools/hdwallet-gen is 4.10.0, while the
+//      Android AAR engine is 4.8.4 — a
 //      split the owner decided (register M-04 gated), not drift.
 //      Three records must agree on the Android side, all at 4.8.4:
 //      ENGINE_VERSION in DerivationPolicy.kt, the AAR file in
@@ -43,15 +46,15 @@
 //      registry/profiles.json. A mismatch fails until the split is
 //      re-decided and all three are updated together.
 //   7. The WASM integrity version cross-check (C-H06): the
-//      wallet-core version in BOTH package.json files must equal the
+//      wallet-core version in apps/web/package.json must equal the
 //      version the WASM hash in wasm-integrity.mjs belongs to
-//      (EXPECTED_WALLET_CORE_VERSION). Check 1 already pins 4.9.3,
-//      but nothing tied the package version to the hash — a bump
-//      that updates the pin without the hash (Dependabot PR #9:
-//      4.9.3 -> 4.10.0, package.json only) would pass the pin check
-//      and then hard-fail the build in copy-wasm.mjs. A real bump
-//      updates the version constant AND the hash together, from the
-//      new published tarball.
+//      (EXPECTED_WALLET_CORE_VERSION). Check 1 already pins the web
+//      version, but nothing tied the package version to the hash —
+//      a web bump that updates the pin without the hash would pass
+//      the pin check and then hard-fail the build in copy-wasm.mjs.
+//      A real web bump updates the version constant AND the hash
+//      together, from the new published tarball. The tools tree
+//      ships no WASM and is pinned separately in check 1.
 //
 // Usage: node scripts/check-pinned-dependencies.js [repo-root]
 // Exit 0 = all pins agree; exit 1 = at least one mismatch (names the
@@ -59,7 +62,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { WALLET_CORE_INTEGRITY } from './check-lockfiles.mjs';
+import { WALLET_CORE_INTEGRITY, WALLET_CORE_TOOLS_INTEGRITY } from './check-lockfiles.mjs';
 
 const root = process.argv[2] ?? process.cwd();
 const failures = [];
@@ -94,35 +97,36 @@ function readText(path) {
 }
 
 function main() {
-  // 1. wallet-core pin: package.json specs + lockfile resolutions.
-  const WALLET_CORE = '4.9.3';
-  const packageJsons = ['apps/web/package.json', 'tools/hdwallet-gen/package.json'];
-  const lockfiles = ['apps/web/package-lock.json', 'tools/hdwallet-gen/package-lock.json'];
-  for (const file of packageJsons) {
-    const pkg = readJson(file);
+  // 1. wallet-core pins: package.json specs + lockfile resolutions,
+  // each tree at its recorded version (web 4.9.3, tools 4.10.0).
+  const PINS = [
+    { pkg: 'apps/web/package.json', lock: 'apps/web/package-lock.json', version: '4.9.3', integrity: WALLET_CORE_INTEGRITY },
+    { pkg: 'tools/hdwallet-gen/package.json', lock: 'tools/hdwallet-gen/package-lock.json', version: '4.10.0', integrity: WALLET_CORE_TOOLS_INTEGRITY },
+  ];
+  for (const pin of PINS) {
+    const pkg = readJson(pin.pkg);
     const spec = pkg?.dependencies?.['@trustwallet/wallet-core'];
-    if (spec !== WALLET_CORE) {
-      fail(`${file}: @trustwallet/wallet-core spec must be exactly ${WALLET_CORE} (got ${spec ?? 'missing'})`);
+    if (spec !== pin.version) {
+      fail(`${pin.pkg}: @trustwallet/wallet-core spec must be exactly ${pin.version} (got ${spec ?? 'missing'})`);
     }
-  }
-  for (const file of lockfiles) {
-    const lock = readJson(file);
-    const spec = lock?.packages?.['']?.dependencies?.['@trustwallet/wallet-core'];
+    const lock = readJson(pin.lock);
+    const lockSpec = lock?.packages?.['']?.dependencies?.['@trustwallet/wallet-core'];
     const resolved = lock?.packages?.['node_modules/@trustwallet/wallet-core']?.version;
-    if (spec !== WALLET_CORE || resolved !== WALLET_CORE) {
-      fail(`${file}: @trustwallet/wallet-core must resolve ${WALLET_CORE} (spec: ${spec ?? 'missing'}, resolved: ${resolved ?? 'missing'})`);
+    if (lockSpec !== pin.version || resolved !== pin.version) {
+      fail(`${pin.lock}: @trustwallet/wallet-core must resolve ${pin.version} (spec: ${lockSpec ?? 'missing'}, resolved: ${resolved ?? 'missing'})`);
     }
     // 1E-F16: the integrity is compared exactly against the known-good
-    // 4.9.3 value (shared with check-lockfiles.mjs, the pre-install
-    // gate), not merely checked for a sha512- prefix — an
-    // attacker-chosen sha512 hash used to pass.
+    // value for that tree (shared with check-lockfiles.mjs, the
+    // pre-install gate), not merely checked for a sha512- prefix —
+    // an attacker-chosen sha512 hash used to pass.
     const integrity = lock?.packages?.['node_modules/@trustwallet/wallet-core']?.integrity;
-    if (integrity !== WALLET_CORE_INTEGRITY) {
-      fail(`${file}: @trustwallet/wallet-core integrity must be the pinned 4.9.3 integrity (got ${integrity ?? 'missing'})`);
+    if (integrity !== pin.integrity) {
+      fail(`${pin.lock}: @trustwallet/wallet-core integrity must be the pinned ${pin.version} integrity (got ${integrity ?? 'missing'})`);
     }
   }
 
-  // 2. WASM hash agreement: wasm-integrity.mjs vs ADR-0001.
+  // 2. WASM hash agreement: wasm-integrity.mjs vs ADR-0001. The ADR
+  // also records the tools 4.10.0 integrity for the split.
   const wasmIntegrity = readText('apps/web/scripts/wasm-integrity.mjs');
   const hashMatch = wasmIntegrity.match(/EXPECTED_WASM_SHA256\s*=\s*'([0-9a-f]{64})'/);
   if (!hashMatch) {
@@ -136,6 +140,9 @@ function main() {
     // so the pin record and the gate cannot drift apart silently.
     if (!adr.includes(WALLET_CORE_INTEGRITY)) {
       fail('docs/adr/0001-wallet-core-pin.md: does not record the pinned wallet-core integrity hash');
+    }
+    if (!adr.includes(WALLET_CORE_TOOLS_INTEGRITY)) {
+      fail('docs/adr/0001-wallet-core-pin.md: does not record the pinned tools wallet-core integrity hash');
     }
   }
 
@@ -200,16 +207,16 @@ function main() {
     fail(`registry/profiles.json: android-wallet engine version must be the recorded Android engine ${ANDROID_ENGINE_VERSION} (got ${profileEngineVersion ?? 'missing'})`);
   }
 
-  // 7. WASM integrity version cross-check (C-H06): the wallet-core
-  // version in both package.json files must equal the version the
-  // WASM hash belongs to. A version bump without the hash updated
-  // (Dependabot PR #9) would otherwise reach copy-wasm.mjs and fail
-  // the build there; this fails it here, naming the remedy.
+  // 7. WASM integrity version cross-check (C-H06): the web
+  // wallet-core version must equal the version the WASM hash
+  // belongs to. A web bump without the hash updated would
+  // otherwise reach copy-wasm.mjs and fail the build there; this
+  // fails it here, naming the remedy. Tools ships no WASM.
   const integrityVersionMatch = wasmIntegrity.match(/EXPECTED_WALLET_CORE_VERSION\s*=\s*'([0-9]+\.[0-9]+\.[0-9]+)'/);
   if (!integrityVersionMatch) {
     fail('apps/web/scripts/wasm-integrity.mjs: EXPECTED_WALLET_CORE_VERSION not found');
   } else {
-    for (const file of packageJsons) {
+    for (const file of ['apps/web/package.json']) {
       const pkg = readJson(file);
       const spec = pkg?.dependencies?.['@trustwallet/wallet-core'];
       if (spec !== integrityVersionMatch[1]) {
