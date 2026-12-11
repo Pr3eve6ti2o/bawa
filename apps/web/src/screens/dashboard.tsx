@@ -1266,9 +1266,62 @@ export function DashboardScreen() {
     stale: false,
     updating: true,
   };
+  // Lane E (live-caught, 2026-12-11): a settled $0.00 requires at
+  // least one viewed balance to have actually landed. During
+  // hydration every viewed balance can still be never-fetchable
+  // (no address yet) with nothing loading, and the total reads
+  // zero over that empty set — a funded watched wallet painted a
+  // settled $0.00 for one frame. Hold the skeleton until a native
+  // or token balance of the viewed wallet lands; a locked vault
+  // keeps its Locked figure.
+  const viewedTokenMaps =
+    viewingVaultOnly
+      ? [tokenBalances]
+      : selectedWatchAddress !== undefined
+        ? [selectedWatchTokenMap]
+        : [tokenBalances, watchTokenBalances];
+  const anyViewedBalanceLanded =
+    viewedHeroBalances.some(
+      (b) => b?.status === 'available' || b?.status === 'zero',
+    ) ||
+    viewedTokenMaps.some((map) =>
+      Object.values(map ?? {}).some(
+        (b) => b?.status === 'available' || b?.status === 'zero',
+      ),
+    );
+  // The undecided shape: nothing landed and nothing has failed
+  // either — every viewed balance is still never-fetchable (or
+  // absent), so the wallet is hydrating, not empty or broken. A
+  // real failure (error, or unavailable for a fetchable chain)
+  // settles as Unavailable with its reason, as before.
+  const hasViewedAddress =
+    selectedWatchAddress !== undefined ||
+    Object.values(vaultAddresses ?? {}).some((list) =>
+      (list ?? []).some((address) => address !== ''),
+    ) ||
+    (!viewingVaultOnly &&
+      Object.values(addresses ?? {}).some((list) =>
+        (list ?? []).some((entry) => entry.address !== ''),
+      ));
+  const viewedBalancesUndecided =
+    hasViewedAddress &&
+    !anyViewedBalanceLanded &&
+    viewedHeroBalances.every(
+      (b) => b === undefined || isNeverFetchable(b),
+    ) &&
+    viewedTokenMaps.every((map) =>
+      Object.values(map ?? {}).every(
+        (b) => b === undefined || isNeverFetchable(b),
+      ),
+    );
   const nextHero: typeof lastHeroRef.current | null = viewedHeroLoading
     ? (hasProgressiveHero ? progressiveHero : null)
-    : (() => {
+    : (displayTotal.status === 'zero' ||
+        displayTotal.status === 'unavailable') &&
+        !isLocked &&
+        viewedBalancesUndecided
+      ? null
+      : (() => {
         // Round 2, item 6: in devnet mode the hero totals against idle
         // entries, never against live prices — test tokens are valueless,
         // so a funded test wallet must never show a dollar total. The
