@@ -92,7 +92,11 @@ export function rampHostApiKey(): string | null {
 /** MoonPay publishable key (pk_live_…). Safe in the app. The secret key (sk_live_…) is NEVER read here. */
 const MOONPAY_API_KEY_ENV = 'VITE_MOONPAY_API_KEY';
 export function moonpayPublishableKey(): string | null {
-  return readEnv(MOONPAY_API_KEY_ENV);
+  const key = readEnv(MOONPAY_API_KEY_ENV);
+  // Only a publishable key may ship in the bundle. Anything else —
+  // above all a secret key pasted into the wrong variable — reads
+  // as not-configured and is never echoed anywhere.
+  return key !== null && key.startsWith('pk_') ? key : null;
 }
 
 /** Onramper API key. A public identifier in the widget URL. */
@@ -441,6 +445,23 @@ export function banxaDestinations(
   return destinations;
 }
 
+/**
+ * The destination a Buy click should pre-fill: the chain the user
+ * is currently viewing on Receive when the provider covers it,
+ * otherwise the first destination in map order. Without this a
+ * user viewing their ETH address got a BTC pre-fill, because map
+ * order is Bitcoin first.
+ */
+export function preferredBuyDestination<T extends { chain: ChainId }>(
+  destinations: readonly T[],
+  selectedChain: ChainId,
+): T | undefined {
+  return (
+    destinations.find((destination) => destination.chain === selectedChain) ??
+    destinations[0]
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Widget URL builders (hand-rolled; no SDK bundled — see the header).
 // ---------------------------------------------------------------------------
@@ -664,16 +685,26 @@ export function buildMercuryoUrl({ widgetId }: BuildMercuryoUrlOptions): string 
 type BuyOpenOutcome = 'opened' | 'blocked';
 
 /**
- * Open a provider widget URL as a pop-up, the same way
- * openCoinbaseOnramp does: open directly onto the built URL,
- * synchronously inside the click (so the browser cannot mistake it
- * for unprompted), with noopener. 'opened' means the pop-up was
- * requested; with noopener the page cannot tell whether the browser
- * blocked it, so 'blocked' is not returned from here. The purchase
- * itself is completed inside the pop-up.
+ * Open a provider widget URL as a pop-up, synchronously inside the
+ * click so the browser cannot mistake it for unprompted. A blank
+ * window is opened first so a blocked pop-up is detectable
+ * (window.open returns null) instead of overclaimed as opened;
+ * the opener link is severed before navigating, so the widget
+ * keeps no window.opener back to the wallet tab — the same
+ * protection noopener gave, without hiding the outcome. The URL
+ * is built by the caller before this runs, so the blank window
+ * never lingers waiting for a build that might fail.
  */
 export function openBuyProviderUrl(url: string): BuyOpenOutcome {
-  window.open(url, '_blank', 'noopener,width=430,height=600');
+  const popup = window.open('about:blank', '_blank', 'width=430,height=600');
+  if (popup === null) return 'blocked';
+  try {
+    popup.opener = null;
+    popup.location.href = url;
+  } catch {
+    popup.close();
+    return 'blocked';
+  }
   return 'opened';
 }
 

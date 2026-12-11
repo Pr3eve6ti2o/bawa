@@ -41,6 +41,7 @@ import {
   moonpayPublishableKey,
   onramperApiKey,
   openBuyProviderUrl,
+  preferredBuyDestination,
   rampEnabledAssetsFor,
   rampHostApiKey,
   type BuyProviderId,
@@ -456,13 +457,14 @@ export function ReceiveScreen() {
     vaultAddresses,
     watchAddresses: addresses,
   });
-  // The panel's default address: the first destination (Bitcoin
-  // first in map order), which is also the widget's default
-  // network. The Coinbase row lists every destination — the panel
-  // never presents the first one as the only delivery address —
-  // and every destination goes in the URL.
+  // The panel's default address: the destination for the chain
+  // being viewed when Coinbase covers it, else the first in map
+  // order; it is also the widget's default network. The Coinbase
+  // row lists every destination — the panel never presents the
+  // default as the only delivery address — and every destination
+  // goes in the URL.
   const buyDestination: OnrampDestination | null =
-    buyDestinations[0] ?? null;
+    preferredBuyDestination(buyDestinations, selectedChain) ?? null;
   // Lane B: the same address resolution, per provider map. Ramp and
   // MoonPay need a destination to pre-fill; Onramper and Mercuryo
   // carry no pre-fill (their addresses need a server signature), so
@@ -534,7 +536,7 @@ export function ReceiveScreen() {
     try {
       switch (id) {
         case 'ramp': {
-          const dest = rampDestinations[0];
+          const dest = preferredBuyDestination(rampDestinations, selectedChain);
           const key = rampHostApiKey();
           if (key === null || dest === undefined) return;
           url = buildRampUrl({
@@ -549,7 +551,10 @@ export function ReceiveScreen() {
           if (key === null) return;
           url = buildMoonpayUrl({
             apiKey: key,
-            defaultCurrencyCode: moonpayDestinations[0]?.asset,
+            defaultCurrencyCode: preferredBuyDestination(
+              moonpayDestinations,
+              selectedChain,
+            )?.asset,
           });
           break;
         }
@@ -562,7 +567,10 @@ export function ReceiveScreen() {
         case 'banxa': {
           const ref = banxaPartnerRef();
           if (ref === null) return;
-          const dest = banxaDestinationList[0];
+          const dest = preferredBuyDestination(
+            banxaDestinationList,
+            selectedChain,
+          );
           url = buildBanxaUrl({
             partnerRef: ref,
             walletAddress: dest?.address,
@@ -612,7 +620,7 @@ export function ReceiveScreen() {
             note: RAMP_RESTRICTIONS,
           };
         }
-        const dest = rampDestinations[0];
+        const dest = preferredBuyDestination(rampDestinations, selectedChain);
         if (dest === undefined) {
           return {
             destination: null,
@@ -669,7 +677,10 @@ export function ReceiveScreen() {
             note: BANXA_LIMITS,
           };
         }
-        const dest = banxaDestinationList[0];
+        const dest = preferredBuyDestination(
+          banxaDestinationList,
+          selectedChain,
+        );
         return {
           destination: dest?.address ?? null,
           destinations: null,

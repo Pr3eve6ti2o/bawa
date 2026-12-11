@@ -196,7 +196,7 @@ describe('openCoinbaseOnramp', () => {
   // beforeEach re-sets its return value. Restoring it would hand
   // later tests jsdom's real window.open, which returns undefined.
 
-  it('builds the URL first, then opens a pop-up directly onto it with noopener', () => {
+  it('builds the URL first, then opens blank and navigates it', () => {
     const outcome = openCoinbaseOnramp({
       appId: 'test-app-id',
       addresses: { '0xabc': ['ethereum', 'base'] },
@@ -204,12 +204,12 @@ describe('openCoinbaseOnramp', () => {
     });
     expect(outcome).toBe('opened');
     expect(openSpy).toHaveBeenCalledTimes(1);
-    const openedUrl = openSpy.mock.calls[0]?.[0] as string;
     expect(openSpy).toHaveBeenCalledWith(
-      openedUrl,
+      'about:blank',
       '_blank',
-      'noopener,width=430,height=600',
+      'width=430,height=600',
     );
+    const openedUrl = popup.location.href;
     const url = new URL(openedUrl);
     expect(url.origin).toBe('https://pay.coinbase.com');
     expect(url.pathname).toBe('/buy/select-asset');
@@ -221,19 +221,16 @@ describe('openCoinbaseOnramp', () => {
     expect(popup.close).not.toHaveBeenCalled();
   });
 
-  it('reports opened even when window.open returns null (noopener)', () => {
-    // With noopener set, Chromium returns null even when the pop-up
-    // opened (verified first-hand: noopener => null, plain =>
-    // WindowProxy), so a null return cannot mean "blocked" here.
-    // A blocked pop-up is indistinguishable from an opened one, and
-    // is reported as opened — the old blank-then-navigate code read
-    // the same null as blocked and left a blank pop-up behind.
+  it('reports blocked when window.open returns null', () => {
+    // The blank window opens without noopener, so a null return
+    // really does mean the browser blocked the pop-up; the opener
+    // link is severed before navigating instead.
     openSpy.mockReturnValue(null);
     const outcome = openCoinbaseOnramp({
       appId: 'test-app-id',
       addresses: { '0xabc': ['ethereum'] },
     });
-    expect(outcome).toBe('opened');
+    expect(outcome).toBe('blocked');
     expect(openSpy).toHaveBeenCalledTimes(1);
     expect(popup.close).not.toHaveBeenCalled();
   });

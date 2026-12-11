@@ -125,7 +125,17 @@ export function relayProxyBaseUrl(): string | null {
   )[RELAY_PROXY_URL_ENV];
   if (typeof raw !== 'string') return null;
   const trimmed = raw.trim().replace(/\/+$/, '');
-  return trimmed === '' ? null : trimmed;
+  if (trimmed === '') return null;
+  // A placeholder copied verbatim from .env.example must read as
+  // unset, not as a configured proxy that fails every quote
+  // against a dead host.
+  try {
+    const host = new URL(trimmed).hostname.toLowerCase();
+    if (host === 'example' || host.endsWith('.example')) return null;
+  } catch {
+    return null;
+  }
+  return trimmed;
 }
 
 /**

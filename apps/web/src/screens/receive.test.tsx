@@ -497,15 +497,14 @@ describe('receive screen', () => {
       await act(async () => {
         button?.click();
       });
-      // The URL is built first and the pop-up opens directly onto it
-      // (no blank-then-navigate): the opened URL is the call's first
-      // argument, not a location assigned afterwards.
+      // The URL is built first, then a blank pop-up opens and is
+      // navigated to it (blocked pop-ups are detectable this way).
       expect(openSpy).toHaveBeenCalledTimes(1);
-      const openedUrl = openSpy.mock.calls[0]?.[0] as string;
+      const openedUrl = popup.location.href;
       expect(openSpy).toHaveBeenCalledWith(
-        openedUrl,
+        'about:blank',
         '_blank',
-        'noopener,width=430,height=600',
+        'width=430,height=600',
       );
       const url = new URL(openedUrl);
       expect(url.origin).toBe('https://pay.coinbase.com');
@@ -703,14 +702,14 @@ describe('receive screen', () => {
         'Not available in Louisiana',
       );
       await clickButton(mounted.div, 'Buy with Ramp');
-      // The URL is opened directly (no blank-then-navigate): read it
-      // from the window.open call, not from a pop-up location.
+      // Blank pop-up first, then navigated: read the URL from the
+      // pop-up location.
       expect(openSpy).toHaveBeenCalledTimes(1);
-      const openedUrl = openSpy.mock.calls[0]?.[0] as string;
+      const openedUrl = popup.location.href;
       expect(openSpy).toHaveBeenCalledWith(
-        openedUrl,
+        'about:blank',
         '_blank',
-        'noopener,width=430,height=600',
+        'width=430,height=600',
       );
       const url = new URL(openedUrl);
       expect(url.origin).toBe('https://app.ramp.network');
@@ -722,6 +721,39 @@ describe('receive screen', () => {
       expect(mounted.div.textContent).toContain(
         'Pop-up opened — complete your purchase in the Ramp window.',
       );
+    } finally {
+      openSpy.mockRestore();
+      vi.unstubAllEnvs();
+      await mounted.cleanup();
+    }
+  });
+
+  it('pre-fills Ramp with the selected chain, not Bitcoin map order', async () => {
+    vi.stubEnv('VITE_RAMP_HOST_API_KEY', 'test-ramp-key');
+    const popup = {
+      location: { href: '' },
+      close: vi.fn(),
+      closed: false,
+    };
+    const openSpy = vi
+      .spyOn(window, 'open')
+      .mockReturnValue(popup as unknown as WindowProxy);
+    // Selected chain is eth (fixture default); the wallet also has
+    // a BTC address, which map order would wrongly pre-fill.
+    setWallet({
+      vaultAddresses: {
+        btc: ['bc1qtestbtcaddress0000000000000000000000000'],
+        eth: [VAULT_ETH],
+        trx: [],
+        ton: [],
+      },
+    });
+    const mounted = await mountScreen('/receive?buy=1');
+    try {
+      await clickButton(mounted.div, 'Buy with Ramp');
+      const url = new URL(popup.location.href);
+      expect(url.searchParams.get('userAddress')).toBe(VAULT_ETH);
+      expect(url.searchParams.get('enabledCryptoAssets')).toBe('ETH');
     } finally {
       openSpy.mockRestore();
       vi.unstubAllEnvs();
@@ -748,7 +780,7 @@ describe('receive screen', () => {
         'paste your own address inside MoonPay',
       );
       await clickButton(mounted.div, 'Buy with MoonPay');
-      const openedUrl = openSpy.mock.calls[0]?.[0] as string;
+      const openedUrl = popup.location.href;
       const url = new URL(openedUrl);
       expect(url.origin).toBe('https://buy.moonpay.com');
       expect(url.searchParams.get('apiKey')).toBe('pk_live_test');
@@ -784,7 +816,7 @@ describe('receive screen', () => {
         'A plain redirect — no quote in Bawa',
       );
       await clickButton(mounted.div, 'Buy with Banxa');
-      const openedUrl = openSpy.mock.calls[0]?.[0] as string;
+      const openedUrl = popup.location.href;
       const url = new URL(openedUrl);
       expect(url.origin).toBe('https://bawa.banxa.com');
       expect(url.searchParams.get('walletAddress')).toBe(VAULT_ETH);
@@ -828,7 +860,7 @@ describe('receive screen', () => {
       // Lane X (Lane D #70): Ramp's button shows once Ramp is picked.
       await selectBuyProvider(mounted.div, 'ramp');
       await clickButton(mounted.div, 'Buy with Ramp');
-      const openedUrl = openSpy.mock.calls[0]?.[0] as string;
+      const openedUrl = popup.location.href;
       const url = new URL(openedUrl);
       expect(url.searchParams.get('userAddress')).toBe(TON_ADDRESS);
       expect(url.searchParams.get('enabledCryptoAssets')).toBe('TON_GRAM');
