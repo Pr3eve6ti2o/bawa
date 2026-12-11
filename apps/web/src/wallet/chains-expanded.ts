@@ -165,7 +165,7 @@ interface ExpandedChainFacts {
   notes: string;
 }
 
-/** The 65 verified new chains (45 EVM + 17 non-EVM (9 Cosmos-ecosystem + 8 other) + 3 OKX-reference). */
+/** The 73 verified expansion chains. Production-unwired: test-linked only; wire-or-drop is an owner decision. */
 export const EXPANDED_CHAINS: ExpandedChainFacts[] = [
   {
     key: "zksync",

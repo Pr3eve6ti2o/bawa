@@ -451,16 +451,20 @@ describe('receive screen', () => {
     setWallet();
     const mounted = await mountScreen('/receive?buy=1');
     try {
-      // Lane X (Lane D #70): Coinbase's copy shows once it is picked.
-      await selectBuyProvider(mounted.div, 'coinbase');
+      // Lane G: no provider configured — one honest panel, Back at
+      // the top, no picker and no owner-facing setup internals.
       expect(mounted.div.textContent).toContain('Buy crypto');
       expect(mounted.div.textContent).toContain("Buy isn't set up yet");
       expect(mounted.div.textContent).toContain(
-        'Coinbase Onramp onboarding and API keys',
+        'No buy provider is configured in this wallet yet',
       );
+      expect(mounted.div.textContent).toContain('Back to Receive');
+      expect(mounted.div.textContent).toContain('Receive instead');
+      expect(mounted.div.querySelector('#buy-provider')).toBeNull();
+      expect(mounted.div.textContent).not.toContain('hostApiKey');
       expect(
-        [...mounted.div.querySelectorAll('button')].find(
-          (candidate) => candidate.textContent === 'Buy with Coinbase',
+        [...mounted.div.querySelectorAll('button')].find((candidate) =>
+          candidate.textContent?.startsWith('Buy with'),
         ),
       ).toBeUndefined();
     } finally {
@@ -664,52 +668,14 @@ describe('receive screen', () => {
   // Lane X (Lane D #70): the panel is one select bar now — the seven
   // providers are the select's options in rank order, and each
   // provider's setup copy shows only when it is selected.
-  it('shows all seven providers in rank order, none offering a fake Buy', async () => {
+  it('hides provider setup internals while none is configured (Lane G)', async () => {
     setWallet();
     const mounted = await mountScreen('/receive?buy=1');
     try {
-      const select = mounted.div.querySelector(
-        '#buy-provider',
-      ) as HTMLSelectElement | null;
-      expect(select).not.toBeNull();
-      const options = [...(select?.querySelectorAll('option') ?? [])].map(
-        (option) => option.textContent?.trim(),
-      );
-      expect(options).toEqual([
-        '1. Ramp',
-        '2. MoonPay',
-        '3. Onramper',
-        '4. Banxa',
-        '5. Transak',
-        '6. Mercuryo',
-        '7. Coinbase',
-      ]);
-      // The default (Ramp) row carries its own setup copy, and no
-      // provider offers a Buy button while nothing is configured.
-      expect(mounted.div.textContent).toContain('Not set up yet');
-      expect(mounted.div.textContent).toContain('hostApiKey');
-      expect(mounted.div.textContent).toContain('Fees are indicative.');
-      expect(
-        [...mounted.div.querySelectorAll('button')].find((candidate) =>
-          candidate.textContent?.startsWith('Buy with'),
-        ),
-      ).toBeUndefined();
-      // Each other provider's setup copy appears when it is selected.
-      await selectBuyProvider(mounted.div, 'moonpay');
-      expect(mounted.div.textContent).toContain('sk_live_');
-      await selectBuyProvider(mounted.div, 'banxa');
-      expect(mounted.div.textContent).toContain('partnerRef');
-      await selectBuyProvider(mounted.div, 'transak');
-      expect(mounted.div.textContent).toContain('Needs a backend');
-      expect(mounted.div.textContent).toContain(
-        'API key plus an API secret that must stay server-side.',
-      );
-      await selectBuyProvider(mounted.div, 'mercuryo');
-      expect(mounted.div.textContent).toContain('widget_id');
-      await selectBuyProvider(mounted.div, 'coinbase');
-      expect(mounted.div.textContent).toContain(
-        'Coinbase Onramp onboarding and API keys',
-      );
+      expect(mounted.div.querySelector('#buy-provider')).toBeNull();
+      for (const internal of ['hostApiKey', 'sk_live_', 'partnerRef', 'widget_id', 'KYB']) {
+        expect(mounted.div.textContent).not.toContain(internal);
+      }
       expect(
         [...mounted.div.querySelectorAll('button')].find((candidate) =>
           candidate.textContent?.startsWith('Buy with'),

@@ -572,7 +572,6 @@ export function SecuritySettingsScreen() {
           footer. F3 (polish, I-04) still holds: one muted line, no
           row mimicry, no chevron, goes nowhere. */}
       <div className="mt-4 space-y-1 text-sm text-muted-foreground">
-        <p>WalletConnect — Not set up</p>
         <p>
           Bawa Web Wallet · Version {APP_VERSION}
         </p>

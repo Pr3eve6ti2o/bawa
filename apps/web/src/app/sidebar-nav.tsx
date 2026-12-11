@@ -80,7 +80,7 @@ export const SIDEBAR_GROUPS: SidebarNavGroup[] = [
     // flag, so every template keeps it.
     heading: "Project",
     items: [
-      { to: "/activity-timeline", label: "Development activity", icon: "timeline" },
+      { to: "/activity-timeline", label: "What's new", icon: "timeline" },
     ],
   },
 ];

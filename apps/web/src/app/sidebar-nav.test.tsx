@@ -167,7 +167,7 @@ describe('sidebar nav — collapse toggle (Lane A)', () => {
     ]);
     const labels = SIDEBAR_LINKS.map(({ label }) => label);
     expect(labels).toContain('Activity');
-    expect(labels).toContain('Development activity');
+    expect(labels).toContain("What's new");
     expect(labels).toContain('Track');
     expect(labels).toContain('Price alerts');
     expect(labels).not.toContain('Welcome');

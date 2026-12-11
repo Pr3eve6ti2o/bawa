@@ -415,7 +415,7 @@ describe('security settings screen', () => {
     }
   });
 
-  it('shows WalletConnect as one greyed row, not a setup manual', async () => {
+  it('shows no dead WalletConnect line (Lane G)', async () => {
     // P1 (S3-B, item 9 — F34): the WalletConnect card (developer setup
     // instructions, VITE_WALLETCONNECT_PROJECT_ID, "restore files from
     // git history") is one greyed row. No link — there is no in-app
@@ -424,8 +424,7 @@ describe('security settings screen', () => {
     const mounted = await mountScreen();
     try {
       const text = mounted.div.textContent ?? '';
-      expect(text).toContain('WalletConnect');
-      expect(text).toContain('Not set up');
+      expect(text).not.toContain('WalletConnect');
       expect(text).not.toContain('not available in this build');
       expect(text).not.toContain('Reown Cloud project ID');
       expect(text).not.toContain('cloud.reown.com');

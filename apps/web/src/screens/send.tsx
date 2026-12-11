@@ -3663,12 +3663,17 @@ export function SendScreen() {
             <Button
               type="button"
               size="md"
-              disabled={previewBusy}
+              disabled={previewBusy || amountError !== null || recipientError !== null}
               onClick={() => void handleDetailsNext()}
             >
               {previewBusy ? 'Checking…' : 'Review'}
             </Button>
           </div>
+          {(amountError !== null || recipientError !== null) && (
+            <p className="text-sm text-muted-foreground">
+              Fix the highlighted field above to review this send.
+            </p>
+          )}
           {/* Deep Audit 5 (F2): the entry banner lives here when the
               flow enters on details — in the header it cost 94px and
               put Review below the fold. Same copy, same role="note";

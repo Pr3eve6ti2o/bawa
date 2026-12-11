@@ -120,7 +120,7 @@ Every route is declared in `apps/web/src/app/app.tsx`. The app uses a `BrowserRo
 | `/wallets` | Wallet management | Accounts and watch-only wallets (§11) |
 | `/address-book` | Address book | Saved recipients (§11) |
 | `/alerts` | Price alerts | Alert list and creation (§12) |
-| `/activity-timeline` | Development activity | Milestones and progress log (§9) |
+| `/activity-timeline` | What's new | Milestones and progress log (§9) |
 | `/security` | Security settings | Password, API key, auto-lock (§13) |
 | `/lock` | Lock | Unlock screen (§3) |
 | `/pay` | Payment page (public) | The payer page; outside the app shell (§14) |
@@ -280,7 +280,7 @@ In this section you will learn the four ways the wallet shows the past: the hist
 
 `apps/web/src/screens/track-transaction.tsx` looks up one thing the user pastes: a transaction hash or an address. It detects which kind of value it is (and, for addresses, which chain family) and labels it correctly instead of calling a mistyped address a malformed hash. The result shows the value's activity rows, and the lookup auto-retries with 1 s then 2 s backoff when the first read finds nothing yet. A short guide on the page explains what to paste and what each result row means.
 
-### 9.4 Development activity — `/activity-timeline`
+### 9.4 What's new — `/activity-timeline`
 
 `apps/web/src/screens/activity-timeline.tsx` renders the wallet's own Development Activity Timeline from generated data (`wallet/activity-timeline-data.ts`). It has two sections: **Milestones** (the dated programme landings) and a **Progress log** (the dated entries). The content and history live in `docs/DEVELOPMENT-TIMELINE.md` and the README; this screen is the in-app home for the same record.
 

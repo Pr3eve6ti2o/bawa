@@ -1499,7 +1499,7 @@ describe('SwapScreen', () => {
     }
   });
 
-  it('blocks the quote on an amount above the known balance (S9)', async () => {
+  it('quotes above the known balance for checking only (Lane G)', async () => {
     // Polish lane F1 (Swap S9): the screen used to warn AND quote —
     // "Amount exceeds available balance." above a live quote with an
     // enabled Get quote. A quote the user cannot use is not shown:
@@ -1510,17 +1510,18 @@ describe('SwapScreen', () => {
     try {
       await enterAmount(mounted.div, '2');
       await waitForText(mounted.div, 'Amount exceeds available balance.');
-      expect(findButton(mounted.div, 'Get quote').disabled).toBe(true);
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 900));
-      });
-      expect(mounted.div.textContent).not.toContain('You receive');
+      expect(findButton(mounted.div, 'Get quote').disabled).toBe(false);
+      await click(mounted.div, 'Get quote');
+      await waitForText(mounted.div, 'You receive');
+      expect(mounted.div.textContent).toContain(
+        'this quote is for checking only',
+      );
     } finally {
       await mounted.cleanup();
     }
   });
 
-  it('hides a live quote when the balance settles below the amount (S9)', async () => {
+  it('keeps a live quote as checking-only when balance settles below amount (Lane G)', async () => {
     // The late-balance case: the quote was fetched while the balance
     // was still loading (unknown), then the balance settles below the
     // amount. The quote card and the comparison hide; only the warning
@@ -1545,9 +1546,12 @@ describe('SwapScreen', () => {
       });
       await mounted.rerender();
       await waitForText(mounted.div, 'Amount exceeds available balance.');
-      expect(mounted.div.textContent).not.toContain('You receive');
+      expect(mounted.div.textContent).toContain('You receive');
+      expect(mounted.div.textContent).toContain(
+        'this quote is for checking only',
+      );
       expect(mounted.div.textContent).not.toContain('Compare providers');
-      expect(findButton(mounted.div, 'Get quote').disabled).toBe(true);
+      expect(findButton(mounted.div, 'Get quote').disabled).toBe(false);
     } finally {
       await mounted.cleanup();
     }

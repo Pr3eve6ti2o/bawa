@@ -758,6 +758,12 @@ export function TrackTransactionScreen() {
                         follow-up (C U4). */}
                     <span className='font-medium'>{directionLabel(tx.direction)}</span>
                     {' '}
+                    <span className='font-mono text-sm text-muted-foreground'>
+                      {tx.hash.length > 14
+                        ? `${tx.hash.slice(0, 8)}…${tx.hash.slice(-6)}`
+                        : tx.hash}
+                    </span>
+                    {' '}
                     <span>{amountLabel(tx.amountBaseUnits, chain, true)}</span>
                     {' '}
                     <span className='text-muted-foreground'>
@@ -776,7 +782,7 @@ export function TrackTransactionScreen() {
                 and carry Routescan's free-plan "Powered by
                 Routescan.io APIs" mention when it answered. */}
             <p className='text-sm text-muted-foreground'>
-              {`Source: ${activity.result.source}`}
+              {`Data: public indexers (${activity.result.source})`}
               {activity.result.source === 'routescan'
                 ? ' — Powered by Routescan.io APIs'
                 : ''}

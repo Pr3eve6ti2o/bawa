@@ -377,10 +377,8 @@ export function PriceAlertsScreen() {
 
       <Alert>
         <AlertDescription>
-          Alerts work while Bawa is open. There is no server to push one
-          while the app is closed, so an alert can only fire while you
-          have Bawa open — keep it open while you wait for a price. No
-          wallet is needed: alerts watch public prices.
+          Alerts fire only while Bawa is open — there is no server to
+          push one while it is closed. No wallet is needed.
         </AlertDescription>
       </Alert>
 
@@ -510,7 +508,11 @@ export function PriceAlertsScreen() {
                 id="price-alert-threshold"
                 type="text"
                 inputMode="decimal"
-                placeholder="100"
+                placeholder={
+                  selectedPrice !== undefined
+                    ? String(selectedPrice)
+                    : '100'
+                }
                 value={threshold}
                 onChange={(event) => setThreshold(event.target.value)}
                 autoComplete="off"

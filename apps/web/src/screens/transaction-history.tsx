@@ -758,8 +758,9 @@ export function TransactionHistoryScreen() {
                   <p className="text-sm text-panel-text-muted">
                     Couldn&apos;t check{' '}
                     {failedChains.map((chain) => chainConfig(chain).displayName).join(', ')}{' '}
-                    — those chains may be temporarily unreachable. Activity
-                    on the chains that loaded would still show here.
+                    — activity on those chains cannot load here right
+                    now. Activity on the chains that loaded would still
+                    show here.
                   </p>
                 )}
                 {devnetEnabled === true && (

@@ -1058,7 +1058,7 @@ describe('asset list screen', () => {
       expect(mounted.div.textContent).toContain('Bitcoin');
       expect(mounted.div.textContent).toContain('Ethereum');
       const search = mounted.div.querySelector(
-        'input[aria-label="Search assets"]',
+        'input[aria-label="Search your assets"]',
       ) as HTMLInputElement | null;
       expect(search).not.toBeNull();
       await act(async () => {
@@ -1110,7 +1110,7 @@ describe('asset list screen', () => {
     try {
       await waitForText(mounted, '$62,683.00');
       const search = mounted.div.querySelector(
-        'input[aria-label="Search assets"]',
+        'input[aria-label="Search your assets"]',
       ) as HTMLInputElement | null;
       expect(search).not.toBeNull();
       const type = async (value: string) => {
@@ -1128,7 +1128,7 @@ describe('asset list screen', () => {
       expect(mounted.div.textContent).not.toContain('Bitcoin');
       expect(mounted.div.textContent).toMatch(/1 of \d+ assets match/);
       expect(mounted.div.textContent).toContain(
-        'Searching name, symbol, chain or contract address.',
+        'Searching your assets by name, symbol, chain or contract address. Use Add token to find any other token.',
       );
       await type('trx');
       expect(mounted.div.textContent).toContain('TRON');

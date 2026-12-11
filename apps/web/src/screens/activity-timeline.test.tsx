@@ -72,7 +72,7 @@ describe("development activity timeline screen", () => {
     const mounted = await mountScreen();
     try {
       const text = mounted.div.textContent ?? "";
-      expect(text).toContain("Development activity");
+      expect(text).toContain("What's new");
       expect(text).toContain("transaction activity lives under Activity");
       expect(text).toContain("Progress log");
       expect(text).toContain("Milestones");
@@ -130,7 +130,7 @@ describe("development activity timeline screen", () => {
       // No <text> inside any svg: labels live in HTML at text size.
       expect(mounted.div.querySelectorAll("svg text")).toHaveLength(0);
       const chart = mounted.div.querySelector(
-        'section[aria-label="Development activity chart"]',
+        "section[aria-label=\"What's new chart\"]",
       );
       expect(chart).not.toBeNull();
       const text = chart?.textContent ?? "";
@@ -280,7 +280,7 @@ describe("development activity timeline screen", () => {
       const mounted = await mountScreen();
       try {
         const text = mounted.div.textContent ?? "";
-        expect(text).toContain("Development activity");
+        expect(text).toContain("What's new");
         expect(text).toContain(
           "No development history was bundled with this build.",
         );
@@ -289,7 +289,7 @@ describe("development activity timeline screen", () => {
         ).toBeNull();
         expect(
           mounted.div.querySelector(
-            'section[aria-label="Development activity chart"]',
+            "section[aria-label=\"What's new chart\"]",
           ),
         ).toBeNull();
         expect(
