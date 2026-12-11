@@ -69,8 +69,10 @@ describe('web watch-only fixes (T43 r2b)', () => {
       text.includes('only restores watch-only monitoring'),
       'backup guidance must state what an xpub restores',
     );
+    // Phrases run 12-24 words (bip39-validation), so the screen names
+    // the route as the recovery words, not a fixed 24.
     assert.ok(
-      text.includes('Spending access is restored from the 24 words'),
+      text.includes('Spending access is restored from the recovery words'),
       'backup guidance must name the spending-recovery route',
     );
   });

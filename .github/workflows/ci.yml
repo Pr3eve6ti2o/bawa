@@ -60,6 +60,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # checkout@v7.0.1
+        with:
+          # Full history: the stale-data tests resolve an ancestor
+          # commit and the android-registry --check compares the
+          # sourceCommit stamp from git log over the data sources;
+          # a shallow checkout fails both (CI run 48851317367).
+          fetch-depth: 0
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # setup-node@v7.1.0
@@ -97,6 +103,13 @@ jobs:
 
       - name: Run the root lint
         run: npm run lint
+
+      # The palette-audit root test scans the real apps/web/dist;
+      # without a build it fails ENOENT in CI while passing in any
+      # developer tree that has built once (CI run 48851317367).
+      - name: Build web (dist for the palette-audit root test)
+        working-directory: apps/web
+        run: npm run build
 
       - name: Run the root test suite
         run: node --test tests/*.test.mjs
@@ -541,6 +554,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # checkout@v7.0.1
+        with:
+          # Full history, same reason as root-tests: stale-data
+          # ancestor checks and the android-registry sourceCommit
+          # stamp need more than the tip commit.
+          fetch-depth: 0
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # setup-node@v7.1.0

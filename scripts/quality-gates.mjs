@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-// quality-gates.mjs — the repo quality-gates runner (run locally; there
-// is no CI quality-gates job — CI runs the root lint, markdownlint, and
-// the web job's typecheck / lint / tests separately).
+// quality-gates.mjs — the repo quality-gates runner (run locally and
+// by the CI quality-gates job).
 //
 // Usage: node scripts/quality-gates.mjs [--skip-android]
 // (Node >=22 <23 is required; the web suite has pre-existing failures
@@ -103,6 +102,18 @@ check('lockfiles', () => lockfiles(root));
 // failed in a fresh clone when this setup ran after it.
 const engineDir = join(root, 'tools', 'hdwallet-gen');
 runCommand('engine-setup', 'npm', ['ci', '--no-audit', '--no-fund'], engineDir);
+
+// The registry/root suites need the web toolchain and a built dist:
+// the F-01 capability-drift test loads typescript from
+// apps/web/node_modules and the palette-audit test scans
+// apps/web/dist. Both used to run before web-setup/web-build, so a
+// fresh CI checkout failed them while a developer tree passed
+// (CI run 48851317367). Install and build first; typecheck and the
+// web suite stay after the root suite below.
+const web = join(root, 'apps/web');
+// F-24: run npm ci unconditionally (same reason as engine-setup).
+runCommand('web-setup', 'npm', ['ci', '--no-audit', '--no-fund'], web);
+runCommand('web-build', 'npm', ['run', 'build'], web);
 runCommand('registry-validate', process.execPath, ['scripts/validate-registry.mjs']);
 runCommand('registry-tests', process.execPath, ['--test', 'tests/registry.test.mjs']);
 // T01: register-row regression tests (M-05/M-06/M-07/M-09 guide claims).
@@ -123,13 +134,8 @@ const rootTestFiles = readdirSync(join(root, 'tests'))
   .map((file) => join('tests', file));
 runCommand('root-suite', process.execPath, ['--test', ...rootTestFiles]);
 
-const web = join(root, 'apps/web');
-// The web gates run the pinned toolchain from apps/web/node_modules.
-// F-24: run npm ci unconditionally (same reason as engine-setup).
-runCommand('web-setup', 'npm', ['ci', '--no-audit', '--no-fund'], web);
 runCommand('web-typecheck', 'npm', ['run', 'typecheck'], web);
 runCommand('web-tests', 'npm', ['test'], web);
-runCommand('web-build', 'npm', ['run', 'build'], web);
 
 if (args.includes('--skip-android')) {
   report('android-tests', 'SKIP', 'requested with --skip-android');

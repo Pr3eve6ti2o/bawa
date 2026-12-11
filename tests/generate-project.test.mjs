@@ -124,18 +124,51 @@ describe('generate-project secret-file exclusion (T49 F-01)', () => {
   const androidOut = join(generatedRoot, '__t49-android__');
   const linkPath = join(repoRoot, 'apps', 'web', '__t49-link__');
 
+  // One planted path is a real tracked file (apps/web/.env.example):
+  // planting overwrites it, so unplant must restore the original
+  // bytes, not delete it — deleting it left the tree dirty and the
+  // quality-gates secret-scan reporting it unreadable (CI run
+  // 48851317367). Backups are keyed by absolute path.
+  const plantedBackups = new Map();
+  const PLANTED_TEXT = 'T49-TEST-ONLY-NOT-A-SECRET\n';
+
   function plant(starter, relPaths) {
     for (const rel of relPaths) {
       const path = join(repoRoot, 'apps', starter, rel);
       mkdirSync(join(path, '..'), { recursive: true });
-      writeFileSync(path, 'T49-TEST-ONLY-NOT-A-SECRET\n', 'utf8');
+      if (!plantedBackups.has(path)) {
+        plantedBackups.set(
+          path,
+          existsSync(path) ? readFileSync(path, 'utf8') : null,
+        );
+      }
+      writeFileSync(path, PLANTED_TEXT, 'utf8');
     }
   }
 
   function unplant(starter, relPaths) {
     for (const rel of relPaths) {
+      const path = join(repoRoot, 'apps', starter, rel);
+      if (!plantedBackups.has(path)) {
+        // Sweep before planting (beforeEach): only exact planted text
+        // from a crashed previous run is removed; a real tracked
+        // file at a planted path is left alone.
+        try {
+          if (existsSync(path) && readFileSync(path, 'utf8') === PLANTED_TEXT) {
+            unlinkSync(path);
+          }
+        } catch {
+          // Already removed or never created.
+        }
+        continue;
+      }
+      const backup = plantedBackups.get(path);
       try {
-        unlinkSync(join(repoRoot, 'apps', starter, rel));
+        if (backup === null || backup === undefined) {
+          unlinkSync(path);
+        } else {
+          writeFileSync(path, backup, 'utf8');
+        }
       } catch {
         // Already removed or never created.
       }
@@ -156,7 +189,17 @@ describe('generate-project secret-file exclusion (T49 F-01)', () => {
       ['android', plantedAndroid],
     ]) {
       for (const rel of relPaths) {
-        if (existsSync(join(repoRoot, 'apps', starter, rel))) {
+        const path = join(repoRoot, 'apps', starter, rel);
+        // A path that existed before planting (the tracked
+        // .env.example) is restored by unplant, not a leftover; it
+        // only counts if its bytes are still the planted text.
+        const backup = plantedBackups.get(path);
+        if (
+          existsSync(path) &&
+          (backup === null ||
+            backup === undefined ||
+            readFileSync(path, 'utf8') !== backup)
+        ) {
           leftovers.push(join('apps', starter, rel));
         }
       }
