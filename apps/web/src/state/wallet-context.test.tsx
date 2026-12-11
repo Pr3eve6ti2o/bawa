@@ -500,6 +500,10 @@ describe('wallet context — refresh concurrency cap (marketing fix, Lane 1)', (
     await expect(limiter.run(async () => 'ok')).resolves.toBe('ok');
   });
 
+  // 20 s budget: the 3 s settle wait below plus vault creation and
+  // two refreshes exceed the 5 s default under CI load, and the
+  // timeout cascades into later suites through shared setup
+  // (run 48856375055). Assertions unchanged.
   it('never runs more than the limit of balance reads at once', async () => {
     let inFlight = 0;
     let maxInFlight = 0;
@@ -579,7 +583,7 @@ describe('wallet context — refresh concurrency cap (marketing fix, Lane 1)', (
     } finally {
       await mounted.cleanup();
     }
-  });
+  }, 20_000);
 });
 
 describe('wallet context — optional auto-lock', () => {
