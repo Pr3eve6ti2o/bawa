@@ -21,6 +21,7 @@ import {
   moonpayPublishableKey,
   onramperApiKey,
   openBuyProviderUrl,
+  preferredBuyDestination,
   rampAssetFor,
   rampAssetToken,
   rampEnabledAssetsFor,
@@ -63,6 +64,26 @@ describe('buy provider config', () => {
     expect(buyProviderReadiness('mercuryo')).toBe('ready-no-prefill');
     expect(buyProviderReadiness('banxa')).toBe('ready');
     expect(buyProviderReadiness('coinbase')).toBe('ready');
+  });
+
+  it('rejects a MoonPay secret key as not-configured, never echoing it', () => {
+    vi.stubEnv('VITE_MOONPAY_API_KEY', 'sk_live_dummy');
+    expect(moonpayPublishableKey()).toBeNull();
+    expect(buyProviderReadiness('moonpay')).toBe('not-configured');
+    vi.stubEnv('VITE_MOONPAY_API_KEY', 'not-a-key');
+    expect(moonpayPublishableKey()).toBeNull();
+    vi.stubEnv('VITE_MOONPAY_API_KEY', 'pk_test_dummy');
+    expect(moonpayPublishableKey()).toBe('pk_test_dummy');
+  });
+
+  it('prefers the selected chain destination over map order', () => {
+    const destinations = [
+      { chain: 'btc' as const, asset: 'BTC', address: 'btc-addr' },
+      { chain: 'eth' as const, asset: 'ETH', address: 'eth-addr' },
+    ];
+    expect(preferredBuyDestination(destinations, 'eth')?.address).toBe('eth-addr');
+    expect(preferredBuyDestination(destinations, 'sol')?.address).toBe('btc-addr');
+    expect(preferredBuyDestination([], 'eth')).toBeUndefined();
   });
 
   it('treats a blank key as unconfigured', () => {
@@ -273,22 +294,37 @@ describe('Mercuryo URL builder', () => {
 });
 
 describe('openBuyProviderUrl', () => {
-  it('opens the URL directly with noopener, synchronously', () => {
-    // With noopener a real browser returns null even when the pop-up
-    // opens, so the function does not read the return value — it
-    // reports 'opened' for the synchronous request itself. Blocking
-    // is undetectable from the page under noopener, so there is no
-    // 'blocked' case to test here.
-    const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
+  it('opens blank, severs the opener, then navigates', () => {
+    const popup = {
+      opener: window as unknown,
+      location: { href: '' },
+      close: vi.fn(),
+    };
+    const openSpy = vi
+      .spyOn(window, 'open')
+      .mockReturnValue(popup as unknown as WindowProxy);
     try {
       expect(
         openBuyProviderUrl('https://app.ramp.network/?hostApiKey=k'),
       ).toBe('opened');
       expect(openSpy).toHaveBeenCalledWith(
-        'https://app.ramp.network/?hostApiKey=k',
+        'about:blank',
         '_blank',
-        'noopener,width=430,height=600',
+        'width=430,height=600',
       );
+      expect(popup.opener).toBeNull();
+      expect(popup.location.href).toBe(
+        'https://app.ramp.network/?hostApiKey=k',
+      );
+    } finally {
+      openSpy.mockRestore();
+    }
+  });
+
+  it('reports blocked when the browser returns no window', () => {
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
+    try {
+      expect(openBuyProviderUrl('https://app.ramp.network/')).toBe('blocked');
     } finally {
       openSpy.mockRestore();
     }

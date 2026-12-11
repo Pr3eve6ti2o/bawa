@@ -82,3 +82,17 @@ up a newer release. The pinned WASM binary is the one whose size
 - The wallet's derivation and address behaviour against this version is
  verified by the test suites in `apps/web/src/wallet/` and by the
  verification reports in `docs/archive/web-verification-2026-11-20/`.
+
+## Recorded split: tools 4.10.0, web 4.9.3 (2026-12-12)
+
+Dependabot #9 was applied tools-only (DECISIONS section 100):
+`tools/hdwallet-gen` pins `@trustwallet/wallet-core` 4.10.0 with
+tarball integrity
+`sha512-W4WYtm4UtZzktTWhHRUF/YbDQAXey05UNb9EO0p7GTSd880tc43X4A4WCUQWRJYf2VNi2l2SD68tGJXSSiHW0Q==`.
+The web app stays on 4.9.3 with the WASM hash and integrity
+recorded above; a web 4.10.0 bump is a separate qualification
+batch (wasm copy, signing/Tezos tests, bundle and live proof).
+`scripts/check-lockfiles.mjs` and
+`scripts/check-pinned-dependencies.js` pin each tree to its own
+version and integrity, so a lone bump of either fails until the
+split is re-decided.

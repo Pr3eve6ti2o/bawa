@@ -15,12 +15,21 @@
 // the npm registry URL and a sha512 integrity hash.
 // 1E-F16: a sha512 *prefix* alone does not establish provenance
 // either — any attacker-chosen sha512 hash passes it. The integrity
-// is now compared exactly against the known-good 4.9.3 value below
-// (the value in both lockfiles, verified first-hand 2026-12-02; also
-// recorded in docs/adr/0001-wallet-core-pin.md). On upgrade, change
-// this constant, the ADR record and both lockfiles together.
+// is compared exactly against the known-good values below (also
+// recorded in docs/adr/0001-wallet-core-pin.md).
+// Recorded split (2026-12-12, DECISIONS section 100): the web app
+// stays on wallet-core 4.9.3 pending its own qualification batch,
+// while tools/hdwallet-gen moved to 4.10.0 (Dependabot #9 applied
+// tools-only). Each tree is pinned to its own version + integrity;
+// a lone bump of either fails until the split is re-decided.
 export const WALLET_CORE_INTEGRITY =
   'sha512-u3qRg55bmjWATkNaUWfL08WAYZBEHRwlugLUXTWtzaLBWk6ztPn/1rqmtb/NeTI+LcKoS5RO5r4Xej2J0uyUbA==';
+export const WALLET_CORE_TOOLS_INTEGRITY =
+  'sha512-W4WYtm4UtZzktTWhHRUF/YbDQAXey05UNb9EO0p7GTSd880tc43X4A4WCUQWRJYf2VNi2l2SD68tGJXSSiHW0Q==';
+export const WALLET_CORE_PINS = {
+  'apps/web/package-lock.json': { version: '4.9.3', integrity: WALLET_CORE_INTEGRITY },
+  'tools/hdwallet-gen/package-lock.json': { version: '4.10.0', integrity: WALLET_CORE_TOOLS_INTEGRITY },
+};
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,15 +37,16 @@ import { fileURLToPath } from 'node:url';
 const REGISTRY_URL = 'https://registry.npmjs.org/';
 
 const FILES = [
-  // The two trees that pin wallet-core: the version must be 4.9.3.
+  // The two trees that pin wallet-core, each at its recorded pin.
   { file: 'apps/web/package-lock.json', required: true },
   { file: 'tools/hdwallet-gen/package-lock.json', required: true },
   // L-23: the root lockfile carries no wallet-core dependency, so it
   // must not resolve one. Absent is the expected state; if an entry
-  // ever appears there it must still be the pinned 4.9.3 with a
-  // registry URL and a sha512 integrity hash.
+  // ever appears there it must still be the web pin with a registry
+  // URL and the pinned integrity hash.
   { file: 'package-lock.json', required: false },
 ];
+const WEB_PIN = WALLET_CORE_PINS['apps/web/package-lock.json'];
 
 // Reject symlinked parent directories rather than reading outside the worktree.
 function inspect(root, file) {
@@ -57,10 +67,11 @@ export function lockfiles(root, files = FILES) {
   let passed = true;
   for (const wanted of files) {
     // Entries are { file, required } (required: the lockfile must pin
-    // wallet-core 4.9.3). A bare string keeps the old call shape and
-    // means required: true.
+    // wallet-core at its recorded version). A bare string keeps the
+    // old call shape and means required: true.
     const file = typeof wanted === 'string' ? wanted : wanted.file;
     const required = typeof wanted === 'string' ? true : wanted.required !== false;
+    const pin = WALLET_CORE_PINS[file] ?? WEB_PIN;
     try {
       if (!existsSync(join(root, file))) throw new Error('Missing lockfile');
       const { absolute, stat } = inspect(root, file);
@@ -74,16 +85,16 @@ export function lockfiles(root, files = FILES) {
         // pin fails.
         if (required) {
           console.error(
-            `  ${file}: wallet-core pin must be 4.9.3 (spec: ${spec ?? 'missing'}, resolved: missing)`,
+            `  ${file}: wallet-core pin must be ${pin.version} (spec: ${spec ?? 'missing'}, resolved: missing)`,
           );
           passed = false;
         }
         continue;
       }
       const resolved = entry?.version;
-      if (spec !== '4.9.3' || resolved !== '4.9.3') {
+      if (spec !== pin.version || resolved !== pin.version) {
         console.error(
-          `  ${file}: wallet-core pin must be 4.9.3 (spec: ${spec ?? 'missing'}, resolved: ${resolved ?? 'missing'})`,
+          `  ${file}: wallet-core pin must be ${pin.version} (spec: ${spec ?? 'missing'}, resolved: ${resolved ?? 'missing'})`,
         );
         passed = false;
         continue;
@@ -94,9 +105,9 @@ export function lockfiles(root, files = FILES) {
         );
         passed = false;
       }
-      if (entry?.integrity !== WALLET_CORE_INTEGRITY) {
+      if (entry?.integrity !== pin.integrity) {
         console.error(
-          `  ${file}: wallet-core integrity must be the pinned 4.9.3 integrity ${WALLET_CORE_INTEGRITY} (got ${entry?.integrity ?? 'missing'})`,
+          `  ${file}: wallet-core integrity must be the pinned ${pin.version} integrity ${pin.integrity} (got ${entry?.integrity ?? 'missing'})`,
         );
         passed = false;
       }
@@ -109,7 +120,7 @@ export function lockfiles(root, files = FILES) {
 }
 
 // CLI entry (1E-F10): `node scripts/check-lockfiles.mjs` exits 0 when
-// every lockfile pins wallet-core 4.9.3 from the npm registry with a
+// every lockfile pins wallet-core at its recorded version from the npm registry with the pinned
 // sha512 integrity hash, 1 otherwise. quality-gates.mjs imports
 // lockfiles() instead; the CI web job runs this file directly, before
 // any `npm ci`.

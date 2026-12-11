@@ -5018,3 +5018,76 @@ rule 7 — exactly what the rule exists to catch, and invisible to
 pre-merge local gates because the working tree is not HEAD — so the
 pin and live bundle name are updated to the merged state in a
 docs-only follow-up.
+
+## §98 — Payer-key build guard installed, strict for republish (UI-upgrade programme, Batch 1, 2026-12-12; hands-on Muse, 0 external-model calls)
+
+Decision: `apps/web/scripts/check-payer-keys.mjs` is wired
+explicitly into the web `build` and `build:e2e` scripts (explicit
+chaining, because `.npmrc` ignore-scripts kills pre/post hooks).
+Default mode warns and exits 0 so keyless development and CI
+builds keep working; `BAWA_REQUIRE_PAYER_KEYS=1` makes missing
+`VITE_ANKR_API_KEY` / `VITE_NODEREAL_API_KEY` fail the build,
+and the republish procedure (docs/BUILD-WITH-PROMPTS.md,
+docs/WALLET-BUILD-SKILL.md Workflow 3) now builds in strict
+mode. The guard also reports Buy-provider, Relay-proxy and
+price-feed configuration presence by name only, warn-only —
+unconfigured is a legitimate honest state for those, but a
+republish must record it rather than drop a configured key
+silently. Values are never printed. This closes the 2026-12-10
+keyless-republish class at build time instead of after publish.
+
+## §99 — Price-feed CEX default-on, PublicNode public RPC, no memecoin leg (UI-upgrade programme, Batch 1, 2026-12-12; hands-on Muse, 0 external-model calls)
+
+Decision: `parsePriceFeedConfig` treats unset/empty
+`VITE_PRICE_FEED_STREAM` as `cex` in code (not a republish
+variable, so a forgetful republish cannot silently turn it
+off); explicit `off` disables the stream, `cex+pools` also
+allows pool legs, and any typo means `off`. REST polling stays
+the settled truth; ticks never settle loading and never make a
+false $0.00. Each user's browser connects directly to
+Binance/Bybit/OKX public market-data endpoints and the row
+names the venue; Bawa does not redistribute venue data, which
+is the strongest available posture for a free open-source
+client, with the explicit `off` switch and REST fallback
+bounding the blast radius if venue terms are ever read against
+embedding. Public RPC permission is recorded for PublicNode
+endpoints only: the Solana public default is now
+`wss://solana-rpc.publicnode.com` (production use explicitly
+permitted, shared, rate-limited, no SLA), pinned in
+`connect-src` in place of the Solana Foundation endpoint,
+which is documented as not intended for production and must
+never ship as a default. Pool legs stay opt-in behind
+`cex+pools`, the `VITE_PRICE_FEED_PUBLIC_RPC=1` switch or
+owner URLs, and an approved pool. Memecoin decision is
+Option A: no memecoin leg. Bonk's best Raydium v4 pool
+($18,867, 2026-12-11) fails the $50,000 liquidity floor, the
+floor stays enforced with no demo-only thin-pool labelling,
+and Orca Whirlpool / Meteora DLMM decoders would be a separate
+batch if ever ordered. Full record: docs/PRICE-FEED.md.
+
+## §100 — Buy/funded shell fixes and tools wallet-core 4.10.0 (UI-upgrade programme, Batch 1, 2026-12-12; hands-on Muse, 0 external-model calls)
+
+Decision: the Buy panel pre-fills the destination for the chain
+being viewed on Receive (Ramp asset/address, MoonPay default
+currency, Banxa coin/address, Coinbase default network),
+falling back to map order only when the provider does not cover
+that chain; the row's displayed destination matches the opened
+one. The MoonPay reader accepts only `pk_` publishable keys —
+anything else, above all a secret key pasted into the wrong
+variable, reads as not-configured and is never echoed.
+Provider pop-ups open a blank window synchronously and navigate
+it after severing `window.opener`, so a blocked pop-up is
+reported as blocked instead of overclaimed as opened, with the
+same opener protection noopener gave. `VITE_RELAY_PROXY_URL`
+ships empty in `.env.example`, and example placeholder hosts
+read as unset in code. Activation stays exact and key-only
+where the provider allows it: Transak needs a signing backend
+and can never activate by key alone, and MoonPay/Onramper/
+Mercuryo address pre-fill likewise needs a signing backend.
+Dependabot #9 is applied tools-only on this branch:
+`@trustwallet/wallet-core` 4.9.3 to 4.10.0 in
+`tools/hdwallet-gen` package and lock only, derivation vectors
+unchanged; the web app stays on 4.9.3, and a web 4.10.0 bump
+(wasm copy, signing/Tezos qualification, bundle and live
+proof) is a separate batch. The stale PR is closed as
+superseded after this branch merges, not merged as-is.

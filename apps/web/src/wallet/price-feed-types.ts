@@ -20,8 +20,11 @@
  *   negative prices are rejected here, so the stream can never
  *   produce a false $0.00. Settled state (hasSettled) is owned by
  *   the REST feed and is never touched by the stream.
- * - Config-gated off by default. VITE_PRICE_FEED_STREAM unset or
- *   'off' means today's polling behaviour, byte for byte.
+ * - Default-on for CEX majors (owner decision 2026-12-12, DECISIONS
+ *   section 99): VITE_PRICE_FEED_STREAM unset or empty means 'cex';
+ *   explicit 'off' means polling only, byte for byte; a typo means
+ *   'off'. Pool legs stay opt-in ('cex+pools' plus an approved
+ *   pool); no memecoin leg is configured.
  */
 
 export type PriceTickSource =
@@ -95,7 +98,11 @@ export type PriceFeedConfig = {
   deviationHoldPct: number;
 };
 
-export const PUBLIC_SOLANA_RPC_WS_URL = 'wss://api.mainnet-beta.solana.com';
+// PublicNode, not the Solana Foundation endpoint: the Foundation
+// endpoint is documented as not for production use, while
+// PublicNode explicitly permits production use (shared,
+// rate-limited, no SLA). Pinned in connect-src.
+export const PUBLIC_SOLANA_RPC_WS_URL = 'wss://solana-rpc.publicnode.com';
 export const PUBLIC_EVM_RPC_WS_URL = 'wss://ethereum-rpc.publicnode.com';
 
 /** The wallet's own DEX liquidity floor (dexPairQualifies). */
@@ -106,16 +113,22 @@ export function tickIdentity(chain: string, tokenId: string): string {
 }
 
 /**
- * Parse the build-time config. Anything unrecognised means off:
- * a typo in a deploy variable must never silently enable a stream
- * the owner has not approved for default-on.
+ * Parse the build-time config. Unset or empty means 'cex'
+ * (default-on, owner decision 2026-12-12); explicit 'off' disables
+ * the stream; 'cex+pools' additionally allows pool legs. Anything
+ * else unrecognised means off: a typo in a deploy variable must
+ * never silently enable more than the approved default.
  */
 export function parsePriceFeedConfig(
   env: Record<string, string | undefined>,
 ): PriceFeedConfig {
-  const rawMode = (env.VITE_PRICE_FEED_STREAM ?? 'off').trim().toLowerCase();
+  const rawMode = (env.VITE_PRICE_FEED_STREAM ?? '').trim().toLowerCase();
   const mode: PriceFeedMode =
-    rawMode === 'cex' || rawMode === 'cex+pools' ? rawMode : 'off';
+    rawMode === ''
+      ? 'cex'
+      : rawMode === 'cex' || rawMode === 'cex+pools'
+        ? rawMode
+        : 'off';
   const publicRpcAllowed = env.VITE_PRICE_FEED_PUBLIC_RPC === '1';
   const solanaRpcWsUrl =
     env.VITE_SOLANA_RPC_WS_URL?.trim() ||

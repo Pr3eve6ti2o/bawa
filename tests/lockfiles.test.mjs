@@ -17,14 +17,14 @@ import { lockfiles } from '../scripts/check-lockfiles.mjs';
 const FILE = 'tools/hdwallet-gen/package-lock.json';
 const ENTRY = 'node_modules/@trustwallet/wallet-core';
 const GOOD_URL =
-  'https://registry.npmjs.org/@trustwallet/wallet-core/-/wallet-core-4.9.3.tgz';
-// The real known-good 4.9.3 tarball integrity, hard-coded here on
+  'https://registry.npmjs.org/@trustwallet/wallet-core/-/wallet-core-4.10.0.tgz';
+// The real known-good 4.10.0 tools tarball integrity, hard-coded here on
 // purpose: the test must pin the value independently, not import the
 // script's constant (importing it would make the test tautological).
 // Same value as docs/adr/0001-wallet-core-pin.md and both lockfiles.
-const GOOD_INTEGRITY = 'sha512-u3qRg55bmjWATkNaUWfL08WAYZBEHRwlugLUXTWtzaLBWk6ztPn/1rqmtb/NeTI+LcKoS5RO5r4Xej2J0uyUbA==';
+const GOOD_INTEGRITY = 'sha512-W4WYtm4UtZzktTWhHRUF/YbDQAXey05UNb9EO0p7GTSd880tc43X4A4WCUQWRJYf2VNi2l2SD68tGJXSSiHW0Q==';
 
-function lockfile({ spec = '4.9.3', version = '4.9.3', resolved = GOOD_URL, integrity = GOOD_INTEGRITY, omitIntegrity = false } = {}) {
+function lockfile({ spec = '4.10.0', version = '4.10.0', resolved = GOOD_URL, integrity = GOOD_INTEGRITY, omitIntegrity = false } = {}) {
   const entry = { version, resolved };
   if (!omitIntegrity) entry.integrity = integrity;
   const packages = {
@@ -48,7 +48,7 @@ describe('lockfiles (F-27, T44-F5)', () => {
     writeFileSync(join(root, rel), content, 'utf8');
   }
 
-  test('the pinned 4.9.3 lockfile with registry URL and integrity passes', () => {
+  test('the pinned 4.10.0 tools lockfile with registry URL and integrity passes', () => {
     write(lockfile());
     assert.equal(lockfiles(root, [FILE]), true);
   });
@@ -59,16 +59,16 @@ describe('lockfiles (F-27, T44-F5)', () => {
   });
 
   test('a wrong spec fails', () => {
-    write(lockfile({ spec: '^4.9.3' }));
+    write(lockfile({ spec: '^4.10.0' }));
     assert.equal(lockfiles(root, [FILE]), false);
   });
 
-  test('T44-F5: a non-registry resolved URL fails even at 4.9.3', () => {
+  test('T44-F5: a non-registry resolved URL fails even at 4.10.0', () => {
     write(lockfile({ resolved: 'https://evil.example/wallet-core-4.9.3.tgz' }));
     assert.equal(lockfiles(root, [FILE]), false);
   });
 
-  test('T44-F5: a missing integrity hash fails even at 4.9.3', () => {
+  test('T44-F5: a missing integrity hash fails even at 4.10.0', () => {
     write(lockfile({ omitIntegrity: true }));
     assert.equal(lockfiles(root, [FILE]), false);
   });
@@ -78,10 +78,10 @@ describe('lockfiles (F-27, T44-F5)', () => {
     assert.equal(lockfiles(root, [FILE]), false);
   });
 
-  test('1E-F16: a different sha512 integrity fails even at 4.9.3', () => {
+  test('1E-F16: a different sha512 integrity fails even at 4.10.0', () => {
     // The old check only required the sha512- prefix, so an
     // attacker-chosen sha512 hash passed. The integrity is now
-    // compared exactly against the known-good 4.9.3 value.
+    // compared exactly against the known-good 4.10.0 tools value.
     write(lockfile({ integrity: `sha512-${'B'.repeat(128)}=` }));
     assert.equal(lockfiles(root, [FILE]), false);
   });

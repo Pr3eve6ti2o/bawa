@@ -104,6 +104,13 @@ describe('relayProxyBaseUrl', () => {
     vi.stubEnv(RELAY_PROXY_URL_ENV, '   ');
     expect(relayProxyBaseUrl()).toBeNull();
   });
+
+  it('treats an example placeholder host as unset', () => {
+    vi.stubEnv(RELAY_PROXY_URL_ENV, 'https://your-relay-proxy.example');
+    expect(relayProxyBaseUrl()).toBeNull();
+    vi.stubEnv(RELAY_PROXY_URL_ENV, 'not a url');
+    expect(relayProxyBaseUrl()).toBeNull();
+  });
 });
 
 describe('relayChainIdFor', () => {

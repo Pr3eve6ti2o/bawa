@@ -248,20 +248,16 @@ type OpenCoinbaseOnrampOptions = {
 
 /**
  * Open the Coinbase Onramp widget as a pop-up for these
- * destinations. The URL is built first, then the pop-up opens
- * directly onto it, synchronously inside the click — a pop-up
- * opened after an await risks being blocked as unprompted, and
- * opening blank-then-navigating flashed a blank pop-up that had
- * to be closed again when the URL could not be built. The pop-up
- * opens with noopener, so the widget keeps no window.opener back
- * to the wallet tab. 'opened' means the pop-up was requested;
- * 'load-failed' means the URL could not be built, so nothing
- * opened. 'blocked' is never returned here: with noopener set,
- * window.open returns null even when the pop-up opened (verified
- * first-hand in Chromium — noopener => null, plain => WindowProxy),
- * so a blocked pop-up is indistinguishable from an opened one.
- * The purchase itself is completed inside the pop-up; there is no
- * listener for its outcome (see the module header).
+ * destinations. The URL is built first ('load-failed' when it
+ * cannot be, so nothing opens), then a blank pop-up opens
+ * synchronously inside the click — a pop-up opened after an await
+ * risks being blocked as unprompted — and is navigated to the
+ * built URL. Opening blank first makes a blocked pop-up
+ * detectable (window.open returns null) instead of overclaimed;
+ * the opener link is severed before navigating, so the widget
+ * keeps no window.opener back to the wallet tab. The purchase
+ * itself is completed inside the pop-up; there is no listener
+ * for its outcome (see the module header).
  */
 export function openCoinbaseOnramp({
   appId,
@@ -274,6 +270,14 @@ export function openCoinbaseOnramp({
   } catch {
     return 'load-failed';
   }
-  window.open(url, '_blank', 'noopener,width=430,height=600');
+  const popup = window.open('about:blank', '_blank', 'width=430,height=600');
+  if (popup === null) return 'blocked';
+  try {
+    popup.opener = null;
+    popup.location.href = url;
+  } catch {
+    popup.close();
+    return 'blocked';
+  }
   return 'opened';
 }
