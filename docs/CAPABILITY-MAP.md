@@ -159,7 +159,7 @@ In this section you will learn the capability of the web starter.
 
 *Scope: `Pr3eve6ti2o/bawa`, working copy at `e493720` (2026-11-20 refresh; the `85b8d47` pin was the 2026-11-14 audit). Tested labels below refer to recorded, limited verification—not tests run in this lane.*
 
-- **IMPLEMENTED_AND_VERIFIED — starter build/unit/HTTP scope only.** Source: `apps/web/`; overview: `apps/web/README.md`. Stack: React **19.2.5**, Vite **8.3.8**, TypeScript **5.9.3**, Tailwind **4.2.4**, Vitest **4.1.12**, wallet-core **4.9.3**. Vendored token-ui supplies UI components only; provenance and exclusions are in §6.
+- **IMPLEMENTED_AND_VERIFIED — starter build/unit/HTTP scope only.** Source: `apps/web/`; overview: `apps/web/README.md`. Stack: React **19.2.7**, Vite **8.3.8**, TypeScript **5.9.3**, Tailwind **4.2.4**, Vitest **4.1.12**, wallet-core **4.9.3**. Vendored token-ui supplies UI components only; provenance and exclusions are in §6.
 - The documented 14-screen inventory (`docs/14`, §5.1) covers welcome, create, import, dashboard, asset list/detail, send, receive, transaction history/detail, network selection, wallet management, security settings and mnemonic backup. Screen inventory does **not** establish functional sending or transaction history.
 - **Recorded verification (2026-11-20):** The web starter's Vitest suite executed **457 tests in 40 test files**, all passed, **exit 0**. `templates/web/UPSTREAM.md`'s **2026-11-10** results remain historical: `tsc --noEmit` exit 0; `vitest run` **25/25**; `vite build` exit 0; `vite preview` served `/` and `/wallet-core.wasm` with HTTP 200. That 25/25 record is not the current executed count. Typecheck and build also passed in the 2026-11-20 quality-gates run (`web-typecheck` PASS, `web-build` PASS).
 
