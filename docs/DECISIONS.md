@@ -5012,4 +5012,9 @@ Label field is marked required: canCreate requires it, and the live
 probe found Create disabled with no reason given. CI jobs that were
 already failing before this programme for other reasons (Android
 registry drift, root/quality suites) are unchanged by this batch and
-remain named in the programme report.
+remain named in the programme report. (6) The wallet-code merge made
+the CREATE-EXAMPLE-WALLET current-state pin stale under live-claim
+rule 7 — exactly what the rule exists to catch, and invisible to
+pre-merge local gates because the working tree is not HEAD — so the
+pin and live bundle name are updated to the merged state in a
+docs-only follow-up.
