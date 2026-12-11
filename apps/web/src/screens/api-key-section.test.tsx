@@ -121,41 +121,18 @@ function keyCode(div: HTMLDivElement): HTMLElement | null {
   return div.querySelector('[data-api-key-value]');
 }
 
-// S5-01: the section is a 3-step form now. Stepper buttons carry
-// aria-label "Step N: <name>"; Back/Next move between steps.
-function stepButton(div: HTMLDivElement, step: number): HTMLButtonElement {
-  const button = div.querySelector(
-    `button[aria-label="Step ${step}: ${['Your key', 'Verify a key', 'Regenerate key'][step - 1]}"]`,
-  ) as HTMLButtonElement;
-  return button;
-}
-
-async function clickStep(div: HTMLDivElement, step: number): Promise<void> {
-  const button = stepButton(div, step);
-  expect(button).not.toBeNull();
-  await act(async () => {
-    button.click();
-  });
-}
-
-function navButton(
-  div: HTMLDivElement,
-  label: 'Back' | 'Next',
-): HTMLButtonElement | undefined {
-  return Array.from(div.querySelectorAll('button')).find(
-    (button) => button.textContent === label,
-  ) as HTMLButtonElement | undefined;
-}
-
-async function clickNav(
-  div: HTMLDivElement,
-  label: 'Back' | 'Next',
-): Promise<void> {
-  const button = navButton(div, label);
-  expect(button).not.toBeUndefined();
-  await act(async () => {
-    button?.click();
-  });
+// Batch 2: one card, no stepper. Verify + xpub live under Advanced.
+async function openAdvanced(div: HTMLDivElement): Promise<void> {
+  const button = Array.from(div.querySelectorAll('button')).find(
+    (candidate) =>
+      candidate.getAttribute('aria-expanded') === 'false' &&
+      (candidate.textContent ?? '').startsWith('Advanced'),
+  );
+  if (button !== undefined) {
+    await act(async () => {
+      button.click();
+    });
+  }
 }
 
 describe('ApiKeySection', () => {
@@ -170,109 +147,44 @@ describe('ApiKeySection', () => {
     });
   });
 
-  it('shows the masked key, created date and xpub alongside it', async () => {
+  it('shows the masked key and created date in one card, xpub under Advanced', async () => {
     setWallet('unlocked');
     setIssued(KEY_A);
     const mounted = await mountSection();
     try {
       const text = mounted.div.textContent ?? '';
-      expect(text).toContain('API key');
-      expect(text).toContain(
-        'Create payment pages without sharing your recovery phrase.',
-      );
-      expect(text).toContain('This key cannot move funds or recover a wallet.');
-      expect(text).toContain('Phrase 1');
+      const heading = mounted.div.querySelector('h2');
+      expect(heading?.textContent).toBe('API key');
+      expect(text).toContain('gates nothing server-side today');
+      expect(text).toContain('cannot move funds');
+      expect(text).not.toContain('Phrase 1');
+      expect(text).toContain('Active');
       expect(text).toContain('Created 2 Dec 2026');
-      expect(text).toContain('Account xpub · Ethereum');
-      // Lane 5A: the per-phrase scope, the xpub's job, and the
-      // no-email-setup fact. The revoke line lives on step 3 and the
-      // Verify step on step 2 — see the stepper test below.
-      expect(text).toContain(
-        'One key per recovery phrase: every wallet from this phrase shares this key.',
-      );
-      expect(text).toContain('A wallet created with a new phrase gets a new key.');
-      expect(text).toContain(
-        'No email setup: the key is derived from your recovery phrase.',
-      );
-      expect(text).toContain(
-        'Your payment addresses are derived from this.',
-      );
-      expect(text).toContain('It can show your addresses, never spend from them.');
       expect(text).toContain('Create a payment page');
-      expect(text).toContain('xpub6TestWal…90abcdef');
-      // S5-01: the stepper is atop the form, on step 1.
-      expect(text).toContain('Step 1 of 3: Your key');
-      expect(stepButton(mounted.div, 1)).not.toBeNull();
-      expect(stepButton(mounted.div, 2)).not.toBeNull();
-      expect(stepButton(mounted.div, 3)).not.toBeNull();
-      expect(
-        stepButton(mounted.div, 1).getAttribute('aria-current'),
-      ).toBe('step');
+      expect(text).toContain('Regenerate');
+      // No fake wizard.
+      expect(text).not.toContain('Step 1 of 3');
+      expect(mounted.div.querySelector('ol')).toBeNull();
+      // Verify + xpub are behind Advanced, closed by default.
+      expect(mounted.div.querySelector('#verify-api-key')).toBeNull();
+      expect(text).not.toContain('Account xpub · Ethereum');
       const code = keyCode(mounted.div);
       expect(code).not.toBeNull();
-      // Masked by default: prefix + dots + last 4, never the middle.
       expect(code?.textContent).toContain('bwk_');
       expect(code?.textContent).toContain('0001');
       expect(code?.textContent).not.toContain('a'.repeat(39));
       expect(code?.textContent).not.toBe(KEY_A);
-    } finally {
-      await mounted.cleanup();
-    }
-  });
-
-  it('steps through Verify and Regenerate, with Back and Next', async () => {
-    setWallet('unlocked');
-    setIssued(KEY_A);
-    const mounted = await mountSection();
-    try {
-      // Step 1: Next only, no Back.
-      expect(navButton(mounted.div, 'Back')).toBeUndefined();
-      expect(navButton(mounted.div, 'Next')).not.toBeUndefined();
-      expect(mounted.div.textContent).not.toContain('Verify a key');
-      expect(mounted.div.textContent).not.toContain(
-        'To revoke this key, regenerate it',
-      );
-
-      // Step 2 via the stepper: verify form, Back + Next.
-      await clickStep(mounted.div, 2);
-      expect(mounted.div.textContent).toContain('Step 2 of 3: Verify a key');
-      expect(mounted.div.textContent).toContain(
-        'Check whether a key copied into a server or integration is still the current one for this phrase.',
-      );
+      expect(code?.className).not.toContain('break-all');
+      await openAdvanced(mounted.div);
       expect(mounted.div.querySelector('#verify-api-key')).not.toBeNull();
-      expect(navButton(mounted.div, 'Back')).not.toBeUndefined();
-      expect(navButton(mounted.div, 'Next')).not.toBeUndefined();
-      // Step 1 content is hidden while on step 2.
-      expect(keyCode(mounted.div)).toBeNull();
-
-      // Step 3 via Next: revoke line + Regenerate, Back only.
-      await clickNav(mounted.div, 'Next');
-      expect(mounted.div.textContent).toContain(
-        'Step 3 of 3: Regenerate key',
-      );
-      expect(mounted.div.textContent).toContain(
-        'To revoke this key, regenerate it — the old key stops working immediately and cannot be restored.',
-      );
-      expect(
-        Array.from(mounted.div.querySelectorAll('button')).find(
-          (button) => button.textContent === 'Regenerate',
-        ),
-      ).not.toBeUndefined();
-      expect(navButton(mounted.div, 'Back')).not.toBeUndefined();
-      expect(navButton(mounted.div, 'Next')).toBeUndefined();
-
-      // Back returns to step 2, then step 1.
-      await clickNav(mounted.div, 'Back');
-      expect(mounted.div.textContent).toContain('Step 2 of 3: Verify a key');
-      await clickNav(mounted.div, 'Back');
-      expect(mounted.div.textContent).toContain('Step 1 of 3: Your key');
-      expect(keyCode(mounted.div)).not.toBeNull();
+      expect(mounted.div.textContent).toContain('Account xpub · Ethereum');
+      expect(mounted.div.textContent).toContain('xpub6TestWal…90abcdef');
     } finally {
       await mounted.cleanup();
     }
   });
 
-  it('keeps the reveal state when moving between steps', async () => {
+  it('keeps reveal and verify candidate across Advanced toggling', async () => {
     setWallet('unlocked');
     setIssued(KEY_A);
     const mounted = await mountSection();
@@ -284,40 +196,30 @@ describe('ApiKeySection', () => {
         show.click();
       });
       expect(keyCode(mounted.div)?.textContent).toBe(KEY_A);
-      await clickNav(mounted.div, 'Next');
-      expect(mounted.div.textContent).toContain('Step 2 of 3: Verify a key');
-      await clickNav(mounted.div, 'Back');
-      expect(mounted.div.textContent).toContain('Step 1 of 3: Your key');
-      // Reveal survived the round trip — switching steps never clears
-      // step state (form-cro back-preserves-data).
-      expect(keyCode(mounted.div)?.textContent).toBe(KEY_A);
-    } finally {
-      await mounted.cleanup();
-    }
-  });
-
-  it('keeps the pasted verify candidate when moving between steps', async () => {
-    setWallet('unlocked');
-    setIssued(KEY_A);
-    const mounted = await mountSection();
-    try {
-      await clickStep(mounted.div, 2);
+      expect(keyCode(mounted.div)?.className).toContain('break-all');
+      await openAdvanced(mounted.div);
       const input = mounted.div.querySelector(
         '#verify-api-key',
       ) as HTMLInputElement;
       await act(async () => {
         fillInput(input, KEY_B);
       });
-      expect(input.value).toBe(KEY_B);
-      await clickNav(mounted.div, 'Next');
-      expect(mounted.div.textContent).toContain(
-        'Step 3 of 3: Regenerate key',
-      );
-      await clickNav(mounted.div, 'Back');
+      // Close and reopen Advanced: state survives.
+      const advanced = Array.from(
+        mounted.div.querySelectorAll('button'),
+      ).find((candidate) =>
+        (candidate.textContent ?? '').startsWith('Advanced'),
+      ) as HTMLButtonElement;
+      await act(async () => {
+        advanced.click();
+      });
+      expect(mounted.div.querySelector('#verify-api-key')).toBeNull();
+      await openAdvanced(mounted.div);
       const inputAgain = mounted.div.querySelector(
         '#verify-api-key',
       ) as HTMLInputElement;
       expect(inputAgain.value).toBe(KEY_B);
+      expect(keyCode(mounted.div)?.textContent).toBe(KEY_A);
     } finally {
       await mounted.cleanup();
     }
@@ -382,9 +284,8 @@ describe('ApiKeySection', () => {
       expect(text).toContain('Unlock the vault to view your API key.');
       expect(keyCode(mounted.div)).toBeNull();
       expect(deriveApiKeyForVault).not.toHaveBeenCalled();
-      // S5-01: no stepper while locked — the steps need the key.
       expect(text).not.toContain('Step 1 of 3');
-      expect(mounted.div.querySelector('ol[aria-label="API key steps"]')).toBeNull();
+      expect(mounted.div.querySelector('ol')).toBeNull();
     } finally {
       await mounted.cleanup();
     }
@@ -395,6 +296,7 @@ describe('ApiKeySection', () => {
     setIssued(KEY_A);
     const mounted = await mountSection();
     try {
+      await openAdvanced(mounted.div);
       const text = mounted.div.textContent ?? '';
       expect(text).toContain('Account xpub could not be loaded.');
       expect(text).not.toContain('xpub6TestWal');
@@ -440,8 +342,6 @@ describe('ApiKeySection', () => {
     setIssued(KEY_A);
     const mounted = await mountSection();
     try {
-      // S5-01: Regenerate lives on step 3.
-      await clickStep(mounted.div, 3);
       const regen = Array.from(mounted.div.querySelectorAll('button')).find(
         (button) => button.textContent === 'Regenerate',
       ) as HTMLButtonElement;
@@ -452,13 +352,14 @@ describe('ApiKeySection', () => {
       // The dialog portals to document.body, outside the mounted div.
       expect(document.body.textContent).toContain('Regenerate API key');
       expect(document.body.textContent).toContain(
-        'Regenerating revokes the current key permanently',
+        'The old key stops working immediately and cannot be restored.',
       );
-      expect(document.body.textContent).toContain('cannot be restored');
+      expect(document.body.textContent).toContain(
+        'Anything using it breaks; payment links already shared keep working.',
+      );
       expect(regenerateApiKeyForVault).not.toHaveBeenCalled();
 
-      // Cancel: nothing rotates. Still on step 3, so the key row is
-      // hidden; go back to step 1 to see the old key is still there.
+      // Cancel: nothing rotates; the old key is still there.
       const cancel = Array.from(document.querySelectorAll('button')).find(
         (button) => button.textContent === 'Cancel',
       ) as HTMLButtonElement;
@@ -467,14 +368,9 @@ describe('ApiKeySection', () => {
       });
       expect(document.body.textContent).not.toContain('Regenerate API key');
       expect(regenerateApiKeyForVault).not.toHaveBeenCalled();
-      await clickStep(mounted.div, 1);
       expect(keyCode(mounted.div)?.textContent).toContain('0001');
 
-      // Confirm: the new key shows, with a status line — and the flow
-      // returns to step 1 so the new key is seen with the notice.
-      // Re-query the button: the step changes above detached the
-      // earlier node.
-      await clickStep(mounted.div, 3);
+      // Confirm: the new key shows, with a status line.
       const regenAgain = Array.from(
         mounted.div.querySelectorAll('button'),
       ).find(
@@ -496,9 +392,6 @@ describe('ApiKeySection', () => {
       expect(mounted.div.textContent).toContain(
         'New API key created. The old key no longer works.',
       );
-      // S5-01: the flow returns to step 1, so the new key is visible
-      // with the notice.
-      expect(mounted.div.textContent).toContain('Step 1 of 3: Your key');
       expect(keyCode(mounted.div)?.textContent).toContain('0002');
       expect(keyCode(mounted.div)?.textContent).not.toContain('0001');
     } finally {
@@ -511,8 +404,7 @@ describe('ApiKeySection', () => {
     setIssued(KEY_A);
     const mounted = await mountSection();
     try {
-      // S5-01: the verify form lives on step 2.
-      await clickStep(mounted.div, 2);
+      await openAdvanced(mounted.div);
       const check = Array.from(mounted.div.querySelectorAll('button')).find(
         (button) => button.textContent === 'Check key',
       ) as HTMLButtonElement;
@@ -529,7 +421,7 @@ describe('ApiKeySection', () => {
     setVerify(true);
     const mounted = await mountSection();
     try {
-      await clickStep(mounted.div, 2);
+      await openAdvanced(mounted.div);
       const input = mounted.div.querySelector(
         '#verify-api-key',
       ) as HTMLInputElement;
@@ -564,7 +456,7 @@ describe('ApiKeySection', () => {
     setVerify(false);
     const mounted = await mountSection();
     try {
-      await clickStep(mounted.div, 2);
+      await openAdvanced(mounted.div);
       const input = mounted.div.querySelector(
         '#verify-api-key',
       ) as HTMLInputElement;
@@ -604,7 +496,7 @@ describe('ApiKeySection', () => {
     );
     const mounted = await mountSection();
     try {
-      await clickStep(mounted.div, 2);
+      await openAdvanced(mounted.div);
       const input = mounted.div.querySelector(
         '#verify-api-key',
       ) as HTMLInputElement;
@@ -653,7 +545,7 @@ describe('ApiKeySection', () => {
     );
     const mounted = await mountSection();
     try {
-      await clickStep(mounted.div, 3);
+      
       const regen = Array.from(mounted.div.querySelectorAll('button')).find(
         (button) => button.textContent === 'Regenerate',
       ) as HTMLButtonElement;
@@ -687,7 +579,7 @@ describe('ApiKeySection', () => {
     }
   });
 
-  it('shows a loading state while the key derives, with no stepper yet', async () => {
+  it('shows a loading state while the key derives', async () => {
     setWallet('unlocked');
     // Never-resolving derive: the section must stay in its loading
     // state instead of flashing an empty form.
@@ -698,7 +590,6 @@ describe('ApiKeySection', () => {
     try {
       const text = mounted.div.textContent ?? '';
       expect(text).toContain('Loading API key…');
-      expect(text).not.toContain('Step 1 of 3');
       expect(keyCode(mounted.div)).toBeNull();
     } finally {
       await mounted.cleanup();
@@ -713,7 +604,7 @@ describe('ApiKeySection', () => {
     );
     const mounted = await mountSection();
     try {
-      await clickStep(mounted.div, 2);
+      await openAdvanced(mounted.div);
       const input = mounted.div.querySelector(
         '#verify-api-key',
       ) as HTMLInputElement;
@@ -745,7 +636,7 @@ describe('ApiKeySection', () => {
     );
     const mounted = await mountSection();
     try {
-      await clickStep(mounted.div, 3);
+      
       const regen = Array.from(mounted.div.querySelectorAll('button')).find(
         (button) => button.textContent === 'Regenerate',
       ) as HTMLButtonElement;
