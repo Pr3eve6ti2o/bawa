@@ -4964,3 +4964,23 @@ RPC WebSocket endpoints need the owner's permission switch
 needs the owner's word. Icon ingest is build-time only
 (tools/icon-service), same-origin at render, no new img-src
 origin. Full record: docs/PRICE-FEED.md.
+
+## §96 — Price-feed stream wired into the screens, still gated off (fix-everything programme, Batch 5a, 2026-12-11; hands-on Muse, 0 external-model calls)
+
+Decision: the Batch 4 router/merge is connected to the price state
+through one seam — usePrices passes its REST state through
+useStreamedNativePrices (price-feed-wiring.ts) — so dashboard,
+asset list, asset detail, send, swap and payment pages all receive
+ticks with no screen change. Flag off (default) is a strict no-op:
+the REST state returns by reference, no socket is constructed, and
+the router chunk is never loaded (dynamic import). Flag on: one
+shared refcounted router, ticks batched into an overlay, status
+and hasSettled untouched, streamed entries expire back to REST
+(15 s CEX, 60 s pools) and yield to newer REST quotes, venue named
+in the existing source attribution, carried-over 24 h change
+marked stale. Curated venue symbols by provider id fan one symbol
+out to every chain it prices (ETHUSDT for all ETH-settling chains,
+BNBUSDT, BTCUSDT incl. Rootstock); chains without a curated pair
+keep REST only. No native pool is configured, so cex+pools streams
+the same CEX majors as cex until a pool is approved. Default-on
+still needs the owner's word. Full record: docs/PRICE-FEED.md.

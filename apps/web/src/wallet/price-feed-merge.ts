@@ -18,7 +18,11 @@
  */
 import type { ChainId } from '../engine/boundary';
 import type { PriceEntry, PriceQuote, PriceSource, PricesState } from './prices';
-import { DeviationGuard, type PriceTick } from './price-feed-types';
+import {
+  DeviationGuard,
+  validTickPriceUsd,
+  type PriceTick,
+} from './price-feed-types';
 
 const TICK_SOURCE_LABELS: Partial<Record<PriceTick['source'], PriceSource>> = {
   binance: 'Binance',
@@ -35,6 +39,9 @@ export function tickToQuote(
 ): PriceQuote | null {
   const source = TICK_SOURCE_LABELS[tick.source];
   if (!source) return null;
+  // Defence in depth: makeTick already rejects bad prices, but a
+  // tick object built elsewhere must never render a false $0.00.
+  if (validTickPriceUsd(tick.priceUsd) === null) return null;
   return {
     chain,
     assetId: tick.tokenId,

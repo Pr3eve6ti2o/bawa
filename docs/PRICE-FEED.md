@@ -1,12 +1,19 @@
 # Price feed: streaming leg, fallback and token icons
 
-Status: **built, config-gated off by default** (fix-everything
-Batch 4, 2026-12-11). REST polling (CoinGecko primary, the
-fallback chain in `price-fallbacks.ts`) remains the settled truth
-and runs exactly as before. The streaming leg is additive: with
-`VITE_PRICE_FEED_STREAM` unset or `off`, nothing connects and the
-wallet behaves byte for byte as it did before this batch.
-Default-on for all users needs the owner's word.
+Status: **built, wired into the screens, config-gated off by
+default** (fix-everything Batch 4 built the router/adapters/merge
+on 2026-12-11; Batch 5a wired them into the price state the same
+day). REST polling (CoinGecko primary, the fallback chain in
+`price-fallbacks.ts`) remains the settled truth and runs exactly
+as before. The streaming leg is additive: with
+`VITE_PRICE_FEED_STREAM` unset or `off`, nothing connects, the
+router chunk is never loaded, `usePrices` returns the REST state
+by reference, and the wallet behaves byte for byte as it did
+before. With `cex` (or `cex+pools`) at build time, live ticks
+merge into the native price rows on every screen that reads
+`usePrices` — dashboard, asset list, asset detail, send, swap and
+the payment pages. Default-on for all users needs the owner's
+word.
 
 Live evidence (hard-stone, 2026-12-11, keyless): Binance
 `wss://data-stream.binance.vision` miniTicker ~1/s/symbol, latency
@@ -59,6 +66,13 @@ requests (chain + tokenId + symbol hint [+ cexSymbol] [+ pool])
   price-feed-merge.ts  tick -> PriceQuote, only when newer than
                        the current quote and inside the deviation
                        guard vs the settled REST price
+        |
+  price-feed-wiring.ts usePrices seam: one shared refcounted
+                       router, ticks batched into an overlay over
+                       the REST entries; status/hasSettled pass
+                       through untouched; streamed entries expire
+                       back to REST (15 s CEX, 60 s pools) and
+                       yield to any newer REST quote
 ```
 
 Tick type (`price-feed-types.ts`): `{chain, tokenId, symbol,
@@ -69,6 +83,21 @@ latencyMs}`. Sources: `binance`, `bybit`, `okx`, `raydium-v4`,
 fallback ticks keep their real REST source label. CEX ticks are
 priced in USDT, treated as USD, and the tick says so
 (`quoteAsset: 'USDT'`) — the assumption is labelled, not hidden.
+
+Wiring (Batch 5a): `usePrices` passes its REST state through
+`useStreamedNativePrices` (`price-feed-wiring.ts`), so no screen
+changed. The router is loaded by dynamic import only when the
+flag is on, shared across hook instances, and closed when the
+last screen unmounts; the router's hidden-tab pause applies.
+Curated venue symbols cover the majors by provider id — every
+ETH-settling chain streams ETHUSDT, both BNB chains BNBUSDT,
+Rootstock BTCUSDT (one venue symbol fans out to every chain it
+prices) — and chains without a curated pair keep REST pricing
+only. No native-asset pool is configured, so `cex+pools`
+currently streams the same CEX majors as `cex`; pool requests
+join the wiring request list when a pool is approved. Streamed
+rows name their venue in the existing price-source attribution,
+and a carried-over 24 h change stays marked stale.
 
 Merge and sanity rules:
 
