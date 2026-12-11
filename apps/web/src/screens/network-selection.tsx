@@ -456,7 +456,12 @@ function RpcEndpointManager() {
     setRefreshing(true);
     setMessage(`${note} Refreshing balance…`);
     try {
-      await refreshBalances();
+      // Force: a non-forced refresh joins the 15 s freshness window
+      // and fetches nothing, so switching an endpoint right after a
+      // refresh would claim "Balance refreshed" without ever asking
+      // the new endpoint (Batch 8 E2E split found this in mocked
+      // mode, where refreshes land inside the window).
+      await refreshBalances({ force: true });
       setMessage(`${note} Balance refreshed.`);
     } finally {
       setRefreshing(false);

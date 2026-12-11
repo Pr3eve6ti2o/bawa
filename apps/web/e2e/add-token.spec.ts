@@ -3,6 +3,7 @@ import {
   createTestWallet,
   gotoInApp,
   setupMaskedScreenshots,
+  showZeroBalances,
   unlockIfLocked,
 } from './helpers';
 
@@ -44,7 +45,8 @@ test('E2E-06 add token by contract adds SHIB with a real balance', async ({ page
   await unlockIfLocked(page);
 
   await openAddToken(page);
-  await page.getByLabel('Ethereum contract address').fill(SHIB);
+  // U1 smart detection: one field, the wallet finds the chain.
+  await page.getByLabel('Token name, ticker, or contract address').fill(SHIB);
   await page.getByRole('button', { name: 'Add', exact: true }).click();
 
   // Live verification: eth_getCode + name/symbol/decimals + balanceOf
@@ -62,6 +64,7 @@ test('E2E-06 add token by contract adds SHIB with a real balance', async ({ page
 
   // Close the dialog and see the new row with its real zero balance.
   await page.keyboard.press('Escape');
+  await showZeroBalances(page);
   await expect(page.getByRole('link', { name: /SHIB/ }).first()).toBeVisible();
   await expect(
     page.getByRole('link', { name: /SHIB/ }).first(),
@@ -69,12 +72,17 @@ test('E2E-06 add token by contract adds SHIB with a real balance', async ({ page
 });
 
 test('E2E-06 a bad contract is rejected with an inline error', async ({ page }) => {
+  // Same budget as its siblings: wallet creation plus the Assets
+  // settle can pass the 30 s default on a slow runner (CI run
+  // 48859146820 timed this test out at 30.1 s twice, before the
+  // assertion was reached). The assertion is unchanged.
+  test.setTimeout(180_000);
   await createTestWallet(page);
   await gotoInApp(page, 'Assets');
   await unlockIfLocked(page);
 
   await openAddToken(page);
-  await page.getByLabel('Ethereum contract address').fill('0x1234');
+  await page.getByLabel('Token name, ticker, or contract address').fill('0x1234');
   await page.getByRole('button', { name: 'Add', exact: true }).click();
 
   await expect(page.getByRole('alert')).toContainText(
@@ -112,6 +120,7 @@ test('E2E-06 add chain re-enables a disabled chain', async ({ page }) => {
   await expect(page.getByText('Solana added')).toBeVisible();
 
   await page.keyboard.press('Escape');
+  await showZeroBalances(page);
   // The Solana row is back in the list. It is a link only once its
   // balance resolves — and Solana's publicnode RPCs can fail browser requests
   // (see balances.spec.ts), so the row may honestly be a failed row

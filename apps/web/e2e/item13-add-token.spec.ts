@@ -17,7 +17,6 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   createTestWallet,
   gotoInApp,
-  pickChain,
   setupMaskedScreenshots,
   unlockIfLocked,
 } from './helpers';
@@ -93,8 +92,8 @@ test('E2E-08 add SPL token by mint adds RAY with real Metaplex metadata', async 
   await unlockIfLocked(page);
 
   await openAddToken(page);
-  await pickChain(page, 'add-token-chain', 'sol', 'Solana');
-  await page.getByLabel('Solana mint address').fill(SOL_RAY_MINT);
+  // U1 smart detection: the mint shape says Solana.
+  await page.getByLabel('Token name, ticker, or contract address').fill(SOL_RAY_MINT);
   await page.getByRole('button', { name: 'Add', exact: true }).click();
 
   // Live: getAccountInfo (mint + decimals) + getProgramAccounts
@@ -135,8 +134,8 @@ test('E2E-08 add Jetton token by master adds NOT with real TonAPI metadata', asy
   await unlockIfLocked(page);
 
   await openAddToken(page);
-  await pickChain(page, 'add-token-chain', 'ton', 'TON');
-  await page.getByLabel('TON Jetton master address').fill(TON_NOT_MASTER);
+  // U1 smart detection: the master shape says TON.
+  await page.getByLabel('Token name, ticker, or contract address').fill(TON_NOT_MASTER);
   await page.getByRole('button', { name: 'Add', exact: true }).click();
 
   // Live: TonAPI /v2/jettons/{master} (metadata) + /v2/accounts/
@@ -170,36 +169,26 @@ test('E2E-08 add Jetton token by master adds NOT with real TonAPI metadata', asy
 test('E2E-08 native-coin-only chains stay unselectable, SPL and Jetton are selectable', async ({
   page,
 }) => {
+  // Wallet creation plus the Assets settle can pass the 30 s default
+  // on a slow runner; same budget class as the other specs.
+  test.setTimeout(180_000);
   await createTestWallet(page);
   await gotoInApp(page, 'Assets');
   await unlockIfLocked(page);
 
   await openAddToken(page);
-  // The picker is a combobox, not a <select>: its options are
-  // <li role="option"> rows (id `add-token-chain-option-${chain}`), and a
-  // chain with no token standard renders aria-disabled with its reason.
-  await page.locator('#add-token-chain').click();
-  for (const value of ['btc', 'ltc', 'doge']) {
-    const option = page.locator(`#add-token-chain-option-${value}`);
-    await expect(option).toHaveAttribute('aria-disabled', 'true');
-    await expect(option).toContainText('Native coin only');
-  }
-  for (const value of [
-    'sol',
-    'ton',
-    // All nine new EVM chains are offered for ERC-20 as well.
-    'gnosis',
-    'celo',
-    'linea',
-    'mantle',
-    'scroll',
-    'opbnb',
-    'metis',
-    'aurora',
-    'fantom',
-  ]) {
-    await expect(
-      page.locator(`#add-token-chain-option-${value}`),
-    ).not.toHaveAttribute('aria-disabled', 'true');
-  }
+  // U1 smart detection replaced the chain picker: there is no chain
+  // to select, so a native-coin address is refused by shape with
+  // the reason, and SPL/Jetton addresses are accepted by shape
+  // (proved end to end by the two tests above). A Bitcoin address
+  // must never preview as an addable token.
+  await expect(page.locator('#add-token-chain')).toHaveCount(0);
+  await page
+    .getByLabel('Token name, ticker, or contract address')
+    .fill('bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText(
+    'Bitcoin, Litecoin and Dogecoin are native coins',
+  );
+  await expect(page.getByRole('dialog')).toBeVisible();
 });

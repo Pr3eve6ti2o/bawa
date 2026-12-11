@@ -1148,6 +1148,12 @@ interface CachedBalance {
   value: string;
   fetchedAtMs: number;
   mode: BalanceCacheMode;
+  // The host that answered this balance (Lane F). Persisted so a
+  // cache-resolved row keeps its "Last balance from <host>" line —
+  // without it, the fresh-cache skip silently dropped the source
+  // and the Networks RPC manager lost the line (Batch 8 E2E split,
+  // mocked mode: refreshes land inside the skip window).
+  source?: string;
 }
 
 function readCachedBalances(): Partial<Record<ChainId, CachedBalance>> {
@@ -1175,6 +1181,10 @@ function readCachedBalances(): Partial<Record<ChainId, CachedBalance>> {
         // is bounded by the 10-minute TTL and labelled stale until
         // the next fetch replaces it.
         mode: entry.mode === 'devnet' ? 'devnet' : 'mainnet',
+        source:
+          typeof entry.source === 'string' && entry.source !== ''
+            ? entry.source.slice(0, 128)
+            : undefined,
       };
     }
     return out;
@@ -1455,6 +1465,7 @@ function initialWalletState(): WalletState {
         value: entry.value,
         stale: true,
         fetchedAtMs: entry.fetchedAtMs,
+        source: entry.source,
       };
     }
     // L-07: only rows fetched in the boot mode rehydrate — a
@@ -2110,6 +2121,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
               // row with the mode it was fetched in, so a later boot
               // in the other mode ignores it (same as history, L-07).
               mode: devnetEnabledRef.current ? 'devnet' : 'mainnet',
+              source: next.source,
             };
             saveCachedBalances(cached);
           } catch {
@@ -2381,6 +2393,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
             value: cachedEntry.value,
             stale: false,
             fetchedAtMs: cachedEntry.fetchedAtMs,
+            source: cachedEntry.source,
           };
         } else {
           startMerge[chain] = { ...previous, refreshing: false, stale: false };

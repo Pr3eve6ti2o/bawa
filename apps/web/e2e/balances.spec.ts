@@ -3,6 +3,8 @@ import {
   createTestWallet,
   gotoInApp,
   setupMaskedScreenshots,
+  assetRowStats,
+  showZeroBalances,
   unlockIfLocked,
 } from './helpers';
 
@@ -23,6 +25,9 @@ test('E2E-03 home shows honest zero balances', async ({ page }) => {
   await createTestWallet(page);
   await gotoInApp(page, 'Home');
   await unlockIfLocked(page);
+  // Hide-zero defaults ON: the 44 zero rows enter the DOM only
+  // after the toggle is pressed (Deep Audit 2 default).
+  await showZeroBalances(page);
 
   // Forty-four rows (22 natives + 22 default tokens incl. Base USDC),
   // UI/UX fixes item 14 (2026-11-23): nine new chains (Gnosis, Celo,
@@ -52,30 +57,19 @@ test('E2E-03 home shows honest zero balances', async ({ page }) => {
   // zero count by one (that cost a debugging round: 21, not 20).
   // Lane D #49: a settled zero row shows the amount figure ('0 BTC')
   // + '$0.00', never the words 'Zero balance'.
-  const zeroText = page.getByText(/^0( \S+)?$/);
-  const failedText = page.locator(
-    'text=/^(Balance unavailable|Could not load balance)$/',
-  );
-  const settled = async () =>
-    (await zeroText.count()) + (await failedText.count());
-
-  // Lane 3 (2026-11-22) — wait for the first SETTLED row (zero or
-  // failed), not specifically a zero row. If the first fetch burst
-  // fires while sandbox egress is down, every row fails honestly and
-  // no zero row ever appears — the retry path below is the recovery,
-  // and it can only run once this wait returns. The zero>=18
-  // assertion at the end is unchanged, so the test keeps its teeth.
-  await expect.poll(settled, { timeout: 60_000 }).toBeGreaterThanOrEqual(1);
-  // All 44 rows settled (zero or failed) — none stuck loading, none
-  // missing, none showing an invented amount.
-  //
-  // Lane 3 (2026-11-22): this poll used to demand exactly 20 while the
-  // test's own final assertion requires 44 — when all 44 rows settle
-  // together the count skips 20 and the poll times out despite the
-  // correct state (live run 2026-11-22 21:22 UTC: Expected 20,
-  // Received 21, egress live). 44 is the stricter value: it requires
-  // every row settled, matching the comment and the final assertion.
-  await expect.poll(settled, { timeout: 60_000 }).toBe(44);
+  // §5.8 grouping folds the 44 underlying balances into 22 grouped
+  // rows (ETH across 7 chains, USDT across 10, ...). assetRowStats
+  // counts through the groups: every underlying balance must settle
+  // zero or failed — none stuck loading, none invented.
+  await expect
+    .poll(
+      async () => {
+        const stats = await assetRowStats(page);
+        return stats.underlying === 44 && stats.zero + stats.failed === 44;
+      },
+      { timeout: 120_000 },
+    )
+    .toBe(true);
 
   // Retry every failed row once through the UI, then let them settle
   // again. Transient 429s clear; a systematic endpoint failure does not.
@@ -84,16 +78,13 @@ test('E2E-03 home shows honest zero balances', async ({ page }) => {
   for (let i = 0; i < retryCount; i++) {
     await retries.nth(0).click();
   }
-  if (retryCount > 0) {
-    await expect.poll(settled, { timeout: 30_000 }).toBe(44);
-  }
-
-  const zero = await zeroText.count();
-  const failed = await failedText.count();
-  expect(zero + failed).toBe(44);
+  const stats = await assetRowStats(page);
+  expect(stats.rows).toBe(22);
+  expect(stats.underlying).toBe(44);
+  expect(stats.zero + stats.failed).toBe(44);
   // At most three transient failures may remain failed (same
   // tolerance as the old >= 18 floor on 21 rows, scaled to 44).
-  expect(zero).toBeGreaterThanOrEqual(41);
+  expect(stats.zero).toBeGreaterThanOrEqual(41);
   // Solana's row is honest either way: zero if its RPC answered, a
   // failure state if the endpoint failed again.
   // Asset rows show the symbol only, so the Solana row is located

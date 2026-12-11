@@ -26,6 +26,7 @@ import {
   openRpcEndpoints,
   pickChain,
   setupMaskedScreenshots,
+  showZeroBalances,
   unlockIfLocked,
 } from './helpers';
 
@@ -36,24 +37,17 @@ const SOL_BACKUP = '**solana.publicnode.com**';
 const ETH_PRIMARY = '**ethereum-rpc.publicnode.com**';
 const ETH_BACKUP_HOST = 'eth.drpc.org';
 
-// Asset rows show the display name first ("Solana", not "SOL") since
-// Lane A item 12, with the symbol underneath. A settled row is a link
-// to /assets/<chain>; a failed row is a plain <li> with no link — so
-// rows are located inside the Assets region by the display name at the
-// start of the row text. (The region scope is what makes the locator
-// measure the row: without it, any list item elsewhere on the page
-// starting with the same display name would match first.)
-const DISPLAY_NAMES: Record<string, string> = {
-  SOL: 'Solana',
-  ETH: 'Ethereum',
-  BTC: 'Bitcoin',
+// §5.8 grouping: SOL and BTC are single rows (/assets/sol,
+// /assets/btc); ETH folds into the grouped row (/assets/token/eth).
+// Rows are located by their asset link, not by display-name text
+// (the grouped row text runs name and symbol together).
+const ROW_HREFS: Record<string, string> = {
+  SOL: '/assets/sol',
+  ETH: '/assets/token/eth',
+  BTC: '/assets/btc',
 };
 function row(page: Page, symbol: string) {
-  const name = DISPLAY_NAMES[symbol] ?? symbol;
-  return page
-    .getByRole('region', { name: 'Assets' })
-    .locator('li', { hasText: new RegExp(`^${name}\\b`) })
-    .first();
+  return page.locator(`main li a[href="${ROW_HREFS[symbol]}"]`).first();
 }
 
 test('E2E-11 Solana falls back to the backup RPC', async ({ page }) => {
@@ -69,6 +63,7 @@ test('E2E-11 Solana falls back to the backup RPC', async ({ page }) => {
   await gotoInApp(page, 'Home');
 
   await unlockIfLocked(page);
+  await showZeroBalances(page);
   await expect(row(page, 'SOL')).toContainText('0 SOL', {
     timeout: 90_000,
   });
@@ -90,12 +85,12 @@ test('E2E-11 Solana fails honestly when both RPCs are down', async ({ page }) =>
   await gotoInApp(page, 'Home');
 
   await unlockIfLocked(page);
+  await showZeroBalances(page);
   // A failed row shows the display name first ("Solana SOL Could
   // not load balance ..."), unlike a settled row, which starts
   // with the symbol — so the failed row is located by name.
   const solFailed = page
-    .getByRole('region', { name: 'Assets' })
-    .locator('li', { hasText: 'Solana' })
+    .locator('main li', { hasText: 'Solana' })
     .first();
   await expect(solFailed).toContainText(
     /Could not load balance|Balance unavailable|Unavailable/,
@@ -128,6 +123,7 @@ test('E2E-11 Ethereum falls back to the backup RPC, and the RPC manager adds/rem
   await gotoInApp(page, 'Home');
 
   await unlockIfLocked(page);
+  await showZeroBalances(page);
   await expect(row(page, 'ETH')).toContainText('0 ETH', {
     timeout: 120_000,
   });

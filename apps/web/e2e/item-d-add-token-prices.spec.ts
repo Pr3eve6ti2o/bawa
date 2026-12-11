@@ -22,7 +22,6 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   createTestWallet,
   gotoInApp,
-  pickChain,
   setupMaskedScreenshots,
   unlockIfLocked,
 } from './helpers';
@@ -111,30 +110,18 @@ async function openAddToken(page: Page): Promise<void> {
   throw new Error('Add Token dialog did not open after 5 attempts');
 }
 
-// Display names as chainConfig renders them (ChainSearchSelect filters
-// on them); the picker is a combobox, not a <select>.
-const CHAIN_DISPLAY_NAMES: Record<string, string> = {
-  bsc: 'BNB Smart Chain',
-  sol: 'Solana',
-  eth: 'Ethereum',
-  gnosis: 'Gnosis',
-  ton: 'TON',
-};
-
 async function addTokenByContract(
   page: Page,
-  chain: string,
-  label: string,
   contract: string,
 ): Promise<void> {
   await openAddToken(page);
-  await pickChain(
-    page,
-    'add-token-chain',
-    chain,
-    CHAIN_DISPLAY_NAMES[chain] ?? chain,
-  );
-  await page.getByLabel(label).fill(contract);
+  // U1 smart detection: one field, the wallet finds the chain —
+  // by address shape (SPL/Jetton), by DexScreener pair (SHIB), or
+  // by probing the enabled EVM chains when no pair exists
+  // (ANTS, aGnoGHO).
+  await page
+    .getByLabel('Token name, ticker, or contract address')
+    .fill(contract);
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   // The Add Token dialog is a two-submit flow (Lane 4): the first
   // submit builds the pre-add preview; only the second submit — on
@@ -156,7 +143,7 @@ test('E2E-07 EVM unlisted ANTS on BSC has no DexScreener pair, so Price unavaila
   await gotoInApp(page, 'Assets');
   await unlockIfLocked(page);
 
-  await addTokenByContract(page, 'bsc', 'Contract address', BSC_ANTS);
+  await addTokenByContract(page, BSC_ANTS);
 
   const added = await findToken(page, BSC_ANTS);
   expect(added).toMatchObject({
@@ -191,7 +178,7 @@ test('E2E-07 SPL unlisted DISC on Solana is thin-liquidity, so Price unavailable
   await gotoInApp(page, 'Assets');
   await unlockIfLocked(page);
 
-  await addTokenByContract(page, 'sol', 'Solana mint address', SOL_DISC);
+  await addTokenByContract(page, SOL_DISC);
 
   const added = await findToken(page, SOL_DISC);
   expect(added).toMatchObject({
@@ -222,7 +209,7 @@ test('E2E-07 EVM listed SHIB on Ethereum still prices via CoinGecko', async ({
   await gotoInApp(page, 'Assets');
   await unlockIfLocked(page);
 
-  await addTokenByContract(page, 'eth', 'Contract address', ETH_SHIB);
+  await addTokenByContract(page, ETH_SHIB);
 
   const added = await findToken(page, ETH_SHIB);
   // The CoinGecko id is deliberately NOT asserted here: the add-time
@@ -244,7 +231,7 @@ test('E2E-07 EVM listed SHIB on Ethereum still prices via CoinGecko', async ({
 
   await page.goto(`/assets/eth/${ETH_SHIB.toLowerCase()}`);
   await expect(
-    page.getByText(/per SHIB · (CoinGecko|DexScreener)/),
+    page.getByText(/per SHIB · (CoinGecko|DexScreener)/).first(),
   ).toBeVisible({
     timeout: 120_000,
   });
@@ -260,7 +247,7 @@ test('E2E-07 EVM unpriced aGnoGHO on Gnosis shows Price unavailable', async ({
   await gotoInApp(page, 'Assets');
   await unlockIfLocked(page);
 
-  await addTokenByContract(page, 'gnosis', 'Contract address', GNOSIS_AGNOGHO);
+  await addTokenByContract(page, GNOSIS_AGNOGHO);
 
   const added = await findToken(page, GNOSIS_AGNOGHO);
   expect(added).toMatchObject({
@@ -290,7 +277,7 @@ test('E2E-07 Jetton unlisted MY on TON gets a live TonAPI price', async ({
   await gotoInApp(page, 'Assets');
   await unlockIfLocked(page);
 
-  await addTokenByContract(page, 'ton', 'TON Jetton master address', TON_MY_MASTER);
+  await addTokenByContract(page, TON_MY_MASTER);
 
   const added = await findToken(page, TON_MY_MASTER);
   expect(added).toMatchObject({
@@ -302,7 +289,7 @@ test('E2E-07 Jetton unlisted MY on TON gets a live TonAPI price', async ({
   });
 
   await page.goto(`/assets/ton/${TON_MY_MASTER.toLowerCase()}`);
-  await expect(page.getByText('per MY · TonAPI')).toBeVisible({
+  await expect(page.getByText('per MY · TonAPI').first()).toBeVisible({
     timeout: 120_000,
   });
 
@@ -320,7 +307,7 @@ test('E2E-07 Jetton listed NOT on TON resolves its CoinGecko id', async ({
   await gotoInApp(page, 'Assets');
   await unlockIfLocked(page);
 
-  await addTokenByContract(page, 'ton', 'TON Jetton master address', TON_NOT_MASTER);
+  await addTokenByContract(page, TON_NOT_MASTER);
 
   const added = await findToken(page, TON_NOT_MASTER);
   // Same CoinGecko-429 note as the SHIB test: the add-time contract
@@ -340,7 +327,7 @@ test('E2E-07 Jetton listed NOT on TON resolves its CoinGecko id', async ({
 
   await page.goto(`/assets/ton/${TON_NOT_MASTER.toLowerCase()}`);
   await expect(
-    page.getByText(/per NOT · (CoinGecko|TonAPI)/),
+    page.getByText(/per NOT · (CoinGecko|TonAPI)/).first(),
   ).toBeVisible({
     timeout: 120_000,
   });

@@ -43,7 +43,10 @@ async function watchTronAddress(page: Page): Promise<void> {
 }
 
 async function tronUsdtRow(page: Page) {
-  return page.getByRole('link', { name: /USDT · TRON/ }).first();
+  // §5.8 grouping: TRON USDT folds into the USDT group row; its
+  // funded balance is the group total (every other member is zero
+  // for this watch-only wallet).
+  return page.getByRole('link', { name: /Tether USD.*10 chains/ }).first();
 }
 
 test('E2E-16 TRON USDT balance loads via PublicNode when Trongrid is down', async ({

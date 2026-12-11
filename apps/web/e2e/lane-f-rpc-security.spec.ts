@@ -22,6 +22,7 @@ import {
   gotoInApp,
   openRpcEndpoints,
   setupMaskedScreenshots,
+  showZeroBalances,
   unlockIfLocked,
 } from './helpers';
 
@@ -60,8 +61,15 @@ test('E2E-14 switching Ethereum to its backup refreshes the balance from the bac
 }) => {
   test.setTimeout(300_000);
   await createTestWallet(page);
-  await gotoInApp(page, 'Networks');
+  // Balances refresh on Home; the Networks RPC manager then shows
+  // which host answered the last balance.
+  await gotoInApp(page, 'Home');
   await unlockIfLocked(page);
+  await showZeroBalances(page);
+  await expect(
+    page.locator('main li a[href="/assets/token/eth"]').first(),
+  ).toContainText('0 ETH', { timeout: 60_000 });
+  await gotoInApp(page, 'Networks');
   await expect(
     page.getByRole('heading', { name: 'Networks' }),
   ).toBeVisible();
@@ -111,8 +119,15 @@ test('E2E-14 switching Ethereum to its backup refreshes the balance from the bac
 test('E2E-14 a one-tap custom RPC takes effect live', async ({ page }) => {
   test.setTimeout(300_000);
   await createTestWallet(page);
-  await gotoInApp(page, 'Networks');
+  // Balances refresh on Home; the Networks RPC manager then shows
+  // which host answered the last balance.
+  await gotoInApp(page, 'Home');
   await unlockIfLocked(page);
+  await showZeroBalances(page);
+  await expect(
+    page.locator('main li a[href="/assets/token/eth"]').first(),
+  ).toContainText('0 ETH', { timeout: 60_000 });
+  await gotoInApp(page, 'Networks');
   await expect(
     page.getByRole('heading', { name: 'Networks' }),
   ).toBeVisible();
@@ -170,8 +185,15 @@ test('E2E-14 Check probes the endpoints live and reports them working', async ({
 }) => {
   test.setTimeout(300_000);
   await createTestWallet(page);
-  await gotoInApp(page, 'Networks');
+  // Balances refresh on Home; the Networks RPC manager then shows
+  // which host answered the last balance.
+  await gotoInApp(page, 'Home');
   await unlockIfLocked(page);
+  await showZeroBalances(page);
+  await expect(
+    page.locator('main li a[href="/assets/token/eth"]').first(),
+  ).toContainText('0 ETH', { timeout: 60_000 });
+  await gotoInApp(page, 'Networks');
   await expect(
     page.getByRole('heading', { name: 'Networks' }),
   ).toBeVisible();

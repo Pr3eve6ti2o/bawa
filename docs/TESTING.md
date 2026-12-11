@@ -141,6 +141,18 @@ reconciliation
 
 Exercise duplicate observations, provider failures, restarts, reorgs and late payments.
 
+## End-to-end tests: mocked in CI, live by opt-in (2026-12-12)
+
+In this section you will learn how the Playwright suite in `apps/web/e2e/` runs in two modes, and what each mode can and cannot prove.
+
+The suite is 19 spec files / 35 tests (E2E-01…E2E-19, contract in `apps/web/e2e/manifest.json`) driving the built app in Chromium through real UI flows: create/unlock/lock, balances, Add token, Send simulation, RPC failover and the RPC manager, devnet toggle, QR share cards, refresh failure. The same specs and the same assertions run in both modes; only the network differs.
+
+**Mocked mode (default; what CI runs).** Unless `E2E_LIVE=1` is set, a `beforeEach` in `e2e/helpers.ts` installs `e2e/network-fixtures.ts`, which intercepts every non-local request (and closes price-feed WebSockets) and answers with protocol-shaped canned data: EVM JSON-RPC with per-host chain identity read from the app's own chain registry, Solana/TON/TRON/UTXO shapes, CoinGecko/DexScreener/CoinLore/Coinbase/DefiLlama/TonAPI prices, Blockscout/Routescan history. A spec's own routes (failover aborts, the G-02 simulation mock, the refresh-failure block) are registered after the fixture and take precedence. Run it with `npm run build:e2e` then `npm run test:e2e` in `apps/web`. This mode is deterministic and bounded, so the CI job `E2E (mocked, deterministic)` enforces it on every push and pull request. It proves UI flows, state handling, grouping, honest unavailable/price states, failover logic and error copy. It does not prove that any real endpoint answers today, that a real token contract still has the metadata the fixture pins, or that live prices/liquidity still match the pinned cases.
+
+**Live mode (explicit opt-in; never push/PR CI).** `E2E_LIVE=1` installs no fixture: the identical specs run against the real RPC, price and indexer endpoints, including the funded public watch address and real token contracts. Run it with `npm run test:e2e:live` in `apps/web`, or dispatch `.github/workflows/e2e-live.yml` (`E2E live network (opt-in, non-blocking)`, `workflow_dispatch` only). Live runs are slow (background refresh touches dozens of endpoints, with retry backoff) and can fail on a third-party outage or a changed token; that is why they are manual. A live failure is investigated as either a real product/endpoint change or an upstream flake — never by deleting the assertion, and never by quietly re-pinning the fixture to match a broken live answer.
+
+When a mocked run fails, first decide which side is wrong: the app, the spec's picture of the UI, or the fixture's picture of the protocol. The split's first run found all three kinds, including real product bugs (pair-less tokens could not be added; an RPC switch inside the balance-freshness window claimed a refresh it never fetched; a cache-resolved balance lost its answering-host line) — those were fixed in the app, not mocked around.
+
 ## Wallet verification methods (2026-12-11)
 
 In this section you will learn the three runnable methods that turn the wallet's privacy and sovereignty claims into tests instead of assertions — and the self-assessment scale they feed.

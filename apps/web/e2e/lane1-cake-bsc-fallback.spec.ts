@@ -17,6 +17,7 @@ import {
   createTestWallet,
   gotoInApp,
   setupMaskedScreenshots,
+  showZeroBalances,
   unlockIfLocked,
 } from './helpers';
 
@@ -91,17 +92,12 @@ test('E2E-15 CAKE adds by contract on BSC when the first two RPCs are down', asy
   await unlockIfLocked(page);
   await openAddToken(page);
 
-  // Pick BNB Smart Chain in the shared chain picker.
-  await page.getByPlaceholder('Search chains…').fill('BNB Smart Chain');
+  // U1 smart detection: one field, the wallet finds the chain
+  // (DexScreener names BSC; verification then reads through the
+  // BSC endpoint sweep whose first two endpoints are aborted).
   await page
-    .getByRole('option', { name: /BNB Smart Chain/ })
-    .first()
-    .click();
-  await expect(
-    page.getByLabel('BNB Smart Chain contract address'),
-  ).toBeVisible();
-
-  await page.getByLabel('BNB Smart Chain contract address').fill(CAKE);
+    .getByLabel('Token name, ticker, or contract address')
+    .fill(CAKE);
   await page.getByRole('button', { name: 'Add', exact: true }).click();
 
   // Live verification through the fallback: eth_getCode +
@@ -140,6 +136,7 @@ test('E2E-15 CAKE adds by contract on BSC when the first two RPCs are down', asy
 
   // Close the dialog and see the new row with its real zero balance.
   await page.keyboard.press('Escape');
+  await showZeroBalances(page);
   const cakeRow = page.getByRole('link', { name: /PancakeSwap Token/ }).first();
   await expect(cakeRow).toBeVisible({ timeout: 30_000 });
   await page.setViewportSize({ width: 1280, height: 800 });
