@@ -104,6 +104,7 @@ How to use this inventory: each row names one file, its owner, the date of the l
 | `docs/REFERENCES.md` | Pr3eve6ti2o | 2026-12-01 | Canonical references: primary specifications and upstream projects Bawa relies on. |
 | `docs/RECOVERY.md` | Pr3eve6ti2o | 2026-12-02 | Recovery procedure: recover from the mnemonic or seed bundle; test before funding. |
 | `docs/TESTING.md` | Pr3eve6ti2o | 2026-12-06 | Testing strategy: layered testing with required standards-vector coverage. |
+| `docs/PRICE-FEED.md` | Pr3eve6ti2o | 2026-12-11 | Streaming price-feed design, configuration gate and provider rules. |
 | `docs/IMPLEMENTATION.md` | Pr3eve6ti2o | 2026-12-03 | Reference implementation: one-time wallet creation and watch-only public derivation. |
 | `docs/registry-maintenance.md` | Pr3eve6ti2o | 2026-12-03 | Registry maintenance: how the builder registries catalogue profiles, chains, engines and UI. |
 | `docs/sample-requests.md` | Pr3eve6ti2o | 2026-12-05 | Sample requests: the three builder requests (web, Android, multi-chain) with commands and outcomes. |
