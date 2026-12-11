@@ -40,6 +40,7 @@ import {
   loadPaymentCreate,
   loadPaymentPage,
   loadPriceAlerts,
+  loadBuy,
   loadReceive,
   loadSecuritySettings,
   loadSend,
@@ -69,6 +70,7 @@ const ImportWalletScreen = lazy(loadImportWallet);
 const BackupScreen = lazy(loadBackup);
 const AssetListScreen = lazy(loadAssetList);
 const ReceiveScreen = lazy(loadReceive);
+const BuyScreen = lazy(loadBuy);
 const SendScreen = lazy(loadSend);
 const TransactionHistoryScreen = lazy(loadTransactionHistory);
 const TransactionDetailScreen = lazy(loadTransactionDetail);
@@ -760,6 +762,7 @@ export function App() {
             <Route path="assets/:chain" element={<AssetDetailScreen />} />
             <Route path="assets/:chain/:token" element={<AssetDetailScreen />} />
             <Route path="receive" element={<ReceiveScreen />} />
+            <Route path="buy" element={<BuyScreen />} />
             <Route path="pay/create" element={<PaymentCreateScreen />} />
             {/* Phase 8: a template-switched-off feature renders the
                 notice instead of its screen (see TemplateRoute). */}

@@ -1,6 +1,7 @@
 import { NavLink } from "react-router";
 
 import { filterTemplateGroups } from "../wallet/template";
+import { anyBuyProviderUsable } from "../wallet/buy-providers";
 import { BawaIcon, type BawaIconName } from "../ui/components/icons";
 
 type NavItem = {
@@ -45,6 +46,9 @@ export const SIDEBAR_GROUPS: SidebarNavGroup[] = [
       { to: "/", label: "Home", icon: "home", end: true },
       { to: "/assets", label: "Assets", icon: "coins" },
       { to: "/receive", label: "Receive", icon: "receive" },
+      // Buy has its own route (Batch 3); the entry renders only
+      // while a provider is configured, like the Home Buy tile.
+      { to: "/buy", label: "Buy", icon: "arrow-down-left" },
       { to: "/send", label: "Send", icon: "send" },
       { to: "/swap", label: "Swap", icon: "swap" },
       { to: "/transactions", label: "Activity", icon: "activity" },
@@ -105,13 +109,19 @@ export function SidebarNav({
   // (e.g. no Send/Swap in the receive-only merchant template). The
   // template filter runs first; the vault filter then applies on top.
   const templateGroups = filterTemplateGroups(SIDEBAR_GROUPS);
+  const buyGroups = anyBuyProviderUsable()
+    ? templateGroups
+    : templateGroups.map((group) => ({
+        ...group,
+        items: group.items.filter((item) => item.to !== "/buy"),
+      }));
   const visibleGroups =
     hasVault === false
-      ? templateGroups.map((group) => ({
+      ? buyGroups.map((group) => ({
           ...group,
           items: group.items.filter((item) => item.to !== "/mnemonic-backup"),
         }))
-      : templateGroups;
+      : buyGroups;
 
   return (
     // Width is owned by the shell in app.tsx (desktop:w-[224px] / desktop:w-[72px]);

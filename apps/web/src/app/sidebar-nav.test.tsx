@@ -63,7 +63,10 @@ describe('sidebar nav — collapse toggle (Lane A)', () => {
     // Phase 11, Lane F: the rendered nav lists the destinations this
     // build's template enables — the exported full list stays pinned
     // by the grouping test below; only the render is filtered.
-    const expected = filterTemplateItems(SIDEBAR_LINKS);
+    // Buy renders only while a provider is configured (none here).
+    const expected = filterTemplateItems(SIDEBAR_LINKS).filter(
+      (item) => item.to !== '/buy',
+    );
     const mounted = await mountNav({});
     try {
       const text = mounted.div.textContent ?? '';
@@ -153,6 +156,7 @@ describe('sidebar nav — collapse toggle (Lane A)', () => {
       '/',
       '/assets',
       '/receive',
+      '/buy',
       '/send',
       '/swap',
       '/transactions',
@@ -246,6 +250,23 @@ describe('sidebar nav — collapse toggle (Lane A)', () => {
       expect(inactive?.querySelector('span.bg-ink')).toBeNull();
     } finally {
       await mounted.cleanup();
+    }
+  });
+
+  it('shows the Buy entry only when a provider is configured', async () => {
+    const unconfigured = await mountNav({});
+    try {
+      expect(unconfigured.div.querySelector('a[href="/buy"]')).toBeNull();
+    } finally {
+      await unconfigured.cleanup();
+    }
+    vi.stubEnv('VITE_RAMP_HOST_API_KEY', 'dummy-ramp-key');
+    const configured = await mountNav({});
+    try {
+      expect(configured.div.querySelector('a[href="/buy"]')).not.toBeNull();
+    } finally {
+      vi.unstubAllEnvs();
+      await configured.cleanup();
     }
   });
 });

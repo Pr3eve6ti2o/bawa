@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { ReceiveScreen } from './receive';
 import { useWallet } from '../state/wallet-context';
 import { availableFor, chainConfig } from '../wallet/chains';
@@ -286,20 +286,6 @@ async function fillInput(input: HTMLInputElement, value: string): Promise<void> 
   });
 }
 
-// Lane X (Lane D #70): the Buy panel is one select bar now — pick a
-// provider from it before asserting that provider's copy or button.
-async function selectBuyProvider(div: HTMLDivElement, id: string): Promise<void> {
-  const select = div.querySelector('#buy-provider') as HTMLSelectElement | null;
-  expect(select).not.toBeNull();
-  await act(async () => {
-    const setter = Object.getOwnPropertyDescriptor(
-      window.HTMLSelectElement.prototype,
-      'value',
-    )?.set;
-    setter?.call(select as HTMLSelectElement, id);
-    select?.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-}
 
 // L-26: the full 87-chain allowlist, in registry order — copied
 // from wallet/chains.ts (SUPPORTED_CHAINS + the chain facts), not
@@ -395,27 +381,16 @@ describe('receive screen', () => {
       expect(mounted.div.textContent).toContain(VAULT_ETH);
       expect(mounted.div.querySelector('svg')).not.toBeNull();
       expect(mounted.div.textContent).not.toContain('Watch-only account');
-      expect(mounted.div.textContent).toContain('Mainnet only');
-      // S1: on the details step the summary line sits above the QR card
-      // in the single column - the card keeps its centred width.
-      // Deep Audit 2 (B-F16): the step-3 container is wider now
-      // (3xl) so the QR card and the amount + actions sit side by
-      // side on desktop; the summary line still spans above them.
-      const summaryP = [...mounted.div.querySelectorAll('p')].find((el) =>
-        (el.textContent ?? '').includes('Ethereum · ETH'),
-      );
-      expect(summaryP?.parentElement?.className).not.toContain('lg:col-span-2');
-      const cardCol = [...mounted.div.querySelectorAll('div')].find((el) =>
-        el.className.includes('lg:max-w-3xl'),
-      );
-      expect(cardCol).not.toBeUndefined();
-      expect(cardCol?.className).not.toContain('lg:col-span-2');
-      expect(cardCol?.className).toContain('lg:mx-auto');
+      expect(mounted.div.textContent).toContain('Ethereum only.');
+      // Batch 3: one plain card, network picker above it, no steps.
+      expect(mounted.div.querySelector('#receive-chain')).not.toBeNull();
+      expect(mounted.div.textContent).not.toContain('Step 1 of 3');
+      expect(mounted.div.textContent).not.toContain('Customise card');
+      expect(mounted.div.querySelector('[data-testid="qr-card"]')?.className).toContain('bg-white');
     } finally {
       await mounted.cleanup();
     }
   });
-
   it('opens straight on the QR with the asset pre-selected from the asset-detail shortcut', async () => {
     // Lane P2-C (F7): /receive?chain=&token= lands on the details
     // step with the token pre-selected — no chain or token step first.
@@ -441,176 +416,13 @@ describe('receive screen', () => {
     try {
       expect(mounted.div.querySelector('[data-testid="qr-card"]')).not.toBeNull();
       expect(mounted.div.textContent).toContain('Ethereum · ETH');
-      expect(mounted.div.textContent).not.toContain('USDC');
+      expect(mounted.div.textContent).toContain('Token · ETH');
+      expect(mounted.div.textContent).not.toContain('Token · USDC');
     } finally {
       await mounted.cleanup();
     }
   });
 
-  it('shows the Buy panel for ?buy=1 with the honest unconfigured state', async () => {
-    setWallet();
-    const mounted = await mountScreen('/receive?buy=1');
-    try {
-      // Lane G: no provider configured — one honest panel, Back at
-      // the top, no picker and no owner-facing setup internals.
-      expect(mounted.div.textContent).toContain('Buy crypto');
-      expect(mounted.div.textContent).toContain("Buy isn't set up yet");
-      expect(mounted.div.textContent).toContain(
-        'No buy provider is configured in this wallet yet',
-      );
-      expect(mounted.div.textContent).toContain('Back to Receive');
-      expect(mounted.div.textContent).toContain('Receive instead');
-      expect(mounted.div.querySelector('#buy-provider')).toBeNull();
-      expect(mounted.div.textContent).not.toContain('hostApiKey');
-      expect(
-        [...mounted.div.querySelectorAll('button')].find((candidate) =>
-          candidate.textContent?.startsWith('Buy with'),
-        ),
-      ).toBeUndefined();
-    } finally {
-      await mounted.cleanup();
-    }
-  });
-
-  it('opens the real Onramp URL in a pop-up from the Buy panel', async () => {
-    vi.stubEnv('VITE_COINBASE_ONRAMP_APP_ID', 'test-app-id');
-    const popup = {
-      location: { href: '' },
-      close: vi.fn(),
-      closed: false,
-    };
-    const openSpy = vi
-      .spyOn(window, 'open')
-      .mockReturnValue(popup as unknown as WindowProxy);
-    setWallet();
-    const mounted = await mountScreen('/receive?buy=1');
-    try {
-      // Lane X (Lane D #70): pick Coinbase from the select bar first.
-      await selectBuyProvider(mounted.div, 'coinbase');
-      const button = [...mounted.div.querySelectorAll('button')].find(
-        (candidate) => candidate.textContent === 'Buy with Coinbase',
-      );
-      expect(button).not.toBeUndefined();
-      // The vault address wins over the watch-only one (Receive's
-      // own resolution: receive, then vault, then watch-only).
-      expect(mounted.div.textContent).toContain(VAULT_ETH);
-      await act(async () => {
-        button?.click();
-      });
-      // The URL is built first, then a blank pop-up opens and is
-      // navigated to it (blocked pop-ups are detectable this way).
-      expect(openSpy).toHaveBeenCalledTimes(1);
-      const openedUrl = popup.location.href;
-      expect(openSpy).toHaveBeenCalledWith(
-        'about:blank',
-        '_blank',
-        'width=430,height=600',
-      );
-      const url = new URL(openedUrl);
-      expect(url.origin).toBe('https://pay.coinbase.com');
-      expect(url.pathname).toBe('/buy/select-asset');
-      expect(url.searchParams.get('appId')).toBe('test-app-id');
-      expect(url.searchParams.get('addresses')).toBe(
-        `{"${VAULT_ETH}":["ethereum"]}`,
-      );
-      expect(mounted.div.textContent).toContain(
-        'Pop-up opened — complete your purchase in the Coinbase window.',
-      );
-    } finally {
-      openSpy.mockRestore();
-      vi.unstubAllEnvs();
-      await mounted.cleanup();
-    }
-  });
-
-  it('disables the Buy button once a pop-up is open, so a repeat click cannot open a duplicate', async () => {
-    // The old "reports a blocked pop-up" test is gone on purpose:
-    // with noopener, window.open returns null even when the pop-up
-    // opened, so the Coinbase path can no longer report "blocked"
-    // (see onramp.test.ts). What the panel can still promise is
-    // that one click opens exactly one pop-up.
-    vi.stubEnv('VITE_COINBASE_ONRAMP_APP_ID', 'test-app-id');
-    const popup = {
-      location: { href: '' },
-      close: vi.fn(),
-      closed: false,
-    };
-    const openSpy = vi
-      .spyOn(window, 'open')
-      .mockReturnValue(popup as unknown as WindowProxy);
-    setWallet();
-    const mounted = await mountScreen('/receive?buy=1');
-    try {
-      // Lane X (Lane D #70): pick Coinbase from the select bar first.
-      await selectBuyProvider(mounted.div, 'coinbase');
-      const button = [...mounted.div.querySelectorAll('button')].find(
-        (candidate) => candidate.textContent === 'Buy with Coinbase',
-      );
-      expect(button).not.toBeUndefined();
-      expect(button?.disabled).toBe(false);
-      await act(async () => {
-        button?.click();
-      });
-      expect(openSpy).toHaveBeenCalledTimes(1);
-      expect(button?.disabled).toBe(true);
-      await act(async () => {
-        button?.click();
-      });
-      expect(openSpy).toHaveBeenCalledTimes(1);
-    } finally {
-      openSpy.mockRestore();
-      vi.unstubAllEnvs();
-      await mounted.cleanup();
-    }
-  });
-
-  it('lists every Buy destination, not just the first one', async () => {
-    // Bug-hunt v2 (H V5): the panel showed only the first (Bitcoin)
-    // destination as THE delivery address while the URL carried up
-    // to ten. The row now lists each address with its networks.
-    vi.stubEnv('VITE_COINBASE_ONRAMP_APP_ID', 'test-app-id');
-    const VAULT_BTC = 'bc1qtestbtcaddress0000000000000000000000000';
-    setWallet({
-      vaultAddresses: {
-        btc: [VAULT_BTC],
-        eth: [VAULT_ETH],
-        trx: [],
-        ton: [],
-      },
-    });
-    const mounted = await mountScreen('/receive?buy=1');
-    try {
-      // Lane X (Lane D #70): pick Coinbase from the select bar first.
-      await selectBuyProvider(mounted.div, 'coinbase');
-      expect(mounted.div.textContent).toContain('Deliver to');
-      expect(mounted.div.textContent).toContain(VAULT_BTC);
-      expect(mounted.div.textContent).toContain(VAULT_ETH);
-      expect(mounted.div.textContent).toContain('Bitcoin');
-      expect(mounted.div.textContent).toContain('Ethereum');
-    } finally {
-      vi.unstubAllEnvs();
-      await mounted.cleanup();
-    }
-  });
-
-  it('asks for unlock on the Buy panel when the vault is locked', async () => {
-    vi.stubEnv('VITE_COINBASE_ONRAMP_APP_ID', 'test-app-id');
-    setWallet({ vaultState: 'locked' });
-    const mounted = await mountScreen('/receive?buy=1');
-    try {
-      expect(mounted.div.textContent).toContain('Unlock your wallet to buy');
-      expect(mounted.div.querySelector('a[href="/lock"]')).not.toBeNull();
-    } finally {
-      vi.unstubAllEnvs();
-      await mounted.cleanup();
-    }
-  });
-
-  // QR-colour deep re-fix (D6, Lane E diagnosis, 2026-11-29): a
-  // locked vault HAS an address — it is hidden by design — so the
-  // details step must offer Unlock, not "Import a wallet". The
-  // no-vault case keeps Import; a locked vault with a watched
-  // address still shows its card (watch-only stays usable locked).
   it('offers Unlock, not Import, on the details step when the vault is locked', async () => {
     setWallet({
       vaultState: 'locked',
@@ -629,7 +441,7 @@ describe('receive screen', () => {
     }
   });
 
-  it('still offers Import a wallet when there is no vault at all', async () => {
+  it('offers Create and Import when there is no vault at all', async () => {
     setWallet({
       vaultState: 'no-vault',
       vaultAddresses: { btc: [], eth: [], trx: [], ton: [] },
@@ -637,15 +449,15 @@ describe('receive screen', () => {
     });
     const mounted = await mountScreen();
     try {
-      await reachDetails(mounted.div);
-      expect(mounted.div.textContent).toContain('No address for this chain.');
+      expect(mounted.div.textContent).toContain('No wallet yet');
+      expect(mounted.div.querySelector('a[href="/create-wallet"]')).not.toBeNull();
       expect(mounted.div.querySelector('a[href="/import-wallet"]')).not.toBeNull();
       expect(mounted.div.querySelector('a[href="/lock"]')).toBeNull();
+      expect(mounted.div.querySelector('[data-testid="qr-card"]')).toBeNull();
     } finally {
       await mounted.cleanup();
     }
   });
-
   it('still shows the watch-only card while the vault is locked', async () => {
     setWallet({
       vaultState: 'locked',
@@ -667,232 +479,6 @@ describe('receive screen', () => {
   // Lane X (Lane D #70): the panel is one select bar now — the seven
   // providers are the select's options in rank order, and each
   // provider's setup copy shows only when it is selected.
-  it('hides provider setup internals while none is configured (Lane G)', async () => {
-    setWallet();
-    const mounted = await mountScreen('/receive?buy=1');
-    try {
-      expect(mounted.div.querySelector('#buy-provider')).toBeNull();
-      for (const internal of ['hostApiKey', 'sk_live_', 'partnerRef', 'widget_id', 'KYB']) {
-        expect(mounted.div.textContent).not.toContain(internal);
-      }
-      expect(
-        [...mounted.div.querySelectorAll('button')].find((candidate) =>
-          candidate.textContent?.startsWith('Buy with'),
-        ),
-      ).toBeUndefined();
-    } finally {
-      await mounted.cleanup();
-    }
-  });
-
-  it('opens the Ramp widget pre-filled with the vault address and asset', async () => {
-    vi.stubEnv('VITE_RAMP_HOST_API_KEY', 'test-ramp-key');
-    const popup = {
-      location: { href: '' },
-      close: vi.fn(),
-      closed: false,
-    };
-    const openSpy = vi
-      .spyOn(window, 'open')
-      .mockReturnValue(popup as unknown as WindowProxy);
-    setWallet();
-    const mounted = await mountScreen('/receive?buy=1');
-    try {
-      expect(mounted.div.textContent).toContain(
-        'Not available in Louisiana',
-      );
-      await clickButton(mounted.div, 'Buy with Ramp');
-      // Blank pop-up first, then navigated: read the URL from the
-      // pop-up location.
-      expect(openSpy).toHaveBeenCalledTimes(1);
-      const openedUrl = popup.location.href;
-      expect(openSpy).toHaveBeenCalledWith(
-        'about:blank',
-        '_blank',
-        'width=430,height=600',
-      );
-      const url = new URL(openedUrl);
-      expect(url.origin).toBe('https://app.ramp.network');
-      expect(url.searchParams.get('hostApiKey')).toBe('test-ramp-key');
-      expect(url.searchParams.get('userAddress')).toBe(VAULT_ETH);
-      expect(url.searchParams.get('enabledCryptoAssets')).toBe('ETH');
-      expect(url.searchParams.get('variant')).toBe('hosted-auto');
-      expect(url.searchParams.get('defaultFlow')).toBe('ONRAMP');
-      expect(mounted.div.textContent).toContain(
-        'Pop-up opened — complete your purchase in the Ramp window.',
-      );
-    } finally {
-      openSpy.mockRestore();
-      vi.unstubAllEnvs();
-      await mounted.cleanup();
-    }
-  });
-
-  it('pre-fills Ramp with the selected chain, not Bitcoin map order', async () => {
-    vi.stubEnv('VITE_RAMP_HOST_API_KEY', 'test-ramp-key');
-    const popup = {
-      location: { href: '' },
-      close: vi.fn(),
-      closed: false,
-    };
-    const openSpy = vi
-      .spyOn(window, 'open')
-      .mockReturnValue(popup as unknown as WindowProxy);
-    // Selected chain is eth (fixture default); the wallet also has
-    // a BTC address, which map order would wrongly pre-fill.
-    setWallet({
-      vaultAddresses: {
-        btc: ['bc1qtestbtcaddress0000000000000000000000000'],
-        eth: [VAULT_ETH],
-        trx: [],
-        ton: [],
-      },
-    });
-    const mounted = await mountScreen('/receive?buy=1');
-    try {
-      await clickButton(mounted.div, 'Buy with Ramp');
-      const url = new URL(popup.location.href);
-      expect(url.searchParams.get('userAddress')).toBe(VAULT_ETH);
-      expect(url.searchParams.get('enabledCryptoAssets')).toBe('ETH');
-    } finally {
-      openSpy.mockRestore();
-      vi.unstubAllEnvs();
-      await mounted.cleanup();
-    }
-  });
-
-  it('opens MoonPay without a pre-filled address and says so plainly', async () => {
-    vi.stubEnv('VITE_MOONPAY_API_KEY', 'pk_live_test');
-    const popup = {
-      location: { href: '' },
-      close: vi.fn(),
-      closed: false,
-    };
-    const openSpy = vi
-      .spyOn(window, 'open')
-      .mockReturnValue(popup as unknown as WindowProxy);
-    setWallet();
-    const mounted = await mountScreen('/receive?buy=1');
-    try {
-      // Lane X (Lane D #70): pick MoonPay from the select bar first.
-      await selectBuyProvider(mounted.div, 'moonpay');
-      expect(mounted.div.textContent).toContain(
-        'paste your own address inside MoonPay',
-      );
-      await clickButton(mounted.div, 'Buy with MoonPay');
-      const openedUrl = popup.location.href;
-      const url = new URL(openedUrl);
-      expect(url.origin).toBe('https://buy.moonpay.com');
-      expect(url.searchParams.get('apiKey')).toBe('pk_live_test');
-      expect(url.searchParams.get('defaultCurrencyCode')).toBe('eth');
-      expect(url.searchParams.has('walletAddress')).toBe(false);
-      expect(url.searchParams.has('signature')).toBe(false);
-      expect(mounted.div.textContent).toContain(
-        'Pop-up opened — complete your purchase in the MoonPay window.',
-      );
-    } finally {
-      openSpy.mockRestore();
-      vi.unstubAllEnvs();
-      await mounted.cleanup();
-    }
-  });
-
-  it('opens Banxa pre-filled with the vault address, coin and chain', async () => {
-    vi.stubEnv('VITE_BANXA_PARTNER_REF', 'bawa');
-    const popup = {
-      location: { href: '' },
-      close: vi.fn(),
-      closed: false,
-    };
-    const openSpy = vi
-      .spyOn(window, 'open')
-      .mockReturnValue(popup as unknown as WindowProxy);
-    setWallet();
-    const mounted = await mountScreen('/receive?buy=1');
-    try {
-      // Lane X (Lane D #70): pick Banxa from the select bar first.
-      await selectBuyProvider(mounted.div, 'banxa');
-      expect(mounted.div.textContent).toContain(
-        'A plain redirect — no quote in Bawa',
-      );
-      await clickButton(mounted.div, 'Buy with Banxa');
-      const openedUrl = popup.location.href;
-      const url = new URL(openedUrl);
-      expect(url.origin).toBe('https://bawa.banxa.com');
-      expect(url.searchParams.get('walletAddress')).toBe(VAULT_ETH);
-      expect(url.searchParams.get('coinType')).toBe('ETH');
-      expect(url.searchParams.get('blockchain')).toBe('ETH');
-    } finally {
-      openSpy.mockRestore();
-      vi.unstubAllEnvs();
-      await mounted.cleanup();
-    }
-  });
-
-  it('offers TON on Ramp but not on Coinbase for a TON-only wallet', async () => {
-    vi.stubEnv('VITE_RAMP_HOST_API_KEY', 'test-ramp-key');
-    vi.stubEnv('VITE_COINBASE_ONRAMP_APP_ID', 'test-app-id');
-    const popup = {
-      location: { href: '' },
-      close: vi.fn(),
-      closed: false,
-    };
-    const openSpy = vi
-      .spyOn(window, 'open')
-      .mockReturnValue(popup as unknown as WindowProxy);
-    const TON_ADDRESS = 'UQTestTonAddress1234567890';
-    setWallet({
-      addresses: { btc: [], eth: [], trx: [], ton: [] },
-      vaultAddresses: { btc: [], eth: [], trx: [], ton: [TON_ADDRESS] },
-    });
-    const mounted = await mountScreen('/receive?buy=1');
-    try {
-      // Lane X (Lane D #70): pick Coinbase from the select bar first.
-      await selectBuyProvider(mounted.div, 'coinbase');
-      expect(mounted.div.textContent).toContain(
-        'No address on a network Coinbase delivers to.',
-      );
-      expect(
-        [...mounted.div.querySelectorAll('button')].find(
-          (candidate) => candidate.textContent === 'Buy with Coinbase',
-        ),
-      ).toBeUndefined();
-      // Lane X (Lane D #70): Ramp's button shows once Ramp is picked.
-      await selectBuyProvider(mounted.div, 'ramp');
-      await clickButton(mounted.div, 'Buy with Ramp');
-      const openedUrl = popup.location.href;
-      const url = new URL(openedUrl);
-      expect(url.searchParams.get('userAddress')).toBe(TON_ADDRESS);
-      expect(url.searchParams.get('enabledCryptoAssets')).toBe('TON_GRAM');
-    } finally {
-      openSpy.mockRestore();
-      vi.unstubAllEnvs();
-      await mounted.cleanup();
-    }
-  });
-
-  it('says no address to deliver to when no provider covers the wallet', async () => {
-    setWallet({
-      addresses: { btc: [], eth: [], trx: [], ton: [], fantom: [] },
-      vaultAddresses: {
-        btc: [],
-        eth: [],
-        trx: [],
-        ton: [],
-        fantom: ['0xFantomAddress000000000000000000'],
-      },
-    });
-    const mounted = await mountScreen('/receive?buy=1');
-    try {
-      expect(mounted.div.textContent).toContain('No address to deliver to');
-      expect(mounted.div.textContent).toContain(
-        'no address on a network any Buy provider delivers to',
-      );
-    } finally {
-      await mounted.cleanup();
-    }
-  });
-
   it('renders no empty status line before any copy action (P8 dead-space fix)', async () => {
     // Reverify lane 1: the owner kept the 40 px Receive fix
     // (2026-11-23), but the UI/UX rework of this screen reintroduced
@@ -1065,41 +651,25 @@ describe('receive screen', () => {
     }
   });
 
-  it('stacks the address list above the QR card in one column (S1)', async () => {
-    // S1 (single-column stacked): the heading, the pickers and, on the
-    // details step, the amount + QR card stack in one column at every
-    // width - no right column, no sticky QR column. Adapted from the
-    // tag's test: HEAD's stepped flow only renders the QR card on the
-    // details step, so the test drives there with reachDetails first.
-    // Deep Audit 2 (B-F16): the QR card itself is the exception — its
-    // inner layout goes two-column on desktop (QR left, amount +
-    // actions right), inside the wider centred container. The page
-    // root still stacks.
+  it('stacks network, token and QR card in one column', async () => {
     setWallet();
     const mounted = await mountScreen();
     try {
-      await reachDetails(mounted.div);
-      const root = mounted.div.firstElementChild as Element | null;
-      expect(root?.className).toContain('space-y-3');
-      expect(root?.className).not.toContain('lg:grid');
-      expect(root?.className).not.toContain('lg:grid-cols-2');
-      expect(root?.className).not.toMatch(/(^|\s)grid-cols-2(\s|$)/);
-      const heading = mounted.div.querySelector('h1');
-      expect(heading?.className).not.toContain('lg:col-span-2');
-      const qrColumn = [...mounted.div.querySelectorAll('div')].find((el) =>
-        el.className.includes('lg:max-w-3xl'),
-      );
-      expect(qrColumn).not.toBeUndefined();
-      expect(qrColumn?.querySelector('#receive-amount')).not.toBeNull();
-      const qrGrid = [...mounted.div.querySelectorAll('div')].find((el) =>
-        el.className.includes('lg:grid-cols-2'),
-      );
-      expect(qrGrid).not.toBeUndefined();
+      const rootEl = mounted.div.firstElementChild;
+      expect(rootEl?.className).toContain('max-w-md');
+      expect(rootEl?.className).not.toContain('lg:grid-cols-2');
+      const picker = mounted.div.querySelector('#receive-chain');
+      const card = mounted.div.querySelector('[data-testid="qr-card"]');
+      expect(picker).not.toBeNull();
+      expect(card).not.toBeNull();
+      expect(
+        (picker as Element).compareDocumentPosition(card as Element) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
     } finally {
       await mounted.cleanup();
     }
   });
-
   it('filters the token list by ticker', async () => {
     setWallet();
     const mounted = await mountScreen();
@@ -1334,62 +904,36 @@ describe('receive screen', () => {
     }
   });
 
-  it('steps chain, then token, then amount with QR and address', async () => {
+  it('opens on the QR with network and token selectors, no wizard steps', async () => {
     setWallet();
     const mounted = await mountScreen();
     try {
-      // Item 20, step 1: chains only — no amount input, no QR yet.
-      // The shared picker shows the current chain (Ethereum) in its
-      // search field; the QR appears only on the details step.
-      expect(mounted.div.querySelector('#receive-amount')).toBeNull();
-      expect(mounted.div.querySelector('#receive-qr')).toBeNull();
       expect(
-        (mounted.div.querySelector('#receive-chain') as HTMLInputElement)
-          .value,
+        (mounted.div.querySelector('#receive-chain') as HTMLInputElement).value,
       ).toBe('Ethereum');
-      await pickChain(mounted.div, 'eth');
-      // Step 2: tokens for that chain — still no amount or QR.
-      expect(mounted.div.textContent).toContain('USD Coin');
-      expect(mounted.div.querySelector('#receive-amount')).toBeNull();
-      expect(mounted.div.querySelector('#receive-qr')).toBeNull();
-      await clickButton(mounted.div, 'Ethereum · ETH');
-      // Step 3: amount above the QR, address, and actions.
-      expect(mounted.div.querySelector('#receive-amount')).not.toBeNull();
       expect(mounted.div.querySelector('#receive-qr')).not.toBeNull();
       expect(mounted.div.textContent).toContain(VAULT_ETH);
+      expect(mounted.div.textContent).not.toContain('Step 1 of 3');
+      expect(mounted.div.textContent).not.toContain('Step 2 of 3');
+      // Amount lives in the Advanced disclosure, still in the DOM.
+      expect(mounted.div.querySelector('#receive-amount')).not.toBeNull();
+      await pickChain(mounted.div, 'eth');
+      expect(mounted.div.textContent).toContain('USD Coin');
+      expect(mounted.div.querySelector('#receive-qr')).not.toBeNull();
     } finally {
       await mounted.cleanup();
     }
   });
-
-  it('keeps every step compact: searchable picker, 216 px full QR card, truncated share link', async () => {
-    // P1 (Lane S4, item 11): the chain step is the shared searchable
-    // picker, not a 22-button grid; the QR card's code is 216 px, and
-    // the long share link shows as one truncated line. Layout heights
-    // are asserted in CDP.
-    //
-    // Lane 5 (2026-11-24): the 136 px value was Lane E's fold fix
-    // (the template row sat 55 px below the fold at 192) — the
-    // owner has since ordered the full card with a large QR, so
-    // 216 is the size now (UX-major Lane 1 grew the B code 200 -> 216
-    // toward Bitget's 62%-of-card share) and the template picker
-    // sits behind the Customise disclosure instead of below the card.
+  it('keeps the plain card compact: searchable picker, 216 px QR, full share link in Advanced', async () => {
     setWallet();
     const mounted = await mountScreen();
     try {
-      const chainSection = mounted.div.querySelector(
-        'section[aria-labelledby="receive-addresses-heading"]',
-      );
-      expect(chainSection).not.toBeNull();
-      expect(chainSection?.querySelector('#receive-chain')).not.toBeNull();
-      await reachDetails(mounted.div);
+      expect(mounted.div.querySelector('#receive-chain')).not.toBeNull();
       const qrSvg = mounted.div.querySelector('#receive-qr svg');
       expect(qrSvg).not.toBeNull();
       expect(qrSvg?.getAttribute('width')).toBe('216');
       const link = mounted.div.querySelector('[data-testid="receive-share-link"]');
       expect(link).not.toBeNull();
-      // Deep Audit 2 (B-F12): the share link wraps in full and stays
-      // selectable now — no more truncated, unselectable line.
       expect(link?.className).toContain('break-all');
       expect(link?.className).not.toContain('truncate');
       expect(link?.textContent).toContain('chain=eth');
@@ -1397,171 +941,56 @@ describe('receive screen', () => {
       await mounted.cleanup();
     }
   });
-
-  it('shows three QR templates and swaps the main QR on a segment tap', async () => {
+  it('shows no QR-type control until a payment payload exists', async () => {
     setWallet();
     const mounted = await mountScreen();
     try {
-      // A token with no amount has no payment request, so the main QR
-      // starts as the plain address.
       await pickChain(mounted.div, 'eth');
       await clickButton(mounted.div, 'USD Coin');
-      const mainBefore = mounted.div.querySelector('svg title')?.textContent;
-      expect(mainBefore).toBe(VAULT_ETH);
-      // Lane 7 (Lane X, Lane D #69): the heading is just "QR type"
-      // now — the shown template is the marked segment below, and the
-      // unavailable payment template says why instead of sitting
-      // there as a dead box. Lane 4: the segments are compact labels
-      // now — the 64 px mini-QR thumbnails are gone (all three looked
-      // identical at that size and no 64 px code is scannable).
-      // Lane H (COSS Segmented Control): the switcher is one control
-      // with all three templates as segments — the active one is
-      // marked, not missing from the row.
-      const switcher = mounted.div.querySelector(
-        '[role="group"][aria-label="QR type"]',
-      );
-      expect(switcher).not.toBeNull();
-      const addressSegment = [...mounted.div.querySelectorAll('button')].find(
-        (button) => button.getAttribute('aria-label') === 'Show address QR',
-      );
-      expect(addressSegment).not.toBeUndefined();
-      expect(addressSegment?.getAttribute('aria-pressed')).toBe('true');
-      expect(addressSegment?.className).toContain('bg-sun');
-      // Lane H (checklist: badges reflow without clipping): the
-      // longest segment label fits on one line at 390 px, so the
-      // control stays one row tall.
-      const paymentSegment = [...mounted.div.querySelectorAll('button')].find(
-        (button) =>
-          button.getAttribute('aria-label') === 'Show payment QR',
-      );
-      expect(paymentSegment?.textContent).toContain('Payment');
-      // Lane 4: labels are semibold (the old 10 px labels sat
-      // below the readability floor); Q1 (S2-16): 11 px, never
-      // wrapped — "Payment request" wrapped to two lines at
-      // 390/412. 1B-F32: the 12 px floor — the label is shortened
-      // to "Payment" to fit one line at 12 px. The reason line
-      // under a disabled segment is 12 px too.
-      expect(paymentSegment?.querySelector('span:first-child')?.className).toContain(
-        'font-semibold',
-      );
-      expect(paymentSegment?.querySelector('span:first-child')?.className).toContain(
-        'whitespace-nowrap',
-      );
-      expect(paymentSegment?.querySelector('span:first-child')?.className).toContain(
-        'text-xs',
-      );
-      expect(paymentSegment?.querySelector('span:last-child')?.className).toContain(
-        'text-xs',
-      );
-      const linkQr = [...mounted.div.querySelectorAll('button')].find(
-        (button) =>
-          button.getAttribute('aria-label') === 'Show share link QR',
-      );
-      expect(linkQr).not.toBeUndefined();
-      // Lane 4: no thumbnail SVG in the segment — the label does the work.
-      expect(linkQr?.querySelector('svg')).toBeNull();
-      expect(linkQr?.textContent).toContain('Share link');
-      const paymentQr = [...mounted.div.querySelectorAll('button')].find(
-        (button) =>
-          button.getAttribute('aria-label') === 'Show payment QR',
-      );
-      expect(paymentQr).not.toBeUndefined();
-      expect((paymentQr as HTMLButtonElement).disabled).toBe(true);
-      expect(paymentQr?.textContent).toContain('Needs amount');
-      expect(mounted.div.textContent).toContain(
-        'Payment request needs an amount',
-      );
-      await act(async () => {
-        linkQr?.click();
-      });
-      // Tapping the Share link segment swaps it into the main slot.
-      const mainAfter = mounted.div.querySelector('svg title')?.textContent;
-      expect(mainAfter).not.toBe(mainBefore);
-      expect(mainAfter).toContain('chain=eth');
-      // Lane X (Lane D #69): the active template is the marked segment.
-      expect(linkQr?.getAttribute('aria-pressed')).toBe('true');
-      const addressQr = [...mounted.div.querySelectorAll('button')].find(
-        (button) =>
-          button.getAttribute('aria-label') === 'Show address QR',
-      );
-      expect(addressQr).not.toBeUndefined();
-      expect(addressQr?.querySelector('svg')).toBeNull();
-      expect(addressQr?.textContent).toContain('Address');
+      // Token with no amount: plain address QR, no segmented control.
+      expect(mounted.div.querySelector('svg title')?.textContent).toBe(VAULT_ETH);
+      expect(
+        mounted.div.querySelector('[role="group"][aria-label="QR type"]'),
+      ).toBeNull();
+      expect(mounted.div.textContent).not.toContain('Share link QR');
     } finally {
       await mounted.cleanup();
     }
   });
-
-  it('enables the payment-request template once a token amount is typed', async () => {
-    // Lane 7: for a token the payment request needs an amount — with
-    // none typed the template is disabled with the reason. Typing an
-    // amount makes it the main QR (it is the default when available);
-    // tapping away to Address and back proves the tap-to-swap path.
+  it('enables the payment QR type once a token amount is typed', async () => {
     setWallet();
     const mounted = await mountScreen();
     try {
       await pickChain(mounted.div, 'eth');
       await clickButton(mounted.div, 'USD Coin');
-      const findSmall = (label: string) =>
-        [...mounted.div.querySelectorAll('button')].find(
-          (button) => button.getAttribute('aria-label') === label,
-        );
-      const paymentQr = findSmall('Show payment QR');
-      expect(paymentQr).not.toBeUndefined();
-      expect((paymentQr as HTMLButtonElement).disabled).toBe(true);
       const amountInput = mounted.div.querySelector(
         '#receive-amount',
       ) as HTMLInputElement;
-      expect(amountInput).not.toBeNull();
-      await act(async () => {
-        const setter = Object.getOwnPropertyDescriptor(
-          window.HTMLInputElement.prototype,
-          'value',
-        )?.set;
-        setter?.call(amountInput, '25');
-        amountInput.dispatchEvent(new Event('input', { bubbles: true }));
-      });
-      // The amount makes the payment request the main QR: its segment
-      // is now the marked one in the switcher (Lane H — the active
-      // template stays in the control, marked, instead of leaving
-      // the row), and the hint goes away with it.
-      const paymentSegment = findSmall('Show payment QR');
+      await fillInput(amountInput, '25');
+      const findSegment = (label: string) =>
+        [...mounted.div.querySelectorAll('button')].find(
+          (button) => button.textContent === label,
+        );
+      const paymentSegment = findSegment('Payment');
       expect(paymentSegment).not.toBeUndefined();
       expect(paymentSegment?.getAttribute('aria-pressed')).toBe('true');
-      expect(paymentSegment?.className).toContain('bg-sun');
-      expect(mounted.div.textContent).not.toContain(
-        'Payment request needs an amount',
-      );
-      // Lane X (Lane D #69): the active template is the marked segment above.
-      const paymentTitle = mounted.div.querySelector('svg title');
-      expect(paymentTitle?.textContent).toBe(
+      expect(mounted.div.querySelector('svg title')?.textContent).toBe(
         'ethereum:0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48@1/transfer?address=0x27Ef5cDBe01777D62438AfFeb695e33fC2335979&uint256=25000000',
       );
-      // Tap away to Address, then back to Payment.
-      const addressQr = findSmall('Show address QR');
-      expect(addressQr).not.toBeUndefined();
       await act(async () => {
-        addressQr?.click();
+        findSegment('Address')?.click();
       });
-      // Lane X (Lane D #69): the active template is the marked segment.
-      expect(addressQr?.getAttribute('aria-pressed')).toBe('true');
-      const paymentQrAgain = findSmall('Show payment QR');
-      expect(paymentQrAgain).not.toBeUndefined();
-      expect((paymentQrAgain as HTMLButtonElement).disabled).toBe(false);
+      expect(mounted.div.querySelector('svg title')?.textContent).toBe(VAULT_ETH);
       await act(async () => {
-        paymentQrAgain?.click();
+        findSegment('Payment')?.click();
       });
-      // Lane X (Lane D #69): the active template is the marked segment.
-      expect(paymentQrAgain?.getAttribute('aria-pressed')).toBe('true');
-      const title = mounted.div.querySelector('svg title');
-      expect(title?.textContent).toBe(
-        'ethereum:0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48@1/transfer?address=0x27Ef5cDBe01777D62438AfFeb695e33fC2335979&uint256=25000000',
+      expect(mounted.div.querySelector('svg title')?.textContent).toContain(
+        '/transfer?address=',
       );
     } finally {
       await mounted.cleanup();
     }
   });
-
   it('lists non-zero tokens above zero balances', async () => {
     // Item 20: DAI holds a balance, USDC does not — DAI must sort
     // above USDC even though the registry lists USDC first.
@@ -1580,7 +1009,7 @@ describe('receive screen', () => {
     try {
       await pickChain(mounted.div, 'eth');
       const list = mounted.div.querySelector(
-        'section[aria-labelledby="receive-tokens-heading"] ul',
+        'details ul',
       );
       expect(list).not.toBeNull();
       const rows = [...(list as HTMLUListElement).querySelectorAll('li')].map(
@@ -1809,7 +1238,9 @@ describe('receive screen — network picker (shared picker, P1 Lane S4)', () => 
       const lastOffered = offered[offered.length - 1];
       expect(lastOffered).toBeDefined();
       await pickChain(mounted.div, lastOffered!);
-      expect(mounted.div.textContent).toContain('Step 2 of 3: Token');
+      // The pick lands: picker shows it; a chain this wallet has no
+      // address on shows the empty state instead of a QR.
+      expect(mockSetSelectedChain).toHaveBeenCalledWith(lastOffered);
     } finally {
       await mounted.cleanup();
     }
@@ -1866,7 +1297,8 @@ describe('receive screen — network picker (shared picker, P1 Lane S4)', () => 
           new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
         );
       });
-      expect(mounted.div.textContent).toContain('Step 2 of 3: Token');
+      // Solana has no address in this fixture, so the empty state
+      // shows; the pick itself is proven by the call below.
       // The pick landed on the first match: the screen's chain derives
       // from the context selection, and this mock's setSelectedChain
       // is a no-op (its selectedChain stays 'eth'), so the token
@@ -1910,7 +1342,7 @@ describe('receive screen — network picker (shared picker, P1 Lane S4)', () => 
     const mounted = await mountScreen();
     try {
       await pickChain(mounted.div, 'sol');
-      await clickButton(mounted.div, 'Back');
+      await pickChain(mounted.div, 'eth');
       const input = mounted.div.querySelector(
         '#receive-chain',
       ) as HTMLInputElement;
@@ -1934,9 +1366,7 @@ describe('receive screen — network picker (shared picker, P1 Lane S4)', () => 
     setWallet();
     const mounted = await mountScreen();
     try {
-      const chainSection = mounted.div.querySelector(
-        'section[aria-labelledby="receive-addresses-heading"]',
-      );
+      const chainSection = mounted.div;
       expect(chainSection).not.toBeNull();
       expect(chainSection?.textContent).not.toContain('›');
       expect(chainSection?.querySelector('svg')).not.toBeNull();
@@ -1947,33 +1377,31 @@ describe('receive screen — network picker (shared picker, P1 Lane S4)', () => 
 });
 
 describe('receive screen — open on the last-used QR (P1 Lane S4, item 11)', () => {
-  it('opens straight on the QR for the last-used chain, with no chain step', async () => {
-    // Item 11: the common case needs no chain step — Receive opens
-    // on the QR for the chain the wallet last used.
-    localStorage.setItem('bawa:last-used-chain', JSON.stringify('eth'));
+  it('opens straight on the QR for the last-used chain, picker showing it', async () => {
+    localStorage.setItem('bawa:last-used-chain', 'eth');
     setWallet();
     const mounted = await mountScreen();
     try {
       expect(mounted.div.querySelector('#receive-qr')).not.toBeNull();
-      expect(mounted.div.querySelector('#receive-amount')).not.toBeNull();
-      expect(mounted.div.querySelector('#receive-chain')).toBeNull();
+      expect(mounted.div.querySelector('#receive-chain')).not.toBeNull();
+      expect(
+        (mounted.div.querySelector('#receive-chain') as HTMLInputElement).value,
+      ).toBe('Ethereum');
       expect(mounted.div.textContent).toContain(VAULT_ETH);
     } finally {
       await mounted.cleanup();
     }
   });
-
-  it('falls back to the chain step with no last-used chain', async () => {
+  it('opens on a QR with the picker even with no last-used chain', async () => {
     setWallet();
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.querySelector('#receive-qr')).toBeNull();
       expect(mounted.div.querySelector('#receive-chain')).not.toBeNull();
+      expect(mounted.div.querySelector('#receive-qr')).not.toBeNull();
     } finally {
       await mounted.cleanup();
     }
   });
-
   it('opens on Ethereum, not Bitcoin, for a full vault with no last-used chain', async () => {
     // Deep Audit 2 follow-up (B-F3): a fresh wallet's headline address
     // is Ethereum. The entry chain used to be the registry head
@@ -2006,39 +1434,25 @@ describe('receive screen — open on the last-used QR (P1 Lane S4, item 11)', ()
     const mounted = await mountScreen();
     try {
       await reachDetails(mounted.div);
-      expect(mounted.div.textContent).not.toContain('Send only on');
-      const warnings = (mounted.div.textContent ?? '').split('Mainnet only')
-        .length - 1;
+      
+      const warnings = (mounted.div.textContent ?? '').split("can't be recovered").length - 1;
       expect(warnings).toBe(1);
+      expect(mounted.div.textContent).toContain('Ethereum only.');
     } finally {
       await mounted.cleanup();
     }
   });
-
-  it('keeps the template picker behind a Customise disclosure', async () => {
-    // Item 11: the 7 card styles and 3 QR types sit behind Share —
-    // one tap to customise, zero scroll to the QR.
+  it('has no card-style picker; amount and link sit in Advanced', async () => {
     setWallet();
     const mounted = await mountScreen();
     try {
-      await reachDetails(mounted.div);
-      const summary = [...mounted.div.querySelectorAll('summary')].find(
-        (candidate) => candidate.textContent === 'Customise card',
+      expect(mounted.div.textContent).not.toContain('Customise card');
+      expect(mounted.div.textContent).not.toContain('Card style');
+      const summaries = [...mounted.div.querySelectorAll('summary')].map(
+        (el) => el.textContent,
       );
-      expect(summary).not.toBeUndefined();
-      // The pickers are in the DOM (behind the disclosure), and still
-      // switch the card when picked.
-      const group = mounted.div.querySelector('[aria-label="Card style"]');
-      expect(group).not.toBeNull();
-      const buttons = [...group!.querySelectorAll('button')];
-      await act(async () => {
-        buttons[1]?.click();
-      });
-      expect(
-        mounted.div
-          .querySelector('[data-testid="qr-card"]')
-          ?.getAttribute('data-template'),
-      ).toBe('a');
+      expect(summaries).toContain('Advanced');
+      expect(mounted.div.querySelector('#receive-amount')).not.toBeNull();
     } finally {
       await mounted.cleanup();
     }
@@ -2231,83 +1645,44 @@ describe('receive screen — sharing the QR as an image (UI/UX fixes, item 4)', 
 });
 
 describe('receive screen — the QR card (UI/UX Round 2, item 1)', () => {
-  function setAmountInput(div: HTMLDivElement, value: string): void {
-    const input = div.querySelector('#receive-amount') as HTMLInputElement;
-    expect(input).not.toBeNull();
-    const setter = Object.getOwnPropertyDescriptor(
-      window.HTMLInputElement.prototype,
-      'value',
-    )?.set;
-    setter?.call(input, value);
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-  }
-
-  it('shows the card with amount, address and network for the native coin', async () => {
+  it('shows the plain card with network, truncated address and amount once set', async () => {
     setWallet();
     const mounted = await mountScreen();
     try {
-      await reachDetails(mounted.div);
       const card = mounted.div.querySelector('[data-testid="qr-card"]');
       expect(card).not.toBeNull();
-      // No amount typed yet — the card says so honestly.
-      expect(card?.textContent).toContain('Any amount');
+      expect(card?.className).toContain('bg-white');
+      expect(card?.textContent).toContain('Ethereum · ETH');
       expect(card?.textContent).toContain(VAULT_ETH);
-      // Lane 5: the full card names the asset and its one network
-      // in the title and subtitle, and closes with Bawa's footer.
-      expect(card?.querySelector('[data-testid="qr-card-title"]')?.textContent).toBe(
-        'Receive ETH',
-      );
-      expect(card?.querySelector('[data-testid="qr-card-subtitle"]')?.textContent).toBe(
-        'Only Ethereum network assets can be received here.',
-      );
-      expect(card?.querySelector('[data-testid="qr-card-footer"]')?.textContent).toBe(
-        'Share the card, keep the keys.',
-      );
-      await act(async () => {
-        setAmountInput(mounted.div, '0.5');
-      });
-      expect(card?.textContent).toContain('0.5 ETH');
       expect(card?.textContent).not.toContain('Any amount');
+      const amountInput = mounted.div.querySelector(
+        '#receive-amount',
+      ) as HTMLInputElement;
+      await fillInput(amountInput, '0.5');
+      expect(
+        mounted.div.querySelector('[data-testid="qr-card"]')?.textContent,
+      ).toContain('0.5 ETH');
     } finally {
       await mounted.cleanup();
     }
   });
-
-  it('shows the token title, subtitle and name on the card for a token', async () => {
+  it('shows the token symbol and network on the plain card for a token', async () => {
     setWallet();
     const mounted = await mountScreen();
     try {
       await pickChain(mounted.div, 'eth');
-      const usdcButton = [...mounted.div.querySelectorAll('button')].find((button) =>
-        button.textContent?.includes('USD Coin'),
-      );
-      expect(usdcButton).not.toBeUndefined();
-      await act(async () => {
-        usdcButton?.dispatchEvent(new Event('click', { bubbles: true }));
-      });
-      await act(async () => {
-        setAmountInput(mounted.div, '25');
-      });
+      await clickButton(mounted.div, 'USD Coin');
+      const amountInput = mounted.div.querySelector(
+        '#receive-amount',
+      ) as HTMLInputElement;
+      await fillInput(amountInput, '25');
       const card = mounted.div.querySelector('[data-testid="qr-card"]');
-      expect(card).not.toBeNull();
+      expect(card?.textContent).toContain('Ethereum · USDC');
       expect(card?.textContent).toContain('25 USDC');
-      // Lane 5: the title names the asset, the subtitle its network,
-      // the token line its full name — the old 'usdc (eth)' label
-      // line is gone; the title and subtitle already say it.
-      expect(card?.querySelector('[data-testid="qr-card-title"]')?.textContent).toBe(
-        'Receive USDC',
-      );
-      expect(card?.querySelector('[data-testid="qr-card-subtitle"]')?.textContent).toBe(
-        'Only Ethereum network assets can be received here.',
-      );
-      expect(card?.textContent).toContain('USD Coin · Ethereum');
-      expect(card?.querySelector('img[alt="USDC logo"]')).not.toBeNull();
-      expect(card?.querySelector('img[alt="Ethereum logo"]')).not.toBeNull();
     } finally {
       await mounted.cleanup();
     }
   });
-
   it('copies the full address from the copy button on the card', async () => {
     // Lane 5: the card carries its own copy button beside the
     // "Receiving address" label — the same copy as the action row
@@ -2342,49 +1717,29 @@ describe('receive screen — the QR card (UI/UX Round 2, item 1)', () => {
     }
   });
 
-  it('encodes the selected template exactly in the card QR', async () => {
-    // Lane 5: template switching still drives the card QR — the
-    // payload is the exact payment URI / address / share link for
-    // the template the screen names, never a stale one.
+  it('encodes address and payment payloads exactly in the card QR', async () => {
     setWallet();
     const mounted = await mountScreen();
     try {
       await pickChain(mounted.div, 'eth');
       await clickButton(mounted.div, 'USD Coin');
-      const findSmall = (label: string) =>
-        [...mounted.div.querySelectorAll('button')].find(
-          (button) => button.getAttribute('aria-label') === label,
-        );
-      const mainTitle = () => mounted.div.querySelector('#receive-qr svg title')?.textContent;
-      // No amount yet: the plain address.
-      // Lane X (Lane D #69): the active template is the marked segment.
-      expect(findSmall('Show address QR')?.getAttribute('aria-pressed')).toBe('true');
+      const mainTitle = () =>
+        mounted.div.querySelector('#receive-qr svg title')?.textContent;
       expect(mainTitle()).toBe(VAULT_ETH);
-      await act(async () => {
-        setAmountInput(mounted.div, '25');
-      });
-      // An amount makes the payment request the main QR.
-      // Lane X (Lane D #69): the active template is the marked segment.
-      expect(findSmall('Show payment QR')?.getAttribute('aria-pressed')).toBe('true');
+      const amountInput = mounted.div.querySelector(
+        '#receive-amount',
+      ) as HTMLInputElement;
+      await fillInput(amountInput, '25');
       expect(mainTitle()).toBe(
         'ethereum:0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48@1/transfer?address=0x27Ef5cDBe01777D62438AfFeb695e33fC2335979&uint256=25000000',
       );
-      // Tapping Address swaps the plain address back in.
+      const addressSegment = [...mounted.div.querySelectorAll('button')].find(
+        (button) => button.textContent === 'Address',
+      );
       await act(async () => {
-        findSmall('Show address QR')?.click();
+        addressSegment?.click();
       });
-      // Lane X (Lane D #69): the active template is the marked segment.
-      expect(findSmall('Show address QR')?.getAttribute('aria-pressed')).toBe('true');
       expect(mainTitle()).toBe(VAULT_ETH);
-      // Tapping Share link swaps the Bawa link in.
-      await act(async () => {
-        findSmall('Show share link QR')?.click();
-      });
-      // Lane X (Lane D #69): the active template is the marked segment.
-      expect(findSmall('Show share link QR')?.getAttribute('aria-pressed')).toBe('true');
-      expect(mainTitle()).toContain('chain=eth');
-      expect(mainTitle()).toContain(`to=${VAULT_ETH}`);
-      expect(mainTitle()).toContain('amount=25');
     } finally {
       await mounted.cleanup();
     }
@@ -2392,160 +1747,24 @@ describe('receive screen — the QR card (UI/UX Round 2, item 1)', () => {
 });
 
 describe('receive screen — card style picker (QR-cards programme, Lane E; Lane 4 redesign)', () => {
-  it('defaults to Paper and switches the card template when picked', async () => {
+  it('puts network, QR card, then Copy and Share — in that order', async () => {
     setWallet();
     const mounted = await mountScreen();
     try {
-      await reachDetails(mounted.div);
-      const group = mounted.div.querySelector('[aria-label="Card style"]');
-      expect(group).not.toBeNull();
-      const buttons = [...group!.querySelectorAll('button')];
-      // Lane 4: seven label-only buttons (the old per-segment hints
-      // wrapped to 3 lines at seven templates); the active template's
-      // hint shows as one line under the grid instead.
-      expect(buttons.map((button) => button.textContent)).toEqual([
-        'Paper',
-        'Dark Teal',
-        'Sun',
-        'Ink',
-        'Ticket',
-        'Minimal',
-        'Poster',
-      ]);
-      // Lane B (2026-11-28): the Paper hint is the clean light card
-      // now, not the drawing style — the card was restyled flat.
-      expect(mounted.div.textContent).toContain('Clean light card');
-      const card = () => mounted.div.querySelector('[data-testid="qr-card"]');
-      expect(card()?.getAttribute('data-template')).toBe('b');
-      expect(buttons[0]?.getAttribute('aria-pressed')).toBe('true');
-      await act(async () => {
-        buttons[1]?.click();
-      });
-      expect(card()?.getAttribute('data-template')).toBe('a');
-      expect(buttons[1]?.getAttribute('aria-pressed')).toBe('true');
-      expect(buttons[0]?.getAttribute('aria-pressed')).toBe('false');
-      expect(mounted.div.textContent).toContain('Dark teal card');
-      await act(async () => {
-        buttons[2]?.click();
-      });
-      expect(card()?.getAttribute('data-template')).toBe('e');
-      expect(mounted.div.textContent).toContain('Bright sun field');
-      await act(async () => {
-        buttons[6]?.click();
-      });
-      expect(card()?.getAttribute('data-template')).toBe('d');
-    } finally {
-      await mounted.cleanup();
-    }
-  });
-
-  it('puts Dark Teal header, title, subtitle and footer on the page, not in the card', async () => {
-    // QR-colour deep re-fix, Lane B (D1): Dark Teal is the only
-    // template whose header/title/subtitle/footer live on the
-    // Receive page — the card is only the QR tile, the amount, the
-    // hairline, the band and the brand row. (Q1, S2-18: the link
-    // line that used to sit under the tagline is gone — plain
-    // text, not a link, and no other template carries it.)
-    setWallet();
-    const mounted = await mountScreen();
-    try {
-      await reachDetails(mounted.div);
-      const group = mounted.div.querySelector('[aria-label="Card style"]');
-      const darkTeal = [...group!.querySelectorAll('button')].find(
-        (button) => button.textContent === 'Dark Teal',
-      );
-      expect(darkTeal).not.toBeUndefined();
-      await act(async () => {
-        darkTeal?.click();
-      });
-      const card = mounted.div.querySelector('[data-testid="qr-card"]');
-      expect(card?.getAttribute('data-template')).toBe('a');
-      // In the card: no header, title, subtitle or footer.
-      expect(card?.querySelector('[data-testid="qr-card-header"]')).toBeNull();
-      expect(card?.querySelector('[data-testid="qr-card-title"]')).toBeNull();
-      expect(card?.querySelector('[data-testid="qr-card-subtitle"]')).toBeNull();
-      expect(card?.querySelector('[data-testid="qr-card-footer"]')).toBeNull();
-      expect(card?.textContent).not.toContain('Open the Bawa link');
-      // On the page: the header carries the title and the subtitle
-      // with the network name bolded, and the footer carries the
-      // tagline only (Q1, S2-18: no link line any more).
-      const header = mounted.div.querySelector(
-        '[data-testid="qr-card-page-header"]',
-      );
-      expect(header).not.toBeNull();
-      expect(
-        header?.querySelector('[data-testid="qr-card-title"]')?.textContent,
-      ).toBe('Receive ETH');
-      expect(
-        header?.querySelector('[data-testid="qr-card-subtitle"]')?.textContent,
-      ).toBe('Only Ethereum network assets can be received here.');
-      expect(
-        header?.querySelector('[data-testid="qr-card-subtitle"] strong')
-          ?.textContent,
-      ).toBe('Ethereum');
-      expect(header?.querySelector('img[alt="Ethereum logo"]')).not.toBeNull();
-      const footer = mounted.div.querySelector(
-        '[data-testid="qr-card-page-footer"]',
-      );
-      expect(footer).not.toBeNull();
-      expect(
-        footer?.querySelector('[data-testid="qr-card-footer"]')?.textContent,
-      ).toBe('Share the card, keep the keys.');
-      expect(footer?.textContent).toBe('Share the card, keep the keys.');
-      expect(footer?.textContent).not.toContain('Open the Bawa link');
-      // Order on the page: header, then card, then footer, then the
-      // amount input.
-      const amount = mounted.div.querySelector('#receive-amount');
-      expect(
-        (header as HTMLElement).compareDocumentPosition(card as Node) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
-      expect(
-        (card as HTMLElement).compareDocumentPosition(footer as Node) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
-      expect(
-        (footer as HTMLElement).compareDocumentPosition(amount as Node) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
-    } finally {
-      await mounted.cleanup();
-    }
-  });
-
-  it('puts the amount, then Share, then the pickers — in that order', async () => {
-    // Lane 4: the amount input sits directly under the card (it is
-    // displayed on the card and encoded in its QR), Share is the first
-    // action after the card + amount unit, and the style picker comes
-    // after the actions — not the other way round.
-    setWallet();
-    const mounted = await mountScreen();
-    try {
-      await reachDetails(mounted.div);
-      const amount = mounted.div.querySelector('#receive-amount');
+      const picker = mounted.div.querySelector('#receive-chain') as Element;
+      const card = mounted.div.querySelector('[data-testid="qr-card"]') as Element;
       const share = [...mounted.div.querySelectorAll('button')].find(
         (button) => button.textContent === 'Share',
-      );
-      const style = mounted.div.querySelector('[aria-label="Card style"]');
-      expect(amount).not.toBeNull();
+      ) as Element;
       expect(share).not.toBeUndefined();
-      expect(style).not.toBeNull();
-      expect(
-        (amount as HTMLElement).compareDocumentPosition(share as Node) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
-      expect(
-        (share as HTMLElement).compareDocumentPosition(style as Node) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
-      // Share is the one coral primary, full-width, 48 px.
-      expect(share?.className).toContain('bg-coral');
-      expect(share?.className).toContain('h-12');
+      const follows = (a: Element, b: Element) =>
+        (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+      expect(follows(picker, card)).toBe(true);
+      expect(follows(card, share)).toBe(true);
     } finally {
       await mounted.cleanup();
     }
   });
-
   it('has one copy control (the card copy) and New address with the rotation note', async () => {
     // Lane 4: the standalone 'Copy address' button is gone — the
     // card's Copy is the one copy control; 'New address' sits with
@@ -2582,42 +1801,64 @@ describe('receive screen — card style picker (QR-cards programme, Lane E; Lane
 });
 
 describe('receive screen - native BNB header logo (Lane 4, honest remains, 2026-11-28)', () => {
-  it.skipIf(!templateAllowsChain('bsc'))('shows the real BNB icon in the header circle for native BNB', async () => {
-    // The file's beforeEach mocks availableFor to four chains; this
-    // test needs BSC in the offered set, like the other full-list tests.
-    vi.mocked(availableFor).mockReturnValue([...ALL_CHAINS]);
+  it.skipIf(!templateAllowsChain('bsc'))('shows the chain mark and name on the plain card for native BNB', async () => {
+    vi.mocked(availableFor).mockReturnValue(['btc', 'eth', 'bsc']);
     setWallet({
-      addresses: {
-        btc: [],
-        eth: [{ index: 0, address: '0xWatchOnlyEthAddress0000000000000000000' }],
-        trx: [],
-        ton: [],
-        bsc: [{ index: 0, address: VAULT_ETH }],
-      },
-      vaultAddresses: {
-        btc: [],
-        eth: [VAULT_ETH],
-        trx: [],
-        ton: [],
-        bsc: [VAULT_ETH],
-      },
       selectedChain: 'bsc',
+      vaultAddresses: { btc: [], eth: [], trx: [], ton: [], bsc: [VAULT_ETH] },
+      addresses: { btc: [], eth: [], trx: [], ton: [], bsc: [] },
     });
-    const mounted = await mountScreen('/receive');
+    const mounted = await mountScreen();
     try {
       await pickChain(mounted.div, 'bsc');
-      await clickButton(mounted.div, 'BNB Smart Chain \u00b7 BNB');
-      const header = mounted.div.querySelector('[data-testid="qr-card-header"]');
-      expect(header).not.toBeNull();
-      // Q1 (S2-13): one mark, named for the network — the badge
-      // would be the same image again.
-      const tokenImg = header?.querySelector('img[alt="BNB Smart Chain logo"]');
-      expect(tokenImg).not.toBeNull();
-      expect(tokenImg?.getAttribute('src')).toContain('smartchain');
-      expect(header?.querySelector('img[alt="BNB logo"]')).toBeNull();
-      expect(header?.querySelector('[aria-label="BNB logo unavailable"]')).toBeNull();
+      const card = mounted.div.querySelector('[data-testid="qr-card"]');
+      expect(card?.textContent).toContain('BNB Smart Chain \u00b7 BNB');
+      expect(card?.querySelector('img')).not.toBeNull();
     } finally {
       await mounted.cleanup();
+    }
+  });
+  it('links to Buy only when a provider is configured', async () => {
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.querySelector('a[href="/buy"]')).toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+    vi.stubEnv('VITE_RAMP_HOST_API_KEY', 'dummy-ramp-key');
+    const configured = await mountScreen();
+    try {
+      expect(configured.div.querySelector('a[href="/buy"]')).not.toBeNull();
+    } finally {
+      vi.unstubAllEnvs();
+      await configured.cleanup();
+    }
+  });
+
+  it('redirects the old ?buy=1 link to /buy', async () => {
+    setWallet();
+    const div = document.createElement('div');
+    document.body.appendChild(div);
+    const root = createRoot(div);
+    testGlobal.IS_REACT_ACT_ENVIRONMENT = true;
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={['/receive?buy=1']}>
+          <Routes>
+            <Route path="/receive" element={<ReceiveScreen />} />
+            <Route path="/buy" element={<p>Buy route</p>} />
+          </Routes>
+        </MemoryRouter>,
+      );
+    });
+    try {
+      expect(div.textContent).toContain('Buy route');
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      div.remove();
     }
   });
 });

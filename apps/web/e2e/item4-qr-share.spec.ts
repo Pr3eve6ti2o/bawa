@@ -33,10 +33,8 @@ test('E2E-13 shared/downloaded QR is a real PNG encoding the payment URI', async
   await pickChain(page, 'receive-chain', 'eth', 'Ethereum', {
     assertValue: false,
   });
-  // Item 20 stepped flow: the chain button lands on the token step;
-  // the native coin opens the details step where the QR renders.
-  // The token-step button carries the dot: "Ethereum · ETH · Native coin".
-  await page.getByRole('button', { name: /Ethereum · ETH · Native coin/ }).click();
+  // Batch 3: no wizard — the QR for the picked network is already
+  // on screen; the token list sits behind its disclosure.
 
   // Ground truth: the payment URI the on-screen QR was rendered from.
   // 1C-F14: read it through the QR svg's role, not a theme class —
@@ -70,8 +68,8 @@ test('E2E-13 shared/downloaded QR is a real PNG encoding the payment URI', async
   // named "Download card" — the earlier 'Download QR' name never
   // matched and the click timed out waiting for it.
   const directDownload = page.waitForEvent('download', { timeout: 30_000 });
-  // Deep Audit 4 (F2): Download card lives in the Manage panel.
-  await page.getByRole('tab', { name: 'Manage' }).click();
+  // Batch 3: Download card lives in the Advanced disclosure.
+  await page.locator('summary', { hasText: 'Advanced' }).click();
   await page.getByRole('button', { name: 'Download card' }).click();
   const direct = await directDownload;
   expect(direct.suggestedFilename()).toMatch(/\.png$/);
