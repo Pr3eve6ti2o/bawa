@@ -5091,3 +5091,27 @@ unchanged; the web app stays on 4.9.3, and a web 4.10.0 bump
 (wasm copy, signing/Tezos qualification, bundle and live
 proof) is a separate batch. The stale PR is closed as
 superseded after this branch merges, not merged as-is.
+
+## §101 — Receive/QR remake and Buy separation (UI-upgrade programme, Batch 3, 2026-12-12; hands-on Muse, 0 external-model calls)
+
+Decision: Receive is one network-first screen — searchable network
+picker at the top (opens on last-used/Ethereum/asset-shortcut QR),
+token list behind a disclosure, one plain high-contrast QR card
+(white quiet zone, middle-truncated address, full copy, Copy +
+Share row, one-line wrong-network warning naming the selected
+chain). The three-step wizard, QR code/Manage tabs, seven on-screen
+card styles and the tagline stack are removed from the default
+view; amount, Address/Payment QR-type segmented control (only when
+both payloads exist), share link, payment-page entry, rotation and
+older-address scan sit in one Advanced disclosure. QR payloads,
+address derivation, watch-only, devnet rules and copy/share
+fallbacks are unchanged; the PNG exporter keeps its templates
+(default Paper). Empty states use the shared EmptyState with
+Create/Import (no wallet) or Unlock (locked). Buy moves to its own
+`/buy` route (`screens/buy.tsx`): tile and sidebar entry render
+only while `anyBuyProviderUsable()`, Receive links to Buy only
+then, old `/receive?buy=1` links redirect, and the unconfigured
+deep link keeps the honest setup panel. Configured, `/buy` lists
+all seven providers with readiness chips; destination still
+prefers the selected chain (section 100), Transak stays
+needs-backend and MoonPay pre-fill stays backend-gated.

@@ -59,10 +59,10 @@ Unlike a generated wallet tutorial, every step resolves to something real — a 
 | --- | --- |
 | Create / import / watch-only wallets | Working. Import accepts 12, 15, 18, 21 or 24 words (25 with a BIP-39 passphrase as the extra word). Multiple accounts per phrase. Watch-only is mainnet-only and can never sign |
 | Balances, prices, history | Real public endpoints. 71 chains balance-verified, 30 history-verified. Honest loading: never a false $0.00 — in-flight shows "Loading…", funded-but-unpriced shows "No price", partial totals carry a Partial badge |
-| Receive | QR card in three modes (address, payment request, share link), seven card templates, copy and share |
+| Receive | Network-first picker, one plain high-contrast QR card (address or payment-request payload), copy and share; amount, QR type, share link and address rotation under Advanced |
 | Send | Offline signing on 69 chains (65 EVM + BTC, TRX, TON, SOL); broadcast EVM-only, single tap, never auto-send. Non-EVM mainnet broadcast is disabled. Pre-send simulation verified on 17 of 22 curated chains |
 | Swap | LI.FI, Velora (same-chain EVM) and STON.fi (TON) quotes with exact-amount approval, offline signing, broadcast and confirmation. Relay quotes run behind your own proxy and are not live execution. A funded swap is still on the unchecked list |
-| Buy | Tile hidden while no provider is configured; the `/receive?buy=1` deep link opens one honest panel: no provider (Ramp, MoonPay, Onramper, Banxa, Transak, Mercuryo, Coinbase) is configured yet, and the panel says so instead of showing a dead picker |
+| Buy | Tile and nav entry hidden while no provider is configured; the `/buy` route (old `/receive?buy=1` links redirect there) opens one honest panel: no provider (Ramp, MoonPay, Onramper, Banxa, Transak, Mercuryo, Coinbase) is configured yet, and the panel says so instead of showing a dead picker |
 | Payment pages + API key | Working — see the next section. 30 payable chains, a fresh address per page, and the payer page needs no wallet |
 | Devnet | 56 devnet chains for testing; payment pages in devnet are limited to 4 chains and labelled as test pages |
 | Price alerts, address book, custom networks, token search | In the wallet; see the capability map for per-operation status |
