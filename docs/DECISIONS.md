@@ -4933,3 +4933,34 @@ keeps the old behaviour and is recorded as null, with CI `--check`
 still catching drift. The Android bundled registry copy remains stale
 (87 chains) and syncing it remains the Android owner's step; this
 batch does not touch Android code or its bundled copy.
+
+## §95 — Price-feed streaming: native WebSocket adapters, not CCXT Pro; config-gated off (fix-everything programme, Batch 4, 2026-12-11; hands-on Muse, 0 external-model calls)
+
+Decision: the streaming price leg is built with native WebSocket
+adapters (Binance miniTicker on wss://data-stream.binance.vision,
+Bybit tickers snapshot+delta, OKX tickers with ping keepalive,
+Raydium AMM v4 vault ratio, Uniswap v3 slot0 + Swap logs), zero
+new runtime dependencies, behind VITE_PRICE_FEED_STREAM=off by
+default. This deviates from the 2026-12-09 re-verification's CCXT
+Pro recommendation: this is a browser app on GitHub Pages with a
+pinned-origin CSP (connect-src 301 -> 306 pinned origins, five wss
+origins added, each live-probed keyless from hard-stone before
+pinning; pinning is not connecting). CCXT Pro would add a large
+dependency, open library-chosen endpoints against the pinning
+discipline, and still need the same watchdog/backoff/dedupe/
+coalesce layer. Live probes 2026-12-11 proved each native adapter
+small against documented public streams (Binance miniTicker p50
+135 ms, Bybit p50 125 ms, OKX p50 182 ms; raw bookTicker ~867/s
+and @trade are never subscribed). REST polling remains the settled
+truth; the stream never touches hasSettled, never renders a
+non-positive price, and holds ticks deviating over 20% from the
+settled REST quote. The $50,000 pool liquidity floor is enforced
+in code: the best Bonk Raydium v4 pool ($18,867) is refused, so
+the demo memecoin leg stays off pending the owner's decision
+(confirm a token/pool clearing the floor, accept demo-only
+thin-pool labelling, or approve Whirlpool/DLMM decoders). Public
+RPC WebSocket endpoints need the owner's permission switch
+(VITE_PRICE_FEED_PUBLIC_RPC) or owner-supplied URLs; default-on
+needs the owner's word. Icon ingest is build-time only
+(tools/icon-service), same-origin at render, no new img-src
+origin. Full record: docs/PRICE-FEED.md.

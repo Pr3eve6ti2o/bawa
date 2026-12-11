@@ -192,7 +192,20 @@ export const PRICE_IDS: Record<ChainId, string> = {
 export const MAX_QUOTE_AGE_MS = 10 * 60 * 1000;
 export const PRICE_ATTRIBUTION_TEXT = 'Powered by CoinGecko';
 
-export type PriceSource = 'CoinGecko' | 'DexScreener' | 'TonAPI' | 'CoinLore' | 'Coinbase' | 'DefiLlama';
+export type PriceSource =
+  | 'CoinGecko'
+  | 'DexScreener'
+  | 'TonAPI'
+  | 'CoinLore'
+  | 'Coinbase'
+  | 'DefiLlama'
+  // Price-feed streaming legs (Batch 4, 2026-12-11): streamed rows
+  // self-label by venue; fallback ticks keep their real REST label.
+  | 'Binance'
+  | 'Bybit'
+  | 'OKX'
+  | 'Raydium'
+  | 'UniswapV3';
 
 export type PriceQuote = {
   chain: ChainId;

@@ -202,6 +202,11 @@ already provide.
  call site existed).
 - **2026-12-02:** The CSP note is corrected: `connect-src` pins 209
  origins; there is no wildcard for price-feed hosts.
+- **2026-12-11:** Streaming leg built (Batch 4): native WebSocket
+ adapters instead of CCXT Pro (DECISIONS §95), config-gated off by
+ default, REST polling still the settled truth. `connect-src` now
+ pins 306 origins including five price-feed `wss` origins. Full
+ record: `docs/PRICE-FEED.md`.
 
 ## Related records
 
