@@ -1075,21 +1075,37 @@ class TestResolveNode(unittest.TestCase):
         "set BAWA_NODE to a trusted absolute node path"
     )
 
+    @contextlib.contextmanager
+    def _trusted_node_file(self):
+        # A controlled trusted executable: self-owned private
+        # directory (TemporaryDirectory is 0o700) holding a
+        # self-owned, non-group/other-writable file. The ambient
+        # interpreter is NOT a trusted fixture: in CI its real
+        # binary lives in a group-writable hostedtoolcache bin
+        # directory, so the F-16 trust check rightly refuses it
+        # before the version check these tests exercise.
+        with tempfile.TemporaryDirectory() as tmp:
+            node = os.path.join(tmp, "node")
+            with open(node, "w") as handle:
+                handle.write("#!/bin/sh\nexit 0\n")
+            os.chmod(node, 0o755)
+            yield node
+
     def test_bawa_node_absolute_existing_file(self):
-        with mock.patch.dict(
-            os.environ, {"BAWA_NODE": sys.executable}, clear=True
+        with self._trusted_node_file() as node, mock.patch.dict(
+            os.environ, {"BAWA_NODE": node}, clear=True
         ), mock.patch("make_wallet.shutil.which", return_value=None), mock.patch(
             "make_wallet._node_version_ok", return_value=True
         ):
-            self.assertEqual(_resolve_node(), sys.executable)
+            self.assertEqual(_resolve_node(), node)
 
     def test_bawa_node_wrong_version_is_refused(self):
         # M-09: an explicit override must still report Node 22.
         # (Merged: the override is trust-checked first, then
-        # version-checked; sys.executable passes the trust check,
-        # so the mocked version failure is what raises.)
-        with mock.patch.dict(
-            os.environ, {"BAWA_NODE": sys.executable}, clear=True
+        # version-checked; the trusted fixture passes the trust
+        # check, so the mocked version failure is what raises.)
+        with self._trusted_node_file() as node, mock.patch.dict(
+            os.environ, {"BAWA_NODE": node}, clear=True
         ), mock.patch("make_wallet.shutil.which", return_value=None), mock.patch(
             "make_wallet._node_version_ok", return_value=False
         ):
@@ -1184,11 +1200,18 @@ class TestResolveNode(unittest.TestCase):
 
     def test_which_none_fallback_missing_is_refused(self):
         # Phase 4, F-16: when the fallback cannot be inspected it
-        # fails closed instead of being returned unchecked. (On
-        # mild-elm /usr/bin/node does not exist, so this runs
-        # against the real filesystem.)
+        # fails closed instead of being returned unchecked. The
+        # missing file is simulated (trusted directory stat, then
+        # OSError for the file) so the test does not depend on
+        # whether the host happens to have /usr/bin/node.
         with mock.patch.dict(os.environ, {}, clear=True), mock.patch(
             "make_wallet.shutil.which", return_value=None
+        ), mock.patch(
+            "os.stat",
+            side_effect=[
+                mock.Mock(st_mode=0o40755, st_uid=0),
+                OSError("gone"),
+            ],
         ):
             # (Merged: HEAD's fallback-returns variant of this test is
             # covered by test_which_none_uses_fallback above, which
