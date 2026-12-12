@@ -5613,3 +5613,29 @@ in current-state lines. The Android job and the
 android-tests quality gate remain the Android owner's.
 Provider keys, funded proof, D2 history and the harvest
 remain as before.
+
+## §116 — Optional four, reaudit and reference check (2026-12-12; hands-on Muse, 0 external-model calls)
+
+Items 1-3 (D2 history shells, NFT Solana DAS shell, private-key
+import shell) are built, config-gated OFF, absent from the live
+preview (21/21 captures, 0 diffs after each), and recorded only
+as guide optional features (count 33 to 36; README corrected from
+the stale 33). Item 4 wallet-core 4.10.0 was qualified in a
+branch only (`qualify/wallet-core-4.10.0`, commit `af138f80`,
+not merged, not shipped): runtime identical (Vitest 203/5,196/5),
+bundle 5,105,635/6,000,000, WASM slightly smaller, but drop-in
+type-check fails with 79 errors (77 possibly-null) in 8 files, so
+web stays on 4.9.3 until nullable handling is done deliberately.
+Reaudit first-hand: the balances-failed banner is hidden behind
+background retry with a quiet Partial chip (test-pinned), the
+header Network label is gone (remaining Network labels are a form
+label and two detail rows), text/icon cuts and the More button
+stand as shipped, and the broken-sweep fixes are live. The
+owner-supplied price/RPC/icon reference was checked ID by ID
+(A1-A8, P1-P30, I1-I12, R1-R15) into `docs/PRICE-FEED.md`:
+covered entries left, missing entries added with conflicts kept,
+cryptofeed corrected to not archived (GitHub API 2026-12-12,
+pushed 2026-12-04), Binance hosts reconciled to the verified
+pinned `data-stream.binance.vision`, and CCXT 4.5.97 installed
+and run on hard-stone (105 exchanges) as the P1 proof. Android
+untouched.

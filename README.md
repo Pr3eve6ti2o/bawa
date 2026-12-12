@@ -69,7 +69,7 @@ Unlike a generated wallet tutorial, every step resolves to something real — a 
 | Price alerts, address book, custom networks, token search | In the wallet; see the capability map for per-operation status |
 | Interface | Shared primitives (one h1 per screen, segmented controls, empty/error states), one hero status chip with fiat-weighted day change, four home actions, search and hide-small-balances, mobile More sheet, green on-switches, 44 px targets and 14 px meaning text, modal focus traps, per-route titles. Activity is `/transactions`; `/activity`, `/whats-new` and `/settings` redirect to Activity, What's new and Security |
 | Price-feed streaming | Wired into the price rows, CEX streaming default-on (`VITE_PRICE_FEED_STREAM` unset = `cex`, explicit `off` disables): it streams Binance/Bybit/OKX WebSocket ticks into the native price state (Raydium v4 / Uniswap v3 pool legs built, awaiting an approved pool) behind the existing REST polling, which stays the settled truth. Pool legs stay opt-in behind an approved pool and the public-RPC permission switch; no memecoin leg is configured — see [docs/PRICE-FEED.md](docs/PRICE-FEED.md) |
-| Optional features | The guide lists 5 required-build + 33 optional features, each with its cost and needs (`docs/CREATE-THIS-SPEC.md` §33.3). Nothing optional is a build order |
+| Optional features | The guide lists 5 required-build + 36 optional features, each with its cost and needs (`docs/CREATE-THIS-SPEC.md` §33.3). Nothing optional is a build order |
 
 Per-chain, per-operation truth (derive, receive, balance, history, fee quote, signing, simulation) is in [docs/CAPABILITY-MAP.md](docs/CAPABILITY-MAP.md). A chain supports an operation only when that table says so.
 
@@ -192,7 +192,7 @@ The single entry point is [docs/index.md](docs/index.md). Every document below h
 | Build with prompts | [docs/BUILD-WITH-PROMPTS.md](docs/BUILD-WITH-PROMPTS.md) — the ordered prompt sequence for building the web or Android wallet in a few prompts |
 | Guide map | [docs/README.md](docs/README.md) |
 | Payment pages + API key | [Payment pages and your API key](#payment-pages-and-your-api-key) above, and `docs/CREATE-THIS-SPEC.md` §32 for the full specification |
-| Optional features | `docs/CREATE-THIS-SPEC.md` §33.3 — 5 required-build + 33 optional features, each with cost and needs |
+| Optional features | `docs/CREATE-THIS-SPEC.md` §33.3 — 5 required-build + 36 optional features, each with cost and needs |
 | Free or Paid | [docs/FREE-PAID-GUIDE.md](docs/FREE-PAID-GUIDE.md) — Free and Paid paths side by side for every chain and service; the per-chain decision table for the 30 payable chains |
 | Free infrastructure | [docs/FREE-INFRASTRUCTURE.md](docs/FREE-INFRASTRUCTURE.md) — verified free providers with their free limits read from each provider's own page |
 | Wallet inventory | [docs/WALLET-INVENTORY.md](docs/WALLET-INVENTORY.md) — the counted state of the live web wallet, every claim traced to its file |
