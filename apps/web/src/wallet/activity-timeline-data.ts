@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at 105039babd31dc5899131a4626947bc8ba0f72ea (through 2026-12-12). Days are calendar days (author date);
+// Source: git history at 8f08fe815e7e0f3e672315150f764dd9deabe62e (through 2026-12-12). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,7 +12,7 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "105039babd31dc5899131a4626947bc8ba0f72ea",
+  "generatedFrom": "8f08fe815e7e0f3e672315150f764dd9deabe62e",
   "generatedAt": "2026-12-12",
   "days": [
     {
@@ -845,21 +845,21 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-12",
-      "commits": 7,
+      "commits": 8,
       "filesChanged": 38,
       "insertions": 3157,
       "deletions": 600,
       "labels": [
+        {
+          "label": "Interface polish",
+          "commits": 2
+        },
         {
           "label": "Documentation",
           "commits": 1
         },
         {
           "label": "Home and assets: one hero status, day change,…",
-          "commits": 1
-        },
-        {
-          "label": "Interface polish",
           "commits": 1
         },
         {
