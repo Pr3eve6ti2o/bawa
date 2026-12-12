@@ -900,6 +900,21 @@ toolchain re-install (per task order).
   sidebar group headings aria-only, collapse label sr-only); Home
   caption/timestamps/scan/watch duplication and Assets filter/search
   shortenings per audit A sections 0-3 and audit D section 7.
+- Text/icon diet batches 2-8 (2026-12-12): every section dieted in
+  turn (entry flows, Receive/Send/Swap/Buy, Activity/Track/Alerts/NFT,
+  Networks/Wallets/Address book/What's new, Security/Settings/Backup,
+  payment pages and detail screens), then a whole-surface flaw loop.
+  Standing results: no failure or loading banner anywhere (quiet
+  Partial chip or disclosure, detail on demand); the network pill is
+  value-only with no label beside Mainnet/Testnet; labels beside
+  values, duplicated title/subtitle/helper stacks and decorative
+  icons removed; the footer is one short line ("Bawa ·
+  Self-custodial"); Send progress is a slim bar plus its text line,
+  not numbered boxes; the price chart button reads "Refresh chart"
+  to stay distinct from the page Refresh. Accessibility, price
+  honesty, seed/security/payment meaning, the labelled mock NFT
+  preview, ready Buy shells and the default-on price feed are
+  unchanged. The mobile More button is unchanged.
 - Docs/CI sync (batch 11): this section, the guide and skill files
   state batches 0-10 as current; CI non-Android failures fixed in
   files (engine split fixtures, secret-scan shape name, registry

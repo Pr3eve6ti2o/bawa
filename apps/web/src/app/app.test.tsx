@@ -438,11 +438,11 @@ describe.sequential('App', () => {
   it('footer is one quiet line with no duplicate links (diet)', async () => {
     await withRenderedApp('/', (div) => {
       const footer = [...div.querySelectorAll('footer')].find((candidate) =>
-        candidate.textContent?.includes('keys stay on this device'),
+        candidate.textContent?.includes('Self-custodial'),
       );
       expect(footer).not.toBeUndefined();
       expect(footer?.textContent).toContain(
-        'Bawa · Self-custodial — keys stay on this device.',
+        'Bawa · Self-custodial',
       );
       expect(footer?.querySelectorAll('a').length).toBe(0);
     });
@@ -456,7 +456,7 @@ describe.sequential('App', () => {
     // jsdom has no layout, so the hiding is asserted on the class.
     const pageFooter = (div: HTMLDivElement): HTMLElement | undefined =>
       [...div.querySelectorAll('footer')].find((candidate) =>
-        candidate.textContent?.includes('keys stay on this device'),
+        candidate.textContent?.includes('Self-custodial'),
       );
     await withRenderedApp('/swap', (div) => {
       const footer = pageFooter(div);
@@ -490,7 +490,7 @@ describe.sequential('App', () => {
     // class, and the padding on the clearance contract.
     const pageFooter = (div: HTMLDivElement): HTMLElement | undefined =>
       [...div.querySelectorAll('footer')].find((candidate) =>
-        candidate.textContent?.includes('keys stay on this device'),
+        candidate.textContent?.includes('Self-custodial'),
       );
     for (const route of ['/track', '/networks', '/alerts', '/pay/create']) {
       await withRenderedApp(route, (div) => {

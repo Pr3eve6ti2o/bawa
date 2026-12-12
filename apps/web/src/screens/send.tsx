@@ -14,7 +14,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { AddressIdenticon } from '../ui/components/address-identicon';
 import { Button } from '../ui/components/button';
-import { BawaIcon, ScanIcon } from '../ui/components/icons';
+import { ScanIcon } from '../ui/components/icons';
 import { Label } from '../ui/components/label';
 import { PageHeader } from '../ui/components/patterns';
 import {
@@ -2909,30 +2909,24 @@ export function SendScreen() {
                 : 5;
         return (
           <div className="space-y-2">
-            <ol aria-label="Send progress" className="flex items-center">
-              {steps.map((label, index) => (
-                <li
-                  key={label}
-                  aria-current={index === activeIndex ? 'step' : undefined}
-                  className="flex flex-1 items-center last:flex-none"
-                >
-                  <span
-                    className={`flex size-8 shrink-0 items-center justify-center rounded-flat-sm border border-ink text-sm text-ink ${
-                      index < activeIndex
-                        ? 'bg-sun'
-                        : index === activeIndex
-                          ? 'bg-sun font-bold'
-                          : 'bg-paper'
-                    }`}
-                  >
-                    {index < activeIndex ? <BawaIcon name="check" className="size-4" /> : index + 1}
-                  </span>
-                  {index < steps.length - 1 && (
-                    <span aria-hidden="true" className="mx-1 flex-1 border-t border-ink" />
-                  )}
-                </li>
-              ))}
-            </ol>
+            {/* Text diet (Batch 8): six numbered boxes were heavy
+                chrome for one fact; a slim bar plus the text line
+                below carries the same progress. */}
+            <div
+              role="progressbar"
+              aria-label="Send progress"
+              aria-valuemin={1}
+              aria-valuemax={steps.length}
+              aria-valuenow={activeIndex + 1}
+              aria-valuetext={steps[activeIndex]}
+              className="h-1.5 overflow-hidden rounded-flat-sm border border-ink bg-paper"
+            >
+              <div
+                aria-hidden="true"
+                className="h-full bg-sun"
+                style={{ width: `${((activeIndex + 1) / steps.length) * 100}%` }}
+              />
+            </div>
             <p className="text-sm font-medium text-panel-text-muted">
               {`${activeIndex + 1}/6 · ${steps[activeIndex]}`}
             </p>
