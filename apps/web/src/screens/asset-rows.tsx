@@ -57,6 +57,7 @@ import { InlineCopyButton } from '../ui/components/inline-copy-button';
 import { Badge } from '../ui/components/badge';
 import { Button } from '../ui/components/button';
 import { NumberTicker } from '../ui/components/number-ticker';
+import { EmptyState } from '../ui/components/patterns';
 import type { ChainId } from '../engine/boundary';
 import { ChainLogo, TokenLogo } from './token-logo';
 
@@ -68,13 +69,13 @@ import { ChainLogo, TokenLogo } from './token-logo';
  */
 type PriceCell =
   | { kind: 'fresh'; text: string }
-  | { kind: 'state'; text: 'Price expired' | 'Price unavailable' | '—' }
+  | { kind: 'state'; text: 'Unavailable' | '—' }
   | { kind: 'missing' };
 
 function priceCell(displayUnit: UnitPrice): PriceCell {
   if (displayUnit.kind === 'fresh') return { kind: 'fresh', text: displayUnit.text };
-  if (displayUnit.kind === 'expired') return { kind: 'state', text: 'Price expired' };
-  if (displayUnit.kind === 'unavailable') return { kind: 'state', text: 'Price unavailable' };
+  if (displayUnit.kind === 'expired') return { kind: 'state', text: 'Unavailable' };
+  if (displayUnit.kind === 'unavailable') return { kind: 'state', text: 'Unavailable' };
   // F4 (I-19): a failed price is a quiet dash on the row, not a
   // "Price error" label on every row — the failure is named once, in
   // the list-level banner below.
@@ -390,7 +391,7 @@ function fiatDetail(
           ? 'Loading…'
           : 'Price expired'
         : displayUnit.kind === 'unavailable'
-          ? 'Price unavailable'
+          ? 'Unavailable'
           : displayUnit.kind === 'error'
             ? '—'
             : initialDetail;
@@ -426,10 +427,10 @@ function fiatDetail(
       // a fabricated $0.00, never the stale quote as fresh).
       return {
         fiatText: undefined,
-        detail: priceFeedSettled === false ? 'Loading…' : 'Price expired',
+        detail: priceFeedSettled === false ? 'Loading…' : 'Unavailable',
       };
     case 'unavailable':
-      return { fiatText: undefined, detail: 'Price unavailable' };
+      return { fiatText: undefined, detail: 'Unavailable' };
     case 'error':
       return { fiatText: undefined, detail: '—' };
   }
@@ -641,8 +642,8 @@ function getNativeRowModel(
       symbol: config.symbol,
       statusText:
         balance.status === 'unavailable'
-          ? 'Balance unavailable'
-          : 'Could not load balance',
+          ? 'Unavailable'
+          : 'Unavailable',
       price: priceCell(displayUnit),
       ...(change24h === undefined ? {} : { change24h }),
       link,
@@ -833,8 +834,8 @@ function getTokenRowModel(
       symbol: token.symbol,
       statusText:
         balance.status === 'unavailable'
-          ? 'Balance unavailable'
-          : 'Could not load balance',
+          ? 'Unavailable'
+          : 'Unavailable',
       price: priceCell(displayUnit),
       ...(change24h === undefined ? {} : { change24h }),
       link,
@@ -1048,7 +1049,7 @@ function ListRow({
               <span className={`block text-xs tabular-nums ${change24hClass(model.change24h) ?? 'text-muted-foreground'}`}>
                 {changeGlyph(model.change24h)}
                 {model.change24h.text}
-                {model.change24h.stale ? ' · stale' : ''}
+                
               </span>
             ) : null}
           </span>
@@ -1165,7 +1166,7 @@ function TablePriceCell({ price, change }: { price: PriceCell; change?: RowChang
           <span className={`block text-xs tabular-nums ${change24hClass(change) ?? 'text-muted-foreground'}`}>
             {changeGlyph(change)}
             {change.text}
-            {change.stale ? ' · stale' : ''}
+            
           </span>
         ) : null}
       </span>
@@ -1780,16 +1781,12 @@ function buildGroup(canonical: string, members: AssetRowModel[]): AssetRowModel 
     };
   }
   if (readyMembers.length === 0) {
-    const anyError = members.some(
-      (member) =>
-        member.kind === 'unavailable' && member.statusText === 'Could not load balance',
-    );
     return {
       kind: 'unavailable',
       key: `group:${canonical}`,
       ...base,
       symbol: canonical,
-      statusText: anyError ? 'Could not load balance' : 'Balance unavailable',
+      statusText: 'Unavailable',
       price:
         priceMember !== undefined && priceMember.kind !== 'loading'
           ? priceMember.price
@@ -1848,7 +1845,7 @@ function buildGroup(canonical: string, members: AssetRowModel[]): AssetRowModel 
           (fundedMembers.length === 0 ? '$0.00' : undefined)
         : formatFiatUSD(valueMinorUnits),
     ...(valueMinorUnits === undefined ? {} : { valueMinorUnits }),
-    detail: primary?.detail ?? 'Price unavailable',
+    detail: primary?.detail ?? 'Unavailable',
     price: primary?.price ?? { kind: 'missing' },
     ...(primary?.change24h !== undefined
       ? { change24h: primary.change24h }
@@ -1863,6 +1860,13 @@ function buildGroup(canonical: string, members: AssetRowModel[]): AssetRowModel 
 
 interface AssetRowsProps {
   hideZero: boolean;
+  /**
+   * Batch 5: hide funded rows worth under $1. Only rows with a known
+   * fiat value below the threshold are hidden — loading, failed and
+   * unpriced rows always stay, so the filter can never hide a holding
+   * whose value is unknown. Undefined means off.
+   */
+  hideSmall?: boolean;
   onShowAll?: () => void;
   prices?: PriceMap;
   pricesNowMs?: number;
@@ -1928,7 +1932,7 @@ interface AssetRowsProps {
    * outlasts the row models' loading state — the rows settle while
    * the hero total is still updating, so the Watch-only section
    * total needs the hero's signal too, not just anyRowLoading, to
-   * carry its "Updating…" marker. The dashboard passes its
+   * carry its "Loading…" marker. The dashboard passes its
    * viewedHeroLoading; the asset list has no hero and leaves this
    * undefined (the marker then follows the rows alone, as before).
    */
@@ -2008,6 +2012,7 @@ interface AssetRowsProps {
  */
 export function AssetRows({
   hideZero,
+  hideSmall = false,
   onShowAll,
   prices,
   pricesNowMs,
@@ -2355,9 +2360,16 @@ export function AssetRows({
   // name, symbol, chain or contract.
   const groupedModels = groupAssetModels(filteredModels);
   const normalizedQuery = query?.trim().toLowerCase() ?? '';
+  const isSmallBalance = (model: AssetRowModel) =>
+    model.kind === 'ready' &&
+    model.valueMinorUnits !== undefined &&
+    model.valueMinorUnits < 100;
   let visible = hideZero
     ? groupedModels.filter((model) => !isZeroBalance(model))
     : groupedModels;
+  if (hideSmall) {
+    visible = visible.filter((model) => !isSmallBalance(model));
+  }
   if (normalizedQuery !== '') {
     visible = visible.filter((model) =>
       (model.searchText ?? `${model.title} ${model.subtitle}`)
@@ -2481,9 +2493,13 @@ export function AssetRows({
   const watchZeroCount = watchFiltered.filter(isZeroBalance).length;
   // S1: the watch section sorts by value too (see sortByValueDesc) —
   // and by amount when the toggle is on, like the main list.
+  const watchNonZero = watchFiltered.filter(
+    (model) =>
+      !isZeroBalance(model) && !(hideSmall && isSmallBalance(model)),
+  );
   const watchVisible = amountSort
-    ? sortByAmountDesc(watchFiltered.filter((model) => !isZeroBalance(model)))
-    : sortByValueDesc(watchFiltered.filter((model) => !isZeroBalance(model)));
+    ? sortByAmountDesc(watchNonZero)
+    : sortByValueDesc(watchNonZero);
   // Watch-only display programme: the per-chain allocation (OKX +
   // Zerion's pattern) — one watched wallet's total, then each chain's
   // subtotal and share of it. Only priced holdings count; an unpriced
@@ -2652,7 +2668,7 @@ export function AssetRows({
     watchVisible.some((model) => model.kind === 'loading');
   const loadingLine = anyRowLoading ? (
     <p role="status" className="px-4 pt-3 pb-1 text-xs text-muted-foreground">
-      Loading balances…
+      Loading…
     </p>
   ) : null;
 
@@ -2800,7 +2816,7 @@ export function AssetRows({
                   hero total finishes updating, so the row gate
                   alone missed almost the whole mismatch window. */}
               {anyRowLoading || heroUpdating === true ? (
-                <span className="ml-2 text-sm font-normal text-muted-foreground">Updating…</span>
+                <span className="ml-2 text-sm font-normal text-muted-foreground">Loading…</span>
               ) : null}
             </p>
           ) : null}
@@ -2822,7 +2838,7 @@ export function AssetRows({
                   above — the marker follows the hero's updating
                   state as well as the rows' loading state. */}
               {anyRowLoading || heroUpdating === true ? (
-                <span className="ml-2 text-sm font-normal text-muted-foreground">Updating…</span>
+                <span className="ml-2 text-sm font-normal text-muted-foreground">Loading…</span>
               ) : null}
             </p>
           ) : null}
@@ -2857,7 +2873,7 @@ export function AssetRows({
                 }
               }}
             >
-              {watchLoading ? 'Retrying…' : 'Retry'}
+              {watchLoading ? 'Loading…' : 'Retry'}
             </Button>
           </div>
         ) : null}
@@ -2900,25 +2916,30 @@ export function AssetRows({
   // rows exist, the screen shows this note above the watch section
   // instead of the empty state alone.
   const hideZeroEmpty = (
-    <div className="space-y-2 p-4">
-      <p className="text-sm text-muted-foreground">No non-zero balances</p>
-      <Button type="button" variant="secondary" onClick={() => onShowAll?.()}>
-        Show all
-      </Button>
-    </div>
+    <EmptyState
+      className="border-0"
+      title={hideSmall ? 'No balances of $1 or more' : 'No non-zero balances'}
+      action={
+        <Button type="button" variant="secondary" onClick={() => onShowAll?.()}>
+          Show all
+        </Button>
+      }
+    />
   );
 
   if (visible.length === 0 && watchFiltered.length === 0) {
     if (normalizedQuery !== '') {
       return (
-        <div className="space-y-2 p-4">
-          <p className="text-sm text-muted-foreground">
-            {`No assets match “${query?.trim()}”. Try Add token.`}
-          </p>
-          <Button type="button" variant="secondary" onClick={() => onClearQuery?.()}>
-            Show all assets
-          </Button>
-        </div>
+        <EmptyState
+          className="border-0"
+          title={`No assets match “${query?.trim()}”`}
+          description="Try Add token."
+          action={
+            <Button type="button" variant="secondary" onClick={() => onClearQuery?.()}>
+              Show all assets
+            </Button>
+          }
+        />
       );
     }
     // V-1: no rows exist at all, so "All zero — turn off Hide zero
@@ -3062,7 +3083,7 @@ export function AssetRows({
             </details>
           </div>
         ) : null}
-        {hideZero && visible.length === 0 && normalizedQuery === '' ? hideZeroEmpty : null}
+        {(hideZero || hideSmall) && visible.length === 0 && normalizedQuery === '' ? hideZeroEmpty : null}
         {loadingLine}
         {allZeroSummary}
         {visible.length === 0 ? null : (
@@ -3121,7 +3142,7 @@ export function AssetRows({
           </details>
         </div>
       ) : null}
-      {hideZero && visible.length === 0 && normalizedQuery === '' ? hideZeroEmpty : null}
+      {(hideZero || hideSmall) && visible.length === 0 && normalizedQuery === '' ? hideZeroEmpty : null}
       {loadingLine}
       {allZeroSummary}
       <ul className="divide-y divide-border">

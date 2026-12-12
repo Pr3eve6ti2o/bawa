@@ -1,63 +1,50 @@
-// tokens-nfts-switch.tsx — Tokens and NFTs side by side (§5.6, U2a).
+// tokens-nfts-switch.tsx — Tokens / NFTs (/ Activity on Home).
 //
-// Two buttons, Tokens and NFTs, same row, same level; tapping one
-// switches the view. No NFT section buried below the list or on
-// another screen. There is no NFT indexer yet, so the NFTs view is
-// the honest empty state — not a fake list, not a dead link. Both the
-// dashboard Assets section and the Assets screen render this same
-// switch, so the two surfaces can never drift apart again.
+// Batch 5: one segmented control (the shared primitive, arrow-key
+// pattern, 44px targets) instead of hand-rolled tabs. Home adds the
+// Activity segment so recent activity is a tab of the asset section,
+// not a second rail competing with the list; the Assets screen keeps
+// Tokens/NFTs only. The NFTs view is the honest empty state until
+// holdings can be listed — never a fake list.
 import type { ReactNode } from 'react';
+import { EmptyState, SegmentedControl } from '../ui/components/patterns';
 
 /** Which asset view is showing. */
-export type AssetTab = 'tokens' | 'nfts';
+export type AssetTab = 'tokens' | 'nfts' | 'activity';
 
 export function TokensNftsSwitch({
   value,
   onChange,
+  showActivity = false,
 }: {
   value: AssetTab;
   onChange: (tab: AssetTab) => void;
+  /** Home only: add the Activity segment. */
+  showActivity?: boolean;
 }) {
-  const tabClass = (tab: AssetTab) =>
-    value === tab
-      ? 'min-h-11 flex-1 rounded-flat-sm bg-sun px-4 text-base font-semibold text-ink sm:flex-none'
-      : 'min-h-11 flex-1 rounded-flat-sm px-4 text-base font-medium text-ink hover:bg-sun/50 sm:flex-none';
   return (
-    <div role="tablist" aria-label="Assets" className="flex gap-1 rounded-flat-sm border border-ink bg-paper p-1">
-      <button
-        type="button"
-        role="tab"
-        aria-selected={value === 'tokens'}
-        onClick={() => onChange('tokens')}
-        className={tabClass('tokens')}
-      >
-        Tokens
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={value === 'nfts'}
-        onClick={() => onChange('nfts')}
-        className={tabClass('nfts')}
-      >
-        NFTs
-      </button>
-    </div>
+    <SegmentedControl
+      ariaLabel="Assets"
+      value={value}
+      onChange={onChange}
+      className="flex w-full [&>button]:flex-1 sm:inline-flex sm:w-auto [&>button]:sm:flex-none"
+      options={[
+        { value: 'tokens', label: 'Tokens' },
+        { value: 'nfts', label: 'NFTs' },
+        ...(showActivity
+          ? [{ value: 'activity' as const, label: 'Activity' }]
+          : []),
+      ]}
+    />
   );
 }
 
-/**
- * The NFTs view, until an indexer exists. One plain line saying so —
- * the old line linked back to "See assets", which makes no sense
- * inside a tab that already is the assets screen.
- */
+/** The NFTs view while none can be listed: one honest empty state. */
 export function NftEmptyState(): ReactNode {
   return (
-    <div className="rounded-flat-lg border border-ink bg-paper p-4">
-      <p className="text-base font-semibold text-panel-text">No NFTs yet</p>
-      <p className="mt-1 text-sm text-panel-text-soft">
-        NFTs aren&apos;t listed yet — no indexer connected.
-      </p>
-    </div>
+    <EmptyState
+      title="No NFTs yet"
+      description="NFTs this wallet holds will appear here."
+    />
   );
 }

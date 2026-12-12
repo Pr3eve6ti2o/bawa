@@ -501,8 +501,8 @@ describe('text spacing', () => {
       '/assets',
     );
     try {
-      expect(mounted.div.textContent).toContain('TON Balance unavailable');
-      expect(mounted.div.textContent).not.toContain('TONBalance unavailable');
+      expect(mounted.div.textContent).toContain('TON Unavailable');
+      expect(mounted.div.textContent).not.toContain('TONUnavailable');
     } finally {
       await mounted.cleanup();
     }

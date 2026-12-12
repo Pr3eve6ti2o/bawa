@@ -40,6 +40,9 @@ import { Card } from '../ui/components/card';
 import { useLivePrices } from './use-live-prices';
 import { useLiveBalances } from './use-live-balances';
 import { useHideZero } from './use-hide-zero';
+import { useHideSmall } from './use-hide-small';
+import { Input } from '../ui/components/input';
+import { Disclosure, StatusChip } from '../ui/components/patterns';
 // 1B-F07: the strict dollar parse lives in the ui NumberTicker now.
 import { parseDollarAmount } from '../ui/components/number-ticker';
 import {
@@ -145,6 +148,7 @@ const ACTION_LINKS = [
   { to: '/receive', icon: <BawaIcon name="receive" className="size-6" />, label: 'Receive' },
   { to: '/swap', icon: <BawaIcon name="swap" className="size-6" />, label: 'Swap' },
   { to: '/buy', icon: <BawaIcon name="arrow-down-left" className="size-6" />, label: 'Buy' },
+  { to: '/track', icon: <BawaIcon name="search" className="size-6" />, label: 'Track' },
 ] as const;
 
 /**
@@ -181,6 +185,8 @@ export function DashboardScreen() {
   // §5.6 (U2a): which asset view is showing — Tokens (the list) or
   // NFTs (the honest empty state until an indexer exists).
   const [assetTab, setAssetTab] = useState<AssetTab>('tokens');
+  const [hideSmall, setHideSmall] = useHideSmall();
+  const [assetQuery, setAssetQuery] = useState('');
   // Hide-balance toggle (Rabby's DashboardPanel): masks the hero total
   // and the strip amounts. Local state only — it never hides a state
   // label such as "Unavailable". Persisted in localStorage (Rabby
@@ -1022,6 +1028,67 @@ export function DashboardScreen() {
       : lastHeroStatsRef.current?.wallet === heroWallet
         ? lastHeroStatsRef.current.stats
         : null;
+  // Batch 5: day change for the hero — the fiat-weighted 24h move of
+  // the priced holdings in the viewed wallet. Only fresh quotes that
+  // carry a 24h change count; an unpriced or stale-change holding is
+  // left out of both sides, never treated as 0% (the Partial chip
+  // already says the total itself is incomplete then). Null when no
+  // priced holding has a change to report.
+  const dayChangePct: number | null = (() => {
+    if (devnetEnabled || isLocked) return null;
+    const nowMs = Date.now();
+    let weighted = 0;
+    let covered = 0;
+    const addNative = (
+      map: Partial<Record<ChainId, BalanceState>> | Record<ChainId, BalanceState>,
+      chains: readonly ChainId[],
+    ) => {
+      for (const chain of chains) {
+        const entry = pricesState.entries[chain];
+        if (entry?.status !== 'fresh') continue;
+        const pct = entry.quote.change24hPct;
+        if (typeof pct !== 'number' || entry.quote.change24hStale === true) continue;
+        const balance = (map as Record<ChainId, BalanceState>)[chain];
+        if (balance === undefined) continue;
+        const fiat = fiatValueForBalance(chain, balance, entry, nowMs);
+        if (fiat.kind !== 'fiat' || fiat.minorUnits <= 0) continue;
+        weighted += fiat.minorUnits * pct;
+        covered += fiat.minorUnits;
+      }
+    };
+    const addTokens = (
+      map: Record<string, BalanceState> | undefined,
+      chains: readonly ChainId[] | null,
+    ) => {
+      for (const token of tokenList) {
+        if (chains !== null && !chains.includes(token.chain)) continue;
+        const key = tokenKey(token.chain, token.contract);
+        const entry = tokenPricesState.entries[key];
+        if (entry?.status !== 'fresh') continue;
+        const pct = entry.quote.change24hPct;
+        if (typeof pct !== 'number' || entry.quote.change24hStale === true) continue;
+        const balance = (map ?? {})[key];
+        if (balance === undefined) continue;
+        const fiat = fiatValueForTokenBalance(balance, token.decimals, entry, nowMs);
+        if (fiat.kind !== 'fiat' || fiat.minorUnits <= 0) continue;
+        weighted += fiat.minorUnits * pct;
+        covered += fiat.minorUnits;
+      }
+    };
+    if (viewingVaultOnly) {
+      addNative(balances, heroChains);
+      addTokens(tokenBalances, null);
+    } else if (selectedWatchAddress !== undefined) {
+      addNative(selectedWatchNativeMap, selectedWatchHeroChains);
+      addTokens(selectedWatchTokenMap, selectedWatchChains);
+    } else {
+      addNative(balances, heroChains);
+      addNative(watchBalances ?? {}, watchHeroChains);
+      addTokens(tokenBalances, null);
+      addTokens(watchTokenBalances, null);
+    }
+    return covered > 0 ? weighted / covered : null;
+  })();
   // What the total is missing, named (F1/F10): failed balances and
   // unpriced funded holdings, vault and watched alike — the answer to
   // "what's missing?" that "(Partial)" never gave.
@@ -1580,7 +1647,7 @@ export function DashboardScreen() {
   const vaultLabel = `My wallet — Account ${(vaultAccount?.account ?? 0) + 1}`;
   const walletCount = (hasVault ? 1 : 0) + watchedWallets.length;
   // Lane E (G4): a switcher-menu total for a side that is still
-  // loading reads "Updating…", never the loading total itself —
+  // loading reads "Loading…", never the loading total itself —
   // combineTotals reads a zero side plus a still-loading funded
   // side as $0.00, so the menu used to print "All wallets $0.00"
   // during load. A settled side keeps its real figure (a settled
@@ -1623,7 +1690,7 @@ export function DashboardScreen() {
     );
   };
   const menuTotalText = (loading: boolean, total: HeroTotal | null | undefined): string =>
-    loading ? 'Updating…' : total !== null && total !== undefined ? partText(total) : 'Unavailable';
+    loading ? 'Loading…' : total !== null && total !== undefined ? partText(total) : 'Unavailable';
   const heroOptions: HeroWalletOption[] = (() => {
     const options: HeroWalletOption[] = [];
     const multiple = walletCount > 1;
@@ -1759,6 +1826,74 @@ export function DashboardScreen() {
   // the viewed wallet is still loading with nothing landed yet.
   const showHeroSkeleton = !hasSettledHero || heldHeroIsOtherWallet;
 
+  // Batch 5: ONE status signal for the hero. Partial, stale,
+  // updating, quiet failures and price errors used to stack as a
+  // badge plus up to four notes under one number; they now resolve
+  // to a single quiet chip (Loading… / Partial / Unavailable) with
+  // the detail kept for assistive technology and the chip title.
+  // Priority: Unavailable (nothing honest to show) over Partial
+  // (incomplete) over Loading… (settled figure, refresh in flight).
+  const heroStatus: { label: string; detail: string; retry: boolean } | null =
+    showHeroSkeleton || isLocked
+      ? null
+      : hero.priceError !== null
+        ? {
+            label: 'Unavailable',
+            detail: humanReasonMessage(hero.priceError, 'price'),
+            retry: true,
+          }
+        : hero.noPriceFeed && devnetEnabled
+          ? {
+              label: 'Unavailable',
+              detail:
+                'Devnet test mode — test tokens have no market value, so there is no portfolio total. Live market prices show on each asset below.',
+              retry: false,
+            }
+          : hero.noPriceFeed && pricesLoading
+            ? {
+                label: 'Loading…',
+                detail: 'Loading prices.',
+                retry: false,
+              }
+            : hero.noPriceFeed
+              ? {
+                  label: 'Unavailable',
+              detail: hero.balancesFailed
+                ? 'Balances could not be loaded, so the portfolio total is unavailable.'
+                : pricesState.status === 'idle'
+                  ? 'No prices loaded yet. Balances below are the exact amounts on each network.'
+                  : noMarketPriceNames !== null
+                    ? 'No market price is available for ' +
+                      formatNoMarketPriceNames(noMarketPriceNames) +
+                      ', so the portfolio total is unavailable. Balances below are the exact amounts on each network.'
+                      : 'No fresh prices, so the portfolio total is unavailable. Balances below are the exact amounts on each network.',
+                  retry: true,
+                }
+          : hero.isPartial || hero.partialNote || hero.quietNote
+            ? {
+                label: 'Partial',
+                detail:
+                  (hero.updating === true
+                    ? 'Partial total — still loading, so this total may rise as balances land.'
+                    : hero.partialNote
+                      ? 'Partial total — some balances or prices are missing. Failed balances count as 0, so this total may understate.'
+                      : "Some balances couldn't be checked.") +
+                  (missingHoldings.length > 0
+                    ? ` Missing: ${missingHoldings.slice(0, 3).join('; ')}${missingHoldings.length > 3 ? `; and ${missingHoldings.length - 3} more` : ''}.`
+                    : ''),
+                retry: false,
+              }
+            : hero.stale === true || hero.updating === true
+              ? {
+                  label: 'Loading…',
+                  detail:
+                    hero.stale === true
+                      ? 'Last known total — loading the latest balances.'
+                      : 'Loading the latest balances.',
+                  retry: false,
+                }
+              : null;
+
   // Deep Audit 5 (Lane F1, E-N1/A-N7): the Assets toolbar — the "Add
   // token / Hide zero balances" row and the Tokens/NFTs switch — sat
   // under the sticky bottom nav at scroll 0 on phones (settled:
@@ -1842,26 +1977,6 @@ export function DashboardScreen() {
                 <BawaIcon name="scan" className="size-4" />
               </Link>
             )}
-            <button
-              type="button"
-              aria-label="Refresh prices and balances"
-              title="Refresh prices and balances"
-              disabled={heroLoading || pricesLoading}
-              onClick={() =>
-                void (async () => {
-                  await refreshPrices();
-                  await refreshTokenPrices();
-                  await refreshBalances({ force: true });
-                  await refreshTokenBalances?.({ force: true });
-                })()
-              }
-              className="flex size-8 items-center justify-center rounded-flat-sm text-ink hover:bg-sun disabled:opacity-50"
-            >
-              <BawaIcon
-                name="refresh"
-                className={`size-4 ${heroLoading || pricesLoading ? 'animate-spin' : ''}`}
-              />
-            </button>
           </div>
         </div>
         {/* Hero wallet switcher (Phantom's account switcher pattern) —
@@ -2015,34 +2130,49 @@ export function DashboardScreen() {
         {showHeroSkeleton ? (
           <p role="status" aria-label="Loading balances" className="pt-1">
             <span className="block h-9 w-48 max-w-full animate-pulse rounded-flat-sm bg-ink/10" />
-            <span className="mt-1 block text-xs leading-4 text-panel-text-muted">Loading balances…</span>
+            <span className="mt-1 block text-xs leading-4 text-panel-text-muted">Loading…</span>
           </p>
         ) : (
           <>
             <p data-hero-total="true" aria-busy={hero.updating === true} className={`break-words tabular-nums ${heroFigureSizeClass} font-bold tracking-tight text-ink`}><NumberTicker text={heroText} /></p>
-            {hero.isPartial && (
-              <p className="pt-1 max-desktop:pt-0">
-                <Badge size="sm" variant="secondary">Partial</Badge>
+            {(dayChangePct !== null || heroStatus !== null) && (
+              <p className="flex flex-wrap items-center gap-2 pt-1 max-desktop:pt-0">
+                {dayChangePct !== null && !hideBalance ? (
+                  <span
+                    data-day-change="true"
+                    className={`text-sm font-semibold tabular-nums ${dayChangePct >= 0 ? 'text-success-text' : 'text-error-text'}`}
+                  >
+                    {`${dayChangePct >= 0 ? '▲' : '▼'} ${Math.abs(dayChangePct).toFixed(1)}% today`}
+                  </span>
+                ) : null}
+                {heroStatus !== null ? (
+                  <span data-hero-status="true" title={heroStatus.detail}>
+                    <StatusChip tone={heroStatus.label === 'Unavailable' ? 'danger' : 'warning'}>
+                      {heroStatus.label}
+                    </StatusChip>
+                    <span className="sr-only">{heroStatus.detail}</span>
+                  </span>
+                ) : null}
+                {heroStatus?.retry ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="max-desktop:h-9"
+                    onClick={() =>
+                      void (async () => {
+                        await refreshPrices();
+                        await refreshTokenPrices();
+                        await refreshBalances({ force: true });
+                        await refreshTokenBalances?.({ force: true });
+                      })()
+                    }
+                  >
+                    Retry
+                  </Button>
+                ) : null}
               </p>
             )}
-            {hero.stale === true && (
-              <p className="text-xs leading-4 text-panel-text-muted">Last known total — updating…</p>
-            )}
-            {hero.updating === true && (
-              <p role="status" aria-live="polite" className="text-xs leading-4 text-panel-text-muted">Updating balances…</p>
-            )}
-            {/* Lane C (F-03): the total's scope, stated on the hero
-                itself — it sums the tracked holdings only (natives
-                on balance-capable chains plus the tracked token
-                list), so an address that also holds untracked
-                tokens reads far below its real net worth with no
-                hint today (the watch address in the deep test: hero
-                ~$20.5k vs ~$749k on Etherscan, all in tokens the
-                wallet does not track). No discovery feed exists to
-                price the untracked tail, so the honest fix is the
-                label — the figure never presents as the whole
-                net worth. */}
-            <p className="text-xs leading-4 text-panel-text-muted">Tracked holdings only — other tokens this address holds are not counted.</p>
           </>
         )}
         {/* Watch-only display programme: the combined total, with the
@@ -2098,55 +2228,6 @@ export function DashboardScreen() {
         {!showHeroSkeleton && heroMetaParts.length > 0 ? (
           <p className="text-xs leading-4 text-panel-text-muted">{heroMetaParts.join(' · ')}</p>
         ) : null}
-        {!showHeroSkeleton && hero.partialNote && (
-          <p className="text-xs leading-4 text-panel-text-muted">
-            {hero.updating === true
-              ? 'Partial total — still loading, so this total may rise as balances land.'
-              : 'Partial total — some balances or prices are missing. Failed balances count as 0, so this total may understate.'}
-            {missingHoldings.length > 0
-              ? ` Missing: ${missingHoldings.slice(0, 3).join('; ')}${missingHoldings.length > 3 ? `; and ${missingHoldings.length - 3} more` : ''}.`
-              : ''}
-          </p>
-        )}
-        {!showHeroSkeleton && hero.quietNote && (
-          <p className="text-xs leading-4 text-panel-text-muted">Some balances couldn&apos;t be checked.</p>
-        )}
-        {/* (3) The fresh-zero note is the HD wallet's empty state. It
-            must not say "Nothing here yet" while watched balances
-            sit below it — with watch addresses present the dashboard
-            is not empty, so the note (and its Receive CTA) stays off
-            and the Watch-only section speaks for itself. The
-            watch-only-only state never mounts this screen at all
-            (Home renders Welcome there — app.tsx), so no
-            watch-only-only copy belongs here. */}
-        {!showHeroSkeleton && hero.freshZeroNote && !hasWatchAddresses && (
-          <div className="space-y-2">
-            <p className="text-xs leading-4 text-panel-text-muted">Nothing here yet.</p>
-            <Button type="button" variant="secondary" size="sm" asChild>
-              <Link to="/receive">Receive</Link>
-            </Button>
-          </div>
-        )}
-        {!showHeroSkeleton && hero.noPriceFeed && (
-          <p className="text-xs leading-4 text-panel-text-muted">
-            {isLocked
-              ? 'Locked. Unlock to see balances.'
-              : devnetEnabled
-                ? 'Devnet test mode — test tokens have no market value, so there is no portfolio total. Live market prices show on each asset below.'
-                : hero.balancesFailed
-                  ? 'Balances could not be loaded, so the portfolio total is unavailable.'
-                  : pricesState.status === 'idle'
-                    ? 'No prices loaded yet. Use the reload icon above to refresh prices and see the portfolio total. Balances below are the exact amounts on each network.'
-                    : noMarketPriceNames !== null
-                      ? 'No market price is available for ' + formatNoMarketPriceNames(noMarketPriceNames) + ', so the portfolio total is unavailable. Balances below are the exact amounts on each network.'
-                      : 'No fresh prices, so the portfolio total is unavailable. Balances below are the exact amounts on each network.'}
-          </p>
-        )}
-        {!showHeroSkeleton && hero.priceError !== null && (
-          <p className="text-xs leading-4 text-ink">
-            {humanReasonMessage(hero.priceError, 'price')}
-          </p>
-        )}
         {/* UI polish programme (2026-12-08): the two Refresh buttons
             ("Refresh balances" and "Refresh prices") are gone — the
             reload icon in the price card's top-right row is the one
@@ -2160,94 +2241,7 @@ export function DashboardScreen() {
             </Button>
           </div>
         ) : null}
-        {/* Lane D3 (F2): "At a glance" on mobile — the desktop panel
-            below is hidden below desktop, so phones never saw the
-            counts at all (Lane C F2). This compact strip shows the
-            same three stats in one row inside the hero card, so the
-            phone hero keeps its Deep Audit 5 compaction: one short
-            strip, not the tall desktop panel, and it never pushes
-            the Assets toolbar under the sticky nav. Same gates as
-            the desktop panel (unlocked, settled, not loading, stats
-            present) and the same hide-balance masking on the
-            largest chain's value. */}
-        {!isLocked && hasSettledHero && !showHeroSkeleton && heroStatsToShow !== null ? (
-          <div
-            data-hero-stats-mobile
-            aria-label="Portfolio at a glance"
-            className="mt-2 border-t border-border pt-2 desktop:hidden"
-          >
-            <p className="text-xs font-semibold text-panel-text-muted">At a glance{viewedHeroLoading ? ' · Updating…' : ''}</p>
-            <dl className="mt-1 grid grid-cols-3 gap-2">
-              <div>
-                <dt className="text-xs text-panel-text-muted">Chains with funds</dt>
-                <dd className="text-sm font-semibold tabular-nums text-ink">{heroStatsToShow.chains}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-panel-text-muted">Tokens held</dt>
-                <dd className="text-sm font-semibold tabular-nums text-ink">{heroStatsToShow.tokens}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-panel-text-muted">Largest chain</dt>
-                <dd className="text-sm font-semibold tabular-nums text-ink">
-                  {heroStatsToShow.largest === null
-                    ? '—'
-                    : hideBalance
-                      ? `${chainConfig(heroStatsToShow.largest.chain).displayName} · ••••••`
-                      : `${chainConfig(heroStatsToShow.largest.chain).displayName} · ${sumFiatUSD([heroStatsToShow.largest.minorUnits])}`}
-                </dd>
-              </div>
-            </dl>
           </div>
-        ) : null}
-          </div>
-          {/* Detail+proportion programme: "At a glance" — the counts
-              and the largest single-chain holding behind the total, in the card's
-              empty right half on desktop. The full panel is desktop
-              only: below desktop the hero is already full-width and
-              the panel would push the Assets toolbar under the sticky
-              nav (Deep Audit 5 Lane F1); phones get the compact
-              one-row strip above instead (Lane D3, Lane C F2).
-              Hidden while locked (no balances to summarise)
-              and until the hero has settled, so it never shows partial
-              counts. The largest chain's value follows the
-              hide-balance toggle, like the split line. */}
-          {!isLocked && hasSettledHero && !showHeroSkeleton && heroStatsToShow !== null ? (
-            <aside
-              data-hero-stats
-              aria-label="Portfolio at a glance"
-              className="hidden w-[19rem] shrink-0 desktop:flex desktop:flex-col desktop:justify-center desktop:gap-2 desktop:border-l desktop:border-border desktop:pl-6"
-            >
-              <p className="text-xs font-semibold text-panel-text-muted">At a glance{viewedHeroLoading ? ' · Updating…' : ''}</p>
-              <p className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="text-panel-text-muted">Chains with funds</span>
-                <span className="font-semibold tabular-nums text-ink">{heroStatsToShow.chains}</span>
-              </p>
-              <p className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="text-panel-text-muted">Tokens held</span>
-                <span className="font-semibold tabular-nums text-ink">{heroStatsToShow.tokens}</span>
-              </p>
-              <p className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="shrink-0 text-panel-text-muted">Largest chain</span>
-                {heroStatsToShow.largest === null ? (
-                  <span className="font-semibold text-ink">—</span>
-                ) : (
-                  // The value wraps rather than truncates — the
-                  // chain name + value + share never fits the panel
-                  // on one line, and a clipped figure is worse than
-                  // a two-line row.
-                  <span className="text-right font-semibold tabular-nums text-ink">
-                    {hideBalance
-                      ? `${chainConfig(heroStatsToShow.largest.chain).displayName} · ••••••`
-                      : `${chainConfig(heroStatsToShow.largest.chain).displayName} · ${sumFiatUSD([heroStatsToShow.largest.minorUnits])}${
-                          !viewedHeroLoading && displayTotal.minorUnits > 0
-                            ? ` · ${((heroStatsToShow.largest.minorUnits / displayTotal.minorUnits) * 100).toFixed(1)}%`
-                            : ''
-                        }`}
-                  </span>
-                )}
-              </p>
-            </aside>
-          ) : null}
         </div>
       </div>
       {/* S2-01 (single-column stacked, polished): the actions are one
@@ -2258,19 +2252,21 @@ export function DashboardScreen() {
           five across there squeezes the 56px discs into 59px tiles —
           seen live at 768. At desktop the strip has room (159px a
           tile at 1280). No right column beside the hero. */}
-      <section aria-label="Quick actions" className="space-y-3 max-desktop:space-y-2">
-        <h2 className="font-semibold text-ink max-desktop:hidden">Quick actions</h2>
-        <div
-          className={`grid grid-cols-3 gap-2 ${anyBuyProviderUsable() ? 'desktop:grid-cols-5' : 'desktop:grid-cols-4'}`}
-        >
+      {/* Batch 5: exactly four actions — Send, Receive, Swap and
+          Buy when a provider is usable, otherwise Track. The Copy
+          tile is gone: the hero address row already copies. */}
+      <section aria-label="Quick actions">
+        <div className="grid grid-cols-4 gap-2">
         {/* P3-B (style B): the action tiles are flat — one icon + one
             word each, 1px hairline border, uniform 8px radius, flat
             sun disc (no 2px ink border, no wobble). P0 made them
             functional; this is the polished shape. */}
         {ACTION_LINKS.filter(
           ({ label }) =>
-            isTemplateActionEnabled(label) &&
-            (label !== 'Buy' || anyBuyProviderUsable()),
+            (label === 'Track'
+              ? !anyBuyProviderUsable()
+              : isTemplateActionEnabled(label) &&
+                (label !== 'Buy' || anyBuyProviderUsable())),
         ).map(({ to, icon, label }) => {
           // Watch-only display programme (Trust Wallet's rule): Send
           // and Swap are never offered as if spendable from a watched
@@ -2323,25 +2319,6 @@ export function DashboardScreen() {
             </Link>
           );
         })}
-        {/* P1 item 6: the sixth money action copies the same primary
-            address as the hero Copy button above (same label flip to
-            "Copied" — one shared state, one address). Disabled with
-            no address to copy (locked vault): 40% opacity, never
-            dashed, per the Lane T button system. */}
-        <button
-          type="button"
-          disabled={heroAddress === undefined}
-          aria-live="polite"
-          onClick={() => void copyPrimaryAddress()}
-          className="flex cursor-pointer flex-col items-center gap-2 rounded-flat-sm border border-ink bg-paper py-1 hover:bg-sun/50 active:bg-sun disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <span className="flex size-14 items-center justify-center rounded-flat-sm border border-ink bg-sun text-ink max-desktop:size-10">
-            <BawaIcon name="copy" className="size-6" />
-          </span>
-          <span className="text-xs leading-4 font-medium text-ink">
-            {copyLabel === 'copied' ? 'Copied' : copyLabel === 'failed' ? "Couldn't copy" : 'Copy'}
-          </span>
-        </button>
         </div>
         {/* Deep Audit 2 (U-TILE): the disabled tiles used to explain
             themselves only via hover title — on a phone there is no
@@ -2361,14 +2338,7 @@ export function DashboardScreen() {
           under the header, same row, same level; the NFTs view is the
           honest empty state until an indexer exists. §5.5 (U2a): no
           Breakdown section — see the note where its memo was. */}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 desktop:grid-cols-[minmax(0,1fr)_26rem] desktop:items-start">
-          {/* Deep Audit 2 (U-OVF): the grid had no base-breakpoint
-              column, so the implicit single column was `auto` and
-              sized to the largest min-content contribution — the
-              page measured 470px at a 390px viewport. The capped
-              base track plus min-w-0 on the section below keeps the
-              dashboard inside the viewport at 390/412px. */}
-          <section aria-label="Assets" className="min-w-0">
+      <section aria-label="Assets" className="min-w-0">
             {/* UX-major Lane 2: the row wraps below 360 px — at 320 px
                 "Assets" + the three controls are ~300 px against 280 px of
                 room, and the row ran past the viewport edge (probe:
@@ -2398,6 +2368,15 @@ export function DashboardScreen() {
                 >
                   Hide zero balances
                 </Button>
+                <Button
+                  type="button"
+                  aria-pressed={hideSmall}
+                  onClick={() => setHideSmall((current) => !current)}
+                  variant="filter"
+                  size="sm"
+                >
+                  Hide small balances
+                </Button>
                 {/* H1 (S1 H7): the Activity destination is the Recent
                     activity section's own "See all" link now, not a
                     third control in this filter row — a navigation
@@ -2407,8 +2386,19 @@ export function DashboardScreen() {
             {/* §5.6 (U2a): Tokens and NFTs, same row, same level —
                 tapping one switches the view. */}
             <div className="mt-3">
-              <TokensNftsSwitch value={assetTab} onChange={setAssetTab} />
+              <TokensNftsSwitch value={assetTab} onChange={setAssetTab} showActivity />
             </div>
+            {assetTab === 'tokens' ? (
+              <div className="mt-3" role="search">
+                <Input
+                  type="search"
+                  aria-label="Search your assets"
+                  placeholder="Search your assets"
+                  value={assetQuery}
+                  onChange={(event) => setAssetQuery(event.target.value)}
+                />
+              </div>
+            ) : null}
             {assetTab === 'tokens' ? (
               <>
                 {/* P1 (Lane S4, P0-C follow-up): the list-level retry —
@@ -2435,27 +2425,54 @@ export function DashboardScreen() {
                       (DA-128c) preserves that gap for the whole load
                       burst — the $2,369 mid-load divergence seen in
                       one 1280 probe run. */}
-                  <AssetRows hideLockedUnlock hideZero={hideZero} hideBalance={hideBalance} onShowAll={() => setHideZero(false)} prices={pricesState.entries} pricesNowMs={Date.now()} pricesLoading={pricesLoading} pricesSettled={pricesSettled} tokenPrices={tokenPricesState.entries} tokenPricesNowMs={Date.now()} tokenPricesLoading={tokenPricesLoading} tokenPricesSettled={tokenPricesSettled} heroUpdating={viewedHeroLoading} watchTotalMinorUnits={hasSettledHero ? viewedWatchTotalMinorUnits : null} walletFilter={viewingVaultOnly ? 'vault' : selectedWatchAddress !== undefined ? { kind: 'watch', address: selectedWatchAddress } : 'all'} onRefreshPrices={() => { refreshPrices(); refreshTokenPrices(); }} />
+                  <AssetRows hideLockedUnlock hideZero={hideZero} hideSmall={hideSmall} query={assetQuery} onClearQuery={() => setAssetQuery('')} hideBalance={hideBalance} onShowAll={() => { setHideZero(false); setHideSmall(false); }} prices={pricesState.entries} pricesNowMs={Date.now()} pricesLoading={pricesLoading} pricesSettled={pricesSettled} tokenPrices={tokenPricesState.entries} tokenPricesNowMs={Date.now()} tokenPricesLoading={tokenPricesLoading} tokenPricesSettled={tokenPricesSettled} heroUpdating={viewedHeroLoading} watchTotalMinorUnits={hasSettledHero ? viewedWatchTotalMinorUnits : null} walletFilter={viewingVaultOnly ? 'vault' : selectedWatchAddress !== undefined ? { kind: 'watch', address: selectedWatchAddress } : 'all'} onRefreshPrices={() => { refreshPrices(); refreshTokenPrices(); }} />
                 </Card>
               </>
-            ) : (
+            ) : assetTab === 'nfts' ? (
               <div className="mt-3">
                 <NftEmptyState />
               </div>
+            ) : (
+              <div className="mt-3">
+                <RecentActivity
+                  limit={16}
+                  hideBalance={hideBalance}
+                  chains={selectedWatchAddress !== undefined ? selectedWatchChains : undefined}
+                />
+              </div>
             )}
+            {/* Batch 5: portfolio trivia lives below the list, behind
+                a disclosure — chains with funds, largest chain and
+                tokens held no longer compete with the hero total. */}
+            {!isLocked && hasSettledHero && !showHeroSkeleton && heroStatsToShow !== null ? (
+              <Disclosure title="Portfolio details" className="mt-3">
+                <dl className="space-y-1 text-sm">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <dt className="text-muted-foreground">Chains with funds</dt>
+                    <dd className="font-semibold tabular-nums text-ink">{heroStatsToShow.chains}</dd>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <dt className="text-muted-foreground">Tokens held</dt>
+                    <dd className="font-semibold tabular-nums text-ink">{heroStatsToShow.tokens}</dd>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <dt className="text-muted-foreground">Largest chain</dt>
+                    <dd className="text-right font-semibold tabular-nums text-ink">
+                      {heroStatsToShow.largest === null
+                        ? '—'
+                        : hideBalance
+                          ? `${chainConfig(heroStatsToShow.largest.chain).displayName} · ••••••`
+                          : `${chainConfig(heroStatsToShow.largest.chain).displayName} · ${sumFiatUSD([heroStatsToShow.largest.minorUnits])}`}
+                    </dd>
+                  </div>
+                </dl>
+                <p className="text-sm text-muted-foreground">
+                  Tracked holdings only — other tokens this address holds are not counted.
+                </p>
+              </Disclosure>
+            ) : null}
             <AddTokenDialog open={addTokenOpen} onOpenChange={setAddTokenOpen} />
-          </section>
-          {/* H1 (S1 H7): the activity preview renders at every width
-              now. It used to be hidden on phones while desktop showed
-              it. One instance, one feed — beside the list on desktop,
-              directly after it on phones. */}
-          <RecentActivity
-            limit={16}
-            hideBalance={hideBalance}
-            chains={selectedWatchAddress !== undefined ? selectedWatchChains : undefined}
-          />
-      </div>
-
+      </section>
     </div>
   );
 }

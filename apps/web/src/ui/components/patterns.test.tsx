@@ -113,7 +113,7 @@ describe("shared UI patterns", () => {
     );
     expect(div.textContent).toContain("No NFTs yet");
     const button = Array.from(div.querySelectorAll("button")).find(
-      (candidate) => candidate.textContent === "Try again",
+      (candidate) => candidate.textContent === "Retry",
     );
     await act(async () => button?.click());
     expect(retry).toHaveBeenCalledOnce();
