@@ -117,7 +117,7 @@ What exists is polling, in the payer's browser: the page checks every 3 seconds 
 
 ## Showcase
 
-Screenshots of the example web wallet (desktop 1280 px, mobile 390 px), taken from the live site with a fresh unfunded test wallet on 2026-12-11, before the UI-upgrade programme (batches 0-10, 2026-12-12) remade Receive, Security, creation, home/nav, Send/Swap, Networks/Wallets and accessibility. The set is due a retake; the exact replacement set is recorded in [docs/preview/README.md](docs/preview/README.md). The live demo always serves the latest published build of this branch, which may be newer than these shots. Click any shot to open it full-size.
+Screenshots of the example web wallet (desktop 1280 px, mobile 390 px; 412 px captures and the Welcome, Create, NFTs, Networks, Buy and More surfaces are in [docs/preview/](docs/preview/README.md)), taken from the live site with a fresh unfunded test wallet on 2026-12-12, after the UI-upgrade programme (batches 0-12) remade Receive, Security, creation, home/nav, Send/Swap, Networks/Wallets and accessibility. The Add Token shots remain from 2026-12-11; no recovery-phrase screen is shown. The live demo always serves the latest published build of this branch, which may be newer than these shots. Click any shot to open it full-size.
 
 <!-- Keep the raw HTML tables with one tbody per row: Markdown tables
      gain a blank header strip and striped rows on GitHub. -->
