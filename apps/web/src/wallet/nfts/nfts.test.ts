@@ -1,0 +1,358 @@
+// NFT model / image safety / Ankr + TON parsers / orchestrator
+// (Batch 6). Fixtures are recorded shapes from the live probes of
+// 2026-12-12 (counts only in the lane report); no network in tests.
+import { describe, expect, it } from 'vitest';
+import { safeNftImageUrl, ALLOWED_NFT_IMAGE_HOSTS } from './image-url';
+import { PREVIEW_NFT_ITEMS } from './preview-items';
+import {
+  buildAnkrNftsBody,
+  fetchAnkrNfts,
+  parseAnkrNftPage,
+} from './ankr-nfts';
+import { fetchTonNfts, parseTonNftPage, tonNftsUrl } from './ton-nfts';
+import { lookupNfts, NFT_UNCHECKED_CHAINS } from './index';
+import {
+  isSuspectedSpamNft,
+  sanitizeNftText,
+  sanitizeNftTraits,
+} from './types';
+import type { FetchTransport } from '../adapters/types';
+
+const BAYC = '0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D';
+
+describe('preview items', () => {
+  it('are provenance preview with no contract, explorer or value fields', () => {
+    expect(PREVIEW_NFT_ITEMS.length).toBeGreaterThanOrEqual(4);
+    for (const item of PREVIEW_NFT_ITEMS) {
+      expect(item.provenance).toBe('preview');
+      expect(item.contractAddress).toBeNull();
+      expect(item.tokenId).toBeNull();
+      expect(item.explorerUrl).toBeNull();
+      expect(item.chainLabel).toBe('Preview');
+      expect(item.imageUrl).toMatch(/^data:image\/svg\+xml/);
+      expect(safeNftImageUrl(item.imageUrl)).toBe(item.imageUrl);
+    }
+  });
+});
+
+describe('safeNftImageUrl', () => {
+  it('allows pinned provider/gateway hosts only', () => {
+    expect(safeNftImageUrl('https://cache.tonapi.io/imgproxy/x.webp')).toContain(
+      'cache.tonapi.io',
+    );
+    expect(safeNftImageUrl('https://ipfs.io/ipfs/bafy123/1.png')).toContain(
+      'ipfs.io',
+    );
+    expect(safeNftImageUrl('https://evil.example/track.png')).toBeNull();
+    expect(safeNftImageUrl('https://ipfs.io.evil.example/x.png')).toBeNull();
+  });
+
+  it('rewrites ipfs:// and ar:// onto pinned gateways', () => {
+    expect(safeNftImageUrl('ipfs://bafybeigdyr/42.png')).toBe(
+      'https://ipfs.io/ipfs/bafybeigdyr/42.png',
+    );
+    expect(safeNftImageUrl('ipfs://ipfs/bafybeigdyr/42.png')).toBe(
+      'https://ipfs.io/ipfs/bafybeigdyr/42.png',
+    );
+    expect(safeNftImageUrl('ar://abcDEF123')).toBe(
+      'https://arweave.net/abcDEF123',
+    );
+  });
+
+  it('rejects unsafe schemes, credentials, ports and oversized data', () => {
+    expect(safeNftImageUrl('http://ipfs.io/ipfs/x')).toBeNull();
+    expect(safeNftImageUrl('javascript:alert(1)')).toBeNull();
+    expect(safeNftImageUrl('blob:https://ipfs.io/x')).toBeNull();
+    expect(safeNftImageUrl('https://user:pass@ipfs.io/x.png')).toBeNull();
+    expect(safeNftImageUrl('https://ipfs.io:8443/x.png')).toBeNull();
+    expect(safeNftImageUrl('data:text/html;base64,PHNjcmlwdD4=')).toBeNull();
+    expect(
+      safeNftImageUrl(`data:image/png;base64,${'A'.repeat(300_000)}`),
+    ).toBeNull();
+    expect(safeNftImageUrl('')).toBeNull();
+    expect(safeNftImageUrl(null)).toBeNull();
+    expect(safeNftImageUrl(42)).toBeNull();
+  });
+
+  it('pins exactly the hosts the CSP allows for NFT art', () => {
+    expect(ALLOWED_NFT_IMAGE_HOSTS).toContain('cache.tonapi.io');
+    expect(ALLOWED_NFT_IMAGE_HOSTS).toContain('ipfs.io');
+    expect(ALLOWED_NFT_IMAGE_HOSTS).toContain('arweave.net');
+    expect(ALLOWED_NFT_IMAGE_HOSTS).toHaveLength(8);
+  });
+});
+
+describe('metadata sanitising and spam', () => {
+  it('strips control and bidi characters and caps length', () => {
+    expect(sanitizeNftText('A\u202eB\u0007C  D', 120)).toBe('A B C D');
+    expect(sanitizeNftText('x'.repeat(200), 120)).toHaveLength(120);
+    expect(sanitizeNftText(42, 120)).toBe('');
+  });
+
+  it('caps traits and drops malformed rows', () => {
+    const traits = sanitizeNftTraits([
+      { trait_type: 'Background', value: 'Blue' },
+      { trait_type: '', value: 'x' },
+      'junk',
+      { key: 'Level', value: 7 },
+    ]);
+    expect(traits).toEqual([
+      { key: 'Background', value: 'Blue' },
+      { key: 'Level', value: '7' },
+    ]);
+  });
+
+  it('flags claim/URL lures and imageless collectionless items', () => {
+    expect(
+      isSuspectedSpamNft({
+        name: 'Claim your reward at evil.com',
+        collectionName: 'Gift',
+        description: '',
+        imageUrl: 'https://ipfs.io/ipfs/x',
+      }),
+    ).toBe(true);
+    expect(
+      isSuspectedSpamNft({
+        name: 'Mystery',
+        collectionName: '',
+        description: '',
+        imageUrl: null,
+      }),
+    ).toBe(true);
+    expect(
+      isSuspectedSpamNft({
+        name: 'Ape #1',
+        collectionName: 'Apes',
+        description: 'A collectible.',
+        imageUrl: 'https://ipfs.io/ipfs/x',
+      }),
+    ).toBe(false);
+  });
+});
+
+const ankrFixture = {
+  jsonrpc: '2.0',
+  id: 1,
+  result: {
+    assets: [
+      {
+        blockchain: 'eth',
+        name: 'Bored Ape #1',
+        tokenId: '1',
+        tokenUrl: 'ipfs://metadata-must-never-be-fetched',
+        imageUrl: 'https://ipfs.io/ipfs/bafy123/1.png',
+        collectionName: 'Bored Ape Yacht Club',
+        symbol: 'BAYC',
+        contractType: 'ERC721',
+        contractAddress: BAYC,
+        traits: [{ trait_type: 'Fur', value: 'Brown' }],
+      },
+      {
+        blockchain: 'base',
+        name: '',
+        tokenId: '7',
+        imageUrl: 'https://arbitrary.example/art.png',
+        collectionName: 'Base Things',
+        contractType: 'ERC1155',
+        contractAddress: '0x495f947276749ce646f68ac8c248420045cb7b5e',
+        quantity: '3',
+      },
+      {
+        blockchain: 'solana',
+        name: 'Wrong chain row',
+        tokenId: '9',
+        contractType: 'ERC721',
+        contractAddress: BAYC,
+      },
+      { blockchain: 'eth', name: 'No contract', tokenId: '2' },
+      'junk',
+    ],
+    nextPageToken: 'page-2',
+  },
+};
+
+describe('Ankr parser', () => {
+  it('parses 721/1155, drops malformed rows, placeholders unsafe art', () => {
+    const parsed = parseAnkrNftPage(ankrFixture, 1000);
+    expect(parsed?.nextPageToken).toBe('page-2');
+    expect(parsed?.items).toHaveLength(2);
+    const [ape, base] = parsed?.items ?? [];
+    expect(ape?.provenance).toBe('onchain');
+    expect(ape?.chainLabel).toBe('Ethereum');
+    expect(ape?.explorerUrl).toContain('etherscan.io/token/');
+    expect(ape?.traits).toEqual([{ key: 'Fur', value: 'Brown' }]);
+    expect(base?.standard).toBe('erc1155');
+    expect(base?.amount).toBe('3');
+    expect(base?.name).toBe('Base Things #7');
+    expect(base?.imageUrl).toBeNull(); // arbitrary host → placeholder
+  });
+
+  it('rejects a malformed envelope', () => {
+    expect(parseAnkrNftPage({ result: {} }, 0)).toBeNull();
+    expect(parseAnkrNftPage(null, 0)).toBeNull();
+  });
+
+  it('builds one multichain request over the 15 wired chains', () => {
+    const body = buildAnkrNftsBody('0xabc') as {
+      method: string;
+      params: { blockchain: string[]; pageSize: number };
+    };
+    expect(body.method).toBe('ankr_getNFTsByOwner');
+    expect(body.params.blockchain).toHaveLength(15);
+    expect(body.params.blockchain).toContain('polygon');
+    expect(body.params.pageSize).toBe(50);
+  });
+});
+
+function fakeTransport(pages: unknown[]): {
+  transport: FetchTransport;
+  urls: string[];
+} {
+  const urls: string[] = [];
+  let call = 0;
+  return {
+    urls,
+    transport: {
+      request: async (url: string) => {
+        urls.push(url);
+        const page = pages[Math.min(call, pages.length - 1)];
+        call += 1;
+        if (page instanceof Error) throw page;
+        return page;
+      },
+    },
+  };
+}
+
+describe('Ankr fetch', () => {
+  it('walks pages and stops at the cap, marked truncated', async () => {
+    const page = {
+      result: { assets: [], nextPageToken: 'more' },
+    };
+    const { transport } = fakeTransport([page]);
+    const result = await fetchAnkrNfts({
+      apiKey: 'test-key',
+      address: '0xabc',
+      transport,
+    });
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') expect(result.truncated).toBe(true);
+  });
+
+  it('maps 429 to a rate-limit reason and never leaks the key', async () => {
+    const { transport } = fakeTransport([new Error('HTTP 429')]);
+    const result = await fetchAnkrNfts({
+      apiKey: 'secret-test-key',
+      address: '0xabc',
+      transport,
+    });
+    expect(result.status).toBe('error');
+    if (result.status === 'error') {
+      expect(result.reason).toContain('rate limit');
+      expect(result.reason).not.toContain('secret-test-key');
+    }
+  });
+});
+
+const tonFixture = {
+  nft_items: [
+    {
+      address: '0:abc123',
+      index: 58,
+      trust: 'whitelist',
+      verified: true,
+      metadata: {
+        name: 'TON Diamond #58',
+        description: 'A diamond.',
+        image: 'https://arbitrary.example/d.png',
+        attributes: [{ trait_type: 'Cut', value: 'Round' }],
+      },
+      collection: { address: '0:def', name: 'TON Diamonds' },
+      previews: [
+        { resolution: '100x100', url: 'https://cache.tonapi.io/small.webp' },
+        { resolution: '500x500', url: 'https://cache.tonapi.io/big.webp' },
+      ],
+    },
+    {
+      address: '0:spam1',
+      index: 1,
+      trust: 'blacklist',
+      metadata: { name: 'Free TON', description: '' },
+      collection: { name: 'Scam' },
+      previews: [],
+    },
+    { index: 2 },
+  ],
+};
+
+describe('TON parser', () => {
+  it('prefers the pinned 500x500 preview and honours blacklist trust', () => {
+    const parsed = parseTonNftPage(tonFixture, 2000);
+    expect(parsed?.items).toHaveLength(2);
+    const [diamond, spam] = parsed?.items ?? [];
+    expect(diamond?.imageUrl).toBe('https://cache.tonapi.io/big.webp');
+    expect(diamond?.chainLabel).toBe('TON');
+    expect(diamond?.suspectedSpam).toBe(false);
+    expect(spam?.suspectedSpam).toBe(true);
+    expect(spam?.imageUrl).toBeNull();
+  });
+
+  it('builds the keyless TonAPI URL and paginates by offset', async () => {
+    expect(tonNftsUrl('UQabc', 100)).toBe(
+      'https://tonapi.io/v2/accounts/UQabc/nfts?limit=100&offset=100',
+    );
+    const { transport, urls } = fakeTransport([tonFixture]);
+    const result = await fetchTonNfts({ address: 'UQabc', transport });
+    expect(result.status).toBe('ok');
+    expect(urls).toHaveLength(1);
+  });
+});
+
+describe('lookupNfts coverage', () => {
+  it('names checked and unchecked chains honestly', async () => {
+    const { transport } = fakeTransport([
+      { result: { assets: [] } },
+      { nft_items: [] },
+    ]);
+    const result = await lookupNfts(
+      { evmAddress: '0xabc', tonAddress: 'UQabc' },
+      { transport, apiKey: 'test-key' },
+    );
+    expect(result.items).toHaveLength(0);
+    expect(result.checkedChains).toContain('Ethereum');
+    expect(result.checkedChains).toContain('TON');
+    expect(result.checkedChains).toHaveLength(16);
+    expect(result.uncheckedChains).toContain('Solana');
+    expect(result.uncheckedChains).toContain('Sui');
+    expect(result.uncheckedChains).toHaveLength(79);
+    expect(NFT_UNCHECKED_CHAINS).toHaveLength(79);
+  });
+
+  it('reports unavailable when no Ankr key is configured', async () => {
+    const { transport } = fakeTransport([{ nft_items: [] }]);
+    const result = await lookupNfts(
+      { evmAddress: '0xabc', tonAddress: null },
+      { transport, apiKey: null },
+    );
+    expect(result.checkedChains).toHaveLength(0);
+    expect(result.unavailableSources).toHaveLength(1);
+  });
+
+  it('keeps real items from one source when the other fails', async () => {
+    let call = 0;
+    const transport: FetchTransport = {
+      request: async () => {
+        call += 1;
+        if (call === 1) throw new Error('HTTP 500');
+        return tonFixture;
+      },
+    };
+    const result = await lookupNfts(
+      { evmAddress: '0xabc', tonAddress: 'UQabc' },
+      { transport, apiKey: 'test-key' },
+    );
+    expect(result.items.length).toBeGreaterThan(0);
+    expect(result.failedSources).toHaveLength(1);
+    expect(result.checkedChains).toEqual(['TON']);
+  });
+});
