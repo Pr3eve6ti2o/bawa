@@ -211,7 +211,7 @@ test('E2E-19 G-02: review shows the Simulation section, ok sends', async ({
   const section = page.locator('h2', { hasText: 'Simulation' });
   await expect(section).toBeVisible();
   await expect(
-    page.getByText('Simulation: this send will go through.'),
+    page.getByText('Will go through.'),
   ).toBeVisible();
   await expect(page.getByText('No token approvals change.')).toBeVisible();
 
@@ -233,7 +233,7 @@ test('E2E-19 G-02: review shows the Simulation section, ok sends', async ({
   // row, status line), so the exact match picks the hash row.
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(
-    page.getByText('Sent — track it on the explorer.'),
+    page.getByText('Sent on Ethereum.'),
   ).toBeVisible({ timeout: 60_000 });
   await expect(
     page.getByText(FAKE_TX_HASH, { exact: true }),
@@ -275,7 +275,7 @@ test('E2E-19 G-02: a reverting simulation blocks the send with the reason', asyn
       .first(),
   ).toBeVisible();
   await expect(
-    page.getByText('Sent — track it on the explorer.'),
+    page.getByText('Sent on Ethereum.'),
   ).toHaveCount(0);
 });
 
@@ -290,15 +290,15 @@ test('E2E-19 G-02: an unavailable simulation still sends', async ({
 
   // The review warns honestly and the send is still allowed.
   await expect(
-    page.getByText(/Simulation unavailable:/),
+    page.getByText(/Unavailable:/),
   ).toBeVisible({ timeout: 30_000 });
   await expect(
-    page.getByText('You can still send — this send was not checked.'),
+    page.getByText(/You can still send — unchecked\./),
   ).toBeVisible();
 
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(
-    page.getByText('Sent — track it on the explorer.'),
+    page.getByText('Sent on Ethereum.'),
   ).toBeVisible({ timeout: 60_000 });
   await expect(
     page.getByText(FAKE_TX_HASH, { exact: true }),

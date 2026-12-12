@@ -34,7 +34,7 @@ const PUBLIC_NODE_HOST = 'tron-rpc.publicnode.com';
 
 async function watchTronAddress(page: Page): Promise<void> {
   await page.goto('/import-wallet');
-  await page.getByRole('tab', { name: 'Watch-only' }).click();
+  await page.getByRole('button', { name: 'Watch-only', exact: true }).click();
   await page.locator('#wallet-xpub').fill(TRON_OWNER);
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByText('Watch-only wallet added.')).toBeVisible({

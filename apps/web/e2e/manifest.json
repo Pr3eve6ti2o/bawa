@@ -1,5 +1,5 @@
 {
-  "$schema": "E2E harness manifest — repo-study Phase 3, item 27. The harness is the critical-path check for the web wallet: it runs the built app in Chromium and its verdict is machine-enforced (CI fails unless every case passes). This file is the contract the specs implement; a spec that contradicts it is wrong, not the manifest. It lists every spec file in e2e/ — 19 cases, E2E-01…E2E-19 — so the contract describes the whole suite it governs.",
+  "$schema": "E2E harness manifest \u2014 repo-study Phase 3, item 27. The harness is the critical-path check for the web wallet: it runs the built app in Chromium and its verdict is machine-enforced (CI fails unless every case passes). This file is the contract the specs implement; a spec that contradicts it is wrong, not the manifest. It lists every spec file in e2e/ \u2014 20 cases, E2E-01\u2026E2E-20 \u2014 so the contract describes the whole suite it governs.",
   "browserCheckProcedure": {
     "reconThenAction": "before acting on a page, the spec reads the page first (waits for the expected heading / state) and only then interacts; a spec never clicks a selector it has not seen rendered",
     "stableSelectors": "prefer role/text selectors (getByRole, getByText) over CSS classes; the app has no data-testid attributes, so specs must not invent them"
@@ -20,7 +20,7 @@
     {
       "asserts": [
         "vault is open after creation (balances load)",
-        "Security screen states 'Off — your wallet stays unlocked until you lock it or reload this page. After a reload you will need your vault password to unlock it.' with no duration select, a 'Lock now' button and no 'Lock vault' button",
+        "Security screen states 'Off \u2014 your wallet stays unlocked until you lock it or reload this page. After a reload you will need your vault password to unlock it.' with no duration select, a 'Lock now' button and no 'Lock vault' button",
         "a full reload locks the vault and the vault password re-opens it (no auto-unlock)",
         "'Lock now' locks the vault from the Security screen",
         "/lock always shows the unlock form for a password vault, even while unlocked"
@@ -47,7 +47,7 @@
         "send flow is live after unlock (recipient field present, no disabled copy)",
         "no transaction is signed, built, or broadcast"
       ],
-      "covers": "opening the send flow shows the live form (§73 single-tap broadcast); the disabled copy is gone from the screen",
+      "covers": "opening the send flow shows the live form (\u00a773 single-tap broadcast); the disabled copy is gone from the screen",
       "file": "e2e/send-disabled.spec.ts",
       "id": "E2E-04",
       "phase": "send-live",
@@ -62,7 +62,7 @@
       "file": "e2e/refresh-failure.spec.ts",
       "id": "E2E-05",
       "phase": "refresh-failure",
-      "requires": "none — the case runs; wallet-refresh.ts was deleted by FIX-ALL Lane H (2026-11-24) and the refresh lives in wallet-context.tsx; the pre-wallet-refresh wording (failure state + Retry) was corrected by the merge lane",
+      "requires": "none \u2014 the case runs; wallet-refresh.ts was deleted by FIX-ALL Lane H (2026-11-24) and the refresh lives in wallet-context.tsx; the pre-wallet-refresh wording (failure state + Retry) was corrected by the merge lane",
       "title": "A blocked refresh fabricates nothing and recovers honestly"
     },
     {
@@ -220,6 +220,20 @@
       "id": "E2E-19",
       "phase": "send-simulation",
       "title": "Send simulation gate (G-02)"
+    },
+    {
+      "asserts": [
+        "More sheet opens as a modal dialog, focus moves inside, Escape closes and focus returns to More",
+        "Security shows Locking/Password/Backup/Danger zone sections and a per-route title",
+        "Buy with no provider configured shows the honest panel with Receive instead",
+        "Receive shows one plain QR card with Copy, Share and the network warning",
+        "NFTs on a fresh wallet show the labelled Preview, never fake holdings"
+      ],
+      "covers": "Batch 10 UI-upgrade surfaces: More sheet dialog behaviour, Security sections, Buy unconfigured, Receive plain QR, NFT preview",
+      "file": "e2e/batch10-surfaces.spec.ts",
+      "id": "E2E-20",
+      "phase": "ui-surfaces",
+      "title": "More sheet, Security sections, Buy unconfigured, Receive QR, NFT preview"
     }
   ],
   "harness": {
@@ -231,15 +245,15 @@
       "mocked": "default and CI: e2e/network-fixtures.ts intercepts every non-local request (RPC, price, indexer) with protocol-shaped canned answers; same specs and assertions, deterministic and bounded"
     },
     "runner": "Playwright (@playwright/test), Chromium only",
-    "server": "vite preview of dist/ on http://127.0.0.1:4193 — started by the config's webServer block (preview:e2e), never by hand. The dist/ must be the root-base build (npm run build:e2e): the Pages build (base '/bawa/') 404s the spec routes and the suite fails at boot (ADR-0011). On a shared machine set E2E_PORT to a free port, or the tests silently attach to whatever already holds 4193.",
+    "server": "vite preview of dist/ on http://127.0.0.1:4193 \u2014 started by the config's webServer block (preview:e2e), never by hand. The dist/ must be the root-base build (npm run build:e2e): the Pages build (base '/bawa/') 404s the spec routes and the suite fails at boot (ADR-0011). On a shared machine set E2E_PORT to a free port, or the tests silently attach to whatever already holds 4193.",
     "verdict": "exit 0 only when every case passes; any failure fails the CI e2e job (mocked mode). The live run is manual and non-blocking.",
     "workers": 1
   },
   "securityBoundaries": {
     "disposableWalletsOnly": "every wallet is created by the app under test during the run, with a fresh disposable vault password; never a production or existing phrase, never funded, never a real-funds key",
-    "failureScreenshotsMaskSecrets": "the config sets screenshot 'off' because Playwright cannot mask regions in automatic failure shots, and a shot of the create flow would capture the recovery phrase. Instead every spec registers the shared afterEach helper from e2e/helpers.ts, which on failure takes a screenshot masked over every secret-bearing region: the phrase word grid (the section headed 'Write down your recovery phrase'), the confirm-words inputs, and every input[type=password]. If a secret-bearing region cannot be located precisely, the helper masks the whole main element — a useless screenshot beats a leaked phrase",
+    "failureScreenshotsMaskSecrets": "the config sets screenshot 'off' because Playwright cannot mask regions in automatic failure shots, and a shot of the create flow would capture the recovery phrase. Instead every spec registers the shared afterEach helper from e2e/helpers.ts, which on failure takes a screenshot masked over every secret-bearing region: the phrase word grid (the section headed 'Write down your recovery phrase'), the confirm-words inputs, and every input[type=password]. If a secret-bearing region cannot be located precisely, the helper masks the whole main element \u2014 a useless screenshot beats a leaked phrase",
     "noNetworkSecrets": "specs never read or print the mnemonic, the password, or any derived key; assertions are on visible state (screen headings, button states, address presence) only",
-    "noTracing": "trace is 'off' in the config and no spec may enable it — a trace would record the recovery phrase and vault password as typed",
+    "noTracing": "trace is 'off' in the config and no spec may enable it \u2014 a trace would record the recovery phrase and vault password as typed",
     "noVideo": "video is 'off' for the same reason"
   }
 }

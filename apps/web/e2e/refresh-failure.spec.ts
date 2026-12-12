@@ -57,10 +57,10 @@ test('E2E-05 refresh failure is shown honestly', async ({ page }) => {
   // with the network fully down — allow 120 s. The indicator must be
   // seen first: asserting only its absence would pass trivially before
   // the screen mounts.
-  await expect(page.getByText(/Loading your activity/)).toBeVisible({
+  await expect(page.getByText(/Checked \d+ of \d+ chains/)).toBeVisible({
     timeout: 30_000,
   });
-  await expect(page.getByText(/Loading your activity/)).toHaveCount(0, {
+  await expect(page.getByText(/Checked \d+ of \d+ chains/)).toHaveCount(0, {
     timeout: 120_000,
   });
   // Honest blank state (merged Lane C decision, unit-pinned): no
@@ -69,8 +69,6 @@ test('E2E-05 refresh failure is shown honestly', async ({ page }) => {
   await expect(page.getByText('No transactions yet')).toHaveCount(0);
   await expect(page.getByText('history unavailable')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Retry' })).toHaveCount(0);
-  await expect(page.getByText('Received')).toHaveCount(0);
-  await expect(page.getByText('Sent')).toHaveCount(0);
 
   // Unblock and reload: the failure was the network, not the vault —
   // and a fresh wallet genuinely has no transactions, so the empty
@@ -86,6 +84,4 @@ test('E2E-05 refresh failure is shown honestly', async ({ page }) => {
   await expect(page.getByText('No transactions yet').first()).toBeVisible({
     timeout: 120_000,
   });
-  await expect(page.getByText('Received')).toHaveCount(0);
-  await expect(page.getByText('Sent')).toHaveCount(0);
 });

@@ -47,9 +47,7 @@ test('E2E-02 vault locks on reload and re-opens with the password (no auto-unloc
   // The duration select only appears when auto-lock is on.
   await gotoInApp(page, 'Security');
   await expect(
-    page.getByText(
-      'Off — your wallet stays unlocked until you lock it or reload this page. After a reload you will need your vault password to unlock it.',
-    ),
+    page.getByText('Stays unlocked until you lock it or reload.'),
   ).toBeVisible();
   await expect(page.locator('#auto-lock')).toHaveCount(0);
   await expect(

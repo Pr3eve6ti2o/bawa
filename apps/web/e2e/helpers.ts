@@ -168,19 +168,19 @@ export async function openRpcEndpoints(page: Page): Promise<void> {
 export async function createTestWallet(page: Page, password: string = TEST_PASSWORD): Promise<string[]> {
   await page.goto('/create-wallet');
   await page.getByLabel('Vault password', { exact: true }).fill(password);
-  await page.getByLabel('Repeat vault password').fill(password);
+  await page.getByLabel('Repeat vault password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Generate recovery phrase' }).click();
-  // CardTitle renders an h2, and its text also appears
-  // in the steps list — so wait on the unique step indicator instead.
-  await page.getByText('Step 2 of 4: Write down 24 words').waitFor();
-
-  // The merged create screen gates the phrase behind a risk check
-  // (the deleted adopt-proper branch's layout-makeover flow): tick all three boxes, then
-  // reveal the phrase. The phrase list renders only after that.
+  // Batch 4 flow: risk check first, then the phrase step with the
+  // phrase hidden until Reveal. (Batch 10: the old Step-N copy and
+  // button names no longer exist; every spec timed out here.)
+  await page
+    .getByRole('heading', { name: 'Before you see your phrase' })
+    .waitFor({ timeout: 60_000 });
   for (const id of ['#risk-check-0', '#risk-check-1', '#risk-check-2']) {
     await page.locator(id).click();
   }
-  await page.getByRole('button', { name: 'I understand — show my recovery phrase' }).click();
+  await page.getByRole('button', { name: 'Show my recovery phrase' }).click();
+  await page.getByRole('button', { name: 'Reveal phrase' }).click();
   await page.locator('ol[aria-label="Recovery phrase"]').waitFor();
 
   const words: string[] = [];
@@ -192,7 +192,7 @@ export async function createTestWallet(page: Page, password: string = TEST_PASSW
   }
 
   await page.getByRole('button', { name: 'I have written them down' }).click();
-  await page.getByText('Step 3 of 4: Confirm 3 words').waitFor();
+  await page.getByRole('heading', { name: 'Confirm your phrase' }).waitFor();
 
   const inputs = page.locator('input[id^="confirm-word-"]');
   const inputCount = await inputs.count();
