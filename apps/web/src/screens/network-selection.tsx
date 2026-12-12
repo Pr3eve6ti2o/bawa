@@ -217,8 +217,8 @@ export function NetworkSelectionScreen() {
         title="Networks"
         description={
           devnetEnabled
-            ? 'Devnet on — test networks only. Switch it off below.'
-            : `${enabled.size} of ${familyLists.all.length} chains on. Off chains hide from Assets.`
+            ? undefined
+            : `${enabled.size}/${familyLists.all.length} on.`
         }
       />
       <div className="space-y-3">
@@ -309,7 +309,6 @@ export function NetworkSelectionScreen() {
           {visible.length === 0 ? (
             <EmptyState
               title="No chains match"
-              description={`Nothing matches "${needle}".`}
               action={
                 <Button type="button" variant="secondary" onClick={() => setQuery('')}>
                   Clear search
@@ -318,7 +317,7 @@ export function NetworkSelectionScreen() {
             />
           ) : (
             <>
-              <h2 className="text-base font-semibold text-ink">
+              <h2 className="sr-only">
                 {needle === '' ? `On (${primaryChains.length})` : `Matches (${primaryChains.length})`}
               </h2>
               <ul aria-label="Chain list" className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-2 lg:space-y-0">{primaryChains.map(rowFor)}</ul>
@@ -369,7 +368,7 @@ export function NetworkSelectionScreen() {
         open={pricesOpen}
         onToggle={(event) => setPricesOpen(event.currentTarget.open)}
       >
-        <summary className="flex min-h-11 cursor-pointer items-center px-4 py-3 text-base font-semibold text-ink">How prices work</summary>
+        <summary className="flex min-h-11 cursor-pointer items-center px-4 py-3 text-base font-semibold text-ink">Price sources</summary>
         {pricesOpen ? (
           <div className="px-4 pb-4">
             <PriceSourcesCard />
@@ -444,7 +443,6 @@ function RpcEndpointManager() {
     Partial<Record<ChainId, Partial<Record<string, RpcProbeResult>>>>
   >({});
   const [checking, setChecking] = useState<readonly ChainId[]>([]);
-  const [refreshing, setRefreshing] = useState(false);
   // 1B-F38: resetting ALL custom RPC endpoints is destructive — the
   // button arms on the first tap and only resets on the second, like
   // Delete vault / Forget all. Lane G: "Switch all to backup" arms
@@ -470,19 +468,14 @@ function RpcEndpointManager() {
   /** Applies a change, then refreshes balances so the effect is visible at once. */
   const applyAndRefresh = async (note: string) => {
     refresh();
-    setRefreshing(true);
-    setMessage(`${note} Loading balance…`);
-    try {
-      // Force: a non-forced refresh joins the 15 s freshness window
-      // and fetches nothing, so switching an endpoint right after a
-      // refresh would claim "Balance refreshed" without ever asking
-      // the new endpoint (Batch 8 E2E split found this in mocked
-      // mode, where refreshes land inside the window).
-      await refreshBalances({ force: true });
-      setMessage(`${note} Balance refreshed.`);
-    } finally {
-      setRefreshing(false);
-    }
+    setMessage(`${note} Loading…`);
+    // Force: a non-forced refresh joins the 15 s freshness window
+    // and fetches nothing, so switching an endpoint right after a
+    // refresh would claim "Refreshed" without ever asking
+    // the new endpoint (Batch 8 E2E split found this in mocked
+    // mode, where refreshes land inside the window).
+    await refreshBalances({ force: true });
+    setMessage(`${note} Refreshed.`);
   };
 
   const addCustom = () => {
@@ -496,7 +489,7 @@ function RpcEndpointManager() {
     }
     if (!isCustomRpcOriginUsable(url)) {
       setMessage(
-        'That address is not on the wallet’s allowed connection list, so the browser would block it. Use one of the well-known public RPCs below.',
+        'Not on the allowed list — the browser would block it. Use a public RPC below.',
       );
       return;
     }
@@ -507,14 +500,14 @@ function RpcEndpointManager() {
     }
     setCustomUrl('');
     void applyAndRefresh(
-      `Added ${rpcEndpointHost(url)} for ${CHAINS[selectedChain].displayName}. It is last in line — use “Use this one” to make it the one tried first.`,
+      `Added ${rpcEndpointHost(url)} for ${CHAINS[selectedChain].displayName}. Tap Use to try it first.`,
     );
   };
 
   const addSuggestion = (url: string) => {
     if (!isCustomRpcOriginUsable(url)) {
       setMessage(
-        'That address is not on the wallet’s allowed connection list, so the browser would block it.',
+        'Not on the allowed list — the browser would block it.',
       );
       return;
     }
@@ -524,7 +517,7 @@ function RpcEndpointManager() {
       return;
     }
     void applyAndRefresh(
-      `Added ${rpcEndpointHost(url)} for ${CHAINS[selectedChain].displayName}. It is last in line — use “Use this one” to make it the one tried first.`,
+      `Added ${rpcEndpointHost(url)} for ${CHAINS[selectedChain].displayName}. Tap Use to try it first.`,
     );
   };
 
@@ -532,8 +525,8 @@ function RpcEndpointManager() {
     const changed = promoteBackupEndpointsAll();
     void applyAndRefresh(
       changed.length === 0
-        ? 'No chain has a backup endpoint to switch to.'
-        : `Switched ${changed.length} chain${changed.length === 1 ? '' : 's'} to their backup endpoints.`,
+        ? 'No backup endpoint to switch to.'
+        : `Switched ${changed.length} chain${changed.length === 1 ? '' : 's'} to backup.`,
     );
   };
 
@@ -594,7 +587,7 @@ function RpcEndpointManager() {
   return (
     <div className="space-y-4">
         <p className="text-sm text-muted-foreground">
-          Automatic failover: if one endpoint is down, the next is tried.
+          Automatic failover.
         </p>
 
         {/* Lane 6 redesign: the chain choice was a bare <select> of 83
@@ -609,17 +602,18 @@ function RpcEndpointManager() {
           // Deep Audit 2 (C-F5): the main Networks search is already
           // "Search chains" — this picker takes its own name.
           ariaLabel="Search chains for RPC settings"
+          hideLabel
         />
         {/* Deep Audit 2 (C-F12): the Dogecoin note is Dogecoin-only
             — it used to show under every chain in the RPC picker. */}
         {selectedChain === 'doge' && (
           <p className="text-sm text-muted-foreground">
-            Dogecoin uses built-in failover. No custom RPC.
+            Built-in failover. No custom RPC.
           </p>
         )}
         <div className="flex flex-wrap items-end gap-2">
           <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-medium">
-            Add a custom RPC
+            <span className="sr-only">Add a custom RPC</span>
             <input
               type="text"
               inputMode="url"
@@ -637,7 +631,6 @@ function RpcEndpointManager() {
 
         {suggestions.length > 0 && (
           <p className="text-sm text-muted-foreground">
-            Public RPCs for {CHAINS[selectedChain].displayName}:{' '}
             {suggestions.map((suggestion) => (
               <button
                 key={suggestion.url}
@@ -652,7 +645,7 @@ function RpcEndpointManager() {
           </p>
         )}
         <p className="text-sm text-muted-foreground">
-          Only allowed addresses can be added; the browser blocks others.
+          Allowed addresses only.
         </p>
 
         <div className="flex flex-wrap gap-2">
@@ -695,7 +688,7 @@ function RpcEndpointManager() {
               }
               resetAllRpcEndpoints();
               setResetArmed(false);
-              void applyAndRefresh('All RPC endpoints reset to the defaults.');
+              void applyAndRefresh('RPC endpoints reset to defaults.');
             }}
           >
             {resetArmed ? 'Tap again to reset all' : 'Reset all to defaults'}
@@ -707,7 +700,7 @@ function RpcEndpointManager() {
             onClick={() => void checkAll()}
           >
             {checkingAll
-              ? `Loading… ${checkAllDone} of ${SUPPORTED_CHAINS.length}`
+              ? `Loading… ${checkAllDone}/${SUPPORTED_CHAINS.length}`
               : checking.length > 0
                 ? 'Checking…'
                 : 'Check all connections'}
@@ -729,11 +722,6 @@ function RpcEndpointManager() {
         {message !== null && (
           <p className="text-sm text-muted-foreground" role="status">
             {message}
-          </p>
-        )}
-        {refreshing && (
-          <p className="text-sm text-muted-foreground" role="status">
-            Loading balances…
           </p>
         )}
 
@@ -774,7 +762,7 @@ function RpcEndpointManager() {
                         onClick={() => {
                           promoteBackupEndpoint(chain);
                           void applyAndRefresh(
-                            `Switched ${config.displayName} to its backup endpoint.`,
+                            `${config.displayName} switched to backup.`,
                           );
                         }}
                       >
@@ -800,14 +788,13 @@ function RpcEndpointManager() {
                     // marker, not a replacement: without it, making a
                     // custom RPC primary would leave the row with no
                     // Primary at all.
-                    const badge = index === 0 ? 'Primary' : 'Backup';
                     const probe = chainProbes[url];
                     return (
                       <span
                         key={url}
                         className="flex flex-wrap items-center gap-2 rounded-flat-sm border px-2 py-1 text-base"
                       >
-                        <span className="text-base">{rpcEndpointHost(url)}</span><StatusChip tone={index === 0 ? 'success' : 'neutral'}>{badge}</StatusChip>
+                        <span className="text-base">{rpcEndpointHost(url)}</span>{index === 0 && <StatusChip tone="success">Primary</StatusChip>}
                         {isCustom && (
                           <StatusChip>Custom</StatusChip>
                         )}
@@ -820,11 +807,12 @@ function RpcEndpointManager() {
                             onClick={() => {
                               makePrimaryEndpoint(chain, url);
                               void applyAndRefresh(
-                                `Switched ${config.displayName} to ${rpcEndpointHost(url)}.`,
+                                `${config.displayName} switched to ${rpcEndpointHost(url)}.`,
                               );
                             }}
+                            aria-label={`Use ${rpcEndpointHost(url)} for ${config.displayName}`}
                           >
-                            Use this one
+                            Use
                           </button>
                         )}
                         {isCustom && (
@@ -859,16 +847,15 @@ function RpcEndpointManager() {
                     </span>
                   )}
                 </span>
-                {balance?.source !== undefined && (
-                  <span className="block text-sm text-muted-foreground">
-                    Last balance from {balance.source}
-                    {balance.fetchedAtMs !== undefined &&
-                      ` · ${new Date(balance.fetchedAtMs).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`}
-                  </span>
-                )}
                 <span className="block text-sm text-muted-foreground">
+                  {balance?.source !== undefined &&
+                    `Balance: ${balance.source}` +
+                      (balance.fetchedAtMs !== undefined
+                        ? ` · ${new Date(balance.fetchedAtMs).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
+                        : '') +
+                      ' · '}
                   {historySource === null
-                    ? 'History: no working source — history unavailable for this chain.'
+                    ? 'History unavailable.'
                     : `History: ${historySource}` +
                       (HISTORY_KEY_GATED[chain] !== undefined
                         ? ` · needs ${HISTORY_KEY_GATED[chain]} API key`
@@ -932,22 +919,14 @@ function PriceSourcesCard() {
   const liveLine =
     priced === 0
       ? 'No prices yet — open Assets.'
-      : `Right now: ${PRICE_SOURCE_ORDER.filter((source) => (counts.get(source) ?? 0) > 0)
-          .map(
-            (source) =>
-              `${counts.get(source)} chain${(counts.get(source) ?? 0) === 1 ? '' : 's'} priced by ${source}`,
-          )
+      : `Chains priced — ${PRICE_SOURCE_ORDER.filter((source) => (counts.get(source) ?? 0) > 0)
+          .map((source) => `${source}: ${counts.get(source)}`)
           .join(', ')}.`;
   // P1 item 7: the card renders without its own Card now — the
   // <details> disclosure on the Networks screen is its frame, and
   // "How prices work" is the summary.
   return (
     <div className="space-y-3">
-        <p className="text-sm leading-5 text-muted-foreground">
-          CoinGecko first, then CoinLore, DexScreener, TonAPI, DefiLlama
-          and Coinbase. Every chain has a second source. Prices are
-          never guessed; each asset row names its source.
-        </p>
         <p className="text-sm leading-5 text-muted-foreground" role="status">
           {liveLine}
         </p>

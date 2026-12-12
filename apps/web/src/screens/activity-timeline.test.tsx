@@ -50,6 +50,17 @@ async function mountScreen() {
   };
 }
 
+async function openEarlier(div: HTMLElement): Promise<void> {
+  const details = [...div.querySelectorAll("details")].find((candidate) =>
+    candidate.querySelector("summary")?.textContent?.includes("Earlier days"),
+  );
+  if (!details) throw new Error("no Earlier days disclosure");
+  await act(async () => {
+    details.open = true;
+    details.dispatchEvent(new Event("toggle"));
+  });
+}
+
 function syntheticDay(
   date: string,
   commits: number,
@@ -73,10 +84,10 @@ describe("development activity timeline screen", () => {
     try {
       const text = mounted.div.textContent ?? "";
       expect(text).toContain("What's new");
-      expect(text).toContain("Transactions live under Activity");
+      expect(text).not.toContain("Transactions live under Activity");
       expect(text).toContain("Progress log");
       expect(text).toContain("Milestones");
-      expect(text).toContain("Activity by day");
+      expect(text).not.toContain("Activity by day");
     } finally {
       await mounted.cleanup();
     }
@@ -92,16 +103,12 @@ describe("development activity timeline screen", () => {
       expect(text).toContain(
         formatDayLong(days[days.length - 1]?.date ?? ""),
       );
+      // Diet: one short Updated line; the generation date is still
+      // named so a stale bundled snapshot is not silent.
       expect(text).toContain(
-        `Generated ${formatDayLong(ACTIVITY_TIMELINE.generatedAt)} from commit ${ACTIVITY_TIMELINE.generatedFrom.slice(0, 7)}.`,
+        `Updated ${formatDayLong(ACTIVITY_TIMELINE.generatedAt)}`,
       );
-      // 1B-F13: the snapshot's generation date is named, so a stale
-      // bundled snapshot is not silent — it is the last day the data
-      // covers (the generator runs against live history at build
-      // time, and a wall-clock stamp would break --check).
-      expect(text).toContain(
-        `Snapshot ${formatDayLong(days[days.length - 1]?.date ?? "")} ·`,
-      );
+      expect(text).not.toContain("Snapshot");
     } finally {
       await mounted.cleanup();
     }
@@ -115,10 +122,10 @@ describe("development activity timeline screen", () => {
       );
       expect(section).not.toBeNull();
       const text = section?.textContent ?? "";
-      expect(text).toContain("Days with commits");
+      expect(text).toContain("Days");
       expect(text).toContain("Commits");
-      expect(text).toContain("Lines changed");
-      expect(text).toContain("Files changed");
+      expect(text).toContain("Lines");
+      expect(text).toContain("Files");
     } finally {
       await mounted.cleanup();
     }
@@ -139,7 +146,12 @@ describe("development activity timeline screen", () => {
       expect(text).toContain("77.7k");
       expect(text).toContain("5 Oct");
       expect(text).toContain("4 Dec");
-      expect(text).toContain("Busiest day:");
+      // Busiest-day + scale notes live in the chart aria-label now.
+      const chartLabel =
+        chart?.querySelector("svg")?.getAttribute("aria-label") ?? "";
+      expect(chartLabel).toContain("Busiest day:");
+      expect(chartLabel).toContain("Square-root scale");
+      expect(text).not.toContain("Square-root scale; exact counts below.");
     } finally {
       await mounted.cleanup();
     }
@@ -153,6 +165,13 @@ describe("development activity timeline screen", () => {
         'svg rect[fill="var(--bawa-sun)"]',
       );
       expect(commitBars).toHaveLength(days.length);
+      // Diet: latest 7 days show; the rest sit behind Earlier days.
+      expect(
+        mounted.div.querySelectorAll(
+          'section[aria-label="Progress log"] li[data-day]',
+        ),
+      ).toHaveLength(Math.min(7, days.length));
+      await openEarlier(mounted.div);
       const rows = mounted.div.querySelectorAll(
         'section[aria-label="Progress log"] li[data-day]',
       );
@@ -174,6 +193,7 @@ describe("development activity timeline screen", () => {
     try {
       // Scoped to the log: the Summary footer also names months, in
       // the opposite order (range start to end).
+      await openEarlier(mounted.div);
       const section = mounted.div.querySelector(
         'section[aria-label="Progress log"]',
       );
@@ -192,9 +212,10 @@ describe("development activity timeline screen", () => {
       const days = ACTIVITY_TIMELINE.days;
       const decDays = days.filter((day) => day.date.startsWith("2026-12"));
       expect(decDays.length).toBeGreaterThan(0);
-      expect(text).toContain(
-        `${decDays.length} ${decDays.length === 1 ? "day" : "days"}`,
-      );
+      // Month subtotals split across the visible week and the
+      // Earlier disclosure, so no single header carries the month
+      // total any more.
+      expect(text).toContain("Earlier days");
     } finally {
       await mounted.cleanup();
     }
@@ -220,6 +241,7 @@ describe("development activity timeline screen", () => {
         setter?.call(select, "Documentation");
         select?.dispatchEvent(new Event("change", { bubbles: true }));
       });
+      await openEarlier(mounted.div);
       const filtered = mounted.div.querySelectorAll(
         'section[aria-label="Progress log"] li[data-day]',
       );
@@ -227,10 +249,7 @@ describe("development activity timeline screen", () => {
       expect(mounted.div.textContent).toContain(
         `Showing ${expected} of ${days.length} days in Documentation.`,
       );
-      // Deep Audit 2 (C U3): while a work area is filtered, the
-      // charts say they still show all work areas — the filter
-      // applies to the progress log only.
-      expect(mounted.div.textContent).toContain(
+      expect(mounted.div.textContent).not.toContain(
         "Filter applies to the log only",
       );
       await act(async () => {
@@ -281,9 +300,7 @@ describe("development activity timeline screen", () => {
       try {
         const text = mounted.div.textContent ?? "";
         expect(text).toContain("What's new");
-        expect(text).toContain(
-          "No development history was bundled with this build.",
-        );
+        expect(text).toContain("No build history");
         expect(
           mounted.div.querySelector('section[aria-label="Summary"]'),
         ).toBeNull();
@@ -325,7 +342,7 @@ describe("development activity timeline helpers", () => {
     const milestones = deriveMilestones(days);
     expect(milestones).toHaveLength(3);
     expect(milestones[0]?.day.date).toBe("2026-10-05");
-    expect(milestones[0]?.roles).toEqual(["First day in this log"]);
+    expect(milestones[0]?.roles).toEqual(["First day"]);
     expect(milestones[1]?.day.date).toBe("2026-11-17");
     expect(milestones[1]?.roles).toEqual(["Busiest day", "Biggest change"]);
     expect(milestones[2]?.day.date).toBe("2026-12-01");

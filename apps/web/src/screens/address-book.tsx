@@ -10,7 +10,6 @@
 // stored (the same validator Send uses), so a saved entry is a
 // sendable entry; Send still re-validates when it is picked.
 import { useMemo, useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
 import { Button } from '../ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/components/card';
 import { CopyButton } from '../ui/components/copy-button';
@@ -83,19 +82,19 @@ export function AddressBookScreen() {
     const cleanLabel = label.trim();
     const cleanAddress = address.trim();
     if (cleanLabel.length === 0) {
-      setError('Give this address a label, so you can recognise it in Send.');
+      setError('Add a label.');
       setErrorField('label');
       setNote(null);
       return;
     }
     if (cleanAddress.length === 0) {
-      setError('Enter an address to save.');
+      setError('Enter an address.');
       setErrorField('address');
       setNote(null);
       return;
     }
     if (editingId === null && entries.length >= MAX_ADDRESS_BOOK_ENTRIES) {
-      setError('The address book holds ' + MAX_ADDRESS_BOOK_ENTRIES + ' entries. Remove one before adding another.');
+      setError('Address book full (' + MAX_ADDRESS_BOOK_ENTRIES + '). Remove one first.');
       setErrorField(null);
       setNote(null);
       return;
@@ -145,7 +144,7 @@ export function AddressBookScreen() {
             : entry,
         );
         persist(next);
-        setNote('Saved changes to ' + cleanLabel + '.');
+        setNote(cleanLabel + ' saved.');
       } else {
         const entry: AddressBookEntry = {
           id: newAddressBookId(),
@@ -156,8 +155,8 @@ export function AddressBookScreen() {
         persist([...entries, entry]);
         setNote(
           result.resolvedAddress !== undefined
-            ? cleanLabel + ' saved to your address book as ' + addressToSave + '.'
-            : cleanLabel + ' saved to your address book.',
+            ? cleanLabel + ' saved as ' + addressToSave + '.'
+            : cleanLabel + ' saved.',
         );
       }
       resetForm();
@@ -183,7 +182,7 @@ export function AddressBookScreen() {
     }
     persist(entries.filter((candidate) => candidate.id !== entry.id));
     setConfirmDeleteId(null);
-    setNote(entry.label + ' removed from your address book.');
+    setNote(entry.label + ' removed.');
     if (editingId === entry.id) resetForm();
   }
 
@@ -194,19 +193,18 @@ export function AddressBookScreen() {
   // (target ~755 @390). Desktop is untouched.
   return (
     <section className="space-y-4 max-desktop:pb-24" aria-label="Address book">
-      <PageHeader
-        title="Address book"
-        description="Saved on this device. Pick one in Send."
-      />
+      <PageHeader title="Address book" />
 
       <Card className="max-desktop:p-3">
-        <CardHeader>
-          <CardTitle>{editingId === null ? 'Add an address' : 'Edit saved address'}</CardTitle>
-        </CardHeader>
+        {editingId !== null && (
+          <CardHeader>
+            <CardTitle>Edit address</CardTitle>
+          </CardHeader>
+        )}
         <CardContent>
           <form onSubmit={(event) => void handleSave(event)} className="space-y-4 max-desktop:space-y-3">
             <div className="space-y-2 max-desktop:space-y-1">
-              <Label htmlFor="address-book-label">Label</Label>
+              <Label htmlFor="address-book-label" className="sr-only">Label</Label>
               <Input
                 id="address-book-label"
                 className="max-desktop:h-10"
@@ -214,7 +212,7 @@ export function AddressBookScreen() {
                 // Polish F2 (S3 A1, S4 I-28): the "For example: " prefix
                 // pushed the placeholder past the field at phone widths
                 // and clipped it mid-word. The examples alone fit.
-                placeholder="Maya, Exchange, Savings"
+                placeholder="Label"
                 value={label}
                 onChange={(event) => setLabel(event.target.value)}
                 autoComplete="off"
@@ -229,9 +227,10 @@ export function AddressBookScreen() {
               onChange={setChain}
               id="address-book-chain"
               recentKey={RECENT_KEY}
+              hideLabel
             />
             <div className="space-y-2 max-desktop:space-y-1">
-              <Label htmlFor="address-book-address">Address</Label>
+              <Label htmlFor="address-book-address" className="sr-only">Address</Label>
               <Input
                 id="address-book-address"
                 className="max-desktop:h-10"
@@ -252,9 +251,6 @@ export function AddressBookScreen() {
                 aria-invalid={errorField === 'address'}
                 aria-describedby={errorField === 'address' ? 'address-book-error' : undefined}
               />
-              <p className="text-sm text-muted-foreground">
-                Validated before saving.
-              </p>
             </div>
             {error !== null && (
               <p id="address-book-error" role="alert" className="text-base text-destructive">
@@ -287,18 +283,10 @@ export function AddressBookScreen() {
 
       <div className="space-y-3 max-desktop:space-y-2">
         <h2 className="font-semibold">
-          Saved addresses {entries.length > 0 ? '(' + entries.length + ')' : ''}
+          Saved {entries.length > 0 ? '(' + entries.length + ')' : ''}
         </h2>
         {entries.length === 0 ? (
-          <EmptyState
-            title="No addresses yet"
-            description="Save addresses you send to often."
-            action={
-              <Button type="button" variant="secondary" asChild>
-                <Link to="/send">Go to Send</Link>
-              </Button>
-            }
-          />
+          <EmptyState title="No addresses yet" />
         ) : (
           <>
             <div role="search" aria-label="Search saved addresses">
@@ -314,7 +302,6 @@ export function AddressBookScreen() {
             {visibleEntries.length === 0 ? (
               <EmptyState
                 title="No match"
-                description={`No saved address matches "${query.trim()}".`}
                 action={
                   <Button type="button" variant="secondary" onClick={() => setQuery('')}>
                     Clear search
@@ -330,9 +317,11 @@ export function AddressBookScreen() {
                         <span className="flex flex-wrap items-center gap-2">
                           <ChainLogo chain={entry.chain} size={32} />
                           <span className="min-w-0 flex-1">
-                            <span className="block font-semibold">{entry.label}</span>
-                            <span className="block text-sm text-muted-foreground">
-                              {chainConfig(entry.chain).displayName}
+                            <span className="block font-semibold">
+                              {entry.label}
+                              <span className="font-normal text-muted-foreground">
+                                {' · ' + chainConfig(entry.chain).displayName}
+                              </span>
                             </span>
                           </span>
                           <CopyButton value={entry.address} label={'Copy ' + entry.label + ' address'} />

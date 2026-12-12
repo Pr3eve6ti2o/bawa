@@ -103,7 +103,7 @@ async function mountScreen() {
   await openDisclosures(div, [
     'Create more accounts',
     'Advanced — addresses and public keys',
-    'Show the extended public keys',
+    'Show keys',
     'How accounts work',
   ]);
   return {
@@ -137,9 +137,8 @@ describe('wallet management — vault account selection', () => {
       expect(mounted.div.textContent).toContain('0xTestEthAddress');
       expect(mounted.div.textContent).toContain('TTestTrxAddress');
       expect(mounted.div.textContent).toContain('UQTestTonAddress');
-      expect(mounted.div.textContent).toContain(
-        'Other chains:',
-      );
+      expect(mounted.div.textContent).toContain('All assets');
+      expect(mounted.div.textContent).not.toContain('Other chains:');
     } finally {
       await mounted.cleanup();
     }
@@ -303,9 +302,12 @@ describe('wallet management — vault account selection', () => {
     const mounted = await mountScreen();
     try {
       expect(mounted.div.textContent).toContain('Account and address numbers');
-      expect(mounted.div.textContent).toContain(
-        'Currently showing Account 1 (account 0), receiving address 0.',
-      );
+      // Diet: no status line — the inputs show the numbers.
+      expect(mounted.div.textContent).not.toContain('Currently showing');
+      expect(
+        (mounted.div.querySelector('#vault-account') as HTMLInputElement)
+          .value,
+      ).toBe('0');
     } finally {
       await mounted.cleanup();
     }
@@ -319,7 +321,7 @@ describe('wallet management — vault account selection', () => {
         'How accounts work',
       );
       expect(mounted.div.textContent).toContain(
-        'One phrase holds every account;',
+        'Each account has its own addresses on every chain.',
       );
       expect(mounted.div.textContent).not.toContain('multichain wallet');
       expect(mounted.div.textContent).toContain('Addresses for this account');
@@ -331,10 +333,7 @@ describe('wallet management — vault account selection', () => {
       expect(mounted.div.textContent).not.toContain(
         'Receiving address number (HD)',
       );
-      expect(mounted.div.textContent).toContain(
-        '0 is your first account; 0 is the first address for it.',
-      );
-      expect(mounted.div.textContent).toContain('Apply changes both.');
+      expect(mounted.div.textContent).toContain('0 = first.');
     } finally {
       await mounted.cleanup();
     }
@@ -539,13 +538,13 @@ describe('wallet management — vault account selection', () => {
         expect(link.className).toContain('-my-3.5');
       }
       const assetsLink = mounted.div.querySelector('a[href="/assets"]');
-      expect(assetsLink?.textContent).toContain('all assets');
+      expect(assetsLink?.textContent).toContain('All assets');
       expect(assetsLink?.className).toContain('py-3.5');
       expect(assetsLink?.className).toContain('-my-3.5');
       const addressBookLink = mounted.div.querySelector(
         'a[href="/address-book"]',
       );
-      expect(addressBookLink?.textContent).toContain('address book');
+      expect(addressBookLink?.textContent).toContain('Address book');
       expect(addressBookLink?.className).toContain('py-3.5');
       expect(addressBookLink?.className).toContain('-my-3.5');
       // The backup prompt renders when the vault is not backed up
@@ -553,7 +552,10 @@ describe('wallet management — vault account selection', () => {
       const backupLink = mounted.div.querySelector(
         'a[href="/mnemonic-backup"]',
       );
-      expect(backupLink?.textContent).toContain('Back up your recovery phrase');
+      expect(backupLink?.textContent).toContain('Back up');
+      expect(backupLink?.getAttribute('aria-label')).toBe(
+        'Back up your recovery phrase',
+      );
       expect(backupLink?.className).toContain('py-3.5');
       expect(backupLink?.className).toContain('-my-3.5');
       const vaultCard = [...mounted.div.querySelectorAll('div[data-slot="card"]')].find(
@@ -620,7 +622,7 @@ describe('wallet management — accounts list and bulk creation', () => {
     return found as HTMLButtonElement;
   }
 
-  it('lists the accounts with a Current badge and a Switch button', async () => {
+  it('lists the accounts with aria-current and a Switch button (diet)', async () => {
     setWallet(vi.fn(async () => {}), { account: 0, index: 0 }, {
       vaultAccounts: [0, 1],
     });
@@ -628,11 +630,15 @@ describe('wallet management — accounts list and bulk creation', () => {
     try {
       expect(mounted.div.textContent).toContain('Account 1');
       expect(mounted.div.textContent).toContain('Account 2');
-      expect(mounted.div.textContent).toContain('Current');
+      expect(mounted.div.textContent).not.toContain('Current');
+      expect(
+        mounted.div.querySelector('li[aria-current="true"]')?.textContent,
+      ).toContain('Account 1');
       expect(
         [...mounted.div.querySelectorAll('button')].some(
           (candidate) =>
-            candidate.textContent === 'Switch to Account 2',
+            candidate.textContent === 'Switch' &&
+            candidate.getAttribute('aria-label') === 'Switch to Account 2',
         ),
       ).toBe(true);
     } finally {
@@ -649,7 +655,7 @@ describe('wallet management — accounts list and bulk creation', () => {
     const mounted = await mountScreen();
     try {
       await act(async () => {
-        findButton(mounted.div, 'Switch to Account 2').click();
+        findButton(mounted.div, 'Switch').click();
       });
       expect(selectVaultAccount).toHaveBeenCalledWith(1);
     } finally {
@@ -778,8 +784,8 @@ describe('wallet management — accounts list and bulk creation', () => {
     });
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain(
-        '50 accounts from one recovery phrase.',
+      expect(mounted.div.textContent).not.toContain(
+        'accounts from one recovery phrase',
       );
       expect(mounted.div.textContent).toContain('Account 50');
     } finally {
@@ -1061,18 +1067,18 @@ describe('wallet management — watch-only balances (Lane B)', () => {
 });
 
 describe('wallet management — export list search (Lane 6)', () => {
-  it('filters the 95-chain export list by name and shows the count', async () => {
+  it('filters the 95-chain export list by name (diet: no count line)', async () => {
     setWallet(vi.fn(async () => {}));
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('95 of 95 chains');
+      expect(mounted.div.textContent).not.toContain('95 of 95 chains');
       const input =
         mounted.div.querySelector<HTMLInputElement>('#export-chain-search');
       expect(input).not.toBeNull();
       await act(async () => {
         setInputValue(input!, 'gnosis');
       });
-      expect(mounted.div.textContent).toContain('1 of 95 chains');
+      expect(mounted.div.textContent).not.toContain('1 of 95 chains');
       expect(mounted.div.textContent).toContain('Gnosis');
       // Zora is export-list-only, so it must be gone after filtering.
       expect(mounted.div.textContent).not.toContain('Zora');
@@ -1081,7 +1087,7 @@ describe('wallet management — export list search (Lane 6)', () => {
     }
   });
 
-  it('labels each watch-only card Watch-only', async () => {
+  it('heads the watch-only section and says Cannot send (diet)', async () => {
     vi.mocked(useWallet).mockReturnValue({
       xpubs: {
         btc: null,
@@ -1107,7 +1113,8 @@ describe('wallet management — export list search (Lane 6)', () => {
     const mounted = await mountScreen();
     try {
       expect(mounted.div.textContent).toContain('Solana');
-      expect(mounted.div.textContent).toContain('Watch-only');
+      expect(mounted.div.textContent).toContain('Watch-only wallets');
+      expect(mounted.div.textContent).toContain('Cannot send.');
     } finally {
       await mounted.cleanup();
     }
@@ -1140,7 +1147,11 @@ describe('wallet management — backup-completion state (S3-A, F28)', () => {
         'a[href="/mnemonic-backup"]',
       ) as HTMLAnchorElement | null;
       expect(link).not.toBeNull();
-      expect(link?.textContent).toContain('Back up your recovery phrase');
+      expect(link?.textContent).toContain('Back up');
+      expect(link?.getAttribute('aria-label')).toBe(
+        'Back up your recovery phrase',
+      );
+      expect(mounted.div.textContent).toContain('Without it, no recovery.');
     } finally {
       await mounted.cleanup();
       clearBackupDone();
@@ -1249,7 +1260,7 @@ describe('wallet management — address identicons (Lane P2-C, M6)', () => {
     try {
       const disclosure = [...mounted.div.querySelectorAll('details')].find(
         (details) =>
-          details.textContent?.includes('Show the extended public keys'),
+          details.textContent?.includes('Show keys'),
       );
       expect(disclosure).not.toBeUndefined();
       // Lane 4B (mobile shell): the disclosure summary is a 44px touch
@@ -1299,13 +1310,15 @@ describe('wallet management — rename and per-account delete', () => {
     const mounted = await mountScreen();
     try {
       expect(mounted.div.textContent).toContain('Trading');
-      // The default stays visible beside the custom name.
-      expect(rowFor(mounted.div, 'Trading').textContent).toContain(
+      // Diet: no default-name suffix beside the custom name.
+      expect(rowFor(mounted.div, 'Trading').textContent).not.toContain(
         'Account 2',
       );
       expect(
         [...mounted.div.querySelectorAll('button')].some(
-          (candidate) => candidate.textContent === 'Switch to Trading',
+          (candidate) =>
+            candidate.textContent === 'Switch' &&
+            candidate.getAttribute('aria-label') === 'Switch to Trading',
         ),
       ).toBe(true);
     } finally {
@@ -1454,7 +1467,7 @@ describe('wallet management — rename and per-account delete', () => {
       });
       expect(deleteVaultAccount).toHaveBeenCalledWith(1);
       expect(mounted.div.textContent).toContain(
-        'Account 2 deleted. Current account is now Account 1.',
+        'Account 2 deleted. Now on Account 1.',
       );
     } finally {
       await mounted.cleanup();
@@ -1473,7 +1486,7 @@ describe('wallet management — rename and per-account delete', () => {
         ),
       ).toBe(false);
       expect(mounted.div.textContent).toContain(
-        'This is your only account.',
+        'Delete the vault in',
       );
       expect(
         mounted.div.querySelector('a[href="/security"]'),

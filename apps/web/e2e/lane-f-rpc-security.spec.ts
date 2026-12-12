@@ -2,7 +2,7 @@
 // switches live in the browser: switching Ethereum to its backup
 // refreshes the balance from the backup host, and a custom RPC added
 // in one tap becomes the host the balance comes from. The proof is
-// the browser's own request log plus the row's "Last balance from …"
+// the browser's own request log plus the row's "Balance: …"
 // line — not the badge text alone.
 //
 // One honest limit the tests encode: the balance refresh fires all
@@ -10,7 +10,7 @@
 // a 429 — the adapter then fails over to the next endpoint, exactly
 // as designed. So the tests assert the switch deterministically (the
 // new primary is the FIRST host the adapter tries, and the override
-// + badge move), and assert the "Last balance from" line names the
+// + badge move), and assert the "Balance:" line names the
 // host that actually answered — which is the backup when it answers,
 // and the old primary when the backup 429s under the burst.
 //
@@ -85,7 +85,7 @@ test('E2E-14 switching Ethereum to its backup refreshes the balance from the bac
   // Wait for the boot refresh to settle: the row names the host that
   // answered the last balance, so the in-flight boot fetch is done and
   // its stragglers cannot pollute the post-click request log.
-  await expect(ethRow).toContainText(/Last balance from /, {
+  await expect(ethRow).toContainText(/Balance: /, {
     timeout: 120_000,
   });
   const clickMs = Date.now();
@@ -95,7 +95,7 @@ test('E2E-14 switching Ethereum to its backup refreshes the balance from the bac
   // the switch and the refresh completing.
   await expect(
     page.getByText(
-      /Switched Ethereum to its backup endpoint\. Balance refreshed\./,
+      /Ethereum switched to backup\. Refreshed\./,
     ),
   ).toBeVisible({ timeout: 120_000 });
 
@@ -111,7 +111,7 @@ test('E2E-14 switching Ethereum to its backup refreshes the balance from the bac
   const primary = ethRow.locator('span', { exact: true, hasText: 'Primary' });
   await expect(primary.first()).toBeVisible();
   // The row names the host that actually answered the last balance.
-  await expect(ethRow).toContainText(/Last balance from (eth\.drpc\.org|ethereum-rpc\.publicnode\.com)/, {
+  await expect(ethRow).toContainText(/Balance: (eth\.drpc\.org|ethereum-rpc\.publicnode\.com)/, {
     timeout: 60_000,
   });
 });
@@ -144,15 +144,15 @@ test('E2E-14 a one-tap custom RPC takes effect live', async ({ page }) => {
   await expect(ethRow).toContainText(FLASHBOTS_HOST, { timeout: 15_000 });
   await expect(ethRow).toContainText('Custom');
   // Wait for the add-triggered refresh to settle before the
-  // make-primary click: the "Added … Balance refreshed." message
+  // make-primary click: the "Added … Refreshed." message
   // appears only once that refresh has resolved.
   await expect(
     page.getByText(
-      /Added rpc\.flashbots\.net for Ethereum\. It is last in line.*Balance refreshed\./,
+      /Added rpc\.flashbots\.net for Ethereum\. Tap Use to try it first\. Refreshed\./,
     ),
   ).toBeVisible({ timeout: 120_000 });
 
-  // "Use this one" makes it the host the wallet tries first, and the
+  // "Use" makes it the host the wallet tries first, and the
   // balance refresh that follows comes from it. The host span's exact
   // text finds the chip; its parent is the chip (the endpoint wrapper
   // span also contains the host text, so an includes-match would find
@@ -163,11 +163,11 @@ test('E2E-14 a one-tap custom RPC takes effect live', async ({ page }) => {
   const clickMs = Date.now();
   await hostSpan
     .locator('xpath=..')
-    .getByRole('button', { name: 'Use this one' })
+    .getByRole('button', { name: /^Use rpc\.flashbots\.net/ })
     .click();
   await expect(
     page.getByText(
-      /Switched Ethereum to rpc\.flashbots\.net\. Balance refreshed\./,
+      /Ethereum switched to rpc\.flashbots\.net\. Refreshed\./,
     ),
   ).toBeVisible({ timeout: 120_000 });
   // The make-primary refresh asks the custom host: rpc.flashbots.net
@@ -175,7 +175,7 @@ test('E2E-14 a one-tap custom RPC takes effect live', async ({ page }) => {
   // switch can cause a request there.
   expect(ethHostsAfter(requests, clickMs)).toContain(FLASHBOTS_HOST);
   await expect(ethRow).toContainText(
-    /Last balance from (rpc\.flashbots\.net|ethereum-rpc\.publicnode\.com|eth\.drpc\.org)/,
+    /Balance: (rpc\.flashbots\.net|ethereum-rpc\.publicnode\.com|eth\.drpc\.org)/,
     { timeout: 60_000 },
   );
 });

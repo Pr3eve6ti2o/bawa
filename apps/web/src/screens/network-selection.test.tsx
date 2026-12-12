@@ -79,7 +79,7 @@ async function mountScreen() {
       </MemoryRouter>,
     );
   });
-  await openDisclosures(div, ['RPC endpoints', 'How prices work', 'Test networks']);
+  await openDisclosures(div, ['RPC endpoints', 'Price sources', 'Test networks']);
   return {
     div,
     cleanup: async () => {
@@ -245,10 +245,9 @@ describe('NetworkSelectionScreen', () => {
           expect(toggle.getAttribute('aria-checked')).toBe('false');
         }
       }
-      // The defaults line and the enabled count stay up front.
-      expect(mounted.div.textContent).toContain(
-        'chains on. Off chains hide from Assets.',
-      );
+      // Diet: short count line up front.
+      expect(mounted.div.textContent).toMatch(/\d+\/\d+ on\./);
+      expect(mounted.div.textContent).not.toContain('Off chains hide');
     } finally {
       await mounted.cleanup();
     }
@@ -455,9 +454,7 @@ describe('NetworkSelectionScreen', () => {
       // only mode.
       // Lane X (Lane D #132): "Mainnet by default. Disabled chains hide
       // from Assets."
-      expect(mounted.div.textContent).toContain(
-        'chains on. Off chains hide from Assets.',
-      );
+      expect(mounted.div.textContent).toMatch(/\d+\/\d+ on\./);
       expect(mounted.div.textContent).not.toContain(
         'Mainnet only. This wallet never connects to a test network.',
       );
@@ -563,8 +560,11 @@ describe('NetworkSelectionScreen', () => {
       // actually covers instead of overstating it. Devnet extension
       // (2026-12-08): 56 test networks with live balances and
       // receive; sending works on the four broadcast chains only.
-      expect(mounted.div.textContent).toContain(
+      expect(mounted.div.textContent).not.toContain(
         'Devnet on — test networks only. Switch it off below.',
+      );
+      expect(mounted.div.textContent).toContain(
+        'Test tokens have no value.',
       );
       expect(mounted.div.textContent).not.toContain(
         'Mainnet only. This wallet never connects to a test network.',
@@ -614,7 +614,12 @@ describe('NetworkSelectionScreen — RPC endpoints (UI/UX fixes, item 19)', () =
       expect(eth.textContent).toContain('ethereum-rpc.publicnode.com');
       expect(eth.textContent).toContain('eth.drpc.org');
       expect(eth.textContent).toContain('Primary');
-      expect(eth.textContent).toContain('Backup');
+      // Diet: Backup chip gone — order implies it.
+      expect(
+        [...eth.querySelectorAll('span')].some(
+          (span) => span.textContent === 'Backup',
+        ),
+      ).toBe(false);
       // Phase 11, Lane F: the Bitcoin row only exists where the
       // template offers Bitcoin — the Ethereum row above is always
       // present. (Deep Audit 2, C-F12: the Dogecoin note is no
@@ -772,7 +777,7 @@ describe('NetworkSelectionScreen — RPC endpoints (UI/UX fixes, item 19)', () =
         }
       });
       await clickButton(add!);
-      expect(mounted.div.textContent).toMatch(/allowed connection list/i);
+      expect(mounted.div.textContent).toMatch(/not on the allowed list/i);
       const eth = rowFor(mounted, 'Ethereum');
       expect(eth.textContent).not.toContain('custom.invalid');
       expect(wallet.refreshBalances).not.toHaveBeenCalled();
@@ -985,14 +990,14 @@ describe('NetworkSelectionScreen — Lane F, FIX-ALL', () => {
         expect(wallet.refreshBalances).toHaveBeenCalled(),
       );
       expect(mounted.div.textContent).toMatch(
-        /Switched Ethereum to its backup endpoint\. Balance refreshed\./,
+        /Ethereum switched to backup\. Refreshed\./,
       );
     } finally {
       await mounted.cleanup();
     }
   });
 
-  it('Use this one moves a custom endpoint to primary and refreshes balances', async () => {
+  it('Use moves a custom endpoint to primary and refreshes balances', async () => {
     const wallet = setWallet([...SUPPORTED_CHAINS]);
     const mounted = await mountScreen();
     try {
@@ -1002,14 +1007,14 @@ describe('NetworkSelectionScreen — Lane F, FIX-ALL', () => {
       // The Flashbots chip is the span holding its host text: the
       // inner host span's parent is the chip. (The endpoint wrapper
       // span also contains the host text, so an includes-match would
-      // find the wrapper and its first "Use this one" — the wrong
+      // find the wrapper and its first "Use" — the wrong
       // chain's button.)
       const host = [...eth.querySelectorAll('span')].find(
         (s) => s.textContent === 'rpc.flashbots.net',
       );
       const chip = host?.parentElement ?? undefined;
       const useThisOne = [...(chip?.querySelectorAll('button') ?? [])].find(
-        (b) => b.textContent === 'Use this one',
+        (b) => b.textContent === 'Use',
       );
       expect(useThisOne).toBeDefined();
       await act(async () => {
@@ -1026,7 +1031,7 @@ describe('NetworkSelectionScreen — Lane F, FIX-ALL', () => {
         'rpc.flashbots.net',
       );
       expect(mounted.div.textContent).toMatch(
-        /Switched Ethereum to rpc\.flashbots\.net\. Balance refreshed\./,
+        /Ethereum switched to rpc\.flashbots\.net\. Refreshed\./,
       );
     } finally {
       await mounted.cleanup();
@@ -1067,7 +1072,7 @@ describe('NetworkSelectionScreen — Lane F, FIX-ALL', () => {
     const mounted = await mountScreen();
     try {
       const eth = rpcRow(mounted, 'Ethereum');
-      expect(eth.textContent).toContain('Last balance from 1rpc.io');
+      expect(eth.textContent).toContain('Balance: 1rpc.io');
       // Partials fix (2026-11-28): Ethereum history moved from
       // eth.blockscout.com to Routescan (api.routescan.io).
       expect(eth.textContent).toContain('History: api.routescan.io');
@@ -1101,7 +1106,7 @@ describe('NetworkSelectionScreen — Lane F, FIX-ALL', () => {
     }
   });
 
-  it('Prices card shows the fallback chain in order and the live line', async () => {
+  it('Price sources shows the live line only (diet)', async () => {
     setWallet([...SUPPORTED_CHAINS]);
     const mounted = await mountScreen();
     try {
@@ -1111,17 +1116,10 @@ describe('NetworkSelectionScreen — Lane F, FIX-ALL', () => {
       // (price-fallbacks.ts: DexScreener, TonAPI, DefiLlama, Coinbase);
       // DefiLlama moved before Coinbase in the 2026-12-08 token-feed
       // follow-up, TonAPI stays before DefiLlama.
-      expect(mounted.div.textContent).toContain(
-        'CoinGecko first, then CoinLore, DexScreener, TonAPI, DefiLlama',
-      );
-      expect(mounted.div.textContent).toContain('CoinLore');
-      expect(mounted.div.textContent).toContain('DexScreener');
-      expect(mounted.div.textContent).toContain('TonAPI');
-      expect(mounted.div.textContent).toContain('Coinbase');
-      expect(mounted.div.textContent).toContain('DefiLlama');
-      expect(mounted.div.textContent).toContain(
-        'Every chain has a second source.',
-      );
+      // Diet: static source-order paragraph gone; the live line
+      // names the pricing sources when prices exist.
+      expect(mounted.div.textContent).toContain('Price sources');
+      expect(mounted.div.textContent).not.toContain('CoinGecko first');
       // Lane X (Lane D #138): "No prices yet — open Assets."
       expect(mounted.div.textContent).toContain('No prices yet — open Assets.');
     } finally {

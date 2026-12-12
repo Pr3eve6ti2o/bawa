@@ -6,7 +6,6 @@ import {
 } from '../ui/components/card';
 import { useState } from 'react';
 import { Label } from '../ui/components/label';
-import { StatusChip } from '../ui/components/patterns';
 import { Switch } from '../ui/components/switch';
 import { useDevnetToggle } from '../state/use-devnet-toggle';
 import {
@@ -46,7 +45,7 @@ export function DevnetSetting() {
 
       <CardContent className="space-y-4">
         <div className="flex items-center justify-between gap-4">
-          <Label htmlFor="devnet-enabled" className="min-h-11">
+          <Label htmlFor="devnet-enabled" className="sr-only">
             Devnet
           </Label>
           <Switch
@@ -64,15 +63,12 @@ export function DevnetSetting() {
           <p className="text-sm text-muted-foreground">
             Create or import a wallet first.
           </p>
-        ) : !devnetEnabled ? (
-          <p className="text-sm text-muted-foreground">Off — using mainnet.</p>
         ) : null}
 
         {devnetEnabled && (
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              Test networks only; test tokens have no value. Mainnet is
-              untouched.
+              Test tokens have no value.
             </p>
             <details
               open={listOpen}
@@ -89,7 +85,6 @@ export function DevnetSetting() {
                   className="flex flex-wrap items-center justify-between gap-3 rounded-flat-lg border border-border bg-card p-3"
                 >
                   <span>{DEVNET_CHAIN_CONFIGS[chain].devnetName}</span>
-                  <StatusChip tone="success">Active</StatusChip>
                 </li>
               ))}
             </ul>
