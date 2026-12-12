@@ -98,7 +98,7 @@ Run the prompts in order. Each prompt is copy-paste; replace the bracketed input
 ### Prompt W5f — Payment pages: create and payer
 
 - **Input:** spec §32; `WALLET_BUILDER.md` payment-pages section.
-- **Prompt:** "Build payment-page creation and the payer page to spec §32: one derived API key per phrase, masked display, rotation revokes, and the payer page opening with live conversions across the payment chains. Completion on balance-watch paths is a balance delta, weaker than a confirmed transaction — never describe it as confirmation. The expiry default is 24 hours (24 hours maximum; DECISIONS §87) and pay-create discoverability is a recorded decision: build what the spec states and record the rest as OPEN, do not change the default on your own word."
+- **Prompt:** "Build payment-page creation and the payer page to spec §32: one derived API key per phrase, masked display, rotation revokes, and the payer page opening with live conversions across the payment chains. Completion on balance-watch paths is a balance delta, weaker than a confirmed transaction — never describe it as confirmation. Payment pages do not expire (owner order 2026-12-13, DECISIONS §117; this supersedes the §87 expiry default) and pay-create discoverability is a recorded decision: build what the spec states and record the rest as OPEN."
 - **Expected output:** create flow end to end and a payer page that converts live.
 - **Gate:** generation completes end to end at 390 / 412 / 1280; the payer page opens with conversions; a rotated key stops verifying immediately.
 

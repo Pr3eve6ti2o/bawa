@@ -5639,3 +5639,37 @@ pushed 2026-12-04), Binance hosts reconciled to the verified
 pinned `data-stream.binance.vision`, and CCXT 4.5.97 installed
 and run on hard-stone (105 exchanges) as the P1 proof. Android
 untouched.
+
+## §117 — Enable-all Batch 1: More sheet, button sweep, Velas balance, no payment expiry (2026-12-13; hands-on Muse, 0 external-model calls)
+
+Owner orders (2026-12-13): fix the broken mobile More panel,
+remove extra unrequired buttons, fix the persistent balance
+loading error, and remove the payment-create Expires-after
+control — the API key and payment pages have no expiration
+validity. Measured live before the fix (390/412/1280): the More
+sheet had a transparent backdrop, no heading, no item icons,
+no Address book or Mnemonic backup entry, no body scroll lock,
+focus on Close, and full-viewport width past the 430px frame;
+the hero stayed Partial through a 60 s settle with exactly one
+failed balance, Velas. Root cause, probed live: both configured
+Velas RPCs fail state reads (the official RPC hangs past 15 s on
+eth_getBalance/eth_blockNumber while eth_chainId answers; the
+thirdweb RPC errors upstream), while the Velas explorer's
+account/balance API answers in ~60 ms with CORS *. Velas
+therefore reads its native balance from the explorer first
+(chains.ts balanceExplorerBase, opt-in per chain on probe
+evidence only), with the RPC sweep as fallback; the source
+label names the explorer host. No balance is fabricated: a
+failed explorer read falls through to RPC, and a failed RPC
+still reads Unavailable/Partial. Button sweep (earn-its-place,
+duplicates first): Home's Add token / Hide zero / Hide small
+row duplicated the Assets filter bar exactly and is removed
+from Home (state and Show-all reset unchanged); the Assets
+filter bar's Alerts link duplicated More/sidebar Price alerts
+and is removed. Functional actions, emergency exits and the
+More button itself are kept. Payment expiry: the Expires-after
+control and PAYMENT_EXPIRY_OPTIONS are removed, new pages are
+created with expiresAtMs: null and links carry no exp
+parameter; already-issued links keep exp, keep parsing, and
+expire exactly as encoded, with post-expiry reconciliation
+unchanged. This supersedes the §87 expiry default.

@@ -578,7 +578,8 @@ function PayerPage({
     void checkNowRef.current(true);
   }
 
-  const expiresInMs = params.expiresAtMs - nowMs;
+  const expiresInMs =
+    params.expiresAtMs === null ? null : params.expiresAtMs - nowMs;
   // R6 (Lane B): the balance watch covers sol/ton/trx token payments
   // only. Starknet tokens use token history (paymentTokenWatch is
   // 'history'), so a completed Starknet token payment HAS a hash and
@@ -799,7 +800,7 @@ function PayerPage({
             </dl>
           )}
 
-          {!isTerminal && (
+          {!isTerminal && expiresInMs !== null && (
             <p className="text-base leading-6 text-ink">
               Expires in {formatPaymentCountdown(expiresInMs)}
             </p>

@@ -70,8 +70,6 @@ import {
 } from '../wallet/tokens';
 import { deriveApiKeyForVault, maskApiKey } from '../wallet/api-key';
 import {
-  DEFAULT_PAYMENT_EXPIRY_MINUTES,
-  PAYMENT_EXPIRY_OPTIONS,
   PAYMENT_LABEL_MAX_LENGTH,
   addressForMultiOption,
   buildMultiPaymentPageLink,
@@ -191,7 +189,6 @@ export function PaymentCreateScreen() {
   const [priceToken, setPriceToken] = useState<TokenRecord | null>(() => prefill?.token ?? null);
   const [amount, setAmount] = useState('');
   const [label, setLabel] = useState('');
-  const [expiryMinutes, setExpiryMinutes] = useState(DEFAULT_PAYMENT_EXPIRY_MINUTES);
   const [keyFull, setKeyFull] = useState<string | null>(null);
   const [, setKeyCreatedAt] = useState<string | null>(null);
   const [keyError, setKeyError] = useState(false);
@@ -507,7 +504,8 @@ export function PaymentCreateScreen() {
       const params: PaymentPageMultiParams = {
         id: newPaymentId(),
         label: label.trim(),
-        expiresAtMs: now + expiryMinutes * 60_000,
+        // Batch 1 (owner order): payment pages do not expire.
+        expiresAtMs: null,
         createdAtMs: now,
         net: devnetEnabled ? 'devnet' : 'mainnet',
         priceAmount: amount.trim(),
@@ -1013,22 +1011,10 @@ Devnet: native coins + your Sepolia tokens only.
             </section>
           )}
 
-          <fieldset className="space-y-3">
-            <legend className="font-semibold text-ink">Expires after</legend>
-            <SegmentedControl
-              ariaLabel="Expires after"
-              value={String(expiryMinutes)}
-              onChange={(value) => setExpiryMinutes(Number(value))}
-              options={PAYMENT_EXPIRY_OPTIONS.map((option) => ({
-                value: String(option.minutes),
-                label: option.label,
-              }))}
-            />
-            <p className="text-sm text-muted-foreground">
-              Late payments still count.
-            </p>
-          </fieldset>
-
+          {/* Batch 1 (owner order 2026-12-13): the Expires-after
+              control is removed entirely — payment pages and the
+              API key have no expiration validity. New links carry
+              no exp; already-issued links keep theirs. */}
           {createError !== null && (
             <p role="alert" className="text-base text-destructive">
               {createError}
@@ -1122,8 +1108,7 @@ Devnet: native coins + your Sepolia tokens only.
               {created.params.mode === 'all'
                 ? `All payable tokens on ${created.params.chains.length} networks`
                 : `${created.params.options.length} token${created.params.options.length === 1 ? '' : 's'} on ${created.params.chains.length} network${created.params.chains.length === 1 ? '' : 's'}`}{' '}
-              · Expires{' '}
-              {new Date(created.params.expiresAtMs).toLocaleString('en-GB')}
+              · No expiry
             </p>
           </section>
           <section aria-label="Embed on your website" className="space-y-3">
@@ -1244,9 +1229,11 @@ function RecentPaymentPages({ records }: { records: PaymentPageRecord[] }) {
               <p className="text-sm text-muted-foreground">
                 {record.amount} {record.tokenSymbol ?? recordConfig.symbol} ·{' '}
                 {recordConfig.displayName} ·{' '}
-                {state === 'active'
-                  ? `Active until ${new Date(record.expiresAtMs).toLocaleString('en-GB')}`
-                  : 'Expired'}
+                {state === 'expired'
+                  ? 'Expired'
+                  : record.expiresAtMs === null
+                    ? 'Active · No expiry'
+                    : `Active until ${new Date(record.expiresAtMs).toLocaleString('en-GB')}`}
               </p>
               <div className="flex items-center gap-2">
                 <a

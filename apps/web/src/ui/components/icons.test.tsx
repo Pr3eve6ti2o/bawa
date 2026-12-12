@@ -36,6 +36,7 @@ const EXPECTED_ICON_NAMES: readonly BawaIconName[] = [
   "copy",
   "link",
   "timeline",
+  "more",
 ];
 
 const testGlobal = globalThis as typeof globalThis & {

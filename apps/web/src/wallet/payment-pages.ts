@@ -60,8 +60,14 @@ export interface PaymentPageParams {
   tokenSymbol?: string;
   /** Short label, shown to the payer (max 80 chars). */
   label: string;
-  /** Expiry as Unix epoch milliseconds. */
-  expiresAtMs: number;
+  /**
+   * Expiry as Unix epoch milliseconds, or null for no expiry.
+   * Batch 1 (enable-all, owner order 2026-12-13): new payment
+   * pages never expire — the Expires-after control is gone and
+   * links carry no exp parameter. Links already issued keep
+   * their exp and keep parsing and expiring exactly as before.
+   */
+  expiresAtMs: number | null;
   /** Creation time as Unix epoch milliseconds (record-keeping only). */
   createdAtMs: number;
 }
@@ -70,17 +76,12 @@ export type PaymentPageLinkResult =
   | { ok: true; params: PaymentPageParams }
   | { ok: false; reason: string };
 
-/** Expiry choices the merchant picks from; default 24 hours
- * (DECISIONS section 87: expiry is a soft deadline, late payment
- * still counts, so the long default fits shared links). */
-export const PAYMENT_EXPIRY_OPTIONS = [
-  { minutes: 15, label: '15 minutes' },
-  { minutes: 30, label: '30 minutes' },
-  { minutes: 60, label: '1 hour' },
-  { minutes: 1440, label: '24 hours' },
-] as const;
-
-export const DEFAULT_PAYMENT_EXPIRY_MINUTES = 1440;
+// Batch 1 (enable-all, owner order 2026-12-13): no expiry choice
+// exists any more. PAYMENT_EXPIRY_OPTIONS /
+// DEFAULT_PAYMENT_EXPIRY_MINUTES (DECISIONS section 87's 24-hour
+// default) are removed; new pages are created with
+// expiresAtMs: null and their links carry no exp parameter.
+// Already-issued links keep expiring as encoded.
 
 /** Payer-page watcher: poll the fresh address this often… */
 export const PAYMENT_POLL_INTERVAL_MS = 3_000;
@@ -281,8 +282,8 @@ export function validatePaymentPageParams(params: PaymentPageParams): void {
     throw new Error('Invalid payment label.');
   }
   if (
-    !Number.isSafeInteger(params.expiresAtMs) ||
-    params.expiresAtMs <= 0
+    params.expiresAtMs !== null &&
+    (!Number.isSafeInteger(params.expiresAtMs) || params.expiresAtMs <= 0)
   ) {
     throw new Error('Invalid payment expiry.');
   }
@@ -306,7 +307,9 @@ export function buildPaymentPageLink(origin: string, params: PaymentPageParams):
     if (params.tokenSymbol !== undefined) query.set('sym', params.tokenSymbol);
   }
   query.set('label', params.label);
-  query.set('exp', String(Math.floor(params.expiresAtMs / 1000)));
+  if (params.expiresAtMs !== null) {
+    query.set('exp', String(Math.floor(params.expiresAtMs / 1000)));
+  }
   query.set('id', params.id);
   return `${origin.replace(/\/$/, '')}${appBasePath()}/pay?${query.toString()}`;
 }
@@ -386,13 +389,19 @@ export function parsePaymentPageLink(search: string): PaymentPageLinkResult {
   ) {
     return fail('This payment link has no label.');
   }
+  // Batch 1: no exp parameter means no expiry (new links).
+  // A present-but-malformed exp still fails; already-issued
+  // links keep their expiry exactly as encoded.
   const exp = query.get('exp');
-  if (exp === null || !/^\d+$/.test(exp)) {
-    return fail('This payment link has no expiry.');
-  }
-  const expiresAtMs = Number(exp) * 1000;
-  if (!Number.isSafeInteger(expiresAtMs) || expiresAtMs <= 0) {
-    return fail('This payment link has an invalid expiry.');
+  let expiresAtMs: number | null = null;
+  if (exp !== null) {
+    if (!/^\d+$/.test(exp)) {
+      return fail('This payment link has an invalid expiry.');
+    }
+    expiresAtMs = Number(exp) * 1000;
+    if (!Number.isSafeInteger(expiresAtMs) || expiresAtMs <= 0) {
+      return fail('This payment link has an invalid expiry.');
+    }
   }
   const id = query.get('id');
   if (id === null || id.trim() === '' || id.length > 128) {
@@ -566,7 +575,7 @@ export function derivePaymentStatus(
     compareBaseUnits(received, expected) >= 0
       ? '0'
       : (BigInt(expected) - BigInt(received)).toString();
-  const expired = nowMs > params.expiresAtMs;
+  const expired = params.expiresAtMs !== null && nowMs > params.expiresAtMs;
   // C-M05: `overpaid` is a success state, so — like `completed` — it
   // is shown only once every transfer in the payment set is
   // confirmed on-chain. An overpayment that is still unconfirmed is
@@ -654,7 +663,7 @@ function isPaymentPageRecord(value: unknown): value is PaymentPageRecord {
     typeof record.address === 'string' &&
     typeof record.amount === 'string' &&
     typeof record.label === 'string' &&
-    typeof record.expiresAtMs === 'number' &&
+    (typeof record.expiresAtMs === 'number' || record.expiresAtMs === null) &&
     typeof record.createdAtMs === 'number'
   );
 }
@@ -686,7 +695,9 @@ export function paymentPageExpiryState(
   record: PaymentPageRecord,
   nowMs: number,
 ): 'active' | 'expired' {
-  return nowMs > record.expiresAtMs ? 'expired' : 'active';
+  return record.expiresAtMs !== null && nowMs > record.expiresAtMs
+    ? 'expired'
+    : 'active';
 }
 
 /**
@@ -828,8 +839,8 @@ export interface PaymentPageMultiParams {
   id: string;
   /** Short label, shown to the payer (max 80 chars). */
   label: string;
-  /** Expiry as Unix epoch milliseconds. */
-  expiresAtMs: number;
+  /** Expiry as Unix epoch milliseconds, or null for no expiry (Batch 1: new pages never expire). */
+  expiresAtMs: number | null;
   /** Creation time as Unix epoch milliseconds (record-keeping only). */
   createdAtMs: number;
   net: PaymentPageNet;
@@ -1074,8 +1085,8 @@ export function validateMultiPaymentPageParams(params: PaymentPageMultiParams): 
     throw new Error('Invalid payment label.');
   }
   if (
-    !Number.isSafeInteger(params.expiresAtMs) ||
-    params.expiresAtMs <= 0
+    params.expiresAtMs !== null &&
+    (!Number.isSafeInteger(params.expiresAtMs) || params.expiresAtMs <= 0)
   ) {
     throw new Error('Invalid payment expiry.');
   }
@@ -1220,7 +1231,9 @@ export function buildMultiPaymentPageLink(
     query.set(group === 'evm' ? 'aevm' : `a_${group}`, address);
   }
   query.set('label', params.label);
-  query.set('exp', String(Math.floor(params.expiresAtMs / 1000)));
+  if (params.expiresAtMs !== null) {
+    query.set('exp', String(Math.floor(params.expiresAtMs / 1000)));
+  }
   query.set('id', params.id);
   return `${origin.replace(/\/$/, '')}${appBasePath()}/pay?${query.toString()}`;
 }
@@ -1344,13 +1357,19 @@ export function parseMultiPaymentPageLink(search: string): MultiPaymentPageLinkR
   if (label === null || label.trim() === '' || label.length > PAYMENT_LABEL_MAX_LENGTH) {
     return fail('This payment link has no label.');
   }
+  // Batch 1: no exp parameter means no expiry (new links).
+  // A present-but-malformed exp still fails; already-issued
+  // links keep their expiry exactly as encoded.
   const exp = query.get('exp');
-  if (exp === null || !/^\d+$/.test(exp)) {
-    return fail('This payment link has no expiry.');
-  }
-  const expiresAtMs = Number(exp) * 1000;
-  if (!Number.isSafeInteger(expiresAtMs) || expiresAtMs <= 0) {
-    return fail('This payment link has an invalid expiry.');
+  let expiresAtMs: number | null = null;
+  if (exp !== null) {
+    if (!/^\d+$/.test(exp)) {
+      return fail('This payment link has an invalid expiry.');
+    }
+    expiresAtMs = Number(exp) * 1000;
+    if (!Number.isSafeInteger(expiresAtMs) || expiresAtMs <= 0) {
+      return fail('This payment link has an invalid expiry.');
+    }
   }
   const id = query.get('id');
   if (id === null || id.trim() === '' || id.length > 128) {

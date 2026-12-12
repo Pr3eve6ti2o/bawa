@@ -124,8 +124,15 @@ const moreItems: ReadonlyArray<{ to: string; label: string; icon: BawaIconName }
   { to: '/track', label: 'Track', icon: 'search' },
   { to: '/alerts', label: 'Price alerts', icon: 'bell' },
   { to: '/wallets', label: 'Wallets', icon: 'wallet' },
+  // Batch 1 (enable-all): Address book and Mnemonic backup were in
+  // the desktop sidebar but missing from mobile More — Address book
+  // had no mobile nav entry at all. Mnemonic backup renders only
+  // while a vault exists (the sidebar hasVault rule, applied in
+  // visibleMoreItems below): with no vault there is no phrase.
+  { to: '/address-book', label: 'Address book', icon: 'book' },
   { to: '/networks', label: 'Networks', icon: 'network' },
   { to: '/security', label: 'Security', icon: 'shield' },
+  { to: '/mnemonic-backup', label: 'Mnemonic backup', icon: 'key' },
   { to: '/activity-timeline', label: "What's new", icon: 'timeline' },
 ];
 
@@ -326,9 +333,11 @@ function AppLayout() {
   const visibleMoreItems = useMemo(
     () =>
       filterTemplateItems(moreItems).filter(
-        (item) => item.to !== '/buy' || anyBuyProviderUsable(),
+        (item) =>
+          (item.to !== '/buy' || anyBuyProviderUsable()) &&
+          (item.to !== '/mnemonic-backup' || vaultState !== 'no-vault'),
       ),
-    [],
+    [vaultState],
   );
   const navigate = useNavigate();
   const prevVaultState = useRef(vaultState);
@@ -377,7 +386,15 @@ function AppLayout() {
           'a[href], button:not([disabled])',
         ),
       );
-    focusable()[0]?.focus();
+    // Batch 1: focus lands on the first destination, not the Close
+    // button — the sheet exists to navigate. Close stays reachable
+    // by Tab (the trap wraps) and Escape closes from anywhere.
+    sheet.querySelector<HTMLElement>('a[href]')?.focus();
+    // Batch 1: lock body scroll while the sheet is open so the page
+    // behind cannot scroll or rubber-band under it. The previous
+    // overflow value is restored on close/unmount.
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -399,7 +416,10 @@ function AppLayout() {
       }
     };
     document.addEventListener('keydown', onKeyDown, true);
-    return () => document.removeEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown, true);
+      document.body.style.overflow = previousOverflow;
+    };
   }, [moreOpen]);
 
   useEffect(() => {
@@ -792,21 +812,38 @@ function AppLayout() {
                 aria-expanded={moreOpen}
                 aria-controls="more-menu"
                 onClick={() => setMoreOpen((open) => !open)}
-                className="flex flex-col items-center gap-1 py-2.5 text-sm font-semibold text-ink"
+                className="flex touch-manipulation flex-col items-center gap-1 py-2.5 text-sm font-semibold text-ink active:bg-sun/50"
               >
                 <span
                   className={`flex size-6 items-center justify-center rounded-flat-sm border border-ink ${moreOpen ? 'bg-sun text-ink' : 'bg-paper text-ink'}`}
                 >
-                  <BawaIcon name="collapse" className="size-4" aria-hidden="true" />
+                  <BawaIcon name="more" className="size-4" aria-hidden="true" />
                 </span>
                 More
               </button>
             </div>
             {moreOpen && (
               <>
+                {/* Batch 1 (enable-all) More sheet repair, measured
+                    live before the fix: the backdrop was fully
+                    transparent (the sheet did not read as a modal
+                    layer), the sheet was full viewport width while
+                    the app frame caps at 430px, it had no max-height
+                    or internal scroll (short viewports clipped rows
+                    with no way to reach them), no heading, icons
+                    carried in moreItems were never rendered, and
+                    focus landed on Close. Now: dimmed paired
+                    backdrop, sheet capped to the 430px frame and
+                    centred, max-h in dvh with internal scroll and
+                    overscroll containment, heading row, icon beside
+                    every label, 8px gaps, active press feedback.
+                    Tailwind v4 gates hover: behind (hover: hover),
+                    so no stuck hover after a tap. Escape, the Tab
+                    trap, focus restore, 44px targets, safe-area
+                    padding and dialog semantics are kept. */}
                 <div
                   aria-hidden="true"
-                  className="fixed inset-0 z-40 cursor-default"
+                  className="bawa-backdrop-in fixed inset-0 z-40 cursor-default bg-ink/40"
                   onClick={() => {
                     setMoreOpen(false);
                     moreButtonRef.current?.focus();
@@ -817,10 +854,16 @@ function AppLayout() {
                   ref={moreSheetRef}
                   role="dialog"
                   aria-modal="true"
-                  aria-label="More"
-                  className="fixed inset-x-0 bottom-0 z-50 rounded-t-flat-lg border border-ink bg-paper p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-lg"
+                  aria-labelledby="more-menu-title"
+                  className="bawa-sheet-in fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[85dvh] w-full max-w-[430px] overflow-y-auto overscroll-contain rounded-t-flat-lg border border-ink bg-paper p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-lg"
                 >
-                  <div className="flex items-center justify-end px-3 pb-1 pt-2">
+                  <div className="flex items-center justify-between px-3 pb-1 pt-2">
+                    <h2
+                      id="more-menu-title"
+                      className="text-base font-bold text-ink"
+                    >
+                      More
+                    </h2>
                     <button
                       type="button"
                       aria-label="Close more menu"
@@ -828,13 +871,13 @@ function AppLayout() {
                         setMoreOpen(false);
                         moreButtonRef.current?.focus();
                       }}
-                      className="flex size-11 items-center justify-center rounded-flat-sm text-ink hover:bg-sun"
+                      className="flex size-11 touch-manipulation items-center justify-center rounded-flat-sm text-ink hover:bg-sun active:bg-sun"
                     >
                       <BawaIcon name="close" className="size-5" aria-hidden="true" />
                     </button>
                   </div>
-                  <ul className="grid grid-cols-2 gap-1">
-                    {visibleMoreItems.map(({ to, label }) => (
+                  <ul className="grid grid-cols-2 gap-2">
+                    {visibleMoreItems.map(({ to, label, icon }) => (
                       <li key={to}>
                         <NavLink
                           to={to}
@@ -842,10 +885,11 @@ function AppLayout() {
                           onFocus={() => preloadRoute(to)}
                           onClick={() => setMoreOpen(false)}
                           className={({ isActive }) =>
-                            `flex min-h-11 items-center gap-3 rounded-flat-sm px-3 py-2.5 text-base font-semibold text-ink hover:bg-sun ${isActive ? 'bg-sun' : ''}`
+                            `flex min-h-11 touch-manipulation items-center gap-3 rounded-flat-sm px-3 py-2.5 text-base font-semibold text-ink hover:bg-sun active:bg-sun ${isActive ? 'bg-sun' : ''}`
                           }
                         >
-                          {label}
+                          <BawaIcon name={icon} className="size-5 shrink-0" aria-hidden="true" />
+                          <span className="min-w-0">{label}</span>
                         </NavLink>
                       </li>
                     ))}

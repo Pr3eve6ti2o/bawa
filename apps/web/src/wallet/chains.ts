@@ -109,6 +109,20 @@ interface ChainConfig {
    * every other chain — their API and link hosts are the same.
    */
   historyApiBase?: string;
+  /**
+   * Explorer base whose Etherscan-compatible account/balance API is
+   * the PRIMARY native-balance source, ahead of the RPC sweep.
+   * Set only on live-probe evidence that the chain's public RPCs
+   * cannot answer state reads while the explorer balance API can
+   * (Batch 1, 2026-12-13: Velas — both configured RPCs hang or
+   * error on eth_getBalance/eth_blockNumber past the 5 s balance
+   * timeout while eth_chainId answers, so every pass failed and
+   * the hero stayed Partial forever; the explorer balance API
+   * answered in ~60 ms with CORS *). The RPC sweep stays as the
+   * fallback when the explorer read fails. Undefined for every
+   * other chain — RPC is canonical there.
+   */
+  balanceExplorerBase?: string;
   capabilities: Capabilities;
 }
 
@@ -1544,6 +1558,10 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     ...evmChainFacts(106),
     pathFor: expandedPathFor(EVM_PATH),
     rpcEndpoints: ['https://evmexplorer.velas.com/rpc', 'https://106.rpc.thirdweb.com'],
+    // Batch 1 (2026-12-13, probed live): both RPCs above fail state
+    // reads (hang >15 s / upstream -32603) while the explorer
+    // balance API answers fast — see balanceExplorerBase above.
+    balanceExplorerBase: 'https://evmexplorer.velas.com',
     evmChainId: 106,
     capabilities: capabilitiesForExpandedBalanceChain('velas'),
   },

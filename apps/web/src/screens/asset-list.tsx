@@ -307,15 +307,9 @@ export function AssetListScreen() {
           >
             Add token
           </Button>
-          {/*
-            Price alerts (repo-survey follow-through, Lane 3): the
-            mobile path to manage alerts — the bottom nav stays 5
-            slots, so the Assets filter bar carries the link beside
-            Add token. The desktop sidebar carries it too.
-          */}
-          <Button type="button" asChild variant="secondary" size="sm" >
-            <Link to="/alerts" aria-label="Price alerts">Alerts</Link>
-          </Button>
+          {/* Batch 1 (enable-all) button sweep: the Alerts link
+              here duplicated the More sheet and sidebar Price
+              alerts entries. One labelled path per destination. */}
           <Button
             type="button"
             aria-pressed={hideZero}

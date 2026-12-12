@@ -209,7 +209,9 @@ describe('payment create wizard', () => {
       expect(document.body.textContent).toContain('gates nothing server-side');
       await goToStep2();
       expect(document.body.textContent).toContain('Chains & tokens');
-      expect(document.body.textContent).toContain('Expires after');
+      // Batch 1 (owner order): no Expires-after control — payment
+      // pages do not expire.
+      expect(document.body.textContent).not.toContain('Expires after');
       // All payable tokens is the default mode (segmented label).
       expect(document.body.textContent).toContain('All payable tokens');
       // Non-payable chains are named, never listed.

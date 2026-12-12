@@ -31,7 +31,6 @@ import { Badge } from '../ui/components/badge';
 import { NumberTicker } from '../ui/components/number-ticker';
 import { AssetRows } from './asset-rows';
 import { usePartialBalances } from './asset-list';
-import { AddTokenDialog } from './add-token';
 import { RecentActivity } from './recent-activity';
 import { TokensNftsSwitch, type AssetTab } from './tokens-nfts-switch';
 import { NftPanel } from './nft-grid';
@@ -179,7 +178,6 @@ export function DashboardScreen() {
   useLiveBalances();
   const isLocked = vaultState === 'locked';
   const [hideZero, setHideZero] = useHideZero();
-  const [addTokenOpen, setAddTokenOpen] = useState(false);
   // §5.6 (U2a): which asset view is showing — Tokens (the list) or
   // NFTs (the honest empty state until an indexer exists).
   const [assetTab, setAssetTab] = useState<AssetTab>('tokens');
@@ -2284,43 +2282,13 @@ export function DashboardScreen() {
                 351 px wide, so on its own wrapped line it still ran
                 past the edge (probe: +7 at 360 px, +47 at 320 px).
                 The controls now wrap internally too. */}
-            <div className="flex flex-wrap items-center justify-start gap-2">
-              <h2 className="sr-only">Assets</h2>
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  onClick={() => setAddTokenOpen(true)}
-                  variant="secondary"
-                  size="sm"
-                >
-                  Add token
-                </Button>
-                <Button
-                  type="button"
-                  aria-pressed={hideZero}
-                  aria-label="Hide zero balances"
-                  onClick={() => setHideZero((current) => !current)}
-                  variant="filter"
-                  size="sm"
-                >
-                  Hide zero
-                </Button>
-                <Button
-                  type="button"
-                  aria-pressed={hideSmall}
-                  aria-label="Hide small balances"
-                  onClick={() => setHideSmall((current) => !current)}
-                  variant="filter"
-                  size="sm"
-                >
-                  Hide small
-                </Button>
-                {/* H1 (S1 H7): the Activity destination is the Recent
-                    activity section's own "See all" link now, not a
-                    third control in this filter row — a navigation
-                    link must not masquerade as a filter. */}
-              </div>
-            </div>
+            {/* Batch 1 (enable-all) button sweep: the Add token /
+                Hide zero / Hide small row duplicated the Assets
+                screen's filter bar exactly (same persisted state,
+                same dialog). Home is the overview; list controls
+                live on Assets. The hide state still applies to the
+                rows below and Show all still resets it. */}
+            <h2 className="sr-only">Assets</h2>
             {/* §5.6 (U2a): Tokens and NFTs, same row, same level —
                 tapping one switches the view. */}
             <div className="mt-3">
@@ -2406,7 +2374,6 @@ export function DashboardScreen() {
                 </p>
               </Disclosure>
             ) : null}
-            <AddTokenDialog open={addTokenOpen} onOpenChange={setAddTokenOpen} />
       </section>
     </div>
   );

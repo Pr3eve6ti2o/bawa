@@ -91,10 +91,10 @@ Each recovery phrase has one API key, shown on the Security page and in the paym
 Open **Create payment page** (`/pay/create`) in the unlocked wallet:
 
 1. **Your key** — confirm the masked key this page belongs to.
-2. **Chains & tokens** — choose "All payable tokens" or a chosen set, set one price (amount + pricing token), a label (up to 80 characters) and an expiry: 15 minutes, 30 minutes, 1 hour or 24 hours (default).
+2. **Chains & tokens** — choose "All payable tokens" or a chosen set, set one price (amount + pricing token) and a label (up to 80 characters). Payment pages do not expire.
 3. **Embed & share** — copy the link, show the QR code, paste the website-button snippet, or send the link from your bot or chat.
 
-Each page gets a fresh, never-before-shown address per chain, derived from your xpub, so any payment to it belongs to that invoice. The link is self-contained — chain, fresh address, amount, token, label, expiry, id — and carries no seed, no xpub and no API key. Your last 20 pages are kept in the browser so you can find a shared link again.
+Each page gets a fresh, never-before-shown address per chain, derived from your xpub, so any payment to it belongs to that invoice. The link is self-contained — chain, fresh address, amount, token, label, id — and carries no seed, no xpub and no API key. Your last 20 pages are kept in the browser so you can find a shared link again.
 
 Payment pages work on the **30 history-verified chains** — the chains the payer page can actually check. Other chains can receive, but a page that cannot be checked would leave the payer staring at an error, so they are named as unavailable instead of listed. Token payments are watched by token history on EVM chains and Starknet, by confirmed balance for SPL / Jetton / TRC-20 tokens (a weaker proof than a confirmed transaction — the guide says never to call it confirmation), and native-only on BTC, LTC, DOGE and Aptos. In devnet, pages are limited to BTC, Ethereum Sepolia, TRON Nile and TON testnet, and are labelled test pages — never share one as a real payment.
 
@@ -102,12 +102,12 @@ Note for whoever republishes the live site: BNB Smart Chain and Base payment his
 
 ### What the payer sees
 
-The payer opens the link (`/pay`) with no wallet, no vault and no account. They see the amount, the chains and tokens they can pay with (converted live from your one price), the expiry countdown, a QR code and the address to copy. They pay from any wallet they already have.
+The payer opens the link (`/pay`) with no wallet, no vault and no account. They see the amount, the chains and tokens they can pay with (converted live from your one price), a QR code and the address to copy. They pay from any wallet they already have.
 
 The page then watches the fresh address and reports honestly:
 
 - **Pending** — nothing received yet. **Partial** — underpaid, with the remaining amount to send. **Settling** — payment detected, not yet confirmed. **Completed** — confirmed on-chain, with transaction hash and explorer link. **Overpaid** and **Expired** are reported as themselves.
-- Success is never shown before on-chain confirmation, including for overpayment. Bitcoin needs 6 confirmations; Ethereum and EVM chains need finalised inclusion plus 12 confirmations — except Fuse and Ethereum Classic, whose networks offer no finalised-block source, so they need canonical inclusion plus 12 confirmations (Fuse) or 100 confirmations (Ethereum Classic) under a confirmations-only rule the payer page names while settling and after completion; TRON needs a solidified block. Only the transfers that make up your payment must confirm — a later unrelated transfer to the same address cannot block completion, and earlier partial payments must confirm. A payment that lands after expiry still counts; expiry only closes a page that is still underpaid.
+- Success is never shown before on-chain confirmation, including for overpayment. Bitcoin needs 6 confirmations; Ethereum and EVM chains need finalised inclusion plus 12 confirmations — except Fuse and Ethereum Classic, whose networks offer no finalised-block source, so they need canonical inclusion plus 12 confirmations (Fuse) or 100 confirmations (Ethereum Classic) under a confirmations-only rule the payer page names while settling and after completion; TRON needs a solidified block. Only the transfers that make up your payment must confirm — a later unrelated transfer to the same address cannot block completion, and earlier partial payments must confirm. New pages never expire; links issued before 2026-12-13 keep their expiry, and a payment that lands after that expiry still counts.
 
 ### How your system knows it was paid
 

@@ -245,6 +245,14 @@ export interface EvmAdapterConfig {
    * key is read at registration, never stored in the repo.
    */
   historyNodeRealApiKey?: string;
+  /**
+   * Explorer base whose account/balance API is tried BEFORE the RPC
+   * sweep for native balances (chains.ts balanceExplorerBase).
+   * Set only where the public RPCs were probed unable to answer
+   * state reads while the explorer balance API answers (Velas,
+   * Batch 1 2026-12-13). RPC remains the fallback.
+   */
+  balanceExplorerBase?: string;
 }
 
 interface EvmAdapterOverrides {
@@ -1187,6 +1195,41 @@ export function createEvmAdapter(
     throw lastError;
   };
 
+  // Batch 1 (enable-all, 2026-12-13): explorer balance read for
+  // chains whose public RPCs cannot answer state reads (Velas:
+  // eth_chainId answers in ~200 ms but eth_getBalance hangs past
+  // 15 s on the official RPC and errors upstream on thirdweb, so
+  // every balance pass timed out and the hero stayed Partial with
+  // Velas named forever — measured live, 60 s settle, 1 failed
+  // chain). The explorer's Etherscan-compatible account/balance
+  // API answered in ~60 ms with CORS *. Strict shape check: only
+  // status '1' with a decimal-string result counts; anything else
+  // falls through to the RPC sweep, which also remains the path
+  // when the explorer read itself fails. The source label names
+  // the explorer host that answered.
+  const explorerBalance = async (
+    normalized: string,
+  ): Promise<{ value: bigint; source: string } | null> => {
+    const base = config.balanceExplorerBase;
+    if (base === undefined) return null;
+    try {
+      const url =
+        `${base}/api?module=account&action=balance&address=` +
+        encodeURIComponent(getAddress(normalized));
+      const body: unknown = await transport.request(
+        url,
+        undefined,
+        EVM_BALANCE_TIMEOUT_MS,
+      );
+      if (!isRecord(body)) return null;
+      if (body.status !== '1' || typeof body.result !== 'string') return null;
+      if (!/^\d+$/.test(body.result)) return null;
+      return { value: BigInt(body.result), source: new URL(base).hostname };
+    } catch {
+      return null;
+    }
+  };
+
   const getBalance = async (
     address: string,
     opts?: { firstPaint?: boolean },
@@ -1194,6 +1237,23 @@ export function createEvmAdapter(
     const normalized = normalizeEvmAddress(address);
     if (!isAddress(normalized)) {
       return { status: 'error', reason: invalidEvmAddressReason(config.chain) };
+    }
+    const fromExplorer = await explorerBalance(normalized);
+    if (fromExplorer !== null) {
+      return {
+        status: 'ok',
+        data: {
+          chain: config.chain,
+          address: getAddress(normalized),
+          networkId,
+          valueBaseUnits: fromExplorer.value.toString(),
+          decimals: 18,
+          source: fromExplorer.source,
+          fetchedAt: Date.now(),
+        },
+        source: fromExplorer.source,
+        fetchedAt: Date.now(),
+      };
     }
     try {
       const { value: balance, source } = await runOnHealthyClient(

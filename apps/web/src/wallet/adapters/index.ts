@@ -162,6 +162,7 @@ export function registerAllAdapters(): void {
           historyBaseUrl: config.historyBaseUrl,
           historyExplorerBase: config.historyExplorerBase,
           historyApiBase: config.historyApiBase,
+          balanceExplorerBase: config.balanceExplorerBase,
           ...(history !== undefined ? history : {}),
           ...(chain === 'bsc' && noderealKey !== null
             ? { historyNodeRealApiKey: noderealKey }

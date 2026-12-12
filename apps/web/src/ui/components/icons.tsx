@@ -30,6 +30,7 @@ export const BAWA_ICON_NAMES = [
   "timeline",
   "scan",
   "refresh",
+  "more",
 ] as const;
 
 export type BawaIconName = (typeof BAWA_ICON_NAMES)[number];
@@ -194,6 +195,15 @@ const ICON_PATHS: Record<BawaIconName, readonly string[]> = {
   refresh: [
     "M12 4 A8 8 0 1 1 4 12",
     "M1 15 L4 12 L7 15",
+  ],
+  // Batch 1 (enable-all): the More tab's glyph — three dots, the
+  // universal "more" mark. It replaces "collapse" (a sidebar glyph
+  // that read as collapse, not more) on the mobile More button.
+  // Same geometric strokes, same 24x24 box: three small circles.
+  more: [
+    "M6.5 12 A1.5 1.5 0 1 1 3.5 12 A1.5 1.5 0 1 1 6.5 12 Z",
+    "M13.5 12 A1.5 1.5 0 1 1 10.5 12 A1.5 1.5 0 1 1 13.5 12 Z",
+    "M20.5 12 A1.5 1.5 0 1 1 17.5 12 A1.5 1.5 0 1 1 20.5 12 Z",
   ],
 };
 

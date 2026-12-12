@@ -235,7 +235,7 @@ describe('dashboard screen', () => {
     }
   });
 
-  it('shows an exact zero and hides it behind the toggle', async () => {
+  it('shows an exact zero; list controls live on Assets, not Home (Batch 1)', async () => {
     // Deep Audit 2 (A UG-3): hide-zero now defaults ON, so this
     // test pins the stored preference off first — it tests the
     // toggle from off, not the default.
@@ -250,20 +250,15 @@ describe('dashboard screen', () => {
     try {
       expect(mounted.div.textContent).toContain('0 BTC');
       expect(mounted.div.textContent).toContain('1.5 ETH');
-      const toggle = [...mounted.div.querySelectorAll('button')].find(
-        (candidate) => candidate.textContent === 'Hide zero',
-      ) as HTMLButtonElement;
-      expect(toggle).not.toBeUndefined();
-      expect(toggle.getAttribute('aria-pressed')).toBe('false');
-      await act(async () => {
-        toggle.click();
-      });
-      const toggleAfter = [...mounted.div.querySelectorAll('button')].find(
-        (candidate) => candidate.textContent === 'Hide zero',
-      ) as HTMLButtonElement;
-      expect(toggleAfter.getAttribute('aria-pressed')).toBe('true');
-      expect(mounted.div.textContent).not.toContain('Zero balance');
-      expect(mounted.div.textContent).toContain('1.5 ETH');
+      // Batch 1 button sweep: Add token / Hide zero / Hide small
+      // duplicated the Assets filter bar and are gone from Home.
+      // The persisted hide state still applies to the rows.
+      const labels = [...mounted.div.querySelectorAll('button')].map(
+        (candidate) => candidate.textContent,
+      );
+      expect(labels).not.toContain('Add token');
+      expect(labels).not.toContain('Hide zero');
+      expect(labels).not.toContain('Hide small');
     } finally {
       await mounted.cleanup();
     }
@@ -3260,7 +3255,7 @@ describe('dashboard screen', () => {
       await mounted.cleanup();
     }
   });
-  it('searches assets and hides small balances, persisted (Batch 5)', async () => {
+  it('searches assets; hide-small state applies without a Home toggle (Batch 1)', async () => {
     setWallet(
       balancesFor({
         btc: { status: 'available', value: '1000' },
@@ -3292,17 +3287,13 @@ describe('dashboard screen', () => {
         setter?.call(search, '');
         search.dispatchEvent(new Event('input', { bubbles: true }));
       });
-      const toggle = [...mounted.div.querySelectorAll('button')].find(
-        (candidate) => candidate.textContent === 'Hide small',
-      ) as HTMLButtonElement;
-      expect(toggle.getAttribute('aria-pressed')).toBe('false');
-      await act(async () => {
-        toggle.click();
-      });
-      // The $0.63 Bitcoin row hides; the funded Ethereum row stays.
-      expect(toggle.getAttribute('aria-pressed')).toBe('true');
-      expect(window.localStorage.getItem('bawa:hide-small:v1')).toBe('true');
-      expect(mounted.div.textContent).not.toContain('Bitcoin');
+      // Batch 1: no Hide small toggle on Home (it lives on
+      // Assets); search alone filters here.
+      const labels = [...mounted.div.querySelectorAll('button')].map(
+        (candidate) => candidate.textContent,
+      );
+      expect(labels).not.toContain('Hide small');
+      expect(mounted.div.textContent).toContain('Bitcoin');
       expect(mounted.div.textContent).toContain('Ethereum');
     } finally {
       window.localStorage.removeItem('bawa:hide-small:v1');

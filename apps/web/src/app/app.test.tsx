@@ -527,14 +527,21 @@ describe.sequential('App', () => {
       });
       const sheet = div.querySelector('#more-menu');
       expect(sheet).not.toBeNull();
-      for (const label of ['Swap', 'Security', 'Wallets', 'Networks', 'Track', 'Price alerts', "What's new", 'Activity']) {
+      for (const label of ['Swap', 'Security', 'Wallets', 'Networks', 'Track', 'Price alerts', "What's new", 'Activity', 'Address book']) {
         expect(sheet?.textContent).toContain(label);
       }
       // Buy only while a provider is usable (none configured here).
       expect(sheet?.querySelector('a[href="/buy"]')).toBeNull();
-      // Diet: no visible 'More' heading or item icons in the sheet;
-      // the More button itself is unchanged (asserted above).
-      expect(sheet?.querySelectorAll('svg').length).toBe(1); // close only
+      // Batch 1 (enable-all): heading row + an icon beside every
+      // label; Address book is reachable on mobile at last, and
+      // Mnemonic backup stays hidden with no vault (sidebar rule).
+      expect(sheet?.querySelector('#more-menu-title')?.textContent).toBe('More');
+      expect(sheet?.querySelector('a[href="/address-book"]')).not.toBeNull();
+      expect(sheet?.querySelector('a[href="/mnemonic-backup"]')).toBeNull();
+      const sheetLinks = sheet?.querySelectorAll('a[href]') ?? [];
+      expect(sheet?.querySelectorAll('svg').length).toBe(sheetLinks.length + 1); // items + close
+      // Body scroll is locked while the sheet is open.
+      expect(document.body.style.overflow).toBe('hidden');
       expect(sheet?.querySelector('a[href="/swap"]')).not.toBeNull();
       expect(sheet?.querySelector('a[href="/security"]')).not.toBeNull();
       // Batch 10 a11y: modal sheet — focus moved inside on open,

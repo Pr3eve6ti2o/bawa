@@ -2918,7 +2918,7 @@ These rules are requirements on the wallet's behaviour. Where the wallet does no
 - **Provider independence.** The setup flow offers custom-RPC entry before the first outbound request to any default endpoint, and basic operations (account creation/import, balance lookups, token transfers) work through the user's endpoint alone. A sensitive request is any request that carries an address (or anything linkable to one) — balance, history, price-by-address, simulation and broadcast requests are sensitive; a request for public data with no address in it (a block height, a token list) is not. The rule binds sensitive requests: every sensitive request goes to the user's configured endpoint or nowhere, and the configuration offer comes before the first sensitive request, not after it. Status: rule recorded; the startup-traffic audit is pending — the walk-away test in `docs/TESTING.md` is the check.
 - **Multi-address privacy.** Never send multiple addresses in one request to one endpoint; no shared correlatable identifier across addresses; stagger or split where bulk is unavoidable. Status: rule recorded; the current batched price/balance fetches (DexScreener batched at 30 addresses per call) are the pattern this rule replaces — pending wallet work.
 - **Buy honesty.** A Buy tile must not lead to a dead end. Until provider onboarding is done, hide the Buy tile, or replace the panel with one line ("Buying isn't available in this wallet yet.") and a Back button at the top. Provider internals (API-key status, onboarding state) and legal exclusions are never shown to an end user. (Done 2026-12-11, Lane G: one honest panel with Back at the top; provider internals hidden until a provider is usable.)
-- **Pay-create discoverability.** Payment-page creation is reachable only via Security ("Create payment page") — add "Payment pages" to the main nav or Home quick actions. The expiry default is 24 hours (maximum 24 hours; options 15 minutes, 30 minutes, 1 hour, 24 hours), decided 2026-12-11 (DECISIONS §87). (Live deep check, 2026-12-11; pay-create generation itself is proven end-to-end on the live bundle, §33.4.)
+- **Pay-create discoverability.** Payment-page creation is reachable only via Security ("Create payment page") — add "Payment pages" to the main nav or Home quick actions. Payment pages do not expire (owner order 2026-12-13, DECISIONS §117, superseding the §87 expiry default); links issued earlier keep their expiry. (Live deep check, 2026-12-11; pay-create generation itself is proven end-to-end on the live bundle, §33.4.)
 - **Activity naming.** "Activity" is transactions only; the build log is "What's new" under Project. (Done 2026-12-11, Lane G: nav label, page heading and loading label renamed.)
 - **Partial-total honesty.** The headline total must never present a partial sum as final: show "Checking balances…" until the first full pass completes, and carry a visible "Partial" badge next to the number, not small print. A missing fact is OPEN, not a number — the same honesty rule as prices. (Live deep check, 2026-12-11: a funded wallet showed $20,499 while the split line still read "Watched $0.00", settling at $22,573.27 about 7 s later.) The loading rules that enforce this live in `docs/wallet-build-skill/prices-loading.md`.
 - **Failure banners.** Hide per-chain failure banners on an empty ($0) vault. A permanently blocked source must say so plainly — Manta Pacific history is CORS-blocked on every load, so it reads "isn't available in this version", never "temporarily". (Done 2026-12-11: empty-vault banners suppressed in the price lane; Lane G removed the "temporarily unreachable" claim from history copy.)
@@ -4376,20 +4376,22 @@ no account to create and no password to reset.
 - What the merchant list shows, and what it does not show.
 
 **Creation.** A merchant creates a payment page from the unlocked
-wallet: token mode (all payable tokens or a chosen set) and expiry
-are segmented controls, amount and label errors are wired with
+wallet: token mode (all payable tokens or a chosen set) is a
+segmented control, amount and label errors are wired with
 aria-invalid/aria-describedby, and the locked state offers the
 same primary button as the no-vault state. Creation does not
 depend on the per-phrase API key (§32.1), and no server ever holds
-the recovery phrase. **Expiry options** are
-`PAYMENT_EXPIRY_OPTIONS` at `payment-pages.ts:74` — the test
-expects minutes `[15, 30, 60, 1440]` (15 minutes, 30 minutes, 1
-hour, 24 hours). Expiry closes a page only while it is underpaid — a full or overpayment that lands after expiry still counts; the payer sees the
-expiry, not a dead link.
+the recovery phrase. **Payment pages do not expire** (owner
+order 2026-12-13, DECISIONS §117): there is no Expires-after
+control, new links carry no `exp` parameter and parse back with
+`expiresAtMs: null`. Links issued before that date keep their
+`exp` and expire exactly as encoded — expiry closes such a page
+only while it is underpaid, and a full or overpayment that lands
+after expiry still counts.
 
 **The payer page.** The payer opens the link with no wallet, vault
 or account, sees the amount, the chains and tokens they can pay
-with, the expiry, a plain QR code (no tinted card or caption) and
+with, a plain QR code (no tinted card or caption) and
 the address to copy, and pays from any wallet they already have.
 The status heading is the one signal; polling is quiet while
 auto-check runs (no Checking or Last checked line — it returns
@@ -4399,7 +4401,7 @@ shown only on on-chain confirmation (single and multi pages both
 say Payment received). The payer page polls for the payment (see
 §32.3 for the poll intervals) and confirms when it lands. The payer page
 is the surface the merchant's customer actually touches — it must
-show the amount, the chain and the expiry before any signing, and
+show the amount and the chain before any signing, and
 it must never ask the payer for a seed phrase or a password.
 
 **30 payable chains.** 30 chains can be paid on, out of 95

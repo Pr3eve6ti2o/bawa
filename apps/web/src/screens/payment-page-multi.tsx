@@ -774,7 +774,8 @@ export function MultiPayerPage({
     setAutoPolling(true);
   }
 
-  const expiresInMs = params.expiresAtMs - nowMs;
+  const expiresInMs =
+    params.expiresAtMs === null ? null : params.expiresAtMs - nowMs;
   const selectedConfig = selected === null ? null : chainConfig(selected.chain);
   // R6 (Lane B): the balance watch covers sol/ton/trx token payments
   // only. Starknet tokens use token history (paymentTokenWatch is
@@ -1142,7 +1143,7 @@ export function MultiPayerPage({
               </dl>
             )}
 
-            {!isTerminal && (
+            {!isTerminal && expiresInMs !== null && (
               <p className="text-base leading-6 text-ink">
                 Expires in {formatPaymentCountdown(expiresInMs)}
               </p>

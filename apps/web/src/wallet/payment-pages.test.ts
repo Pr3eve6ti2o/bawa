@@ -4,8 +4,6 @@
 // value is ever logged or printed.
 import { describe, expect, it, beforeEach } from 'vitest';
 import {
-  DEFAULT_PAYMENT_EXPIRY_MINUTES,
-  PAYMENT_EXPIRY_OPTIONS,
   PAYMENT_PAGE_RECORDS_KEY,
   buildPaymentPageLink,
   buildMultiPaymentPageLink,
@@ -213,11 +211,13 @@ describe('payment page links', () => {
     expect(parsePaymentPageLink(base('0.00000001')).ok).toBe(true);
   });
 
-  it('rejects a missing label, a missing expiry and a missing id', () => {
+  it('rejects a missing label and a missing id; missing expiry means no expiry (Batch 1)', () => {
     const noLabel = `?chain=btc&to=${BTC_GENESIS}&amount=1&exp=9999999999&id=1`;
     expect(parsePaymentPageLink(noLabel).ok).toBe(false);
     const noExp = `?chain=btc&to=${BTC_GENESIS}&amount=1&label=x&id=1`;
-    expect(parsePaymentPageLink(noExp).ok).toBe(false);
+    const parsedNoExp = parsePaymentPageLink(noExp);
+    expect(parsedNoExp.ok).toBe(true);
+    if (parsedNoExp.ok) expect(parsedNoExp.params.expiresAtMs).toBeNull();
     const noId = `?chain=btc&to=${BTC_GENESIS}&amount=1&label=x&exp=9999999999`;
     expect(parsePaymentPageLink(noId).ok).toBe(false);
   });
@@ -276,9 +276,21 @@ describe('payment page links', () => {
     ).toThrow('Invalid payment token decimals.');
   });
 
-  it('defaults expiry to 24 hours with merchant-adjustable options', () => {
-    expect(DEFAULT_PAYMENT_EXPIRY_MINUTES).toBe(1440);
-    expect(PAYMENT_EXPIRY_OPTIONS.map((option) => option.minutes)).toEqual([15, 30, 60, 1440]);
+  it('creates links with no expiry; issued links keep theirs (Batch 1)', () => {
+    // No expiry: the link carries no exp and parses back as null.
+    const noExpiry = buildPaymentPageLink('https://example.invalid', btcParams({ expiresAtMs: null }));
+    expect(noExpiry).not.toContain('exp=');
+    const parsed = parsePaymentPageLink(new URL(noExpiry).search);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) expect(parsed.params.expiresAtMs).toBeNull();
+    // Already-issued links keep exp and still parse with it.
+    const issued = buildPaymentPageLink('https://example.invalid', btcParams());
+    expect(issued).toContain('exp=');
+    const parsedIssued = parsePaymentPageLink(new URL(issued).search);
+    expect(parsedIssued.ok).toBe(true);
+    if (parsedIssued.ok) expect(parsedIssued.params.expiresAtMs).not.toBeNull();
+    // A malformed exp still fails.
+    expect(parsePaymentPageLink(new URL(noExpiry).search + '&exp=soon').ok).toBe(false);
   });
 
   it('formats human + atomic amounts', () => {

@@ -98,6 +98,58 @@ describe('evm adapter — balance', () => {
     }
   });
 
+  it('reads the balance from the explorer first when balanceExplorerBase is set (Velas, Batch 1)', async () => {
+    // Velas RPCs hang/error on state reads; the explorer balance
+    // API answers. RPC getBalance throwing must not matter.
+    mockFetchJson('123456789');
+    const adapter = createEvmAdapter(
+      {
+        chain: 'velas',
+        networkId: 'eip155:106',
+        rpcUrl: 'https://evmexplorer.velas.com/rpc',
+        evmChainId: 106,
+        chainName: 'Velas',
+        nativeSymbol: 'VLX',
+        source: 'evmexplorer.velas.com',
+        balanceExplorerBase: 'https://evmexplorer.velas.com',
+      },
+      {
+        client: mockClient({
+          getChainId: vi.fn(async () => 106),
+          getBalance: vi.fn(async () => { throw new Error('rpc dead'); }),
+        }),
+      },
+    );
+    const result = await adapter.getBalance(ADDRESS);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.data.valueBaseUnits).toBe('123456789');
+      expect(result.data.source).toBe('evmexplorer.velas.com');
+    }
+  });
+
+  it('falls back to the RPC sweep when the explorer balance read fails (Batch 1)', async () => {
+    mockFetchJson('0', '0', 'NOTOK');
+    const adapter = createEvmAdapter(
+      {
+        chain: 'velas',
+        networkId: 'eip155:106',
+        rpcUrl: 'https://evmexplorer.velas.com/rpc',
+        evmChainId: 106,
+        chainName: 'Velas',
+        nativeSymbol: 'VLX',
+        source: 'evmexplorer.velas.com',
+        balanceExplorerBase: 'https://evmexplorer.velas.com',
+      },
+      { client: mockClient({ getChainId: vi.fn(async () => 106) }) },
+    );
+    const result = await adapter.getBalance(ADDRESS);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.data.valueBaseUnits).toBe('2000000000000000000');
+    }
+  });
+
   it('errors when the RPC throws', async () => {
     const adapter = createEvmAdapter(BSC, {
       client: mockClient({ getBalance: vi.fn(async () => { throw new Error('boom'); }) }),

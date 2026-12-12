@@ -317,9 +317,24 @@ export async function unlockIfLocked(page: Page, password: string = TEST_PASSWOR
  */
 export async function showZeroBalances(page: Page): Promise<void> {
   const toggle = page.getByRole('button', { name: 'Hide zero balances' }).first();
-  if ((await toggle.count()) === 0) return;
-  if ((await toggle.getAttribute('aria-pressed')) === 'true') {
-    await toggle.click();
+  if ((await toggle.count()) > 0) {
+    if ((await toggle.getAttribute('aria-pressed')) === 'true') {
+      await toggle.click();
+    }
+    return;
+  }
+  // Batch 1 button sweep: Home no longer carries the Hide zero
+  // toggle (it lives on Assets). Home's empty state offers
+  // Show all, which resets hide-zero/hide-small the same way.
+  // The empty state renders only once balances settle, so wait
+  // for the button instead of checking once on arrival.
+  const showAll = page.getByRole('button', { name: 'Show all' }).first();
+  try {
+    await showAll.waitFor({ state: 'visible', timeout: 60_000 });
+    await showAll.click();
+  } catch {
+    // No Show all: zeros already show (or this screen has neither
+    // control) — the caller's own assertions decide.
   }
 }
 
