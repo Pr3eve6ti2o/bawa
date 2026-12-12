@@ -45,6 +45,12 @@ function makeScaffold(t) {
     path.join(repoRoot, 'apps', 'web', 'src', 'wallet', 'tokens.ts'),
     path.join(root, 'apps', 'web', 'src', 'wallet', 'tokens.ts'),
   );
+  // The engine-pin validator anchors profiles to the web pin
+  // (DECISIONS section 100 split), so the scaffold carries it too.
+  fs.cpSync(
+    path.join(repoRoot, 'apps', 'web', 'package.json'),
+    path.join(root, 'apps', 'web', 'package.json'),
+  );
   return root;
 }
 

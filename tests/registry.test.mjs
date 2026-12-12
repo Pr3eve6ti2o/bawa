@@ -442,7 +442,7 @@ function promptFile(id) {
   return id === 'hd-wallet-cli' ? 'create-hd-wallet.md' : `create-${id}.md`;
 }
 
-function makeRepoFixture(t, { pin = '4.9.3' } = {}) {
+function makeRepoFixture(t, { pin = '4.10.0', webPin = '4.9.3' } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bawa-t46-repo-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const registry = path.join(root, 'registry');
@@ -452,6 +452,13 @@ function makeRepoFixture(t, { pin = '4.9.3' } = {}) {
   fs.writeFileSync(
     path.join(toolDir, 'package.json'),
     `${JSON.stringify({ name: '@bawa/hdwallet-gen', dependencies: { '@trustwallet/wallet-core': pin } }, null, 2)}\n`,
+    'utf8',
+  );
+  const webDir = path.join(root, 'apps', 'web');
+  fs.mkdirSync(webDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(webDir, 'package.json'),
+    `${JSON.stringify({ name: '@bawa/web', dependencies: { '@trustwallet/wallet-core': webPin } }, null, 2)}\n`,
     'utf8',
   );
   for (const id of PROFILE_IDS) {
@@ -834,13 +841,13 @@ test('T46: coordinated wrong engine versions are rejected by the tool pin', asyn
   });
   const { errors } = await validateAll(fixture.registry, undefined, fixture.root);
   assert.ok(
-    errors.some((error) => error.includes("does not match the tools/hdwallet-gen pin '4.9.3'")),
+    errors.some((error) => error.includes("does not match the apps/web pin '4.9.3'")),
     `Expected a pin-mismatch error; received:\n${errors.join('\n') || '(none)'}`,
   );
 });
 
 test('T46: a non-exact tool pin is rejected', async (t) => {
-  const fixture = makeRepoFixture(t, { pin: '^4.9.3' });
+  const fixture = makeRepoFixture(t, { pin: '^4.10.0' });
   const { errors } = await validateAll(fixture.registry, undefined, fixture.root);
   assert.ok(
     errors.some((error) => /exact X\.Y\.Z/i.test(error)),
@@ -850,7 +857,7 @@ test('T46: a non-exact tool pin is rejected', async (t) => {
 
 test('C-M39: the recorded Android engine split passes validation', async (t) => {
   // The android-wallet profile runs the 4.8.4 AAR by owner decision
-  // (register M-04 gated), not the 4.9.3 tools pin — the fixture
+  // (register M-04 gated), not the 4.9.3 web pin — the fixture
   // copies the real registry, so this asserts the live split.
   const fixture = makeRepoFixture(t);
   const { errors } = await validateAll(fixture.registry, undefined, fixture.root);
