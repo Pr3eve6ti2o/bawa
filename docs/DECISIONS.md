@@ -5208,7 +5208,7 @@ else is a placeholder tile. SVG renders through img only,
 no-referrer, lazy, fixed aspect; metadata is sanitised text
 (control/bidi stripped, capped, never linkified); tokenURI is
 never fetched. Live probes 2026-12-12 (counts only): Ankr known
-holder HTTP 200 CORS *, 50 assets on page 1 with a next page,
+holder HTTP 200 CORS wildcard, 50 assets on page 1 with a next page,
 image hosts ipfs.io; TonAPI keyless HTTP 200, 24 items, all
 previews on cache.tonapi.io.
 
@@ -5244,15 +5244,15 @@ balance-verified, 30 history-verified and payable.
 
 D2 history, keyless probes from hard-stone 2026-12-12 (status,
 CORS and counts only; no account created, no key used). Pharos:
-pharosscan.xyz and www.pharosscan.xyz answer 404 HTML for
+pharosscan.xyz and the www host answer 404 HTML for
 Blockscout v1 txlist, v2 address transactions and v2 stats, with
 no CORS header — no keyless history endpoint is exposed; blocker
 stands. Plasma (9745) and Stable (988): Etherscan V2 answers
-200 with CORS * but result Missing/Invalid API Key keyless — a
+200 with CORS wildcard but result Missing/Invalid API Key keyless — a
 free Etherscan key is required, and its free-tier licence is
 personal/research, so shipping it in a public wallet is an owner
 decision; no account was created. Sui: the public GraphQL
-endpoint answers 200 with CORS * and affectedAddress
+endpoint answers 200 with CORS wildcard and affectedAddress
 transactions with balance changes (5 rows for the zero address),
 but the public service is rate-limited, development-positioned
 and carries no SLA, and Sui is derive-only today — balance is
@@ -5260,7 +5260,7 @@ not verified, and history-verified in this wallet also means
 payable, so flipping it on this source alone would open payment
 pages the wallet cannot yet check honestly; blocker recorded,
 count unchanged. Hyperliquid: the info ledger endpoint answers
-200 with CORS * (2,000 rows for the zero address), but it is an
+200 with CORS wildcard (2,000 rows for the zero address), but it is an
 exchange account ledger (deposits, withdrawals, transfers), not
 chain history for the derived address, and Hyperliquid is
 derive-only with the same payable coupling; blocker recorded.

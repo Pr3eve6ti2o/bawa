@@ -288,7 +288,7 @@ describe('TrackTransactionScreen', () => {
     setInputValue(div.querySelector<HTMLInputElement>('#transaction-hash'), '0'.repeat(64));
     await clickButton(div, 'Look up');
 
-    expect(div.textContent).toContain('Could not look up this transaction');
+    expect(div.textContent).toContain('Transaction lookup unavailable');
     expect(div.textContent).toContain(
       'The network is busy or unreachable. Please try again in a moment.',
     );
@@ -752,7 +752,7 @@ describe('TrackTransactionScreen — malformed hashes (S8-02b)', () => {
     expect(vi.mocked(lookupTransaction)).not.toHaveBeenCalled();
     expect(div.textContent).toContain("That doesn't look like a transaction hash.");
     expect(div.textContent).toContain('64 hexadecimal characters');
-    expect(div.textContent).not.toContain('Could not look up this transaction');
+    expect(div.textContent).not.toContain('Transaction lookup unavailable');
     expect(div.textContent).not.toContain('Please try again later.');
     expect(
       [...div.querySelectorAll('button')].some((b) => b.textContent === 'Retry'),
@@ -778,7 +778,7 @@ describe('TrackTransactionScreen — malformed hashes (S8-02b)', () => {
       'That looks like an Ethereum-style transaction hash, not a Bitcoin one.',
     );
     expect(div.textContent).toContain('without the 0x prefix');
-    expect(div.textContent).not.toContain('Could not look up this transaction');
+    expect(div.textContent).not.toContain('Transaction lookup unavailable');
     expect(
       [...div.querySelectorAll('button')].some((b) => b.textContent === 'Retry'),
     ).toBe(false);
