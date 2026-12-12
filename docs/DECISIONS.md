@@ -5273,3 +5273,33 @@ chain's exact blocker above is the record. Robinhood and Arc
 remain as recorded before (paid Etherscan tier; a free
 Blockscout PRO or Alchemy account is an owner decision, and no
 account was created in this batch).
+
+## §106 — Send/Swap/Activity/Track/Alerts cons and bloat cut (UI-upgrade programme, Batch 8, 2026-12-12; hands-on Muse, 0 external-model calls)
+
+Default views cut by roughly a third or more where safety allowed;
+signing, quote, guard and broadcast logic untouched. PageHeader on
+Send, Swap, Activity, Track, Transaction details and Price alerts.
+Status vocabulary is Loading / Partial / Unavailable / Retry on these
+screens; meaning text is 14 px or larger; disabled reasons live in
+aria-labels, not title attributes; amounts and fees use tabular
+numerals.
+
+- **Send / Review.** The one-tap warning shows once, on Review (the
+  chain step keeps its entry banner); the duplicate Amount row is
+  gone because the hero carries the amount; the fee note sits in the
+  Fee breakdown disclosure; the signed payload is collapsed.
+- **Swap.** The quote card shows receive, pay, minimum, route and one
+  combined Fees line; rate, inverse rate, price impact, arrival and
+  slippage sit in Quote details. "What happens next" is one collapsed
+  disclosure carrying the quote data-sharing note and the Send link.
+- **Activity.** A direction SegmentedControl (All / Received / Sent)
+  filters client-side; self transfers show under All. One status
+  signal at a time: the failed-chain block suppresses the stale and
+  still-checking lines. Empty and filtered-empty states use
+  EmptyState; Recent activity matches.
+- **Track / details.** The example is one disclosure; address
+  activity rows are the shared TxRow; the exact fee shows instead of
+  a capped value with the exact figure only in a title attribute.
+- **Price alerts.** Above/Below is a SegmentedControl; alerts are one
+  divided list with StatusChip state; delete arms a destructive
+  Confirm remove with a Keep path, so one tap never deletes.
