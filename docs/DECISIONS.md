@@ -5208,6 +5208,68 @@ else is a placeholder tile. SVG renders through img only,
 no-referrer, lazy, fixed aspect; metadata is sanitised text
 (control/bidi stripped, capped, never linkified); tokenURI is
 never fetched. Live probes 2026-12-12 (counts only): Ankr known
-holder HTTP 200 CORS *, 50 assets on page 1 with a next page,
+holder HTTP 200 CORS wildcard, 50 assets on page 1 with a next page,
 image hosts ipfs.io; TonAPI keyless HTTP 200, 24 items, all
 previews on cache.tonapi.io.
+
+## §105 — Cons/bug-hunt recheck, D2 keyless probes, docs sync (UI-upgrade programme, Batch 7, 2026-12-12; hands-on Muse, 0 external-model calls)
+
+Adversarial recheck of batches 0-6 across Send, Swap, Activity,
+Track, Alerts, Networks, Wallets, Settings and the remaining
+screens, including the coordinator's live unlocked-probe flaws.
+Fixed in files, with tests: (1) a fresh wallet whose loaded
+balances are all zero but one chain failed (Velas on the live
+probe) read a settled $0.00 beside a Partial chip — the figure is
+now $0.00+ with a Partial total chip, a lower bound, never a
+settled zero; (2) with Hide zero balances on, that failed chain
+stayed as a full asset row — failed balances now collapse to one
+count line naming the chains (a failed balance is unknown, not
+zero, so it is disclosed, not hidden and not a row); search still
+finds the row. (3) The NFT Preview banner listed all 16 checked
+chains in a paragraph and pushed the grid below the fold at
+412px — the banner now carries one short reason line and the
+checked/unchecked lists live in the coverage disclosure.
+Vocabulary unified to Loading… / Partial / Unavailable / Retry
+on Asset detail, Networks, Activity, Wallets and Track (Updating,
+Refreshing, Retrying and Could-not-load variants removed from
+visible copy). Disabled Send/Swap on Asset detail name their
+reason in aria-label instead of a title-only tooltip. The failed
+row status line is 14px. Eleven unused deprecated panel CSS
+shims, their theme entries and nine unused root tokens are
+deleted; panel tokens still in use stay. Headings audited: one
+rendered h1 per screen (conditional branches), PageHeader owns
+it where used. Long Send/Swap/Alerts copy is safety copy and
+stays. Counts unchanged: 95 supported, 73 expanded, 71
+balance-verified, 30 history-verified and payable.
+
+D2 history, keyless probes from hard-stone 2026-12-12 (status,
+CORS and counts only; no account created, no key used). Pharos:
+pharosscan.xyz and the www host answer 404 HTML for
+Blockscout v1 txlist, v2 address transactions and v2 stats, with
+no CORS header — no keyless history endpoint is exposed; blocker
+stands. Plasma (9745) and Stable (988): Etherscan V2 answers
+200 with CORS wildcard but result Missing/Invalid API Key keyless — a
+free Etherscan key is required, and its free-tier licence is
+personal/research, so shipping it in a public wallet is an owner
+decision; no account was created. Sui: the public GraphQL
+endpoint answers 200 with CORS wildcard and affectedAddress
+transactions with balance changes (5 rows for the zero address),
+but the public service is rate-limited, development-positioned
+and carries no SLA, and Sui is derive-only today — balance is
+not verified, and history-verified in this wallet also means
+payable, so flipping it on this source alone would open payment
+pages the wallet cannot yet check honestly; blocker recorded,
+count unchanged. Hyperliquid: the info ledger endpoint answers
+200 with CORS wildcard (2,000 rows for the zero address), but it is an
+exchange account ledger (deposits, withdrawals, transfers), not
+chain history for the derived address, and Hyperliquid is
+derive-only with the same payable coupling; blocker recorded.
+Provenance: the public LCD at api.provenance.io answers keyless
+(node_info 200, tx search 200 with the query parameter), but
+sends no CORS header, so a browser wallet cannot read it; the
+Kleomedes LCD has transaction indexing disabled (500). No D2
+adapter was wired and the history-verified count stays 30; each
+chain's exact blocker above is the record. Robinhood and Arc
+remain as recorded before (paid Etherscan tier; a free
+Blockscout PRO or Alchemy account is an owner decision, and no
+account was created in this batch).

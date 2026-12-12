@@ -454,7 +454,7 @@ function RpcEndpointManager() {
   const applyAndRefresh = async (note: string) => {
     refresh();
     setRefreshing(true);
-    setMessage(`${note} Refreshing balance…`);
+    setMessage(`${note} Loading balance…`);
     try {
       // Force: a non-forced refresh joins the 15 s freshness window
       // and fetches nothing, so switching an endpoint right after a
@@ -722,7 +722,7 @@ function RpcEndpointManager() {
         )}
         {refreshing && (
           <p className="text-sm text-muted-foreground" role="status">
-            Refreshing balances…
+            Loading balances…
           </p>
         )}
 

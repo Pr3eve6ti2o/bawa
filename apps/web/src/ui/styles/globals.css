@@ -139,9 +139,7 @@
   --qr-faint: #9CA3AF;
   --qr-nearblack: #111111;
 
-  --bawa-stroke: 2px;
   --bawa-border: 2px solid var(--bawa-ink);
-  --bawa-border-dashed: 2px dashed var(--bawa-ink);
   --bawa-shadow: 4px 4px 0 var(--bawa-ink);
   --bawa-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
   --bawa-radius-sm: 15px 225px 15px 255px / 255px 15px 225px 15px;
@@ -272,8 +270,6 @@
    * Deprecated panel shims: only so old screens keep rendering on Paper;
    * new code uses --bawa-*; screen lanes delete them.
    */
-  --panel-surface: var(--bawa-paper);
-  --panel-surface-raised: var(--bawa-paper);
   --panel-border: var(--bawa-ink);
   --panel-text: var(--bawa-ink);
   /* P3-B (style B): panel secondary text is the grey too — the same
@@ -281,33 +277,17 @@
   --panel-text-muted: var(--bawa-muted);
   --panel-text-soft: var(--bawa-muted);
   --panel-accent: var(--bawa-coral);
-  --panel-accent-from: var(--bawa-coral);
-  --panel-accent-to: var(--bawa-sun);
   --panel-success-pill-bg: var(--bawa-sun);
   --panel-success-pill-text: var(--bawa-ink);
-  --panel-icon-tile: var(--bawa-sun);
-  --panel-shell-from: var(--bawa-paper);
-  --panel-shell-to: var(--bawa-paper);
   --panel-hover: var(--bawa-paper);
-  --panel-active: var(--bawa-sun);
-  --panel-active-hover: var(--bawa-sun);
-  --panel-border-strong: var(--bawa-ink);
-  --panel-action-hover: var(--bawa-paper);
 
   --dark-surface: var(--bawa-ink);
 }
 
 :root {
-  --font-weight-medium: 500;
   --font-weight-normal: 400;
   --font-weight-semibold: 600;
-  --font-weight-bold: 700;
 
-  --ease-emphasis: cubic-bezier(0.16, 1, 0.3, 1);
-  --duration-fast: 150ms;
-  --duration-normal: 240ms;
-  --duration-soft: 360ms;
-  --duration-hero: 500ms;
 }
 
 @theme inline {

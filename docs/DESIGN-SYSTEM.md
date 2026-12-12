@@ -855,7 +855,41 @@ against the skill already installed there. No repo re-clone, no
 toolchain re-install (per task order).
 
 
+## UI patterns shipped in the UI-upgrade programme (2026-12-12, batches 0-7)
+
+- Shared primitives (`ui/components/patterns.tsx`): PageHeader (the
+  one h1 per screen), SettingsSection/Row, StatusChip, EmptyState,
+  ErrorState (default action label Retry), SegmentedControl,
+  AddressField, PasswordField, StatusLine. New screens compose
+  these instead of hand-rolling headings, empty states or chips.
+- One status signal per surface. The home hero resolves Partial,
+  stale, updating and price failure to a single chip — Loading…,
+  Partial, Partial total or Unavailable — with the detail kept for
+  assistive technology. A zero total with a failed balance reads
+  $0.00+ (a lower bound), never a settled $0.00.
+- Vocabulary is Loading… / Partial / Unavailable / Retry (plus
+  No price for a funded unpriced holding). Updating, Refreshing
+  and Retrying are not visible copy.
+- Disabled actions name their reason in aria-label, never only in
+  a title tooltip. Status and subtitle text that carries meaning
+  is 14px or larger; 12px is for badges, timestamps and column
+  labels only.
+- Hide zero balances collapses failed balances to one count line
+  naming the chains; a failed balance is unknown, not zero, so it
+  never vanishes silently and never stays as a full row in an
+  otherwise empty list.
+- NFT Preview: banner first (one short reason line), example grid
+  second, checked/unchecked chain lists inside a coverage
+  disclosure — the banner never lists chains. Preview items carry
+  a per-card Preview badge and no value, contract or Send.
+- Buy is its own route and panel; while no provider is configured
+  the tile and nav entry stay hidden and the panel says so plainly.
+  Receive is network-first with one plain QR card.
+- Deprecated panel CSS shims with no remaining use are deleted;
+  the panel tokens still in use stay until their screens migrate.
+
 Next: Appendix D, what could not be verified.
+
 ## Appendix D — What could NOT be verified
 
 In this appendix you will find, honestly, what could not be verified.

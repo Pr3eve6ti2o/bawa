@@ -226,12 +226,15 @@ function CoverageLine({ result }: { result: NftLookupResult }): ReactNode {
     <details className="text-sm text-muted-foreground">
       <summary className="min-h-11 cursor-pointer py-2">
         {result.checkedChains.length > 0
-          ? `Checked: ${result.checkedChains.join(', ')}. `
+          ? `Checked ${result.checkedChains.length} chains. `
           : 'No chain could be checked. '}
         Not checked: {result.uncheckedChains.length} chains with no NFT
         source.
       </summary>
       <p className="pb-2 leading-5">
+        {result.checkedChains.length > 0
+          ? `Checked: ${result.checkedChains.join(', ')}. `
+          : ''}
         Not checked: {result.uncheckedChains.join(', ')}.
       </p>
     </details>
@@ -317,7 +320,7 @@ export function NftPanelView({
   const reasonLine =
     unavailableNote ??
     (reason === 'empty' && result !== null
-      ? `No NFTs found on the chains checked: ${result.checkedChains.join(', ')}.`
+      ? `No NFTs found on the ${result.checkedChains.length} chains checked.`
       : reason === 'error' && result !== null
         ? result.failedSources.join(' ')
         : result !== null && result.unavailableSources.length > 0

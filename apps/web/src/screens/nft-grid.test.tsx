@@ -117,8 +117,9 @@ describe('NftPanelView', () => {
       'Preview — example only, not in your wallet.',
     );
     expect(div.textContent).toContain(
-      'No NFTs found on the chains checked: Ethereum, TON.',
+      'No NFTs found on the 2 chains checked.',
     );
+    expect(div.textContent).toContain('Checked: Ethereum, TON.');
     expect(div.textContent).toContain('Preview Kite No. 1');
     const badges = [...div.querySelectorAll('span')].filter(
       (span) =>

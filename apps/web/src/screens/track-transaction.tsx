@@ -643,7 +643,7 @@ export function TrackTransactionScreen() {
         {lookup.kind === 'result' && lookup.result.status === 'error' && (
           <Alert variant='destructive'>
             <AlertDescription className='space-y-2'>
-              <p>Could not look up this transaction.</p>
+              <p>Transaction lookup unavailable.</p>
               <p>{humanReasonMessage(lookup.result.reason, 'track')}</p>
               <Button type='button' variant='secondary' disabled={!canLookup} onClick={() => void runLookup()}>
                 Retry
@@ -750,7 +750,7 @@ export function TrackTransactionScreen() {
           <BawaLoading
             label={
               activity.attempt > 0
-                ? `Loading recent activity… Retrying, attempt ${activity.attempt + 1} of ${ACTIVITY_MAX_ATTEMPTS}.`
+                ? `Loading recent activity… Attempt ${activity.attempt + 1} of ${ACTIVITY_MAX_ATTEMPTS}.`
                 : 'Loading recent activity…'
             }
           />
