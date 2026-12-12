@@ -505,7 +505,7 @@ function CardCopyButton({
       onClick={onCopyAddress}
       disabled={onCopyAddress === undefined}
       aria-label="Copy receiving address"
-      className={`flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-[10px] px-3 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 ${
+      className={`flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-[10px] px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 ${
         variant === 'coral'
           ? 'bg-coral text-qr-teal-deep'
           : 'border border-border bg-white text-ink hover:bg-paper'

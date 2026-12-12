@@ -180,7 +180,7 @@ export function AssetListScreen() {
   // at ~649 clean, ~721 in the worst observed failure state.
   return (
     <div className="space-y-6 max-desktop:space-y-3">
-      <h1 className="font-bold text-panel-text">Assets</h1>
+      <h1 className="text-2xl font-bold leading-8 text-panel-text">Assets</h1>
 
       {/*
         P0-A (no-wallet zeros): with no wallet the list is hidden

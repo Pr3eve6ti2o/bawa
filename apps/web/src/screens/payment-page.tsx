@@ -725,7 +725,7 @@ function PayerPage({
                       href={addressExplorerUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="underline"
+                      className="underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
                     >
                       explorer
                     </a>
