@@ -84,7 +84,7 @@ export class ErrorBoundary extends Component<
           </CardHeader>
           <CardContent style={{ display: "grid", gap: "1.25rem" }}>
             <Button type="button" onClick={this.resetError}>
-              Try again
+              Retry
             </Button>
             <Button type="button" variant="secondary" asChild>
               <a href={base === "" ? "/" : `${base}/`}>Back to dashboard</a>

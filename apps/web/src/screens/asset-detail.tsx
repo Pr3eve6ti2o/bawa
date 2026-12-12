@@ -1145,7 +1145,7 @@ export function AssetDetailScreen() {
               </span>
             ) : (
               <span className="font-semibold text-ink">
-                {unitPrice.kind === 'expired' ? 'Price expired' : unitPrice.kind === 'error' ? 'Price error' : 'Price unavailable'}
+                {'Unavailable'}
               </span>
             )}
           </p>
@@ -1361,12 +1361,8 @@ export function AssetDetailScreen() {
                         {`per ${displaySymbol} · ${priceSource}`}
                       </span>
                     </>
-                  ) : unitPrice.kind === 'expired' ? (
-                    'Price expired'
-                  ) : unitPrice.kind === 'error' ? (
-                    'Price error'
                   ) : (
-                    'Price unavailable'
+                    'Unavailable'
                   )}
                 </dd>
               </div>

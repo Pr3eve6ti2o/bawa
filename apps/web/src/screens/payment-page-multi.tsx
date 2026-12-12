@@ -852,7 +852,7 @@ export function MultiPayerPage({
             {params.priceAmount} {priceSymbol}
           </p>
           <p className="text-base text-muted-foreground">
-            {devnet ? 'Test payment — no fiat value' : (priceFiatText ?? 'Price unavailable')}
+            {devnet ? 'Test payment — no fiat value' : (priceFiatText ?? 'Unavailable')}
           </p>
         </section>
 
@@ -894,7 +894,7 @@ export function MultiPayerPage({
                                 disabled={unavailable}
                                 onChange={() => handleSelect(option)}
                                 aria-label={`${option.tokenSymbol} · ${config.displayName}${
-                                  unavailable ? ' · Price unavailable' : ''
+                                  unavailable ? ' · Unavailable' : ''
                                 }`}
                                 className="size-5 shrink-0 accent-ink"
                               />
@@ -916,7 +916,7 @@ export function MultiPayerPage({
                               </span>
                               <span className="shrink-0 text-base text-ink">
                                 {unavailable
-                                  ? 'Price unavailable'
+                                  ? 'Unavailable'
                                   : option.isPricingOption
                                     ? `${formatNativeAmount(baseUnits as string, option.tokenDecimals)} ${option.tokenSymbol}`
                                     : `${formatAmountNumberForDisplay(baseUnits as string, option.tokenDecimals)} ${option.tokenSymbol}`}

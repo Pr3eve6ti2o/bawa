@@ -94,9 +94,11 @@ const MOONPAY_API_KEY_ENV = 'VITE_MOONPAY_API_KEY';
 export function moonpayPublishableKey(): string | null {
   const key = readEnv(MOONPAY_API_KEY_ENV);
   // Only a publishable key may ship in the bundle. Anything else —
-  // above all a secret key pasted into the wrong variable — reads
-  // as not-configured and is never echoed anywhere.
-  return key !== null && key.startsWith('pk_') ? key : null;
+  // above all a secret key pasted into the wrong variable, or a
+  // truncated 'pk_' / 'pk_live_' stub that would read as Ready and
+  // open a broken widget — reads as not-configured and is never
+  // echoed anywhere.
+  return key !== null && /^pk_(live|test)_.{4,}$/.test(key) ? key : null;
 }
 
 /** Onramper API key. A public identifier in the widget URL. */

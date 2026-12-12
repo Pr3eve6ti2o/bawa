@@ -389,7 +389,7 @@ function fiatDetail(
       : displayUnit.kind === 'expired'
         ? priceFeedSettled === false
           ? 'Loading…'
-          : 'Price expired'
+          : 'Unavailable'
         : displayUnit.kind === 'unavailable'
           ? 'Unavailable'
           : displayUnit.kind === 'error'

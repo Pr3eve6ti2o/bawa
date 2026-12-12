@@ -16,7 +16,12 @@
 // legitimate honest state for those, but a republish should record
 // it rather than drop a configured key silently (the same key-loss
 // class). Never prints a value: only variable names are checked,
-// in process.env and in apps/web/.env.
+// in process.env and in the apps/web env files Vite actually loads
+// for a production build (.env, .env.local, .env.production,
+// .env.production.local, later files overriding earlier ones, an
+// empty override blanking the value, process.env overriding all).
+// Checking only .env would pass a build whose .env.local blanks the
+// keys, and fail one whose keys live only in .env.local.
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,21 +43,24 @@ const priceNames = [
   'VITE_SOLANA_RPC_WS_URL',
   'VITE_EVM_RPC_WS_URL',
 ];
-const present = new Set();
-for (const name of [...payerNames, ...buyNames, ...priceNames]) {
-  if (typeof process.env[name] === 'string' && process.env[name].trim() !== '') {
-    present.add(name);
-  }
-}
-const envPath = join(appRoot, '.env');
-if (existsSync(envPath)) {
+const values = new Map();
+for (const file of ['.env', '.env.local', '.env.production', '.env.production.local']) {
+  const envPath = join(appRoot, file);
+  if (!existsSync(envPath)) continue;
   for (const line of readFileSync(envPath, 'utf8').split('\n')) {
     const m = line.match(/^\s*(?:export\s+)?(VITE_[A-Z0-9_]+)\s*=\s*(.*)$/);
     if (m === null) continue;
-    const value = m[2].trim().replace(/^["']|["']$/g, '').trim();
-    if (value !== '') present.add(m[1]);
+    values.set(m[1], m[2].trim().replace(/^["']|["']$/g, '').trim());
   }
 }
+for (const name of [...payerNames, ...buyNames, ...priceNames]) {
+  if (typeof process.env[name] === 'string') {
+    values.set(name, process.env[name].trim());
+  }
+}
+const present = new Set(
+  [...values.entries()].filter(([, value]) => value !== '').map(([name]) => name),
+);
 const missing = payerNames.filter((name) => !present.has(name));
 const strict = ['1', 'true'].includes(
   (process.env.BAWA_REQUIRE_PAYER_KEYS ?? '').trim().toLowerCase(),
