@@ -2343,12 +2343,12 @@ describe('dashboard screen', () => {
         ),
       ).not.toBeUndefined();
       // §5.6 (U2a): the Tokens/NFTs switch IS a tablist now — Tokens
-      // selected by default, NFTs the honest empty state, back to
-      // Tokens. The "NFTs aren't listed yet" line lives on the NFTs
-      // tab only, not on the default view.
+      // selected by default, NFTs the Batch 6 panel (this mock wallet
+      // has no addresses, so the labelled Preview shows), back to
+      // Tokens. The Preview banner lives on the NFTs tab only.
       const tablist = mounted.div.querySelector('[role="group"][aria-label="Assets"]');
       expect(tablist).not.toBeNull();
-      expect(mounted.div.textContent).not.toContain('No NFTs yet');
+      expect(mounted.div.textContent).not.toContain('Preview — example only');
       const nftTab = [...mounted.div.querySelectorAll('button')].find(
         (candidate) => candidate.textContent === 'NFTs',
       ) as HTMLButtonElement | undefined;
@@ -2356,7 +2356,7 @@ describe('dashboard screen', () => {
       await act(async () => {
         nftTab?.click();
       });
-      expect(mounted.div.textContent).toContain('No NFTs yet');
+      expect(mounted.div.textContent).toContain('Preview — example only, not in your wallet.');
       const tokensTab = [...mounted.div.querySelectorAll('button')].find(
         (candidate) => candidate.textContent === 'Tokens',
       ) as HTMLButtonElement | undefined;
@@ -2364,7 +2364,7 @@ describe('dashboard screen', () => {
       await act(async () => {
         tokensTab?.click();
       });
-      expect(mounted.div.textContent).not.toContain('No NFTs yet');
+      expect(mounted.div.textContent).not.toContain('Preview — example only');
       await openActivityTab(mounted);
       const link = mounted.div.querySelector(
         'section[aria-label="Activity"] a[href="/transactions"]',

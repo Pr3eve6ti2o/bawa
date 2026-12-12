@@ -1,0 +1,114 @@
+// NFT panel state machine + cache isolation (Batch 6).
+import { describe, expect, it } from 'vitest';
+import {
+  decideNftPanelState,
+  nftCacheKeyFor,
+  readNftCache,
+  writeNftCache,
+  NFT_CACHE_KEY,
+} from './use-nfts';
+import { PREVIEW_NFT_ITEMS } from '../wallet/nfts/preview-items';
+import type { NftItem, NftLookupResult } from '../wallet/nfts/types';
+
+function result(partial: Partial<NftLookupResult>): NftLookupResult {
+  return {
+    items: [],
+    checkedChains: [],
+    uncheckedChains: ['Solana'],
+    failedSources: [],
+    unavailableSources: [],
+    truncated: false,
+    fetchedAt: 1000,
+    ...partial,
+  };
+}
+
+const realItem: NftItem = {
+  ...PREVIEW_NFT_ITEMS[0]!,
+  id: 'eth:0xabc:1',
+  provenance: 'onchain',
+  chainLabel: 'Ethereum',
+  standard: 'erc721',
+  contractAddress: '0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D',
+  tokenId: '1',
+  explorerUrl: 'https://etherscan.io/token/x?a=1',
+  source: 'ankr',
+};
+
+describe('decideNftPanelState', () => {
+  it('real items win outright — preview never mixes in', () => {
+    const state = decideNftPanelState(
+      result({ items: [realItem], checkedChains: ['Ethereum'] }),
+    );
+    expect(state.kind).toBe('real');
+  });
+
+  it('checked-empty is preview/empty, naming only checked chains', () => {
+    const state = decideNftPanelState(
+      result({ checkedChains: ['Ethereum', 'TON'] }),
+    );
+    expect(state).toMatchObject({ kind: 'preview', reason: 'empty' });
+  });
+
+  it('no checked chain is unavailable, never "none held"', () => {
+    const state = decideNftPanelState(
+      result({ unavailableSources: ['not set up'] }),
+    );
+    expect(state).toMatchObject({ kind: 'preview', reason: 'unavailable' });
+  });
+
+  it('a failed source is error, not empty', () => {
+    const state = decideNftPanelState(
+      result({ checkedChains: ['TON'], failedSources: ['Ankr failed'] }),
+    );
+    expect(state).toMatchObject({ kind: 'preview', reason: 'error' });
+  });
+
+  it('partial coverage with an unconfigured source is unavailable', () => {
+    const state = decideNftPanelState(
+      result({
+        checkedChains: ['TON'],
+        unavailableSources: ['EVM not set up'],
+      }),
+    );
+    expect(state).toMatchObject({ kind: 'preview', reason: 'unavailable' });
+  });
+});
+
+describe('NFT cache isolation', () => {
+  function memoryStorage(): Storage {
+    const map = new Map<string, string>();
+    return {
+      getItem: (key: string) => map.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        map.set(key, value);
+      },
+      removeItem: (key: string) => {
+        map.delete(key);
+      },
+      clear: () => map.clear(),
+      key: () => null,
+      length: 0,
+    } as Storage;
+  }
+
+  it('a cache entry only reads back for the same wallet key', () => {
+    const storage = memoryStorage();
+    const walletA = nftCacheKeyFor({ evmAddress: '0xaaa', tonAddress: null });
+    const walletB = nftCacheKeyFor({ evmAddress: '0xbbb', tonAddress: null });
+    writeNftCache(
+      storage,
+      walletA,
+      result({ items: [realItem], checkedChains: ['Ethereum'] }),
+    );
+    expect(readNftCache(storage, walletA)?.result.items).toHaveLength(1);
+    expect(readNftCache(storage, walletB)).toBeNull();
+    expect(readNftCache(storage, '|')).toBeNull();
+  });
+
+  it('malformed cache reads as no cache', () => {
+    const storage = memoryStorage();
+    storage.setItem(NFT_CACHE_KEY, 'not json');
+    expect(readNftCache(storage, '0xaaa|')).toBeNull();
+  });
+});
