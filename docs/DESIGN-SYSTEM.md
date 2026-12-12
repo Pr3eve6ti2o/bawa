@@ -346,9 +346,9 @@ In this section you will learn the layout: the breakpoints as built, the mobile 
 
 - **Frame:** centred 430 px column on paper; `sm:` (640 px) it becomes a
  bordered phone card (`rounded-flat-lg`, 1 px hairline border, min-height 720).
-- **Header (mobile):** wallet icon tile (36 px, 1 px hairline border) +
- "Bawa Web Wallet" (16 px bold, `text-base`) + account name link (12 px, plain
- underline on hover) on the left; Mainnet/Devnet pill on the right.
+- **Header (mobile):** "Bawa" (16 px bold, `text-base`, no brand icon)
+ + account name link (plain underline on hover) on the left;
+ Mainnet/Devnet pill on the right.
  Height ~72 px total. (Corrected 2026-11-29, Lane 3: the title is
  16 px, not 15 px as this section used to state.)
 - **Bottom nav (mobile):** sticky bottom, `border-t ink` (1 px), paper bg,
@@ -359,11 +359,11 @@ In this section you will learn the layout: the breakpoints as built, the mobile 
  Buy (only while a provider is usable), Activity, Track, Price
  alerts, Wallets, Networks, Security and What's new. Content gets
  `pb-24` so the last ~30 px never slides under the nav.
-- **Network pill:** explicit mode control, 14 px label
- ("Network · Mainnet" / "Network · Devnet test") with a switch icon
- and an aria-label naming current mode and target (batch 5). It is a
- BUTTON that toggles mode — never a static label. Disabled with no
- vault.
+- **Network pill:** explicit mode control showing the value only
+ ("Mainnet" / "Devnet test", no "Network" label, no switch icon),
+ with aria-label/title naming current mode and target and
+ aria-pressed. It is a BUTTON that toggles mode — never a static
+ label. Disabled with no vault. (Text/icon diet batch 1)
 - **Focused flows hide the nav:** `/send`, `/create-wallet` and `/lock` hide
  both the sidebar and the bottom nav (and take `pb-0`); the desktop
  header stays for account context. Any new focused flow (e.g. a
@@ -864,10 +864,10 @@ toolchain re-install (per task order).
   a title tooltip. Status and subtitle text that carries meaning
   is 14px or larger; 12px is for badges, timestamps and column
   labels only.
-- Hide zero balances collapses failed balances to one count line
-  naming the chains; a failed balance is unknown, not zero, so it
-  never vanishes silently and never stays as a full row in an
-  otherwise empty list.
+- Hide zero collapses failed balances out of the list; they are
+  named only in the Partial disclosure (count, chains, one Retry),
+  never in a banner or count line. A failed balance is unknown,
+  not zero, so it never vanishes silently from the record.
 - NFT Preview: banner first (one short reason line), example grid
   second, checked/unchecked chain lists inside a coverage
   disclosure — the banner never lists chains. Preview items carry
@@ -891,6 +891,15 @@ toolchain re-install (per task order).
   live region, 44 px targets and 14 px meaning text throughout,
   latin-subset fonts (78 to 20 files), hidden-tab polling guards,
   mocked E2E 37 passed (E2E-20).
+- Text/icon diet batch 1 (2026-12-12): Home/Assets failure and
+  loading banners deleted (Partial chip disclosure on Home hero and
+  beside the Assets heading; background retry; per-row Unavailable
+  and No price honesty kept); shell diet (value-only network pill,
+  Bawa title, one-line footer with no duplicate links, More sheet
+  heading/item icons removed with the More button itself unchanged,
+  sidebar group headings aria-only, collapse label sr-only); Home
+  caption/timestamps/scan/watch duplication and Assets filter/search
+  shortenings per audit A sections 0-3 and audit D section 7.
 - Docs/CI sync (batch 11): this section, the guide and skill files
   state batches 0-10 as current; CI non-Android failures fixed in
   files (engine split fixtures, secret-scan shape name, registry

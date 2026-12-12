@@ -294,9 +294,7 @@ export function NetworkModePill() {
         // its title text; the label keeps full contrast.
         className="flex h-11 shrink-0 items-center gap-1.5 rounded-flat-sm border border-ink bg-sun px-3 text-sm font-bold text-ink disabled:cursor-not-allowed"
       >
-        <span className="font-medium">Network</span>
         <span>{devnetEnabled ? 'Devnet test' : 'Mainnet'}</span>
-        <BawaIcon name="swap" className="size-4" aria-hidden="true" />
       </button>
       {actionError !== null && (
         <span role="alert" className="sr-only">
@@ -615,12 +613,9 @@ function AppLayout() {
               render exactly as before). */}
           <header className="flex items-center justify-between gap-3 px-4 pb-4 pt-[max(1.25rem,env(safe-area-inset-top))] desktop:hidden">
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-flat-sm border border-ink bg-paper text-ink">
-                <BawaIcon name="wallet" className="size-5" aria-hidden="true" />
-              </span>
               <div className="min-w-0">
                 <p className="truncate text-base font-bold leading-tight text-ink">
-                  Bawa Web Wallet
+                  Bawa
                 </p>
                 {isLockRoute ? (
                   <span className="block truncate text-sm leading-5 text-ink">
@@ -730,11 +725,7 @@ function AppLayout() {
             <footer
               className={`${isChromeFitRoute ? 'hidden desktop:block ' : ''}${isReceiveRoute ? 'mt-8 desktop:mt-4' : 'mt-8'} border-t border-ink pt-2 pb-2 text-sm text-muted-foreground`}
             >
-              <p className="flex flex-wrap items-center gap-x-4">
-                <span>Bawa Web Wallet — self-custodial. Your keys never leave this device.</span>
-                <Link to="/networks" className="inline-flex min-h-11 items-center underline underline-offset-4">Networks</Link>
-                <Link to="/security" className="inline-flex min-h-11 items-center underline underline-offset-4">Security</Link>
-              </p>
+              <p>Bawa · Self-custodial — keys stay on this device.</p>
             </footer>
           </main>
 
@@ -829,8 +820,7 @@ function AppLayout() {
                   aria-label="More"
                   className="fixed inset-x-0 bottom-0 z-50 rounded-t-flat-lg border border-ink bg-paper p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-lg"
                 >
-                  <div className="flex items-center justify-between px-3 pb-1 pt-2">
-                    <p className="text-sm font-semibold text-ink">More</p>
+                  <div className="flex items-center justify-end px-3 pb-1 pt-2">
                     <button
                       type="button"
                       aria-label="Close more menu"
@@ -844,7 +834,7 @@ function AppLayout() {
                     </button>
                   </div>
                   <ul className="grid grid-cols-2 gap-1">
-                    {visibleMoreItems.map(({ to, label, icon }) => (
+                    {visibleMoreItems.map(({ to, label }) => (
                       <li key={to}>
                         <NavLink
                           to={to}
@@ -855,7 +845,6 @@ function AppLayout() {
                             `flex min-h-11 items-center gap-3 rounded-flat-sm px-3 py-2.5 text-base font-semibold text-ink hover:bg-sun ${isActive ? 'bg-sun' : ''}`
                           }
                         >
-                          <BawaIcon name={icon} className="size-5 shrink-0" aria-hidden="true" />
                           {label}
                         </NavLink>
                       </li>

@@ -3,8 +3,8 @@
 // The hero total (with the wallet switcher), the six action tiles
 // (Send, Receive, Swap, Buy, Scan, Copy), the assets summary and recent
 // activity. Balances come from useWallet with honest failure states —
-// "Some balances couldn't be checked" and a list-level Retry
-// (FailedBalancesRetry), never a fabricated zero. Home settles slowly on the live site (tens of
+// a quiet Partial chip with detail on demand, never a fabricated
+// zero. Home settles slowly on the live site (tens of
 // seconds behind rate limits); that is a timing observation, not a
 // render failure.
 
@@ -20,9 +20,7 @@ import {
   fiatValueForBalance,
   idlePriceEntries,
   portfolioTotal,
-  PRICE_ATTRIBUTION_TEXT,
   type PortfolioTokenContribution,
-  type PriceSource,
 } from '../wallet/prices';
 import { fiatValueForTokenBalance, type TokenPriceMap } from '../wallet/token-prices';
 import { sumFiatUSD } from '../wallet/money';
@@ -32,7 +30,7 @@ import { Button } from '../ui/components/button';
 import { Badge } from '../ui/components/badge';
 import { NumberTicker } from '../ui/components/number-ticker';
 import { AssetRows } from './asset-rows';
-import { FailedBalancesRetry } from './asset-list';
+import { usePartialBalances } from './asset-list';
 import { AddTokenDialog } from './add-token';
 import { RecentActivity } from './recent-activity';
 import { TokensNftsSwitch, type AssetTab } from './tokens-nfts-switch';
@@ -170,7 +168,6 @@ export function DashboardScreen() {
     vaultState,
     tokenBalances,
     watchTokenBalances,
-    balancesUpdatedAtMs,
     vaultAddresses,
     vaultAccount,
     xpubs,
@@ -1775,61 +1772,9 @@ export function DashboardScreen() {
     }
   };
 
-  // Detail+proportion programme: the three meta lines (attribution +
-  // two freshness stamps) render as ONE line joined with " · " — on
-  // desktop they were three stacked grey lines, on phones they ran
-  // together into one wrapping paragraph with no separators. One
-  // joined line reads the same at every width; only the parts that
-  // exist are joined, so a missing stamp leaves no stray separator.
-  // The stamps show for every SETTLED hero (showTimestamps),
-  // including a settled $0.00 (hero-switcher fix, D9); the prices
-  // stamp is the freshness signal for the total, the balances stamp
-  // for the balances half (the 45 s poll keeps it moving).
-  const heroMetaParts: string[] = [];
-  // Deep-testing fixes (D-06): the attribution names the source that
-  // actually served a fresh price. CoinGecko stays whenever any fresh
-  // price came from it (its attribution is required when it is used);
-  // when CoinGecko is blocked and a fallback (Coinbase, …) serves the
-  // prices, the line names the fallback instead of crediting a
-  // provider that served nothing. With no fresh price at all the
-  // standing default stays.
-  const freshPriceSources = new Set<PriceSource>();
-  for (const entry of Object.values(pricesState.entries)) {
-    if (entry.status === 'fresh') freshPriceSources.add(entry.quote.source);
-  }
-  for (const entry of Object.values(tokenPricesState.entries)) {
-    if (entry.status === 'fresh') freshPriceSources.add(entry.quote.source);
-  }
-  // Batch 5a: name every source that served a fresh price —
-  // CoinGecko first (its attribution is required when used), then
-  // fallbacks and streamed venues (Binance/Bybit/OKX) — instead of
-  // collapsing to CoinGecko alone and hiding the stream.
-  const heroAttributionText =
-    freshPriceSources.size === 0
-      ? PRICE_ATTRIBUTION_TEXT
-      : 'Powered by ' +
-        [...freshPriceSources]
-          .sort((a, b) =>
-            a === 'CoinGecko' ? -1 : b === 'CoinGecko' ? 1 : a.localeCompare(b),
-          )
-          .join(' and ');
-  if (hero.showAttribution) heroMetaParts.push(heroAttributionText);
-  const heroPricesAtMs =
-    pricesState.lastFetchedAtMs ??
-    (hero.stale === true ? (cachedHero?.fetchedAtMs ?? null) : null);
-  const heroBalancesAtMs =
-    balancesUpdatedAtMs ??
-    (hero.stale === true ? (cachedHero?.fetchedAtMs ?? null) : null);
-  if (hero.showTimestamps && heroPricesAtMs !== null) {
-    heroMetaParts.push(
-      `Prices updated ${new Date(heroPricesAtMs).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}`,
-    );
-  }
-  if (hero.showTimestamps && heroBalancesAtMs !== null) {
-    heroMetaParts.push(
-      `Balances updated ${new Date(heroBalancesAtMs).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}`,
-    );
-  }
+  // Text/icon diet (Batch 1): no attribution or updated-at line
+  // under the hero. Attribution lives in the Price sources
+  // disclosure above the asset list; freshness is the status chip.
   // Lane E (G3): the figure is a skeleton before the first settle,
   // and again when the held figure belongs to another wallet while
   // the viewed wallet is still loading with nothing landed yet.
@@ -1842,6 +1787,8 @@ export function DashboardScreen() {
   // the detail kept for assistive technology and the chip title.
   // Priority: Unavailable (nothing honest to show) over Partial
   // (incomplete) over Loading… (settled figure, refresh in flight).
+  const [heroStatusOpen, setHeroStatusOpen] = useState(false);
+  const partialBalances = usePartialBalances();
   const heroStatus: { label: string; detail: string; retry: boolean } | null =
     showHeroSkeleton || isLocked
       ? null
@@ -1882,15 +1829,12 @@ export function DashboardScreen() {
             ? {
                 label: hero.text === '$0.00+' ? 'Partial total' : 'Partial',
                 detail:
-                  (hero.updating === true
+                  hero.updating === true
                     ? 'Partial total — still loading, so this total may rise as balances land.'
                     : hero.partialNote
                       ? 'Partial total — some balances or prices are missing. Failed balances count as 0, so this total may understate.'
-                      : "Some balances couldn't be checked.") +
-                  (missingHoldings.length > 0
-                    ? ` Missing: ${missingHoldings.slice(0, 3).join('; ')}${missingHoldings.length > 3 ? `; and ${missingHoldings.length - 3} more` : ''}.`
-                    : ''),
-                retry: false,
+                      : "Some balances couldn't be checked.",
+                retry: true,
               }
             : hero.stale === true || hero.updating === true
               ? {
@@ -1932,8 +1876,7 @@ export function DashboardScreen() {
             below it is the title of the balance (Phantom's pattern:
             the name above the figure IS the control). The eye toggle
             stays in the caption row. */}
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-sm font-medium leading-5 text-panel-text-muted">Portfolio balance</p>
+        <div className="flex items-center justify-end gap-3">
           {/* UI polish programme (2026-12-08): the price card's three
               small icons at the right side top — eye (hide/unhide the
               balance, wired to the same toggle as before), scan (opens
@@ -1959,33 +1902,6 @@ export function DashboardScreen() {
                 <BawaIcon name="eye" className="size-4" />
               )}
             </button>
-            {/* Lane C (F-02): the scan icon is a dead end for a
-                watch-only view — it landed on /send?scan=1, where
-                the Send screen says sending is impossible and no
-                scanner opens. Same rule as the Send/Swap tiles
-                below: a disabled icon with the reason, never a link
-                to a page that cannot do the job. A vault view, or
-                All wallets with a vault, keeps the link. */}
-            {viewingWatchOnly ? (
-              <button
-                type="button"
-                disabled
-                aria-label="Scan QR code (unavailable for watch-only wallets)"
-                title="Unavailable for watch-only wallets"
-                className="flex size-11 -my-1.5 cursor-not-allowed items-center justify-center rounded-flat-sm text-muted-foreground"
-              >
-                <BawaIcon name="scan" className="size-4" />
-              </button>
-            ) : (
-              <Link
-                to="/send?scan=1"
-                aria-label="Scan QR code"
-                title="Scan QR code"
-                className="flex size-11 -my-1.5 items-center justify-center rounded-flat-sm text-ink hover:bg-sun"
-              >
-                <BawaIcon name="scan" className="size-4" />
-              </Link>
-            )}
           </div>
         </div>
         {/* Hero wallet switcher (Phantom's account switcher pattern) —
@@ -2146,7 +2062,6 @@ export function DashboardScreen() {
         {showHeroSkeleton ? (
           <p role="status" aria-label="Loading balances" className="pt-1">
             <span className="block h-9 w-48 max-w-full animate-pulse rounded-flat-sm bg-ink/10" />
-            <span className="mt-1 block text-sm leading-5 text-panel-text-muted">Loading…</span>
           </p>
         ) : (
           <>
@@ -2162,19 +2077,38 @@ export function DashboardScreen() {
                   </span>
                 ) : null}
                 {heroStatus !== null ? (
-                  <span data-hero-status="true" title={heroStatus.detail}>
+                  <button
+                    type="button"
+                    data-hero-status="true"
+                    aria-expanded={heroStatusOpen}
+                    aria-label={`${heroStatus.label}. Show details`}
+                    onClick={() => setHeroStatusOpen((current) => !current)}
+                    className="inline-flex min-h-11 items-center rounded-full"
+                  >
                     <StatusChip tone={heroStatus.label === 'Unavailable' ? 'danger' : 'warning'}>
                       {heroStatus.label}
                     </StatusChip>
-                    <span className="sr-only">{heroStatus.detail}</span>
-                  </span>
+                  </button>
                 ) : null}
-                {heroStatus?.retry ? (
+              </p>
+            )}
+            {heroStatus !== null && heroStatusOpen ? (
+              <div className="mt-1 max-w-md space-y-2 rounded-flat-lg border border-border bg-paper p-3">
+                <p className="text-sm leading-5 text-ink">{heroStatus.detail}</p>
+                {partialBalances.count > 0 ? (
+                  <p className="max-h-40 overflow-y-auto text-sm leading-5 text-ink">
+                    {`${partialBalances.count} balance${partialBalances.count === 1 ? '' : 's'} couldn't be checked${partialBalances.labels.length > 0 ? `: ${partialBalances.labels.join(', ')}` : ''}.`}
+                  </p>
+                ) : missingHoldings.length > 0 ? (
+                  <p className="max-h-40 overflow-y-auto text-sm leading-5 text-ink">
+                    {`Missing: ${missingHoldings.join('; ')}.`}
+                  </p>
+                ) : null}
+                {heroStatus.retry ? (
                   <Button
                     type="button"
                     variant="secondary"
                     size="sm"
-                    
                     onClick={() =>
                       void (async () => {
                         await refreshPrices();
@@ -2187,8 +2121,8 @@ export function DashboardScreen() {
                     Retry
                   </Button>
                 ) : null}
-              </p>
-            )}
+              </div>
+            ) : null}
           </>
         )}
         {/* Watch-only display programme: the combined total, with the
@@ -2235,15 +2169,6 @@ export function DashboardScreen() {
             the address row beside it already name this wallet, and
             the old banner was the third copy of the same address in
             ~200px. It states only the consequence: view-only. */}
-        {viewingWatchOnly && heroAddress !== undefined && (
-          <p className="flex items-center gap-2 pt-1 text-sm font-medium text-ink max-desktop:pt-0">
-            <BawaIcon name="eye" className="size-4 shrink-0" aria-hidden="true" />
-            <span>View-only wallet — can&apos;t send.</span>
-          </p>
-        )}
-        {!showHeroSkeleton && heroMetaParts.length > 0 ? (
-          <p className="text-sm leading-5 text-panel-text-muted">{heroMetaParts.join(' · ')}</p>
-        ) : null}
         {/* UI polish programme (2026-12-08): the two Refresh buttons
             ("Refresh balances" and "Refresh prices") are gone — the
             reload icon in the price card's top-right row is the one
@@ -2340,11 +2265,6 @@ export function DashboardScreen() {
             themselves only via hover title — on a phone there is no
             hover, so greyed Send/Swap/Scan looked broken with no
             explanation. The reason is visible under the row now. */}
-        {viewingWatchOnly ? (
-          <p className="text-sm text-muted-foreground">
-            Send and Swap need a wallet that can sign — this one is watch-only.
-          </p>
-        ) : null}
       </section>
 
       {/* §5.7 (U2a): Recent Activity is back beside the Tokens list,
@@ -2364,8 +2284,8 @@ export function DashboardScreen() {
                 351 px wide, so on its own wrapped line it still ran
                 past the edge (probe: +7 at 360 px, +47 at 320 px).
                 The controls now wrap internally too. */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-semibold text-ink">Assets</h2>
+            <div className="flex flex-wrap items-center justify-start gap-2">
+              <h2 className="sr-only">Assets</h2>
               <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <Button
                   type="button"
@@ -2378,20 +2298,22 @@ export function DashboardScreen() {
                 <Button
                   type="button"
                   aria-pressed={hideZero}
+                  aria-label="Hide zero balances"
                   onClick={() => setHideZero((current) => !current)}
                   variant="filter"
                   size="sm"
                 >
-                  Hide zero balances
+                  Hide zero
                 </Button>
                 <Button
                   type="button"
                   aria-pressed={hideSmall}
+                  aria-label="Hide small balances"
                   onClick={() => setHideSmall((current) => !current)}
                   variant="filter"
                   size="sm"
                 >
-                  Hide small balances
+                  Hide small
                 </Button>
                 {/* H1 (S1 H7): the Activity destination is the Recent
                     activity section's own "See all" link now, not a
@@ -2409,7 +2331,7 @@ export function DashboardScreen() {
                 <Input
                   type="search"
                   aria-label="Search your assets"
-                  placeholder="Search your assets"
+                  placeholder="Search"
                   value={assetQuery}
                   onChange={(event) => setAssetQuery(event.target.value)}
                 />
@@ -2420,13 +2342,10 @@ export function DashboardScreen() {
                 {/* P1 (Lane S4, P0-C follow-up): the list-level retry —
                     the dashboard renders AssetRows directly, so the line
                     lives here as well as on the Assets screen. */}
-                <div className="mt-3">
-                  <FailedBalancesRetry />
-                </div>
                 <Card className="mt-3">
                   {devnetEnabled && (
                     <p className="border-b px-4 pt-4 text-base text-ink">
-                      Devnet: 56 test networks (sends work on 4). No total — test tokens have no value. Prices below are live market prices.
+                      Devnet — test tokens, no value.
                     </p>
                   )}
                   {/* Deep Audit 4 (E-F4 unification, Option A): the
@@ -2483,7 +2402,7 @@ export function DashboardScreen() {
                   </div>
                 </dl>
                 <p className="text-sm text-muted-foreground">
-                  Tracked holdings only — other tokens this address holds are not counted.
+                  Tracked tokens only.
                 </p>
               </Disclosure>
             ) : null}

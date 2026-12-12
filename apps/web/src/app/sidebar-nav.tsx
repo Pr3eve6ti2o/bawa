@@ -140,12 +140,14 @@ export function SidebarNav({
           collapsed ? "justify-center" : "",
         ].join(" ")}
       >
-        <div
-          aria-hidden="true"
-          className="flex size-10 shrink-0 items-center justify-center rounded-flat-sm border border-ink bg-paper text-ink"
-        >
-          <BawaIcon name="wallet" className="size-6" />
-        </div>
+        {collapsed && (
+          <div
+            aria-hidden="true"
+            className="flex size-10 shrink-0 items-center justify-center rounded-flat-sm border border-ink bg-paper text-ink"
+          >
+            <BawaIcon name="wallet" className="size-6" />
+          </div>
+        )}
         {/* Brand wordmark (Lane 1): the desktop shell showed the name
             "Bawa" nowhere above the fold — the sidebar had a bare icon
             tile and the header only the account link. The wordmark
@@ -153,7 +155,7 @@ export function SidebarNav({
             it is a plain label, not a nav item (no route or order
             change — the 14 links below are untouched). */}
         {!collapsed && (
-          <span className="ml-3 truncate font-display text-xl font-bold tracking-tight text-ink">
+          <span className="truncate font-display text-xl font-bold tracking-tight text-ink">
             Bawa
           </span>
         )}
@@ -164,25 +166,12 @@ export function SidebarNav({
         className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-4"
       >
         {visibleGroups.map((group, groupIndex) => (
-          <div key={group.heading} role="group" aria-label={group.heading}>
-            {!collapsed && (
-              <p
-                aria-hidden="true"
-                // Deep-testing fixes (A-03): the group headings were
-                // pt-4 — with 4 groups the heading space alone pushed
-                // "Development activity" under the pinned Collapse
-                // button at 1280. pt-1 (pt-0 on the first group)
-                // recovers 52 px; the space-y-1 gap between groups
-                // stays, so the groups still read apart.
-                className={
-                  groupIndex === 0
-                    ? "px-3 pb-1 pt-0 text-sm font-bold text-ink/70"
-                    : "px-3 pb-1 pt-1 text-sm font-bold text-ink/70"
-                }
-              >
-                {group.heading}
-              </p>
-            )}
+          <div
+            key={group.heading}
+            role="group"
+            aria-label={group.heading}
+            className={groupIndex === 0 ? undefined : "pt-2"}
+          >
             {group.items.map((item) => (
               <NavLink
                 key={item.to}
@@ -280,7 +269,7 @@ export function SidebarNav({
               className="size-5"
             />
           </span>
-          <span className={collapsed ? "sr-only" : "truncate"}>
+          <span className="sr-only">
             {collapseLabel}
           </span>
         </button>

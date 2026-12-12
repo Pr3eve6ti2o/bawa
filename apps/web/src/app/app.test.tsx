@@ -105,7 +105,8 @@ describe.sequential('App', () => {
     window.localStorage.removeItem('bawa-vault');
 
     await withRenderedApp('/', (div) => {
-      expect(div.textContent).toContain('Bawa Web Wallet');
+      expect(div.textContent).toContain('Bawa');
+      expect(div.textContent).not.toContain('Bawa Web Wallet');
       expect(div.textContent).toContain('Welcome to Bawa');
       // P0-4: Welcome is one headline + one line + two cards — the mode
       // aside is gone (the header pill says Mainnet).
@@ -148,7 +149,7 @@ describe.sequential('App', () => {
         expect(div.textContent).not.toContain(
           'Vault locked — your vault addresses are hidden until you unlock.',
         );
-        expect(div.textContent).toContain('Portfolio balance');
+        expect(div.textContent).not.toContain('Portfolio balance');
         // Phase 11, Lane F: Send is in the nav and actions only where
         // the template keeps send on.
         if (templateAllowsFeature('send')) {
@@ -399,8 +400,8 @@ describe.sequential('App', () => {
     window.localStorage.setItem('bawa-devnet-enabled', '1');
     try {
       await withRenderedApp('/', (div) => {
-        expect(div.textContent).toContain('Network');
         expect(div.textContent).toContain('Devnet test');
+        expect(div.textContent).not.toContain('NetworkDevnet');
         // P0-4: Welcome no longer carries the mode aside — the header
         // pill is the mode indicator now — so neither mode paragraph
         // renders on the home screen.
@@ -434,25 +435,16 @@ describe.sequential('App', () => {
     });
   });
 
-  it('gives the footer Networks and Security links a 44px target (Batch 5)', async () => {
-    // The footer nav links were 20px targets at every width. jsdom
-    // has no layout, so the 24px floor is asserted on the class —
-    // the same min-h-6 the detail "View detail" links use (E-F7).
+  it('footer is one quiet line with no duplicate links (diet)', async () => {
     await withRenderedApp('/', (div) => {
-      // Two footers render: the sidebar's and the page's. The page
-      // footer is the one carrying the self-custody line.
       const footer = [...div.querySelectorAll('footer')].find((candidate) =>
-        candidate.textContent?.includes('Your keys never leave this device'),
+        candidate.textContent?.includes('keys stay on this device'),
       );
       expect(footer).not.toBeUndefined();
-      for (const label of ['Networks', 'Security']) {
-        const link = [...(footer?.querySelectorAll('a') ?? [])].find(
-          (candidate) => candidate.textContent === label,
-        );
-        expect(link).not.toBeUndefined();
-        expect(link?.className).toContain('min-h-11');
-        expect(link?.className).toContain('inline-flex');
-      }
+      expect(footer?.textContent).toContain(
+        'Bawa · Self-custodial — keys stay on this device.',
+      );
+      expect(footer?.querySelectorAll('a').length).toBe(0);
     });
   });
 
@@ -464,7 +456,7 @@ describe.sequential('App', () => {
     // jsdom has no layout, so the hiding is asserted on the class.
     const pageFooter = (div: HTMLDivElement): HTMLElement | undefined =>
       [...div.querySelectorAll('footer')].find((candidate) =>
-        candidate.textContent?.includes('Your keys never leave this device'),
+        candidate.textContent?.includes('keys stay on this device'),
       );
     await withRenderedApp('/swap', (div) => {
       const footer = pageFooter(div);
@@ -498,7 +490,7 @@ describe.sequential('App', () => {
     // class, and the padding on the clearance contract.
     const pageFooter = (div: HTMLDivElement): HTMLElement | undefined =>
       [...div.querySelectorAll('footer')].find((candidate) =>
-        candidate.textContent?.includes('Your keys never leave this device'),
+        candidate.textContent?.includes('keys stay on this device'),
       );
     for (const route of ['/track', '/networks', '/alerts', '/pay/create']) {
       await withRenderedApp(route, (div) => {
@@ -540,6 +532,9 @@ describe.sequential('App', () => {
       }
       // Buy only while a provider is usable (none configured here).
       expect(sheet?.querySelector('a[href="/buy"]')).toBeNull();
+      // Diet: no visible 'More' heading or item icons in the sheet;
+      // the More button itself is unchanged (asserted above).
+      expect(sheet?.querySelectorAll('svg').length).toBe(1); // close only
       expect(sheet?.querySelector('a[href="/swap"]')).not.toBeNull();
       expect(sheet?.querySelector('a[href="/security"]')).not.toBeNull();
       // Batch 10 a11y: modal sheet — focus moved inside on open,
@@ -570,8 +565,9 @@ describe.sequential('App', () => {
         'button[aria-label^="Network mode:"]',
       ) as HTMLButtonElement;
       expect(control).not.toBeNull();
-      expect(control.textContent).toContain('Network');
-      expect(control.textContent).toContain('Mainnet');
+      // Diet: visible text is the value only; aria-label names it.
+      expect(control.textContent).toBe('Mainnet');
+      expect(control.getAttribute('aria-label')).toContain('Network mode: mainnet');
     });
   });
 

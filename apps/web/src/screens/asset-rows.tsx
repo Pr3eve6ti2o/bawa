@@ -389,11 +389,11 @@ function fiatDetail(
       : displayUnit.kind === 'expired'
         ? priceFeedSettled === false
           ? 'Loading…'
-          : 'Unavailable'
+          : 'No price'
         : displayUnit.kind === 'unavailable'
-          ? 'Unavailable'
+          ? 'No price'
           : displayUnit.kind === 'error'
-            ? '—'
+            ? 'No price'
             : initialDetail;
   switch (effectiveFiat.kind) {
     case 'fiat':
@@ -427,12 +427,12 @@ function fiatDetail(
       // a fabricated $0.00, never the stale quote as fresh).
       return {
         fiatText: undefined,
-        detail: priceFeedSettled === false ? 'Loading…' : 'Unavailable',
+        detail: priceFeedSettled === false ? 'Loading…' : 'No price',
       };
     case 'unavailable':
-      return { fiatText: undefined, detail: 'Unavailable' };
+      return { fiatText: undefined, detail: 'No price' };
     case 'error':
-      return { fiatText: undefined, detail: '—' };
+      return { fiatText: undefined, detail: 'No price' };
   }
 }
 
@@ -920,7 +920,10 @@ function getTokenRowModel(
     logoIconUrl: token.iconUrl ?? null,
     logoAllowSymbol: isDefaultToken(token),
     ticker: token.symbol,
-    chainChip: chainName,
+    // Diet: the chip is dropped when the detail already names the
+    // chain (no price entry: 'Ethereum · Default token'); with a
+    // priced detail the chip is the row's only chain name, so it stays.
+    ...(entry === undefined ? {} : { chainChip: chainName }),
     contractCopyValue: token.contract,
     // §5.8 (U2a): the amount in base units, for a group sum.
     amountBaseUnits: balance.value ?? '0',
@@ -1103,7 +1106,9 @@ function ListRow({
       {...(model.valueText === undefined
         ? { value: unpricedValueLabel(model) }
         : { value: hideBalance === true ? '••••••' : model.valueText })}
-      detail={model.detail}
+      {...(model.valueText === undefined && model.detail === unpricedValueLabel(model)
+        ? {}
+        : { detail: model.detail })}
       {...(model.change24h === undefined ? {} : { change24h: model.change24h })}
       contractCopyValue={model.contractCopyValue}
       // Lane X (Lane D #49): no "Zero balance" subline — the
@@ -1116,11 +1121,7 @@ function ListRow({
       // line here too — and a native-only group its failed-members
       // note, when the group's value is partial.
       subline={
-        model.isToken ||
-        model.watchOnly === true ||
-        (model.group !== undefined && model.group.failedCount > 0)
-          ? model.subtitle
-          : undefined
+        model.isToken || model.watchOnly === true ? model.subtitle : undefined
       }
     />
   );
@@ -1680,8 +1681,10 @@ function buildGroup(canonical: string, members: AssetRowModel[]): AssetRowModel 
     const name = chainConfig(member.chain).displayName;
     if (!chainNames.includes(name)) chainNames.push(name);
   }
+  // Diet: only the grouped 'N chains' chip carries information; a
+  // single-chain group's chip repeats its title/detail.
   const chainChip =
-    chainNames.length === 1 ? chainNames[0] : `${chainNames.length} chains`;
+    chainNames.length === 1 ? undefined : `${chainNames.length} chains`;
   const searchText = members
     .map((member) => member.searchText ?? `${member.title} ${member.subtitle}`)
     .join(' ');
@@ -1737,22 +1740,14 @@ function buildGroup(canonical: string, members: AssetRowModel[]): AssetRowModel 
       : tokenMembers.length > 1
         ? `${shortContract(primaryContract)} · +${tokenMembers.length - 1} more`
         : shortContract(primaryContract);
-  const failedNote =
-    failedCount === 0
-      ? ''
-      : ` · ${failedCount} balance${failedCount === 1 ? '' : 's'} unavailable`;
-  // The subtitle: the contract line for a token group (with the
-  // partial note when a member failed), the failed-members note
-  // alone for a native-only group, the symbol otherwise — the same
-  // shape a single native row's subtitle already has.
+  // Diet: no '· N balances unavailable' suffix — the Partial chip
+  // carries failures; the grouped detail names the failed members.
   const subtitle =
     contractLabel !== null
-      ? `${contractLabel}${failedNote}`
-      : failedCount > 0
-        ? `${failedCount} balance${failedCount === 1 ? '' : 's'} unavailable`
-        : displayMember.kind === 'loading'
-          ? canonical
-          : displayMember.symbol;
+      ? contractLabel
+      : displayMember.kind === 'loading'
+        ? canonical
+        : displayMember.symbol;
   const group: GroupInfo = { canonicalSymbol: canonical, members, failedCount };
   const base = {
     title,
@@ -1797,7 +1792,7 @@ function buildGroup(canonical: string, members: AssetRowModel[]): AssetRowModel 
         ? { change24h: priceMember.change24h }
         : {}),
       ticker: canonical,
-      chainChip,
+      ...(chainChip !== undefined ? { chainChip } : {}),
       ...(primaryContract !== undefined
         ? { contractCopyValue: primaryContract }
         : {}),
@@ -1845,13 +1840,13 @@ function buildGroup(canonical: string, members: AssetRowModel[]): AssetRowModel 
           (fundedMembers.length === 0 ? '$0.00' : undefined)
         : formatFiatUSD(valueMinorUnits),
     ...(valueMinorUnits === undefined ? {} : { valueMinorUnits }),
-    detail: primary?.detail ?? 'Unavailable',
+    detail: primary?.detail ?? 'No price',
     price: primary?.price ?? { kind: 'missing' },
     ...(primary?.change24h !== undefined
       ? { change24h: primary.change24h }
       : {}),
     ticker: canonical,
-    chainChip,
+    ...(chainChip !== undefined ? { chainChip } : {}),
     ...(primaryContract !== undefined
       ? { contractCopyValue: primaryContract }
       : {}),
@@ -2026,10 +2021,8 @@ export function AssetRows({
   query,
   onClearQuery,
   walletFilter = 'all',
-  onRefreshPrices,
   hideBalance: hideBalanceProp,
   hideLockedUnlock,
-  heroUpdating,
   watchTotalMinorUnits,
 }: AssetRowsProps) {
   const wallet = useWallet();
@@ -2186,7 +2179,7 @@ export function AssetRows({
   // Retry re-runs the fetch with the adapters' own backoff. The
   // adapter chunk loads lazily here, as everywhere else — no watch
   // addresses means no fetch and no chunk load.
-  const [watchAttempt, setWatchAttempt] = useState(0);
+  const [watchAttempt] = useState(0);
   // Deep Audit 2 (A-F5): the allocation breakdown shows the top 5
   // chains — the rest open behind this disclosure instead of being
   // promised by a line ("And 11 more chains below.") that led
@@ -2424,12 +2417,11 @@ export function AssetRows({
         <button
           type="button"
           aria-expanded={showDust}
+          aria-label={showDust ? 'Hide holdings under $0.01' : `Show ${dustModels.length} holdings under $0.01`}
           onClick={() => setShowDust((current) => !current)}
           className="inline-flex min-h-11 items-center px-4 text-sm font-semibold text-ink underline underline-offset-4"
         >
-          {showDust
-            ? 'Hide holdings worth less than $0.01'
-            : `${dustModels.length} holding${dustModels.length === 1 ? '' : 's'} worth less than $0.01 — Show`}
+          {showDust ? 'Hide' : `${dustModels.length} under $0.01`}
         </button>
         {showDust ? (
           <ul className="divide-y divide-border">{rows}</ul>
@@ -2669,7 +2661,7 @@ export function AssetRows({
   const searchCount =
     normalizedQuery !== '' ? (
       <p className="px-4 pt-3 pb-1 text-sm text-muted-foreground">
-        {`${visible.length} of ${groupedModels.length} assets match “${query?.trim()}”`}
+        {`${visible.length} of ${groupedModels.length}`}
       </p>
     ) : null;
 
@@ -2680,11 +2672,8 @@ export function AssetRows({
   const anyRowLoading =
     visible.some((model) => model.kind === 'loading') ||
     watchVisible.some((model) => model.kind === 'loading');
-  const loadingLine = anyRowLoading ? (
-    <p role="status" className="px-4 pt-3 pb-1 text-sm text-muted-foreground">
-      Loading…
-    </p>
-  ) : null;
+  // Diet: no list-level Loading line — skeleton rows show loading
+  // and each carries an sr-only label; retries run in background.
 
   // Deep Audit 2 (A-F9): an all-zero wallet used to show a wall of
   // 22 × $0.00 rows with no summary anywhere. One line above the
@@ -2695,7 +2684,7 @@ export function AssetRows({
   const allZeroSummary =
     allZeroBalances && !anyRowLoading ? (
       <p className="px-4 pt-3 text-sm text-muted-foreground">
-        No funds yet — this address holds nothing on any enabled chain.
+        No funds yet.
       </p>
     ) : null;
 
@@ -2704,27 +2693,6 @@ export function AssetRows({
   // /wallets for the full list. Under an active search with no watch
   // match it stays hidden — the no-match empty state owns that screen
   // instead.
-  const watchFailedCount = watchVisible.filter(
-    (model) => model.kind === 'unavailable',
-  ).length;
-  // Balance-loading fix (2026-12-08): name the failing chain(s) —
-  // the same bare-count problem as the Assets retry line. The models
-  // carry the chain display name as their title.
-  const watchFailedNames = [
-    ...new Set(
-      watchVisible
-        .filter((model) => model.kind === 'unavailable')
-        .map((model) => model.title),
-    ),
-  ];
-  const watchFailedLineText =
-    watchFailedNames.length === 0
-      ? watchFailedCount === 1
-        ? '1 watched balance failed'
-        : `${watchFailedCount} watched balances failed`
-      : watchFailedCount === 1
-        ? `${watchFailedNames[0]} watched balance failed`
-        : `${watchFailedCount} watched balances failed: ${watchFailedNames.slice(0, 3).join(', ')}${watchFailedNames.length > 3 ? ` and ${watchFailedNames.length - 3} more` : ''}`;
   const watchLoading = watchVisible.some((model) => model.kind === 'loading');
   const watchAllZeroValue =
     watchVisible.length > 0 &&
@@ -2789,12 +2757,11 @@ export function AssetRows({
             <button
               type="button"
               aria-expanded={showAllAllocationChains}
+              aria-label={showAllAllocationChains ? 'Show fewer chains' : `Show all ${watchAllocation.chains.length} chains`}
               onClick={() => setShowAllAllocationChains((current) => !current)}
               className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4"
             >
-              {showAllAllocationChains
-                ? 'Show fewer chains'
-                : `Show all ${watchAllocation.chains.length} chains`}
+              {showAllAllocationChains ? 'Fewer' : 'All chains'}
             </button>
           </p>
         ) : null}
@@ -2829,9 +2796,6 @@ export function AssetRows({
                   hero's updating state — the rows settle before the
                   hero total finishes updating, so the row gate
                   alone missed almost the whole mismatch window. */}
-              {anyRowLoading || heroUpdating === true ? (
-                <span className="ml-2 text-sm font-normal text-muted-foreground">Loading…</span>
-              ) : null}
             </p>
           ) : null}
         </div>
@@ -2851,49 +2815,13 @@ export function AssetRows({
               {/* Deep Audit 3 (E-F4): same as the allocation card
                   above — the marker follows the hero's updating
                   state as well as the rows' loading state. */}
-              {anyRowLoading || heroUpdating === true ? (
-                <span className="ml-2 text-sm font-normal text-muted-foreground">Loading…</span>
-              ) : null}
             </p>
           ) : null}
         </div>
-        <p className="px-4 pt-1 text-sm text-muted-foreground">
-          Watch-only balances. They can’t send. Manage them in{' '}
-          <Link to="/wallets" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
-            Wallets
-          </Link>
-          .
-        </p>
         {allocationBlock}
-        {watchFailedCount > 0 ? (
-          <div className="flex flex-wrap items-center gap-2 px-4 pt-2" role="status">
-            <p className="text-base text-ink">
-              {watchFailedLineText}
-            </p>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              disabled={watchLoading}
-              onClick={() => {
-                // The context serves the watch balances now: retry
-                // there. The direct-fetch fallback keeps its own
-                // retry (older mocked contexts).
-                if (contextWatchBalances !== undefined) {
-                  void wallet.refreshBalances?.();
-                  void wallet.refreshTokenBalances?.();
-                } else {
-                  setWatchAttempt((count) => count + 1);
-                }
-              }}
-            >
-              {watchLoading ? 'Loading…' : 'Retry'}
-            </Button>
-          </div>
-        ) : null}
         {watchAllZeroValue && !watchLoading ? (
           <p className="px-4 pt-2 text-sm text-muted-foreground">
-            No funds yet — this watched address holds nothing on any enabled chain.
+            No funds yet.
           </p>
         ) : null}
         {watchVisible.length > 0 ? (
@@ -2919,7 +2847,7 @@ export function AssetRows({
         )}
         {watchZeroCount > 0 ? (
           <p className="px-4 pt-2 text-sm text-muted-foreground">
-            {`${watchZeroCount} watched chain${watchZeroCount === 1 ? '' : 's'} at zero. See Wallets for the full list.`}
+            {`${watchZeroCount} at zero`}
           </p>
         ) : null}
       </section>
@@ -3018,15 +2946,6 @@ export function AssetRows({
   const hasFailedRow = visible.some(
     (model) => model.kind === 'unavailable',
   );
-  const failedNotice =
-    collapsedFailed.length > 0 && !isLocked ? (
-      <p className="px-4 py-3 text-sm text-muted-foreground" role="status">
-        {`${collapsedFailed.length} balance${collapsedFailed.length === 1 ? '' : 's'} couldn't be checked (${collapsedFailed
-          .slice(0, 3)
-          .map((model) => model.title)
-          .join(', ')}${collapsedFailed.length > 3 ? `, and ${collapsedFailed.length - 3} more` : ''}). Turn off Hide zero balances to see ${collapsedFailed.length === 1 ? 'it' : 'them'}.`}
-      </p>
-    ) : null;
   const lockedNotice =
     isLocked && hasFailedRow ? (
       hideLockedUnlock ? (
@@ -3048,46 +2967,10 @@ export function AssetRows({
   // A ready row's detail is '—' only when its price errored (the
   // missing-price path keeps the row's own detail line); an
   // unavailable row's price cell is '—' only on an error.
-  const priceErrorCount = visible.filter(
-    (model) =>
-      (model.kind === 'ready' && model.detail === '—') ||
-      (model.kind === 'unavailable' &&
-        model.price.kind === 'state' &&
-        model.price.text === '—'),
-  ).length;
-  // Lane E (G8): on a settled all-zero wallet the price banner is
-  // noise — every visible balance is zero, so no holding's value is
-  // misstated by a missing price, and the hero already says
-  // "Nothing here yet". Suppress it only then: any funded row, or
-  // any unknown/failed row that could hold funds (allZeroBalances
-  // requires every visible row ready-zero), keeps the banner. The
-  // balance-failure retry line is separate and stays.
-  const priceErrorNotice =
-    priceErrorCount > 0 && !allZeroBalances ? (
-      <div className="flex items-center justify-between gap-3 px-4 py-3 max-desktop:py-2">
-        <p className="text-sm text-muted-foreground">
-          {`Prices couldn't be loaded for ${priceErrorCount} asset${priceErrorCount === 1 ? '' : 's'}.`}
-          {/* Deep-testing fixes (F-01): the "Balances are still
-              shown." tail is hidden on phones — the rows below show
-              the balances, and the shorter copy keeps this notice to
-              two lines so the first asset row peeks above the nav.
-              The full sentence stays in the DOM (and on desktop). */}
-          <span className="max-desktop:hidden"> Balances are still shown.</span>
-        </p>
-        {onRefreshPrices !== undefined && (
-          <Button type="button" variant="secondary" onClick={() => onRefreshPrices()}>
-            Retry
-          </Button>
-        )}
-      </div>
-    ) : null;
-
   if (variant === 'table') {
     return (
       <>
         {lockedNotice}
-        {failedNotice}
-        {priceErrorNotice}
         {/* Watch-only display programme: the watched holdings sit at
             the TOP of the list (audit F4 — they were ~5½ phone-screens
             down), with their allocation, so they are found at 0 taps. */}
@@ -3100,15 +2983,13 @@ export function AssetRows({
           // right-aligned it sat orphaned above the table, attached
           // to no heading.
           <div className="px-4 pt-3 pb-1 text-left">
-            <p className="text-sm text-muted-foreground">{provenance.label}</p>
             <details className="text-sm text-muted-foreground">
               <summary className="flex min-h-11 cursor-pointer items-center">Price sources</summary>
-              <p>{provenance.sources}</p>
+              <p>{`${provenance.label} · Powered by ${provenance.sources}`}</p>
             </details>
           </div>
         ) : null}
         {(hideZero || hideSmall) && visible.length === 0 && normalizedQuery === '' ? hideZeroEmpty : null}
-        {loadingLine}
         {allZeroSummary}
         {visible.length === 0 ? null : (
           // L-04: no aria-hidden here — this row is the list's only
@@ -3147,8 +3028,6 @@ export function AssetRows({
   return (
     <>
       {lockedNotice}
-      {failedNotice}
-      {priceErrorNotice}
       {/* Watch-only display programme: the watched holdings sit at
           the TOP of the list (audit F4 — they were ~5½ phone-screens
           down), with their allocation, so they are found at 0 taps. */}
@@ -3160,15 +3039,13 @@ export function AssetRows({
         // right-aligned it sat orphaned above the table, attached to
         // no heading.
         <div className="px-4 pt-3 pb-1 text-left">
-          <p className="text-sm text-muted-foreground">{provenance.label}</p>
           <details className="text-sm text-muted-foreground">
             <summary className="flex min-h-11 cursor-pointer items-center">Price sources</summary>
-            <p>{provenance.sources}</p>
+            <p>{`${provenance.label} · Powered by ${provenance.sources}`}</p>
           </details>
         </div>
       ) : null}
       {(hideZero || hideSmall) && visible.length === 0 && normalizedQuery === '' ? hideZeroEmpty : null}
-      {loadingLine}
       {allZeroSummary}
       <ul className="divide-y divide-border">
         {mainVisible.map((model) => (

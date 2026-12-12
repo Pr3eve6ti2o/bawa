@@ -25,7 +25,7 @@ async function mountApp(path: string) {
     const text = div.textContent ?? '';
     if (
       text.includes('Recent transactions') ||
-      text.includes('Portfolio balance') ||
+      text.includes('Welcome to Bawa') ||
       text.includes('Create a wallet') ||
       text.includes('No wallet yet') ||
       // P1 (Lane S1): the old sidebar carried a literal 'Create wallet'

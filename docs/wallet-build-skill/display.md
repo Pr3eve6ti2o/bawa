@@ -56,19 +56,19 @@ Older rules below that contradict this section are superseded; they stay as the 
 ## Hero, totals and Partial
 
 - **A failed or expired feed contributes nothing to the hero total and marks the total Partial, never zero.** When nothing is priced the hero reads Unavailable, never $0.00. (DECISIONS.md §68, CREATE-THIS-SPEC.md:1301-1320)
-- **Partial is a small badge on its own line under the figure, never inside the figure.** The figure stays one line. (DECISIONS.md §68, CREATE-THIS-SPEC.md:1622-1682)
+- **Partial is a small chip button on its own line under the figure, never inside the figure.** The figure stays one line. Tapping the chip opens the detail on demand: what is missing, the failed count and chain/token names, and one Retry. No failure banner or failed-chain list is shown on Home/Assets; loading and retries run behind the scenes (45 s poll), and Assets carries the same quiet Partial chip beside its heading. (Text/icon diet batch 1, 2026-12-12)
 - **The hero ticker never counts from $0.00 on first load.** The hero must not jump when the live figure replaces the cached one. (bawa-perf-research/REPORT.md §0, DECISIONS.md §72)
 - **Hero and watch figures render through the same NumberTicker from the same target.** The fix plumbs the dashboard's already-computed watched-side total into AssetRows as a prop and switches the ticker from `useEffect` to `useLayoutEffect`. The hero was systematically one sample behind before this. Re-check: max $0.27 at 390 and $1.46 at 1280, settled agree. (bawa-deep-audit-4/REPORT.md, E-F4, bawa-deep-audit-5/REPORT.md §1)
 - **The hero total moves between loads.** Live prices move it. That is expected, not a defect. (code-verification.md §3)
-- **Hero meta is one joined line, not three separate paragraphs.** The parts join with " · ". Same conditions preserved. (bawa-detail-proportion/REPORT.md §4)
+- **No hero meta line.** Attribution and freshness live in the Price sources disclosure above the asset list ("Updated just now · Powered by CoinGecko"); no Prices/Balances updated stamps under the hero. (Text/icon diet batch 1, 2026-12-12)
 - **The split line transiently reads "Your wallets Unavailable · Watched $…" while the vault side loads.** Gating it would flicker every 45 seconds on the Dogecoin re-poll retry. Recorded, not fixed. (CREATE-THIS-SPEC.md:1763-1800)
-- **A failed or unpriced holding is named in the hero's Missing note.** "Missing: Dogecoin balance." Never just "(Partial)". (CREATE-THIS-SPEC.md:1622-1682)
+- **A failed or unpriced holding is named in the Partial disclosure.** Never just "(Partial)" with no reachable detail. (Text/icon diet batch 1, 2026-12-12)
 - **The combined hero total is vault plus all watched wallets together.** The hero follows the wallet switcher. All wallets shows the combined total, one wallet shows that wallet's own total. A watch-only total is never mixed into the vault total. (DECISIONS.md §51, §68, CREATE-THIS-SPEC.md:1622-1682)
 - **On "All wallets" with both sides the split line reads "Your wallets $X · Watched $Y".** Watched money is never silently counted as the user's own. (CREATE-THIS-SPEC.md:1622-1682)
-- **The hero wallet-switcher is a borderless button, not a native select.** Width-to-content, 44 px tall, under the Portfolio balance caption and above the figure. It always renders, even with one wallet. Tap opens a bottom sheet on mobile or a 26 rem dropdown on desktop listing every wallet with its own real total, then Add wallet and Manage wallets rows. (DECISIONS.md §62, §68, CREATE-THIS-SPEC.md:1622-1682)
-- **On the dashboard, the hero copies a watched address when no vault address exists, labelled Watch-only.** /assets shows a "Watch-only balances. They can't send." banner with a Manage watched wallets link. A watched address is never a send source. With no vault but watched addresses, the root renders the Dashboard, not Welcome. (DECISIONS.md §46, CREATE-THIS-SPEC.md:1551-1565)
+- **The hero wallet-switcher is a borderless button, not a native select.** Width-to-content, 44 px tall, above the figure (no Portfolio balance caption). It always renders, even with one wallet. Tap opens a bottom sheet on mobile or a 26 rem dropdown on desktop listing every wallet with its own real total, then Add wallet and Manage wallets rows. (DECISIONS.md §62, §68, CREATE-THIS-SPEC.md:1622-1682)
+- **On the dashboard, the hero copies a watched address when no vault address exists, labelled Watch-only.** /assets shows a quiet "Watch-only" banner with a Manage link. A watched address is never a send source. With no vault but watched addresses, the root renders the Dashboard, not Welcome. (DECISIONS.md §46, CREATE-THIS-SPEC.md:1551-1565)
 - **Before the first settle the figure is a loading skeleton with "Loading balances…", never "Unavailable".** (CREATE-THIS-SPEC.md:1622-1682)
-- **The "Prices/Balances updated" stamps show for every settled hero, including a $0.00 vault.** (CREATE-THIS-SPEC.md:1622-1682)
+- **No updated-at stamps on the hero** (see Price sources disclosure above). (Text/icon diet batch 1, 2026-12-12)
 
 ## Locked-state visibility
 
@@ -81,7 +81,7 @@ Older rules below that contradict this section are superseded; they stay as the 
 
 - **Hide-balance masks everything that names the money.** The figure, the split line, watch-only header totals, every row amount and fiat value, and switcher menu totals. The per-unit price stays visible, because it is public market data, not the user's money. (DECISIONS.md §68, code-verification.md §2: `apps/web/src/screens/dashboard.tsx:1239`, `apps/web/src/screens/asset-rows.tsx:1051,1067,1233-1241`)
 - **The eye toggle persists and the mask survives a reload.** The state is stored as `bawa:hide-balance:v1`. Clicking the eye masked the hero to •••••• and rows to •••••• for amount and value, with the per-unit price still visible, and the mask was still on after a reload. (code-verification.md §2, bawa-ui-polish-next/REPORT.md §4)
-- **Hide zero balances pressed state is sun rgb(255,217,59), not coral.** (bawa-detail-proportion/REPORT.md §6)
+- **Hide zero (visible label; full "Hide zero balances" in aria-label) pressed state is sun rgb(255,217,59), not coral.** (bawa-detail-proportion/REPORT.md §6)
 - **Hide-zero defaults ON.** (DECISIONS.md §68)
 - **Hiding zero balances removes the $0.00 rows rather than presenting them as money the user holds.** (DECISIONS.md §68)
 - **Zero-balance rows are not dust.** The dust tail never hides them. (bawa-detail-proportion/REPORT.md §7)
@@ -93,7 +93,7 @@ Older rules below that contradict this section are superseded; they stay as the 
 - **Converted amounts cap at 6 decimals with ≈ when trimmed.** Exact amounts never gain one. QR and wallet carry the exact value. Never round up. (MEMORY.md, ui-ux-redo-2, 2026-12-04)
 - **One row per token per chain.** USDC on Base and USDC on Ethereum are separate rows with their own names, never merged into one ambiguous line. (DECISIONS.md §68, CREATE-THIS-SPEC.md §15.7)
 - **One token name, no cross-chain duplicates, grouped by canonicalTokenSymbol.** The detail view holds the per-chain breakdown. (bawa-ui-docs-20h/REPORT.md §5.8)
-- **Filter bar order is search, Refresh balances, Add token, Hide zero balances.** Search covers name, symbol, chain, or contract address. (DECISIONS.md §68)
+- **Filter bar: Search (placeholder; aria-label "Search your assets"), Add token, Alerts, Hide zero, Hide small** on Assets; Home carries Add token, Hide zero, Hide small. Search covers name, symbol, chain, or contract address, with no helper line while typing. (Text/icon diet batch 1, 2026-12-12)
 - **Keep the Assets screen search filter bar in a restyle.** Restructure around it. It is the wallet's filter rail. (MEMORY.md, DECISIONS.md §15)
 - **The watch-only section no longer filters by enabled chains.** A funded holding on a non-curated chain renders in the rows and the card total. (DECISIONS.md §68, CREATE-THIS-SPEC.md:1763-1800)
 - **Grouping identical transaction rows is skipped with reason.** Collapsing distinct transactions hides individual hashes and dates and removes their detail-screen path. (bawa-detail-proportion/REPORT.md §9)

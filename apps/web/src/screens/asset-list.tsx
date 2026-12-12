@@ -4,7 +4,6 @@ import { Button } from '../ui/components/button';
 import { Input } from '../ui/components/input';
 import { useWallet, type BalanceState } from '../state/wallet-context';
 import { Card } from '../ui/components/card';
-import { BawaIcon } from '../ui/components/icons';
 import { AssetRows } from './asset-rows';
 import { AddTokenDialog } from './add-token';
 import { TokensNftsSwitch, type AssetTab } from './tokens-nfts-switch';
@@ -15,7 +14,7 @@ import { DEFAULT_TOKENS, tokenKeyOf } from '../wallet/tokens';
 import { useLiveBalances } from './use-live-balances';
 import { useHideZero } from './use-hide-zero';
 import { useHideSmall } from './use-hide-small';
-import { EmptyState } from '../ui/components/patterns';
+import { EmptyState, StatusChip } from '../ui/components/patterns';
 
 /** A balance failure a refetch could fix: status 'error', or
     'unavailable' for a reason that is not a permanent never-fetch
@@ -37,22 +36,22 @@ function isFailedBalance(balance: BalanceState | undefined): boolean {
 }
 
 /**
- * P1 (Lane S4, P0-C follow-up): the list-level retry, shared by the
- * Assets screen and the dashboard — the dashboard renders AssetRows
- * directly, so the line has to live in both places or the main
- * surface never shows it. One line naming which balances failed
- * (chain names, not a bare count),
- * with a Retry that re-fetches them (the same refetch the Refresh
- * button runs). The per-row Retry stays gone (Lane J); this is the
- * list's one retry path. Locked and no-wallet states never see it: a
- * locked vault's balances cannot load by definition, and the
- * no-wallet branch hides the list entirely.
+ * Text/icon diet (Batch 1): balance failures are quiet. No banner
+ * names the failed chains on Home/Assets; the 45 s background poll
+ * retries behind the scenes, and the one visible signal is a quiet
+ * Partial chip whose disclosure names the failed count and chains
+ * with a single Retry, on demand only.
  */
-export function FailedBalancesRetry(): ReactNode {
+export function usePartialBalances(): {
+  count: number;
+  labels: string[];
+  refreshing: boolean;
+  retry: () => Promise<void>;
+} {
   const { vaultState, refreshBalances, refreshTokenBalances, balances, tokenBalances, watchBalances, watchTokenBalances, addresses, customTokens } =
     useWallet();
   const [refreshing, setRefreshing] = useState(false);
-  async function handleRefresh(): Promise<void> {
+  async function retry(): Promise<void> {
     if (refreshing) return;
     setRefreshing(true);
     try {
@@ -62,30 +61,18 @@ export function FailedBalancesRetry(): ReactNode {
       setRefreshing(false);
     }
   }
-  // (3) A watch-only-only wallet (no vault) still fetches balances —
-  // refreshBalances reads the watched addresses — so its failures
-  // get the same retry line as an unlocked vault's.
   const hasWatchAddresses = Object.values(addresses ?? {}).some(
     (list) => (list ?? []).length > 0,
   );
-  const failedBalanceCount =
+  const active =
     vaultState === 'unlocked' ||
-    (vaultState === 'no-vault' && hasWatchAddresses)
-      ? Object.values(balances ?? {}).filter(isFailedBalance).length +
-        Object.values(tokenBalances ?? {}).filter(isFailedBalance).length +
-        // Watch-only display programme: the watched balances fail
-        // too, and their retry is this same line.
-        Object.values(watchBalances ?? {}).filter(isFailedBalance).length +
-        Object.values(watchTokenBalances ?? {}).filter(isFailedBalance).length
-      : 0;
-  if (failedBalanceCount === 0) return null;
-  // Balance-loading fix (2026-12-08): the line names the failing
-  // chain(s) instead of a bare count — a user cannot act on "1
-  // balance failed" without knowing which chain. Natives name their
-  // chain; tokens name their symbol when the token is known, else
-  // their chain. One failure reads "Velas balance failed"; several
-  // read "2 balances failed: Velas, Rootstock" (first three named,
-  // then "and N more").
+    (vaultState === 'no-vault' && hasWatchAddresses);
+  const count = active
+    ? Object.values(balances ?? {}).filter(isFailedBalance).length +
+      Object.values(tokenBalances ?? {}).filter(isFailedBalance).length +
+      Object.values(watchBalances ?? {}).filter(isFailedBalance).length +
+      Object.values(watchTokenBalances ?? {}).filter(isFailedBalance).length
+    : 0;
   const failedNativeLabels = [
     ...Object.entries(balances ?? {}),
     ...Object.entries(watchBalances ?? {}),
@@ -103,34 +90,57 @@ export function FailedBalancesRetry(): ReactNode {
       if (record !== undefined) return record.symbol;
       return chainConfig(key.split(':')[0] as ChainId).displayName;
     });
-  const failedLabels = [
-    ...new Set([...failedNativeLabels, ...failedTokenLabels]),
-  ];
-  const failedLineText =
-    failedLabels.length === 0
-      ? failedBalanceCount === 1
-        ? '1 balance failed'
-        : `${failedBalanceCount} balances failed`
-      : failedBalanceCount === 1
-        ? `${failedLabels[0]} balance failed`
-        : `${failedBalanceCount} balances failed: ${failedLabels.slice(0, 3).join(', ')}${failedLabels.length > 3 ? ` and ${failedLabels.length - 3} more` : ''}`;
+  const labels = [...new Set([...failedNativeLabels, ...failedTokenLabels])];
+  return { count, labels, refreshing, retry };
+}
+
+export function PartialBalancesDisclosure({
+  priceErrorCount = 0,
+  onRetryPrices,
+}: {
+  priceErrorCount?: number;
+  onRetryPrices?: () => void;
+}): ReactNode {
+  const { count, labels, refreshing, retry } = usePartialBalances();
+  const [open, setOpen] = useState(false);
+  if (count === 0 && priceErrorCount === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-2" role="status">
-      <p className="text-base text-ink">
-        {failedLineText}
-      </p>
-      <Button
+    <div>
+      <button
         type="button"
-        onClick={() => {
-          void handleRefresh();
-        }}
-        disabled={refreshing}
-        variant="secondary"
-        size="sm"
-        
+        aria-expanded={open}
+        aria-label="Partial. Show details"
+        onClick={() => setOpen((current) => !current)}
+        className="inline-flex min-h-11 items-center rounded-full"
       >
-        {refreshing ? 'Loading…' : 'Retry'}
-      </Button>
+        <StatusChip tone="warning">Partial</StatusChip>
+      </button>
+      {open ? (
+        <div className="mt-1 max-w-md space-y-2 rounded-flat-lg border border-border bg-paper p-3">
+          {count > 0 ? (
+            <p className="max-h-40 overflow-y-auto text-sm leading-5 text-ink">
+              {`${count} balance${count === 1 ? '' : 's'} couldn't be checked${labels.length > 0 ? `: ${labels.join(', ')}` : ''}.`}
+            </p>
+          ) : null}
+          {priceErrorCount > 0 ? (
+            <p className="text-sm leading-5 text-ink">
+              {`Prices couldn't be loaded for ${priceErrorCount} asset${priceErrorCount === 1 ? '' : 's'}. Balances are still shown.`}
+            </p>
+          ) : null}
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={refreshing}
+            onClick={() => {
+              onRetryPrices?.();
+              void retry();
+            }}
+          >
+            {refreshing ? 'Loading…' : 'Retry'}
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -155,7 +165,7 @@ export function AssetListScreen() {
   // Lane 2: the filter bar's search — 22 grouped rows are not scannable by
   // scrolling alone. Client-side only, matches name, symbol or chain.
   const [query, setQuery] = useState('');
-  const { vaultState, addresses } = useWallet();
+  const { vaultState, addresses, balances, tokenBalances, watchBalances, watchTokenBalances } = useWallet();
   // (3) A watch-only-only wallet has no vault, but it DOES have
   // balances — refreshBalances reads the watched addresses — so the
   // no-wallet empty state must not hide the list from it. The list
@@ -168,6 +178,24 @@ export function AssetListScreen() {
   const showNoWalletState = vaultState === 'no-vault' && !hasWatchOnly;
   const { pricesState, pricesLoading, pricesSettled, refreshPrices, tokenPricesState, tokenPricesLoading, tokenPricesSettled, refreshTokenPrices } =
     useLivePrices();
+  // Diet: a price failure joins the Partial disclosure instead of a
+  // banner, but only when a holding could be misstated — an all-zero
+  // wallet's missing prices change no figure.
+  const priceErrorEntries =
+    Object.values(pricesState.entries).filter((entry) => entry?.status === 'error').length +
+    Object.values(tokenPricesState.entries).filter((entry) => entry?.status === 'error').length;
+  const anyNonZeroBalance = [
+    ...Object.values(balances ?? {}),
+    ...Object.values(tokenBalances ?? {}),
+    ...Object.values(watchBalances ?? {}),
+    ...Object.values(watchTokenBalances ?? {}),
+  ].some(
+    (balance) =>
+      balance.status === 'available' ||
+      balance.status === 'error' ||
+      balance.status === 'unavailable',
+  );
+  const priceErrorCount = anyNonZeroBalance ? priceErrorEntries : 0;
 
   // Deep Audit 5 (Lane F1, E-N7): the "Show all N chains" button sat
   // 6 px above the sticky nav when clean (745-769 @390) and under it
@@ -179,7 +207,15 @@ export function AssetListScreen() {
   // at ~649 clean, ~721 in the worst observed failure state.
   return (
     <div className="space-y-6 max-desktop:space-y-3">
-      <h1 className="text-2xl font-bold leading-8 text-panel-text">Assets</h1>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-bold leading-8 text-panel-text">Assets</h1>
+        {!showNoWalletState ? (
+          <PartialBalancesDisclosure
+            priceErrorCount={priceErrorCount}
+            onRetryPrices={() => { refreshPrices(); refreshTokenPrices(); }}
+          />
+        ) : null}
+      </div>
 
       {/*
         P0-A (no-wallet zeros): with no wallet the list is hidden
@@ -220,14 +256,11 @@ export function AssetListScreen() {
           /wallets, where the watched addresses live. */}
       {vaultState === 'no-vault' && hasWatchOnly ? (
         <div className="flex flex-wrap items-center gap-3 rounded-flat-lg border border-ink bg-paper p-4 max-desktop:p-3">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-flat-sm border border-ink bg-sun text-ink">
-            <BawaIcon name="eye" className="size-6" />
-          </span>
           <p className="min-w-40 flex-1 text-base leading-6 font-medium text-ink">
-            Watch-only balances. They can’t send.
+            Watch-only
           </p>
           <Button type="button" variant="secondary" size="md" className="max-desktop:w-full" asChild>
-            <Link to="/wallets">Manage watched wallets</Link>
+            <Link to="/wallets" aria-label="Manage watched wallets">Manage</Link>
           </Button>
         </div>
       ) : null}
@@ -254,7 +287,7 @@ export function AssetListScreen() {
             type="search"
             aria-label="Search your assets"
             
-            placeholder="Search your assets"
+            placeholder="Search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
@@ -264,12 +297,6 @@ export function AssetListScreen() {
             address — so an empty result reads as "not here", not as a
             broken search. §5.3 (U2a): no Verified mark on any token
             row — the mark lives only in the Add Token flow. */}
-        {query.trim() !== '' ? (
-          <p className="w-full px-2 text-sm leading-5 text-ink">
-            Searching your assets by name, symbol, chain or contract
-            address. Use Add token to find any other token.
-          </p>
-        ) : null}
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
@@ -287,32 +314,31 @@ export function AssetListScreen() {
             Add token. The desktop sidebar carries it too.
           */}
           <Button type="button" asChild variant="secondary" size="sm" >
-            <Link to="/alerts">Price alerts</Link>
+            <Link to="/alerts" aria-label="Price alerts">Alerts</Link>
           </Button>
           <Button
             type="button"
             aria-pressed={hideZero}
+            aria-label="Hide zero balances"
             onClick={() => setHideZero((current) => !current)}
             variant="filter"
             size="sm"
-            
           >
-            Hide zero balances
+            Hide zero
           </Button>
           <Button
             type="button"
             aria-pressed={hideSmall}
+            aria-label="Hide small balances"
             onClick={() => setHideSmall((current) => !current)}
             variant="filter"
             size="sm"
-            
           >
-            Hide small balances
+            Hide small
           </Button>
         </div>
       </div>
 
-      <FailedBalancesRetry />
 
       {/* §5.6 (U2a): Tokens and NFTs, same row, same level — tapping
           one switches the view. The NFT panel mounts only on its

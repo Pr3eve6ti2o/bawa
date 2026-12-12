@@ -69,8 +69,9 @@ describe('NetworkModePill', () => {
 
     try {
       const pill = getPill(div);
-      expect(pill.textContent).toContain('Network');
-      expect(pill.textContent).toContain('Mainnet');
+      // Diet: no visible 'Network' label — the value alone, with
+      // the meaning in aria-label/title.
+      expect(pill.textContent).toBe('Mainnet');
       expect(pill.getAttribute('aria-label')).toBe('Network mode: mainnet. Switch to devnet test mode');
       expect(pill.getAttribute('aria-pressed')).toBe('false');
       expect(pill.disabled).toBe(false);
@@ -92,8 +93,7 @@ describe('NetworkModePill', () => {
 
     try {
       const pill = getPill(div);
-      expect(pill.textContent).toContain('Network');
-      expect(pill.textContent).toContain('Devnet test');
+      expect(pill.textContent).toBe('Devnet test');
       expect(pill.getAttribute('aria-label')).toBe('Network mode: devnet test mode. Switch to mainnet');
       expect(pill.getAttribute('aria-pressed')).toBe('true');
 

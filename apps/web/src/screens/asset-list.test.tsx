@@ -179,6 +179,17 @@ async function waitForText(mounted: { div: HTMLDivElement }, text: string): Prom
   }
 }
 
+// Diet: failure detail lives behind the Partial chip — open it.
+async function openPartial(mounted: { div: HTMLDivElement }): Promise<void> {
+  const chip = mounted.div.querySelector(
+    'button[aria-label="Partial. Show details"]',
+  ) as HTMLButtonElement | null;
+  expect(chip).not.toBeNull();
+  await act(async () => {
+    chip?.click();
+  });
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   // Mount-fetch freshness guard (fix-everything-remaining, Lane B,
@@ -261,7 +272,7 @@ describe('asset list screen', () => {
     }
   });
 
-  it('names a failed price once above the list, never a fabricated price, when the feed is rate-limited (F4, I-19)', async () => {
+  it('keeps a failed price quiet behind Partial, never a fabricated price, when the feed is rate-limited (diet)', async () => {
     // No Retry-After header, so the hook's back-off is 1000 ms then
     // 2000 ms and the auto-fetch settles within the 4 s wait below.
     stubPriceFetch({
@@ -274,6 +285,10 @@ describe('asset list screen', () => {
       await act(async () => {
         await new Promise<void>((resolve) => setTimeout(resolve, 4_000));
       });
+      // Diet: no banner; the Partial chip is the only signal until
+      // opened, then the price failure is named with a Retry.
+      expect(mounted.div.textContent).not.toContain("Prices couldn't be loaded");
+      await openPartial(mounted);
       expect(mounted.div.textContent).toContain("Prices couldn't be loaded");
       expect(mounted.div.textContent).not.toContain('Price error');
       expect(mounted.div.textContent).not.toContain('$62,683.00');
@@ -402,7 +417,7 @@ describe('asset list screen', () => {
     }
   });
 
-  it('shows a list-level N balances failed — Retry for real failures', async () => {
+  it('shows no failure banner; Partial disclosure names count and chains with Retry (diet)', async () => {
     // P1 (Lane S4, P0-C follow-up): the deferred list-level retry —
     // one line naming how many balances failed, with a Retry that
     // re-fetches them. Only real fetch failures count: a chain with
@@ -433,7 +448,13 @@ describe('asset list screen', () => {
     const mounted = await mountScreen();
     try {
       await waitForText(mounted, '$62,683.00');
-      expect(mounted.div.textContent).toContain('3 balances failed');
+      // Diet: no 'N balances failed' banner on the surface.
+      expect(mounted.div.textContent).not.toMatch(/\d+ balances failed/);
+      expect(mounted.div.textContent).toContain('Partial');
+      await openPartial(mounted);
+      expect(mounted.div.textContent).toContain("3 balances couldn't be checked");
+      expect(mounted.div.textContent).toContain('Ethereum');
+      expect(mounted.div.textContent).toContain('Bitcoin');
       const retry = [...mounted.div.querySelectorAll('button')].find(
         (candidate) => candidate.textContent === 'Retry',
       ) as HTMLButtonElement;
@@ -473,6 +494,7 @@ describe('asset list screen', () => {
     const mounted = await mountScreen();
     try {
       await waitForText(mounted, '$62,683.00');
+      await openPartial(mounted);
       const refresh = [...mounted.div.querySelectorAll('button')].find(
         (candidate) => candidate.textContent === 'Retry',
       ) as HTMLButtonElement;
@@ -739,7 +761,7 @@ describe('asset list screen', () => {
     }
   });
 
-  it('says what is loading while rows fetch (S1)', async () => {
+  it('loads behind skeleton rows with no visible Loading line (diet)', async () => {
     // S1 (RESEARCH.md pattern 5): loading names what is loading — a
     // visible "Loading…" line above the list while any row is
     // still fetching, above the row-mimicking skeletons.
@@ -757,8 +779,12 @@ describe('asset list screen', () => {
     } as unknown as ReturnType<typeof useWallet>);
     const mounted = await mountScreen();
     try {
-      await waitForText(mounted, 'Loading…');
-      expect(mounted.div.textContent).toContain('Loading…');
+      await waitForText(mounted, 'Loading Bitcoin balance…');
+      // Diet: no list-level Loading line; the sr-only row label stays.
+      const visibleLoading = [...mounted.div.querySelectorAll('p')].filter(
+        (candidate) => candidate.textContent === 'Loading…',
+      );
+      expect(visibleLoading).toHaveLength(0);
       expect(mounted.div.textContent).toContain('Loading Bitcoin balance…');
     } finally {
       await mounted.cleanup();
@@ -1125,10 +1151,10 @@ describe('asset list screen', () => {
       await type('0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48');
       expect(mounted.div.textContent).toContain('USD Coin');
       expect(mounted.div.textContent).not.toContain('Bitcoin');
-      expect(mounted.div.textContent).toMatch(/1 of \d+ assets match/);
-      expect(mounted.div.textContent).toContain(
-        'Searching your assets by name, symbol, chain or contract address. Use Add token to find any other token.',
-      );
+      expect(mounted.div.textContent).toMatch(/1 of \d+/);
+      expect(mounted.div.textContent).not.toContain('assets match');
+      // Diet: no search helper line while typing.
+      expect(mounted.div.textContent).not.toContain('Searching your assets by');
       await type('trx');
       expect(mounted.div.textContent).toContain('TRON');
       expect(mounted.div.textContent).not.toContain('Bitcoin');
