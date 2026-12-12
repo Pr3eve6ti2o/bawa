@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at d29d0024dd2f750608ee47a0ab4fa66704ca8846 (through 2026-12-12). Days are calendar days (author date);
+// Source: git history at b3dd6c692d616cd0a3358863cb283bb0247e1194 (through 2026-12-12). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,7 +12,7 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "d29d0024dd2f750608ee47a0ab4fa66704ca8846",
+  "generatedFrom": "b3dd6c692d616cd0a3358863cb283bb0247e1194",
   "generatedAt": "2026-12-12",
   "days": [
     {
@@ -845,25 +845,25 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-12",
-      "commits": 32,
-      "filesChanged": 216,
-      "insertions": 5692,
-      "deletions": 2506,
+      "commits": 37,
+      "filesChanged": 223,
+      "insertions": 5993,
+      "deletions": 2844,
       "labels": [
         {
           "label": "Interface polish",
-          "commits": 9
+          "commits": 10
         },
         {
           "label": "Documentation",
-          "commits": 7
+          "commits": 8
         },
         {
           "label": "Tests",
           "commits": 3
         },
         {
-          "label": "Batch 7 recheck: Partial total hero, hide-zero…",
+          "label": "Batch 13 remaining screens: hierarchy,…",
           "commits": 1
         }
       ]
