@@ -48,7 +48,7 @@ Do not use this skill for other projects. Do not use it to re-decide anything th
 cd apps/web && npm run typecheck && npm run build && npm test && npm run lint
 ```
 
-Read the output like this: typecheck prints nothing on a pass and fails on a single type error; build must end with "Palette audit passed" and a total JS under 6,000,000 bytes; Vitest prints a passed count (5,146 passed, 5 skipped, 200 files at main 45d49473 on 2026-12-12; mocked E2E 37 passed, manifest E2E-20) and exits 0; lint prints nothing on a pass. Any non-zero exit is a FAIL, not a warning to waive.
+Read the output like this: typecheck prints nothing on a pass and fails on a single type error; build must end with "Palette audit passed" and a total JS under 6,000,000 bytes; Vitest prints a passed count (5,146 passed, 5 skipped, 200 files at batch 14 on 2026-12-12; mocked E2E 37 passed, manifest E2E-20) and exits 0; lint prints nothing on a pass. Any non-zero exit is a FAIL, not a warning to waive.
 
 ## Workflow 2: Verify in live preview
 
@@ -106,7 +106,7 @@ git -C <gh-pages-worktree> push origin HEAD:refs/heads/gh-pages
 
 If the keys file or a key is missing, stop — a keyless build silently drops the keyed history and price paths. (Recorded in full 2026-12-11, closing the earlier "rsync target not recorded" state.)
 
-## UI-upgrade current rules (2026-12-12, batches 0-13, DECISIONS §98-§111)
+## UI-upgrade current rules (2026-12-12, batches 0-14, DECISIONS §98-§113)
 
 These supersede any older rule below that contradicts them; the dated
 rules stay as the record of what was decided then.
@@ -144,6 +144,12 @@ rules stay as the record of what was decided then.
   once, replacing shown shares asks first; lock, asset detail,
   add token and transaction detail at the 14 px floor with one
   text-2xl h1 per screen.
+- **Final recheck (batches 14-15):** skeleton headings match the
+  real screen (one text-2xl h1), interactive text meets the 14 px
+  floor, inline explorer links carry a visible focus outline,
+  transaction detail says Transaction hash, and current-state
+  lines carry no commit or bundle pin (pins stale on publish and
+  fail CI; dated pins live in DECISIONS).
 - **Engine split:** web 4.9.3, tools 4.10.0, Android 4.8.4. Tests and
   fixtures must anchor to the right tree; a fixture without the web
   pin fails the registry validator by design.

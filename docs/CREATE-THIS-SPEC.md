@@ -18,9 +18,9 @@ this base: 95 chains supported, 30 chains payable (§2, §2.7,
 §32.2). Nothing in this rewrite changes those numbers — it adds
 depth and clarity to the guide that records them.
 
-**Current state (2026-12-12, UI-upgrade programme batches 0-11,
-DECISIONS §98-§109):** batches 0-10 merged on main `bb2b20bf`, live
-bundle `index-Comd5PmR.js`; batch 11 syncs docs and CI. Counts are
+**Current state (2026-12-12, UI-upgrade programme batches 0-14,
+DECISIONS §98-§113):** batches 0-14 merged and live (no commit or
+bundle pin here by design; dated pins live in DECISIONS). Counts are
 unchanged: 95 supported, 73 expanded, 71 balance-verified, 30
 history-verified and payable, 69 offline-signing, 56 devnet,
 registry 95/191/56/23. What changed: shared UI primitives; payer-key

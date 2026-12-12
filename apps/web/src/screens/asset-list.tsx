@@ -139,8 +139,7 @@ export function FailedBalancesRetry(): ReactNode {
  * Full asset list — the same real-balance rows as the dashboard, with the
  * same live CoinGecko per-unit prices. No portfolio total exists on this
  * screen, so none is shown or fabricated: a row shows its per-unit price
- * when fresh ("$61,706.00") and says Price expired /
- * Price unavailable — or a quiet dash when the feed errored — otherwise,
+ * when fresh ("$61,706.00") and says Unavailable — or a quiet dash when the feed errored — otherwise,
  * never a silent empty and never a fabricated number.
  */
 export function AssetListScreen() {

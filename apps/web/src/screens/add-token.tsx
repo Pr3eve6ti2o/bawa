@@ -219,7 +219,7 @@ interface TokenPreview {
   amountText: string;
   /** "$0.00" / "$2.50" when the balance has a fiat value, else null. */
   balanceWorth: string | null;
-  /** "$0.00" / "$2.50" / "Price unavailable" / "Price expired". */
+  /** "$0.00" / "$2.50" / "Unavailable". */
   fiatText: string;
   /** "$0.1435" when a live price exists, else null. */
   priceText: string | null;
@@ -873,7 +873,7 @@ export function AddTokenDialog({
       // (asset-rows, dashboard), so this is a plain static import —
       // unlike token-balances above, nothing here pulls viem's
       // machinery into a new chunk. A price that cannot be fetched
-      // never blocks the preview — it renders as "Price unavailable",
+      // never blocks the preview — it renders as "Unavailable",
       // never a guessed price. The fiat value uses the row's own
       // helper, so the preview's figures can never disagree with the
       // row that follows.
@@ -1581,7 +1581,7 @@ export function AddTokenDialog({
                 will produce, shown BEFORE the user confirms. The
                 balance is the real on-chain balance for this wallet
                 (0 until it holds the token); the price is live when a
-                feed has one, "Price unavailable" when none does. An
+                feed has one, "Unavailable" when none does. An
                 unverified token says so plainly, with the copycat
                 warning — a token that merely shares a name and symbol
                 with a listed one never gets the real logo or a tick. */}

@@ -288,7 +288,7 @@ export function LockScreen() {
               unchanged. */}
           <h1
             id="lock-title"
-            className="font-display text-base font-semibold leading-6 text-ink"
+            className="font-display font-semibold text-ink"
             style={{ fontSize: "2.25rem", lineHeight: 1.15 }}
           >
             {noVault
@@ -420,7 +420,7 @@ export function LockScreen() {
               <p style={{ margin: 0, textAlign: "center", lineHeight: 1.5 }}>
                 {/* U2b (§5.9): forgetting the password does NOT restore
                     the wallet — there is no password recovery. Only the
-                    seed phrase restores it (docs/vault-design.md). The
+                    recovery phrase restores it (docs/vault-design.md). The
                     old link said "Forgotten password? Restore wallet",
                     which read as if forgetting the password restores
                     the wallet. */}

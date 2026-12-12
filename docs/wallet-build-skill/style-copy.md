@@ -2,7 +2,7 @@
 
 Load this file when choosing a colour, token, radius, type size, icon or button, or when writing any user-visible text in the wallet or the guide.
 
-## Current state (2026-12-12, UI-upgrade batches 0-11)
+## Current state (2026-12-12, UI-upgrade batches 0-14)
 
 - No hand-drawn hero, marker highlight or Baloo headline on Welcome; no gradient or hand-drawn frame on the Receive QR card. Template colours live only in the PNG exporter.
 - Switch on-state is success green `#177245` with thumb right, app-wide. A coral/red checked track reads as danger and is a defect.

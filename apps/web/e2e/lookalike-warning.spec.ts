@@ -23,7 +23,10 @@ function poisonedLookalike(own: string): string {
   const body = own.slice(2);
   let middle = '';
   for (let i = 6; i < 36; i++) {
-    middle += body[i] === 'a' ? 'b' : 'a';
+    // Case-insensitive: the app counts matches case-insensitively, so a
+    // checksummed 'A' in the own address must not become a matching 'a'
+    // here (that made the match count 7 + 4 and the spec flaky).
+    middle += body[i].toLowerCase() === 'a' ? 'b' : 'a';
   }
   return '0x' + body.slice(0, 6) + middle + body.slice(-4);
 }
