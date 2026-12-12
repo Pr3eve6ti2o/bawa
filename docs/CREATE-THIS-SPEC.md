@@ -1299,7 +1299,7 @@ alternatives too." Price stack (`apps/web/src/wallet/prices.ts`,
  (audit W-09, 2026-11-30): at least $50,000 USD liquidity and, when
  `pairCreatedAt` is present, at least 1 hour old; a token whose only
  pairs fail the gate is `unavailable` (`thin-liquidity`) — shown as
- "Price unavailable" and excluded from the portfolio total.
+ "Unavailable" and excluded from the portfolio total.
 4. **TonAPI rates for TON, Coinbase Exchange ticker for LTC** — the two
  chains CoinLore cannot cover.
 5. **Rejected live, do not re-add without fresh evidence:** Binance
@@ -1327,15 +1327,16 @@ from the total — never priced from a thin pair.
 
 **What a stale price looks like to the user.** The row never shows a
 stale price as current: a quote past its 10-minute freshness
-(`MAX_QUOTE_AGE_MS`) reads **"Price expired"**, a failed or missing
-quote reads **"Price unavailable"**, and the row label shows the
+(`MAX_QUOTE_AGE_MS`) reads **"Unavailable"** with the Partial
+freshness fact in detail text, a failed or missing quote reads
+**"Unavailable"**, and the row label shows the
 quote's real source — CoinGecko, CoinLore, DexScreener, TonAPI or
 Coinbase — never a hardcoded provider. A fallback quote is fresh
 from the moment it was fetched (no fallback source returns a
 timestamp) and expires on the same 10-minute rule. A chain whose
 only price is a low-liquidity DEX pair is treated as unverified: the
 pair can feed a token row, but it must not dominate the total, and a
-token with no verified price shows "price unavailable" and
+token with no verified price shows "Unavailable" and
 contributes nothing to the total. The dashboard hero total marks
 itself **"Partial"** when any holding is unpriced, and reads
 **"Unavailable"** — never `$0.00` — when nothing is priced. The
@@ -2456,6 +2457,12 @@ instead of being silently accepted). No restore-from-shares UI exists yet — ch
 password change cancels all share sets (§4): the shares split the
 vault key, and `changePassword` derives a new key under the new
 password — create fresh shares after changing the password.
+Backup warnings are said once (batch 13): the no-password fact
+lives in the idle and confirm states only, share rows are uniform
+bordered rows at the 14 px floor, and creating a new share set
+while shares are on screen asks first — the shown set would be
+replaced and never show again. Hiding shares or the phrase stays
+one tap, the safe direction.
 (Correction 2026-11-28, password-only vault `a606beb`: setting a first
 password or removing one also cancels all share sets — any re-encryption
 under a new key does, because the shares split the vault key. Removing
@@ -4336,16 +4343,22 @@ Base: `panel-rebuild/token-gaps` at the Phase 11 fix-programme tip. The programm
 
 - The derivation (HKDF-SHA256 from the seed), the key's scope, and the rotation rule.
 
-A payment page needs an API key so a merchant's server can create
-payment links without holding the seed phrase. The key is derived
-from the seed phrase itself — **HKDF-SHA256, one key per phrase**.
+Each recovery phrase has one API key, derived from the phrase
+itself — **HKDF-SHA256, one key per phrase**. Honest limit (batch
+13 wording, shown where the key is shown and again at share time):
+there is no Bawa server, so the key gates nothing server-side
+today — anyone with a payment-page link can open it. It identifies
+the phrase for the merchant's records and a future server API;
+payment-page creation does not depend on it, the key is never
+inside a payment link, and regenerating it does not revoke links
+already shared.
 A new phrase gets a new key; there is no email setup, no account,
 no server-side key store. The derivation is deterministic: the same
 phrase always derives the same key, so a key can be re-derived on
 any device that holds the phrase, and a key is useless without the
-phrase behind it (rotating the phrase rotates the key). The key's
-scope is payment-page creation only — it cannot spend, sign, export
-the phrase, or read balances. The derivation lives in
+phrase behind it (rotating the phrase rotates the key). The key
+cannot spend, sign, export the phrase, or read balances, and it
+authorises nothing today: no server checks it. The derivation lives in
 `apps/web/src/wallet/payment-pages.ts` (the same module that owns
 the payment-page flow in §32.2); the exact derivation inputs and
 the key's storage are that module's business — read it, do not
@@ -4362,19 +4375,29 @@ no account to create and no password to reset.
 - How a payment page is created, what the payer sees, the expiry options, and which 30 chains can be paid on — including BSC and Base, and how each was added.
 - What the merchant list shows, and what it does not show.
 
-**Creation.** A merchant creates a payment page from the wallet:
-amount, currency, chain, token, expiry — then shares the link. The
-page is created with the per-phrase API key (§32.1); the merchant's
-server never holds the seed phrase. **Expiry options** are
+**Creation.** A merchant creates a payment page from the unlocked
+wallet: token mode (all payable tokens or a chosen set) and expiry
+are segmented controls, amount and label errors are wired with
+aria-invalid/aria-describedby, and the locked state offers the
+same primary button as the no-vault state. Creation does not
+depend on the per-phrase API key (§32.1), and no server ever holds
+the recovery phrase. **Expiry options** are
 `PAYMENT_EXPIRY_OPTIONS` at `payment-pages.ts:74` — the test
 expects minutes `[15, 30, 60, 1440]` (15 minutes, 30 minutes, 1
 hour, 24 hours). Expiry closes a page only while it is underpaid — a full or overpayment that lands after expiry still counts; the payer sees the
 expiry, not a dead link.
 
-**The payer page.** The payer opens the link, sees the amount, the
-chain, the token and the expiry, connects a wallet (or pays from
-Bawa), and sends. The payer page polls for the payment (see §32.3
-for the poll intervals) and confirms when it lands. The payer page
+**The payer page.** The payer opens the link with no wallet, vault
+or account, sees the amount, the chains and tokens they can pay
+with, the expiry, a plain QR code (no tinted card or caption) and
+the address to copy, and pays from any wallet they already have.
+The status heading is the one signal; polling is quiet while
+auto-check runs (no Checking or Last checked line — it returns
+only when polling pauses or a check fails, and a failed check
+never stamps a time), Check again stays available, and success is
+shown only on on-chain confirmation (single and multi pages both
+say Payment received). The payer page polls for the payment (see
+§32.3 for the poll intervals) and confirms when it lands. The payer page
 is the surface the merchant's customer actually touches — it must
 show the amount, the chain and the expiry before any signing, and
 it must never ask the payer for a seed phrase or a password.
