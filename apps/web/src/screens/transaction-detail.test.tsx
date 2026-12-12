@@ -535,6 +535,10 @@ describe('transaction detail screen', () => {
       await flushLookup();
       // Lane X (Lane D #108): "Not in loaded history — status unknown."
       expect(mounted.div.textContent).toContain('Not in loaded history.');
+      // Batch 14: the not-found panel names the hash like the found
+      // panel does; "Requested ID" was the last old label.
+      expect(mounted.div.textContent).toContain('Transaction hash');
+      expect(mounted.div.textContent).not.toContain('Requested ID');
       const trackLink = mounted.div.querySelector(
         `a[href="/track?chain=btc&hash=${genesisHash}"]`,
       );

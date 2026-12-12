@@ -5455,10 +5455,10 @@ Activity, Wallets, Security, Networks, Buy, plus the More sheet at
 `docs/preview/` under the same filenames where the screen existed
 and new filenames for new surfaces, thumbnails regenerated to the
 established dimensions. Totals 97 PNGs (86 top level: 43 full-size
-+ 43 thumbnails; 11 lane4). Add Token was not retaken and remains
+and 43 thumbnails; 11 lane4). Add Token was not retaken and remains
 the 2026-12-11 capture, named as such wherever the set is dated.
 
-## 111. Batch 13: payment pages, backup and remaining screens (2026-12-12)
+## §111 — Payment pages, backup and remaining screens (UI-upgrade programme, Batch 13, 2026-12-12; hands-on Muse, 0 external-model calls)
 
 Deep loop on payment create and payer pages, backup, lock, asset
 detail, add token and transaction detail. Payment create: token mode
@@ -5482,3 +5482,34 @@ transaction detail capitalises status, drops the duplicate back
 link and makes the counterparty copyable. No payment, vault or
 signing logic changed.
 
+## §112 — Second adversarial recheck and docs sync (UI-upgrade programme, Batch 14, 2026-12-12; hands-on Muse, 0 external-model calls)
+
+Batch 13 claims re-verified in code: segmented payment create,
+aria-wired amount/label errors, payer-key honesty at step 1 and
+share, plain payer QR, quiet polling with the last-checked line
+only when paused or in error, success only on on-chain
+confirmation, Payment received on both payer pages, backup
+warnings once with the share-replace confirm, lock recovery-phrase
+vocabulary, and the 14 px floor on asset detail, add token and
+backup. One claim was incomplete: transaction detail still said
+Requested ID in the not-found panel; it now says Transaction hash
+like the found panel, pinned in tests. Earlier surfaces: Assets,
+send review and the Security route skeleton now carry the same
+text-2xl h1 as every other screen, the QR-card Copy button meets
+the 14 px floor, and the inline payer explorer links carry a
+visible focus outline. Docs synced to batch 13: README payment
+polling and key honesty, the guide API-key scope truth (the key
+gates nothing server-side today; creation does not depend on it),
+quiet polling, backup warnings and share-replace, visible price
+vocabulary Unavailable, the wallet-build skill rules to batches
+0-13, and current-state pins to main 45d49473. The Add Token
+showcase shots remain the 2026-12-11 capture and now say they
+predate the batch 13 Add Token quieting; that screen is still due
+a retake. CI on main 45d49473 failed docs-checks on markdownlint
+in this file (list style, blank lines, section heading form);
+fixed here. The remaining CI failures are the Android job and the
+android-tests gate inside quality-gates, both the Android
+owner's; the mocked E2E job was cancelled on that run, hiding
+spec drift from the batch 12 vocabulary change — three
+item-d-add-token-prices tests still expected Price unavailable.
+Updated to Unavailable; the full mocked suite is 37 passed.

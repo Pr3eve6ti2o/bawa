@@ -221,7 +221,7 @@ export function SendReview({
       className="space-y-4 p-6"
     >
       <header className="space-y-2">
-        <h1 id="send-review-heading" className="font-bold">
+        <h1 id="send-review-heading" className="text-2xl font-bold leading-8">
           {heading}
         </h1>
         {/* Redesign Lane 3: one helper line, not two — the old static

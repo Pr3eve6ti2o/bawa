@@ -30,7 +30,7 @@ The failure mode to watch for: a guide that cites a count instead of a file. Cou
 
 ## Top level — 86 PNGs (43 full-size captures + 43 thumbnails)
 
-Captures retaken 2026-12-12 from the live site with a fresh unfunded test wallet at 1280 (desktop, 1280x900), 390 (mobile, 390x844) and 412 (412x844), replacing the 2026-12-11 set under the same filenames where the screen already existed and adding Welcome, Create, NFTs, Networks, Buy and the More sheet under new filenames. Add Token was not in the retake set, so its two captures remain from 2026-12-11 (1280x800 and 390x844) and have no 412 capture. No recovery-phrase screen is captured. The table lists the full-size capture for each screen and size; the matching thumbnail is the same name with `-thumb` before `.png` (see [Thumbnails](#thumbnails--43-pngs)).
+Captures retaken 2026-12-12 from the live site with a fresh unfunded test wallet at 1280 (desktop, 1280x900), 390 (mobile, 390x844) and 412 (412x844), replacing the 2026-12-11 set under the same filenames where the screen already existed and adding Welcome, Create, NFTs, Networks, Buy and the More sheet under new filenames. Add Token was not in the retake set, so its two captures remain from 2026-12-11 (1280x800 and 390x844), have no 412 capture, and predate the batch 13 Add Token quieting (14 px floor, pressed-state mode buttons, shorter copy). No recovery-phrase screen is captured. The table lists the full-size capture for each screen and size; the matching thumbnail is the same name with `-thumb` before `.png` (see [Thumbnails](#thumbnails--43-pngs)).
 
 | Screen | Desktop | Mobile | 412 |
 | --- | --- | --- | --- |
@@ -83,7 +83,7 @@ The total has been miscounted twice, which is why this page now records the hist
 
 ## Retake set (landed 2026-12-12)
 
-The retake landed 2026-12-12 (UI-upgrade programme, Batch 12): 41 captures at 1280/390/412 for Welcome, Create, Home, NFTs, Assets, Receive, Send, Swap, Activity, Wallets, Security, Networks and Buy, plus the More sheet at 390/412, integrated above with thumbnails. Add Token was not retaken and remains the 2026-12-11 capture; it is the one screen still due a retake. No recovery-phrase screenshot exists in this folder.
+The retake landed 2026-12-12 (UI-upgrade programme, Batch 12): 41 captures at 1280/390/412 for Welcome, Create, Home, NFTs, Assets, Receive, Send, Swap, Activity, Wallets, Security, Networks and Buy, plus the More sheet at 390/412, integrated above with thumbnails. Add Token was not retaken and remains the 2026-12-11 capture, predating the batch 13 Add Token changes; it is the one screen still due a retake. No recovery-phrase screenshot exists in this folder.
 
 ## Next step
 

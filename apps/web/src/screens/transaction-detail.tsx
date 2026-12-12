@@ -598,10 +598,10 @@ export function TransactionDetailScreen() {
             </p>
             <dl className="mt-3 space-y-1">
               <dt className="text-sm font-medium text-muted-foreground">
-                Requested ID
+                Transaction hash
               </dt>
               <dd className="break-all">
-                <code className="text-sm">{id ?? 'No ID supplied'}</code>
+                <code className="text-sm">{id ?? 'No hash supplied'}</code>
               </dd>
             </dl>
             {lookup !== null && lookup.status === 'loading' && (

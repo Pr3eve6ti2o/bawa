@@ -79,12 +79,12 @@ Bawa can generate a payment page for any of your systems — a website, a bot, a
 
 ### Your API key
 
-Each seed phrase has one API key, shown on the Security page and in the payment-page wizard. All accounts on one phrase share the key; a new phrase gets a different key. No email or account is needed.
+Each recovery phrase has one API key, shown on the Security page and in the payment-page wizard. All accounts on one phrase share the key; a new phrase gets a different key. No email or account is needed.
 
 - Format: `bwk_` followed by 43 characters (47 in total). It is derived one-way from the phrase (HKDF-SHA256 over the BIP-39 seed) and is never stored — restoring the same phrase derives the same key, and the key cannot be reversed into the phrase. The only stored record is a generation counter and a creation date.
 - Display: masked by default (prefix + dots + last 4), with an eye reveal and copy that auto-clears the clipboard after 60 seconds. Visible only while the vault is unlocked.
 - Regenerate to revoke: regenerating creates a new key and the old one stops verifying immediately. It cannot be restored.
-- Honest limit: there is no Bawa server, so the key does not gate anything server-side today. It identifies your phrase for your records and for a future server API. Payment-page creation does not depend on it, the key is never inside a payment link, and regenerating the key does not revoke links you have already shared.
+- Honest limit: there is no Bawa server, so the key does not gate anything server-side today. It identifies your phrase for your records and for a future server API. Payment-page creation does not depend on it, the key is never inside a payment link, and regenerating the key does not revoke links you have already shared, and anyone with a payment-page link can open it.
 
 ### Creating a payment request
 
@@ -113,11 +113,11 @@ The page then watches the fresh address and reports honestly:
 
 Plainly: **there are no webhooks and no server API.** Nothing calls your system back, because there is no Bawa server to call from. There are no scopes and no rate limits to configure either — none exist.
 
-What exists is polling, in the payer's browser: the page checks every 3 seconds (10 seconds on Starknet) for a 60-second budget, then pauses and offers "Check again". The first check of each run is a deep scan (up to 250 transfers) so a payment to a busy address is still found; "Last checked" only moves when a check succeeds. To reconcile in your own system, watch the fresh address on-chain yourself, or check the payment page and your wallet history — the fresh-address-per-invoice design makes that check unambiguous.
+What exists is polling, in the payer's browser: the page checks every 3 seconds (10 seconds on Starknet) for a 60-second budget, then pauses and offers "Check again". The first check of each run is a deep scan (up to 250 transfers) so a payment to a busy address is still found; "Last checked" only moves when a check succeeds, and while auto-check runs the payer page shows no Checking or Last checked line at all; that line returns only when polling pauses or a check fails, and "Check again" stays available throughout. To reconcile in your own system, watch the fresh address on-chain yourself, or check the payment page and your wallet history — the fresh-address-per-invoice design makes that check unambiguous.
 
 ## Showcase
 
-Screenshots of the example web wallet (desktop 1280 px, mobile 390 px; 412 px captures and the Welcome, Create, NFTs, Networks, Buy and More surfaces are in [docs/preview/](docs/preview/README.md)), taken from the live site with a fresh unfunded test wallet on 2026-12-12, after the UI-upgrade programme (batches 0-12) remade Receive, Security, creation, home/nav, Send/Swap, Networks/Wallets and accessibility. The Add Token shots remain from 2026-12-11; no recovery-phrase screen is shown. The live demo always serves the latest published build of this branch, which may be newer than these shots. Click any shot to open it full-size.
+Screenshots of the example web wallet (desktop 1280 px, mobile 390 px; 412 px captures and the Welcome, Create, NFTs, Networks, Buy and More surfaces are in [docs/preview/](docs/preview/README.md)), taken from the live site with a fresh unfunded test wallet on 2026-12-12, after the UI-upgrade programme (batches 0-12) remade Receive, Security, creation, home/nav, Send/Swap, Networks/Wallets and accessibility. The Add Token shots remain from 2026-12-11, so they also predate the batch 13 Add Token quieting (14 px floor, pressed-state mode buttons, shorter copy) and that screen is still due a retake; no recovery-phrase screen is shown. The live demo always serves the latest published build of this branch, which may be newer than these shots. Click any shot to open it full-size.
 
 <!-- Keep the raw HTML tables with one tbody per row: Markdown tables
      gain a blank header strip and striped rows on GitHub. -->

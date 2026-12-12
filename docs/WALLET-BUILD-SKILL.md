@@ -48,7 +48,7 @@ Do not use this skill for other projects. Do not use it to re-decide anything th
 cd apps/web && npm run typecheck && npm run build && npm test && npm run lint
 ```
 
-Read the output like this: typecheck prints nothing on a pass and fails on a single type error; build must end with "Palette audit passed" and a total JS under 6,000,000 bytes; Vitest prints a passed count (5,146 passed, 5 skipped, 200 files at main bb2b20bf on 2026-12-12; mocked E2E 37 passed, manifest E2E-20) and exits 0; lint prints nothing on a pass. Any non-zero exit is a FAIL, not a warning to waive.
+Read the output like this: typecheck prints nothing on a pass and fails on a single type error; build must end with "Palette audit passed" and a total JS under 6,000,000 bytes; Vitest prints a passed count (5,146 passed, 5 skipped, 200 files at main 45d49473 on 2026-12-12; mocked E2E 37 passed, manifest E2E-20) and exits 0; lint prints nothing on a pass. Any non-zero exit is a FAIL, not a warning to waive.
 
 ## Workflow 2: Verify in live preview
 
@@ -106,7 +106,7 @@ git -C <gh-pages-worktree> push origin HEAD:refs/heads/gh-pages
 
 If the keys file or a key is missing, stop — a keyless build silently drops the keyed history and price paths. (Recorded in full 2026-12-11, closing the earlier "rsync target not recorded" state.)
 
-## UI-upgrade current rules (2026-12-12, batches 0-11, DECISIONS §98-§109)
+## UI-upgrade current rules (2026-12-12, batches 0-13, DECISIONS §98-§111)
 
 These supersede any older rule below that contradicts them; the dated
 rules stay as the record of what was decided then.
@@ -136,6 +136,14 @@ rules stay as the record of what was decided then.
 - **A11y/perf/E2E:** 44 px targets, 14 px meaning text, focus traps,
   route titles, latin fonts (20 files), hidden-tab polling guards,
   mocked E2E green with manifest entries per surface.
+- **Payment/backup/lock (batch 13):** segmented token mode and
+  expiry, plain payer QR, quiet polling (no Checking/Last checked
+  line while auto-check runs), success only on on-chain
+  confirmation, the API key states it gates nothing server-side
+  today and anyone with a page link can open it; backup warnings
+  once, replacing shown shares asks first; lock, asset detail,
+  add token and transaction detail at the 14 px floor with one
+  text-2xl h1 per screen.
 - **Engine split:** web 4.9.3, tools 4.10.0, Android 4.8.4. Tests and
   fixtures must anchor to the right tree; a fixture without the web
   pin fails the registry validator by design.

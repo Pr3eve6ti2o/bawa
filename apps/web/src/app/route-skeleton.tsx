@@ -116,7 +116,7 @@ function SecuritySkeleton() {
       className="mx-auto w-full max-w-2xl"
     >
       <span className="sr-only">Loading Security &amp; backup…</span>
-      <h1 className="font-bold text-ink">Security &amp; backup</h1>
+      <h1 className="text-2xl font-bold leading-8 text-ink">Security &amp; backup</h1>
       <div className="mt-4 space-y-0 divide-y divide-border overflow-hidden rounded-flat-lg border border-ink bg-paper">
         <div className="px-4 py-3">
           <SkeletonBar className="h-5 w-24" />
