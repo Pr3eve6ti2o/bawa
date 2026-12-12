@@ -1,7 +1,7 @@
 // NFT model / image safety / Ankr + TON parsers / orchestrator
 // (Batch 6). Fixtures are recorded shapes from the live probes of
 // 2026-12-12 (counts only in the lane report); no network in tests.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { safeNftImageUrl, ALLOWED_NFT_IMAGE_HOSTS } from './image-url';
 import { PREVIEW_NFT_ITEMS } from './preview-items';
 import {
@@ -354,5 +354,60 @@ describe('lookupNfts coverage', () => {
     expect(result.items.length).toBeGreaterThan(0);
     expect(result.failedSources).toHaveLength(1);
     expect(result.checkedChains).toEqual(['TON']);
+  });
+});
+
+describe('lookupNfts Solana DAS wiring (2026-12-13)', () => {
+  const SOL = '11111111111111111111111111111111';
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('without a DAS key Solana is unavailable and stays unchecked', async () => {
+    const { transport, urls } = fakeTransport([{ nft_items: [] }]);
+    const result = await lookupNfts(
+      { evmAddress: null, tonAddress: 'UQabc', solanaAddress: SOL },
+      { transport, apiKey: null },
+    );
+    expect(result.checkedChains).toEqual(['TON']);
+    expect(result.uncheckedChains).toContain('Solana');
+    expect(result.unavailableSources.join(' ')).toContain(
+      'Solana NFT lookup is not set up',
+    );
+    // No DAS request was made while gated off.
+    expect(urls.join(' ')).not.toContain('helius');
+  });
+
+  it('with flag and DAS key Solana is checked and leaves the unchecked list', async () => {
+    vi.stubEnv('VITE_BAWA_SOLANA_NFT', '1');
+    vi.stubEnv('VITE_HELIUS_API_KEY', 'test-das-key');
+    const dasPage = {
+      result: {
+        total: 1,
+        items: [
+          {
+            interface: 'V1_NFT',
+            id: 'So11111111111111111111111111111111111111112',
+            ownership: { owner: SOL },
+            content: {
+              metadata: { name: 'Fixture NFT', symbol: 'FIX' },
+              links: {},
+              files: [],
+            },
+            compression: { compressed: false },
+          },
+        ],
+      },
+    };
+    const { transport } = fakeTransport([dasPage]);
+    const result = await lookupNfts(
+      { evmAddress: null, tonAddress: null, solanaAddress: SOL },
+      { transport, apiKey: null },
+    );
+    expect(result.checkedChains).toEqual(['Solana']);
+    expect(result.uncheckedChains).not.toContain('Solana');
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]?.name).toBe('Fixture NFT');
+    expect(result.items[0]?.chain).toBe('sol');
   });
 });

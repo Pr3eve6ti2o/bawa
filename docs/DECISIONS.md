@@ -5728,3 +5728,32 @@ by name; their formats and derivation differ.
   wallet first. No surface claims otherwise.
 - `VITE_BAWA_PRIVATE_KEY_IMPORT=0` is a kill switch; default on.
   Optional count drops 36 to 35; the §33.3 row is removed.
+
+## §120 — Enable-all Batch 2 item 3: Solana NFT DAS wired, key blocked (2026-12-13; hands-on Muse, 0 external-model calls)
+
+Owner order: start all optional four live; free API keys may be
+obtained only without owner identity, payment, captcha or
+paywall/ToS bypass, and no identity may be invented.
+
+- Wired: `fetchSolanaNfts` now runs in the NFT lookup
+  orchestrator with the wallet's Solana address (nft-grid,
+  use-nfts cache key). With flag + DAS key in the build, Solana
+  joins checkedChains and leaves the unchecked list (test-pinned
+  with a fixture DAS page). Without a key it reports the labelled
+  not-configured reason and stays unchecked — never a false
+  "none held". CSP unchanged: the Helius connect-src origin is
+  added only when a key exists, as the shell header records.
+- Blocker, exact: no DAS key could be obtained under the rules.
+  Helius signup requires an email, first/last name and payment
+  (Agent tier $10 one-time; the dashboard free tier needs an
+  account identity). No identity was provided and none invented.
+  Keyless routes probed 2026-12-13 from hard-stone and the
+  sandbox did not genuinely work: api.mainnet-beta.solana.com
+  DAS 403, PublicNode refuses getTokenAccountsByOwner (-32602),
+  Ankr/BlockPI/OnFinality/dRPC/RpcPool public endpoints
+  403/503/429/400, Alchemy demo 429. An unverified endpoint
+  would risk false empty results, so none was shipped.
+- To finish: supply a Helius (or equivalent DAS) free-tier key;
+  set `VITE_BAWA_SOLANA_NFT=1` + `VITE_HELIUS_API_KEY` in the
+  republish build and add `https://mainnet.helius-rpc.com` to
+  connect-src. Optional count stays 35.

@@ -368,10 +368,13 @@ export function NftPanel(): ReactNode {
     vaultAddresses?.eth?.[0] ?? addresses?.eth?.[0]?.address ?? null;
   const tonAddress =
     vaultAddresses?.ton?.[0] ?? addresses?.ton?.[0]?.address ?? null;
-  const hasAddress = evmAddress !== null || tonAddress !== null;
+  const solanaAddress =
+    vaultAddresses?.sol?.[0] ?? addresses?.sol?.[0]?.address ?? null;
+  const hasAddress =
+    evmAddress !== null || tonAddress !== null || solanaAddress !== null;
   const enabled = !devnetEnabled && vaultState !== 'locked' && hasAddress;
   const { state, refresh, refreshing } = useNfts(
-    { evmAddress, tonAddress },
+    { evmAddress, tonAddress, solanaAddress },
     enabled,
   );
 

@@ -55,7 +55,7 @@ export function decideNftPanelState(
 }
 
 export function nftCacheKeyFor(addresses: NftLookupAddresses): string {
-  return `${addresses.evmAddress ?? ''}|${addresses.tonAddress ?? ''}`;
+  return `${addresses.evmAddress ?? ''}|${addresses.tonAddress ?? ''}|${addresses.solanaAddress ?? ''}`;
 }
 
 interface NftCacheEntry {
@@ -68,7 +68,7 @@ export function readNftCache(
   storage: Pick<Storage, 'getItem'> | null,
   key: string,
 ): NftCacheEntry | null {
-  if (storage === null || key === '|') return null;
+  if (storage === null || key === '||') return null;
   try {
     const raw = storage.getItem(NFT_CACHE_KEY);
     if (raw === null) return null;
@@ -93,7 +93,7 @@ export function writeNftCache(
   key: string,
   result: NftLookupResult,
 ): void {
-  if (storage === null || key === '|') return;
+  if (storage === null || key === '||') return;
   try {
     const raw = JSON.stringify({ key, fetchedAt: result.fetchedAt, result });
     if (raw.length > NFT_CACHE_MAX_BYTES) return;

@@ -1,12 +1,23 @@
 /**
- * Solana NFT source shell (optional-four Item 2, 2026-12-12,
- * hands-on Muse, 0 external-model calls). OPTIONAL and
- * config-gated OFF: this module is not imported by the app, the NFT
- * lookup orchestrator (./index.ts) or any screen, so nothing here is
- * shown in the live preview. The live NFT tab is unchanged — Ankr
- * for 15 EVM chains plus keyless TonAPI for TON — and Solana stays
- * named in NFT_UNCHECKED_CHAINS until a builder enables this shell
- * and live-verifies it. See the guide optional section
+ * Solana NFT source (optional-four Item 2 shell 2026-12-12; wired
+ * into the NFT lookup orchestrator 2026-12-13, enable-all Batch 2,
+ * hands-on Muse, 0 external-model calls). Still key-gated: the
+ * shipped build has no DAS key, so the live NFT tab reports the
+ * labelled not-configured reason for Solana and Solana stays named
+ * unchecked. Setting the flag plus a DAS key in the build (and the
+ * CSP origin below) is now the only step left — no code change.
+ *
+ * Why no key yet (probed 2026-12-13, hard-stone + sandbox):
+ * Helius signup requires an email, first/last name and payment
+ * (Agent tier $10 one-time; dashboard free tier needs an account
+ * identity) — none was provided and none was invented. Keyless
+ * routes did not genuinely work from the verification egress:
+ * api.mainnet-beta.solana.com DAS answers 403, PublicNode refuses
+ * getTokenAccountsByOwner (-32602 indexed method), Ankr/BlockPI/
+ * OnFinality/dRPC/RpcPool public endpoints 403/429/400, Alchemy
+ * demo 429. Shipping an unverified endpoint would risk a false
+ * "none held", so the honest not-configured state stands until a
+ * DAS key is supplied. See the guide optional section
  * (docs/CREATE-THIS-SPEC.md section 33.3) for cost, needs and risks.
  *
  * Why a key: Solana collectibles (Metaplex metadata, programmable

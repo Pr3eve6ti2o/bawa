@@ -1,17 +1,23 @@
 // NFT lookup orchestrator (Batch 6, DECISIONS §104). Runs the wired
 // sources in parallel — Ankr for 15 EVM chains (existing build-time
-// key), TonAPI keyless for TON — and reports coverage honestly:
-// which chains were actually checked, which have no NFT source, and
-// which sources failed or are not configured. "None held" may only
-// ever be claimed for checkedChains. Sui is deliberately not wired:
-// its public GraphQL object list cannot distinguish collectibles
-// from coins/other objects cleanly, so Sui stays named as unchecked
-// rather than guessed at. Solana likewise (no keyless DAS).
+// key), TonAPI keyless for TON, and the Solana DAS shell
+// (solana-nfts.ts, wired 2026-12-13 enable-all Batch 2) — and
+// reports coverage honestly: which chains were actually checked,
+// which have no NFT source, and which sources failed or are not
+// configured. "None held" may only ever be claimed for
+// checkedChains. Sui is deliberately not wired: its public GraphQL
+// object list cannot distinguish collectibles from coins/other
+// objects cleanly, so Sui stays named as unchecked rather than
+// guessed at. Solana is wired but key-gated: without a DAS key it
+// reports the labelled not-configured reason and stays in the
+// unchecked list — no keyless DAS route verified working on
+// 2026-12-13 (see solana-nfts.ts header for the probe record).
 import type { FetchTransport } from '../adapters/types';
 import { httpFetchTransport } from '../adapters/types';
 import { ankrApiKey } from '../adapters/ankr';
 import { ANKR_NFT_CHAIN_LABELS, fetchAnkrNfts } from './ankr-nfts';
 import { fetchTonNfts } from './ton-nfts';
+import { fetchSolanaNfts } from './solana-nfts';
 import type { NftItem, NftLookupResult } from './types';
 
 export type { NftItem, NftLookupResult, NftProvenance } from './types';
@@ -40,6 +46,8 @@ export interface NftLookupAddresses {
   /** The wallet's EVM address (same across EVM chains), or null. */
   evmAddress: string | null;
   tonAddress: string | null;
+  /** The wallet's Solana address, or null. Optional for old callers. */
+  solanaAddress?: string | null;
 }
 
 export async function lookupNfts(
@@ -111,6 +119,28 @@ export async function lookupNfts(
     );
   }
 
+  if (addresses.solanaAddress !== null && addresses.solanaAddress !== undefined && addresses.solanaAddress !== '') {
+    const solanaAddress = addresses.solanaAddress;
+    jobs.push(
+      fetchSolanaNfts({
+        address: solanaAddress,
+        transport,
+        signal: options.signal,
+        now,
+      }).then((result) => {
+        if (result.status === 'ok') {
+          checkedChains.push('Solana');
+          items.push(...result.items);
+          truncated = truncated || result.truncated;
+        } else if (result.status === 'unavailable') {
+          unavailableSources.push(result.reason);
+        } else if (result.reason !== 'aborted') {
+          failedSources.push(result.reason);
+        }
+      }),
+    );
+  }
+
   await Promise.all(jobs);
 
   // Dedupe by id (a source could repeat a row across pages).
@@ -124,7 +154,9 @@ export async function lookupNfts(
   return {
     items: deduped,
     checkedChains,
-    uncheckedChains: [...NFT_UNCHECKED_CHAINS],
+    uncheckedChains: NFT_UNCHECKED_CHAINS.filter(
+      (chain) => !checkedChains.includes(chain),
+    ),
     failedSources,
     unavailableSources,
     truncated,
