@@ -227,7 +227,7 @@ describe('welcome screen \u2014 Popular chains strip removed (Lane J)', () => {
   // Create and Import ways in.
 });
 
-describe('welcome screen — one headline, one line, two cards (P0-4)', () => {
+describe('welcome screen — one headline, one line, two actions (P0-4)', () => {
   async function mountIntro() {
     setWallet('no-vault', balancesFor({}));
     setPrices(
@@ -237,14 +237,14 @@ describe('welcome screen — one headline, one line, two cards (P0-4)', () => {
     return mountScreen();
   }
 
-  it('is one headline, one line and two cards — the essay is gone', async () => {
+  it('is one headline, one line and two actions — the essay is gone', async () => {
     const mounted = await mountIntro();
     try {
       const text = mounted.div.textContent ?? '';
       expect(text).toContain('Welcome to Bawa');
       // The one line (plan P0-4): the whole intro is this sentence.
       expect(text).toContain(
-        '95 chains, one recovery phrase. Keys stay on this device.',
+        'Keys stay on this device.',
       );
       // The essay is gone: no intro paragraphs, no "What this wallet
       // does" list, no guide-for-AI-agents paragraph, no mode aside.
@@ -308,7 +308,7 @@ describe('welcome screen — one headline, one line, two cards (P0-4)', () => {
     const mounted = await mountIntro();
     try {
       const text = mounted.div.textContent ?? '';
-      expect(text).toContain('Just looking?');
+      expect(text).not.toContain('Just looking?');
       const link = mounted.div.querySelector(
         'a[href="/import-wallet?mode=watch-only"]',
       );

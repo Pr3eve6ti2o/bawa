@@ -229,6 +229,15 @@ const inputConfigByChain: Record<ChainId, ImportInputConfig> = {
   hyperliquid: { label: 'Hyperliquid L1 address (0x…) or account public key (xpub)', placeholder: '0x… or xpub…' },
 };
 
+// Text diet: the visible watch-only label is short; the full
+// chain-specific config label stays as the input aria-label.
+function watchOnlyVisibleLabel(chain: ChainId): string {
+  const full = inputConfigByChain[chain].label;
+  if (full.includes('or account public key')) return 'Address or xpub';
+  if (full.includes('account public key')) return 'Public key';
+  return 'Address';
+}
+
 const MIN_PASSWORD_LENGTH = 8;
 const DISPLAY_ORDER = ['eth', 'btc', 'trx', 'ton'] as const;
 const CHAIN_LABELS: Record<string, string> = {
@@ -651,16 +660,16 @@ export function ImportWalletScreen() {
           <CardHeader>
             <CardTitle>Private keys are not imported</CardTitle>
             <CardDescription>
-              Bawa restores from a recovery phrase. A private key alone
-              cannot restore this wallet, so it is never accepted or stored here.
+              Bawa restores from a phrase only. Private keys are never
+              accepted or stored.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             <Button type="button" size="lg" className="w-full" onClick={() => setMode('phrase')}>
-              Use a recovery phrase
+              Use phrase
             </Button>
             <Button type="button" variant="secondary" size="lg" className="w-full" onClick={() => setMode('watch-only')}>
-              Watch an address instead
+              Watch address
             </Button>
           </CardContent>
         </Card>
@@ -670,7 +679,7 @@ export function ImportWalletScreen() {
       {mode === 'phrase' && vaultExists && (
         <Alert>
           <AlertDescription>
-            Same phrase? Add an account instead. A different phrase replaces the vault.
+            Same phrase? Add an account. A different phrase replaces the vault.
           </AlertDescription>
         </Alert>
       )}
@@ -678,7 +687,6 @@ export function ImportWalletScreen() {
       {mode === 'phrase' && phraseStep === 'enter' && (
         <Card>
           <CardHeader>
-            <CardTitle>Recovery phrase</CardTitle>
             <CardDescription>12–24 words, in order. Cleared after use.</CardDescription>
           </CardHeader>
           <CardContent>
@@ -731,16 +739,16 @@ export function ImportWalletScreen() {
                         // restore" like the phrase lengths, not as an
                         // error.
                         return [12, 15, 18, 21, 24, 25].includes(count)
-                          ? `${count} words — ready to restore.`
+                          ? `${count} words ✓`
                           : `${count} ${count === 1 ? 'word' : 'words'} — a phrase has 12, 15, 18, 21 or 24 words (25 with a passphrase).`;
                       })()}
                     </p>
                   )}
                   <Disclosure title="Advanced">
                     <p className="text-sm leading-5 text-muted-foreground">
-                      BIP-39 passphrase (25th word): paste all 25 words above.
-                      Never stored; a different passphrase opens a different
-                      wallet (Cardano addresses do not change).
+                      BIP-39 passphrase (25th word): paste all 25 above.
+                      Never stored; a different passphrase = a different
+                      wallet (Cardano unchanged).
                     </p>
                   </Disclosure>
                 </div>
@@ -761,8 +769,8 @@ export function ImportWalletScreen() {
       {mode === 'phrase' && phraseStep === 'same' && derived !== null && (
         <Card>
           <CardHeader>
-            <CardTitle>This is the same recovery phrase</CardTitle>
-            <CardDescription>Addresses match. Add an account — nothing to delete.</CardDescription>
+            <CardTitle>Same phrase</CardTitle>
+            <CardDescription>Addresses match — add an account.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <DerivedAddressesList derived={derived} copyable={false} />
@@ -796,7 +804,7 @@ export function ImportWalletScreen() {
                 </Button>
                 {vaultPassphraseNeeded && splitPassphrase !== '' && (
                   <Button asChild variant="secondary" size="wrap">
-                    <Link to="/lock">Unlock with your BIP-39 passphrase</Link>
+                    <Link to="/lock" aria-label="Unlock with your BIP-39 passphrase">Unlock</Link>
                   </Button>
                 )}
               </>
@@ -824,23 +832,22 @@ export function ImportWalletScreen() {
             <CardTitle>
               {compareUnavailable
                 ? 'Your wallet is locked'
-                : 'This is a different recovery phrase'}
+                : 'Different phrase'}
             </CardTitle>
-            <CardDescription>
-              {compareUnavailable
-                ? 'Unlock to compare this phrase.'
-                : 'Addresses do not match your current wallet.'}
-            </CardDescription>
+            {compareUnavailable && (
+              <CardDescription>Unlock to compare this phrase.</CardDescription>
+            )}
           </CardHeader>
           <CardContent className="space-y-4">
             <DerivedAddressesList derived={derived} copyable={false} />
             {compareUnavailable ? (
               <p className="text-base leading-6">
-                Unlock first, then restore to compare.
+                Unlock, then restore to compare.
               </p>
             ) : (
               <p className="text-base leading-6">
-                Replacing removes the current wallet from this device. Continue only with its phrase written down.
+                Replacing removes this wallet from this device. Keep its
+                phrase written down.
               </p>
             )}
             {/* Deep Audit 2 (D-F6): the different-phrase screen used
@@ -853,7 +860,8 @@ export function ImportWalletScreen() {
             {!compareUnavailable && replaceArmed && (
               <Alert>
                 <AlertDescription>
-                  This deletes the current wallet from this device. Its phrase can restore it only if written down. Continue?
+                  Deletes this wallet from this device. Only its written
+                  phrase restores it.
                 </AlertDescription>
               </Alert>
             )}
@@ -864,7 +872,7 @@ export function ImportWalletScreen() {
                   variant="secondary"
                   onClick={() => setReplaceArmed(true)}
                 >
-                  Replace vault with this phrase
+                  Replace vault
                 </Button>
               )}
               {!compareUnavailable && replaceArmed && (
@@ -883,7 +891,7 @@ export function ImportWalletScreen() {
                       setPhraseStep('preview');
                     }}
                   >
-                    Yes, replace the vault
+                    Yes, replace
                   </Button>
                   <Button
                     type="button"
@@ -896,15 +904,15 @@ export function ImportWalletScreen() {
               )}
               {compareUnavailable ? (
                 <Button asChild size="wrap">
-                  <Link to="/lock">Unlock your wallet</Link>
+                  <Link to="/lock" aria-label="Unlock your wallet">Unlock</Link>
                 </Button>
               ) : (
                 <Button asChild size="wrap">
-                  <Link to="/wallets">Add an account from your current phrase</Link>
+                  <Link to="/wallets" aria-label="Add an account from your current phrase">Add account instead</Link>
                 </Button>
               )}
               <Button asChild variant="secondary" size="wrap">
-                <Link to="/security">Go to security settings</Link>
+                <Link to="/security" aria-label="Go to security settings">Security</Link>
               </Button>
               <Button
                 type="button"
@@ -928,14 +936,15 @@ export function ImportWalletScreen() {
       {mode === 'phrase' && !vaultExists && phraseStep === 'preview' && derived !== null && (
         <Card>
           <CardHeader>
-            <CardTitle>Check the restored addresses</CardTitle>
-            <CardDescription>Check these are yours. If not, stop.</CardDescription>
+            <CardTitle>Check addresses</CardTitle>
+            <CardDescription>Yours? If not, stop.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {splitPassphrase !== '' && (
               <Alert>
                 <AlertDescription>
-                  An extra word was used as your BIP-39 passphrase (Cardano excepted). Never stored — without it, these words restore a different wallet.
+                  Extra word = BIP-39 passphrase (Cardano excepted). Never
+                  stored; without it, a different wallet.
                 </AlertDescription>
               </Alert>
             )}
@@ -950,21 +959,21 @@ export function ImportWalletScreen() {
                  setSplitPassphrase('');
                }}
              >
-               Edit recovery phrase
+               Edit phrase
              </Button>
              <form className="space-y-4" noValidate onSubmit={(event) => void handleSaveSubmit(event)}>
               <fieldset disabled={isSaving} className="space-y-4">
                 <PasswordField
                   id="import-vault-password"
-                  label="Vault password (optional)"
+                  label="Password (optional)"
                   autoComplete="new-password"
                   value={vaultPassword}
                   onChange={(event) => setVaultPassword(event.target.value)}
-                  hint="Leave both empty for no password — anyone with this device can then open it. At least 8 characters if set."
+                  hint="Empty = no password — anyone with this device can open it. Min. 8 characters."
                 />
                 <PasswordField
                   id="import-vault-password-confirm"
-                  label="Repeat vault password"
+                  label="Repeat password"
                   autoComplete="new-password"
                   value={vaultPasswordConfirm}
                   onChange={(event) => setVaultPasswordConfirm(event.target.value)}
@@ -991,13 +1000,10 @@ export function ImportWalletScreen() {
             <CardDescription>
               {savedWithoutPassword
                 ? 'Stored without a password — anyone with this device can open it.'
-                : 'Stored encrypted on this device.'}
+                : 'Encrypted on this device.'}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <p className="text-base leading-6 text-ink">
-              {`${SUPPORTED_CHAINS.length} chains ready — each network has its own address.`}
-            </p>
             <div className="flex flex-col gap-3">
               <Button asChild size="lg" className="w-full">
                 <Link to="/">Go to wallet</Link>
@@ -1019,10 +1025,7 @@ export function ImportWalletScreen() {
               below the imported list, where they are one tap away. */}
           <Card>
             <CardHeader>
-              <CardTitle>Watch-only</CardTitle>
-              <CardDescription>
-                Mainnet only. Public address or key — can never sign.
-              </CardDescription>
+              <CardDescription>Mainnet only. Can never sign.</CardDescription>
             </CardHeader>
             <CardContent>
           <form
@@ -1039,7 +1042,7 @@ export function ImportWalletScreen() {
                 below, for the cases detection cannot settle (an xpub,
                 or an address valid on more than one chain). */}
             <div className="space-y-2">
-              <Label htmlFor="wallet-xpub">{inputConfigByChain[chain].label}</Label>
+              <Label htmlFor="wallet-xpub">{watchOnlyVisibleLabel(chain)}</Label>
               <Input
                 id="wallet-xpub" name="xpub" type="text"
                 className="font-mono"
@@ -1053,6 +1056,7 @@ export function ImportWalletScreen() {
                 }}
                 autoComplete="off" autoCapitalize="none" spellCheck={false}
                 placeholder={inputConfigByChain[chain].placeholder} disabled={isAdding}
+                aria-label={inputConfigByChain[chain].label}
                 aria-invalid={error !== null}
                 aria-describedby={error ? 'watch-only-notice import-error' : 'watch-only-notice'}
               />
@@ -1080,7 +1084,7 @@ export function ImportWalletScreen() {
               )}
               {chain === 'ton' && (
                 <p className="text-sm text-muted-foreground">
-                  TON: this address only. No sending.
+                  TON: this address only.
                 </p>
               )}
             </div>
@@ -1102,6 +1106,7 @@ export function ImportWalletScreen() {
                   setChain(next);
                 }}
                 id="watch-only-chain-search"
+                placeholder="Search…"
                 disabled={isAdding}
               />
             </div>
@@ -1112,7 +1117,7 @@ export function ImportWalletScreen() {
                 id="wallet-label" name="label" type="text"
                 value={label}
                 onChange={(event) => setLabel(event.target.value)}
-                placeholder="e.g. Savings" autoComplete="off" disabled={isAdding}
+                autoComplete="off" disabled={isAdding}
                 maxLength={40}
               />
             </div>
@@ -1134,11 +1139,10 @@ export function ImportWalletScreen() {
             </CardContent>
           </Card>
 
+          {imported.length > 0 && (
           <section aria-labelledby="imported-wallets" className="space-y-3">
             <h2 id="imported-wallets" className="font-semibold">Imported wallets</h2>
-            {imported.length === 0 ? (
-              <p className="text-sm text-muted-foreground">None yet.</p>
-            ) : (
+            {(
               <ul className="space-y-2">
                 {(() => {
                   // Lane B: one address import fans out to a whole family
@@ -1157,22 +1161,24 @@ export function ImportWalletScreen() {
                           the same flex row as the badges + disclosure
                           ("Show 51 more chains  Unlabelled wallet" as
                           one jumbled phrase). It has its own line now. */}
-                      <span className="block text-base font-medium">{wallets[0]?.label || 'Unlabelled wallet'}</span>
+                      <span className="block text-base font-medium">{wallets[0]?.label || 'Unlabelled'}</span>
                       <div className="flex flex-wrap items-center gap-2">
-                                          {wallets.slice(0, 8).map((wallet) => (
-                          <Badge key={wallet.chain} variant="secondary">{wallet.chain.toUpperCase()}</Badge>
-                        ))}
-                        {wallets.length > 8 && (
-                          <details>
-                            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-ink">
-                              Show {wallets.length - 8} more chains
-                            </summary>
-                            <div className="mt-2 flex flex-wrap gap-2">
-                              {wallets.slice(8).map((wallet) => (
-                                <Badge key={wallet.chain} variant="secondary">{wallet.chain.toUpperCase()}</Badge>
-                              ))}
-                            </div>
-                          </details>
+                        {wallets.length === 1 ? (
+                          <Badge variant="secondary">{wallets[0]?.chain.toUpperCase()}</Badge>
+                        ) : (
+                          <>
+                            <Badge variant="secondary">{wallets.length} chains</Badge>
+                            <details>
+                              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-ink">
+                                Show chains
+                              </summary>
+                              <div className="mt-2 flex flex-wrap gap-2">
+                                {wallets.map((wallet) => (
+                                  <Badge key={wallet.chain} variant="secondary">{wallet.chain.toUpperCase()}</Badge>
+                                ))}
+                              </div>
+                            </details>
+                          </>
                         )}
                       </div>
                       <code className="block break-all text-sm">
@@ -1184,6 +1190,7 @@ export function ImportWalletScreen() {
               </ul>
             )}
           </section>
+          )}
 
           {/* Lane 5: the watch-only warnings, moved below the form
               (they used to bury it). Same words, one tap away. The
@@ -1204,20 +1211,14 @@ export function ImportWalletScreen() {
               Watch-only limits
             </summary>
             <div className="mt-3 space-y-3">
-              <Alert>
-                <AlertDescription>
-                  One 0x address watches all 64 EVM chains.
-                </AlertDescription>
-              </Alert>
               {/* The tracking warning lives here, in this disclosure —
                   one tap away — not in the nested "Which key?" one
                   below it. Each sentence sits on one source line so
                   the regression test's substring matches hold. */}
               <p className="mt-2 text-sm leading-5 text-muted-foreground">
-                An extended public key lets its holder track this account&apos;s derivable addresses, balances and transaction history.
-                Imported keys are stored in this browser (localStorage).
-                They are readable by this site&apos;s scripts and by extensions with access to this site.
-                Locking the wallet does not delete them — imported keys stay stored until you forget them.
+                An extended public key tracks derivable addresses, balances and history.
+                Stored in this browser (localStorage), readable by this site&apos;s scripts and extensions with access.
+                Locking does not delete imported keys — they stay until you forget them.
               </p>
               <details>
                 {/* Lane G2: the nested summary was also a 20px tap
@@ -1227,9 +1228,8 @@ export function ImportWalletScreen() {
                   Which key?
                 </summary>
                 <p className="mt-2 text-sm leading-5 text-muted-foreground">
-                  Account-level key (depth 3, account 0), or a public address
-                  (watches every chain it belongs to). Private extended keys
-                  (xprv/zprv) are rejected.
+                  Account-level key (depth 3, account 0) or a public address.
+                  Private extended keys (xprv/zprv) are rejected.
                 </p>
               </details>
             </div>
@@ -1237,8 +1237,8 @@ export function ImportWalletScreen() {
         </>
       )}
 
-      <Link to="/" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">
-        Back to wallet
+      <Link to="/" aria-label="Back to wallet" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">
+        Back
       </Link>
       </div>
     </div>

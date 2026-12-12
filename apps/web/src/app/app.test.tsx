@@ -108,10 +108,10 @@ describe.sequential('App', () => {
       expect(div.textContent).toContain('Bawa');
       expect(div.textContent).not.toContain('Bawa Web Wallet');
       expect(div.textContent).toContain('Welcome to Bawa');
-      // P0-4: Welcome is one headline + one line + two cards — the mode
+      // P0-4: Welcome is one headline + one line + two actions — the mode
       // aside is gone (the header pill says Mainnet).
       expect(div.textContent).toContain(
-        '95 chains, one recovery phrase. Keys stay on this device.',
+        'Keys stay on this device.',
       );
       expect(div.textContent).not.toContain(
         'Mainnet by default. Devnet test mode is available from Networks.',

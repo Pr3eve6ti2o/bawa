@@ -10,9 +10,9 @@ test('E2E-01 create a wallet end to end', async ({ page }) => {
   await createTestWallet(page);
 
   await expect(page.getByText('Your wallet is ready')).toBeVisible();
-  // Batch 4 ready step: chain count plus Go to wallet / Receive,
-  // not the old four-address list.
-  await expect(page.getByText(/95 chains ready/)).toBeVisible();
+  // Text diet ready step: no chains-ready line; Go to wallet /
+  // Receive, not the old four-address list.
+  await expect(page.getByText(/chains ready/)).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Go to wallet' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Receive' })).toBeVisible();
   // The phrase is gone from the screen afterwards.

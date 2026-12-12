@@ -19,12 +19,12 @@ export function WalletReadyActions() {
         if (pendingSearch === null || pendingSearch === '') return null;
         return (
           <Button asChild size="wrap">
-            <Link to={`/send?${pendingSearch}`}>Continue to your send</Link>
+            <Link to={`/send?${pendingSearch}`}>Continue to send</Link>
           </Button>
         );
       })()}
       <Button asChild size="wrap">
-        <Link to="/mnemonic-backup">Review your backup checklist</Link>
+        <Link to="/mnemonic-backup">Backup checklist</Link>
       </Button>
     </>
   );

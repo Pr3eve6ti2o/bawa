@@ -57,11 +57,11 @@ function yieldFrame(): Promise<void> {
 
 const MIN_PASSWORD_LENGTH = 8;
 const RISK_CHECKS: readonly string[] = [
-  'This phrase is the only way back. Bawa cannot reset it.',
+  'Only this phrase restores my wallet. Bawa cannot reset it.',
   'I\'ll write it on paper, in order.',
   'I\'ll never photograph, share or paste it.',
 ];
-const CREATE_STEPS = ['Password', 'Recovery phrase', 'Confirm', 'Done'] as const;
+const CREATE_STEPS = ['Password', 'Phrase', 'Confirm', 'Done'] as const;
 const CONFIRM_WORD_COUNT = 3;
 
 type Step = 1 | 2 | 3 | 4;
@@ -155,7 +155,7 @@ export function CreateWalletScreen() {
     // anyone with this device can open it. A password that IS set must
     // be at least 8 characters and match its repeat.
     if (password.length > 0 && password.length < MIN_PASSWORD_LENGTH) {
-      setError(`Vault password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+      setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
       return;
     }
     if (password !== confirmPassword) {
@@ -168,7 +168,7 @@ export function CreateWalletScreen() {
       await yieldFrame();
       await loadEngineCore();
 
-      setProgress('Generating recovery phrase…');
+      setProgress('Generating phrase…');
       await yieldFrame();
       const generated = await createWallet();
       const generatedWords = generated.split(' ');
@@ -255,13 +255,12 @@ export function CreateWalletScreen() {
         <Card>
           <CardContent className="space-y-4 px-6 py-6 max-desktop:px-4">
             <p className="text-base leading-6 text-ink">
-              Add an account in Wallets. To use a different phrase, delete
-              this vault in Security first — without its phrase, deleting
-              loses it.
+              Add an account in Wallets. Another phrase needs this vault
+              deleted in Security — without its phrase, that loses it.
             </p>
             <div className="flex flex-wrap gap-3">
               <Button asChild size="lg">
-                <Link to="/wallets">Go to Wallets</Link>
+                <Link to="/wallets" aria-label="Go to Wallets">Wallets</Link>
               </Button>
               <Button asChild variant="secondary" size="lg">
                 <Link to="/security">Security</Link>
@@ -292,10 +291,9 @@ export function CreateWalletScreen() {
         {step === 1 && (
           <Card>
             <CardHeader>
-              <CardTitle>Password</CardTitle>
+              <CardTitle>Password (optional)</CardTitle>
               <CardDescription>
-                Optional. Without one, anyone with this device can open
-                the wallet; if forgotten, only your phrase restores it.
+                Without one, anyone with this device can open it.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -303,15 +301,15 @@ export function CreateWalletScreen() {
                 <fieldset disabled={isBusy} className="space-y-4">
                   <PasswordField
                     id="vault-password"
-                    label="Vault password"
+                    label="Password"
                     autoComplete="new-password"
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
-                    hint="Leave both empty for no password. At least 8 characters if set."
+                    hint="Empty = no password. Min. 8 characters."
                   />
                   <PasswordField
                     id="vault-password-confirm"
-                    label="Repeat vault password"
+                    label="Repeat password"
                     autoComplete="new-password"
                     value={confirmPassword}
                     onChange={(event) => setConfirmPassword(event.target.value)}
@@ -323,7 +321,7 @@ export function CreateWalletScreen() {
                       autoComplete="off"
                       value={passphrase}
                       onChange={(event) => setPassphrase(event.target.value)}
-                      hint="Not your vault password and never stored: a different passphrase opens a different wallet, and forgetting it makes those funds unreachable."
+                      hint="Not your vault password, never stored. Different passphrase = different wallet; forgotten = funds unreachable."
                     />
                   </Disclosure>
                   <Button type="submit" size="lg" className="w-full">
@@ -332,9 +330,8 @@ export function CreateWalletScreen() {
                 </fieldset>
               </form>
               <p className="mt-4 text-sm leading-5 text-muted-foreground">
-                No phrase?{' '}
-                <Link to="/import-wallet?mode=watch-only" className="font-medium text-ink underline underline-offset-4 py-3.5 -my-3.5">
-                  Watch a wallet instead.
+                <Link to="/import-wallet?mode=watch-only" aria-label="Watch a wallet instead" className="font-medium text-ink underline underline-offset-4 py-3.5 -my-3.5">
+                  Watch-only
                 </Link>
               </p>
             </CardContent>
@@ -345,7 +342,6 @@ export function CreateWalletScreen() {
           <Card>
             <CardHeader>
               <CardTitle>Before you see your phrase</CardTitle>
-              <CardDescription>Tick all three to continue.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <fieldset className="space-y-2">
@@ -378,7 +374,7 @@ export function CreateWalletScreen() {
                 className="w-full"
                 onClick={() => setRiskAcknowledged(true)}
               >
-                Show my recovery phrase
+                Show phrase
               </Button>
               <Button
                 type="button"
@@ -393,8 +389,9 @@ export function CreateWalletScreen() {
                   setPhraseVisible(false);
                   setStep(1);
                 }}
+                aria-label="Back to password"
               >
-                Back to password
+                Back
               </Button>
             </CardContent>
           </Card>
@@ -404,9 +401,6 @@ export function CreateWalletScreen() {
           <Card>
             <CardHeader>
               <CardTitle>Write down your recovery phrase</CardTitle>
-              <CardDescription>
-                24 words, on paper, in order. Shown once.
-              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <Alert flat>
@@ -422,18 +416,15 @@ export function CreateWalletScreen() {
                     <CopyButton
                       value={mnemonic}
                       label="Copy all 24 words"
-                      copyLabel="Copy all 24 words"
+                      copyLabel="Copy"
                       flat
                       sensitive
                     />
-                    <p className="text-sm leading-5 text-muted-foreground">
-                      Copying clears the clipboard after 60 seconds.
-                    </p>
                   </div>
                 </>
               ) : (
                 <p className="rounded-flat-lg border border-border bg-paper px-4 py-8 text-center text-sm leading-5 text-muted-foreground">
-                  Phrase hidden. Reveal it only where no one can see.
+                  Hidden — reveal only in private.
                 </p>
               )}
               <Button
@@ -455,7 +446,7 @@ export function CreateWalletScreen() {
                 disabled={!phraseSeen}
                 onClick={() => setStep(3)}
               >
-                I have written them down
+                Written down
               </Button>
               <Button
                 type="button"
@@ -467,8 +458,9 @@ export function CreateWalletScreen() {
                   setPhraseVisible(false);
                   setRiskAcknowledged(false);
                 }}
+                aria-label="Back to risk check"
               >
-                Back to risk check
+                Back
               </Button>
             </CardContent>
           </Card>
@@ -477,9 +469,9 @@ export function CreateWalletScreen() {
         {step === 3 && mnemonic !== null && (
           <Card>
             <CardHeader>
-              <CardTitle>Confirm your phrase</CardTitle>
+              <CardTitle>Confirm phrase</CardTitle>
               <CardDescription>
-                Enter these words from your paper copy.
+                From your paper copy.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -506,7 +498,7 @@ export function CreateWalletScreen() {
                     </div>
                   ))}
                   <Button type="submit" size="lg" className="w-full">
-                    {isBusy ? (progress ?? 'Saving…') : 'Confirm and create wallet'}
+                    {isBusy ? (progress ?? 'Saving…') : 'Create wallet'}
                   </Button>
                 </fieldset>
               </form>
@@ -517,8 +509,9 @@ export function CreateWalletScreen() {
                   size="lg"
                   flat
                   onClick={() => setStep(2)}
+                  aria-label="Back to phrase"
                 >
-                  Back to phrase
+                  Back
                 </Button>
                 <Button
                   type="button"
@@ -547,15 +540,12 @@ export function CreateWalletScreen() {
           <Card>
             <CardHeader>
               <CardTitle>Your wallet is ready</CardTitle>
-              <CardDescription>
-                {`${SUPPORTED_CHAINS.length} chains ready — each network has its own address.`}
-              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-base leading-6 text-ink">
                 {createdWithoutPassword
                   ? 'No password set: anyone with this device can open it. Your paper phrase is the only way back.'
-                  : 'Stored encrypted on this device. Your paper phrase is the only way back.'}
+                  : 'Your paper phrase is the only way back.'}
               </p>
               <div className="flex flex-col gap-3">
                 <Button asChild size="lg" className="w-full">

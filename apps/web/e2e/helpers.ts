@@ -167,8 +167,8 @@ export async function openRpcEndpoints(page: Page): Promise<void> {
  */
 export async function createTestWallet(page: Page, password: string = TEST_PASSWORD): Promise<string[]> {
   await page.goto('/create-wallet');
-  await page.getByLabel('Vault password', { exact: true }).fill(password);
-  await page.getByLabel('Repeat vault password', { exact: true }).fill(password);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByLabel('Repeat password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Generate recovery phrase' }).click();
   // Batch 4 flow: risk check first, then the phrase step with the
   // phrase hidden until Reveal. (Batch 10: the old Step-N copy and
@@ -179,7 +179,7 @@ export async function createTestWallet(page: Page, password: string = TEST_PASSW
   for (const id of ['#risk-check-0', '#risk-check-1', '#risk-check-2']) {
     await page.locator(id).click();
   }
-  await page.getByRole('button', { name: 'Show my recovery phrase' }).click();
+  await page.getByRole('button', { name: 'Show phrase' }).click();
   await page.getByRole('button', { name: 'Reveal phrase' }).click();
   await page.locator('ol[aria-label="Recovery phrase"]').waitFor();
 
@@ -191,7 +191,7 @@ export async function createTestWallet(page: Page, password: string = TEST_PASSW
     words.push((await items.nth(i).locator('span').last().innerText()).trim());
   }
 
-  await page.getByRole('button', { name: 'I have written them down' }).click();
+  await page.getByRole('button', { name: 'Written down' }).click();
   await page.getByRole('heading', { name: 'Confirm your phrase' }).waitFor();
 
   const inputs = page.locator('input[id^="confirm-word-"]');
@@ -202,7 +202,7 @@ export async function createTestWallet(page: Page, password: string = TEST_PASSW
     const position = Number(id.replace('confirm-word-', ''));
     await inputs.nth(i).fill(words[position] ?? '');
   }
-  await page.getByRole('button', { name: 'Confirm and create wallet' }).click();
+  await page.getByRole('button', { name: 'Create wallet' }).click();
   // Merge fix: exact match — Lane 5's create-flow disclosure says
   // "…and your wallet is ready" inside its summary paragraph, which
   // a substring getByText also matches (strict-mode violation).

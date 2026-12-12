@@ -196,7 +196,7 @@ async function acknowledgeRisk(div: HTMLDivElement) {
     boxes.forEach((box) => (box as HTMLButtonElement).click());
   });
   await act(async () => {
-    findButton(div, 'Show my recovery phrase').click();
+    findButton(div, 'Show phrase').click();
   });
   await act(async () => {
     findButton(div, 'Reveal phrase').click();
@@ -270,20 +270,17 @@ beforeEach(() => {
 });
 
 describe('text spacing', () => {
-  it('welcome line and cards read with real spaces', async () => {
+  it('welcome line and actions read with real spaces', async () => {
     const mounted = await mountScreen(<WelcomeScreen />);
     try {
       // P0-4: the intro paragraph and the five-bullet list are gone —
       // the screen is one headline, one line and two cards. The spacing
       // check moves to the new copy: words must not run together.
       expect(mounted.div.textContent).toContain(
-        '95 chains, one recovery phrase. Keys stay on this device.',
+        'Keys stay on this device.',
       );
-      expect(mounted.div.textContent).not.toContain('95chains');
-      expect(mounted.div.textContent).toContain(
-        'Just looking? Watch a wallet',
-      );
-      expect(mounted.div.textContent).not.toContain('look?Watch');
+      expect(mounted.div.textContent).toContain('Watch a wallet');
+      expect(mounted.div.textContent).not.toContain('Just looking?');
     } finally {
       await mounted.cleanup();
     }
@@ -334,8 +331,8 @@ describe('text spacing', () => {
     const mounted = await mountScreen(<CreateWalletScreen />, '/create-wallet');
     try {
       // Stepper labels read as separate words.
-      expect(mounted.div.textContent).toContain('Recovery phrase');
-      expect(mounted.div.textContent).not.toContain('Recoveryphrase');
+      expect(mounted.div.textContent).toContain('Generate recovery phrase');
+      expect(mounted.div.textContent).not.toContain('recoveryphrase');
       expect(
         mounted.div.querySelector('[role="progressbar"]')?.getAttribute('aria-label'),
       ).toContain('step 1 of 4, Password');
@@ -345,7 +342,7 @@ describe('text spacing', () => {
       expect(mounted.div.textContent).not.toContain('1.abandon');
 
       await act(async () => {
-        findButton(mounted.div, 'I have written them down').click();
+        findButton(mounted.div, 'Written down').click();
       });
       expect(mounted.div.textContent).toMatch(/Word [0-9]/);
       expect(mounted.div.textContent).not.toContain('Word1');

@@ -202,9 +202,13 @@ describe.sequential('ImportWalletScreen TON (R01)', () => {
       await selectChain(div, 'TON');
       expect(
         div.querySelector('label[for="wallet-xpub"]')?.textContent?.trim(),
-      ).toBe('TON public address');
+      ).toBe('Address');
+      expect(div.querySelector('#wallet-xpub')?.getAttribute('aria-label')).toBe(
+        'TON public address',
+      );
       // Lane X (Lane D #37): "TON: this address only. No sending."
-      expect(div.textContent).toContain('TON: this address only. No sending.');
+      expect(div.textContent).toContain('TON: this address only.');
+      expect(div.textContent).not.toContain('No sending');
     } finally {
       await cleanup();
     }
@@ -348,12 +352,18 @@ describe.sequential('ImportWalletScreen TON (R01)', () => {
         await selectChain(div, 'SOL');
         expect(
           div.querySelector('label[for="wallet-xpub"]')?.textContent?.trim(),
-        ).toBe('Solana public address');
+        ).toBe('Address');
+        expect(div.querySelector('#wallet-xpub')?.getAttribute('aria-label')).toBe(
+          'Solana public address',
+        );
       } else {
         await selectChain(div, 'Ethereum');
         expect(
           div.querySelector('label[for="wallet-xpub"]')?.textContent?.trim(),
-        ).toBe('Ethereum address (0x…) or account public key (xpub)');
+        ).toBe('Address or xpub');
+        expect(div.querySelector('#wallet-xpub')?.getAttribute('aria-label')).toBe(
+          'Ethereum address (0x…) or account public key (xpub)',
+        );
       }
     } finally {
       await cleanup();
@@ -682,7 +692,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
       expect(div.textContent).toContain('Private keys are not imported');
       expect(div.querySelector('#recovery-phrase')).toBeNull();
       expect(div.querySelector('#wallet-xpub')).toBeNull();
-      await clickButton(div, 'Use a recovery phrase');
+      await clickButton(div, 'Use phrase');
       expect(div.querySelector('#recovery-phrase')).not.toBeNull();
       // Passphrase guidance sits behind Advanced, closed by default.
       const advanced = [...div.querySelectorAll('details')].find((d) =>
@@ -690,7 +700,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
       );
       expect(advanced).not.toBeUndefined();
       expect(advanced?.open).toBe(false);
-      expect(advanced?.textContent).toContain('a different passphrase opens a different');
+      expect(advanced?.textContent).toContain('a different passphrase = a different');
     } finally {
       await cleanup();
     }
@@ -718,7 +728,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
       await openPhraseMode(div);
       await restorePhrase(div, VALID_MNEMONIC);
       await waitFor(div, () =>
-        (div.textContent ?? '').includes('Check the restored addresses'),
+        (div.textContent ?? '').includes('Check addresses'),
       );
       // The phrase input is cleared immediately after use.
       expect(div.querySelector('#recovery-phrase')).toBeNull();
@@ -751,7 +761,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
       await openPhraseMode(div);
       await restorePhrase(div, VEC);
       await waitFor(div, () =>
-        (div.textContent ?? '').includes('Check the restored addresses'),
+        (div.textContent ?? '').includes('Check addresses'),
       );
       const expected = await deriveAddresses(VEC);
       expect(div.textContent).toContain(expected.eth);
@@ -775,7 +785,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
       await openPhraseMode(div);
       await restorePhrase(div, VEC);
       await waitFor(div, () =>
-        (div.textContent ?? '').includes('Check the restored addresses'),
+        (div.textContent ?? '').includes('Check addresses'),
       );
       const expected = await deriveAddresses(VEC);
       expect(div.textContent).toContain(expected.eth);
@@ -797,7 +807,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
       await openPhraseMode(div);
       await restorePhrase(div, VEC);
       await waitFor(div, () =>
-        (div.textContent ?? '').includes('Check the restored addresses'),
+        (div.textContent ?? '').includes('Check addresses'),
       );
       const expected = await deriveAddresses(VEC);
       expect(div.textContent).toContain(expected.eth);
@@ -820,13 +830,13 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
       expect(div.querySelector('#import-passphrase')).toBeNull();
       await restorePhrase(div, `${VALID_MNEMONIC} TREZOR`);
       await waitFor(div, () =>
-        (div.textContent ?? '').includes('Check the restored addresses'),
+        (div.textContent ?? '').includes('Check addresses'),
       );
       const withPassphrase = await deriveAddresses(VALID_MNEMONIC, 'TREZOR');
       const withoutPassphrase = await deriveAddresses(VALID_MNEMONIC);
       expect(div.textContent).toContain(withPassphrase.eth);
       expect(div.textContent).not.toContain(withoutPassphrase.eth);
-      expect(div.textContent).toContain('An extra word was used as your BIP-39 passphrase');
+      expect(div.textContent).toContain('Extra word = BIP-39 passphrase');
     } finally {
       await cleanup();
     }
@@ -842,7 +852,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
         // TEST_MNEMONIC is 24 words; the extra word makes 25.
         setInputValue(input!, `${TEST_MNEMONIC} TREZOR`);
       });
-      expect(div.textContent).toContain('25 words — ready to restore.');
+      expect(div.textContent).toContain('25 words ✓');
       await act(async () => {
         setInputValue(input!, 'abandon '.repeat(12).trim() + ' extra');
       });
@@ -864,7 +874,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
       await openPhraseMode(first.div);
       await restorePhrase(first.div, VALID_MNEMONIC);
       await waitFor(first.div, () =>
-        (first.div.textContent ?? '').includes('Check the restored addresses'),
+        (first.div.textContent ?? '').includes('Check addresses'),
       );
       const password = first.div.querySelector<HTMLInputElement>(
         '#import-vault-password',
@@ -889,7 +899,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
       await openPhraseMode(second.div);
       await restorePhrase(second.div, VALID_MNEMONIC);
       await waitFor(second.div, () =>
-        (second.div.textContent ?? '').includes('This is the same recovery phrase'),
+        (second.div.textContent ?? '').includes('Same phrase'),
       );
       expect(second.div.textContent).not.toContain('delete the existing vault');
       await clickButton(second.div, 'Add as Account 2');
@@ -920,7 +930,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
       await openPhraseMode(first.div);
       await restorePhrase(first.div, VALID_MNEMONIC);
       await waitFor(first.div, () =>
-        (first.div.textContent ?? '').includes('Check the restored addresses'),
+        (first.div.textContent ?? '').includes('Check addresses'),
       );
       const password = first.div.querySelector<HTMLInputElement>(
         '#import-vault-password',
@@ -944,18 +954,18 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
       await openPhraseMode(second.div);
       await restorePhrase(second.div, other);
       await waitFor(second.div, () =>
-        (second.div.textContent ?? '').includes('This is a different recovery phrase'),
+        (second.div.textContent ?? '').includes('Different phrase'),
       );
-      expect(second.div.textContent).toContain('Replace vault with this phrase');
-      expect(second.div.textContent).toContain('Add an account from your current phrase');
-      await clickButton(second.div, 'Replace vault with this phrase');
+      expect(second.div.textContent).toContain('Replace vault');
+      expect(second.div.textContent).toContain('Add account instead');
+      await clickButton(second.div, 'Replace vault');
       await waitFor(second.div, () =>
-        (second.div.textContent ?? '').includes('This deletes the current wallet'),
+        (second.div.textContent ?? '').includes('Deletes this wallet from this device'),
       );
-      await clickButton(second.div, 'Yes, replace the vault');
+      await clickButton(second.div, 'Yes, replace');
       // Back in the normal save flow, phrase still loaded.
       await waitFor(second.div, () =>
-        (second.div.textContent ?? '').includes('Check the restored addresses'),
+        (second.div.textContent ?? '').includes('Check addresses'),
       );
     } finally {
       await second.cleanup();
@@ -968,7 +978,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
       await openPhraseMode(div);
       await restorePhrase(div, VALID_MNEMONIC);
       await waitFor(div, () =>
-        (div.textContent ?? '').includes('Check the restored addresses'),
+        (div.textContent ?? '').includes('Check addresses'),
       );
       const password = div.querySelector<HTMLInputElement>(
         '#import-vault-password',
@@ -1014,7 +1024,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
       await openPhraseMode(div);
       await restorePhrase(div, VALID_MNEMONIC);
       await waitFor(div, () =>
-        (div.textContent ?? '').includes('Check the restored addresses'),
+        (div.textContent ?? '').includes('Check addresses'),
       );
       const password = div.querySelector<HTMLInputElement>(
         '#import-vault-password',
@@ -1036,7 +1046,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
         'a[href="/send?chain=eth&to=0x742d35Cc6634C0532925a3b844Bc454e4438f44e&amount=0.5"]',
       );
       expect(link).not.toBeNull();
-      expect(link?.textContent).toContain('Continue to your send');
+      expect(link?.textContent).toContain('Continue to send');
     } finally {
       sessionStorage.removeItem('bawa-pending-send-link');
       await cleanup();
@@ -1050,7 +1060,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
       await openPhraseMode(div);
       await restorePhrase(div, VALID_MNEMONIC);
       await waitFor(div, () =>
-        (div.textContent ?? '').includes('Check the restored addresses'),
+        (div.textContent ?? '').includes('Check addresses'),
       );
       const password = div.querySelector<HTMLInputElement>(
         '#import-vault-password',
@@ -1068,7 +1078,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
       await waitFor(div, () =>
         (div.textContent ?? '').includes('Wallet restored'),
       );
-      expect(div.textContent).not.toContain('Continue to your send');
+      expect(div.textContent).not.toContain('Continue to send');
     } finally {
       await cleanup();
     }
@@ -1088,7 +1098,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
       await openPhraseMode(div);
       await restorePhrase(div, VALID_MNEMONIC);
       await waitFor(div, () =>
-        (div.textContent ?? '').includes('Check the restored addresses'),
+        (div.textContent ?? '').includes('Check addresses'),
       );
       const password = div.querySelector<HTMLInputElement>(
         '#import-vault-password',
@@ -1244,7 +1254,10 @@ describe.sequential('ImportWalletScreen watch-only address fan-out (Lane B)', ()
       await selectChain(div, 'Ethereum');
       expect(
         div.querySelector('label[for="wallet-xpub"]')?.textContent?.trim(),
-      ).toBe('Ethereum address (0x…) or account public key (xpub)');
+      ).toBe('Address or xpub');
+      expect(div.querySelector('#wallet-xpub')?.getAttribute('aria-label')).toBe(
+        'Ethereum address (0x…) or account public key (xpub)',
+      );
     } finally {
       await cleanup();
     }
@@ -1292,7 +1305,9 @@ describe.sequential('ImportWalletScreen watch-only address fan-out (Lane B)', ()
       // first eight show and the rest sit behind a disclosure. The
       // badges above stay in the DOM (inside the disclosure), so the
       // assertions above still hold; this pins the disclosure itself.
-      expect(div.textContent).toContain('Show 56 more chains');
+      expect(div.textContent).toContain('64 chains');
+      expect(div.textContent).toContain('Show chains');
+      expect(div.textContent).not.toContain('more chains');
       // The full address never appears in the DOM.
       expect(div.textContent).not.toContain(EVM_ADDRESS);
     } finally {
