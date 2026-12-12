@@ -31,6 +31,7 @@ function NftArtwork({ item }: { item: NftItem }): ReactNode {
       src={item.imageUrl}
       alt={item.name}
       loading="lazy"
+      decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       className="aspect-square w-full object-cover"
@@ -137,7 +138,7 @@ export function NftDetail({
                   key={`${trait.key}:${trait.value}`}
                   className="rounded-flat-sm border border-border p-2"
                 >
-                  <dt className="truncate text-xs font-semibold text-muted-foreground">
+                  <dt className="truncate text-sm font-semibold text-muted-foreground">
                     {trait.key}
                   </dt>
                   <dd className="truncate text-sm text-ink">{trait.value}</dd>

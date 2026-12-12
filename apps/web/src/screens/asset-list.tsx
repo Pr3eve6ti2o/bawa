@@ -127,7 +127,7 @@ export function FailedBalancesRetry(): ReactNode {
         disabled={refreshing}
         variant="secondary"
         size="sm"
-        className="max-desktop:h-9"
+        
       >
         {refreshing ? 'Loading…' : 'Retry'}
       </Button>
@@ -227,7 +227,7 @@ export function AssetListScreen() {
           <p className="min-w-40 flex-1 text-base leading-6 font-medium text-ink">
             Watch-only balances. They can’t send.
           </p>
-          <Button type="button" variant="secondary" size="md" className="max-desktop:h-9 max-desktop:w-full" asChild>
+          <Button type="button" variant="secondary" size="md" className="max-desktop:w-full" asChild>
             <Link to="/wallets">Manage watched wallets</Link>
           </Button>
         </div>
@@ -254,7 +254,7 @@ export function AssetListScreen() {
           <Input
             type="search"
             aria-label="Search your assets"
-            className="max-desktop:h-10"
+            
             placeholder="Search your assets"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -266,7 +266,7 @@ export function AssetListScreen() {
             broken search. §5.3 (U2a): no Verified mark on any token
             row — the mark lives only in the Add Token flow. */}
         {query.trim() !== '' ? (
-          <p className="w-full px-2 text-xs leading-4 text-ink">
+          <p className="w-full px-2 text-sm leading-5 text-ink">
             Searching your assets by name, symbol, chain or contract
             address. Use Add token to find any other token.
           </p>
@@ -277,7 +277,7 @@ export function AssetListScreen() {
             onClick={() => setAddTokenOpen(true)}
             variant="secondary"
             size="sm"
-            className="max-desktop:h-9"
+            
           >
             Add token
           </Button>
@@ -287,7 +287,7 @@ export function AssetListScreen() {
             slots, so the Assets filter bar carries the link beside
             Add token. The desktop sidebar carries it too.
           */}
-          <Button type="button" asChild variant="secondary" size="sm" className="max-desktop:h-9">
+          <Button type="button" asChild variant="secondary" size="sm" >
             <Link to="/alerts">Price alerts</Link>
           </Button>
           <Button
@@ -296,7 +296,7 @@ export function AssetListScreen() {
             onClick={() => setHideZero((current) => !current)}
             variant="filter"
             size="sm"
-            className="max-desktop:h-9"
+            
           >
             Hide zero balances
           </Button>
@@ -306,7 +306,7 @@ export function AssetListScreen() {
             onClick={() => setHideSmall((current) => !current)}
             variant="filter"
             size="sm"
-            className="max-desktop:h-9"
+            
           >
             Hide small balances
           </Button>

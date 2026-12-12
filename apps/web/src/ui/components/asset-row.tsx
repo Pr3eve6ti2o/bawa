@@ -93,7 +93,7 @@ function AssetRow({
           </div>
           {' '}
           {subline !== undefined && (
-            <div dir="auto" title={contractCopyValue ?? subline} className="flex min-w-0 items-center gap-1 text-xs text-ink">
+            <div dir="auto" title={contractCopyValue ?? subline} className="flex min-w-0 items-center gap-1 text-sm text-ink">
               <span className="min-w-0 truncate">{subline}</span>
               {contractCopyValue !== undefined ? (
                 <InlineCopyButton value={contractCopyValue} label="Copy contract address" />
@@ -113,7 +113,7 @@ function AssetRow({
                   ? 'Sorted by amount, highest first — click to restore the default order'
                   : 'Sort by amount, highest first'
               }
-              className="rounded-flat-sm text-base tabular-nums text-ink underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+              className="inline-flex min-h-11 items-center rounded-flat-sm text-base tabular-nums text-ink underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
             >
               {amount}
               {amountSortActive === true ? ' ↓' : ''}

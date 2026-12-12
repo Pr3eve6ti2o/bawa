@@ -1133,13 +1133,13 @@ export function AssetDetailScreen() {
           aria-label="Asset at a glance"
           className="hidden w-[19rem] shrink-0 desktop:flex desktop:flex-col desktop:justify-center desktop:gap-2 desktop:border-l desktop:border-border desktop:pl-6"
         >
-          <p className="text-xs font-semibold text-panel-text-muted">At a glance</p>
+          <p className="text-sm font-semibold text-panel-text-muted">At a glance</p>
           <p className="flex items-baseline justify-between gap-3 text-sm">
             <span className="text-panel-text-muted">Price</span>
             {unitPrice.kind === 'fresh' ? (
               <span className="text-right font-semibold tabular-nums text-ink">
                 {unitPrice.text}
-                <span className="block text-xs font-normal text-panel-text-muted">
+                <span className="block text-sm font-normal text-panel-text-muted">
                   {`per ${displaySymbol} · ${priceSource}`}
                 </span>
               </span>
@@ -1357,7 +1357,7 @@ export function AssetDetailScreen() {
                   {unitPrice.kind === 'fresh' ? (
                     <>
                       <span>{unitPrice.text}</span>
-                      <span className="block text-xs font-normal text-muted-foreground">
+                      <span className="block text-sm font-normal text-muted-foreground">
                         {`per ${displaySymbol} · ${priceSource}`}
                       </span>
                     </>
@@ -1867,7 +1867,7 @@ export function AssetDetailScreen() {
         restored here, inside the disclosure, truncated like before.
       */}
       <details className="rounded-flat-lg border border-ink bg-paper">
-        <summary className="cursor-pointer px-4 py-3 text-base font-semibold text-ink">Import source &amp; derivation</summary>
+        <summary className="flex min-h-11 cursor-pointer items-center px-4 py-3 text-base font-semibold text-ink">Import source &amp; derivation</summary>
         <div className="px-4 pb-4">
           <dl className="space-y-4">
             <div>
@@ -2531,7 +2531,7 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
                       // Deep Audit 2 (E-F7): the link was 74x20px —
                       // under the 24px WCAG 2.2 AA minimum. Same
                       // visible size, 24px hit area.
-                      className="inline-flex min-h-6 shrink-0 items-center px-1 text-sm font-medium text-link underline underline-offset-4"
+                      className="inline-flex min-h-11 -my-2.5 shrink-0 items-center px-2 text-sm font-medium text-link underline underline-offset-4"
                     >
                       View detail
                     </Link>

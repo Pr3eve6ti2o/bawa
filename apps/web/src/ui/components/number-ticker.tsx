@@ -140,10 +140,14 @@ export function NumberTicker({ text }: { text: string }) {
   if (target === null) {
     return <>{text}</>;
   }
+  // Batch 10 a11y: assistive tech gets the settled figure, never an
+  // intermediate animation frame.
   return (
-    <>
-      {formatDollarAmount(displayed)}
-      {suffix}
-    </>
+    <span aria-label={text}>
+      <span aria-hidden="true">
+        {formatDollarAmount(displayed)}
+        {suffix}
+      </span>
+    </span>
   );
 }

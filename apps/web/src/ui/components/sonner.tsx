@@ -38,13 +38,16 @@ const KIND_CLASSES: Record<ToastKind, string> = {
 
 function Toaster({ className }: { className?: string }) {
   const toasts = useToasts()
-  if (toasts.length === 0) return null
+  // Batch 10 a11y: the aria-live region stays mounted while empty —
+  // a live region inserted together with its first message is
+  // missed by some screen readers. pointer-events-none on the
+  // (always-present) container, auto on each toast.
   return (
     <div
       data-slot="toaster"
       aria-live="polite"
       className={cn(
-        'toaster group fixed right-4 top-[calc(env(safe-area-inset-top,0px)+5.5rem)] z-[100] flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2',
+        'toaster group pointer-events-none fixed right-4 top-[calc(env(safe-area-inset-top,0px)+5.5rem)] z-[100] flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2',
         className,
       )}
     >
@@ -57,7 +60,7 @@ function Toaster({ className }: { className?: string }) {
           // Everything else stays role="status" (polite).
           role={item.kind === 'error' ? 'alert' : 'status'}
           className={cn(
-            'toast rounded-flat-lg border px-4 py-3 text-base shadow-none',
+            'toast pointer-events-auto rounded-flat-lg border px-4 py-3 text-base shadow-none',
             KIND_CLASSES[item.kind],
           )}
         >

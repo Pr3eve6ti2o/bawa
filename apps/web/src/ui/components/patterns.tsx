@@ -201,6 +201,24 @@ export function SegmentedControl<T extends string>({
   const refs = React.useRef<Array<HTMLButtonElement | null>>([]);
 
   function onKeyDown(event: React.KeyboardEvent, index: number) {
+    // Batch 10 a11y: Home/End jump to the first/last enabled option,
+    // completing the arrow-key pattern.
+    if (event.key === "Home" || event.key === "End") {
+      event.preventDefault();
+      const order =
+        event.key === "Home"
+          ? options.map((_, i) => i)
+          : options.map((_, i) => options.length - 1 - i);
+      for (const next of order) {
+        const option = options[next];
+        if (option && !option.disabled) {
+          onChange(option.value);
+          refs.current[next]?.focus();
+          return;
+        }
+      }
+      return;
+    }
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
     const step = event.key === "ArrowRight" ? 1 : -1;
@@ -267,10 +285,13 @@ export function AddressField({
     <div className={cn("flex min-w-0 items-center gap-2", className)}>
       <code
         title={value}
-        aria-label={`${label}: ${value}`}
         className="min-w-0 flex-1 truncate rounded-flat-sm border border-border bg-paper px-3 py-2.5 font-mono text-sm leading-5 text-ink"
       >
-        {middleTruncate(value)}
+        {/* Batch 10 a11y: aria-label on <code> is not reliably
+            announced; the full value is real (sr-only) text and the
+            truncated form is visual only. */}
+        <span aria-hidden="true">{middleTruncate(value)}</span>
+        <span className="sr-only">{`${label}: ${value}`}</span>
       </code>
       <CopyButton value={value} label={copyLabel ?? `Copy ${label.toLowerCase()}`} />
     </div>
@@ -291,7 +312,14 @@ export function PasswordField({
   hint?: string;
 }) {
   const [visible, setVisible] = React.useState(false);
-  const describedBy = [hint ? `${id}-hint` : null, error ? `${id}-error` : null]
+  // Batch 10 a11y: merge a caller-supplied aria-describedby instead
+  // of overwriting it, and never reference the hint id while an
+  // error replaces the hint (dangling IDREF).
+  const describedBy = [
+    props["aria-describedby"],
+    hint && !error ? `${id}-hint` : null,
+    error ? `${id}-error` : null,
+  ]
     .filter(Boolean)
     .join(" ");
 

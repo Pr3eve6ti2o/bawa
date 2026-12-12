@@ -271,7 +271,9 @@ export function PriceChart({
   // price budget is untouched.
   const [nowMs, setNowMs] = useState(() => Date.now());
   useEffect(() => {
-    const timer = setInterval(() => setNowMs(Date.now()), 60_000);
+    const timer = setInterval(() => {
+      if (!document.hidden) setNowMs(Date.now());
+    }, 60_000);
     return () => clearInterval(timer);
   }, []);
   // S2: one fetched window is cached per mount, keyed by asset and
@@ -951,7 +953,7 @@ export function PriceChart({
                     key={row.label}
                     className="space-y-0.5 lg:flex lg:items-baseline lg:justify-between lg:gap-2 lg:space-y-0"
                   >
-                    <dt className="text-xs whitespace-nowrap text-panel-text-muted lg:text-sm">
+                    <dt className="text-sm whitespace-nowrap text-panel-text-muted">
                       {row.label}
                     </dt>
                     <dd className="text-sm font-semibold tabular-nums text-ink">
@@ -962,7 +964,7 @@ export function PriceChart({
               </dl>
               {statsState.status === 'error' ||
               statsState.status === 'unavailable' ? (
-                <p className="mt-2 text-xs text-panel-text-muted">
+                <p className="mt-2 text-sm text-panel-text-muted">
                   {`24h figures unavailable. Showing the ${windowTitle} range from the chart.`}
                 </p>
               ) : null}
@@ -979,7 +981,7 @@ export function PriceChart({
           says "· stale" too — the 60 s tick above keeps it honest
           without fetching anything. */}
       {state.status === 'ready' ? (
-        <p className="text-xs leading-4 text-panel-text-muted">
+        <p className="text-sm leading-5 text-panel-text-muted">
           {`Updated ${formatUpdatedTime(state.fetchedAtMs)} · Prices from ${state.source}${isChartStale(state.fetchedAtMs, nowMs) ? ' · stale' : ''}.`}
         </p>
       ) : null}

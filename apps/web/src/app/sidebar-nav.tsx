@@ -176,8 +176,8 @@ export function SidebarNav({
                 // stays, so the groups still read apart.
                 className={
                   groupIndex === 0
-                    ? "px-3 pb-1 pt-0 text-xs font-bold text-ink/70"
-                    : "px-3 pb-1 pt-1 text-xs font-bold text-ink/70"
+                    ? "px-3 pb-1 pt-0 text-sm font-bold text-ink/70"
+                    : "px-3 pb-1 pt-1 text-sm font-bold text-ink/70"
                 }
               >
                 {group.heading}

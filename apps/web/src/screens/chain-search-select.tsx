@@ -676,7 +676,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
                   All chains
                 </span>
                 {value === 'all' && (
-                  <span className="shrink-0 text-xs text-muted-foreground">
+                  <span className="shrink-0 text-sm text-muted-foreground">
                     Selected
                   </span>
                 )}
@@ -691,7 +691,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
                   <li
                     role="presentation"
                     aria-hidden="true"
-                    className="px-4 pb-1 pt-3 text-xs font-bold text-muted-foreground"
+                    className="px-4 pb-1 pt-3 text-sm font-bold text-muted-foreground"
                   >
                     {group.heading}
                   </li>
@@ -733,11 +733,11 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
                         </span>
                       </span>
                       {disabledReason !== null ? (
-                        <span className="shrink-0 text-xs text-muted-foreground">
+                        <span className="shrink-0 text-sm text-muted-foreground">
                           {disabledReason}
                         </span>
                       ) : isSelected ? (
-                        <span className="shrink-0 text-xs text-muted-foreground">
+                        <span className="shrink-0 text-sm text-muted-foreground">
                           Selected
                         </span>
                       ) : null}
@@ -761,7 +761,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
         <div className="space-y-1">
           <p
             id={`${id}-recent-label`}
-            className="text-xs font-medium text-muted-foreground"
+            className="text-sm font-medium text-muted-foreground"
           >
             Recent
           </p>
@@ -782,7 +782,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
                 // out next to the search field. Hover is the sun
                 // fill; focus is the global 2px ink outline (the old
                 // coral ring was 2.77:1, below the 3:1 bar).
-                className="h-11 rounded-flat-sm border border-border bg-card px-3 text-xs font-semibold text-ink hover:bg-sun"
+                className="h-11 rounded-flat-sm border border-border bg-card px-3 text-sm font-semibold text-ink hover:bg-sun"
               >
                 {chainConfig(chain).displayName}
               </button>

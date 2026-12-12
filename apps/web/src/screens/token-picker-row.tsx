@@ -52,7 +52,7 @@ export function TokenPickerRow({
             {children}
           </span>
           {balanceText !== undefined && (
-            <span className="block truncate text-xs text-muted-foreground">
+            <span className="block truncate text-sm text-muted-foreground">
               {balanceText}
             </span>
           )}
