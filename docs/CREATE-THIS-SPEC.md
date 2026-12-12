@@ -18,6 +18,29 @@ this base: 95 chains supported, 30 chains payable (§2, §2.7,
 §32.2). Nothing in this rewrite changes those numbers — it adds
 depth and clarity to the guide that records them.
 
+**Current state (2026-12-12, UI-upgrade programme batches 0-11,
+DECISIONS §98-§109):** batches 0-10 merged on main `bb2b20bf`, live
+bundle `index-Comd5PmR.js`; batch 11 syncs docs and CI. Counts are
+unchanged: 95 supported, 73 expanded, 71 balance-verified, 30
+history-verified and payable, 69 offline-signing, 56 devnet,
+registry 95/191/56/23. What changed: shared UI primitives; payer-key
+build guard (strict on republish); price-feed CEX streaming
+default-on with no memecoin leg; Buy shell fixes and its own `/buy`
+route; Security/API grouped remake; Receive plain QR card; creation
+stepper and private-key-import refusal; home one-chip status, day
+change, four actions, search, hide-small and modal More sheet; NFT
+real path on 16 checked chains with 79 named not checked and a
+labelled Preview; Send/Swap/Activity/Track/Alerts and
+Networks/Wallets density cuts with green on-switches and route
+aliases; accessibility (44 px, 14 px, focus traps, route titles),
+latin fonts and hidden-tab polling guards; mocked E2E 37 passed
+(E2E-20), Vitest 200 files / 5,144 passed / 5 skipped. Engine split:
+web wallet-core 4.9.3, tools 4.10.0, Android AAR 4.8.4. History
+blockers for the 8 D2 chains are recorded in §105; history stays 30.
+Sections below that describe the pre-upgrade screens (Receive tabs
+and card styles, Buy on Receive, Updating/Price-expired copy) are
+superseded by this banner and DECISIONS §98-§109.
+
 **Free or Paid — read this first if you have no money, or if you have money.**
 [Free or Paid](FREE-PAID-GUIDE.md) is the guide's Free/Paid companion to this
 spec: every step written twice, once for someone broke and once for someone who
@@ -56,7 +79,7 @@ guide states what each step costs.
 - [§7. Prices — CoinGecko first, never CoinGecko only](#7-prices--coingecko-first-never-coingecko-only)
 - [§7.1 okx-cex-market — keyless second price source, agent skill only](#71-okx-cex-market--keyless-second-price-source-agent-skill-only)
 - [§7.2 Asset price chart — CoinGecko with one retry + Coinbase candles fallback (fix programme, 2026-11-28)](#72-asset-price-chart--coingecko-with-one-retry--coinbase-candles-fallback-fix-programme-2026-11-28)
-- [§8. QR cards — seven templates, PNG parity](#8-qr-cards--seven-templates-png-parity)
+- [§8. QR cards — plain Receive card, exporter templates, PNG parity](#8-qr-cards--plain-receive-card-exporter-templates-png-parity)
 - [§9. Watch-only — mainnet-only](#9-watch-only--mainnet-only)
 - [§10. Devnet mode — temporary, exception E1, expires 2027-02-20](#10-devnet-mode--temporary-exception-e1-expires-2027-02-20)
 - [§11. WalletConnect — REMOVED (providers programme, 2026-11-26)](#11-walletconnect--removed-providers-programme-2026-11-26)
@@ -1411,7 +1434,9 @@ tests never wait.
 
 *Next: §8 is the QR cards — seven templates, PNG parity, and the template A centre-mark rule.*
 
-## §8. QR cards — seven templates, PNG parity
+## §8. QR cards — plain Receive card, exporter templates, PNG parity
+
+> Current (2026-12-12, batch 3): Receive shows one plain QR card; the seven templates below survive only in the PNG exporter. Template detail in this section governs the exporter, not the screen.
 
 **In this section you will learn:**
 
@@ -2972,7 +2997,7 @@ were re-measured from that tree (see the rows below). **Per-row re-trace (2026-1
 | §9 watch-only mainnet-only | Owner decision 2026-11-23 (standing record); `apps/web/src/engine/watch-only-families.ts`; `state/wallet-context.tsx` `ALL_CHAIN_IDS` hydration fix | `docs/05-watch-only/README.md` predates the 87-chain hydration fix | Verified; §9 states the fix |
 | §10 devnet / E1 | `apps/web/src/wallet/devnet.ts:30`; `docs/DECISIONS.md:411-412`; `CONSTRAINTS.md` E1 | Correct; E1 expiry 2027-02-20 stated | Verified |
 | §11 WalletConnect | Commit `7fb1c4a` (providers programme): screen + 3 modules + tests deleted; route/nav/CSP/deps removed; `security-settings.tsx` restoration note; `docs/DECISIONS.md` §26 (Lane C record, not updated by that commit — see report) | Was IMPLEMENTED (Lane C) | Removed in place (providers programme, 2026-11-26; Android Kotlin route kept as an unimplemented record). Branch `usable-lane-c-walletconnect` deleted 2026-11-29 (DECISIONS.md §55); the commit survives via `usable-lane-h-mining`, so restoration from git history still works |
-| §12 Coinbase Onramp | `apps/web/src/wallet/onramp.ts` (URL builder, no SDK); `receive.tsx` `?buy=1` panel; `package.json` has NO `cbpay-js` | Not in the guide before | Implemented (Lane D; live purchase NOT verified — needs onboarding/keys) |
+| §12 Coinbase Onramp | `apps/web/src/wallet/onramp.ts` (URL builder, no SDK); `buy.tsx` `/buy` route (old `?buy=1` redirects); `package.json` has NO `cbpay-js` | Not in the guide before | Implemented (Lane D; live purchase NOT verified — needs onboarding/keys) |
 | §12.1 Buy provider picker | `apps/web/src/wallet/buy-providers.ts` (`buyProviders()`, rank order, key copy, readiness); `buy.tsx:472` (`buyProviders()`), `:77` (`BuyProviderDetail` render) renders the table (citation corrected 2026-12-07 at `be1b3419`: was `:1163`, now a bundle-budget comment) | Not in the guide before | Implemented (providers programme, 2026-11-26; TON confirmed live for Ramp/MoonPay/Banxa, Mercuryo TON unconfirmed; no live purchase verified). "Works today" wording qualified by docs-currency Lane 2, 2026-11-27: no provider key is configured, every provider shows "not set up yet" |
 | §12A Swaps providers | `apps/web/src/wallet/swap-providers.ts` (`providersForPair`, `selectBestRoute`; Velora fourth provider, ties Relay → STON.fi → Velora → LI.FI); `relay-quotes.ts` (58 chains live, XRP covered, LTC/DOGE not); `gaszip-refuel.ts` (deposit tx built + executed via `signEvmCallOffline` + `broadcastSigned`); `stonfi-quotes.ts` (SDK pin 0.8.13, installed; live RFQ client + TON order signing wired, signed BoC only); `stonfi-signing.ts` (TON broadcast); `swap-quotes.ts` (LI.FI raw REST, no SDK; `transactionRequest` now read); `velora-quotes.ts` (SDK 11.0.2, no key); `swap-execution.ts` (approve → Review → sign → broadcast → confirmed) | Not in the guide before | Implemented, quotes + execution (providers programme, 2026-11-26; STON.fi Lanes B/C, 2026-11-27; Relay proxy not configured; swap execution + refuel execution + Add Token preview landed 2026-11-30, DECISIONS §74, guide §27 — see §27.15 for the honest limits) |
 | §13 Shamir | `apps/web/src/wallet/backup-shares.ts`; `apps/web/src/screens/backup.tsx` (Shares tab under `/mnemonic-backup?tab=shares`; `/backup-shares` redirects there, `app.tsx:734` (citation corrected 2026-12-07 at `be1b3419`: was `:606`, now a nav `aria-label`)); `package.json` `shamir-secret-sharing` 0.0.4; `vault.ts:40` (extractable-key note; in-memory note `vault.ts:15-17`) | Not in the guide before | Implemented (Lane E; restore-from-shares UI not built — check-only; screen/route citation corrected by docs-currency Lane B, 2026-11-28 — no separate `backup-shares.tsx` screen or lazy `/backup-shares` route exists at this tip, §13 body already had it right. Correction 2026-11-28 (password-only vault `a606beb`): `autoUnlock()` removed; the open key stays extractable in memory only, never persisted, so share creation is unchanged; the `vault.ts:431-433` extractable-key line citation in the code column no longer applied (that line is now a wrong-password catch block) — corrected 2026-11-29 (docs-currency Lane A) to `vault.ts:40` (header note) with the in-memory note at `vault.ts:15-17`; see the §13 correction) |
@@ -4736,7 +4761,7 @@ Unchecked by the live checks, named plainly: swap quote content, Send review + s
 - Auto-lock settability is settled (§33.4 item 13): works on a password vault, disabled with explanation without one. No re-probe is owed.
 - The `chains-expanded.ts` header comment now reads 73 verified expansion chains (corrected Lane G, 2026-12-11), with the dataset kept as the oracle and production facts shipping from `chains.ts`; decided 2026-12-11 (DECISIONS §90): neither wire nor drop, the oracle role is permanent.
 - The 2026-12-01 stopped programme stays stopped.
-- Decision-gated items (recorded only, not decided): gated wording; price-feed streaming default-on + public-RPC permission + demo-memecoin decision (built config-gated off 2026-12-11, docs/PRICE-FEED.md); D2 history for 8 chains; Dependabot #9; provider keys; P-01 / E2E-19; multi-phrase vaults + swap execution. Decided 2026-12-11 (DECISIONS §85–§92): colours and link contrast, Buy tile visibility, pay-expiry default, Send placeholder, public incident log (§33.3, `docs/INCIDENTS.md`), chains-expanded oracle, G12 timeouts, and the Android first decisions recorded guide-side (`docs/BUILD-WITH-PROMPTS.md`; registry sync remains the Android owner's step).
+- Decision-gated items (recorded only, not decided): gated wording; D2 history for 8 chains (blockers in DECISIONS §105); provider key values; Android first decisions and registry sync; dark theme. Decided and done 2026-12-12, not gated: price-feed CEX default-on, public-RPC permission for pool legs, memecoin Option A (no leg), Dependabot #9 tools-only.
 
 ### §33.8 Standards table, provider disclosure and incident practice
 

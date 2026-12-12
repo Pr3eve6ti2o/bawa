@@ -73,6 +73,26 @@ The total has been miscounted twice, which is why this page now records the hist
 - **Audit-redo L14 (2026-12-02, fix-audit-3 Lane C).** `docs/web-wallet/WEB-GUIDE.md` used to say "18 preview PNGs exist in `docs/preview/`" — that counted only the top level. The folder held 29 in total at that point (18 + 11). The guide was corrected to 29.
 - **Correction (2026-12-05, docs-restructure Lane B).** The folder now holds 47 PNGs in total (36 + 11) — the 18 `*-thumb.png` thumbnails are listed above. The web wallet guide's current-state line (§Screenshots) now says 47; two of its dated currency notes (2026-11-28 and 2026-12-01) still carry the older 29 figure as history, which is correct for the date each note was written — do not "fix" the dated notes, because they record what was true then.
 
+## Retake set (due, recorded 2026-12-12)
+
+The 18 top-level captures date from 2026-12-11, before the
+UI-upgrade programme remade the screens. They are kept until the
+retake lands; do not present them as the current interface. The
+replacement set, captured from the live site with a fresh unfunded
+test wallet at 1280 and 390 (412 spot-checks for Home, Receive and
+Security), one full-size PNG plus thumbnail per screen and size,
+same filenames:
+
+Home (one chip, four actions), Assets (search, hide-small),
+Receive (plain QR card), Send (review), Swap (quote card), Add
+Token, Wallets (one empty state), Security (grouped sections, API
+key card), Activity (direction filter). Nine screens × two sizes =
+18 captures + 18 thumbnails, replacing the current 36 top-level
+files in place so README links do not move. New surfaces worth
+adding only with new filenames and a table update here: Buy
+unconfigured panel, NFT Preview grid, More sheet open, Networks
+default view, Welcome/Create stepper.
+
 ## Next step
 
 For how the captures are used in the web wallet guide, see [the web wallet guide](../web-wallet/WEB-GUIDE.md) (§Screenshots). For the README Showcase that consumes the thumbnails, see the repository README.

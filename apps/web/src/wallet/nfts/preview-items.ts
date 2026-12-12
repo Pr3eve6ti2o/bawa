@@ -15,7 +15,7 @@ interface PreviewSpec {
   sky: string;
   ground: string;
   accent: string;
-  shape: 'kite' | 'stone' | 'wave' | 'lantern' | 'seed' | 'moon';
+  shape: 'kite' | 'stone' | 'wave' | 'lantern' | 'sprout' | 'moon';
 }
 
 /** One original geometric scene per example, drawn in code. */
@@ -25,7 +25,7 @@ function previewArt(spec: PreviewSpec): string {
     stone: `<ellipse cx="200" cy="240" rx="110" ry="80" fill="${spec.accent}"/><ellipse cx="165" cy="210" rx="38" ry="24" fill="#ffffff" opacity="0.35"/>`,
     wave: `<path d="M0,260 Q100,190 200,260 T400,260 L400,400 L0,400 Z" fill="${spec.accent}"/><circle cx="310" cy="100" r="42" fill="#ffffff" opacity="0.8"/>`,
     lantern: `<rect x="155" y="110" width="90" height="150" rx="42" fill="${spec.accent}"/><line x1="200" y1="60" x2="200" y2="110" stroke="${spec.accent}" stroke-width="6"/><circle cx="200" cy="185" r="26" fill="#ffffff" opacity="0.75"/>`,
-    seed: `<path d="M200,330 C200,240 200,190 200,140" stroke="${spec.accent}" stroke-width="10" fill="none"/><ellipse cx="160" cy="140" rx="52" ry="26" fill="${spec.accent}" transform="rotate(-30 160 140)"/><ellipse cx="242" cy="118" rx="52" ry="26" fill="${spec.accent}" transform="rotate(28 242 118)"/>`,
+    sprout: `<path d="M200,330 C200,240 200,190 200,140" stroke="${spec.accent}" stroke-width="10" fill="none"/><ellipse cx="160" cy="140" rx="52" ry="26" fill="${spec.accent}" transform="rotate(-30 160 140)"/><ellipse cx="242" cy="118" rx="52" ry="26" fill="${spec.accent}" transform="rotate(28 242 118)"/>`,
     moon: `<circle cx="215" cy="185" r="95" fill="${spec.accent}"/><circle cx="262" cy="150" r="82" fill="${spec.sky}"/><circle cx="105" cy="95" r="7" fill="#ffffff"/><circle cx="320" cy="300" r="6" fill="#ffffff"/>`,
   };
   const svg =
@@ -86,7 +86,7 @@ const PREVIEW_SPECS: PreviewSpec[] = [
     sky: '#eef6df',
     ground: '#cfe3ae',
     accent: '#4c956c',
-    shape: 'seed',
+    shape: 'sprout',
   },
   {
     slug: 'sample-moon',

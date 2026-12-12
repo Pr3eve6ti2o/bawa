@@ -5374,3 +5374,40 @@ numerals.
   behaviour, Security sections, Buy unconfigured, the plain
   Receive QR and the NFT Preview. Live-network E2E stays opt-in
   and was not run.
+
+## §109 — Docs, guide, showcase and CI sync (UI-upgrade programme, Batch 11, 2026-12-12; hands-on Muse, 0 external-model calls)
+
+- **Docs sync.** README, CREATE-THIS-SPEC (current-state banner,
+  §8 heading, §33.7 gated list), BUILD-WITH-PROMPTS (W2 engine
+  split, W4 one-chip/streaming, W5 plain QR, W5e `/buy`, new W5g
+  creation/Security/home/NFT and W5h a11y/perf/E2E prompts),
+  WALLET-BUILD-SKILL and its seven references (dated current-state
+  sections superseding pre-upgrade rules), DESIGN-SYSTEM (§4.2
+  More sheet restored, network pill, Receive/Create sections,
+  shipped patterns batches 0-11), CREATE-EXAMPLE-WALLET pin,
+  index and CAPABILITY-MAP now state batches 0-10 as current:
+  counts 95/73/71/30, NFT 16 checked / 79 not checked, engine
+  split web 4.9.3 / tools 4.10.0 / Android 4.8.4, history
+  blockers (§105), price default-on, Buy shell and route.
+  Batch 2 (Security/API) and Batch 0 (primitives) had no
+  DECISIONS section of their own; they are recorded here and in
+  §101-§108 cross-references rather than renumbering history.
+- **Showcase.** The 18 README captures date from 2026-12-11 and
+  predate the remakes. No screenshot tooling for `docs/preview/`
+  exists in the repo, so this batch records the exact retake set
+  in `docs/preview/README.md` (nine screens × 1280/390, same
+  filenames, plus named new surfaces) instead of inventing
+  captures. README and the preview inventory say the set is due.
+- **CI.** Latest runs checked by API (counts/status only): CI red
+  on every recent main run; pages deployments green. Non-Android
+  causes reproduced locally and fixed in files: secret-scan
+  flagged the NFT preview shape key `seed:` (renamed `sprout`,
+  scanner untouched); tools wallet-core 4.10.0 split was
+  incomplete (mainnet-signing version, stale-data pins, registry
+  validator fixtures missing the web pin, t46 scaffold); registry
+  export stamp drift (regenerated, counts unchanged); Send
+  single-tap copy pins; Wallets xpub tracking warning restored
+  concisely after the batch 9 footnote cut. Android unit tests
+  and the Android registry drift step remain the Android owner's;
+  the registry export itself is regenerated here because it is
+  shared data, not Android code.

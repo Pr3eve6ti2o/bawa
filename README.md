@@ -18,7 +18,7 @@ Bawa is an open-source reference for HD-wallet workflows and an AI Wallet Builde
 
 > Bawa is builder material, not a wallet product. Do not use this repository to hold funds. Use a production wallet for real money; cold-test the starter with a disposable wallet you never fund. See [If you want a wallet to use](#if-you-want-a-wallet-to-use).
 
-**Status in numbers:** 95 chains supported (22 enabled by default, 73 more via Add Token) · 71 balance-verified · 30 history-verified and payable · 69 offline-signing chains, EVM broadcast · 56 devnet chains · 23 default tokens · registry export 95 chains / 191 RPC endpoints / 56 testnets / 23 tokens · capability table 220/220 runtime cells · pre-send simulation verified 17/22 · first live mainnet send 2026-11-29 (OP Mainnet, single Send tap, never auto-send).
+**Status in numbers:** 95 chains supported (22 enabled by default, 73 expanded reachable via Networks and Add Token) · 71 balance-verified · 30 history-verified and payable · 69 offline-signing chains, EVM broadcast · 56 devnet chains · 23 default tokens · registry export 95 chains / 191 RPC endpoints / 56 testnets / 23 tokens · capability table 220/220 runtime cells · pre-send simulation verified 17/22 · first live mainnet send 2026-11-29 (OP Mainnet, single Send tap, never auto-send).
 
 New here? Read [What Bawa is](#what-bawa-is), then [Create your own](#create-your-own). Building with an AI agent? Start at [docs/BUILD-WITH-PROMPTS.md](docs/BUILD-WITH-PROMPTS.md) — the ordered prompt sequence that builds the web or Android wallet in a few prompts. For the code map read [ARCHITECTURE.md](ARCHITECTURE.md); for the build rules read [CONSTRAINTS.md](CONSTRAINTS.md).
 
@@ -57,7 +57,7 @@ Unlike a generated wallet tutorial, every step resolves to something real — a 
 
 | Feature | Status |
 | --- | --- |
-| Create / import / watch-only wallets | Working. Import accepts 12, 15, 18, 21 or 24 words (25 with a BIP-39 passphrase as the extra word). Multiple accounts per phrase. Watch-only is mainnet-only and can never sign |
+| Create / import / watch-only wallets | Working. Import accepts 12, 15, 18, 21 or 24 words (25 with a BIP-39 passphrase as the extra word). Multiple accounts per phrase. Import is phrase or watch-only: a private key alone is refused, never accepted or stored. Watch-only is mainnet-only and can never sign |
 | Balances, prices, history | Real public endpoints. 71 chains balance-verified, 30 history-verified. Honest loading: never a false $0.00 — in-flight shows "Loading…", funded-but-unpriced shows "No price", partial totals carry a Partial badge, and a zero total with a failed balance reads $0.00+ with a Partial total chip, never a settled $0.00 |
 | Receive | Network-first picker, one plain high-contrast QR card (address or payment-request payload), copy and share; amount, QR type, share link and address rotation under Advanced |
 | Send | Offline signing on 69 chains (65 EVM + BTC, TRX, TON, SOL); broadcast EVM-only, single tap, never auto-send. Non-EVM mainnet broadcast is disabled. Pre-send simulation verified on 17 of 22 curated chains |
@@ -67,6 +67,7 @@ Unlike a generated wallet tutorial, every step resolves to something real — a 
 | Devnet | 56 devnet chains for testing; payment pages in devnet are limited to 4 chains and labelled as test pages |
 | NFTs | Real holdings on 16 checked chains (15 EVM via the existing Ankr key, TON keyless via TonAPI); the other 79 chains are named as not checked. When none are found, a clearly labelled Preview grid shows example items through the same components — never counted as holdings, no floor prices |
 | Price alerts, address book, custom networks, token search | In the wallet; see the capability map for per-operation status |
+| Interface | Shared primitives (one h1 per screen, segmented controls, empty/error states), one hero status chip with fiat-weighted day change, four home actions, search and hide-small-balances, mobile More sheet, green on-switches, 44 px targets and 14 px meaning text, modal focus traps, per-route titles. Activity is `/transactions`; `/activity`, `/whats-new` and `/settings` redirect to Activity, What's new and Security |
 | Price-feed streaming | Wired into the price rows, CEX streaming default-on (`VITE_PRICE_FEED_STREAM` unset = `cex`, explicit `off` disables): it streams Binance/Bybit/OKX WebSocket ticks into the native price state (Raydium v4 / Uniswap v3 pool legs built, awaiting an approved pool) behind the existing REST polling, which stays the settled truth. Pool legs stay opt-in behind an approved pool and the public-RPC permission switch; no memecoin leg is configured — see [docs/PRICE-FEED.md](docs/PRICE-FEED.md) |
 | Optional features | The guide lists 5 required-build + 33 optional features, each with its cost and needs (`docs/CREATE-THIS-SPEC.md` §33.3). Nothing optional is a build order |
 
@@ -116,7 +117,7 @@ What exists is polling, in the payer's browser: the page checks every 3 seconds 
 
 ## Showcase
 
-Screenshots of the example web wallet (desktop 1280 px, mobile 390 px), taken from the live site with a fresh unfunded test wallet. The live demo always serves the latest published build of this branch, which may be newer than these shots. Click any shot to open it full-size.
+Screenshots of the example web wallet (desktop 1280 px, mobile 390 px), taken from the live site with a fresh unfunded test wallet on 2026-12-11, before the UI-upgrade programme (batches 0-10, 2026-12-12) remade Receive, Security, creation, home/nav, Send/Swap, Networks/Wallets and accessibility. The set is due a retake; the exact replacement set is recorded in [docs/preview/README.md](docs/preview/README.md). The live demo always serves the latest published build of this branch, which may be newer than these shots. Click any shot to open it full-size.
 
 <!-- Keep the raw HTML tables with one tbody per row: Markdown tables
      gain a blank header strip and striped rows on GitHub. -->
@@ -137,11 +138,11 @@ Screenshots of the example web wallet (desktop 1280 px, mobile 390 px), taken fr
 <tbody><tr><td><sub><sub><strong>Wallets</strong></sub></sub><br><a href="docs/preview/wallets-mobile.png"><img src="docs/preview/wallets-mobile-thumb.png" alt="Wallet management of the Bawa web wallet on mobile" width="150"></a></td><td><sub><sub><strong>Security</strong></sub></sub><br><a href="docs/preview/security-mobile.png"><img src="docs/preview/security-mobile-thumb.png" alt="Security settings of the Bawa web wallet on mobile" width="150"></a></td><td><sub><sub><strong>Activity</strong></sub></sub><br><a href="docs/preview/activity-mobile.png"><img src="docs/preview/activity-mobile-thumb.png" alt="Activity history of the Bawa web wallet on mobile" width="150"></a></td></tr></tbody>
 </table>
 
-Home is the portfolio dashboard with one-tap Copy on the address. Assets lists every token with live price and 24h change. Receive is the flat QR card (pick any chain, then any token). Send is a single tap — review, then Send signs offline and broadcasts on EVM chains. Swap executes: quotes, approval, signing, broadcast and confirmation. Add Token adds by name, ticker or contract address, verified against the contract. Wallets renames accounts and deletes per-account. Security holds auto-lock, backup, the password form and the API key. Activity is the wallet-switchable transaction history; the dated build record is the in-app "What's new" section and [docs/DEVELOPMENT-TIMELINE.md](docs/DEVELOPMENT-TIMELINE.md).
+Home is the portfolio dashboard with one-tap Copy on the address. Assets lists every token with live price and 24h change. Receive is the flat QR card (pick any chain, then any token). Send is a single tap — review, then Send signs offline and broadcasts on EVM chains. Swap executes: quotes, approval, signing, broadcast and confirmation. Add Token adds by name, ticker or contract address, verified against the contract. Wallets renames accounts and deletes per-account. Security holds grouped Locking, Password, Backup, API key and Danger zone sections (delete needs typing DELETE). Activity is the wallet-switchable transaction history; the dated build record is the in-app "What's new" section and [docs/DEVELOPMENT-TIMELINE.md](docs/DEVELOPMENT-TIMELINE.md).
 
 ## Chain support
 
-95 chains are supported; 22 curated chains are enabled by default (btc, eth, trx, ton, sol, bsc, matic, arb, op, base, avax, ltc, doge, gnosis, celo, linea, mantle, scroll, opbnb, metis, aurora, fantom) and the other 73 are reachable via Add Token, by name, ticker or contract address verified against the contract. The full list is `SUPPORTED_CHAINS` in `apps/web/src/wallet/chains.ts` and `chainSupport` in `registry/capabilities.json`.
+95 chains are supported; 22 curated chains are enabled by default (btc, eth, trx, ton, sol, bsc, matic, arb, op, base, avax, ltc, doge, gnosis, celo, linea, mantle, scroll, opbnb, metis, aurora, fantom) and the other 73 expanded chains are reachable via Networks and Add Token, by name, ticker or contract address verified against the contract. The full list is `SUPPORTED_CHAINS` in `apps/web/src/wallet/chains.ts` and `chainSupport` in `registry/capabilities.json`.
 
 Verification is per operation, not one number: 71 balance-verified, 30 history-verified and payable, 69 offline-signing, EVM-only broadcast, 56 devnet chains. The registry export is 95 chains, 191 RPC endpoints, 56 testnets and 23 tokens (`registry/`). The guide's derivation data comes from the upstream Trust Wallet Core registry (168 entries at 4.9.3); Bawa supports 95 of them. A chain outside the 95 cannot be added from the wallet — it needs a registry change first.
 
@@ -179,7 +180,7 @@ Known hosting limit: on GitHub Pages, deep links return HTTP 404, but the app st
 
 The guide (`docs/` plus the machine-readable `registry/`) tells a person, or an AI agent, how to build a complete wallet from resources that actually exist. The example web wallet (`apps/web/`) is the working proof of that guide. The builder (`scripts/build-wallet.mjs`, `tools/bawa_cli.py`) routes one plain request to the right starter and build steps. [How Bawa works](docs/HOW-IT-WORKS.md) explains it in plain terms, with two Mermaid diagrams kept as text in the Markdown file so they stay in step with the code; the full step-by-step version is [Create the example web wallet](docs/CREATE-EXAMPLE-WALLET.md).
 
-Design direction (owner decision, 2026-11-27): polished financial style everywhere, illustration only for brand moments (the QR share-card templates, the Welcome illustration), with a tiny fraction of the paper/comic theme kept. The design system is [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md).
+Design direction (owner decision, 2026-11-27; UI-upgrade batches 3-4, 2026-12-12): polished financial style everywhere. Receive is one plain QR card with no gradient or hand-drawn frame (the share-card templates survive only in the PNG exporter), and Welcome is one headline with equal Create and Import actions and no hand-drawn hero. The design system is [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md).
 
 ## Documentation
 
@@ -217,7 +218,7 @@ The single entry point is [docs/index.md](docs/index.md). Every document below h
 | Android create | No one-prompt create — scaffold it with `node scripts/generate-project.mjs android-wallet` (see [Sample requests](docs/sample-requests.md)) |
 | Menu launcher | `python3 tools/bawa_cli.py` |
 | Routed launcher | `python3 tools/bawa_cli.py --route "Create a Web wallet"` |
-| Wallet engine | `@trustwallet/wallet-core` `4.9.3` |
+| Wallet engine | `@trustwallet/wallet-core` web `4.9.3`, tools `4.10.0`, Android AAR `4.8.4` — a recorded split (DECISIONS §100); each tree pins its own version and integrity |
 | Web starter libraries | `@scure/bip39` `2.4.0`; test oracles `bip39` `3.1.2` (bitcoinjs/bip39), `decimal.js` `10.6.0`, `mnemonic-words` `2.0.0`; Python `mnemonic==0.21` (trezor/python-mnemonic). See ADR-0005. |
 
 ### Build-time environment variables (`VITE_*`)
@@ -226,7 +227,7 @@ All fifteen are optional — the wallet runs without any of them, and a feature 
 
 | Variable | Unlocks |
 | --- | --- |
-| `VITE_ANKR_API_KEY` | Base history via the Ankr Advanced API multichain endpoint (`apps/web/src/wallet/adapters/ankr.ts`) |
+| `VITE_ANKR_API_KEY` | Base history via the Ankr Advanced API multichain endpoint (`apps/web/src/wallet/adapters/ankr.ts`) and NFT holdings on 15 EVM chains (`apps/web/src/wallet/nfts/`) |
 | `VITE_NODEREAL_API_KEY` | BNB Smart Chain history via NodeReal (`apps/web/src/wallet/adapters/nodereal.ts`) |
 | `VITE_RELAY_PROXY_URL` | Relay swap quotes via your proxy — no key in the app (`apps/web/src/wallet/relay-quotes.ts`) |
 | `VITE_COINGECKO_DEMO_KEY` | CoinGecko demo-tier price API key, sent as `x-cg-demo-api-key` (`apps/web/src/wallet/prices.ts`) |
@@ -254,7 +255,7 @@ Bawa is **not** a hosted wallet, custody service or exchange. The full security 
 - **Passphrase policy:** BIP-39, 24 words, empty BIP-39 passphrase. The same phrase with a different passphrase is a different wallet — record the recorded BIP-39 passphrase policy with the phrase. If a restored wallet looks empty, re-derive your recorded first address with the recorded path and policy; do not conclude the funds were never sent to that address, and never re-fund a guess. See the [full manual](docs/README-FULL.md) for the troubleshooting table.
 - **Watch-only** data (xpubs, addresses, labels) is public and stored as such; it can never sign, and it is mainnet-only.
 - **Send:** mainnet broadcast is EVM-only, on the single Send tap, never auto-send. The first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250). Non-EVM chains cannot broadcast.
-- **Limits:** funded swap/Send/Buy and some history sources still need funds or provider keys to verify. There is no backup store for the vault, and recovery rehearsal has never been executed.
+- **Limits:** funded swap/Send/Buy still need funds or provider keys to verify. History stays 30 chains: Robinhood and Arc need a paid Etherscan tier, Plasma and Stable need a free Etherscan key, Pharos exposes no keyless endpoint, Provenance's public LCD sends no CORS header, and Sui and Hyperliquid would need new adapters whose payable coupling cannot be checked honestly yet (DECISIONS §105). NFT lookup checks 16 chains; the other 79 are named not checked. There is no backup store for the vault, and recovery rehearsal has never been executed.
 
 Found a security issue? Report it privately through [GitHub's private vulnerability reporting](https://github.com/Pr3eve6ti2o/bawa/security/advisories/new), never in a public issue, and never include a mnemonic, private key or other recovery material in an issue, a screenshot or a support message. See the [vulnerability disclosure procedure](docs/SECURITY.md#vulnerability-disclosure-procedure).
 

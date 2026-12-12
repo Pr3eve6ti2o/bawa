@@ -2,6 +2,16 @@
 
 Load this file when choosing a colour, token, radius, type size, icon or button, or when writing any user-visible text in the wallet or the guide.
 
+## Current state (2026-12-12, UI-upgrade batches 0-11)
+
+- No hand-drawn hero, marker highlight or Baloo headline on Welcome; no gradient or hand-drawn frame on the Receive QR card. Template colours live only in the PNG exporter.
+- Switch on-state is success green `#177245` with thumb right, app-wide. A coral/red checked track reads as danger and is a defect.
+- StatusChip is 14 px; meaning text 14 px minimum, 12 px only for badges, timestamps, column labels and mono contract strings. Bottom-nav labels are 14 px.
+- Contrast is computed, not eyeballed: ink on paper 13.92:1, muted 6.98:1, success 5.85:1, error 6.46:1, link 5.27:1 (batch 10 table). Coral and sun are fills with ink text, never text colours on paper.
+- Fonts are latin subsets: Inter 400/500/600/700, JetBrains Mono 400, Baloo 2 variable; 20 font files. Copy stays en-GB, safety truths once per surface, words roughly half the pre-remake screens.
+
+Older rules below that contradict this section are superseded; they stay as the dated record.
+
 ## The style pick
 
 - **Style B is the style.** Polished financial style everywhere. Flat, hairline, tabular, real semantic colour. Illustration only for brand moments, plus a tiny bounded fraction of the paper/comic theme (Welcome illustration, at most one small brand touch per screen). Money screens (dashboard, asset rows, Send, Receive, Swap, recovery phrase) go fully polished. (DECISIONS §34, owner pick 2026-11-27)

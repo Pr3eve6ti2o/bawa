@@ -2,6 +2,19 @@
 
 Load this when building or changing any wallet screen, value cell, list or sort, or when judging whether what the owner sees on their phone is right.
 
+## Current state (2026-12-12, UI-upgrade batches 0-11)
+
+- Shared primitives (`patterns.tsx`): PageHeader one h1, SettingsSection/Row, StatusChip, EmptyState, ErrorState (Retry), SegmentedControl, AddressField, PasswordField, StatusLine, Stepper, Disclosure. Compose these; do not hand-roll.
+- Receive is network-first with one plain QR card (white quiet zone, no gradient or hand-drawn frame), token list and amount/QR-type/share/rotation under disclosures. The 7 card templates survive only in the PNG exporter (Paper default); there are no Receive tabs and no card-style picker on screen.
+- Buy is its own `/buy` route, hidden while unconfigured; configured it lists 7 providers with readiness chips and selected-chain destination. It is not a picker on Receive.
+- Home: one hero status chip, fiat-weighted day change (fresh quotes only), exactly four actions, Tokens/NFTs/Activity segmented, search, hide-small (known fiat under $1). Hero icon buttons are 44 px; there is no manual refresh icon — polling is background, Retry only on error.
+- Security/API grouped sections, collapsed password forms, type-DELETE, one API-key card with Advanced Verify/xpub. Creation calm stepper; Welcome equal Create/Import; private-key import is an honest refusal.
+- Send/Swap/Activity/Track/Alerts: PageHeader, segmented direction filter (All/Received/Sent, self transfers under All only), quote card 6 rows plus Quote details, one status signal, destructive confirms with Keep.
+- Networks/Wallets: long lists mount only when opened (Networks DOM buttons ~37 default), green on-switches, one Wallets empty state, xpub tracking warning kept in the footnote.
+- NFTs: 16 checked / 79 not checked, labelled Preview through the same grid, per-card Preview badge, no value/contract/Send/floor price, pinned image origins only.
+
+Older rules below that contradict this section are superseded; they stay as the dated record.
+
 ## Nil and zero amounts
 
 - **A nil token amount shows 0 like a normal value.** A token amount showing nil "—" must show as 0. (SC | 9364a6f9-5616-4f69-93d8-c19a644390cd | 2026-12-08, SC | 2c39b8a3-99ba-4b83-bc41-63254d88b007 | 2026-12-08, code-verification.md §1(a): `apps/web/src/screens/asset-rows.tsx:639,692,828,873`)

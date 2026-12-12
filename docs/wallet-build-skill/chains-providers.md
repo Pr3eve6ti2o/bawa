@@ -2,6 +2,16 @@
 
 Load this file when adding a chain, provider or key, when touching derivation, devnet, watch-only, history or payments, or when a provider stops answering.
 
+## Current state (2026-12-12, UI-upgrade batches 0-11)
+
+- Counts: 95 supported, 73 expanded, 71 balance-verified, 30 history-verified and payable, 69 offline-signing, 56 devnet, registry 95/191/56/23. `chains-expanded.ts` is production-unwired and kept as a test oracle.
+- Engine split: web wallet-core 4.9.3, tools 4.10.0, Android AAR 4.8.4 (DECISIONS §100). Validators anchor profiles to the web pin; fixtures must carry both pins.
+- History blockers (30 stays): Robinhood/Arc paid Etherscan tier, Plasma/Stable need a free key, Pharos no keyless endpoint, Provenance LCD no CORS, Sui/Hyperliquid need adapters and their payable coupling cannot be checked honestly yet (§105 probes).
+- NFT lookup: Ankr 15 EVM chains with the existing key plus TON keyless via TonAPI = 16 checked; 79 named not checked including Solana and Sui. Spam hides behind Show hidden; artwork only from pinned img-src origins (three additions probed live: cache.tonapi.io, ipfs.io, arweave.net); tokenURI is never fetched.
+- Buy shell: selected-chain destination, MoonPay pk_ only, blank-then-navigate pop-ups, Transak needs a backend, Relay placeholder hosts read unset. Provider key values are still the owner's to supply.
+
+Older rules below that contradict this section are superseded; they stay as the dated record.
+
 ## Registry counts
 
 - **95 chains in the registry.** 22 curated chains plus 73 expanded chains. 30 chains are payable and history-verified. Balance support covers 71 chains. The registry holds 95 chains, 191 RPCs, 23 tokens and 157 entries. The validator confirms it: node scripts/validate-registry.mjs reports OK, 10 files, 157 entries validated. (MEMORY.md and code-verification.md, verified first-hand at c9b5bd2f; counts re-verified first-hand at a26e0570, and reports-pointers.md pointer 1223)
@@ -20,7 +30,7 @@ Load this file when adding a chain, provider or key, when touching derivation, d
 
 ## Engine pins
 
-- **Web pins Trust Wallet Core 4.9.3.** The web WASM engine is @trustwallet/wallet-core 4.9.3. (apps/web/package.json:37, verified first-hand)
+- **Engine split.** Web pins Trust Wallet Core 4.9.3, tools pin 4.10.0, Android AAR 4.8.4 (DECISIONS §100). The web WASM engine is @trustwallet/wallet-core 4.9.3. (apps/web/package.json, verified first-hand)
 - **Android pins Trust Wallet Core 4.8.4.** The Android AAR is wallet-core-4.8.4.aar. The pins differ by platform, so do not assume one pin covers both. At 4.8.4 Android has no TON signing (no TON.proto), while the web side signs TON. No test gates the Android AAR pin. (apps/android/core/libs/, audit-12h-3 REPORT C-M39)
 
 ## Payable, history and balance sets

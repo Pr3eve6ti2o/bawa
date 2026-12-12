@@ -2,11 +2,20 @@
 
 Load this file when a rule's standing is in doubt, before re-raising anything the owner has already decided, or when asked what still needs the owner's word.
 
+## Current state (2026-12-12, UI-upgrade batches 0-11)
+
+- UI-upgrade batches 0-10 are merged and live (main `bb2b20bf`, bundle `index-Comd5PmR.js`, 2026-12-12): primitives, payer guard, price default-on, Buy shell and `/buy` route, Security/API, Receive plain QR, creation, home/nav, NFT preview and real path, cons/docs, Send/Swap, Networks/Wallets, a11y/perf/E2E. DECISIONS §98-§108 record them; batch 11 (§109) syncs docs and CI.
+- E2E-19 is superseded as an open item: the manifest is at E2E-20 and the mocked suite passes 37. Do not re-raise E2E-19 registration.
+- Still open, owner's word or keys: provider key values (Ramp, MoonPay, Onramper, Banxa, Transak, Relay, STON.fi), funded swap/Send/Buy proof, D2 history keys/adapters for 8 chains, Android decisions and registry sync, dark theme. Price-feed default-on, memecoin Option A and Dependabot #9 tools-only are decided and done — do not re-raise.
+- Showcase screenshots predate the UI upgrade (2026-12-11) and are due the retake set in `docs/preview/README.md`.
+
+Older rules below that contradict this section are superseded; they stay as the dated record.
+
 ## Done, settled, do not re-raise
 
 - **Watch-only is mainnet-only.** The devnet E1 exception is left alone and expires 2027-02-20. (MEMORY.md)
 - **DefiLlama Pro sign-in is left alone.** Owner order 2026-12-08 ~12:52 IST. Work proceeds with the harvested data already held. (MEMORY.md)
-- **QR Template A colours are fixed.** Do not re-do the colours. What is still wrong is structure and proportion, not colour. (qrcolour-deep-a REPORT)
+- **QR templates live only in the PNG exporter** since the batch 3 plain-card Receive. Do not re-do the exporter colours; do not bring templates back on screen. (DECISIONS §101)
 - **Style B is settled.** Polished financial everywhere, illustration only for brand moments. (DECISIONS §34)
 - **M-35 funding is declined and the addresses are retired.** (chat 2026-11-12)
 - **Q3 is FIXED.** The no-beforeunload-guard finding on vault creation was fixed in §71 Lane 6 on 2026-11-29. The old skill file still lists it as open. It is not open. (DECISIONS §71, memory-miner §15)

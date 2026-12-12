@@ -26,9 +26,8 @@ const WARNING = 'lets its holder track this account';
 // Management-screen warning (JSX wraps it across lines; the test
 // normalises whitespace before matching, as the T43 test does).
 const MANAGE_WARNING =
-  'An extended public key lets your bot work out many receiving ' +
-  'addresses for this account without your recovery phrase. It can see ' +
-  'addresses, balances and history, but it can never spend';
+  'An extended public key lets its holder track this ' +
+  "account's addresses, balances and history, but can never spend";
 
 describe('generated web wallet xpub-privacy disclosure (T49 F-04)', () => {
   test('the import screen warns that an xpub enables tracking', () => {
@@ -52,13 +51,13 @@ describe('generated web wallet xpub-privacy disclosure (T49 F-04)', () => {
     const text = src.replace(/\s+/g, ' ');
     assert.ok(text.includes(MANAGE_WARNING), 'management screen must warn about xpub tracking');
     assert.ok(
-      text.includes('No phrase or private key is stored anywhere'),
+      text.includes('no phrase or private key is stored'),
       'management screen must state no phrase or private key is stored',
     );
     assert.ok(src.includes('Forget this wallet'), 'per-card removal must be labelled forgetting');
     assert.ok(src.includes('Forget all stored keys'), 'a forget-all action must be offered');
     assert.ok(
-      text.includes('cannot revoke a copy someone already took'),
+      text.includes('cannot revoke a copy already taken'),
       'management screen must state the limit of forgetting',
     );
   });

@@ -26,19 +26,21 @@ function git(...args) {
 
 describe('stale data', () => {
   test('engine pin matches the declared pin in both lockfiles', () => {
-    for (const directory of ['tools/hdwallet-gen', 'apps/web']) {
+    // Recorded split (DECISIONS section 100): tools 4.10.0, web 4.9.3.
+    const pins = { 'tools/hdwallet-gen': '4.10.0', 'apps/web': '4.9.3' };
+    for (const [directory, pin] of Object.entries(pins)) {
       const packagePath = `${directory}/package.json`;
       const manifest = JSON.parse(read(packagePath));
 
       assert.equal(
         manifest.dependencies?.['@trustwallet/wallet-core'],
-        '4.9.3',
-        `${packagePath} must pin @trustwallet/wallet-core to 4.9.3`,
+        pin,
+        `${packagePath} must pin @trustwallet/wallet-core to ${pin}`,
       );
 
       const lockPath = `${directory}/package-lock.json`;
       assert.ok(
-        read(lockPath).includes('"@trustwallet/wallet-core": "4.9.3"'),
+        read(lockPath).includes(`"@trustwallet/wallet-core": "${pin}"`),
         `${lockPath} must contain the declared wallet-core pin`,
       );
     }
