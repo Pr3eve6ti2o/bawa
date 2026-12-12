@@ -24,7 +24,7 @@ async function mountApp(path: string) {
   for (let i = 0; i < 50; i += 1) {
     const text = div.textContent ?? '';
     if (
-      text.includes('Recent transactions') ||
+      text.includes('Details') ||
       text.includes('Welcome to Bawa') ||
       text.includes('Create a wallet') ||
       text.includes('No wallet yet') ||
@@ -110,7 +110,7 @@ describe('app routing — asset detail (Lane B)', () => {
         });
       }
       expect(mounted.div.textContent).toContain('Bitcoin');
-      expect(mounted.div.textContent).toContain('Recent transactions');
+      expect(mounted.div.textContent).toContain('Details');
       // Lane G: with no vault and no address the detail shows zero,
       // never "Balance unavailable" + a dead Retry. (C-7: the
       // redundant "Zero balance" line is gone — "0 BTC" + "$0.00"
@@ -131,7 +131,7 @@ describe('app routing — asset detail (Lane B)', () => {
     const mounted = await mountApp('/assets/btc');
     try {
       expect(mounted.div.textContent).toContain('Bitcoin');
-      expect(mounted.div.textContent).toContain('Recent transactions');
+      expect(mounted.div.textContent).toContain('Details');
       // Lane G: with no vault and no address the detail shows zero,
       // never "Balance unavailable" + a dead Retry. (C-7: the
       // redundant "Zero balance" line is gone — "0 BTC" + "$0.00"

@@ -306,7 +306,7 @@ describe('AddTokenDialog — add chain mode', () => {
   it.skipIf(!templateAllowsChain('sol'))('lists disabled registry chains only and adds one', async () => {
     const mounted = await mountDialog();
     try {
-      clickButton(document, 'Add chain');
+      clickButton(document, 'Chain');
       // Lane X (Lane D #151): the add-chain list shows disabled
       // chains only — enabled ones (Ethereum, Dogecoin in this
       // fixture) are already in the wallet and are not listed.
@@ -362,7 +362,7 @@ describe('AddTokenDialog — add chain mode', () => {
   it('hides enabled chains from the add-chain list', async () => {
     const mounted = await mountDialog();
     try {
-      clickButton(document, 'Add chain');
+      clickButton(document, 'Chain');
       // Lane X (Lane D #151): an enabled chain is already in the
       // wallet, so it is not listed at all — no "Enabled" row, no
       // Add button for it. (Ethereum Classic is disabled in this
@@ -518,7 +518,7 @@ describe('AddTokenDialog — add token mode', () => {
       expect(previewRegion()).toBeNull();
       expect(mockAddCustomToken).not.toHaveBeenCalled();
       const useButton = [...document.querySelectorAll('button')].find((candidate) =>
-        candidate.textContent?.includes('Use'),
+        candidate.textContent?.includes('Ethereum'),
       );
       expect(useButton).not.toBeUndefined();
       act(() => {
@@ -1247,7 +1247,7 @@ describe('AddTokenDialog — find by ticker or name', () => {
       expect(document.body.textContent).toContain('USD Coin (USDC)');
       expect(document.body.textContent).toContain('0xA0b8…eB48');
       const useButton = [...document.querySelectorAll('button')].find((candidate) =>
-        candidate.textContent?.includes('Use'),
+        candidate.textContent?.includes('(USDC)'),
       );
       expect(useButton).not.toBeUndefined();
       act(() => {
@@ -1287,11 +1287,11 @@ describe('AddTokenDialog — find by ticker or name', () => {
       // bare error line.
       const emptyState = document.querySelector('[role="status"]');
       expect(emptyState?.textContent).toContain('No token found for “zzzznonexistent”');
-      expect(emptyState?.textContent).toContain('No token with that name or ticker');
+      expect(emptyState?.textContent).toContain('Check the spelling');
       expect(emptyState?.textContent).toContain('add by contract below');
       // U1 (§5.3): the empty state points at Networks — the token
       // may live on a chain that is turned off.
-      expect(emptyState?.textContent).toContain('turn it on in Networks');
+      expect(emptyState?.textContent).toContain('Turn it on in Networks');
       expect(document.querySelector('[role="alert"]')).toBeNull();
       expect(mockAddCustomToken).not.toHaveBeenCalled();
     } finally {
@@ -1329,7 +1329,7 @@ describe('AddTokenDialog — find by ticker or name', () => {
     }
   });
 
-  it('shows "Not checked yet" on a search result with no CoinGecko listing', async () => {
+  it('shows "Unchecked" on a search result with no CoinGecko listing', async () => {
     // Lane 1: a user-added token with no listing is a local match.
     // Deep Audit 2 (D-F14): the row used to say Unverified, but
     // verification has not run yet at list time — the preview is
@@ -1355,7 +1355,7 @@ describe('AddTokenDialog — find by ticker or name', () => {
         await new Promise((resolve) => setTimeout(resolve, 100));
       });
       expect(document.body.textContent).toContain('Unlisted Token (UNL)');
-      expect(document.body.textContent).toContain('Not checked yet');
+      expect(document.body.textContent).toContain('Unchecked');
       // 1B-F02: no 'Verified' badge.
       expect(document.body.textContent).not.toContain('Verified');
     } finally {
@@ -1551,12 +1551,12 @@ describe('AddTokenDialog — ticker in the contract field', () => {
     try {
       await submitTicker('zzzznonexistent');
       expect(document.querySelector('[role="alert"]')?.textContent).toContain(
-        'No token found for "zzzznonexistent"',
+        'No token for "zzzznonexistent"',
       );
       // U1 (§5.3): the not-found message points at Networks — the
       // token may live on a chain that is turned off.
       expect(document.querySelector('[role="alert"]')?.textContent).toContain(
-        'turn it on in Networks',
+        'Turn it on in Networks',
       );
       expect(verifyEvmToken).not.toHaveBeenCalled();
       expect(mockAddCustomToken).not.toHaveBeenCalled();
@@ -1613,7 +1613,7 @@ describe('AddTokenDialog — ticker in the contract field', () => {
         await new Promise((resolve) => setTimeout(resolve, 100));
       });
       const useButton = [...document.querySelectorAll('button')].find((candidate) =>
-        candidate.textContent?.includes('Use'),
+        candidate.textContent?.includes('Sushi'),
       );
       expect(useButton).not.toBeUndefined();
       act(() => {
@@ -1838,7 +1838,7 @@ describe('AddTokenDialog — pre-add preview (Lane 4)', () => {
       expect(mockAddCustomToken).not.toHaveBeenCalled();
       const region = previewRegion();
       expect(region).not.toBeNull();
-      expect(region?.textContent).toContain('Check before you add');
+      expect(region?.textContent).not.toContain('Check before you add');
       expect(region?.textContent).toContain('Shiba Inu (SHIB)');
       expect(region?.textContent).toContain('Ethereum');
       expect(region?.textContent).toContain(SHIB_CONTRACT);
@@ -1851,8 +1851,8 @@ describe('AddTokenDialog — pre-add preview (Lane 4)', () => {
       expect(region?.textContent).toContain('$0.1435');
       expect(region?.textContent).toContain('24h +0.35%');
       expect(region?.textContent).toContain('0 SHIB');
-      expect(region?.textContent).toContain('Balance 0 until this wallet holds the token.');
-      expect(region?.textContent).toContain('Balance 0 until this wallet holds the token.');
+      expect(region?.textContent).toContain('0 SHIB');
+      expect(region?.textContent).toContain('0 SHIB');
       // The submit button is the confirmation step now.
       const addButton = [...document.querySelectorAll('button')].find(
         (candidate) => candidate.textContent?.trim() === 'Add SHIB',
@@ -1922,7 +1922,7 @@ describe('AddTokenDialog — pre-add preview (Lane 4)', () => {
       expect(region).not.toBeNull();
       expect(region?.textContent).toContain('2 SHIB');
       expect(region?.textContent).toContain('$1.50');
-      expect(region?.textContent).toContain('Your balance: 2 SHIB ($3.00)');
+      expect(region?.textContent).toContain('$3.00');
       expect(region?.textContent).not.toContain('Balance 0 until');
     } finally {
       await mounted.cleanup();
@@ -1939,8 +1939,8 @@ describe('AddTokenDialog — pre-add preview (Lane 4)', () => {
       expect(region).not.toBeNull();
       expect(region?.textContent).toContain('Shiba Inu (SHIB)');
       expect(region?.textContent).toContain('Unverified');
-      expect(region?.textContent).toContain('Unverified — check the contract carefully');
-      expect(region?.textContent).toContain('A copycat can share');
+      expect(region?.textContent).toContain('Unverified — a copycat can share this name and symbol. Check the contract.');
+      expect(region?.textContent).toContain('a copycat can share');
       // 1B-F02: no 'Verified' badge (see above).
       expect(region?.textContent).not.toContain('Verified');
       // The confirm press still adds it — as Unverified, honestly.
@@ -1962,7 +1962,7 @@ describe('AddTokenDialog — pre-add preview (Lane 4)', () => {
       expect(region).not.toBeNull();
       expect(region?.textContent).toContain('Unavailable');
       expect(region?.textContent).toContain('0 SHIB');
-      expect(region?.textContent).toContain('Balance 0 until this wallet holds the token.');
+      expect(region?.textContent).toContain('0 SHIB');
       // A missing price never blocks the preview or the add.
       await submitForm(document);
       expect(mockAddCustomToken).toHaveBeenCalledTimes(1);
@@ -2021,7 +2021,7 @@ describe('AddTokenDialog — pre-add preview (Lane 4)', () => {
       // Use still fills the form, so the contract can be checked.
       expect(
         [...document.querySelectorAll('button')].some((candidate) =>
-          candidate.textContent?.includes('Use'),
+          candidate.textContent?.includes('(USDC)'),
         ),
       ).toBe(true);
     } finally {

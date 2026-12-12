@@ -279,7 +279,7 @@ describe('multi-token payer page', () => {
     try {
       expect(document.body.textContent).toContain('Test multi payment');
       expect(document.body.textContent).toContain('25 USDC');
-      expect(document.body.textContent).toContain('Choose a token to pay with');
+      expect(document.body.textContent).toContain('Pay with');
       // ETH is a distinct row per chain — the Ethereum ETH row and
       // the Solana SOL row are separate labelled radios.
       expect(
@@ -324,9 +324,9 @@ describe('multi-token payer page', () => {
       await selectToken('ETH · Ethereum');
       expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
       expect(document.body.textContent).toContain('Waiting for payment');
-      expect(document.body.textContent).toContain('Rate: 1 USDC ≈ 0.0004 ETH');
-      expect(document.body.textContent).toContain('Choose a different token');
-      expect(document.body.textContent).toContain('Pay on Ethereum only');
+      expect(document.body.textContent).toContain('1 USDC ≈ 0.0004 ETH');
+      expect(document.body.textContent).toContain('Change token');
+      expect(document.body.textContent).toContain('Ethereum only');
       expect(vi.mocked(getRecentActivity)).toHaveBeenCalledWith(
         'eth',
         ETH_ADDRESS,
@@ -367,7 +367,7 @@ describe('multi-token payer page', () => {
       `&aevm=${ETH_ADDRESS}`;
     const { cleanup } = await mount(`/pay${search}`);
     try {
-      expect(document.body.textContent).toContain("This payment page can't be paid");
+      expect(document.body.textContent).toContain("This page can't be paid");
       expect(document.body.textContent).toContain('Ask the merchant for a new link.');
     } finally {
       await cleanup();
@@ -388,7 +388,7 @@ describe('multi-token payer page', () => {
     const { cleanup } = await mount(`/pay${search}`);
     try {
       expect(document.body.textContent).toContain(
-        "1 token can't be checked right now and isn't listed",
+        "1 token unavailable",
       );
       expect(document.querySelector('input[aria-label*="BNB"]')).toBeNull();
     } finally {
@@ -450,8 +450,8 @@ describe('multi-token payer page', () => {
     const first = await mount(multiLink(multiParams(), '&sandbox=detected'));
     try {
       await selectToken('ETH · Ethereum');
-      expect(document.body.textContent).toContain('Payment detected');
-      expect(document.body.textContent).toContain('do not send it again');
+      expect(document.body.textContent).toContain('Detected — confirming');
+      expect(document.body.textContent).toContain("don't resend");
       // No network calls in sandbox mode.
       expect(vi.mocked(getRecentActivity)).not.toHaveBeenCalled();
       expect(vi.mocked(ensureAdapters)).not.toHaveBeenCalled();
@@ -488,8 +488,8 @@ describe('multi-token payer page', () => {
     };
     const { cleanup } = await mount(multiLink(params));
     try {
-      expect(document.body.textContent).toContain('Devnet test page');
-      expect(document.body.textContent).toContain('Test payment — no fiat value');
+      expect(document.body.textContent).toContain('Devnet — test funds only');
+      expect(document.body.textContent).toContain('Test payment');
       // One option: auto-selected, QR up, devnet watch.
       expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
       expect(vi.mocked(ensureDevnetAdapters)).toHaveBeenCalled();
@@ -511,16 +511,16 @@ describe('multi-token payer page', () => {
       expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
       await act(async () => {
         const button = Array.from(document.querySelectorAll('button')).find(
-          (item) => item.textContent === 'Choose a different token',
+          (item) => item.textContent === 'Change token',
         );
         button?.click();
         await vi.advanceTimersByTimeAsync(100);
       });
       expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
-      expect(document.body.textContent).toContain('Choose a token to pay with');
+      expect(document.body.textContent).toContain('Pay with');
       await selectToken('SOL · Solana');
       expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
-      expect(document.body.textContent).toContain('Pay on Solana only');
+      expect(document.body.textContent).toContain('Solana only');
     } finally {
       await cleanup();
     }
@@ -563,7 +563,7 @@ describe('multi-token payer page', () => {
     const { cleanup } = await mount(multiLink(multiParams()));
     try {
       await selectToken('ETH · Ethereum');
-      expect(document.body.textContent).toContain('Payment detected');
+      expect(document.body.textContent).toContain('Detected — confirming');
       expect(vi.mocked(getPaymentHistory)).toHaveBeenCalledTimes(1);
       expect(vi.mocked(getPaymentHistory)).toHaveBeenCalledWith(
         'eth',
@@ -620,7 +620,7 @@ describe('multi-token payer page', () => {
     const { cleanup } = await mount(multiLink(multiParams()));
     try {
       await selectToken('ETH · Ethereum');
-      expect(document.body.textContent).toContain('Payment detected');
+      expect(document.body.textContent).toContain('Detected — confirming');
       expect(document.body.textContent).not.toContain('Payment received');
       const callsAfterDemotion = vi.mocked(getRecentActivity).mock.calls.length;
       await act(async () => {

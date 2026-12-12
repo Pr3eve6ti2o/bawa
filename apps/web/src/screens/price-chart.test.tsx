@@ -181,11 +181,11 @@ describe('price chart', () => {
         '$60,000.00 → $62,683.00',
       );
       expect(nowrapSpans?.[1]?.textContent).toBe(
-        '(▲ +4.47% over 7 days)',
+        '(+4.47% over 7 days)',
       );
       // S2: the footer names the fetch time as well as the source.
       expect(div.textContent).toContain('Updated');
-      expect(div.textContent).toContain('Prices from CoinGecko.');
+      expect(div.textContent).toContain('· CoinGecko');
     } finally {
       await cleanup();
     }
@@ -291,7 +291,7 @@ describe('price chart', () => {
       expect(div.querySelector('polyline')).not.toBeNull();
       expect(div.textContent).toContain('$60,000.00');
       expect(div.textContent).toContain('$62,683.00');
-      expect(div.textContent).toContain('Prices from Coinbase.');
+      expect(div.textContent).toContain('· Coinbase');
       // S2: the markets call 429'd too, so the rail falls back to
       // the plotted window's own range, labelled with the window.
       expect(div.textContent).toContain('High (7 days)');
@@ -314,7 +314,7 @@ describe('price chart', () => {
       await flush();
       expect(fetchStub).not.toHaveBeenCalled();
       expect(div.querySelector('polyline')).toBeNull();
-      expect(div.textContent).toContain('No chart data for this asset yet.');
+      expect(div.textContent).toContain('No chart data yet.');
       // P0-6: no id means nothing to refetch, so no Retry either.
       expect(
         Array.from(div.querySelectorAll('button')).find(
@@ -338,7 +338,7 @@ describe('price chart', () => {
     try {
       await flush();
       expect(div.querySelector('polyline')).toBeNull();
-      expect(div.textContent).toContain('No chart data for this asset yet.');
+      expect(div.textContent).toContain('No chart data yet.');
     } finally {
       await cleanup();
     }
@@ -378,28 +378,28 @@ describe('price chart', () => {
       await flush();
       expect(chartCalls).toHaveLength(2);
       expect(chartCalls[1]).toContain('days=30');
-      expect(div.textContent).toContain('Price · last 30 days');
+      expect(div.textContent).toContain('Price · 30 days');
       await act(async () => {
         clickInterval(div, 'Last 24 hours');
       });
       await flush();
       expect(chartCalls).toHaveLength(3);
       expect(chartCalls[2]).toContain('days=1');
-      expect(div.textContent).toContain('Price · last 24 hours');
+      expect(div.textContent).toContain('Price · 24 hours');
       await act(async () => {
         clickInterval(div, 'Last 1 year');
       });
       await flush();
       expect(chartCalls).toHaveLength(4);
       expect(chartCalls[3]).toContain('days=365');
-      expect(div.textContent).toContain('Price · last 1 year');
+      expect(div.textContent).toContain('Price · 1 year');
       // Back to 7D: served from the cache, no new chart call.
       await act(async () => {
         clickInterval(div, 'Last 7 days');
       });
       await flush();
       expect(chartCalls).toHaveLength(4);
-      expect(div.textContent).toContain('Price · last 7 days');
+      expect(div.textContent).toContain('Price · 7 days');
     } finally {
       await cleanup();
     }
@@ -466,7 +466,7 @@ describe('price chart', () => {
       });
       await flush();
       expect(div.querySelector('polyline')).not.toBeNull();
-      expect(div.textContent).toContain('Prices from Coinbase.');
+      expect(div.textContent).toContain('· Coinbase');
       expect(div.textContent).not.toContain('rate-limiting charts');
       expect(
         calls.filter((url) =>
@@ -543,13 +543,13 @@ describe('price chart', () => {
       await flush();
       // 7D served by Bitstamp (Coinbase has no USDC product).
       expect(div.querySelector('polyline')).not.toBeNull();
-      expect(div.textContent).toContain('Prices from Bitstamp.');
+      expect(div.textContent).toContain('· Bitstamp');
       await act(async () => {
         clickInterval(div, 'Last 24 hours');
       });
       await flush();
       expect(div.querySelector('polyline')).not.toBeNull();
-      expect(div.textContent).toContain('Prices from Bitstamp.');
+      expect(div.textContent).toContain('· Bitstamp');
       expect(div.textContent).not.toContain('rate-limiting charts');
       expect(
         calls.some((url) => url.includes('api.exchange.coinbase.com')),
@@ -583,7 +583,6 @@ describe('price chart', () => {
     const { div, cleanup } = await mountChart('bitcoin');
     try {
       await flush();
-      expect(div.textContent).toContain('Market stats');
       expect(div.textContent).toContain('24h High');
       expect(div.textContent).toContain('$63,000.00');
       expect(div.textContent).toContain('24h Low');
@@ -618,7 +617,7 @@ describe('price chart', () => {
     const { div, cleanup } = await mountChart('bitcoin');
     try {
       await flush();
-      expect(div.textContent).toContain('Hover or tap a point to see its price.');
+      expect(div.textContent).toContain('Hover or tap a point.');
       const svg = div.querySelector('svg');
       if (svg === null) throw new Error('no chart svg');
       // jsdom lays the svg out at zero size; stub the rect so a tap
@@ -650,12 +649,12 @@ describe('price chart', () => {
         tapAt(640);
       });
       expect(div.textContent).toContain('$62,683.00');
-      expect(div.textContent).not.toContain('Hover or tap a point to see its price.');
+      expect(div.textContent).not.toContain('Hover or tap a point.');
       expect(div.querySelector('circle[r="5"]')).not.toBeNull();
       await act(async () => {
         tapAt(640);
       });
-      expect(div.textContent).toContain('Hover or tap a point to see its price.');
+      expect(div.textContent).toContain('Hover or tap a point.');
       expect(div.querySelector('circle[r="5"]')).toBeNull();
     } finally {
       await cleanup();
@@ -721,7 +720,7 @@ describe('price chart', () => {
           }),
         );
       });
-      expect(div.textContent).toContain('Hover or tap a point to see its price.');
+      expect(div.textContent).toContain('Hover or tap a point.');
       expect(div.querySelector('circle[r="5"]')).toBeNull();
     } finally {
       await cleanup();
@@ -777,7 +776,7 @@ describe('price chart', () => {
           new MouseEvent('pointerdown', { bubbles: true }),
         );
       });
-      expect(div.textContent).toContain('Hover or tap a point to see its price.');
+      expect(div.textContent).toContain('Hover or tap a point.');
       expect(div.querySelector('circle[r="5"]')).toBeNull();
     } finally {
       await cleanup();
@@ -811,9 +810,9 @@ describe('price chart', () => {
     const { div, cleanup } = await mountChart('bitcoin');
     try {
       await flush();
-      expect(div.textContent).toContain('Tap a point to see its price.');
+      expect(div.textContent).toContain('Tap a point.');
       expect(div.textContent).not.toContain(
-        'Hover or tap a point to see its price.',
+        'Hover or tap a point.',
       );
     } finally {
       await cleanup();
@@ -935,7 +934,7 @@ describe('price chart', () => {
           new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
         );
       });
-      expect(div.textContent).toContain('Hover or tap a point to see its price.');
+      expect(div.textContent).toContain('Hover or tap a point.');
     } finally {
       await cleanup();
     }
@@ -982,7 +981,7 @@ describe('price chart', () => {
         clickInterval(div, 'Last 1 year');
       });
       await flush();
-      expect(div.textContent).toContain('Price · last 299 days');
+      expect(div.textContent).toContain('Price · 299 days');
       expect(div.textContent).toContain('over 299 days');
       // Lane 2B: the summary is the bare span, so the svg
       // aria-label reads "over the last 299 days" — the old
@@ -990,7 +989,7 @@ describe('price chart', () => {
       expect(
         div.querySelector('svg')?.getAttribute('aria-label'),
       ).toContain('over the last 299 days');
-      expect(div.textContent).toContain('Prices from Coinbase.');
+      expect(div.textContent).toContain('· Coinbase');
     } finally {
       await cleanup();
     }
@@ -1113,7 +1112,7 @@ describe('price chart', () => {
       expect(div.textContent).toContain('24h Volume');
       expect(div.textContent).toContain('Market cap');
       expect(div.textContent).toContain('Not available');
-      expect(div.textContent).toContain('24h figures unavailable.');
+      expect(div.textContent).toContain('24h figures unavailable');
       expect(div.querySelectorAll('dl dd')).toHaveLength(4);
     } finally {
       await cleanup();
@@ -1215,7 +1214,7 @@ describe('price chart', () => {
         svg.dispatchEvent(leave);
       });
       expect(div.textContent).toContain(
-        'Hover or tap a point to see its price.',
+        'Hover or tap a point.',
       );
     } finally {
       await cleanup();
@@ -1289,7 +1288,7 @@ describe('price chart', () => {
         tapAt(640);
       });
       expect(div.textContent).toContain(
-        'Hover or tap a point to see its price.',
+        'Hover or tap a point.',
       );
     } finally {
       await cleanup();
@@ -1328,7 +1327,7 @@ describe('price chart', () => {
       const { div, cleanup } = await mountChart('bitcoin');
       try {
         await flush();
-        expect(div.textContent).toContain('Prices from CoinGecko.');
+        expect(div.textContent).toContain('· CoinGecko');
         expect(div.textContent).not.toContain('stale');
         await act(async () => {
           vi.advanceTimersByTime(11 * 60 * 1000);

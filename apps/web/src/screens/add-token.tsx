@@ -69,7 +69,6 @@ import {
 } from './chain-search-select';
 import { Badge } from '../ui/components/badge';
 import { CopyButton } from '../ui/components/copy-button';
-import { BawaIcon } from '../ui/components/icons';
 import {
   humanReasonMessage,
   useWallet,
@@ -988,11 +987,7 @@ export function AddTokenDialog({
       isVerifiedToken(shown.record) && source !== null ? (
         <>
           Token added —{' '}
-          <Badge
-            size="sm"
-            variant="success"
-            icon={<BawaIcon name="check" aria-hidden="true" />}
-          >
+          <Badge size="sm" variant="success">
             Verified
           </Badge>
           {` by ${verifiedSourceLabel(source)}`}
@@ -1013,7 +1008,7 @@ export function AddTokenDialog({
     // the wallet is on test networks, so the submit is off here; the
     // button is disabled too, this is the programmatic backstop.
     if (wallet.devnetEnabled) {
-      setError('Adding tokens is off in devnet test mode.');
+      setError('Adding tokens is off in devnet.');
       return;
     }
     const raw = contract.trim();
@@ -1076,7 +1071,7 @@ export function AddTokenDialog({
         }
         if (resolved.kind === 'not-found' || resolved.candidates.length === 0) {
           setError(
-            `No token found for "${raw}" — check the spelling, or paste a contract address. If the token is on a chain that is turned off, turn it on in Networks and try again.`,
+            `No token for "${raw}" — check spelling or paste a contract. Chain off? Turn it on in Networks.`,
           );
           inputRef.current?.focus();
           return;
@@ -1085,7 +1080,7 @@ export function AddTokenDialog({
           const [only] = resolved.candidates;
           if (only === undefined) {
             setError(
-              `No token found for "${raw}" — check the spelling, or paste a contract address.`,
+              `No token for "${raw}" — check spelling or paste a contract.`,
             );
             inputRef.current?.focus();
             return;
@@ -1194,7 +1189,7 @@ export function AddTokenDialog({
         }
         if (resolved.kind === 'not-found' || resolved.candidates.length === 0) {
           setError(
-            `No token found for "${raw}" — no token at this contract on any supported chain. Check the address, or search by name or ticker. If the token is on a chain that is turned off, turn it on in Networks and try again.`,
+            `No token at this contract. Check the address, or search by name. Chain off? Turn it on in Networks.`,
           );
           inputRef.current?.focus();
           return;
@@ -1203,7 +1198,7 @@ export function AddTokenDialog({
           const [only] = resolved.candidates;
           if (only === undefined) {
             setError(
-              `No token found for "${raw}" — no token at this contract on any supported chain.`,
+              `No token at this contract on a supported chain.`,
             );
             inputRef.current?.focus();
             return;
@@ -1243,7 +1238,7 @@ export function AddTokenDialog({
       // The token's name is unknown until verification reads it, so
       // the guidance names the chain, not the token.
       setStatus(
-        `This token is on ${chainConfig(chainId).displayName}, which is turned off. Turn on ${chainConfig(chainId).displayName} in Networks, then add the token.`,
+        `${chainConfig(chainId).displayName} is turned off. Turn it on in Networks, then add.`,
       );
       return;
     }
@@ -1258,7 +1253,7 @@ export function AddTokenDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Add token</DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="sr-only">
             By name, ticker or contract — the chain is found for you.
           </DialogDescription>
         </DialogHeader>
@@ -1269,22 +1264,24 @@ export function AddTokenDialog({
             aria-pressed={mode === 'token'}
             variant={mode === 'token' ? 'primary' : 'secondary'}
             onClick={() => switchMode('token')}
+            aria-label="Add token"
           >
-            Add token
+            Token
           </Button>
           <Button
             type="button"
             aria-pressed={mode === 'chain'}
             variant={mode === 'chain' ? 'primary' : 'secondary'}
             onClick={() => switchMode('chain')}
+            aria-label="Add chain"
           >
-            Add chain
+            Chain
           </Button>
         </div>
 
         {mode === 'chain' ? (
           <div className="flex flex-col gap-2">
-            <Label htmlFor="add-chain-search">Find a chain</Label>
+            <Label htmlFor="add-chain-search" className="sr-only">Find a chain</Label>
             <Input
               id="add-chain-search"
               value={chainQuery}
@@ -1339,7 +1336,7 @@ export function AddTokenDialog({
             {filteredAddChains.length === 0 && (
               <li className="px-3 py-2 text-base text-ink">
                 {chainQuery.trim() === ''
-                  ? 'All chains are already enabled.'
+                  ? 'All chains enabled.'
                   : `No chains match “${chainQuery.trim()}”.`}
               </li>
             )}
@@ -1353,7 +1350,7 @@ export function AddTokenDialog({
               </p>
             )}
             <div className="flex flex-col gap-2">
-              <Label htmlFor="add-token-search">Find by name or ticker</Label>
+              <Label htmlFor="add-token-search" className="sr-only">Find by name or ticker</Label>
               {/* Lane 5: the Search button used to sit beside the input
                   at every width, squeezing the input until its
                   placeholder clipped at 390 px. Stacked on phones,
@@ -1429,22 +1426,19 @@ export function AddTokenDialog({
                 >
                   <p className="text-base font-medium text-ink">
                     {CONTRACT_ADDRESS_RE.test(searchNoMatch)
-                      ? 'No token found at this contract address.'
+                      ? 'No token at this contract.'
                       : `No token found for “${searchNoMatch}”.`}
                   </p>
                   {CONTRACT_ADDRESS_RE.test(searchNoMatch) ? (
                     <>
                       <p className="text-sm text-ink/70">
-                        No token trades at this address on a supported chain.
-                        Check the address.
+Check the address.
                       </p>
                     </>
                   ) : (
                     <>
                       <p className="text-sm text-ink/70">
-                        No token with that name or ticker on a supported chain.
-                        Check the spelling, or add by contract below. If its
-                        chain is turned off, turn it on in Networks.
+Check the spelling, or add by contract below. Chain off? Turn it on in Networks.
                       </p>
                     </>
                   )}
@@ -1511,14 +1505,14 @@ export function AddTokenDialog({
                             CoinGecko-confirmed match is verified, a
                             registry token without a listing is not. */}
                         {candidate.verified ? (
-                          <Badge size="sm" variant="success" className="shrink-0 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>Verified</Badge>
+                          <Badge size="sm" variant="success" className="shrink-0 whitespace-nowrap">Verified</Badge>
                         ) : (
                           // Deep Audit 2 (D-F14): the list used to say
                           // "Unverified" for a token the preview then
                           // verifies (PEPE via DexScreener carries no
                           // verified flag) — verification has not run
                           // yet at list time, so say so.
-                          <span className="shrink-0 text-sm font-normal">Not checked yet</span>
+                          <span className="shrink-0 text-sm font-normal">Unchecked</span>
                         )}
                         {/* Lane 4: a candidate that is already in the
                             wallet (a default, or one added earlier)
@@ -1540,7 +1534,6 @@ export function AddTokenDialog({
                             the button, so "Use" adds no action — and at
                             390px it crowded the name down to "Su…".
                             Hidden below sm; the name gets the space. */}
-                        <span className="hidden shrink-0 text-sm font-medium text-ink/70 sm:inline">Use</span>
                       </button>
                     </li>
                   ))}
@@ -1591,9 +1584,6 @@ export function AddTokenDialog({
                 aria-label="Token preview"
                 className="flex flex-col gap-2 rounded-flat-lg border border-ink bg-paper px-3 py-2"
               >
-                <p className="text-base font-medium text-ink">
-                  Check before you add.
-                </p>
                 <div className="flex items-center justify-between gap-3">
                   <TokenLogo
                     symbol={preview.record.symbol}
@@ -1609,32 +1599,20 @@ export function AddTokenDialog({
                       <span className="min-w-0 truncate text-base font-medium text-ink">
                         {preview.record.name} ({preview.record.symbol})
                       </span>
-                      <Badge
-                        size="sm"
-                        variant="secondary"
-                        className="shrink-0"
-                      >
+                      <span className="shrink-0 text-sm text-ink/70">
                         {chainConfig(preview.record.chain).displayName}
-                      </Badge>
+                      </span>
                     </span>
                     {previewVerified && previewSource !== null ? (
                       <span className="mt-1 flex flex-wrap items-center gap-1.5">
-                        <Badge
-                          size="sm"
-                          variant="success"
-                          icon={<BawaIcon name="check" aria-hidden="true" />}
-                        >
+                        <Badge size="sm" variant="success">
                           Verified
                         </Badge>
                         <span className="text-sm text-ink/70">
                           {` by ${verifiedSourceLabel(previewSource)}`}
                         </span>
                       </span>
-                    ) : (
-                      <span className="mt-1 block text-sm font-normal">
-                        Unverified
-                      </span>
-                    )}
+                    ) : null}
                   </span>
                   <span className="shrink-0 text-right">
                     <span className="block text-base font-bold text-ink">
@@ -1689,15 +1667,9 @@ export function AddTokenDialog({
                     className="shrink-0"
                   />
                 </div>
-                <p className="text-sm text-ink/70">
-                  {preview.balanceBaseUnits === '0'
-                    ? 'Balance 0 until this wallet holds the token.'
-                    : `Your balance: ${preview.amountText}${preview.balanceWorth !== null ? ` (${preview.balanceWorth})` : ''}.`}
-                </p>
                 {!previewVerified ? (
                   <p role="note" className="text-sm font-medium text-ink">
-                    Unverified — check the contract carefully. A copycat
-                    can share the name and symbol.
+Unverified — a copycat can share this name and symbol. Check the contract.
                   </p>
                 ) : null}
                 <div>
@@ -1713,7 +1685,7 @@ export function AddTokenDialog({
                         ?.focus();
                     }}
                   >
-                    Choose a different token
+                    Change
                   </Button>
                 </div>
               </div>

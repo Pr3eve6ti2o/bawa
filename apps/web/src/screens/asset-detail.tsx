@@ -18,7 +18,6 @@ import { devnetChainConfigOrUndefined } from '../wallet/devnet-endpoints';
 import { shortenAddress } from '../wallet/address-detection';
 import { CHAIN_DECIMALS, formatListAmountWithSymbol, formatNativeWithSymbol } from '../wallet/chain-amount-format';
 import { COMPARE_CHAINS } from '../wallet/swap-providers';
-import { AddressIdenticon } from '../ui/components/address-identicon';
 import { TxRow, txRowKey } from './tx-row';
 import {
   PRICE_IDS,
@@ -34,7 +33,6 @@ import {
 import { fiatValueForTokenBalance, useTokenPrices } from '../wallet/token-prices';
 import {
   DEFAULT_TOKENS,
-  iconSourceLabel,
   isDefaultToken,
   tokenKeyOf,
   tokenSlug,
@@ -167,9 +165,6 @@ function DerivedAddressItems({
           key={`${index}:${address}`}
           className="flex flex-wrap items-center gap-3 rounded-flat-lg border border-ink bg-paper p-3"
         >
-          <span className="text-sm text-muted-foreground">Watch-only</span>
-          {' '}
-          <AddressIdenticon address={address} size={24} />
           <SplitAddress address={address} />
           <Button
             type="button"
@@ -676,10 +671,7 @@ export function AssetDetailScreen() {
     devnetConfig !== undefined
       ? devnetConfig.devnetName
       : mainnetLabel(config.displayName);
-  const displaySubtitle =
-    tokenRecord !== undefined
-      ? `${tokenRecord.name} on ${config.displayName}`
-      : networkLabel;
+  const displaySubtitle = tokenRecord !== undefined ? tokenRecord.name : '';
   const unitPrice = tokenRecord !== undefined
     ? unitPriceForChain(tokenPricesState.entries[tokenKeyOf(tokenRecord)], Date.now())
     : unitPriceForChain(pricesState.entries[chainId], Date.now());
@@ -794,11 +786,6 @@ export function AssetDetailScreen() {
           displaySymbol,
         )
       : undefined;
-  const detailsBalanceStale =
-    (effectiveBalance.status === 'available' || effectiveBalance.status === 'zero') && effectiveBalance.stale === true
-      ? ' (Partial)'
-      : '';
-
   // Lane 2: the hero shows what the holding is worth, from the same
   // live price feed as the rows (the same helpers, so the number can
   // never disagree with the list). Zero shows $0.00; a funded devnet
@@ -973,7 +960,9 @@ export function AssetDetailScreen() {
             <h1 className="text-2xl font-bold leading-8 text-ink">
               {displayTitle}
             </h1>
-            <p className="text-base text-ink">{displaySubtitle}</p>
+            {displaySubtitle !== '' ? (
+              <p className="text-base text-ink">{displaySubtitle}</p>
+            ) : null}
           </div>
         </div>
         {/* F5 (polish, D1): the wallet selector — same pattern as the
@@ -984,7 +973,7 @@ export function AssetDetailScreen() {
             being viewed. */}
         {showWalletSelector ? (
           <div className="flex flex-wrap items-center gap-2">
-            <label htmlFor="detail-wallet" className="text-sm font-medium text-ink">
+            <label htmlFor="detail-wallet" className="sr-only">
               Wallet
             </label>
             <select
@@ -1014,7 +1003,6 @@ export function AssetDetailScreen() {
             and the banner says why before the user reaches them. */}
         {viewingWatch && viewedWatchAddress !== undefined ? (
           <p className="flex items-center gap-2 text-sm font-medium text-ink">
-            <BawaIcon name="eye" className="size-4 shrink-0" aria-hidden="true" />
             <span>{`Watching ${shortenAddress(viewedWatchAddress)} — view-only, can't send.`}</span>
           </p>
         ) : viewingWatchOnly && !hasWallet ? (
@@ -1022,8 +1010,7 @@ export function AssetDetailScreen() {
           // on this chain — say so explicitly instead of showing a
           // normal-looking wallet page with a live Swap link.
           <p className="flex items-center gap-2 text-sm font-medium text-ink">
-            <BawaIcon name="eye" className="size-4 shrink-0" aria-hidden="true" />
-            <span>{`This watched address has no address on ${config.displayName} — nothing to show.`}</span>
+            <span>{`No ${config.displayName} address for this watched wallet.`}</span>
           </p>
         ) : null}
         {effectiveBalance.status === 'loading' ? (
@@ -1036,14 +1023,14 @@ export function AssetDetailScreen() {
           // the "Loading…" label straddled the card edge on screen).
           // P0-6: the box alone is still wordless, so the line sits
           // under it in plain text — the shape stays, and the wait is
-          // named ("Loading balance…"). The labelled Skeleton (compact
+          // named ("Loading…"). The labelled Skeleton (compact
           // loader) is what the taller boxes below use now.
           <div role="status" className="space-y-2">
             <div
               aria-hidden="true"
               className="h-10 w-48 rounded-flat-lg border border-ink bg-paper"
             />
-            <p className="text-sm text-panel-text-muted">Loading balance…</p>
+            <p className="text-sm text-panel-text-muted">Loading…</p>
           </div>
         ) : effectiveBalance.status === 'zero' ? (
           <>
@@ -1072,15 +1059,15 @@ export function AssetDetailScreen() {
             <p className="text-base font-semibold text-panel-text">Unavailable</p>
             <p className="text-sm text-panel-text-muted">
               {effectiveBalance.status === 'error'
-                ? 'Could not load the balance.'
-                : 'No balance source for this network.'}
+                ? 'Could not load.'
+                : 'No source for this network.'}
               {/* Watch-only display programme (audit F8): a
                   'no-address' reason is false when the address is
                   imported — the Details card below shows it — so it
                   never reads as "No address is available" here. It
                   is a load failure; Retry is the action. */}
               {effectiveBalance.reason === 'no-address' && hasWallet
-                ? ' The address is imported — this is a load failure.'
+                ? ' Address imported — load failure.'
                 : effectiveBalance.reason
                   ? ` ${humanReasonMessage(effectiveBalance.reason, 'balance')}`
                   : ''}
@@ -1102,64 +1089,17 @@ export function AssetDetailScreen() {
         {change24hPct !== undefined ? (
           <p className="text-base text-ink">
             <span className={change24hPct > 0 ? 'text-success' : change24hPct < 0 ? 'text-error' : undefined}>
-              {change24hPct > 0 ? (
-                <span aria-hidden="true">▲ </span>
-              ) : change24hPct < 0 ? (
-                <span aria-hidden="true">▼ </span>
-              ) : null}
               {`24h ${formatChangePct(change24hPct)}`}
             </span>
             {change24hStale ? ' · Partial' : ''}
-            {` · ${priceSource}`}
           </p>
         ) : null}
         {(effectiveBalance.status === 'available' || effectiveBalance.status === 'zero') && effectiveBalance.stale === true ? (
           <p className="text-sm text-panel-text-muted">
-            Last loaded balance — may be out of date.
+            May be out of date.
           </p>
         ) : null}
         </div>
-        <aside
-          aria-label="Asset at a glance"
-          className="hidden w-[19rem] shrink-0 desktop:flex desktop:flex-col desktop:justify-center desktop:gap-2 desktop:border-l desktop:border-border desktop:pl-6"
-        >
-          <p className="text-sm font-semibold text-panel-text-muted">At a glance</p>
-          <p className="flex items-baseline justify-between gap-3 text-sm">
-            <span className="text-panel-text-muted">Price</span>
-            {unitPrice.kind === 'fresh' ? (
-              <span className="text-right font-semibold tabular-nums text-ink">
-                {unitPrice.text}
-                <span className="block text-sm font-normal text-panel-text-muted">
-                  {`per ${displaySymbol} · ${priceSource}`}
-                </span>
-              </span>
-            ) : (
-              <span className="font-semibold text-ink">
-                {'Unavailable'}
-              </span>
-            )}
-          </p>
-          {/* The 24h row is omitted when the feed sent no 24h figure —
-              like the hero line above, never a fabricated 0.00%. */}
-          {change24hPct !== undefined ? (
-            <p className="flex items-baseline justify-between gap-3 text-sm">
-              <span className="text-panel-text-muted">24h</span>
-              <span className={`font-semibold tabular-nums ${change24hPct > 0 ? 'text-success' : change24hPct < 0 ? 'text-error' : 'text-ink'}`}>
-                {change24hPct > 0 ? (
-                  <span aria-hidden="true">▲ </span>
-                ) : change24hPct < 0 ? (
-                  <span aria-hidden="true">▼ </span>
-                ) : null}
-                {formatChangePct(change24hPct)}
-                {change24hStale ? ' · stale' : ''}
-              </span>
-            </p>
-          ) : null}
-          <p className="flex items-baseline justify-between gap-3 text-sm">
-            <span className="text-panel-text-muted">Network</span>
-            <span className="text-right font-semibold text-ink">{networkLabel}</span>
-          </p>
-        </aside>
       </div>
 
       {/*
@@ -1272,7 +1212,7 @@ export function AssetDetailScreen() {
           </Button>
         )}
         <Button asChild variant="secondary" size="sm">
-          <Link to={alertHref}>Set alert</Link>
+          <Link to={alertHref} aria-label="Set price alert">Alert</Link>
         </Button>
       </div>
 
@@ -1319,18 +1259,10 @@ export function AssetDetailScreen() {
           <CardContent className="pt-6">
             <dl className="space-y-2 text-base">
               <div className="flex items-center justify-between gap-3">
-                <dt className="text-muted-foreground">Balance</dt>
-                <dd className="font-semibold" title={detailsBalanceFull}>
-                  {detailsBalance}
-                  {detailsBalanceStale}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-3">
                 <dt className="text-muted-foreground">Address</dt>
                 <dd className="flex min-w-0 items-center justify-end gap-2">
                   {firstAddress !== undefined ? (
                     <>
-                      <AddressIdenticon address={firstAddress} size={20} />
                       <code className="min-w-0 truncate font-mono text-sm font-semibold">
                         {`${firstAddress.slice(0, 10)}…${firstAddress.slice(-8)}`}
                       </code>
@@ -1348,7 +1280,7 @@ export function AssetDetailScreen() {
                     <>
                       <span>{unitPrice.text}</span>
                       <span className="block text-sm font-normal text-muted-foreground">
-                        {`per ${displaySymbol} · ${priceSource}`}
+                        {priceSource}
                       </span>
                     </>
                   ) : (
@@ -1375,8 +1307,7 @@ export function AssetDetailScreen() {
                     </dd>
                   </div>
                   {tokenExplorer !== null && (
-                    <div className="flex items-center justify-between gap-3">
-                      <dt className="text-muted-foreground">Explorer</dt>
+                    <div className="flex items-center justify-end gap-3">
                       <dd className="font-semibold">
                         <a
                           href={tokenExplorer.url}
@@ -1384,19 +1315,9 @@ export function AssetDetailScreen() {
                           rel="noopener noreferrer"
                           className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4"
                         >
-                          {`View token on ${tokenExplorer.label}`}
+                          {`View on ${tokenExplorer.label}`}
                         </a>
                       </dd>
-                    </div>
-                  )}
-                  <div className="flex items-center justify-between gap-3">
-                    <dt className="text-muted-foreground">Decimals</dt>
-                    <dd className="font-semibold">{tokenRecord.decimals}</dd>
-                  </div>
-                  {tokenRecord.iconSource !== undefined && tokenRecord.iconSource !== null && (
-                    <div className="flex items-center justify-between gap-3">
-                      <dt className="text-muted-foreground">Icon from</dt>
-                      <dd className="font-semibold">{iconSourceLabel(tokenRecord.iconSource)}</dd>
                     </div>
                   )}
                 </>
@@ -1421,11 +1342,11 @@ export function AssetDetailScreen() {
       */}
       <section aria-labelledby="market-data-heading" className="space-y-3">
         <h2 id="market-data-heading" className="font-semibold">
-          Market data
+          Market
         </h2>
         {marketStats === null ? (
           <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
-            No market data for this asset yet.
+            No market data.
           </p>
         ) : marketStats === 'loading' ? (
           <Skeleton className="h-20 w-full" label="Loading market data…" />
@@ -1434,23 +1355,19 @@ export function AssetDetailScreen() {
             <CardContent className="pt-6">
               <dl className="space-y-2 text-base">
                 <MarketChangeRow
-                  label="24h change"
-                  pct={marketStats.stats.change24hPct}
-                />
-                <MarketChangeRow
-                  label="7d change"
+                  label="7d"
                   pct={marketStats.stats.change7dPct}
                 />
                 <MarketChangeRow
-                  label="30d change"
+                  label="30d"
                   pct={marketStats.stats.change30dPct}
                 />
                 <MarketChangeRow
-                  label="1y change"
+                  label="1y"
                   pct={marketStats.stats.change1yPct}
                 />
                 <div className="flex items-center justify-between gap-3">
-                  <dt className="text-muted-foreground">All-time high</dt>
+                  <dt className="text-muted-foreground" title="All-time high">ATH</dt>
                   <dd className="font-semibold">
                     {marketStats.stats.athUsd !== undefined
                       ? formatUnitPriceUsd(String(marketStats.stats.athUsd))
@@ -1458,7 +1375,7 @@ export function AssetDetailScreen() {
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <dt className="text-muted-foreground">All-time low</dt>
+                  <dt className="text-muted-foreground" title="All-time low">ATL</dt>
                   <dd className="font-semibold">
                     {marketStats.stats.atlUsd !== undefined
                       ? formatUnitPriceUsd(String(marketStats.stats.atlUsd))
@@ -1466,9 +1383,7 @@ export function AssetDetailScreen() {
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <dt className="text-muted-foreground">
-                    Circulating supply
-                  </dt>
+<dt className="text-muted-foreground">Supply</dt>
                   <dd className="font-semibold">
                     {marketStats.stats.circulatingSupply !== undefined
                       ? `${marketStats.stats.circulatingSupply.toLocaleString('en-GB')} ${displaySymbol}`
@@ -1491,12 +1406,12 @@ export function AssetDetailScreen() {
           </Card>
         ) : marketStats.status === 'unavailable' ? (
           <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
-            No market data for this asset yet.
+            No market data.
           </p>
         ) : (
           <div className="space-y-2 rounded-flat-lg border border-ink bg-paper p-4">
             <p className="text-base">
-              {`24h volume, market cap and supply figures are unavailable — ${marketStatsErrorText(marketStats.reason)}`}
+              {`Market figures unavailable — ${marketStatsErrorText(marketStats.reason)}`}
             </p>
             <Button
               type="button"
@@ -1514,13 +1429,13 @@ export function AssetDetailScreen() {
       <section aria-labelledby="recent-transactions-heading" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="recent-transactions-heading" className="font-semibold">
-            Recent transactions
+            Activity
           </h2>
           <Link
             to={`/track?chain=${chain}`}
             className="inline-flex min-h-11 items-center text-base text-link underline underline-offset-4"
           >
-            Track a transaction
+            Track
           </Link>
         </div>
       {/*
@@ -1540,20 +1455,19 @@ export function AssetDetailScreen() {
           tokenHistoryAddress === undefined ? (
             vaultState === 'locked' ? (
               <div className="flex flex-wrap items-center gap-3 rounded-flat-lg border border-ink bg-paper p-4">
-                <p className="text-base text-ink">Locked. Unlock to see history.</p>
+                <p className="text-base text-ink">Locked. Unlock to see activity.</p>
                 <Button type="button" variant="secondary" size="sm" asChild>
                   <Link to="/lock">Unlock</Link>
                 </Button>
               </div>
             ) : (
               <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
-                No address to look the history up from yet — history will
-                appear once the wallet loads.
+No address yet.
               </p>
             )
           ) : (
             <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
-              No history for this token yet.
+              No history yet.
             </p>
           )
         ) : tokenHistory === 'loading' ? (
@@ -1561,7 +1475,7 @@ export function AssetDetailScreen() {
         ) : tokenHistory.status === 'ok' ? (
           tokenHistory.data.length === 0 ? (
             <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
-              No transactions yet for this token.
+              No transactions yet.
             </p>
           ) : (
             <>
@@ -1586,8 +1500,8 @@ export function AssetDetailScreen() {
           <div className="space-y-2 rounded-flat-lg border border-ink bg-paper p-4">
             <p className="text-base">
               {tokenHistory.status === 'error'
-                ? 'Could not load token transactions.'
-                : 'Token history is unavailable for this chain.'}
+                ? 'Could not load.'
+                : 'History unavailable for this chain.'}
               {/* F5 (polish, D6): the raw reason ("HTTP 429") never
                   reaches the user — the same humanReasonMessage the
                   native history branch already uses, per the Lane G
@@ -1617,20 +1531,19 @@ export function AssetDetailScreen() {
           viewedAddress === undefined ? (
             vaultState === 'locked' ? (
               <div className="flex flex-wrap items-center gap-3 rounded-flat-lg border border-ink bg-paper p-4">
-                <p className="text-base text-ink">Locked. Unlock to see history.</p>
+                <p className="text-base text-ink">Locked. Unlock to see activity.</p>
                 <Button type="button" variant="secondary" size="sm" asChild>
                   <Link to="/lock">Unlock</Link>
                 </Button>
               </div>
             ) : (
               <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
-                No address to look the history up from yet — history will
-                appear once the wallet loads.
+No address yet.
               </p>
             )
           ) : (
             <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
-              No history for this wallet yet.
+              No history yet.
             </p>
           )
         ) : watchHistory === 'loading' ? (
@@ -1638,7 +1551,7 @@ export function AssetDetailScreen() {
         ) : watchHistory.status === 'ok' ? (
           watchHistory.data.length === 0 ? (
             <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
-              No transactions yet for this chain.
+              No transactions yet.
             </p>
           ) : (
             <>
@@ -1661,8 +1574,8 @@ export function AssetDetailScreen() {
           <div className="space-y-2 rounded-flat-lg border border-ink bg-paper p-4">
             <p className="text-base">
               {watchHistory.status === 'error'
-                ? 'Could not load transactions.'
-                : 'Transaction history is unavailable for this chain.'}
+                ? 'Could not load.'
+                : 'History unavailable for this chain.'}
               {watchHistory.reason
                 ? ` ${humanReasonMessage(watchHistory.reason, 'history')}`
                 : ''}
@@ -1694,7 +1607,7 @@ export function AssetDetailScreen() {
               to="/transactions"
               className="inline-block text-base text-link underline underline-offset-4"
             >
-              View all transactions
+              View all
             </Link>
           </>
         ) : chainHistory.status === 'empty' ? (
@@ -1706,14 +1619,14 @@ export function AssetDetailScreen() {
           // claimed a failed fetch "is not an error the user can act
           // on" — but Retry re-runs the fetch, so it is.
           <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
-            No transactions yet for this chain.
+            No transactions yet.
           </p>
         ) : (
           <div className="space-y-2 rounded-flat-lg border border-ink bg-paper p-4">
             <p className="text-base">
               {chainHistory.status === 'error'
-                ? 'Could not load transactions.'
-                : 'Transaction history is unavailable for this chain.'}
+                ? 'Could not load.'
+                : 'History unavailable for this chain.'}
               {chainHistory.reason ? ` ${humanReasonMessage(chainHistory.reason, 'history')}` : ''}
             </p>
             <LockedOrRetry
@@ -1735,7 +1648,7 @@ export function AssetDetailScreen() {
             ? 'Imported address'
             : viewingWatch
               ? 'Watched address'
-              : 'Derived addresses'}
+              : 'Addresses'}
         </h2>
         {hasWallet ? (
           // F5 (polish, D1): the section lists the viewed wallet's
@@ -1752,9 +1665,6 @@ export function AssetDetailScreen() {
           <ul className="space-y-3">
             {vaultList.map((address) => (
               <li key={`vault:${address}`} className="flex flex-wrap items-center gap-3 rounded-flat-lg border border-ink bg-paper p-3">
-                <span className="text-sm text-muted-foreground">Vault</span>
-                {' '}
-                <AddressIdenticon address={address} size={24} />
                 {/* F5 (polish, D4): same two-line split as the
                     watch rows — a vault address wrapped mid-string
                     the same way. */}
@@ -1774,18 +1684,18 @@ export function AssetDetailScreen() {
         ) : state === 'loading' ? (
           // P0-6: the addresses wait was a wordless bordered box. The
           // labelled Skeleton names it inside the box.
-          <Skeleton className="h-20 w-full" label="Loading derived addresses…" />
+          <Skeleton className="h-20 w-full" label="Loading addresses…" />
         ) : state === 'empty' ? (
           <div className="space-y-2 rounded-flat-lg border border-ink bg-paper p-4">
-            <p>No wallet imported for this chain</p>
+            <p>No wallet for this chain</p>
             <Button asChild variant="secondary" size="md">
-              <Link to="/import-wallet">Import a wallet</Link>
+              <Link to="/import-wallet">Import wallet</Link>
             </Button>
           </div>
         ) : state === 'error' ? (
           <Alert variant="destructive">
             <AlertDescription>
-              {errors[chainId] ?? 'Unable to load derived addresses.'}
+              {errors[chainId] ?? 'Could not load addresses.'}
             </AlertDescription>
           </Alert>
         ) : (
@@ -1807,7 +1717,7 @@ export function AssetDetailScreen() {
             if (vaultState === 'locked' || state === 'locked') {
               return (
                 <div className="flex flex-wrap items-center gap-3 rounded-flat-lg border border-ink bg-paper p-4">
-                  <p className="text-base text-ink">Locked. Unlock to see derived addresses.</p>
+                  <p className="text-base text-ink">Locked. Unlock to see addresses.</p>
                   <Button type="button" variant="secondary" size="sm" asChild>
                     <Link to="/lock">Unlock</Link>
                   </Button>
@@ -1818,7 +1728,7 @@ export function AssetDetailScreen() {
               return (
                 <Alert variant="destructive">
                   <AlertDescription>
-                    {errors[chainId] ?? 'Unable to load derived addresses.'}
+                    {errors[chainId] ?? 'Could not load addresses.'}
                   </AlertDescription>
                 </Alert>
               );
@@ -1826,7 +1736,7 @@ export function AssetDetailScreen() {
             if (state === 'stale') {
               return (
                 <div className="space-y-2 rounded-flat-lg border border-ink bg-paper p-4">
-                  <p>Derived addresses are out of date.</p>
+                  <p>Addresses may be out of date.</p>
                   <Button type="button" variant="secondary" onClick={() => void refreshChain(chainId)}>
                     Retry
                   </Button>
@@ -1835,7 +1745,7 @@ export function AssetDetailScreen() {
             }
             return (
               <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
-                No derived addresses for this chain.
+                No addresses for this chain.
               </p>
             );
           })()
@@ -1853,7 +1763,7 @@ export function AssetDetailScreen() {
         restored here, inside the disclosure, truncated like before.
       */}
       <details className="rounded-flat-lg border border-ink bg-paper">
-        <summary className="flex min-h-11 cursor-pointer items-center px-4 py-3 text-base font-semibold text-ink">Import source &amp; derivation</summary>
+        <summary className="flex min-h-11 cursor-pointer items-center px-4 py-3 text-base font-semibold text-ink">Source &amp; derivation</summary>
         <div className="px-4 pb-4">
           <dl className="space-y-4">
             <div>
@@ -1875,7 +1785,7 @@ export function AssetDetailScreen() {
               <dt className="text-sm text-muted-foreground">Derivation</dt>
               <dd className="break-all text-base">
                 {chain === 'ton' ? (
-                  'Single imported address, no derivation. TON path m/44\'/607\'/0\' is fully hardened.'
+                  'Single address, no derivation (TON path fully hardened).'
                 ) : (
                   // The three documented templates first; every other
                   // chain falls back to its registry path (account 0,
@@ -1898,13 +1808,10 @@ export function AssetDetailScreen() {
           screen navigates to /assets: the token no longer exists, so
           staying here would show "Unknown token". */}
       {isCustomToken && tokenRecord !== undefined ? (
-        <section aria-labelledby="remove-token-heading" className="space-y-3">
-          <h2 id="remove-token-heading" className="font-semibold">
-            Remove token
-          </h2>
+        <section aria-label="Remove token" className="space-y-3">
           <div className="space-y-3 rounded-flat-lg border border-ink bg-paper p-4">
             <p className="text-sm text-muted-foreground">
-              {`Remove ${tokenRecord.symbol} from your wallet. You can add it again later from Add token.`}
+              'You can add it again later.'
             </p>
             <Button
               type="button"
@@ -2362,7 +2269,6 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
 
       <Card>
         <CardContent className="space-y-1">
-          <p className="text-sm text-muted-foreground">Total balance</p>
           <p className="text-2xl font-bold text-ink">{totalAmount}</p>
           <p className="text-base text-ink">
             {/* Deep Audit 2 (E-F12): the total read "$12538.07" with
@@ -2401,7 +2307,7 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
           ) : null}
           {failedMembers.length > 0 ? (
             <p className="text-sm text-muted-foreground">
-              {`· ${failedMembers.length} balance${failedMembers.length === 1 ? '' : 's'} unavailable — ${failedMembers.map((member) => chainConfig(member.chain).displayName).join(', ')} not included in the total.`}
+              {`· ${failedMembers.length} balance${failedMembers.length === 1 ? '' : 's'} unavailable — ${failedMembers.map((member) => chainConfig(member.chain).displayName).join(', ')} not included.`}
             </p>
           ) : null}
         </CardContent>
@@ -2419,7 +2325,7 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
           disabled={refreshingBalances}
           onClick={() => void refreshGroupedBalances()}
         >
-          {refreshingBalances ? 'Loading…' : 'Refresh balances'}
+          {refreshingBalances ? 'Loading…' : 'Refresh'}
         </Button>
       </div>
 
@@ -2519,13 +2425,12 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
                       // visible size, 24px hit area.
                       className="inline-flex min-h-11 -my-2.5 shrink-0 items-center px-2 text-sm font-medium text-link underline underline-offset-4"
                     >
-                      View detail
+                      View
                     </Link>
                   </div>
                   <dl className="space-y-2 text-sm">
                     <div className="flex items-center justify-between gap-3">
-                      <dt className="text-muted-foreground">Balance</dt>
-                      <dd className="font-semibold">
+                      <dd className="font-semibold" aria-label="Balance">
                         {member.state.value !== undefined ? (
                           // Token-sort programme: the Balance figure is
                           // the sort toggle — tap it and the chain with
@@ -2564,8 +2469,7 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
                       </dd>
                     </div>
                     <div className="flex items-center justify-between gap-3">
-                      <dt className="text-muted-foreground">Value</dt>
-                      <dd className="font-semibold">
+                      <dd className="font-semibold" aria-label="Value">
                         {memberValueText(fiat, member.state)}
                       </dd>
                     </div>
@@ -2592,7 +2496,7 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
       </ul>
 
       <p className="text-sm text-muted-foreground">
-        {`${members.length} holding${members.length === 1 ? '' : 's'} across ${chainsHeld.length} chain${chainsHeld.length === 1 ? '' : 's'} — amounts are summed exactly; a balance that could not be loaded is named above, never counted as zero.`}
+        {`${members.length} holding${members.length === 1 ? '' : 's'} · ${chainsHeld.length} chain${chainsHeld.length === 1 ? '' : 's'}`}
       </p>
     </div>
   );

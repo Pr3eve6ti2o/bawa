@@ -239,7 +239,7 @@ describe('payer page', () => {
   it('rejects an invalid link with a reason, not a blank page', async () => {
     const { cleanup } = await mount('/pay?chain=nope&to=x&amount=1&label=x&exp=1&id=1');
     try {
-      expect(document.body.textContent).toContain("This payment link isn't valid");
+      expect(document.body.textContent).toContain("Invalid payment link");
       expect(document.body.textContent).toContain('Ask the merchant for a new link.');
     } finally {
       await cleanup();
@@ -254,7 +254,7 @@ describe('payer page', () => {
       expect(document.body.textContent).toContain('Waiting for payment');
       expect(document.body.textContent).toContain('Expires in');
       expect(document.body.textContent).toContain('Bawa never holds funds');
-      expect(document.body.textContent).toContain('Pay on Bitcoin only');
+      expect(document.body.textContent).toContain('Bitcoin only');
       expect(document.body.textContent).toContain('Copy');
       expect(
         document.querySelector('button[aria-label="Copy address"]'),
@@ -294,8 +294,8 @@ describe('payer page', () => {
     );
     const { cleanup } = await mount(btcLink());
     try {
-      expect(document.body.textContent).toContain('Partial payment received');
-      expect(document.body.textContent).toContain('Send the remaining');
+      expect(document.body.textContent).toContain('Partial payment');
+      expect(document.body.textContent).toContain('Send remaining');
       expect(document.body.textContent).toContain('0.006 BTC (600000)');
       // Partial still wants the rest: the QR + address stay up.
       expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
@@ -310,8 +310,8 @@ describe('payer page', () => {
     );
     const { cleanup } = await mount(btcLink());
     try {
-      expect(document.body.textContent).toContain('Payment detected');
-      expect(document.body.textContent).toContain('do not send it again');
+      expect(document.body.textContent).toContain('Detected — confirming');
+      expect(document.body.textContent).toContain("don't resend");
       // Seen but unconfirmed: the QR + address come down so the payer
       // cannot pay twice while the first payment settles.
       expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
@@ -343,7 +343,7 @@ describe('payer page', () => {
       `/pay?chain=fuse&to=${ETH_ADDRESS}&amount=1&label=Test%20payment&exp=${exp}&id=test-fuse`,
     );
     try {
-      expect(document.body.textContent).toContain('Payment detected');
+      expect(document.body.textContent).toContain('Detected — confirming');
       expect(document.body.textContent).toContain(
         'Fuse: 3 of 12 confirmations, no finalised source',
       );
@@ -356,7 +356,7 @@ describe('payer page', () => {
   it('shows expired once the link passes its expiry unpaid', async () => {
     const { cleanup } = await mount(btcLink(-60));
     try {
-      expect(document.body.textContent).toContain('This link has expired');
+      expect(document.body.textContent).toContain('Expired');
       expect(document.body.textContent).toContain('Ask the merchant for a new link');
       // Expired: no scannable QR above "do not send more".
       expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
@@ -373,7 +373,7 @@ describe('payer page', () => {
     try {
       expect(document.body.textContent).toContain('Overpaid');
       expect(document.body.textContent).toContain('Contact the merchant');
-      expect(document.body.textContent).toContain('Do not send more to this address');
+      expect(document.body.textContent).toContain("Don't send more");
       expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
     } finally {
       await cleanup();
@@ -386,7 +386,7 @@ describe('payer page', () => {
       await act(async () => {
         await vi.advanceTimersByTimeAsync(61_000);
       });
-      expect(document.body.textContent).toContain('Auto-check paused after 60 s');
+      expect(document.body.textContent).toContain('· Paused');
       const callsBefore = vi.mocked(getRecentActivity).mock.calls.length;
       const checkAgain = Array.from(document.querySelectorAll('button')).find(
         (button) => button.textContent === 'Check again',
@@ -503,7 +503,7 @@ describe('payer page', () => {
     } as never);
     const { cleanup } = await mount(btcLink());
     try {
-      expect(document.body.textContent).toContain("Couldn't check the payment right now");
+      expect(document.body.textContent).toContain("Couldn't check right now");
       // The page still shows the payment itself.
       expect(document.body.textContent).toContain('0.01 BTC');
       expect(document.body.textContent).toContain('Waiting for payment');
@@ -520,7 +520,7 @@ describe('payer page', () => {
     const { cleanup } = await mount(btcLink());
     try {
       expect(document.body.textContent).toContain(
-        "Couldn't check the payment right now",
+        "Couldn't check right now",
       );
       // The raw adapter reason never reaches the user.
       expect(document.body.textContent).not.toContain('HTTP 429');
@@ -543,7 +543,7 @@ describe('payer page', () => {
       await act(async () => {
         await vi.advanceTimersByTimeAsync(61_000);
       });
-      expect(document.body.textContent).toContain('Auto-check paused after 60 s');
+      expect(document.body.textContent).toContain('· Paused');
       await act(async () => {
         await vi.advanceTimersByTimeAsync(30_000);
       });
@@ -616,7 +616,7 @@ describe('payer page', () => {
     const first = await mount(btcLink());
     try {
       expect(document.body.textContent).toContain(
-        "This network can't be checked — ask the merchant for a new link on another network.",
+        "Ask the merchant for a new link on another network.",
       );
     } finally {
       await first.cleanup();
@@ -628,7 +628,7 @@ describe('payer page', () => {
     const second = await mount(btcLink());
     try {
       expect(document.body.textContent).toContain(
-        'Check your connection. The page keeps checking.',
+        'Check your connection.',
       );
     } finally {
       await second.cleanup();
@@ -673,8 +673,8 @@ describe('payer page', () => {
       `/pay?chain=eth&to=${ETH_ADDRESS}&amount=0.01&label=ETH%20payment&exp=${exp}&id=test-eth-sandbox-1&sandbox=detected`,
     );
     try {
-      expect(document.body.textContent).toContain('Payment detected');
-      expect(document.body.textContent).toContain('do not send it again');
+      expect(document.body.textContent).toContain('Detected — confirming');
+      expect(document.body.textContent).toContain("don't resend");
       // No network calls in sandbox mode.
       expect(vi.mocked(getRecentActivity)).not.toHaveBeenCalled();
       expect(vi.mocked(ensureAdapters)).not.toHaveBeenCalled();
@@ -747,7 +747,7 @@ describe('payer page', () => {
     );
     const { cleanup } = await mount(btcLink());
     try {
-      expect(document.body.textContent).toContain('Payment detected');
+      expect(document.body.textContent).toContain('Detected — confirming');
       expect(vi.mocked(getPaymentHistory)).toHaveBeenCalledTimes(1);
       expect(vi.mocked(getPaymentHistory)).toHaveBeenCalledWith(
         'btc',
@@ -777,7 +777,7 @@ describe('payer page', () => {
     );
     const { cleanup } = await mount(btcLink());
     try {
-      expect(document.body.textContent).toContain('Payment detected');
+      expect(document.body.textContent).toContain('Detected — confirming');
       expect(vi.mocked(getPaymentHistory)).toHaveBeenCalledTimes(1);
       const checkAgain = Array.from(document.querySelectorAll('button')).find(
         (button) => button.textContent === 'Check again',
@@ -806,7 +806,7 @@ describe('payer page', () => {
     } as never);
     const { cleanup } = await mount(btcLink());
     try {
-      expect(document.body.textContent).toContain('Payment detected');
+      expect(document.body.textContent).toContain('Detected — confirming');
       expect(document.body.textContent).not.toContain('Payment received');
       const callsAfterDemotion = vi.mocked(getRecentActivity).mock.calls.length;
       await act(async () => {

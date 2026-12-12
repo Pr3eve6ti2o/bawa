@@ -81,14 +81,16 @@ function CheckedAt({ check }: { check: HistoryCheck | null }) {
   // P0-6: the time alone ("Checked at 08:18:24") said nothing about
   // which day was checked, or what was checked. Date + time, and the
   // not-found panel below names the check.
+  const sameDay =
+    check.checkedAt.toDateString() === new Date().toDateString();
   return (
     <span>
-      Checked at{' '}
+      Checked{' '}
       <time dateTime={check.checkedAt.toISOString()}>
         {check.checkedAt.toLocaleString('en-GB', {
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric',
+          ...(sameDay
+            ? {}
+            : { day: 'numeric', month: 'short', year: 'numeric' }),
           hour: '2-digit',
           minute: '2-digit',
         })}
@@ -99,14 +101,22 @@ function CheckedAt({ check }: { check: HistoryCheck | null }) {
 
 function DetailRow({
   label,
+  srOnlyLabel = false,
   children,
 }: {
   label: string;
+  srOnlyLabel?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className="grid gap-2 px-5 py-4 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
-      <dt className="text-sm font-medium text-muted-foreground">
+      <dt
+        className={
+          srOnlyLabel
+            ? 'sr-only'
+            : 'text-sm font-medium text-muted-foreground'
+        }
+      >
         {label}
       </dt>
       <dd className="min-w-0 break-words text-base">{children}</dd>
@@ -159,17 +169,17 @@ function explorerUrlsFor(
 ): ReadonlyArray<{ label: string; url: string }> {
   if (/^[0-9a-fA-F]{64}$/.test(id)) {
     return [
-      { label: 'Bitcoin explorer', url: `https://mempool.space/tx/${id}` },
-      { label: 'Litecoin explorer', url: `https://litecoinspace.org/tx/${id}` },
-      { label: 'Dogecoin explorer', url: `https://dogechain.info/tx/${id}` },
-      { label: 'TRON explorer', url: `https://tronscan.org/#/transaction/${id}` },
-      { label: 'TON explorer', url: `https://tonviewer.com/transaction/${id}` },
+      { label: 'Bitcoin', url: `https://mempool.space/tx/${id}` },
+      { label: 'Litecoin', url: `https://litecoinspace.org/tx/${id}` },
+      { label: 'Dogecoin', url: `https://dogechain.info/tx/${id}` },
+      { label: 'TRON', url: `https://tronscan.org/#/transaction/${id}` },
+      { label: 'TON', url: `https://tonviewer.com/transaction/${id}` },
     ];
   }
   if (/^0x[0-9a-fA-F]{64}$/.test(id)) {
     if (devnet) {
       return [
-        { label: 'View on Sepolia explorer', url: `https://eth-sepolia.blockscout.com/tx/${id}` },
+        { label: 'Sepolia', url: `https://eth-sepolia.blockscout.com/tx/${id}` },
       ];
     }
     return SUPPORTED_CHAINS.filter(
@@ -177,14 +187,14 @@ function explorerUrlsFor(
     ).map((chain) => {
       const config = chainConfig(chain);
       return {
-        label: `${config.displayName} explorer`,
+        label: config.displayName,
         url: `${config.historyExplorerBase as string}/tx/${id}`,
       };
     });
   }
   if (/^[1-9A-HJ-NP-Za-km-z]{87,88}$/.test(id)) {
     return [
-      { label: 'Solana explorer', url: `https://solscan.io/tx/${id}` },
+      { label: 'Solana', url: `https://solscan.io/tx/${id}` },
     ];
   }
   return [];
@@ -469,9 +479,9 @@ export function TransactionDetailScreen() {
           to="/transactions"
           className="inline-flex min-h-11 items-center text-base font-medium text-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
         >
-          ← Activity
+          Activity
         </Link>
-        <PageHeader title="Transaction details" className="mt-3" />
+        <PageHeader title="Transaction" className="mt-3" />
       </header>
 
       {check?.refreshFailed && (
@@ -553,7 +563,7 @@ export function TransactionDetailScreen() {
               </div>
             </DetailRow>
 
-            <DetailRow label="Transaction hash">
+            <DetailRow label="Hash">
               <span className="flex items-start justify-between gap-3">
                 <span className="min-w-0 break-all font-mono">{found.tx.hash}</span>
                 <CopyButton value={found.tx.hash} label="Copy transaction hash" />
@@ -561,7 +571,7 @@ export function TransactionDetailScreen() {
             </DetailRow>
 
             {found.tx.explorerUrl && (
-              <DetailRow label="Explorer">
+              <DetailRow label="Explorer" srOnlyLabel>
                 <a
                   href={found.tx.explorerUrl}
                   target="_blank"
@@ -581,8 +591,8 @@ export function TransactionDetailScreen() {
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">
             {devnetEnabled === true
-              ? `Found on ${chainConfig(lookup.chain).displayName} test network. Not in this wallet's history.`
-              : `Found on ${chainConfig(lookup.chain).displayName}. Not in this wallet's history.`}
+              ? `Found on ${chainConfig(lookup.chain).displayName} test network — not in your history.`
+              : `Found on ${chainConfig(lookup.chain).displayName} — not in your history.`}
           </p>
           <TransactionDetails
             data={lookup.data}
@@ -597,11 +607,9 @@ export function TransactionDetailScreen() {
               Not in loaded history.
             </p>
             <dl className="mt-3 space-y-1">
-              <dt className="text-sm font-medium text-muted-foreground">
-                Transaction hash
-              </dt>
+              <dt className="sr-only">Hash</dt>
               <dd className="break-all">
-                <code className="text-sm">{id ?? 'No hash supplied'}</code>
+                <code className="text-sm">{id ?? 'No hash'}</code>
               </dd>
             </dl>
             {lookup !== null && lookup.status === 'loading' && (
@@ -628,14 +636,14 @@ export function TransactionDetailScreen() {
                 )}
                 {id !== undefined && hashShape(id) === 'utxo' && (
                   <p className="mt-4 text-sm text-muted-foreground">
-                    Could be TON — Track needs the account address too.
+                    Could be TON — Track needs the account too.
                   </p>
                 )}
               </>
             )}
             {lookup !== null && lookup.status === 'malformed' && (
               <p className="mt-4 text-sm text-muted-foreground">
-                That is not a transaction hash. Check it.
+                Not a transaction hash. Check it.
               </p>
             )}
           </div>
@@ -656,7 +664,7 @@ export function TransactionDetailScreen() {
                   to={trackHref}
                   className="inline-flex min-h-11 items-center text-base font-medium text-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
                 >
-                  Track it
+                  Track
                 </Link>
                 {lookup.status !== 'malformed' &&
                   explorerUrls.length > 0 &&
@@ -679,7 +687,7 @@ export function TransactionDetailScreen() {
                   // with 21 links for one hash.
                   <details>
                     <summary className="min-h-11 cursor-pointer py-3 text-base font-medium text-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
-                      {`Check on an explorer (${explorerUrls.length} chains)`}
+                      {`Explorers (${explorerUrls.length})`}
                     </summary>
                     <div className="mt-3 flex flex-wrap items-center gap-3">
                       {explorerUrls.map((explorer) => (

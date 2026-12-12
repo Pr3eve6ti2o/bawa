@@ -231,7 +231,7 @@ test('E2E-07 EVM listed SHIB on Ethereum still prices via CoinGecko', async ({
 
   await page.goto(`/assets/eth/${ETH_SHIB.toLowerCase()}`);
   await expect(
-    page.getByText(/per SHIB · (CoinGecko|DexScreener)/).first(),
+    page.getByText(/^(CoinGecko|DexScreener)$/).first(),
   ).toBeVisible({
     timeout: 120_000,
   });
@@ -289,7 +289,7 @@ test('E2E-07 Jetton unlisted MY on TON gets a live TonAPI price', async ({
   });
 
   await page.goto(`/assets/ton/${TON_MY_MASTER.toLowerCase()}`);
-  await expect(page.getByText('per MY · TonAPI').first()).toBeVisible({
+  await expect(page.getByText(/^TonAPI$/).first()).toBeVisible({
     timeout: 120_000,
   });
 
@@ -327,7 +327,7 @@ test('E2E-07 Jetton listed NOT on TON resolves its CoinGecko id', async ({
 
   await page.goto(`/assets/ton/${TON_NOT_MASTER.toLowerCase()}`);
   await expect(
-    page.getByText(/per NOT · (CoinGecko|TonAPI)/).first(),
+    page.getByText(/^(CoinGecko|TonAPI)$/).first(),
   ).toBeVisible({
     timeout: 120_000,
   });

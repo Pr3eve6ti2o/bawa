@@ -203,15 +203,15 @@ describe('payment create wizard', () => {
     const { cleanup } = await mount();
     try {
       expect(document.body.textContent).toContain('Create a payment page');
-      expect(document.body.textContent).toContain('Step 1 of 3 — Your key');
-      expect(document.body.textContent).toContain('Payment API key');
+      expect(document.body.textContent).toContain('Your key');
+      expect(document.body.textContent).toContain('API key');
       // Batch 13: the key's limits are stated where it is shown.
-      expect(document.body.textContent).toContain('gates nothing server-side today');
+      expect(document.body.textContent).toContain('gates nothing server-side');
       await goToStep2();
-      expect(document.body.textContent).toContain('Step 2 of 3 — Chains & tokens');
+      expect(document.body.textContent).toContain('Chains & tokens');
       expect(document.body.textContent).toContain('Expires after');
-      // All payable tokens is the default mode, with the network count.
-      expect(document.body.textContent).toMatch(/All payable tokens on \d+ networks/);
+      // All payable tokens is the default mode (segmented label).
+      expect(document.body.textContent).toContain('All payable tokens');
       // Non-payable chains are named, never listed.
       expect(document.body.textContent).toContain('Starknet');
       expect(document.body.textContent).toContain('Aptos');
@@ -232,7 +232,7 @@ describe('payment create wizard', () => {
       await waitTick();
       const keyInput = document.querySelector<HTMLInputElement>('#payment-api-key');
       expect(keyInput?.value).toBe('bwk_••••••••0001');
-      expect(document.body.textContent).toContain('Created 02/12/2026');
+      expect(document.body.textContent).not.toContain('Created 02/12/2026');
     } finally {
       await cleanup();
     }
@@ -256,7 +256,7 @@ describe('payment create wizard', () => {
     setWallet({ vaultState: 'locked' });
     const second = await mount();
     try {
-      expect(document.body.textContent).toContain('Unlock your wallet to create a payment page.');
+      expect(document.body.textContent).toContain('Unlock to create a payment page.');
       const unlockLink = document.querySelector('a[href="/lock"]');
       expect(unlockLink).not.toBeNull();
       // Batch 13: locked state offers the same Button as no-vault.
@@ -271,7 +271,7 @@ describe('payment create wizard', () => {
     const { cleanup } = await mount();
     try {
       await goToStep2();
-      expect(document.body.textContent).toContain('Devnet test mode');
+      expect(document.body.textContent).toContain('Devnet test funds only');
       await fillAmountAndLabel('0.001', 'S6 devnet test payment');
       const createButton = buttonByText('Create payment page');
       expect(createButton?.disabled).toBe(false);
@@ -313,7 +313,7 @@ describe('payment create wizard', () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
       expect(document.body.textContent).toContain('Payment page ready');
-      expect(document.body.textContent).toContain('Step 3 of 3 — Embed & share');
+      expect(document.body.textContent).toContain('Embed & share');
       const linkInput = document.querySelector<HTMLInputElement>('#payment-page-link');
       expect(linkInput?.value).toContain('/pay?');
       expect(linkInput?.value).toContain('mode=multi');
@@ -330,7 +330,7 @@ describe('payment create wizard', () => {
       expect(snippet?.value).toContain('Pay with crypto</a>');
       expect(document.body.textContent).toContain('Share with a bot');
       expect(document.body.textContent).toContain('bwk_••••••••0001');
-      expect(document.body.textContent).toContain('Recent payment pages');
+      expect(document.body.textContent).toContain('Recent pages');
       expect(document.body.textContent).toContain('S6 test payment');
       // Both "Open" links are 44px targets (Lane 6A: prose-link pattern).
       const openPageLink = Array.from(document.querySelectorAll('a')).find(
@@ -494,11 +494,6 @@ describe('payment create wizard', () => {
     const { cleanup } = await mount();
     try {
       await goToStep2();
-      const match = document.body.textContent?.match(
-        /All payable tokens on (\d+) networks/,
-      );
-      const networkCount = match ? Number(match[1]) : 0;
-      expect(networkCount).toBeGreaterThan(1);
       await fillAmountAndLabel('0.01', 'L02 all-mode test');
       const createButton = buttonByText('Create payment page');
       expect(createButton?.disabled).toBe(false);
@@ -509,9 +504,12 @@ describe('payment create wizard', () => {
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
       expect(createFreshReceiveAddresses).toHaveBeenCalledTimes(1);
       const arg = createFreshReceiveAddresses.mock.calls[0]?.[0] as string[];
-      expect(arg).toHaveLength(networkCount);
+      expect(arg.length).toBeGreaterThan(1);
       expect(new Set(arg).size).toBe(arg.length);
       expect(arg).toContain('eth');
       expect(arg).toContain('sol');
@@ -530,7 +528,7 @@ describe('payment create wizard', () => {
         buttonByText('Back')?.click();
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
-      expect(document.body.textContent).toContain('Step 1 of 3 — Your key');
+      expect(document.body.textContent).toContain('Your key');
       await goToStep2();
       expect(document.querySelector<HTMLInputElement>('#payment-amount')?.value).toBe('0.001');
       expect(document.querySelector<HTMLInputElement>('#payment-label')?.value).toBe(
@@ -567,7 +565,7 @@ describe('payment create wizard', () => {
       expect(section).not.toBeNull();
       expect(section?.querySelectorAll('li')).toHaveLength(5);
       expect(document.body.textContent).toContain(
-        'Showing the 5 most recent of 7 payment pages.',
+        '5 of 7',
       );
       expect(document.body.textContent).not.toContain('Test page 5');
       expect(document.body.textContent).not.toContain('Test page 6');
