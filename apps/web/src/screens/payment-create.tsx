@@ -399,7 +399,7 @@ export function PaymentCreateScreen() {
 
   // What the payer sees, per allowed token: the exact amount for
   // the pricing token, a live conversion for the rest (floored, so
-  // the payer never overpays on rounding), "Price unavailable"
+  // the payer never overpays on rounding), "Unavailable"
   // where no fresh quote exists. Shown for the first five options;
   // the count names the rest.
   const previewOptions: PaymentPageMultiOption[] = useMemo(() => {

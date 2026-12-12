@@ -241,7 +241,7 @@ export function TransactionDetailScreen() {
 
     // T1-2: a new hash drops the previous hash's check/lookup and
     // refetches — the lookup effect below is keyed to id, but without
-    // this reset the old result paints under the new "Requested ID".
+    // this reset the old result paints under the new "Transaction hash".
     if (prevIdRef.current !== id) {
       prevIdRef.current = id;
       checkPromiseRef.current = null;

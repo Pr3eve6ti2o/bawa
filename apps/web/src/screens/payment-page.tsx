@@ -89,7 +89,7 @@ function truncateHash(hash: string): string {
 // payer pages use it); re-exported here so existing imports keep working.
 export { explorerAddressUrl };
 
-/** Token record for the price feed: the verified default when the contract is known, else the link's own symbol/decimals (price may still resolve via DexScreener/TonAPI; otherwise "Price unavailable"). */
+/** Token record for the price feed: the verified default when the contract is known, else the link's own symbol/decimals (price may still resolve via DexScreener/TonAPI; otherwise "Unavailable"). */
 function tokenRecordFor(params: PaymentPageParams): TokenRecord | null {
   if (params.tokenContract === undefined) return null;
   const known = DEFAULT_TOKENS.find(

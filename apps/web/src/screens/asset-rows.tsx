@@ -77,7 +77,7 @@ function priceCell(displayUnit: UnitPrice): PriceCell {
   if (displayUnit.kind === 'expired') return { kind: 'state', text: 'Unavailable' };
   if (displayUnit.kind === 'unavailable') return { kind: 'state', text: 'Unavailable' };
   // F4 (I-19): a failed price is a quiet dash on the row, not a
-  // "Price error" label on every row — the failure is named once, in
+  // "Unavailable" label on every row — the failure is named once, in
   // the list-level banner below.
   if (displayUnit.kind === 'error') return { kind: 'state', text: '—' };
   return { kind: 'missing' };
@@ -353,7 +353,7 @@ function noWalletBalance(balance: BalanceState): BalanceState {
  * (failed balance, stale price on a funded row, valueless devnet
  * balance). The DETAIL is always the bare per-unit price ("$61,706.00",
  * Lane D #49: no "per <symbol>" label) when the feed is fresh, or
- * the price state label ("Price expired" / "Price unavailable", or
+ * the price state label ("Unavailable", or
  * a quiet "—" when the feed errored) when it is not.
  * The old shape put the per-unit price in the value slot for zero rows
  * (so a zero BTC row headlined $59,090.00 on the dashboard while the
@@ -373,7 +373,7 @@ function fiatDetail(
   isGenuineZero: boolean,
   // G10: false only on a cold start whose first price fetch has not
   // settled — an expired cached quote then reads as loading, never
-  // as a settled "Price expired". Undefined (a caller that does not
+  // as a settled "Unavailable". Undefined (a caller that does not
   // thread the signal) keeps the settled reading.
   priceFeedSettled: boolean | undefined = true,
 ): { fiatText: string | undefined; detail: string } {
@@ -579,7 +579,7 @@ function getNativeRowModel(
   // A refetch keeps the last settled entries, so those still show.
   // G10: the same rule for an expired cached quote on a cold start —
   // until the feed first settles it is loading ('missing', which the
-  // value cell reads as "Loading…"), not a settled "Price expired".
+  // value cell reads as "Loading…"), not a settled "Unavailable".
   // After a settle, an expired quote keeps its label even while a
   // later refetch is in flight.
   const displayUnit: UnitPrice =
@@ -787,7 +787,7 @@ function getTokenRowModel(
   const unit = unitPriceForChain(entry, nowMs);
   // G10: same cold-start rule as the native model — an expired
   // cached token quote reads as loading until the token feed first
-  // settles, then keeps its "Price expired" label.
+  // settles, then keeps its "Unavailable" label.
   const displayUnit: UnitPrice =
     (tokenPricesLoading === true && unit.kind === 'unavailable') ||
     (tokenPricesSettled === false && unit.kind === 'expired')
@@ -3041,7 +3041,7 @@ export function AssetRows({
       )
     ) : null;
 
-  // F4 (I-19): a failed price used to print "Price error" on every
+  // F4 (I-19): a failed price used to print "Unavailable" on every
   // row. The rows now show a quiet dash (priceCell / fiatDetail map
   // the error to '—') and the failure is named once, here, with a
   // Retry — the same list-level pattern as the locked notice above.

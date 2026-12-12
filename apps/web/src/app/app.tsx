@@ -900,7 +900,7 @@ function NotFound() {
               unchanged. */}
           <h1
             id="not-found-title"
-            className="font-display text-base font-semibold leading-6 text-ink"
+            className="font-display font-semibold text-ink"
             style={{ fontSize: "2.25rem", lineHeight: 1.15 }}
           >
             Page not found
