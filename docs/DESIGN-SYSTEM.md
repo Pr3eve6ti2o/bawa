@@ -213,9 +213,9 @@ do NOT silently add it.
  token in `globals.css` — the 13 px and 11 px steps this section
  used to list do not exist as tokens.) **Floors (huashu-design
  readability rule, adopted): body ≥ 14 px, labels ≥ 12 px, nothing
- below 11 px anywhere.** The mobile bottom-nav labels are 12 px
- (`text-xs` in `app.tsx`), not 11 px as this section used to state —
- 12 px is the smallest text in the app; do not go smaller.
+ below 11 px anywhere.** The mobile bottom-nav labels are 14 px
+  (`text-sm` in `app.tsx`) since the UI-upgrade programme; 12 px
+  survives only for badges, timestamps and column labels.
 - **Input size (already in `globals.css`, keep it):** `input /
  textarea / select` are 16 px everywhere, not only on coarse
  pointers — the coarse-pointer-only form was retired (Lane T) and
@@ -845,7 +845,7 @@ against the skill already installed there. No repo re-clone, no
 toolchain re-install (per task order).
 
 
-## UI patterns shipped in the UI-upgrade programme (2026-12-12, batches 0-11)
+## UI patterns shipped in the UI-upgrade programme (2026-12-12, batches 0-14)
 
 - Shared primitives (`ui/components/patterns.tsx`): PageHeader (the
   one h1 per screen), SettingsSection/Row, StatusChip, EmptyState,
@@ -895,6 +895,12 @@ toolchain re-install (per task order).
   state batches 0-10 as current; CI non-Android failures fixed in
   files (engine split fixtures, secret-scan shape name, registry
   stamp, copy pins).
+- Final rechecks (batches 12-14): showcase retake at 1280/390/412,
+  payment pages and backup quieted (segmented create, plain payer
+  QR, quiet polling, warnings once, share-replace confirm),
+  skeleton headings match real screens, Transaction hash label,
+  14 px interactive floor and visible focus on inline links.
+  Add Token showcase retaken 2026-12-12 (batch 15).
 
 Next: Appendix D, what could not be verified.
 

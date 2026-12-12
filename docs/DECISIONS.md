@@ -5513,3 +5513,37 @@ owner's; the mocked E2E job was cancelled on that run, hiding
 spec drift from the batch 12 vocabulary change — three
 item-d-add-token-prices tests still expected Price unavailable.
 Updated to Unavailable; the full mocked suite is 37 passed.
+
+## §113 — Final loop: third recheck, Add Token showcase, unpinned current state (UI-upgrade programme, Batch 15, 2026-12-12; hands-on Muse, 0 external-model calls)
+
+Third adversarial pass over all programme surfaces at main
+1d4dd05f (live index-DvBvXMOC.js): 72 non-test TSX audited for
+text size, heading hierarchy, vocabulary, focus, labels, targets
+and duplicate copy. No remaining user-facing con, bug or UI
+mistake was found; text-xs survives only in the deliberate
+badge, chip, chart-axis and price-label set, the QR share card
+keeps its 13 px secondary labels inside the label floor, and
+global focus-visible covers inline links. Two code cons were
+fixed in files: the lock and not-found h1s carried misleading
+16 px size classes under a 36 px inline size (classes removed,
+look unchanged), and stale comment vocabulary (Requested ID,
+Price unavailable, Price expired, Price error, seed phrase) now
+matches the visible copy, so those greps are clean outside
+history. The Add Token showcase was retaken 2026-12-12 from the
+live site with an unlocked disposable wallet and the dialog open
+at 1280, 390 and 412, integrated with thumbnails; preview totals
+are 99 PNGs (88 top level: 44 captures and 44 thumbnails; 11
+lane4) and no screen is still due a retake. Docs synced to
+batches 0-14: README showcase, guide and design-system current
+state, wallet-build skill rules and subfiles. The design system
+no longer claims 12 px bottom-nav labels; they are 14 px. CI on
+main 1d4dd05f failed docs-checks at Check live-build claims
+because the current-state pin named the batch 13 merge while
+wallet code had moved on; current-state lines in the guide,
+index and skill files now carry no commit or bundle pin, since
+pins stale on every publish and dated pins belong here. The
+Android job remains the Android owner's. The full mocked E2E
+suite exposed one flaky spec: the lookalike-warning poisoned
+address was built case-sensitively while the app counts matches
+case-insensitively, so a checksummed A made the count 7 + 4;
+the spec now builds the middle case-insensitively.
