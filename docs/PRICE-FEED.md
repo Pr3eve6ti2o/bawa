@@ -239,3 +239,226 @@ remains the right call only if a Node price service appears later.
 4. **Stream default-on: done.** Unset/empty means `cex` in code
    (not a republish variable, so a forgetful republish cannot
    silently turn it off); explicit `off` disables it.
+
+## Reference addendum check (2026-12-12)
+
+Checked ID by ID against the owner-supplied live-price / RPC /
+icon reference (A1-A8, P1-P30, I1-I12, R1-R15, conflicts C1-C13).
+Already covered above and left unchanged: A1-A5, A7, P1 (native
+adapters, see "Why native adapters"), P10, P12-P13 in substance,
+I1-I3, I8-I9, R15 in substance. Everything below was missing or
+materially incomplete and is added here; nothing was deleted or
+duplicated. Numbers are as collected 2026-12-12, mostly from
+vendor-written sources: re-check the provider's own pricing/docs
+page on the day of use, and keep every CONFLICT / UNVERIFIED note.
+No source guarantees millisecond latency; measure received minus
+exchange time instead of assuming it.
+
+### Corrections and reconciliations
+
+- **P8 cryptofeed is not archived.** The reference file says
+  archived 2026-07-07; the GitHub API on 2026-12-12 reports
+  `archived: false`, last push 2026-12-04, agreeing with the
+  2026-12-09 re-verification that found it active. Treat it as a
+  live design reference (feed handler + callback pattern,
+  https://github.com/bmoscon/cryptofeed), not a dead dependency
+  warning. Python, so not a browser dependency here either way.
+- **P2 Binance hosts.** Binance documents
+  `wss://stream.binance.com:9443` (raw `/ws/<stream>`, combined
+  `/stream?streams=a/b/c`, lowercase symbols, 24 h connection
+  life, ~300 new connections / 5 min / IP, server ping ~20 s,
+  possible HTTP 451 by region) and a market-data-only host. This
+  wallet pins and live-verified `wss://data-stream.binance.vision`
+  (miniTicker ~1/s/symbol, p50 135 ms on 2026-12-11); the
+  reference file names `wss://data-stream.binance.com`. These are
+  the same market-data-only service family on different domains:
+  keep the verified, CSP-pinned `.vision` host, and do not switch
+  hosts without re-probing latency, region behaviour and CSP.
+  Docs: https://github.com/binance/binance-spot-api-docs/blob/master/web-socket-streams.md
+- **P1 CCXT proof.** CCXT 4.5.97 was installed and run on
+  hard-stone 2026-12-12: 105 exchanges listed, Binance constructor
+  present, keyless public data. It remains the right call only if
+  a Node price service appears (see above); the browser keeps
+  native adapters. https://github.com/ccxt/ccxt/
+
+### Architecture additions (A6, A8)
+
+- A6 RPC pooling: run 3-4 free providers behind a proxy with
+  caching; prefer WebSocket subscriptions for hot tokens only
+  (streams consume quota, R1); batch calls; stay under documented
+  per-provider caps; on HTTP 429 back off exponentially with
+  jitter and honour Retry-After; on reconnect resubscribe and
+  backfill over REST (no replay is documented on aggregated
+  feeds); reset backoff only after a connection actually opens;
+  Binance closes connections at 24 h, so reconnect
+  make-before-break.
+- A8 cost order (opinion, not a source): cheapest upgrade is a
+  small RPC plan (Solana Tracker Developer EUR 35/mo, Helius
+  Developer $49/mo) before a $250-400/mo data stream (Birdeye
+  Premium Plus $250, Codex Growth $350, Solana Tracker Datastream
+  EUR 397). Aggregated streams push on a multi-second cadence
+  (CoinMarketCap ~5 s top-500, ~15 s others); millisecond-class
+  latency needs exchange or on-chain streams.
+
+### Free price feeds added (P3-P7, P9, P11, P14-P21)
+
+| ID | Name / URL | Role, cost, limits, caveats |
+| --- | --- | --- |
+| P3 | binance-connector-typescript, https://github.com/binance/binance-connector-typescript | Official Binance TS client with WebSocket module. Free, public streams keyless. Only if Binance alone suffices; otherwise CCXT/native. |
+| P4 | Coinbase `wss://advanced-trade-ws.coinbase.com`; Kraken `wss://ws.kraken.com/v2`; Bitstamp `wss://ws.bitstamp.net` | Free keyless single-venue streams. Coinbase disconnects if unsubscribed within 5 s, sequence numbers allow gap detection; Kraken sends a snapshot on subscribe (reconnect self-heals); Binance raw trades carry trade IDs, no snapshot. No commercial licence stated; multi-venue needs a normalisation layer. |
+| P5 | ccxws, https://github.com/altangent/ccxws | JS realtime public exchange WebSockets, auto + silent reconnect. Free. Older project: check last commit before depending on it. |
+| P6 | barter-data-rs, https://github.com/barter-rs/barter-data-rs | Rust normalised tick-by-tick public data (Binance, Bybit, Coinbase, Kraken, OKX). MIT, free. |
+| P7 | XChange-stream, https://github.com/matejsp/xchange-stream | Java/RxJava streaming market data. UNVERIFIED: URL is a search listing; original may live under another owner. Verify before use. |
+| P9 | Pool-streaming reference code: Raydium v4 gist https://gist.github.com/rubpy/6b474669a4ddb82277edaaf3f1748b59 ; pumpfun-rs https://github.com/nhuxhr/pumpfun-rs ; Chainstack pump-fun listener https://docs.chainstack.com/docs/solana-listening-to-pumpfun-migrations-to-raydium ; Helius WebSocket quickstart https://www.helius.dev/docs/rpc/websocket/quickstart | Memecoin pool decoding patterns (vault ratio, bonding-curve virtual reserves, migration watching). Free. pump-realtime-prices and pump-swap-rust-sdk are UNVERIFIED quality; the Chainstack repo is a trading bot — reuse listener/decoding only. Unsupported pool types here stay listed above, never guessed. |
+| P10+ | DexScreener limits, https://docs.dexscreener.com/api/reference | REST only, no official WebSocket. ~300 req/min pair endpoints, ~60 req/min token-profile/boost. Discovery + icon, cached. |
+| P11 | GeckoTerminal, https://api.geckoterminal.com/api/v2 | Free keyless on-chain DEX pools/tokens/trades/OHLCV with `image_url`; multi-token up to 30 addresses. CONFLICT: ~10 calls/min in current CoinGecko docs vs 30/min in older docs. Not for production; attribution required. |
+| P12+ | CoinGecko Demo, https://www.coingecko.com/en/api/pricing | Free Demo key 10,000 credits/mo, 100 calls/min, attribution, no WebSocket; ~60 s refresh, not a live feed. CONFLICT: keyless ~5 calls/min in one doc version, 10-30 in another. |
+| P13+ | Jupiter Tokens API v2, https://developers.jup.ag/docs/api/token-api/token-information | Solana icon/name/decimals/price by mint, up to 100 mints/call. Keyless 0.5 req/s; free key ~1 req/s (verify). Look up by mint, never symbol. |
+| P14 | DefiLlama coins API, https://coins.llama.fi/prices/current/ plus https://api-docs.defillama.com/ | Free keyless DEX-derived prices, poll 30-60 s. ~300 req/min ceiling UNVERIFIED; fresh-memecoin coverage UNVERIFIED. |
+| P15 | CoinMarketCap free, https://coinmarketcap.com/api/keyless/ | Keyless public API (35 REST endpoints) and Basic free plan 15,000 credits/mo, 50 req/min, no WebSocket. |
+| P16 | CoinPaprika free | 20,000 calls/mo, subset of assets, personal/non-commercial only, slow refresh. Vendor-comparison source. |
+| P17 | CoinLore | Keyless, no quota, ~15,000 coins. Commercial use may need written consent per one comparison: check terms before commercial use. |
+| P18 | Birdeye free Standard, https://docs.birdeye.so/docs/pricing | 30,000 compute units, 1 req/s, key required, no WebSocket (P26). |
+| P19 | Mobula free 10,000 credits/mo https://docs.mobula.io/pricing ; Codex free 10,000 req/mo at 5 req/s https://codex.io/pricing ; Solana Tracker Data API free https://docs.solanatracker.io/pricing | Small free REST tiers. CONFLICT: Solana Tracker free quota 2,500 vs 10,000 req/mo across doc versions. |
+| P20 | Pyth, https://docs.pyth.network/documentation/pythnet-price-feeds/hermes | No longer keyless: since the 2026-08-26 Pyth Core upgrade Hermes needs an API key (free trial, then paid, P30). On-chain Pyth contract reads need no key. Oracle-listed assets only, not arbitrary memecoins. |
+| P21 | Dead/retired: CoinCap v2 keyless (DNS gone), CoinDesk Data free tier (retired 2026-05-21), Nomics (defunct) | Do not build on these. |
+
+### Paid price feeds added (P22-P30)
+
+| ID | Name / URL | Role, cost, limits, caveats |
+| --- | --- | --- |
+| P22 | CoinGecko WebSocket, https://www.coingecko.com/en/api/pricing | From Basic $35/mo (~1M messages, 5 sockets); Analyst $129/mo (10 sockets). Coin + on-chain price/trade/OHLCV channels. Beta, outside SLA, no replay: backfill over REST. |
+| P23 | CoinMarketCap WebSocket, https://pro.coinmarketcap.com/api/documentation/pro-api-websocket/overview | From Startup $79/mo, `wss://pro-stream.coinmarketcap.com/v1`, header key (browser cannot send it: relay server-side). 10 connections x 100 subscriptions, 0.025 credits/message, ~5 s / ~15 s cadence. Beta, outside SLA. |
+| P24 | CoinAPI WebSocket | Trade data from $79/mo, quotes $249/mo, order book $599/mo, published 99.9% WebSocket SLA. |
+| P25 | Solana Tracker Datastream, https://docs.solanatracker.io/pricing | Solana memecoin specialist, Premium EUR 397/mo+, unlimited messages, token/pool/aggregated rooms. Free-Pro are REST only. |
+| P26 | Birdeye WebSocket, https://docs.birdeye.so/docs/pricing | CONFLICT: pricing docs say Premium Plus $250/mo, other pages Premium+ or Business+. Test with a real key before stating a tier. |
+| P27 | Codex WebSocket, https://docs.codex.io/concepts/subscriptions | Growth $350/mo (1M req/mo, 300 req/s, 300 connections); each message counts as a request; ~100 tokens/connection planning figure. |
+| P28 | Mobula WebSocket, https://docs.mobula.io/pricing | CONFLICT: third-party summary says Growth (~$400/mo), Mobula docs say Enterprise-only. ~50 ms latency claim UNVERIFIED. |
+| P29 | Bitquery streaming, https://www.bitquery.io/pricing | No permanent free plan; 7-day trial with streaming; Pro ~$99/mo. CONFLICT: Personal price $29 vs $49 across pages. GraphQL subscriptions, 300+ DEX protocols. |
+| P30 | Pyth paid | See P20: key required after free trial. |
+
+### Token images added (I4-I7, I10-I12)
+
+Resolver order above stands. Additions: I4 Helius DAS
+`getAssetBatch` (https://docs.helius.dev/docs/api-reference/das/getassetbatch,
+up to 1,000 assets/request, `content.links.image` and CDN
+`cdn_uri`; free DAS 2 req/s, 10 credits/call). I5 Alchemy Solana
+DAS v2 (image links; its `price_info` is cached up to 600 s and
+top-10,000 only — icons, never live prices). I6 SmolDapp
+tokenAssets (https://github.com/SmolDapp/tokenAssets, CDN
+`assets.smold.app/api/token/[chainID]/[address]/[file]`, PNG
+32/128 or SVG, EVM lowercase, Solana case-sensitive,
+community-curated so memecoins may miss). I7 Sequence
+token-directory (https://github.com/0xsequence/token-directory,
+Uniswap-schema token lists with `logoURI`, MIT, bulk/offline
+matching). I10 DefiLlama icon CDN (`icons.llamao.fi` /
+`icons.llama.fi`): protocol/chain logos; UNVERIFIED for arbitrary
+token logos by address. I11 wsrv.nl image proxy
+(https://wsrv.nl, free open-source resize/cache proxy, no SLA,
+self-hostable) for broken/huge/slow icons — ingest-time only
+here, never a render-time hotlink. I12 paid icons: nothing is
+worth buying just for icons; the free chain covers it. A5 rules
+stand: never ticker-match DEX tokens, treat icon URLs as
+untrusted, cache by chain/address with source and fetched_at.
+
+### RPC and failover added (R1-R14)
+
+- R1 why free tiers fail: per-second caps (Helius Free 10 req/s;
+  Chainstack Developer 5 req/s on Solana mainnet — CONFLICT C7:
+  plan-wide figure is 25), heavy methods blocked/throttled,
+  WebSocket data metered (Helius 2 credits per 0.1 MB; Alchemy by
+  bandwidth), quota behaviour differs (429 most, Helius 429 on
+  credit exhaustion, Infura 402 until 00:00 UTC, Alchemy/Tatum
+  403), frontend keys are shared by all visitors (R15).
+- R2 Solana public RPC: per IP 100 req/10 s, 40/10 s per method,
+  40 concurrent connections; not for production, limits may
+  change without notice. Never a shipped default here.
+- R3 free Solana providers (2026-11-30, vendor comparison —
+  confirm on each pricing page): Helius Free 1M credits/mo,
+  10 req/s, DAS 2 req/s; Alchemy Free 30M CU/mo, 300 CU/s
+  (CONFLICT C6: ~15 req/s vs 25 in one table); Chainstack
+  Developer 3M units/mo, 5 req/s Solana; GetBlock Free 50k CU/day;
+  PublicNode keyless incl. WebSocket, no published quota or SLA
+  (Yellowstone gRPC free token, limits UNVERIFIED); Solana
+  Tracker RPC Free 500k credits, 5 RPS; Shyft Free 10 req/s, no
+  WebSocket; Tatum Free 100k credits, 3 req/s; dRPC Free
+  (CONFLICT C8: 50M vs 210M CU; keyless Solana refused the free
+  plan 2026-11-30); Ankr Freemium ~400k Solana calls/mo, HTTPS
+  only; Infura Core 3M credits/day, HTTPS only; QuickNode is a
+  one-month trial, not a permanent free plan; Syndica Solana RPC
+  retired 2026-02-17; Triton One has no free plan ($50 prepaid
+  entry). Instanodes claims UNVERIFIED (vendor blog).
+- R4 free EVM notes: keyless public endpoints are shrinking
+  (LlamaRPC stopped, Ankr keyless now needs a key, Cloudflare
+  gateway deprecated); PublicNode keyless incl. WebSocket,
+  production allowed, no SLA; dRPC keyless batches limited to 3,
+  `eth_getLogs` ~100 blocks; 1RPC public WebSocket handshake
+  refused in testing; Alchemy Free `eth_getLogs` only 10
+  blocks/query; Infura/Chainstack/Ankr limits as R3.
+- R5 Grove (Pocket Network) public no-key endpoints, 60+ chains
+  incl. Solana, throttled per IP, development-grade; WebSocket
+  support UNVERIFIED. https://grove.city/pricing
+- R6 directories: Chainlist https://chainlist.org ;
+  chainlist-rpcs https://github.com/actuallymentor/chainlist-rpcs
+  (daily list, no uptime guarantee; viem `fallback([...])`
+  transport pattern); ethereum-lists/chains canonical metadata;
+  Solana provider-choice guide https://solana.com/docs/rpc/providers
+- R7 Solana proxy/failover (open source): solana-rpc-proxy
+  https://github.com/NETCATSRL/solana-rpc-proxy (round-robin/
+  weighted, rate limits, health checks, Prometheus, Apache-2.0);
+  solproxy https://github.com/HowRareIs/solproxy ; smart-rpc
+  https://github.com/tensor-foundation/smart-rpc (weights,
+  throttling, failover, race connections).
+- R8 EVM proxy/failover: eRPC https://github.com/erpc/erpc
+  (reorg-aware caching, circuit breakers, hedged requests,
+  Apache-2.0; CONFLICT C12: older README copies said
+  testnet/fallback only, current README does not — check status
+  before production); viem fallback transport (R6).
+- R9 proxy design reference
+  https://guidebee.github.io/docs/28-solana-rpc-proxy-design :
+  least-connections + health awareness, adaptive 429 backoff
+  (1 min rising to 30 min) with circuit breaker; lesson: 70+
+  endpoints at 25 req/s each still rate-limited until load was
+  spread by health.
+- R10 Helius paid: Developer $49/mo (10M credits, 50 req/s,
+  enhanced WebSocket); Business $499/mo (LaserStream gRPC starts
+  here; CONFLICT C5: 100M vs 200M credits across Helius pages);
+  Professional $999/mo. Streaming metered 2 credits/0.1 MB.
+  https://www.helius.dev/pricing
+- R11 Solana Tracker RPC paid: Developer EUR 35/mo (15M credits,
+  60 RPS), Business EUR 399/mo (Yellowstone gRPC), Professional
+  EUR 799/mo; annual billing -15%. https://docs.solanatracker.io/pricing
+- R12 Alchemy paid: pay-as-you-go from $0.50/1M CU; Solana gRPC
+  from $75/TB; WebSocket by bandwidth. https://www.alchemy.com/pricing
+- R13 other paid RPCs: QuickNode from $49/mo (gRPC $499 add-on
+  below Scale); Chainstack from $49/mo (Yellowstone add-on from
+  Growth); Triton One $50 prepaid entry; RPC Fast gRPC from $299
+  (vendor blog); Instanodes paid from $29/mo UNVERIFIED.
+- R14 gRPC: no documented free mainnet Yellowstone except
+  PublicNode (unpublished limits); paid entries Solana Tracker
+  Business EUR 399, Helius Business $499, QuickNode $499 add-on,
+  Alchemy $75/TB, Chainstack add-on, RPC Fast from $299.
+
+### Conflicts kept (C1-C13) and gaps
+
+C1 Birdeye WebSocket tier; C2 GeckoTerminal 10 vs 30/min; C3
+CoinGecko keyless 5 vs 10-30/min; C4 Solana Tracker free quota;
+C5 Helius Business credits; C6 Alchemy free rate; C7 Chainstack
+Developer rate; C8 dRPC quota + keyless Solana refusal; C9
+Mobula WebSocket tier; C10 Bitquery Personal price; C11 Pyth
+keyless-to-keyed change; C12 eRPC maturity note; C13 Trust
+Wallet acceptance rules (established project, 500+ holders —
+re-check). UNVERIFIED: DefiLlama fresh-memecoin and icon-CDN
+coverage, Grove WebSocket, Instanodes claims, vendor latency
+claims, XChange-stream ownership, pump-realtime-prices /
+pump-swap-rust-sdk quality, PublicNode gRPC limits. Not checked
+(gaps, named not filled): memecoin feeds on BNB/Base/Tron/Sui/
+TON, Moralis, DexTools, CryptoCompare, Chainlink/RedStone/
+Switchboard oracles, QuickNode Streams / Helius / Alchemy
+webhooks, Jupiter Price API beyond Tokens v2, The Graph,
+bulk token-list logo sources beyond I6-I8, IPFS gateway
+fallbacks. Before relying on any number: re-open the provider
+pricing page that day, test free keys at sustained rate, measure
+latency locally, monitor 429s and credit burn, confirm licence/
+attribution (CoinGecko/GeckoTerminal attribution, CoinPaprika
+personal use, CoinLore consent), test region availability.

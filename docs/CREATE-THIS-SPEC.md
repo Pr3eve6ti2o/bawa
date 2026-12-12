@@ -4789,6 +4789,9 @@ Unchecked by the live checks, named plainly: swap quote content, Send review + s
 - The 2026-12-01 stopped programme stays stopped.
 - Decision-gated items (recorded only, not decided): gated wording; D2 history for 8 chains (blockers in DECISIONS §105); provider key values; Android first decisions and registry sync; dark theme. Decided and done 2026-12-12, not gated: price-feed CEX default-on, public-RPC permission for pool legs, memecoin Option A (no leg), Dependabot #9 tools-only.
 
+
+- Wallet-core 4.10.0 web upgrade is OPTIONAL and not adopted (qualified 2026-12-12, branch `qualify/wallet-core-4.10.0` commit `af138f80`, not merged or shipped): runtime passes (Vitest 203 files, 5,196 passed, 5 skipped, identical to 4.9.3; derivation/signing vectors included), Vite bundle 5,105,635 of the 6,000,000 budget, WASM 10,420,776 bytes vs 10,422,325 on 4.9.3, but the drop-in build FAILS type-check with 79 errors (77 TS18047 possibly-null) across 8 files because 4.10.0 types return nullable wallet/key values. Adoption needs deliberate nullable handling in those 8 files plus a fresh WASM hash pin, then the full gates and preview proof; until then web stays on 4.9.3, tools on 4.10.0, Android AAR 4.8.4. The price/RPC/icon reference check of 2026-12-12 is recorded in `docs/PRICE-FEED.md` (reference addendum check), including the cryptofeed not-archived correction and the Binance host reconciliation.
+
 ### §33.8 Standards table, provider disclosure and incident practice
 
 **Standards.** The shortlist a wallet builder should have a position on. "Implement" means build it when the surface it serves exists; "track" means watch adoption and revisit on a dated trigger; "ignore" means a recorded reason, not an oversight. Positions are Bawa's, stated 2026-12-11; changing one is a decision, recorded in `docs/DECISIONS.md`.
