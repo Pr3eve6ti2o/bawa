@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at 7f716071a6c91f3f559cd05734000df423a14b14 (through 2026-12-12). Days are calendar days (author date);
+// Source: git history at 42058528a76932d43c2eec6726b187f038fedd76 (through 2026-12-12). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,7 +12,7 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "7f716071a6c91f3f559cd05734000df423a14b14",
+  "generatedFrom": "42058528a76932d43c2eec6726b187f038fedd76",
   "generatedAt": "2026-12-12",
   "days": [
     {
@@ -845,10 +845,10 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-12",
-      "commits": 55,
-      "filesChanged": 247,
-      "insertions": 7045,
-      "deletions": 3883,
+      "commits": 57,
+      "filesChanged": 249,
+      "insertions": 7475,
+      "deletions": 4355,
       "labels": [
         {
           "label": "Interface polish",
@@ -863,8 +863,8 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
           "commits": 4
         },
         {
-          "label": "QR cards",
-          "commits": 2
+          "label": "Swap",
+          "commits": 3
         }
       ]
     }
