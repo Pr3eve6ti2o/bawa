@@ -151,7 +151,7 @@ export function ErrorState({
   title = "Something went wrong",
   description,
   onRetry,
-  retryLabel = "Try again",
+  retryLabel = "Retry",
   className,
 }: {
   title?: string;

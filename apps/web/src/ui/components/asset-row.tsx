@@ -161,7 +161,7 @@ function AssetRow({
                     </span>
                   )}
                   {change24h.text}
-                  {change24h.stale ? ' · stale' : ''}
+                  
                 </span>
               ) : null}
             </div>

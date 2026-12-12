@@ -24,7 +24,7 @@ const testGlobal = globalThis as typeof globalThis & {
 
 async function withRenderedApp(
   path: string,
-  assertions: (div: HTMLDivElement) => void,
+  assertions: (div: HTMLDivElement) => void | Promise<void>,
 ): Promise<void> {
   const previousUrl = window.location.href;
   const previousState = window.history.state;
@@ -51,7 +51,7 @@ async function withRenderedApp(
       }
     });
 
-    assertions(div);
+    await assertions(div);
   } finally {
     try {
       await act(async () => {
@@ -399,7 +399,8 @@ describe.sequential('App', () => {
     window.localStorage.setItem('bawa-devnet-enabled', '1');
     try {
       await withRenderedApp('/', (div) => {
-        expect(div.textContent).toContain('Devnet test mode');
+        expect(div.textContent).toContain('Network');
+        expect(div.textContent).toContain('Devnet test');
         // P0-4: Welcome no longer carries the mode aside — the header
         // pill is the mode indicator now — so neither mode paragraph
         // renders on the home screen.
@@ -433,7 +434,7 @@ describe.sequential('App', () => {
     });
   });
 
-  it('gives the footer Networks and Security links a 24px target (Deep Audit 3, NEW-E1)', async () => {
+  it('gives the footer Networks and Security links a 44px target (Batch 5)', async () => {
     // The footer nav links were 20px targets at every width. jsdom
     // has no layout, so the 24px floor is asserted on the class —
     // the same min-h-6 the detail "View detail" links use (E-F7).
@@ -449,7 +450,7 @@ describe.sequential('App', () => {
           (candidate) => candidate.textContent === label,
         );
         expect(link).not.toBeUndefined();
-        expect(link?.className).toContain('min-h-6');
+        expect(link?.className).toContain('min-h-11');
         expect(link?.className).toContain('inline-flex');
       }
     });
@@ -521,4 +522,38 @@ describe.sequential('App', () => {
     // Four full app renders exceed the 5 s default (the F2 test
     // renders three) — the timeout is the test's, not the product's.
   }, 15000);
+  it('opens the More sheet with the screens the bottom nav cannot hold (Batch 5)', async () => {
+    await withRenderedApp('/', async (div) => {
+      const more = [...div.querySelectorAll('button')].find(
+        (candidate) => candidate.textContent === 'More',
+      ) as HTMLButtonElement;
+      expect(more).not.toBeUndefined();
+      expect(more.getAttribute('aria-haspopup')).toBe('dialog');
+      expect(div.querySelector('#more-menu')).toBeNull();
+      await act(async () => {
+        more.click();
+      });
+      const sheet = div.querySelector('#more-menu');
+      expect(sheet).not.toBeNull();
+      for (const label of ['Swap', 'Security', 'Wallets', 'Networks', 'Track', 'Price alerts', "What's new", 'Activity']) {
+        expect(sheet?.textContent).toContain(label);
+      }
+      // Buy only while a provider is usable (none configured here).
+      expect(sheet?.querySelector('a[href="/buy"]')).toBeNull();
+      expect(sheet?.querySelector('a[href="/swap"]')).not.toBeNull();
+      expect(sheet?.querySelector('a[href="/security"]')).not.toBeNull();
+    });
+  });
+
+  it('labels the network mode control explicitly (Batch 5)', async () => {
+    await withRenderedApp('/', (div) => {
+      const control = div.querySelector(
+        'button[aria-label^="Network mode:"]',
+      ) as HTMLButtonElement;
+      expect(control).not.toBeNull();
+      expect(control.textContent).toContain('Network');
+      expect(control.textContent).toContain('Mainnet');
+    });
+  });
+
 });

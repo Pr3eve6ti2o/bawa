@@ -332,9 +332,9 @@ describe('buy screen', () => {
       // Lane G: no provider configured — one honest panel, Back at
       // the top, no picker and no owner-facing setup internals.
       expect(mounted.div.textContent).toContain('Buy crypto');
-      expect(mounted.div.textContent).toContain("Buy isn't set up yet");
+      expect(mounted.div.textContent).toContain("Buy isn't set up");
       expect(mounted.div.textContent).toContain(
-        'No buy provider is configured in this wallet yet',
+        'No provider is configured',
       );
       expect(mounted.div.textContent).toContain('Back to Receive');
       expect(mounted.div.textContent).toContain('Receive instead');

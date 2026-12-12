@@ -426,7 +426,7 @@ export function BuyScreen() {
         {header}
         <EmptyState
           title="Create a wallet first"
-          description="You need a wallet first."
+          description="Buying delivers to your wallet address."
           action={
             <Button asChild size="lg">
               <Link to="/create-wallet">Create a wallet</Link>
@@ -483,8 +483,8 @@ export function BuyScreen() {
       )}
       {!anyUsable || selected === undefined ? (
         <EmptyState
-          title="Buy isn't set up yet"
-          description="No buy provider is configured in this wallet yet, so there is nothing to buy with here. You can still receive crypto to your address."
+          title="Buy isn't set up"
+          description="No provider is configured. Receive crypto to your address instead."
           action={
             <Button asChild variant="secondary" size="md">
               <Link to="/receive">Receive instead</Link>

@@ -52,7 +52,7 @@ function mount() {
 
 function getPill(div: HTMLDivElement) {
   const pill = div.querySelector<HTMLButtonElement>(
-    'button[aria-label="Switch to devnet"], button[aria-label="Switch to mainnet"]',
+    'button[aria-label^="Network mode:"]',
   );
   expect(pill).not.toBeNull();
   return pill!;
@@ -69,7 +69,9 @@ describe('NetworkModePill', () => {
 
     try {
       const pill = getPill(div);
-      expect(pill.textContent).toBe('Mainnet');
+      expect(pill.textContent).toContain('Network');
+      expect(pill.textContent).toContain('Mainnet');
+      expect(pill.getAttribute('aria-label')).toBe('Network mode: mainnet. Switch to devnet test mode');
       expect(pill.getAttribute('aria-pressed')).toBe('false');
       expect(pill.disabled).toBe(false);
 
@@ -90,7 +92,9 @@ describe('NetworkModePill', () => {
 
     try {
       const pill = getPill(div);
-      expect(pill.textContent).toBe('Devnet test mode');
+      expect(pill.textContent).toContain('Network');
+      expect(pill.textContent).toContain('Devnet test');
+      expect(pill.getAttribute('aria-label')).toBe('Network mode: devnet test mode. Switch to mainnet');
       expect(pill.getAttribute('aria-pressed')).toBe('true');
 
       await act(async () => {

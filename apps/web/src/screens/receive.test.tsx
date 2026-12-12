@@ -454,6 +454,9 @@ describe('receive screen', () => {
       expect(mounted.div.querySelector('a[href="/import-wallet"]')).not.toBeNull();
       expect(mounted.div.querySelector('a[href="/lock"]')).toBeNull();
       expect(mounted.div.querySelector('[data-testid="qr-card"]')).toBeNull();
+      // Batch 5 recheck flaw: no network/token selectors before a wallet.
+      expect(mounted.div.querySelector('#receive-chain')).toBeNull();
+      expect(mounted.div.textContent).not.toContain('Token ·');
     } finally {
       await mounted.cleanup();
     }

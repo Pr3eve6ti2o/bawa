@@ -276,8 +276,8 @@ describe('groupAssetModels', () => {
         title: 'Tether USD',
         subtitle: '0xdac1…31ec7',
         symbol: 'USDT',
-        statusText: 'Could not load balance',
-        price: { kind: 'state', text: 'Price unavailable' },
+        statusText: 'Unavailable',
+        price: { kind: 'state', text: 'Unavailable' },
         link: '/assets/eth/usdt',
         isToken: true,
         chain: 'eth',
@@ -290,8 +290,8 @@ describe('groupAssetModels', () => {
         title: 'Tether USD',
         subtitle: 'TR7NHq…jLj6t',
         symbol: 'USDT',
-        statusText: 'Could not load balance',
-        price: { kind: 'state', text: 'Price unavailable' },
+        statusText: 'Unavailable',
+        price: { kind: 'state', text: 'Unavailable' },
         link: '/assets/trx/usdt',
         isToken: true,
         chain: 'trx',
@@ -314,8 +314,8 @@ describe('groupAssetModels', () => {
         title: 'Tether USD',
         subtitle: 'TR7NHq…jLj6t',
         symbol: 'USDT',
-        statusText: 'Could not load balance',
-        price: { kind: 'state', text: 'Price unavailable' },
+        statusText: 'Unavailable',
+        price: { kind: 'state', text: 'Unavailable' },
         link: '/assets/trx/usdt',
         isToken: true,
         chain: 'trx',
@@ -410,7 +410,7 @@ describe('unpricedValueLabel', () => {
   it('reads No price once the feed has settled without a price', () => {
     const settled = {
       ...readyToken({ chain: 'eth', symbol: 'USDT', baseUnits: '1000000', valueText: undefined }),
-      price: { kind: 'state', text: 'Price unavailable' } as const,
+      price: { kind: 'state', text: 'Unavailable' } as const,
     };
     expect(unpricedValueLabel(settled)).toBe('No price');
   });
@@ -438,7 +438,7 @@ describe('unpricedValueLabel', () => {
       groupAssetModels([
         {
           ...readyToken({ chain: 'eth', symbol: 'USDT', baseUnits: '1000000', valueText: undefined }),
-          price: { kind: 'state', text: 'Price unavailable' } as const,
+          price: { kind: 'state', text: 'Unavailable' } as const,
         },
         {
           ...readyToken({ chain: 'trx', symbol: 'USDT', baseUnits: '2000000', valueText: undefined }),
@@ -456,7 +456,7 @@ describe('unpricedValueLabel', () => {
   });
 
   it('reads No price for a group once every member’s feed has settled', () => {
-    const settledPrice = { kind: 'state', text: 'Price unavailable' } as const;
+    const settledPrice = { kind: 'state', text: 'Unavailable' } as const;
     const group = first(
       groupAssetModels([
         {
@@ -521,8 +521,8 @@ describe('sortByAmountDesc', () => {
         title: 'Tether USD',
         subtitle: 'TR7NHq…jLj6t',
         symbol: 'USDT',
-        statusText: 'Could not load balance',
-        price: { kind: 'state', text: 'Price unavailable' },
+        statusText: 'Unavailable',
+        price: { kind: 'state', text: 'Unavailable' },
         link: '/assets/trx/usdt',
         isToken: true,
         chain: 'trx',

@@ -483,6 +483,32 @@ export function ReceiveScreen() {
     />
   );
 
+  const isLockedVault = vaultState === 'locked';
+  // Batch 5 recheck flaw: with no wallet (or a locked vault) there is
+  // no address to receive to, so the network/token selectors must not
+  // render above the empty state — they imply a choice that cannot
+  // produce an address. Watch-only addresses still count as a wallet.
+  if (vaultState === 'no-vault' && chainsWithAddress.length === 0) {
+    return (
+      <div className="mx-auto w-full max-w-md space-y-3">
+        {header}
+        <EmptyState
+          title="No wallet yet"
+          description="Create or import a wallet to see your receiving address."
+          action={
+            <span className="flex gap-2">
+              <Button asChild size="md">
+                <Link to="/create-wallet">Create a wallet</Link>
+              </Button>
+              <Button asChild variant="secondary" size="md">
+                <Link to="/import-wallet">Import a wallet</Link>
+              </Button>
+            </span>
+          }
+        />
+      </div>
+    );
+  }
   if (!chain) {
     return (
       <div className="space-y-3">
@@ -841,28 +867,13 @@ export function ReceiveScreen() {
             </div>
           </details>
         </>
-      ) : vaultState === 'locked' ? (
+      ) : isLockedVault ? (
         <EmptyState
           title="Unlock your wallet to see your receiving address."
           action={
             <Button asChild size="md">
               <Link to="/lock">Unlock</Link>
             </Button>
-          }
-        />
-      ) : vaultState === 'no-vault' ? (
-        <EmptyState
-          title="No wallet yet"
-          description="Create or import a wallet to see your receiving address."
-          action={
-            <span className="flex gap-2">
-              <Button asChild size="md">
-                <Link to="/create-wallet">Create a wallet</Link>
-              </Button>
-              <Button asChild variant="secondary" size="md">
-                <Link to="/import-wallet">Import a wallet</Link>
-              </Button>
-            </span>
           }
         />
       ) : (

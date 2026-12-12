@@ -13,6 +13,8 @@ import { chainConfig, type ChainId } from '../wallet/chains';
 import { DEFAULT_TOKENS, tokenKeyOf } from '../wallet/tokens';
 import { useLiveBalances } from './use-live-balances';
 import { useHideZero } from './use-hide-zero';
+import { useHideSmall } from './use-hide-small';
+import { EmptyState } from '../ui/components/patterns';
 
 /** A balance failure a refetch could fix: status 'error', or
     'unavailable' for a reason that is not a permanent never-fetch
@@ -126,7 +128,7 @@ export function FailedBalancesRetry(): ReactNode {
         size="sm"
         className="max-desktop:h-9"
       >
-        {refreshing ? 'Refreshing…' : 'Retry'}
+        {refreshing ? 'Loading…' : 'Retry'}
       </Button>
     </div>
   );
@@ -145,6 +147,7 @@ export function AssetListScreen() {
   // keeps the rows fresh and auto-retries failed fetches.
   useLiveBalances();
   const [hideZero, setHideZero] = useHideZero();
+  const [hideSmall, setHideSmall] = useHideSmall();
   const [addTokenOpen, setAddTokenOpen] = useState(false);
   // §5.6 (U2a): which asset view is showing — Tokens (the list) or
   // NFTs (the honest empty state until an indexer exists).
@@ -152,7 +155,7 @@ export function AssetListScreen() {
   // Lane 2: the filter bar's search — 22 grouped rows are not scannable by
   // scrolling alone. Client-side only, matches name, symbol or chain.
   const [query, setQuery] = useState('');
-  const { vaultState, refreshBalances, refreshTokenBalances, addresses } = useWallet();
+  const { vaultState, addresses } = useWallet();
   // (3) A watch-only-only wallet has no vault, but it DOES have
   // balances — refreshBalances reads the watched addresses — so the
   // no-wallet empty state must not hide the list from it. The list
@@ -163,24 +166,6 @@ export function AssetListScreen() {
     (list) => (list ?? []).length > 0,
   );
   const showNoWalletState = vaultState === 'no-vault' && !hasWatchOnly;
-  // Lane J: the rows carry no per-row Retry (see asset-rows.tsx), so
-  // this is the screen's one retry path — the same "Refresh balances"
-  // the dashboard hero offers. It re-fetches natives and tokens.
-  // Aceternity Stateful Button pattern (structure only, re-skinned to
-  // Bawa's Button): while the refetch is in flight the button shows its
-  // loading state and cannot be double-clicked; it settles back to
-  // "Refresh balances" when the rows land — no fake success state.
-  const [refreshing, setRefreshing] = useState(false);
-  async function handleRefresh(): Promise<void> {
-    if (refreshing) return;
-    setRefreshing(true);
-    try {
-      await refreshBalances({ force: true });
-      await refreshTokenBalances?.({ force: true });
-    } finally {
-      setRefreshing(false);
-    }
-  }
   const { pricesState, pricesLoading, pricesSettled, refreshPrices, tokenPricesState, tokenPricesLoading, tokenPricesSettled, refreshTokenPrices } =
     useLivePrices();
 
@@ -211,25 +196,22 @@ export function AssetListScreen() {
           offset shadow, no wobble. The shadow was the most cartoon
           element on this screen after the radius. */}
       {showNoWalletState ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-flat-lg border border-ink bg-paper p-4">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-flat-sm border border-ink bg-sun text-ink">
-            <BawaIcon name="wallet" className="size-6" />
-          </span>
-          <p className="min-w-40 flex-1 text-base leading-6 font-medium text-ink">
-            No wallet yet.
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" size="lg" asChild>
-              <Link to="/create-wallet">Create a wallet</Link>
-            </Button>
-            <Button type="button" variant="secondary" size="md" asChild>
-              <Link to="/import-wallet">Import a wallet</Link>
-            </Button>
-            <Button type="button" variant="ghost" asChild>
-              <Link to="/assets/btc">See live prices</Link>
-            </Button>
-          </div>
-        </div>
+        <EmptyState
+          title="No wallet yet."
+          action={
+            <span className="flex flex-wrap items-center justify-center gap-2">
+              <Button type="button" size="lg" asChild>
+                <Link to="/create-wallet">Create a wallet</Link>
+              </Button>
+              <Button type="button" variant="secondary" size="md" asChild>
+                <Link to="/import-wallet">Import a wallet</Link>
+              </Button>
+              <Button type="button" variant="ghost" asChild>
+                <Link to="/assets/btc">See live prices</Link>
+              </Button>
+            </span>
+          }
+        />
       ) : (
         <>
       {/* (3) Watch-only-only: no vault, but watched balances to show.
@@ -291,18 +273,6 @@ export function AssetListScreen() {
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
-            onClick={() => {
-              void handleRefresh();
-            }}
-            disabled={refreshing}
-            variant="secondary"
-            size="sm"
-            className="max-desktop:h-9"
-          >
-            {refreshing ? 'Refreshing…' : 'Refresh balances'}
-          </Button>
-          <Button
-            type="button"
             onClick={() => setAddTokenOpen(true)}
             variant="secondary"
             size="sm"
@@ -329,6 +299,16 @@ export function AssetListScreen() {
           >
             Hide zero balances
           </Button>
+          <Button
+            type="button"
+            aria-pressed={hideSmall}
+            onClick={() => setHideSmall((current) => !current)}
+            variant="filter"
+            size="sm"
+            className="max-desktop:h-9"
+          >
+            Hide small balances
+          </Button>
         </div>
       </div>
 
@@ -341,7 +321,7 @@ export function AssetListScreen() {
 
       {assetTab === 'tokens' ? (
         <Card>
-          <AssetRows variant="table" hideZero={hideZero} onShowAll={() => setHideZero(false)} prices={pricesState.entries} pricesNowMs={Date.now()} pricesLoading={pricesLoading} pricesSettled={pricesSettled} tokenPrices={tokenPricesState.entries} tokenPricesNowMs={Date.now()} tokenPricesLoading={tokenPricesLoading} tokenPricesSettled={tokenPricesSettled} query={query} onClearQuery={() => setQuery('')} onRefreshPrices={() => { refreshPrices(); refreshTokenPrices(); }} />
+          <AssetRows variant="table" hideZero={hideZero} hideSmall={hideSmall} onShowAll={() => { setHideZero(false); setHideSmall(false); }} prices={pricesState.entries} pricesNowMs={Date.now()} pricesLoading={pricesLoading} pricesSettled={pricesSettled} tokenPrices={tokenPricesState.entries} tokenPricesNowMs={Date.now()} tokenPricesLoading={tokenPricesLoading} tokenPricesSettled={tokenPricesSettled} query={query} onClearQuery={() => setQuery('')} onRefreshPrices={() => { refreshPrices(); refreshTokenPrices(); }} />
         </Card>
       ) : (
         <NftEmptyState />

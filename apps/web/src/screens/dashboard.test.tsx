@@ -333,7 +333,7 @@ describe('dashboard screen', () => {
     setWallet(balancesFor({ btc: { status: 'error', reason: 'boom' } }));
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('Could not load balance');
+      expect(mounted.div.textContent).toContain('Unavailable');
       expect(mounted.div.textContent).not.toContain('0 BTC');
     } finally {
       await mounted.cleanup();
@@ -365,7 +365,7 @@ describe('dashboard screen', () => {
     }
   });
 
-  it('shows a quiet note under a genuinely fresh $0.00', async () => {
+  it('shows a genuinely fresh $0.00 with no status chip', async () => {
     // Fix-all Lane H, item 4b: every balance loaded as zero and nothing
     // failed — the hero is a clean $0.00, and the note under it says the
     // wallet holds nothing yet (as opposed to the partial case above,
@@ -382,7 +382,7 @@ describe('dashboard screen', () => {
     try {
       expect(heroAmount(mounted)).toBe('$0.00');
       expect(mounted.div.textContent).not.toContain('(Partial)');
-      expect(mounted.div.textContent).toContain('Nothing here yet.');
+      expect(mounted.div.textContent).not.toContain('Nothing here yet.');
     } finally {
       await mounted.cleanup();
     }
@@ -622,7 +622,7 @@ describe('dashboard screen', () => {
   // Lane E (G6) deliberately reverses the old expectation: the
   // subset is a partial sum, so it carries the Partial badge and
   // the still-loading note from the first paint instead of
-  // presenting as final with only an "Updating balances…" line.
+  // presenting as final with only an "Loading…" line.
   // Freshness stamps still wait for the first settle (no last-good
   // stamps exist yet); the full total replaces it in place.
   it('shows the settled-subset total with an updating note while one chain still loads (Phase 7, 7B-2)', async () => {
@@ -639,7 +639,7 @@ describe('dashboard screen', () => {
       expect(mounted.div.querySelector('[aria-label="Loading balances"]')).toBeNull();
       await waitForHeroAmount(mounted, '$62,683.00');
       expect(heroAmount(mounted)).toBe('$62,683.00');
-      expect(mounted.div.textContent).toContain('Updating balances…');
+      expect(mounted.div.textContent).toContain('Loading…');
       expect(mounted.div.textContent).toContain('Partial');
       expect(mounted.div.textContent).toContain('Partial total — still loading');
       expect(mounted.div.textContent).not.toContain('Prices updated');
@@ -653,7 +653,7 @@ describe('dashboard screen', () => {
   // never show $0.00 while a viewed balance is still loading — the
   // settled subset is only the chains that have landed, so a funded
   // chain that has not landed yet would read as a false $0.00 in
-  // 36px bold with only an "Updating balances…" line beneath it.
+  // 36px bold with only an "Loading…" line beneath it.
   // Here BTC, TRX and TON have landed as zero while ETH still loads:
   // the hero holds the loading skeleton until something real lands
   // or loading completes.
@@ -670,7 +670,8 @@ describe('dashboard screen', () => {
     try {
       expect(mounted.div.querySelector('[aria-label="Loading balances"]')).not.toBeNull();
       expect(mounted.div.querySelector('[data-hero-total]')).toBeNull();
-      expect(mounted.div.textContent).not.toContain('Updating balances…');
+      // Batch 5: one Loading signal (the skeleton), no status chip yet.
+      expect(mounted.div.querySelector('[data-hero-status]')).toBeNull();
     } finally {
       await mounted.cleanup();
     }
@@ -781,7 +782,7 @@ describe('dashboard screen', () => {
     try {
       await waitForHeroAmount(mounted, '$62,683.00');
       expect(heroAmount(mounted)).toBe('$62,683.00');
-      expect(mounted.div.textContent).toContain('Updating balances…');
+      expect(mounted.div.textContent).toContain('Loading…');
       expect(window.localStorage.getItem('bawa:hero-total-cache:v1')).toBeNull();
       // The watched side settles at zero: now the settled total is
       // cached for the next open.
@@ -813,8 +814,8 @@ describe('dashboard screen', () => {
   // Lane E (G4): the switcher menu must not print a loading side's
   // total — a zero vault beside a still-loading watched wallet used
   // to read "All wallets $0.00". The combined line reads
-  // "Updating…" while the settled vault keeps its honest $0.00.
-  it('shows Updating… in the switcher menu for a loading side, never $0.00 (Lane E, G4)', async () => {
+  // "Loading…" while the settled vault keeps its honest $0.00.
+  it('shows Loading… in the switcher menu for a loading side, never $0.00 (Lane E, G4)', async () => {
     const EF_ADDRESS = '0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe';
     setWallet(
       balancesFor({
@@ -852,7 +853,7 @@ describe('dashboard screen', () => {
       });
       const items = [...mounted.div.querySelectorAll('#hero-wallet-menu button')];
       const allItem = items.find((item) => item.textContent?.includes('All wallets'));
-      expect(allItem?.textContent).toContain('Updating…');
+      expect(allItem?.textContent).toContain('Loading…');
       expect(allItem?.textContent).not.toContain('$0.00');
       const vaultItem = items.find((item) => item.textContent?.includes('My wallet'));
       expect(vaultItem?.textContent).toContain('$0.00');
@@ -922,7 +923,7 @@ describe('dashboard screen', () => {
   // Lane E (G7): across a re-poll the freshness stamps and the
   // "At a glance" panel hold their last settled state (with the
   // Updating marker) instead of blanking/unmounting for the poll.
-  it('holds stamps and At a glance across a re-poll (Lane E, G7)', async () => {
+  it('holds stamps and Portfolio details across a re-poll (Lane E, G7)', async () => {
     const settled = balancesFor({
       btc: { status: 'available', value: '100000000' },
       eth: { status: 'zero', value: '0' },
@@ -935,7 +936,7 @@ describe('dashboard screen', () => {
       await waitForHeroAmount(mounted, '$62,683.00');
       expect(mounted.div.textContent).toContain('Prices updated');
       expect(mounted.div.textContent).toContain('Balances updated');
-      expect(mounted.div.textContent).toContain('At a glance');
+      expect(mounted.div.textContent).toContain('Portfolio details');
       // A poll resets the ETH balance to loading (no last-good).
       setWallet(
         balancesFor({
@@ -947,11 +948,11 @@ describe('dashboard screen', () => {
         { balancesUpdatedAtMs: Date.now() },
       );
       await mounted.rerender();
-      expect(mounted.div.textContent).toContain('Updating balances…');
+      expect(mounted.div.textContent).toContain('Loading…');
       expect(mounted.div.textContent).toContain('Partial');
       expect(mounted.div.textContent).toContain('Prices updated');
       expect(mounted.div.textContent).toContain('Balances updated');
-      expect(mounted.div.textContent).toContain('At a glance');
+      expect(mounted.div.textContent).toContain('Portfolio details');
       expect(mounted.div.textContent).toContain('Chains with funds');
     } finally {
       await mounted.cleanup();
@@ -990,7 +991,7 @@ describe('dashboard screen', () => {
   });
 
   // Deep Audit 3 (E-F4): the Watch-only section total must carry its
-  // "Updating…" marker while the HERO is still updating, even when no
+  // "Loading…" marker while the HERO is still updating, even when no
   // row is loading. The hero's loading signal covers more than the
   // rows — here a BSC USDT token balance is still loading, and BSC
   // has no row (it is outside the mocked balance chains), so the rows
@@ -999,7 +1000,7 @@ describe('dashboard screen', () => {
   // this window (1/50 dense samples live). Every token on a row
   // chain is settled to zero below — a token with no balance record
   // renders as a loading row, which would hide the point.
-  it('marks the Watch-only total Updating… while the hero updates even with no row loading (Deep Audit 3, E-F4)', async () => {
+  it('marks the Watch-only total Loading… while the hero updates even with no row loading (Deep Audit 3, E-F4)', async () => {
     const EF_ADDRESS = '0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe';
     // Settled zero balances for every default token on a mocked
     // row chain (Ethereum × 7, TRON USDT, TON USDT).
@@ -1055,13 +1056,16 @@ describe('dashboard screen', () => {
       expect(heroAmount(mounted)).toBe('$1,774.93');
       // The hero is still updating (its progressive total), while no
       // row is loading — the old row-only gate would show no marker.
-      expect(mounted.div.textContent).toContain('Updating balances…');
-      expect(mounted.div.textContent).not.toContain('Loading balances…');
+      expect(mounted.div.textContent).toContain('Loading…');
+      // One hero status signal: Partial, not a second Loading chip.
+      expect(
+        mounted.div.querySelector('[data-hero-status]')?.textContent,
+      ).toContain('Partial');
       const watchSection = mounted.div.querySelector(
         'section[aria-label="Watch-only balances"]',
       );
       expect(watchSection?.textContent).toContain('$1,774.93');
-      expect(watchSection?.textContent).toContain('Updating…');
+      expect(watchSection?.textContent).toContain('Loading…');
     } finally {
       await mounted.cleanup();
     }
@@ -1206,7 +1210,7 @@ describe('dashboard screen', () => {
 
   it('shows the Balances updated stamp on a settled $0.00 vault view (hero-switcher fix, D9)', async () => {
     // Lane 1 D9: the $0.00 view never got a freshness stamp, so it
-    // looked stuck with Refreshing… pills and no finish time. The
+    // looked stuck with Loading… pills and no finish time. The
     // stamps now show for every settled hero, including $0.00.
     setWallet(
       balancesFor({
@@ -1589,18 +1593,26 @@ describe('dashboard screen', () => {
     };
   }
   async function clickRefreshPrices(mounted: { div: HTMLDivElement }): Promise<void> {
-    // UI polish (2026-12-08): the two Refresh buttons are gone — the
-    // reload icon in the price card is now the one refresh control.
-    const button = mounted.div.querySelector(
-      'button[aria-label="Refresh prices and balances"]',
-    ) as HTMLButtonElement;
-    expect(button).not.toBeNull();
+    // Batch 5: no manual refresh control — prices load in the
+    // background on mount. Flush the in-flight fetch instead.
+    expect(
+      mounted.div.querySelector('button[aria-label="Refresh prices and balances"]'),
+    ).toBeNull();
     await act(async () => {
-      button.click();
       await Promise.resolve();
       await Promise.resolve();
       await Promise.resolve();
       await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  }
+
+  async function openActivityTab(mounted: { div: HTMLDivElement }): Promise<void> {
+    const tab = [...mounted.div.querySelectorAll('button')].find(
+      (candidate) => candidate.textContent === 'Activity',
+    ) as HTMLButtonElement | undefined;
+    expect(tab).not.toBeUndefined();
+    await act(async () => {
+      tab?.click();
     });
   }
 
@@ -1637,9 +1649,8 @@ describe('dashboard screen', () => {
   // Hero-switcher fix (D4): the Partial state is a badge under the
   // figure now, never a " (Partial)" suffix inside the number.
   function hasPartialBadge(mounted: { div: HTMLDivElement }): boolean {
-    return [...mounted.div.querySelectorAll('[data-slot="badge"]')].some(
-      (badge) => badge.textContent === 'Partial',
-    );
+    const status = mounted.div.querySelector('[data-hero-status]');
+    return status?.textContent?.startsWith('Partial') === true;
   }
 
   // The hero figure counts to its value (NumberTicker), so a test
@@ -1690,7 +1701,7 @@ describe('dashboard screen', () => {
     // the loaded chains sum to a partial total and only the failed row
     // is marked. (Lane J: the 'Unavailable' wording used to come from
     // the removed Popular chains strip; the row itself says
-    // 'Could not load balance'.)
+    // 'Unavailable'.)
     setWallet(
       balancesFor({
         btc: { status: 'available', value: '100000000' },
@@ -1716,7 +1727,7 @@ describe('dashboard screen', () => {
       expect(mounted.div.textContent).toContain('Failed balances count as 0');
       expect(mounted.div.textContent).toContain('Powered by CoinGecko');
       // Only the failed chain is marked; the hero itself is a total.
-      expect(mounted.div.textContent).toContain('Could not load balance');
+      expect(mounted.div.textContent).toContain('Unavailable');
       expect(mounted.div.textContent).not.toContain('Balances could not be loaded');
     } finally {
       vi.unstubAllGlobals();
@@ -1908,7 +1919,7 @@ describe('dashboard screen', () => {
     const mounted = await mountScreen();
     try {
       await clickRefreshPrices(mounted);
-      expect(mounted.div.textContent).toContain('Price expired');
+      expect(mounted.div.textContent).toContain('Unavailable');
       expect(mounted.div.textContent).toContain('Unavailable');
       expect(mounted.div.textContent).not.toContain('$62,683.00');
     } finally {
@@ -1962,14 +1973,17 @@ describe('dashboard screen', () => {
     const mounted = await mountScreen();
     try {
       // First fetch still pending: loading, never a settled
-      // "Price expired", and never the stale figure as fresh.
-      expect(mounted.div.textContent).not.toContain('Price expired');
+      // "Unavailable", and never the stale figure as fresh.
+      // Cold start: Loading, never a settled Unavailable chip.
+      expect(
+        mounted.div.querySelector('[data-hero-status]')?.textContent,
+      ).toContain('Loading…');
       expect(mounted.div.textContent).toContain('Loading…');
       expect(mounted.div.textContent).not.toContain('$62,683.00');
       // The fetch settles with the quote still expired: the label
       // returns — it is a settled state now.
       for (let round = 0; round < 20; round += 1) {
-        if (mounted.div.textContent?.includes('Price expired')) break;
+        if (mounted.div.textContent?.includes('Unavailable')) break;
         await act(async () => {
           for (const resolveFetch of pendingFetches.splice(0)) {
             resolveFetch({
@@ -1982,7 +1996,7 @@ describe('dashboard screen', () => {
           await new Promise((resolve) => setTimeout(resolve, 0));
         });
       }
-      expect(mounted.div.textContent).toContain('Price expired');
+      expect(mounted.div.textContent).toContain('Unavailable');
       expect(mounted.div.textContent).not.toContain('$62,683.00');
     } finally {
       vi.unstubAllGlobals();
@@ -2068,7 +2082,7 @@ describe('dashboard screen', () => {
         'No market price is available for TRON',
       );
       expect(mounted.div.textContent).not.toContain('No fresh prices');
-      expect(mounted.div.textContent).toContain('Price unavailable');
+      expect(mounted.div.textContent).toContain('Unavailable');
     } finally {
       vi.unstubAllGlobals();
       await mounted.cleanup();
@@ -2279,7 +2293,7 @@ describe('dashboard screen', () => {
     const mounted = await mountScreen();
     try {
       await clickRefreshPrices(mounted);
-      expect(mounted.div.textContent).toContain('Price unavailable');
+      expect(mounted.div.textContent).toContain('Unavailable');
       await waitForHeroAmount(mounted, '$62,683.00');
       expect(heroAmount(mounted)).toBe('$62,683.00');
       expect(hasPartialBadge(mounted)).toBe(true);
@@ -2289,7 +2303,7 @@ describe('dashboard screen', () => {
     }
   });
 
-  it('links Activity to /transactions instead of an inline tab', async () => {
+  it('shows Activity as a segment with a See all link to /transactions', async () => {
     // P1 item 6 (F5): one Activity destination — the tab is gone.
     // H1 (S1 H7): the destination lives in the Recent activity
     // section's own "See all" link now, at every width — the Assets
@@ -2322,39 +2336,41 @@ describe('dashboard screen', () => {
     });
     const mounted = await mountScreen();
     try {
-      const link = mounted.div.querySelector(
-        'section[aria-label="Activity"] a[href="/transactions"]',
-      ) as HTMLAnchorElement | null;
-      expect(link).not.toBeNull();
-      expect(link?.textContent).toBe('See all');
+      // Batch 5: Tokens / NFTs / Activity segmented control.
       expect(
         [...mounted.div.querySelectorAll('button')].find(
           (candidate) => candidate.textContent === 'Activity',
         ),
-      ).toBeUndefined();
+      ).not.toBeUndefined();
       // §5.6 (U2a): the Tokens/NFTs switch IS a tablist now — Tokens
       // selected by default, NFTs the honest empty state, back to
       // Tokens. The "NFTs aren't listed yet" line lives on the NFTs
       // tab only, not on the default view.
-      const tablist = mounted.div.querySelector('[role="tablist"]');
+      const tablist = mounted.div.querySelector('[role="group"][aria-label="Assets"]');
       expect(tablist).not.toBeNull();
-      expect(mounted.div.textContent).not.toContain("NFTs aren't listed yet");
-      const nftTab = [...mounted.div.querySelectorAll('[role="tab"]')].find(
+      expect(mounted.div.textContent).not.toContain('No NFTs yet');
+      const nftTab = [...mounted.div.querySelectorAll('button')].find(
         (candidate) => candidate.textContent === 'NFTs',
       ) as HTMLButtonElement | undefined;
       expect(nftTab).not.toBeUndefined();
       await act(async () => {
         nftTab?.click();
       });
-      expect(mounted.div.textContent).toContain("NFTs aren't listed yet");
-      const tokensTab = [...mounted.div.querySelectorAll('[role="tab"]')].find(
+      expect(mounted.div.textContent).toContain('No NFTs yet');
+      const tokensTab = [...mounted.div.querySelectorAll('button')].find(
         (candidate) => candidate.textContent === 'Tokens',
       ) as HTMLButtonElement | undefined;
       expect(tokensTab).not.toBeUndefined();
       await act(async () => {
         tokensTab?.click();
       });
-      expect(mounted.div.textContent).not.toContain("NFTs aren't listed yet");
+      expect(mounted.div.textContent).not.toContain('No NFTs yet');
+      await openActivityTab(mounted);
+      const link = mounted.div.querySelector(
+        'section[aria-label="Activity"] a[href="/transactions"]',
+      ) as HTMLAnchorElement | null;
+      expect(link).not.toBeNull();
+      expect(link?.textContent).toBe('See all');
       // The Recent activity section still shows the real tx.
       expect(mounted.div.textContent).toContain('Recent activity');
       expect(mounted.div.textContent).toContain('Sent');
@@ -2379,8 +2395,7 @@ describe('dashboard screen', () => {
     });
     const mounted = await mountScreen();
     try {
-      // P1 item 6: no Activity tab to open — the Recent activity
-      // section renders the empty state inline.
+      await openActivityTab(mounted);
       expect(mounted.div.textContent).toContain('No activity yet');
     } finally {
       await mounted.cleanup();
@@ -2453,6 +2468,7 @@ describe('dashboard screen', () => {
       expect(text).not.toContain('demo');
       // Real history, linked to the detail page, in the Recent
       // activity section; the See all link goes to /transactions.
+      await openActivityTab(mounted);
       expect(
         mounted.div.querySelector('a[href="/transactions"]'),
       ).not.toBeNull();
@@ -2466,7 +2482,7 @@ describe('dashboard screen', () => {
   });
 
   it('shows no per-row Retry for a failed asset row; the list-level Retry re-fetches', async () => {
-    // Lane J: the failed ETH row shows "Could not load balance" with
+    // Lane J: the failed ETH row shows "Unavailable" with
     // no Retry button on the row itself. P1 (Lane S4, P0-C follow-up):
     // the retry lives one level up — one line above the list naming
     // the failed balance, with a Retry that re-fetches. The hero's
@@ -2483,7 +2499,7 @@ describe('dashboard screen', () => {
     );
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('Could not load balance');
+      expect(mounted.div.textContent).toContain('Unavailable');
       // One list-level Retry for the one failed balance — and the
       // line sits in the Assets section, above the rows.
       expect(mounted.div.textContent).toContain('Ethereum balance failed');
@@ -2495,10 +2511,12 @@ describe('dashboard screen', () => {
         'section[aria-label="Assets"]',
       );
       expect(assetsSection?.textContent).toContain('Ethereum balance failed');
-      const refresh = mounted.div.querySelector(
-        'button[aria-label="Refresh prices and balances"]',
+      // Batch 5: retry is inline on error only — the failed-balances
+      // Retry is the one re-fetch control.
+      const refresh = [...mounted.div.querySelectorAll('button')].find(
+        (candidate) => candidate.textContent === 'Retry',
       ) as HTMLButtonElement;
-      expect(refresh).not.toBeNull();
+      expect(refresh).not.toBeUndefined();
       await act(async () => {
         refresh.click();
       });
@@ -2577,7 +2595,7 @@ describe('dashboard screen', () => {
     }
   });
 
-  it('shows four money actions on the homepage while no buy provider is configured: Send, Receive, Swap, Copy', async () => {
+  it('shows four money actions on the homepage while no buy provider is configured: Send, Receive, Swap, Track', async () => {
     // P1 item 6 (F1/F3): the dashboard action row is the money
     // actions. Buy is a tile now (Lane 1A, Q1): the Buy provider
     // picker lives at /buy, so the tile points there
@@ -2629,9 +2647,12 @@ describe('dashboard screen', () => {
           candidate.textContent === 'Send' ||
           candidate.textContent === 'Receive' ||
           candidate.textContent === 'Swap' ||
-          candidate.textContent === 'Buy',
+          candidate.textContent === 'Buy' ||
+          candidate.textContent === 'Track',
       );
-      expect(actions).toHaveLength(expectedLinks.length);
+      // Batch 5: exactly four actions; Track stands in for Buy.
+      expect(actions).toHaveLength(expectedLinks.length + 1);
+      expect(mounted.div.querySelector('a[href="/track"]')).not.toBeNull();
       // The sixth action is a Copy button, not a link — it copies
       // the hero's primary address. Scoped to the actions grid: the
       // hero carries its own Copy button above. Anchor on the Receive
@@ -2639,13 +2660,12 @@ describe('dashboard screen', () => {
       const actionsGrid = mounted.div.querySelector(
         'a[href="/receive"]',
       )?.parentElement;
-      expect(actionsGrid?.className).toContain('grid-cols-3');
+      expect(actionsGrid?.className).toContain('grid-cols-4');
       const copyTiles = [...(actionsGrid?.querySelectorAll('button') ?? [])].filter(
         (candidate) => candidate.textContent === 'Copy',
       );
-      expect(copyTiles).toHaveLength(1);
+      expect(copyTiles).toHaveLength(0);
       expect(mounted.div.querySelector('a[href="/buy"]')).toBeNull();
-      expect(actionsGrid?.className).toContain('desktop:grid-cols-4');
     } finally {
       await mounted.cleanup();
     }
@@ -2670,7 +2690,8 @@ describe('dashboard screen', () => {
         const actionsGrid = mounted.div.querySelector(
           'a[href="/receive"]',
         )?.parentElement;
-        expect(actionsGrid?.className).toContain('desktop:grid-cols-5');
+        expect(actionsGrid?.className).toContain('grid-cols-4');
+        expect(mounted.div.querySelector('a[href="/track"]')).toBeNull();
       } finally {
         await mounted.cleanup();
       }
@@ -2696,7 +2717,7 @@ describe('dashboard screen', () => {
     );
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('Could not load balance');
+      expect(mounted.div.textContent).toContain('Unavailable');
       const retryButtons = [...mounted.div.querySelectorAll('button')].filter(
         (candidate) => candidate.textContent === 'Retry',
       );
@@ -2709,7 +2730,7 @@ describe('dashboard screen', () => {
       // The one Unlock is the hero's primary action (coral), not a
       // secondary button repeated down the page.
       expect(unlockLinks[0]?.className).toContain('bg-coral');
-      expect(mounted.div.textContent).toContain('Locked. Unlock to see balances.');
+      expect(mounted.div.textContent).toContain('Locked. Unlock above to see balances.');
       expect(mounted.div.textContent).toContain('Locked. Unlock above to see balances.');
     } finally {
       await mounted.cleanup();
@@ -2762,8 +2783,7 @@ describe('dashboard screen', () => {
     );
     const mounted = await mountScreen();
     try {
-      // P1 item 6: no Activity tab to open — the Recent activity
-      // section renders the empty state inline.
+      await openActivityTab(mounted);
       expect(mounted.div.textContent).toContain('No activity yet');
       expect(mounted.div.textContent).not.toContain('history unavailable');
       const retryButtons = [...mounted.div.querySelectorAll('button')].filter(
@@ -2806,8 +2826,7 @@ describe('dashboard screen', () => {
     );
     const mounted = await mountScreen();
     try {
-      // P1 item 6: no Activity tab to open — the Recent activity
-      // section renders the locked-history state inline.
+      await openActivityTab(mounted);
       // 1B-F09: the no-address Bitcoin chain renders no "history
       // unavailable" row at all — only the Unlock prompt below says
       // history cannot load while locked.
@@ -2936,7 +2955,7 @@ describe('dashboard screen', () => {
       // $0.00, only a nonzero test balance reads Unavailable), with the
       // fresh-wallet note, never a $25.00 valuation of the test token.
       expect(heroAmount(mounted)).toBe('$0.00');
-      expect(text).toContain('Nothing here yet.');
+      expect(text).not.toContain('Nothing here yet.');
     } finally {
       await mounted.cleanup();
     }
@@ -2988,9 +3007,9 @@ describe('dashboard screen', () => {
       // §5.6 (U2a): the NFT line lives on the NFTs tab now, not under
       // the list.
       expect(mounted.div.textContent).not.toContain(
-        "NFTs aren't listed yet — no indexer connected.",
+        "NFTs this wallet holds will appear here.",
       );
-      expect(mounted.div.querySelector('[role="tablist"]')).not.toBeNull();
+      expect(mounted.div.querySelector('[role="group"][aria-label="Assets"]')).not.toBeNull();
     } finally {
       vi.unstubAllGlobals();
       await mounted.cleanup();
@@ -3038,7 +3057,7 @@ describe('dashboard screen', () => {
     }
   });
 
-  it('copies the receiving address from the Copy action tile in one tap', async () => {
+  it('copies the receiving address from the hero Copy button in one tap', async () => {
     // P1 item 6: the sixth money action is a Copy tile — same
     // address, same one-tap copy as the hero button, same "Copied"
     // flip. The tile is disabled with no address to copy.
@@ -3058,9 +3077,7 @@ describe('dashboard screen', () => {
       // Phase 11, Lane F: anchor on the Receive link, which is never
       // gated off — the Swap link the old code anchored on is gone
       // under a narrowed template.
-      const receive = mounted.div.querySelector('a[href="/receive"]');
-      const actionsGrid = receive?.parentElement;
-      const tile = [...(actionsGrid?.querySelectorAll('button') ?? [])].find(
+      const tile = [...mounted.div.querySelectorAll('button')].find(
         (candidate) => candidate.textContent === 'Copy',
       ) as HTMLButtonElement | undefined;
       expect(tile).not.toBeUndefined();
@@ -3156,7 +3173,7 @@ describe('dashboard screen', () => {
     }
   });
 
-  it('falls back to the last known 24h change with a stale marker when the quote ages out', async () => {
+  it('falls back to the last known 24h change when the quote ages out', async () => {
     // P0-A stale fallback: when CoinGecko 429s, the row keeps the
     // last known movement and says it is stale, rather than dropping
     // the line. The aged-out price itself is never shown as current.
@@ -3186,9 +3203,10 @@ describe('dashboard screen', () => {
       const btc = rows.find((row) => row.textContent?.includes('Bitcoin'));
       expect(btc).not.toBeUndefined();
       // F4 (I-20): price and 24h change are separate block lines now.
-      expect(btc?.textContent).toContain('Price expired');
-      expect(btc?.textContent).toContain('24h +2.50% · stale');
-      expect(btc?.textContent).not.toContain('Price expired · 24h +2.50% · stale');
+      expect(btc?.textContent).toContain('Unavailable');
+      expect(btc?.textContent).toContain('24h +2.50%');
+      expect(btc?.textContent).not.toContain('stale');
+      expect(btc?.textContent).not.toContain('Unavailable · 24h +2.50%');
       expect(btc?.textContent).not.toContain('$62,683.00');
     } finally {
       vi.unstubAllGlobals();
@@ -3214,15 +3232,14 @@ describe('dashboard screen', () => {
       const firstAction = mounted.div.querySelector('a[href="/receive"]');
       expect(firstAction).not.toBeNull();
       const actions = firstAction?.parentElement;
-      expect(actions?.className).toContain('grid-cols-3');
-      expect(actions?.className).toContain('desktop:grid-cols-4');
+      expect(actions?.className).toContain('grid-cols-4');
       expect(actions?.className).not.toContain('lg:self-end');
       // S2-01: the grid lives in its own labelled section with a
       // visible heading, not as a bare grid under the hero.
       const section = actions?.parentElement;
       expect(section?.tagName).toBe('SECTION');
       expect(section?.getAttribute('aria-label')).toBe('Quick actions');
-      expect(section?.querySelector('h2')?.textContent).toBe('Quick actions');
+      expect(section?.querySelector('h2')).toBeNull();
       const heroGrid = section?.parentElement;
       expect(heroGrid?.className).toContain('space-y-6');
       expect(heroGrid?.className).not.toContain('lg:grid-cols-[7fr_5fr]');
@@ -3233,12 +3250,96 @@ describe('dashboard screen', () => {
         (templateAllowsFeature('send') ? 1 : 0) +
         1 +
         (templateAllowsFeature('swap') ? 1 : 0);
-      expect(actions?.querySelectorAll(':scope > a')).toHaveLength(expectedLinks);
-      expect(actions?.querySelectorAll(':scope > button')).toHaveLength(1);
+      // Batch 5: Track is the fourth action while Buy is unusable.
+      expect(actions?.querySelectorAll(':scope > a')).toHaveLength(expectedLinks + 1);
+      expect(actions?.querySelectorAll(':scope > button')).toHaveLength(0);
       expect(actions?.children).toHaveLength(expectedLinks + 1);
     } finally {
       await mounted.cleanup();
     }
   });
+  it('searches assets and hides small balances, persisted (Batch 5)', async () => {
+    setWallet(
+      balancesFor({
+        btc: { status: 'available', value: '1000' },
+        eth: { status: 'available', value: '1000000000000000000' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+    );
+    stubPriceFetch({ ok: true, status: 200, json: async () => freshPayload() });
+    const mounted = await mountScreen();
+    try {
+      await clickRefreshPrices(mounted);
+      expect(mounted.div.textContent).toContain('Bitcoin');
+      const search = mounted.div.querySelector(
+        'input[aria-label="Search your assets"]',
+      ) as HTMLInputElement;
+      expect(search).not.toBeNull();
+      const setter = Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        'value',
+      )?.set;
+      await act(async () => {
+        setter?.call(search, 'ethereum');
+        search.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      expect(mounted.div.textContent).not.toContain('Bitcoin');
+      expect(mounted.div.textContent).toContain('Ethereum');
+      await act(async () => {
+        setter?.call(search, '');
+        search.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      const toggle = [...mounted.div.querySelectorAll('button')].find(
+        (candidate) => candidate.textContent === 'Hide small balances',
+      ) as HTMLButtonElement;
+      expect(toggle.getAttribute('aria-pressed')).toBe('false');
+      await act(async () => {
+        toggle.click();
+      });
+      // The $0.63 Bitcoin row hides; the funded Ethereum row stays.
+      expect(toggle.getAttribute('aria-pressed')).toBe('true');
+      expect(window.localStorage.getItem('bawa:hide-small:v1')).toBe('true');
+      expect(mounted.div.textContent).not.toContain('Bitcoin');
+      expect(mounted.div.textContent).toContain('Ethereum');
+    } finally {
+      window.localStorage.removeItem('bawa:hide-small:v1');
+      vi.unstubAllGlobals();
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows the weighted day change and at most one hero status (Batch 5)', async () => {
+    setWallet(
+      balancesFor({
+        btc: { status: 'available', value: '100000000' },
+        eth: { status: 'available', value: '1000000000000000000' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+    );
+    const lastUpdatedAt = Math.floor(Date.now() / 1000) - 30;
+    stubPriceFetch({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        bitcoin: { usd: 62683, usd_24h_change: 2, last_updated_at: lastUpdatedAt },
+        ethereum: { usd: 1774.93, usd_24h_change: -10, last_updated_at: lastUpdatedAt },
+        tron: { usd: 0.310229, usd_24h_change: 0, last_updated_at: lastUpdatedAt },
+        'the-open-network': { usd: 1.028, usd_24h_change: 0, last_updated_at: lastUpdatedAt },
+      }),
+    });
+    const mounted = await mountScreen();
+    try {
+      await clickRefreshPrices(mounted);
+      const day = mounted.div.querySelector('[data-day-change]');
+      expect(day?.textContent).toContain('1.7% today');
+      expect(mounted.div.querySelectorAll('[data-hero-status]')).toHaveLength(0);
+    } finally {
+      vi.unstubAllGlobals();
+      await mounted.cleanup();
+    }
+  });
+
 });
 
