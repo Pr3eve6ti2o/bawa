@@ -57,7 +57,7 @@ Unlike a generated wallet tutorial, every step resolves to something real — a 
 
 | Feature | Status |
 | --- | --- |
-| Create / import / watch-only wallets | Working. Import accepts 12, 15, 18, 21 or 24 words (25 with a BIP-39 passphrase as the extra word). Multiple accounts per phrase. Import is phrase or watch-only: a private key alone is refused, never accepted or stored. Watch-only is mainnet-only and can never sign |
+| Create / import / watch-only wallets | Working. Import accepts 12, 15, 18, 21 or 24 words (25 with a BIP-39 passphrase as the extra word). Multiple accounts per phrase. Private-key import (EVM only, enabled 2026-12-13) seals one key under a password with warnings and acknowledgement; sending from an imported key is not wired yet and the screen says so. Watch-only is mainnet-only and can never sign |
 | Balances, prices, history | Real public endpoints. 71 chains balance-verified, 30 history-verified. Honest loading: never a false $0.00 — in-flight shows "Loading…", funded-but-unpriced shows "No price", partial totals carry a Partial badge, and a zero total with a failed balance reads $0.00+ with a Partial total chip, never a settled $0.00 |
 | Receive | Network-first picker, one plain high-contrast QR card (address or payment-request payload), copy and share; amount, QR type, share link and address rotation under Advanced |
 | Send | Offline signing on 69 chains (65 EVM + BTC, TRX, TON, SOL); broadcast EVM-only, single tap, never auto-send. Non-EVM mainnet broadcast is disabled. Pre-send simulation verified on 17 of 22 curated chains |
@@ -69,7 +69,7 @@ Unlike a generated wallet tutorial, every step resolves to something real — a 
 | Price alerts, address book, custom networks, token search | In the wallet; see the capability map for per-operation status |
 | Interface | Shared primitives (one h1 per screen, segmented controls, empty/error states), one hero status chip with fiat-weighted day change, four home actions, search and hide-small-balances, mobile More sheet, green on-switches, 44 px targets and 14 px meaning text, modal focus traps, per-route titles. Activity is `/transactions`; `/activity`, `/whats-new` and `/settings` redirect to Activity, What's new and Security |
 | Price-feed streaming | Wired into the price rows, CEX streaming default-on (`VITE_PRICE_FEED_STREAM` unset = `cex`, explicit `off` disables): it streams Binance/Bybit/OKX WebSocket ticks into the native price state (Raydium v4 / Uniswap v3 pool legs built, awaiting an approved pool) behind the existing REST polling, which stays the settled truth. Pool legs stay opt-in behind an approved pool and the public-RPC permission switch; no memecoin leg is configured — see [docs/PRICE-FEED.md](docs/PRICE-FEED.md) |
-| Optional features | The guide lists 5 required-build + 36 optional features, each with its cost and needs (`docs/CREATE-THIS-SPEC.md` §33.3). Nothing optional is a build order |
+| Optional features | The guide lists 5 required-build + 35 optional features, each with its cost and needs (`docs/CREATE-THIS-SPEC.md` §33.3). Nothing optional is a build order |
 
 Per-chain, per-operation truth (derive, receive, balance, history, fee quote, signing, simulation) is in [docs/CAPABILITY-MAP.md](docs/CAPABILITY-MAP.md). A chain supports an operation only when that table says so.
 
@@ -192,7 +192,7 @@ The single entry point is [docs/index.md](docs/index.md). Every document below h
 | Build with prompts | [docs/BUILD-WITH-PROMPTS.md](docs/BUILD-WITH-PROMPTS.md) — the ordered prompt sequence for building the web or Android wallet in a few prompts |
 | Guide map | [docs/README.md](docs/README.md) |
 | Payment pages + API key | [Payment pages and your API key](#payment-pages-and-your-api-key) above, and `docs/CREATE-THIS-SPEC.md` §32 for the full specification |
-| Optional features | `docs/CREATE-THIS-SPEC.md` §33.3 — 5 required-build + 36 optional features, each with cost and needs |
+| Optional features | `docs/CREATE-THIS-SPEC.md` §33.3 — 5 required-build + 35 optional features, each with cost and needs |
 | Free or Paid | [docs/FREE-PAID-GUIDE.md](docs/FREE-PAID-GUIDE.md) — Free and Paid paths side by side for every chain and service; the per-chain decision table for the 30 payable chains |
 | Free infrastructure | [docs/FREE-INFRASTRUCTURE.md](docs/FREE-INFRASTRUCTURE.md) — verified free providers with their free limits read from each provider's own page |
 | Wallet inventory | [docs/WALLET-INVENTORY.md](docs/WALLET-INVENTORY.md) — the counted state of the live web wallet, every claim traced to its file |

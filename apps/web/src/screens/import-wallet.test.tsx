@@ -679,7 +679,8 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
     );
   });
 
-  it('segmented control offers Phrase, Private key and Watch-only; private key is refused honestly', async () => {
+  it('segmented control offers Phrase, Private key and Watch-only; private key imports a disposable EVM key', async () => {
+    localStorage.clear();
     const { div, cleanup } = await mountImportScreen();
     try {
       const group = div.querySelector('[role="group"][aria-label="Import mode"]');
@@ -689,10 +690,34 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
       );
       expect(labels).toEqual(['Phrase', 'Private key', 'Watch-only']);
       await clickButton(div, 'Private key');
-      expect(div.textContent).toContain('Private keys are not imported');
+      expect(div.textContent).toContain('Import a private key');
+      expect(div.textContent).toContain('no backup words');
+      expect(div.textContent).toContain('Sending from an imported key is not wired');
       expect(div.querySelector('#recovery-phrase')).toBeNull();
       expect(div.querySelector('#wallet-xpub')).toBeNull();
-      await clickButton(div, 'Use phrase');
+      // Disposable secp256k1 test scalar 1 — controls no real funds.
+      const keyInput = div.querySelector<HTMLInputElement>('#private-key-input');
+      const pwInput = div.querySelector<HTMLInputElement>('#private-key-password');
+      const pwConfirm = div.querySelector<HTMLInputElement>('#private-key-password-confirm');
+      expect(keyInput).not.toBeNull();
+      setInputValue(keyInput!, '0000000000000000000000000000000000000000000000000000000000000001');
+      setInputValue(pwInput!, 'disposable-test-password');
+      setInputValue(pwConfirm!, 'disposable-test-password');
+      const ack = div.querySelector<HTMLInputElement>('input[type="checkbox"]');
+      expect(ack).not.toBeNull();
+      await act(async () => { ack!.click(); });
+      await clickButton(div, 'Import key');
+      // Sealing runs PBKDF2 600k — wait for the stored list to render.
+      for (let i = 0; i < 50 && !div.textContent?.includes('Imported keys on this device'); i += 1) {
+        await act(async () => { await new Promise((r) => setTimeout(r, 200)); });
+      }
+      expect(div.textContent).toContain('0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf');
+      expect(div.querySelector<HTMLInputElement>('#private-key-input')?.value).toBe('');
+      const stored = localStorage.getItem('bawa-imported-keys:v1') ?? '';
+      expect(stored).not.toContain('0000000000000000000000000000000000000000000000000000000000000001');
+      await clickButton(div, 'Remove');
+      expect(div.textContent).not.toContain('Imported keys on this device');
+      await clickButton(div, 'Phrase');
       expect(div.querySelector('#recovery-phrase')).not.toBeNull();
       // Passphrase guidance sits behind Advanced, closed by default.
       const advanced = [...div.querySelectorAll('details')].find((d) =>

@@ -1,20 +1,21 @@
 /**
- * Private-key import shell (optional-four Item 3, 2026-12-12,
- * hands-on Muse, 0 external-model calls). OPTIONAL and
- * config-gated OFF: this module is not imported by the app, the
- * import screen or any other screen, so the live import screen is
- * unchanged and shows no private-key entry. It exists so a builder
- * who decides to offer single-key import can wire a UI onto
- * handling that was designed for it, instead of improvising around
- * a raw key. See the guide optional section
- * (docs/CREATE-THIS-SPEC.md section 33.3) for cost, needs and
- * risks — read the risks before enabling anything.
+ * Private-key import (optional-four Item 3 shell 2026-12-12;
+ * enabled live 2026-12-13 on the owner's order, enable-all Batch 2,
+ * hands-on Muse, 0 external-model calls). The import screen's
+ * Private key mode wires a UI onto handling designed for a raw key,
+ * instead of improvising around one. See docs/DECISIONS.md for the
+ * enablement record and its honest limits.
  *
- * Gate: every entry point refuses unless the master flag
- * `VITE_BAWA_PRIVATE_KEY_IMPORT=1` is set, and sealing additionally
- * requires the caller to pass an explicit acknowledgement that the
- * warnings below were shown and accepted. The shipped build sets
- * no flag, so nothing here can run in the live preview.
+ * Gate: enabled by default; `VITE_BAWA_PRIVATE_KEY_IMPORT=0` is a
+ * kill switch that makes every entry point refuse. Sealing
+ * additionally requires the caller to pass an explicit
+ * acknowledgement that the warnings below were shown and accepted.
+ *
+ * Honest limit: an imported key is sealed, stored and listed with
+ * its address, and can be removed. Sending from an imported key is
+ * NOT wired into the Send flow yet — the UI says so plainly and
+ * steers the user to move funds to their phrase wallet to send.
+ * Nothing here claims otherwise.
  *
  * Handling rules, enforced by construction:
  * - Memory only. The plaintext key exists as bytes inside this
@@ -26,8 +27,8 @@
  *   600,000 iterations, SHA-256), 16-byte salt, 12-byte IV — the
  *   envelope in wallet/vault.ts, so an imported key at rest is
  *   exactly as protected as the seed phrase, no weaker side format.
- *   This module only returns the sealed envelope to its caller; it
- *   writes nothing to storage itself.
+ *   Only the sealed envelope is stored (localStorage list below);
+ *   plaintext is never persisted.
  * - No phrase, no recovery. An imported key has no seed phrase:
  *   Bawa cannot show backup words for it, Shamir shares do not
  *   cover it, and losing the password (or the original key) loses
@@ -47,7 +48,7 @@
 import { secp256k1 } from '@noble/curves/secp256k1';
 import { keccak_256 } from '@noble/hashes/sha3';
 
-/** Master opt-in flag. Anything other than exactly '1' is OFF. */
+/** Kill-switch flag. Exactly '0' disables; anything else is ON. */
 export const PRIVATE_KEY_IMPORT_FLAG_ENV = 'VITE_BAWA_PRIVATE_KEY_IMPORT';
 
 /** Vault envelope parameters, mirrored from wallet/vault.ts. */
@@ -67,7 +68,8 @@ export const PRIVATE_KEY_IMPORT_WARNINGS: readonly string[] = [
   'There are no backup words for an imported key. If you lose the key and this device, the funds are gone — Bawa cannot recover them.',
   'Anyone who has seen this key can take the funds at any time, even after import. Only import a key nobody else has ever seen, and consider moving funds to a fresh wallet instead.',
   'Never paste a private key into a page that asked for it unexpectedly. Bawa will never ask for your key outside this import screen.',
-  'The key is stored only encrypted under your vault password, the same protection as your seed phrase. A weak or shared password weakens both.',
+  'The key is stored only encrypted under the password you set here, the same protection as your seed phrase. A weak or shared password weakens both.',
+  'Sending from an imported key is not wired in Bawa yet. You can view and remove it here; to spend, move the funds to your phrase wallet first.',
 ];
 
 /** Chain families this shell honestly supports, and refuses. */
@@ -114,24 +116,23 @@ function readEnv(name: string): string | null {
   return trimmed === '' ? null : trimmed;
 }
 
-/** True only when the master flag is exactly '1'. Default OFF. */
+/** True unless the kill switch is exactly '0'. Default ON. */
 export function privateKeyImportFlagOn(): boolean {
-  return readEnv(PRIVATE_KEY_IMPORT_FLAG_ENV) === '1';
+  return readEnv(PRIVATE_KEY_IMPORT_FLAG_ENV) !== '0';
 }
 
 /**
- * Why private-key import cannot run right now, or null when the
- * flag is set. The shipped build always returns a reason — the
- * live import screen therefore has nothing to show.
+ * Why private-key import cannot run right now, or null when it may.
+ * Only the kill switch produces a reason.
  */
 export function privateKeyImportNotConfiguredReason(): string | null {
   if (!privateKeyImportFlagOn()) {
-    return `Private-key import is an optional extra and is switched off — set ${PRIVATE_KEY_IMPORT_FLAG_ENV}=1 only as its guide entry describes, after reading its risks.`;
+    return `Private-key import is switched off in this build (${PRIVATE_KEY_IMPORT_FLAG_ENV}=0).`;
   }
   return null;
 }
 
-/** True when import may be attempted. Never true in the shipped build. */
+/** True when import may be attempted. */
 export function privateKeyImportEnabled(): boolean {
   return privateKeyImportNotConfiguredReason() === null;
 }
@@ -224,7 +225,7 @@ async function deriveEnvelopeKey(
 
 /**
  * Validate and seal one EVM private key under the vault envelope.
- * Refuses while the flag is OFF, without warning acknowledgement,
+ * Refuses while the kill switch is set, without warning acknowledgement,
  * for unsupported families, and for malformed keys. The plaintext
  * bytes are zeroed before returning on every path; the caller
  * receives ciphertext only and decides where (if anywhere) to
@@ -300,7 +301,7 @@ export async function sealImportedPrivateKey(options: {
  * Open a sealed imported key for one signing operation. The
  * plaintext bytes are passed to `use` and zeroed immediately
  * afterwards, whatever `use` does; they are never returned,
- * stored or logged. Refuses while the flag is OFF and on a wrong
+ * stored or logged. Refuses while the kill switch is set and on a wrong
  * password (AES-GCM authentication failure), without echoing any
  * key material in the error.
  */
@@ -341,4 +342,99 @@ export async function withImportedPrivateKey<T>(
   } finally {
     keyBytes.fill(0);
   }
+}
+
+// ---------------------------------------------------------------------------
+// Sealed-envelope storage. Only ciphertext envelopes are persisted, in
+// one localStorage list; plaintext never reaches storage. Reads are
+// shape-checked row by row — a malformed row is dropped, never
+// guessed at, and a malformed list reads as empty rather than
+// throwing into the import screen.
+// ---------------------------------------------------------------------------
+
+export const IMPORTED_KEYS_STORAGE_KEY = 'bawa-imported-keys:v1';
+
+function isSealedPrivateKey(value: unknown): value is SealedPrivateKey {
+  if (typeof value !== 'object' || value === null) return false;
+  const row = value as Record<string, unknown>;
+  const kdf = row.kdf as Record<string, unknown> | null;
+  return (
+    row.version === 1 &&
+    row.kind === 'private-key-import' &&
+    row.family === 'evm' &&
+    typeof row.address === 'string' &&
+    /^0x[0-9a-fA-F]{40}$/.test(row.address) &&
+    typeof kdf === 'object' &&
+    kdf !== null &&
+    kdf.name === 'PBKDF2' &&
+    kdf.hash === 'SHA-256' &&
+    typeof kdf.iterations === 'number' &&
+    typeof kdf.saltB64 === 'string' &&
+    typeof row.ivB64 === 'string' &&
+    typeof row.ciphertextB64 === 'string' &&
+    typeof row.hasPassword === 'boolean'
+  );
+}
+
+/** Every stored sealed imported key. Empty when none or unreadable. */
+export function listImportedPrivateKeys(): SealedPrivateKey[] {
+  try {
+    const raw = globalThis.localStorage?.getItem(IMPORTED_KEYS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(isSealedPrivateKey);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Store one sealed envelope. Refuses a duplicate address (the same
+ * key imported twice) instead of silently keeping two copies.
+ */
+export function storeImportedPrivateKey(
+  sealed: SealedPrivateKey,
+): { status: 'ok' } | { status: 'error'; reason: string } {
+  const existing = listImportedPrivateKeys();
+  if (
+    existing.some(
+      (row) => row.address.toLowerCase() === sealed.address.toLowerCase(),
+    )
+  ) {
+    return {
+      status: 'error',
+      reason: 'That key is already imported. Nothing changed.',
+    };
+  }
+  try {
+    globalThis.localStorage?.setItem(
+      IMPORTED_KEYS_STORAGE_KEY,
+      JSON.stringify([...existing, sealed]),
+    );
+  } catch {
+    return {
+      status: 'error',
+      reason: 'The imported key could not be stored on this device.',
+    };
+  }
+  return { status: 'ok' };
+}
+
+/** Remove the sealed envelope for one address. True when one went. */
+export function removeImportedPrivateKey(address: string): boolean {
+  const existing = listImportedPrivateKeys();
+  const kept = existing.filter(
+    (row) => row.address.toLowerCase() !== address.toLowerCase(),
+  );
+  if (kept.length === existing.length) return false;
+  try {
+    globalThis.localStorage?.setItem(
+      IMPORTED_KEYS_STORAGE_KEY,
+      JSON.stringify(kept),
+    );
+  } catch {
+    return false;
+  }
+  return true;
 }

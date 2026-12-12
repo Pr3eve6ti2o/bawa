@@ -1,10 +1,15 @@
-// Two import modes. Mode A (recovery phrase) restores a vault wallet: the
+// Three import modes. Mode A (recovery phrase) restores a vault wallet: the
 // phrase lives in this screen's local state only until it is validated and
 // derived, then the input is cleared immediately, and on unmount. It is never
 // stored, logged or passed to the watch-only path. Mode B (watch-only public
 // key) keeps the existing behaviour exactly: a mnemonic, seed or private key
 // must never be pasted there — secret-like input is rejected and cleared at
-// once. Watch-only accounts can never sign.
+// once. Watch-only accounts can never sign. Mode C (private key, enabled
+// 2026-12-13) imports one EVM key: warnings first, acknowledgement
+// required, the key is sealed under a password with the vault envelope
+// and only the sealed envelope is stored; the input is cleared on submit
+// and on unmount. Sending from an imported key is not wired yet — the
+// screen says so plainly.
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import type { WatchOnlyWallet } from '@bawa/contracts';
@@ -18,6 +23,15 @@ import {
 } from '../wallet/core';
 import { accountName } from '../wallet/account-names';
 import { createVault, deleteVault, hasVault } from '../wallet/vault';
+import {
+  PRIVATE_KEY_IMPORT_WARNINGS,
+  listImportedPrivateKeys,
+  privateKeyImportNotConfiguredReason,
+  removeImportedPrivateKey,
+  sealImportedPrivateKey,
+  storeImportedPrivateKey,
+  type SealedPrivateKey,
+} from '../wallet/private-key-import';
 import { setPassphraseUsed } from '../wallet/passphrase';
 import {
   IMPORT_PHRASE_HINT,
@@ -540,6 +554,87 @@ export function ImportWalletScreen() {
     }
   }
 
+  // Mode C (private key) state. The key draft lives only until submit,
+  // when it is cleared before sealing — the same discipline as the
+  // phrase and watch-only fields.
+  const [pkDraft, setPkDraft] = useState('');
+  const [pkPassword, setPkPassword] = useState('');
+  const [pkPasswordConfirm, setPkPasswordConfirm] = useState('');
+  const [pkAcknowledged, setPkAcknowledged] = useState(false);
+  const [pkError, setPkError] = useState<string | null>(null);
+  const [pkNotice, setPkNotice] = useState<string | null>(null);
+  const [pkBusy, setPkBusy] = useState(false);
+  const [importedKeys, setImportedKeys] = useState<SealedPrivateKey[]>(() =>
+    listImportedPrivateKeys(),
+  );
+  const pkUnavailable = privateKeyImportNotConfiguredReason();
+
+  useEffect(() => () => {
+    setPkDraft('');
+    setPkPassword('');
+    setPkPasswordConfirm('');
+  }, []);
+
+  async function handlePrivateKeySubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pkBusy) return;
+    setPkError(null);
+    setPkNotice(null);
+    const draft = pkDraft;
+    setPkDraft('');
+    if (!pkAcknowledged) {
+      setPkError('Read the warnings and tick the acknowledgement first.');
+      return;
+    }
+    if (pkPassword.length < MIN_PASSWORD_LENGTH) {
+      setPkError(
+        `Set a password of at least ${MIN_PASSWORD_LENGTH} characters — an imported key is never stored unprotected.`,
+      );
+      return;
+    }
+    if (pkPassword !== pkPasswordConfirm) {
+      setPkError('Passwords do not match.');
+      return;
+    }
+    setPkBusy(true);
+    try {
+      const result = await sealImportedPrivateKey({
+        family: 'evm',
+        privateKey: draft,
+        password: pkPassword,
+        warningsAcknowledged: pkAcknowledged,
+      });
+      if (result.status !== 'ok') {
+        setPkError(result.reason);
+        return;
+      }
+      const stored = storeImportedPrivateKey(result.sealed);
+      if (stored.status !== 'ok') {
+        setPkError(stored.reason);
+        return;
+      }
+      setImportedKeys(listImportedPrivateKeys());
+      setPkPassword('');
+      setPkPasswordConfirm('');
+      setPkAcknowledged(false);
+      setPkNotice(
+        `Imported ${result.sealed.address}. It is sealed on this device. Sending from an imported key is not wired yet — move funds to your phrase wallet to spend.`,
+      );
+      toast.success('Private key imported.');
+    } catch {
+      setPkError('The key could not be imported. Please try again.');
+    } finally {
+      setPkBusy(false);
+    }
+  }
+
+  function handleRemoveImportedKey(address: string): void {
+    if (removeImportedPrivateKey(address)) {
+      setImportedKeys(listImportedPrivateKeys());
+      setPkNotice(`Removed ${address}. The sealed copy on this device is gone.`);
+    }
+  }
+
   // Lane 5: detect the chain from the pasted value as it is typed,
   // and let the picker follow an unambiguous paste (see
   // detectWatchOnlyChain). The input is never cleared here — only a
@@ -658,19 +753,114 @@ export function ImportWalletScreen() {
       {mode === 'private-key' && (
         <Card>
           <CardHeader>
-            <CardTitle>Private keys are not imported</CardTitle>
+            <CardTitle>Import a private key</CardTitle>
             <CardDescription>
-              Bawa restores from a phrase only. Private keys are never
-              accepted or stored.
+              One EVM key, one address, every EVM chain. Solana, TON,
+              Bitcoin and other key types are not supported.
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            <Button type="button" size="lg" className="w-full" onClick={() => setMode('phrase')}>
-              Use phrase
-            </Button>
-            <Button type="button" variant="secondary" size="lg" className="w-full" onClick={() => setMode('watch-only')}>
-              Watch address
-            </Button>
+          <CardContent className="space-y-4">
+            {pkUnavailable !== null ? (
+              <Alert variant="destructive" role="alert">
+                <AlertDescription>{pkUnavailable}</AlertDescription>
+              </Alert>
+            ) : (
+              <form className="space-y-4" noValidate onSubmit={(event) => void handlePrivateKeySubmit(event)}>
+                <fieldset disabled={pkBusy} className="space-y-4">
+                  <Alert variant="destructive">
+                    <AlertDescription>
+                      <ul className="list-disc space-y-1 pl-5">
+                        {PRIVATE_KEY_IMPORT_WARNINGS.map((warning) => (
+                          <li key={warning}>{warning}</li>
+                        ))}
+                      </ul>
+                    </AlertDescription>
+                  </Alert>
+                  <div className="space-y-2">
+                    <Label htmlFor="private-key-input">EVM private key</Label>
+                    <Input
+                      id="private-key-input"
+                      type="password"
+                      autoComplete="off"
+                      autoCapitalize="off"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      placeholder="64 hex characters, with or without 0x"
+                      value={pkDraft}
+                      onChange={(event) => setPkDraft(event.target.value)}
+                    />
+                  </div>
+                  <PasswordField
+                    id="private-key-password"
+                    label="Password for this key"
+                    autoComplete="new-password"
+                    value={pkPassword}
+                    onChange={(event) => setPkPassword(event.target.value)}
+                    hint="Min. 8 characters. The key is sealed under it on this device."
+                  />
+                  <PasswordField
+                    id="private-key-password-confirm"
+                    label="Repeat password"
+                    autoComplete="new-password"
+                    value={pkPasswordConfirm}
+                    onChange={(event) => setPkPasswordConfirm(event.target.value)}
+                  />
+                  <label className="flex items-start gap-3 text-sm">
+                    <input
+                      type="checkbox"
+                      className="mt-1 h-5 w-5 shrink-0"
+                      checked={pkAcknowledged}
+                      onChange={(event) => setPkAcknowledged(event.target.checked)}
+                    />
+                    <span>
+                      I have read the warnings. I understand there are no
+                      backup words for this key and anyone who has seen it
+                      can take the funds.
+                    </span>
+                  </label>
+                  {pkError && (
+                    <Alert variant="destructive" role="alert">
+                      <AlertDescription>{pkError}</AlertDescription>
+                    </Alert>
+                  )}
+                  {pkNotice && (
+                    <Alert>
+                      <AlertDescription>{pkNotice}</AlertDescription>
+                    </Alert>
+                  )}
+                  <Button type="submit" size="lg" className="w-full">
+                    {pkBusy ? 'Importing…' : 'Import key'}
+                  </Button>
+                </fieldset>
+              </form>
+            )}
+            {importedKeys.length > 0 && (
+              <div className="space-y-3">
+                <h3 className="text-sm font-medium">Imported keys on this device</h3>
+                {importedKeys.map((row) => (
+                  <div
+                    key={row.address}
+                    className="flex flex-wrap items-center gap-2 rounded-lg border p-3"
+                  >
+                    <span className="min-w-0 flex-1 break-all font-mono text-xs">
+                      {row.address}
+                    </span>
+                    <CopyButton value={row.address} label="Copy address" />
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => handleRemoveImportedKey(row.address)}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                ))}
+                <p className="text-sm text-muted-foreground">
+                  Sealed under the password set at import. Sending from an
+                  imported key is not wired yet.
+                </p>
+              </div>
+            )}
           </CardContent>
         </Card>
       )}

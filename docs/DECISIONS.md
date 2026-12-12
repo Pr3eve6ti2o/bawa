@@ -5702,3 +5702,29 @@ wallet/key/signature values.
 - Derivation and signing vectors pass unchanged; full gates and
   live preview proof are recorded in the Batch 2 report
   (`~/workspace/bawa-enable-all/batch2/`).
+
+## §119 — Enable-all Batch 2 item 2: private-key import live (2026-12-13; hands-on Muse, 0 external-model calls)
+
+Owner order: start all optional four live. The import screen's
+Private key mode no longer refuses: it imports one EVM
+(secp256k1) key — one key, one address, every EVM chain.
+Solana, TON, Bitcoin, TRON, Cosmos and Starknet keys are refused
+by name; their formats and derivation differ.
+
+- Warnings first: the module's warning list renders in full
+  (no backup words, seen-key risk, never paste unexpectedly,
+  sending not wired) and sealing requires the acknowledgement
+  tick. A password of at least 8 characters is required — an
+  imported key is never stored unprotected.
+- Handling: the draft is cleared on submit and unmount; sealing
+  uses the vault envelope (AES-GCM-256, PBKDF2 600,000, fresh
+  salt/IV); only the sealed envelope is stored
+  (`bawa-imported-keys:v1`), listed with its address, copy and
+  Remove. Duplicates are refused. Plaintext is zeroed after use
+  and never logged; tests use the disposable secp256k1 scalar 1.
+- Honest limit, stated in the UI and warnings: sending from an
+  imported key is NOT wired into the Send flow yet. The user can
+  view and remove the key; to spend, move funds to the phrase
+  wallet first. No surface claims otherwise.
+- `VITE_BAWA_PRIVATE_KEY_IMPORT=0` is a kill switch; default on.
+  Optional count drops 36 to 35; the §33.3 row is removed.

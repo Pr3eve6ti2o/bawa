@@ -2,8 +2,8 @@
  * Tests for the private-key import shell (optional-four Item 3,
  * 2026-12-12). Disposable keys only: the secp256k1 test scalar 1
  * (public test vector, controls no real funds) and malformed
- * strings. No real key, no network, nothing persisted. Pins: gate
- * OFF by default, acknowledgement required, EVM-only honesty,
+ * strings. No real key, no network. Pins: enabled by default with
+ * a kill switch, acknowledgement required, EVM-only honesty,
  * vault-envelope sealing with no plaintext in the sealed form,
  * wrong-password refusal, and plaintext zeroing after use.
  */
@@ -18,8 +18,11 @@ import {
   parseEvmPrivateKey,
   privateKeyImportEnabled,
   privateKeyImportFlagOn,
+  listImportedPrivateKeys,
   privateKeyImportNotConfiguredReason,
+  removeImportedPrivateKey,
   sealImportedPrivateKey,
+  storeImportedPrivateKey,
   withImportedPrivateKey,
 } from './private-key-import';
 
@@ -38,17 +41,15 @@ function enable(): void {
   vi.stubEnv(PRIVATE_KEY_IMPORT_FLAG_ENV, '1');
 }
 
-describe('private-key import gate (OFF by default)', () => {
-  it('flag off in the shipped configuration, with an honest reason', () => {
-    expect(privateKeyImportFlagOn()).toBe(false);
-    expect(privateKeyImportEnabled()).toBe(false);
-    expect(privateKeyImportNotConfiguredReason()).toContain(
-      PRIVATE_KEY_IMPORT_FLAG_ENV,
-    );
-    expect(privateKeyImportNotConfiguredReason()).toContain('switched off');
+describe('private-key import gate (ON by default, kill switch)', () => {
+  it('enabled in the shipped configuration', () => {
+    expect(privateKeyImportFlagOn()).toBe(true);
+    expect(privateKeyImportEnabled()).toBe(true);
+    expect(privateKeyImportNotConfiguredReason()).toBeNull();
   });
 
-  it('sealing refuses while off, even with acknowledgement', async () => {
+  it('sealing refuses while the kill switch is set, even with acknowledgement', async () => {
+    vi.stubEnv(PRIVATE_KEY_IMPORT_FLAG_ENV, '0');
     const result = await sealImportedPrivateKey({
       family: 'evm',
       privateKey: TEST_KEY,
@@ -201,7 +202,7 @@ describe('sealing under the vault envelope (configured)', () => {
     ).rejects.toThrow('Incorrect password');
   });
 
-  it('opening refuses while the flag is off', async () => {
+  it('opening refuses while the kill switch is set', async () => {
     enable();
     const result = await sealImportedPrivateKey({
       family: 'evm',
@@ -211,7 +212,7 @@ describe('sealing under the vault envelope (configured)', () => {
     });
     expect(result.status).toBe('ok');
     if (result.status !== 'ok') return;
-    vi.unstubAllEnvs();
+    vi.stubEnv(PRIVATE_KEY_IMPORT_FLAG_ENV, '0');
     await expect(
       withImportedPrivateKey(result.sealed, PASSWORD, () => 'never'),
     ).rejects.toThrow('switched off');
@@ -237,5 +238,53 @@ describe('sealing under the vault envelope (configured)', () => {
     expect(log).not.toHaveBeenCalled();
     expect(warn).not.toHaveBeenCalled();
     expect(error).not.toHaveBeenCalled();
+  });
+});
+
+describe('sealed-envelope storage (disposable vector)', () => {
+  function stubStorage(): Map<string, string> {
+    const map = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => map.get(k) ?? null,
+      setItem: (k: string, v: string) => { map.set(k, v); },
+      removeItem: (k: string) => { map.delete(k); },
+      clear: () => { map.clear(); },
+    });
+    return map;
+  }
+
+  it('stores, lists, refuses duplicates and removes', async () => {
+    const map = stubStorage();
+    expect(listImportedPrivateKeys()).toEqual([]);
+    const result = await sealImportedPrivateKey({
+      family: 'evm',
+      privateKey: TEST_KEY,
+      password: PASSWORD,
+      warningsAcknowledged: true,
+    });
+    expect(result.status).toBe('ok');
+    if (result.status !== 'ok') return;
+    expect(storeImportedPrivateKey(result.sealed)).toEqual({ status: 'ok' });
+    const listed = listImportedPrivateKeys();
+    expect(listed).toHaveLength(1);
+    expect(listed[0]?.address).toBe(TEST_KEY_ADDRESS);
+    // No plaintext key material in storage.
+    const raw = map.get('bawa-imported-keys:v1') ?? '';
+    expect(raw).not.toContain(TEST_KEY);
+    expect(storeImportedPrivateKey(result.sealed).status).toBe('error');
+    expect(removeImportedPrivateKey(TEST_KEY_ADDRESS)).toBe(true);
+    expect(listImportedPrivateKeys()).toEqual([]);
+    expect(removeImportedPrivateKey(TEST_KEY_ADDRESS)).toBe(false);
+  });
+
+  it('malformed stored rows are dropped, never guessed at', () => {
+    stubStorage();
+    localStorage.setItem(
+      'bawa-imported-keys:v1',
+      JSON.stringify([{ kind: 'private-key-import' }, 'junk', null]),
+    );
+    expect(listImportedPrivateKeys()).toEqual([]);
+    localStorage.setItem('bawa-imported-keys:v1', 'not json');
+    expect(listImportedPrivateKeys()).toEqual([]);
   });
 });
