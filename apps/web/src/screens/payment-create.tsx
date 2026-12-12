@@ -96,12 +96,6 @@ import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
 import { SegmentedControl } from '../ui/components/patterns';
 
-function expiryLabel(minutes: number): string {
-  if (minutes < 60) return `${minutes} minutes`;
-  if (minutes === 60) return '1 hour';
-  return `${minutes / 60} hours`;
-}
-
 /** Selection key for one allowed token: chain + contract, or chain + 'native'. */
 function tokenOptionKey(chain: ChainId, contract?: string): string {
   return `${chain}:${contract?.toLowerCase() ?? 'native'}`;
@@ -199,7 +193,7 @@ export function PaymentCreateScreen() {
   const [label, setLabel] = useState('');
   const [expiryMinutes, setExpiryMinutes] = useState(DEFAULT_PAYMENT_EXPIRY_MINUTES);
   const [keyFull, setKeyFull] = useState<string | null>(null);
-  const [keyCreatedAt, setKeyCreatedAt] = useState<string | null>(null);
+  const [, setKeyCreatedAt] = useState<string | null>(null);
   const [keyError, setKeyError] = useState(false);
   const [keyLoading, setKeyLoading] = useState(false);
   const [revealed, setRevealed] = useState(false);
@@ -594,7 +588,7 @@ export function PaymentCreateScreen() {
               only an underlined text link, while every other
               no-wallet screen offers the coral Button. */}
           <Button type="button" variant="primary" asChild>
-            <Link to="/create-wallet">Create a wallet</Link>
+            <Link to="/create-wallet">Create wallet</Link>
           </Button>
         </div>
       </div>
@@ -606,7 +600,7 @@ export function PaymentCreateScreen() {
       <div className="space-y-4">
         <h1 className="text-2xl font-semibold text-ink">Create a payment page</h1>
         <p className="text-base leading-6 text-ink">
-          Unlock your wallet to create a payment page.
+          Unlock to create a payment page.
         </p>
         <div>
           <Button type="button" variant="primary" asChild>
@@ -617,8 +611,6 @@ export function PaymentCreateScreen() {
     );
   }
 
-  const stepTitle =
-    step === 1 ? 'Your key' : step === 2 ? 'Chains & tokens' : 'Embed & share';
   const websiteSnippet =
     created === null ? '' : `<a href="${created.link}">Pay with crypto</a>`;
 
@@ -628,11 +620,6 @@ export function PaymentCreateScreen() {
         <h1 className="text-2xl font-semibold text-ink">
           {created !== null ? 'Payment page ready' : 'Create a payment page'}
         </h1>
-        <p className="mt-1 text-base leading-6 text-muted-foreground">
-          {created !== null
-            ? 'Share this link with the payer. Payment goes straight to your wallet.'
-            : 'Set the price and tokens, then share the link.'}
-        </p>
       </div>
 
       {/* Stepper (S5's pattern): numbered circles + labels, visited
@@ -671,9 +658,6 @@ export function PaymentCreateScreen() {
             );
           })}
         </ol>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Step {step} of 3 — {stepTitle}
-        </p>
       </nav>
 
       {step === 1 && (
@@ -688,21 +672,18 @@ export function PaymentCreateScreen() {
               outline is suppressed — focus still lands here for
               screen readers and keyboard users. */}
           <h2 ref={stepHeadingRef} tabIndex={-1} className="text-xl font-semibold text-ink focus:outline-none">
-            Step 1 — Your key
+            Your key
           </h2>
           <p className="text-base leading-6 text-ink">
-            This key identifies your payment pages. It gates nothing
-            server-side today — anyone with a page link can open it. Keep
-            the key private anyway.
+Identifies your pages; gates nothing server-side. Keep it private.
           </p>
           {keyLoading && (
-            <p className="text-base text-muted-foreground">Loading your key…</p>
+            <p className="text-base text-muted-foreground">Loading…</p>
           )}
           {keyError && (
             <Alert>
               <AlertDescription>
-                Couldn&apos;t load your API key. You can still continue — creation
-                doesn&apos;t depend on it.
+Couldn't load your API key. You can still continue.
               </AlertDescription>
             </Alert>
           )}
@@ -715,7 +696,7 @@ export function PaymentCreateScreen() {
           )}
           {keyFull !== null && (
             <section aria-label="Your payment API key" className="space-y-3">
-              <Label htmlFor="payment-api-key">Payment API key</Label>
+              <Label htmlFor="payment-api-key">API key</Label>
               <div className="flex items-center gap-2">
                 <Input
                   id="payment-api-key"
@@ -739,11 +720,6 @@ export function PaymentCreateScreen() {
                 </button>
                 <CopyButton value={keyFull} label="Copy API key" />
               </div>
-              {keyCreatedAt !== null && (
-                <p className="text-sm text-muted-foreground">
-                  Created {new Date(keyCreatedAt).toLocaleString('en-GB')}
-                </p>
-              )}
               <p>
                 <Link to="/security" className="inline-flex min-h-11 items-center text-base font-semibold text-link underline">
                   Manage key
@@ -763,20 +739,15 @@ export function PaymentCreateScreen() {
         // Deep Audit 5 (F3, D-N6): same mobile compaction as step 1.
         <div className="space-y-6 max-desktop:space-y-4">
           <h2 ref={stepHeadingRef} tabIndex={-1} className="text-xl font-semibold text-ink focus:outline-none">
-            Step 2 — Chains &amp; tokens
+            Chains &amp; tokens
           </h2>
           {devnetEnabled && (
             <Alert>
               <AlertDescription>
-                Devnet test mode — these pages use test networks and test funds only.
-                Never share a devnet page as a real payment.
+                Devnet test funds only — never share as a real payment.
               </AlertDescription>
             </Alert>
           )}
-          <p className="text-base leading-6 text-ink">
-            Only networks that can confirm a payment are listed.
-          </p>
-
           <fieldset className="space-y-3">
             <legend className="font-semibold text-ink">Allowed tokens</legend>
             <SegmentedControl
@@ -788,7 +759,9 @@ export function PaymentCreateScreen() {
                 { value: 'specific', label: 'Choose tokens' },
               ]}
             />
-            <p className="text-sm text-muted-foreground">{selectedSummary}</p>
+            {mode === 'specific' && (
+              <p className="text-sm text-muted-foreground">{selectedSummary}</p>
+            )}
           </fieldset>
 
           {/* Deep Audit 2 (D-F16): the Price fields sit directly under the selection summary now - they used to sit below the whole 30-chain token list, ~5,000px down. */}
@@ -798,10 +771,10 @@ export function PaymentCreateScreen() {
                 Price
               </h3>
               <p className="text-base leading-6 text-ink">
-                One price, converted for the payer&apos;s token — never rounded up.
+                Converted per token, never rounded up.
               </p>
               <div className="space-y-1">
-                <Label htmlFor="payment-price-chain">Price in — network</Label>
+                <Label htmlFor="payment-price-chain">Network</Label>
                 <select
                   id="payment-price-chain"
                   value={effectivePriceChain}
@@ -819,7 +792,7 @@ export function PaymentCreateScreen() {
                 </select>
               </div>
               <div className="space-y-1">
-                <Label htmlFor="payment-price-token">Price in — token</Label>
+                <Label htmlFor="payment-price-token">Token</Label>
                 <select
                   id="payment-price-token"
                   value={effectivePriceToken?.contract.toLowerCase() ?? ''}
@@ -837,8 +810,7 @@ export function PaymentCreateScreen() {
                   className="h-12 w-full rounded-flat-sm border border-ink bg-paper px-4 text-base text-ink"
                 >
                   <option value="">
-                    {chainConfig(effectivePriceChain).displayName} ·{' '}
-                    {chainConfig(effectivePriceChain).symbol} · Native coin
+{chainConfig(effectivePriceChain).symbol} · Native
                   </option>
                   {pricingTokens.map((candidate) => (
                     <option key={candidate.contract.toLowerCase()} value={candidate.contract.toLowerCase()}>
@@ -875,14 +847,15 @@ export function PaymentCreateScreen() {
                 )}
               </div>
               <div className="space-y-1">
-                <Label htmlFor="payment-label">Label (required)</Label>
+                <Label htmlFor="payment-label">Label</Label>
                 <Input
                   id="payment-label"
                   type="text"
+                  aria-required="true"
                   value={label}
                   maxLength={PAYMENT_LABEL_MAX_LENGTH}
                   onChange={(event) => setLabel(event.target.value)}
-                  placeholder="What the payer sees — e.g. Invoice 42"
+                  placeholder="e.g. Invoice 42"
                   height="md"
                   aria-invalid={labelError !== null}
                   aria-describedby={labelError !== null ? 'payment-label-error' : undefined}
@@ -895,7 +868,6 @@ export function PaymentCreateScreen() {
               </div>
               {amountBaseUnits !== null && amountBaseUnits !== '0' && (
                 <div className="space-y-1">
-                  <h4 className="font-semibold text-ink">What the payer sees</h4>
                   <ul className="space-y-1 text-base text-ink">
                     {previewOptions.slice(0, 5).map((option) => (
                       <li key={tokenOptionKey(option.chain, option.tokenContract)}>
@@ -905,15 +877,7 @@ export function PaymentCreateScreen() {
                   </ul>
                   {previewOptions.length > 5 && (
                     <p className="text-sm text-muted-foreground">
-                      And {previewOptions.length - 5} more token
-                      {previewOptions.length - 5 === 1 ? '' : 's'} — the payer picks
-                      one on the page.
-                    </p>
-                  )}
-                  {mode === 'all' && (
-                    <p className="text-sm text-muted-foreground">
-                      All payable tokens on {payableChains.length} networks — the
-                      payer picks one and sees its amount.
++{previewOptions.length - 5} more
                     </p>
                   )}
                 </div>
@@ -923,7 +887,7 @@ export function PaymentCreateScreen() {
 
           {mode === 'specific' && (
             <section aria-labelledby="pay-token-list-heading" className="space-y-3">
-              <h3 id="pay-token-list-heading" className="font-semibold text-ink">
+              <h3 id="pay-token-list-heading" className="sr-only">
                 Tokens
               </h3>
               <div className="space-y-1">
@@ -941,9 +905,7 @@ export function PaymentCreateScreen() {
               </div>
               {devnetEnabled && (
                 <p className="text-sm text-muted-foreground">
-                  In devnet test mode only native coins are listed, plus any Sepolia
-                  token contracts you added — the default tokens are mainnet contracts
-                  that don&apos;t exist on Sepolia.
+Devnet: native coins + your Sepolia tokens only.
                 </p>
               )}
               {payableChains.map((chain) => {
@@ -1002,9 +964,8 @@ export function PaymentCreateScreen() {
                               aria-label={`${config.displayName} · ${config.symbol} · Native coin`}
                               className="size-5 shrink-0 accent-ink"
                             />
-                            <ChainLogo chain={chain} size={24} />
                             <span className="min-w-0 flex-1 truncate font-semibold">
-                              {config.displayName} · {config.symbol} · Native coin
+                              {config.symbol} · Native
                             </span>
                           </label>
                         </li>
@@ -1030,7 +991,7 @@ export function PaymentCreateScreen() {
                               <span className="min-w-0 flex-1 truncate">
                                 {candidate.name} · {candidate.symbol}
                                 <span className="font-normal text-ink">
-                                  {` · ${config.displayName} · ${shortContract(candidate.contract)}`}
+                                  {` · ${shortContract(candidate.contract)}`}
                                 </span>
                               </span>
                             </label>
@@ -1064,19 +1025,9 @@ export function PaymentCreateScreen() {
               }))}
             />
             <p className="text-sm text-muted-foreground">
-              Pay within {expiryLabel(expiryMinutes)}. Late payments still count.
+              Late payments still count.
             </p>
           </fieldset>
-
-          {keyMasked !== null && (
-            <p className="text-sm text-muted-foreground">
-              Created for this phrase&apos;s API key: <code className="font-mono">{keyMasked}</code>{' '}
-              (<Link to="/security" className="font-semibold text-link underline py-3.5 -my-3.5">
-                Manage key
-              </Link>
-              )
-            </p>
-          )}
 
           {createError !== null && (
             <p role="alert" className="text-base text-destructive">
@@ -1111,13 +1062,12 @@ export function PaymentCreateScreen() {
             tabIndex={-1}
             className="text-xl font-semibold text-ink focus:outline-none"
           >
-            Step 3 — Embed &amp; share
+            Embed &amp; share
           </h2>
           {devnetEnabled && (
             <Alert>
               <AlertDescription>
-                Devnet test mode — this page uses test networks and test funds only.
-                Never share a devnet page as a real payment.
+                Devnet test funds only — never share as a real payment.
               </AlertDescription>
             </Alert>
           )}
@@ -1175,9 +1125,6 @@ export function PaymentCreateScreen() {
               · Expires{' '}
               {new Date(created.params.expiresAtMs).toLocaleString('en-GB')}
             </p>
-            <p className="break-all font-mono text-sm text-muted-foreground">
-              {addressForMultiOption(created.params, { chain: created.params.priceChain })}
-            </p>
           </section>
           <section aria-label="Embed on your website" className="space-y-3">
             {/* Deep Audit 5 (F3, D-N6): starts collapsed — the snippet
@@ -1195,11 +1142,8 @@ export function PaymentCreateScreen() {
               <span aria-hidden="true">{embedOpen ? '▾' : '▸'}</span>
             </button>
             <div id="pay-embed-body" hidden={!embedOpen} className="space-y-3 pt-1">
-              <p className="text-base leading-6 text-ink">
-                Paste this into your website.
-              </p>
               <div className="space-y-1">
-                <Label htmlFor="payment-website-snippet">Website snippet</Label>
+                <Label htmlFor="payment-website-snippet" className="sr-only">Website snippet</Label>
                 <textarea
                   id="payment-website-snippet"
                   readOnly
@@ -1226,9 +1170,6 @@ export function PaymentCreateScreen() {
               <span aria-hidden="true">{botOpen ? '▾' : '▸'}</span>
             </button>
             <div id="pay-bot-body" hidden={!botOpen} className="space-y-3 pt-1">
-              <p className="text-base leading-6 text-ink">
-                Send the link from your bot or chat.
-              </p>
               <div>
                 <CopyButton value={created.link} label="Copy link for a bot" />
               </div>
@@ -1253,7 +1194,7 @@ export function PaymentCreateScreen() {
                   <CopyButton value={keyFull} label="Copy API key" />
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  Keep it private. It gates nothing server-side today.
+                  Keep private — gates nothing server-side.
                 </p>
               </div>
             </section>
@@ -1277,7 +1218,7 @@ function RecentPaymentPages({ records }: { records: PaymentPageRecord[] }) {
   return (
     <section aria-labelledby="pay-recent-heading" className="space-y-3">
       <h2 id="pay-recent-heading" className="font-semibold text-ink">
-        Recent payment pages
+        Recent pages
       </h2>
       {records.length > recent.length && (
         <p className="text-sm text-muted-foreground">
@@ -1285,7 +1226,7 @@ function RecentPaymentPages({ records }: { records: PaymentPageRecord[] }) {
               total instead of cutting older pages off silently.
               There is no all-pages screen to link to, so the note
               names the cap rather than promising one. */}
-          Showing the {recent.length} most recent of {records.length} payment pages.
+          {recent.length} of {records.length}
         </p>
       )}
       <ul className="space-y-2">

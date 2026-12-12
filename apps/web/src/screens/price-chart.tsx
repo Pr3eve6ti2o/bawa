@@ -495,16 +495,6 @@ export function PriceChart({
     first.price > 0
       ? formatChangePct(((lastPoint.price - first.price) / first.price) * 100)
       : null;
-  const changeDirection =
-    first !== undefined &&
-    lastPoint !== undefined &&
-    lastPoint.price > first.price
-      ? 'up'
-      : lastPoint !== undefined &&
-          first !== undefined &&
-          lastPoint.price < first.price
-        ? 'down'
-        : 'flat';
   const { title: windowTitle, summary: windowSummary } = windowText(
     intervalId,
     state.status === 'ready' ? state.source : undefined,
@@ -720,7 +710,7 @@ export function PriceChart({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold text-ink">
-          Price · last {windowTitle}
+          Price · {windowTitle}
         </h2>
         <Button
           type="button"
@@ -769,7 +759,7 @@ export function PriceChart({
         />
       ) : state.status === 'unavailable' ? (
         <p className="text-base text-ink">
-          No chart data for this asset yet.
+          No chart data yet.
         </p>
       ) : state.status === 'error' ? (
         // P0-6: one line + the reason + a Retry that refetches the
@@ -788,7 +778,7 @@ export function PriceChart({
         first === undefined ||
         lastPoint === undefined ? (
         <p className="text-base text-ink">
-          No chart data for this asset yet.
+          No chart data yet.
         </p>
       ) : (
         <div>
@@ -905,8 +895,8 @@ export function PriceChart({
               {selectedPoint !== undefined
                 ? `${formatUnitPriceUsd(String(selectedPoint.price))} · ${formatPointTime(selectedPoint.timeMs)}`
                 : coarsePointer
-                  ? 'Tap a point to see its price.'
-                  : 'Hover or tap a point to see its price.'}
+                  ? 'Tap a point.'
+                  : 'Hover or tap a point.'}
             </p>
             <p className="text-base tabular-nums text-ink">
               {/* Lane 2B: the price pair is one nowrap unit, and the
@@ -931,11 +921,6 @@ export function PriceChart({
                     {/* S1: the direction glyph (▲ up, ▼ down, none
                         flat), aria-hidden — the +/- sign already says
                         the direction to assistive tech. */}
-                    {changeDirection !== 'flat' ? (
-                      <span aria-hidden="true">
-                        {changeDirection === 'up' ? '▲ ' : '▼ '}
-                      </span>
-                    ) : null}
                     {`${periodChange} over ${windowSummary})`}
                   </span>
                 </>
@@ -944,9 +929,6 @@ export function PriceChart({
           </div>
           {statRows.length > 0 ? (
             <div className="mt-3">
-              <h3 className="text-sm font-semibold text-ink">
-                Market stats
-              </h3>
               <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 lg:flex lg:flex-col lg:gap-2">
                 {statRows.map((row) => (
                   <div
@@ -965,7 +947,7 @@ export function PriceChart({
               {statsState.status === 'error' ||
               statsState.status === 'unavailable' ? (
                 <p className="mt-2 text-sm text-panel-text-muted">
-                  {`24h figures unavailable. Showing the ${windowTitle} range from the chart.`}
+                  {`24h figures unavailable — ${windowTitle} range shown.`}
                 </p>
               ) : null}
             </div>
@@ -982,7 +964,7 @@ export function PriceChart({
           without fetching anything. */}
       {state.status === 'ready' ? (
         <p className="text-sm leading-5 text-panel-text-muted">
-          {`Updated ${formatUpdatedTime(state.fetchedAtMs)} · Prices from ${state.source}${isChartStale(state.fetchedAtMs, nowMs) ? ' · stale' : ''}.`}
+          {`Updated ${formatUpdatedTime(state.fetchedAtMs)} · ${state.source}${isChartStale(state.fetchedAtMs, nowMs) ? ' · stale' : ''}`}
         </p>
       ) : null}
     </section>

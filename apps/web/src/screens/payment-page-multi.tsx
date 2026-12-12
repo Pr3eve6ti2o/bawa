@@ -84,7 +84,6 @@ import { Button } from '../ui/components/button';
 import { CopyButton } from '../ui/components/copy-button';
 import { Alert, AlertDescription } from '../ui/components/alert';
 import { ChainLogo, TokenLogo } from './token-logo';
-import { PaymentStatusDot } from './payment-status-dot';
 
 function truncateHash(hash: string): string {
   if (hash.length <= 20) return hash;
@@ -806,14 +805,14 @@ export function MultiPayerPage({
     return (
       <div className="min-h-dvh bg-paper text-ink">
         <main className="mx-auto w-full max-w-[480px] space-y-6 px-4 py-8">
-          <p className="text-sm font-semibold text-ink">Bawa · Payment</p>
+          <p className="text-sm font-semibold text-ink">Bawa</p>
           <h1 className="text-2xl font-semibold text-ink">
-            This payment page can&apos;t be paid
+            This page can&apos;t be paid
           </h1>
           <p className="text-base leading-6 text-ink">
             {options.length === 0
-              ? 'None of the tokens on this page can be checked right now.'
-              : 'The price on this link can’t be shown.'}
+              ? 'No tokens can be checked right now.'
+              : 'Price can’t be shown.'}
           </p>
           <p className="text-base leading-6 text-muted-foreground">
             Ask the merchant for a new link.
@@ -833,12 +832,12 @@ export function MultiPayerPage({
   return (
     <div className="min-h-dvh bg-paper text-ink">
       <main className="mx-auto w-full max-w-[480px] space-y-6 px-4 py-8">
-        <p className="text-sm font-semibold text-ink">Bawa · Payment</p>
+        <p className="text-sm font-semibold text-ink">Bawa</p>
 
         {devnet && (
           <Alert>
             <AlertDescription>
-              Devnet test page — test funds only. Never pay with real funds.
+              Devnet — test funds only. Never pay real funds.
             </AlertDescription>
           </Alert>
         )}
@@ -850,9 +849,11 @@ export function MultiPayerPage({
           <p className="text-4xl font-bold tracking-tight text-ink">
             {params.priceAmount} {priceSymbol}
           </p>
-          <p className="text-base text-muted-foreground">
-            {devnet ? 'Test payment — no fiat value' : (priceFiatText ?? 'Unavailable')}
-          </p>
+          {(devnet || priceFiatText !== null) && (
+            <p className="text-base text-muted-foreground">
+              {devnet ? 'Test payment' : priceFiatText}
+            </p>
+          )}
         </section>
 
         {/* Token select: grouped by chain, per-chain native entries
@@ -860,7 +861,7 @@ export function MultiPayerPage({
             Arbitrum, never one ambiguous ETH. */}
         <section aria-labelledby="pay-token-heading" className="space-y-3">
           <h2 id="pay-token-heading" className="font-semibold text-ink">
-            Choose a token to pay with
+            Pay with
           </h2>
           <div className="space-y-4" role="radiogroup" aria-label="Choose a token to pay with">
             {groupedChains.map((chain) => {
@@ -897,9 +898,7 @@ export function MultiPayerPage({
                                 }`}
                                 className="size-5 shrink-0 accent-ink"
                               />
-                              {option.tokenContract === undefined ? (
-                                <ChainLogo chain={chain} size={24} />
-                              ) : (
+                              {option.tokenContract === undefined ? null : (
                                 <TokenLogo
                                   symbol={option.tokenSymbol}
                                   size={24}
@@ -910,7 +909,7 @@ export function MultiPayerPage({
                               <span className="min-w-0 flex-1 truncate font-semibold">
                                 {option.tokenSymbol}
                                 <span className="font-normal text-muted-foreground">
-                                  {option.tokenContract === undefined ? ' · Native coin' : ''}
+                                  {option.tokenContract === undefined ? ' · Native' : ''}
                                 </span>
                               </span>
                               <span className="shrink-0 text-base text-ink">
@@ -931,8 +930,7 @@ export function MultiPayerPage({
           </div>
           {skipped.length > 0 && (
             <p className="text-sm text-muted-foreground">
-              {skipped.length} token{skipped.length === 1 ? '' : 's'} can&apos;t be
-              checked right now and {skipped.length === 1 ? 'is' : 'are'}n&apos;t listed.
+{skipped.length} token{skipped.length === 1 ? '' : 's'} unavailable
             </p>
           )}
         </section>
@@ -960,7 +958,6 @@ export function MultiPayerPage({
                 />
               </div>
               <div className="space-y-2">
-                <p className="text-sm text-muted-foreground">Pay to this address</p>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -984,11 +981,11 @@ export function MultiPayerPage({
                 </div>
               </div>
               {rateText !== null && rateText !== '' && (
-                <p className="text-sm text-muted-foreground">Rate: {rateText}</p>
+                <p className="text-sm text-muted-foreground">{rateText}</p>
               )}
               <div>
                 <Button type="button" variant="secondary" onClick={handleChooseDifferent}>
-                  Choose a different token
+                  Change token
                 </Button>
               </div>
             </section>
@@ -997,8 +994,7 @@ export function MultiPayerPage({
         {selected !== null && selectedConfig !== null && (
           <Alert>
             <AlertDescription>
-              Pay on {selectedConfig.displayName} only. Paying on another network can lose your
-              funds.
+{selectedConfig.displayName} only — other networks can lose funds.
             </AlertDescription>
           </Alert>
         )}
@@ -1010,12 +1006,11 @@ export function MultiPayerPage({
             className="space-y-3 rounded-flat-lg border border-ink bg-paper p-4"
           >
             <h2 id="pay-status-heading" className="flex items-center gap-2 text-base font-semibold text-ink">
-              <PaymentStatusDot state={watchError !== null && status.status === 'pending' ? 'error' : status.status} />
               {status.status === 'pending' && 'Waiting for payment'}
-              {status.status === 'partial' && 'Partial payment received'}
-              {status.status === 'settling' && 'Payment detected — waiting for confirmation'}
+              {status.status === 'partial' && 'Partial payment'}
+              {status.status === 'settling' && 'Detected — confirming'}
               {status.status === 'completed' && 'Payment received'}
-              {status.status === 'expired' && 'This link has expired'}
+              {status.status === 'expired' && 'Expired'}
               {status.status === 'overpaid' && 'Overpaid'}
             </h2>
 
@@ -1023,8 +1018,7 @@ export function MultiPayerPage({
               <p className="text-base leading-6 text-ink">
                 {formatNativeAmount(status.receivedBaseUnits, selected.tokenDecimals)}{' '}
                 {selected.tokenSymbol} of {selectedDisplayAmount ?? selectedHumanAmount}{' '}
-                {selected.tokenSymbol} received.
-                Send the remaining{' '}
+                {selected.tokenSymbol} received. Send remaining{' '}
                 {formatPaymentAmount(
                   {
                     id: params.id,
@@ -1045,10 +1039,8 @@ export function MultiPayerPage({
             )}
             {status.status === 'settling' && (
               <p className="text-base leading-6 text-ink">
-                A payment of {selectedDisplayAmount ?? selectedHumanAmount}{' '}
-                {selected.tokenSymbol} was seen on{' '}
-                {selectedConfig.displayName}. It counts once it confirms on-chain — do not
-                send it again.
+                Seen on {selectedConfig.displayName}. Counts once confirmed —
+                don&apos;t resend.
               </p>
             )}
             {status.status === 'completed' && (
@@ -1059,8 +1051,7 @@ export function MultiPayerPage({
                 {isTokenBalanceWatch && (
                   <>
                     {' '}
-                    Transaction details aren&apos;t shown for this token — check the
-                    address on the{' '}
+                    Check the address on the{' '}
                     {addressExplorerUrl !== null ? (
                       <a
                         href={addressExplorerUrl}
@@ -1081,19 +1072,17 @@ export function MultiPayerPage({
             {status.status === 'expired' && (
               <p className="text-base leading-6 text-ink">
                 {status.receivedBaseUnits !== '0'
-                  ? `${formatNativeAmount(status.receivedBaseUnits, selected.tokenDecimals)} ${selected.tokenSymbol} of ${selectedDisplayAmount ?? selectedHumanAmount} ${selected.tokenSymbol} arrived before the expiry. `
-                  : 'No payment arrived before the expiry. '}
-                Ask the merchant for a new link — do not send more to this address
-                unless the merchant confirms.
+                  ? `${formatNativeAmount(status.receivedBaseUnits, selected.tokenDecimals)} of ${selectedDisplayAmount ?? selectedHumanAmount} ${selected.tokenSymbol} arrived before expiry. `
+                  : 'No payment arrived. '}
+                Ask the merchant for a new link. Don&apos;t send more unless they confirm.
               </p>
             )}
             {status.status === 'overpaid' && (
               <p className="text-base leading-6 text-ink">
                 {formatNativeAmount(status.receivedBaseUnits, selected.tokenDecimals)}{' '}
-                {selected.tokenSymbol} arrived — more than the{' '}
+                {selected.tokenSymbol} arrived — over the{' '}
                 {selectedDisplayAmount ?? selectedHumanAmount}{' '}
-                {selected.tokenSymbol} requested. Contact the merchant. Do not send more to
-                this address.
+                {selected.tokenSymbol} requested. Contact the merchant. Don&apos;t send more.
               </p>
             )}
 
@@ -1143,7 +1132,7 @@ export function MultiPayerPage({
                 )}
                 {enriched?.feeBaseUnits !== null && enriched?.feeBaseUnits !== undefined && (
                   <div className="flex items-baseline justify-between gap-4">
-                    <dt className="text-muted-foreground">Network fee</dt>
+                    <dt className="text-muted-foreground">Fee</dt>
                     <dd className="text-ink">
                       {formatNativeAmount(enriched.feeBaseUnits, CHAIN_DECIMALS[selected.chain])}{' '}
                       {selectedConfig.symbol}
@@ -1161,16 +1150,16 @@ export function MultiPayerPage({
             {(!autoPolling || watchError !== null) && !isTerminal && (
               <p className="text-sm text-muted-foreground">
                 {formatLastChecked(lastCheckedMs, nowMs)}
-                {!autoPolling && ' · Auto-check paused after 60 s'}
+                {!autoPolling && ' · Paused'}
               </p>
             )}
             {watchError !== null && (
               <p role="alert" className="text-base text-destructive">
-                Couldn&apos;t check the payment right now —{' '}
+                Couldn&apos;t check right now —{' '}
                 {humanReasonMessage(watchError, 'history')}{' '}
                 {isPaymentWatchUnavailable(watchError)
-                  ? "This network can't be checked — ask the merchant for a new link on another network."
-                  : 'Check your connection. The page keeps checking.'}
+                  ? "Ask the merchant for a new link on another network."
+                  : 'Check your connection.'}
               </p>
             )}
             <div>
@@ -1188,8 +1177,7 @@ export function MultiPayerPage({
 
         <section className="space-y-2">
           <p className="text-sm leading-5 text-muted-foreground">
-            Payment goes directly to the merchant&apos;s wallet — Bawa never holds
-            funds. Check the amount and address before paying.
+Direct to the merchant&apos;s wallet. Bawa never holds funds. Check amount and address.
           </p>
           <p>
             <Link to="/" className="inline-flex min-h-11 items-center text-base font-semibold text-link underline">

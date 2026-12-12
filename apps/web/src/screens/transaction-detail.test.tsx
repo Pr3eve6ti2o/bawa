@@ -201,7 +201,7 @@ describe('transaction detail screen', () => {
       expect(explorerLink).not.toBeNull();
       expect(explorerLink?.textContent).toContain('View on explorer');
       expect(mounted.div.textContent).toContain('Confirmed');
-      expect(mounted.div.textContent).toContain('Checked at');
+      expect(mounted.div.textContent).toContain('Checked');
       // Lane 2: the full hash carries a copy button — the row that
       // links here shows only the shortened hash.
       expect(
@@ -298,7 +298,7 @@ describe('transaction detail screen', () => {
       // Lane X (Lane D #108): "Not in loaded history — status unknown."
       expect(mounted.div.textContent).toContain('Not in loaded history.');
       expect(mounted.div.textContent).toContain('0xmissing');
-      expect(mounted.div.textContent).toContain('Checked at');
+      expect(mounted.div.textContent).toContain('Checked');
     } finally {
       await mounted.cleanup();
     }
@@ -336,7 +336,7 @@ describe('transaction detail screen', () => {
     try {
       // Lane X (Lane D #107): "Couldn't refresh — showing loaded history."
       expect(mounted.div.textContent).toContain("Partial — loaded history only.");
-      expect(mounted.div.textContent).toContain('Checked at');
+      expect(mounted.div.textContent).toContain('Checked');
     } finally {
       await mounted.cleanup();
     }
@@ -513,7 +513,7 @@ describe('transaction detail screen', () => {
         devnet: false,
       });
       expect(mounted.div.textContent).toContain(
-        'Found on Bitcoin.',
+        'Found on Bitcoin — not in your history.',
       );
       expect(mounted.div.textContent).toContain('977,607 confirmations');
       expect(mounted.div.textContent).toContain('50 BTC');
@@ -537,13 +537,13 @@ describe('transaction detail screen', () => {
       expect(mounted.div.textContent).toContain('Not in loaded history.');
       // Batch 14: the not-found panel names the hash like the found
       // panel does; "Requested ID" was the last old label.
-      expect(mounted.div.textContent).toContain('Transaction hash');
+      expect(mounted.div.textContent).toContain('Hash');
       expect(mounted.div.textContent).not.toContain('Requested ID');
       const trackLink = mounted.div.querySelector(
         `a[href="/track?chain=btc&hash=${genesisHash}"]`,
       );
       expect(trackLink).not.toBeNull();
-      expect(trackLink?.textContent).toContain('Track it');
+      expect(trackLink?.textContent).toContain('Track');
       const explorerLink = mounted.div.querySelector(
         `a[href="https://mempool.space/tx/${genesisHash}"]`,
       );
@@ -605,10 +605,10 @@ describe('transaction detail screen', () => {
       );
       expect(links.map((a) => a.textContent)).toEqual(
         expect.arrayContaining([
-          'Ethereum explorer',
-          'Arbitrum One explorer',
-          'OP Mainnet explorer',
-          'Base explorer',
+          'Ethereum',
+          'Arbitrum One',
+          'OP Mainnet',
+          'Base',
         ]),
       );
       expect(
@@ -632,7 +632,7 @@ describe('transaction detail screen', () => {
           `a[href="https://eth-sepolia.blockscout.com/tx/${evmHash}"]`,
         ),
       ).not.toBeNull();
-      expect(mounted.div.textContent).toContain('View on Sepolia explorer');
+      expect(mounted.div.textContent).toContain('Sepolia');
       expect(mounted.div.textContent).not.toContain('eth.blockscout.com/tx/');
     } finally {
       await mounted.cleanup();
@@ -680,9 +680,9 @@ describe('transaction detail screen', () => {
       // A malformed hash can never succeed on refetch, so there is no
       // Retry — but the Track link is still there.
       expect(lookupTransactionAnyChain).not.toHaveBeenCalled();
-      expect(mounted.div.textContent).toContain('Track it');
+      expect(mounted.div.textContent).toContain('Track');
       expect(mounted.div.textContent).toContain(
-        'That is not a transaction hash. Check it.',
+        'Not a transaction hash. Check it.',
       );
       expect(
         Array.from(mounted.div.querySelectorAll('button')).find(
@@ -733,7 +733,7 @@ describe('transaction detail screen', () => {
         devnet: false,
       });
       expect(mounted.div.textContent).toContain(
-        'Found on OP Mainnet.',
+        'Found on OP Mainnet — not in your history.',
       );
       expect(mounted.div.textContent).toContain('123 confirmations');
       expect(mounted.div.textContent).toContain('160,110,409');
@@ -778,7 +778,7 @@ describe('transaction detail screen', () => {
     try {
       await flushLookup();
       expect(mounted.div.textContent).toContain(
-        'Found on Litecoin.',
+        'Found on Litecoin — not in your history.',
       );
       expect(mounted.div.textContent).toContain('10 LTC');
     } finally {
@@ -802,7 +802,7 @@ describe('transaction detail screen', () => {
         'Solana transactions cannot be looked up in the wallet yet',
       );
       expect(mounted.div.textContent).not.toContain(
-        'That is not a transaction hash. Check it.',
+        'Not a transaction hash. Check it.',
       );
       expect(
         mounted.div.querySelector(`a[href="https://solscan.io/tx/${solSig}"]`),
@@ -846,7 +846,7 @@ describe('transaction detail screen', () => {
         devnet: true,
       });
       expect(mounted.div.textContent).toContain(
-        'Found on Bitcoin test network.',
+        'Found on Bitcoin test network — not in your history.',
       );
     } finally {
       await mounted.cleanup();

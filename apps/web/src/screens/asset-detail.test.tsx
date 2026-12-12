@@ -367,7 +367,7 @@ describe('asset detail screen', () => {
       expect(mounted.div.textContent).not.toContain('Demo balance');
       // The live per-unit price renders in the Details block.
       expect(mounted.div.textContent).toContain('$2,000.00');
-      expect(mounted.div.textContent).toContain('per ETH');
+      expect(mounted.div.textContent).not.toContain('per ETH');
       // Lane 2: the hero shows the holding's fiat value (1.5 ETH at
       // $2,000), not just the native amount — the same live feed as
       // the rows, so the number cannot disagree with the list.
@@ -375,7 +375,7 @@ describe('asset detail screen', () => {
       // Lane 2: the Details card carries the receiving address with
       // a copy button, and the history block links to the full list.
       expect(mounted.div.querySelector('button[aria-label="Copy address"]')).not.toBeNull();
-      expect(mounted.div.textContent).toContain('View all transactions');
+      expect(mounted.div.textContent).toContain('View all');
     } finally {
       await mounted.cleanup();
     }
@@ -397,7 +397,7 @@ describe('asset detail screen', () => {
       expect(mounted.div.textContent).not.toContain('Zero balance');
       // Lane 2: a genuine zero is worth $0.00 in the hero too.
       expect(mounted.div.textContent).toContain('$0.00');
-      expect(mounted.div.textContent).toContain('No transactions yet for this chain.');
+      expect(mounted.div.textContent).toContain('No transactions yet.');
     } finally {
       await mounted.cleanup();
     }
@@ -496,7 +496,7 @@ describe('asset detail screen', () => {
     );
     const mounted = await mountScreen('/assets/eth');
     try {
-      expect(mounted.div.textContent).toContain('Could not load transactions.');
+      expect(mounted.div.textContent).toContain('Could not load.');
       expect(mounted.div.textContent).not.toContain('no-adapter');
       expect(mounted.div.textContent).toContain(
         'Transaction history is not connected for this chain yet.',
@@ -623,7 +623,7 @@ describe('asset detail screen', () => {
     );
     const mounted = await mountScreen('/assets/eth');
     try {
-      expect(mounted.div.textContent).toContain('Could not load transactions.');
+      expect(mounted.div.textContent).toContain('Could not load.');
       const retryButtons = [...mounted.div.querySelectorAll('button')].filter(
         (candidate) => candidate.textContent === 'Retry',
       );
@@ -652,9 +652,9 @@ describe('asset detail screen', () => {
     try {
       // A failed fetch with no cached txs is not a genuinely empty
       // chain — the user must be able to tell the two apart.
-      expect(mounted.div.textContent).toContain('Could not load transactions.');
+      expect(mounted.div.textContent).toContain('Could not load.');
       expect(mounted.div.textContent).not.toContain(
-        'No transactions yet for this chain.',
+        'No transactions yet.',
       );
       const retryButtons = [...mounted.div.querySelectorAll('button')].filter(
         (candidate) => candidate.textContent === 'Retry',
@@ -1051,7 +1051,7 @@ describe('asset detail screen', () => {
     try {
       // S2: the 24h line carries the direction glyph (▲ up) as well
       // as the sign — the same rule S1 put on the asset rows.
-      expect(mounted.div.textContent).toContain('▲ 24h +2.50% · CoinGecko');
+      expect(mounted.div.textContent).toContain('24h +2.50%');
     } finally {
       await mounted.cleanup();
     }
@@ -1344,7 +1344,7 @@ describe('asset detail screen', () => {
     }
   });
 
-  it('pairs the address rows with their identicons', async () => {
+  it('shows address rows without decorative identicons (text diet)', async () => {
     // Lane P2-C (M6): the Details Address row and each derived
     // address carry the deterministic identicon beside the address.
     // The import-source xpub is a key, not an address — it gets none.
@@ -1360,13 +1360,13 @@ describe('asset detail screen', () => {
       const addressTerm = [...mounted.div.querySelectorAll('dt')].find(
         (dt) => dt.textContent === 'Address',
       );
-      const addressRow = addressTerm?.closest('dd');
-      expect(addressRow?.querySelector('svg[data-testid="address-identicon"]')).not.toBeNull();
+      const addressRow = addressTerm?.parentElement?.querySelector('dd');
+      expect(addressRow?.querySelector('svg[data-testid="address-identicon"]')).toBeNull();
       const derived = mounted.div.querySelector('#derived-addresses-heading');
       const derivedSection = derived?.closest('section');
       expect(
         derivedSection?.querySelectorAll('svg[data-testid="address-identicon"]').length,
-      ).toBeGreaterThan(0);
+      ).toBe(0);
       const importSource = mounted.div.querySelector('details');
       expect(
         importSource?.querySelector('svg[data-testid="address-identicon"]'),
@@ -1397,7 +1397,7 @@ describe('asset detail screen', () => {
     try {
       const derived = mounted.div.querySelector('#derived-addresses-heading');
       const derivedSection = derived?.closest('section');
-      expect(derivedSection?.textContent).toContain('Locked. Unlock to see derived addresses.');
+      expect(derivedSection?.textContent).toContain('Locked. Unlock to see addresses.');
       expect(derivedSection?.querySelector('a[href="/lock"]')).not.toBeNull();
       expect(derivedSection?.querySelectorAll('ul li')).toHaveLength(0);
     } finally {
@@ -1410,9 +1410,9 @@ describe('asset detail screen', () => {
     // fall-through states. Each now names itself; stale offers a
     // Retry through refreshChain.
     const cases = [
-      { uiState: 'gate-failed', message: 'Unable to load derived addresses.' },
-      { uiState: 'stale', message: 'Derived addresses are out of date.' },
-      { uiState: 'ready', message: 'No derived addresses for this chain.' },
+      { uiState: 'gate-failed', message: 'Could not load addresses.' },
+      { uiState: 'stale', message: 'Addresses may be out of date.' },
+      { uiState: 'ready', message: 'No addresses for this chain.' },
     ] as const;
     for (const { uiState, message } of cases) {
       setWallet(
@@ -1483,7 +1483,7 @@ describe('asset detail screen', () => {
         await new Promise((resolve) => setTimeout(resolve, 8000));
       });
       const text = mounted.div.textContent ?? '';
-      expect(text).toContain('Could not load token transactions.');
+      expect(text).toContain('Could not load.');
       expect(text).not.toContain('HTTP 429');
       expect(text).toContain(
         'The network is busy or unreachable. Please try again in a moment.',
@@ -1530,19 +1530,19 @@ describe('asset detail screen', () => {
       );
       expect(section).not.toBeNull();
       const text = section?.textContent ?? '';
-      expect(text).toContain('24h change');
-      expect(text).toContain('-0.02%');
-      expect(text).toContain('7d change');
+      expect(text).not.toContain('24h change');
+      expect(text).not.toContain('-0.02%');
+      expect(text).toContain('7d');
       expect(text).toContain('+0.01%');
-      expect(text).toContain('30d change');
+      expect(text).toContain('30d');
       expect(text).toContain('-0.15%');
-      expect(text).toContain('1y change');
+      expect(text).toContain('1y');
       expect(text).toContain('+0.05%');
-      expect(text).toContain('All-time high');
+      expect(text).toContain('ATH');
       expect(text).toContain('$1.17');
-      expect(text).toContain('All-time low');
+      expect(text).toContain('ATL');
       expect(text).toContain('$0.8774');
-      expect(text).toContain('Circulating supply');
+      expect(text).toContain('Supply');
       expect(text).toContain('50,000,000,000 USDC');
       expect(text).toContain('Total supply');
       expect(text).toContain('Source: CoinGecko');
@@ -1599,7 +1599,7 @@ describe('asset detail screen', () => {
       // Deep Audit 2 (A-F10): the error names the figures that are
       // actually missing (CoinGecko volume/market cap/supply), not a
       // blanket "Market data unavailable" while the chart renders.
-      expect(section?.textContent).toContain('24h volume, market cap and supply figures are unavailable');
+      expect(section?.textContent).toContain('Market figures unavailable');
       expect(section?.textContent).toContain('rate-limiting market data');
       const retry = [...(section?.querySelectorAll('button') ?? [])].find(
         (candidate) => candidate.textContent === 'Retry',
@@ -1619,7 +1619,7 @@ describe('asset detail screen', () => {
         retry?.click();
       });
       await flush();
-      expect(section?.textContent).toContain('All-time high');
+      expect(section?.textContent).toContain('ATH');
       expect(section?.textContent).toContain('$1.17');
     } finally {
       await mounted.cleanup();
@@ -1670,7 +1670,7 @@ describe('asset detail screen', () => {
         'section[aria-labelledby="market-data-heading"]',
       );
       expect(section?.textContent).toContain(
-        'No market data for this asset yet.',
+        'No market data.',
       );
       expect(globalThis.fetch).not.toHaveBeenCalled();
     } finally {
@@ -1721,7 +1721,7 @@ describe('asset detail screen', () => {
         'section[aria-labelledby="market-data-heading"]',
       );
       expect(section?.textContent).toContain(
-        'No market data for this asset yet.',
+        'No market data.',
       );
       expect(section?.textContent).not.toContain('Market data unavailable');
     } finally {
@@ -1770,7 +1770,7 @@ describe('asset detail screen', () => {
         'a[href="https://eth.blockscout.com/token/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"]',
       );
       expect(link).not.toBeNull();
-      expect(link?.textContent).toContain('View token on Ethereum explorer');
+      expect(link?.textContent).toContain('View on Ethereum explorer');
       expect(link?.getAttribute('target')).toBe('_blank');
     } finally {
       await mounted.cleanup();
@@ -1811,7 +1811,7 @@ describe('asset detail screen', () => {
         'a[href="https://solscan.io/token/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"]',
       );
       expect(link).not.toBeNull();
-      expect(link?.textContent).toContain('View token on Solscan');
+      expect(link?.textContent).toContain('View on Solscan');
     } finally {
       await solMounted.cleanup();
     }
@@ -1832,7 +1832,7 @@ describe('asset detail screen', () => {
         'a[href="https://tronscan.org/#/token/TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"]',
       );
       expect(link).not.toBeNull();
-      expect(link?.textContent).toContain('View token on Tronscan');
+      expect(link?.textContent).toContain('View on Tronscan');
     } finally {
       await trxMounted.cleanup();
     }
@@ -1918,7 +1918,7 @@ describe('asset detail screen', () => {
       });
       expect(mounted.div.textContent).toContain('Tether USD');
       expect(mounted.div.textContent).toContain('3.5 USDT');
-      expect(mounted.div.textContent).toContain('3 holdings across 3 chains');
+      expect(mounted.div.textContent).toContain('3 holdings · 3 chains');
       expect(mounted.div.textContent).not.toContain('Verified');
       expect(mounted.div.textContent).not.toContain('Unverified');
       // All + one chip per chain.
@@ -2021,7 +2021,7 @@ describe('asset detail screen', () => {
     const mounted = await mountScreen('/assets/token/usdt');
     try {
       const button = [...mounted.div.querySelectorAll('button')].find(
-        (candidate) => candidate.textContent === 'Refresh balances',
+        (candidate) => candidate.textContent === 'Refresh',
       ) as HTMLButtonElement | undefined;
       expect(button).not.toBeUndefined();
       // The mount effects already called the refreshers — clear
@@ -2149,7 +2149,7 @@ describe('asset detail screen', () => {
     } as unknown as ReturnType<typeof useWallet>);
     const mounted = await mountScreen('/assets/token/usdt');
     try {
-      expect(mounted.div.textContent).toContain('4 holdings across 4 chains');
+      expect(mounted.div.textContent).toContain('4 holdings · 4 chains');
       // Two zero members (TRON, Solana) — two $0.00 values.
       expect(mounted.div.textContent.match(/\$0\.00/g)?.length).toBe(2);
       // The funded members' prices have not arrived yet: loading,
@@ -2524,12 +2524,10 @@ describe('asset detail screen', () => {
     try {
       expect(mounted.div.textContent).toContain('1.468927 ETH');
       expect(mounted.div.textContent).not.toContain('1.468927766030343079');
-      const balanceDt = [...mounted.div.querySelectorAll('dt')].find(
-        (dt) => dt.textContent === 'Balance',
+      const hero = [...mounted.div.querySelectorAll('p[title]')].find(
+        (p) => p.textContent === '1.468927 ETH',
       );
-      const balanceDd = balanceDt?.closest('div')?.querySelector('dd');
-      expect(balanceDd?.textContent).toBe('1.468927 ETH');
-      expect(balanceDd?.getAttribute('title')).toBe('1.468927766030343079 ETH');
+      expect(hero?.getAttribute('title')).toBe('1.468927766030343079 ETH');
     } finally {
       await mounted.cleanup();
     }

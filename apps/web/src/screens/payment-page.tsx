@@ -68,7 +68,6 @@ import {
   type PaymentPageParams,
   type PaymentStatusResult,
 } from '../wallet/payment-pages';
-import { PaymentStatusDot } from './payment-status-dot';
 import { MultiPayerPage } from './payment-page-multi';
 import { Button } from '../ui/components/button';
 import { CopyButton } from '../ui/components/copy-button';
@@ -149,9 +148,9 @@ export function PaymentPageScreen() {
     return (
       <div className="min-h-dvh bg-paper text-ink">
         <main className="mx-auto w-full max-w-[480px] space-y-6 px-4 py-8">
-          <p className="text-sm font-semibold text-ink">Bawa · Payment</p>
+          <p className="text-sm font-semibold text-ink">Bawa</p>
           <h1 className="text-2xl font-semibold text-ink">
-            This payment link isn&apos;t valid
+            Invalid payment link
           </h1>
           <p className="text-base leading-6 text-ink">{parsed.reason}</p>
           <p className="text-base leading-6 text-muted-foreground">
@@ -607,7 +606,7 @@ function PayerPage({
   return (
     <div className="min-h-dvh bg-paper text-ink">
       <main className="mx-auto w-full max-w-[480px] space-y-6 px-4 py-8">
-        <p className="text-sm font-semibold text-ink">Bawa · Payment</p>
+        <p className="text-sm font-semibold text-ink">Bawa</p>
 
         <section aria-labelledby="pay-label-heading" className="space-y-2">
           <h1 id="pay-label-heading" className="text-2xl font-semibold text-ink">
@@ -616,12 +615,9 @@ function PayerPage({
           <p className="text-4xl font-bold tracking-tight text-ink">
             {params.amount} {symbol}
           </p>
-          <p className="text-base text-muted-foreground">
-            {fiatText ?? 'Unavailable'}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            Exact: {formatPaymentAmount(params, expectedBaseUnits)} smallest units
-          </p>
+          {fiatText !== null && (
+            <p className="text-base text-muted-foreground">{fiatText}</p>
+          )}
         </section>
 
         {/* The QR + address are shown only while a payment is still
@@ -650,7 +646,6 @@ function PayerPage({
               />
             </div>
             <div className="space-y-2">
-              <p className="text-sm text-muted-foreground">Pay to this address</p>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -678,8 +673,7 @@ function PayerPage({
 
         <Alert>
           <AlertDescription>
-            Pay on {config.displayName} only. Paying on another network can lose your
-            funds.
+{config.displayName} only — other networks can lose funds.
           </AlertDescription>
         </Alert>
 
@@ -689,27 +683,24 @@ function PayerPage({
           className="space-y-3 rounded-flat-lg border border-ink bg-paper p-4"
         >
           <h2 id="pay-status-heading" className="flex items-center gap-2 text-base font-semibold text-ink">
-            <PaymentStatusDot state={watchError !== null && status.status === 'pending' ? 'error' : status.status} />
             {status.status === 'pending' && 'Waiting for payment'}
-            {status.status === 'partial' && 'Partial payment received'}
-            {status.status === 'settling' && 'Payment detected — waiting for confirmation'}
+            {status.status === 'partial' && 'Partial payment'}
+            {status.status === 'settling' && 'Detected — confirming'}
             {status.status === 'completed' && 'Payment received'}
-            {status.status === 'expired' && 'This link has expired'}
+            {status.status === 'expired' && 'Expired'}
             {status.status === 'overpaid' && 'Overpaid'}
           </h2>
 
           {status.status === 'partial' && (
             <p className="text-base leading-6 text-ink">
-              {formatNativeAmount(status.receivedBaseUnits, decimals)} {symbol} of{' '}
-              {params.amount} {symbol} received. Send the remaining{' '}
-              {formatPaymentAmount(params, status.remainingBaseUnits)} to the same
-              address.
+              {formatNativeAmount(status.receivedBaseUnits, decimals)} of {params.amount}{' '}
+              {symbol} received. Send remaining{' '}
+              {formatPaymentAmount(params, status.remainingBaseUnits)} to the same address.
             </p>
           )}
           {status.status === 'settling' && (
             <p className="text-base leading-6 text-ink">
-              A payment of {params.amount} {symbol} was seen on {config.displayName}.
-              It counts once it confirms on-chain — do not send it again.
+              Seen on {config.displayName}. Counts once confirmed — don&apos;t resend.
             </p>
           )}
           {status.status === 'completed' && (
@@ -718,8 +709,7 @@ function PayerPage({
               {isTokenBalanceWatch && (
                 <>
                   {' '}
-                  Transaction details aren’t shown for this token — check
-                  the address on the{' '}
+                  Check the address on the{' '}
                   {addressExplorerUrl !== null ? (
                     <a
                       href={addressExplorerUrl}
@@ -740,17 +730,16 @@ function PayerPage({
           {status.status === 'expired' && (
             <p className="text-base leading-6 text-ink">
               {status.receivedBaseUnits !== '0'
-                ? `${formatNativeAmount(status.receivedBaseUnits, decimals)} ${symbol} of ${params.amount} ${symbol} arrived before the expiry. `
-                : 'No payment arrived before the expiry. '}
-              Ask the merchant for a new link — do not send more to this address
-              unless the merchant confirms.
+                ? `${formatNativeAmount(status.receivedBaseUnits, decimals)} of ${params.amount} ${symbol} arrived before expiry. `
+                : 'No payment arrived. '}
+              Ask the merchant for a new link. Don&apos;t send more unless they confirm.
             </p>
           )}
           {status.status === 'overpaid' && (
             <p className="text-base leading-6 text-ink">
               {formatNativeAmount(status.receivedBaseUnits, decimals)} {symbol} arrived
-              — more than the {params.amount} {symbol} requested. Contact the merchant.
-              Do not send more to this address.
+              — over the {params.amount} {symbol} requested. Contact the merchant.
+              Don&apos;t send more.
             </p>
           )}
 
@@ -800,7 +789,7 @@ function PayerPage({
               )}
               {enriched?.feeBaseUnits !== null && enriched?.feeBaseUnits !== undefined && (
                 <div className="flex items-baseline justify-between gap-4">
-                  <dt className="text-muted-foreground">Network fee</dt>
+                  <dt className="text-muted-foreground">Fee</dt>
                   <dd className="text-ink">
                     {formatNativeAmount(enriched.feeBaseUnits, CHAIN_DECIMALS[params.chain])}{' '}
                     {config.symbol}
@@ -818,7 +807,7 @@ function PayerPage({
           {(!autoPolling || watchError !== null) && !isTerminal && (
             <p className="text-sm text-muted-foreground">
               {formatLastChecked(lastCheckedMs, nowMs)}
-              {!autoPolling && ' · Auto-check paused after 60 s'}
+              {!autoPolling && ' · Paused'}
             </p>
           )}
           {watchError !== null && (
@@ -829,11 +818,11 @@ function PayerPage({
                   error also says what to do next — a network that
                   cannot be checked at all points at the merchant,
                   anything else points at the payer's connection. */}
-              Couldn&apos;t check the payment right now —{' '}
+              Couldn&apos;t check right now —{' '}
               {humanReasonMessage(watchError, 'history')}{' '}
               {isPaymentWatchUnavailable(watchError)
-                ? "This network can't be checked — ask the merchant for a new link on another network."
-                : 'Check your connection. The page keeps checking.'}
+                ? "Ask the merchant for a new link on another network."
+                : 'Check your connection.'}
             </p>
           )}
           <div>
@@ -850,8 +839,7 @@ function PayerPage({
 
         <section className="space-y-2">
           <p className="text-sm leading-5 text-muted-foreground">
-            Payment goes directly to the merchant&apos;s wallet — Bawa never holds
-            funds. Check the amount and address before paying.
+Direct to the merchant&apos;s wallet. Bawa never holds funds. Check amount and address.
           </p>
           <p>
             <Link to="/" className="inline-flex min-h-11 items-center text-base font-semibold text-link underline">
