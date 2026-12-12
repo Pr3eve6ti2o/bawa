@@ -107,7 +107,7 @@ describe('app nav — focused flows and sidebar collapse (Lane A)', () => {
     }
   });
 
-  it('shows the 5-slot bottom nav — Home, Assets, Receive, Send, Activity — and no More button', async () => {
+  it('shows the 5-slot bottom nav — Home, Assets, Receive, Send, More — with Activity in the sheet', async () => {
     // P1 (Lane S1): the More button and its sheet are gone; Activity
     // (Transactions, renamed) takes the fifth slot.
     // Phase 11, Lane F: the bottom nav is the template's nav — Send
@@ -127,7 +127,7 @@ describe('app nav — focused flows and sidebar collapse (Lane A)', () => {
         'Assets',
         'Receive',
         ...(templateAllowsFeature('send') ? ['Send'] : []),
-        'Activity',
+        'More',
       ];
       for (const label of expectedSlots) {
         expect(nav?.textContent).toContain(label);
@@ -135,10 +135,17 @@ describe('app nav — focused flows and sidebar collapse (Lane A)', () => {
       if (!templateAllowsFeature('send')) {
         expect(nav?.textContent).not.toContain('Send');
       }
-      expect(nav?.textContent).not.toContain('More');
-      expect(mounted.div.querySelector('button[aria-label="More"]')).toBeNull();
-      expect(mounted.div.querySelector('[role="menu"]')).toBeNull();
-      const activity = nav.querySelector('a[href="/transactions"]');
+      const more = [...nav.querySelectorAll('button')].find(
+        (candidate) => candidate.textContent === 'More',
+      ) as HTMLButtonElement;
+      expect(more).not.toBeUndefined();
+      await click(more as Element);
+      const sheet = mounted.div.querySelector('#more-menu');
+      expect(sheet).not.toBeNull();
+      for (const label of ['Swap', 'Security', 'Wallets', 'Networks', 'Track', 'Price alerts', "What's new"]) {
+        expect(sheet?.textContent).toContain(label);
+      }
+      const activity = sheet?.querySelector('a[href="/transactions"]');
       expect(activity).not.toBeNull();
       await click(activity as Element);
       expect(window.location.pathname).toBe('/transactions');

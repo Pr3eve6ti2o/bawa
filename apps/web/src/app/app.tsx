@@ -99,6 +99,7 @@ import { displayAccountName } from '../wallet/account-names';
 import { ErrorBoundary } from './error-boundary';
 import { Toaster } from '../ui/components/sonner';
 import { SidebarNav } from './sidebar-nav';
+import { anyBuyProviderUsable } from '../wallet/buy-providers';
 
 // P1 (Lane S1): the bottom nav is 5 slots — Home, Assets, Receive,
 // Send, Activity — and the More button is gone. Activity is the
@@ -110,7 +111,22 @@ const tabs: ReadonlyArray<{ to: string; label: string; icon: BawaIconName }> = [
   { to: '/assets', label: 'Assets', icon: 'coins' },
   { to: '/receive', label: 'Receive', icon: 'receive' },
   { to: '/send', label: 'Send', icon: 'arrow-up-right' },
+];
+
+// Batch 5: everything the bottom nav cannot hold lives in the More
+// sheet — Swap, Security, Wallets, Networks, Track, Price alerts,
+// What's new and Activity, plus Buy while a provider is usable.
+// Before this, those screens had no mobile nav entry at all.
+const moreItems: ReadonlyArray<{ to: string; label: string; icon: BawaIconName }> = [
+  { to: '/swap', label: 'Swap', icon: 'swap' },
+  { to: '/buy', label: 'Buy', icon: 'arrow-down-left' },
   { to: '/transactions', label: 'Activity', icon: 'activity' },
+  { to: '/track', label: 'Track', icon: 'search' },
+  { to: '/alerts', label: 'Price alerts', icon: 'bell' },
+  { to: '/wallets', label: 'Wallets', icon: 'wallet' },
+  { to: '/networks', label: 'Networks', icon: 'network' },
+  { to: '/security', label: 'Security', icon: 'shield' },
+  { to: '/activity-timeline', label: "What's new", icon: 'timeline' },
 ];
 
 // Phase 8: a route whose feature is switched off by the template
@@ -218,7 +234,11 @@ export function NetworkModePill() {
       <button
         type="button"
         aria-pressed={devnetEnabled}
-        aria-label={devnetEnabled ? 'Switch to mainnet' : 'Switch to devnet'}
+        aria-label={
+          devnetEnabled
+            ? 'Network mode: devnet test mode. Switch to mainnet'
+            : 'Network mode: mainnet. Switch to devnet test mode'
+        }
         title={
           actionError ??
           (devnetEnabled
@@ -234,9 +254,11 @@ export function NetworkModePill() {
         // 4.5:1 WCAG AA bar for 12px bold text. The disabled state is
         // already conveyed by the button being non-interactive and by
         // its title text; the label keeps full contrast.
-        className="flex h-11 shrink-0 items-center rounded-flat-sm border border-ink bg-sun px-3 text-xs font-bold text-ink disabled:cursor-not-allowed"
+        className="flex h-11 shrink-0 items-center gap-1.5 rounded-flat-sm border border-ink bg-sun px-3 text-xs font-bold text-ink disabled:cursor-not-allowed"
       >
-        {devnetEnabled ? 'Devnet test mode' : 'Mainnet'}
+        <span className="font-medium">Network</span>
+        <span>{devnetEnabled ? 'Devnet test' : 'Mainnet'}</span>
+        <BawaIcon name="swap" className="size-4" aria-hidden="true" />
       </button>
       {actionError !== null && (
         <span role="alert" className="sr-only">
@@ -249,6 +271,7 @@ export function NetworkModePill() {
 
 function AppLayout() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const { vaultState, vaultAccount, vaultAccountNames, addresses } = useWallet();
   // Watch-only-only: no vault, but watched addresses exist — the header
   // says "Watch-only" (linking to /wallets) instead of "No wallet".
@@ -262,6 +285,13 @@ function AppLayout() {
   // tabs (Send in the merchant template). The full `tabs` list stays
   // the source of truth; only the rendered list is filtered.
   const visibleTabs = useMemo(() => filterTemplateItems(tabs), []);
+  const visibleMoreItems = useMemo(
+    () =>
+      filterTemplateItems(moreItems).filter(
+        (item) => item.to !== '/buy' || anyBuyProviderUsable(),
+      ),
+    [],
+  );
   const navigate = useNavigate();
   const prevVaultState = useRef(vaultState);
   // Lock-with-return-to (Rabby `/unlock?from=`, MetaMask `state.from`).
@@ -279,6 +309,10 @@ function AppLayout() {
       // Private mode: the lock screen falls back to `/`.
     }
   }, [location]);
+
+  useEffect(() => {
+    setMoreOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     const wasUnlocked = prevVaultState.current === 'unlocked';
@@ -604,21 +638,12 @@ function AppLayout() {
                 at scroll 0. The footer is untouched on
                 every other route and at desktop. */}
             <footer
-              // Deep-testing fixes (F-02): on /receive the footer gap
-              // drops mt-8 -> mt-4 at desktop — with the main's
-              // desktop:pb-2 above, step 3 fits one viewport at 1280
-              // (was 817/800). Mobile is untouched (footer hidden
-              // below desktop on this route).
-              className={`${isChromeFitRoute ? 'hidden desktop:block ' : ''}${isReceiveRoute ? 'mt-8 desktop:mt-4' : 'mt-8'} border-t border-ink pt-4 pb-2 text-sm text-muted-foreground`}
+              className={`${isChromeFitRoute ? 'hidden desktop:block ' : ''}${isReceiveRoute ? 'mt-8 desktop:mt-4' : 'mt-8'} border-t border-ink pt-2 pb-2 text-sm text-muted-foreground`}
             >
-              <p>Bawa Web Wallet — self-custodial. Your keys never leave this device.</p>
-              <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
-                {/* Deep Audit 3 (NEW-E1): the footer nav links were
-                    20px targets — the same 24px treatment as "See
-                    all" (E-F10) and the detail "View detail" links
-                    (E-F7). */}
-                <Link to="/networks" className="inline-flex min-h-6 items-center underline underline-offset-4">Networks</Link>
-                <Link to="/security" className="inline-flex min-h-6 items-center underline underline-offset-4">Security</Link>
+              <p className="flex flex-wrap items-center gap-x-4">
+                <span>Bawa Web Wallet — self-custodial. Your keys never leave this device.</span>
+                <Link to="/networks" className="inline-flex min-h-11 items-center underline underline-offset-4">Networks</Link>
+                <Link to="/security" className="inline-flex min-h-11 items-center underline underline-offset-4">Security</Link>
               </p>
             </footer>
           </main>
@@ -650,7 +675,7 @@ function AppLayout() {
             {/* Phase 8: the template drops its switched-off tabs (Send
                 in the merchant template); the column count follows the
                 visible tabs so the row stays evenly spaced. */}
-            <div className={visibleTabs.length === 4 ? 'grid grid-cols-4' : 'grid grid-cols-5'}>
+            <div className={visibleTabs.length === 3 ? 'grid grid-cols-4' : 'grid grid-cols-5'}>
               {visibleTabs.map(({ to, label, icon }) => (
                 <NavLink
                   key={to}
@@ -679,7 +704,72 @@ function AppLayout() {
                   )}
                 </NavLink>
               ))}
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={moreOpen}
+                aria-controls="more-menu"
+                onClick={() => setMoreOpen((open) => !open)}
+                className="flex flex-col items-center gap-1 py-3 text-xs font-semibold text-ink"
+              >
+                <span
+                  className={`flex size-6 items-center justify-center rounded-flat-sm border border-ink ${moreOpen ? 'bg-sun text-ink' : 'bg-paper text-ink'}`}
+                >
+                  <BawaIcon name="collapse" className="size-4" aria-hidden="true" />
+                </span>
+                More
+              </button>
             </div>
+            {moreOpen && (
+              <>
+                <button
+                  type="button"
+                  aria-label="Close more menu"
+                  tabIndex={-1}
+                  className="fixed inset-0 z-40 cursor-default"
+                  onClick={() => setMoreOpen(false)}
+                />
+                <div
+                  id="more-menu"
+                  role="dialog"
+                  aria-label="More"
+                  className="fixed inset-x-0 bottom-0 z-50 rounded-t-flat-lg border border-ink bg-paper p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-lg"
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape') setMoreOpen(false);
+                  }}
+                >
+                  <div className="flex items-center justify-between px-3 pb-1 pt-2">
+                    <p className="text-sm font-semibold text-ink">More</p>
+                    <button
+                      type="button"
+                      aria-label="Close more menu"
+                      onClick={() => setMoreOpen(false)}
+                      className="flex size-11 items-center justify-center rounded-flat-sm text-ink hover:bg-sun"
+                    >
+                      <BawaIcon name="close" className="size-5" aria-hidden="true" />
+                    </button>
+                  </div>
+                  <ul className="grid grid-cols-2 gap-1">
+                    {visibleMoreItems.map(({ to, label, icon }) => (
+                      <li key={to}>
+                        <NavLink
+                          to={to}
+                          onMouseEnter={() => preloadRoute(to)}
+                          onFocus={() => preloadRoute(to)}
+                          onClick={() => setMoreOpen(false)}
+                          className={({ isActive }) =>
+                            `flex min-h-11 items-center gap-3 rounded-flat-sm px-3 py-2.5 text-base font-semibold text-ink hover:bg-sun ${isActive ? 'bg-sun' : ''}`
+                          }
+                        >
+                          <BawaIcon name={icon} className="size-5 shrink-0" aria-hidden="true" />
+                          {label}
+                        </NavLink>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </>
+            )}
             </nav>
           )}
 
