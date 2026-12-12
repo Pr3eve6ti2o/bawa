@@ -291,6 +291,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
   recordLastUsed = true,
   ariaLabel = 'Search chains',
   placeholder = 'Search chains…',
+  hideLabel = false,
 }: {
   /** Every chain the picker may offer, in display order. */
   chains: readonly ChainId[];
@@ -322,6 +323,9 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
   ariaLabel?: string;
   /** Visible placeholder; the accessible name stays ariaLabel. */
   placeholder?: string;
+  /** Hide the visible "Chain" label (label-beside-value diet);
+      the combobox keeps its ariaLabel. */
+  hideLabel?: boolean;
 }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -548,7 +552,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
 
   return (
     <div className="space-y-2" onBlur={handleBlur}>
-      <Label htmlFor={id}>Chain</Label>
+      <Label htmlFor={id} className={hideLabel ? 'sr-only' : undefined}>Chain</Label>
       <div className="relative">
         <Input
           id={id}

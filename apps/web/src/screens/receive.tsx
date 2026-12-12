@@ -82,13 +82,11 @@ export function ReceiveScreen() {
     customTokens,
     devnetEnabled,
     receiveAddresses: receiveAddressesRaw,
-    receiveIndices: receiveIndicesRaw,
     nextReceiveAddress,
     discoveredReceiveAddresses: discoveredReceiveAddressesRaw,
     discoverReceiveAddresses,
   } = useWallet();
   const receiveAddresses = receiveAddressesRaw ?? {};
-  const receiveIndices = receiveIndicesRaw ?? {};
   const discoveredReceiveAddresses = discoveredReceiveAddressesRaw ?? {};
   const [copyStatus, setCopyStatus] = useState('');
   const [amount, setAmount] = useState('');
@@ -227,7 +225,6 @@ export function ReceiveScreen() {
   const hdAddress = chain ? receiveAddresses[chain] ?? null : null;
   const address = hdAddress ?? vaultAddress ?? watchAddress;
   const isWatchOnly = address !== undefined && vaultAddress === undefined;
-  const receiveIndex = chain ? receiveIndices[chain] ?? 0 : 0;
   const canRotate =
     chain !== undefined &&
     vaultAddress !== undefined &&
@@ -451,14 +448,14 @@ export function ReceiveScreen() {
   async function downloadQr() {
     const file = await qrPngFile();
     if (!file) {
-      setCopyStatus('Unable to download the card.');
+      setCopyStatus('Download failed.');
       return;
     }
     try {
       downloadBlob(file, file.name);
       setCopyStatus('Card downloaded.');
     } catch {
-      setCopyStatus('Unable to download the card.');
+      setCopyStatus('Download failed.');
     }
   }
 
@@ -474,9 +471,10 @@ export function ReceiveScreen() {
         anyBuyProviderUsable() ? (
           <Link
             to="/buy"
+            aria-label="Buy crypto"
             className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4"
           >
-            Buy crypto
+            Buy
           </Link>
         ) : undefined
       }
@@ -494,7 +492,6 @@ export function ReceiveScreen() {
         {header}
         <EmptyState
           title="No wallet yet"
-          description="Create or import a wallet to see your receiving address."
           action={
             <span className="flex gap-2">
               <Button asChild size="md">
@@ -548,20 +545,22 @@ export function ReceiveScreen() {
     <div className="mx-auto w-full max-w-md space-y-3">
       {header}
 
-      <div className="space-y-1">
-        <Label htmlFor="receive-chain">Network</Label>
-        <ChainSearchSelect
-          chains={chains}
-          value={chain}
-          onChange={selectChain}
-          id="receive-chain"
-          recentKey={RECEIVE_RECENT_CHAINS_KEY}
-        />
-      </div>
+      <ChainSearchSelect
+        chains={chains}
+        value={chain}
+        onChange={selectChain}
+        id="receive-chain"
+        recentKey={RECEIVE_RECENT_CHAINS_KEY}
+        ariaLabel="Network"
+        hideLabel
+      />
 
       <details className="rounded-flat-sm border border-border bg-paper px-4">
-        <summary className="flex min-h-11 cursor-pointer items-center text-base font-semibold text-ink">
-          {`Token · ${assetSymbol}`}
+        <summary
+          aria-label={`Token ${assetSymbol}`}
+          className="flex min-h-11 cursor-pointer items-center text-base font-semibold text-ink"
+        >
+          {assetSymbol}
         </summary>
         <div className="space-y-2 pb-4">
           <div className="space-y-1">
@@ -573,7 +572,7 @@ export function ReceiveScreen() {
               type="text"
               value={tokenFilter}
               onChange={(event) => setTokenFilter(event.target.value)}
-              placeholder="Find a token — e.g. USDC"
+              placeholder="Search"
               height="md"
             />
           </div>
@@ -581,7 +580,7 @@ export function ReceiveScreen() {
             <p className="text-base text-ink">
               {filter === ''
                 ? `No tokens yet on ${config.displayName}.`
-                : `No token found for “${filter}”. Try Add token — it searches CoinGecko by ticker or name.`}
+                : `No token found for “${filter}”.`}
             </p>
           ) : (
             <ul className="space-y-2">
@@ -602,13 +601,12 @@ export function ReceiveScreen() {
                       >
                         <ChainLogo chain={chain} size={24} />
                         <span className="min-w-0 flex-1 truncate text-base font-semibold">
-                          {config.displayName} · {config.symbol} · Native coin
+                          {config.displayName} · {config.symbol}
                         </span>
                       </button>
                     </li>
                   );
                 }
-                const tokenConfig = chainConfig(token.chain);
                 const selected =
                   effectiveToken !== null &&
                   effectiveToken.chain === token.chain &&
@@ -634,7 +632,7 @@ export function ReceiveScreen() {
                         <span className="shrink-0 whitespace-nowrap">{` · ${token.symbol}`}</span>
                       </span>
                       <span className="shrink-0 whitespace-nowrap font-normal text-ink">
-                        {`${tokenConfig.displayName} · ${shortContract(token.contract)}`}
+                        {shortContract(token.contract)}
                       </span>
                     </span>
                   </TokenPickerRow>
@@ -721,21 +719,16 @@ export function ReceiveScreen() {
           {isWatchOnly && (
             <Alert>
               <AlertDescription>
-                Watch-only: can receive, can&apos;t send.
+                Watch-only.
               </AlertDescription>
             </Alert>
-          )}
-          {chain === 'ton' && (
-            <p className="text-sm text-ink">Receives TON only. Send from another wallet.</p>
           )}
           {chain === 'starknet' && (
             <p className="text-sm text-ink">{STARKNET_RECEIVE_ONLY_WARNING}</p>
           )}
           {paymentUriUnavailable && (
             <p className="text-sm text-ink">
-              Requested amount: {amount.trim()} {assetSymbol} (shown as text — this
-              chain has no standard payment-request link, so the QR encodes the
-              address only. The share link in Advanced still carries the amount.)
+              Requested {amount.trim()} {assetSymbol} — QR has the address only.
             </p>
           )}
 
@@ -746,7 +739,8 @@ export function ReceiveScreen() {
             <div className="space-y-3 pb-4">
               <div className="space-y-1">
                 <Label htmlFor="receive-amount" className="text-base font-medium">
-                  Amount (optional) — {assetSymbol}
+                  Amount ({assetSymbol})
+                  <span className="sr-only"> (optional)</span>
                 </Label>
                 <Input
                   id="receive-amount"
@@ -764,7 +758,6 @@ export function ReceiveScreen() {
               </div>
               {paymentUri !== null && paymentUri !== address && (
                 <div className="space-y-1">
-                  <p className="text-sm font-medium text-ink">QR type</p>
                   <SegmentedControl
                     ariaLabel="QR type"
                     value={effectiveTemplate}
@@ -801,21 +794,9 @@ export function ReceiveScreen() {
                   to={`/pay/create?chain=${chain}${effectiveToken === null ? '' : `&token=${effectiveToken.contract}`}`}
                   className="inline-flex min-h-11 items-center text-base font-semibold text-link underline"
                 >
-                  Create a payment page
+                  Create payment page
                 </Link>
               </p>
-              <p
-                data-testid="receive-share-link"
-                title={shareLink}
-                className="w-full break-all font-mono text-sm text-ink select-text"
-              >
-                {shareLink}
-              </p>
-              {vaultAddress !== undefined && !isWatchOnly && (
-                <p className="text-sm text-muted-foreground">
-                  {`Receiving address ${receiveIndex + 1}.`}
-                </p>
-              )}
               {canRotate && (
                 <div className="space-y-2">
                   <Button
@@ -827,8 +808,7 @@ export function ReceiveScreen() {
                     {isRotating ? 'Making address…' : 'New address'}
                   </Button>
                   <p className="text-sm text-muted-foreground">
-                    Old addresses still work. The dashboard total and history
-                    include every address found here.
+                    Old addresses still work.
                   </p>
                   <Button
                     type="button"
@@ -838,7 +818,7 @@ export function ReceiveScreen() {
                   >
                     {isScanning
                       ? 'Checking…'
-                      : 'Check for payments to older addresses'}
+                      : 'Check older addresses'}
                   </Button>
                   {scanMessage !== null && (
                     <p
@@ -869,7 +849,7 @@ export function ReceiveScreen() {
         </>
       ) : isLockedVault ? (
         <EmptyState
-          title="Unlock your wallet to see your receiving address."
+          title="Locked."
           action={
             <Button asChild size="md">
               <Link to="/lock">Unlock</Link>

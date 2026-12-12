@@ -456,7 +456,7 @@ function setRefuelWallet(): void {
 
 async function openRefuel(div: HTMLDivElement): Promise<void> {
   await click(div, 'Refuel gas');
-  await waitForText(div, 'From network');
+  await waitForText(div, 'Refuel');
 }
 
 function setWallet(overrides: Record<string, unknown> = {}): void {
@@ -710,7 +710,7 @@ describe('SwapScreen', () => {
     setWallet({ vaultState: 'locked' });
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('Locked. Unlock to swap.');
+      expect(mounted.div.textContent).toContain('Locked.');
       expect(mounted.div.querySelector('a[href="/lock"]')).not.toBeNull();
     } finally {
       await mounted.cleanup();
@@ -723,7 +723,7 @@ describe('SwapScreen', () => {
     try {
       // Lane X (Lane D #85): "Enter an amount for a quote. Free to
       // check; signs nothing."
-      expect(mounted.div.textContent).toContain('Free to check; signs nothing.');
+      expect(mounted.div.textContent).not.toContain('Free to check');
       expect(mounted.div.textContent).not.toContain('You receive');
       expect(mounted.div.textContent).not.toContain('Route');
       const getQuote = findButton(mounted.div, 'Get quote');
@@ -814,7 +814,8 @@ describe('SwapScreen', () => {
       expect(mounted.div.textContent).toContain('($167.74)');
       // S6 (polish lane F1): the raw LI.FI tool slug is gone — the
       // row names the provider, never the slug.
-      expect(mounted.div.textContent).toContain('Best route via LI.FI');
+      expect(mounted.div.textContent).toContain('Route');
+      expect(mounted.div.textContent).not.toContain('Best route');
       expect(mounted.div.textContent).not.toContain('layerswap');
       // Lane 3A: the gas and the provider fee are separate rows now —
       // one combined "$0.02 gas + $0.44 bridge fees" row hid which
@@ -833,7 +834,7 @@ describe('SwapScreen', () => {
       expect(mounted.div.textContent).toContain('Inverse rate');
       expect(mounted.div.textContent).toContain('1 USDC ≈ 0.000596 ETH');
       expect(mounted.div.textContent).toContain('Price impact');
-      expect(mounted.div.textContent).toContain('Not reported by LI.FI');
+      expect(mounted.div.textContent).not.toContain('Not reported by LI.FI');
       // A fresh quote never reads stale.
       expect(mounted.div.textContent).not.toContain('Quote stale');
       expect(mounted.div.textContent).toContain('About 15 seconds');
@@ -981,12 +982,10 @@ describe('SwapScreen', () => {
         await waitForText(mounted.div, 'You receive');
         // Velora's 167.8 USDC beats LI.FI's 167.627101 — the card is
         // LI.FI's, so it must say the swap uses Velora's instead.
-        expect(mounted.div.textContent).toContain('Best quote: Velora —');
+        expect(mounted.div.textContent).toContain('Velora best —');
         expect(mounted.div.textContent).toContain('167.8 USDC');
         expect(mounted.div.textContent).toContain('($167.80)');
-        expect(mounted.div.textContent).toContain(
-          'Used below, not this LI.FI quote.',
-        );
+        expect(mounted.div.textContent).toContain(', used below.');
         expect(mounted.div.textContent).toContain('Swap with Velora');
       } finally {
         await mounted.cleanup();
@@ -1189,7 +1188,7 @@ describe('SwapScreen', () => {
     try {
       await enterAmount(mounted.div, '0.1');
       await click(mounted.div, 'Get quote');
-      await waitForText(mounted.div, 'No LI.FI route for this pair.');
+      await waitForText(mounted.div, 'No route for this pair.');
       expect(mounted.div.textContent).not.toContain('You receive');
     } finally {
       await mounted.cleanup();
@@ -1332,7 +1331,7 @@ describe('SwapScreen', () => {
       await enterAmount(mounted.div, '0.1');
       await click(mounted.div, 'Get quote');
       await waitForText(mounted.div, 'You receive');
-      expect(mounted.div.textContent).toContain('Not reported by LI.FI');
+      expect(mounted.div.textContent).not.toContain('Not reported by LI.FI');
       expect(mounted.div.textContent).not.toContain('About 0 seconds');
     } finally {
       await mounted.cleanup();
@@ -1562,7 +1561,7 @@ describe('SwapScreen', () => {
     const mounted = await mountScreen();
     try {
       expect(mounted.div.textContent).toContain(
-        'Free to check; signs nothing.',
+        'Get quote',
       );
       expect(mounted.div.textContent).not.toContain(
         'Enter an amount to get a quote.',
@@ -1645,7 +1644,7 @@ describe('SwapScreen', () => {
       expect(mounted.div.textContent).not.toContain('Partner Portal');
       expect(mounted.div.textContent).not.toContain('broadcast authorisation');
       expect(mounted.div.textContent).toContain(
-        'A quote sends your from/to addresses to LI.FI',
+        'Quotes send from/to addresses to LI.FI',
       );
     } finally {
       await mounted.cleanup();
@@ -1686,7 +1685,7 @@ describe('SwapScreen', () => {
       // Deep Audit 2 (B-F7): the cleared-quote helper names the next
       // step now — an amount IS entered, so "Enter an amount" would
       // be wrong; the quote is idle until Get quote is tapped again.
-      await waitForText(mounted.div, 'Free to check; signs nothing.');
+      await waitForText(mounted.div, 'Get quote');
       expect(mounted.div.textContent).not.toContain('You receive');
     } finally {
       await mounted.cleanup();
@@ -1735,7 +1734,7 @@ describe('SwapScreen', () => {
       // S3: the "{N} networks have no swap provider yet." line is
       // gone — the count lives in the disclosure summary now. The
       // header line is the mount-readiness signal instead.
-      await waitForText(mounted.div, 'Step 1 of 2: From');
+      await waitForText(mounted.div, '1/2 · From');
       // P1 (Lane S4, item 10): To defaults to Solana with no
       // last-used chain — pick Polygon explicitly for this pair.
       await pickChain(mounted.div, 'swap-to-chain', 'matic', 'Polygon');
@@ -1822,7 +1821,7 @@ describe('SwapScreen', () => {
       // The idle helper carries it alone; the empty-amount reason
       // ("Enter an amount to get a refuel quote.") stays hidden.
       expect(mounted.div.textContent).toContain(
-        'Free to check; signs nothing.',
+        'Get quote',
       );
       expect(mounted.div.textContent).not.toContain(
         'Enter an amount to get a refuel quote.',
@@ -1844,7 +1843,7 @@ describe('SwapScreen', () => {
       // The Solana note lives in the "How refuel works" disclosure
       // now, where it belongs.
       expect(mounted.div.textContent).toContain(
-        'Solana is not offered as a destination',
+        'No Solana destination.',
       );
     } finally {
       await mounted.cleanup();
@@ -1891,13 +1890,13 @@ describe('SwapScreen', () => {
     const mounted = await mountScreen();
     try {
       expect(mounted.div.textContent).toContain(
-        'A quote sends your from/to addresses to LI.FI',
+        'Quotes send from/to addresses to LI.FI',
       );
       expect(mounted.div.textContent).toContain(
-        'STON.fi and Relay receive none',
+        'STON.fi and Relay get none.',
       );
       expect(mounted.div.textContent).toContain(
-        'STON.fi and Relay receive none',
+        'STON.fi and Relay get none.',
       );
     } finally {
       await mounted.cleanup();
@@ -2126,7 +2125,8 @@ describe('SwapScreen', () => {
     try {
       await enterAmount(mounted.div, '0.1');
       await waitForText(mounted.div, 'You receive');
-      expect(mounted.div.textContent).toContain('Best route via LI.FI');
+      expect(mounted.div.textContent).toContain('Route');
+      expect(mounted.div.textContent).not.toContain('Best route');
       expect(mounted.div.textContent).toContain('($167.74)');
     } finally {
       await mounted.cleanup();
@@ -2155,7 +2155,7 @@ describe('SwapScreen', () => {
       await pickToken(mounted.div, 'Token on Ethereum', 'USDC');
       await enterAmount(mounted.div, '0.1');
       await waitForText(mounted.div, 'You receive');
-      expect(mounted.div.textContent).toContain('Route via LI.FI');
+      expect(mounted.div.textContent).toContain('RouteLI.FI');
       expect(mounted.div.textContent).not.toContain('Best route via LI.FI');
       expect(mounted.div.textContent).toContain(
         'The best quote is LI.FI, but its route from Solana cannot be executed in this wallet yet.',
@@ -2322,7 +2322,7 @@ describe('SwapScreen', () => {
       // native gas. $0.25–$50.00 per network." / the swap-execution
       // lane's "Review the swap, approve the exact amount…"
       expect(mounted.div.textContent).toContain(
-        'Native gas via gas.zip',
+        'gas.zip ·',
       );
       expect(mounted.div.textContent).toContain(
         'Review, approve the exact amount if needed',
@@ -2332,7 +2332,7 @@ describe('SwapScreen', () => {
         'Review, approve the exact amount if needed, then sign and broadcast',
       );
       expect(mounted.div.textContent).toContain(
-        'A quote sends your from/to addresses to LI.FI',
+        'Quotes send from/to addresses to LI.FI',
       );
       const disclosures = mounted.div.querySelectorAll('details');
       expect(disclosures.length).toBeGreaterThanOrEqual(2);
@@ -2806,16 +2806,16 @@ describe('SwapScreen staged form (Deep Audit 5, F2)', () => {
     setWallet();
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('Step 1 of 2: From');
+      expect(mounted.div.textContent).toContain('1/2 · From');
       await click(mounted.div, 'Continue');
-      expect(mounted.div.textContent).toContain('Step 2 of 2: To');
+      expect(mounted.div.textContent).toContain('2/2 · To');
       expect(
         [...mounted.div.querySelectorAll('button')].some(
           (candidate) => candidate.textContent === 'Get quote',
         ),
       ).toBe(true);
       await click(mounted.div, 'Back');
-      expect(mounted.div.textContent).toContain('Step 1 of 2: From');
+      expect(mounted.div.textContent).toContain('1/2 · From');
     } finally {
       await mounted.cleanup();
     }

@@ -272,7 +272,7 @@ describe('send screen — scanning a QR from the amount form (Round 2, item 1)',
     setWallet();
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('Step 3 of 6: Address & amount');
+      expect(mounted.div.textContent).toContain('3/6 · Address & amount');
       expect(
         mounted.div.querySelector('button[aria-label="Scan QR code"]'),
       ).not.toBeNull();
@@ -301,7 +301,7 @@ describe('send screen — scanning a QR from the amount form (Round 2, item 1)',
         '#send-recipient',
       ) as HTMLInputElement;
       expect(recipient.value).toBe(RECIPIENT);
-      expect(mounted.div.textContent).toContain('Step 3 of 6: Address & amount');
+      expect(mounted.div.textContent).toContain('3/6 · Address & amount');
     } finally {
       await mounted.cleanup();
     }
@@ -319,7 +319,7 @@ describe('send screen — scanning a QR from the amount form (Round 2, item 1)',
       await clickLabel(mounted.div, 'Scan QR code');
       await clickText(mounted.div, 'Simulate bare-address scan');
       const amount = await waitForInput(mounted.div, '#send-amount');
-      expect(mounted.div.textContent).toContain('Step 3 of 6: Address & amount');
+      expect(mounted.div.textContent).toContain('3/6 · Address & amount');
       const recipient = mounted.div.querySelector(
         '#send-recipient',
       ) as HTMLInputElement;
@@ -351,7 +351,7 @@ describe('send screen — scanning a QR from the amount form (Round 2, item 1)',
       // P1 (Lane S1): the scan starts on the amount form now, so
       // staying put means staying on the form — nothing prefilled,
       // nothing advanced.
-      expect(mounted.div.textContent).toContain('Step 3 of 6: Address & amount');
+      expect(mounted.div.textContent).toContain('3/6 · Address & amount');
       const recipient = mounted.div.querySelector(
         '#send-recipient',
       ) as HTMLInputElement;
@@ -374,7 +374,7 @@ describe('send screen — scanning a QR from the amount form (Round 2, item 1)',
       expect(simulate).not.toBeUndefined();
       // P1 (Lane S1): ?scan=1 opens the scanner from the amount form
       // now (the entry step).
-      expect(mounted.div.textContent).toContain('Step 3 of 6: Address & amount');
+      expect(mounted.div.textContent).toContain('3/6 · Address & amount');
     } finally {
       await mounted.cleanup();
     }

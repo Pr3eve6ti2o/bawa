@@ -324,18 +324,6 @@ async function waitFor(
   throw new Error('timed out waiting for condition');
 }
 
-async function waitForText(
-  div: HTMLDivElement,
-  text: string,
-  timeoutMs = 10000,
-): Promise<void> {
-  await waitFor(
-    div,
-    () => div.textContent?.includes(text) ?? false,
-    timeoutMs,
-  );
-}
-
 async function clickMax(div: HTMLDivElement): Promise<void> {
   const maxButton = findButton(div, 'Max');
   await act(async () => {
@@ -382,7 +370,13 @@ describe.skipIf(!templateAllowsChain('op'))('send screen Max (L1 safety reserve)
     vi.mocked(getAdapterForMode).mockReturnValue(opTierUnavailableAdapter);
     const mounted = await mountScreen();
     try {
-      await waitForText(mounted.div, 'L1 data fee could not be read');
+      await waitFor(
+        mounted.div,
+        () =>
+          findButton(mounted.div, 'Max').getAttribute('aria-label')?.includes(
+            'L1 data fee could not be read',
+          ) ?? false,
+      );
       expect(findButton(mounted.div, 'Max').disabled).toBe(true);
     } finally {
       await mounted.cleanup();
@@ -394,7 +388,13 @@ describe.skipIf(!templateAllowsChain('op'))('send screen Max (L1 safety reserve)
     vi.mocked(getAdapterForMode).mockReturnValue(opFlatAdapter);
     const mounted = await mountScreen();
     try {
-      await waitForText(mounted.div, 'L1 data fee is unknown');
+      await waitFor(
+        mounted.div,
+        () =>
+          findButton(mounted.div, 'Max').getAttribute('aria-label')?.includes(
+            'L1 data fee is unknown',
+          ) ?? false,
+      );
       expect(findButton(mounted.div, 'Max').disabled).toBe(true);
     } finally {
       await mounted.cleanup();

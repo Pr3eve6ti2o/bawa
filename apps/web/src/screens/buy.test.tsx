@@ -331,12 +331,15 @@ describe('buy screen', () => {
     try {
       // Lane G: no provider configured — one honest panel, Back at
       // the top, no picker and no owner-facing setup internals.
-      expect(mounted.div.textContent).toContain('Buy crypto');
+      expect(mounted.div.textContent).toContain('Buy');
+      expect(mounted.div.textContent).not.toContain('Buy crypto');
       expect(mounted.div.textContent).toContain("Buy isn't set up");
-      expect(mounted.div.textContent).toContain(
+      expect(mounted.div.textContent).not.toContain(
         'No provider is configured',
       );
-      expect(mounted.div.textContent).toContain('Back to Receive');
+      expect(
+        mounted.div.querySelector('a[aria-label="Back to Receive"]'),
+      ).not.toBeNull();
       expect(mounted.div.textContent).toContain('Receive instead');
       expect(mounted.div.querySelector('[data-provider]')).toBeNull();
       expect(mounted.div.textContent).not.toContain('hostApiKey');
@@ -391,7 +394,7 @@ describe('buy screen', () => {
         `{"${VAULT_ETH}":["ethereum"]}`,
       );
       expect(mounted.div.textContent).toContain(
-        'Pop-up opened — complete your purchase in the Coinbase window.',
+        'Complete purchase in the Coinbase window.',
       );
     } finally {
       openSpy.mockRestore();
@@ -472,7 +475,7 @@ describe('buy screen', () => {
     setWallet({ vaultState: 'locked' });
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('Unlock your wallet to buy');
+      expect(mounted.div.textContent).toContain('Locked.');
       expect(mounted.div.querySelector('a[href="/lock"]')).not.toBeNull();
     } finally {
       vi.unstubAllEnvs();
@@ -536,7 +539,7 @@ describe('buy screen', () => {
       expect(url.searchParams.get('variant')).toBe('hosted-auto');
       expect(url.searchParams.get('defaultFlow')).toBe('ONRAMP');
       expect(mounted.div.textContent).toContain(
-        'Pop-up opened — complete your purchase in the Ramp window.',
+        'Complete purchase in the Ramp window.',
       );
     } finally {
       openSpy.mockRestore();
@@ -592,7 +595,7 @@ describe('buy screen', () => {
       // Lane X (Lane D #70): pick MoonPay from the select bar first.
       await selectBuyProvider(mounted.div, 'moonpay');
       expect(mounted.div.textContent).toContain(
-        'paste your own address inside MoonPay',
+        'paste your address in MoonPay',
       );
       await clickButton(mounted.div, 'Buy with MoonPay');
       const openedUrl = popup.location.href;
@@ -603,7 +606,7 @@ describe('buy screen', () => {
       expect(url.searchParams.has('walletAddress')).toBe(false);
       expect(url.searchParams.has('signature')).toBe(false);
       expect(mounted.div.textContent).toContain(
-        'Pop-up opened — complete your purchase in the MoonPay window.',
+        'Complete purchase in the MoonPay window.',
       );
     } finally {
       openSpy.mockRestore();
@@ -626,9 +629,7 @@ describe('buy screen', () => {
     try {
       // Lane X (Lane D #70): pick Banxa from the select bar first.
       await selectBuyProvider(mounted.div, 'banxa');
-      expect(mounted.div.textContent).toContain(
-        'A plain redirect — no quote in Bawa',
-      );
+      expect(mounted.div.textContent).not.toContain('plain redirect');
       await clickButton(mounted.div, 'Buy with Banxa');
       const openedUrl = popup.location.href;
       const url = new URL(openedUrl);
@@ -697,7 +698,7 @@ describe('buy screen', () => {
     const mounted = await mountScreen();
     try {
       expect(mounted.div.textContent).toContain('No address to deliver to');
-      expect(mounted.div.textContent).toContain(
+      expect(mounted.div.textContent).not.toContain(
         'no address on a network any Buy provider delivers to',
       );
     } finally {
@@ -712,18 +713,18 @@ describe('buy screen', () => {
     try {
       const rows = mounted.div.querySelectorAll('[data-provider]');
       expect(rows).toHaveLength(7);
-      expect(mounted.div.textContent).toContain('Ready');
+      expect(rows[0]?.textContent).toBe('Ramp');
       expect(mounted.div.textContent).toContain('Not set up');
       expect(mounted.div.textContent).toContain('Needs a backend');
       await selectBuyProvider(mounted.div, 'transak');
-      expect(mounted.div.textContent).toContain('Needs a backend —');
+      expect(mounted.div.textContent).toContain('Not set up.');
       expect(
         [...mounted.div.querySelectorAll('button')].find(
           (candidate) => candidate.textContent === 'Buy with Transak',
         ),
       ).toBeUndefined();
       await selectBuyProvider(mounted.div, 'moonpay');
-      expect(mounted.div.textContent).toContain('Not set up yet');
+      expect(mounted.div.textContent).toContain('Not set up.');
     } finally {
       vi.unstubAllEnvs();
       await mounted.cleanup();
@@ -738,7 +739,7 @@ describe('buy screen', () => {
       expect(mounted.div.textContent).toContain('Paste address');
       await selectBuyProvider(mounted.div, 'moonpay');
       expect(mounted.div.textContent).toContain(
-        'address pre-fill needs a signing backend',
+        'paste your address in MoonPay',
       );
     } finally {
       vi.unstubAllEnvs();

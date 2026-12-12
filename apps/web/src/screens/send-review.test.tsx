@@ -150,7 +150,7 @@ describe('SendReview single-tap Send (Send-flow fix, 2026-11-29)', () => {
   it('says one tap sends it, and the review helper says the same', () => {
     render(baseProps());
     const text = container?.textContent ?? '';
-    expect(text).toContain('Check recipient, amount and fee.');
+    expect(text).toContain('Review your send');
     expect(text).toContain('Sending is switched off.');
     expect(text).not.toContain('Signing is offline. Sending needs');
     expect(text).not.toContain('Sign offline');

@@ -74,7 +74,7 @@ describe('SendReview contract call', () => {
       expect(div.textContent).toContain('Contract call');
       expect(div.textContent).toContain('Send');
       expect(div.textContent).toContain('1.5 USDC');
-      expect(div.textContent).toContain('Labels: ERC-7730 registry snapshot.');
+      expect(div.textContent).not.toContain('Labels: ERC-7730 registry snapshot.');
       expect(div.textContent).not.toContain('No clear-signing information');
     } finally {
       await cleanup();

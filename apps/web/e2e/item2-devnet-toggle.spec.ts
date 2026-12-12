@@ -18,7 +18,7 @@ async function btcAddress(page: Page): Promise<string> {
   // is middle-truncated). Full load locks the vault; unlock first.
   await page.goto('/receive');
   await unlockIfLocked(page);
-  const combobox = page.getByRole('combobox', { name: 'Search chains' });
+  const combobox = page.getByRole('combobox', { name: 'Network' });
   await combobox.click();
   await combobox.fill('Bitcoin');
   await page.getByRole('option', { name: 'Bitcoin BTC' }).click();
