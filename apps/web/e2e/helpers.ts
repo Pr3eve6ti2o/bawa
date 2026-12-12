@@ -192,7 +192,7 @@ export async function createTestWallet(page: Page, password: string = TEST_PASSW
   }
 
   await page.getByRole('button', { name: 'Written down' }).click();
-  await page.getByRole('heading', { name: 'Confirm your phrase' }).waitFor();
+  await page.getByRole('heading', { name: 'Confirm phrase' }).waitFor();
 
   const inputs = page.locator('input[id^="confirm-word-"]');
   const inputCount = await inputs.count();
