@@ -143,7 +143,7 @@ describe('lock screen', () => {
         'a[href="/import-wallet"]',
       );
       expect(forgotten?.textContent).toContain(
-        'Restore with your seed phrase',
+        'Restore with your recovery phrase',
       );
       expect(forgotten?.className).toContain('py-3.5');
       expect(forgotten?.className).toContain('-my-3.5');
@@ -250,7 +250,7 @@ describe('lock screen', () => {
     try {
       const link = mounted.div.querySelector('a[href="/security"]');
       expect(link?.textContent).toContain(
-        'Set a password in Security settings',
+        'Set a password in Security',
       );
       expect(link?.className).toContain('py-3.5');
       expect(link?.className).toContain('-my-3.5');
@@ -382,7 +382,7 @@ describe('lock screen', () => {
     try {
       expect(mounted.div.textContent).toContain('Open your wallet');
       expect(mounted.div.textContent).toContain(
-        'This wallet has no password, so there is nothing to unlock.',
+        'No password is set, so anyone with this device can open it.',
       );
       expect(mounted.div.querySelector('#lock-password')).toBeNull();
       const button = [...mounted.div.querySelectorAll('button')].find(

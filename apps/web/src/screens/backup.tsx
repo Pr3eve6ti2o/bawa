@@ -200,21 +200,11 @@ function RecoveryPhrasePanel({
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          <p className="text-base leading-6">
-            {vaultHasPassword
-              ? "The reveal below asks for your vault password first."
-              : "This wallet has no password, so the reveal below asks you to confirm instead — anyone with this device can see the words."}
-          </p>
-          <ol className="mt-3 list-decimal space-y-1 pl-5 text-base leading-6">
+          <ol className="list-decimal space-y-1 pl-5 text-base leading-6">
+            <li>Reveal the words below.</li>
+            <li>Write them down, in order, on paper.</li>
             <li>
-              {vaultHasPassword
-                ? "Confirm your vault password."
-                : "Confirm you want to show the words — no password protects them."}
-            </li>
-            <li>Write down the words, in order, on paper.</li>
-            <li>
-              Test recovery before you need it: restore the words in a
-              fresh browser profile, from{' '}
+              Test recovery in a fresh browser profile, from{' '}
               <Link
                 to="/import-wallet"
                 className="font-medium underline underline-offset-4 py-3.5 -my-3.5"
@@ -226,11 +216,9 @@ function RecoveryPhrasePanel({
           </ol>
           {isPassphraseUsed() && (
             <p className="text-base leading-6">
-              This wallet also uses a BIP-39 passphrase. These words
-              alone are not the whole backup — restoring from the words
-              without the exact passphrase gives a different wallet.
-              Keep the passphrase with the words, on paper, and never
-              store it in the app.
+              This wallet also uses a BIP-39 passphrase. Words without
+              the exact passphrase restore a different wallet — keep
+              both on paper.
             </p>
           )}
         </CardContent>
@@ -276,14 +264,13 @@ function RecoveryPhrasePanel({
                       <span className="block text-base font-semibold text-ink">
                         {profileLabel(profileId)}
                       </span>
-                      <span className="block break-all text-xs leading-relaxed text-muted-foreground">
+                      <span className="block break-all text-sm leading-relaxed text-muted-foreground">
                         {profileId}
                       </span>
                     </span>
                     {!stored && (
-                      <span className="text-xs leading-relaxed text-ink">
-                        Not stored with this vault. Restoring with this
-                        profile would recover different addresses.
+                      <span className="text-sm leading-relaxed text-ink">
+                        Not stored — restoring would recover different addresses.
                       </span>
                     )}
                   </li>
@@ -332,8 +319,8 @@ function RecoveryPhrasePanel({
           <>
             <p className="text-sm leading-5 text-muted-foreground">
               {vaultHasPassword
-                ? "Anyone with these words can spend. Showing needs your password."
-                : "Anyone with these words can spend. This wallet has no password, so showing them needs no password either — anyone with this device can see them."}
+                ? "Anyone with these words can spend. Your password gates the reveal."
+                : "Anyone with these words can spend. No password gates this reveal."}
             </p>
             <Button
               onClick={() =>
@@ -349,9 +336,7 @@ function RecoveryPhrasePanel({
         {stage === 'confirm' && (
           <div className="space-y-4">
             <p className="text-base leading-6">
-              There is no password on this wallet, so nothing gates this
-              reveal except this confirm. Anyone with this device can see
-              these words once shown.
+              Anyone with this device can see the words once shown.
             </p>
             <div className="flex flex-wrap gap-3">
               <Button onClick={handleReveal} flat>
@@ -434,8 +419,7 @@ function RecoveryPhrasePanel({
         {stage === 'revealed' && words !== null && (
           <div className="space-y-4">
             <p className="text-sm leading-5 text-muted-foreground">
-              Write these words down in order, then hide them. Never
-              photograph, share, or paste them anywhere.
+              Write them down in order, then hide them.
             </p>
             {/* P3-A (style B): flat, numbered, mono tiles — the shared
                 phrase grid. */}
@@ -488,6 +472,9 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
     { ok: true } | { ok: false; reason: string } | null
   >(null);
   const [isChecking, setIsChecking] = useState(false);
+  // Batch 13: a new set replaces the shares on screen, which then
+  // never show again — that overwrite asks first.
+  const [confirmReplace, setConfirmReplace] = useState(false);
 
   async function handleCreate() {
     if (isCreating) return;
@@ -504,7 +491,7 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
         setCreateError(
           vaultState === 'locked'
             ? 'The vault is locked. Unlock it first, then create shares.'
-            : 'Could not read the vault key. Lock the vault and unlock it again, then try once more.',
+            : 'Could not read the vault key. Lock and unlock the vault, then retry.',
         );
         return;
       }
@@ -515,6 +502,7 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
           scheme.threshold,
         );
         setShares(made);
+        setConfirmReplace(false);
         // S3-A: the check form defaults to the scheme just created
         // instead of asking again (Lane D §3, shares row).
         handleCheckThreshold(scheme.threshold);
@@ -536,6 +524,7 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
 
   function handleHideShares() {
     setShares(null);
+    setConfirmReplace(false);
   }
 
   function handleCheckThreshold(value: number) {
@@ -609,15 +598,12 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
           {/* F3 (polish, I-13): the password-change consequence voids
               every share about to be created, so it is its own callout,
               not a second sentence in a housekeeping note. */}
-          <p className="text-base leading-6">
-            New sets don&apos;t cancel old ones.
-          </p>
           <p
             role="note"
             className="rounded-flat-sm border border-ink bg-sun/40 px-3 py-2 text-base leading-6 text-ink"
           >
-            A password change cancels all sets — create fresh shares
-            after changing your password.
+            A password change cancels all sets; new sets don&apos;t cancel old ones.
+            Create fresh shares after changing your password.
           </p>
         </CardContent>
       </Card>
@@ -645,7 +631,7 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
                 {BACKUP_SHARE_SCHEMES.map((option) => (
                   <label
                     key={option.label}
-                    className="flex min-h-11 items-center gap-2 text-base"
+                    className="flex min-h-11 cursor-pointer items-center gap-2 rounded-flat-sm border border-ink bg-paper px-3 text-base text-ink hover:bg-sun"
                   >
                     <input
                       type="radio"
@@ -661,6 +647,7 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
                           threshold: option.threshold,
                         })
                       }
+                      className="size-5 shrink-0 accent-ink"
                     />
                     {/* F3 (polish, I-11): the tail ("any 2 verify the
                         vault") never wraps — it orphaned "vault" alone
@@ -677,13 +664,41 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
                   </label>
                 ))}
               </fieldset>
-              <Button
-                type="button"
-                onClick={handleCreate}
-                disabled={isCreating}
-              >
-                {isCreating ? 'Creating…' : 'Create backup shares'}
-              </Button>
+              {confirmReplace ? (
+                <div className="space-y-3">
+                  <p role="alert" className="text-base leading-6 text-ink">
+                    Replace the shares shown below? They won&apos;t show again.
+                  </p>
+                  <div className="flex flex-wrap gap-3">
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      onClick={handleCreate}
+                      disabled={isCreating}
+                    >
+                      {isCreating ? 'Creating…' : 'Replace shares'}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => setConfirmReplace(false)}
+                      disabled={isCreating}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <Button
+                  type="button"
+                  onClick={() =>
+                    shares !== null ? setConfirmReplace(true) : void handleCreate()
+                  }
+                  disabled={isCreating}
+                >
+                  {isCreating ? 'Creating…' : 'Create backup shares'}
+                </Button>
+              )}
             </>
           )}
           {createError && (
@@ -727,7 +742,7 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
                       readOnly
                       rows={3}
                       value={share}
-                      className="w-full rounded-flat-sm border border-ink bg-paper px-3 py-2 font-mono text-xs break-all"
+                      className="w-full rounded-flat-sm border border-ink bg-paper px-3 py-2 font-mono text-sm break-all"
                     />
                     {/* M-06: a share is key material — it copies
                         through the sensitive CopyButton, which clears
@@ -768,7 +783,7 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
                   handleCheckThreshold(Number(event.target.value))
                 }
                 disabled={isChecking}
-                className="w-full rounded-flat-sm border border-ink bg-paper px-3 py-2 text-base"
+                className="min-h-11 w-full rounded-flat-sm border border-ink bg-paper px-3 py-2 text-base"
               >
                 <option value={2}>2 shares</option>
                 <option value={3}>3 shares</option>
@@ -800,11 +815,9 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
                   }
                   disabled={isChecking}
                   placeholder="Paste a share here"
-                  // Lane G2: this editable textarea was text-xs (12px)
-                  // — below 16px iOS Safari zooms on focus. text-base
-                  // keeps the paste box at 16px. The read-only
-                  // backup-share-* display boxes stay text-xs: they
-                  // never summon the keyboard, so they cannot trap zoom.
+                  // Editable paste box stays text-base: below 16px
+                  // iOS Safari zooms on focus. Read-only share boxes
+                  // are text-sm (the 14px floor).
                   className="w-full rounded-flat-sm border border-ink bg-paper px-3 py-2 font-mono text-base break-all"
                 />
               </div>
@@ -899,10 +912,8 @@ export function BackupScreen() {
   if (profiles === null) {
     return (
       <div className="space-y-4">
-        <h1 className="font-bold">Backup</h1>
-        <p className="text-base leading-6">
-          No vault wallet here — nothing to back up.
-        </p>
+        <h1 className="text-2xl font-bold leading-8 text-ink">Backup</h1>
+        <p className="text-base leading-6">Nothing to back up yet.</p>
         <Button asChild size="lg">
           <Link to="/create-wallet">Create a wallet</Link>
         </Button>
@@ -913,7 +924,7 @@ export function BackupScreen() {
   return (
     <div id="backup-panel" className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="font-bold">Backup</h1>
+        <h1 className="text-2xl font-bold leading-8 text-ink">Backup</h1>
         {backedUp && (
           <Badge variant="success">Backed up</Badge>
         )}
