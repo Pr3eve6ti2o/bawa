@@ -195,7 +195,7 @@ describe('sidebar nav — collapse toggle (Lane A)', () => {
     }
   });
 
-  it('renders the group headings expanded', async () => {
+  it('keeps group headings as aria groups only, not visible text (diet)', async () => {
     // Phase 11, Lane F: only the groups this build's template leaves
     // non-empty render — under a narrowed template the Wallets group
     // (every item gated off) drops entirely, heading and all.
@@ -206,10 +206,17 @@ describe('sidebar nav — collapse toggle (Lane A)', () => {
     try {
       const text = mounted.div.textContent ?? '';
       for (const { heading } of SIDEBAR_GROUPS) {
+        // Diet: headings are not visible words; the group survives
+        // as role=group with the heading as its aria-label.
+        // 'Wallets' is also a nav item label, so it stays as text.
+        if (heading !== 'Wallets') expect(text).not.toContain(heading);
+        const group = mounted.div.querySelector(
+          `[role="group"][aria-label="${heading}"]`,
+        );
         if (expected.includes(heading)) {
-          expect(text).toContain(heading);
+          expect(group).not.toBeNull();
         } else {
-          expect(text).not.toContain(heading);
+          expect(group).toBeNull();
         }
       }
     } finally {

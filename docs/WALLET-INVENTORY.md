@@ -190,7 +190,7 @@ In this section you will learn how the wallet lists what the user holds, what on
 
 ### 5.1 Asset list — `/assets`
 
-`apps/web/src/screens/asset-list.tsx` lists the user's holdings as grouped rows — one row per token per chain, so "USDC on Base" and "USDC on Ethereum" are separate rows with their own names, never merged into one ambiguous line. The filter bar offers, in order: search (by name, symbol, chain, or contract address), Refresh balances, Add token, and Hide zero balances. Hiding zero balances removes the rows that show $0.00 rather than presenting them as money the user holds. The list is grouped by the rules in `screens/token-groups.ts`.
+`apps/web/src/screens/asset-list.tsx` lists the user's holdings as grouped rows — one row per token per chain, so "USDC on Base" and "USDC on Ethereum" are separate rows with their own names, never merged into one ambiguous line. The filter bar offers search (placeholder Search; by name, symbol, chain, or contract address), Add token, Alerts, Hide zero and Hide small. Failures are quiet: a Partial chip beside the Assets heading opens the failed count/names and one Retry on demand. Hiding zero balances removes the rows that show $0.00 rather than presenting them as money the user holds. The list is grouped by the rules in `screens/token-groups.ts`.
 
 Above the list sits the **Tokens / NFTs switch** (`screens/tokens-nfts-switch.tsx`): two buttons, Tokens and NFTs, side by side at the same level. The Tokens view is the list above. The NFTs view says "No NFTs yet" — there is no NFT indexer yet, and the screen says so in one plain line instead of pretending otherwise.
 

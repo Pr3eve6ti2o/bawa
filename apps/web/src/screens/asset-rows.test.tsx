@@ -268,7 +268,7 @@ describe('groupAssetModels', () => {
     expect(loadingGroup.link).toBe('/assets/token/usdt');
   });
 
-  it('is a failed row with a named note when every member failed', () => {
+  it('is a failed row when every member failed, with no unavailable suffix (diet)', () => {
     const grouped = groupAssetModels([
       {
         kind: 'unavailable',
@@ -302,10 +302,11 @@ describe('groupAssetModels', () => {
     expect(grouped).toHaveLength(1);
     const failedGroup = first(grouped);
     expect(failedGroup.kind).toBe('unavailable');
-    expect(failedGroup.subtitle).toContain('2 balances unavailable');
+    expect(failedGroup.subtitle).not.toContain('unavailable');
+    expect(failedGroup.group?.failedCount).toBe(2);
   });
 
-  it('marks a partial group: ready, but names the failed member', () => {
+  it('marks a partial group in data, not in the subtitle (diet)', () => {
     const grouped = groupAssetModels([
       readyToken({ chain: 'eth', symbol: 'USDT', baseUnits: '1000000', minorUnits: 100 }),
       {
@@ -326,7 +327,7 @@ describe('groupAssetModels', () => {
     expect(grouped).toHaveLength(1);
     const partialGroup = first(grouped);
     expect(partialGroup.kind).toBe('ready');
-    expect(partialGroup.subtitle).toContain('1 balance unavailable');
+    expect(partialGroup.subtitle).not.toContain('unavailable');
     if (partialGroup.kind === 'ready') {
       expect(partialGroup.group?.failedCount).toBe(1);
     } else {

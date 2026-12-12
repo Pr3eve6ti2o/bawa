@@ -47,7 +47,7 @@ test('E2E-12 header pill toggles mainnet to devnet and back', async ({ page }) =
   // The pill renders in both the mobile and desktop headers, so the
   // text matches twice — .first() picks the visible one.
   await gotoInApp(page, 'Home');
-  await expect(page.getByText(/Devnet: 56 test networks/)).toBeVisible();
+  await expect(page.getByText(/Devnet — test tokens, no value\./)).toBeVisible();
   // 1C-F13: the header's claim, proven — in devnet every token
   // balance resolves unavailable with reason devnet-no-tokens
   // (token reads are mainnet reads, so test mode never shows real
@@ -71,7 +71,7 @@ test('E2E-12 header pill toggles mainnet to devnet and back', async ({ page }) =
   await expect(
     page.getByRole('button', { name: 'Switch to devnet' }),
   ).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText(/Devnet: 56 test networks/)).toHaveCount(0);
+  await expect(page.getByText(/Devnet — test tokens, no value\./)).toHaveCount(0);
 
   const restoredAddress = await btcAddress(page);
   expect(restoredAddress).toBe(mainnetAddress);
