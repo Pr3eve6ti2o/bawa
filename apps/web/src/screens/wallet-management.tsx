@@ -1432,8 +1432,11 @@ export function WalletManagementScreen() {
           what is stored, what is never stored, and the one caveat
           that matters (a copy cannot be revoked). */}
       <p className="text-sm text-muted-foreground">
-        Only public keys and addresses are stored here. Forgetting
-        cannot revoke a copy already taken.
+        An extended public key lets its holder track this
+        account's addresses, balances and history, but can never
+        spend. Only public keys and addresses are stored here; no
+        phrase or private key is stored. Forgetting cannot revoke
+        a copy already taken.
       </p>
 
       {hasWallets && (

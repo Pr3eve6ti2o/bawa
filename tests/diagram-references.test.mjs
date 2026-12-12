@@ -297,13 +297,13 @@ test("Web Send signs offline and broadcasts in one tap, and ChainId includes TON
   );
   assert.ok(
     send.includes(
-      "One tap sends it: tapping Send signs the transaction and broadcasts it.",
+      "One tap signs and broadcasts.",
     ),
     "send.tsx must state the single-tap flow at entry",
   );
   assert.ok(
     send.includes(
-      "Tapping Send signs the transaction with your vault key and broadcasts it in one tap",
+      "One tap signs and broadcasts. Check recipient and amount",
     ),
     "send.tsx must explain the review Send button signs and broadcasts in one tap",
   );
