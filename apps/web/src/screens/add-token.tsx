@@ -1300,7 +1300,7 @@ export function AddTokenDialog({
               <Fragment key={group.heading}>
                 <li
                   aria-hidden="true"
-                  className="px-3 pb-1 pt-3 text-xs font-bold text-ink/70"
+                  className="px-3 pb-1 pt-3 text-sm font-bold text-ink/70"
                 >
                   {group.heading}
                 </li>
@@ -1400,7 +1400,7 @@ export function AddTokenDialog({
                   {searching ? 'Searching…' : 'Search'}
                 </Button>
               </div>
-              <p className="text-xs text-ink/70">
+              <p className="text-sm text-ink/70">
                 Search finds chain + contract. Not found? Add by contract below.
               </p>
               {searchError !== null && (
@@ -1584,7 +1584,7 @@ export function AddTokenDialog({
                 spellCheck={false}
                 inputMode="text"
               />
-              <p className="text-xs text-ink/70">
+              <p className="text-sm text-ink/70">
                 The wallet finds the chain itself — no need to pick one.
               </p>
             </div>

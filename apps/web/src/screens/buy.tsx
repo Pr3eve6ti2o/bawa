@@ -141,7 +141,7 @@ function BuyProviderDetail({
                   {destinations.map((entry) => (
                     <li
                       key={entry.address}
-                      className="w-full break-all font-mono text-xs text-ink"
+                      className="w-full break-all font-mono text-sm text-ink"
                     >
                       {entry.address} — {entry.networks}
                     </li>
@@ -151,7 +151,7 @@ function BuyProviderDetail({
             ) : destination !== null ? (
               <>
                 <p className="text-base font-semibold text-ink">Deliver to</p>
-                <p className="w-full break-all font-mono text-xs text-ink">
+                <p className="w-full break-all font-mono text-sm text-ink">
                   {destination}
                 </p>
               </>

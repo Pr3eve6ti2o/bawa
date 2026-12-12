@@ -85,7 +85,8 @@ describe("shared UI patterns", () => {
     const value = "0x1234567890abcdef1234567890abcdef12345678";
     expect(middleTruncate(value)).toBe("0x12345678…12345678");
     const div = await mount(<AddressField value={value} />);
-    expect(div.querySelector("code")?.getAttribute("aria-label")).toContain(value);
+    // Batch 10: full value is sr-only text, not aria-label on <code>.
+    expect(div.querySelector("code")?.textContent).toContain(value);
     expect(div.textContent).toContain("Copy");
   });
 
@@ -101,6 +102,46 @@ describe("shared UI patterns", () => {
     );
     await act(async () => toggle?.click());
     expect(div.querySelector("input")?.type).toBe("text");
+  });
+
+  it("segmented control Home/End jump to first/last enabled option (Batch 10)", async () => {
+    const onChange = vi.fn();
+    const div = await mount(
+      <SegmentedControl
+        ariaLabel="Asset view"
+        value="tokens"
+        onChange={onChange}
+        options={[
+          { value: "tokens", label: "Tokens" },
+          { value: "nfts", label: "NFTs" },
+          { value: "activity", label: "Activity", disabled: true },
+        ]}
+      />,
+    );
+    const buttons = div.querySelectorAll("button");
+    await act(async () => {
+      buttons[0]?.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
+    });
+    expect(onChange).toHaveBeenCalledWith("nfts");
+    await act(async () => {
+      buttons[1]?.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true }));
+    });
+    expect(onChange).toHaveBeenCalledWith("tokens");
+  });
+
+  it("password field merges caller aria-describedby and drops the hint id on error (Batch 10)", async () => {
+    const div = await mount(
+      <PasswordField
+        id="vault-password"
+        label="Vault password"
+        hint="At least 8 characters."
+        error="Password is required."
+        aria-describedby="external-note"
+      />,
+    );
+    expect(div.querySelector("input")?.getAttribute("aria-describedby")).toBe(
+      "external-note vault-password-error",
+    );
   });
 
   it("empty and error states expose one clear action", async () => {

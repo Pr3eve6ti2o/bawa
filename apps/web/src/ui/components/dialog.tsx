@@ -219,7 +219,13 @@ function DialogContent({
       const first = focusable[0]
       const last = focusable[focusable.length - 1]
       if (first === undefined || last === undefined) return
-      if (event.shiftKey && document.activeElement === first) {
+      // Batch 10 a11y: focus starts on the dialog container itself
+      // (tabIndex -1, outside the focusable list) — Tab/Shift+Tab
+      // from there must enter the trap, not leave it.
+      if (document.activeElement === content) {
+        event.preventDefault()
+        ;(event.shiftKey ? last : first).focus()
+      } else if (event.shiftKey && document.activeElement === first) {
         event.preventDefault()
         last.focus()
       } else if (!event.shiftKey && document.activeElement === last) {

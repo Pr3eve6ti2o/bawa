@@ -807,7 +807,7 @@ export function ReceiveScreen() {
               <p
                 data-testid="receive-share-link"
                 title={shareLink}
-                className="w-full break-all font-mono text-xs text-ink select-text"
+                className="w-full break-all font-mono text-sm text-ink select-text"
               >
                 {shareLink}
               </p>
@@ -854,7 +854,7 @@ export function ReceiveScreen() {
                       {(discoveredReceiveAddresses[chain] ?? []).map((entry) => (
                         <li
                           key={entry.index}
-                          className="w-full truncate font-mono text-xs text-ink"
+                          className="w-full truncate font-mono text-sm text-ink"
                           title={entry.address}
                         >
                           {`Receiving address ${entry.index + 1} — ${entry.address}`}

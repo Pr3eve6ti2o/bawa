@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
-import { App, outletWrapperClass } from './app';
+import { App, outletWrapperClass, routeTitle } from './app';
 import { templateAllowsFeature } from '../wallet/template-test';
 
 // jsdom has no matchMedia; the vendored theme toggle reads it on mount.
@@ -542,7 +542,26 @@ describe.sequential('App', () => {
       expect(sheet?.querySelector('a[href="/buy"]')).toBeNull();
       expect(sheet?.querySelector('a[href="/swap"]')).not.toBeNull();
       expect(sheet?.querySelector('a[href="/security"]')).not.toBeNull();
+      // Batch 10 a11y: modal sheet — focus moved inside on open,
+      // Escape closes and returns focus to the More button.
+      expect(sheet?.getAttribute('aria-modal')).toBe('true');
+      expect(sheet?.contains(document.activeElement)).toBe(true);
+      await act(async () => {
+        document.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+        );
+      });
+      expect(div.querySelector('#more-menu')).toBeNull();
+      expect(document.activeElement).toBe(more);
     });
+  });
+
+  it('titles each route distinctly (Batch 10)', () => {
+    expect(routeTitle('/')).toBe('Home — Bawa Web Wallet');
+    expect(routeTitle('/security')).toBe('Security & backup — Bawa Web Wallet');
+    expect(routeTitle('/assets/eth')).toBe('Asset — Bawa Web Wallet');
+    expect(routeTitle('/transactions/abc')).toBe('Transaction — Bawa Web Wallet');
+    expect(routeTitle('/nope')).toBe('Bawa Web Wallet');
   });
 
   it('labels the network mode control explicitly (Batch 5)', async () => {

@@ -146,7 +146,7 @@ test('E2E-11 Ethereum falls back to the backup RPC, and the RPC manager adds/rem
   // the CSP would refuse those fetches. The manager only stores and
   // lists the custom endpoint here — no network call is made to it.)
   await page
-    .getByLabel('Custom RPC URL')
+    .getByLabel('Add a custom RPC')
     .fill('https://rpc.flashbots.net');
   await page.getByRole('button', { name: 'Add RPC' }).click();
   const customRow = page.locator('text=rpc.flashbots.net').first();

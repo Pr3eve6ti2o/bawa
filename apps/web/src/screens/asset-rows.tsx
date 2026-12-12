@@ -1315,7 +1315,7 @@ function TableRow({
                 ? 'Sorted by amount, highest first — click to restore the default order'
                 : 'Sort by amount, highest first'
             }
-            className="max-w-full truncate rounded-flat-sm underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+            className="inline-flex min-h-11 max-w-full items-center truncate rounded-flat-sm underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
           >
             {balanceText}
             {amountSortActive === true ? ' ↓' : ''}
@@ -2668,7 +2668,7 @@ export function AssetRows({
   // search that finds nothing still says how big the list is.
   const searchCount =
     normalizedQuery !== '' ? (
-      <p className="px-4 pt-3 pb-1 text-xs text-muted-foreground">
+      <p className="px-4 pt-3 pb-1 text-sm text-muted-foreground">
         {`${visible.length} of ${groupedModels.length} assets match “${query?.trim()}”`}
       </p>
     ) : null;
@@ -2681,7 +2681,7 @@ export function AssetRows({
     visible.some((model) => model.kind === 'loading') ||
     watchVisible.some((model) => model.kind === 'loading');
   const loadingLine = anyRowLoading ? (
-    <p role="status" className="px-4 pt-3 pb-1 text-xs text-muted-foreground">
+    <p role="status" className="px-4 pt-3 pb-1 text-sm text-muted-foreground">
       Loading…
     </p>
   ) : null;
@@ -2790,7 +2790,7 @@ export function AssetRows({
               type="button"
               aria-expanded={showAllAllocationChains}
               onClick={() => setShowAllAllocationChains((current) => !current)}
-              className="inline-flex min-h-6 items-center text-xs font-semibold text-ink underline underline-offset-4"
+              className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4"
             >
               {showAllAllocationChains
                 ? 'Show fewer chains'
@@ -2918,7 +2918,7 @@ export function AssetRows({
           </p>
         )}
         {watchZeroCount > 0 ? (
-          <p className="px-4 pt-2 text-xs text-muted-foreground">
+          <p className="px-4 pt-2 text-sm text-muted-foreground">
             {`${watchZeroCount} watched chain${watchZeroCount === 1 ? '' : 's'} at zero. See Wallets for the full list.`}
           </p>
         ) : null}
@@ -3100,9 +3100,9 @@ export function AssetRows({
           // right-aligned it sat orphaned above the table, attached
           // to no heading.
           <div className="px-4 pt-3 pb-1 text-left">
-            <p className="text-xs text-muted-foreground">{provenance.label}</p>
-            <details className="text-xs text-muted-foreground">
-              <summary className="min-h-11 cursor-pointer py-3.5 max-desktop:min-h-8 max-desktop:py-2">Price sources</summary>
+            <p className="text-sm text-muted-foreground">{provenance.label}</p>
+            <details className="text-sm text-muted-foreground">
+              <summary className="flex min-h-11 cursor-pointer items-center">Price sources</summary>
               <p>{provenance.sources}</p>
             </details>
           </div>
@@ -3160,9 +3160,9 @@ export function AssetRows({
         // right-aligned it sat orphaned above the table, attached to
         // no heading.
         <div className="px-4 pt-3 pb-1 text-left">
-          <p className="text-xs text-muted-foreground">{provenance.label}</p>
-          <details className="text-xs text-muted-foreground">
-            <summary className="min-h-11 cursor-pointer py-3.5 max-desktop:min-h-8 max-desktop:py-2">Price sources</summary>
+          <p className="text-sm text-muted-foreground">{provenance.label}</p>
+          <details className="text-sm text-muted-foreground">
+            <summary className="flex min-h-11 cursor-pointer items-center">Price sources</summary>
             <p>{provenance.sources}</p>
           </details>
         </div>

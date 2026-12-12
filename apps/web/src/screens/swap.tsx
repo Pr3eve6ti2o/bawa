@@ -818,7 +818,9 @@ export function SwapScreen() {
   const [quoteNowMs, setQuoteNowMs] = useState(() => Date.now());
   useEffect(() => {
     if (quoteState.status !== 'ok') return;
-    const interval = setInterval(() => setQuoteNowMs(Date.now()), 15_000);
+    const interval = setInterval(() => {
+      if (!document.hidden) setQuoteNowMs(Date.now());
+    }, 15_000);
     return () => clearInterval(interval);
   }, [quoteState.status]);
   // Phase 4 (3B F15): non-blocking warning when the token being

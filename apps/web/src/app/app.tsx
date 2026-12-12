@@ -9,7 +9,7 @@ import {
 } from '../ui/components/card';
 import { filterTemplateItems, isTemplateFeatureEnabled, type TemplateFeature } from '../wallet/template';
 import { TemplateNotIncluded } from './template-not-included';
-import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router';
+import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router';
 import { DashboardScreen } from '../screens/dashboard';
 import { WelcomeScreen } from '../screens/welcome';
 // Lane 3D (Rank 7): AssetDetail, CreateWallet and SecuritySettings are
@@ -128,6 +128,44 @@ const moreItems: ReadonlyArray<{ to: string; label: string; icon: BawaIconName }
   { to: '/security', label: 'Security', icon: 'shield' },
   { to: '/activity-timeline', label: "What's new", icon: 'timeline' },
 ];
+
+// Batch 10 a11y: every route used to keep the static index.html
+// title, so tabs, history and screen readers could not tell screens
+// apart. One title per route, set by AppLayout on navigation.
+const ROUTE_TITLES: Record<string, string> = {
+  '/': 'Home',
+  '/welcome': 'Welcome',
+  '/create-wallet': 'Create wallet',
+  '/import-wallet': 'Import wallet',
+  '/mnemonic-backup': 'Backup',
+  '/assets': 'Assets',
+  '/receive': 'Receive',
+  '/buy': 'Buy',
+  '/pay/create': 'Create a payment page',
+  '/send': 'Send',
+  '/swap': 'Swap',
+  '/transactions': 'Activity',
+  '/track': 'Track',
+  '/networks': 'Networks',
+  '/wallets': 'Wallets',
+  '/address-book': 'Address book',
+  '/alerts': 'Price alerts',
+  '/activity-timeline': "What's new",
+  '/security': 'Security & backup',
+  '/lock': 'Unlock',
+};
+
+export function routeTitle(pathname: string): string {
+  const normalized = pathname.replace(/\/+$/, '') || '/';
+  const label =
+    ROUTE_TITLES[normalized] ??
+    (normalized.startsWith('/assets/')
+      ? 'Asset'
+      : normalized.startsWith('/transactions/')
+        ? 'Transaction'
+        : null);
+  return label === null ? 'Bawa Web Wallet' : `${label} — Bawa Web Wallet`;
+}
 
 // Phase 8: a route whose feature is switched off by the template
 // renders the notice instead of the screen, so a deep link can never
@@ -254,7 +292,7 @@ export function NetworkModePill() {
         // 4.5:1 WCAG AA bar for 12px bold text. The disabled state is
         // already conveyed by the button being non-interactive and by
         // its title text; the label keeps full contrast.
-        className="flex h-11 shrink-0 items-center gap-1.5 rounded-flat-sm border border-ink bg-sun px-3 text-xs font-bold text-ink disabled:cursor-not-allowed"
+        className="flex h-11 shrink-0 items-center gap-1.5 rounded-flat-sm border border-ink bg-sun px-3 text-sm font-bold text-ink disabled:cursor-not-allowed"
       >
         <span className="font-medium">Network</span>
         <span>{devnetEnabled ? 'Devnet test' : 'Mainnet'}</span>
@@ -272,6 +310,8 @@ export function NetworkModePill() {
 function AppLayout() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const moreButtonRef = useRef<HTMLButtonElement | null>(null);
+  const moreSheetRef = useRef<HTMLDivElement | null>(null);
   const { vaultState, vaultAccount, vaultAccountNames, addresses } = useWallet();
   // Watch-only-only: no vault, but watched addresses exist — the header
   // says "Watch-only" (linking to /wallets) instead of "No wallet".
@@ -313,6 +353,56 @@ function AppLayout() {
   useEffect(() => {
     setMoreOpen(false);
   }, [pathname]);
+
+  // Batch 10 a11y/perf: per-route document title, and forward
+  // navigation starts at the top (the scroll position of a long
+  // previous screen used to carry into the next screen). Back/
+  // forward (POP) keeps the browser's own restoration.
+  const navigationType = useNavigationType();
+  useEffect(() => {
+    document.title = routeTitle(pathname);
+    if (navigationType !== 'POP') window.scrollTo(0, 0);
+  }, [pathname, navigationType]);
+
+  // Batch 10 a11y: the More sheet is a modal dialog — focus moves
+  // into it on open, Tab is trapped inside, Escape closes from
+  // anywhere (it used to work only when focus was already inside,
+  // which it never was on open), and focus returns to the More
+  // button on close.
+  useEffect(() => {
+    if (!moreOpen) return;
+    const sheet = moreSheetRef.current;
+    if (!sheet) return;
+    const focusable = () =>
+      Array.from(
+        sheet.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled])',
+        ),
+      );
+    focusable()[0]?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMoreOpen(false);
+        moreButtonRef.current?.focus();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const items = focusable();
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => document.removeEventListener('keydown', onKeyDown, true);
+  }, [moreOpen]);
 
   useEffect(() => {
     const wasUnlocked = prevVaultState.current === 'unlocked';
@@ -446,7 +536,7 @@ function AppLayout() {
           unreadable where it overlapped the wordmark. */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-paper focus:px-3 focus:py-3"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:bg-paper focus:px-3 focus:text-sm focus:font-semibold"
       >
         Skip to content
       </a>
@@ -533,7 +623,7 @@ function AppLayout() {
                   Bawa Web Wallet
                 </p>
                 {isLockRoute ? (
-                  <span className="block truncate text-xs leading-4 text-ink">
+                  <span className="block truncate text-sm leading-5 text-ink">
                     {accountLabel}
                   </span>
                 ) : (
@@ -541,7 +631,7 @@ function AppLayout() {
                     to="/wallets"
                     onMouseEnter={() => preloadRoute('/wallets')}
                     onFocus={() => preloadRoute('/wallets')}
-                    className="block truncate py-3.5 -my-3.5 text-xs leading-4 text-ink hover:underline hover:underline-offset-4"
+                    className="block truncate py-3 -my-3 text-sm leading-5 text-ink hover:underline hover:underline-offset-4"
                   >
                     {accountLabel} &#8250;
                   </Link>
@@ -687,7 +777,7 @@ function AppLayout() {
                     // P3-B (style B): the active tab is marked by its
                     // sun tile below, not a wavy underline — the old
                     // squiggle on the label is gone.
-                    'flex flex-col items-center gap-1 py-3 text-xs font-semibold text-ink'
+                    'flex flex-col items-center gap-1 py-2.5 text-sm font-semibold text-ink'
                   }
                 >
                   {({ isActive }) => (
@@ -706,11 +796,12 @@ function AppLayout() {
               ))}
               <button
                 type="button"
+                ref={moreButtonRef}
                 aria-haspopup="dialog"
                 aria-expanded={moreOpen}
                 aria-controls="more-menu"
                 onClick={() => setMoreOpen((open) => !open)}
-                className="flex flex-col items-center gap-1 py-3 text-xs font-semibold text-ink"
+                className="flex flex-col items-center gap-1 py-2.5 text-sm font-semibold text-ink"
               >
                 <span
                   className={`flex size-6 items-center justify-center rounded-flat-sm border border-ink ${moreOpen ? 'bg-sun text-ink' : 'bg-paper text-ink'}`}
@@ -722,28 +813,31 @@ function AppLayout() {
             </div>
             {moreOpen && (
               <>
-                <button
-                  type="button"
-                  aria-label="Close more menu"
-                  tabIndex={-1}
+                <div
+                  aria-hidden="true"
                   className="fixed inset-0 z-40 cursor-default"
-                  onClick={() => setMoreOpen(false)}
+                  onClick={() => {
+                    setMoreOpen(false);
+                    moreButtonRef.current?.focus();
+                  }}
                 />
                 <div
                   id="more-menu"
+                  ref={moreSheetRef}
                   role="dialog"
+                  aria-modal="true"
                   aria-label="More"
                   className="fixed inset-x-0 bottom-0 z-50 rounded-t-flat-lg border border-ink bg-paper p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-lg"
-                  onKeyDown={(event) => {
-                    if (event.key === 'Escape') setMoreOpen(false);
-                  }}
                 >
                   <div className="flex items-center justify-between px-3 pb-1 pt-2">
                     <p className="text-sm font-semibold text-ink">More</p>
                     <button
                       type="button"
                       aria-label="Close more menu"
-                      onClick={() => setMoreOpen(false)}
+                      onClick={() => {
+                        setMoreOpen(false);
+                        moreButtonRef.current?.focus();
+                      }}
                       className="flex size-11 items-center justify-center rounded-flat-sm text-ink hover:bg-sun"
                     >
                       <BawaIcon name="close" className="size-5" aria-hidden="true" />

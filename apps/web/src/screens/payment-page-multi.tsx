@@ -609,6 +609,7 @@ export function MultiPayerPage({
     budgetStartRef.current = Date.now();
     void checkNowRef.current();
     const id = setInterval(() => {
+      if (document.hidden) return;
       if (Date.now() - budgetStartRef.current >= PAYMENT_POLL_BUDGET_MS) {
         setAutoPolling(false);
         return;
@@ -724,7 +725,11 @@ export function MultiPayerPage({
 
   // Expiry countdown, ticking once a second.
   useEffect(() => {
-    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    const id = setInterval(() => {
+      // Batch 10 perf: the countdown derives from Date.now, so
+      // skipping hidden ticks loses nothing.
+      if (!document.hidden) setNowMs(Date.now());
+    }, 1000);
     return () => clearInterval(id);
   }, []);
 

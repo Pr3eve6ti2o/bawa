@@ -106,6 +106,6 @@ test('E2E-17 lookalike of your own address warns and blocks Review', async ({
   // lookalike — the gate itself is what this step proves).
   await page.getByRole('button', { name: 'I checked — continue anyway' }).click();
   await expect(
-    page.getByText('You confirmed this address for this send'),
+    page.getByText('Confirmed for this send — shown again on Review.'),
   ).toBeVisible();
 });

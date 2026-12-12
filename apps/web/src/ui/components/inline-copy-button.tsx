@@ -73,7 +73,7 @@ export function InlineCopyButton({
       // Deep Audit 2 (E-F8): the inline Copy was 38x20px — under
       // the 24px WCAG 2.2 AA minimum. min-h-6 keeps the same
       // visible label with a reachable hit area.
-      className="inline-flex min-h-6 shrink-0 items-center rounded-flat-sm px-2 py-1 text-xs font-semibold text-ink underline underline-offset-2 hover:bg-sun"
+      className="inline-flex min-h-11 -my-2.5 shrink-0 items-center rounded-flat-sm px-2 text-sm font-semibold text-ink underline underline-offset-2 hover:bg-sun"
     >
       {status === 'copied' ? 'Copied' : status === 'failed' ? 'Copy failed' : 'Copy'}
     </button>

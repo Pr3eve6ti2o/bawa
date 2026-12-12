@@ -96,6 +96,9 @@ export function PriceAlertsScreen() {
   // tick, so the list shows the firing without a navigation.
   useEffect(() => {
     const refresh = () => {
+      // Batch 10 perf: no storage re-read / re-render while hidden;
+      // the focus listener and next visible tick catch up.
+      if (document.hidden) return;
       setAlerts(readPriceAlerts());
       setNowMs(Date.now());
     };

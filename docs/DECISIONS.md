@@ -5329,3 +5329,48 @@ numerals.
 - **Deep links.** Activity is /transactions and What's new is
   /activity-timeline; /activity, /whats-new and /settings redirect
   to them instead of 404ing.
+
+## §108 — Accessibility, performance and E2E deep loop (UI-upgrade programme, Batch 10, 2026-12-12; hands-on Muse, 0 external-model calls)
+
+- **Dialogs and menus.** The More sheet is a modal dialog: focus
+  moves in on open, Tab traps, Escape closes from anywhere and
+  focus returns to the More button (Escape previously worked only
+  with focus already inside, which never happened on open). The
+  wallet menu opens into its items on ArrowDown/ArrowUp and Tab
+  closes it. The shared Dialog trap now handles Tab from the
+  dialog container itself. SegmentedControl gains Home/End.
+- **Route identity.** Each route sets its own document title and
+  forward navigation starts at the top; back/forward keeps the
+  browser's scroll restoration. The toast live region stays
+  mounted while empty so the first toast is announced. The hero
+  ticker exposes the settled figure to assistive tech, never an
+  animation frame. PasswordField merges a caller
+  aria-describedby and never references a replaced hint.
+- **Targets and type.** Every counted sub-44px control is now
+  44px: hero icon buttons, wallet switcher, filter/retry/copy
+  buttons, inline copy, amount-sort buttons, Price sources
+  summaries, View detail and Show-all-chains. Meaning text at
+  12px (nav labels, account link, network pill, hints, status
+  lines, addresses) is 14px; remaining 12px is chips, badges,
+  axis/column labels and figures. Contrast recomputed for every
+  token pair: all text pairs pass AA (muted 6.98:1, link 5.27:1,
+  ink on coral 5.03:1, ink on coral-dark 4.74:1); no token value
+  changed.
+- **Performance, no behaviour change.** Inter and JetBrains Mono
+  ship latin subsets only (the Noto Sans SC precedent): 41
+  @font-face rules and 41 precached font files drop to 12.
+  Chain/token logos load lazily. Polling ticks (alerts, swap
+  quote age, chart clock, payment countdown and payment
+  auto-poll) skip while the tab is hidden and re-derive from
+  Date.now when visible. The price stream stays default-on CEX
+  with one socket per venue (3), 100ms tick batching and the
+  60s hidden pause. No virtualisation: default lists are 22
+  grouped rows and the 95-chain lists mount only when opened.
+- **E2E.** The mocked suite was 35/35 failing: the create helper
+  matched the PasswordField Show button by substring label and
+  waited for pre-Batch-4 step copy, and the TRON spec clicked a
+  tab that is now a segmented button. Helper/spec selectors are
+  current again, and E2E-20 covers the More sheet dialog
+  behaviour, Security sections, Buy unconfigured, the plain
+  Receive QR and the NFT Preview. Live-network E2E stays opt-in
+  and was not run.

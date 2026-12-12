@@ -1768,6 +1768,10 @@ export function DashboardScreen() {
     } else if (event.key === 'Escape') {
       event.preventDefault();
       closeSwitcher();
+    } else if (event.key === 'Tab') {
+      // Menu pattern: Tab leaves the menu and closes it, instead of
+      // tabbing through every item into the page behind the sheet.
+      setSwitcherOpen(false);
     }
   };
 
@@ -1947,7 +1951,7 @@ export function DashboardScreen() {
               aria-label={hideBalance ? 'Show balance' : 'Hide balance'}
               title={hideBalance ? 'Show balance' : 'Hide balance'}
               onClick={() => toggleHideBalance()}
-              className="flex size-8 items-center justify-center rounded-flat-sm text-ink hover:bg-sun"
+              className="flex size-11 -my-1.5 items-center justify-center rounded-flat-sm text-ink hover:bg-sun"
             >
               {hideBalance ? (
                 <BawaIcon name="eye-off" className="size-4" />
@@ -1968,7 +1972,7 @@ export function DashboardScreen() {
                 disabled
                 aria-label="Scan QR code (unavailable for watch-only wallets)"
                 title="Unavailable for watch-only wallets"
-                className="flex size-8 cursor-not-allowed items-center justify-center rounded-flat-sm text-muted-foreground"
+                className="flex size-11 -my-1.5 cursor-not-allowed items-center justify-center rounded-flat-sm text-muted-foreground"
               >
                 <BawaIcon name="scan" className="size-4" />
               </button>
@@ -1977,7 +1981,7 @@ export function DashboardScreen() {
                 to="/send?scan=1"
                 aria-label="Scan QR code"
                 title="Scan QR code"
-                className="flex size-8 items-center justify-center rounded-flat-sm text-ink hover:bg-sun"
+                className="flex size-11 -my-1.5 items-center justify-center rounded-flat-sm text-ink hover:bg-sun"
               >
                 <BawaIcon name="scan" className="size-4" />
               </Link>
@@ -2015,15 +2019,24 @@ export function DashboardScreen() {
             aria-label="Choose wallet"
             onClick={() => setSwitcherOpen((open) => !open)}
             onKeyDown={(event) => {
-              if (event.key === 'ArrowDown') {
+              if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                // Batch 10 a11y: opening with an arrow moves focus
+                // into the menu (first item, or last for ArrowUp);
+                // it used to open with focus still on the button, so
+                // the menu's own arrow handling never engaged.
                 event.preventDefault();
+                const toLast = event.key === 'ArrowUp';
                 setSwitcherOpen(true);
+                requestAnimationFrame(() => {
+                  const items = switcherItemRefs.current.filter(Boolean);
+                  (toLast ? items[items.length - 1] : items[0])?.focus();
+                });
               } else if (event.key === 'Escape' && switcherOpen) {
                 event.preventDefault();
                 closeSwitcher();
               }
             }}
-            className="flex min-h-11 min-w-0 max-w-full items-center gap-1.5 rounded-flat-sm text-base font-semibold text-ink max-desktop:min-h-9"
+            className="flex min-h-11 min-w-0 max-w-full items-center gap-1.5 rounded-flat-sm text-base font-semibold text-ink"
           >
             <span className="min-w-0 truncate">{heroButtonLabel}</span>
             <BawaIcon
@@ -2034,10 +2047,8 @@ export function DashboardScreen() {
           </button>
           {switcherOpen && (
             <>
-              <button
-                type="button"
-                aria-label="Close wallet menu"
-                tabIndex={-1}
+              <div
+                aria-hidden="true"
                 className="fixed inset-0 z-40 cursor-default"
                 onClick={() => closeSwitcher()}
               />
@@ -2135,7 +2146,7 @@ export function DashboardScreen() {
         {showHeroSkeleton ? (
           <p role="status" aria-label="Loading balances" className="pt-1">
             <span className="block h-9 w-48 max-w-full animate-pulse rounded-flat-sm bg-ink/10" />
-            <span className="mt-1 block text-xs leading-4 text-panel-text-muted">Loading…</span>
+            <span className="mt-1 block text-sm leading-5 text-panel-text-muted">Loading…</span>
           </p>
         ) : (
           <>
@@ -2163,7 +2174,7 @@ export function DashboardScreen() {
                     type="button"
                     variant="secondary"
                     size="sm"
-                    className="max-desktop:h-9"
+                    
                     onClick={() =>
                       void (async () => {
                         await refreshPrices();
@@ -2209,7 +2220,7 @@ export function DashboardScreen() {
               variant="secondary"
               size="sm"
               aria-live="polite"
-              className="max-desktop:h-9"
+              
               onClick={() => void copyPrimaryAddress()}
             >
               {copyLabel === 'copied' ? 'Copied' : copyLabel === 'failed' ? "Couldn't copy" : 'Copy'}
@@ -2231,7 +2242,7 @@ export function DashboardScreen() {
           </p>
         )}
         {!showHeroSkeleton && heroMetaParts.length > 0 ? (
-          <p className="text-xs leading-4 text-panel-text-muted">{heroMetaParts.join(' · ')}</p>
+          <p className="text-sm leading-5 text-panel-text-muted">{heroMetaParts.join(' · ')}</p>
         ) : null}
         {/* UI polish programme (2026-12-08): the two Refresh buttons
             ("Refresh balances" and "Refresh prices") are gone — the
@@ -2302,7 +2313,7 @@ export function DashboardScreen() {
               <span className={`flex size-14 items-center justify-center rounded-flat-sm border border-ink max-desktop:size-10 ${unavailable ? 'bg-muted text-muted-foreground' : 'bg-sun text-ink'}`}>
                 {icon}
               </span>
-              <span className={`text-xs leading-4 font-medium ${unavailable ? 'text-muted-foreground' : 'text-ink'}`}>{label}</span>
+              <span className={`text-sm leading-5 font-medium ${unavailable ? 'text-muted-foreground' : 'text-ink'}`}>{label}</span>
             </>
           );
           const tileClassName =
