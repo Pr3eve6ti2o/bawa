@@ -44,11 +44,26 @@ async function loadCore(): Promise<WalletCore> {
   return load();
 }
 export type WalletAddresses = Record<ChainId, string>;
+/**
+ * Wallet Core 4.10.0 types its factories and key getters as nullable
+ * (HDWallet.createWithMnemonic, wallet.getKey, PrivateKey.createWithData
+ * and key.sign can all return null). Every caller here treats null as a
+ * hard failure — a missing wallet or key must never degrade into a
+ * wrong address or an unsigned transaction — so this unwraps or throws
+ * with a named reason. It never substitutes a default.
+ */
+export function requireWalletCore<T>(value: T | null | undefined, what: string): T {
+  if (value === null || value === undefined) {
+    throw new Error(`Wallet Core returned no ${what}.`);
+  }
+  return value;
+}
+
 type WalletCoin = Parameters<
   WalletCore['HDWallet']['getPublicKeyFromExtended']
 >[1];
 
-// These are getAddressForCoin's default derivation paths in Wallet Core 4.9.3.
+// These are getAddressForCoin's default derivation paths in Wallet Core 4.10.0.
 const DEFAULT_PATHS: Readonly<Record<ChainId, string>> = Object.freeze({
   btc: "m/84'/0'/0'/0/0",
   eth: "m/44'/60'/0'/0/0",
@@ -297,7 +312,7 @@ export async function restoreWallet(
 
 /**
  * Derive account-zero, index-zero addresses using DEFAULT_PATHS.
- * Wallet Core 4.9.3's TON default is a workchain-zero V4R2 wallet, using the
+ * Wallet Core 4.10.0's TON default is a workchain-zero V4R2 wallet, using the
  * fully hardened path m/44'/607'/0', with no change/index suffix. Lane A
  * derives further SOL/TON addresses on distinct hardened paths;
  * account 0 index 0 is unchanged.
@@ -412,7 +427,7 @@ const ED25519_CHAINS: ReadonlySet<ChainId> = new Set([
 ]);
 async function deriveOneAddress(
   core: WalletCore,
-  wallet: ReturnType<WalletCore['HDWallet']['createWithMnemonic']>,
+  wallet: NonNullable<ReturnType<WalletCore['HDWallet']['createWithMnemonic']>>,
   chain: ChainId,
   account: number,
   index: number,
@@ -424,7 +439,7 @@ async function deriveOneAddress(
     const { isValidKaspaAddress, kaspaAddressFromCompressedPubkey } =
       await import('../engine/kaspa-address');
     const path = pathFor(chain, account, index);
-    const key = wallet.getKey(core.CoinType.ethereum, path);
+    const key = requireWalletCore(wallet.getKey(core.CoinType.ethereum, path), 'derived key');
     try {
       const pubkey = key.getPublicKeySecp256k1(true);
       try {
@@ -453,7 +468,7 @@ async function deriveOneAddress(
     const { isValidProvenanceAddress, provenanceAddressFromCompressedPubkey } =
       await import('../engine/provenance-address');
     const path = pathFor(chain, account, index);
-    const key = wallet.getKey(core.CoinType.ethereum, path);
+    const key = requireWalletCore(wallet.getKey(core.CoinType.ethereum, path), 'derived key');
     try {
       const pubkey = key.getPublicKeySecp256k1(true);
       try {
@@ -480,9 +495,9 @@ async function deriveOneAddress(
     // grindKey + the Argent proxy address (see starknet-derive.ts).
     const { isValidStarknetAddress, starknetAddressFromEthKey } =
       await import('../engine/starknet-derive');
-    const ethKey = wallet.getKey(
-      core.CoinType.ethereum,
-      pathFor('eth', account, 0),
+    const ethKey = requireWalletCore(
+      wallet.getKey(core.CoinType.ethereum, pathFor('eth', account, 0)),
+      'derived key',
     );
     try {
       const bytes = ethKey.data();
@@ -501,13 +516,13 @@ async function deriveOneAddress(
   }
   const coin = coinForChain(core, chain);
   const path = pathFor(chain, account, index);
-  const key = wallet.getKey(coin, path);
+  const key = requireWalletCore(wallet.getKey(coin, path), 'derived key');
 
   try {
     // Extract compressed (the store/transport form, cf. @scure/bip32:
     // store compressed, decompress at the point of use), then
     // normalise the form AT the deriveAddressFromPublicKey call site.
-    // Wallet Core 4.9.3's Tron/Address.cpp and Ethereum/Address.cpp
+    // Wallet Core's Tron/Address.cpp and Ethereum/Address.cpp
     // throw unless the key is the 65-byte secp256k1Extended form, and
     // the throw crosses the WASM boundary uncaught and aborts the
     // instance; BTC-family chains throw on the 65-byte form instead.
@@ -692,7 +707,7 @@ async function deriveDevnetBtcAddress(
 
   try {
     const coin = core.CoinType.bitcoin;
-    const key = wallet.getKey(coin, `m/84'/1'/${account}'/0/${index}`);
+    const key = requireWalletCore(wallet.getKey(coin, `m/84'/1'/${account}'/0/${index}`), 'derived key');
     try {
       const rawPubkey = key.getPublicKeySecp256k1(true);
       try {
@@ -810,12 +825,15 @@ export async function getAccountExtendedPublicKey(
           : chain === 'doge'
             ? core.HDVersion.dpub
             : core.HDVersion.xpub;
-    return wallet.getExtendedPublicKeyAccount(
-      purpose,
-      coin,
-      derivation,
-      version,
-      account,
+    return requireWalletCore(
+      wallet.getExtendedPublicKeyAccount(
+        purpose,
+        coin,
+        derivation,
+        version,
+        account,
+      ),
+      'extended public key',
     );
   } finally {
     wallet.delete();
@@ -897,7 +915,7 @@ export async function createPartialSigner(
       throw new Error('Unable to restore wallet.');
     }
     try {
-      const key = wallet.getKey(coin, derivationPath);
+      const key = requireWalletCore(wallet.getKey(coin, derivationPath), 'derived key');
       try {
         const pubkey = ED25519_CHAINS.has(chain)
           ? key.getPublicKeyEd25519()
@@ -955,9 +973,9 @@ export async function createPartialSigner(
       : signingCore.Curve.secp256k1;
     // Rebuild the WASM key from the stored bytes: the mnemonic is
     // never re-derived from here.
-    const key = signingCore.PrivateKey.createWithData(keyBytes);
+    const key = requireWalletCore(signingCore.PrivateKey.createWithData(keyBytes), 'signing key');
     try {
-      const signature = key.sign(digestCopy, curve);
+      const signature = requireWalletCore(key.sign(digestCopy, curve), 'signature');
       if (signature.byteLength !== signatureLength) {
         throw new Error('Unexpected Wallet Core signature length');
       }

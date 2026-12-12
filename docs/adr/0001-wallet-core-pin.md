@@ -96,3 +96,17 @@ batch (wasm copy, signing/Tezos tests, bundle and live proof).
 `scripts/check-pinned-dependencies.js` pin each tree to its own
 version and integrity, so a lone bump of either fails until the
 split is re-decided.
+
+## Web adoption of 4.10.0 (2026-12-13)
+
+The split above is closed: the web app now pins
+`@trustwallet/wallet-core` 4.10.0, the same version and tarball
+integrity as tools. The published 4.10.0 tarball contains
+`dist/lib/wallet-core.wasm` (10,420,776 bytes) with SHA-256
+`49740a844944c690eb963ffeb7f43fb6284df9b5eefd78530800f77fa8464e63`,
+recorded in `apps/web/scripts/wasm-integrity.mjs`
+(`EXPECTED_WALLET_CORE_VERSION = '4.10.0'`). Adoption needed
+deliberate nullable handling: 4.10.0 types return nullable
+wallet/key/signature values, unwrapped by `requireWalletCore`
+(`apps/web/src/wallet/core.ts`) which throws rather than
+substituting a default. Android AAR remains 4.8.4, untouched.

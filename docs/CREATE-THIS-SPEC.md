@@ -35,7 +35,7 @@ Networks/Wallets density cuts with green on-switches and route
 aliases; accessibility (44 px, 14 px, focus traps, route titles),
 latin fonts and hidden-tab polling guards; mocked E2E 37 passed
 (E2E-20), Vitest 200 files / 5,146 passed / 5 skipped. Engine split:
-web wallet-core 4.9.3, tools 4.10.0, Android AAR 4.8.4. History
+web wallet-core 4.10.0 (adopted 2026-12-13, DECISIONS §118), tools 4.10.0, Android AAR 4.8.4. History
 blockers for the 8 D2 chains are recorded in §105; history stays 30.
 Sections below that describe the pre-upgrade screens (Receive tabs
 and card styles, Buy on Receive, Updating/Price-expired copy) are
@@ -831,9 +831,13 @@ figures carry dated correction notes where they stood.
 - The verification workflow: the four commands, what each proves, and what a pass does not prove.
 - The confirmation policy per chain, in confirmations and in the rule that defines them.
 
-- Engine: `tools/hdwallet-gen` pins `@trustwallet/wallet-core` **4.9.3**;
- Node range **>=22 <23**. The 4.9.3 WASM is 10,422,325 bytes, SHA-256
- `13a18a380202879c6877bccd38621e1af58f65b923dbe4d438dbffdd32c77217`.
+- Engine: `apps/web` and `tools/hdwallet-gen` pin `@trustwallet/wallet-core` **4.10.0**;
+ Node range **>=22 <23**. The 4.10.0 WASM is 10,420,776 bytes, SHA-256
+ `49740a844944c690eb963ffeb7f43fb6284df9b5eefd78530800f77fa8464e63`
+ (adopted 2026-12-13 after the 2026-12-12 qualification: runtime
+ compatible, but its types return nullable wallet/key values, so
+ adoption added `requireWalletCore` nullable handling that throws
+ rather than substituting a default).
  Verify the hash on every upgrade; never use a version range. The
  prebuild step (`apps/web/scripts/copy-wasm.mjs`, run as an explicit step
  by `build` / `build:e2e` / `dev` — the `prebuild` / `predev` hooks are
@@ -868,7 +872,7 @@ npm run test        # vitest — 184 files; 4,722 passed + 5 skipped at 1f8bcb64
 
 Line by line: `npm run typecheck` runs `tsc --noEmit` — it checks
 types only and writes nothing; 0 errors is the pass. `npm run build`
-runs `copy-wasm` (copies the pinned 4.9.3 WASM into the app), then
+runs `copy-wasm` (copies the pinned 4.10.0 WASM into the app), then
 `tsc`, then `vite build` — 0 errors is the pass, and the bundle-size
 gate (§0.2) runs on the output. `npm run test` runs vitest — 184
 files, 4,722 passed + 5 skipped at `1f8bcb64` (the 4,678-passed +
@@ -876,7 +880,7 @@ files, 4,722 passed + 5 skipped at `1f8bcb64` (the 4,678-passed +
 payment-chain allowlist merge, mild-elm, Node v22.23.4, docs-refresh-2); the 178-file / 4,613-passed figure was the gates at `a3a9a246` (2026-12-04, follow-ups merge, mild-elm, Node v22.23.4, docs-refresh-2); the 172-file / 4,463-passed figure was the gates at `d436dfe3` (2026-12-04, fix-remainders merge); the 149-file / 3,960-passed figure was the gates at `23ed9952` (2026-12-01, Phase 11 Lane F merge, mild-elm, Node v22.23.4); the 147-file / 3,919-passed figure was the gates at `b0a93982` (2026-12-01, Phase 4 fix merge, mild-elm, Node v22.23.4); the 130-file / 3,573-passed figure was the gates at `0b787f8` (2026-11-29, polish programme merge, re-run first-hand on loud-stone by the bughunt fix-phase Lane D, Node v22.23.4); the 130-file / 3,479-passed figure was the gates at `bcf180e` (2026-11-29, fix-all programme merge, run first-hand on loud-stone by the coordinator); the earlier 129-file / 3,477-passed figure was the gates at token-gaps `658937d` (2026-11-28, password-only vault merge); the 129-file / 3,459-passed figure was the gates at `65daa64` (honest partials); the 129-file / 3,437-passed figure was the gates at `1a85258` (three findings fixed); the 129-file / 3,429-passed figure was the gates at `1253bf6` (honest remains); the 129-file / 3,416-passed figure was the gates at `7f24ef1` (2026-11-28, Lanes A+B merged, run first-hand on loud-stone by the Lane D guide-gap audit); the earlier 129-file / 3,351-passed figure was the publish gates at token-gaps `734cfef` (2026-11-28, wobbly-cards + Starknet QR warning + web follow-ups), verified first-hand on loud-stone before pushing; the 129-file / 3,347-passed figure was the publish gates at `2205f15` (P2/P3 merge + bughunt-v2-fixes); the 121-file / 3,245-passed figure was the loud-stone run at `f1f0e6c`, 2026-11-27; earlier sandbox runs on Node 22 did not reproduce the loud-stone figure — see `docs/index.md`). Engine smoke suite:
  457 checks pass (429 smoke + 28 register-links; root suite, re-run 2026-12-05 at `1f8bcb64`, mild-elm, Node v22.23.4, docs-refresh-3; was 457 at `a3a9a246`, re-run 2026-12-04, docs-refresh-2; was 457 at `d436dfe3`, carried not re-executed there; 449 at `41091d58`; 448 at `23ed9952`, 441 at `b0a93982`; `docs/engine-reproducibility.md`).
 
-**Failure mode.** A version range (`^4.9.3`) or an unverified WASM
+**Failure mode.** A version range (`^4.10.0`) or an unverified WASM
 hash lets a different engine in silently, and derivation is the one
 place a silent change strands funds: the same phrase derives
 different addresses under a different core version. That is why the
@@ -4792,7 +4796,7 @@ Unchecked by the live checks, named plainly: swap quote content, Send review + s
 - Decision-gated items (recorded only, not decided): gated wording; D2 history for 8 chains (blockers in DECISIONS §105); provider key values; Android first decisions and registry sync; dark theme. Decided and done 2026-12-12, not gated: price-feed CEX default-on, public-RPC permission for pool legs, memecoin Option A (no leg), Dependabot #9 tools-only.
 
 
-- Wallet-core 4.10.0 web upgrade is OPTIONAL and not adopted (qualified 2026-12-12, branch `qualify/wallet-core-4.10.0` commit `af138f80`, not merged or shipped): runtime passes (Vitest 203 files, 5,196 passed, 5 skipped, identical to 4.9.3; derivation/signing vectors included), Vite bundle 5,105,635 of the 6,000,000 budget, WASM 10,420,776 bytes vs 10,422,325 on 4.9.3, but the drop-in build FAILS type-check with 79 errors (77 TS18047 possibly-null) across 8 files because 4.10.0 types return nullable wallet/key values. Adoption needs deliberate nullable handling in those 8 files plus a fresh WASM hash pin, then the full gates and preview proof; until then web stays on 4.9.3, tools on 4.10.0, Android AAR 4.8.4. The price/RPC/icon reference check of 2026-12-12 is recorded in `docs/PRICE-FEED.md` (reference addendum check), including the cryptofeed not-archived correction and the Binance host reconciliation.
+- Wallet-core 4.10.0 web upgrade is ADOPTED and live (2026-12-13, enable-all Batch 2, DECISIONS §118): the 2026-12-12 qualification (branch `qualify/wallet-core-4.10.0` commit `af138f80`) found it runtime-compatible but not a drop-in — 79 type errors (77 TS18047 possibly-null) because 4.10.0 types return nullable wallet/key/signature values. Adoption added `requireWalletCore` nullable handling across core/send/stonfi-signing and their tests, the fresh WASM hash pin (10,420,776 bytes), registry/profile/pin-check updates, then full gates and live preview proof. Web and tools are both 4.10.0; Android AAR stays 4.8.4, untouched. The price/RPC/icon reference check of 2026-12-12 is recorded in `docs/PRICE-FEED.md` (reference addendum check), including the cryptofeed not-archived correction and the Binance host reconciliation.
 
 ### §33.8 Standards table, provider disclosure and incident practice
 

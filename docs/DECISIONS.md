@@ -5673,3 +5673,32 @@ created with expiresAtMs: null and links carry no exp
 parameter; already-issued links keep exp, keep parsing, and
 expire exactly as encoded, with post-expiry reconciliation
 unchanged. This supersedes the §87 expiry default.
+
+## §118 — Enable-all Batch 2 item 1: wallet-core 4.10.0 adopted live (2026-12-13; hands-on Muse, 0 external-model calls)
+
+Owner order: start all optional four live. Item 1 adopts
+`@trustwallet/wallet-core` 4.10.0 for the web wallet, closing the
+2026-12-12 split (web 4.9.3 / tools 4.10.0 / Android AAR 4.8.4,
+§100/§116). The qualification verdict stood: runtime compatible,
+not a drop-in — 79 type errors (77 TS18047 possibly-null, 1 TS2322,
+1 TS2769) across 9 files because 4.10.0 types return nullable
+wallet/key/signature values.
+
+- Nullable handling: `requireWalletCore` in
+  `apps/web/src/wallet/core.ts` unwraps or throws with a named
+  reason; it never substitutes a default, so a missing wallet or
+  key cannot degrade into a wrong address or an unsigned
+  transaction. Applied in core.ts (derivation, devnet BTC, xpub,
+  partial signer), send.ts and stonfi-signing.ts (TON key), and the
+  core/bip39-oracle/stonfi/kaspa/provenance/starknet tests.
+- Hash pin: WASM 10,420,776 bytes, SHA-256
+  `49740a844944c690eb963ffeb7f43fb6284df9b5eefd78530800f77fa8464e63`
+  from the published tarball, in `wasm-integrity.mjs`
+  (`EXPECTED_WALLET_CORE_VERSION = '4.10.0'`), ADR-0001 adoption
+  section, `check-lockfiles.mjs` / `check-pinned-dependencies.js`
+  integrity pins, registry engines entry
+  `trust-wallet-core-4-10-0`, and all non-Android profile engine
+  versions. Android untouched (AAR 4.8.4).
+- Derivation and signing vectors pass unchanged; full gates and
+  live preview proof are recorded in the Batch 2 report
+  (`~/workspace/bawa-enable-all/batch2/`).

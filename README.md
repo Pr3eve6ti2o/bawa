@@ -45,7 +45,7 @@ New here? Read [What Bawa is](#what-bawa-is), then [Create your own](#create-you
 ## What Bawa is
 
 - **The guide** (`docs/`, plus the machine-readable `registry/`) tells a developer, or an AI agent, how to build a complete self-custodial multi-chain HD wallet from resources that actually exist. Start at [docs/BUILD-WITH-PROMPTS.md](docs/BUILD-WITH-PROMPTS.md) or [docs/index.md](docs/index.md) for the full map.
-- **The example web wallet** (`apps/web`, React 19 + Vite + Tailwind, Trust Wallet Core 4.9.3 as WebAssembly) is the fully functional working proof, built using the guide. It runs entirely in the browser.
+- **The example web wallet** (`apps/web`, React 19 + Vite + Tailwind, Trust Wallet Core 4.10.0 as WebAssembly) is the fully functional working proof, built using the guide. It runs entirely in the browser.
 - **The Android starter** (`apps/android`, Kotlin + Compose + Material 3) is watch-only: it cannot create a wallet on-device. Its bundled registry copy is currently stale (87 chains) and is being synced; the registry export in `registry/` is current (95 chains, 191 RPC endpoints, 56 testnets, 23 tokens).
 - **The builder** (`scripts/build-wallet.mjs`, `tools/bawa_cli.py`) routes one plain request to the right starter and build steps. There is no one-prompt Android create; scaffold Android explicitly (see [Create your own](#create-your-own)).
 
@@ -218,7 +218,7 @@ The single entry point is [docs/index.md](docs/index.md). Every document below h
 | Android create | No one-prompt create — scaffold it with `node scripts/generate-project.mjs android-wallet` (see [Sample requests](docs/sample-requests.md)) |
 | Menu launcher | `python3 tools/bawa_cli.py` |
 | Routed launcher | `python3 tools/bawa_cli.py --route "Create a Web wallet"` |
-| Wallet engine | `@trustwallet/wallet-core` web `4.9.3`, tools `4.10.0`, Android AAR `4.8.4` — a recorded split (DECISIONS §100); each tree pins its own version and integrity |
+| Wallet engine | `@trustwallet/wallet-core` web `4.10.0`, tools `4.10.0`, Android AAR `4.8.4` — web adopted 4.10.0 on 2026-12-13 after qualification (DECISIONS §118); each tree pins its own version and integrity |
 | Web starter libraries | `@scure/bip39` `2.4.0`; test oracles `bip39` `3.1.2` (bitcoinjs/bip39), `decimal.js` `10.6.0`, `mnemonic-words` `2.0.0`; Python `mnemonic==0.21` (trezor/python-mnemonic). See ADR-0005. |
 
 ### Build-time environment variables (`VITE_*`)

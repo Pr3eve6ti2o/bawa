@@ -36,6 +36,7 @@ import {
   deriveAddressesAt,
   deriveDevnetAddressesAt,
   withSigningKey,
+  requireWalletCore,
 } from './core';
 import {
   assertIntentMatchesTransaction,
@@ -3125,9 +3126,9 @@ export async function signTonOffline(
   try {
     wallet = core.HDWallet.createWithMnemonic(mnemonic, passphrase);
     if (!wallet) throw new Error('Unable to restore wallet.');
-    const key = wallet.getKey(
-      core.CoinType.ton,
-      pathFor('ton', account, addressIndex),
+    const key = requireWalletCore(
+      wallet.getKey(core.CoinType.ton, pathFor('ton', account, addressIndex)),
+      'derived key',
     );
     try {
       const seed = key.data();
@@ -4728,9 +4729,9 @@ export async function signJettonOffline(
   try {
     wallet = core.HDWallet.createWithMnemonic(mnemonic, passphrase);
     if (!wallet) throw new Error('Unable to restore wallet.');
-    const key = wallet.getKey(
-      core.CoinType.ton,
-      pathFor('ton', account, addressIndex),
+    const key = requireWalletCore(
+      wallet.getKey(core.CoinType.ton, pathFor('ton', account, addressIndex)),
+      'derived key',
     );
     try {
       const seed = key.data();

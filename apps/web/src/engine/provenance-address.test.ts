@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { requireWalletCore } from '../wallet/core';
 import {
   bech32AddressFromHash160,
   cosmosStyleAddressFromCompressedPubkey,
@@ -18,10 +19,10 @@ const TEST_VECTOR_MNEMONIC = 'abandon '.repeat(11) + 'about';
 describe('provenance-address (Lane E)', () => {
   it('reproduces the Wallet Core Cosmos address for the test-vector mnemonic', async () => {
     const core = await loadCore();
-    const wallet = core.HDWallet.createWithMnemonic(TEST_VECTOR_MNEMONIC, '');
+    const wallet = requireWalletCore(core.HDWallet.createWithMnemonic(TEST_VECTOR_MNEMONIC, ''), 'wallet');
     expect(wallet).not.toBeNull();
     try {
-      const key = wallet.getKey(core.CoinType.ethereum, "m/44'/118'/0'/0/0");
+      const key = requireWalletCore(wallet.getKey(core.CoinType.ethereum, "m/44'/118'/0'/0/0"), 'derived key');
       const pubkey = key.getPublicKeySecp256k1(true);
       const bytes = pubkey.data();
       try {
@@ -44,14 +45,14 @@ describe('provenance-address (Lane E)', () => {
 
   it('derives the Provenance test-vector addresses at index 0 and 1', async () => {
     const core = await loadCore();
-    const wallet = core.HDWallet.createWithMnemonic(TEST_VECTOR_MNEMONIC, '');
+    const wallet = requireWalletCore(core.HDWallet.createWithMnemonic(TEST_VECTOR_MNEMONIC, ''), 'wallet');
     expect(wallet).not.toBeNull();
     try {
       for (const [path, expected] of [
         ["m/44'/505'/0'/0/0", 'pb1fpwxdyscnu2dzjwghpstx7l9xtvsap48l5gnrm'],
         ["m/44'/505'/0'/0/1", 'pb1wqczt252gxx4lnwvfq6036nqanqsf53rqmk59e'],
       ] as const) {
-        const key = wallet.getKey(core.CoinType.ethereum, path);
+        const key = requireWalletCore(wallet.getKey(core.CoinType.ethereum, path), 'derived key');
         const pubkey = key.getPublicKeySecp256k1(true);
         const bytes = pubkey.data();
         try {

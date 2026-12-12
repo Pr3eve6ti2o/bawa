@@ -51,7 +51,7 @@
 import { TW } from '@trustwallet/wallet-core';
 import type { TonTransaction } from '@ston-fi/omniston-sdk';
 import { loadCore } from '../engine/boundary';
-import { deriveAddressesAt } from './core';
+import { deriveAddressesAt, requireWalletCore } from './core';
 import { pathFor } from './chains';
 import { bytesToHex } from 'viem';
 import { isRecord, ownValue } from './guards';
@@ -377,7 +377,7 @@ export async function signStonfiOrderTonOffline(
   try {
     wallet = core.HDWallet.createWithMnemonic(mnemonic, passphrase);
     if (!wallet) throw new Error('Unable to restore wallet.');
-    const key = wallet.getKey(core.CoinType.ton, pathFor('ton', account, 0));
+    const key = requireWalletCore(wallet.getKey(core.CoinType.ton, pathFor('ton', account, 0)), 'derived key');
     try {
       const seed = key.data();
       const pubkeyObj = key.getPublicKeyEd25519();

@@ -15,6 +15,7 @@ import * as scure from '@scure/bip39';
 import { wordlist as scureEnglish } from '@scure/bip39/wordlists/english.js';
 import * as bitcoinjs from 'bip39';
 import { describe, expect, it } from 'vitest';
+import { requireWalletCore } from "./core";
 import { expect as extraExpect, it as extraIt } from "vitest";
 import * as extraScure from "@scure/bip39";
 import { wordlist as extraEnglish } from "@scure/bip39/wordlists/english.js";
@@ -326,7 +327,7 @@ extraIt("Wallet Core agrees with every public BIP-39 vector", async () => {
   const core = await loadCore();
 
   for (const vector of VECTORS) {
-    const wallet = core.HDWallet.createWithMnemonic(vector.mnemonic, "TREZOR");
+    const wallet = requireWalletCore(core.HDWallet.createWithMnemonic(vector.mnemonic, "TREZOR"), 'wallet');
     try {
       extraExpect(extraHex(wallet.seed())).toBe(vector.seed);
       extraExpect(extraHex(wallet.entropy())).toBe(vector.entropy);
@@ -358,13 +359,13 @@ extraIt("160- and 224-bit patterns agree across all three engines", async () => 
         extraBitcoinjs.wordlists.english,
       );
 
-      const entropyWallet = core.HDWallet.createWithEntropy(entropy, "TREZOR");
+      const entropyWallet = requireWalletCore(core.HDWallet.createWithEntropy(entropy, "TREZOR"), 'wallet');
       try {
         const coreMnemonic = entropyWallet.mnemonic();
-        const mnemonicWallet = core.HDWallet.createWithMnemonic(
+        const mnemonicWallet = requireWalletCore(core.HDWallet.createWithMnemonic(
           coreMnemonic,
           "TREZOR",
-        );
+        ), 'wallet');
         try {
           extraExpect(bitcoinjsMnemonic).toBe(scureMnemonic);
           extraExpect(coreMnemonic).toBe(scureMnemonic);

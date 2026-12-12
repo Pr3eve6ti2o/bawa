@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { requireWalletCore } from '../wallet/core';
 import { loadCore } from './boundary';
 import {
   isValidKaspaAddress,
@@ -38,16 +39,16 @@ describe('kaspa-address (Lane B)', () => {
 
   it('encodes the SDK vector address from the Wallet Core compressed pubkey', async () => {
     const core = await loadCore();
-    const wallet = core.HDWallet.createWithMnemonic(
+    const wallet = requireWalletCore(core.HDWallet.createWithMnemonic(
       'reopen vivid parent want raw main filter rotate earth true fossil dream',
       '',
-    );
+    ), 'wallet');
     expect(wallet).not.toBeNull();
     try {
-      const key = wallet.getKey(
+      const key = requireWalletCore(wallet.getKey(
         core.CoinType.ethereum,
         "m/44'/111111'/0'/0/0",
-      );
+      ), 'derived key');
       try {
         const compressed = key.getPublicKeySecp256k1(true);
         try {

@@ -19,6 +19,7 @@ import {
   getAccountExtendedPublicKey,
   restoreWallet,
   withSigningKey,
+  requireWalletCore,
 } from './core';
 import {
   assertIntentMatchesTransaction,
@@ -328,9 +329,9 @@ describe('wallet/core', () => {
   it('proves the TRX 33-byte abort and the 65-byte rule on raw WASM', async () => {
     const core = await loadCore();
     const mnemonic = await createWallet();
-    const wallet = core.HDWallet.createWithMnemonic(mnemonic, '');
+    const wallet = requireWalletCore(core.HDWallet.createWithMnemonic(mnemonic, ''), 'wallet');
     try {
-      const key = wallet.getKey(core.CoinType.tron, "m/44'/195'/0'/0/0");
+      const key = requireWalletCore(wallet.getKey(core.CoinType.tron, "m/44'/195'/0'/0/0"), 'derived key');
       try {
         const pub33 = key.getPublicKeySecp256k1(true);
         try {
@@ -371,9 +372,9 @@ describe('wallet/core', () => {
   it('proves the BTC rule is the mirror image: 65-byte aborts, 33-byte works', async () => {
     const core = await loadCore();
     const mnemonic = await createWallet();
-    const wallet = core.HDWallet.createWithMnemonic(mnemonic, '');
+    const wallet = requireWalletCore(core.HDWallet.createWithMnemonic(mnemonic, ''), 'wallet');
     try {
-      const key = wallet.getKey(core.CoinType.bitcoin, "m/84'/0'/0'/0/0");
+      const key = requireWalletCore(wallet.getKey(core.CoinType.bitcoin, "m/84'/0'/0'/0/0"), 'derived key');
       try {
         const pub33 = key.getPublicKeySecp256k1(true);
         try {
@@ -466,10 +467,10 @@ describe('seed-to-xprv: Bitcoin BIP-44 account keys, not master keys', () => {
       `${vector.name}: seed matches; account xprv at m/44'/0'/0' matches and is not the master xprv`,
       async () => {
         const core = await loadCore();
-        const wallet = core.HDWallet.createWithMnemonic(
+        const wallet = requireWalletCore(core.HDWallet.createWithMnemonic(
           vector.mnemonic,
           'TREZOR',
-        );
+        ), 'wallet');
 
         try {
           expect(Buffer.from(wallet.seed()).toString('hex')).toBe(
@@ -699,10 +700,10 @@ describe('wallet core message signing, signer guards, and intents', () => {
 describe('deriveDevnetAddressesAt (temporary devnet mode)', () => {
   it('derives tb1q BTC at the testnet coin-type path with the same witness program as the key', async () => {
     const core = await loadCore();
-    const wallet = core.HDWallet.createWithMnemonic(TEST_VECTOR_MNEMONIC, '');
+    const wallet = requireWalletCore(core.HDWallet.createWithMnemonic(TEST_VECTOR_MNEMONIC, ''), 'wallet');
     // Independent route to the key at m/84'/1'/0'/0/0 (coin type 1):
     // hash160 of its compressed public key must equal the tb1q program.
-    const key = wallet.getKey(core.CoinType.bitcoin, "m/84'/1'/0'/0/0");
+    const key = requireWalletCore(wallet.getKey(core.CoinType.bitcoin, "m/84'/1'/0'/0/0"), 'derived key');
     let expectedProgram: number[];
     try {
       const pubkey = key.getPublicKeySecp256k1(true);

@@ -7,27 +7,27 @@
 // lockfile said.
 //
 // F-27 (kept): parse each lockfile as JSON and verify BOTH the spec and
-// the resolution are 4.9.3. A string-presence check would pass a lockfile
+// the resolution are the recorded pin. A string-presence check would pass a lockfile
 // that merely mentions the pin in a comment or another entry.
 // T44-F5 (added): version strings alone do not establish provenance —
-// a tampered lockfile could pin 4.9.3 while pointing `resolved` at a
+// a tampered lockfile could pin the version while pointing `resolved` at a
 // hostile registry or an `integrity` hash the attacker chose. Require
 // the npm registry URL and a sha512 integrity hash.
 // 1E-F16: a sha512 *prefix* alone does not establish provenance
 // either — any attacker-chosen sha512 hash passes it. The integrity
 // is compared exactly against the known-good values below (also
 // recorded in docs/adr/0001-wallet-core-pin.md).
-// Recorded split (2026-12-12, DECISIONS section 100): the web app
-// stays on wallet-core 4.9.3 pending its own qualification batch,
-// while tools/hdwallet-gen moved to 4.10.0 (Dependabot #9 applied
-// tools-only). Each tree is pinned to its own version + integrity;
-// a lone bump of either fails until the split is re-decided.
+// Split closed (2026-12-13, enable-all Batch 2): the web app adopted
+// wallet-core 4.10.0 after its qualification batch (nullable handling
+// + WASM hash pin), joining tools/hdwallet-gen on 4.10.0. Each tree
+// stays pinned to its own version + integrity; a lone bump of either
+// fails until the pin is re-decided.
 export const WALLET_CORE_INTEGRITY =
-  'sha512-u3qRg55bmjWATkNaUWfL08WAYZBEHRwlugLUXTWtzaLBWk6ztPn/1rqmtb/NeTI+LcKoS5RO5r4Xej2J0uyUbA==';
+  'sha512-W4WYtm4UtZzktTWhHRUF/YbDQAXey05UNb9EO0p7GTSd880tc43X4A4WCUQWRJYf2VNi2l2SD68tGJXSSiHW0Q==';
 export const WALLET_CORE_TOOLS_INTEGRITY =
   'sha512-W4WYtm4UtZzktTWhHRUF/YbDQAXey05UNb9EO0p7GTSd880tc43X4A4WCUQWRJYf2VNi2l2SD68tGJXSSiHW0Q==';
 export const WALLET_CORE_PINS = {
-  'apps/web/package-lock.json': { version: '4.9.3', integrity: WALLET_CORE_INTEGRITY },
+  'apps/web/package-lock.json': { version: '4.10.0', integrity: WALLET_CORE_INTEGRITY },
   'tools/hdwallet-gen/package-lock.json': { version: '4.10.0', integrity: WALLET_CORE_TOOLS_INTEGRITY },
 };
 import { existsSync, lstatSync, readFileSync } from 'node:fs';

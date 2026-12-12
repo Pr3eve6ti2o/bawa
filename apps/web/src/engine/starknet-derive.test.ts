@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { requireWalletCore } from '../wallet/core';
 import { loadCore } from './boundary';
 import {
   isValidStarknetAddress,
@@ -47,13 +48,13 @@ describe('starknet-derive (Lane B)', () => {
 
   it('derives the pinned address from the Wallet Core ETH key (abandon mnemonic)', async () => {
     const core = await loadCore();
-    const wallet = core.HDWallet.createWithMnemonic(
+    const wallet = requireWalletCore(core.HDWallet.createWithMnemonic(
       'abandon '.repeat(11) + 'about',
       '',
-    );
+    ), 'wallet');
     expect(wallet).not.toBeNull();
     try {
-      const key = wallet.getKey(core.CoinType.ethereum, "m/44'/60'/0'/0/0");
+      const key = requireWalletCore(wallet.getKey(core.CoinType.ethereum, "m/44'/60'/0'/0/0"), 'derived key');
       try {
         const bytes = key.data();
         try {

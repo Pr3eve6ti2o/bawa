@@ -18,6 +18,7 @@
 // uses the standard never-funded BIP39 test-vector mnemonic and
 // nothing is broadcast, sent or registered.
 import { describe, expect, it } from 'vitest';
+import { requireWalletCore } from './core';
 import { Cell, beginCell } from '@ton/core';
 import { ed25519 } from '@noble/curves/ed25519';
 import { loadCore } from '../engine/boundary';
@@ -47,9 +48,9 @@ const LIVE_ORDER_MESSAGE = {
 
 async function derivedTonPublicKey(account = 0): Promise<Uint8Array> {
   const core = await loadCore();
-  const wallet = core.HDWallet.createWithMnemonic(TEST_MNEMONIC, '');
+  const wallet = requireWalletCore(core.HDWallet.createWithMnemonic(TEST_MNEMONIC, ''), 'wallet');
   try {
-    const key = wallet.getKey(core.CoinType.ton, pathFor('ton', account, 0));
+    const key = requireWalletCore(wallet.getKey(core.CoinType.ton, pathFor('ton', account, 0)), 'derived key');
     try {
       const pubkeyObj = key.getPublicKeyEd25519();
       try {
