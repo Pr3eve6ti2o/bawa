@@ -77,7 +77,7 @@ Load this file when a rule's standing is in doubt, before re-raising anything th
 - **Verification layer 2 (official BIP/CIP/TEP vector coverage) is open, not done.** Do not claim it until the fixtures are named and the checks are recorded. (docs/engine-reproducibility.md)
 - **Payment tracking: no implementation.** (docs/mainnet/MAINNET-GUIDE.md)
 - **Current automated coverage does NOT cover BIP-39 mnemonic validation or mnemonic-to-seed vectors, BIP-32 master/child vectors incl. hardened and leading-zero cases, or extended-key serialisation and checksum behaviour.** These are open gaps. (docs/engine-reproducibility.md)
-- **Hardware wallet signing is Missing. dApp connection (WalletConnect / EIP-1193) is Missing, removed, not available. NFTs are Missing, not implemented. Android is Implemented-unverified, watch-only only.** (docs/engine-reproducibility.md, DECISIONS §26)
+- **Hardware wallet signing is Missing. dApp connection (WalletConnect / EIP-1193) is Missing, removed, not available. NFTs are Implemented for 15 EVM chains (Ankr, existing key) + TON (TonAPI keyless) with a labelled Preview when none are found; the other 79 chains are named unchecked (DECISIONS §104). Android is Implemented-unverified, watch-only only.** (docs/engine-reproducibility.md, DECISIONS §26)
 - **The accessibility review is a limited review, not a test report or a claim of WCAG 2.2 AA conformance.** No screen-reader run, no keyboard-only run, no automated axe or Lighthouse run, no colour-contrast measurement, and neither starter has automated accessibility tests. (audit-12h-2 REPORT G-16)
 - **Android Add path is UNVERIFIED.** (docs/index.md:233-234)
 - **ECDSA deferral: owner acceptance in DECISIONS §1, re-review by 2027-05-20.** (docs/launch-checklist.md:39-43)

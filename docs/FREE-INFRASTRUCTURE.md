@@ -207,7 +207,12 @@ the switch as a configuration change, not a code change.
 
 - **Good for:** one key across 45+ chains, and the Advanced API, which is
  the verified route for BSC and Base history (see
- `docs/FREE-PAID-GUIDE.md` §5).
+ `docs/FREE-PAID-GUIDE.md` §5). The same key also serves
+ `ankr_getNFTsByOwner` for the wallet's NFT tab (15 EVM chains,
+ DECISIONS §104): probed live 2026-12-12, HTTP 200, CORS *,
+ 50 assets on page 1 for a known holder, image URLs on ipfs.io.
+ NFT calls share the history quota, so the tab fetches on open
+ only and caches 10 minutes.
 - **What breaks first:** the keyless public endpoints still exist for
  30+ chains, but Ethereum moved to the Freemium plan — `rpc.ankr.com/eth`
  now rejects keyless calls. The Advanced API is capped at 50 requests
@@ -486,7 +491,11 @@ The rest are verified options a builder can add.
 ### TonAPI
 
 - **Good for:** TON prices, balances, and history from the TON
- ecosystem's own API.
+ ecosystem's own API. Keyless `GET /v2/accounts/{account}/nfts`
+ also serves the wallet's TON NFT list (DECISIONS §104): probed
+ live 2026-12-12, HTTP 200 keyless, 24 items for a known holder,
+ preview thumbnails on cache.tonapi.io, trust field
+ (whitelist/graylist/none/blacklist) used for spam hiding.
 - **What breaks first:** the free tier is 1 request a second on REST, and
  the keyless docs disagree with each other — one page says 1 request per
  4 seconds, another says 1 per second. Assume the slower figure until

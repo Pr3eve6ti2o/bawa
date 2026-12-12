@@ -3060,7 +3060,7 @@ Next: §43: P2 + P3 merged and live.
 
 Next: §44: NFT indexer stays guide-only, out of the live wallet.
 
-## §44 — NFT indexer stays guide-only, out of the live wallet (owner decision, 2026-11-28)
+## §44 — NFT indexer stays guide-only, out of the live wallet (owner decision, 2026-11-28; SUPERSEDED by §104, 2026-12-12)
 
 **You will learn:**
 
@@ -5170,3 +5170,44 @@ and target). The footer is one line with 44px essential links.
 Recheck flaws fixed: Receive shows no network/token selectors
 before a wallet exists, and the Buy empty state no longer repeats
 itself. Balance, price and polling logic are unchanged.
+
+## §104 — NFT preview + real path in the live wallet (UI-upgrade programme, Batch 6, 2026-12-12; hands-on Muse, 0 external-model calls)
+
+Decision: §44 is superseded by the owner's 2026-12-12 order. The
+NFTs tab lists real holdings through the same grid/card/detail
+components that render a clearly labelled Preview when none are
+found. One model (`wallet/nfts/types.ts`) carries a mandatory
+`provenance: preview | onchain`; preview examples are original
+SVG art generated in code with fictional collections, a persistent
+"Preview — example only, not in your wallet" banner and a per-card
+Preview badge, and no contract, floor price, fiat value, explorer
+or marketplace link, or Send. Preview never enters totals, counts,
+search or activity, and never shows during loading (skeleton
+first) or mixed with real items; it shows only after a lookup
+found none on the chains checked, was unavailable, or failed, with
+the reason and the unchecked chains named. "None held" is claimed
+only for checked chains. Real sources, no new account: Ankr
+`ankr_getNFTsByOwner` on the existing build-time
+`VITE_ANKR_API_KEY` for 15 EVM chains (Ethereum, BNB Smart Chain,
+Polygon, Arbitrum One, OP Mainnet, Base, Avalanche C-Chain,
+Gnosis, Linea, Scroll, Fantom, Flare, Taiko, Telos, X Layer),
+paginated 50 × 10 with an honest truncated line; TonAPI keyless
+for TON. The other 79 chains — Solana and Sui included — are named
+as not checked; Sui's public GraphQL object list cannot separate
+collectibles from other objects cleanly, so it is not guessed at.
+Fetch runs only when the NFTs tab opens, caches 10 minutes keyed
+by the wallet's public addresses, aborts/discards on wallet switch
+or lock, and a stale real grid with a last-checked stamp beats an
+error. Suspected-spam items (claim/URL lures, TonAPI blacklist)
+are hidden behind a Show hidden toggle with a warning; no floor
+prices anywhere. Image safety: artwork renders only from pinned
+img-src origins — cache.tonapi.io thumbnails, ipfs.io and
+arweave.net gateways (ipfs:// and ar:// rewritten onto them), plus
+the five existing token-icon origins — no wildcard; everything
+else is a placeholder tile. SVG renders through img only,
+no-referrer, lazy, fixed aspect; metadata is sanitised text
+(control/bidi stripped, capped, never linkified); tokenURI is
+never fetched. Live probes 2026-12-12 (counts only): Ankr known
+holder HTTP 200 CORS *, 50 assets on page 1 with a next page,
+image hosts ipfs.io; TonAPI keyless HTTP 200, 24 items, all
+previews on cache.tonapi.io.
