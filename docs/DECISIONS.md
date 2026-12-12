@@ -5457,3 +5457,28 @@ and new filenames for new surfaces, thumbnails regenerated to the
 established dimensions. Totals 97 PNGs (86 top level: 43 full-size
 + 43 thumbnails; 11 lane4). Add Token was not retaken and remains
 the 2026-12-11 capture, named as such wherever the set is dated.
+
+## 111. Batch 13: payment pages, backup and remaining screens (2026-12-12)
+
+Deep loop on payment create and payer pages, backup, lock, asset
+detail, add token and transaction detail. Payment create: token mode
+and expiry are segmented controls; amount and label errors are wired
+with aria-describedby; the payer API key states plainly that it gates
+nothing server-side today, where the key is shown and again at share
+time; locked state offers the same Button as the no-vault state.
+Payer pages (single and multi): the QR is plain with no tinted card
+or caption, the status heading is the one signal (the pending
+paragraph is gone), polling is quiet while auto-check runs and the
+last-checked line returns only when paused or in error, the manual
+Check again stays, success still requires on-chain confirmation and
+the multi page now says Payment received like the single page.
+Backup: warnings are said once, profile and share text meet the
+14px floor, scheme rows are uniform bordered rows, and creating a
+new share set while shares are shown asks first because the shown
+set would be replaced and never show again. Lock says recovery
+phrase, not seed phrase. Asset detail and add token lose their
+remaining text-xs, vendor names leave the add-token empty state,
+transaction detail capitalises status, drops the duplicate back
+link and makes the counterparty copyable. No payment, vault or
+signing logic changed.
+
