@@ -866,7 +866,7 @@ describe('wallet management — accounts list and bulk creation', () => {
     try {
       // Batch 9: one empty state, Create/Import once each.
       expect(mounted.div.textContent).toContain('No wallet yet');
-      expect(mounted.div.textContent).toContain('Watch-only cannot send.');
+      expect(mounted.div.textContent).not.toContain('Watch-only cannot send.');
       expect(mounted.div.textContent).not.toContain('No wallets imported');
       expect(
         [...mounted.div.querySelectorAll('a[href="/create-wallet"]')],

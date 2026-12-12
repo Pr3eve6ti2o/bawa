@@ -719,7 +719,7 @@ export function PriceChart({
           disabled={state.status === 'loading' || coingeckoId === null}
           onClick={refresh}
         >
-          Refresh
+          Refresh chart
         </Button>
       </div>
       <div

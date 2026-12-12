@@ -725,7 +725,7 @@ function AppLayout() {
             <footer
               className={`${isChromeFitRoute ? 'hidden desktop:block ' : ''}${isReceiveRoute ? 'mt-8 desktop:mt-4' : 'mt-8'} border-t border-ink pt-2 pb-2 text-sm text-muted-foreground`}
             >
-              <p>Bawa · Self-custodial — keys stay on this device.</p>
+              <p>Bawa · Self-custodial</p>
             </footer>
           </main>
 

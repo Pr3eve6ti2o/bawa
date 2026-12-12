@@ -2491,7 +2491,7 @@ describe('send screen', () => {
       expect(root?.className).not.toContain('lg:content-center');
       const progress = mounted.div.querySelector('[aria-label="Send progress"]');
       expect(progress).not.toBeNull();
-      const rail = progress?.closest('div')?.parentElement;
+      const rail = progress?.parentElement?.parentElement;
       expect(rail?.querySelector('h1')).not.toBeNull();
       expect(rail?.className).not.toContain('lg:col-span-2');
       expect(rail?.className).not.toContain('lg:sticky');

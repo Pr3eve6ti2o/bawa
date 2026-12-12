@@ -497,7 +497,6 @@ export function WalletManagementScreen() {
       {!hasVault && !hasWallets ? (
         <EmptyState
           title="No wallet yet"
-          description="Watch-only cannot send."
           action={
             <span className="flex flex-wrap justify-center gap-3">
               <Button type="button" size="lg" asChild>

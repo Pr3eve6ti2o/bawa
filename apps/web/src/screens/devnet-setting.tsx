@@ -39,25 +39,23 @@ export function DevnetSetting() {
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="flex flex-row items-center justify-between gap-4">
         <CardTitle>Devnet test mode</CardTitle>
+        <Label htmlFor="devnet-enabled" className="sr-only">
+          Devnet
+        </Label>
+        <Switch
+          id="devnet-enabled"
+          checked={devnetEnabled}
+          onCheckedChange={(enabled) => {
+            void handleToggle(enabled);
+          }}
+          disabled={controlsDisabled}
+          aria-label={controlsDisabled ? "Devnet unavailable: create or import a wallet first" : `Devnet ${devnetEnabled ? "on" : "off"}`}
+        />
       </CardHeader>
 
       <CardContent className="space-y-4">
-        <div className="flex items-center justify-between gap-4">
-          <Label htmlFor="devnet-enabled" className="sr-only">
-            Devnet
-          </Label>
-          <Switch
-            id="devnet-enabled"
-            checked={devnetEnabled}
-            onCheckedChange={(enabled) => {
-              void handleToggle(enabled);
-            }}
-            disabled={controlsDisabled}
-            aria-label={controlsDisabled ? "Devnet unavailable: create or import a wallet first" : `Devnet ${devnetEnabled ? "on" : "off"}`}
-          />
-        </div>
 
         {!hasVault ? (
           <p className="text-sm text-muted-foreground">
