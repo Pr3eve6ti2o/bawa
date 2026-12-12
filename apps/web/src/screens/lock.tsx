@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from 'react-router';
 import { Button } from "../ui/components/button";
 import {
@@ -120,55 +120,6 @@ function vaultErrorMessage(error: unknown): string {
   return fallback;
 }
 
-function PadlockDoodle() {
-  const sunClipId = `lock-sun-${useId().replace(/:/g, "")}`;
-
-  return (
-    <svg
-      width={64}
-      height={64}
-      viewBox="0 0 64 64"
-      className="text-ink"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-      style={{ display: "block", margin: "0 auto 0.75rem" }}
-    >
-      <defs>
-        <clipPath id={sunClipId} clipPathUnits="userSpaceOnUse">
-          <path
-            d="M24 27.5 L23.5 19 C23 14 26.5 11 31.5 11.5 C36.5 11 40 14.5 39.5 20 L40 27.5 Z"
-            fill="currentColor"
-            stroke="none"
-          />
-        </clipPath>
-      </defs>
-
-      {/* Use the D1 Sun utility for the clipped fill, without duplicating its colour. */}
-      <foreignObject
-        x={0}
-        y={0}
-        width={64}
-        height={64}
-        clipPath={`url(#${sunClipId})`}
-      >
-        <div
-          className="bg-sun"
-          style={{ width: "100%", height: "100%" }}
-        />
-      </foreignObject>
-
-      <path d="M19 28 L18.5 19 C18 11 24 6 31 7 C39 6.5 45 13 44 21 L44.5 28" />
-      <path d="M16 28.5 L47 27.5 Q50 28 49.5 32 L50 50 Q49 54 45 53.5 L16 54.5 Q12 54 12.5 50 L12 32 Q12 28 16 28.5 Z" />
-      <path d="M34 38.5 C34.4 42 28 42.2 28.4 38.3 C28.1 34.8 34 34.6 34 38.5 Z M31 41.5 L30.5 47" />
-    </svg>
-  );
-}
-
 // U2b (§5.9): the unlock error used to wear bg-coral — the primary
 // button's colour, full-width and rounded — so a failure like
 // "Please try again later." read as a second primary button. An error
@@ -281,7 +232,6 @@ export function LockScreen() {
         style={{ width: "100%", maxWidth: "30rem", boxShadow: "none" }}
       >
         <CardHeader style={{ textAlign: "center" }}>
-          <PadlockDoodle />
           {/* Deep-testing fixes (A-07): the page title is an h1 —
               CardTitle renders an h2, so the page had no h1. Same
               classes and inline style as CardTitle, so the look is
@@ -297,13 +247,13 @@ export function LockScreen() {
                 ? "Open your wallet"
                 : "Unlock your wallet"}
           </h1>
-          <p style={{ lineHeight: 1.5 }}>
-            {noVault
-              ? 'No vault exists yet.'
-              : noPassword
+          {!noVault && (
+            <p style={{ lineHeight: 1.5 }}>
+              {noPassword
                 ? 'No password is set, so anyone with this device can open it.'
-                : 'Addresses are hidden and signing is off while locked.'}
-          </p>
+                : 'Addresses hidden, signing off.'}
+            </p>
+          )}
         </CardHeader>
 
         <CardContent style={{ display: "grid", gap: "1.25rem" }}>
@@ -424,17 +374,18 @@ export function LockScreen() {
                     old link said "Forgotten password? Restore wallet",
                     which read as if forgetting the password restores
                     the wallet. */}
-                A forgotten password cannot be recovered — only your recovery
-                phrase restores the wallet.{' '}
+                A forgotten password cannot be recovered. Only your phrase
+                restores it.{' '}
                 <Link
                   to="/import-wallet"
+                  aria-label="Restore with your recovery phrase"
                   className="text-ink py-3.5 -my-3.5"
                   style={{
                     textDecoration: "underline",
                     textUnderlineOffset: "0.2em",
                   }}
                 >
-                  Restore with your recovery phrase
+                  Restore with phrase
                 </Link>
               </p>
             </>

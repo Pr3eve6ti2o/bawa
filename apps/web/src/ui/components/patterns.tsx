@@ -397,7 +397,7 @@ export function Stepper({
 }) {
   const clamped = Math.min(Math.max(current, 1), steps.length);
   return (
-    <div className={cn("space-y-3", className)}>
+    <div className={className}>
       <ol
         aria-label={ariaLabel}
         className="grid gap-2"
@@ -437,20 +437,16 @@ export function Stepper({
           );
         })}
       </ol>
+      {/* Text diet: circles + labels already encode progress; the
+          bar was a third visual encoding. Semantics stay for AT. */}
       <div
         role="progressbar"
         aria-label={`${ariaLabel}: step ${clamped} of ${steps.length}, ${steps[clamped - 1]}`}
         aria-valuemin={1}
         aria-valuemax={steps.length}
         aria-valuenow={clamped}
-        className="h-1 overflow-hidden rounded-full bg-border"
-      >
-        <div
-          aria-hidden="true"
-          className="h-full rounded-full bg-coral transition-[width]"
-          style={{ width: `${(clamped / steps.length) * 100}%` }}
-        />
-      </div>
+        className="sr-only"
+      />
     </div>
   );
 }

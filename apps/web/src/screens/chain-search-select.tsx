@@ -290,6 +290,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
   isDisabled,
   recordLastUsed = true,
   ariaLabel = 'Search chains',
+  placeholder = 'Search chains…',
 }: {
   /** Every chain the picker may offer, in display order. */
   chains: readonly ChainId[];
@@ -319,6 +320,8 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
       renders two "Search chains" controls (the main search and the
       RPC manager's picker), so the RPC one takes its own name. */
   ariaLabel?: string;
+  /** Visible placeholder; the accessible name stays ariaLabel. */
+  placeholder?: string;
 }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -576,7 +579,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
-          placeholder="Search chains…"
+          placeholder={placeholder}
           disabled={disabled}
         />
         <span

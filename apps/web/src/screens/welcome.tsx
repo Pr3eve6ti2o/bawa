@@ -1,6 +1,5 @@
 import { Link } from "react-router";
 import { Button } from "../ui/components/button";
-import { Card, CardContent } from "../ui/components/card";
 
 // Batch 4: one headline, one line, two equal actions. No hand-drawn
 // hero, marker highlight or repeated card headlines; watch-only is a
@@ -19,23 +18,20 @@ export function WelcomeScreen() {
           Welcome to Bawa
         </h1>
         <p className="text-base leading-6 text-muted-foreground">
-          95 chains, one recovery phrase. Keys stay on this device.
+          Keys stay on this device.
         </p>
       </div>
 
-      <Card>
-        <CardContent className="space-y-3 px-6 py-6 max-desktop:px-4 max-desktop:py-4">
+      <div className="space-y-3">
           <Button asChild size="lg" className="w-full">
             <Link to="/create-wallet">Create a wallet</Link>
           </Button>
           <Button asChild variant="secondary" size="lg" className="w-full">
             <Link to="/import-wallet">Import a wallet</Link>
           </Button>
-        </CardContent>
-      </Card>
+      </div>
 
       <p className="text-center text-sm leading-5 text-muted-foreground">
-        Just looking?{" "}
         <Link
           to="/import-wallet?mode=watch-only"
           className="font-medium text-ink underline underline-offset-4 py-3.5 -my-3.5"

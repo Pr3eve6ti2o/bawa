@@ -123,7 +123,7 @@ async function acknowledgeRisk(div: HTMLDivElement) {
     boxes.forEach((box) => (box as HTMLButtonElement).click());
   });
   await act(async () => {
-    findButton(div, 'Show my recovery phrase').click();
+    findButton(div, 'Show phrase').click();
   });
   await act(async () => {
     findButton(div, 'Reveal phrase').click();
@@ -176,7 +176,8 @@ describe('create wallet screen', () => {
       const stepper = mounted.div.querySelector('ol[aria-label="Creation progress"]');
       expect(stepper).not.toBeNull();
       expect(stepper?.textContent).toContain('Password');
-      expect(stepper?.textContent).toContain('Recovery phrase');
+      expect(stepper?.textContent).toContain('Phrase');
+      expect(stepper?.textContent).not.toContain('Recovery phrase');
       expect(stepper?.textContent).toContain('Confirm');
       expect(stepper?.textContent).toContain('Done');
       const current = stepper?.querySelector('[aria-current="step"]');
@@ -184,6 +185,8 @@ describe('create wallet screen', () => {
       const bar = mounted.div.querySelector('[role="progressbar"]');
       expect(bar?.getAttribute('aria-valuenow')).toBe('1');
       expect(bar?.getAttribute('aria-valuemax')).toBe('4');
+      // Text diet: semantics kept, visual bar gone.
+      expect(bar?.classList.contains('sr-only')).toBe(true);
       // Passphrase sits behind the Advanced disclosure, closed by default.
       const advanced = [...mounted.div.querySelectorAll('details')].find((d) =>
         d.querySelector('summary')?.textContent?.includes('Advanced'),
@@ -206,7 +209,7 @@ describe('create wallet screen', () => {
       const label = mounted.div.querySelector('label[for="vault-passphrase"]');
       expect(label?.textContent).toContain('BIP-39 passphrase (optional)');
       expect(mounted.div.textContent).toContain(
-        'a different passphrase opens a different wallet',
+        'Different passphrase = different wallet',
       );
       expect(mounted.div.textContent).toContain('Not your vault password');
     } finally {
@@ -242,7 +245,7 @@ describe('create wallet screen', () => {
       await generate(mounted.div);
       expect(mounted.div.textContent).toContain('Write down your recovery phrase');
       await act(async () => {
-        findButton(mounted.div, 'I have written them down').click();
+        findButton(mounted.div, 'Written down').click();
       });
       const inputs = [...mounted.div.querySelectorAll('input[id^="confirm-word-"]')];
       expect(inputs.length).toBe(3);
@@ -252,7 +255,7 @@ describe('create wallet screen', () => {
         );
       });
       await act(async () => {
-        findButton(mounted.div, 'Confirm and create wallet').click();
+        findButton(mounted.div, 'Create wallet').click();
       });
       await settle();
       expect(createVault).not.toHaveBeenCalled();
@@ -292,7 +295,7 @@ describe('create wallet screen', () => {
     try {
       await generate(mounted.div);
       await act(async () => {
-        findButton(mounted.div, 'I have written them down').click();
+        findButton(mounted.div, 'Written down').click();
       });
       const words = TEST_MNEMONIC.split(' ');
       const inputs = [...mounted.div.querySelectorAll('input[id^="confirm-word-"]')];
@@ -306,7 +309,7 @@ describe('create wallet screen', () => {
         });
       });
       await act(async () => {
-        findButton(mounted.div, 'Confirm and create wallet').click();
+        findButton(mounted.div, 'Create wallet').click();
       });
       await settle();
       expect(createVault).toHaveBeenCalledTimes(1);
@@ -352,8 +355,8 @@ describe('create wallet screen', () => {
       // Batch 4 ready step: chains summary + next actions, no raw
       // address dump.
       const text = mounted.div.textContent as string;
-      expect(text).toContain('95 chains ready');
-      expect(text).toContain('each network has its own address');
+      expect(text).not.toContain('chains ready');
+      expect(text).not.toContain('each network has its own address');
       expect(text).not.toContain(TEST_ADDRESSES.btc[0]);
       expect(text).not.toContain(TEST_ADDRESSES.eth[0]);
       expect(mounted.div.querySelector('a[href="/"]')?.textContent).toContain('Go to wallet');
@@ -377,7 +380,7 @@ describe('create wallet screen', () => {
     try {
       await generate(mounted.div);
       await act(async () => {
-        findButton(mounted.div, 'I have written them down').click();
+        findButton(mounted.div, 'Written down').click();
       });
       const words = TEST_MNEMONIC.split(' ');
       const inputs = [...mounted.div.querySelectorAll('input[id^="confirm-word-"]')];
@@ -391,7 +394,7 @@ describe('create wallet screen', () => {
         });
       });
       await act(async () => {
-        findButton(mounted.div, 'Confirm and create wallet').click();
+        findButton(mounted.div, 'Create wallet').click();
       });
       await settle();
       expect(mounted.div.textContent).toContain('Your wallet is ready');
@@ -399,7 +402,7 @@ describe('create wallet screen', () => {
         'a[href="/send?chain=eth&to=0x742d35Cc6634C0532925a3b844Bc454e4438f44e&amount=0.5"]',
       );
       expect(link).not.toBeNull();
-      expect(link?.textContent).toContain('Continue to your send');
+      expect(link?.textContent).toContain('Continue to send');
     } finally {
       await mounted.cleanup();
     }
@@ -410,7 +413,7 @@ describe('create wallet screen', () => {
     try {
       await generate(mounted.div);
       await act(async () => {
-        findButton(mounted.div, 'I have written them down').click();
+        findButton(mounted.div, 'Written down').click();
       });
       const words = TEST_MNEMONIC.split(' ');
       const inputs = [...mounted.div.querySelectorAll('input[id^="confirm-word-"]')];
@@ -423,11 +426,11 @@ describe('create wallet screen', () => {
         });
       });
       await act(async () => {
-        findButton(mounted.div, 'Confirm and create wallet').click();
+        findButton(mounted.div, 'Create wallet').click();
       });
       await settle();
       expect(mounted.div.textContent).toContain('Your wallet is ready');
-      expect(mounted.div.textContent).not.toContain('Continue to your send');
+      expect(mounted.div.textContent).not.toContain('Continue to send');
     } finally {
       await mounted.cleanup();
     }
@@ -438,7 +441,7 @@ describe('create wallet screen', () => {
     try {
       await generate(mounted.div);
       await act(async () => {
-        findButton(mounted.div, 'I have written them down').click();
+        findButton(mounted.div, 'Written down').click();
       });
       const words = TEST_MNEMONIC.split(' ');
       const inputs = [...mounted.div.querySelectorAll('input[id^="confirm-word-"]')];
@@ -453,7 +456,7 @@ describe('create wallet screen', () => {
       });
       mockRefreshVaultAccounts.mockRejectedValueOnce(new Error('refresh failed'));
       await act(async () => {
-        findButton(mounted.div, 'Confirm and create wallet').click();
+        findButton(mounted.div, 'Create wallet').click();
       });
       await settle();
       expect(createVault).toHaveBeenCalledTimes(1);
@@ -477,7 +480,7 @@ describe('create wallet screen', () => {
     try {
       await generate(mounted.div);
       await act(async () => {
-        findButton(mounted.div, 'I have written them down').click();
+        findButton(mounted.div, 'Written down').click();
       });
       const words = TEST_MNEMONIC.split(' ');
       const inputs = [...mounted.div.querySelectorAll('input[id^="confirm-word-"]')];
@@ -492,7 +495,7 @@ describe('create wallet screen', () => {
       });
       vi.mocked(createVault).mockRejectedValueOnce(new Error('save failed'));
       await act(async () => {
-        findButton(mounted.div, 'Confirm and create wallet').click();
+        findButton(mounted.div, 'Create wallet').click();
       });
       await settle();
       expect(createVault).toHaveBeenCalledTimes(1);
@@ -526,7 +529,7 @@ describe('create wallet screen', () => {
       await settle();
       await acknowledgeRisk(mounted.div);
       await act(async () => {
-        findButton(mounted.div, 'I have written them down').click();
+        findButton(mounted.div, 'Written down').click();
       });
       const words = TEST_MNEMONIC.split(' ');
       const inputs = [...mounted.div.querySelectorAll('input[id^="confirm-word-"]')];
@@ -539,7 +542,7 @@ describe('create wallet screen', () => {
         });
       });
       await act(async () => {
-        findButton(mounted.div, 'Confirm and create wallet').click();
+        findButton(mounted.div, 'Create wallet').click();
       });
       await settle();
       expect(createVault).toHaveBeenCalledWith(TEST_MNEMONIC, TEST_PASSWORD, [
@@ -593,12 +596,12 @@ describe('create wallet screen', () => {
       await settle();
       expect(mounted.div.textContent).toContain('Before you see your phrase');
       expect(mounted.div.textContent).not.toContain('abandon');
-      expect(mounted.div.textContent).not.toContain('I have written them down');
+      expect(mounted.div.textContent).not.toContain('Written down');
       const boxes = [...mounted.div.querySelectorAll('[id^="risk-check-"]')];
       expect(boxes.length).toBe(3);
       const continueButton = findButton(
         mounted.div,
-        'Show my recovery phrase',
+        'Show phrase',
       );
       expect(continueButton.disabled).toBe(true);
       // Two of three ticked: still gated.
@@ -621,17 +624,17 @@ describe('create wallet screen', () => {
       // Reveal/hide: hidden until revealed, and continuing is gated
       // until the phrase has been seen once.
       expect(mounted.div.textContent).not.toContain('abandon');
-      expect(findButton(mounted.div, 'I have written them down').disabled).toBe(true);
+      expect(findButton(mounted.div, 'Written down').disabled).toBe(true);
       await act(async () => {
         findButton(mounted.div, 'Reveal phrase').click();
       });
       expect(mounted.div.textContent).toContain('abandon');
-      expect(findButton(mounted.div, 'I have written them down').disabled).toBe(false);
+      expect(findButton(mounted.div, 'Written down').disabled).toBe(false);
       await act(async () => {
         findButton(mounted.div, 'Hide phrase').click();
       });
       expect(mounted.div.textContent).not.toContain('abandon');
-      expect(findButton(mounted.div, 'I have written them down').disabled).toBe(false);
+      expect(findButton(mounted.div, 'Written down').disabled).toBe(false);
     } finally {
       await mounted.cleanup();
     }
@@ -668,11 +671,12 @@ describe('create wallet screen', () => {
     try {
       await generate(mounted.div);
       const button = mounted.div.querySelector(
-        // P3-A (style B): the Copy-all button's accessible name is its
-        // visible label, "Copy all 24 words" (WCAG 2.5.3 Label in Name).
+        // Text diet: visible label is "Copy", contained in the
+        // accessible name "Copy all 24 words" (WCAG 2.5.3).
         '[aria-label="Copy all 24 words"]',
       ) as HTMLButtonElement;
       expect(button).not.toBeNull();
+      expect(button.textContent).toBe('Copy');
       await act(async () => {
         button.click();
       });
@@ -680,7 +684,7 @@ describe('create wallet screen', () => {
       // DA-124: a sensitive copy says how long it lingers, and the
       // warning sits on the copy action itself.
       expect(button.textContent).toBe('Copied — clears in 60 s');
-      expect(mounted.div.textContent).toContain('clears the clipboard after 60 seconds');
+      expect(mounted.div.textContent).not.toContain('clears the clipboard after 60 seconds');
     } finally {
       await mounted.cleanup();
     }
@@ -691,7 +695,7 @@ describe('create wallet screen', () => {
     try {
       await generate(mounted.div);
       await act(async () => {
-        findButton(mounted.div, 'I have written them down').click();
+        findButton(mounted.div, 'Written down').click();
       });
       const words = TEST_MNEMONIC.split(' ');
       const inputs = [...mounted.div.querySelectorAll('input[id^="confirm-word-"]')];
@@ -704,7 +708,7 @@ describe('create wallet screen', () => {
         });
       });
       await act(async () => {
-        findButton(mounted.div, 'Confirm and create wallet').click();
+        findButton(mounted.div, 'Create wallet').click();
       });
       await settle();
       expect(mounted.div.textContent).toContain('Your wallet is ready');
@@ -737,7 +741,7 @@ describe('create wallet screen', () => {
       // persisted yet, so leaving loses nothing but an unshown phrase.
       expect(dispatchBeforeUnload()).toBe(true);
       await act(async () => {
-        findButton(mounted.div, 'I have written them down').click();
+        findButton(mounted.div, 'Written down').click();
       });
       const words = TEST_MNEMONIC.split(' ');
       const inputs = [...mounted.div.querySelectorAll('input[id^="confirm-word-"]')];
@@ -750,7 +754,7 @@ describe('create wallet screen', () => {
         });
       });
       await act(async () => {
-        findButton(mounted.div, 'Confirm and create wallet').click();
+        findButton(mounted.div, 'Create wallet').click();
       });
       await settle();
       expect(createVault).toHaveBeenCalledTimes(1);
@@ -784,7 +788,7 @@ describe('create wallet screen', () => {
     try {
       await generate(mounted.div);
       await act(async () => {
-        findButton(mounted.div, 'I have written them down').click();
+        findButton(mounted.div, 'Written down').click();
       });
       const words = TEST_MNEMONIC.split(' ');
       const inputs = [...mounted.div.querySelectorAll('input[id^="confirm-word-"]')];
@@ -797,7 +801,7 @@ describe('create wallet screen', () => {
         });
       });
       await act(async () => {
-        findButton(mounted.div, 'Confirm and create wallet').click();
+        findButton(mounted.div, 'Create wallet').click();
       });
       await settle();
       expect(createVault).toHaveBeenCalledTimes(1);

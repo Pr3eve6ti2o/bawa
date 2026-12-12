@@ -142,7 +142,8 @@ describe('lock screen', () => {
       const forgotten = mounted.div.querySelector(
         'a[href="/import-wallet"]',
       );
-      expect(forgotten?.textContent).toContain(
+      expect(forgotten?.textContent).toContain('Restore with phrase');
+      expect(forgotten?.getAttribute('aria-label')).toBe(
         'Restore with your recovery phrase',
       );
       expect(forgotten?.className).toContain('py-3.5');
@@ -293,7 +294,8 @@ describe('lock screen', () => {
     setWallet('no-vault', async () => {});
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('No vault exists yet.');
+      expect(mounted.div.textContent).not.toContain('No vault exists yet.');
+      expect(mounted.div.querySelector('svg')).toBeNull();
       expect(
         mounted.div.querySelector('a[href="/create-wallet"]'),
       ).not.toBeNull();
