@@ -18,8 +18,8 @@ this base: 95 chains supported, 30 chains payable (§2, §2.7,
 §32.2). Nothing in this rewrite changes those numbers — it adds
 depth and clarity to the guide that records them.
 
-**Current state (2026-12-12, UI-upgrade programme batches 0-14,
-DECISIONS §98-§113):** batches 0-14 merged and live (no commit or
+**Current state (2026-12-12, UI-upgrade programme batches 0-15,
+DECISIONS §98-§114):** batches 0-15 merged and live (no commit or
 bundle pin here by design; dated pins live in DECISIONS). Counts are
 unchanged: 95 supported, 73 expanded, 71 balance-verified, 30
 history-verified and payable, 69 offline-signing, 56 devnet,
@@ -39,7 +39,7 @@ web wallet-core 4.9.3, tools 4.10.0, Android AAR 4.8.4. History
 blockers for the 8 D2 chains are recorded in §105; history stays 30.
 Sections below that describe the pre-upgrade screens (Receive tabs
 and card styles, Buy on Receive, Updating/Price-expired copy) are
-superseded by this banner and DECISIONS §98-§109.
+superseded by this banner and DECISIONS §98-§114.
 
 **Free or Paid — read this first if you have no money, or if you have money.**
 [Free or Paid](FREE-PAID-GUIDE.md) is the guide's Free/Paid companion to this

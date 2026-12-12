@@ -5547,3 +5547,32 @@ suite exposed one flaky spec: the lookalike-warning poisoned
 address was built case-sensitively while the app counts matches
 case-insensitively, so a checksummed A made the count 7 + 4;
 the spec now builds the middle case-insensitively.
+
+## §114 — Final verification: claim recheck, anchor and CI pipefail fixes (UI-upgrade programme, Batch 16, 2026-12-12; hands-on Muse, 0 external-model calls)
+
+Final verification at main db24aa91 (live index-BaQToHeq.js):
+every workstream claim from batches 0-15 rechecked in code,
+docs and gates. Counts unchanged: 95 supported, 73 expanded,
+71 balance-verified, 30 history-verified and payable, registry
+95/191/56/23, NFT 16 checked and 79 not checked, preview 99
+PNGs (88 top level: 44 captures and 44 thumbnails; 11 in
+lane4-bnb-header), Vitest 200 files, 5,146 passed, 5 skipped,
+mocked E2E 37 passed, root node tests 517 passed. CI run
+48940573033 on db24aa91 completed with 7 of 10 jobs green;
+failures were android, quality-gates (its android-tests gate)
+and docs-checks. The docs-checks failure was real and is fixed
+here: the preview README linked the thumbnails anchor with the
+old 43 count after Batch 15 made it 44. Two Python test flaws
+were masked in CI because the python-tests steps piped output
+to tee without pipefail, so tee's exit code hid the failures:
+the check-links tests still called check_file with the old
+two-argument signature (7 errors since the basenames parameter
+landed), and the decrypt refused-directory test created its
+0o777 directory through mkdir, whose mode the umask masks to
+0755, so the refusal never fired. Both tests are fixed and the
+six Python CI steps now set pipefail. Docs current state is
+synced to batches 0-15 and DECISIONS §98-§114, with no commit
+or bundle pin in current-state lines. The Android job and the
+android-tests quality gate remain the Android owner's.
+Provider keys, funded proof, D2 history and the harvest remain
+as before.
