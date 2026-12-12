@@ -230,7 +230,7 @@ describe('security settings screen', () => {
       expect(text).not.toContain('UI state only');
       expect(text).not.toContain('watch-only starter does not create');
       expect(text).not.toContain('kept encrypted in the vault');
-      expect(text).toContain('Your phrase stays encrypted on this device');
+      expect(text).toContain('Keys never leave this device');
       expect(text).not.toContain('Sending is off until approved');
       expect(text).not.toContain('Offline signing only');
       expect(text).not.toContain('Sending is on');
@@ -250,7 +250,7 @@ describe('security settings screen', () => {
       // with this device can open it" — the password still guards a
       // reload.
       expect(text).toContain(
-        'Stays unlocked until you lock it or reload this page.',
+        'Stays unlocked until you lock it or reload.',
       );
       expect(text).not.toContain('Off — anyone with this device can open it.');
       expect(text).not.toContain('Vault stays unlocked');
@@ -808,7 +808,7 @@ describe('security settings screen', () => {
           /No password is set: anyone with this device can open the wallet\./g,
         ) ?? []).length,
       ).toBe(1);
-      expect(text).not.toContain('Your phrase stays encrypted on this device');
+      expect(text).not.toContain('Keys never leave this device');
       expect(text).not.toContain('Sending is off until approved');
       expect(text).not.toContain('Offline signing only');
     } finally {

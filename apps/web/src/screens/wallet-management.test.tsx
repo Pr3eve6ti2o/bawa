@@ -69,6 +69,24 @@ function setInputValue(input: HTMLInputElement, value: string): void {
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
+
+// Batch 9: closed disclosures render nothing. Open the secondary
+// ones these tests exercise after mount (nested: Advanced first,
+// then the key list inside it).
+async function openDisclosures(div: HTMLDivElement, labels: string[]) {
+  for (const label of labels) {
+    const details = [...div.querySelectorAll('details')].find((el) =>
+      el.querySelector('summary')?.textContent?.includes(label),
+    );
+    if (details && !details.open) {
+      await act(async () => {
+        details.open = true;
+        details.dispatchEvent(new Event('toggle'));
+      });
+    }
+  }
+}
+
 async function mountScreen() {
   const div = document.createElement('div');
   document.body.appendChild(div);
@@ -82,6 +100,12 @@ async function mountScreen() {
       </MemoryRouter>,
     );
   });
+  await openDisclosures(div, [
+    'Create more accounts',
+    'Advanced — addresses and public keys',
+    'Show the extended public keys',
+    'How accounts work',
+  ]);
   return {
     div,
     cleanup: async () => {
@@ -114,7 +138,7 @@ describe('wallet management — vault account selection', () => {
       expect(mounted.div.textContent).toContain('TTestTrxAddress');
       expect(mounted.div.textContent).toContain('UQTestTonAddress');
       expect(mounted.div.textContent).toContain(
-        'Solana and TON addresses change with the account as well',
+        'Other chains:',
       );
     } finally {
       await mounted.cleanup();
@@ -292,13 +316,12 @@ describe('wallet management — vault account selection', () => {
     const mounted = await mountScreen();
     try {
       expect(mounted.div.textContent).toContain(
-        'Wallets is where you manage the wallets this app knows about.',
+        'How accounts work',
       );
       expect(mounted.div.textContent).toContain(
-        'Your recovery phrase holds all your accounts.',
+        'One phrase holds every account;',
       );
-      expect(mounted.div.textContent).toContain('multichain wallet');
-      expect(mounted.div.textContent).toContain('HD wallet');
+      expect(mounted.div.textContent).not.toContain('multichain wallet');
       expect(mounted.div.textContent).toContain('Addresses for this account');
       // Polish F2 (S3 W4, S4 I-25): plain-language labels — "HD" is
       // gone, and the hint says what 0 means for both fields.
@@ -312,9 +335,6 @@ describe('wallet management — vault account selection', () => {
         '0 is your first account; 0 is the first address for it.',
       );
       expect(mounted.div.textContent).toContain('Apply changes both.');
-      expect(mounted.div.textContent).toContain(
-        'Watching only shows what is already public on the network — it cannot send.',
-      );
     } finally {
       await mounted.cleanup();
     }
@@ -493,7 +513,7 @@ describe('wallet management — vault account selection', () => {
     const mounted = await mountScreen();
     try {
       const section = mounted.div.querySelector('section');
-      expect(section?.className).toContain('space-y-8');
+      expect(section?.className).toContain('space-y-4');
       expect(section?.className).not.toContain('lg:grid');
       expect(section?.className).not.toContain('lg:grid-cols-[7fr_5fr]');
       expect(section?.className).not.toMatch(
@@ -503,17 +523,8 @@ describe('wallet management — vault account selection', () => {
       // the vault card and the watch-only section stack in reading
       // order, so no auto-placement can push the vault card anywhere
       // but below the disclosure.
-      const about = [...mounted.div.querySelectorAll('details')].find((el) =>
-        el.textContent?.includes('About Wallets'),
-      );
-      expect(about?.textContent).toContain('About Wallets');
-      // Lane 4B (mobile shell): the disclosure summary is a 44px touch
-      // target (min-h-11 + py-3.5; jsdom does no layout, so the test
-      // asserts the classes that set the height). Same for the inline
-      // links in the vault card and the rail below.
-      const aboutSummary = about?.querySelector('summary');
-      expect(aboutSummary?.className).toContain('min-h-11');
-      expect(aboutSummary?.className).toContain('py-3.5');
+      // Batch 9: no About essay disclosure; PageHeader only.
+      expect(mounted.div.textContent).not.toContain('About Wallets');
       // Both Security settings links — the vault-card one and the one
       // inside the (closed) "How accounts work" disclosure — carry
       // the same 44px treatment, so each is a full target when shown.
@@ -847,17 +858,16 @@ describe('wallet management — accounts list and bulk creation', () => {
     });
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain(
-        "You don't have a wallet yet",
-      );
-      // Deep Audit 2 (D-F13): with no vault the card subtitle must
-      // not claim the vault is "Made from your recovery phrase".
-      expect(mounted.div.textContent).toContain(
-        'Your accounts live here, made from one recovery phrase.',
-      );
-      expect(mounted.div.textContent).not.toContain(
-        'Made from your recovery phrase.',
-      );
+      // Batch 9: one empty state, Create/Import once each.
+      expect(mounted.div.textContent).toContain('No wallet yet');
+      expect(mounted.div.textContent).toContain('Watch-only cannot send.');
+      expect(mounted.div.textContent).not.toContain('No wallets imported');
+      expect(
+        [...mounted.div.querySelectorAll('a[href="/create-wallet"]')],
+      ).toHaveLength(1);
+      expect(
+        [...mounted.div.querySelectorAll('a[href="/import-wallet"]')],
+      ).toHaveLength(1);
       expect(
         mounted.div.querySelector('a[href="/create-wallet"]'),
       ).not.toBeNull();
@@ -867,30 +877,14 @@ describe('wallet management — accounts list and bulk creation', () => {
     }
   });
 
-  it('the import empty state says what watching is, what appears, and offers one primary action (S3-04)', async () => {
-    // Onboarding empty state: what the area is for, what it looks
-    // like with data, one clear primary action. The honest
-    // watch-only sentence is unchanged.
+  it('with a vault and no watch-only wallets, no second empty card repeats Import (Batch 9)', async () => {
     setWallet(vi.fn(async () => {}), { account: 0, index: 0 }, {
       vaultAccounts: [0],
     });
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('No wallets imported');
-      expect(mounted.div.textContent).toContain(
-        'follow any public address or public key',
-      );
-      expect(mounted.div.textContent).toContain(
-        'Imported wallets appear here, with their balances per chain.',
-      );
-      expect(mounted.div.textContent).toContain(
-        'Watching only shows what is already public on the network — it cannot send.',
-      );
-      const importLink = mounted.div.querySelector(
-        'a[href="/import-wallet"]',
-      ) as HTMLAnchorElement | null;
-      expect(importLink).not.toBeNull();
-      expect(importLink?.textContent).toContain('Import a wallet');
+      expect(mounted.div.textContent).not.toContain('No wallets imported');
+      expect(mounted.div.querySelector('a[href="/import-wallet"]')).toBeNull();
     } finally {
       await mounted.cleanup();
     }

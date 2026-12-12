@@ -276,3 +276,25 @@ describe('app routing — development activity timeline (Lane H)', () => {
     }
   }, 15000);
 });
+
+describe('app routing — deep-link aliases (Batch 9)', () => {
+  it.each([
+    ['/activity', 'Activity'],
+    ['/whats-new', "What's new"],
+    ['/settings', 'Security & backup'],
+  ])('%s redirects instead of Page not found', async (path, heading) => {
+    const mounted = await mountApp(path);
+    try {
+      for (let i = 0; i < 50; i += 1) {
+        if (mounted.div.querySelector('h1')?.textContent === heading) break;
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        });
+      }
+      expect(mounted.div.querySelector('h1')?.textContent).toBe(heading);
+      expect(mounted.div.textContent).not.toContain('Page not found');
+    } finally {
+      await mounted.cleanup();
+    }
+  }, 15000);
+});

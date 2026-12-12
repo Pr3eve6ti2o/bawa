@@ -61,7 +61,7 @@ function mount() {
 
 function getSwitch(div: HTMLDivElement) {
   const toggle = div.querySelector<HTMLElement>(
-    '[role="switch"][aria-label="Auto-lock"]',
+    '[role="switch"][aria-label^="Auto-lock"]',
   );
   expect(toggle).not.toBeNull();
   return toggle!;
@@ -80,7 +80,7 @@ describe('AutoLockSetting', () => {
       // Password-only: off no longer means anyone can open it — the
       // vault still needs its password after a reload.
       expect(div.textContent).toContain(
-        'Stays unlocked until you lock it or reload this page.',
+        'Stays unlocked until you lock it or reload.',
       );
       expect(div.textContent).not.toContain(
         'anyone with this device can open it',
@@ -95,11 +95,11 @@ describe('AutoLockSetting', () => {
     const { div, cleanup } = mount();
 
     try {
-      expect(div.textContent).toContain('Nothing to lock.');
+      expect(div.textContent).toContain('Set a password below to enable locking.');
       // F3 (polish, I-01): the risk sentence lives once, in the
       // Set-a-password form on the Security screen — this row only
       // says why the switch is inert.
-      expect(div.textContent).toContain('Set a password below to lock it.');
+      expect(div.textContent).toContain('Set a password below to enable locking.');
       expect(div.textContent).not.toContain(
         'anyone with this device can open the wallet',
       );
