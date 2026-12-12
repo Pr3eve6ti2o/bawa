@@ -230,7 +230,8 @@ describe('security settings screen', () => {
       expect(text).not.toContain('UI state only');
       expect(text).not.toContain('watch-only starter does not create');
       expect(text).not.toContain('kept encrypted in the vault');
-      expect(text).toContain('Keys never leave this device');
+      expect(text).not.toContain('Keys never leave this device');
+      expect(text).toContain('Version 0.1.0');
       expect(text).not.toContain('Sending is off until approved');
       expect(text).not.toContain('Offline signing only');
       expect(text).not.toContain('Sending is on');
@@ -250,7 +251,7 @@ describe('security settings screen', () => {
       // with this device can open it" — the password still guards a
       // reload.
       expect(text).toContain(
-        'Stays unlocked until you lock it or reload.',
+        'Unlocked until locked or reload.',
       );
       expect(text).not.toContain('Off — anyone with this device can open it.');
       expect(text).not.toContain('Vault stays unlocked');
@@ -266,7 +267,7 @@ describe('security settings screen', () => {
       expect(select).not.toBeNull();
       expect(select?.querySelectorAll('option')).toHaveLength(6);
       expect(autoLockMounted.div.textContent ?? '').toContain(
-        'Locks after 5 minutes without activity.',
+        'Lock after',
       );
     } finally {
       await mounted.cleanup();
@@ -282,7 +283,8 @@ describe('security settings screen', () => {
     try {
       const text = mounted.div.textContent ?? '';
       expect(text).toContain('Auto-lock');
-      expect(text).toContain('No vault yet');
+      expect(text).not.toContain('No vault yet');
+      expect(text).toContain('Create wallet');
       expect(text).not.toContain('Vault stays unlocked');
     } finally {
       await mounted.cleanup();
@@ -388,7 +390,7 @@ describe('security settings screen', () => {
       // The failure is shown (not an unhandled rejection) and the
       // button disarms, so the user can try again.
       expect(div.textContent).toContain(
-        'The vault could not be deleted. Please try again.',
+        'Could not delete vault. Try again.',
       );
       expect(
         Array.from(div.querySelectorAll('button')).find(
@@ -440,7 +442,7 @@ describe('security settings screen', () => {
         'a[href="/mnemonic-backup"]',
       ) as HTMLAnchorElement | null;
       expect(backupLink).not.toBeNull();
-      expect(backupLink?.textContent).toContain('Mnemonic backup');
+      expect(backupLink?.textContent).toContain('Recovery phrase');
       const sharesLink = mounted.div.querySelector(
         'a[href="/backup-shares"]',
       ) as HTMLAnchorElement | null;
@@ -524,7 +526,7 @@ describe('security settings screen', () => {
       ).not.toBeNull();
       expect(mounted.div.textContent ?? '').toContain('Change password');
       expect(mounted.div.textContent ?? '').toContain(
-        'The old password stops working.',
+        'Old password stops working; backup shares cancelled.',
       );
     } finally {
       await mounted.cleanup();
@@ -577,7 +579,7 @@ describe('security settings screen', () => {
       await fillChangePasswordForm(div, 'old password', 'short', 'short');
       await submitChangePassword(div);
       expect(div.textContent ?? '').toContain(
-        'Vault password must be at least 8 characters.',
+        'Password must be at least 8 characters.',
       );
       expect(changePassword).not.toHaveBeenCalled();
     } finally {
@@ -678,7 +680,7 @@ describe('security settings screen', () => {
     try {
       expect(div.textContent ?? '').toContain('Set a password');
       expect(div.textContent ?? '').toContain(
-        'No password is set: anyone with this device can open the wallet.',
+        'Anyone with this device can open the wallet.',
       );
       // No current-password field and no remove form without a password.
       expect(div.querySelector('#change-current-password')).toBeNull();
@@ -714,7 +716,7 @@ describe('security settings screen', () => {
     try {
       expect(div.textContent ?? '').toContain('Remove password');
       expect(div.textContent ?? '').toContain(
-        'Your wallet will be unprotected',
+        'Wallet unprotected; backup shares cancelled.',
       );
       await fillRemovePasswordForm(div, 'old password');
       await submitRemovePassword(div);
@@ -732,7 +734,7 @@ describe('security settings screen', () => {
       expect(div.textContent ?? '').toContain('Set a password');
       expect(div.textContent ?? '').toContain('Password removed.');
       expect(div.textContent ?? '').toContain(
-        'Your wallet is now unprotected',
+        'Anyone with this device can open it.',
       );
     } finally {
       await cleanup();
@@ -775,7 +777,7 @@ describe('security settings screen', () => {
       expect(text).not.toContain('Phrase 1');
       expect(text).toContain('Created 2 Dec 2026');
       // xpub lives under Advanced, closed by default.
-      expect(text).not.toContain('Account xpub · Ethereum');
+      expect(text).not.toContain('Ethereum xpub');
       expect(text).toContain('Regenerate');
       // Masked by default: the fake key's middle never renders.
       expect(text).not.toContain('a'.repeat(39));
@@ -805,7 +807,7 @@ describe('security settings screen', () => {
       const text = mounted.div.textContent ?? '';
       expect(
         (text.match(
-          /No password is set: anyone with this device can open the wallet\./g,
+          /Anyone with this device can open the wallet\./g,
         ) ?? []).length,
       ).toBe(1);
       expect(text).not.toContain('Keys never leave this device');

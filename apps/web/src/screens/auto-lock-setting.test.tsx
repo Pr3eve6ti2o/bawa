@@ -80,7 +80,7 @@ describe('AutoLockSetting', () => {
       // Password-only: off no longer means anyone can open it — the
       // vault still needs its password after a reload.
       expect(div.textContent).toContain(
-        'Stays unlocked until you lock it or reload.',
+        'Unlocked until locked or reload.',
       );
       expect(div.textContent).not.toContain(
         'anyone with this device can open it',
@@ -153,29 +153,28 @@ describe('AutoLockSetting', () => {
     }
   });
 
-  it('describes the five-minute delay when auto-lock is enabled', () => {
+  it('shows the five-minute delay in the select, no restating chip/hint', () => {
     setWallet({ autoLockEnabled: true, autoLockMinutes: 5 });
     const { div, cleanup } = mount();
 
     try {
-      expect(div.textContent).toContain('On ·');
-      expect(div.textContent).toContain(
-        'Locks after 5 minutes without activity.',
-      );
+      // Switch + select carry the state; no chip/hint restating it.
+      expect(div.textContent).not.toContain('On ·');
+      expect(div.textContent).not.toContain('Locks after');
+      expect(div.querySelector<HTMLSelectElement>('select#auto-lock')?.value).toBe('5');
     } finally {
       cleanup();
     }
   });
 
-  it('describes immediate locking when the duration is zero', () => {
+  it('shows immediate locking in the select, no restating chip/hint', () => {
     setWallet({ autoLockEnabled: true, autoLockMinutes: 0 });
     const { div, cleanup } = mount();
 
     try {
-      expect(div.textContent).toContain('On ·');
-      expect(div.textContent).toContain(
-        'Locks immediately when you leave this page.',
-      );
+      expect(div.textContent).not.toContain('On ·');
+      expect(div.textContent).not.toContain('Locks immediately');
+      expect(div.querySelector<HTMLSelectElement>('select#auto-lock')?.value).toBe('0');
     } finally {
       cleanup();
     }
@@ -207,12 +206,13 @@ describe('AutoLockSetting', () => {
     }
   });
 
-  it('shows the no-vault notice when there is no vault', () => {
+  it('offers Create wallet, no no-vault notice, when there is no vault', () => {
     setWallet({ vaultState: 'no-vault' });
     const { div, cleanup } = mount();
 
     try {
-      expect(div.textContent).toContain('No vault yet.');
+      expect(div.textContent).not.toContain('No vault');
+      expect(div.textContent).toContain('Create wallet');
     } finally {
       cleanup();
     }

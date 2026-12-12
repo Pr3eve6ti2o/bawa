@@ -162,7 +162,7 @@ async function openPasswordStage(
   div: HTMLDivElement,
 ): Promise<HTMLInputElement> {
   await act(async () => {
-    findButton(div, 'Reveal recovery phrase').click();
+    findButton(div, 'Reveal phrase').click();
   });
   const password = div.querySelector(
     '#reveal-password',
@@ -182,7 +182,7 @@ async function verifyPassword(
     setInputValue(password, value);
   });
   await act(async () => {
-    findButton(div, 'Verify password').click();
+    findButton(div, 'Verify').click();
   });
 }
 
@@ -209,10 +209,10 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
     const { div, cleanup } = await mountApp('/mnemonic-backup');
     try {
       expect(div.textContent).toContain('Nothing to back up yet.');
-      expect(div.textContent).toContain('Create a wallet');
+      expect(div.textContent).toContain('Create wallet');
       expect(div.querySelector('[role="tablist"]')).toBeNull();
       expect(div.textContent).not.toContain('Recovery profiles');
-      expect(div.textContent).not.toContain('Reveal recovery phrase');
+      expect(div.textContent).not.toContain('Reveal phrase');
     } finally {
       await cleanup();
     }
@@ -229,14 +229,15 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       // The per-row note (Lane D row 153 shortened the disclosure
       // intro to one line, so the old intro clause is gone by design).
       expect(div.textContent).toContain(
-        'Not stored — restoring would recover different addresses',
+        'Not stored — different addresses on restore',
       );
       expect(div.textContent).toContain('Back up the profile names with the words.');
-      expect(div.textContent).toContain('Words written on paper');
+      expect(div.textContent).toContain('On paper');
       expect(div.textContent).toContain('Never photographed');
       // UX-major Lane 5: the backup reads as one ordered path, with a
       // testable recovery step (restore in a fresh profile).
-      expect(div.textContent).toContain('Reveal the words below.');
+      expect(div.textContent).toContain('Write them down, in order, on paper.');
+      expect(div.textContent).not.toContain('Reveal the words below.');
       // S3-A: the quiz step is gone.
       expect(div.textContent).not.toContain('Answer three safety questions.');
       expect(div.textContent).toContain('Test recovery in a fresh browser profile');
@@ -255,10 +256,10 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
     const { div, cleanup } = await mountApp('/mnemonic-backup');
     try {
       expect(div.textContent).toContain(
-        'Your recovery words plus your BIP-39 passphrase are the backup.',
+        'Your words plus passphrase are the backup.',
       );
       expect(div.textContent).toContain(
-        'Words without the exact passphrase restore a different wallet',
+        'words alone restore a different wallet',
       );
     } finally {
       await cleanup();
@@ -270,7 +271,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
     const { div, cleanup } = await mountApp('/mnemonic-backup');
     try {
       const text = div.textContent ?? '';
-      expect(text).toContain('Words written on paper');
+      expect(text).toContain('On paper');
       expect(text).toContain('Never photographed');
       expect(text).toContain(
         "Reminders, not proof — the app can't verify them.",
@@ -304,7 +305,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       expect(root?.className).not.toContain('lg:grid-cols-2');
       expect(root?.className).not.toMatch(/(^|\s)grid-cols-2(\s|$)/);
       const intro = [...root?.querySelectorAll('div[data-slot="card"]') ?? []].find((el) =>
-        el.textContent?.includes('Recovery phrase'),
+        el.textContent?.includes('only backup'),
       ) as HTMLElement | undefined;
       expect(intro).not.toBeUndefined();
       expect(intro?.className).not.toContain('lg:col-span-2');
@@ -328,7 +329,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
   it('hides the reveal section without a vault', async () => {
     const { div, cleanup } = await mountApp('/mnemonic-backup');
     try {
-      expect(div.textContent).not.toContain('Reveal recovery phrase');
+      expect(div.textContent).not.toContain('Reveal phrase');
     } finally {
       await cleanup();
     }
@@ -420,7 +421,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
     const { div, cleanup } = await mountApp('/mnemonic-backup');
     try {
       const text = div.textContent ?? '';
-      expect(text).toContain('All 30 profiles are stored with this vault.');
+      expect(text).toContain('30 of 30 stored.');
       expect((text.match(/Stored with this vault\./g) ?? []).length).toBe(0);
     } finally {
       await cleanup();
@@ -447,10 +448,10 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
     const { div, cleanup } = await mountApp('/mnemonic-backup');
     try {
-      expect(div.textContent).toContain('Reveal recovery phrase');
-      expect(div.textContent).not.toContain('Vault password');
+      expect(div.textContent).toContain('Reveal phrase');
+      expect(div.querySelector('#reveal-password')).toBeNull();
       await openPasswordStage(div);
-      expect(div.textContent).toContain('Vault password');
+      expect(div.querySelector('label[for="reveal-password"]')?.textContent).toBe('Password');
       expect(div.textContent).not.toContain('abandon');
       await verifyPassword(div, 'wrong password');
       await waitForText(div, 'Incorrect password.');
@@ -474,7 +475,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       expect(div.textContent).not.toContain('Backed up');
       await openPasswordStage(div);
       await verifyPassword(div, TEST_PASSWORD);
-      await waitForText(div, 'Hide recovery phrase');
+      await waitForText(div, 'Hide phrase');
       expect(div.textContent).toContain('abandon');
       expect(div.textContent).toContain('about');
       // Revealing marks the wallet backed up.
@@ -490,19 +491,20 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       // for this 12-word test vault (R15: the count is the vault's own
       // word count, not a hardcoded 24).
       await act(async () => {
-        findButton(div, 'Copy all 12 words').click();
+        [...div.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Copy all 12 words')!.click();
       });
       await waitForText(div, 'Copied');
       expect(writeText).toHaveBeenCalledWith(TEST_MNEMONIC);
       // DA-124: the warning sits on the copy action itself.
-      expect(div.textContent).toContain('clears it after 60 seconds');
+      expect(div.textContent).toContain('Copied — clears in 60 s');
+      expect(div.textContent).toContain('Paste only somewhere safe.');
 
       // Hiding clears the phrase from the screen.
       await act(async () => {
-        findButton(div, 'Hide recovery phrase').click();
+        findButton(div, 'Hide phrase').click();
       });
       expect(div.textContent).not.toContain('abandon');
-      expect(div.textContent).toContain('Reveal recovery phrase');
+      expect(div.textContent).toContain('Reveal phrase');
       // The backed-up state stays: hiding is not un-backing-up.
       expect(div.textContent).toContain('Backed up');
     } finally {
@@ -524,7 +526,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
     try {
       await openPasswordStage(div);
       await verifyPassword(div, TEST_PASSWORD);
-      await waitForText(div, 'Hide recovery phrase');
+      await waitForText(div, 'Hide phrase');
       const words = [...div.querySelectorAll('ol')].find((el) =>
         el.textContent?.includes('abandon'),
       );
@@ -548,7 +550,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       ) as HTMLButtonElement;
       expect(phraseTab?.getAttribute('aria-selected')).toBe('true');
       expect(sharesTab?.getAttribute('aria-selected')).toBe('false');
-      expect(div.textContent).toContain('Reveal recovery phrase');
+      expect(div.textContent).toContain('Reveal phrase');
       expect(div.textContent).not.toContain('Create shares');
       await act(async () => {
         sharesTab.click();
@@ -557,12 +559,12 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       expect(phraseTab.getAttribute('aria-selected')).toBe('false');
       expect(div.textContent).toContain('Create shares');
       expect(div.textContent).toContain('Check shares');
-      expect(div.textContent).not.toContain('Reveal recovery phrase');
+      expect(div.textContent).not.toContain('Reveal phrase');
       expect(window.location.search).toBe('?tab=shares');
       await act(async () => {
         phraseTab.click();
       });
-      expect(div.textContent).toContain('Reveal recovery phrase');
+      expect(div.textContent).toContain('Reveal phrase');
       expect(window.location.search).toBe('');
     } finally {
       await cleanup();
@@ -600,7 +602,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
     }
   });
 
-  it('shares tab: the password-change warning is its own callout, and the check placeholder is short', async () => {
+  it('shares tab: the password-change warning is its own callout, and check boxes have no placeholder', async () => {
     // F3 (polish, I-12/I-13): the check placeholder used to break the
     // example token across lines at mobile ("bawa-shar / e-v1:"), and
     // the sentence voiding every share sat as a footnote. The
@@ -612,13 +614,13 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       const firstBox = div.querySelector(
         '#check-share-0',
       ) as HTMLTextAreaElement | null;
-      expect(firstBox?.getAttribute('placeholder')).toBe('Paste a share here');
+      expect(firstBox?.getAttribute('placeholder')).toBeNull();
       const note = div.querySelector('[role="note"]');
       expect(note).not.toBeNull();
       expect(note?.textContent).toContain(
-        'A password change cancels all sets',
+        'Password change cancels all sets',
       );
-      expect(div.textContent).toContain("new sets don't cancel old ones");
+      expect(div.textContent).toContain("new sets don't cancel old");
     } finally {
       await cleanup();
     }
@@ -631,7 +633,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
     const { div, cleanup } = await mountApp('/mnemonic-backup?tab=shares');
     try {
-      expect(div.textContent).toContain('Any 2 of 3 shares can be checked against this vault');
+      expect(div.textContent).toContain('any 2 of 3 shares verify this vault; one alone cannot');
       const radio = div.querySelector(
         'input[value="3 of 5"]',
       ) as HTMLInputElement | null;
@@ -639,8 +641,8 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       await act(async () => {
         radio!.click();
       });
-      expect(div.textContent).toContain('Any 3 of 5 shares can be checked against this vault');
-      expect(div.textContent).not.toContain('Any 2 of 3 shares can be checked against this vault');
+      expect(div.textContent).toContain('any 3 of 5 shares verify this vault; one alone cannot');
+      expect(div.textContent).not.toContain('any 2 of 3 shares verify this vault');
     } finally {
       await cleanup();
     }
@@ -679,13 +681,13 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       expect(importLink?.className).toContain('py-3.5');
       expect(importLink?.className).toContain('-my-3.5');
       const profiles = [...div.querySelectorAll('summary')].find((s) =>
-        s.textContent?.includes('Show the derivation profiles'),
+        s.textContent?.includes('Show profiles'),
       );
       expect(profiles).not.toBeUndefined();
       expect(profiles?.className).toContain('min-h-11');
       expect(profiles?.className).toContain('py-3.5');
       const back = [...div.querySelectorAll('a[href="/"]')].find((a) =>
-        a.textContent?.includes('Back to wallet'),
+        a.textContent?.trim() === 'Back',
       );
       expect(back).not.toBeUndefined();
       expect(back?.className).toContain('min-h-11');
@@ -734,14 +736,14 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
         radio!.click();
       });
       await act(async () => {
-        findButton(div, 'Create backup shares').click();
+        findButton(div, 'Create shares').click();
       });
-      await waitForText(div, 'Share 1 of 3');
+      await waitForText(div, 'Share 1/3');
       expect(div.textContent).toContain('Share 3 of 3');
       // One QR svg per share (counted inside the shares list only —
       // the app header and bottom nav carry their own icons).
       const sharesList = [...div.querySelectorAll('ol')].find((el) =>
-        el.textContent?.includes('Share 1 of 3'),
+        el.textContent?.includes('Share 1/3'),
       );
       expect(sharesList?.querySelectorAll('svg').length).toBe(3);
       const shown = [...div.querySelectorAll('textarea')]
@@ -762,7 +764,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       expect(checkBoxes).toHaveLength(3);
 
       await act(async () => {
-        findButton(div, 'Copy share 1').click();
+        [...div.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Copy share 1')!.click();
       });
       await waitForText(div, 'Copied');
       expect(writeText).toHaveBeenCalledWith(FAKE_SHARES[0]);
@@ -773,18 +775,18 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       // Batch 13: creating again would replace the shown shares, so
       // it asks first; cancelling keeps them.
       await act(async () => {
-        findButton(div, 'Create backup shares').click();
+        findButton(div, 'Create shares').click();
       });
       expect(div.textContent).toContain('Replace the shares shown below?');
       await act(async () => {
         findButton(div, 'Cancel').click();
       });
-      expect(div.textContent).toContain('Share 1 of 3');
+      expect(div.textContent).toContain('Share 1/3');
 
       await act(async () => {
         findButton(div, 'Hide shares').click();
       });
-      expect(div.textContent).not.toContain('Share 1 of 3');
+      expect(div.textContent).not.toContain('Share 1/3');
     } finally {
       await cleanup();
     }
@@ -798,7 +800,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
     const { div, cleanup } = await mountApp('/mnemonic-backup?tab=shares');
     try {
       await act(async () => {
-        findButton(div, 'Create backup shares').click();
+        findButton(div, 'Create shares').click();
       });
       await waitForText(div, 'Share creation failed.');
     } finally {
@@ -822,7 +824,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       await act(async () => {
         findButton(div, 'Check shares').click();
       });
-      await waitForText(div, 'These shares match this vault.');
+      await waitForText(div, 'Shares match this vault.');
       expect(vi.mocked(checkBackupShares)).toHaveBeenCalledWith(
         [FAKE_SHARES[0], FAKE_SHARES[1]],
         2,

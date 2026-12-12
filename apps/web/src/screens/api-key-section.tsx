@@ -31,7 +31,6 @@ import { Label } from '../ui/components/label';
 import {
   ErrorState,
   SettingsSection,
-  StatusChip,
   StatusLine,
 } from '../ui/components/patterns';
 import {
@@ -128,7 +127,7 @@ export function ApiKeySection() {
       setIssued(rotated);
       setRevealed(false);
       setRegenOpen(false);
-      setNotice('New API key created. The old key no longer works.');
+      setNotice('New key created. Old key no longer works.');
     } catch (cause) {
       setRegenError(cause instanceof Error ? cause.message : String(cause));
     } finally {
@@ -157,25 +156,22 @@ export function ApiKeySection() {
   return (
     <SettingsSection
       title="API key"
-      description="For payment pages from this recovery phrase. It gates nothing server-side today and cannot move funds."
+      description="For payment pages; gates nothing server-side today, cannot move funds."
     >
       <div className="space-y-4 py-4">
         {status === 'locked' && (
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusChip tone="warning">Locked</StatusChip>
-            <p className="text-sm leading-5 text-muted-foreground">
-              Unlock the vault to view your API key.
-            </p>
-          </div>
+          <p className="text-sm leading-5 text-muted-foreground">
+            Unlock to view your API key.
+          </p>
         )}
 
         {status === 'loading' && (
-          <StatusLine>Loading API key…</StatusLine>
+          <StatusLine>Loading…</StatusLine>
         )}
 
         {status === 'error' && (
           <ErrorState
-            title="Could not load the API key."
+            title="Could not load API key."
             onRetry={() => setRetryNonce((nonce) => nonce + 1)}
             retryLabel="Retry"
           />
@@ -184,12 +180,9 @@ export function ApiKeySection() {
         {status === 'ready' && issued !== null && (
           <>
             <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <StatusChip tone="success">Active</StatusChip>
-                <p className="text-sm leading-5 text-muted-foreground">
-                  Created {formatCreatedAt(issued.createdAt)}
-                </p>
-              </div>
+              <p className="text-sm leading-5 text-muted-foreground">
+                Created {formatCreatedAt(issued.createdAt)}
+              </p>
               <div className="flex items-center gap-2">
                 <code
                   data-api-key-value
@@ -219,7 +212,7 @@ export function ApiKeySection() {
 
             <div className="flex flex-wrap items-center gap-2">
               <Button type="button" variant="secondary" asChild>
-                <Link to="/pay/create">Create a payment page</Link>
+                <Link to="/pay/create">Create payment page</Link>
               </Button>
               <Button
                 type="button"
@@ -255,9 +248,7 @@ export function ApiKeySection() {
                 <div id="api-key-advanced" className="space-y-5 pb-1 pt-2">
                   <div className="space-y-3">
                     <div className="space-y-2">
-                      <Label htmlFor="verify-api-key">
-                        Paste an API key to check it
-                      </Label>
+                      <Label htmlFor="verify-api-key">Check a key</Label>
                       <Input
                         id="verify-api-key"
                         type="text"
@@ -288,7 +279,7 @@ export function ApiKeySection() {
                         role="status"
                         className="text-sm leading-5 text-ink"
                       >
-                        This matches your current API key.
+                        Matches your key.
                       </p>
                     )}
                     {verifyResult === 'nomatch' && (
@@ -298,8 +289,8 @@ export function ApiKeySection() {
                         className="text-sm leading-5 text-ink"
                       >
                         {verifiedCandidate.length > 8
-                          ? `${verifiedCandidate.slice(0, 4)}…${verifiedCandidate.slice(-4)} does not match your current API key. It may be an old key from before a regeneration, or from a different phrase.`
-                          : 'This does not match your current API key. It may be an old key from before a regeneration, or from a different phrase.'}
+                          ? `${verifiedCandidate.slice(0, 4)}…${verifiedCandidate.slice(-4)} — no match. Old or different-phrase key.`
+                          : 'No match. Old or different-phrase key.'}
                       </p>
                     )}
                     {verifyResult === 'error' && (
@@ -316,8 +307,7 @@ export function ApiKeySection() {
                   {xpub !== null && (
                     <div className="space-y-2">
                       <p className="text-sm leading-5 text-muted-foreground">
-                        Account xpub · Ethereum — shows addresses, never
-                        spends from them.
+                        Ethereum xpub — addresses only, never spends.
                       </p>
                       <div className="flex items-center gap-2">
                         <code className="min-w-0 flex-1 truncate rounded-flat-sm border border-border bg-paper px-3 py-2.5 font-mono text-sm leading-5 tabular-nums text-ink">
@@ -329,7 +319,7 @@ export function ApiKeySection() {
                   )}
                   {xpub === null && xpubFailed && (
                     <p className="text-sm leading-5 text-muted-foreground">
-                      Account xpub could not be loaded.
+                      xpub could not be loaded.
                     </p>
                   )}
                 </div>
@@ -344,9 +334,8 @@ export function ApiKeySection() {
           <DialogHeader>
             <DialogTitle>Regenerate API key</DialogTitle>
             <DialogDescription>
-              The old key stops working immediately and cannot be restored.
-              Anything using it breaks; payment links already shared keep
-              working.
+              Old key stops now, cannot be restored; anything using it
+              breaks. Shared payment links keep working.
             </DialogDescription>
           </DialogHeader>
           {regenError !== null && (

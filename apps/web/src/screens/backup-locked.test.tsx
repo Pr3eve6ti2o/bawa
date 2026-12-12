@@ -127,10 +127,10 @@ describe('BackupScreen shares tab (locked vault)', () => {
     const mounted = await mountScreen();
     try {
       const text = mounted.div.textContent ?? '';
-      expect(text).toContain('Unlock the vault');
+      expect(text).toContain('Locked. Unlock to create; checking works locked.');
       expect(text).toContain('Check shares');
-      expect(text).not.toContain('Shares to create');
-      expect(text).not.toContain('Create backup shares');
+      expect(mounted.div.querySelector('input[name="backup-share-scheme"]')).toBeNull();
+      expect([...mounted.div.querySelectorAll('button')].some((b) => b.textContent === 'Create shares')).toBe(false);
     } finally {
       await mounted.cleanup();
       localStorage.clear();
@@ -159,7 +159,7 @@ describe('BackupScreen shares tab (locked vault)', () => {
       await act(async () => {
         findButton(mounted.div, 'Check shares').click();
       });
-      await waitForText(mounted.div, 'These shares match this vault.');
+      await waitForText(mounted.div, 'Shares match this vault.');
       expect(vi.mocked(checkBackupShares)).toHaveBeenCalledWith(
         [FAKE_SHARES[0], FAKE_SHARES[1]],
         2,

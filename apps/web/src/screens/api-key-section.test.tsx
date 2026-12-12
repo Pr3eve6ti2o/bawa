@@ -158,16 +158,16 @@ describe('ApiKeySection', () => {
       expect(text).toContain('gates nothing server-side today');
       expect(text).toContain('cannot move funds');
       expect(text).not.toContain('Phrase 1');
-      expect(text).toContain('Active');
+      expect(text).not.toContain('Active');
       expect(text).toContain('Created 2 Dec 2026');
-      expect(text).toContain('Create a payment page');
+      expect(text).toContain('Create payment page');
       expect(text).toContain('Regenerate');
       // No fake wizard.
       expect(text).not.toContain('Step 1 of 3');
       expect(mounted.div.querySelector('ol')).toBeNull();
       // Verify + xpub are behind Advanced, closed by default.
       expect(mounted.div.querySelector('#verify-api-key')).toBeNull();
-      expect(text).not.toContain('Account xpub · Ethereum');
+      expect(text).not.toContain('Ethereum xpub');
       const code = keyCode(mounted.div);
       expect(code).not.toBeNull();
       expect(code?.textContent).toContain('bwk_');
@@ -177,7 +177,7 @@ describe('ApiKeySection', () => {
       expect(code?.className).not.toContain('break-all');
       await openAdvanced(mounted.div);
       expect(mounted.div.querySelector('#verify-api-key')).not.toBeNull();
-      expect(mounted.div.textContent).toContain('Account xpub · Ethereum');
+      expect(mounted.div.textContent).toContain('Ethereum xpub — addresses only, never spends.');
       expect(mounted.div.textContent).toContain('xpub6TestWal…90abcdef');
     } finally {
       await mounted.cleanup();
@@ -281,7 +281,7 @@ describe('ApiKeySection', () => {
     try {
       const text = mounted.div.textContent ?? '';
       expect(text).toContain('API key');
-      expect(text).toContain('Unlock the vault to view your API key.');
+      expect(text).toContain('Unlock to view your API key.');
       expect(keyCode(mounted.div)).toBeNull();
       expect(deriveApiKeyForVault).not.toHaveBeenCalled();
       expect(text).not.toContain('Step 1 of 3');
@@ -298,7 +298,7 @@ describe('ApiKeySection', () => {
     try {
       await openAdvanced(mounted.div);
       const text = mounted.div.textContent ?? '';
-      expect(text).toContain('Account xpub could not be loaded.');
+      expect(text).toContain('xpub could not be loaded.');
       expect(text).not.toContain('xpub6TestWal');
       // The key row still renders: the xpub is secondary.
       expect(keyCode(mounted.div)).not.toBeNull();
@@ -320,7 +320,7 @@ describe('ApiKeySection', () => {
     const mounted = await mountSection();
     try {
       expect(mounted.div.textContent).toContain(
-        'Could not load the API key.',
+        'Could not load API key.',
       );
       const retry = [...mounted.div.querySelectorAll('button')].find(
         (button) => button.textContent === 'Retry',
@@ -352,10 +352,10 @@ describe('ApiKeySection', () => {
       // The dialog portals to document.body, outside the mounted div.
       expect(document.body.textContent).toContain('Regenerate API key');
       expect(document.body.textContent).toContain(
-        'The old key stops working immediately and cannot be restored.',
+        'Old key stops now, cannot be restored;',
       );
       expect(document.body.textContent).toContain(
-        'Anything using it breaks; payment links already shared keep working.',
+        'anything using it breaks. Shared payment links keep working.',
       );
       expect(regenerateApiKeyForVault).not.toHaveBeenCalled();
 
@@ -390,7 +390,7 @@ describe('ApiKeySection', () => {
       });
       expect(regenerateApiKeyForVault).toHaveBeenCalledTimes(1);
       expect(mounted.div.textContent).toContain(
-        'New API key created. The old key no longer works.',
+        'New key created. Old key no longer works.',
       );
       expect(keyCode(mounted.div)?.textContent).toContain('0002');
       expect(keyCode(mounted.div)?.textContent).not.toContain('0001');
@@ -439,7 +439,7 @@ describe('ApiKeySection', () => {
       });
       expect(verifyApiKeyForVault).toHaveBeenCalledWith(KEY_A);
       expect(mounted.div.textContent).toContain(
-        'This matches your current API key.',
+        'Matches your key.',
       );
       // Deep Audit 2 (C-F11): the pasted key stays in the input
       // after the check — clearing it left the result
@@ -474,10 +474,10 @@ describe('ApiKeySection', () => {
       // Deep Audit 2 (C-F11): the mismatch names the checked key by
       // its ends, so the result is attributable to what was pasted.
       expect(mounted.div.textContent).toContain(
-        'bwk_…0002 does not match your current API key.',
+        'bwk_…0002 — no match. Old or different-phrase key.',
       );
       expect(mounted.div.textContent).toContain(
-        'It may be an old key from before a regeneration, or from a different phrase.',
+        'Old or different-phrase key.',
       );
     } finally {
       await mounted.cleanup();
@@ -521,7 +521,7 @@ describe('ApiKeySection', () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
       expect(mounted.div.textContent).toContain(
-        'This matches your current API key.',
+        'Matches your key.',
       );
     } finally {
       await mounted.cleanup();
@@ -572,7 +572,7 @@ describe('ApiKeySection', () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
       expect(mounted.div.textContent).toContain(
-        'New API key created. The old key no longer works.',
+        'New key created. Old key no longer works.',
       );
     } finally {
       await mounted.cleanup();
@@ -589,7 +589,7 @@ describe('ApiKeySection', () => {
     const mounted = await mountSection();
     try {
       const text = mounted.div.textContent ?? '';
-      expect(text).toContain('Loading API key…');
+      expect(text).toContain('Loading…');
       expect(keyCode(mounted.div)).toBeNull();
     } finally {
       await mounted.cleanup();
@@ -657,7 +657,7 @@ describe('ApiKeySection', () => {
       expect(document.body.textContent).toContain('Regenerate API key');
       expect(document.body.textContent).toContain('rotation failed');
       expect(mounted.div.textContent).not.toContain(
-        'New API key created. The old key no longer works.',
+        'New key created. Old key no longer works.',
       );
     } finally {
       await mounted.cleanup();
