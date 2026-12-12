@@ -275,6 +275,24 @@ async function clickButton(div: HTMLDivElement, text: string): Promise<void> {
   });
 }
 
+// Text diet batch 3: the share link is no longer printed; Copy link
+// is the affordance, so read the link from the clipboard write.
+async function copiedShareLink(div: HTMLDivElement): Promise<string> {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  const stub = navigator as unknown as {
+    clipboard?: { writeText: (value: string) => Promise<void> };
+  };
+  const previous = stub.clipboard;
+  stub.clipboard = { writeText };
+  try {
+    await clickButton(div, 'Copy link');
+    expect(writeText).toHaveBeenCalledTimes(1);
+    return String(writeText.mock.calls[0]?.[0] ?? '');
+  } finally {
+    stub.clipboard = previous;
+  }
+}
+
 async function fillInput(input: HTMLInputElement, value: string): Promise<void> {
   await act(async () => {
     const setter = Object.getOwnPropertyDescriptor(
@@ -401,7 +419,7 @@ describe('receive screen', () => {
       expect(mounted.div.querySelector('[data-testid="qr-card"]')).not.toBeNull();
       expect(mounted.div.textContent).toContain(VAULT_ETH);
       expect(mounted.div.textContent).toContain('Ethereum · USDC');
-      expect(mounted.div.textContent).toContain('Amount (optional) — USDC');
+      expect(mounted.div.textContent).toContain('Amount (USDC)');
       expect(
         mounted.div.querySelector('svg[data-testid="address-identicon"]'),
       ).not.toBeNull();
@@ -416,8 +434,8 @@ describe('receive screen', () => {
     try {
       expect(mounted.div.querySelector('[data-testid="qr-card"]')).not.toBeNull();
       expect(mounted.div.textContent).toContain('Ethereum · ETH');
-      expect(mounted.div.textContent).toContain('Token · ETH');
-      expect(mounted.div.textContent).not.toContain('Token · USDC');
+      expect(mounted.div.textContent).toContain('ETH');
+      expect(mounted.div.textContent).not.toContain('Token · ETH');
     } finally {
       await mounted.cleanup();
     }
@@ -432,7 +450,7 @@ describe('receive screen', () => {
     const mounted = await mountScreen();
     try {
       await reachDetails(mounted.div);
-      expect(mounted.div.textContent).toContain('Unlock your wallet to see your receiving address.');
+      expect(mounted.div.textContent).toContain('Locked.');
       expect(mounted.div.querySelector('a[href="/lock"]')).not.toBeNull();
       expect(mounted.div.textContent).not.toContain('No address for this chain.');
       expect(mounted.div.querySelector('a[href="/import-wallet"]')).toBeNull();
@@ -470,8 +488,8 @@ describe('receive screen', () => {
     try {
       await reachDetails(mounted.div);
       expect(mounted.div.querySelector('[data-testid="qr-card"]')).not.toBeNull();
-      expect(mounted.div.textContent).toContain('Watch-only: can receive');
-      expect(mounted.div.textContent).not.toContain('Unlock your wallet to see your receiving address.');
+      expect(mounted.div.textContent).toContain('Watch-only.');
+      expect(mounted.div.textContent).not.toContain('Locked.');
       expect(mounted.div.textContent).not.toContain('No address for this chain.');
     } finally {
       await mounted.cleanup();
@@ -534,7 +552,7 @@ describe('receive screen', () => {
       expect(mounted.div.textContent).toContain('0xWatchOnlyEthAddress0000000000000000000');
       // Lane X (Lane D #61): "Watch-only: can receive, can't send."
       expect(mounted.div.textContent).toContain(
-        "Watch-only: can receive, can't send.",
+        "Watch-only.",
       );
     } finally {
       await mounted.cleanup();
@@ -683,7 +701,7 @@ describe('receive screen', () => {
       // Lane 6B (mobile): the token-filter placeholder must fit a
       // 390px input — the old "Find a token by ticker or name —
       // e.g. USDC" clipped at the input edge.
-      expect(input.placeholder).toBe('Find a token — e.g. USDC');
+      expect(input.placeholder).toBe('Search');
       await act(async () => {
         const setter = Object.getOwnPropertyDescriptor(
           window.HTMLInputElement.prototype,
@@ -747,11 +765,11 @@ describe('receive screen', () => {
         'ethereum:0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48@1/transfer?address=0x27Ef5cDBe01777D62438AfFeb695e33fC2335979&uint256=25000000',
       );
       // The share link carries chain, address, amount and token.
-      const link = mounted.div.querySelector('[data-testid="receive-share-link"]');
-      expect(link?.textContent).toContain('chain=eth');
-      expect(link?.textContent).toContain('to=0x27Ef5cDBe01777D62438AfFeb695e33fC2335979');
-      expect(link?.textContent).toContain('amount=25');
-      expect(link?.textContent).toContain('token=0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48');
+      const copied = await copiedShareLink(mounted.div);
+      expect(copied).toContain('chain=eth');
+      expect(copied).toContain('to=0x27Ef5cDBe01777D62438AfFeb695e33fC2335979');
+      expect(copied).toContain('amount=25');
+      expect(copied).toContain('token=0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48');
     } finally {
       await mounted.cleanup();
     }
@@ -797,11 +815,11 @@ describe('receive screen', () => {
         `solana:${solAddress}?amount=25&spl-token=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`,
       );
       // The share link carries chain, address, amount and token.
-      const link = mounted.div.querySelector('[data-testid="receive-share-link"]');
-      expect(link?.textContent).toContain('chain=sol');
-      expect(link?.textContent).toContain(`to=${solAddress}`);
-      expect(link?.textContent).toContain('amount=25');
-      expect(link?.textContent).toContain(
+      const copied = await copiedShareLink(mounted.div);
+      expect(copied).toContain('chain=sol');
+      expect(copied).toContain(`to=${solAddress}`);
+      expect(copied).toContain('amount=25');
+      expect(copied).toContain(
         'token=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
       );
     } finally {
@@ -848,11 +866,11 @@ describe('receive screen', () => {
         `ton://transfer/${tonAddress}?jetton=EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs&amount=25000000`,
       );
       // The share link carries chain, address, amount and token.
-      const link = mounted.div.querySelector('[data-testid="receive-share-link"]');
-      expect(link?.textContent).toContain('chain=ton');
-      expect(link?.textContent).toContain(`to=${tonAddress}`);
-      expect(link?.textContent).toContain('amount=25');
-      expect(link?.textContent).toContain(
+      const copied = await copiedShareLink(mounted.div);
+      expect(copied).toContain('chain=ton');
+      expect(copied).toContain(`to=${tonAddress}`);
+      expect(copied).toContain('amount=25');
+      expect(copied).toContain(
         'token=EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs',
       );
     } finally {
@@ -894,14 +912,14 @@ describe('receive screen', () => {
       // URI — and the screen says so honestly.
       expect(mounted.div.querySelector('svg title')?.textContent).toBe(trxAddress);
       expect(mounted.div.textContent).toContain(
-        'Requested amount: 10 USDT (shown as text',
+        'Requested 10 USDT — QR has the address only.',
       );
       // The share link still carries chain, address, amount and token.
-      const link = mounted.div.querySelector('[data-testid="receive-share-link"]');
-      expect(link?.textContent).toContain('chain=trx');
-      expect(link?.textContent).toContain(`to=${trxAddress}`);
-      expect(link?.textContent).toContain('amount=10');
-      expect(link?.textContent).toContain('token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t');
+      const copied = await copiedShareLink(mounted.div);
+      expect(copied).toContain('chain=trx');
+      expect(copied).toContain(`to=${trxAddress}`);
+      expect(copied).toContain('amount=10');
+      expect(copied).toContain('token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t');
     } finally {
       await mounted.cleanup();
     }
@@ -927,7 +945,7 @@ describe('receive screen', () => {
       await mounted.cleanup();
     }
   });
-  it('keeps the plain card compact: searchable picker, 216 px QR, full share link in Advanced', async () => {
+  it('keeps the plain card compact: searchable picker, 216 px QR, Copy link in Advanced', async () => {
     setWallet();
     const mounted = await mountScreen();
     try {
@@ -935,11 +953,10 @@ describe('receive screen', () => {
       const qrSvg = mounted.div.querySelector('#receive-qr svg');
       expect(qrSvg).not.toBeNull();
       expect(qrSvg?.getAttribute('width')).toBe('216');
-      const link = mounted.div.querySelector('[data-testid="receive-share-link"]');
-      expect(link).not.toBeNull();
-      expect(link?.className).toContain('break-all');
-      expect(link?.className).not.toContain('truncate');
-      expect(link?.textContent).toContain('chain=eth');
+      expect(
+        mounted.div.querySelector('[data-testid="receive-share-link"]'),
+      ).toBeNull();
+      expect(await copiedShareLink(mounted.div)).toContain('chain=eth');
     } finally {
       await mounted.cleanup();
     }
@@ -1048,11 +1065,11 @@ describe('receive screen', () => {
       const qrTitle = mounted.div.querySelector('svg title')?.textContent;
       expect(qrTitle).toContain(HD_ETH);
       expect(qrTitle).not.toContain(VAULT_ETH);
-      const link = mounted.div.querySelector('[data-testid="receive-share-link"]');
-      expect(link?.textContent).toContain(`to=${HD_ETH}`);
+      const copied = await copiedShareLink(mounted.div);
+      expect(copied).toContain(`to=${HD_ETH}`);
       // Lane X (Lane D #67): "Address 3." — Q1 (S2-17): the line
       // names the address now, not just its index.
-      expect(mounted.div.textContent).toContain('Receiving address 3.');
+      expect(mounted.div.textContent).not.toContain('Receiving address 3.');
       const button = [...mounted.div.querySelectorAll('button')].find(
         (candidate) => candidate.textContent === 'New address',
       );
@@ -1106,7 +1123,7 @@ describe('receive screen', () => {
     try {
       await reachDetails(mounted.div);
       const scanButton = [...mounted.div.querySelectorAll('button')].find(
-        (candidate) => candidate.textContent === 'Check for payments to older addresses',
+        (candidate) => candidate.textContent === 'Check older addresses',
       ) as HTMLButtonElement | undefined;
       expect(scanButton).not.toBeUndefined();
       expect(mounted.div.textContent).toContain('Receiving address 3 —');
@@ -1141,7 +1158,7 @@ describe('receive screen', () => {
     try {
       await reachDetails(mounted.div);
       expect(mounted.div.textContent).toContain(
-        'The dashboard total and history include every address found here.',
+        'Old addresses still work.',
       );
       expect(mounted.div.textContent).not.toContain('The dashboard shows your main one.');
     } finally {
@@ -1174,7 +1191,7 @@ describe('receive screen', () => {
       await clickButton(mounted.div, 'Solana · SOL');
       // Lane X (Lane D #67): "Address 1." — Q1 (S2-17): the line
       // names the address now, not just its index.
-      expect(mounted.div.textContent).toContain('Receiving address 1.');
+      expect(mounted.div.textContent).toContain('Advanced');
       expect(
         [...mounted.div.querySelectorAll('button')].some(
           (candidate) => candidate.textContent === 'New address',
@@ -1198,7 +1215,7 @@ describe('receive screen', () => {
       await reachDetails(mounted.div);
       // Lane X (Lane D #61): "Watch-only: can receive, can't send."
       expect(mounted.div.textContent).toContain(
-        "Watch-only: can receive, can't send.",
+        "Watch-only.",
       );
       expect(
         [...mounted.div.querySelectorAll('button')].some(
@@ -1789,14 +1806,9 @@ describe('receive screen — card style picker (QR-cards programme, Lane E; Lane
         (button) => button.textContent === 'New address',
       );
       expect(newAddress).not.toBeUndefined();
-      const shareLink = mounted.div.querySelector(
-        '[data-testid="receive-share-link"]',
-      );
-      expect(shareLink).not.toBeNull();
       expect(
-        (shareLink as HTMLElement).compareDocumentPosition(newAddress as Node) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
+        mounted.div.querySelector('[data-testid="receive-share-link"]'),
+      ).toBeNull();
     } finally {
       await mounted.cleanup();
     }

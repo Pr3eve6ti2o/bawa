@@ -273,7 +273,7 @@ function TokenChips({
         type="search"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="Search tokens"
+        placeholder="Search"
         aria-label={`Search tokens on ${config.displayName}`}
         height="md"
       />
@@ -2323,7 +2323,7 @@ export function SwapScreen() {
       <div className="space-y-6">
         <PageHeader title="Swap" />
         <p className="text-sm leading-5 text-muted-foreground">
-          No wallet yet. Create or import one to swap.
+          No wallet yet.
         </p>
         <div className="flex flex-wrap gap-3">
           <Button asChild size="lg">
@@ -2342,14 +2342,15 @@ export function SwapScreen() {
       <div className="space-y-6">
         <PageHeader title="Swap" />
         <p className="text-sm leading-5 text-muted-foreground">
-          Locked. Unlock to swap.
+          Locked.
         </p>
         <div className="flex flex-wrap gap-3">
           <Link
             to="/lock"
-            className="text-base font-medium text-link underline underline-offset-4"
+            aria-label="Unlock your wallet"
+            className="inline-flex min-h-11 items-center text-base font-medium text-link underline underline-offset-4"
           >
-            Unlock your wallet
+            Unlock
           </Link>
         </div>
       </div>
@@ -3262,7 +3263,7 @@ export function SwapScreen() {
         {/* Deep Audit 5 (F2): the step label — Send's wizard names its
             step the same way ("Step 3 of 6: Address & amount"). */}
         <p className="text-sm font-medium text-panel-text-muted">
-          {`Step ${formStep} of 2: ${formStep === 1 ? 'From' : 'To'}`}
+          {`${formStep}/2 · ${formStep === 1 ? 'From' : 'To'}`}
         </p>
         <div hidden={formStep !== 1} className="space-y-3">
         <section aria-labelledby="swap-from-heading" className="space-y-2">
@@ -3275,6 +3276,8 @@ export function SwapScreen() {
           onChange={handleFromChainChange}
           id="swap-from-chain"
           recentKey={SWAP_RECENT_CHAINS_KEY}
+          ariaLabel="From network"
+          hideLabel
         />
         <TokenChips
           key={fromChain}
@@ -3328,7 +3331,14 @@ export function SwapScreen() {
             <p className="text-sm text-muted-foreground">{amountFiatText}</p>
           )}
           <p className="text-sm text-muted-foreground">
-            Balance: {fromBalanceText}
+            <span className="sr-only">
+              {fromBalanceLoading ? 'Loading balance…' : 'Balance: '}
+            </span>
+            {fromBalanceFailed
+              ? 'Balance: unavailable'
+              : fromBalanceLoading
+                ? ''
+                : fromBalanceText}
             {fromBalanceFailed && (
               <>
                 {' '}
@@ -3388,6 +3398,8 @@ export function SwapScreen() {
           onChange={handleToChainChange}
           id="swap-to-chain"
           recentKey={SWAP_RECENT_CHAINS_KEY}
+          ariaLabel="To network"
+          hideLabel
         />
         <TokenChips
           key={toChain}
@@ -3401,7 +3413,10 @@ export function SwapScreen() {
         />
         <div className="space-y-2">
           <Label htmlFor="swap-recipient">
-            {`Recipient address on ${toConfig.displayName}`}
+            Recipient
+            <span className="sr-only">
+              {` address on ${toConfig.displayName}`}
+            </span>
           </Label>
           <Input
             id="swap-recipient"
@@ -3422,15 +3437,11 @@ export function SwapScreen() {
               {recipientError}
             </p>
           )}
-          <p className="text-sm text-muted-foreground">
-            {/* Deep Audit 2 (B-F6): the old line claimed a destination
-                address the wallet does not have — with no Solana
-                address on file it read "Sends to your Solana
-                address." while Get quote correctly demanded one. */}
-            {toAddressDefault !== ''
-              ? `Your ${toConfig.displayName} address.`
-              : `This wallet has no ${toConfig.displayName} address yet.`}
-          </p>
+          {toAddressDefault === '' && (
+            <p className="text-sm text-muted-foreground">
+              {`This wallet has no ${toConfig.displayName} address yet.`}
+            </p>
+          )}
         </div>
       </section>
 
@@ -3458,7 +3469,7 @@ export function SwapScreen() {
             onClick={() => setSlippageOpen(!slippageOpen)}
             className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-flat-sm py-3.5 text-left text-base font-semibold text-ink"
           >
-            <span>Slippage tolerance · {slippagePct}%</span>
+            <span>Slippage · {slippagePct}%</span>
             <span aria-hidden="true">{slippageOpen ? '▾' : '▸'}</span>
           </button>
         </h2>
@@ -3520,8 +3531,7 @@ export function SwapScreen() {
           </p>
         )}
         <p className="text-sm text-muted-foreground">
-          How much less you accept if the price moves. Higher succeeds
-          more often, but may receive less.
+          Max price move you accept.
         </p>
         <details>
           {/* Lane 3B: 44px tap target on mobile (min-h-11 + py-3.5);
@@ -3573,20 +3583,6 @@ export function SwapScreen() {
           provider comparison. Empty until a quote is fetched, so the
           form column stands alone until then. */}
       <div className="space-y-3">
-        {quoteState.status === 'idle' && (
-        // Deep Audit 2 (B-F7): the static "Enter an amount" line used
-        // to sit under the real blocker ("Recipient address is
-        // required.") even with an amount entered. It only carries
-        // the amount ask when the amount is the blocker; otherwise
-        // the actual blocker leads, with the standing note kept.
-        <p className="text-sm text-muted-foreground">
-          {quoteDisabledReason === 'Enter an amount to get a quote.'
-            ? 'Free to check; signs nothing.'
-            : quoteDisabledReason !== null
-              ? `${quoteDisabledReason} Signs nothing.`
-              : 'Free to check; signs nothing.'}
-        </p>
-      )}
       {quoteState.status === 'loading' && (
         <section
           aria-label="Quote loading"
@@ -3700,7 +3696,7 @@ export function SwapScreen() {
               is best-but-not-executable the row says "Route via
               LI.FI" and the Velora note carries the "Best" label. */}
           <QuoteRow label="Route">
-            {bestProvider === 'lifi' && executableProvider === 'lifi' ? 'Best route via LI.FI' : 'Route via LI.FI'}
+            LI.FI
           </QuoteRow>
           <QuoteRow label="Fees">
             {[
@@ -3712,7 +3708,7 @@ export function SwapScreen() {
                 : null,
             ]
               .filter(Boolean)
-              .join(' + ') || 'Not reported by LI.FI'}
+              .join(' + ') || '—'}
           </QuoteRow>
           <details>
             <summary className="min-h-11 cursor-pointer py-3.5 text-sm font-medium text-ink">
@@ -3723,12 +3719,12 @@ export function SwapScreen() {
               {quoteInverseRate !== null && (
                 <QuoteRow label="Inverse rate">{quoteInverseRate}</QuoteRow>
               )}
-              <QuoteRow label="Price impact">Not reported by LI.FI</QuoteRow>
+              <QuoteRow label="Price impact">—</QuoteRow>
               <QuoteRow label="Arrives in">
                 {quoteState.quote.executionDurationSeconds !== null &&
                 quoteState.quote.executionDurationSeconds > 0
                   ? formatDurationSeconds(quoteState.quote.executionDurationSeconds)
-                  : 'Not reported by LI.FI'}
+                  : '—'}
               </QuoteRow>
               <QuoteRow label="Slippage">{slippagePct}%</QuoteRow>
             </div>
@@ -3739,7 +3735,7 @@ export function SwapScreen() {
           {executableProvider === 'velora' &&
             executableExpectedBaseUnits !== null && (
               <p className="text-sm text-muted-foreground">
-                Best quote: Velora —{' '}
+                Velora best —{' '}
                 {formatDisplayAmount(
                   executableExpectedBaseUnits,
                   toToken.decimals,
@@ -3747,13 +3743,13 @@ export function SwapScreen() {
                 )}
                 {formatQuoteUsd(executableExpectedUsd) !== null &&
                   ` (${formatQuoteUsd(executableExpectedUsd)})`}
-                . Used below, not this LI.FI quote.
+                , used below.
               </p>
             )}
           <p className="text-sm text-muted-foreground">
             LI.FI ·{' '}
             {new Date(quoteState.quote.fetchedAtMs).toLocaleTimeString('en-GB')}
-            {' · '}stale in ~1 min.
+            {' · '}stale ~1 min.
           </p>
           {isSwapQuoteStale(quoteState.quote, quoteNowMs) && (
             <p role="alert" className="text-base text-ink">
@@ -3804,9 +3800,6 @@ export function SwapScreen() {
                   toToken.symbol,
                 )}{' '}
                 at least, to {recipient} on {toConfig.displayName}.
-              </p>
-              <p className="text-sm text-muted-foreground">
-                Nothing is signed until you tap Swap.
               </p>
               <Button
                 type="button"
@@ -3874,7 +3867,7 @@ export function SwapScreen() {
                   ? quoteState.status === 'ok' &&
                     quoteState.quote.feeUsd !== null
                     ? formatQuoteUsd(quoteState.quote.feeUsd)
-                    : 'Not reported by LI.FI'
+                    : '—'
                   : 'Fees reflected in the quoted output'}
               </QuoteRow>
               <QuoteRow label="Maximum network fee">
@@ -3925,7 +3918,7 @@ export function SwapScreen() {
               )}
               {execState.allowance.kind === 'covered' && (
                 <p>
-                  Allowance covers this swap.
+                  Allowance OK.
                 </p>
               )}
               <div className="flex flex-wrap gap-2">
@@ -4232,7 +4225,7 @@ export function SwapScreen() {
               </p>
             ) : quoteState.status === 'no-route' ? (
               <p>
-                No LI.FI route for this pair.
+                No route.
               </p>
             ) : (
               <p>{quoteState.reason}</p>
@@ -4253,7 +4246,7 @@ export function SwapScreen() {
                 return <p>{coverage.reason}</p>;
               }
               if (relayState === null) {
-                return <p>Loading Relay…</p>;
+                return <p>—</p>;
               }
               if (relayState.status === 'not-configured') {
                 return <p>{relayState.reason}.</p>;
@@ -4280,7 +4273,7 @@ export function SwapScreen() {
                 );
               }
               if (relayState.status === 'no-route') {
-                return <p>No Relay route.</p>;
+                return <p>No route.</p>;
               }
               return <p>{relayState.reason}</p>;
             })()}
@@ -4300,7 +4293,7 @@ export function SwapScreen() {
                 return <p>{coverage.reason}</p>;
               }
               if (veloraState === null) {
-                return <p>Loading Velora…</p>;
+                return <p>—</p>;
               }
               if (veloraState.status === 'ok') {
                 return (
@@ -4324,7 +4317,7 @@ export function SwapScreen() {
                 );
               }
               if (veloraState.status === 'no-route') {
-                return <p>Velora found no route for this pair.</p>;
+                return <p>No route.</p>;
               }
               return <p>{veloraState.reason}</p>;
             })()}
@@ -4337,7 +4330,7 @@ export function SwapScreen() {
               </span>
             </div>
             {stonfiState === null ? (
-              <p>Loading STON.fi…</p>
+              <p>—</p>
             ) : stonfiState.status === 'not-covered' ? (
               <p>{stonfiState.reason}</p>
             ) : stonfiState.status === 'ok' ? (
@@ -4560,15 +4553,12 @@ export function SwapScreen() {
               </>
             ) : stonfiState.status === 'no-quote' ? (
               <p>
-                STON.fi: no quote for this pair.
+                No quote.
               </p>
             ) : (
               <p>{stonfiState.reason}</p>
             )}
           </div>
-          <p className="text-sm text-muted-foreground">
-            Cheapest live quote wins.
-          </p>
           </div>
         </details>
       )}
@@ -4594,13 +4584,12 @@ export function SwapScreen() {
         aria-labelledby="refuel-heading"
         className="space-y-2 rounded-flat-sm border border-ink bg-paper p-3 text-base"
       >
-        <h2 id="refuel-heading" className="font-semibold">
+        <h2 id="refuel-heading" className="sr-only">
           Refuel gas
         </h2>
         <p className="text-sm leading-5 text-muted-foreground">
-          Native gas via gas.zip, $
-          {GASZIP_MIN_USD_PER_CHAIN.toFixed(2)}–$
-          {GASZIP_MAX_USD_PER_CHAIN.toFixed(2)} per network.
+          gas.zip · ${GASZIP_MIN_USD_PER_CHAIN.toFixed(2)}–$
+          {GASZIP_MAX_USD_PER_CHAIN.toFixed(2)} per network
         </p>
         {/* P1 (Lane S4, item 10): the Refuel essay is a one-line
             disclosure now — the limits and fee note live behind it. */}
@@ -4611,16 +4600,11 @@ export function SwapScreen() {
             How refuel works
           </summary>
           <p className="mt-2 leading-relaxed text-muted-foreground">
-            It moves no tokens, only native gas, between
-            ${GASZIP_MIN_USD_PER_CHAIN.toFixed(2)} and
-            ${GASZIP_MAX_USD_PER_CHAIN.toFixed(2)} per network. Quotes
-            are live from gas.zip; the fee lives only in the quote, so
-            the expected amount is shown before anything is signed.
-            Refuel signs one transaction from your wallet and sends it
-            to gas.zip&apos;s deposit address — that deposit is the
-            refuel. A quote on its own signs nothing. Solana is not offered
-            as a destination — gas.zip lists it but has no live quotes
-            there right now.
+            Native gas only, ${GASZIP_MIN_USD_PER_CHAIN.toFixed(2)}–$
+            {GASZIP_MAX_USD_PER_CHAIN.toFixed(2)} per network. Live
+            gas.zip quote; fee in quote. One transaction to
+            gas.zip&apos;s deposit address. Quote alone signs nothing.
+            No Solana destination.
           </p>
         </details>
         <Button
@@ -4662,7 +4646,7 @@ export function SwapScreen() {
                 works" disclosure above, where it cannot read as a
                 status about the current pick. */}
             <div className="space-y-2">
-              <p className="text-base font-medium">From network</p>
+              <p className="text-base font-medium">From</p>
               <ChainSearchSelect
                 chains={refuelDepositChains}
                 value={refuelFromChain}
@@ -4670,10 +4654,12 @@ export function SwapScreen() {
                 id="refuel-from-chain"
                 recentKey={REFUEL_RECENT_CHAINS_KEY}
                 recordLastUsed={false}
+                ariaLabel="Refuel from network"
+                hideLabel
               />
             </div>
             <div className="space-y-2">
-              <p className="text-base font-medium">To network</p>
+              <p className="text-base font-medium">To</p>
               <ChainSearchSelect
                 chains={refuelDestinationChains}
                 value={refuelToChain}
@@ -4681,6 +4667,8 @@ export function SwapScreen() {
                 id="refuel-to-chain"
                 recentKey={REFUEL_RECENT_CHAINS_KEY}
                 recordLastUsed={false}
+                ariaLabel="Refuel to network"
+                hideLabel
               />
             </div>
             <div className="space-y-2">
@@ -4718,13 +4706,22 @@ export function SwapScreen() {
                 {GASZIP_MAX_USD_PER_CHAIN.toFixed(2)} per destination
                 chain.
               </p>
+              {refuelEstimatedUsd !== null && (
+                <p className="text-sm text-muted-foreground">
+                  {`About $${refuelEstimatedUsd.toFixed(2)}`}
+                </p>
+              )}
               <p className="text-sm text-muted-foreground">
-                {refuelEstimatedUsd !== null
-                  ? `About $${refuelEstimatedUsd.toFixed(2)} at gas.zip's live price.`
-                  : 'Enter an amount to see its dollar value.'}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                Balance: {refuelFromBalanceText}
+                <span className="sr-only">
+                  {refuelFromBalanceLoading
+                    ? 'Loading balance…'
+                    : 'Balance: '}
+                </span>
+                {refuelFromBalanceFailed
+                  ? 'Balance: unavailable'
+                  : refuelFromBalanceLoading
+                    ? ''
+                    : refuelFromBalanceText}
                 {refuelFromBalanceFailed && (
                   <>
                     {' '}
@@ -4767,11 +4764,6 @@ export function SwapScreen() {
                   </p>
                 )}
             </div>
-            {refuelQuoteState.status === 'idle' && (
-              <p className="text-sm text-muted-foreground">
-                Free to check; signs nothing.
-              </p>
-            )}
             {refuelQuoteState.status === 'loading' && (
               <p aria-live="polite" className="text-sm text-muted-foreground">
                 Loading…
@@ -4833,7 +4825,7 @@ export function SwapScreen() {
                   {refuelQuoteState.quote.quotes[0]?.speedSeconds !== null &&
                   refuelQuoteState.quote.quotes[0]?.speedSeconds !== undefined
                     ? formatDurationSeconds(refuelQuoteState.quote.quotes[0].speedSeconds)
-                    : 'Not reported by gas.zip'}
+                    : '—'}
                 </QuoteRow>
                 <QuoteRow label="Deposit address">
                   <span className="break-all">
@@ -4841,11 +4833,11 @@ export function SwapScreen() {
                   </span>
                 </QuoteRow>
                 <p className="text-sm text-muted-foreground">
-                  Quote from gas.zip · fetched{' '}
+                  gas.zip ·{' '}
                   {new Date(
                     refuelQuoteState.quote.fetchedAtMs,
                   ).toLocaleTimeString('en-GB')}
-                  {' · '}stale in ~1 min. Nothing signed until Refuel.
+                  {' · '}stale ~1 min.
                 </p>
                 {isGasZipQuoteStale(refuelQuoteState.quote) && (
                   <p role="alert" className="text-base text-ink">
@@ -4905,7 +4897,7 @@ export function SwapScreen() {
                         refuelToConfig.symbol,
                       )}
                     </QuoteRow>
-                    <QuoteRow label="Network fee (maximum)">
+                    <QuoteRow label="Max fee">
                       {formatNativeWithSymbolCapped(
                         refuelExecuteState.maxFeeBaseUnits,
                         CHAIN_DECIMALS[refuelFromChain],
@@ -4917,7 +4909,7 @@ export function SwapScreen() {
                         ? ''
                         : ' — upper bound, gas estimate unavailable'}
                     </QuoteRow>
-                    <QuoteRow label="Total (maximum)">
+                    <QuoteRow label="Max total">
                       {formatNativeWithSymbolCapped(
                         (
                           BigInt(refuelExecuteState.deposit.valueBaseUnits) +
@@ -5027,8 +5019,8 @@ export function SwapScreen() {
             minimum.
           </p>
           <p className="text-sm leading-5 text-muted-foreground">
-            A quote sends your from/to addresses to LI.FI and Velora
-            (gas.zip for refuel). STON.fi and Relay receive none.
+            Quotes send from/to addresses to LI.FI and Velora
+            (gas.zip for refuel). STON.fi and Relay get none.
           </p>
           <Link
             to="/send"

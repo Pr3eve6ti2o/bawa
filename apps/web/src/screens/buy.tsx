@@ -55,8 +55,6 @@ type BuyStatus = 'idle' | 'opening' | 'opened' | 'load-failed' | 'blocked';
 const RAMP_RESTRICTIONS =
   'Not available in Louisiana, Minnesota, Nevada, New Jersey, New York, Pennsylvania, Vermont, Washington or Puerto Rico. No USDT, USDT0, DAI or AUSD in the EU/EEA. No stablecoins in Texas.';
 
-const BANXA_LIMITS =
-  'A plain redirect — no quote in Bawa, no webhooks and no order lookup.';
 
 function readinessChip(provider: BuyProviderInfo): {
   label: string;
@@ -106,31 +104,33 @@ function BuyProviderDetail({
   return (
     <Card>
       <div className="flex flex-col items-start gap-2 p-4">
-        <p className="text-base font-semibold text-ink">
-          {provider.rank}. {provider.name}
-          {tag !== null ? ` — ${tag}` : ''}
+        {tag !== null && (
+          <p className="text-base font-semibold text-ink">{tag}</p>
+        )}
+        <p className="text-sm text-muted-foreground">
+          {provider.feeCopy} Fees indicative.
         </p>
-        <p className="text-sm text-muted-foreground">{provider.keyCopy}</p>
-        <p className="text-sm text-muted-foreground">{provider.feeCopy}</p>
         {buttonLabel === null ? (
           <>
-            {provider.readiness === 'needs-backend' ? (
-              <p className="text-base text-ink">
-                Needs a backend — {provider.setupCopy}
-              </p>
-            ) : provider.readiness === 'ready' ||
-              provider.readiness === 'ready-no-prefill' ? (
+            {provider.readiness === 'ready' ||
+            provider.readiness === 'ready-no-prefill' ? (
               <p className="text-base text-ink">
                 No address on a network {provider.name} delivers to.
               </p>
-            ) : provider.id === 'coinbase' ? (
-              <p className="text-base text-ink">{provider.setupCopy}</p>
             ) : (
-              <p className="text-base text-ink">
-                Not set up yet — {provider.setupCopy}
-              </p>
+              <p className="text-base text-ink">Not set up.</p>
             )}
-            {note !== null && <p className="text-sm text-muted-foreground">{note}</p>}
+            {note !== null &&
+              (note === RAMP_RESTRICTIONS ? (
+                <details>
+                  <summary className="min-h-11 cursor-pointer py-3.5 text-sm font-medium text-ink">
+                    Restrictions
+                  </summary>
+                  <p className="text-sm text-muted-foreground">{note}</p>
+                </details>
+              ) : (
+                <p className="text-sm text-muted-foreground">{note}</p>
+              ))}
           </>
         ) : (
           <>
@@ -156,7 +156,17 @@ function BuyProviderDetail({
                 </p>
               </>
             ) : null}
-            {note !== null && <p className="text-sm text-muted-foreground">{note}</p>}
+            {note !== null &&
+              (note === RAMP_RESTRICTIONS ? (
+                <details>
+                  <summary className="min-h-11 cursor-pointer py-3.5 text-sm font-medium text-ink">
+                    Restrictions
+                  </summary>
+                  <p className="text-sm text-muted-foreground">{note}</p>
+                </details>
+              ) : (
+                <p className="text-sm text-muted-foreground">{note}</p>
+              ))}
             <Button type="button" size="sm" disabled={buyDisabled} onClick={onBuy}>
               {buttonLabel}
             </Button>
@@ -164,13 +174,12 @@ function BuyProviderDetail({
         )}
         {isActive && buyStatus === 'opened' && (
           <p role="status" className="text-base text-ink">
-            Pop-up opened — complete your purchase in the {provider.name} window.
+            Complete purchase in the {provider.name} window.
           </p>
         )}
         {isActive && buyStatus === 'load-failed' && (
           <p role="alert" className="text-base text-ink">
-            {provider.name} couldn&apos;t be opened — the purchase link
-            couldn&apos;t be built.
+            {provider.name} couldn&apos;t be opened.
           </p>
         )}
         {isActive && buyStatus === 'blocked' && (
@@ -344,7 +353,7 @@ export function BuyScreen() {
           destination: null,
           destinations: null,
           buttonLabel: 'Buy with MoonPay',
-          note: 'Your address can’t be pre-filled yet — address pre-fill needs a signing backend. You’ll paste your own address inside MoonPay.',
+          note: 'You’ll paste your address in MoonPay.',
         };
       }
       case 'onramper': {
@@ -355,19 +364,19 @@ export function BuyScreen() {
           destination: null,
           destinations: null,
           buttonLabel: 'Buy with Onramper',
-          note: 'Your address can’t be pre-filled yet — passing wallet addresses needs a server-signed URL. You’ll paste your own address inside Onramper.',
+          note: 'You’ll paste your address in Onramper.',
         };
       }
       case 'banxa': {
         if (provider.readiness !== 'ready') {
-          return { destination: null, destinations: null, buttonLabel: null, note: BANXA_LIMITS };
+          return { destination: null, destinations: null, buttonLabel: null, note: null };
         }
         const dest = preferredBuyDestination(banxaDestinationList, selectedChain);
         return {
           destination: dest?.address ?? null,
           destinations: null,
           buttonLabel: 'Buy with Banxa',
-          note: BANXA_LIMITS,
+          note: null,
         };
       }
       case 'transak':
@@ -380,7 +389,7 @@ export function BuyScreen() {
           destination: null,
           destinations: null,
           buttonLabel: 'Buy with Mercuryo',
-          note: 'Your address can’t be pre-filled yet — you’ll paste your own address inside Mercuryo.',
+          note: 'You’ll paste your address in Mercuryo.',
         };
       }
       case 'coinbase': {
@@ -400,7 +409,7 @@ export function BuyScreen() {
             networks: names.join(', '),
           })),
           buttonLabel: 'Buy with Coinbase',
-          note: 'Change the network and asset in Coinbase — the purchase lands on the address for the network you pick.',
+          note: 'Pick network and asset in Coinbase.',
         };
       }
     }
@@ -408,13 +417,14 @@ export function BuyScreen() {
 
   const header = (
     <PageHeader
-      title="Buy crypto"
+      title="Buy"
       action={
         <Link
           to="/receive"
+          aria-label="Back to Receive"
           className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4"
         >
-          Back to Receive
+          Receive
         </Link>
       }
     />
@@ -425,8 +435,7 @@ export function BuyScreen() {
       <div className="space-y-3">
         {header}
         <EmptyState
-          title="Create a wallet first"
-          description="Buying delivers to your wallet address."
+          title="No wallet yet"
           action={
             <Button asChild size="lg">
               <Link to="/create-wallet">Create a wallet</Link>
@@ -441,8 +450,7 @@ export function BuyScreen() {
       <div className="space-y-3">
         {header}
         <EmptyState
-          title="Unlock your wallet to buy"
-          description="Unlock to see where a purchase would be delivered."
+          title="Locked."
           action={
             <Button asChild size="md">
               <Link to="/lock">Unlock</Link>
@@ -458,7 +466,6 @@ export function BuyScreen() {
         {header}
         <EmptyState
           title="No address to deliver to"
-          description="This wallet has no address on a network any Buy provider delivers to."
           action={
             <Button asChild variant="secondary" size="md">
               <Link to="/import-wallet">Import a wallet</Link>
@@ -483,8 +490,7 @@ export function BuyScreen() {
       )}
       {!anyUsable || selected === undefined ? (
         <EmptyState
-          title="Buy isn't set up"
-          description="No provider is configured. Receive crypto to your address instead."
+          title="Buy isn't set up."
           action={
             <Button asChild variant="secondary" size="md">
               <Link to="/receive">Receive instead</Link>
@@ -506,10 +512,10 @@ export function BuyScreen() {
                     onClick={() => setSelectedBuyProvider(provider.id)}
                     className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-flat-sm border border-ink px-4 py-2 text-left text-base font-semibold text-ink ${isSelected ? 'bg-sun' : 'bg-paper'}`}
                   >
-                    <span>
-                      {provider.rank}. {provider.name}
-                    </span>
-                    <StatusChip tone={chip.tone}>{chip.label}</StatusChip>
+                    <span>{provider.name}</span>
+                    {provider.readiness !== 'ready' && (
+                      <StatusChip tone={chip.tone}>{chip.label}</StatusChip>
+                    )}
                   </button>
                 </li>
               );

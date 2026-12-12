@@ -227,11 +227,11 @@ export async function unlockTestWallet(page: Page, password: string = TEST_PASSW
   await page.waitForFunction(
     () =>
       document.querySelector('#send-recipient') !== null ||
-      document.body.innerText.includes('Your wallet is locked'),
+      document.body.innerText.includes('Locked.'),
     undefined,
     { timeout: 30_000 },
   );
-  const locked = page.getByText('Your wallet is locked. Unlock it to send.');
+  const locked = page.getByText('Locked.', { exact: true });
   if ((await locked.count()) === 0) return;
   await page.getByRole('link', { name: 'Unlock your wallet' }).click();
   await page.getByLabel('Password', { exact: true }).fill(password);
@@ -240,7 +240,7 @@ export async function unlockTestWallet(page: Page, password: string = TEST_PASSW
   // address re-derivation, which takes past 5 s under a loaded sandbox
   // (2026-11-30: the 5 s wait expired while the unlock was still in
   // flight — the app unlocked a moment later).
-  await expect(page.getByText('Unlock your wallet')).toHaveCount(0, {
+  await expect(page.getByText('Locked.', { exact: true })).toHaveCount(0, {
     timeout: 30_000,
   });
 }

@@ -109,27 +109,27 @@ export type SendReviewProps = {
 const approvalStageCopy = {
   review: {
     heading: 'Review your send',
-    helper: 'Check recipient, amount and fee.',
+    helper: '',
   },
   simulating: {
     heading: 'Loading…',
-    helper: 'Simulating before signing.',
+    helper: '',
   },
   signing: {
     heading: 'Sending…',
-    helper: 'Signing, then broadcasting.',
+    helper: '',
   },
   broadcasting: {
     heading: 'Sending…',
-    helper: 'Broadcasting the signed transaction to the network.',
+    helper: '',
   },
   sent: {
     heading: 'Sent',
-    helper: 'The transaction was broadcast to the network.',
+    helper: '',
   },
   'broadcast-failed': {
     heading: 'Send failed — not sent',
-    helper: 'Nothing was sent.',
+    helper: '',
   },
   'broadcast-devnet': {
     heading: 'Broadcasting to the test network…',
@@ -227,7 +227,9 @@ export function SendReview({
         {/* Redesign Lane 3: one helper line, not two — the old static
             "Check each row carefully" line repeated the stage helper
             underneath it. */}
-        <p className="text-sm text-muted-foreground">{helper}</p>
+        {helper !== '' && (
+          <p className="text-sm text-muted-foreground">{helper}</p>
+        )}
       </header>
 
       {/* Redesign Lane 3: the amount is the hero — the eye lands on
@@ -433,9 +435,6 @@ export function SendReview({
                   </div>
                 ))}
               </dl>
-              <p className="text-sm text-muted-foreground">
-                Labels: ERC-7730 registry snapshot.
-              </p>
             </>
           )}
         </div>

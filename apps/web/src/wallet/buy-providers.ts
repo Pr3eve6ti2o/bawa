@@ -793,7 +793,7 @@ export function buyProviders(): BuyProviderInfo[] {
       rank: 1,
       keyCopy:
         'Public API key (hostApiKey) — safe in the app by Ramp’s own design; no server needed.',
-      feeCopy: 'From 1.40% by bank transfer (indicative only).',
+      feeCopy: 'From 1.40% · bank transfer.',
       readiness: buyProviderReadiness('ramp'),
       setupCopy:
         'The owner needs to finish Ramp onboarding and KYB to get a production hostApiKey.',
@@ -804,7 +804,7 @@ export function buyProviders(): BuyProviderInfo[] {
       rank: 2,
       keyCopy:
         'Publishable key (pk_live_…) in the app; secret key (sk_live_…) must never be in the app — it signs the widget URL on a server.',
-      feeCopy: 'Up to 4.5% by card (indicative only).',
+      feeCopy: 'Up to 4.5% · card.',
       readiness: buyProviderReadiness('moonpay'),
       setupCopy:
         'The owner needs a MoonPay dashboard account, Account Review and Business Verification (KYB) for a production publishable key — plus a signing backend before your address can be pre-filled.',
@@ -815,8 +815,7 @@ export function buyProviders(): BuyProviderInfo[] {
       rank: 3,
       keyCopy:
         'Public API key in the widget URL; production go-live also needs a signing key pair.',
-      feeCopy:
-        'Business plans from $199/month (third-party figure); provider quotes apply per purchase (indicative only).',
+      feeCopy: 'Provider quotes per purchase.',
       readiness: buyProviderReadiness('onramper'),
       setupCopy:
         'The owner needs an Onramper account and API key; go-live also needs a signing key pair and a $199/month business plan (third-party figure).',
@@ -826,8 +825,7 @@ export function buyProviders(): BuyProviderInfo[] {
       name: 'Banxa',
       rank: 4,
       keyCopy: 'No key in the app — only the partner subdomain (partnerRef).',
-      feeCopy:
-        '1.99% processing on card and Apple Pay buys; 0% on other methods (indicative only — spread and partner settings dominate the all-in cost).',
+      feeCopy: '1.99% · card/Apple Pay; 0% other methods.',
       readiness: buyProviderReadiness('banxa'),
       setupCopy:
         'The owner needs a Banxa partnerRef (partner subdomain) from Banxa onboarding.',
@@ -838,8 +836,7 @@ export function buyProviders(): BuyProviderInfo[] {
       rank: 5,
       keyCopy:
         'API key plus an API secret that must stay server-side.',
-      feeCopy:
-        'Card 3.99% + $1; bank transfer 2% + $1 (indicative only; USD figures re-checked 2026-12-03, fix-remainders R2, P2-168 — still published. EUR-denominated fees differ: 3.5% + €1 EUR cards, 5.5% + €1 non-EUR, SEPA 0.99%.)',
+      feeCopy: 'Card 3.99% + $1; bank 2% + $1.',
       readiness: buyProviderReadiness('transak'),
       setupCopy:
         'Transak needs a backend: the widget URL is minted server-side with the API secret (since the 2026-11-16 migration there is no client-side path).',
@@ -850,7 +847,7 @@ export function buyProviders(): BuyProviderInfo[] {
       rank: 6,
       keyCopy:
         'Widget ID (widget_id) in the app; the widget secret stays server-side.',
-      feeCopy: 'Up to 5.5% by card; up to 3% by bank transfer (indicative only).',
+      feeCopy: 'Up to 5.5% card; 3% bank.',
       readiness: buyProviderReadiness('mercuryo'),
       setupCopy:
         'The owner needs a Mercuryo widget (dashboard access via an integration manager) and its widget ID.',
@@ -861,7 +858,7 @@ export function buyProviders(): BuyProviderInfo[] {
       rank: 7,
       keyCopy:
         'Public project ID in the app; a session token minted server-side with CDP keys is needed for secure initialisation.',
-      feeCopy: 'About 2.5% by card (third-party figure; indicative only).',
+      feeCopy: 'About 2.5% · card.',
       readiness: buyProviderReadiness('coinbase'),
       setupCopy:
         'Buying needs Coinbase Onramp onboarding and API keys, which aren’t configured yet.',

@@ -940,11 +940,6 @@ export function SendScreen() {
           selectedToken?.decimals ?? CHAIN_DECIMALS[chain],
           priceEntry,
         );
-  const priceUnavailable =
-    !devnetEnabled &&
-    priceEntry !== undefined &&
-    priceEntry.status === 'error';
-
   // Inline insufficient-balance check (Bitget transfer-form pattern):
   // as soon as the typed amount parses and the balance is loaded, say
   // so under the field — the user should not have to press Review to
@@ -2676,16 +2671,15 @@ export function SendScreen() {
           <PageHeader title="Send" />
           {pendingLink !== null && pendingLinkSummary(pendingLink)}
           <p className="text-sm leading-5 text-muted-foreground">
-            {pendingLink !== null
-              ? 'Your wallet is locked. Unlock it to continue with this send.'
-              : 'Your wallet is locked. Unlock it to send.'}
+            Locked.
           </p>
           <div className="flex flex-wrap gap-3">
             <Link
               to="/lock"
+              aria-label="Unlock your wallet"
               className="inline-flex min-h-11 items-center text-base font-medium text-link underline underline-offset-4"
             >
-              Unlock your wallet
+              Unlock
             </Link>
           </div>
           {/* B1 fix (2026-12-10): /send keeps the shell now, so the
@@ -2695,9 +2689,10 @@ export function SendScreen() {
           <p className="text-sm leading-5">
             <Link
               to="/"
+              aria-label="Back to Home"
               className="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-4"
             >
-              Back to Home
+              Home
             </Link>
           </p>
         </div>
@@ -2713,15 +2708,16 @@ export function SendScreen() {
           <PageHeader title="Send" />
           {pendingLink !== null && pendingLinkSummary(pendingLink)}
           <p className="text-sm leading-5 text-muted-foreground">
-            Watch-only — it cannot sign or send. Create or import a
-            wallet to send.
+            Watch-only — can&apos;t send.
           </p>
           <div className="flex flex-wrap gap-3">
             <Button asChild size="lg">
               <Link to="/create-wallet">Create a wallet</Link>
             </Button>
             <Button asChild variant="secondary" size="md">
-              <Link to="/wallets">Manage watched wallets</Link>
+              <Link to="/wallets" aria-label="Manage watched wallets">
+                Manage wallets
+              </Link>
             </Button>
           </div>
           {/* Detail+proportion programme: the gate was a dead end
@@ -2734,9 +2730,10 @@ export function SendScreen() {
           <p className="text-sm leading-5">
             <Link
               to="/"
+              aria-label="Back to Home"
               className="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-4"
             >
-              Back to Home
+              Home
             </Link>
           </p>
           <p className="flex flex-wrap gap-x-5 gap-y-1 text-base">
@@ -2752,7 +2749,7 @@ export function SendScreen() {
         <PageHeader title="Send" />
         {pendingLink !== null && pendingLinkSummary(pendingLink)}
         <p className="text-sm leading-5 text-muted-foreground">
-          No wallet yet. Create or import one to send.
+          No wallet yet.
         </p>
         <div className="flex flex-wrap gap-3">
           <Button asChild size="lg">
@@ -2801,7 +2798,7 @@ export function SendScreen() {
         <PageHeader title="Send" />
         {pendingLinkSummary(pendingLink)}
         <p className="text-sm leading-5 text-muted-foreground">
-          Which wallet sends this?
+          Which wallet?
         </p>
         <ul className="space-y-2">
           {vaultAccounts.map((account) => {
@@ -2819,7 +2816,7 @@ export function SendScreen() {
                 >
                   <span className="text-base font-semibold">
                     {displayAccountName(account, vaultAccountNames)}
-                    {isCurrent ? ' · Current wallet' : ''}
+                    {isCurrent ? ' · Current' : ''}
                   </span>
                   {address !== undefined && (
                     <span className="break-all font-mono text-sm">{address}</span>
@@ -2863,27 +2860,25 @@ export function SendScreen() {
             instead — up here it cost 94px and put Review below the
             fold. It stays here for a chain entry and for devnet,
             where the test-network warning must stay prominent. */}
-        {step === entryStep && (entryStep !== 'details' || devnetEnabled) && (
+        {step === entryStep && devnetEnabled && (
         <p
           role="note"
           className="rounded-flat-lg border border-ink bg-sun p-4 text-base text-ink"
         >
-          {devnetEnabled
-            ? devnetCanBroadcast && devnetName
-              ? `Devnet test mode. This send broadcasts to the ${devnetName} test network only. Test tokens have no value.`
-              : devnetName
-                ? `Devnet test mode. ${config.displayName} has a test network for balances and receive, but sends broadcast on BTC, ETH (Sepolia), TRON (Nile) and TON testnet only — pick one of those. Test tokens have no value.`
-                : `Devnet test mode. ${config.displayName} has no test network — pick a chain with one.`
-            : 'One tap signs and broadcasts.'}
+          {devnetCanBroadcast && devnetName
+            ? `Devnet — ${devnetName} test network only. Test tokens have no value.`
+            : devnetName
+              ? 'Devnet — sends on BTC, ETH (Sepolia), TRON (Nile) and TON testnet only. Test tokens have no value.'
+              : `Devnet — no test network for ${config.displayName}.`}
         </p>
         )}
         {step === 'details' && devnetEnabled && entryStep === 'chain' && (
           <p className="text-sm text-muted-foreground">
             {devnetCanBroadcast && devnetName
-              ? `Devnet test mode — broadcasts to the ${devnetName} test network only.`
+              ? `Devnet — ${devnetName} only.`
               : devnetName
-                ? 'Devnet test mode — sending works on BTC, ETH (Sepolia), TRON (Nile) and TON testnet only.'
-                : `Devnet test mode — ${config.displayName} has no test network.`}
+                ? 'Devnet — sends on BTC, ETH (Sepolia), TRON (Nile) and TON testnet only.'
+                : `Devnet — no test network for ${config.displayName}.`}
           </p>
         )}
       </header>
@@ -2939,7 +2934,7 @@ export function SendScreen() {
               ))}
             </ol>
             <p className="text-sm font-medium text-panel-text-muted">
-              {`Step ${activeIndex + 1} of 6: ${steps[activeIndex]}`}
+              {`${activeIndex + 1}/6 · ${steps[activeIndex]}`}
             </p>
           </div>
         );
@@ -2951,7 +2946,7 @@ export function SendScreen() {
       {step === 'chain' && (
         <section aria-labelledby="send-chain-heading" className="space-y-3">
           <h2 id="send-chain-heading" className="font-semibold">
-            Choose a network
+            Network
           </h2>
       {/* Scan first (UI/UX Round 2, item 1): a payment QR fills in
           the network, token, amount and address by itself, so the
@@ -2968,10 +2963,7 @@ export function SendScreen() {
           <ScanIcon className="h-11 w-11 text-ink" />
         </button>
         <div className="min-w-0 flex-1">
-          <p className="text-base font-semibold text-ink">Scan a QR code</p>
-          <p className="text-sm text-muted-foreground">
-            Fills in network, token, amount and address.
-          </p>
+          <p className="text-base font-semibold text-ink">Scan QR</p>
         </div>
       </div>
       {prefillNote && (
@@ -3000,6 +2992,8 @@ export function SendScreen() {
         value={chain}
         onChange={(next) => handleChainPick(next)}
         recentKey={SEND_RECENT_CHAINS_KEY}
+        ariaLabel="Network"
+        hideLabel
       />
       {noWalletNote && (
         <p role="note" className="text-base text-ink">
@@ -3012,7 +3006,7 @@ export function SendScreen() {
       {step === 'token' && (
       <section aria-labelledby="send-token-heading" className="space-y-3">
         <h2 id="send-token-heading" className="font-semibold">
-          {`Token · ${config.displayName}`}
+          {config.displayName}
         </h2>
         <ul className="space-y-2">
           {orderAssetsByBalance([
@@ -3065,21 +3059,18 @@ export function SendScreen() {
                   }
                 >
                   {label}
-                  {token === null && (
-                    <span className="font-normal text-ink"> · Native coin</span>
-                  )}
                 </TokenPickerRow>
               );
             })}
         </ul>
         {selectedToken !== null && tokenStandardFor(chain).standard === null && (
           <p className="text-base text-ink">
-            {`Sending ${selectedToken.symbol} isn't available yet. ${config.displayName} has no token standard — only its native coin can be sent.`}
+            {`Sending ${selectedToken.symbol} isn't available yet. Only ${config.displayName}'s native coin can be sent.`}
           </p>
         )}
         {!SIGNING_CHAINS.includes(chain) && selectedToken === null && (
           <p className="text-base text-ink">
-            {`Sending on ${config.displayName} isn't available yet. This wallet signs native transfers offline for BTC, TRX, TON, SOL and EVM chains only.`}
+            {`Sending on ${config.displayName} isn't available yet — BTC, TRX, TON, SOL and EVM only.`}
           </p>
         )}
         </section>
@@ -3195,7 +3186,9 @@ export function SendScreen() {
                 total). One address funds one send. */}
             {fromOptions.length > 1 && (
               <div className="space-y-2 border-b border-panel-border pb-2">
-                <Label htmlFor="send-from-address">From address</Label>
+                <Label htmlFor="send-from-address" className="sr-only">
+                  From address
+                </Label>
                 <select
                   id="send-from-address"
                   value={signingIndex}
@@ -3208,23 +3201,13 @@ export function SendScreen() {
                     </option>
                   ))}
                 </select>
-                <p className="text-sm text-muted-foreground">
-                  Spends only that address&apos;s funds.
-                </p>
               </div>
             )}
-            <div className="flex justify-between gap-3">
-              <span className="shrink-0 text-ink">From</span>
+            <div className="flex min-w-0 items-start gap-2">
               {/* Lane P2-C (M6): the sending address pairs with its
                   identicon, like every other address display. */}
-              <span className="flex min-w-0 items-start gap-2">
-                <AddressIdenticon address={from} size={20} />
-                <span className="min-w-0 break-all font-mono">{from}</span>
-              </span>
-            </div>
-            <div className="flex justify-between gap-3">
-              <span className="shrink-0 text-ink">Balance</span>
-              <span className="tabular-nums">{balanceText}</span>
+              <AddressIdenticon address={from} size={20} />
+              <span className="min-w-0 break-all font-mono">{from}</span>
             </div>
             {/* P0-6: one line + the reason + a gated Retry (see
                 failedBalance above). The flow is not blocked by a
@@ -3279,7 +3262,7 @@ export function SendScreen() {
           )}
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-3">
-              <Label htmlFor="send-recipient">Recipient address</Label>
+              <Label htmlFor="send-recipient">Recipient</Label>
               {/* Deep Audit 5 (F2): the Manage link lives on the label
                   row now — its own 44 px row below the field cost a
                   full row, and the row already has the label's height
@@ -3445,7 +3428,7 @@ export function SendScreen() {
                 </div>
                 {lookalikeAcknowledged === effectiveRecipient.trim() ? (
                   <p className="text-base text-ink">
-                    Confirmed for this send — shown again on Review.
+                    Confirmed.
                   </p>
                 ) : (
                   <div className="flex flex-wrap gap-2">
@@ -3501,7 +3484,9 @@ export function SendScreen() {
               never reach the screen that adds the first entry. */}
           {bookForChain.length > 0 && (
             <div className="space-y-2">
-              <Label htmlFor="send-address-book">Saved addresses</Label>
+              <Label htmlFor="send-address-book" className="sr-only">
+                Saved addresses
+              </Label>
               <select
                 id="send-address-book"
                 value=""
@@ -3512,7 +3497,7 @@ export function SendScreen() {
                 }}
                 className="w-full rounded-flat-lg border border-ink bg-paper px-3 py-2 text-base text-ink min-h-11"
               >
-                <option value="">Choose a saved address…</option>
+                <option value="">Saved address</option>
                 {bookForChain.map((entry) => (
                   <option key={entry.id} value={entry.address}>
                     {entry.label} — {shortAddress(entry.address)}
@@ -3585,11 +3570,6 @@ export function SendScreen() {
             {amountFiatText !== null && (
               <p className="text-sm text-muted-foreground">{amountFiatText}</p>
             )}
-            {priceUnavailable && (
-              <p className="text-sm text-muted-foreground">
-                Unavailable.
-              </p>
-            )}
             {/* Lane 6 (UX-major programme): the fee line shows on
                 every chain that quotes one. Before, only ETH got a
                 formatted fee, other chains got only the note, and TON
@@ -3599,21 +3579,16 @@ export function SendScreen() {
                 native feed. The fee line sits before the primary
                 button (DESIGN-SYSTEM §6). */}
             {feeEstimate === null && (
-              <p aria-live="polite" className="text-sm text-muted-foreground">
+              <p aria-live="polite" className="sr-only">
                 Loading fee…
               </p>
             )}
             {feeDisplay?.kind === 'amount' && feeEstimate?.ok && (
               <p className="text-sm text-muted-foreground">
-                Estimated fee:{' '}
-                {/* Estimated fee is a preview: formatFeePreview opts into adaptive precision here, so a non-zero fee never displays as "0" (send-fix merge); the review screen keeps the exact fee. */}
+                Fee ≈{' '}
+                {/* Estimated fee is a preview: formatFeePreview opts into adaptive precision here, so a non-zero fee never displays as "0" (send-fix merge); the review screen keeps the exact fee. The fee note lives in About this fee. */}
                 {formatFeePreview(feeEstimate.feeBaseUnits, CHAIN_DECIMALS[chain], config.symbol, 6, true)}
                 {feeFiatText !== null && ` (${feeFiatText})`}
-                {' — may change.'}
-                {/* Deep Audit 5 (F2): the fee note rides in the same
-                    paragraph now — two stacked muted lines said one
-                    thing between them, and the step needs the row. */}
-                {` ${feeEstimate.note}`}
               </p>
             )}
             {feeDisplay?.kind === 'rate' && feeEstimate?.ok && (
@@ -3624,11 +3599,7 @@ export function SendScreen() {
                     transaction is built (UTXO selection happens on
                     Review). Say so, instead of leaving the user to
                     reach Review with no sense of the cost at all. */}
-                Fee rate: {feeDisplay.rateText} — total shown on
-                Review.
-                {/* Deep Audit 5 (F2): the fee note rides in the same
-                    paragraph (see the amount kind above). */}
-                {` ${feeEstimate.note}`}
+                Fee rate: {feeDisplay.rateText} — total on Review.
               </p>
             )}
             {feeDisplay?.kind === 'unknown' && feeEstimate?.ok && (
@@ -3689,7 +3660,7 @@ export function SendScreen() {
                 onClick={() => setFeeTiersOpen(!feeTiersOpen)}
                 className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-flat-sm py-2 text-left text-base font-semibold text-ink"
               >
-                <span>Fee speed · {selectedFeeTier.label}</span>
+                <span>Fee · {selectedFeeTier.label}</span>
                 <span aria-hidden="true">{feeTiersOpen ? '▾' : '▸'}</span>
               </button>
               <div
@@ -3736,7 +3707,7 @@ export function SendScreen() {
                 onClick={() => setFeeTiersOpen(!feeTiersOpen)}
                 className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-flat-sm py-2 text-left text-base font-semibold text-ink"
               >
-                <span>Fee speed · {selectedUtxoFeeTier.label}</span>
+                <span>Fee · {selectedUtxoFeeTier.label}</span>
                 <span aria-hidden="true">{feeTiersOpen ? '▾' : '▸'}</span>
               </button>
               <div
@@ -3771,9 +3742,6 @@ export function SendScreen() {
               cost 40px+ on exactly the 0-balance states where Review
               must stay above the fold. A failed Review still surfaces
               its error above the fold. */}
-          {!maxInfo.enabled && (
-            <p className="text-sm text-muted-foreground">{maxInfo.reason}</p>
-          )}
           {/* Deep Audit 5 (F2): "About this fee" sits below the action
               row now — it is reference copy, not a decision input, and
               the step cannot fit Review above the fold with it in the
@@ -3787,8 +3755,14 @@ export function SendScreen() {
             </summary>
             <p className="leading-relaxed">
               {feeTiers !== null || utxoFeeTiers !== null
-                ? `The fee speed above is live for this network: Slow, Standard and Fast are derived from the network's current fee data. The fee is paid in ${config.symbol}; paying it in another token is not supported on any network here. TON has no fee estimate in advance: the network charges the fee when the transaction is broadcast.`
-                : `The wallet quotes one live gas price per network — there is no slow/standard/fast choice yet. The fee is paid in ${config.symbol}; paying it in another token is not supported on any network here. TON has no fee estimate in advance: the network charges the fee when the transaction is broadcast.`}
+                ? `Fee paid in ${config.symbol}. No fee-token payment; fee may change before signing.`
+                : `One live gas price; no speed choice. Fee paid in ${config.symbol}. No fee-token payment; fee may change before signing.`}
+              {chain === 'ton'
+                ? ' TON fee is charged at broadcast.'
+                : ''}
+              {feeEstimate?.ok && feeEstimate.note
+                ? ` ${feeEstimate.note}`
+                : ''}
             </p>
           </details>
         </section>
@@ -3949,9 +3923,6 @@ export function SendScreen() {
           )}
           {devnetEnabled && devnetBroadcast.status === 'submitted' && (
             <div className="space-y-2 text-base">
-              <p className="text-ink">
-                Track it on the explorer.
-              </p>
               <a
                 href={devnetBroadcast.explorerUrl}
                 target="_blank"
@@ -3974,9 +3945,6 @@ export function SendScreen() {
           )}
           {!devnetEnabled && mainnetBroadcast.status === 'submitted' && (
             <div className="space-y-2 text-base">
-              <p className="text-ink">
-                Track it on the explorer.
-              </p>
               {mainnetBroadcast.explorerUrl !== null ? (
                 <a
                   href={mainnetBroadcast.explorerUrl}
@@ -3988,7 +3956,7 @@ export function SendScreen() {
                 </a>
               ) : (
                 <p className="text-muted-foreground">
-                  No explorer link here — check the hash below.
+                  No explorer link.
                 </p>
               )}
             </div>
@@ -4128,9 +4096,10 @@ export function SendScreen() {
             )}
           <Link
             to="/"
+            aria-label="Back to Home"
             className="inline-flex min-h-11 items-center text-base font-medium text-link underline underline-offset-4"
           >
-            Back to Home
+            Home
           </Link>
         </section>
       )}
@@ -4143,9 +4112,10 @@ export function SendScreen() {
       {(step === 'chain' || step === 'result') && (
         <Link
           to="/receive"
+          aria-label="Receive funds"
           className="inline-flex min-h-11 items-center text-base font-medium underline underline-offset-4"
         >
-          Receive funds
+          Receive
         </Link>
       )}
       </div>

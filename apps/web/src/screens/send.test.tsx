@@ -541,7 +541,7 @@ describe('send screen', () => {
       expect(broadcast).not.toHaveBeenCalled();
       expect(beginTxLifecycleToast).not.toHaveBeenCalled();
       await click(mounted.div, 'Send');
-      await waitForText(mounted.div, 'Track it on the explorer.');
+      await waitForText(mounted.div, 'View on explorer');
       // No signed-not-sent state in between: the result is sent.
       expect(mounted.div.textContent).not.toContain('Signed — ready to send');
       expect(mounted.div.textContent).toContain('0xmainnethash');
@@ -641,7 +641,7 @@ describe('send screen', () => {
         'Unavailable: The network did not answer the simulation check.',
       );
       await click(mounted.div, 'Send');
-      await waitForText(mounted.div, 'Track it on the explorer.');
+      await waitForText(mounted.div, 'View on explorer');
       expect(vi.mocked(signEvmOffline).mock.calls).toHaveLength(1);
       expect(broadcast).toHaveBeenCalledTimes(1);
       expect(broadcast).toHaveBeenCalledWith('0xdeadbeef');
@@ -679,7 +679,7 @@ describe('send screen', () => {
         'Will go through.',
       );
       await click(mounted.div, 'Send');
-      await waitForText(mounted.div, 'Track it on the explorer.');
+      await waitForText(mounted.div, 'View on explorer');
       expect(vi.mocked(signEvmOffline).mock.calls).toHaveLength(1);
       expect(broadcast).toHaveBeenCalledTimes(1);
       expect(vi.mocked(runSendSimulation).mock.calls.length).toBeGreaterThanOrEqual(2);
@@ -709,7 +709,7 @@ describe('send screen', () => {
       expect(beginTxLifecycleToast).not.toHaveBeenCalled();
       expect(vi.mocked(signEvmOffline).mock.calls).toHaveLength(0);
       await click(mounted.div, 'Send');
-      await waitForText(mounted.div, 'Track it on the explorer.');
+      await waitForText(mounted.div, 'View on explorer');
       // One tap: one sign, one broadcast of the signed payload.
       expect(vi.mocked(signEvmOffline).mock.calls).toHaveLength(1);
       expect(broadcast).toHaveBeenCalledTimes(1);
@@ -797,7 +797,7 @@ describe('send screen', () => {
       // The retry re-runs the whole send: a fresh sign, then a fresh
       // broadcast — the refused payload is never replayed.
       await click(mounted.div, 'Retry send');
-      await waitForText(mounted.div, 'Track it on the explorer.');
+      await waitForText(mounted.div, 'View on explorer');
       expect(broadcast).toHaveBeenCalledTimes(2);
       expect(vi.mocked(signEvmOffline).mock.calls).toHaveLength(2);
       expect(broadcast).toHaveBeenNthCalledWith(1, '0xdeadbeef');
@@ -987,7 +987,7 @@ describe('send screen', () => {
       expect(mounted.div.textContent).toContain('0.50042 BNB');
       expect(mounted.div.textContent).not.toContain("isn't available yet");
       await click(mounted.div, 'Send');
-      await waitForText(mounted.div, 'Track it on the explorer.');
+      await waitForText(mounted.div, 'View on explorer');
       expect(mounted.div.textContent).not.toContain('Signed — ready to send');
       expect(mounted.div.textContent).toContain('0xmainnethash');
       // The Transaction row shows the broadcast hash once submitted.
@@ -1036,10 +1036,10 @@ describe('send screen', () => {
         "Sending on Cosmos Hub isn't available yet",
       );
       expect(mounted.div.textContent).toContain(
-        'BTC, TRX, TON, SOL and EVM chains only',
+        'BTC, TRX, TON, SOL and EVM only',
       );
       expect(mounted.div.textContent).toContain(
-        'BTC, TRX, TON, SOL and EVM chains only',
+        'BTC, TRX, TON, SOL and EVM only',
       );
       expect(mounted.div.textContent).not.toContain('Review your send');
     } finally {
@@ -1258,7 +1258,7 @@ describe('send screen', () => {
         ? 'Bitcoin testnet4'
         : 'Ethereum Sepolia';
       expect(mounted.div.textContent).toContain(
-        `Devnet test mode. This send broadcasts to the ${fallbackName} test network only.`,
+        `Devnet — ${fallbackName} test network only. Test tokens have no value.`,
       );
       expect(mounted.div.textContent).not.toContain('BNB Smart Chain');
     } finally {
@@ -1293,10 +1293,10 @@ describe('send screen', () => {
       // Redesign Lane 3: the full banner shows on the chain step only;
       // the details step keeps the compact one-line devnet note.
       expect(mounted.div.textContent).toContain(
-        'Devnet test mode — sending works on BTC, ETH (Sepolia), TRON (Nile) and TON testnet only.',
+        'Devnet — sends on BTC, ETH (Sepolia), TRON (Nile) and TON testnet only.',
       );
       expect(mounted.div.textContent).toContain(
-        'Step 3 of 6: Address & amount',
+        '3/6 · Address & amount',
       );
     } finally {
       await mounted.cleanup();
@@ -1613,7 +1613,7 @@ describe('send screen', () => {
       expect(mounted.div.textContent).toContain(
         'No Bitcoin wallet here yet. Create or import one first.',
       );
-      expect(mounted.div.textContent).toContain('Step 1 of 6: Chain');
+      expect(mounted.div.textContent).toContain('1/6 · Chain');
       expect(mounted.div.querySelector('#send-recipient')).toBeNull();
     } finally {
       await mounted.cleanup();
@@ -1878,7 +1878,7 @@ describe('send screen', () => {
       );
       expect(mounted.div.textContent).not.toContain("isn't available yet");
       await click(mounted.div, 'Send');
-      await waitForText(mounted.div, 'Track it on the explorer.');
+      await waitForText(mounted.div, 'View on explorer');
       expect(mounted.div.textContent).not.toContain('Signed — ready to send');
       expect(mounted.div.textContent).toContain('0xmainnethash');
       // The Transaction row shows the broadcast hash once submitted.
@@ -1984,8 +1984,8 @@ describe('send screen', () => {
     try {
       await pickChain(mounted.div, 'Ethereum');
       await clickContaining(mounted.div, 'Ethereum · ETH');
-      await waitForText(mounted.div, 'Estimated fee: 0.00042 ETH');
-      expect(mounted.div.textContent).toContain('Estimated fee: 0.00042 ETH');
+      await waitForText(mounted.div, 'Fee ≈ 0.00042 ETH');
+      expect(mounted.div.textContent).toContain('Fee ≈ 0.00042 ETH');
       expect(mounted.div.textContent).toContain('(≈ $0.84)');
       expect(mounted.div.textContent).toContain('stub fee');
       expect(mounted.div.textContent).toContain('About this fee');
@@ -2028,7 +2028,7 @@ describe('send screen', () => {
       await waitForText(mounted.div, 'Fee rate: 12 sat/vB');
       expect(mounted.div.textContent).toContain('Fee rate: 12 sat/vB');
       expect(mounted.div.textContent).toContain('stub rate');
-      expect(mounted.div.textContent).not.toContain('Estimated fee:');
+      expect(mounted.div.textContent).not.toContain('Fee ≈');
     } finally {
       await mounted.cleanup();
     }
@@ -2041,7 +2041,7 @@ describe('send screen', () => {
       // P1 (Lane S1): Send opens on the amount form with the last-used
       // chain pre-selected; the chain and token steps sit behind
       // Change, not in front of the form.
-      expect(mounted.div.textContent).toContain('Step 3 of 6: Address & amount');
+      expect(mounted.div.textContent).toContain('3/6 · Address & amount');
       expect(mounted.div.querySelector('#send-recipient')).not.toBeNull();
       expect(mounted.div.querySelector('#send-amount')).not.toBeNull();
       expect(mounted.div.textContent).not.toContain('USD Coin');
@@ -2072,7 +2072,7 @@ describe('send screen', () => {
     setWallet();
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('Step 3 of 6: Address & amount');
+      expect(mounted.div.textContent).toContain('3/6 · Address & amount');
       expect(mounted.div.textContent).toContain('Ethereum · ETH');
     } finally {
       await mounted.cleanup();
@@ -2093,7 +2093,7 @@ describe('send screen', () => {
     });
     const mounted = await mountScreen(['/send?chain=eth&token=usdc']);
     try {
-      expect(mounted.div.textContent).toContain('Step 3 of 6: Address & amount');
+      expect(mounted.div.textContent).toContain('3/6 · Address & amount');
       expect(mounted.div.querySelector('#send-recipient')).not.toBeNull();
       expect(mounted.div.querySelector('#send-amount')).not.toBeNull();
       expect(mounted.div.textContent).toContain('USD Coin · USDC');
@@ -2124,7 +2124,7 @@ describe('send screen', () => {
       '/send?chain=eth&token=0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
     ]);
     try {
-      expect(byContract.div.textContent).toContain('Step 3 of 6: Address & amount');
+      expect(byContract.div.textContent).toContain('3/6 · Address & amount');
       expect(byContract.div.textContent).toContain('USD Coin · USDC');
     } finally {
       await byContract.cleanup();
@@ -2132,7 +2132,7 @@ describe('send screen', () => {
     setWallet();
     const unknown = await mountScreen(['/send?chain=eth&token=nope']);
     try {
-      expect(unknown.div.textContent).toContain('Step 3 of 6: Address & amount');
+      expect(unknown.div.textContent).toContain('3/6 · Address & amount');
       expect(unknown.div.textContent).toContain('Ethereum · ETH');
       expect(unknown.div.textContent).not.toContain('USD Coin');
     } finally {
@@ -2147,7 +2147,7 @@ describe('send screen', () => {
     setWallet();
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('Step 3 of 6: Address & amount');
+      expect(mounted.div.textContent).toContain('3/6 · Address & amount');
       expect(mounted.div.textContent).toContain('Ethereum · ETH');
     } finally {
       await mounted.cleanup();
@@ -2162,17 +2162,17 @@ describe('send screen', () => {
     setWallet();
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('Step 3 of 6: Address & amount');
+      expect(mounted.div.textContent).toContain('3/6 · Address & amount');
       expect(mounted.div.querySelector('#send-recipient')).not.toBeNull();
       expect(mounted.div.querySelector('#send-amount')).not.toBeNull();
       await click(mounted.div, 'Change token');
-      expect(mounted.div.textContent).toContain('Step 2 of 6: Token');
+      expect(mounted.div.textContent).toContain('2/6 · Token');
       await click(mounted.div, 'Change network');
-      expect(mounted.div.textContent).toContain('Step 1 of 6: Chain');
+      expect(mounted.div.textContent).toContain('1/6 · Chain');
       await pickChain(mounted.div, 'Ethereum');
-      expect(mounted.div.textContent).toContain('Step 2 of 6: Token');
+      expect(mounted.div.textContent).toContain('2/6 · Token');
       await clickContaining(mounted.div, 'Ethereum · ETH');
-      expect(mounted.div.textContent).toContain('Step 3 of 6: Address & amount');
+      expect(mounted.div.textContent).toContain('3/6 · Address & amount');
       expect(mounted.div.querySelector('#send-recipient')).not.toBeNull();
       expect(mounted.div.querySelector('#send-amount')).not.toBeNull();
     } finally {
@@ -2317,7 +2317,7 @@ describe('send screen', () => {
       await act(async () => {
         usdcButton?.click();
       });
-      expect(mounted.div.textContent).toContain('Step 3 of 6: Address & amount');
+      expect(mounted.div.textContent).toContain('3/6 · Address & amount');
       expect(mounted.div.textContent).toContain('0 USDC');
       expect(mounted.div.textContent).not.toContain('Balance unavailable');
     } finally {
@@ -2371,7 +2371,7 @@ describe('send screen', () => {
       expect(mounted.div.textContent).toContain(
         'This link asks to send 0.5 ETH',
       );
-      expect(mounted.div.textContent).toContain('Your wallet is locked');
+      expect(mounted.div.textContent).toContain('Locked.');
       expect(
         mounted.div.querySelector('a[href="/lock"]'),
       ).not.toBeNull();
@@ -2405,10 +2405,10 @@ describe('send screen', () => {
       `/send?chain=eth&to=${RECIPIENT}&amount=0.5`,
     ]);
     try {
-      await waitForText(mounted.div, 'Which wallet sends this?');
+      await waitForText(mounted.div, 'Which wallet?');
       expect(mounted.div.textContent).toContain('Account 1');
       expect(mounted.div.textContent).toContain('Account 2');
-      expect(mounted.div.textContent).toContain('Current wallet');
+      expect(mounted.div.textContent).toContain('· Current');
       expect(mounted.div.textContent).toContain(FROM);
       expect(mounted.div.querySelector('#send-amount')).toBeNull();
       await clickContaining(mounted.div, 'Account 2');
@@ -2447,7 +2447,7 @@ describe('send screen', () => {
       const amount = await waitForInput(mounted.div, '#send-amount');
       expect((amount as HTMLInputElement).value).toBe('0.5');
       expect(mounted.div.textContent).not.toContain(
-        'Which wallet sends this?',
+        'Which wallet?',
       );
     } finally {
       await mounted.cleanup();
@@ -2638,7 +2638,7 @@ describe('send screen address-book picker (survey Lane 3, §75 still-open (6))',
           .querySelector('#send-address-book')
           ?.classList.contains('min-h-11'),
       ).toBe(true);
-      expect(options[0]).toBe('Choose a saved address…');
+      expect(options[0]).toBe('Saved address');
       // shortAddress: first 8 + '…' + last 6.
       expect(options).toContain('Alice — 0x742d35…38f44e');
       expect(options).toContain('Bob — 0xAb5801…9aeC9B');
@@ -2692,7 +2692,7 @@ describe('send screen beforeunload guard (Lane G3, SE07)', () => {
       // Step back to the chain step: still nothing to lose.
       await click(mounted.div, 'Change token');
       await click(mounted.div, 'Change network');
-      expect(mounted.div.textContent).toContain('Choose a network');
+      expect(mounted.div.textContent).toContain('Network');
       expect(dispatchBeforeUnload()).toBe(true);
     } finally {
       await mounted.cleanup();
@@ -2738,14 +2738,14 @@ describe('send screen beforeunload guard (Lane G3, SE07)', () => {
     try {
       await click(mounted.div, 'Change token');
       await click(mounted.div, 'Change network');
-      expect(mounted.div.textContent).toContain('Choose a network');
+      expect(mounted.div.textContent).toContain('Network');
       const receive = mounted.div.querySelector(
         'a[href="/receive"]',
       ) as HTMLAnchorElement | null;
       expect(receive).not.toBeNull();
       expect(receive?.className).toContain('min-h-11');
       // S8-02d: the link names the action, not the bare section name.
-      expect(receive?.textContent).toBe('Receive funds');
+      expect(receive?.textContent).toBe('Receive');
     } finally {
       await mounted.cleanup();
     }
@@ -2759,7 +2759,7 @@ describe('send screen beforeunload guard (Lane G3, SE07)', () => {
     });
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('Your wallet is locked');
+      expect(mounted.div.textContent).toContain('Locked.');
       const unlock = mounted.div.querySelector(
         'a[href="/lock"]',
       ) as HTMLAnchorElement | null;
@@ -2791,7 +2791,7 @@ describe('send screen beforeunload guard (Lane G3, SE07)', () => {
         'Not sent — no transaction exists on the network.',
       );
       const back = [...mounted.div.querySelectorAll('a')].find(
-        (candidate) => candidate.textContent === 'Back to Home',
+        (candidate) => candidate.getAttribute('aria-label') === 'Back to Home',
       ) as HTMLAnchorElement | undefined;
       expect(back).not.toBeUndefined();
       expect(back?.className).toContain('min-h-11');
@@ -2847,25 +2847,23 @@ describe('send screen details staging (Deep Audit 5, F2)', () => {
       // The Standard tier is 3/2 × the 20 Gwei base (30 Gwei max
       // fee × 21,000 gas = 0.00063 ETH) — not the flat stub's
       // 0.00042 ETH, which only shows when no tiers load.
-      await waitForText(mounted.div, 'Estimated fee: 0.00063 ETH');
-      await waitForText(mounted.div, 'Fee speed · Standard');
+      await waitForText(mounted.div, 'Fee ≈ 0.00063 ETH');
+      await waitForText(mounted.div, 'Fee · Standard');
       // The tier path's reason names the safety reserve too (the
       // flat path's reason does not).
-      await waitForText(
-        mounted.div,
-        'Max is unavailable: the balance does not cover the estimated fee and the safety reserve.',
-      );
+      // Text diet: the Max reason lives in the Max button's
+      // aria-label, not a visible line.
+      expect(
+        [...mounted.div.querySelectorAll('button')]
+          .find((candidate) => candidate.textContent === 'Max')
+          ?.getAttribute('aria-label'),
+      ).toContain('the balance does not cover the estimated fee');
       const review = findButton(mounted.div, 'Review');
       const toggle = [...mounted.div.querySelectorAll('button')].find(
         (candidate) =>
-          (candidate.textContent ?? '').startsWith('Fee speed ·'),
+          (candidate.textContent ?? '').startsWith('Fee ·'),
       ) as HTMLButtonElement | undefined;
       expect(toggle).not.toBeUndefined();
-      const reason = [...mounted.div.querySelectorAll('p')].find(
-        (candidate) =>
-          (candidate.textContent ?? '').startsWith('Max is unavailable:'),
-      ) as HTMLParagraphElement | undefined;
-      expect(reason).not.toBeUndefined();
       // Batch 8: no entry banner on details; warning lives on Review.
       expect(mounted.div.textContent).not.toContain('One tap signs');
       const follows = (a: Element, b: Element): boolean =>
@@ -2873,7 +2871,6 @@ describe('send screen details staging (Deep Audit 5, F2)', () => {
           a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING,
         );
       expect(follows(review, toggle as HTMLButtonElement)).toBe(true);
-      expect(follows(review, reason as HTMLParagraphElement)).toBe(true);
       // The toggle still opens the three speed buttons.
       await act(async () => {
         toggle?.click();
@@ -2906,7 +2903,7 @@ describe('send screen details staging (Deep Audit 5, F2)', () => {
     try {
       await pickChain(mounted.div, 'Ethereum');
       await clickContaining(mounted.div, 'Ethereum · ETH');
-      await waitForText(mounted.div, 'Estimated fee: 0.00042 ETH');
+      await waitForText(mounted.div, 'Fee ≈ 0.00042 ETH');
       const details = [...mounted.div.querySelectorAll('details')].find(
         (candidate) =>
           candidate

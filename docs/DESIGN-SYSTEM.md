@@ -523,7 +523,7 @@ the current placement is already right — restyle it, don't move it.
  heading, identicon + middle-truncated address (full address in
  title/aria/sr-only, Copy copies the full address), Copy + Share row,
  one-line warning naming the selected chain.
-- Token list behind a "Token · {symbol}" disclosure; amount, QR type,
+- Token list behind a "{symbol}" disclosure; amount, QR type,
  Download card, Copy link, payment page, share link, rotation and
  older-address scan under one Advanced disclosure. No wizard steps,
  no QR-code/Manage tabs.
