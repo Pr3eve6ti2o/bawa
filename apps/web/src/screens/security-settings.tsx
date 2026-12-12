@@ -81,29 +81,10 @@ function DisclosureRow({
   );
 }
 
-function LinkRow({
-  to,
-  title,
-  description,
-}: {
-  to: string;
-  title: string;
-  description: string;
-}) {
+function LinkRow({ to, title }: { to: string; title: string }) {
   return (
-    <Link
-      to={to}
-      className="flex min-h-11 items-center justify-between gap-4 py-3"
-    >
-      <span className="min-w-0 space-y-0.5">
-        <span className="block text-base font-medium leading-6 text-ink">
-          {title}
-        </span>
-        <span className="block text-sm leading-5 text-muted-foreground">
-          {description}
-        </span>
-      </span>
-      <BawaIcon name="chevron-down" className="size-5 shrink-0 -rotate-90" />
+    <Link to={to} className="flex min-h-11 items-center py-3">
+      <span className="text-base font-medium leading-6 text-ink">{title}</span>
     </Link>
   );
 }
@@ -175,7 +156,7 @@ export function SecuritySettingsScreen() {
     setChangeSuccess(null);
     if (newPassword.length < MIN_PASSWORD_LENGTH) {
       setChangeError(
-        `Vault password must be at least ${MIN_PASSWORD_LENGTH} characters.`,
+        `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`,
       );
       setChangeErrorField("new");
       return;
@@ -207,7 +188,7 @@ export function SecuritySettingsScreen() {
       setChangeSuccess(
         vaultHasPassword
           ? "Password changed."
-          : "Password set. Your wallet now locks — you will need this password after a reload.",
+          : "Password set. Needed after a reload.",
       );
       await refreshVaultAccounts();
     } catch (cause) {
@@ -237,7 +218,7 @@ export function SecuritySettingsScreen() {
       await changePassword("");
       setRemovePassword("");
       setRemoveSuccess(
-        "Password removed. Your wallet is now unprotected — anyone with this device can open it.",
+        "Password removed. Anyone with this device can open it.",
       );
       await refreshVaultAccounts();
     } catch (cause) {
@@ -257,12 +238,12 @@ export function SecuritySettingsScreen() {
       setDeleteArmed(false);
       setDeleteConfirmText("");
       setDeleteSuccess(
-        "Vault deleted from this device. Your recovery phrase can still restore it.",
+        "Vault deleted. Your phrase can still restore it.",
       );
     } catch {
       setDeleteArmed(false);
       setDeleteConfirmText("");
-      setDeleteError("The vault could not be deleted. Please try again.");
+      setDeleteError("Could not delete vault. Try again.");
     }
   }
 
@@ -280,13 +261,11 @@ export function SecuritySettingsScreen() {
             title={vaultHasPassword ? "Change password" : "Set a password"}
             description={
               vaultHasPassword
-                ? "The old password stops working. Backup shares are cancelled."
-                : "No password is set: anyone with this device can open the wallet."
+                ? "Old password stops working; backup shares cancelled."
+                : "Anyone with this device can open the wallet."
             }
             status={
-              vaultHasPassword ? (
-                <StatusChip tone="success">Set</StatusChip>
-              ) : (
+              vaultHasPassword ? undefined : (
                 <StatusChip tone="warning">Not set</StatusChip>
               )
             }
@@ -349,7 +328,7 @@ export function SecuritySettingsScreen() {
           {vaultHasPassword && (
             <DisclosureRow
               title="Remove password"
-              description="Your wallet will be unprotected. Backup shares are cancelled."
+              description="Wallet unprotected; backup shares cancelled."
               open={removeOpen}
               onToggle={() => setRemoveOpen((open) => !open)}
               controlsId="remove-password-panel"
@@ -379,16 +358,8 @@ export function SecuritySettingsScreen() {
 
       {hasVault && (
         <SettingsSection title="Backup">
-          <LinkRow
-            to="/mnemonic-backup"
-            title="Mnemonic backup"
-            description="View your recovery phrase."
-          />
-          <LinkRow
-            to="/backup-shares"
-            title="Backup shares"
-            description="Split the phrase into shares."
-          />
+          <LinkRow to="/mnemonic-backup" title="Recovery phrase" />
+          <LinkRow to="/backup-shares" title="Backup shares" />
         </SettingsSection>
       )}
 
@@ -403,8 +374,7 @@ export function SecuritySettingsScreen() {
                   Delete vault
                 </p>
                 <p className="text-sm leading-5 text-muted-foreground">
-                  Removes the wallet from this device. Your recovery phrase
-                  can still restore it.
+                  Removes wallet from this device; phrase can restore it.
                 </p>
               </div>
               {!deleteArmed && (
@@ -472,19 +442,12 @@ export function SecuritySettingsScreen() {
       )}
 
       <SettingsSection title="Preferences">
-        <LinkRow
-          to="/networks"
-          title="Networks"
-          description="Chains and connections."
-        />
+        <LinkRow to="/networks" title="Networks" />
       </SettingsSection>
 
-      <div className="space-y-1 text-sm leading-5 text-muted-foreground">
-        <p>Bawa Web Wallet · Version {APP_VERSION}</p>
-        {hasVault && vaultHasPassword && (
-          <p>Keys never leave this device.</p>
-        )}
-      </div>
+      <p className="text-sm leading-5 text-muted-foreground">
+        Version {APP_VERSION}
+      </p>
     </section>
   );
 }

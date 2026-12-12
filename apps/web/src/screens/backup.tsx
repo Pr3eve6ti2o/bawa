@@ -93,8 +93,8 @@ function profileLabel(profileId: string): string {
 // large cards repeating the same "not verified" note. The section intro
 // already says these are reminders this app cannot verify.
 const guidanceItems = [
-  { id: 'paper', label: 'Words written on paper' },
-  { id: 'offline', label: 'Stored offline in two places' },
+  { id: 'paper', label: 'On paper' },
+  { id: 'offline', label: 'Offline, two places' },
   { id: 'sharing', label: 'Never shared' },
   { id: 'photo', label: 'Never photographed' },
 ];
@@ -192,16 +192,14 @@ function RecoveryPhrasePanel({
           existing treatment; that is P3-B. */}
       <Card className="order-1">
         <CardHeader>
-          <CardTitle>Recovery phrase</CardTitle>
           <CardDescription>
             {isPassphraseUsed()
-              ? "Your recovery words plus your BIP-39 passphrase are the backup."
+              ? "Your words plus passphrase are the backup."
               : "Your recovery words are the only backup."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <ol className="list-decimal space-y-1 pl-5 text-base leading-6">
-            <li>Reveal the words below.</li>
             <li>Write them down, in order, on paper.</li>
             <li>
               Test recovery in a fresh browser profile, from{' '}
@@ -216,9 +214,8 @@ function RecoveryPhrasePanel({
           </ol>
           {isPassphraseUsed() && (
             <p className="text-base leading-6">
-              This wallet also uses a BIP-39 passphrase. Words without
-              the exact passphrase restore a different wallet — keep
-              both on paper.
+              Passphrase also required — words alone restore a different
+              wallet. Keep both on paper.
             </p>
           )}
         </CardContent>
@@ -242,15 +239,13 @@ function RecoveryPhrasePanel({
               DOM, unchanged. */}
           <details className="rounded-flat-lg border border-border bg-paper p-4">
             <summary className="cursor-pointer text-sm font-semibold text-ink min-h-11 py-3.5">
-              Show the derivation profiles
+              Show profiles
             </summary>
             <p className="mt-2 text-base leading-6 text-ink">
               Back up the profile names with the words.
             </p>
             <p className="mt-2 text-sm leading-5 text-muted-foreground">
-              {storedCount === BACKUP_PROFILES.length
-                ? `All ${BACKUP_PROFILES.length} profiles are stored with this vault.`
-                : `${storedCount} of ${BACKUP_PROFILES.length} profiles are stored with this vault.`}
+              {`${storedCount} of ${BACKUP_PROFILES.length} stored.`}
             </p>
             <ul className="mt-2 divide-y rounded-flat-sm border border-border bg-paper">
               {BACKUP_PROFILES.map((profileId) => {
@@ -270,7 +265,7 @@ function RecoveryPhrasePanel({
                     </span>
                     {!stored && (
                       <span className="text-sm leading-relaxed text-ink">
-                        Not stored — restoring would recover different addresses.
+                        Not stored — different addresses on restore.
                       </span>
                     )}
                   </li>
@@ -305,21 +300,19 @@ function RecoveryPhrasePanel({
               monitoring, never spending access — spending is restored
               from the recovery words. */}
           <p className="text-base text-ink">
-            An extended public key alone cannot recover spending access.
-            It only restores watch-only monitoring. Spending access is
-            restored from the recovery words.
+            An xpub alone is watch-only. Spending needs the recovery words.
           </p>
         </section>
 
       <section aria-labelledby="reveal-heading" className="order-2 space-y-3">
         <h2 id="reveal-heading" className="font-semibold">
-          Reveal recovery phrase
+          Reveal
         </h2>
         {stage === 'idle' && (
           <>
             <p className="text-sm leading-5 text-muted-foreground">
               {vaultHasPassword
-                ? "Anyone with these words can spend. Your password gates the reveal."
+                ? "Anyone with these words can spend."
                 : "Anyone with these words can spend. No password gates this reveal."}
             </p>
             <Button
@@ -328,7 +321,7 @@ function RecoveryPhrasePanel({
               }
               flat
             >
-              Reveal recovery phrase
+              Reveal phrase
             </Button>
           </>
         )}
@@ -340,7 +333,7 @@ function RecoveryPhrasePanel({
             </p>
             <div className="flex flex-wrap gap-3">
               <Button onClick={handleReveal} flat>
-                Show the words
+                Show words
               </Button>
               <Button
                 type="button"
@@ -362,7 +355,7 @@ function RecoveryPhrasePanel({
         {stage === 'password' && (
           <form onSubmit={handleVerifyPassword} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="reveal-password">Vault password</Label>
+              <Label htmlFor="reveal-password">Password</Label>
               <Input
                 id="reveal-password"
                 type="password"
@@ -391,7 +384,7 @@ function RecoveryPhrasePanel({
                 the typed password and both errors. */}
             <div className="flex flex-wrap gap-3">
               <Button type="submit" disabled={isVerifying} flat>
-                {isVerifying ? 'Verifying…' : 'Verify password'}
+                {isVerifying ? 'Verifying…' : 'Verify'}
               </Button>
               <Button
                 type="button"
@@ -419,7 +412,7 @@ function RecoveryPhrasePanel({
         {stage === 'revealed' && words !== null && (
           <div className="space-y-4">
             <p className="text-sm leading-5 text-muted-foreground">
-              Write them down in order, then hide them.
+              Write in order, then hide.
             </p>
             {/* P3-A (style B): flat, numbered, mono tiles — the shared
                 phrase grid. */}
@@ -428,19 +421,17 @@ function RecoveryPhrasePanel({
               <CopyButton
                 value={words.join(' ')}
                 label={`Copy all ${words.length} words`}
-                copyLabel={`Copy all ${words.length} words`}
                 flat
                 sensitive
               />
               <Button type="button" variant="secondary" onClick={handleHide} flat>
-                Hide recovery phrase
+                Hide phrase
               </Button>
             </div>
             {/* DA-124: the warning belongs to the copy action itself —
                 the clipboard holds all the words until it clears. */}
             <p className="text-sm text-muted-foreground">
-              Copying puts all {words.length} words on the clipboard and clears it
-              after 60 seconds. Only paste them somewhere safe.
+              Paste only somewhere safe.
             </p>
           </div>
         )}
@@ -490,8 +481,8 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
         // normally an export failure, not a locked vault.
         setCreateError(
           vaultState === 'locked'
-            ? 'The vault is locked. Unlock it first, then create shares.'
-            : 'Could not read the vault key. Lock and unlock the vault, then retry.',
+            ? 'Locked. Unlock, then create shares.'
+            : 'Could not read vault key. Lock, unlock, retry.',
         );
         return;
       }
@@ -585,9 +576,8 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
     <div className="space-y-4">
       <Card>
         <CardHeader>
-          <CardTitle>Backup shares</CardTitle>
           <CardDescription>
-            {'Split the vault key into shares. Any ' + scheme.threshold + ' of ' + scheme.total + ' shares can be checked against this vault — no single share can.'}
+            {'Vault key, split: any ' + scheme.threshold + ' of ' + scheme.total + ' shares verify this vault; one alone cannot.'}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -602,8 +592,8 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
             role="note"
             className="rounded-flat-sm border border-ink bg-sun/40 px-3 py-2 text-base leading-6 text-ink"
           >
-            A password change cancels all sets; new sets don&apos;t cancel old ones.
-            Create fresh shares after changing your password.
+            Password change cancels all sets; new sets don&apos;t cancel old.
+            Create fresh shares after.
           </p>
         </CardContent>
       </Card>
@@ -611,23 +601,21 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
       <Card>
         <CardHeader>
           <CardTitle>Create shares</CardTitle>
-          <CardDescription>
-            {vaultState === 'locked'
-              ? 'The vault is locked. Unlock it to create shares — checking shares below works while locked.'
-              : 'Choose how many shares to make and how many a check needs.'}
-          </CardDescription>
+          {vaultState === 'locked' && (
+            <CardDescription>
+              Locked. Unlock to create; checking works locked.
+            </CardDescription>
+          )}
         </CardHeader>
         <CardContent className="space-y-4">
           {vaultState === 'locked' ? (
             <Button asChild size="wrap">
-              <Link to="/lock">Unlock the vault</Link>
+              <Link to="/lock">Unlock</Link>
             </Button>
           ) : (
             <>
               <fieldset disabled={isCreating} className="space-y-2">
-                <legend className="text-sm font-semibold">
-                  Shares to create
-                </legend>
+                <legend className="text-sm font-semibold">Shares</legend>
                 {BACKUP_SHARE_SCHEMES.map((option) => (
                   <label
                     key={option.label}
@@ -655,12 +643,7 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
                         span inside the flex label: bare text runs would
                         become separate anonymous flex items and sit
                         side by side instead of wrapping as a sentence. */}
-                    <span>
-                      {option.label} — make {option.total},{' '}
-                      <span className="whitespace-nowrap">
-                        any {option.threshold} verify the vault
-                      </span>
-                    </span>
+                    <span>{option.label}</span>
                   </label>
                 ))}
               </fieldset>
@@ -696,7 +679,7 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
                   }
                   disabled={isCreating}
                 >
-                  {isCreating ? 'Creating…' : 'Create backup shares'}
+                  {isCreating ? 'Creating…' : 'Create shares'}
                 </Button>
               )}
             </>
@@ -709,8 +692,7 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
           {shares !== null && (
             <div className="space-y-3">
               <p className="text-sm leading-5 text-muted-foreground">
-                Save them now — they won&apos;t show again. Copying a
-                share puts it on the clipboard and clears it after 60
+                Save now — won&apos;t show again. Clipboard clears in 60
                 seconds.
               </p>
               <ol className="space-y-4">
@@ -720,7 +702,7 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
                     className="space-y-2 rounded-flat-sm border border-ink bg-paper p-3"
                   >
                     <p className="text-base font-semibold">
-                      Share {index + 1} of {shares.length}
+                      Share {index + 1}/{shares.length}
                     </p>
                     <QRCodeSVG
                       value={share}
@@ -751,7 +733,6 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
                     <CopyButton
                       value={share}
                       label={`Copy share ${index + 1}`}
-                      copyLabel={`Copy share ${index + 1}`}
                       sensitive
                     />
                   </li>
@@ -768,9 +749,6 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
       <Card>
         <CardHeader>
           <CardTitle>Check shares</CardTitle>
-          <CardDescription>
-            Paste shares to check they match this vault.
-          </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleCheck} className="space-y-4">
@@ -785,8 +763,8 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
                 disabled={isChecking}
                 className="min-h-11 w-full rounded-flat-sm border border-ink bg-paper px-3 py-2 text-base"
               >
-                <option value={2}>2 shares</option>
-                <option value={3}>3 shares</option>
+                <option value={2}>2</option>
+                <option value={3}>3</option>
               </select>
             </div>
             {checkInputs.map((value, index) => (
@@ -814,7 +792,6 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
                     handleCheckInput(index, event.target.value)
                   }
                   disabled={isChecking}
-                  placeholder="Paste a share here"
                   // Editable paste box stays text-base: below 16px
                   // iOS Safari zooms on focus. Read-only share boxes
                   // are text-sm (the 14px floor).
@@ -829,7 +806,7 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
                 onClick={handleAddCheckBox}
                 disabled={isChecking}
               >
-                Add another share
+                Add share
               </Button>
             )}
             <Button type="submit" disabled={isChecking}>
@@ -845,7 +822,7 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
                 }
               >
                 {checkResult.ok
-                  ? 'These shares match this vault.'
+                  ? 'Shares match this vault.'
                   : checkResult.reason}
               </p>
             )}
@@ -915,7 +892,7 @@ export function BackupScreen() {
         <h1 className="text-2xl font-bold leading-8 text-ink">Backup</h1>
         <p className="text-base leading-6">Nothing to back up yet.</p>
         <Button asChild size="lg">
-          <Link to="/create-wallet">Create a wallet</Link>
+          <Link to="/create-wallet">Create wallet</Link>
         </Button>
       </div>
     );
@@ -977,7 +954,7 @@ export function BackupScreen() {
       )}
 
       <Link to="/" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">
-        Back to wallet
+        Back
       </Link>
     </div>
   );
