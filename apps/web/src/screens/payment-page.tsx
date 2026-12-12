@@ -620,7 +620,7 @@ function PayerPage({
             {fiatText ?? 'Unavailable'}
           </p>
           <p className="text-sm text-muted-foreground">
-            Exact amount: {formatPaymentAmount(params, expectedBaseUnits)} smallest units
+            Exact: {formatPaymentAmount(params, expectedBaseUnits)} smallest units
           </p>
         </section>
 
@@ -636,9 +636,9 @@ function PayerPage({
         {(status.status === 'pending' || status.status === 'partial') && (
           <section
             aria-label="Payment QR code"
-            className="space-y-3 rounded-flat-lg border border-ink bg-paper p-4"
+            className="space-y-3"
           >
-            <div className="flex justify-center bg-[#FFFDF7] py-4">
+            <div className="flex justify-center py-2">
               <QRCodeSVG
                 value={paymentUri}
                 size={200}
@@ -649,11 +649,6 @@ function PayerPage({
                 title={`Pay ${params.amount} ${symbol} to ${params.address}`}
               />
             </div>
-            <p className="text-center text-sm text-muted-foreground">
-              {params.chain === 'trx'
-                ? 'Scan to open this payment in Bawa'
-                : 'Scan with your wallet to pay'}
-            </p>
             <div className="space-y-2">
               <p className="text-sm text-muted-foreground">Pay to this address</p>
               <div className="flex items-center gap-2">
@@ -703,11 +698,6 @@ function PayerPage({
             {status.status === 'overpaid' && 'Overpaid'}
           </h2>
 
-          {status.status === 'pending' && (
-            <p className="text-base leading-6 text-ink">
-              No payment received yet. The page checks the address every few seconds.
-            </p>
-          )}
           {status.status === 'partial' && (
             <p className="text-base leading-6 text-ink">
               {formatNativeAmount(status.receivedBaseUnits, decimals)} {symbol} of{' '}
@@ -724,8 +714,7 @@ function PayerPage({
           )}
           {status.status === 'completed' && (
             <p className="text-base leading-6 text-ink">
-              Confirmed on-chain. Do not send more to this address — this payment is
-              complete.
+              Confirmed on-chain. Do not send more to this address.
               {isTokenBalanceWatch && (
                 <>
                   {' '}
@@ -826,12 +815,12 @@ function PayerPage({
               Expires in {formatPaymentCountdown(expiresInMs)}
             </p>
           )}
-          <p className="text-sm text-muted-foreground">
-            {checking
-              ? 'Checking…'
-              : formatLastChecked(lastCheckedMs, nowMs)}
-            {!autoPolling && !isTerminal && ' · Auto-check paused after 60 s'}
-          </p>
+          {(!autoPolling || watchError !== null) && !isTerminal && (
+            <p className="text-sm text-muted-foreground">
+              {formatLastChecked(lastCheckedMs, nowMs)}
+              {!autoPolling && ' · Auto-check paused after 60 s'}
+            </p>
+          )}
           {watchError !== null && (
             <p role="alert" className="text-base text-destructive">
               {/* 1B-F35: the raw adapter reason (e.g. "HTTP 429") never
@@ -844,7 +833,7 @@ function PayerPage({
               {humanReasonMessage(watchError, 'history')}{' '}
               {isPaymentWatchUnavailable(watchError)
                 ? "This network can't be checked — ask the merchant for a new link on another network."
-                : 'Check your connection and try again — the page keeps checking automatically.'}
+                : 'Check your connection. The page keeps checking.'}
             </p>
           )}
           <div>
@@ -860,12 +849,9 @@ function PayerPage({
         </section>
 
         <section className="space-y-2">
-          <p className="text-base leading-6 text-ink">
-            Payments go directly to the merchant&apos;s wallet. Bawa never holds funds.
-          </p>
           <p className="text-sm leading-5 text-muted-foreground">
-            Check the amount, asset and address match what you agreed with the merchant
-            before paying.
+            Payment goes directly to the merchant&apos;s wallet — Bawa never holds
+            funds. Check the amount and address before paying.
           </p>
           <p>
             <Link to="/" className="inline-flex min-h-11 items-center text-base font-semibold text-link underline">

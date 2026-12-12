@@ -324,7 +324,7 @@ describe('multi-token payer page', () => {
       await selectToken('ETH · Ethereum');
       expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
       expect(document.body.textContent).toContain('Waiting for payment');
-      expect(document.body.textContent).toContain('Rate checked just now: 1 USDC ≈ 0.0004 ETH');
+      expect(document.body.textContent).toContain('Rate: 1 USDC ≈ 0.0004 ETH');
       expect(document.body.textContent).toContain('Choose a different token');
       expect(document.body.textContent).toContain('Pay on Ethereum only');
       expect(vi.mocked(getRecentActivity)).toHaveBeenCalledWith(
@@ -388,7 +388,7 @@ describe('multi-token payer page', () => {
     const { cleanup } = await mount(`/pay${search}`);
     try {
       expect(document.body.textContent).toContain(
-        "1 token on this page can't be checked right now and isn't listed",
+        "1 token can't be checked right now and isn't listed",
       );
       expect(document.querySelector('input[aria-label*="BNB"]')).toBeNull();
     } finally {
@@ -461,8 +461,8 @@ describe('multi-token payer page', () => {
     const second = await mount(multiLink(multiParams(), '&sandbox=confirmed'));
     try {
       await selectToken('ETH · Ethereum');
-      expect(document.body.textContent).toContain('Purchase complete');
-      expect(document.body.textContent).toContain('paid 0.01 ETH on Ethereum');
+      expect(document.body.textContent).toContain('Payment received');
+      expect(document.body.textContent).toContain('Paid 0.01 ETH on Ethereum');
       expect(document.body.textContent).toContain('Do not send more to this address');
       expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
       expect(vi.mocked(getRecentActivity)).not.toHaveBeenCalled();
@@ -621,7 +621,7 @@ describe('multi-token payer page', () => {
     try {
       await selectToken('ETH · Ethereum');
       expect(document.body.textContent).toContain('Payment detected');
-      expect(document.body.textContent).not.toContain('Purchase complete');
+      expect(document.body.textContent).not.toContain('Payment received');
       const callsAfterDemotion = vi.mocked(getRecentActivity).mock.calls.length;
       await act(async () => {
         await vi.advanceTimersByTimeAsync(3_000);

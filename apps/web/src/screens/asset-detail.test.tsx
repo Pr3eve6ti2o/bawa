@@ -453,7 +453,7 @@ describe('asset detail screen', () => {
     );
     const mounted = await mountScreen('/assets/eth');
     try {
-      expect(mounted.div.textContent).toContain('Balance unavailable');
+      expect(mounted.div.textContent).toContain('Unavailable');
       // Machine-readable reasons never reach the UI: no raw code, only
       // the human sentence.
       expect(mounted.div.textContent).not.toContain('boom');
@@ -545,7 +545,7 @@ describe('asset detail screen', () => {
     );
     const mounted = await mountScreen('/assets/eth');
     try {
-      expect(mounted.div.textContent).toContain('Balance unavailable');
+      expect(mounted.div.textContent).toContain('Unavailable');
       const retryButtons = [...mounted.div.querySelectorAll('button')].filter(
         (candidate) => candidate.textContent === 'Retry',
       );
@@ -599,7 +599,7 @@ describe('asset detail screen', () => {
     );
     const mounted = await mountScreen('/assets/eth');
     try {
-      expect(mounted.div.textContent).toContain('Balance unavailable');
+      expect(mounted.div.textContent).toContain('Unavailable');
       const retryButtons = [...mounted.div.querySelectorAll('button')].filter(
         (candidate) => candidate.textContent === 'Retry',
       );
@@ -2301,7 +2301,7 @@ describe('asset detail screen', () => {
         (li) => li.querySelector('a[href="/assets/scroll"]') !== null,
       );
       expect(scrollCard).not.toBeUndefined();
-      expect(scrollCard?.textContent).toContain('Balance unavailable');
+      expect(scrollCard?.textContent).toContain('Unavailable');
       expect(scrollCard?.textContent).not.toContain('Could not load balance');
       // No member failed, so nothing on the page may claim a load failed.
       expect(mounted.div.textContent).not.toContain('Could not load balance');

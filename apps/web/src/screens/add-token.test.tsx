@@ -1287,11 +1287,11 @@ describe('AddTokenDialog — find by ticker or name', () => {
       // bare error line.
       const emptyState = document.querySelector('[role="status"]');
       expect(emptyState?.textContent).toContain('No token found for “zzzznonexistent”');
-      expect(emptyState?.textContent).toContain('We searched your added tokens and CoinGecko');
-      expect(emptyState?.textContent).toContain('adding the token by contract address below');
+      expect(emptyState?.textContent).toContain('No token with that name or ticker');
+      expect(emptyState?.textContent).toContain('add by contract below');
       // U1 (§5.3): the empty state points at Networks — the token
       // may live on a chain that is turned off.
-      expect(emptyState?.textContent).toContain('turn the chain on in Networks');
+      expect(emptyState?.textContent).toContain('turn it on in Networks');
       expect(document.querySelector('[role="alert"]')).toBeNull();
       expect(mockAddCustomToken).not.toHaveBeenCalled();
     } finally {
@@ -1851,8 +1851,8 @@ describe('AddTokenDialog — pre-add preview (Lane 4)', () => {
       expect(region?.textContent).toContain('$0.1435');
       expect(region?.textContent).toContain('24h +0.35%');
       expect(region?.textContent).toContain('0 SHIB');
-      expect(region?.textContent).toContain('Your balance: 0 SHIB ($0.00)');
-      expect(region?.textContent).toContain('The row will show 0 until this wallet holds the token.');
+      expect(region?.textContent).toContain('Balance 0 until this wallet holds the token.');
+      expect(region?.textContent).toContain('Balance 0 until this wallet holds the token.');
       // The submit button is the confirmation step now.
       const addButton = [...document.querySelectorAll('button')].find(
         (candidate) => candidate.textContent?.trim() === 'Add SHIB',
@@ -1923,7 +1923,7 @@ describe('AddTokenDialog — pre-add preview (Lane 4)', () => {
       expect(region?.textContent).toContain('2 SHIB');
       expect(region?.textContent).toContain('$1.50');
       expect(region?.textContent).toContain('Your balance: 2 SHIB ($3.00)');
-      expect(region?.textContent).not.toContain('The row will show 0 until');
+      expect(region?.textContent).not.toContain('Balance 0 until');
     } finally {
       await mounted.cleanup();
     }
@@ -1939,8 +1939,8 @@ describe('AddTokenDialog — pre-add preview (Lane 4)', () => {
       expect(region).not.toBeNull();
       expect(region?.textContent).toContain('Shiba Inu (SHIB)');
       expect(region?.textContent).toContain('Unverified');
-      expect(region?.textContent).toContain('Not verified by any trusted list');
-      expect(region?.textContent).toContain('a copycat can share');
+      expect(region?.textContent).toContain('Unverified — check the contract carefully');
+      expect(region?.textContent).toContain('A copycat can share');
       // 1B-F02: no 'Verified' badge (see above).
       expect(region?.textContent).not.toContain('Verified');
       // The confirm press still adds it — as Unverified, honestly.
@@ -1962,7 +1962,7 @@ describe('AddTokenDialog — pre-add preview (Lane 4)', () => {
       expect(region).not.toBeNull();
       expect(region?.textContent).toContain('Unavailable');
       expect(region?.textContent).toContain('0 SHIB');
-      expect(region?.textContent).toContain('Your balance: 0 SHIB ($0.00)');
+      expect(region?.textContent).toContain('Balance 0 until this wallet holds the token.');
       // A missing price never blocks the preview or the add.
       await submitForm(document);
       expect(mockAddCustomToken).toHaveBeenCalledTimes(1);
@@ -2017,7 +2017,7 @@ describe('AddTokenDialog — pre-add preview (Lane 4)', () => {
         await new Promise((resolve) => setTimeout(resolve, 50));
       });
       expect(document.body.textContent).toContain('USD Coin (USDC)');
-      expect(document.body.querySelector('[aria-label="Already added"]')).not.toBeNull();
+      expect(document.body.textContent).toContain('Already added');
       // Use still fills the form, so the contract can be checked.
       expect(
         [...document.querySelectorAll('button')].some((candidate) =>
@@ -2145,7 +2145,7 @@ describe('AddTokenDialog — search timeout (Deep Audit 3, D-N1)', () => {
         // healthy feed it lands.
         stubSushiSearch();
         await act(async () => {
-          clickButton(document, 'Retry search');
+          clickButton(document, 'Retry');
         });
         await act(async () => {
           await vi.advanceTimersByTimeAsync(100);

@@ -267,7 +267,6 @@ export function LockScreen() {
   return (
     <div
       className="bg-paper text-ink"
-      aria-labelledby="lock-title"
       style={{
         minHeight: "70vh",
         display: "flex",
@@ -302,8 +301,8 @@ export function LockScreen() {
             {noVault
               ? 'No vault exists yet.'
               : noPassword
-                ? 'This wallet has no password, so there is nothing to unlock. Anyone with this device can open it — set a password in Security settings to lock it.'
-                : 'Locked means derived addresses are hidden and signing is unavailable. Watch-only remains usable.'}
+                ? 'No password is set, so anyone with this device can open it.'
+                : 'Addresses are hidden and signing is off while locked.'}
           </p>
         </CardHeader>
 
@@ -349,7 +348,7 @@ export function LockScreen() {
                     textUnderlineOffset: "0.2em",
                   }}
                 >
-                  Set a password in Security settings
+                  Set a password in Security
                 </Link>
               </p>
             </>
@@ -372,6 +371,7 @@ export function LockScreen() {
                       onChange={(event) =>
                         setPassword(event.currentTarget.value)
                       }
+                      aria-invalid={error !== null}
                       aria-describedby={error !== null ? "lock-error" : undefined}
                       disabled={isUnlocking}
                       required
@@ -382,7 +382,6 @@ export function LockScreen() {
                       type="button"
                       aria-pressed={showPassword}
                       aria-label={showPassword ? "Hide password" : "Show password"}
-                      title={showPassword ? "Hide password" : "Show password"}
                       onClick={() => setShowPassword((current) => !current)}
                       disabled={isUnlocking}
                       style={{
@@ -425,7 +424,7 @@ export function LockScreen() {
                     old link said "Forgotten password? Restore wallet",
                     which read as if forgetting the password restores
                     the wallet. */}
-                A forgotten password cannot be recovered — only your seed
+                A forgotten password cannot be recovered — only your recovery
                 phrase restores the wallet.{' '}
                 <Link
                   to="/import-wallet"
@@ -435,7 +434,7 @@ export function LockScreen() {
                     textUnderlineOffset: "0.2em",
                   }}
                 >
-                  Restore with your seed phrase
+                  Restore with your recovery phrase
                 </Link>
               </p>
             </>

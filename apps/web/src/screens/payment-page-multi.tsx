@@ -838,8 +838,7 @@ export function MultiPayerPage({
         {devnet && (
           <Alert>
             <AlertDescription>
-              Devnet test page — this payment uses test networks and test funds only.
-              Never pay it with real funds.
+              Devnet test page — test funds only. Never pay with real funds.
             </AlertDescription>
           </Alert>
         )}
@@ -932,9 +931,8 @@ export function MultiPayerPage({
           </div>
           {skipped.length > 0 && (
             <p className="text-sm text-muted-foreground">
-              {skipped.length} token{skipped.length === 1 ? '' : 's'} on this page
-              can&apos;t be checked right now and {skipped.length === 1 ? 'is' : 'are'}n&apos;t
-              listed — ask the merchant if you need one of them.
+              {skipped.length} token{skipped.length === 1 ? '' : 's'} can&apos;t be
+              checked right now and {skipped.length === 1 ? 'is' : 'are'}n&apos;t listed.
             </p>
           )}
         </section>
@@ -948,9 +946,9 @@ export function MultiPayerPage({
           (status.status === 'pending' || status.status === 'partial') && (
             <section
               aria-label="Payment QR code"
-              className="space-y-3 rounded-flat-lg border border-ink bg-paper p-4"
+              className="space-y-3"
             >
-              <div className="flex justify-center bg-[#FFFDF7] py-4">
+              <div className="flex justify-center py-2">
                 <QRCodeSVG
                   value={paymentUri ?? ''}
                   size={200}
@@ -961,11 +959,6 @@ export function MultiPayerPage({
                   title={`Pay ${selectedDisplayAmount ?? selectedHumanAmount} ${selected.tokenSymbol} to ${selected.address}`}
                 />
               </div>
-              <p className="text-center text-sm text-muted-foreground">
-                {selected.chain === 'trx'
-                  ? 'Scan to open this payment in Bawa'
-                  : 'Scan with your wallet to pay'}
-              </p>
               <div className="space-y-2">
                 <p className="text-sm text-muted-foreground">Pay to this address</p>
                 <div className="flex items-center gap-2">
@@ -991,9 +984,7 @@ export function MultiPayerPage({
                 </div>
               </div>
               {rateText !== null && rateText !== '' && (
-                <p className="text-sm text-muted-foreground">
-                  Rate checked just now: {rateText}
-                </p>
+                <p className="text-sm text-muted-foreground">Rate: {rateText}</p>
               )}
               <div>
                 <Button type="button" variant="secondary" onClick={handleChooseDifferent}>
@@ -1023,16 +1014,11 @@ export function MultiPayerPage({
               {status.status === 'pending' && 'Waiting for payment'}
               {status.status === 'partial' && 'Partial payment received'}
               {status.status === 'settling' && 'Payment detected — waiting for confirmation'}
-              {status.status === 'completed' && 'Purchase complete'}
+              {status.status === 'completed' && 'Payment received'}
               {status.status === 'expired' && 'This link has expired'}
               {status.status === 'overpaid' && 'Overpaid'}
             </h2>
 
-            {status.status === 'pending' && (
-              <p className="text-base leading-6 text-ink">
-                No payment received yet. The page checks the address every few seconds.
-              </p>
-            )}
             {status.status === 'partial' && (
               <p className="text-base leading-6 text-ink">
                 {formatNativeAmount(status.receivedBaseUnits, selected.tokenDecimals)}{' '}
@@ -1067,10 +1053,9 @@ export function MultiPayerPage({
             )}
             {status.status === 'completed' && (
               <p className="text-base leading-6 text-ink">
-                Purchase complete — paid {selectedDisplayAmount ?? selectedHumanAmount}{' '}
-                {selected.tokenSymbol} on{' '}
-                {selectedConfig.displayName}. Confirmed on-chain. Do not send more to this
-                address — this payment is complete.
+                Paid {selectedDisplayAmount ?? selectedHumanAmount}{' '}
+                {selected.tokenSymbol} on {selectedConfig.displayName}, confirmed
+                on-chain. Do not send more to this address.
                 {isTokenBalanceWatch && (
                   <>
                     {' '}
@@ -1173,19 +1158,19 @@ export function MultiPayerPage({
                 Expires in {formatPaymentCountdown(expiresInMs)}
               </p>
             )}
-            <p className="text-sm text-muted-foreground">
-              {checking
-                ? 'Checking…'
-                : formatLastChecked(lastCheckedMs, nowMs)}
-              {!autoPolling && !isTerminal && ' · Auto-check paused after 60 s'}
-            </p>
+            {(!autoPolling || watchError !== null) && !isTerminal && (
+              <p className="text-sm text-muted-foreground">
+                {formatLastChecked(lastCheckedMs, nowMs)}
+                {!autoPolling && ' · Auto-check paused after 60 s'}
+              </p>
+            )}
             {watchError !== null && (
               <p role="alert" className="text-base text-destructive">
                 Couldn&apos;t check the payment right now —{' '}
                 {humanReasonMessage(watchError, 'history')}{' '}
                 {isPaymentWatchUnavailable(watchError)
                   ? "This network can't be checked — ask the merchant for a new link on another network."
-                  : 'Check your connection and try again — the page keeps checking automatically.'}
+                  : 'Check your connection. The page keeps checking.'}
               </p>
             )}
             <div>
@@ -1202,12 +1187,9 @@ export function MultiPayerPage({
         )}
 
         <section className="space-y-2">
-          <p className="text-base leading-6 text-ink">
-            Payments go directly to the merchant&apos;s wallet. Bawa never holds funds.
-          </p>
           <p className="text-sm leading-5 text-muted-foreground">
-            Check the amount, asset and address match what you agreed with the merchant
-            before paying.
+            Payment goes directly to the merchant&apos;s wallet — Bawa never holds
+            funds. Check the amount and address before paying.
           </p>
           <p>
             <Link to="/" className="inline-flex min-h-11 items-center text-base font-semibold text-link underline">

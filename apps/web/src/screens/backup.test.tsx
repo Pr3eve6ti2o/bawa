@@ -208,8 +208,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
   it('shares one empty state without a vault, with no tabs', async () => {
     const { div, cleanup } = await mountApp('/mnemonic-backup');
     try {
-      expect(div.textContent).toContain('No vault wallet here');
-      expect(div.textContent).toContain('nothing to back up');
+      expect(div.textContent).toContain('Nothing to back up yet.');
       expect(div.textContent).toContain('Create a wallet');
       expect(div.querySelector('[role="tablist"]')).toBeNull();
       expect(div.textContent).not.toContain('Recovery profiles');
@@ -230,17 +229,17 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       // The per-row note (Lane D row 153 shortened the disclosure
       // intro to one line, so the old intro clause is gone by design).
       expect(div.textContent).toContain(
-        'Restoring with this profile would recover different addresses',
+        'Not stored — restoring would recover different addresses',
       );
       expect(div.textContent).toContain('Back up the profile names with the words.');
       expect(div.textContent).toContain('Words written on paper');
       expect(div.textContent).toContain('Never photographed');
       // UX-major Lane 5: the backup reads as one ordered path, with a
       // testable recovery step (restore in a fresh profile).
-      expect(div.textContent).toContain('Confirm your vault password.');
+      expect(div.textContent).toContain('Reveal the words below.');
       // S3-A: the quiz step is gone.
       expect(div.textContent).not.toContain('Answer three safety questions.');
-      expect(div.textContent).toContain('Test recovery before you need it');
+      expect(div.textContent).toContain('Test recovery in a fresh browser profile');
     } finally {
       await cleanup();
     }
@@ -259,7 +258,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
         'Your recovery words plus your BIP-39 passphrase are the backup.',
       );
       expect(div.textContent).toContain(
-        'restoring from the words without the exact passphrase gives a different wallet',
+        'Words without the exact passphrase restore a different wallet',
       );
     } finally {
       await cleanup();
@@ -619,7 +618,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       expect(note?.textContent).toContain(
         'A password change cancels all sets',
       );
-      expect(div.textContent).toContain("New sets don't cancel old ones.");
+      expect(div.textContent).toContain("new sets don't cancel old ones");
     } finally {
       await cleanup();
     }
@@ -770,6 +769,17 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       // M-06: a share copies through the sensitive CopyButton, so the
       // button says the clipboard clears after 60 seconds.
       expect(div.textContent).toContain('Copied — clears in 60 s');
+
+      // Batch 13: creating again would replace the shown shares, so
+      // it asks first; cancelling keeps them.
+      await act(async () => {
+        findButton(div, 'Create backup shares').click();
+      });
+      expect(div.textContent).toContain('Replace the shares shown below?');
+      await act(async () => {
+        findButton(div, 'Cancel').click();
+      });
+      expect(div.textContent).toContain('Share 1 of 3');
 
       await act(async () => {
         findButton(div, 'Hide shares').click();

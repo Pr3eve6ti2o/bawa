@@ -200,7 +200,7 @@ describe('transaction detail screen', () => {
       );
       expect(explorerLink).not.toBeNull();
       expect(explorerLink?.textContent).toContain('View on explorer');
-      expect(mounted.div.textContent).toContain('confirmed (network-reported)');
+      expect(mounted.div.textContent).toContain('Confirmed');
       expect(mounted.div.textContent).toContain('Checked at');
       // Lane 2: the full hash carries a copy button — the row that
       // links here shows only the shortened hash.
@@ -335,7 +335,7 @@ describe('transaction detail screen', () => {
     const mounted = await mountScreen('/transactions/0xmissing');
     try {
       // Lane X (Lane D #107): "Couldn't refresh — showing loaded history."
-      expect(mounted.div.textContent).toContain("Partial — showing loaded history.");
+      expect(mounted.div.textContent).toContain("Partial — loaded history only.");
       expect(mounted.div.textContent).toContain('Checked at');
     } finally {
       await mounted.cleanup();
@@ -678,7 +678,7 @@ describe('transaction detail screen', () => {
       expect(lookupTransactionAnyChain).not.toHaveBeenCalled();
       expect(mounted.div.textContent).toContain('Track it');
       expect(mounted.div.textContent).toContain(
-        'Not a transaction hash shape.',
+        'That is not a transaction hash. Check it.',
       );
       expect(
         Array.from(mounted.div.querySelectorAll('button')).find(
@@ -798,7 +798,7 @@ describe('transaction detail screen', () => {
         'Solana transactions cannot be looked up in the wallet yet',
       );
       expect(mounted.div.textContent).not.toContain(
-        'Not a transaction hash shape.',
+        'That is not a transaction hash. Check it.',
       );
       expect(
         mounted.div.querySelector(`a[href="https://solscan.io/tx/${solSig}"]`),

@@ -1259,14 +1259,14 @@ export function AddTokenDialog({
         <DialogHeader>
           <DialogTitle>Add token</DialogTitle>
           <DialogDescription>
-            Add a token by name, ticker or contract address — the wallet
-            finds its chain — or add a chain.
+            By name, ticker or contract — the chain is found for you.
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex gap-2" role="group" aria-label="Add mode">
           <Button
             type="button"
+            aria-pressed={mode === 'token'}
             variant={mode === 'token' ? 'primary' : 'secondary'}
             onClick={() => switchMode('token')}
           >
@@ -1274,6 +1274,7 @@ export function AddTokenDialog({
           </Button>
           <Button
             type="button"
+            aria-pressed={mode === 'chain'}
             variant={mode === 'chain' ? 'primary' : 'secondary'}
             onClick={() => switchMode('chain')}
           >
@@ -1316,7 +1317,7 @@ export function AddTokenDialog({
                         <span className="block truncate text-base font-medium text-ink">
                           {config.displayName}
                         </span>
-                        <span className="block text-xs text-ink/70">{config.symbol}</span>
+                        <span className="block text-sm text-ink/70">{config.symbol}</span>
                       </span>
                       {/* C-17: the groups are built from
                           filteredAddChains, which already excludes
@@ -1400,9 +1401,6 @@ export function AddTokenDialog({
                   {searching ? 'Searching…' : 'Search'}
                 </Button>
               </div>
-              <p className="text-sm text-ink/70">
-                Search finds chain + contract. Not found? Add by contract below.
-              </p>
               {searchError !== null && (
                 <div className="flex flex-col items-start gap-2">
                   <p role="alert" className="text-base font-medium text-destructive">
@@ -1414,7 +1412,7 @@ export function AddTokenDialog({
                       there is nothing to retry. */}
                   {searchQuery.trim() !== '' && (
                     <Button type="button" variant="secondary" onClick={onSearch} disabled={searching}>
-                      Retry search
+                      Retry
                     </Button>
                   )}
                 </div>
@@ -1437,27 +1435,16 @@ export function AddTokenDialog({
                   {CONTRACT_ADDRESS_RE.test(searchNoMatch) ? (
                     <>
                       <p className="text-sm text-ink/70">
-                        We checked the local registry and DexScreener — no
-                        token trades at this address on any supported chain.
-                      </p>
-                      <p className="text-sm text-ink/70">
-                        Check the address is right and that it is a token
-                        contract on a supported chain.
+                        No token trades at this address on a supported chain.
+                        Check the address.
                       </p>
                     </>
                   ) : (
                     <>
                       <p className="text-sm text-ink/70">
-                        We searched your added tokens and CoinGecko — no token
-                        with that name or ticker on any supported chain.
-                      </p>
-                      <p className="text-sm text-ink/70">
-                        Try checking the spelling, searching by ticker, or
-                        adding the token by contract address below.
-                      </p>
-                      <p className="text-sm text-ink/70">
-                        If the token lives on a chain that is turned off,
-                        turn the chain on in Networks and try again.
+                        No token with that name or ticker on a supported chain.
+                        Check the spelling, or add by contract below. If its
+                        chain is turned off, turn it on in Networks.
                       </p>
                     </>
                   )}
@@ -1508,7 +1495,7 @@ export function AddTokenDialog({
                             <span className="min-w-0 truncate">{candidate.name}</span>
                             <span className="shrink-0"> ({candidate.symbol})</span>
                           </span>
-                          <span className="block text-xs text-ink/70">
+                          <span className="block text-sm text-ink/70">
                             {chainConfig(candidate.chain).displayName} ·{' '}
                             <span className="whitespace-nowrap">{shortContract(candidate.contract)}</span>
                           </span>
@@ -1544,7 +1531,10 @@ export function AddTokenDialog({
                           candidate.chain,
                           candidate.contract,
                         ) ? (
-                          <span className="shrink-0 text-sm font-medium text-ink/70" aria-label="Already added">Added</span>
+                          <span className="shrink-0 text-sm font-medium text-ink/70">
+                            <span aria-hidden="true">Added</span>
+                            <span className="sr-only">Already added</span>
+                          </span>
                         ) : null}
                         {/* Deep Audit 4 (D-N4): the whole row is already
                             the button, so "Use" adds no action — and at
@@ -1584,9 +1574,6 @@ export function AddTokenDialog({
                 spellCheck={false}
                 inputMode="text"
               />
-              <p className="text-sm text-ink/70">
-                The wallet finds the chain itself — no need to pick one.
-              </p>
             </div>
 
             {/* Lane 4: the pre-add preview — everything about the
@@ -1605,7 +1592,7 @@ export function AddTokenDialog({
                 className="flex flex-col gap-2 rounded-flat-lg border border-ink bg-paper px-3 py-2"
               >
                 <p className="text-base font-medium text-ink">
-                  Check before you add — this is how it will look in your Assets list.
+                  Check before you add.
                 </p>
                 <div className="flex items-center justify-between gap-3">
                   <TokenLogo
@@ -1639,7 +1626,7 @@ export function AddTokenDialog({
                         >
                           Verified
                         </Badge>
-                        <span className="text-xs text-ink/70">
+                        <span className="text-sm text-ink/70">
                           {` by ${verifiedSourceLabel(previewSource)}`}
                         </span>
                       </span>
@@ -1653,12 +1640,12 @@ export function AddTokenDialog({
                     <span className="block text-base font-bold text-ink">
                       {preview.amountText}
                     </span>
-                    <span className="block text-xs text-ink/70">{preview.fiatText}</span>
+                    <span className="block text-sm text-ink/70">{preview.fiatText}</span>
                     <span className="block text-base font-bold text-ink">
                       {preview.priceText ?? 'Unavailable'}
                     </span>
                     {preview.changeText !== null && (
-                      <span className="block text-xs text-ink/70">{preview.changeText}</span>
+                      <span className="block text-sm text-ink/70">{preview.changeText}</span>
                     )}
                   </span>
                 </div>
@@ -1677,8 +1664,8 @@ export function AddTokenDialog({
                     aria-expanded={contractExpanded}
                     className={
                       contractExpanded
-                        ? 'min-w-0 flex-1 break-all text-left font-mono text-xs text-ink/70'
-                        : 'min-w-0 flex-1 truncate text-left font-mono text-xs text-ink/70'
+                        ? 'min-w-0 flex-1 break-all text-left font-mono text-sm text-ink/70'
+                        : 'min-w-0 flex-1 truncate text-left font-mono text-sm text-ink/70'
                     }
                   >
                     {contractExpanded
@@ -1703,18 +1690,14 @@ export function AddTokenDialog({
                   />
                 </div>
                 <p className="text-sm text-ink/70">
-                  Your balance: {preview.amountText}
-                  {preview.balanceWorth !== null ? ` (${preview.balanceWorth})` : ''}.
                   {preview.balanceBaseUnits === '0'
-                    ? ' The row will show 0 until this wallet holds the token.'
-                    : ''}
+                    ? 'Balance 0 until this wallet holds the token.'
+                    : `Your balance: ${preview.amountText}${preview.balanceWorth !== null ? ` (${preview.balanceWorth})` : ''}.`}
                 </p>
                 {!previewVerified ? (
                   <p role="note" className="text-sm font-medium text-ink">
-                    Not verified by any trusted list — this contract was
-                    not found on CoinGecko or the token lists. Check the
-                    address carefully before adding: a copycat can share
-                    the name and symbol.
+                    Unverified — check the contract carefully. A copycat
+                    can share the name and symbol.
                   </p>
                 ) : null}
                 <div>
