@@ -4,7 +4,9 @@ import {
   CardHeader,
   CardTitle,
 } from '../ui/components/card';
+import { useState } from 'react';
 import { Label } from '../ui/components/label';
+import { StatusChip } from '../ui/components/patterns';
 import { Switch } from '../ui/components/switch';
 import { useDevnetToggle } from '../state/use-devnet-toggle';
 import {
@@ -31,6 +33,7 @@ export function DevnetSetting() {
     toggle,
   } = useDevnetToggle();
 
+  const [listOpen, setListOpen] = useState(false);
   async function handleToggle(enabled: boolean) {
     await toggle(enabled);
   }
@@ -53,42 +56,45 @@ export function DevnetSetting() {
               void handleToggle(enabled);
             }}
             disabled={controlsDisabled}
-            aria-label="Devnet"
+            aria-label={controlsDisabled ? "Devnet unavailable: create or import a wallet first" : `Devnet ${devnetEnabled ? "on" : "off"}`}
           />
         </div>
 
-        {!hasVault && (
-          <p className="text-base text-ink">
-            No vault yet. Create or import a wallet first.
+        {!hasVault ? (
+          <p className="text-sm text-muted-foreground">
+            Create or import a wallet first.
           </p>
-        )}
-
-        {hasVault && !devnetEnabled && (
-          <p className="text-base text-ink">
-            Devnet is off. The wallet uses mainnet.
-          </p>
-        )}
+        ) : !devnetEnabled ? (
+          <p className="text-sm text-muted-foreground">Off — using mainnet.</p>
+        ) : null}
 
         {devnetEnabled && (
           <div className="space-y-3">
-            <p className="text-base text-ink">
-              Devnet is on. Test mode. The wallet connects to
-              test networks only, with valueless test tokens. Devnet can be
-              switched off anytime without touching mainnet.
+            <p className="text-sm text-muted-foreground">
+              Test networks only; test tokens have no value. Mainnet is
+              untouched.
             </p>
-            <ul className="space-y-3">
+            <details
+              open={listOpen}
+              onToggle={(event) => setListOpen(event.currentTarget.open)}
+            >
+              <summary className="flex min-h-11 cursor-pointer items-center text-base font-semibold text-ink">
+                {`Test networks (${DEVNET_CHAINS.length})`}
+              </summary>
+            {listOpen ? (
+            <ul className="space-y-2 pt-2">
               {DEVNET_CHAINS.map((chain) => (
                 <li
                   key={chain}
                   className="flex flex-wrap items-center justify-between gap-3 rounded-flat-lg border border-border bg-card p-3"
                 >
                   <span>{DEVNET_CHAIN_CONFIGS[chain].devnetName}</span>
-                  <span className="flex h-6 items-center rounded-flat-lg bg-panel-success-pill-bg px-3 text-xs font-bold text-panel-success-pill-text">
-                    ACTIVE
-                  </span>
+                  <StatusChip tone="success">Active</StatusChip>
                 </li>
               ))}
             </ul>
+            ) : null}
+            </details>
           </div>
         )}
 

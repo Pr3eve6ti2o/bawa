@@ -66,14 +66,14 @@ export function AutoLockSetting() {
   const hint = !hasVault
     ? 'No vault yet.'
     : !vaultHasPassword
-      ? 'Nothing to lock. Set a password below to lock it.'
+      ? 'Set a password below to enable locking.'
       : isLocked
         ? null
         : autoLockEnabled
           ? autoLockMinutes > 0
             ? `Locks after ${AUTO_LOCK_LABELS[autoLockMinutes]} without activity.`
             : 'Locks immediately when you leave this page.'
-          : 'Stays unlocked until you lock it or reload this page.';
+          : 'Stays unlocked until you lock it or reload.';
 
   return (
     <div className="space-y-3 py-4">
@@ -91,7 +91,13 @@ export function AutoLockSetting() {
             void handleToggle(enabled);
           }}
           disabled={controlsDisabled}
-          aria-label="Auto-lock"
+          aria-label={
+            !hasVault
+              ? 'Auto-lock unavailable: no vault yet'
+              : !vaultHasPassword
+                ? 'Auto-lock unavailable: set a password first'
+                : `Auto-lock ${autoLockEnabled ? 'on' : 'off'}`
+          }
         />
       </div>
 

@@ -17,6 +17,7 @@ import { CopyButton } from '../ui/components/copy-button';
 import { AddressIdenticon } from '../ui/components/address-identicon';
 import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
+import { EmptyState, PageHeader, middleTruncate } from '../ui/components/patterns';
 import { ChainSearchSelect, readLastUsedChain } from './chain-search-select';
 import { ChainLogo } from './token-logo';
 import { chainConfig, SUPPORTED_CHAINS, type ChainId } from '../wallet/chains';
@@ -192,18 +193,11 @@ export function AddressBookScreen() {
   // these mobile-only cuts move the link itself above the nav top
   // (target ~755 @390). Desktop is untouched.
   return (
-    <section className="space-y-6 max-desktop:space-y-4 max-desktop:pb-24" aria-labelledby="address-book-heading">
-      <header className="space-y-2 max-desktop:space-y-1">
-        <h1 id="address-book-heading" className="font-bold">
-          Address book
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Save frequent addresses with a label. Pick one in Send.
-        </p>
-        <p className="text-sm text-muted-foreground">
-          Saved on this device only.
-        </p>
-      </header>
+    <section className="space-y-4 max-desktop:pb-24" aria-label="Address book">
+      <PageHeader
+        title="Address book"
+        description="Saved on this device. Pick one in Send."
+      />
 
       <Card className="max-desktop:p-3">
         <CardHeader>
@@ -259,7 +253,7 @@ export function AddressBookScreen() {
                 aria-describedby={errorField === 'address' ? 'address-book-error' : undefined}
               />
               <p className="text-sm text-muted-foreground">
-                Checked before saving.
+                Validated before saving.
               </p>
             </div>
             {error !== null && (
@@ -279,7 +273,7 @@ export function AddressBookScreen() {
             )}
             <div className="flex flex-wrap gap-2">
               <Button type="submit" size="md" disabled={isSaving}>
-                {isSaving ? 'Checking…' : editingId === null ? 'Save address' : 'Save changes'}
+                {isSaving ? 'Loading…' : editingId === null ? 'Save address' : 'Save changes'}
               </Button>
               {editingId !== null && (
                 <Button type="button" variant="secondary" size="md" onClick={resetForm}>
@@ -296,25 +290,15 @@ export function AddressBookScreen() {
           Saved addresses {entries.length > 0 ? '(' + entries.length + ')' : ''}
         </h2>
         {entries.length === 0 ? (
-          <Card className="max-desktop:p-3">
-            {/* Polish F2 (S3 A2): the empty state was one bare line.
-                S5 R1 empty-state shape — title, one line saying what a
-                saved address unlocks, one action — in the app's own
-                empty-state shape (cf. Activity's "No transactions
-                yet"). */}
-            <CardContent className="space-y-3 max-desktop:space-y-2">
-              <p className="font-semibold">No addresses yet.</p>
-              <p className="text-sm text-muted-foreground">
-                Save the addresses you send to most — then pick one in
-                Send instead of pasting it every time.
-              </p>
-              <div>
-                <Button type="button" size="sm" asChild>
-                  <Link to="/send">Go to Send</Link>
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+          <EmptyState
+            title="No addresses yet"
+            description="Save addresses you send to often."
+            action={
+              <Button type="button" variant="secondary" asChild>
+                <Link to="/send">Go to Send</Link>
+              </Button>
+            }
+          />
         ) : (
           <>
             <div role="search" aria-label="Search saved addresses">
@@ -328,24 +312,15 @@ export function AddressBookScreen() {
               />
             </div>
             {visibleEntries.length === 0 ? (
-              <Card>
-                <CardContent className="space-y-3 max-desktop:space-y-2">
-                  <p className="font-semibold">No match.</p>
-                  <p className="text-sm text-muted-foreground">
-                    No saved address matches “{query.trim()}”.
-                  </p>
-                  <div>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => setQuery('')}
-                    >
-                      Clear search
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
+              <EmptyState
+                title="No match"
+                description={`No saved address matches "${query.trim()}".`}
+                action={
+                  <Button type="button" variant="secondary" onClick={() => setQuery('')}>
+                    Clear search
+                  </Button>
+                }
+              />
             ) : (
               <ul className="space-y-3">
                 {visibleEntries.map((entry) => (
@@ -367,17 +342,30 @@ export function AddressBookScreen() {
                               address — the entry is recognisable at a
                               glance, not just by reading hex. */}
                           <AddressIdenticon address={entry.address} size={24} />
-                          <code className="min-w-0 flex-1 break-all text-sm">
-                            {entry.address}
+                          <code
+                            className="min-w-0 flex-1 truncate text-sm"
+                            aria-label={`Address: ${entry.address}`}
+                          >
+                            {middleTruncate(entry.address, 12, 8)}
                           </code>
                         </span>
                         <span className="flex flex-wrap gap-2">
                           <Button type="button" variant="secondary" onClick={() => handleEdit(entry)}>
                             Edit
                           </Button>
-                          <Button type="button" variant="secondary" onClick={() => handleDelete(entry)}>
+                          <Button
+                            type="button"
+                            variant={confirmDeleteId === entry.id ? 'destructive' : 'secondary'}
+                            aria-label={confirmDeleteId === entry.id ? `Tap again to remove ${entry.label}` : `Remove ${entry.label}`}
+                            onClick={() => handleDelete(entry)}
+                          >
                             {confirmDeleteId === entry.id ? 'Tap again to remove' : 'Remove'}
                           </Button>
+                          {confirmDeleteId === entry.id && (
+                            <Button type="button" variant="secondary" onClick={() => setConfirmDeleteId(null)}>
+                              Keep
+                            </Button>
+                          )}
                         </span>
                       </CardContent>
                     </Card>

@@ -7,7 +7,8 @@
 // (Add Token re-enables a disabled chain).
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/components/card';
+import { Button } from '../ui/components/button';
+import { EmptyState, PageHeader, StatusChip } from '../ui/components/patterns';
 import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
 import { Switch } from '../ui/components/switch';
@@ -107,14 +108,14 @@ function NetworkChainRow({
     >
       <span className="flex min-w-0 items-center gap-3">
         <ChainLogo chain={chain} size={32} />
-        <span className="min-w-0 truncate font-semibold">
+        <span className="min-w-0 truncate text-base font-semibold">
           {config.displayName}
         </span>
       </span>
       <Switch
         checked={isEnabled}
         onCheckedChange={(enabled) => onToggle(chain, enabled)}
-        aria-label={config.displayName}
+        aria-label={`${config.displayName} ${isEnabled ? 'on' : 'off'}`}
       />
     </li>
   );
@@ -137,6 +138,14 @@ export function NetworkSelectionScreen() {
   const enabled = new Set(enabledChains ?? SUPPORTED_CHAINS);
   const [query, setQuery] = useState('');
   const [family, setFamily] = useState<'all' | ChainFamily>('all');
+  // Batch 9: closed disclosures do not render their content at all.
+  // The old native-details-only fold kept all 95 switches plus the
+  // RPC manager in the DOM (116 buttons at 412px); now the default
+  // view carries only the enabled/default chains, and More/RPC/
+  // Prices mount on first open.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [rpcOpen, setRpcOpen] = useState(false);
+  const [pricesOpen, setPricesOpen] = useState(false);
   const needle = query.trim();
   // One alphabetical list per family, computed from the registry; the
   // search filters inside the active family (the same name/symbol/id
@@ -203,35 +212,22 @@ export function NetworkSelectionScreen() {
     // card gaps tighten and each row loses 8 px of vertical padding
     // (the 44 px Switch still fits; the row stays a ~52 px target).
     // That moves Aptos ~64 px up, clear of the nav.
-    <section className="space-y-6 max-desktop:space-y-4" aria-labelledby="networks-heading">
-      <header className="space-y-2">
-        <h1 id="networks-heading" className="font-bold">
-          Networks
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {devnetEnabled
-            // C-20: a mode is switched off, not removed — same
-            // wording as the devnet card.
-            ? "Devnet on — 56 test networks with live balances and receive. Sending works on BTC, ETH (Sepolia), TRON (Nile) and TON testnet only. Switch it off anytime."
-            : "Mainnet by default. Disabled chains hide from Assets."}
-        </p>
-        <p className="text-sm text-muted-foreground">
-          {enabled.size} of {familyLists.all.length} chains enabled.
-          Chains on by default are the ones checked end to end; turn on
-          any others you use.
-        </p>
-      </header>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Mainnet</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4 max-desktop:space-y-3">
-          <div className="space-y-2">
-            <Label htmlFor="network-search">Search chains</Label>
+    <section className="space-y-4" aria-label="Networks">
+      <PageHeader
+        title="Networks"
+        description={
+          devnetEnabled
+            ? 'Devnet on — test networks only. Switch it off below.'
+            : `${enabled.size} of ${familyLists.all.length} chains on. Off chains hide from Assets.`
+        }
+      />
+      <div className="space-y-3">
+          <div>
+            <Label htmlFor="network-search" className="sr-only">Search chains</Label>
             <Input
               id="network-search"
               type="search"
+              aria-label="Search chains"
               placeholder="Search chains"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
@@ -311,31 +307,40 @@ export function NetworkSelectionScreen() {
               Below lg they stay single-column lists, so the mobile
               layout is untouched. */}
           {visible.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No chains match &ldquo;{needle}&rdquo;. Try a name, symbol or
-              chain ID.
-            </p>
+            <EmptyState
+              title="No chains match"
+              description={`Nothing matches "${needle}".`}
+              action={
+                <Button type="button" variant="secondary" onClick={() => setQuery('')}>
+                  Clear search
+                </Button>
+              }
+            />
           ) : (
             <>
+              <h2 className="text-base font-semibold text-ink">
+                {needle === '' ? `On (${primaryChains.length})` : `Matches (${primaryChains.length})`}
+              </h2>
               <ul aria-label="Chain list" className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-2 lg:space-y-0">{primaryChains.map(rowFor)}</ul>
               {moreChains.length > 0 && (
-                <details className="rounded-flat-lg border border-ink bg-paper">
-                  <summary className="cursor-pointer px-4 py-3 text-base font-semibold text-ink">
+                <details
+                  className="rounded-flat-lg border border-border bg-paper"
+                  open={moreOpen}
+                  onToggle={(event) => setMoreOpen(event.currentTarget.open)}
+                >
+                  <summary className="flex min-h-11 cursor-pointer items-center px-4 py-3 text-base font-semibold text-ink">
                     {`More chains (${moreChains.length})`}
                   </summary>
-                  <div className="px-4 pb-4">
-                    <p className="pb-3 text-sm text-muted-foreground">
-                      Off by default. Turn on any you use — search above
-                      finds a chain by name, symbol or chain ID.
-                    </p>
-                    <ul aria-label="More chains" className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-2 lg:space-y-0">{moreChains.map(rowFor)}</ul>
-                  </div>
+                  {moreOpen ? (
+                    <div className="px-4 pb-4">
+                      <ul aria-label="More chains" className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-2 lg:space-y-0">{moreChains.map(rowFor)}</ul>
+                    </div>
+                  ) : null}
                 </details>
               )}
             </>
           )}
-        </CardContent>
-      </Card>
+      </div>
 
       {/* Lane G: test networks sit below Mainnet, not above it — a
           stray tap at the top of the page used to flip the wallet
@@ -346,18 +351,30 @@ export function NetworkSelectionScreen() {
           behind disclosures now — Networks is the toggle list first.
           Native <details> keeps the content in the DOM while closed,
           so the RPC manager's state keeps working. */}
-      <details className="rounded-flat-lg border border-ink bg-paper">
-        <summary className="cursor-pointer px-4 py-3 text-base font-semibold text-ink">RPC endpoints</summary>
-        <div className="px-4 pb-4">
-          <RpcEndpointManager />
-        </div>
+      <details
+        className="rounded-flat-lg border border-border bg-paper"
+        open={rpcOpen}
+        onToggle={(event) => setRpcOpen(event.currentTarget.open)}
+      >
+        <summary className="flex min-h-11 cursor-pointer items-center px-4 py-3 text-base font-semibold text-ink">RPC endpoints</summary>
+        {rpcOpen ? (
+          <div className="px-4 pb-4">
+            <RpcEndpointManager />
+          </div>
+        ) : null}
       </details>
 
-      <details className="rounded-flat-lg border border-ink bg-paper">
-        <summary className="cursor-pointer px-4 py-3 text-base font-semibold text-ink">How prices work</summary>
-        <div className="px-4 pb-4">
-          <PriceSourcesCard />
-        </div>
+      <details
+        className="rounded-flat-lg border border-border bg-paper"
+        open={pricesOpen}
+        onToggle={(event) => setPricesOpen(event.currentTarget.open)}
+      >
+        <summary className="flex min-h-11 cursor-pointer items-center px-4 py-3 text-base font-semibold text-ink">How prices work</summary>
+        {pricesOpen ? (
+          <div className="px-4 pb-4">
+            <PriceSourcesCard />
+          </div>
+        ) : null}
       </details>
 
     </section>
@@ -577,7 +594,7 @@ function RpcEndpointManager() {
   return (
     <div className="space-y-4">
         <p className="text-sm text-muted-foreground">
-          If an RPC is down, the next one is tried automatically.
+          Automatic failover: if one endpoint is down, the next is tried.
         </p>
 
         {/* Lane 6 redesign: the chain choice was a bare <select> of 83
@@ -597,12 +614,12 @@ function RpcEndpointManager() {
             — it used to show under every chain in the RPC picker. */}
         {selectedChain === 'doge' && (
           <p className="text-sm text-muted-foreground">
-            Dogecoin: built-in failover, no custom RPC.
+            Dogecoin uses built-in failover. No custom RPC.
           </p>
         )}
         <div className="flex flex-wrap items-end gap-2">
           <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-medium">
-            Custom RPC URL
+            Add a custom RPC
             <input
               type="text"
               inputMode="url"
@@ -613,19 +630,14 @@ function RpcEndpointManager() {
               className="min-w-0 rounded-flat-sm border bg-card px-3 py-2 text-base"
             />
           </label>
-          <button
-            type="button"
-            className="min-h-11 rounded-flat-sm border px-3 py-2 text-sm font-medium"
-            onClick={addCustom}
-          >
+          <Button type="button" variant="secondary" onClick={addCustom}>
             Add RPC
-          </button>
+          </Button>
         </div>
 
         {suggestions.length > 0 && (
           <p className="text-sm text-muted-foreground">
-            Well-known public RPCs for {CHAINS[selectedChain].displayName}{' '}
-            that the browser allows:{' '}
+            Public RPCs for {CHAINS[selectedChain].displayName}:{' '}
             {suggestions.map((suggestion) => (
               <button
                 key={suggestion.url}
@@ -640,15 +652,13 @@ function RpcEndpointManager() {
           </p>
         )}
         <p className="text-sm text-muted-foreground">
-          Only addresses on the wallet’s allowed connection list can be
-          used — the browser blocks any other address, so it cannot be
-          added here.
+          Only allowed addresses can be added; the browser blocks others.
         </p>
 
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            className="min-h-11 rounded-flat-sm border px-3 py-2 text-sm font-medium"
+            className="min-h-11 rounded-flat-sm border border-border bg-paper px-3 py-2 text-sm font-semibold text-ink"
             onClick={() => {
               if (!switchArmed) {
                 setSwitchArmed(true);
@@ -665,7 +675,7 @@ function RpcEndpointManager() {
           {(resetArmed || switchArmed) && (
             <button
               type="button"
-              className="min-h-11 rounded-flat-sm border px-3 py-2 text-sm font-medium"
+              className="min-h-11 rounded-flat-sm border border-border bg-paper px-3 py-2 text-sm font-semibold text-ink"
               onClick={() => {
                 setResetArmed(false);
                 setSwitchArmed(false);
@@ -676,7 +686,8 @@ function RpcEndpointManager() {
           )}
           <button
             type="button"
-            className="min-h-11 rounded-flat-sm border px-3 py-2 text-sm font-medium"
+            aria-label={resetArmed ? 'Tap again to reset all RPC endpoints to defaults' : 'Reset all RPC endpoints to defaults'}
+            className={`min-h-11 rounded-flat-sm border px-3 py-2 text-sm font-semibold ${resetArmed ? 'border-link bg-paper text-link' : 'border-border bg-paper text-ink'}`}
             onClick={() => {
               if (!resetArmed) {
                 setResetArmed(true);
@@ -691,12 +702,12 @@ function RpcEndpointManager() {
           </button>
           <button
             type="button"
-            className="min-h-11 rounded-flat-sm border px-3 py-2 text-sm font-medium"
+            className="min-h-11 rounded-flat-sm border border-border bg-paper px-3 py-2 text-sm font-semibold text-ink"
             disabled={checking.length > 0}
             onClick={() => void checkAll()}
           >
             {checkingAll
-              ? `Checking… ${checkAllDone} of ${SUPPORTED_CHAINS.length}`
+              ? `Loading… ${checkAllDone} of ${SUPPORTED_CHAINS.length}`
               : checking.length > 0
                 ? 'Checking…'
                 : 'Check all connections'}
@@ -705,7 +716,7 @@ function RpcEndpointManager() {
           {checkingAll && (
             <button
               type="button"
-              className="min-h-11 rounded-flat-sm border px-3 py-2 text-sm font-medium"
+              className="min-h-11 rounded-flat-sm border border-border bg-paper px-3 py-2 text-sm font-semibold text-ink"
               onClick={() => {
                 checkAllCancelRef.current = true;
               }}
@@ -759,7 +770,7 @@ function RpcEndpointManager() {
                     {managed && endpoints.length >= 2 && (
                       <button
                         type="button"
-                        className="min-h-11 rounded-flat-sm border px-3 py-2 text-sm font-medium"
+                        className="min-h-11 rounded-flat-sm border border-border bg-paper px-3 py-2 text-sm font-semibold text-ink"
                         onClick={() => {
                           promoteBackupEndpoint(chain);
                           void applyAndRefresh(
@@ -772,11 +783,11 @@ function RpcEndpointManager() {
                     )}
                     <button
                       type="button"
-                      className="min-h-11 rounded-flat-sm border px-3 py-2 text-sm font-medium"
+                      className="min-h-11 rounded-flat-sm border border-border bg-paper px-3 py-2 text-sm font-semibold text-ink"
                       disabled={isChecking}
                       onClick={() => void checkChain(chain)}
                     >
-                      {isChecking ? 'Checking…' : 'Check'}
+                      {isChecking ? 'Loading…' : 'Check'}
                     </button>
                   </span>
                 </span>
@@ -796,16 +807,16 @@ function RpcEndpointManager() {
                         key={url}
                         className="flex flex-wrap items-center gap-2 rounded-flat-sm border px-2 py-1 text-base"
                       >
-                        <span>{rpcEndpointHost(url)}</span><span className="text-xs font-bold text-muted-foreground">{badge}</span>
+                        <span className="text-base">{rpcEndpointHost(url)}</span><StatusChip tone={index === 0 ? 'success' : 'neutral'}>{badge}</StatusChip>
                         {isCustom && (
-                          <span className="text-xs font-bold text-muted-foreground">Custom</span>
+                          <StatusChip>Custom</StatusChip>
                         )}
                         {managed && index > 0 && (
                           <button
                             type="button"
                             // V-6: 44 px hit area — these used to be
                             // bare 12 px text links (~16 px tall).
-                            className="min-h-11 px-2 text-xs font-medium underline"
+                            className="min-h-11 px-2 text-sm font-semibold underline"
                             onClick={() => {
                               makePrimaryEndpoint(chain, url);
                               void applyAndRefresh(
@@ -819,7 +830,7 @@ function RpcEndpointManager() {
                         {isCustom && (
                           <button
                             type="button"
-                            className="min-h-11 px-2 text-xs font-medium underline"
+                            className="min-h-11 px-2 text-sm font-semibold underline"
                             onClick={() => {
                               removeRpcEndpoint(chain, url);
                               void applyAndRefresh(
@@ -831,7 +842,7 @@ function RpcEndpointManager() {
                           </button>
                         )}
                         {probe !== undefined && (
-                          <span className="text-xs text-muted-foreground">
+                          <span className="text-sm text-muted-foreground">
                             {probe.status === 'working'
                               ? `Working · ${probe.detail} · ${probe.latencyMs} ms`
                               : probe.status === 'unchecked'
@@ -932,53 +943,12 @@ function PriceSourcesCard() {
   // "How prices work" is the summary.
   return (
     <div className="space-y-3">
-        <p className="text-sm text-muted-foreground">
-          Prices: CoinGecko first, then CoinLore, DexScreener, TonAPI, DefiLlama, Coinbase. Never guessed.
+        <p className="text-sm leading-5 text-muted-foreground">
+          CoinGecko first, then CoinLore, DexScreener, TonAPI, DefiLlama
+          and Coinbase. Every chain has a second source. Prices are
+          never guessed; each asset row names its source.
         </p>
-        <ol className="list-decimal space-y-1 pl-5 text-base">
-          <li>
-            <span className="font-medium">CoinGecko</span> — first for
-            every chain.
-          </li>
-          <li>
-            <span className="font-medium">CoinLore</span> — next for 79
-            chains.
-          </li>
-          <li>
-            <span className="font-medium">DexScreener</span> — next for
-            19 chains, from the on-chain price of the wrapped coin.
-          </li>
-          <li>
-            <span className="font-medium">TonAPI</span> for TON — its
-            only second source.
-          </li>
-          <li>
-            <span className="font-medium">DefiLlama</span> — next for
-            Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain, XDC,
-            Stable, Provenance, Monad, ZetaChain, Plasma, Pharos and
-            Polygon, the fourteen chains CoinLore cannot cover that it
-            prices from its public prices API — the eight no other source
-            covers, plus Monad, ZetaChain, Plasma and Pharos, where it is
-            preferred over Coinbase because its quotes track CoinGecko
-            within 0.25% live, plus Polygon, where it backs the
-            DexScreener WPOL leg.
-          </li>
-          <li>
-            <span className="font-medium">Coinbase</span> for Litecoin, Monad,
-            ZetaChain, Plasma and Pharos, and{' '}
-            <span className="font-medium">DexScreener</span> for Polygon —
-            the six of the sixteen chains CoinLore cannot cover that still
-            have a second source.
-          </li>
-        </ol>
-        <p className="text-sm text-muted-foreground">
-          Every chain now has a second source — DefiLlama prices
-          fourteen chains CoinLore cannot cover (Fraxtal, Velas, Telos,
-          Songbird, Rootstock, PulseChain, XDC, Stable, Provenance,
-          Monad, ZetaChain, Plasma, Pharos, Polygon). Each asset row
-          also names the source that priced it.
-        </p>
-        <p className="text-sm text-muted-foreground" role="status">
+        <p className="text-sm leading-5 text-muted-foreground" role="status">
           {liveLine}
         </p>
     </div>

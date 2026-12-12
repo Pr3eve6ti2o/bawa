@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { EmptyState, PageHeader } from "../ui/components/patterns";
 import {
   ACTIVITY_TIMELINE,
   type ActivityTimelineDay,
@@ -353,21 +354,16 @@ export function ActivityTimelineScreen() {
 
   return (
     <div className="min-w-0 space-y-6">
-      <header className="min-w-0 space-y-2">
-        <h1 className="font-display text-2xl font-bold text-ink">
-          What's new
-        </h1>
-        <p className="text-base text-ink">
-          The build log for this wallet — what changed, day by day,
-          generated from the project&apos;s git history when this build
-          was made. Your transaction activity lives under Activity.
-        </p>
-        {days.length === 0 ? (
-          <p className="text-base text-ink">
-            No development history was bundled with this build.
-          </p>
-        ) : null}
-      </header>
+      <PageHeader
+        title="What's new"
+        description="Build log, day by day. Transactions live under Activity."
+      />
+      {days.length === 0 ? (
+        <EmptyState
+          title="No build history"
+          description="No development history was bundled with this build."
+        />
+      ) : null}
 
       {days.length > 0 ? (
         <section
@@ -376,7 +372,7 @@ export function ActivityTimelineScreen() {
         >
           <dl className="grid min-w-0 grid-cols-2 gap-4 lg:grid-cols-4">
             <div className="min-w-0">
-              <dt className="text-sm text-panel-text-muted">
+              <dt className="text-sm text-muted-foreground">
                 Days with commits
               </dt>
               <dd className="font-display text-2xl font-bold tabular-nums text-ink">
@@ -384,13 +380,13 @@ export function ActivityTimelineScreen() {
               </dd>
             </div>
             <div className="min-w-0">
-              <dt className="text-sm text-panel-text-muted">Commits</dt>
+              <dt className="text-sm text-muted-foreground">Commits</dt>
               <dd className="font-display text-2xl font-bold tabular-nums text-ink">
                 {formatCount(totals.commits)}
               </dd>
             </div>
             <div className="min-w-0">
-              <dt className="text-sm text-panel-text-muted">
+              <dt className="text-sm text-muted-foreground">
                 Lines changed
               </dt>
               <dd className="font-display text-2xl font-bold tabular-nums text-ink">
@@ -398,7 +394,7 @@ export function ActivityTimelineScreen() {
               </dd>
             </div>
             <div className="min-w-0">
-              <dt className="text-sm text-panel-text-muted">
+              <dt className="text-sm text-muted-foreground">
                 Files changed
               </dt>
               <dd className="font-display text-2xl font-bold tabular-nums text-ink">
@@ -406,7 +402,7 @@ export function ActivityTimelineScreen() {
               </dd>
             </div>
           </dl>
-          <p className="mt-3 text-sm text-panel-text-muted">
+          <p className="mt-3 text-sm text-muted-foreground">
             {`${formatDayLong(days[0]?.date ?? "")} to ${formatDayLong(days[days.length - 1]?.date ?? "")} · ` +
               // 1B-F13: the snapshot's generation date, named — the
               // last day the data covers (see the test note).
@@ -421,7 +417,7 @@ export function ActivityTimelineScreen() {
           className="min-w-0 space-y-4 rounded-flat-lg border border-ink bg-paper p-4"
         >
           <h2 className="font-semibold text-ink">
-            When did the work land, and how big was it?
+            Activity by day
           </h2>
           <div className="min-w-0 space-y-1">
             <p className="text-sm font-semibold text-ink">
@@ -430,7 +426,7 @@ export function ActivityTimelineScreen() {
             <div className="flex min-w-0 gap-2">
               <div
                 aria-hidden="true"
-                className="flex h-[72px] w-10 shrink-0 flex-col items-end justify-between text-xs text-panel-text-muted"
+                className="flex h-[72px] w-10 shrink-0 flex-col items-end justify-between text-sm text-muted-foreground"
               >
                 <span>{formatCompact(geometry.commitMax)}</span>
                 <span>0</span>
@@ -468,7 +464,7 @@ export function ActivityTimelineScreen() {
             <div className="flex min-w-0 gap-2">
               <div
                 aria-hidden="true"
-                className="flex h-[72px] w-10 shrink-0 flex-col items-end justify-between text-xs text-panel-text-muted"
+                className="flex h-[72px] w-10 shrink-0 flex-col items-end justify-between text-sm text-muted-foreground"
               >
                 <span>{formatCompact(geometry.churnMax)}</span>
                 <span>0</span>
@@ -505,7 +501,7 @@ export function ActivityTimelineScreen() {
               {geometry.xTicks.map((tick) => (
                 <span
                   key={tick.date}
-                  className="absolute top-0 text-xs whitespace-nowrap text-ink"
+                  className="absolute top-0 text-sm whitespace-nowrap text-ink"
                   style={{
                     left: `${(tick.x / TIMELINE_PLOT_WIDTH) * 100}%`,
                     transform:
@@ -528,15 +524,12 @@ export function ActivityTimelineScreen() {
               {` — ${formatCount(busiest.day.commits)} commits.`}
             </p>
           ) : null}
-          <p className="text-xs leading-4 text-panel-text-muted">
-            Bar height uses a square-root scale so quiet days stay
-            visible; both axes start at zero. Exact counts are in the
-            progress log below.
+          <p className="text-sm leading-5 text-muted-foreground">
+            Square-root scale; exact counts below.
           </p>
           {labelFilter !== "" ? (
-            <p className="text-xs leading-4 text-panel-text-muted">
-              Charts show all work areas — the filter below applies to
-              the progress log only.
+            <p className="text-sm leading-5 text-muted-foreground">
+              Filter applies to the log only.
             </p>
           ) : null}
         </section>
@@ -572,7 +565,7 @@ export function ActivityTimelineScreen() {
                     </span>
                   ))}
                 </div>
-                <p className="mt-1 text-sm text-panel-text-muted">
+                <p className="mt-1 text-sm text-muted-foreground">
                   {milestone.day.labels[0]?.label ?? "Work in progress"}
                   {` (${dayCounts(milestone.day)})`}
                 </p>
@@ -584,11 +577,7 @@ export function ActivityTimelineScreen() {
 
       <section aria-label="Progress log" className="min-w-0 space-y-3">
         <h2 className="font-semibold text-ink">Progress log</h2>
-        {days.length === 0 ? (
-          <p className="text-base text-ink">
-            No development history was bundled with this build.
-          </p>
-        ) : (
+        {days.length === 0 ? null : (
           <>
             <div className="min-w-0 space-y-1 sm:max-w-xs">
               <label
@@ -612,14 +601,12 @@ export function ActivityTimelineScreen() {
                 ))}
               </select>
             </div>
-            <p aria-live="polite" className="text-sm text-panel-text-muted">
+            <p aria-live="polite" className="text-sm text-muted-foreground">
               {`Showing ${formatCount(filteredDays.length)} of ${formatCount(days.length)} ${days.length === 1 ? "day" : "days"}`}
               {labelFilter === "" ? "." : ` in ${labelFilter}.`}
             </p>
             {monthGroups.length === 0 ? (
-              <p className="text-base text-ink">
-                No days match this work area.
-              </p>
+              <EmptyState title="No days match" description="Try another work area." />
             ) : (
               <div className="min-w-0 space-y-4">
                 {monthGroups.map((group) => (
@@ -631,7 +618,7 @@ export function ActivityTimelineScreen() {
                       <h3 className="font-semibold text-ink">
                         {group.label}
                       </h3>
-                      <p className="text-sm text-panel-text-muted">
+                      <p className="text-sm text-muted-foreground">
                         {`${formatCount(group.days.length)} ${group.days.length === 1 ? "day" : "days"} · ${formatCount(group.commits)} commits · ${formatCount(group.lines)} lines changed`}
                       </p>
                     </div>
@@ -646,7 +633,7 @@ export function ActivityTimelineScreen() {
                             <p className="font-semibold text-ink">
                               {formatDayLong(day.date)}
                             </p>
-                            <p className="text-sm text-panel-text-muted">
+                            <p className="text-sm text-muted-foreground">
                               {dayCounts(day)}
                             </p>
                           </div>
@@ -658,11 +645,11 @@ export function ActivityTimelineScreen() {
                                 // truncate with "…" and were unreadable
                                 // anywhere — the full label rides on
                                 // title now.
-                                title={entry.label}
+                                aria-label={`${entry.label}, ${formatCount(entry.commits)} commits`}
                                 className="min-w-0 rounded-flat-sm border border-ink bg-paper px-2 py-1 text-sm font-semibold text-ink"
                               >
                                 {entry.label}{" "}
-                                <span className="font-normal text-panel-text-muted">
+                                <span className="font-normal text-muted-foreground">
                                   ×{formatCount(entry.commits)}
                                 </span>
                               </li>
