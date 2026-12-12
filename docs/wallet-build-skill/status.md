@@ -2,9 +2,9 @@
 
 Load this file when a rule's standing is in doubt, before re-raising anything the owner has already decided, or when asked what still needs the owner's word.
 
-## Current state (2026-12-12, UI-upgrade batches 0-14)
+## Current state (2026-12-12, UI-upgrade batches 0-15)
 
-- UI-upgrade batches 0-14 are merged and live (2026-12-12; dated pins in DECISIONS §98-§113): primitives, payer guard, price default-on, Buy shell and `/buy` route, Security/API, Receive plain QR, creation, home/nav, NFT preview and real path, cons/docs, Send/Swap, Networks/Wallets, a11y/perf/E2E. DECISIONS §98-§108 record them; batch 11 (§109) syncs docs and CI.
+- UI-upgrade batches 0-15 are merged and live (2026-12-12; dated pins in DECISIONS §98-§114): primitives, payer guard, price default-on, Buy shell and `/buy` route, Security/API, Receive plain QR, creation, home/nav, NFT preview and real path, cons/docs, Send/Swap, Networks/Wallets, a11y/perf/E2E. DECISIONS §98-§108 record them; batch 11 (§109) syncs docs and CI.
 - E2E-19 is superseded as an open item: the manifest is at E2E-20 and the mocked suite passes 37. Do not re-raise E2E-19 registration.
 - Still open, owner's word or keys: provider key values (Ramp, MoonPay, Onramper, Banxa, Transak, Relay, STON.fi), funded swap/Send/Buy proof, D2 history keys/adapters for 8 chains, Android decisions and registry sync, dark theme. Price-feed default-on, memecoin Option A and Dependabot #9 tools-only are decided and done — do not re-raise.
 - Showcase screenshots were retaken 2026-12-12, Add Token included at desktop, mobile and 412 px; inventory in `docs/preview/README.md`.

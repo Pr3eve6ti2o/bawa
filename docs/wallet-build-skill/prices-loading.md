@@ -2,7 +2,7 @@
 
 Load this when touching a price, balance, feed, poll, retry, chart, history load or loading state.
 
-## Current state (2026-12-12, UI-upgrade batches 0-14)
+## Current state (2026-12-12, UI-upgrade batches 0-15)
 
 - CEX price streaming is default-on: `VITE_PRICE_FEED_STREAM` unset/empty = `cex`, explicit `off` disables, `cex+pools` opt-in, a typo means off. Binance/Bybit/OKX sockets, ticks batched at most every 100 ms, hidden tab closes sockets after 60 s. Solana public default is PublicNode; pool legs need the public-RPC permission switch and an approved pool; no memecoin leg (Option A, $50k floor stays). REST polling stays the settled truth.
 - Hero shows one chip only: Loading… / Partial / Partial total / Unavailable. Zero with a failed balance is $0.00+ Partial total; genuine zero is clean $0.00; funded unpriced is No price. Day change is fiat-weighted from fresh quotes only, never 0% for stale holdings.

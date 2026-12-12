@@ -2,7 +2,7 @@
 
 Load this when fitting a screen, dialog, nav, sidebar or viewport, or when judging whether a screen fits at 390, 412 and 1280.
 
-## Current state (2026-12-12, UI-upgrade batches 0-14)
+## Current state (2026-12-12, UI-upgrade batches 0-15)
 
 - Mobile bottom nav is Home, Assets, Receive, Send, More. The More sheet is a modal dialog (aria-modal, focus in, Tab trap, Escape closes and returns focus) carrying Swap, Buy (only while usable), Activity, Track, Price alerts, Wallets, Networks, Security, What's new.
 - Header network control is explicit: "Network · Mainnet/Devnet test" with an aria-label naming current mode and target. Footer is one line with 44 px links.

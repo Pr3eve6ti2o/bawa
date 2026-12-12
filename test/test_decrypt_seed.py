@@ -521,6 +521,7 @@ class TestStaleTemporaryCleanup(unittest.TestCase):
             bundle_path = _write_bundle(_MNEMONIC_24.encode("utf-8"), key, tmp)
             output_dir = os.path.join(tmp, "output")
             os.mkdir(output_dir, 0o777)
+            os.chmod(output_dir, 0o777)  # mkdir mode is masked by umask
             stale = os.path.join(output_dir, "bawa-seed-ABCDEFGH.tmp")
             with open(stale, "w") as f:
                 f.write("stale plaintext from an interrupted run\n")

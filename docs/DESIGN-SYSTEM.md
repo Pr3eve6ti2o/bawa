@@ -845,7 +845,7 @@ against the skill already installed there. No repo re-clone, no
 toolchain re-install (per task order).
 
 
-## UI patterns shipped in the UI-upgrade programme (2026-12-12, batches 0-14)
+## UI patterns shipped in the UI-upgrade programme (2026-12-12, batches 0-15)
 
 - Shared primitives (`ui/components/patterns.tsx`): PageHeader (the
   one h1 per screen), SettingsSection/Row, StatusChip, EmptyState,
@@ -901,6 +901,10 @@ toolchain re-install (per task order).
   skeleton headings match real screens, Transaction hash label,
   14 px interactive floor and visible focus on inline links.
   Add Token showcase retaken 2026-12-12 (batch 15).
+- Final verification (batch 16): every workstream claim
+  rechecked at main db24aa91, preview anchor fixed, Python CI
+  steps fail loudly (pipefail) instead of masking test failures
+  behind tee, docs current state at batches 0-15.
 
 Next: Appendix D, what could not be verified.
 
