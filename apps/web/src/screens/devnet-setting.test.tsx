@@ -68,13 +68,13 @@ describe('DevnetSetting', () => {
     vi.clearAllMocks();
   });
 
-  it('explains that the wallet uses mainnet when devnet is off', () => {
+  it('shows no status sentence when devnet is off (diet)', () => {
     setWallet();
     const { div, cleanup } = mount();
 
     try {
-      expect(div.textContent).toContain('Off — using mainnet.');
-      expect(div.textContent).toContain('using mainnet');
+      expect(div.textContent).not.toContain('Off — using mainnet.');
+      expect(div.textContent).toContain('Devnet test mode');
       expect(div.textContent).not.toContain('Bitcoin testnet4');
     } finally {
       cleanup();
@@ -99,7 +99,7 @@ describe('DevnetSetting', () => {
     }
   });
 
-  it('gives the Devnet switch a 44px label target (1B-F06)', async () => {
+  it('keeps a 44px switch target with an sr-only label (diet)', async () => {
     const wallet = setWallet();
     const { div, cleanup } = mount();
 
@@ -108,10 +108,11 @@ describe('DevnetSetting', () => {
         'label[for="devnet-enabled"]',
       );
       expect(label).not.toBeNull();
-      // The switch itself is 28px tall, below the 44px bar — the
-      // label is the touch target, so it must clear the bar, and
-      // clicking it must toggle the switch.
-      expect(label?.className).toContain('min-h-11');
+      // Diet: the visible label is gone (card title names it); the
+      // switch hit area is h-11 (44px) and the sr-only label still
+      // toggles it.
+      expect(label?.className).toContain('sr-only');
+      expect(getSwitch(div).className).toContain('h-11');
       await act(async () => {
         label?.click();
       });
@@ -145,10 +146,8 @@ describe('DevnetSetting', () => {
     const { div, cleanup } = mount();
 
     try {
-      expect(div.textContent).toContain('Test networks only');
-      expect(div.textContent).toContain('test tokens have no value');
-      expect(div.textContent).toContain('Mainnet is untouched.');
-      expect(div.textContent).toContain('Mainnet is untouched');
+      expect(div.textContent).toContain('Test tokens have no value.');
+      expect(div.textContent).not.toContain('Mainnet is untouched');
     } finally {
       cleanup();
     }
@@ -176,8 +175,8 @@ describe('DevnetSetting', () => {
       expect(div.textContent).toContain('BNB Smart Chain testnet');
       expect(div.textContent).toContain('Base Sepolia');
       expect(div.textContent).toContain('Solana devnet');
-      // One ACTIVE pill per devnet chain (56).
-      expect(div.textContent.match(/Active/g)?.length).toBe(56);
+      // Diet: no per-chain Active pill — every listed chain is active.
+      expect(div.textContent).not.toContain('Active');
     } finally {
       cleanup();
     }

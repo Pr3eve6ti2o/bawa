@@ -26,7 +26,6 @@ import { fiatValueForBalance, type PriceEntry } from "../wallet/prices";
 import { useLivePrices } from "./use-live-prices";
 import { AddressIdenticon } from "../ui/components/address-identicon";
 import { ChainLogo } from "./token-logo";
-import { Badge } from "../ui/components/badge";
 import { Button } from "../ui/components/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/components/card";
 import { CopyButton } from "../ui/components/copy-button";
@@ -472,13 +471,13 @@ export function WalletManagementScreen() {
         // Unreachable from this screen (the only account has no Delete
         // button), but the store refuses it — say so plainly.
         setDeleteError(
-          "This is your only account. To remove it, delete the vault in Security settings.",
+          "Delete the vault in Security settings to remove it.",
         );
         return;
       }
       setDeleteStatus(
         wasCurrent
-          ? `${removedName} deleted. Current account is now ${displayAccountName(result.current, vaultAccountNames)}.`
+          ? `${removedName} deleted. Now on ${displayAccountName(result.current, vaultAccountNames)}.`
           : `${removedName} deleted.`,
       );
     } catch (cause) {
@@ -498,7 +497,7 @@ export function WalletManagementScreen() {
       {!hasVault && !hasWallets ? (
         <EmptyState
           title="No wallet yet"
-          description="Create a new wallet, import a recovery phrase, or watch a public address. Watch-only cannot send."
+          description="Watch-only cannot send."
           action={
             <span className="flex flex-wrap justify-center gap-3">
               <Button type="button" size="lg" asChild>
@@ -535,15 +534,6 @@ export function WalletManagementScreen() {
               so the backup row and the explainer below read as parts
               of one vault, not three loose blocks. */}
           <CardTitle>Your vault</CardTitle>
-          <p className="text-sm text-muted-foreground">
-            {/* Deep Audit 2 (D-F13): the subtitle used to claim the
-                vault is "Made from your recovery phrase" directly
-                above "You don't have a wallet of your own yet" — it
-                described a vault the user does not have. */}
-            {hasVault
-              ? 'One recovery phrase, every account.'
-              : 'One recovery phrase, every account.'}
-          </p>
         </CardHeader>
         <CardContent className="space-y-4">
           {/* S3-A (P1 item 8, F28): the backup-completion state on
@@ -557,7 +547,6 @@ export function WalletManagementScreen() {
               created (S3-A, F28); nothing claims more than that. */}
           {hasVault && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-flat border px-3 py-3">
-              <span className="text-sm font-semibold">Recovery phrase</span>
               {backedUp ? (
                 <StatusChip tone="success">Backed up</StatusChip>
               ) : (
@@ -565,12 +554,13 @@ export function WalletManagementScreen() {
                   <StatusChip tone="warning">Not backed up</StatusChip>
                   <Link
                     to="/mnemonic-backup"
+                    aria-label="Back up your recovery phrase"
                     className="font-medium text-link underline underline-offset-4 py-3.5 -my-3.5"
                   >
-                    Back up your recovery phrase
+                    Back up
                   </Link>
                   <span className="text-sm text-muted-foreground">
-                    Without it, this wallet cannot be recovered.
+                    Without it, no recovery.
                   </span>
                 </>
               )}
@@ -597,10 +587,9 @@ export function WalletManagementScreen() {
                 never changes the ones you have. */}
             <div className="mt-2 space-y-2 text-sm text-muted-foreground">
               <p>
-                One phrase holds every account; each account has its own
-                addresses on every chain. Creating accounts never changes
-                the ones you have, and your phrase never leaves this
-                device.
+                Each account has its own addresses on every chain.
+                Creating accounts never changes the ones you have, and
+                your phrase never leaves this device.
               </p>
               <p>
                 A different phrase is a different wallet — delete this
@@ -619,8 +608,8 @@ export function WalletManagementScreen() {
 
           {vaultPassphraseNeeded && hasVault && (
             <p className="text-sm text-muted-foreground">
-              This wallet uses a BIP-39 passphrase. To switch accounts,
-              unlock it with your passphrase first —{" "}
+              BIP-39 passphrase wallet. Unlock with your passphrase to
+              switch accounts —{" "}
               <Link
                 to="/lock"
                 className="font-medium text-link underline underline-offset-4 py-3.5 -my-3.5"
@@ -759,14 +748,6 @@ export function WalletManagementScreen() {
 
               <div className="space-y-3">
                 <h2 className="font-semibold">Your accounts</h2>
-                {/* S3-02: the count ties the list to the explainer —
-                    every account here comes from the one recovery
-                    phrase above. */}
-                <p className="text-sm text-muted-foreground">
-                  {vaultAccounts.length === 1
-                    ? "1 account from one recovery phrase."
-                    : `${vaultAccounts.length} accounts from one recovery phrase.`}
-                </p>
                 <ul className="space-y-2">
                   {vaultAccounts.map((account) => {
                     const isCurrent = vaultAccount.account === account;
@@ -775,7 +756,6 @@ export function WalletManagementScreen() {
                       vaultAccountNames,
                     );
                     const defaultName = accountName(account);
-                    const isRenamed = displayName !== defaultName;
                     const isRenaming = renamingAccount === account;
                     const isDeleteArmed = armedDeleteAccount === account;
                     return (
@@ -827,18 +807,13 @@ export function WalletManagementScreen() {
                           <>
                             <span className="flex items-center gap-2 text-base font-medium">
                               {displayName}
-                              {isRenamed && (
-                                <span className="text-sm font-normal text-muted-foreground">
-                                  {defaultName}
-                                </span>
-                              )}
-                              {isCurrent && <StatusChip tone="success">Current</StatusChip>}
                             </span>
                             <span className="flex flex-wrap items-center gap-2">
                               {!isCurrent && (
                                 <Button
                                   type="button"
                                   variant="secondary"
+                                  aria-label={`Switch to ${displayName}`}
                                   onClick={() => void switchToAccount(account)}
                                   disabled={
                                     switchingAccount !== null ||
@@ -847,7 +822,7 @@ export function WalletManagementScreen() {
                                 >
                                   {switchingAccount === account
                                     ? "Loading…"
-                                    : `Switch to ${displayName}`}
+                                    : "Switch"}
                                 </Button>
                               )}
                               <details>
@@ -909,15 +884,14 @@ export function WalletManagementScreen() {
                 </ul>
                 {vaultAccounts.length === 1 && (
                   <p className="text-sm text-muted-foreground">
-                    This is your only account. To remove it, delete the
-                    vault in{" "}
+                    Delete the vault in{" "}
                     <Link
                       to="/security"
                       className="font-medium text-link underline underline-offset-4 py-3.5 -my-3.5"
                     >
                       Security settings
-                    </Link>
-                    .
+                    </Link>{" "}
+                    to remove it.
                   </p>
                 )}
                 {switchError && (
@@ -970,12 +944,6 @@ export function WalletManagementScreen() {
                     is never a guess: it is the first account, and
                     the first address for it (hint below, unchanged). */}
                 <h2 className="font-semibold">Account and address numbers</h2>
-                <p className="text-sm text-muted-foreground">
-                  Currently showing{" "}
-                  {displayAccountName(vaultAccount.account, vaultAccountNames)}{" "}
-                  (account {vaultAccount.account}), receiving address{" "}
-                  {vaultAccount.index}.
-                </p>
                 <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
                   <div className="space-y-2">
                     <Label htmlFor="vault-account">Account</Label>
@@ -1013,10 +981,7 @@ export function WalletManagementScreen() {
                     {isDeriving ? "Loading…" : "Apply"}
                   </Button>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  0 is your first account; 0 is the first address for it.
-                  Apply changes both.
-                </p>
+                <p className="text-sm text-muted-foreground">0 = first.</p>
               </div>
               {accountError && (
                 <p role="alert" className="text-base text-destructive">
@@ -1025,17 +990,11 @@ export function WalletManagementScreen() {
               )}
 
               <h2 className="font-semibold">Addresses for this account</h2>
-              {/* S3-03: one address per chain, for the account above —
-                  stated here so the list never reads as four loose
-                  addresses. */}
-              <p className="text-sm text-muted-foreground">
-                One address per chain, for the account you are using.
-              </p>
               {isLocked ? (
                 <p className="text-sm text-muted-foreground">
                   Locked —{' '}
                   <Link to="/lock" className="font-medium text-link underline underline-offset-4">
-                    unlock to see addresses
+                    Unlock
                   </Link>
                   .
                 </p>
@@ -1071,37 +1030,30 @@ export function WalletManagementScreen() {
                 })}
               </ul>
               <p className="text-sm text-muted-foreground">
-                Other chains: see{' '}
                 <Link
                   to="/assets"
                   className="font-medium text-link underline underline-offset-4 py-3.5 -my-3.5"
                 >
-                  all assets
+                  All assets
                 </Link>
-                .
               </p>
               {/* Bug-hunt v2 (V2): the address book had no entry point
                   on mobile — only the desktop sidebar linked it. This
                   is the one-tap path: header "Account 1 ›" → Wallets →
                   Address book. */}
               <p className="text-sm text-muted-foreground">
-                Saved recipients: your{' '}
                 <Link
                   to="/address-book"
                   className="font-medium text-link underline underline-offset-4 py-3.5 -my-3.5"
                 >
-                  address book
+                  Address book
                 </Link>
-                .
               </p>
 
               <div className="space-y-3">
                 <h2 className="font-semibold">
                   Public keys for your bot
                 </h2>
-                <p className="text-sm text-muted-foreground">
-                  Hidden until opened. They can view, never spend.
-                </p>
                 {/* Lane 5: the 95-row key list used to render in full
                     and make this page ~18,000 px tall on a phone,
                     burying the watch-only section below it. The keys
@@ -1113,7 +1065,7 @@ export function WalletManagementScreen() {
                   onToggle={(event) => setExportOpen(event.currentTarget.open)}
                 >
                   <summary className="cursor-pointer text-base font-semibold text-ink min-h-11 py-3.5">
-                    Show the extended public keys
+                    Show keys
                   </summary>
                   {exportOpen ? (
                   <>
@@ -1130,7 +1082,7 @@ export function WalletManagementScreen() {
                       inside Lane 5's disclosure, so the 95-row list is
                       collapsed until asked for and searchable once open. */}
                   <div className="mt-3 space-y-2">
-                    <Label htmlFor="export-chain-search">
+                    <Label htmlFor="export-chain-search" className="sr-only">
                       Search chains
                     </Label>
                     <Input
@@ -1142,13 +1094,9 @@ export function WalletManagementScreen() {
                       autoComplete="off"
                     />
                   </div>
-                  <p className="mt-3 text-sm text-muted-foreground">
-                    {exportVisible.length} of {exportChains.length} chains.
-                  </p>
                   {exportVisible.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
-                      No chains match &ldquo;{exportNeedle}&rdquo;. Try a name,
-                      symbol or chain ID.
+                      No chains match &ldquo;{exportNeedle}&rdquo;.
                     </p>
                   ) : (
                   <ul className="mt-3 space-y-2">
@@ -1207,8 +1155,8 @@ export function WalletManagementScreen() {
                               : accountPathFor(id, vaultAccount.account)}
                           </code>
                           {isSingleAddress
-                            ? " — no extended public key (fully hardened path). Use the address itself."
-                            : " — your bot derives receiving addresses as this path plus /0/0, /0/1, /0/2…"}
+                            ? " — no extended public key. Use the address."
+                            : " — bot derives receiving addresses from this path."}
                         </p>
                         {isSingleAddress ? (
                           singleAddress !== undefined ? (
@@ -1269,9 +1217,7 @@ export function WalletManagementScreen() {
       <div className="space-y-4">
         <div className="space-y-4">
           <h2 className="font-semibold">Watch-only wallets</h2>
-          <p className="text-sm text-muted-foreground">
-            View-only — cannot sign or send.
-          </p>
+          <p className="text-sm text-muted-foreground">Cannot send.</p>
           {/* S1: the imported-wallet cards stack in one column at
               every width (space-y-4, no grid class). */}
           <ul className="space-y-4">
@@ -1312,7 +1258,6 @@ export function WalletManagementScreen() {
                         <CardTitle>
                           {first.wallet.label || 'Unlabelled wallet'}
                         </CardTitle>
-                        <Badge>Watch-only</Badge>
                       </div>
                     </CardHeader>
                     <CardContent className="space-y-3">
@@ -1432,11 +1377,9 @@ export function WalletManagementScreen() {
           what is stored, what is never stored, and the one caveat
           that matters (a copy cannot be revoked). */}
       <p className="text-sm text-muted-foreground">
-        An extended public key lets its holder track this
-        account's addresses, balances and history, but can never
-        spend. Only public keys and addresses are stored here; no
-        phrase or private key is stored. Forgetting cannot revoke
-        a copy already taken.
+        A public key lets its holder track addresses, balances and
+        history — never spend. No phrase stored. Forgetting cannot
+        revoke a copy.
       </p>
 
       {hasWallets && (

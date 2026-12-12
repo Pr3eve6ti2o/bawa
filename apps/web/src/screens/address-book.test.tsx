@@ -174,15 +174,14 @@ describe('AddressBookScreen', () => {
       const addressInput = mounted.div.querySelector(
         '#address-book-address',
       ) as HTMLInputElement;
-      expect(labelInput.getAttribute('placeholder')).toBe(
-        'Maya, Exchange, Savings',
-      );
+      expect(labelInput.getAttribute('placeholder')).toBe('Label');
       expect(addressInput.getAttribute('placeholder')).toBe(
         'Address or .eth name',
       );
-      expect(mounted.div.textContent).toContain(
+      expect(mounted.div.textContent).not.toContain(
         'Save addresses you send to often',
       );
+      expect(mounted.div.textContent).not.toContain('Validated before saving.');
       const label = mounted.div.querySelector(
         '#address-book-label',
       ) as HTMLInputElement;
@@ -196,7 +195,7 @@ describe('AddressBookScreen', () => {
       await act(async () => {
         findButton(mounted.div, 'Save address').click();
       });
-      expect(mounted.div.textContent).toContain('Maya saved to your address book.');
+      expect(mounted.div.textContent).toContain('Maya saved.');
       expect(mounted.div.textContent).toContain('Maya');
       expect(mounted.div.querySelector('[aria-label^="Address: "]')?.getAttribute('aria-label')).toContain(MAYA.address);
       // Lane G6 (F2): the status note wraps whole words — the sibling
@@ -245,7 +244,7 @@ describe('AddressBookScreen', () => {
         findButton(mounted.div, 'Save address').click();
       });
       expect(mounted.div.textContent).toContain(
-        'Vitalik saved to your address book as 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045.',
+        'Vitalik saved as 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045.',
       );
       expect(readAddressBook()).toEqual([
         expect.objectContaining({
@@ -301,7 +300,7 @@ describe('AddressBookScreen', () => {
       await act(async () => {
         findButton(mounted.div, 'Save address').click();
       });
-      expect(mounted.div.textContent).toContain('Give this address a label');
+      expect(mounted.div.textContent).toContain('Add a label.');
       expect(vi.mocked(validateRecipient)).not.toHaveBeenCalled();
       expect(readAddressBook()).toEqual([]);
     } finally {

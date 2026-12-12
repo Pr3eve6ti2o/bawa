@@ -124,7 +124,7 @@ export function deriveMilestones(days: ActivityTimelineDay[]): TimelineMilestone
       existing.roles.push(role);
     }
   };
-  add(first, "First day in this log");
+  add(first, "First day");
   add(busiest, "Busiest day");
   add(biggest, "Biggest change");
   add(last, "Latest day");
@@ -297,7 +297,65 @@ function dayCounts(day: ActivityTimelineDay): string {
   return (
     `${formatCount(day.commits)} ${day.commits === 1 ? "commit" : "commits"} · ` +
     `${formatCount(day.filesChanged)} ${day.filesChanged === 1 ? "file" : "files"} · ` +
-    `+${formatCount(day.insertions)} −${formatCount(day.deletions)} lines`
+    `+${formatCount(day.insertions)} −${formatCount(day.deletions)}`
+  );
+}
+
+function MonthGroupList({ groups }: { groups: TimelineMonthGroup[] }) {
+  return (
+    <>
+      {groups.map((group) => (
+          <div
+            key={group.key}
+            className="min-w-0 overflow-hidden rounded-flat-lg border border-ink bg-paper"
+          >
+            <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 border-b border-border px-4 py-3">
+              <h3 className="font-semibold text-ink">
+                {group.label}
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                {`${formatCount(group.days.length)} ${group.days.length === 1 ? "day" : "days"} · ${formatCount(group.commits)} commits`}
+              </p>
+            </div>
+            <ul className="divide-y divide-border">
+              {group.days.map((day) => (
+                <li
+                  key={day.date}
+                  data-day={day.date}
+                  className="min-w-0 px-4 py-3"
+                >
+                  <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+                    <p className="font-semibold text-ink">
+                      {formatDayLong(day.date)}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {dayCounts(day)}
+                    </p>
+                  </div>
+                  <ul className="mt-2 flex flex-wrap gap-2">
+                    {day.labels.map((entry) => (
+                      <li
+                        key={entry.label}
+                        // Deep Audit 2 (C-F14): long labels
+                        // truncate with "…" and were unreadable
+                        // anywhere — the full label rides on
+                        // title now.
+                        aria-label={`${entry.label}, ${formatCount(entry.commits)} commits`}
+                        className="min-w-0 rounded-flat-sm border border-ink bg-paper px-2 py-1 text-sm font-semibold text-ink"
+                      >
+                        {entry.label}{" "}
+                        <span className="font-normal text-muted-foreground">
+                          ×{formatCount(entry.commits)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          </div>
+      ))}
+    </>
   );
 }
 
@@ -328,10 +386,17 @@ export function ActivityTimelineScreen() {
           ),
     [days, labelFilter],
   );
-  const monthGroups = useMemo(
-    () => groupDaysByMonth(filteredDays),
-    [filteredDays],
-  );
+  // Text diet: the latest week shows; older days sit behind one
+  // disclosure so the full log stays reachable without a word wall.
+  const { monthGroups, earlierGroups, earlierCount } = useMemo(() => {
+    const earlier = filteredDays.slice(0, -7);
+    return {
+      monthGroups: groupDaysByMonth(filteredDays.slice(-7)),
+      earlierGroups: groupDaysByMonth(earlier),
+      earlierCount: earlier.length,
+    };
+  }, [filteredDays]);
+  const [earlierOpen, setEarlierOpen] = useState(false);
 
   const busiest = milestones.find((milestone) =>
     milestone.roles.includes("Busiest day"),
@@ -344,7 +409,8 @@ export function ActivityTimelineScreen() {
       ? "No development activity to chart."
       : `Commits and lines changed per day from ${formatDayLong(days[0]?.date ?? "")} ` +
         `to ${formatDayLong(days[days.length - 1]?.date ?? "")}. ` +
-        `Busiest day: ${busiest !== undefined ? `${formatDayLong(busiest.day.date)}, ${formatCount(busiest.day.commits)} commits` : "unknown"}.`;
+        `Busiest day: ${busiest !== undefined ? `${formatDayLong(busiest.day.date)}, ${formatCount(busiest.day.commits)} commits` : "unknown"}. ` +
+        `Square-root scale; exact counts in the log below.`;
   const churnLabel =
     days.length === 0
       ? "No development activity to chart."
@@ -354,15 +420,9 @@ export function ActivityTimelineScreen() {
 
   return (
     <div className="min-w-0 space-y-6">
-      <PageHeader
-        title="What's new"
-        description="Build log, day by day. Transactions live under Activity."
-      />
+      <PageHeader title="What's new" />
       {days.length === 0 ? (
-        <EmptyState
-          title="No build history"
-          description="No development history was bundled with this build."
-        />
+        <EmptyState title="No build history" />
       ) : null}
 
       {days.length > 0 ? (
@@ -373,7 +433,7 @@ export function ActivityTimelineScreen() {
           <dl className="grid min-w-0 grid-cols-2 gap-4 lg:grid-cols-4">
             <div className="min-w-0">
               <dt className="text-sm text-muted-foreground">
-                Days with commits
+                Days
               </dt>
               <dd className="font-display text-2xl font-bold tabular-nums text-ink">
                 {formatCount(days.length)}
@@ -387,7 +447,7 @@ export function ActivityTimelineScreen() {
             </div>
             <div className="min-w-0">
               <dt className="text-sm text-muted-foreground">
-                Lines changed
+                Lines
               </dt>
               <dd className="font-display text-2xl font-bold tabular-nums text-ink">
                 {formatCount(totals.lines)}
@@ -395,7 +455,7 @@ export function ActivityTimelineScreen() {
             </div>
             <div className="min-w-0">
               <dt className="text-sm text-muted-foreground">
-                Files changed
+                Files
               </dt>
               <dd className="font-display text-2xl font-bold tabular-nums text-ink">
                 {formatCount(totals.filesChanged)}
@@ -403,10 +463,7 @@ export function ActivityTimelineScreen() {
             </div>
           </dl>
           <p className="mt-3 text-sm text-muted-foreground">
-            {`${formatDayLong(days[0]?.date ?? "")} to ${formatDayLong(days[days.length - 1]?.date ?? "")} · ` +
-              // 1B-F13: the snapshot's generation date, named — the
-              // last day the data covers (see the test note).
-              `Snapshot ${formatDayLong(days[days.length - 1]?.date ?? "")} · Generated ${formatDayLong(ACTIVITY_TIMELINE.generatedAt)} from commit ${ACTIVITY_TIMELINE.generatedFrom.slice(0, 7)}.`}
+            {`Updated ${formatDayLong(ACTIVITY_TIMELINE.generatedAt)}`}
           </p>
         </section>
       ) : null}
@@ -416,9 +473,6 @@ export function ActivityTimelineScreen() {
           aria-label="What's new chart"
           className="min-w-0 space-y-4 rounded-flat-lg border border-ink bg-paper p-4"
         >
-          <h2 className="font-semibold text-ink">
-            Activity by day
-          </h2>
           <div className="min-w-0 space-y-1">
             <p className="text-sm font-semibold text-ink">
               Commits per day
@@ -517,21 +571,6 @@ export function ActivityTimelineScreen() {
               ))}
             </div>
           </div>
-          {busiest !== undefined ? (
-            <p className="text-sm text-ink">
-              Busiest day:{" "}
-              <strong>{formatDayLong(busiest.day.date)}</strong>
-              {` — ${formatCount(busiest.day.commits)} commits.`}
-            </p>
-          ) : null}
-          <p className="text-sm leading-5 text-muted-foreground">
-            Square-root scale; exact counts below.
-          </p>
-          {labelFilter !== "" ? (
-            <p className="text-sm leading-5 text-muted-foreground">
-              Filter applies to the log only.
-            </p>
-          ) : null}
         </section>
       ) : null}
 
@@ -541,17 +580,9 @@ export function ActivityTimelineScreen() {
           className="min-w-0 space-y-3 rounded-flat-lg border border-ink bg-paper p-4"
         >
           <h2 className="font-semibold text-ink">Milestones</h2>
-          <ol className="relative min-w-0 space-y-5">
-            <span
-              aria-hidden="true"
-              className="absolute top-3 bottom-3 left-[5px] w-0.5 bg-ink"
-            />
+          <ol className="min-w-0 space-y-5">
             {milestones.map((milestone) => (
-              <li key={milestone.day.date} className="relative min-w-0 pl-6">
-                <span
-                  aria-hidden="true"
-                  className="absolute top-1.5 left-0 size-3 rounded-full border border-ink bg-sun"
-                />
+              <li key={milestone.day.date} className="min-w-0">
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <strong className="text-base text-ink">
                     {formatDayLong(milestone.day.date)}
@@ -580,10 +611,7 @@ export function ActivityTimelineScreen() {
         {days.length === 0 ? null : (
           <>
             <div className="min-w-0 space-y-1 sm:max-w-xs">
-              <label
-                htmlFor="timeline-label-filter"
-                className="text-sm font-semibold text-ink"
-              >
+              <label htmlFor="timeline-label-filter" className="sr-only">
                 Work area
               </label>
               <select
@@ -601,65 +629,31 @@ export function ActivityTimelineScreen() {
                 ))}
               </select>
             </div>
-            <p aria-live="polite" className="text-sm text-muted-foreground">
+            <p aria-live="polite" className="sr-only">
               {`Showing ${formatCount(filteredDays.length)} of ${formatCount(days.length)} ${days.length === 1 ? "day" : "days"}`}
               {labelFilter === "" ? "." : ` in ${labelFilter}.`}
             </p>
             {monthGroups.length === 0 ? (
-              <EmptyState title="No days match" description="Try another work area." />
+              <EmptyState title="No days match" />
             ) : (
               <div className="min-w-0 space-y-4">
-                {monthGroups.map((group) => (
-                  <div
-                    key={group.key}
-                    className="min-w-0 overflow-hidden rounded-flat-lg border border-ink bg-paper"
+                <MonthGroupList groups={monthGroups} />
+                {earlierCount > 0 ? (
+                  <details
+                    className="rounded-flat-lg border border-ink bg-paper"
+                    open={earlierOpen}
+                    onToggle={(event) => setEarlierOpen(event.currentTarget.open)}
                   >
-                    <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 border-b border-border px-4 py-3">
-                      <h3 className="font-semibold text-ink">
-                        {group.label}
-                      </h3>
-                      <p className="text-sm text-muted-foreground">
-                        {`${formatCount(group.days.length)} ${group.days.length === 1 ? "day" : "days"} · ${formatCount(group.commits)} commits · ${formatCount(group.lines)} lines changed`}
-                      </p>
-                    </div>
-                    <ul className="divide-y divide-border">
-                      {group.days.map((day) => (
-                        <li
-                          key={day.date}
-                          data-day={day.date}
-                          className="min-w-0 px-4 py-3"
-                        >
-                          <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
-                            <p className="font-semibold text-ink">
-                              {formatDayLong(day.date)}
-                            </p>
-                            <p className="text-sm text-muted-foreground">
-                              {dayCounts(day)}
-                            </p>
-                          </div>
-                          <ul className="mt-2 flex flex-wrap gap-2">
-                            {day.labels.map((entry) => (
-                              <li
-                                key={entry.label}
-                                // Deep Audit 2 (C-F14): long labels
-                                // truncate with "…" and were unreadable
-                                // anywhere — the full label rides on
-                                // title now.
-                                aria-label={`${entry.label}, ${formatCount(entry.commits)} commits`}
-                                className="min-w-0 rounded-flat-sm border border-ink bg-paper px-2 py-1 text-sm font-semibold text-ink"
-                              >
-                                {entry.label}{" "}
-                                <span className="font-normal text-muted-foreground">
-                                  ×{formatCount(entry.commits)}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
+                    <summary className="flex min-h-11 cursor-pointer items-center px-4 py-3 text-base font-semibold text-ink">
+                      {`Earlier days (${formatCount(earlierCount)})`}
+                    </summary>
+                    {earlierOpen ? (
+                      <div className="space-y-4 px-4 pb-4">
+                        <MonthGroupList groups={earlierGroups} />
+                      </div>
+                    ) : null}
+                  </details>
+                ) : null}
               </div>
             )}
           </>

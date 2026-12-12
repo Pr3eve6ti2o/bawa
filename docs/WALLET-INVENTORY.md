@@ -296,7 +296,7 @@ In this section you will learn how the user switches chains on and off, points a
 
 ### 10.2 Custom RPCs
 
-The same screen lets the owner add a **custom RPC** endpoint for a chain: the URL is validated, the endpoint can be chosen first ("Use this one"), removed, or reset entirely — resetting all custom RPCs is destructive and the screen confirms it first. Two limits apply and are stated on the screen: each chain takes its built-in failover pair and no custom RPC for the BlockCypher pair, and Dogecoin keeps its built-in failover with no custom RPC at all. A custom RPC outside the allowed list cannot be used. The rules live in `wallet/chains.ts` (`MAX_RPC_ENDPOINTS_PER_CHAIN`).
+The same screen lets the owner add a **custom RPC** endpoint for a chain: the URL is validated, the endpoint can be chosen first ("Use"), removed, or reset entirely — resetting all custom RPCs is destructive and the screen confirms it first. Two limits apply and are stated on the screen: each chain takes its built-in failover pair and no custom RPC for the BlockCypher pair, and Dogecoin keeps its built-in failover with no custom RPC at all. A custom RPC outside the allowed list cannot be used. The rules live in `wallet/chains.ts` (`MAX_RPC_ENDPOINTS_PER_CHAIN`).
 
 ### 10.3 Devnet mode and the network-mode pill
 

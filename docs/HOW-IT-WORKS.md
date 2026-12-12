@@ -236,7 +236,7 @@ Everything here is plain language, one screen, no jargon.
 - **Use backup** — switches one chain to its backup address, and
  refreshes the balance straight away so you can see it work. **Switch
  all to backup** does the same for every chain that has a backup.
-- **Use this one** — makes any listed address the one the wallet tries
+- **Use** — makes any listed address the one the wallet tries
  first. This is how a custom address you added becomes the one in use.
 - **Add RPC** — add your own address for the chosen chain. It must be
  `https`, with no key or password in it. Only addresses on the wallet's
@@ -249,7 +249,7 @@ Everything here is plain language, one screen, no jargon.
  next to it: "Working · block 26,480,090 · 74 ms", or "Not answering"
  with the reason. A dead backup shows up here honestly instead of
  hiding behind its Backup label.
-- **Last balance from …** — under each chain, the address that actually
+- **Balance: …** — under each chain, the address that actually
  answered the last balance, with the time. This is the proof a switch
  worked, not just the label.
 - **History** — under each chain, the source the wallet reads past
