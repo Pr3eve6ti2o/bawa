@@ -5303,3 +5303,29 @@ numerals.
 - **Price alerts.** Above/Below is a SegmentedControl; alerts are one
   divided list with StatusChip state; delete arms a destructive
   Confirm remove with a Keep path, so one tap never deletes.
+
+## §107 — Networks/Wallets/Settings/Address book/What's new deep loop (UI-upgrade programme, Batch 9, 2026-12-12; hands-on Muse, 0 external-model calls)
+
+- **Switch on-state.** The checked track is success green app-wide
+  (Networks, auto-lock, devnet) through the one Switch component;
+  the old deep-coral track read as off/danger at phone widths.
+- **Networks.** PageHeader with the on-count; search + family filter;
+  enabled/default chains up front with a quiet On chip; More chains,
+  RPC endpoints and How prices work mount only when opened, so the
+  default view no longer carries all 95 switches and the RPC manager
+  in the DOM. Bulk RPC actions keep two-tap arming with Cancel;
+  reset arms destructive. Endpoint badges are 14 px chips; the
+  price-source essay is one line plus the live line.
+- **Wallets.** No wallet at all is one EmptyState with Create/Import
+  once each (watch-only named, cannot send). Backup status is an
+  honest chip (Backed up / Not backed up). Account rows are uniform
+  with Switch visible and Rename/Delete behind Actions; delete and
+  forget arm destructive with Keep. Create-more, account/address
+  numbers, addresses and the 95-row key list mount only when opened.
+- **Settings / Address book / What's new.** PageHeader/EmptyState
+  patterns, 14 px floor (StatusChip included), disabled reasons in
+  aria-labels, address rows middle-truncated with the full address
+  in the aria-label and Copy beside it.
+- **Deep links.** Activity is /transactions and What's new is
+  /activity-timeline; /activity, /whats-new and /settings redirect
+  to them instead of 404ing.
