@@ -42,7 +42,7 @@ class CheckLinksFenceCommentTests(unittest.TestCase):
             "fenced.md",
             "# Doc\n\n```md\n[ref]: missing-target.md\n```\n\n[link text][ref]\n",
         )
-        self.assertEqual(check_file(path, {}), [])
+        self.assertEqual(check_file(path, {}, {}), [])
 
     def test_commented_definition_is_not_collected(self):
         # Same for a definition inside a multi-line HTML comment.
@@ -50,7 +50,7 @@ class CheckLinksFenceCommentTests(unittest.TestCase):
             "commented.md",
             "# Doc\n\n<!--\n[ref]: missing-target.md\n-->\n\n[link text][ref]\n",
         )
-        self.assertEqual(check_file(path, {}), [])
+        self.assertEqual(check_file(path, {}, {}), [])
 
     def test_live_definition_is_still_checked(self):
         # Control: a live definition pointing at a missing file fails.
@@ -58,7 +58,7 @@ class CheckLinksFenceCommentTests(unittest.TestCase):
             "live.md",
             "# Doc\n\n[ref]: missing-target.md\n\n[link text][ref]\n",
         )
-        failures = check_file(path, {})
+        failures = check_file(path, {}, {})
         self.assertEqual(len(failures), 1)
         self.assertEqual(failures[0][1], "missing-target.md")
         self.assertEqual(failures[0][2], "target not found")
@@ -70,14 +70,14 @@ class CheckLinksFenceCommentTests(unittest.TestCase):
             "trailing.md",
             "# Doc\n\n[ref]: missing-target.md <!-- see the guide -->\n\n[link text][ref]\n",
         )
-        self.assertEqual(len(check_file(path, {})), 1)
+        self.assertEqual(len(check_file(path, {}, {})), 1)
 
     def test_link_inside_comment_is_not_checked(self):
         path = self.write(
             "comment-link.md",
             "# Doc\n\n<!-- [text](missing-target.md) -->\n",
         )
-        self.assertEqual(check_file(path, {}), [])
+        self.assertEqual(check_file(path, {}, {}), [])
 
     def test_live_link_beside_a_comment_is_checked(self):
         # Only the comment span is blanked: the live link on the same
@@ -86,7 +86,7 @@ class CheckLinksFenceCommentTests(unittest.TestCase):
             "beside.md",
             "# Doc\n\n[text](missing-a.md) <!-- [other](missing-b.md) -->\n",
         )
-        failures = check_file(path, {})
+        failures = check_file(path, {}, {})
         self.assertEqual([f[1] for f in failures], ["missing-a.md"])
 
     def test_link_inside_fence_is_not_checked(self):
@@ -95,7 +95,7 @@ class CheckLinksFenceCommentTests(unittest.TestCase):
             "fence-link.md",
             "# Doc\n\n```md\n[text](missing-target.md)\n```\n",
         )
-        self.assertEqual(check_file(path, {}), [])
+        self.assertEqual(check_file(path, {}, {}), [])
 
     def test_commented_anchor_is_not_collected(self):
         path = self.write(
