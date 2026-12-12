@@ -1,5 +1,4 @@
 import { Link } from 'react-router';
-import { BawaIcon, type BawaIconName } from '../ui/components/icons';
 import type { ChainId } from '../engine/boundary';
 import { chainConfig } from '../wallet/chains';
 import { CHAIN_DECIMALS, formatListAmountWithSymbol } from '../wallet/chain-amount-format';
@@ -41,10 +40,12 @@ function shorten(value: string): string {
   return value.length <= 13 ? value : `${value.slice(0, 8)}…${value.slice(-6)}`;
 }
 
-function statusWord(tx: AdapterTx): string {
+function statusWord(tx: AdapterTx): string | null {
   if (tx.status === 'failed') return 'Failed';
   if (tx.status === 'pending') return 'Pending';
-  return 'Confirmed';
+  // Text diet: a settled row's date alone says it; the status word
+  // shows only when it is not the default (Pending/Failed).
+  return null;
 }
 
 /**
@@ -123,12 +124,6 @@ export function TxRow({
   // + symbol, not the chain's native ones.
   const amountSymbol = tx.token?.symbol ?? symbol;
   const amountDecimals = tx.token?.decimals ?? CHAIN_DECIMALS[chain];
-  const directionIcon: BawaIconName =
-    tx.direction === 'in'
-      ? 'arrow-down-left'
-      : tx.direction === 'out'
-        ? 'arrow-up-right'
-        : 'arrow-left-right';
   const directionLabel =
     tx.direction === 'in'
       ? 'Received'
@@ -141,10 +136,13 @@ export function TxRow({
     tx.counterparty !== null && tx.counterparty !== ''
       ? `${tx.direction === 'in' ? 'From ' : tx.direction === 'out' ? 'To ' : ''}${shorten(tx.counterparty)}`
       : `Tx ${shorten(tx.hash)}`;
+  const status = statusWord(tx);
   const dateLine =
     tx.timestamp === null
       ? 'Pending'
-      : `${formatDate(tx.timestamp)} · ${statusWord(tx)}`;
+      : status === null
+        ? formatDate(tx.timestamp)
+        : `${formatDate(tx.timestamp)} · ${status}`;
   // Detail+proportion programme: a zero-amount transfer is worth
   // exactly $0.00 at any price — 0 × any price is 0 — so its fiat
   // value is stated, not invented. Non-zero rows keep no fiat: there
@@ -168,12 +166,8 @@ export function TxRow({
         state={{ tx, chain }}
         className="flex min-h-11 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
       >
-        <span
-          aria-hidden="true"
-          className="flex size-8 shrink-0 items-center justify-center rounded-full border border-ink bg-paper"
-        >
-          <BawaIcon name={directionIcon} className="size-4" />
-        </span>
+        {/* Text/icon diet: no direction tile — the Received/Sent
+            word already says it (the tile was decorative). */}
         <span className="min-w-0 flex-1">
           <span className="block text-base font-medium">
             {directionLabel}

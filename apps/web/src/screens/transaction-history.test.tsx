@@ -320,7 +320,8 @@ describe('transaction history screen', () => {
     });
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('TRON history unavailable');
+      expect(mounted.div.textContent).toContain("Partial — couldn't check TRON.");
+      expect(mounted.div.textContent).toContain('Details');
       expect(mounted.div.textContent).toContain('Retry');
     } finally {
       await mounted.cleanup();
@@ -463,7 +464,7 @@ describe('transaction history screen', () => {
       expect(mounted.div.textContent).toContain('No transactions yet');
       expect(mounted.div.textContent).not.toContain("couldn't check");
       expect(mounted.div.textContent).toContain(
-        'Devnet — testnet history: BTC, ETH (Sepolia), TRON (Nile), TON, SOL only.',
+        'Devnet testnet history only.',
       );
     } finally {
       await mounted.cleanup();
@@ -495,7 +496,7 @@ describe('transaction history screen', () => {
     try {
       expect(mounted.div.textContent).toContain('No transactions yet');
       expect(mounted.div.textContent).not.toContain("couldn't check");
-      expect(mounted.div.textContent).toContain('Devnet — testnet history');
+      expect(mounted.div.textContent).toContain('Devnet testnet history only.');
     } finally {
       await mounted.cleanup();
     }
@@ -532,7 +533,7 @@ describe('transaction history screen', () => {
     try {
       expect(mounted.div.textContent).toContain('No transactions yet');
       expect(mounted.div.textContent).not.toContain("couldn't check");
-      expect(mounted.div.textContent).toContain('Devnet — testnet history');
+      expect(mounted.div.textContent).toContain('Devnet testnet history only.');
     } finally {
       await mounted.cleanup();
     }
@@ -553,7 +554,7 @@ describe('transaction history screen', () => {
     try {
       expect(mounted.div.textContent).toContain('No transactions yet');
       expect(mounted.div.textContent).toContain("couldn't check Ethereum");
-      expect(mounted.div.textContent).toContain('Devnet — testnet history');
+      expect(mounted.div.textContent).toContain('Devnet testnet history only.');
     } finally {
       await mounted.cleanup();
     }
@@ -602,7 +603,8 @@ describe('transaction history screen', () => {
     });
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('TRON history unavailable');
+      expect(mounted.div.textContent).toContain("Partial — couldn't check TRON.");
+      expect(mounted.div.textContent).toContain('Details');
       expect(mounted.div.textContent).toContain('Last known TRON activity from');
     } finally {
       await mounted.cleanup();
@@ -636,7 +638,7 @@ describe('transaction history screen', () => {
     );
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('Locked. Unlock to see activity.');
+      expect(mounted.div.textContent).toContain('Locked.');
       expect(mounted.div.querySelector('a[href="/lock"]')).not.toBeNull();
     } finally {
       await mounted.cleanup();
@@ -656,7 +658,7 @@ describe('transaction history screen', () => {
     const mounted = await mountScreen();
     try {
       expect(mounted.div.textContent).toContain('Loading…');
-      expect(mounted.div.textContent).toContain('Checked 0 of 4 chains…');
+      expect(mounted.div.textContent).toContain('0/4 chains…');
     } finally {
       await mounted.cleanup();
     }
@@ -771,7 +773,7 @@ describe('transaction history screen', () => {
         { devnet: false },
       );
       expect(mounted.div.textContent).toContain('0xef1');
-      expect(mounted.div.textContent).toContain('Watch-only');
+      expect(mounted.div.textContent).not.toContain('Watch-only.');
       // Flipping back to the vault shows its empty state.
       await selectWallet(mounted.div, 'vault');
       expect(mounted.div.textContent).toContain('No transactions yet');

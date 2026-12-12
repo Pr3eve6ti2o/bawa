@@ -465,13 +465,6 @@ export function TransactionHistoryScreen() {
           isHistoryNotConnectedReason(source[chain]?.reason))
       ),
   );
-  // Deep Audit 2 (C-F4): the distinct failure reasons, for the
-  // block below — when every failed chain shares one reason it is
-  // named once; when they differ, each chain gets its own line.
-  const failedReasons = failedChains.map((chain) => source[chain]?.reason);
-  const distinctFailedReasons = [
-    ...new Set(failedReasons.filter((reason): reason is string => typeof reason === 'string' && reason !== '')),
-  ];
   // Lane C: "No transactions yet" is earned only by a chain that
   // actually loaded (loaded/empty) with zero transactions. A failed
   // history is not an empty history — the two states are mutually
@@ -609,10 +602,7 @@ export function TransactionHistoryScreen() {
         // watch-only wallet; picking one fetches that wallet's history
         // directly (see the effect above).
         <div className="space-y-2">
-          <label
-            htmlFor="history-wallet"
-            className="text-sm font-medium text-panel-text"
-          >
+          <label htmlFor="history-wallet" className="sr-only">
             Wallet
           </label>
           <select
@@ -627,9 +617,6 @@ export function TransactionHistoryScreen() {
               </option>
             ))}
           </select>
-          {isWatchOnly && (
-            <p className="text-sm text-panel-text-muted">Watch-only.</p>
-          )}
         </div>
       )}
 
@@ -641,14 +628,13 @@ export function TransactionHistoryScreen() {
         selectedWallet !== undefined &&
         selectedWallet.kind === 'watch-only' && (
           <p className="text-sm text-panel-text-muted">
-            {`Watch-only — ${selectedWallet.label} · ${selectedWallet.sub}`}
+            {`Watch-only · ${selectedWallet.label}`}
           </p>
         )}
 
       {chains.length === 0 ? (
         <EmptyState
           title="No transactions yet"
-          description="Import a watch-only wallet, or share an address from Receive."
           action={
             <span className="flex flex-wrap justify-center gap-3">
               <Button type="button" size="sm" asChild>
@@ -684,6 +670,7 @@ export function TransactionHistoryScreen() {
               onChange={setFilter}
               id="history-chain-filter"
               allowAll
+              hideLabel
             />
           </div>
           <SegmentedControl
@@ -700,12 +687,17 @@ export function TransactionHistoryScreen() {
           {/* Lane 3C: cached rows are labelled, never passed off as
               live — vault path only, only once some chain has loaded. */}
           {anyLoaded && staleChains.length > 0 && failedChains.length === 0 && (
-            <p className="text-sm text-panel-text-muted">
-              {anyRefreshing
-                ? 'Saved activity — loading…'
-                : oldestStaleAt !== undefined
-                  ? `Saved activity from ${formatLastOk(oldestStaleAt)}.`
-                  : 'Saved activity.'}
+            <p>
+              <span
+                className="inline-flex items-center rounded-full border border-ink bg-paper px-2 py-0.5 text-sm font-semibold text-panel-text"
+                title={
+                  oldestStaleAt !== undefined
+                    ? `Saved activity from ${formatLastOk(oldestStaleAt)}`
+                    : undefined
+                }
+              >
+                {anyRefreshing ? 'Saved · loading' : 'Saved'}
+              </span>
             </p>
           )}
 
@@ -727,7 +719,7 @@ export function TransactionHistoryScreen() {
             // detached line below it.
             <Skeleton className="h-24 w-full" label="Loading…">
               <p className="text-sm text-panel-text-muted">
-                {`Checked ${settledCount} of ${shownChains.length} chains…`}
+                {`${settledCount}/${shownChains.length} chains…`}
               </p>
             </Skeleton>
           ) : allRows.length === 0 ? (
@@ -763,9 +755,6 @@ export function TransactionHistoryScreen() {
               // by test — so a fresh wallet never sees a dead Retry.
               <div className="space-y-3 rounded-flat-lg border border-ink bg-paper p-6 text-panel-text">
                 <h2 className="font-semibold text-panel-text">No transactions yet</h2>
-                <p className="text-sm text-panel-text-muted">
-                  They will appear here.
-                </p>
                 <div className="flex flex-wrap gap-3 pt-1">
                   <Button type="button" size="sm" asChild>
                     <Link to="/receive">Receive</Link>
@@ -779,8 +768,7 @@ export function TransactionHistoryScreen() {
                 )}
                 {devnetEnabled === true && (
                   <p className="text-sm text-panel-text-muted">
-                    Devnet — testnet history: BTC, ETH (Sepolia), TRON
-                    (Nile), TON, SOL only.
+                    Devnet testnet history only.
                   </p>
                 )}
               </div>
@@ -829,7 +817,7 @@ export function TransactionHistoryScreen() {
               // through to null and the screen was blank below the
               // filter. Match recent-activity: say so, with Unlock.
               <div className="space-y-2 rounded-flat-lg border border-ink bg-paper p-4">
-                <p className="text-base">Locked. Unlock to see activity.</p>
+                <p className="text-base">Locked.</p>
                 <Button type="button" variant="secondary" asChild>
                   <Link to="/lock">Unlock</Link>
                 </Button>
@@ -854,7 +842,7 @@ export function TransactionHistoryScreen() {
               an honest "still checking" line (item 7 (b)). */}
           {allRows.length > 0 && anyLoading && failedChains.length === 0 && (
             <p className="text-sm text-panel-text-muted">
-              {`Loading… ${settledCount} of ${shownChains.length} chains checked.`}
+              {`${settledCount}/${shownChains.length} chains…`}
             </p>
           )}
 
@@ -878,20 +866,20 @@ export function TransactionHistoryScreen() {
               block — its rows make rows.length > 0. */}
           {allRows.length > 0 && failedChains.length > 0 && (
             <div className="space-y-2 rounded-flat-lg border border-ink bg-paper p-4">
+              {/* Text diet (Batch 1 pattern): one Partial line;
+                  per-chain reasons and last-known times are detail
+                  on demand, never deleted. */}
               <p className="text-base">
-                {`${failedChains
+                {`Partial — couldn't check ${failedChains
                   .map((chain) => chainConfig(chain).displayName)
-                  .join(', ')} history unavailable${
-                  distinctFailedReasons.length === 1
-                    ? ` ${humanReasonMessage(distinctFailedReasons[0] as string, 'history')}`
-                    : '.'
-                }`}
+                  .join(', ')}.`}
               </p>
-              {/* Deep Audit 2 (C-F4): when the failed chains do not
-                  share one reason, each chain names its own below
-                  instead of ending on a bare full stop. */}
-              {failedChains.length > 1 && distinctFailedReasons.length > 1
-                ? failedChains.map((chain) => (
+              <details>
+                <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-ink">
+                  Details
+                </summary>
+                <div className="space-y-1 pb-1">
+                  {failedChains.map((chain) => (
                     <p key={`failure-reason:${chain}`} className="text-sm text-muted-foreground">
                       {`${chainConfig(chain).displayName}: ${
                         source[chain]?.reason
@@ -899,22 +887,23 @@ export function TransactionHistoryScreen() {
                           : 'History unavailable.'
                       }`}
                     </p>
-                  ))
-                : null}
-              {failedChains.map((chain) => {
-                const lastOkAt = source[chain]?.fetchedAtMs;
-                if (
-                  (source[chain]?.txs ?? []).length === 0 ||
-                  lastOkAt === undefined
-                )
-                  return null;
-                return (
-                  <p key={chain} className="text-sm text-muted-foreground">
-                    Last known {chainConfig(chain).displayName} activity
-                    from {formatLastOk(lastOkAt)}.
-                  </p>
-                );
-              })}
+                  ))}
+                  {failedChains.map((chain) => {
+                    const lastOkAt = source[chain]?.fetchedAtMs;
+                    if (
+                      (source[chain]?.txs ?? []).length === 0 ||
+                      lastOkAt === undefined
+                    )
+                      return null;
+                    return (
+                      <p key={chain} className="text-sm text-muted-foreground">
+                        Last known {chainConfig(chain).displayName} activity
+                        from {formatLastOk(lastOkAt)}.
+                      </p>
+                    );
+                  })}
+                </div>
+              </details>
               {retryableFailed.length > 0 && (
                 <Button
                   type="button"

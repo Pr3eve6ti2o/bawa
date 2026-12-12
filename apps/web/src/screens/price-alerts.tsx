@@ -42,7 +42,7 @@ import { formatLastChecked } from '../wallet/payment-pages';
 import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
 import { ChainSearchSelect, readLastUsedChain } from './chain-search-select';
-import { EmptyState, PageHeader, SegmentedControl, StatusChip } from '../ui/components/patterns';
+import { EmptyState, PageHeader, SegmentedControl } from '../ui/components/patterns';
 import { useLivePrices } from './use-live-prices';
 import {
   getNotificationPermission,
@@ -371,7 +371,7 @@ export function PriceAlertsScreen() {
     <section className="space-y-6" aria-labelledby="price-alerts-heading">
       <PageHeader
         title="Price alerts"
-        description="Fires only while Bawa is open. No wallet needed."
+        description="Only while Bawa is open."
       />
 
       {/* Deep Audit 5 (F3, C-N3): the Notifications card used to sit
@@ -382,10 +382,12 @@ export function PriceAlertsScreen() {
           moves below it. The chips land ~150 px higher, clear of
           the nav with margin to spare. */}
       <Card>
-        <CardHeader>
-          <CardTitle>{editingId === null ? 'Watch a price' : 'Edit alert'}</CardTitle>
-        </CardHeader>
-        <CardContent>
+        {editingId !== null && (
+          <CardHeader>
+            <CardTitle>Edit alert</CardTitle>
+          </CardHeader>
+        )}
+        <CardContent className={editingId === null ? 'pt-6' : undefined}>
           <form onSubmit={(event) => void handleSave(event)} className="space-y-4">
             <ChainSearchSelect
               chains={SUPPORTED_CHAINS}
@@ -393,9 +395,10 @@ export function PriceAlertsScreen() {
               onChange={handleChainChange}
               id="price-alert-chain"
               recentKey={RECENT_KEY}
+              hideLabel
             />
             <div className="space-y-2">
-              <Label id="price-alert-asset-label">Asset</Label>
+              <Label id="price-alert-asset-label" className="sr-only">Asset</Label>
               <div
                 className="flex flex-wrap gap-2"
                 role="group"
@@ -445,14 +448,14 @@ export function PriceAlertsScreen() {
               </div>
               {tokensOnChain.length === 0 && (
                 <p className="text-sm text-muted-foreground">
-                  No tokens here yet — add one from{' '}
+                  No tokens — add in{' '}
                   <Link
                     to="/assets"
                     className="text-panel-accent underline underline-offset-4"
                   >
                     Assets
-                  </Link>{' '}
-                  first.
+                  </Link>
+                  .
                 </p>
               )}
               {selectedTarget !== null && (
@@ -462,14 +465,14 @@ export function PriceAlertsScreen() {
                     : 'Unavailable — alert still saves.'}
                   {/* S8-02c (S6-04 pattern): a duration, never a clock time. */}
                   {lastCheckMs !== null &&
-                    ` · ${formatLastChecked(lastCheckMs, nowMs)}.`}
+                    ` · ${formatLastChecked(lastCheckMs, nowMs).replace(/^Checked /, '')}.`}
                 </p>
               )}
             </div>
             <div className="space-y-2">
-              <Label id="price-alert-direction-label">Tell me when it goes</Label>
+              <Label id="price-alert-direction-label" className="sr-only">Tell me when it goes</Label>
               <SegmentedControl
-                ariaLabel="Direction"
+                ariaLabel="Tell me when it goes"
                 value={direction}
                 onChange={setDirection}
                 options={[
@@ -495,15 +498,15 @@ export function PriceAlertsScreen() {
                 aria-invalid={errorField === 'threshold'}
                 aria-describedby={errorField === 'threshold' ? 'price-alert-error' : undefined}
               />
-              <p className="text-sm text-muted-foreground">
-                {selectedTarget !== null &&
-                selectedPrice !== undefined &&
-                threshold.trim() !== '' &&
-                ((direction === 'above' && selectedPrice >= Number(threshold)) ||
-                  (direction === 'below' && selectedPrice < Number(threshold)))
-                  ? 'Already passed — fires on the next crossing back.'
-                  : 'Fires once per crossing.'}
-              </p>
+              {selectedTarget !== null &&
+              selectedPrice !== undefined &&
+              threshold.trim() !== '' &&
+              ((direction === 'above' && selectedPrice >= Number(threshold)) ||
+                (direction === 'below' && selectedPrice < Number(threshold))) ? (
+                <p className="text-sm text-muted-foreground">
+                  Already passed — fires on next crossing back.
+                </p>
+              ) : null}
             </div>
             {error !== null && (
               <p id="price-alert-error" role="alert" className="text-base text-destructive">
@@ -521,7 +524,7 @@ export function PriceAlertsScreen() {
             )}
             <div className="flex flex-wrap gap-2">
               <Button type="submit" size="md" disabled={isSaving}>
-                {isSaving ? 'Loading…' : editingId === null ? 'Watch this price' : 'Save changes'}
+                {isSaving ? 'Loading…' : editingId === null ? 'Add alert' : 'Save changes'}
               </Button>
               {editingId !== null && (
                 <Button type="button" variant="secondary" size="md" onClick={resetForm}>
@@ -533,45 +536,41 @@ export function PriceAlertsScreen() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Notifications</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <p className="text-sm text-muted-foreground">
-            {notificationPermission === 'granted'
-              ? 'On — fired alerts also appear as system notifications.'
-              : notificationPermission === 'denied'
-                ? 'Blocked — fired alerts still appear here.'
-                : notificationPermission === 'unsupported'
-                  ? 'Unsupported here — fired alerts still appear in the app.'
-                  : 'Fired alerts appear here. Allow browser notifications for system ones too.'}
-          </p>
-          {notificationPermission === 'default' && (
-            <div>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => void handleRequestPermission()}
-              >
-                Enable notifications
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      {/* Text diet: one line, no card. Blocked/unsupported keep the
+          honesty clause — alerts still show here. */}
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="text-sm text-muted-foreground">
+          {notificationPermission === 'granted'
+            ? 'Notifications on.'
+            : notificationPermission === 'denied'
+              ? 'Notifications blocked — alerts show here.'
+              : notificationPermission === 'unsupported'
+                ? 'Notifications unsupported — alerts show here.'
+                : 'Notifications off.'}
+        </p>
+        {notificationPermission === 'default' && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            aria-label="Enable notifications"
+            onClick={() => void handleRequestPermission()}
+          >
+            Enable
+          </Button>
+        )}
+      </div>
 
       <div className="space-y-3">
         <h2 className="font-semibold">
-          Your alerts {alerts.length > 0 ? `(${alerts.length})` : ''}
+          Alerts {alerts.length > 0 ? `(${alerts.length})` : ''}
         </h2>
         {alerts.length === 0 ? (
           <EmptyState
-            title="No price alerts yet"
+            title="No alerts yet"
             action={
               <Button type="button" size="sm" asChild>
-                <Link to="/assets">Browse assets</Link>
+                <Link to="/assets">Assets</Link>
               </Button>
             }
           />
@@ -593,15 +592,12 @@ export function PriceAlertsScreen() {
                           ? ` · now ${formatUsdAmount(current)}`
                           : ' · price unavailable'}
                       </span>
-                      <span className="block text-sm text-muted-foreground tabular-nums">
-                        {entry.lastFiredAtMs !== null
-                          ? `Last fired ${formatFiredAt(entry.lastFiredAtMs)}${entry.lastFiredPriceUsd !== null ? ` at ${formatUsdAmount(entry.lastFiredPriceUsd)}` : ''}`
-                          : 'Never fired'}
-                      </span>
+                      {entry.lastFiredAtMs !== null && (
+                        <span className="block text-sm text-muted-foreground tabular-nums">
+                          {`Last fired ${formatFiredAt(entry.lastFiredAtMs)}${entry.lastFiredPriceUsd !== null ? ` at ${formatUsdAmount(entry.lastFiredPriceUsd)}` : ''}`}
+                        </span>
+                      )}
                     </span>
-                    <StatusChip tone={entry.enabled ? 'success' : 'neutral'}>
-                      {entry.enabled ? 'On' : 'Paused'}
-                    </StatusChip>
                   </span>
                   <span className="flex flex-wrap gap-2">
                     <Button type="button" variant="secondary" size="sm" onClick={() => handleEdit(entry)}>

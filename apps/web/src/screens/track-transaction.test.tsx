@@ -181,7 +181,7 @@ describe('TrackTransactionScreen', () => {
     mounted = mount();
     const { div } = mounted;
     const heading = Array.from(div.querySelectorAll('h1, h2, h3')).find(
-      h => h.textContent?.includes('Track a transaction'),
+      h => h.textContent?.trim() === 'Track',
     );
 
     expect(heading).toBeDefined();
@@ -288,7 +288,6 @@ describe('TrackTransactionScreen', () => {
     setInputValue(div.querySelector<HTMLInputElement>('#transaction-hash'), '0'.repeat(64));
     await clickButton(div, 'Look up');
 
-    expect(div.textContent).toContain('Unavailable.');
     expect(div.textContent).toContain(
       'The network is busy or unreachable. Please try again in a moment.',
     );
@@ -508,7 +507,7 @@ describe('TrackTransactionScreen', () => {
     expect(button.disabled).toBe(true);
   });
 
-  it('fills the bottom of the page with honest guidance and a real example', async () => {
+  it('has no example guide — the lookup form is the whole screen (text diet)', async () => {
     vi.mocked(lookupTransaction).mockResolvedValue({
       status: 'ok',
       data: btcTx,
@@ -516,23 +515,16 @@ describe('TrackTransactionScreen', () => {
     mounted = mount();
     const { div } = mounted;
 
-    expect(div.textContent).toContain('Try the first Bitcoin transaction');
-    // Lane X (Lane D #98/#99/#103): the step cards and "what a result
-    // shows" are gone; the lag note is the "Indexers may lag" badge.
-    expect(div.textContent).toContain('Try the first Bitcoin transaction');
-    expect(div.textContent).toContain('Indexers may lag');
-    expect(div.textContent).toContain(btcHash);
+    expect(div.textContent).not.toContain('Try the first Bitcoin transaction');
+    expect(div.textContent).not.toContain('Look up this example');
+    expect(div.querySelector('details')).toBeNull();
+    // The lag honesty lives in the not-found result, not a subtitle.
+    expect(div.textContent).not.toContain('Indexers may lag');
 
-    // Lane G3 (TR02): the worked example sits behind one tap — the
-    // guidance is collapsed by default, so open it first.
-    const summary = div.querySelector('summary');
-    expect(summary).not.toBeNull();
-    await act(async () => {
-      summary?.click();
-    });
-
-    await clickButton(div, 'Look up this example');
-
+    // A pasted hash still looks up and renders the result.
+    await pickChain(div, 'Bitcoin');
+    setInputValue(div.querySelector<HTMLInputElement>('#transaction-hash'), btcHash);
+    await clickButton(div, 'Look up');
     expect(lookupTransaction).toHaveBeenCalledTimes(1);
     expect(lookupTransaction).toHaveBeenCalledWith('btc', btcHash, { address: undefined, devnet: false });
     expect(div.textContent).toContain('50 BTC');
@@ -541,29 +533,6 @@ describe('TrackTransactionScreen', () => {
       (candidate) => candidate.textContent === 'View on explorer',
     );
     expect(explorer?.className).toContain('min-h-11');
-  });
-
-  it('shows the guide with the example only, no step cards', () => {
-    // Lane X (Lane D #98/#99): the step cards and "what a result
-    // shows" list are gone — the form labels already say it. Only the
-    // first-transfer example stays.
-    mounted = mount();
-    const { div } = mounted;
-    // Lane G3 (TR02): the guidance is collapsed by default — one
-    // details, closed, holding the worked example only. (Lane X pinned
-    // "no details" when the step cards were removed; the collapse is
-    // the standing Phase 2 Lane D design and the brief's TR02, so the
-    // pin moves with it.)
-    const details = div.querySelector('details');
-    expect(details).not.toBeNull();
-    expect(details?.open).toBe(false);
-    const guide = details;
-    expect(guide).not.toBeNull();
-    expect(guide?.textContent).toContain('Try the first Bitcoin transaction');
-    expect(guide?.textContent).not.toContain('Search for the chain.');
-    expect(guide?.textContent).not.toContain('What a result shows');
-    const grey = guide?.querySelectorAll('[class*="text-muted-foreground"], [class*="text-gray"]');
-    expect(grey?.length).toBe(0);
   });
 
   it('passes the devnet flag to the tracker when devnet is on', async () => {
@@ -725,16 +694,14 @@ describe('TrackTransactionScreen — pasted values (F4, I-31)', () => {
     expect(div.textContent).toContain('That looks like a recovery phrase.');
   });
 
-  it('keeps the "Indexers may lag" badge quiet, not coral (F4, I-33)', async () => {
+  it('names indexer lag in the not-found result, not a subtitle (text diet)', async () => {
+    vi.mocked(lookupTransaction).mockResolvedValue({ status: 'not-found' });
     mounted = mount();
     const { div } = mounted;
-
-    const note = [...div.querySelectorAll('p')].find(
-      (el) => el.textContent?.includes('Indexers may lag'),
-    );
-    expect(note).not.toBeUndefined();
-    expect(note?.className).toContain('text-muted-foreground');
-    expect(note?.className).not.toContain('bg-coral');
+    expect(div.textContent).not.toContain('indexers lag');
+    setInputValue(div.querySelector<HTMLInputElement>('#transaction-hash'), '0'.repeat(64));
+    await clickButton(div, 'Look up');
+    expect(div.textContent).toContain('Not found. Check hash and chain; indexers lag.');
   });
 });
 

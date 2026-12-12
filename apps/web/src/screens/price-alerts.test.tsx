@@ -142,7 +142,7 @@ async function createEthAlert(
     setInputValue(input, threshold);
   });
   await act(async () => {
-    findButton(div, 'Watch this price').click();
+    findButton(div, 'Add alert').click();
   });
 }
 
@@ -163,31 +163,29 @@ describe('PriceAlertsScreen', () => {
   it('states the foreground-only limit and shows the empty state', async () => {
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('Fires only while Bawa is open');
-      expect(mounted.div.textContent).toContain('No price alerts yet');
+      expect(mounted.div.textContent).toContain('Only while Bawa is open.');
+      expect(mounted.div.textContent).toContain('No alerts yet');
       expect(mounted.div.textContent).toContain('Now $2,500.00');
     } finally {
       await mounted.cleanup();
     }
   });
 
-  it('puts the Watch a price form above Notifications so the token picker clears the bottom nav (Deep Audit 5, C-N3)', async () => {
-    // C-N3: the Notifications card sat above the form, pushing the
-    // token picker chips to the fold where the bottom row sat under
-    // the bottom nav (load-dependent — Lane C measured it 76px
-    // lower). The form is the primary action, so it comes first
-    // now; jsdom has no layout, so the order is asserted on
-    // document position.
+  it('puts the alert form above the Notifications line so the token picker clears the bottom nav (Deep Audit 5, C-N3)', async () => {
+    // C-N3: Notifications sat above the form, pushing the token
+    // picker chips to the fold. The form is the primary action, so
+    // it comes first; jsdom has no layout, so the order is asserted
+    // on document position. Text diet: no card titles — the submit
+    // button and the notifications line mark the two blocks.
     const mounted = await mountScreen();
     try {
-      const headings = [...mounted.div.querySelectorAll('h2')].map((h) =>
-        h.textContent?.trim(),
-      );
-      const watchIdx = headings.findIndex((t) => t === 'Watch a price');
-      const notifIdx = headings.findIndex((t) => t === 'Notifications');
-      expect(watchIdx).toBeGreaterThanOrEqual(0);
+      const text = mounted.div.textContent ?? '';
+      const formIdx = text.indexOf('Add alert');
+      const notifIdx = text.indexOf('Notifications');
+      expect(formIdx).toBeGreaterThanOrEqual(0);
       expect(notifIdx).toBeGreaterThanOrEqual(0);
-      expect(watchIdx).toBeLessThan(notifIdx);
+      expect(formIdx).toBeLessThan(notifIdx);
+      expect(text).not.toContain('Watch a price');
     } finally {
       await mounted.cleanup();
     }
@@ -199,7 +197,7 @@ describe('PriceAlertsScreen', () => {
       await createEthAlert(mounted.div, '3000');
       expect(mounted.div.textContent).toContain('ETH (Ethereum)');
       expect(mounted.div.textContent).toContain('Above $3,000.00');
-      expect(mounted.div.textContent).toContain('Never fired');
+      expect(mounted.div.textContent).not.toContain('Never fired');
       // Lane G6 (F2): the status note wraps whole words — break-all
       // split "told" mid-word at 390px.
       const note = [...mounted.div.querySelectorAll('[role="status"]')].find(
@@ -280,14 +278,14 @@ describe('PriceAlertsScreen', () => {
     const mounted = await mountScreen();
     try {
       // Watching the native asset: the native feed's check, as a duration.
-      expect(mounted.div.textContent).toContain('Checked 1 minute ago.');
+      expect(mounted.div.textContent).toContain('· 1 minute ago.');
       expect(mounted.div.textContent).not.toContain('Prices checked');
       await act(async () => {
         findButton(mounted.div, 'USDC').click();
       });
       // Watching the token: the token feed's check, not the native one.
-      expect(mounted.div.textContent).toContain('Checked just now.');
-      expect(mounted.div.textContent).not.toContain('Checked 1 minute ago.');
+      expect(mounted.div.textContent).toContain('· just now.');
+      expect(mounted.div.textContent).not.toContain('1 minute ago.');
       expect(mounted.div.textContent).not.toContain('Prices checked');
     } finally {
       await mounted.cleanup();
@@ -298,7 +296,7 @@ describe('PriceAlertsScreen', () => {
     const mounted = await mountScreen('/alerts?asset=native:btc');
     try {
       const note = [...mounted.div.querySelectorAll('p')].find((p) =>
-        p.textContent?.includes('No tokens here yet'),
+        p.textContent?.includes('No tokens — add in'),
       );
       expect(note).not.toBeUndefined();
       const link = note?.querySelector('a[href="/assets"]');
@@ -312,7 +310,7 @@ describe('PriceAlertsScreen', () => {
     const mounted = await mountScreen();
     try {
       await act(async () => {
-        findButton(mounted.div, 'Watch this price').click();
+        findButton(mounted.div, 'Add alert').click();
       });
       expect(mounted.div.textContent).toContain('Enter a price above $0');
       await createEthAlert(mounted.div, '3000');
@@ -348,7 +346,9 @@ describe('PriceAlertsScreen', () => {
         findButton(mounted.div, 'Pause').click();
       });
       expect(readPriceAlerts()[0]?.enabled).toBe(false);
-      expect(mounted.div.textContent).toContain('Paused');
+      // No On/Paused chip (text diet): the Resume button + note say it.
+      expect(findButton(mounted.div, 'Resume')).toBeDefined();
+      expect(mounted.div.textContent).toContain('alerts paused.');
       await act(async () => {
         findButton(mounted.div, 'Resume').click();
       });
@@ -362,7 +362,7 @@ describe('PriceAlertsScreen', () => {
         findButton(mounted.div, 'Confirm remove').click();
       });
       expect(readPriceAlerts()).toHaveLength(0);
-      expect(mounted.div.textContent).toContain('No price alerts yet');
+      expect(mounted.div.textContent).toContain('No alerts yet');
     } finally {
       await mounted.cleanup();
     }
@@ -402,7 +402,7 @@ describe('PriceAlertsScreen', () => {
       const mounted = await mountScreen();
       try {
         await act(async () => {
-          findButton(mounted.div, 'Enable notifications').click();
+          findButton(mounted.div, 'Enable').click();
         });
         expect(requestPermission).toHaveBeenCalledTimes(1);
         expect(mounted.div.textContent).toContain(

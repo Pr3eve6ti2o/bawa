@@ -73,9 +73,13 @@ export function NftCard({
           {item.name}
         </span>
         <span className="block truncate text-sm text-muted-foreground">
-          {item.provenance === 'preview'
-            ? item.collectionName
-            : `${item.collectionName || item.chainLabel} · ${item.chainLabel}`}
+          {item.provenance === 'preview' ||
+          item.collectionName === '' ||
+          item.collectionName === item.chainLabel
+            ? item.provenance === 'preview'
+              ? item.collectionName
+              : item.chainLabel
+            : `${item.collectionName} · ${item.chainLabel}`}
         </span>
         {item.amount !== '1' ? (
           <span className="block text-sm text-muted-foreground tabular-nums">
@@ -112,17 +116,20 @@ export function NftDetail({
               <StatusChip tone="warning">Suspected spam</StatusChip>
             ) : null}
           </div>
-          <p className="text-sm text-muted-foreground">
-            {preview
-              ? 'Example only — not in your wallet.'
-              : `${item.collectionName || item.chainLabel} · ${item.chainLabel}`}
-          </p>
+          {!preview && (
+            <p className="text-sm text-muted-foreground">
+              {item.collectionName === '' ||
+              item.collectionName === item.chainLabel
+                ? item.chainLabel
+                : `${item.collectionName} · ${item.chainLabel}`}
+            </p>
+          )}
           {item.description !== '' ? (
             <p className="text-sm leading-5 text-ink">{item.description}</p>
           ) : null}
           {!preview && item.amount !== '1' ? (
             <p className="text-sm text-ink tabular-nums">
-              Quantity: {item.amount}
+              ×{item.amount}
             </p>
           ) : null}
           {!preview && item.contractAddress !== null ? (
@@ -148,8 +155,8 @@ export function NftDetail({
           ) : null}
           {item.suspectedSpam ? (
             <p className="text-sm leading-5 text-ink">
-              Anyone can send an NFT to your address. Never follow links
-              in NFT names or descriptions.
+              Anyone can send you an NFT. Never follow links in names or
+              descriptions.
             </p>
           ) : null}
           <div className="flex flex-wrap gap-2 pt-1">
@@ -199,7 +206,7 @@ export function NftGrid({ items }: { items: readonly NftItem[] }): ReactNode {
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">
-          Every NFT found looks like spam, so all of them are hidden.
+          All found NFTs look like spam — hidden.
         </p>
       )}
       {selected !== null ? (
@@ -226,17 +233,12 @@ function CoverageLine({ result }: { result: NftLookupResult }): ReactNode {
   return (
     <details className="text-sm text-muted-foreground">
       <summary className="min-h-11 cursor-pointer py-2">
-        {result.checkedChains.length > 0
-          ? `Checked ${result.checkedChains.length} chains. `
-          : 'No chain could be checked. '}
-        Not checked: {result.uncheckedChains.length} chains with no NFT
-        source.
+        {`Checked ${result.checkedChains.length} · Not checked ${result.uncheckedChains.length}`}
       </summary>
       <p className="pb-2 leading-5">
-        {result.checkedChains.length > 0
-          ? `Checked: ${result.checkedChains.join(', ')}. `
-          : ''}
-        Not checked: {result.uncheckedChains.join(', ')}.
+        {result.uncheckedChains.length > 0
+          ? `Not checked: ${result.uncheckedChains.join(', ')}.`
+          : `Checked: ${result.checkedChains.join(', ')}.`}
       </p>
     </details>
   );
@@ -290,7 +292,7 @@ export function NftPanelView({
             {stale
               ? `Last checked ${lastCheckedLabel(result.fetchedAt)}.`
               : `Checked ${lastCheckedLabel(result.fetchedAt)}.`}
-            {result.truncated ? ' Showing the first results only.' : ''}
+            {result.truncated ? ' First results only.' : ''}
           </p>
           {onRefresh !== undefined ? (
             <Button
@@ -321,12 +323,12 @@ export function NftPanelView({
   const reasonLine =
     unavailableNote ??
     (reason === 'empty' && result !== null
-      ? `No NFTs found on the ${result.checkedChains.length} chains checked.`
+      ? 'No NFTs found.'
       : reason === 'error' && result !== null
         ? result.failedSources.join(' ')
         : result !== null && result.unavailableSources.length > 0
           ? result.unavailableSources.join(' ')
-          : 'NFT lookup is not available for this wallet yet.');
+          : "NFT lookup isn't available yet.");
   return (
     <div className="space-y-3">
       <div
@@ -373,10 +375,10 @@ export function NftPanel(): ReactNode {
 
   if (!enabled) {
     const note = devnetEnabled
-      ? 'NFT lookup checks mainnet only, so nothing was checked in devnet mode.'
+      ? 'Mainnet only — nothing checked in devnet.'
       : vaultState === 'locked'
-        ? 'Unlock your wallet to check for NFTs. Nothing was checked while locked.'
-        : 'Create or import a wallet to check for NFTs. Nothing was checked yet.';
+        ? 'Unlock to check. Nothing checked.'
+        : 'No wallet — nothing checked.';
     return (
       <NftPanelView
         state={{ kind: 'preview', reason: 'unavailable', result: null }}

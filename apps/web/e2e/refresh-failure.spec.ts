@@ -57,10 +57,10 @@ test('E2E-05 refresh failure is shown honestly', async ({ page }) => {
   // with the network fully down — allow 120 s. The indicator must be
   // seen first: asserting only its absence would pass trivially before
   // the screen mounts.
-  await expect(page.getByText(/Checked \d+ of \d+ chains/)).toBeVisible({
+  await expect(page.getByText(/\d+\/\d+ chains…/)).toBeVisible({
     timeout: 30_000,
   });
-  await expect(page.getByText(/Checked \d+ of \d+ chains/)).toHaveCount(0, {
+  await expect(page.getByText(/\d+\/\d+ chains…/)).toHaveCount(0, {
     timeout: 120_000,
   });
   // Honest blank state (merged Lane C decision, unit-pinned): no

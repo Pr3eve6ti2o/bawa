@@ -142,9 +142,9 @@ describe('recent activity', () => {
     const mounted = await mountComponent();
     try {
       expect(mounted.div.textContent).toContain('Partial —');
-      expect(mounted.div.textContent).toContain('Bitcoin unavailable');
-      expect(mounted.div.textContent).toContain('Ethereum unavailable');
-      expect(mounted.div.textContent).not.toContain('TRON unavailable');
+      expect(mounted.div.textContent).toContain("Partial — couldn't check Bitcoin");
+      expect(mounted.div.textContent).toContain('Bitcoin, Ethereum');
+      expect(mounted.div.textContent).not.toContain('TRON');
       expect(retryButtons(mounted.div)).toHaveLength(1);
     } finally {
       await mounted.cleanup();
@@ -164,8 +164,8 @@ describe('recent activity', () => {
     );
     const mounted = await mountComponent();
     try {
-      expect(mounted.div.textContent).toContain('Bitcoin unavailable');
-      expect(mounted.div.textContent).not.toContain('Ethereum unavailable');
+      expect(mounted.div.textContent).toContain("Partial — couldn't check Bitcoin");
+      expect(mounted.div.textContent).not.toContain('Ethereum');
       expect(retryButtons(mounted.div)).toHaveLength(1);
     } finally {
       await mounted.cleanup();
@@ -192,7 +192,7 @@ describe('recent activity', () => {
     const mounted = await mountComponent();
     try {
       expect(mounted.div.textContent).toContain(
-        `Showing the latest ${RECENT_ACTIVITY_ROW_LIMIT} of ${RECENT_ACTIVITY_ROW_LIMIT + 3}`,
+        `Latest ${RECENT_ACTIVITY_ROW_LIMIT} of ${RECENT_ACTIVITY_ROW_LIMIT + 3}`,
       );
       // Only the capped rows render: the oldest tx's hash is absent.
       expect(mounted.div.innerHTML).not.toContain(
@@ -271,16 +271,17 @@ describe('recent activity', () => {
     const mounted = await mountComponent();
     try {
       expect(mounted.div.textContent).toContain('0.25 ETH');
-      expect(mounted.div.textContent).toContain('Loading… 1 of 4 chains checked.');
+      expect(mounted.div.textContent).toContain('1/4 chains…');
     } finally {
       await mounted.cleanup();
     }
   });
 
-  it('while locked, unavailable history names the lock without its own Unlock button', async () => {
-    // S2-03: RecentActivity carries no Unlock of its own — the
-    // dashboard hero above it is the one Unlock action. The locked
-    // notice names the lock only, and no Retry is offered.
+  it('while locked, unavailable history offers no Retry or Unlock of its own', async () => {
+    // S2-03 + text diet: RecentActivity carries no Unlock of its
+    // own — the dashboard hero above it is the one Unlock action
+    // and names the lock; no Locked card repeats it here, and no
+    // Retry is offered.
     setWallet(
       historyFor({
         btc: { status: 'unavailable', reason: 'no-address', txs: [] },
@@ -291,7 +292,7 @@ describe('recent activity', () => {
     const mounted = await mountComponent();
     try {
       expect(retryButtons(mounted.div)).toHaveLength(0);
-      expect(mounted.div.textContent).toContain('Locked.');
+      expect(mounted.div.textContent).not.toContain('Locked.');
       expect(mounted.div.querySelector('a[href="/lock"]')).toBeNull();
     } finally {
       await mounted.cleanup();
@@ -326,10 +327,10 @@ describe('recent activity', () => {
     try {
       expect(mounted.div.textContent).toContain('••••••');
       expect(mounted.div.textContent).not.toContain('0.25 ETH');
-      // Direction, counterparty, date and status stay visible —
-      // only the amount masks.
+      // Direction and counterparty stay visible — only the amount
+      // masks. A settled row shows its date alone (text diet).
       expect(mounted.div.textContent).toContain('Sent');
-      expect(mounted.div.textContent).toContain('Confirmed');
+      expect(mounted.div.textContent).not.toContain('Confirmed');
     } finally {
       await mounted.cleanup();
     }
