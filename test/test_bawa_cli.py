@@ -1,6 +1,5 @@
 import unittest
 from unittest import mock
-import shutil
 import subprocess
 import sys
 import os
@@ -801,11 +800,16 @@ class TestResolveNodeTrust(unittest.TestCase):
                 self.assertIsNone(bawa_cli.resolve_node())
 
     def test_resolve_node_falls_through_to_trusted_candidate(self):
-        trusted = shutil.which("node")
-        if trusted is None or not bawa_cli._is_trusted_executable(trusted):
-            self.skipTest("no trusted node on PATH to fall through to")
-        with tempfile.TemporaryDirectory() as tmp:
-            untrusted = self._make_candidate(tmp, "node", file_mode=0o777)
+        # Controlled candidates, not the ambient PATH node: a
+        # trusted-but-wrong-version system node (e.g. v24) is
+        # rightly skipped by resolve_node, so depending on it
+        # makes this test host-dependent. The fixture script
+        # reports v22 and lives in a trusted directory.
+        with tempfile.TemporaryDirectory() as tmp_untrusted, tempfile.TemporaryDirectory() as tmp_trusted:
+            untrusted = self._make_candidate(
+                tmp_untrusted, "node", file_mode=0o777
+            )
+            trusted = self._make_candidate(tmp_trusted, "node")
             with mock.patch.object(
                 bawa_cli, "NODE_CANDIDATES", [untrusted, trusted]
             ):

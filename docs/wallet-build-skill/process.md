@@ -2,7 +2,7 @@
 
 Load this file when verifying, merging, publishing, or handling keys, funds or mainnet. Also load it before starting any programme of work on the wallet.
 
-## Current state (2026-12-12, UI-upgrade batches 0-15)
+## Current state (2026-12-12, UI-upgrade batches 0-16)
 
 - Republish builds run the payer-key guard strict (`BAWA_REQUIRE_PAYER_KEYS=1`); keyless dev/CI builds warn only. Guard reports Buy/Relay/price-feed presence by name, never values.
 - Mocked E2E is part of the gate set: 37 passed at batch 10, manifest E2E-20. A UI batch that renames copy or controls repairs the E2E selectors in the same batch; live-network E2E stays opt-in.

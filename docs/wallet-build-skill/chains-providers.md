@@ -2,7 +2,7 @@
 
 Load this file when adding a chain, provider or key, when touching derivation, devnet, watch-only, history or payments, or when a provider stops answering.
 
-## Current state (2026-12-12, UI-upgrade batches 0-15)
+## Current state (2026-12-12, UI-upgrade batches 0-16)
 
 - Counts: 95 supported, 73 expanded, 71 balance-verified, 30 history-verified and payable, 69 offline-signing, 56 devnet, registry 95/191/56/23. `chains-expanded.ts` is production-unwired and kept as a test oracle.
 - Engine split: web wallet-core 4.9.3, tools 4.10.0, Android AAR 4.8.4 (DECISIONS §100). Validators anchor profiles to the web pin; fixtures must carry both pins.

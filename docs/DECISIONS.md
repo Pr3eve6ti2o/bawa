@@ -5576,3 +5576,40 @@ or bundle pin in current-state lines. The Android job and the
 android-tests quality gate remain the Android owner's.
 Provider keys, funded proof, D2 history and the harvest remain
 as before.
+
+## §115 — Python CI: ambient-fixture tests fixed, trust checks kept (UI-upgrade programme, Batch 17, 2026-12-12; hands-on Muse, 0 external-model calls)
+
+Batch 16 merged and live at main 3c59f0d4 (live
+index-BVVxKy8L.js). CI run 48944109833 on that commit:
+web, docs-checks, secret-scan, root-tests, node-tests,
+floor-guard and E2E mocked green; android failed (the
+Android owner's); python-tests failed at Run make-wallet
+tests, the failure Batch 16's pipefail unmasked. The job
+log shows 110 tests with 1 failure and 1 error, both in
+TestResolveNode: the absolute-existing-file and
+wrong-version tests used the ambient interpreter as the
+BAWA_NODE fixture and assumed it passes the F-16 trust
+check. In CI the real Python binary lives in a
+group-writable, non-sticky hostedtoolcache bin directory,
+so the trust check rightly refuses it before the version
+check those tests exercise. Reproduced locally by running
+the suite from a real interpreter copy in a 0o775 bin
+directory (same 2 tests, failures=1, errors=1); the plain
+venv passes, which is why Batch 16 saw green. The fix is
+in the tests, not the code: weakening the trust check
+would undo F-16. Both tests now use a controlled trusted
+fixture (self-owned 0o700 temporary directory, 0o755
+file). Two sibling ambient assumptions were fixed the
+same way: the missing-fallback test no longer depends on
+whether the host has /usr/bin/node, and the launcher
+fall-through test no longer depends on the PATH node
+being a trusted Node 22 (a trusted v24 is rightly
+skipped); it uses controlled candidate fixtures. All six
+Python suites pass from the requirements venv, from the
+group-writable-bin interpreter, and under an ambient
+Node 24 PATH. Docs current state is synced to batches
+0-16 and DECISIONS §98-§115, with no commit or bundle pin
+in current-state lines. The Android job and the
+android-tests quality gate remain the Android owner's.
+Provider keys, funded proof, D2 history and the harvest
+remain as before.

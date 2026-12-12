@@ -845,7 +845,7 @@ against the skill already installed there. No repo re-clone, no
 toolchain re-install (per task order).
 
 
-## UI patterns shipped in the UI-upgrade programme (2026-12-12, batches 0-15)
+## UI patterns shipped in the UI-upgrade programme (2026-12-12, batches 0-16)
 
 - Shared primitives (`ui/components/patterns.tsx`): PageHeader (the
   one h1 per screen), SettingsSection/Row, StatusChip, EmptyState,
@@ -905,6 +905,10 @@ toolchain re-install (per task order).
   rechecked at main db24aa91, preview anchor fixed, Python CI
   steps fail loudly (pipefail) instead of masking test failures
   behind tee, docs current state at batches 0-15.
+- Python CI (batch 17): the pipefail-unmasked make-wallet
+  failures were ambient-fixture tests, not code defects;
+  trusted-executable tests now use controlled fixtures and
+  never the ambient interpreter or PATH node.
 
 Next: Appendix D, what could not be verified.
 
