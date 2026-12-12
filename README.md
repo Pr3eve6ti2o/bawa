@@ -18,7 +18,7 @@ Bawa is an open-source reference for HD-wallet workflows and an AI Wallet Builde
 
 > Bawa is builder material, not a wallet product. Do not use this repository to hold funds. Use a production wallet for real money; cold-test the starter with a disposable wallet you never fund. See [If you want a wallet to use](#if-you-want-a-wallet-to-use).
 
-**Status in numbers:** 95 chains supported (22 enabled by default, 73 expanded reachable via Networks and Add Token) · 71 balance-verified · 30 history-verified and payable · 69 offline-signing chains, EVM broadcast · 56 devnet chains · 23 default tokens · registry export 95 chains / 191 RPC endpoints / 56 testnets / 23 tokens · capability table 220/220 runtime cells · pre-send simulation verified 17/22 · first live mainnet send 2026-11-29 (OP Mainnet, single Send tap, never auto-send).
+**Status in numbers:** 95 chains supported (22 enabled by default, 73 expanded reachable via Networks and Add Token) · 72 balance-verified · 31 history-verified and payable · 69 offline-signing chains, EVM broadcast · 56 devnet chains · 23 default tokens · registry export 95 chains / 191 RPC endpoints / 56 testnets / 23 tokens · capability table 220/220 runtime cells · pre-send simulation verified 17/22 · first live mainnet send 2026-11-29 (OP Mainnet, single Send tap, never auto-send).
 
 New here? Read [What Bawa is](#what-bawa-is), then [Create your own](#create-your-own). Building with an AI agent? Start at [docs/BUILD-WITH-PROMPTS.md](docs/BUILD-WITH-PROMPTS.md) — the ordered prompt sequence that builds the web or Android wallet in a few prompts. For the code map read [ARCHITECTURE.md](ARCHITECTURE.md); for the build rules read [CONSTRAINTS.md](CONSTRAINTS.md).
 
@@ -58,12 +58,12 @@ Unlike a generated wallet tutorial, every step resolves to something real — a 
 | Feature | Status |
 | --- | --- |
 | Create / import / watch-only wallets | Working. Import accepts 12, 15, 18, 21 or 24 words (25 with a BIP-39 passphrase as the extra word). Multiple accounts per phrase. Private-key import (EVM only, enabled 2026-12-13) seals one key under a password with warnings and acknowledgement; sending from an imported key is not wired yet and the screen says so. Watch-only is mainnet-only and can never sign |
-| Balances, prices, history | Real public endpoints. 71 chains balance-verified, 30 history-verified. Honest loading: never a false $0.00 — in-flight shows "Loading…", funded-but-unpriced shows "No price", partial totals carry a Partial badge, and a zero total with a failed balance reads $0.00+ with a Partial total chip, never a settled $0.00 |
+| Balances, prices, history | Real public endpoints. 72 chains balance-verified, 31 history-verified. Honest loading: never a false $0.00 — in-flight shows "Loading…", funded-but-unpriced shows "No price", partial totals carry a Partial badge, and a zero total with a failed balance reads $0.00+ with a Partial total chip, never a settled $0.00 |
 | Receive | Network-first picker, one plain high-contrast QR card (address or payment-request payload), copy and share; amount, QR type, share link and address rotation under Advanced |
 | Send | Offline signing on 69 chains (65 EVM + BTC, TRX, TON, SOL); broadcast EVM-only, single tap, never auto-send. Non-EVM mainnet broadcast is disabled. Pre-send simulation verified on 17 of 22 curated chains |
 | Swap | LI.FI, Velora (same-chain EVM) and STON.fi (TON) quotes with exact-amount approval, offline signing, broadcast and confirmation. Relay quotes run behind your own proxy and are not live execution. A funded swap is still on the unchecked list |
 | Buy | Tile and nav entry hidden while no provider is configured; the `/buy` route (old `/receive?buy=1` links redirect there) opens one honest panel: no provider (Ramp, MoonPay, Onramper, Banxa, Transak, Mercuryo, Coinbase) is configured yet, and the panel says so instead of showing a dead picker |
-| Payment pages + API key | Working — see the next section. 30 payable chains, a fresh address per page, and the payer page needs no wallet |
+| Payment pages + API key | Working — see the next section. 31 payable chains, a fresh address per page, and the payer page needs no wallet |
 | Devnet | 56 devnet chains for testing; payment pages in devnet are limited to 4 chains and labelled as test pages |
 | NFTs | Real holdings on 16 checked chains (15 EVM via the existing Ankr key, TON keyless via TonAPI); the other 79 chains are named as not checked. When none are found, a clearly labelled Preview grid shows example items through the same components — never counted as holdings, no floor prices |
 | Price alerts, address book, custom networks, token search | In the wallet; see the capability map for per-operation status |
@@ -96,7 +96,7 @@ Open **Create payment page** (`/pay/create`) in the unlocked wallet:
 
 Each page gets a fresh, never-before-shown address per chain, derived from your xpub, so any payment to it belongs to that invoice. The link is self-contained — chain, fresh address, amount, token, label, id — and carries no seed, no xpub and no API key. Your last 20 pages are kept in the browser so you can find a shared link again.
 
-Payment pages work on the **30 history-verified chains** — the chains the payer page can actually check. Other chains can receive, but a page that cannot be checked would leave the payer staring at an error, so they are named as unavailable instead of listed. Token payments are watched by token history on EVM chains and Starknet, by confirmed balance for SPL / Jetton / TRC-20 tokens (a weaker proof than a confirmed transaction — the guide says never to call it confirmation), and native-only on BTC, LTC, DOGE and Aptos. In devnet, pages are limited to BTC, Ethereum Sepolia, TRON Nile and TON testnet, and are labelled test pages — never share one as a real payment.
+Payment pages work on the **31 history-verified chains** — the chains the payer page can actually check. Other chains can receive, but a page that cannot be checked would leave the payer staring at an error, so they are named as unavailable instead of listed. Token payments are watched by token history on EVM chains and Starknet, by confirmed balance for SPL / Jetton / TRC-20 tokens (a weaker proof than a confirmed transaction — the guide says never to call it confirmation), and native-only on BTC, LTC, DOGE, Aptos and Sui. In devnet, pages are limited to BTC, Ethereum Sepolia, TRON Nile and TON testnet, and are labelled test pages — never share one as a real payment.
 
 Note for whoever republishes the live site: BNB Smart Chain and Base payment history need build-time keys (`VITE_NODEREAL_API_KEY`, `VITE_ANKR_API_KEY` — see [Configuration](#configuration)). A republish built without them breaks those payer checks, so republish builds set `BAWA_REQUIRE_PAYER_KEYS=1`: the build's payer-key guard then fails instead of shipping keyless (keyless development and CI builds only warn).
 
@@ -144,7 +144,7 @@ Home is the portfolio dashboard with one-tap Copy on the address. Assets lists e
 
 95 chains are supported; 22 curated chains are enabled by default (btc, eth, trx, ton, sol, bsc, matic, arb, op, base, avax, ltc, doge, gnosis, celo, linea, mantle, scroll, opbnb, metis, aurora, fantom) and the other 73 expanded chains are reachable via Networks and Add Token, by name, ticker or contract address verified against the contract. The full list is `SUPPORTED_CHAINS` in `apps/web/src/wallet/chains.ts` and `chainSupport` in `registry/capabilities.json`.
 
-Verification is per operation, not one number: 71 balance-verified, 30 history-verified and payable, 69 offline-signing, EVM-only broadcast, 56 devnet chains. The registry export is 95 chains, 191 RPC endpoints, 56 testnets and 23 tokens (`registry/`). The guide's derivation data comes from the upstream Trust Wallet Core registry (168 entries at 4.9.3); Bawa supports 95 of them. A chain outside the 95 cannot be added from the wallet — it needs a registry change first.
+Verification is per operation, not one number: 72 balance-verified, 31 history-verified and payable, 69 offline-signing, EVM-only broadcast, 56 devnet chains. The registry export is 95 chains, 191 RPC endpoints, 56 testnets and 23 tokens (`registry/`). The guide's derivation data comes from the upstream Trust Wallet Core registry (168 entries at 4.9.3); Bawa supports 95 of them. A chain outside the 95 cannot be added from the wallet — it needs a registry change first.
 
 ## Create your own
 
@@ -193,7 +193,7 @@ The single entry point is [docs/index.md](docs/index.md). Every document below h
 | Guide map | [docs/README.md](docs/README.md) |
 | Payment pages + API key | [Payment pages and your API key](#payment-pages-and-your-api-key) above, and `docs/CREATE-THIS-SPEC.md` §32 for the full specification |
 | Optional features | `docs/CREATE-THIS-SPEC.md` §33.3 — 5 required-build + 35 optional features, each with cost and needs |
-| Free or Paid | [docs/FREE-PAID-GUIDE.md](docs/FREE-PAID-GUIDE.md) — Free and Paid paths side by side for every chain and service; the per-chain decision table for the 30 payable chains |
+| Free or Paid | [docs/FREE-PAID-GUIDE.md](docs/FREE-PAID-GUIDE.md) — Free and Paid paths side by side for every chain and service; the per-chain decision table for the 31 payable chains |
 | Free infrastructure | [docs/FREE-INFRASTRUCTURE.md](docs/FREE-INFRASTRUCTURE.md) — verified free providers with their free limits read from each provider's own page |
 | Wallet inventory | [docs/WALLET-INVENTORY.md](docs/WALLET-INVENTORY.md) — the counted state of the live web wallet, every claim traced to its file |
 | Wallet UI templates | [docs/WALLET-UI-TEMPLATES.md](docs/WALLET-UI-TEMPLATES.md) — screen templates T9–T18 from verified GitHub UI repositories, with licences and reuse warnings |

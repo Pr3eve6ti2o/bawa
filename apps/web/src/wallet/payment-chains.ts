@@ -72,7 +72,7 @@ export function paymentTokenWatch(chain: ChainId, devnet: boolean): PaymentToken
     return chain === 'eth' ? 'history' : 'native-only';
   }
   if (chain === 'sol' || chain === 'ton' || chain === 'trx') return 'balance';
-  if (chain === 'btc' || chain === 'ltc' || chain === 'doge' || chain === 'aptos') return 'native-only';
+  if (chain === 'btc' || chain === 'ltc' || chain === 'doge' || chain === 'aptos' || chain === 'sui') return 'native-only';
   if (chain === 'starknet') return 'history';
   // Every other payable mainnet chain is EVM: token history.
   return 'history';

@@ -407,6 +407,15 @@ const HISTORY_EVIDENCE_2026_12_04_APTOS =
   + '(hash + events match). Anonymous rate limit 40,000 compute units per 300 s per IP; the adapter uses '
   + 'small limits and treats 429/408 as retryable.';
 
+const HISTORY_EVIDENCE_2026_12_13_SUI =
+  'Verified by apps/web/src/wallet/adapters/sui.test.ts (Sui GraphQL adapter) + '
+  + 'live mainnet cross-check 2026-12-13: the public Sui GraphQL endpoint '
+  + '(graphql.mainnet.sui.io, keyless, CORS *) returns real transactions for a known '
+  + 'active address with signed SUI balanceChanges (incoming positive = payment proof), '
+  + 'effects status and timestamps; the balances query returns the SUI totalBalance; '
+  + 'a 20-request burst answered 20/20 HTTP 200. The adapter caps reads at 25 rows, '
+  + 'makes one attempt per call and treats 429 as a retryable error, never an empty history.';
+
 const BALANCE_EVIDENCE_2026_11_23 =
   'Verified by apps/web/src/wallet/adapters/evm.test.ts (generic EVM adapter) + '
   + 'live mainnet cross-check 2026-11-23 (two independent RPC endpoints agree '
@@ -2203,7 +2212,22 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor("m/44'/784'/{account}'/0'/{index}'"),
     rpcEndpoints: ['https://graphql.mainnet.sui.io/graphql', 'https://fullnode.mainnet.sui.io:443'],
     evmChainId: null,
-    capabilities: capabilitiesForExpandedChain('sui', false, LANE_E_DERIVE_EVIDENCE),
+    // Enable-all Batch 2 item 4 (2026-12-13): balance + history
+    // verified via the Sui GraphQL adapter (sui.ts); Sui joins the
+    // payable set as native-only (no Sui tokens are registered).
+    capabilities: {
+      ...capabilitiesForExpandedChain('sui', false, LANE_E_DERIVE_EVIDENCE),
+      balance: {
+        status: 'verified',
+        evidenceLevel: 'mainnet-confirmed',
+        evidence: HISTORY_EVIDENCE_2026_12_13_SUI,
+      },
+      history: {
+        status: 'verified',
+        evidenceLevel: 'mainnet-confirmed',
+        evidence: HISTORY_EVIDENCE_2026_12_13_SUI,
+      },
+    },
   },
   provenance: {
     id: 'provenance',

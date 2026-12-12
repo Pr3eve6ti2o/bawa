@@ -1,10 +1,13 @@
 /**
- * D2 history shells for the eight chains whose history is blocked
+ * D2 history shells for the chains whose history is blocked
  * (optional-four Item 1, 2026-12-12, hands-on Muse, 0 external-model
  * calls). OPTIONAL and config-gated OFF: this module is not imported
  * by the app, the adapter registry or any screen, so nothing here is
- * shown in the live preview and the payable/history-verified count
- * stays 30. It exists so a builder who obtains the keys, licences or
+ * shown in the live preview. Update 2026-12-13 (enable-all Batch 2
+ * item 4): Sui graduated — live history + balance via the public
+ * GraphQL endpoint in sui.ts, payable count 31 — so the Sui shell
+ * below is superseded reference only. Seven chains remain blocked.
+ * This module exists so a builder who obtains the keys, licences or
  * proxy named per chain below can wire history without redesigning
  * the request shapes or parsers. See the guide optional section
  * (docs/CREATE-THIS-SPEC.md section 33.3) for cost, needs and risks.
@@ -25,11 +28,10 @@
  * - Pharos (1672): no public history endpoint with browser CORS was
  *   found. Even with a key there is nothing for a static page to
  *   call; a CORS-capable indexer or a proxy is required first.
- * - Sui: the public GraphQL endpoint is rate-limited, so history
- *   reads would throttle under payer polling. Until a keyed/paid
- *   endpoint is configured and live-verified, Sui must not become
- *   payable — a payment page must never promise a watch that
- *   rate-limits into "couldn't check".
+ * - Sui: GRADUATED 2026-12-13. The rate-limit blocker was re-probed
+ *   rather than assumed: keyless GraphQL answered real history and
+ *   balances with CORS *, 20/20 in a burst. Live adapter: sui.ts.
+ *   The shell below is kept as reference and must not be wired.
  * - Provenance: the Cosmos LCD transaction search answers without
  *   CORS headers, so a browser cannot read it. A proxy is required;
  *   no key fixes CORS.

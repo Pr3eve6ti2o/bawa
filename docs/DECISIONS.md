@@ -5757,3 +5757,41 @@ paywall/ToS bypass, and no identity may be invented.
   set `VITE_BAWA_SOLANA_NFT=1` + `VITE_HELIUS_API_KEY` in the
   republish build and add `https://mainnet.helius-rpc.com` to
   connect-src. Optional count stays 35.
+
+## §121 — Enable-all Batch 2 item 4: Sui history live, seven D2 chains blocked (2026-12-13; hands-on Muse, 0 external-model calls)
+
+Owner order: enable D2 history where free keys/keyless routes
+genuinely work; counts honest only for proven chains; never claim
+payable without confirmation proof.
+
+- Sui ENABLED live. The recorded blocker (public GraphQL
+  rate-limited) was re-probed first-hand 2026-12-13 from
+  hard-stone: `graphql.mainnet.sui.io` answers keyless with CORS
+  `*`; `address.transactions(last: N)` returns real rows with
+  signed SUI balanceChanges, effects status and timestamps for a
+  known active address; the balances query returns SUI
+  totalBalance; a 20-request burst answered 20/20 HTTP 200. New
+  adapter `wallet/adapters/sui.ts` (native SUI only, 25-row cap,
+  one attempt per call, 429 = retryable error never empty
+  history, fee/tx-inputs unavailable, broadcast disabled),
+  registered like Aptos/Starknet. Payment proof shape: positive
+  SUI balanceChange to the page address in a SUCCESS transaction.
+  Sui is native-only for payments (no Sui tokens registered).
+  Counts: history-verified/payable 30 → 31, balance-verified
+  71 → 72. CSP already pinned the GraphQL origin.
+- Seven chains remain blocked, exact blockers re-probed
+  2026-12-13: Robinhood Chain (4663) and Arc (5042) — the
+  pre-existing Blockscout key reads history server-side (200,
+  real rows) but the API sends no CORS headers and the explorer
+  hosts refuse the verification egress; Etherscan V2 is paid
+  tier for both. A static page cannot read either route.
+  Plasma (9745) and Stable (988) — explorers refuse keyless
+  Etherscan V2; a free key needs an email signup identity that
+  was not provided and was not invented, plus a licence.
+  Pharos (1672) — no public history API with CORS found
+  (explorer API 404, no api host, Blockscout Pro 404).
+  Provenance — LCD answers real rows with no CORS headers;
+  proxy required. Hyperliquid — info API is an exchange ledger,
+  never chain history or payment proof.
+- No new keys obtained. Optional count stays 35 (the D2 row now
+  covers seven chains).

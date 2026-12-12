@@ -147,18 +147,20 @@ describe('chain registry — token discovery', () => {
     ]);
   });
 
-  it('lists all 71 chains for balance once their adapters land', () => {
+  it('lists all 72 chains for balance once their adapters land', () => {
     // Lane 80-APP (2026-11-24): 22 pre-existing chains + the 44 new EVM
     // chains wired to the generic EVM adapter; the 21 derive-only chains
     // (filecoin + 20 non-EVM, incl. the 3 Lane B chains) have no balance
     // adapter. Lane E (redo2, 2026-12-09): 6 more EVM chains join the
     // adapter set and 3 more chains (Sui, Provenance, Hyperliquid L1)
-    // join derive-only, so 71 of 95 carry a balance.
+    // join derive-only, so 71 of 95 carry a balance. Enable-all
+    // Batch 2 item 4 (2026-12-13): Sui leaves derive-only (GraphQL
+    // balance + history, probed live), so 72 of 95 carry a balance.
     const DERIVE_ONLY = new Set([
       'filecoin', 'cosmos', 'osmosis', 'celestia', 'dydx', 'seicosmos',
       'axelar', 'noble', 'juno', 'stellar', 'polkadot', 'near', 'aptos',
       'tezos', 'algorand', 'hedera', 'xrp', 'injective',
-      'cardano', 'kaspa', 'starknet', 'sui', 'provenance', 'hyperliquid',
+      'cardano', 'kaspa', 'starknet', 'provenance', 'hyperliquid',
     ]);
     expect(availableFor('balance')).toEqual(
       SUPPORTED_CHAINS.filter((chain) => !DERIVE_ONLY.has(chain)),

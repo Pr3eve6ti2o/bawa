@@ -363,7 +363,7 @@ describe('chains registry', () => {
     expect(availableFor('receive')).toEqual([...SUPPORTED_CHAINS]);
   });
 
-  it('lists seventy-one chains for balance, thirty chains for history, and three for fee-quote', () => {
+  it('lists seventy-two chains for balance, thirty-one chains for history, and three for fee-quote', () => {
     // Lane 80-APP (2026-11-24): the 44 newly-wired EVM chains use the
     // generic EVM adapter, so balance covers 66 chains — every chain
     // except the 21 derive-only chains (filecoin + the 20 non-EVM
@@ -446,6 +446,9 @@ describe('chains registry', () => {
       'plasma',
       'stable',
       'pharos',
+      // Enable-all Batch 2 item 4 (2026-12-13): Sui balance via the
+      // public GraphQL endpoint (keyless), probed live.
+      'sui',
     ]);
     // Lane C, item 16 (2026-11-23): ltc/doge/sol history is verified —
     // adapters + live mainnet cross-check 2026-11-23 (second source).
@@ -508,6 +511,9 @@ describe('chains registry', () => {
       // Aptos history via the Aptos Labs indexer GraphQL (keyless).
       'aptos',
       'starknet',
+      // Enable-all Batch 2 item 4 (2026-12-13): Sui history via the
+      // public GraphQL endpoint (keyless), probed live.
+      'sui',
     ]);
     // TON fee-quote stays blocked: it needs the unsigned message (Phase 4).
     expect(availableFor('fee-quote')).toEqual(['btc', 'eth', 'trx']);
@@ -2029,7 +2035,7 @@ describe('simulation and evidence levels (S7, items 9+23 chains halves)', () => 
           // Any of the dates is accepted; the rule that a verified
           // balance/history needs a dated cross-check stays intact.
           expect(entry.evidence).toMatch(
-            /live mainnet cross-check 2026-(11-(19|22|23|24|28)|12-(01|04|09))/,
+            /live mainnet cross-check 2026-(11-(19|22|23|24|28)|12-(01|04|09|13))/,
           );
         } else if (entry.status === 'verified') {
           expect(entry.evidence).toMatch(/send\.test\.ts|core\.test\.ts/);

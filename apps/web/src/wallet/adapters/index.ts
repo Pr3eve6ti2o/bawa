@@ -24,6 +24,7 @@ import { createLtcAdapter } from './ltc';
 import { createDogeAdapter } from './doge';
 import { createStarknetAdapter } from './starknet';
 import { createAptosAdapter } from './apt';
+import { createSuiAdapter } from './sui';
 import { EVM_TX_CHAINS } from '../../engine/watch-only-families';
 
 /**
@@ -206,6 +207,14 @@ export function registerAllAdapters(): void {
   // incoming transfers or read an FA-migrated APT balance).
   if (!adapters.has('aptos')) {
     registerAdapter(createAptosAdapter());
+  }
+  // Enable-all Batch 2 item 4 (2026-12-13): Sui history + balance
+  // via the public Sui GraphQL endpoint (keyless, CORS *), probed
+  // live 2026-12-13. Native SUI only; see sui.ts for the evidence
+  // and the rate-limit handling (429 = retryable error, never an
+  // empty history).
+  if (!adapters.has('sui')) {
+    registerAdapter(createSuiAdapter());
   }
 }
 
