@@ -116,10 +116,9 @@ describe('NftPanelView', () => {
     expect(div.textContent).toContain(
       'Preview — example only, not in your wallet.',
     );
-    expect(div.textContent).toContain(
-      'No NFTs found on the 2 chains checked.',
-    );
-    expect(div.textContent).toContain('Checked: Ethereum, TON.');
+    expect(div.textContent).toContain('No NFTs found.');
+    expect(div.textContent).toContain('Checked 2 · Not checked 2');
+    expect(div.textContent).toContain('Not checked: Solana, Sui.');
     expect(div.textContent).toContain('Preview Kite No. 1');
     const badges = [...div.querySelectorAll('span')].filter(
       (span) =>
@@ -212,7 +211,11 @@ describe('NftPanelView', () => {
       button.textContent?.includes('Preview Kite No. 1'),
     );
     await act(async () => card?.click());
+    // Banner + Preview chip label it; no repeated subtitle.
     expect(previewDiv.textContent).toContain(
+      'Preview — example only, not in your wallet.',
+    );
+    expect(previewDiv.textContent).not.toContain(
       'Example only — not in your wallet.',
     );
     expect(previewDiv.querySelector('a')).toBeNull();

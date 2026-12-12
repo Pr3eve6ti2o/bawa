@@ -380,8 +380,8 @@ describe('text spacing', () => {
       '/transactions',
     );
     try {
-      expect(mounted.div.textContent).toContain('TON history unavailable');
-      expect(mounted.div.textContent).not.toContain('TONhistory unavailable');
+      expect(mounted.div.textContent).toContain("Partial — couldn't check TON.");
+      expect(mounted.div.textContent).not.toContain("checkTON");
     } finally {
       await mounted.cleanup();
     }
@@ -412,8 +412,8 @@ describe('text spacing', () => {
     });
     const mounted = await mountScreen(<RecentActivity />);
     try {
-      expect(mounted.div.textContent).toContain('TON unavailable');
-      expect(mounted.div.textContent).not.toContain('TONunavailable');
+      expect(mounted.div.textContent).toContain("Partial — couldn't check TON.");
+      expect(mounted.div.textContent).not.toContain("checkTON");
     } finally {
       await mounted.cleanup();
     }

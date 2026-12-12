@@ -2803,11 +2803,11 @@ describe('dashboard screen', () => {
     }
   });
 
-  it('while locked, history names the lock without a second Unlock button', async () => {
+  it('while locked, history adds no second Unlock button', async () => {
     // History refresh needs a derived address too, so while locked
     // it fails the same way balances do: no Retry. S2-03: the hero's
     // Unlock is the dashboard's one Unlock action — Recent activity
-    // names the lock only ("Unlock above"), with no button of its own.
+    // adds no Locked card or button of its own (text diet).
     const mockRefreshHistory = vi.fn().mockResolvedValue(undefined);
     setWallet(
       balancesFor({
@@ -2842,7 +2842,6 @@ describe('dashboard screen', () => {
       // longer calls refreshHistory; no Retry button is offered while
       // locked.
       expect(mockRefreshHistory).not.toHaveBeenCalled();
-      expect(mounted.div.textContent).toContain('Locked.');
       expect(mounted.div.querySelectorAll('a[href="/lock"]')).toHaveLength(1);
     } finally {
       await mounted.cleanup();

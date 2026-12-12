@@ -149,42 +149,6 @@ function dateLabel(value: number | string | null, short = false): string {
     : formatDateTime(date.getTime());
 }
 
-// The first Bitcoin transfer — Satoshi to Hal Finney, block 170,
-// 12 January 2009 (the first transaction ever sent between two
-// people). Used only as the worked example in the guidance section
-// below; nothing about it is presented as a result until the live
-// indexer returns one. (An earlier comment called it the genesis
-// block's coinbase — it is not: the genesis coinbase is 4a5e1e4b in
-// block 0. The 50 BTC the lookup shows is this transaction's total
-// outputs: 10 BTC to Hal Finney plus 40 BTC change.)
-const GENESIS_BTC_HASH =
-  'f4184fc596403b9d638783cf57adfe4c75c605f6356fbc91338530e9831e9e16';
-
-// Guidance below the lookup form, collapsed by default (Phase 2, Lane D):
-// the lookup is the job of this screen, so the tool comes first and the
-// help sits behind one tap — a native details/summary, so it stays
-// keyboard-accessible with no extra state. Lane X (Lane D #98/#99):
-// the step cards and "what a result shows" list are gone — the form
-// labels already say it. Only the first-transfer example stays,
-// with its live lookup button.
-function TrackGuide({ onUseExample }: { onUseExample: () => void }) {
-  return (
-    <details className="rounded-flat-lg border border-ink bg-paper">
-      <summary className="min-h-11 cursor-pointer px-4 py-3 font-semibold text-ink">
-        Try the first Bitcoin transaction
-      </summary>
-      <div className="space-y-3 px-4 pb-4">
-        <code className="block break-all font-mono text-sm text-panel-text">
-          {GENESIS_BTC_HASH}
-        </code>
-        <Button type="button" variant="secondary" onClick={onUseExample}>
-          Look up this example
-        </Button>
-      </div>
-    </details>
-  );
-}
-
 // P0-6: exported so the transaction-detail route can render the same
 // lookup result Track shows (one home for the lookup-result UI).
 export function TransactionDetails({ data, chain, checkedAt }: {
@@ -227,8 +191,8 @@ export function TransactionDetails({ data, chain, checkedAt }: {
             </div>
           ))}
         </dl>
-        <p className='text-sm text-muted-foreground'>
-          {`${data.source} · checked ${checkedAt}`}
+        <p className='text-sm text-muted-foreground' title={`Checked ${checkedAt}`}>
+          {data.source}
         </p>
         <a
           href={data.explorerUrl}
@@ -436,17 +400,6 @@ export function TrackTransactionScreen() {
     document.getElementById('recent-activity-heading')?.scrollIntoView?.();
   }
 
-  // Fills the form with the real genesis-transaction example and runs a
-  // live lookup against the indexer; the result is whatever the indexer
-  // returns, shown in the lookup area above.
-  function useExample() {
-    setChain('btc');
-    setHash(GENESIS_BTC_HASH);
-    setTonAddress('');
-    void runLookup(GENESIS_BTC_HASH, 'btc');
-    document.getElementById('transaction-hash')?.scrollIntoView?.();
-  }
-
   async function runActivity(addressOverride?: string, chainOverride?: ChainId) {
     const value = (addressOverride ?? address).trim();
     if (!value) return;
@@ -524,10 +477,7 @@ export function TrackTransactionScreen() {
     // recent-activity top padding drops. That moves the first row
     // ~52 px up, clear of the nav with margin even for a tall row.
     <div className='space-y-8 max-desktop:space-y-6'>
-      <PageHeader
-        title="Track a transaction"
-        description="Hash or address lookup. Indexers may lag."
-      />
+      <PageHeader title="Track" />
 
       <div className='space-y-6 max-desktop:space-y-4'>
         {/* Lane 6 redesign: the chain choice was an 84-button wall
@@ -542,6 +492,7 @@ export function TrackTransactionScreen() {
           value={chain}
           onChange={changeChain}
           id='track-chain'
+          hideLabel
         />
 
         <form
@@ -552,10 +503,10 @@ export function TrackTransactionScreen() {
           }}
         >
           <div className='space-y-2'>
-            <Label htmlFor='transaction-hash'>Transaction hash</Label>
+            <Label htmlFor='transaction-hash' className='sr-only'>Transaction hash</Label>
             <Input
               id='transaction-hash'
-              placeholder='Paste a transaction hash'
+              placeholder='Paste hash'
               value={hash}
               onChange={(event) => setHash(event.target.value)}
               required
@@ -607,7 +558,6 @@ export function TrackTransactionScreen() {
         {lookup.kind === 'result' && lookup.result.status === 'error' && (
           <Alert variant='destructive'>
             <AlertDescription className='space-y-2'>
-              <p>Unavailable.</p>
               <p>{humanReasonMessage(lookup.result.reason, 'track')}</p>
               <Button type='button' variant='secondary' disabled={!canLookup} onClick={() => void runLookup()}>
                 Retry
@@ -648,7 +598,7 @@ export function TrackTransactionScreen() {
 
       <section aria-labelledby='recent-activity-heading' className='space-y-4 max-desktop:space-y-3 border-t pt-6 max-desktop:pt-4'>
         <h2 id='recent-activity-heading' className='font-semibold'>
-          Address activity · {chainConfig(chain).displayName}
+          Address activity
         </h2>
         {/* The activity lookup reuses the chain picked above; name it
             here, because the picker is a screen away once scrolled. */}
@@ -660,7 +610,7 @@ export function TrackTransactionScreen() {
           }}
         >
           <div className='space-y-2'>
-            <Label htmlFor='activity-address'>Address</Label>
+            <Label htmlFor='activity-address' className='sr-only'>Address</Label>
             {/* Reverify fix: a single-line input visually clipped a
                 full 42-character address at 390 px (value intact,
                 display cut). The field is a wrapping textarea now —
@@ -688,7 +638,7 @@ export function TrackTransactionScreen() {
                 }
               }}
               required
-              placeholder='Paste an address'
+              placeholder='Paste address'
               className='min-h-12 w-full min-w-0 resize-none break-all rounded-flat-sm border border-ink bg-paper px-4 py-3 text-base text-ink [field-sizing:content] focus-visible:border-ink'
             />
           </div>
@@ -707,7 +657,7 @@ export function TrackTransactionScreen() {
           <BawaLoading
             label={
               activity.attempt > 0
-                ? `Loading… Attempt ${activity.attempt + 1} of ${ACTIVITY_MAX_ATTEMPTS}.`
+                ? `Attempt ${activity.attempt + 1}/${ACTIVITY_MAX_ATTEMPTS}…`
                 : 'Loading…'
             }
           />
@@ -727,10 +677,9 @@ export function TrackTransactionScreen() {
                 and carry Routescan's free-plan "Powered by
                 Routescan.io APIs" mention when it answered. */}
             <p className='text-sm text-muted-foreground'>
-              {`Source: ${activity.result.source}`}
               {activity.result.source === 'routescan'
-                ? ' — Powered by Routescan.io APIs'
-                : ''}
+                ? 'Powered by Routescan.io APIs'
+                : activity.result.source}
             </p>
           </>
         )}
@@ -766,9 +715,6 @@ export function TrackTransactionScreen() {
         )}
       </section>
 
-      <div>
-        <TrackGuide onUseExample={useExample} />
-      </div>
     </div>
   );
 }

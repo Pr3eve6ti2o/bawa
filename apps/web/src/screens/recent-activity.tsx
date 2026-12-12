@@ -136,15 +136,6 @@ export function RecentActivity({
             history?.[chain]?.reason !== 'no-address',
         );
 
-        // The locked Unlock prompt (below) still needs the unfiltered
-        // set: while locked every chain reads unavailable/no-address,
-        // and the prompt — not a per-chain row — is what says so.
-        const anyUnavailable = chains.some(
-          (chain) =>
-            history?.[chain]?.status === 'unavailable' ||
-            history?.[chain]?.status === 'error',
-        );
-
         // Merge decision (Lane C + marketing-fix, both tests kept): the
         // unavailable block renders when the wallet has activity, while
         // locked, or when any chain's history REALLY failed. 'no-address'
@@ -216,10 +207,12 @@ export function RecentActivity({
                     as live — the same stale-marker language as the
                     failure block on /transactions. */}
                 {chains.some((chain) => history?.[chain]?.stale === true) && (
-                  <p className="text-sm text-panel-text-muted">
-                    {chains.some((chain) => history?.[chain]?.refreshing === true)
-                      ? 'Saved activity — loading…'
-                      : 'Saved activity.'}
+                  <p>
+                    <span className="inline-flex items-center rounded-full border border-ink bg-paper px-2 py-0.5 text-sm font-semibold text-panel-text">
+                      {chains.some((chain) => history?.[chain]?.refreshing === true)
+                        ? 'Saved · loading'
+                        : 'Saved'}
+                    </span>
                   </p>
                 )}
                 <ul className="divide-y divide-panel-border overflow-hidden rounded-flat-lg border border-ink bg-paper">
@@ -246,16 +239,7 @@ export function RecentActivity({
                     the full list. */}
                 {rows.length > limit && (
                   <p className="text-sm text-panel-text-muted">
-                    {`Showing the latest ${limit} of ${rows.length} — `}
-                    <Link
-                      to="/transactions"
-                      // Deep Audit 2 (E-F10): the footer link was
-                      // 45x17px while the header link is 44px tall —
-                      // same hit area on both now.
-                      className="inline-flex min-h-6 items-center font-semibold text-ink underline underline-offset-4"
-                    >
-                      See all
-                    </Link>
+                    {`Latest ${limit} of ${rows.length}`}
                   </p>
                 )}
                 {/* H1 (S1 H8): rows land per chain now (refreshHistory
@@ -264,7 +248,7 @@ export function RecentActivity({
                     appear only while zero rows existed. */}
                 {loading && unavailableChains.length === 0 ? (
                   <p className="text-sm text-panel-text-muted">
-                    {`Loading… ${settledCount} of ${chains.length} chains checked.`}
+                    {`${settledCount}/${chains.length} chains…`}
                   </p>
                 ) : null}
               </>
@@ -276,9 +260,9 @@ export function RecentActivity({
                 // The counted line stays, so the ongoing check is
                 // disclosed; rows arriving later replace the card.
                 <>
-                  <EmptyState title="No activity yet" description="They will appear here." />
+                  <EmptyState title="No activity yet" />
                   <p className="text-sm text-panel-text-muted">
-                    {`Checked ${settledCount} of ${chains.length} chains…`}
+                    {`${settledCount}/${chains.length} chains…`}
                   </p>
                 </>
               ) : (
@@ -291,12 +275,12 @@ export function RecentActivity({
                 // (Skeleton children), not as a detached line below it.
                 <Skeleton className="h-20 w-full" label="Loading…">
                   <p className="text-sm text-panel-text-muted">
-                    {`Checked ${settledCount} of ${chains.length} chains…`}
+                    {`${settledCount}/${chains.length} chains…`}
                   </p>
                 </Skeleton>
               )
             ) : anyLoaded ? (
-              <EmptyState title="No activity yet" description="They will appear here." />
+              <EmptyState title="No activity yet" />
             ) : null}
 
             {/* Deep Audit 2 (A-F6): one collapsed line instead of a
@@ -306,7 +290,7 @@ export function RecentActivity({
             {showUnavailable && unavailableChains.length > 0 ? (
               <div className="flex items-center justify-between gap-3 rounded-flat-lg border border-ink bg-paper px-4 py-3">
                 <p className="text-sm text-panel-text-soft">
-                  {`Partial — ${unavailableChains.map((chain) => `${chainConfig(chain).displayName} unavailable`).join('; ')}.`}
+                  {`Partial — couldn't check ${unavailableChains.map((chain) => chainConfig(chain).displayName).join(', ')}.`}
                 </p>
                 {!isLocked && (
                   <Button
@@ -320,14 +304,8 @@ export function RecentActivity({
                 )}
               </div>
             ) : null}
-            {/* S2-03: the locked notice names the lock only — no
-                second Unlock button. The hero above carries the
-                dashboard's one Unlock action. */}
-            {isLocked && anyUnavailable && (
-              <div className="rounded-flat-lg border border-ink bg-paper px-4 py-3">
-                <p className="text-sm text-panel-text-soft">Locked.</p>
-              </div>
-            )}
+            {/* Text diet: no Locked card here — the hero's Unlock
+                above already names the lock and the one action. */}
           </>
         );
       })()}

@@ -1467,7 +1467,7 @@ describe('asset list screen', () => {
       // Batch 6: this mock wallet has no addresses, so the NFT tab
       // shows the labelled Preview and says nothing was checked.
       expect(mounted.div.textContent).toContain('Preview — example only, not in your wallet.');
-      expect(mounted.div.textContent).toContain('Nothing was checked yet.');
+      expect(mounted.div.textContent).toContain('No wallet — nothing checked.');
       expect(mounted.div.textContent).not.toContain('Bitcoin');
       const tokensTab = [...mounted.div.querySelectorAll('button')].find(
         (candidate) => candidate.textContent === 'Tokens',
