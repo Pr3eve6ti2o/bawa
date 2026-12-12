@@ -106,7 +106,7 @@ git -C <gh-pages-worktree> push origin HEAD:refs/heads/gh-pages
 
 If the keys file or a key is missing, stop — a keyless build silently drops the keyed history and price paths. (Recorded in full 2026-12-11, closing the earlier "rsync target not recorded" state.)
 
-## UI-upgrade current rules (2026-12-12, batches 0-15, DECISIONS §98-§114)
+## UI-upgrade current rules (2026-12-12, batches 0-16, DECISIONS §98-§115)
 
 These supersede any older rule below that contradicts them; the dated
 rules stay as the record of what was decided then.
@@ -144,7 +144,7 @@ rules stay as the record of what was decided then.
   once, replacing shown shares asks first; lock, asset detail,
   add token and transaction detail at the 14 px floor with one
   text-2xl h1 per screen.
-- **Final recheck (batches 14-16):** skeleton headings match the
+- **Final recheck (batches 14-17):** skeleton headings match the
   real screen (one text-2xl h1), interactive text meets the 14 px
   floor, inline explorer links carry a visible focus outline,
   transaction detail says Transaction hash, and current-state
@@ -152,7 +152,10 @@ rules stay as the record of what was decided then.
   fail CI; dated pins live in DECISIONS). A CI step that pipes
   test output to tee must set pipefail, or a failing suite
   reads green; showcase count changes must update every
-  anchor that names the old count.
+  anchor that names the old count. Trusted-executable
+  tests must use controlled fixtures, never the ambient
+  interpreter or PATH node: CI toolcache directories are
+  group-writable and rightly refused by the trust check.
 - **Engine split:** web 4.9.3, tools 4.10.0, Android 4.8.4. Tests and
   fixtures must anchor to the right tree; a fixture without the web
   pin fails the registry validator by design.

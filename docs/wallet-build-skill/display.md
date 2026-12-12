@@ -2,7 +2,7 @@
 
 Load this when building or changing any wallet screen, value cell, list or sort, or when judging whether what the owner sees on their phone is right.
 
-## Current state (2026-12-12, UI-upgrade batches 0-15)
+## Current state (2026-12-12, UI-upgrade batches 0-16)
 
 - Shared primitives (`patterns.tsx`): PageHeader one h1, SettingsSection/Row, StatusChip, EmptyState, ErrorState (Retry), SegmentedControl, AddressField, PasswordField, StatusLine, Stepper, Disclosure. Compose these; do not hand-roll.
 - Receive is network-first with one plain QR card (white quiet zone, no gradient or hand-drawn frame), token list and amount/QR-type/share/rotation under disclosures. The 7 card templates survive only in the PNG exporter (Paper default); there are no Receive tabs and no card-style picker on screen.
