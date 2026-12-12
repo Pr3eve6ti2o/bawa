@@ -449,6 +449,11 @@ export function SecuritySettingsScreen() {
                     type="button"
                     variant="destructive"
                     disabled={deleteConfirmText !== "DELETE"}
+                    aria-label={
+                      deleteConfirmText !== "DELETE"
+                        ? "Delete vault unavailable: type DELETE to confirm"
+                        : "Delete vault"
+                    }
                     onClick={() => void handleDeleteVault()}
                   >
                     Delete vault
@@ -477,7 +482,7 @@ export function SecuritySettingsScreen() {
       <div className="space-y-1 text-sm leading-5 text-muted-foreground">
         <p>Bawa Web Wallet · Version {APP_VERSION}</p>
         {hasVault && vaultHasPassword && (
-          <p>Your phrase stays encrypted on this device. Keys never leave it.</p>
+          <p>Keys never leave this device.</p>
         )}
       </div>
     </section>

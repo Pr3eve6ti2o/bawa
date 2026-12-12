@@ -42,11 +42,12 @@ function Switch({
         aria-hidden="true"
         className={cn(
           "pointer-events-none flex h-7 w-12 items-center rounded-flat-sm border border-ink bg-paper",
-          // S4: the checked track is the deep coral, not bright coral —
-          // bright coral on paper is 2.77:1, below the 3:1 UI bar for a
-          // state indicator; deep coral #C23A1D is 5.27:1. The thumb
-          // position still marks the state as well.
-          "transition-colors group-data-[state=checked]:bg-coral-deep"
+          // Batch 9: checked = success green (#177245, >5:1 on
+          // paper). The old deep-coral track read as off/danger at
+          // phone widths even with the thumb right; green + thumb
+          // position now agree. Applies app-wide (Networks,
+          // auto-lock, devnet) through this one component.
+          "transition-colors group-data-[state=checked]:bg-success"
         )}
       >
         <SwitchPrimitive.Thumb

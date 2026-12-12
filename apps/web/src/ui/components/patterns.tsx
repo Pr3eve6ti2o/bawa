@@ -108,7 +108,7 @@ export function StatusChip({
   return (
     <span
       className={cn(
-        "inline-flex min-h-6 items-center rounded-full border px-2 text-xs font-semibold leading-4",
+        "inline-flex min-h-7 items-center rounded-full border px-2.5 text-sm font-semibold leading-5",
         tone === "success" && "border-success bg-success-surface text-success-text",
         tone === "warning" && "border-ink bg-sun text-ink",
         tone === "danger" && "border-link bg-paper text-link",

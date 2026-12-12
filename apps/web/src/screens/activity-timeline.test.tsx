@@ -73,10 +73,10 @@ describe("development activity timeline screen", () => {
     try {
       const text = mounted.div.textContent ?? "";
       expect(text).toContain("What's new");
-      expect(text).toContain("transaction activity lives under Activity");
+      expect(text).toContain("Transactions live under Activity");
       expect(text).toContain("Progress log");
       expect(text).toContain("Milestones");
-      expect(text).toContain("When did the work land, and how big was it?");
+      expect(text).toContain("Activity by day");
     } finally {
       await mounted.cleanup();
     }
@@ -231,7 +231,7 @@ describe("development activity timeline screen", () => {
       // charts say they still show all work areas — the filter
       // applies to the progress log only.
       expect(mounted.div.textContent).toContain(
-        "Charts show all work areas",
+        "Filter applies to the log only",
       );
       await act(async () => {
         setter?.call(select, "");
@@ -245,7 +245,7 @@ describe("development activity timeline screen", () => {
         `Showing ${days.length} of ${days.length} days.`,
       );
       expect(mounted.div.textContent).not.toContain(
-        "Charts show all work areas",
+        "Filter applies to the log only",
       );
     } finally {
       await mounted.cleanup();

@@ -859,6 +859,12 @@ export function App() {
             <Route path="send" element={<TemplateRoute feature="send"><SendScreen /></TemplateRoute>} />
             <Route path="swap" element={<TemplateRoute feature="swap"><SwapScreen /></TemplateRoute>} />
             <Route path="transactions" element={<TransactionHistoryScreen />} />
+            {/* Batch 9 deep-link aliases: Activity is /transactions and
+                What's new is /activity-timeline; the guessed URLs
+                redirect instead of 404ing. */}
+            <Route path="activity" element={<Navigate to="/transactions" replace />} />
+            <Route path="whats-new" element={<Navigate to="/activity-timeline" replace />} />
+            <Route path="settings" element={<Navigate to="/security" replace />} />
             <Route path="transactions/:id" element={<TransactionDetailScreen />} />
             <Route path="track" element={<TrackTransactionScreen />} />
             <Route path="networks" element={<NetworkSelectionScreen />} />

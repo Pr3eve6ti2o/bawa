@@ -164,7 +164,7 @@ describe('AddressBookScreen', () => {
   it('shows the empty state and saves a valid address', async () => {
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('No addresses yet.');
+      expect(mounted.div.textContent).toContain('No addresses yet');
       // Polish F2 (S3 A1, S4 I-28): short placeholders that fit a
       // phone field; (S3 A2) the empty state says what a saved
       // address unlocks.
@@ -181,7 +181,7 @@ describe('AddressBookScreen', () => {
         'Address or .eth name',
       );
       expect(mounted.div.textContent).toContain(
-        'Save the addresses you send to most',
+        'Save addresses you send to often',
       );
       const label = mounted.div.querySelector(
         '#address-book-label',
@@ -198,7 +198,7 @@ describe('AddressBookScreen', () => {
       });
       expect(mounted.div.textContent).toContain('Maya saved to your address book.');
       expect(mounted.div.textContent).toContain('Maya');
-      expect(mounted.div.textContent).toContain(MAYA.address);
+      expect(mounted.div.querySelector('[aria-label^="Address: "]')?.getAttribute('aria-label')).toContain(MAYA.address);
       // Lane G6 (F2): the status note wraps whole words — the sibling
       // alerts note split "told" mid-word at 390px under break-all.
       const note = mounted.div.querySelector(
@@ -323,7 +323,7 @@ describe('AddressBookScreen', () => {
         findButton(mounted.div, 'Tap again to remove').click();
       });
       expect(readAddressBook()).toEqual([]);
-      expect(mounted.div.textContent).toContain('No addresses yet.');
+      expect(mounted.div.textContent).toContain('No addresses yet');
     } finally {
       await mounted.cleanup();
     }
@@ -451,7 +451,7 @@ describe('AddressBookScreen', () => {
       await act(async () => {
         setInputValue(search, 'nobody');
       });
-      expect(mounted.div.textContent).toContain('No match.');
+      expect(mounted.div.textContent).toContain('No match');
       await act(async () => {
         findButton(mounted.div, 'Clear search').click();
       });
@@ -465,7 +465,7 @@ describe('AddressBookScreen', () => {
   it('shows no search box when the book is empty', async () => {
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('No addresses yet.');
+      expect(mounted.div.textContent).toContain('No addresses yet');
       expect(
         mounted.div.querySelector('input[aria-label="Search saved addresses"]'),
       ).toBeNull();

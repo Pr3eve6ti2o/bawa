@@ -51,6 +51,21 @@ function setWallet(enabledChains: string[], overrides: Partial<Wallet> = {}) {
   return mock;
 }
 
+
+async function openDisclosures(div: HTMLDivElement, labels: string[]) {
+  for (const label of labels) {
+    const details = [...div.querySelectorAll('details')].find((el) =>
+      el.querySelector('summary')?.textContent?.includes(label),
+    );
+    if (details && !details.open) {
+      await act(async () => {
+        details.open = true;
+        details.dispatchEvent(new Event('toggle'));
+      });
+    }
+  }
+}
+
 async function mountScreen() {
   const div = document.createElement('div');
   document.body.appendChild(div);
@@ -64,6 +79,7 @@ async function mountScreen() {
       </MemoryRouter>,
     );
   });
+  await openDisclosures(div, ['RPC endpoints', 'How prices work', 'Test networks']);
   return {
     div,
     cleanup: async () => {
@@ -175,6 +191,32 @@ describe('NetworkSelectionScreen', () => {
     }
   });
 
+  it('default view carries only enabled/default switches, no RPC buttons (Batch 9)', async () => {
+    setWallet([...DEFAULT_ENABLED_CHAINS]);
+    const div = document.createElement('div');
+    document.body.appendChild(div);
+    const root = createRoot(div);
+    testGlobal.IS_REACT_ACT_ENVIRONMENT = true;
+    await act(async () => {
+      root.render(
+        <MemoryRouter>
+          <NetworkSelectionScreen />
+        </MemoryRouter>,
+      );
+    });
+    try {
+      const switches = div.querySelectorAll('[role="switch"]');
+      // 22 enabled chains + devnet switch; More/RPC/Prices closed
+      // render nothing.
+      expect(switches.length).toBeLessThanOrEqual(DEFAULT_ENABLED_CHAINS.length + 1);
+      expect(div.textContent).not.toContain('Check all connections');
+      expect(div.textContent).not.toContain('Add RPC');
+    } finally {
+      await act(async () => root.unmount());
+      div.remove();
+    }
+  });
+
   it('keeps non-default chains behind a More chains disclosure on a fresh wallet', async () => {
     // Reverify fix (Networks density): 105+ visible toggles became
     // the enabled-or-default chains up front, the rest behind one
@@ -184,6 +226,8 @@ describe('NetworkSelectionScreen', () => {
     try {
       const offered = templateExpectedChains(SUPPORTED_CHAINS);
       const primary = chainList(mounted).querySelectorAll('[role="switch"]');
+      expect(mounted.div.querySelector('ul[aria-label="More chains"]')).toBeNull();
+      await openDisclosures(mounted.div, ['More chains']);
       const moreList = mounted.div.querySelector('ul[aria-label="More chains"]');
       const more = moreList?.querySelectorAll('[role="switch"]') ?? [];
       expect(primary.length + more.length).toBe(offered.length);
@@ -192,7 +236,7 @@ describe('NetworkSelectionScreen', () => {
         expect(more.length).toBeGreaterThan(0);
         const details = moreList?.closest('details');
         expect(details).not.toBeNull();
-        expect(details?.open).toBe(false);
+        expect(details?.open).toBe(true);
         expect(details?.querySelector('summary')?.textContent).toContain(
           `More chains (${more.length})`,
         );
@@ -203,7 +247,7 @@ describe('NetworkSelectionScreen', () => {
       }
       // The defaults line and the enabled count stay up front.
       expect(mounted.div.textContent).toContain(
-        'Chains on by default are the ones checked end to end',
+        'chains on. Off chains hide from Assets.',
       );
     } finally {
       await mounted.cleanup();
@@ -222,7 +266,7 @@ describe('NetworkSelectionScreen', () => {
         ? { id: 'btc', name: 'Bitcoin' }
         : { id: 'eth', name: 'Ethereum' };
       const button = chainList(mounted).querySelector(
-        `[aria-label="${toggled.name}"]`,
+        `[aria-label^="${toggled.name} "]`,
       ) as HTMLButtonElement | null;
       expect(button).not.toBeNull();
       expect(button?.getAttribute('aria-checked')).toBe('true');
@@ -267,9 +311,9 @@ describe('NetworkSelectionScreen', () => {
     const mounted = await mountScreen();
     try {
       const section = mounted.div.querySelector(
-        'section[aria-labelledby="networks-heading"]',
+        'section[aria-label="Networks"]',
       );
-      expect(section?.className).toContain('max-desktop:space-y-4');
+      expect(section?.className).toContain('space-y-4');
       const rows = [...chainList(mounted).querySelectorAll('li')];
       expect(rows.length).toBeGreaterThan(0);
       for (const row of rows) {
@@ -292,7 +336,7 @@ describe('NetworkSelectionScreen', () => {
         ? { id: 'btc', name: 'Bitcoin' }
         : { id: 'eth', name: 'Ethereum' };
       const row = chainList(mounted)
-        .querySelector(`[aria-label="${toggled.name}"]`)
+        .querySelector(`[aria-label^="${toggled.name} "]`)
         ?.closest('li');
       expect(row).not.toBeNull();
       await act(async () => {
@@ -314,7 +358,7 @@ describe('NetworkSelectionScreen', () => {
       );
       expect(off).toHaveLength(1);
       const sol = chainList(mounted).querySelector(
-        '[aria-label="Solana"]',
+        '[aria-label^="Solana "]',
       ) as HTMLButtonElement | null;
       expect(sol).not.toBeNull();
       await act(async () => {
@@ -412,7 +456,7 @@ describe('NetworkSelectionScreen', () => {
       // Lane X (Lane D #132): "Mainnet by default. Disabled chains hide
       // from Assets."
       expect(mounted.div.textContent).toContain(
-        'Mainnet by default. Disabled chains hide from Assets.',
+        'chains on. Off chains hide from Assets.',
       );
       expect(mounted.div.textContent).not.toContain(
         'Mainnet only. This wallet never connects to a test network.',
@@ -520,7 +564,7 @@ describe('NetworkSelectionScreen', () => {
       // (2026-12-08): 56 test networks with live balances and
       // receive; sending works on the four broadcast chains only.
       expect(mounted.div.textContent).toContain(
-        'Devnet on — 56 test networks with live balances and receive. Sending works on BTC, ETH (Sepolia), TRON (Nile) and TON testnet only. Switch it off anytime.',
+        'Devnet on — test networks only. Switch it off below.',
       );
       expect(mounted.div.textContent).not.toContain(
         'Mainnet only. This wallet never connects to a test network.',
@@ -1068,7 +1112,7 @@ describe('NetworkSelectionScreen — Lane F, FIX-ALL', () => {
       // DefiLlama moved before Coinbase in the 2026-12-08 token-feed
       // follow-up, TonAPI stays before DefiLlama.
       expect(mounted.div.textContent).toContain(
-        'Prices: CoinGecko first, then CoinLore, DexScreener, TonAPI, DefiLlama, Coinbase. Never guessed.',
+        'CoinGecko first, then CoinLore, DexScreener, TonAPI, DefiLlama',
       );
       expect(mounted.div.textContent).toContain('CoinLore');
       expect(mounted.div.textContent).toContain('DexScreener');
@@ -1076,7 +1120,7 @@ describe('NetworkSelectionScreen — Lane F, FIX-ALL', () => {
       expect(mounted.div.textContent).toContain('Coinbase');
       expect(mounted.div.textContent).toContain('DefiLlama');
       expect(mounted.div.textContent).toContain(
-        'Every chain now has a second source — DefiLlama prices fourteen chains CoinLore cannot cover (Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain, XDC, Stable, Provenance, Monad, ZetaChain, Plasma, Pharos, Polygon).',
+        'Every chain has a second source.',
       );
       // Lane X (Lane D #138): "No prices yet — open Assets."
       expect(mounted.div.textContent).toContain('No prices yet — open Assets.');

@@ -56,12 +56,12 @@ describe('Switch — Lane 4A 44px hit area (Section 4)', () => {
       const track = mounted.div.querySelector('[data-slot="switch-track"]');
       expect(track).not.toBeNull();
       expect(track?.className).toContain('h-7 w-12');
-      expect(track?.className).toContain('group-data-[state=checked]:bg-coral-deep');
+      expect(track?.className).toContain('group-data-[state=checked]:bg-success');
       const thumb = mounted.div.querySelector('[data-slot="switch-thumb"]');
       expect(thumb?.className).toContain('size-[26px]');
       expect(thumb?.className).toContain('data-[state=checked]:translate-x-5');
       // No bright-coral fill or ring anywhere on the control: the
-      // checked track is deep coral (5.27:1), not bright (2.77:1).
+      // checked track is success green, not coral (reads as danger).
       expect(mounted.div.innerHTML).not.toContain('ring-coral');
       expect(mounted.div.innerHTML).not.toContain('bg-coral ');
     } finally {

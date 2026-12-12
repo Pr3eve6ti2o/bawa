@@ -57,7 +57,7 @@ function mount() {
 
 function getSwitch(div: HTMLDivElement) {
   const toggle = div.querySelector<HTMLElement>(
-    '[role="switch"][aria-label="Devnet"]',
+    '[role="switch"][aria-label^="Devnet"]',
   );
   expect(toggle).not.toBeNull();
   return toggle!;
@@ -73,8 +73,8 @@ describe('DevnetSetting', () => {
     const { div, cleanup } = mount();
 
     try {
-      expect(div.textContent).toContain('Devnet is off');
-      expect(div.textContent).toContain('The wallet uses mainnet');
+      expect(div.textContent).toContain('Off — using mainnet.');
+      expect(div.textContent).toContain('using mainnet');
       expect(div.textContent).not.toContain('Bitcoin testnet4');
     } finally {
       cleanup();
@@ -145,10 +145,10 @@ describe('DevnetSetting', () => {
     const { div, cleanup } = mount();
 
     try {
-      expect(div.textContent).toContain('Devnet is on');
-      expect(div.textContent).toContain('Devnet is on. Test mode.');
-      expect(div.textContent).toContain('valueless test tokens');
-      expect(div.textContent).toContain('without touching mainnet');
+      expect(div.textContent).toContain('Test networks only');
+      expect(div.textContent).toContain('test tokens have no value');
+      expect(div.textContent).toContain('Mainnet is untouched.');
+      expect(div.textContent).toContain('Mainnet is untouched');
     } finally {
       cleanup();
     }
@@ -159,6 +159,15 @@ describe('DevnetSetting', () => {
     const { div, cleanup } = mount();
 
     try {
+      const details = [...div.querySelectorAll('details')].find((el) =>
+        el.querySelector('summary')?.textContent?.includes('Test networks'),
+      );
+      if (details && !details.open) {
+        act(() => {
+          details.open = true;
+          details.dispatchEvent(new Event('toggle'));
+        });
+      }
       expect(div.textContent).toContain('Bitcoin testnet4');
       expect(div.textContent).toContain('Ethereum Sepolia');
       expect(div.textContent).toContain('TRON Nile');
@@ -168,7 +177,7 @@ describe('DevnetSetting', () => {
       expect(div.textContent).toContain('Base Sepolia');
       expect(div.textContent).toContain('Solana devnet');
       // One ACTIVE pill per devnet chain (56).
-      expect(div.textContent.match(/ACTIVE/g)?.length).toBe(56);
+      expect(div.textContent.match(/Active/g)?.length).toBe(56);
     } finally {
       cleanup();
     }
@@ -180,7 +189,7 @@ describe('DevnetSetting', () => {
 
     try {
       expect(div.textContent).toContain(
-        'No vault yet. Create or import a wallet first.',
+        'Create or import a wallet first.',
       );
       expect((getSwitch(div) as HTMLButtonElement).disabled).toBe(true);
     } finally {

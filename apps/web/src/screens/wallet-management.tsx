@@ -32,6 +32,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../ui/components/card"
 import { CopyButton } from "../ui/components/copy-button";
 import { Input } from "../ui/components/input";
 import { Label } from "../ui/components/label";
+import { EmptyState, PageHeader, StatusChip } from "../ui/components/patterns";
 
 const chains = [
   { id: "btc", name: "Bitcoin" },
@@ -263,6 +264,11 @@ export function WalletManagementScreen() {
   // calls. Closing and reopening re-mounts the rows and re-fetches,
   // matching the screen's refresh-on-demand model.
   const [openBalances, setOpenBalances] = useState<Record<string, boolean>>({});
+  // Batch 9: Advanced (addresses + 95-row key list) mounts only when
+  // opened; closed it used to keep ~95 buttons in the DOM.
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   // Watch-only display programme: the live price feed for the rows'
   // fiat values (one feed for the screen, not one per row).
   const { pricesState } = useLivePrices();
@@ -487,28 +493,38 @@ export function WalletManagementScreen() {
     // (or the empty card), the note and the Forget-all button stack
     // full-width, one below another, at every width - no right rail.
     // The disclosure stays first, in reading order.
-    <section className="space-y-8" aria-labelledby="wallets-heading">
-      <h1 id="wallets-heading" className="font-bold">
-        Wallets
-      </h1>
-      {/* Lane B (Finish the Product, G10): the opening essay used to
-          render in full and make the page 7,622 px tall on a phone.
-          It collapses into a disclosure now — same words, same
-          "How accounts work" details/summary shape below — so the
-          actions come first and the essay is one tap away. */}
-      <details>
-        <summary className="cursor-pointer text-sm font-semibold min-h-11 py-3.5">
-          About Wallets
-        </summary>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Wallets is where you manage the wallets this app knows about. Your
-          vault — the wallet made from your recovery phrase — is at the top.
-          Below it are any watch-only wallets you imported: the app can show
-          their balances and history, but it can never spend from them,
-          because no private key is stored here.
-        </p>
-      </details>
-
+    <section className="space-y-4" aria-label="Wallets">
+      <PageHeader title="Wallets" />
+      {!hasVault && !hasWallets ? (
+        <EmptyState
+          title="No wallet yet"
+          description="Create a new wallet, import a recovery phrase, or watch a public address. Watch-only cannot send."
+          action={
+            <span className="flex flex-wrap justify-center gap-3">
+              <Button type="button" size="lg" asChild>
+                <Link to="/create-wallet">Create a wallet</Link>
+              </Button>
+              <Button type="button" variant="secondary" size="lg" asChild>
+                <Link to="/import-wallet">Import a wallet</Link>
+              </Button>
+            </span>
+          }
+        />
+      ) : null}
+      {!hasVault && hasWallets ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-flat-lg border border-border bg-paper px-4 py-3">
+          <p className="text-base font-medium text-ink">No wallet of your own yet</p>
+          <span className="flex flex-wrap gap-2">
+            <Button type="button" asChild>
+              <Link to="/create-wallet">Create a wallet</Link>
+            </Button>
+            <Button type="button" variant="secondary" asChild>
+              <Link to="/import-wallet">Import a wallet</Link>
+            </Button>
+          </span>
+        </div>
+      ) : null}
+      {hasVault ? (
       <Card>
         <CardHeader>
           {/* Polish F2 (S3 W1): this was "Your accounts", identical to
@@ -525,8 +541,8 @@ export function WalletManagementScreen() {
                 above "You don't have a wallet of your own yet" — it
                 described a vault the user does not have. */}
             {hasVault
-              ? 'Made from your recovery phrase. One phrase, every account.'
-              : 'Your accounts live here, made from one recovery phrase.'}
+              ? 'One recovery phrase, every account.'
+              : 'One recovery phrase, every account.'}
           </p>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -543,14 +559,10 @@ export function WalletManagementScreen() {
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-flat border px-3 py-3">
               <span className="text-sm font-semibold">Recovery phrase</span>
               {backedUp ? (
-                <>
-                  <Badge variant="success">Backed up</Badge>
-                  <span className="text-sm text-muted-foreground">
-                    Your recovery phrase is backed up.
-                  </span>
-                </>
+                <StatusChip tone="success">Backed up</StatusChip>
               ) : (
                 <>
+                  <StatusChip tone="warning">Not backed up</StatusChip>
                   <Link
                     to="/mnemonic-backup"
                     className="font-medium text-link underline underline-offset-4 py-3.5 -my-3.5"
@@ -558,8 +570,7 @@ export function WalletManagementScreen() {
                     Back up your recovery phrase
                   </Link>
                   <span className="text-sm text-muted-foreground">
-                    Do this first — without it, this wallet cannot be
-                    recovered.
+                    Without it, this wallet cannot be recovered.
                   </span>
                 </>
               )}
@@ -570,36 +581,6 @@ export function WalletManagementScreen() {
               yet, and it used to push Create/Import under the bottom
               nav's edge on a phone. With a vault the explainer stays
               exactly where it was. */}
-          {!hasVault && (
-            <div className="space-y-3">
-              {/* Watch-only display programme (audit F11): the "You
-                  don't have a wallet yet" line is false when watched
-                  wallets exist — the user HAS wallets here, just
-                  watched ones. The Create/Import actions stay. */}
-              {hasWallets ? (
-                <p className="text-sm text-muted-foreground">
-                  You don&apos;t have a wallet of your own yet — but
-                  you&apos;re watching wallets below. Create one from a
-                  new recovery phrase, or import the phrase of a wallet
-                  you already have.
-                </p>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  You don&apos;t have a wallet yet. Create one from a new
-                  recovery phrase, or import the phrase of a wallet you
-                  already have.
-                </p>
-              )}
-              <div className="flex flex-wrap gap-3">
-                <Button type="button" size="lg" asChild>
-                  <Link to="/create-wallet">Create a wallet</Link>
-                </Button>
-                <Button type="button" variant="secondary" size="md" asChild>
-                  <Link to="/import-wallet">Import a wallet</Link>
-                </Button>
-              </div>
-            </div>
-          )}
           {hasVault && (
           // Merge (Lane 5 + Lane 6): Lane 5 puts the actions first when
           // there is no vault; with a vault the explainer keeps Lane 6's
@@ -616,22 +597,14 @@ export function WalletManagementScreen() {
                 never changes the ones you have. */}
             <div className="mt-2 space-y-2 text-sm text-muted-foreground">
               <p>
-                Your recovery phrase holds all your accounts. Each account is
-                one wallet made from the same phrase, and each has its own
-                addresses on every chain.
+                One phrase holds every account; each account has its own
+                addresses on every chain. Creating accounts never changes
+                the ones you have, and your phrase never leaves this
+                device.
               </p>
               <p>
-                That is the multichain wallet: one address per chain, all
-                chains, for the account you are using. The HD wallet is
-                different: for a payment you can ask for a fresh receiving
-                address, derived from the next unused number, on the Receive
-                screen.
-              </p>
-              <p>
-                Creating another account never deletes or changes the ones
-                you already have, and your phrase never leaves this device.
-                A different recovery phrase is a different wallet — to use
-                one, delete this vault first in{" "}
+                A different phrase is a different wallet — delete this
+                vault first in{" "}
                 <Link
                   to="/security"
                   className="font-medium text-link underline underline-offset-4 py-3.5 -my-3.5"
@@ -660,11 +633,18 @@ export function WalletManagementScreen() {
 
           {hasVault && (
             <>
-              <div className="space-y-3">
-                <h2 className="font-semibold">Create more accounts</h2>
+              <details
+                open={createOpen}
+                onToggle={(event) => setCreateOpen(event.currentTarget.open)}
+              >
+                <summary className="flex min-h-11 cursor-pointer items-center text-base font-semibold text-ink">
+                  Create more accounts
+                </summary>
+              {createOpen ? (
+              <div className="space-y-3 pt-2">
                 <div className="space-y-2">
                   <Label htmlFor="create-accounts-count">
-                    How many new accounts would you like to create?
+                    New accounts
                   </Label>
                   <div className="flex flex-wrap items-center gap-3">
                     <Input
@@ -760,8 +740,7 @@ export function WalletManagementScreen() {
                 </div>
                 {confirmCreateCount !== null && (
                   <p role="status" className="text-sm text-muted-foreground">
-                    Creating {confirmCreateCount} accounts at once — extra
-                    accounts are deleted one by one.
+                    Extra accounts are deleted one by one.
                   </p>
                 )}
                 {createError && (
@@ -775,6 +754,8 @@ export function WalletManagementScreen() {
                   </p>
                 )}
               </div>
+              ) : null}
+              </details>
 
               <div className="space-y-3">
                 <h2 className="font-semibold">Your accounts</h2>
@@ -851,7 +832,7 @@ export function WalletManagementScreen() {
                                   {defaultName}
                                 </span>
                               )}
-                              {isCurrent && <Badge variant="primary">Current</Badge>}
+                              {isCurrent && <StatusChip tone="success">Current</StatusChip>}
                             </span>
                             <span className="flex flex-wrap items-center gap-2">
                               {!isCurrent && (
@@ -865,10 +846,18 @@ export function WalletManagementScreen() {
                                   }
                                 >
                                   {switchingAccount === account
-                                    ? "Switching…"
+                                    ? "Loading…"
                                     : `Switch to ${displayName}`}
                                 </Button>
                               )}
+                              <details>
+                                <summary
+                                  className="flex min-h-11 cursor-pointer items-center px-2 text-sm font-semibold text-ink"
+                                  aria-label={`Actions for ${displayName}`}
+                                >
+                                  Actions
+                                </summary>
+                                <span className="flex flex-wrap items-center gap-2 pt-2">
                               <Button
                                 type="button"
                                 variant="secondary"
@@ -881,9 +870,11 @@ export function WalletManagementScreen() {
                                 Rename
                               </Button>
                               {vaultAccounts.length > 1 && (
+                                <>
                                 <Button
                                   type="button"
-                                  variant="secondary"
+                                  variant={isDeleteArmed ? "destructive" : "secondary"}
+                                  aria-label={isDeleteArmed ? `Tap again to delete ${displayName}` : `Delete ${displayName}`}
                                   onClick={() => void deleteAccount(account)}
                                   disabled={
                                     deletingAccount !== null ||
@@ -896,7 +887,19 @@ export function WalletManagementScreen() {
                                       ? "Tap again to delete"
                                       : "Delete"}
                                 </Button>
+                                {isDeleteArmed && (
+                                  <Button
+                                    type="button"
+                                    variant="secondary"
+                                    onClick={() => setArmedDeleteAccount(null)}
+                                  >
+                                    Keep
+                                  </Button>
+                                )}
+                                </>
                               )}
+                                </span>
+                              </details>
                             </span>
                           </>
                         )}
@@ -945,6 +948,21 @@ export function WalletManagementScreen() {
                   the label sits directly above its control, with one
                   Apply for both, said plainly. Side by side from sm
                   up, where it already read clearly. */}
+              {/* Lane G: addresses and public keys are reference
+                  material, not daily actions — they sit behind one
+                  Advanced disclosure so accounts, create and
+                  watch-only stay the visible page. Everything stays
+                  reachable in one tap. */}
+              <details
+                className="rounded-flat-lg border border-border bg-paper p-4"
+                open={advancedOpen}
+                onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}
+              >
+                <summary className="cursor-pointer text-base font-semibold text-ink min-h-11 py-3.5">
+                  Advanced — addresses and public keys
+                </summary>
+                {advancedOpen ? (
+                <div className="space-y-3 pt-2">
               <div className="space-y-2">
                 {/* S3-02: the number fields get a heading of their own
                     and a status line naming the account they show —
@@ -1005,16 +1023,7 @@ export function WalletManagementScreen() {
                   {accountError}
                 </p>
               )}
-              {/* Lane G: addresses and public keys are reference
-                  material, not daily actions — they sit behind one
-                  Advanced disclosure so accounts, create and
-                  watch-only stay the visible page. Everything stays
-                  reachable in one tap. */}
-              <details className="rounded-flat-lg border border-ink bg-paper p-4">
-                <summary className="cursor-pointer text-sm font-semibold text-ink min-h-11 py-3.5">
-                  Advanced — addresses and public keys
-                </summary>
-                <div className="space-y-3 pt-2">
+
               <h2 className="font-semibold">Addresses for this account</h2>
               {/* S3-03: one address per chain, for the account above —
                   stated here so the list never reads as four loose
@@ -1062,10 +1071,7 @@ export function WalletManagementScreen() {
                 })}
               </ul>
               <p className="text-sm text-muted-foreground">
-                Solana and TON addresses change with the account as well;
-                account 0 keeps its original address. These are the four
-                original chains. Your address on any other chain is on
-                that chain&apos;s asset page — see{' '}
+                Other chains: see{' '}
                 <Link
                   to="/assets"
                   className="font-medium text-link underline underline-offset-4 py-3.5 -my-3.5"
@@ -1079,7 +1085,7 @@ export function WalletManagementScreen() {
                   is the one-tap path: header "Account 1 ›" → Wallets →
                   Address book. */}
               <p className="text-sm text-muted-foreground">
-                Saved recipient addresses live in your{' '}
+                Saved recipients: your{' '}
                 <Link
                   to="/address-book"
                   className="font-medium text-link underline underline-offset-4 py-3.5 -my-3.5"
@@ -1091,33 +1097,34 @@ export function WalletManagementScreen() {
 
               <div className="space-y-3">
                 <h2 className="font-semibold">
-                  Account public keys for your bot
+                  Public keys for your bot
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  For bots that derive addresses — the keys stay hidden
-                  until you open them.
+                  Hidden until opened. They can view, never spend.
                 </p>
                 {/* Lane 5: the 95-row key list used to render in full
                     and make this page ~18,000 px tall on a phone,
                     burying the watch-only section below it. The keys
                     are a bot power feature; they collapse into a
                     disclosure. Everything inside is unchanged. */}
-                <details className="rounded-flat-lg border border-ink bg-paper p-4">
-                  <summary className="cursor-pointer text-sm font-semibold text-ink min-h-11 py-3.5">
+                <details
+                  className="rounded-flat-lg border border-border bg-paper p-4"
+                  open={exportOpen}
+                  onToggle={(event) => setExportOpen(event.currentTarget.open)}
+                >
+                  <summary className="cursor-pointer text-base font-semibold text-ink min-h-11 py-3.5">
                     Show the extended public keys
                   </summary>
+                  {exportOpen ? (
+                  <>
                   {/* Polish F2 (S4 I-26): the explainer lived on the
                       main screen as a five-line wall; it now sits
                       inside this disclosure, same words, shown only to
                       someone opening the keys. */}
                   <p className="mt-3 text-sm text-muted-foreground">
-                    An extended public key lets your bot work out many
-                    receiving addresses for this account without your
-                    recovery phrase. It can see addresses, balances and
-                    history, but it can never spend — no private key is in
-                    it. Keep it to systems you trust. Solana and TON have
-                    no extended public key — their paths are fully hardened
-                    — so use the address itself.
+                    A bot can derive receiving addresses and see balances
+                    and history, but never spend. Share only with systems
+                    you trust. Solana and TON: use the address itself.
                   </p>
                   {/* Merge (Lane 5 + Lane 6): Lane 6's search lives
                       inside Lane 5's disclosure, so the 95-row list is
@@ -1179,8 +1186,8 @@ export function WalletManagementScreen() {
                               }
                             >
                               {loadingKey === id
-                                ? "Showing…"
-                                : "Show extended public key"}
+                                ? "Loading…"
+                                : "Show key"}
                             </Button>
                           )}
                           {!isSingleAddress && shown && (
@@ -1243,26 +1250,27 @@ export function WalletManagementScreen() {
                     {exportError}
                   </p>
                 )}
+                  </>
+                  ) : null}
                 </details>
               </div>
                 </div>
+                ) : null}
               </details>
             </>
           )}
         </CardContent>
       </Card>
+      ) : null}
 
       {/* S1: watch-only wallets stack below the vault card in the
           single column at every width - no right rail. */}
-      <div className="space-y-6">
       {hasWallets ? (
+      <div className="space-y-4">
         <div className="space-y-4">
           <h2 className="font-semibold">Watch-only wallets</h2>
           <p className="text-sm text-muted-foreground">
-            These wallets were imported by public key or address. The app
-            can show their balances and history, but it cannot sign or send
-            from them. To stop watching one, use “Forget this wallet” on
-            its card.
+            View-only — cannot sign or send.
           </p>
           {/* S1: the imported-wallet cards stack in one column at
               every width (space-y-4, no grid class). */}
@@ -1388,9 +1396,10 @@ export function WalletManagementScreen() {
                         </ul>
                         ) : null}
                       </details>
+                      <span className="flex flex-wrap gap-2">
                       <Button
                         type="button"
-                        variant="secondary"
+                        variant={forgetWalletArmed === value ? "destructive" : "secondary"}
                         onClick={() => {
                           if (forgetWalletArmed !== value) {
                             setForgetWalletArmed(value);
@@ -1404,6 +1413,12 @@ export function WalletManagementScreen() {
                           ? 'Tap again to forget this wallet'
                           : 'Forget this wallet'}
                       </Button>
+                      {forgetWalletArmed === value && (
+                        <Button type="button" variant="secondary" onClick={() => setForgetWalletArmed(null)}>
+                          Keep
+                        </Button>
+                      )}
+                      </span>
                     </CardContent>
                   </Card>
                 </li>
@@ -1412,53 +1427,20 @@ export function WalletManagementScreen() {
           })()}
           </ul>
         </div>
-      ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle>No wallets imported</CardTitle>
-          </CardHeader>
-          {/* S3-04: a proper empty state, not a dead end (onboarding:
-              what + why + one primary action, Minimum Path to Value).
-              What: following a public address or key. Why: balances
-              and history without the keys. What appears: the wallets
-              land here, with balances per chain. The honest
-              watch-only sentence is unchanged, and Import is the one
-              primary action — it was secondary. */}
-          <CardContent className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              A watch-only wallet lets you follow any public address or
-              public key. Imported wallets appear here, with their
-              balances per chain.
-            </p>
-            <p className="text-sm text-muted-foreground">
-              Import a watch-only wallet to watch its balances and history
-              here. Watching only shows what is already public on the
-              network — it cannot send.
-            </p>
-            <div>
-              <Button asChild size="lg">
-                <Link to="/import-wallet">Import a wallet</Link>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
       {/* Polish F2 (S3 W3, S4 I-27): the footnote was a six-line wall
           restating the xpub paragraph; three short sentences now —
           what is stored, what is never stored, and the one caveat
           that matters (a copy cannot be revoked). */}
       <p className="text-sm text-muted-foreground">
-        Stored here: only extended public keys, TON addresses and imported addresses, in
-        this browser. No phrase or private key is stored anywhere.
-        Forgetting a key removes it here, but cannot revoke a copy
-        someone already took.
+        Only public keys and addresses are stored here. Forgetting
+        cannot revoke a copy already taken.
       </p>
 
       {hasWallets && (
+        <span className="flex flex-wrap gap-2">
         <Button
           type="button"
-          variant="secondary"
+          variant={forgetAllArmed ? "destructive" : "secondary"}
           onClick={() => {
             if (!forgetAllArmed) {
               setForgetAllArmed(true);
@@ -1472,8 +1454,15 @@ export function WalletManagementScreen() {
             ? 'Tap again to forget all stored keys'
             : 'Forget all stored keys'}
         </Button>
+        {forgetAllArmed && (
+          <Button type="button" variant="secondary" onClick={() => setForgetAllArmed(false)}>
+            Keep
+          </Button>
+        )}
+        </span>
       )}
       </div>
+      ) : null}
     </section>
   );
 }
