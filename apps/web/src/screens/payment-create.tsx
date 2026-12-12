@@ -94,6 +94,7 @@ import { CopyButton } from '../ui/components/copy-button';
 import { BawaIcon } from '../ui/components/icons';
 import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
+import { SegmentedControl } from '../ui/components/patterns';
 
 function expiryLabel(minutes: number): string {
   if (minutes < 60) return `${minutes} minutes`;
@@ -500,7 +501,7 @@ export function PaymentCreateScreen() {
         }));
       for (const entry of entries) {
         if (entry.address === null || entry.address === '') {
-          setCreateError('Could not make a new address. Try again.');
+          setCreateError('Could not make a new address. Retry.');
           return;
         }
       }
@@ -607,11 +608,11 @@ export function PaymentCreateScreen() {
         <p className="text-base leading-6 text-ink">
           Unlock your wallet to create a payment page.
         </p>
-        <p>
-          <Link to="/lock" className="py-3.5 -my-3.5 text-base font-semibold text-link underline">
-            Unlock
-          </Link>
-        </p>
+        <div>
+          <Button type="button" variant="primary" asChild>
+            <Link to="/lock">Unlock</Link>
+          </Button>
+        </div>
       </div>
     );
   }
@@ -629,8 +630,8 @@ export function PaymentCreateScreen() {
         </h1>
         <p className="mt-1 text-base leading-6 text-muted-foreground">
           {created !== null
-            ? 'Share this link with the payer. The payment goes straight to your wallet — Bawa never holds funds.'
-            : 'Three steps: your payment API key, the chains and tokens the payer can use, then the link to share.'}
+            ? 'Share this link with the payer. Payment goes straight to your wallet.'
+            : 'Set the price and tokens, then share the link.'}
         </p>
       </div>
 
@@ -690,8 +691,9 @@ export function PaymentCreateScreen() {
             Step 1 — Your key
           </h2>
           <p className="text-base leading-6 text-ink">
-            Your payment API key identifies this phrase&apos;s payment pages.
-            One key per phrase — no email setup. Keep it private.
+            This key identifies your payment pages. It gates nothing
+            server-side today — anyone with a page link can open it. Keep
+            the key private anyway.
           </p>
           {keyLoading && (
             <p className="text-base text-muted-foreground">Loading your key…</p>
@@ -700,7 +702,7 @@ export function PaymentCreateScreen() {
             <Alert>
               <AlertDescription>
                 Couldn&apos;t load your API key. You can still continue — creation
-                doesn&apos;t depend on the key — or try again.
+                doesn&apos;t depend on it.
               </AlertDescription>
             </Alert>
           )}
@@ -772,35 +774,20 @@ export function PaymentCreateScreen() {
             </Alert>
           )}
           <p className="text-base leading-6 text-ink">
-            Choose which tokens the payer can pay with. Only networks that can
-            confirm a payment are listed — networks without
-            payment detection can&apos;t take payments yet.
+            Only networks that can confirm a payment are listed.
           </p>
 
           <fieldset className="space-y-3">
             <legend className="font-semibold text-ink">Allowed tokens</legend>
-            <div className="space-y-2" role="radiogroup" aria-label="Allowed tokens">
-              <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-flat-sm border border-ink bg-paper hover:bg-sun px-3 text-base text-ink">
-                <input
-                  type="radio"
-                  name="payment-token-mode"
-                  checked={mode === 'all'}
-                  onChange={() => setMode('all')}
-                  className="size-5 shrink-0 accent-ink"
-                />
-                <span>All payable tokens</span>
-              </label>
-              <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-flat-sm border border-ink bg-paper hover:bg-sun px-3 text-base text-ink">
-                <input
-                  type="radio"
-                  name="payment-token-mode"
-                  checked={mode === 'specific'}
-                  onChange={() => setMode('specific')}
-                  className="size-5 shrink-0 accent-ink"
-                />
-                <span>Choose tokens</span>
-              </label>
-            </div>
+            <SegmentedControl
+              ariaLabel="Allowed tokens"
+              value={mode}
+              onChange={setMode}
+              options={[
+                { value: 'all', label: 'All payable tokens' },
+                { value: 'specific', label: 'Choose tokens' },
+              ]}
+            />
             <p className="text-sm text-muted-foreground">{selectedSummary}</p>
           </fieldset>
 
@@ -811,8 +798,7 @@ export function PaymentCreateScreen() {
                 Price
               </h3>
               <p className="text-base leading-6 text-ink">
-                Set one price. The payer picks a token and sees its amount —
-                converted live from the public price feeds, never rounded up.
+                One price, converted for the payer&apos;s token — never rounded up.
               </p>
               <div className="space-y-1">
                 <Label htmlFor="payment-price-chain">Price in — network</Label>
@@ -870,12 +856,20 @@ export function PaymentCreateScreen() {
                   onChange={(event) => setAmount(event.target.value)}
                   placeholder="0.00"
                   height="md"
+                  aria-invalid={amountError !== null}
+                  aria-describedby={
+                    amountError !== null
+                      ? 'payment-amount-error'
+                      : amountFiatText !== null
+                        ? 'payment-amount-fiat'
+                        : undefined
+                  }
                 />
                 {amountFiatText !== null && (
-                  <p className="text-sm text-muted-foreground">{amountFiatText}</p>
+                  <p id="payment-amount-fiat" className="text-sm text-muted-foreground">{amountFiatText}</p>
                 )}
                 {amountError !== null && (
-                  <p role="alert" className="text-base text-destructive">
+                  <p id="payment-amount-error" role="alert" className="text-base text-destructive">
                     {amountError}
                   </p>
                 )}
@@ -890,9 +884,11 @@ export function PaymentCreateScreen() {
                   onChange={(event) => setLabel(event.target.value)}
                   placeholder="What the payer sees — e.g. Invoice 42"
                   height="md"
+                  aria-invalid={labelError !== null}
+                  aria-describedby={labelError !== null ? 'payment-label-error' : undefined}
                 />
                 {labelError !== null && (
-                  <p role="alert" className="text-base text-destructive">
+                  <p id="payment-label-error" role="alert" className="text-base text-destructive">
                     {labelError}
                   </p>
                 )}
@@ -1058,24 +1054,17 @@ export function PaymentCreateScreen() {
 
           <fieldset className="space-y-3">
             <legend className="font-semibold text-ink">Expires after</legend>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Expires after">
-              {PAYMENT_EXPIRY_OPTIONS.map((option) => (
-                <button
-                  key={option.minutes}
-                  type="button"
-                  aria-pressed={expiryMinutes === option.minutes}
-                  onClick={() => setExpiryMinutes(option.minutes)}
-                  className={`flex min-h-11 items-center rounded-flat-sm border border-ink px-3 text-base text-ink ${
-                    expiryMinutes === option.minutes ? 'bg-sun font-semibold' : 'bg-paper'
-                  }`}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              ariaLabel="Expires after"
+              value={String(expiryMinutes)}
+              onChange={(value) => setExpiryMinutes(Number(value))}
+              options={PAYMENT_EXPIRY_OPTIONS.map((option) => ({
+                value: String(option.minutes),
+                label: option.label,
+              }))}
+            />
             <p className="text-sm text-muted-foreground">
-              The payer must pay within {expiryLabel(expiryMinutes)}. A payment that lands
-              after expiry still counts.
+              Pay within {expiryLabel(expiryMinutes)}. Late payments still count.
             </p>
           </fieldset>
 
@@ -1108,10 +1097,6 @@ export function PaymentCreateScreen() {
               {isCreating ? 'Creating…' : 'Create payment page'}
             </Button>
           </div>
-
-          <p className="text-sm leading-5 text-muted-foreground">
-            Payments go directly to your wallet. Bawa never holds funds.
-          </p>
 
           <RecentPaymentPages records={records} />
         </div>
@@ -1149,7 +1134,7 @@ export function PaymentCreateScreen() {
             </div>
             {shouldRenderPaymentQr(created.link) ? (
               <>
-                <div className="flex justify-center bg-[#FFFDF7] py-4">
+                <div className="flex justify-center py-2">
                   <QRCodeSVG
                     value={created.link}
                     size={200}
@@ -1160,7 +1145,6 @@ export function PaymentCreateScreen() {
                     title="Scan to open the payment page"
                   />
                 </div>
-                <p className="text-center text-sm text-muted-foreground">Scan to open</p>
               </>
             ) : (
               <p className="text-base text-ink">
@@ -1212,8 +1196,7 @@ export function PaymentCreateScreen() {
             </button>
             <div id="pay-embed-body" hidden={!embedOpen} className="space-y-3 pt-1">
               <p className="text-base leading-6 text-ink">
-                Paste this link into a button on your website — opening it shows
-                the payment page.
+                Paste this into your website.
               </p>
               <div className="space-y-1">
                 <Label htmlFor="payment-website-snippet">Website snippet</Label>
@@ -1244,8 +1227,7 @@ export function PaymentCreateScreen() {
             </button>
             <div id="pay-bot-body" hidden={!botOpen} className="space-y-3 pt-1">
               <p className="text-base leading-6 text-ink">
-                Send the payment link to the payer from your bot or chat — opening
-                it shows the payment page.
+                Send the link from your bot or chat.
               </p>
               <div>
                 <CopyButton value={created.link} label="Copy link for a bot" />
@@ -1271,7 +1253,7 @@ export function PaymentCreateScreen() {
                   <CopyButton value={keyFull} label="Copy API key" />
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  Keep it private — it identifies this phrase&apos;s payment pages.
+                  Keep it private. It gates nothing server-side today.
                 </p>
               </div>
             </section>
@@ -1340,9 +1322,6 @@ function RecentPaymentPages({ records }: { records: PaymentPageRecord[] }) {
           );
         })}
       </ul>
-      <p className="text-sm text-muted-foreground">
-        Live payment status is on the payment page itself — open it to check.
-      </p>
     </section>
   );
 }

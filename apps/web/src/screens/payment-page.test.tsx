@@ -532,11 +532,11 @@ describe('payer page', () => {
     }
   });
 
-  it('shows "Checked just now" then a duration, never a clock time (S6-04)', async () => {
+  it('polls quietly, then shows a duration once paused, never a clock time (S6-04)', async () => {
     const { cleanup } = await mount(btcLink());
     try {
-      // The first check just succeeded.
-      expect(document.body.textContent).toContain('Checked just now');
+      // Batch 13: while auto-checking, no checking/last-checked line.
+      expect(document.body.textContent).not.toContain('Checked just now');
       expect(document.body.textContent).not.toMatch(/Last checked \d{2}:\d{2}/);
       // The 60 s budget pauses the poller; the clock keeps ticking,
       // so the last successful check ages in seconds, then minutes.
@@ -628,7 +628,7 @@ describe('payer page', () => {
     const second = await mount(btcLink());
     try {
       expect(document.body.textContent).toContain(
-        'Check your connection and try again — the page keeps checking automatically.',
+        'Check your connection. The page keeps checking.',
       );
     } finally {
       await second.cleanup();

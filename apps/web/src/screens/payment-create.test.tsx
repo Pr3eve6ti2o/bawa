@@ -153,10 +153,7 @@ async function goToStep2(): Promise<void> {
 
 async function chooseSpecificMode(): Promise<void> {
   await act(async () => {
-    const radio = Array.from(
-      document.querySelectorAll<HTMLInputElement>('input[type="radio"]'),
-    ).find((input) => input.closest('label')?.textContent?.includes('Choose tokens'));
-    radio?.click();
+    buttonByText('Choose tokens')?.click();
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
 }
@@ -207,7 +204,9 @@ describe('payment create wizard', () => {
     try {
       expect(document.body.textContent).toContain('Create a payment page');
       expect(document.body.textContent).toContain('Step 1 of 3 — Your key');
-      expect(document.body.textContent).toContain('Your payment API key');
+      expect(document.body.textContent).toContain('Payment API key');
+      // Batch 13: the key's limits are stated where it is shown.
+      expect(document.body.textContent).toContain('gates nothing server-side today');
       await goToStep2();
       expect(document.body.textContent).toContain('Step 2 of 3 — Chains & tokens');
       expect(document.body.textContent).toContain('Expires after');
@@ -260,8 +259,8 @@ describe('payment create wizard', () => {
       expect(document.body.textContent).toContain('Unlock your wallet to create a payment page.');
       const unlockLink = document.querySelector('a[href="/lock"]');
       expect(unlockLink).not.toBeNull();
-      expect(unlockLink?.classList.contains('py-3.5')).toBe(true);
-      expect(unlockLink?.classList.contains('-my-3.5')).toBe(true);
+      // Batch 13: locked state offers the same Button as no-vault.
+      expect(unlockLink?.getAttribute('data-slot')).toBe('button');
     } finally {
       await second.cleanup();
     }
@@ -602,7 +601,7 @@ describe('payment create wizard', () => {
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
-      expect(document.body.textContent).toContain('Could not make a new address. Try again.');
+      expect(document.body.textContent).toContain('Could not make a new address. Retry.');
       expect(document.body.textContent).not.toContain('Payment page ready');
     } finally {
       await cleanup();
