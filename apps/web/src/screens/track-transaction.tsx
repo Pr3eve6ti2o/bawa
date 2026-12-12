@@ -7,11 +7,10 @@
 // transaction.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Badge } from '../ui/components/badge';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { chainConfig, SUPPORTED_CHAINS } from '../wallet/chains';
-import { CHAIN_DECIMALS, formatListAmountWithSymbol, formatNativeWithSymbol } from '../wallet/chain-amount-format';
-import { formatDate, formatDateTime, txRowKey } from './tx-row';
+import { CHAIN_DECIMALS, formatNativeWithSymbol } from '../wallet/chain-amount-format';
+import { formatDate, formatDateTime, TxRow, txRowKey } from './tx-row';
 import {
   hashShape,
   lookupTransaction,
@@ -20,13 +19,14 @@ import {
   type TrackerLookupResult,
   type TrackerActivityResult,
 } from '../wallet/tracker';
-import { detectAddressFormat, shortenAddress } from '../wallet/address-detection';
+import { detectAddressFormat } from '../wallet/address-detection';
 import { Button } from '../ui/components/button';
 import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
 import { ChainSearchSelect, readLastUsedChain } from './chain-search-select';
 import { Card, CardContent } from '../ui/components/card';
 import { Alert, AlertDescription } from '../ui/components/alert';
+import { EmptyState, PageHeader } from '../ui/components/patterns';
 import { BawaLoading } from '../ui/components/loading';
 import {
   ensureAdapters,
@@ -98,42 +98,34 @@ function invalidHashCopy(
   const chainLabel = chainConfig(chain).displayName;
   if (shape === 'evm') {
     return [
-      `That looks like an Ethereum-style transaction hash, not a ${chainLabel} one.`,
-      `${chainLabel} hashes are 64 hexadecimal characters without the 0x prefix. Change the chain above, or check what you pasted.`,
+      `Ethereum-style hash, not ${chainLabel}.`,
+      `${chainLabel} hashes have no 0x prefix. Change chain or check the paste.`,
     ];
   }
   if (shape === 'utxo') {
     return [
-      'That looks like a 64-character hexadecimal hash, not an Ethereum-style one.',
-      `On ${chainLabel}, transaction hashes start with 0x. Change the chain above, or check what you pasted.`,
+      '64-character hash, not Ethereum-style.',
+      `${chainLabel} hashes start with 0x. Change chain or check the paste.`,
     ];
   }
   if (shape === 'sol') {
     return [
-      `That looks like a Solana transaction signature, not a ${chainLabel} hash.`,
-      `${chainLabel} hashes are 64 hexadecimal characters (0x… on Ethereum-style chains). Change the chain above, or check what you pasted.`,
+      `Solana signature, not a ${chainLabel} hash.`,
+      'Change chain or check the paste.',
     ];
   }
   return [
-    "That doesn't look like a transaction hash.",
-    'Transaction hashes are 64 hexadecimal characters (0x… on Ethereum-style chains) or an 87–88 character base58 string (Solana). Check what you pasted and try again.',
+    "Not a transaction hash shape.",
+    'Check what you pasted.',
   ];
 }
 
 function amountLabel(
   amount: Parameters<typeof formatNativeWithSymbol>[0] | null,
   chain: ChainId,
-  // Deep Audit 2 (U-AMT): the recent-activity rows are list rows —
-  // cap at 6 decimals like Activity. The lookup-result table below
-  // keeps the exact amount (it is a detail view) — except the Fee
-  // (Deep Audit 4, C-N2), which caps at 6 decimals like the asset
-  // detail balance (A-N3); the exact fee stays in the title.
-  capped = false,
 ): string {
-  if (amount === null) return 'Not reported by the indexer';
-  return capped
-    ? formatListAmountWithSymbol(amount, CHAIN_DECIMALS[chain], chainConfig(chain).symbol)
-    : formatNativeWithSymbol(amount, CHAIN_DECIMALS[chain], chainConfig(chain).symbol);
+  if (amount === null) return 'Unavailable';
+  return formatNativeWithSymbol(amount, CHAIN_DECIMALS[chain], chainConfig(chain).symbol);
 }
 
 // F4 (I-31): "a Bitcoin address" but "an Ethereum address".
@@ -157,12 +149,6 @@ function dateLabel(value: number | string | null, short = false): string {
     : formatDateTime(date.getTime());
 }
 
-function directionLabel(direction: string): string {
-  if (direction === 'in' || direction === 'received') return 'Received';
-  if (direction === 'out' || direction === 'sent') return 'Sent';
-  return 'Self transfer';
-}
-
 // The first Bitcoin transfer — Satoshi to Hal Finney, block 170,
 // 12 January 2009 (the first transaction ever sent between two
 // people). Used only as the worked example in the guidance section
@@ -183,31 +169,19 @@ const GENESIS_BTC_HASH =
 // with its live lookup button.
 function TrackGuide({ onUseExample }: { onUseExample: () => void }) {
   return (
-    <section aria-labelledby="track-guide-heading" className="space-y-4 rounded-flat-lg border border-ink bg-paper p-6">
-      <h2 id="track-guide-heading" className="font-semibold text-ink">
-        How tracking works
-      </h2>
-
-      {/* Lane G3 (TR02): the worked example sits behind one tap —
-          collapsed by default, so the lookup form stays the job of
-          this screen. The summary is the 44px tap target. */}
-      <details className="rounded-flat-lg border border-ink bg-paper">
-        <summary className="min-h-11 cursor-pointer px-4 py-3 font-semibold text-ink">
-          Try the first Bitcoin transaction
-        </summary>
-        <div className="space-y-3 px-4 pb-4">
-          <p className="text-base text-ink">
-            The first Bitcoin transaction. Try it.
-          </p>
-          <code className="block break-all font-mono text-sm text-panel-text">
-            {GENESIS_BTC_HASH}
-          </code>
-          <Button type="button" variant="secondary" onClick={onUseExample}>
-            Look up this example
-          </Button>
-        </div>
-      </details>
-    </section>
+    <details className="rounded-flat-lg border border-ink bg-paper">
+      <summary className="min-h-11 cursor-pointer px-4 py-3 font-semibold text-ink">
+        Try the first Bitcoin transaction
+      </summary>
+      <div className="space-y-3 px-4 pb-4">
+        <code className="block break-all font-mono text-sm text-panel-text">
+          {GENESIS_BTC_HASH}
+        </code>
+        <Button type="button" variant="secondary" onClick={onUseExample}>
+          Look up this example
+        </Button>
+      </div>
+    </details>
   );
 }
 
@@ -226,35 +200,35 @@ export function TransactionDetails({ data, chain, checkedAt }: {
     ['From', data.from ?? 'Unknown'],
     ['To', data.to ?? 'Unknown'],
     ['Amount', amountLabel(data.amountBaseUnits, chain)],
-    ['Fee', amountLabel(data.feeBaseUnits, chain, true), amountLabel(data.feeBaseUnits, chain)],
+    ['Fee', amountLabel(data.feeBaseUnits, chain)],
     ['Time', dateLabel(data.timestamp)],
   ];
 
   return (
     <Card>
       <CardContent className='space-y-4 pt-6'>
-        <p className='font-medium'>
+        <p className='font-medium tabular-nums'>
           {data.statusLabel}{' — '}
           {data.confirmations === null
-            ? 'Confirmations unknown. The indexer reports no block number'
+            ? 'confirmations unknown'
             : `${data.confirmations.toLocaleString('en-GB')} confirmations`}
-        </p>
-        <p className='text-sm text-muted-foreground'>
-          Confirmations shown — not a finality guarantee.
+          <span className='font-normal text-muted-foreground'>
+            {' '}(not a finality guarantee)
+          </span>
         </p>
         <dl className='space-y-2 text-base'>
-          {rows.map(([label, value, title]) => (
+          {rows.map(([label, value]) => (
             <div key={label} className='grid grid-cols-[5rem_minmax(0,1fr)] gap-4'>
               <dt className='text-muted-foreground'>{label}</dt>
               {/* No truncate: on a phone there is no hover to reveal a
                   cut-off address, so From/To wrap in full (break-all)
                   instead of showing only their start. */}
-              <dd className='min-w-0 break-all' title={title ?? value}>{value}</dd>
+              <dd className='min-w-0 break-all tabular-nums'>{value}</dd>
             </div>
           ))}
         </dl>
         <p className='text-sm text-muted-foreground'>
-          {`Source: ${data.source}, checked at ${checkedAt}`}
+          {`${data.source} · checked ${checkedAt}`}
         </p>
         <a
           href={data.explorerUrl}
@@ -550,15 +524,10 @@ export function TrackTransactionScreen() {
     // recent-activity top padding drops. That moves the first row
     // ~52 px up, clear of the nav with margin even for a tall row.
     <div className='space-y-8 max-desktop:space-y-6'>
-      <header className='space-y-2 max-desktop:space-y-1'>
-        <h1 className=' font-bold'>Track a transaction</h1>
-        <p className='text-sm text-muted-foreground'>
-          Look up a hash, or recent activity for an address.
-        </p>
-        <p>
-          <Badge variant="secondary">Indexers may lag</Badge>
-        </p>
-      </header>
+      <PageHeader
+        title="Track a transaction"
+        description="Hash or address lookup. Indexers may lag."
+      />
 
       <div className='space-y-6 max-desktop:space-y-4'>
         {/* Lane 6 redesign: the chain choice was an 84-button wall
@@ -604,11 +573,7 @@ export function TrackTransactionScreen() {
                 placeholder='EQ… or UQ… address'
                 value={tonAddress}
                 onChange={(event) => setTonAddress(event.target.value)}
-                aria-describedby='ton-address-note'
-              />
-              <p id='ton-address-note' className='text-sm text-muted-foreground'>
-                TON needs the account address too.
-              </p>
+                />
             </div>
           )}
           <Button type='submit' disabled={lookup.kind === 'loading'}>
@@ -617,7 +582,7 @@ export function TrackTransactionScreen() {
         </form>
 
         {lookup.kind === 'loading' && (
-          <BawaLoading label="Looking up…" />
+          <BawaLoading label="Loading…" />
         )}
         {lookup.kind === 'result' && lookup.result.status === 'ok' && (
           <TransactionDetails
@@ -629,9 +594,8 @@ export function TrackTransactionScreen() {
         {lookup.kind === 'result' && lookup.result.status === 'not-found' && (
           <Alert>
             <AlertDescription className='space-y-2'>
-              <p>Transaction not found.</p>
+              <p>Not found. Check hash and chain; indexers lag.</p>
               {lookup.result.note && <p>{lookup.result.note}</p>}
-              <p>Check the hash and chain, or try again later. Indexers can lag.</p>
             </AlertDescription>
           </Alert>
         )}
@@ -643,7 +607,7 @@ export function TrackTransactionScreen() {
         {lookup.kind === 'result' && lookup.result.status === 'error' && (
           <Alert variant='destructive'>
             <AlertDescription className='space-y-2'>
-              <p>Transaction lookup unavailable.</p>
+              <p>Unavailable.</p>
               <p>{humanReasonMessage(lookup.result.reason, 'track')}</p>
               <Button type='button' variant='secondary' disabled={!canLookup} onClick={() => void runLookup()}>
                 Retry
@@ -654,8 +618,7 @@ export function TrackTransactionScreen() {
         {lookup.kind === 'invalid-hash' && (
           <Alert>
             <AlertDescription className='space-y-2'>
-              <p>{invalidHashCopy(lookup.shape, lookup.chain)[0]}</p>
-              <p>{invalidHashCopy(lookup.shape, lookup.chain)[1]}</p>
+              <p>{invalidHashCopy(lookup.shape, lookup.chain).join(' ')}</p>
             </AlertDescription>
           </Alert>
         )}
@@ -665,10 +628,10 @@ export function TrackTransactionScreen() {
               <p>This looks like {articleFor(lookup.label)} {lookup.label} address, not a transaction hash.</p>
               {lookup.targetChain !== null ? (
                 <Button type='button' variant='secondary' onClick={() => showActivityForAddress()}>
-                  Show recent activity for this address
+                  Show activity
                 </Button>
               ) : (
-                <p>Recent activity for {lookup.label} addresses isn&apos;t available here yet.</p>
+                <p>Unavailable for {lookup.label} addresses.</p>
               )}
             </AlertDescription>
           </Alert>
@@ -676,7 +639,7 @@ export function TrackTransactionScreen() {
         {lookup.kind === 'secret' && (
           <Alert variant='destructive'>
             <AlertDescription className='space-y-2'>
-              <p>That looks like a recovery phrase, not a transaction hash. It was cleared — never paste a recovery phrase here.</p>
+              <p>That looks like a recovery phrase. Cleared — never paste one here.</p>
             </AlertDescription>
           </Alert>
         )}
@@ -684,14 +647,11 @@ export function TrackTransactionScreen() {
       </div>
 
       <section aria-labelledby='recent-activity-heading' className='space-y-4 max-desktop:space-y-3 border-t pt-6 max-desktop:pt-4'>
-        <h2 id='recent-activity-heading' className=' font-semibold'>
-          Recent activity for an address
+        <h2 id='recent-activity-heading' className='font-semibold'>
+          Address activity · {chainConfig(chain).displayName}
         </h2>
         {/* The activity lookup reuses the chain picked above; name it
             here, because the picker is a screen away once scrolled. */}
-        <p className='text-sm text-muted-foreground'>
-          On {chainConfig(chain).displayName}.
-        </p>
         <form
           className='space-y-3'
           onSubmit={(event) => {
@@ -728,73 +688,38 @@ export function TrackTransactionScreen() {
                 }
               }}
               required
+              placeholder='Paste an address'
               className='min-h-12 w-full min-w-0 resize-none break-all rounded-flat-sm border border-ink bg-paper px-4 py-3 text-base text-ink [field-sizing:content] focus-visible:border-ink'
             />
           </div>
           <Button
             type='submit'
             disabled={!address.trim() || activity.kind === 'loading'}
+            aria-label={!address.trim() ? 'Show activity — enter an address first' : undefined}
           >
-            Show recent activity
+            Show activity
           </Button>
           {/* P0-6: a disabled button with no reason reads as broken.
               Say what unblocks it. */}
-          {!address.trim() && activity.kind !== 'loading' && (
-            <p className='text-sm text-muted-foreground'>
-              Enter an address above to see its recent activity.
-            </p>
-          )}
         </form>
 
         {activity.kind === 'loading' && (
           <BawaLoading
             label={
               activity.attempt > 0
-                ? `Loading recent activity… Attempt ${activity.attempt + 1} of ${ACTIVITY_MAX_ATTEMPTS}.`
-                : 'Loading recent activity…'
+                ? `Loading… Attempt ${activity.attempt + 1} of ${ACTIVITY_MAX_ATTEMPTS}.`
+                : 'Loading…'
             }
           />
         )}
         {activity.kind === 'result' && activity.result.status === 'ok' && activity.result.data.length === 0 && (
-          <div className='space-y-1 text-base'>
-            <p>No transactions found for this address.</p>
-          </div>
+          <EmptyState title="No transactions found" />
         )}
         {activity.kind === 'result' && activity.result.status === 'ok' && activity.result.data.length > 0 && (
           <>
             <ul className='space-y-2'>
               {activity.result.data.slice(0, 10).map((tx) => (
-                <li key={txRowKey(tx)}>
-                  <Link
-                    to={`/transactions/${encodeURIComponent(tx.hash)}`}
-                    className='flex flex-wrap items-center justify-between gap-2 rounded-flat-sm border p-3 text-base hover:bg-panel-hover'
-                  >
-                    {/* Deep Audit 2 (C-F13): the row used to show
-                        only direction | amount | numeric date — no
-                        counterparty, no status — while Activity rows
-                        show both. The date was already spelled out
-                        (Batch 1 U-TRACKDATE); counterparty + status
-                        join it here. Full TxRow unification stays a
-                        follow-up (C U4). */}
-                    <span className='font-medium'>{directionLabel(tx.direction)}</span>
-                    {' '}
-                    <span className='font-mono text-sm text-muted-foreground'>
-                      {tx.hash.length > 14
-                        ? `${tx.hash.slice(0, 8)}…${tx.hash.slice(-6)}`
-                        : tx.hash}
-                    </span>
-                    {' '}
-                    <span>{amountLabel(tx.amountBaseUnits, chain, true)}</span>
-                    {' '}
-                    <span className='text-muted-foreground'>
-                      {tx.counterparty !== null && tx.counterparty !== ''
-                        ? `${tx.direction === 'in' ? 'From ' : tx.direction === 'out' ? 'To ' : ''}${shortenAddress(tx.counterparty)} · `
-                        : ''}
-                      {dateLabel(tx.timestamp, true)}
-                      {` · ${tx.status === 'failed' ? 'Failed' : tx.status === 'pending' ? 'Pending' : 'Confirmed'}`}
-                    </span>
-                  </Link>
-                </li>
+                <TxRow key={txRowKey(tx)} tx={tx} chain={chain} />
               ))}
             </ul>
             {/* Partials fix (2026-11-28): name the history source
@@ -802,7 +727,7 @@ export function TrackTransactionScreen() {
                 and carry Routescan's free-plan "Powered by
                 Routescan.io APIs" mention when it answered. */}
             <p className='text-sm text-muted-foreground'>
-              {`Data: public indexers (${activity.result.source})`}
+              {`Source: ${activity.result.source}`}
               {activity.result.source === 'routescan'
                 ? ' — Powered by Routescan.io APIs'
                 : ''}
@@ -812,8 +737,7 @@ export function TrackTransactionScreen() {
         {activity.kind === 'result' && (activity.result.status === 'unavailable' || activity.result.status === 'error') && (
           <Alert variant='destructive'>
             <AlertDescription className='space-y-2'>
-              <p>{humanReasonMessage(activity.result.reason, 'track')}</p>
-              <p>Recent activity could not be loaded.</p>
+              <p>Unavailable. {humanReasonMessage(activity.result.reason, 'track')}</p>
               {/* Item 7 (c): a transient failure was already retried
                   automatically (up to 3 attempts with backoff) before
                   this error showed — say so, so the user knows the
@@ -821,8 +745,7 @@ export function TrackTransactionScreen() {
               {activity.result.status === 'error' &&
                 isTransientReason(activity.result.reason) && (
                   <p>
-                    Tried {ACTIVITY_MAX_ATTEMPTS} times — the indexer
-                    stayed unreachable.
+                    Tried {ACTIVITY_MAX_ATTEMPTS} times.
                   </p>
                 )}
               {/* P0-6: the lookup error on this screen has a Retry;

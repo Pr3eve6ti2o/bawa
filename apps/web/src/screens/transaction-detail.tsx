@@ -31,6 +31,7 @@ import type { AdapterTx } from '../wallet/adapters/types';
 import type { WatchOnlyWallet } from '@bawa/contracts';
 import { TransactionDetails } from './track-transaction';
 import { formatDateTime } from './tx-row';
+import { PageHeader } from '../ui/components/patterns';
 
 const STATUS_CLASSES = {
   pending: 'text-warning-text',
@@ -74,7 +75,7 @@ function directionLabel(direction: 'in' | 'out' | 'self'): string {
 
 function CheckedAt({ check }: { check: HistoryCheck | null }) {
   if (check === null) {
-    return <span>Checking network history…</span>;
+    return <span>Loading…</span>;
   }
 
   // P0-6: the time alone ("Checked at 08:18:24") said nothing about
@@ -470,7 +471,7 @@ export function TransactionDetailScreen() {
         >
           ← Transactions
         </Link>
-        <h1 className="mt-3 font-bold">Transaction details</h1>
+        <PageHeader title="Transaction details" className="mt-3" />
       </header>
 
       {check?.refreshFailed && (
@@ -478,7 +479,7 @@ export function TransactionDetailScreen() {
           role="alert"
           className="mb-4 rounded-flat border border-warning-border bg-warning-surface p-4 text-base text-warning-text"
         >
-          Couldn&apos;t refresh — showing loaded history.
+          Partial — showing loaded history.
         </p>
       )}
 
@@ -513,7 +514,7 @@ export function TransactionDetailScreen() {
             </DetailRow>
 
             <DetailRow label="Amount">
-              <span className="font-semibold">
+              <span className="font-semibold tabular-nums">
                 {formatNativeWithSymbol(
                   found.tx.amountBaseUnits,
                   CHAIN_DECIMALS[found.chain],
@@ -539,9 +540,9 @@ export function TransactionDetailScreen() {
                 <p
                   className={`font-medium ${STATUS_CLASSES[found.tx.status]}`}
                 >
-                  {`${found.tx.status} as reported by the network.`}
+                  {`${found.tx.status} (network-reported).`}
                 </p>
-                <p className="mt-2 text-xs text-muted-foreground">
+                <p className="mt-2 text-sm text-muted-foreground">
                   <CheckedAt check={check} />
                 </p>
               </div>
@@ -575,8 +576,8 @@ export function TransactionDetailScreen() {
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">
             {devnetEnabled === true
-              ? `Found on ${chainConfig(lookup.chain).displayName} test network via the public indexer — this transaction is not in this wallet's loaded history.`
-              : `Found on ${chainConfig(lookup.chain).displayName} via the public indexer — this transaction is not in this wallet's loaded history.`}
+              ? `Found on ${chainConfig(lookup.chain).displayName} test network. Not in this wallet's history.`
+              : `Found on ${chainConfig(lookup.chain).displayName}. Not in this wallet's history.`}
           </p>
           <TransactionDetails
             data={lookup.data}
@@ -588,7 +589,7 @@ export function TransactionDetailScreen() {
         <section className="rounded-flat-lg border border-border bg-card p-5">
           <div>
             <p>
-              Not in loaded history — status unknown.
+              Not in loaded history.
             </p>
             <dl className="mt-3 space-y-1">
               <dt className="text-sm font-medium text-muted-foreground">
@@ -600,12 +601,12 @@ export function TransactionDetailScreen() {
             </dl>
             {lookup !== null && lookup.status === 'loading' && (
               <div className="mt-4">
-                <BawaLoading label="Looking up this transaction…" />
+                <BawaLoading label="Loading…" />
               </div>
             )}
             {lookup !== null && lookup.status === 'error' && (
               <p role="alert" className="mt-4 text-base text-ink">
-                {`The public indexer could not be reached: ${humanReasonMessage(lookup.reason, 'track')}`}
+                {`Unavailable: ${humanReasonMessage(lookup.reason, 'track')}`}
               </p>
             )}
             {lookup !== null && lookup.status === 'unsupported' && (
@@ -622,22 +623,19 @@ export function TransactionDetailScreen() {
                 )}
                 {id !== undefined && hashShape(id) === 'utxo' && (
                   <p className="mt-4 text-sm text-muted-foreground">
-                    This could also be a TON transaction — TON lookups
-                    need the account address as well as the hash, so
-                    look it up on Track with the address.
+                    Could be TON — Track needs the account address too.
                   </p>
                 )}
               </>
             )}
             {lookup !== null && lookup.status === 'malformed' && (
               <p className="mt-4 text-sm text-muted-foreground">
-                This doesn&rsquo;t look like a transaction hash — check it
-                and try again.
+                Not a transaction hash shape. Check it.
               </p>
             )}
           </div>
           <div>
-            <p className="mt-3 text-xs text-muted-foreground lg:mt-0">
+            <p className="mt-3 text-sm text-muted-foreground lg:mt-0">
               <CheckedAt check={check} />
             </p>
             {/* P0-6: the dead end is gone. Look it up on Track (the
@@ -653,7 +651,7 @@ export function TransactionDetailScreen() {
                   to={trackHref}
                   className="inline-flex min-h-11 items-center text-base font-medium text-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
                 >
-                  Look it up on Track
+                  Track it
                 </Link>
                 {lookup.status !== 'malformed' &&
                   explorerUrls.length > 0 &&
@@ -675,7 +673,7 @@ export function TransactionDetailScreen() {
                   // behind a disclosure instead of flooding the panel
                   // with 21 links for one hash.
                   <details>
-                    <summary className="cursor-pointer text-base font-medium text-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
+                    <summary className="min-h-11 cursor-pointer py-3 text-base font-medium text-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
                       {`Check on an explorer (${explorerUrls.length} chains)`}
                     </summary>
                     <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -705,7 +703,7 @@ export function TransactionDetailScreen() {
               to="/transactions"
               className="mt-5 inline-flex min-h-11 items-center text-base font-medium text-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
             >
-              Back to transactions
+              Back to Activity
             </Link>
           </div>
         </section>

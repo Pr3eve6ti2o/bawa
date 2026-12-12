@@ -184,7 +184,7 @@ export function TxRow({
               </>
             ) : null}
           </span>
-          <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground">
+          <span className="mt-0.5 block truncate font-mono text-sm text-muted-foreground">
             {secondLine}
           </span>
         </span>
@@ -194,13 +194,13 @@ export function TxRow({
               formatter wrapped mid-number at 390px and squeezed the
               counterparty to "Fr…". Full precision stays on the
               transaction-detail screen. */}
-          <span className="block text-base font-semibold whitespace-nowrap">
+          <span className="block text-base font-semibold whitespace-nowrap tabular-nums">
             {hideBalance
               ? '••••••'
               : formatListAmountWithSymbol(tx.amountBaseUnits, amountDecimals, amountSymbol)}
             {!hideBalance && isZeroAmount ? ' · $0.00' : null}
           </span>
-          <span className="mt-0.5 block text-xs text-muted-foreground">
+          <span className="mt-0.5 block text-sm text-muted-foreground">
             {dateLine}
           </span>
         </span>

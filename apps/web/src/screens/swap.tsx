@@ -81,6 +81,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Badge } from '../ui/components/badge';
 import { Button } from '../ui/components/button';
+import { PageHeader } from '../ui/components/patterns';
 import { CopyButton } from '../ui/components/copy-button';
 import { BawaIcon } from '../ui/components/icons';
 import { Input } from '../ui/components/input';
@@ -297,7 +298,7 @@ function TokenChips({
             type="button"
             aria-pressed={isSelected}
             disabled={isFromToken}
-            title={isFromToken ? 'Same token as From — pick a different token or network' : undefined}
+            aria-label={isFromToken ? `${choice.symbol} — same token as From, pick a different token or network` : undefined}
             onClick={() => onSelect(choice)}
             className={`flex min-h-11 shrink-0 items-center gap-2 rounded-flat-sm border border-ink px-3 py-2 text-sm font-medium ${
               isSelected ? 'bg-sun' : 'bg-paper'
@@ -315,7 +316,7 @@ function TokenChips({
     </div>
       {visible.length === 0 && (
         <p className="text-sm text-muted-foreground">
-          No token matches that search.
+          No matches.
         </p>
       )}
     </div>
@@ -1128,7 +1129,7 @@ export function SwapScreen() {
   // under the "Balance:" label — the bare "unavailable" reads
   // "Balance: unavailable" instead.
   const fromBalanceText = fromBalanceLoading
-    ? 'Checking balance…'
+    ? 'Loading balance…'
     : fromBalanceBaseUnits === null
       ? 'unavailable'
       : formatNativeWithSymbolCapped(
@@ -1451,7 +1452,7 @@ export function SwapScreen() {
         reason:
           error instanceof Error
             ? humanReasonMessage(error.message, 'general')
-            : 'Could not read the TON seqno.',
+            : 'TON seqno unavailable.',
       });
       return;
     }
@@ -1709,7 +1710,7 @@ export function SwapScreen() {
   // S3: same 6-decimal cap as the swap balance above.
   // Deep Audit 3 (B-N2): bare "unavailable" — see fromBalanceText.
   const refuelFromBalanceText = refuelFromBalanceLoading
-    ? 'Checking balance…'
+    ? 'Loading balance…'
     : refuelFromBalanceBaseUnits === null
       ? 'unavailable'
       : formatNativeWithSymbolCapped(
@@ -2318,10 +2319,9 @@ export function SwapScreen() {
   if (vaultState === 'no-vault' && !hasWatchOnlyAddress) {
     return (
       <div className="space-y-6">
-        <h1 className="font-bold tracking-tight">Swap</h1>
+        <PageHeader title="Swap" />
         <p className="text-sm leading-5 text-muted-foreground">
-          No wallet yet. Create or import a wallet first — a swap quote
-          needs your address on the network you swap from.
+          No wallet yet. Create or import one to swap.
         </p>
         <div className="flex flex-wrap gap-3">
           <Button asChild size="lg">
@@ -2338,9 +2338,9 @@ export function SwapScreen() {
   if (vaultState === 'locked') {
     return (
       <div className="space-y-6">
-        <h1 className="font-bold tracking-tight">Swap</h1>
+        <PageHeader title="Swap" />
         <p className="text-sm leading-5 text-muted-foreground">
-          Your wallet is locked. Unlock it to get a swap quote.
+          Locked. Unlock to swap.
         </p>
         <div className="flex flex-wrap gap-3">
           <Link
@@ -2437,7 +2437,7 @@ export function SwapScreen() {
         reason:
           error instanceof Error
             ? humanReasonMessage(error.message, 'general')
-            : 'Could not read the transaction nonce.',
+            : 'Transaction nonce unavailable.',
       };
     }
     if (exec.gasPriceBaseUnits !== null) {
@@ -2485,7 +2485,7 @@ export function SwapScreen() {
         reason:
           error instanceof Error
             ? humanReasonMessage(error.message, 'general')
-            : 'Could not read the live gas price.',
+            : 'Gas price unavailable.',
       };
     }
   }
@@ -3231,13 +3231,7 @@ export function SwapScreen() {
     // app.tsx (isWideAtDesktop).
     <div className="space-y-3">
       <header className="space-y-2">
-        <h1 className="font-bold tracking-tight">Swap</h1>
-        <p className="text-sm leading-5 text-muted-foreground">
-          {/* V-10: Relay is not configured — no live Relay quote ever
-              arrives — so the header must not claim it. Relay comes
-              back here only when the proxy is configured. */}
-          Live quotes from LI.FI, Velora and STON.fi.
-        </p>
+        <PageHeader title="Swap" />
         {/* S3: the "N networks have no swap provider yet" line is
             gone — the count already lives in the disclosure summary
             below it ("Which N chains"), so the line only repeated it. */}
@@ -3317,7 +3311,7 @@ export function SwapScreen() {
               variant="secondary"
               size="sm"
               disabled={!maxInfo.enabled}
-              title={maxInfo.enabled ? 'Use the full balance' : maxInfo.reason}
+              aria-label={maxInfo.enabled ? 'Max — use the full balance' : `Max unavailable — ${maxInfo.reason}`}
               onClick={handleMax}
             >
               Max
@@ -3432,8 +3426,8 @@ export function SwapScreen() {
                 address on file it read "Sends to your Solana
                 address." while Get quote correctly demanded one. */}
             {toAddressDefault !== ''
-              ? `Sends to your ${toConfig.displayName} address.`
-              : `Enter the address that receives on ${toConfig.displayName} — this wallet has none on ${toConfig.displayName} yet.`}
+              ? `Your ${toConfig.displayName} address.`
+              : `This wallet has no ${toConfig.displayName} address yet.`}
           </p>
         </div>
       </section>
@@ -3524,9 +3518,8 @@ export function SwapScreen() {
           </p>
         )}
         <p className="text-sm text-muted-foreground">
-          Slippage is how much less you&apos;ll accept if the price moves
-          before your swap goes through. A higher tolerance means the
-          swap is more likely to succeed, but you could receive less.
+          How much less you accept if the price moves. Higher succeeds
+          more often, but may receive less.
         </p>
         <details>
           {/* Lane 3B: 44px tap target on mobile (min-h-11 + py-3.5);
@@ -3535,9 +3528,7 @@ export function SwapScreen() {
             Which quotes use this
           </summary>
           <p className="mt-2 text-sm leading-5 text-muted-foreground">
-            LI.FI and Velora quotes use this tolerance, and the minimum
-            you receive is worked out from it. STON.fi orders use their
-            own 1% limit instead.
+            LI.FI and Velora use this; STON.fi uses its own 1% limit.
           </p>
         </details>
         </div>
@@ -3559,7 +3550,7 @@ export function SwapScreen() {
             disabled={quoteDisabledReason !== null || quoteBusy}
             onClick={() => void handleGetQuote()}
           >
-            {quoteBusy ? 'Getting a quote…' : 'Get quote'}
+            {quoteBusy ? 'Loading…' : 'Get quote'}
           </Button>
         </div>
         {/* S1: the empty-amount reason ("Enter an amount to get a
@@ -3588,10 +3579,10 @@ export function SwapScreen() {
         // the actual blocker leads, with the standing note kept.
         <p className="text-sm text-muted-foreground">
           {quoteDisabledReason === 'Enter an amount to get a quote.'
-            ? 'Enter an amount for a quote. Free to check; signs nothing.'
+            ? 'Free to check; signs nothing.'
             : quoteDisabledReason !== null
-              ? `${quoteDisabledReason} Free to check; signs nothing.`
-              : 'Tap Get quote — free to check; signs nothing.'}
+              ? `${quoteDisabledReason} Signs nothing.`
+              : 'Free to check; signs nothing.'}
         </p>
       )}
       {quoteState.status === 'loading' && (
@@ -3613,12 +3604,12 @@ export function SwapScreen() {
             <SkeletonBar className="h-4 w-16" />
             <SkeletonBar className="h-4 w-24" />
           </div>
-          <p className="text-sm text-muted-foreground">Getting quotes…</p>
+          <p className="text-sm text-muted-foreground">Loading…</p>
         </section>
       )}
       {quoteState.status === 'no-route' && (
         <p role="alert" className="text-base text-ink">
-          No route for this pair. Try a different token or network.
+          No route for this pair.
         </p>
       )}
       {quoteState.status === 'unavailable' && (
@@ -3651,8 +3642,7 @@ export function SwapScreen() {
           </h2>
           {amountExceedsBalance && (
             <p role="status" className="text-sm text-ink">
-              This amount is more than your available balance, so this
-              quote is for checking only — you cannot swap it yet.
+              More than your balance — checking only.
             </p>
           )}
           {swapRiskWarning !== null && (
@@ -3681,12 +3671,6 @@ export function SwapScreen() {
             {formatQuoteUsd(quoteState.quote.fromAmountUsd) !== null &&
               ` (${formatQuoteUsd(quoteState.quote.fromAmountUsd)})`}
           </QuoteRow>
-          {quoteRate !== null && (
-            <QuoteRow label="Rate">{quoteRate}</QuoteRow>
-          )}
-          {quoteInverseRate !== null && (
-            <QuoteRow label="Inverse rate">{quoteInverseRate}</QuoteRow>
-          )}
           <QuoteRow label="Minimum received">
             {formatDisplayAmount(
               quoteState.quote.toAmountMinBaseUnits,
@@ -3700,14 +3684,6 @@ export function SwapScreen() {
             {quoteState.quote.toAmountMinBaseUnits === quoteState.quote.toAmountBaseUnits
               ? ' — fixed-rate route, no slippage'
               : null}
-          </QuoteRow>
-          {/* Lane 3A: neither LI.FI nor Velora reports a price-impact
-              figure (verified against the live LI.FI response — its
-              estimate carries no impact field — and Velora's rate,
-              which has only a max-impact flag). The row says so
-              instead of inventing one. */}
-          <QuoteRow label="Price impact">
-            Not reported by LI.FI
           </QuoteRow>
           {/* S6: the raw LI.FI tool slug ("near", "layerswap") is
               route jargon with no meaning for the user — the row names
@@ -3724,29 +3700,37 @@ export function SwapScreen() {
           <QuoteRow label="Route">
             {bestProvider === 'lifi' && executableProvider === 'lifi' ? 'Best route via LI.FI' : 'Route via LI.FI'}
           </QuoteRow>
-          {/* Lane 3A: the gas and the provider fee are separate rows
-              now — one combined "$0.02 gas + $0.44 bridge fees" row
-              hid which half was which, and the provider half is the
-              fee the review must also show. */}
-          <QuoteRow label="Network fee">
-            {quoteState.quote.gasUsd !== null
-              ? `${formatQuoteUsd(quoteState.quote.gasUsd)} gas`
-              : 'Not reported by LI.FI'}
+          <QuoteRow label="Fees">
+            {[
+              quoteState.quote.gasUsd !== null
+                ? `${formatQuoteUsd(quoteState.quote.gasUsd)} network`
+                : null,
+              quoteState.quote.feeUsd !== null
+                ? `${formatQuoteUsd(quoteState.quote.feeUsd)} provider`
+                : null,
+            ]
+              .filter(Boolean)
+              .join(' + ') || 'Not reported by LI.FI'}
           </QuoteRow>
-          <QuoteRow label="Provider fee">
-            {quoteState.quote.feeUsd !== null
-              ? formatQuoteUsd(quoteState.quote.feeUsd)
-              : 'Not reported by LI.FI'}
-          </QuoteRow>
-          <QuoteRow label="Arrives in">
-            {quoteState.quote.executionDurationSeconds !== null &&
-            quoteState.quote.executionDurationSeconds > 0
-              ? formatDurationSeconds(quoteState.quote.executionDurationSeconds)
-              : 'Not reported by LI.FI'}
-          </QuoteRow>
-          <QuoteRow label="Slippage tolerance">
-            {slippagePct}%
-          </QuoteRow>
+          <details>
+            <summary className="min-h-11 cursor-pointer py-3.5 text-sm font-medium text-ink">
+              Quote details
+            </summary>
+            <div className="space-y-2 pb-2">
+              {quoteRate !== null && <QuoteRow label="Rate">{quoteRate}</QuoteRow>}
+              {quoteInverseRate !== null && (
+                <QuoteRow label="Inverse rate">{quoteInverseRate}</QuoteRow>
+              )}
+              <QuoteRow label="Price impact">Not reported by LI.FI</QuoteRow>
+              <QuoteRow label="Arrives in">
+                {quoteState.quote.executionDurationSeconds !== null &&
+                quoteState.quote.executionDurationSeconds > 0
+                  ? formatDurationSeconds(quoteState.quote.executionDurationSeconds)
+                  : 'Not reported by LI.FI'}
+              </QuoteRow>
+              <QuoteRow label="Slippage">{slippagePct}%</QuoteRow>
+            </div>
+          </details>
           {/* Lane 3A: this card is LI.FI's quote — when Velora quotes
               more, the swap below uses Velora's numbers, not these.
               Say so here, or the card reads as the price of the swap. */}
@@ -3761,17 +3745,17 @@ export function SwapScreen() {
                 )}
                 {formatQuoteUsd(executableExpectedUsd) !== null &&
                   ` (${formatQuoteUsd(executableExpectedUsd)})`}
-                . The swap below uses that quote, not this LI.FI one.
+                . Used below, not this LI.FI quote.
               </p>
             )}
           <p className="text-sm text-muted-foreground">
-            Quote from LI.FI · fetched{' '}
+            LI.FI ·{' '}
             {new Date(quoteState.quote.fetchedAtMs).toLocaleTimeString('en-GB')}
-            {' · '}stale in about a minute.
+            {' · '}stale in ~1 min.
           </p>
           {isSwapQuoteStale(quoteState.quote, quoteNowMs) && (
             <p role="alert" className="text-base text-ink">
-              Quote stale — prices move fast. Refresh for a current price.
+              Quote stale. Refresh it.
             </p>
           )}
           <Button
@@ -3820,8 +3804,7 @@ export function SwapScreen() {
                 at least, to {recipient} on {toConfig.displayName}.
               </p>
               <p className="text-sm text-muted-foreground">
-                Review shows the exact router and amounts before anything
-                is signed. Nothing is sent until you tap Swap.
+                Nothing is signed until you tap Swap.
               </p>
               <Button
                 type="button"
@@ -3908,7 +3891,7 @@ export function SwapScreen() {
                 {slippagePct}%
               </QuoteRow>
               {execState.allowance.kind === 'checking' && (
-                <p aria-live="polite">Checking the allowance…</p>
+                <p aria-live="polite">Loading allowance…</p>
               )}
               {execState.allowance.kind === 'short' && (
                 <p>
@@ -3918,33 +3901,29 @@ export function SwapScreen() {
                     fromToken.decimals,
                     fromToken.symbol,
                   )}{' '}
-                  of your {fromToken.symbol} — less than this swap.
-                  Approve exactly{' '}
+                  of your {fromToken.symbol}. Approve exactly{' '}
                   {formatDisplayAmount(
                     amountBaseUnits ?? '0',
                     fromToken.decimals,
                     fromToken.symbol,
                   )}{' '}
-                  and nothing more.
+                  only.
                 </p>
               )}
               {execState.allowance.kind === 'unavailable' && (
                 <p>
-                  The allowance could not be read. You can still approve
-                  exactly{' '}
+                  Allowance unavailable. Approve exactly{' '}
                   {formatDisplayAmount(
                     amountBaseUnits ?? '0',
                     fromToken.decimals,
                     fromToken.symbol,
                   )}{' '}
-                  — the approval itself is for the exact amount and
-                  nothing more.
+                  only.
                 </p>
               )}
               {execState.allowance.kind === 'covered' && (
                 <p>
-                  Allowance already covers this swap — no approval
-                  needed.
+                  Allowance covers this swap.
                 </p>
               )}
               <div className="flex flex-wrap gap-2">
@@ -4043,12 +4022,12 @@ export function SwapScreen() {
             </>
           )}
           {execState.status === 'swapping' && (
-            <p aria-live="polite">Signing and broadcasting your swap…</p>
+            <p aria-live="polite">Signing and broadcasting…</p>
           )}
           {execState.status === 'submitted' && (
             <>
               <p role="status">
-                Swap submitted — waiting for confirmation…
+                Submitted — waiting for confirmation…
               </p>
               <p className="break-all">
                 Transaction {execState.txHash}
@@ -4098,9 +4077,8 @@ export function SwapScreen() {
           {execState.status === 'unknown' && (
             <>
               <p role="alert">
-                The swap was submitted, but its confirmation could not be
-                tracked. Check the explorer before trying again — do not
-                re-send blindly.
+                Confirmation could not be tracked. Check the explorer —
+                do not re-send.
               </p>
               <p className="break-all">
                 Transaction {execState.txHash}
@@ -4252,8 +4230,7 @@ export function SwapScreen() {
               </p>
             ) : quoteState.status === 'no-route' ? (
               <p>
-                LI.FI found no route for this pair right now. Try a
-                different token or network.
+                No LI.FI route for this pair.
               </p>
             ) : (
               <p>{quoteState.reason}</p>
@@ -4274,7 +4251,7 @@ export function SwapScreen() {
                 return <p>{coverage.reason}</p>;
               }
               if (relayState === null) {
-                return <p>Checking Relay…</p>;
+                return <p>Loading Relay…</p>;
               }
               if (relayState.status === 'not-configured') {
                 return <p>{relayState.reason}.</p>;
@@ -4301,7 +4278,7 @@ export function SwapScreen() {
                 );
               }
               if (relayState.status === 'no-route') {
-                return <p>Relay found no route for this pair.</p>;
+                return <p>No Relay route.</p>;
               }
               return <p>{relayState.reason}</p>;
             })()}
@@ -4321,7 +4298,7 @@ export function SwapScreen() {
                 return <p>{coverage.reason}</p>;
               }
               if (veloraState === null) {
-                return <p>Checking Velora…</p>;
+                return <p>Loading Velora…</p>;
               }
               if (veloraState.status === 'ok') {
                 return (
@@ -4358,7 +4335,7 @@ export function SwapScreen() {
               </span>
             </div>
             {stonfiState === null ? (
-              <p>Checking STON.fi…</p>
+              <p>Loading STON.fi…</p>
             ) : stonfiState.status === 'not-covered' ? (
               <p>{stonfiState.reason}</p>
             ) : stonfiState.status === 'ok' ? (
@@ -4380,11 +4357,11 @@ export function SwapScreen() {
                 </p>
                 {stonfiState.quote.tradeStartDeadlineMs !== null && (
                   <p>
-                    Valid until{' '}
+                    Until{' '}
                     {new Date(
                       stonfiState.quote.tradeStartDeadlineMs,
                     ).toLocaleTimeString('en-GB')}{' '}
-                    — fetch a fresh one before acting on it.
+                    — refresh before acting.
                   </p>
                 )}
                 {fromChain === 'ton' && (
@@ -4393,13 +4370,12 @@ export function SwapScreen() {
                     {stonfiSignState.status === 'idle' && (
                       <>
                         <p>
-                          Signing returns a BoC only. Nothing is sent until
-                          you broadcast it.
+                          Nothing is sent until you broadcast.
                         </p>
                         {storedHtlcSecret !== null && (
                           <p>
-                            A settlement secret for this quote is already
-                            saved encrypted in your vault (message{' '}
+                            Settlement secret already saved in your
+                            vault (message{' '}
                             {storedHtlcSecret.messageHash}).
                           </p>
                         )}
@@ -4419,8 +4395,7 @@ export function SwapScreen() {
                     {stonfiSignState.status === 'signed' && (
                       <>
                         <p role="status">
-                          Signed, not yet broadcast — nothing was sent. The
-                          order is signed from{' '}
+                          Signed, not broadcast. From{' '}
                           {stonfiSignState.from} ({stonfiSignState.messageCount}{' '}
                           message{stonfiSignState.messageCount === 1 ? '' : 's'},
                           valid until{' '}
@@ -4435,13 +4410,12 @@ export function SwapScreen() {
                         {stonfiSignState.htlcSecretHex !== null &&
                           (stonfiSignState.secretPersisted ? (
                             <p>
-                              Settlement secret saved encrypted in your
-                              vault — it survives closing this screen.
+                              Settlement secret saved in your vault.
                             </p>
                           ) : (
                             <p role="alert">
-                              The settlement secret could not be saved. Do
-                              not broadcast — sign the order again.
+                              Secret not saved. Do not broadcast — sign
+                              again.
                             </p>
                           ))}
                         {stonfiBroadcastState.status === 'idle' && (
@@ -4463,8 +4437,7 @@ export function SwapScreen() {
                         {stonfiBroadcastState.status === 'submitted' && (
                           <>
                             <p role="status">
-                              Order broadcast. Confirmation is not tracked
-                              for TON here — check the explorer.
+                              Broadcast. Check the explorer for confirmation.
                             </p>
                             <p className="break-all">
                               Message hash {stonfiBroadcastState.messageHash}
@@ -4487,10 +4460,8 @@ export function SwapScreen() {
                                 settlement, so it is revealed only to
                                 complete this swap. */}
                             <p>
-                              To claim the settlement, reveal the
-                              settlement secret to STON.fi. Only reveal it
-                              to complete this swap — anyone with the
-                              secret can claim the settlement.
+                              Reveal the secret only to claim this
+                              settlement — anyone with it can claim.
                             </p>
                             {stonfiDisclosureState.status === 'idle' && (
                               <Button
@@ -4505,7 +4476,7 @@ export function SwapScreen() {
                             {stonfiDisclosureState.status ===
                               'revealing' && (
                               <p aria-live="polite">
-                                Loading the settlement secret…
+                                Loading…
                               </p>
                             )}
                             {stonfiDisclosureState.status === 'error' && (
@@ -4521,7 +4492,7 @@ export function SwapScreen() {
                                     void handleRevealStonfiSecret()
                                   }
                                 >
-                                  Try revealing again
+                                  Retry reveal
                                 </Button>
                               </>
                             )}
@@ -4563,7 +4534,7 @@ export function SwapScreen() {
                               }
                               onClick={() => void handleBroadcastStonfiOrder()}
                             >
-                              Try broadcasting again
+                              Retry broadcast
                             </Button>
                           </>
                         )}
@@ -4578,7 +4549,7 @@ export function SwapScreen() {
                           size="md"
                           onClick={() => void handleSignStonfiOrder()}
                         >
-                          Try signing again
+                          Retry signing
                         </Button>
                       </>
                     )}
@@ -4594,8 +4565,7 @@ export function SwapScreen() {
             )}
           </div>
           <p className="text-sm text-muted-foreground">
-            Only live quotes compete — the cheapest expected output wins.
-            A provider that is not set up yet never wins by default.
+            Cheapest live quote wins.
           </p>
           </div>
         </details>
@@ -4626,7 +4596,7 @@ export function SwapScreen() {
           Refuel gas
         </h2>
         <p className="text-sm leading-5 text-muted-foreground">
-          Out of gas? gas.zip sends a little native gas. $
+          Native gas via gas.zip, $
           {GASZIP_MIN_USD_PER_CHAIN.toFixed(2)}–$
           {GASZIP_MAX_USD_PER_CHAIN.toFixed(2)} per network.
         </p>
@@ -4662,7 +4632,7 @@ export function SwapScreen() {
         </Button>
         {refuelOpen && refuelChainsState.status === 'loading' && (
           <p aria-live="polite" className="text-sm text-muted-foreground">
-            Loading the gas.zip chain list…
+            Loading…
           </p>
         )}
         {refuelOpen && refuelChainsState.status === 'unavailable' && (
@@ -4676,7 +4646,7 @@ export function SwapScreen() {
               size="md"
               onClick={() => void handleLoadRefuelChains()}
             >
-              Try again
+              Retry
             </Button>
           </>
         )}
@@ -4782,7 +4752,7 @@ export function SwapScreen() {
                 disabled={refuelDisabledReason !== null || refuelBusy}
                 onClick={() => void handleGetRefuelQuote()}
               >
-                {refuelBusy ? 'Getting a refuel quote…' : 'Get refuel quote'}
+                {refuelBusy ? 'Loading…' : 'Get refuel quote'}
               </Button>
               {/* S2: same dedup as the main quote — the empty-amount
                   reason duplicates the idle helper below, so the reason
@@ -4797,12 +4767,12 @@ export function SwapScreen() {
             </div>
             {refuelQuoteState.status === 'idle' && (
               <p className="text-sm text-muted-foreground">
-                Enter an amount for a refuel quote.
+                Free to check; signs nothing.
               </p>
             )}
             {refuelQuoteState.status === 'loading' && (
               <p aria-live="polite" className="text-sm text-muted-foreground">
-                Getting a refuel quote from gas.zip…
+                Loading…
               </p>
             )}
             {refuelQuoteState.status === 'no-route' && (
@@ -4811,9 +4781,8 @@ export function SwapScreen() {
                   {refuelQuoteState.reason}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  No deposit was made — gas.zip could not quote this
-                  refuel right now. Try again later, or try a different
-                  network or amount.
+                  No deposit made. Retry later, or change network or
+                  amount.
                 </p>
               </>
             )}
@@ -4874,13 +4843,11 @@ export function SwapScreen() {
                   {new Date(
                     refuelQuoteState.quote.fetchedAtMs,
                   ).toLocaleTimeString('en-GB')}
-                  {' · '}stale in about a minute. Refuelling sends one
-                  transaction to the deposit address above — nothing is
-                  signed until you tap Refuel.
+                  {' · '}stale in ~1 min. Nothing signed until Refuel.
                 </p>
                 {isGasZipQuoteStale(refuelQuoteState.quote) && (
                   <p role="alert" className="text-base text-ink">
-                    Quote expired — refresh.
+                    Quote stale. Refresh it.
                   </p>
                 )}
                 <Button
@@ -4911,7 +4878,7 @@ export function SwapScreen() {
                 )}
                 {refuelExecuteState.status === 'preparing' && (
                   <p aria-live="polite" className="text-sm text-muted-foreground">
-                    Preparing the deposit…
+                    Loading…
                   </p>
                 )}
                 {refuelExecuteState.status === 'ready' && (
@@ -4959,10 +4926,7 @@ export function SwapScreen() {
                       )}
                     </QuoteRow>
                     <p className="text-sm text-muted-foreground">
-                      One transaction from your {refuelFromConfig.displayName}{' '}
-                      wallet to gas.zip&apos;s deposit address. The fee is
-                      charged on top of the deposit; unused gas is
-                      refunded.
+                      Fee is on top; unused gas is refunded.
                     </p>
                     <div className="flex flex-wrap gap-3">
                       <Button
@@ -4987,12 +4951,12 @@ export function SwapScreen() {
                 )}
                 {refuelExecuteState.status === 'signing' && (
                   <p aria-live="polite" className="text-sm text-muted-foreground">
-                    Signing the deposit…
+                    Signing…
                   </p>
                 )}
                 {refuelExecuteState.status === 'broadcasting' && (
                   <p aria-live="polite" className="text-sm text-muted-foreground">
-                    Sending the deposit…
+                    Broadcasting…
                   </p>
                 )}
                 {refuelExecuteState.status === 'submitted' && (
@@ -5037,7 +5001,7 @@ export function SwapScreen() {
                         setRefuelExecuteState({ status: 'idle' })
                       }
                     >
-                      Try the refuel again
+                      Retry refuel
                     </Button>
                   </div>
                 )}
@@ -5047,49 +5011,31 @@ export function SwapScreen() {
         )}
       </section>
 
-      <section
-        aria-labelledby="swap-next-heading"
-        className="space-y-2 rounded-flat-sm border border-ink bg-paper p-3 text-base"
-      >
-        <h2 id="swap-next-heading" className="font-semibold">
+      <details className="rounded-flat-sm border border-ink bg-paper p-3 text-base">
+        <summary
+          id="swap-next-heading"
+          className="min-h-11 cursor-pointer py-3.5 text-base font-semibold text-ink"
+        >
           What happens next
-        </h2>
-        <p className="text-sm leading-5 text-muted-foreground">
-          Review the swap, approve the exact amount where the router
-          needs it, then sign and broadcast — the status follows the
-          transaction to confirmed, with an explorer link. Quotes go
-          stale in about a minute, so the swap re-checks a fresh quote
-          before signing and refuses when the minimum you would receive
-          has dropped below the reviewed one.
-        </p>
-        {/* P1 (Lane S4, item 10): the "What happens next" essay is a
-            one-line disclosure now — the provider setup and
-            data-sharing notes live behind it. */}
-        <details>
-          {/* Lane 3B: 44px tap target on mobile (min-h-11 + py-3.5);
-              no display:flex, so the disclosure marker stays. */}
-          <summary className="min-h-11 cursor-pointer py-3.5 text-sm font-medium text-foreground">
-            What a quote shares
-          </summary>
-          {/* S12: the old ~250-word disclosure was build notes shown
-              to the user (SDK version, signed BoC, API-key and proxy
-              setup advice). Two plain lines do the job now. */}
-          <p className="mt-2 leading-relaxed text-muted-foreground">
-            Getting a quote sends your from and to addresses to LI.FI and
-            Velora so they can price the pair — and to gas.zip for a
-            refuel quote. STON.fi receives no wallet address, and Relay
-            receives none today because no proxy is set up.
+        </summary>
+        <div className="space-y-2 pb-2">
+          <p className="text-sm leading-5 text-muted-foreground">
+            Review, approve the exact amount if needed, then sign and
+            broadcast. Quotes stale in ~1 min; signing re-checks the
+            minimum.
+          </p>
+          <p className="text-sm leading-5 text-muted-foreground">
+            A quote sends your from/to addresses to LI.FI and Velora
+            (gas.zip for refuel). STON.fi and Relay receive none.
           </p>
           <Link
             to="/send"
-            // Lane 3B: 44px tap target on mobile (inline-flex min-h-11,
-            // Lane 1B inline-link pattern).
-            className="mt-2 inline-flex min-h-11 items-center text-base font-medium text-link underline underline-offset-4"
+            className="inline-flex min-h-11 items-center text-base font-medium text-link underline underline-offset-4"
           >
-            Send on the same network instead
+            Send instead
           </Link>
-        </details>
-      </section>
+        </div>
+      </details>
     </div>
   );
 }
