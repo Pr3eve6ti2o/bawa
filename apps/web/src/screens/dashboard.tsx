@@ -35,7 +35,8 @@ import { AssetRows } from './asset-rows';
 import { FailedBalancesRetry } from './asset-list';
 import { AddTokenDialog } from './add-token';
 import { RecentActivity } from './recent-activity';
-import { NftEmptyState, TokensNftsSwitch, type AssetTab } from './tokens-nfts-switch';
+import { TokensNftsSwitch, type AssetTab } from './tokens-nfts-switch';
+import { NftPanel } from './nft-grid';
 import { Card } from '../ui/components/card';
 import { useLivePrices } from './use-live-prices';
 import { useLiveBalances } from './use-live-balances';
@@ -2430,7 +2431,7 @@ export function DashboardScreen() {
               </>
             ) : assetTab === 'nfts' ? (
               <div className="mt-3">
-                <NftEmptyState />
+                <NftPanel />
               </div>
             ) : (
               <div className="mt-3">

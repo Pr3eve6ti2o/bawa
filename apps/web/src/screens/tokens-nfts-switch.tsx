@@ -4,10 +4,10 @@
 // pattern, 44px targets) instead of hand-rolled tabs. Home adds the
 // Activity segment so recent activity is a tab of the asset section,
 // not a second rail competing with the list; the Assets screen keeps
-// Tokens/NFTs only. The NFTs view is the honest empty state until
-// holdings can be listed — never a fake list.
-import type { ReactNode } from 'react';
-import { EmptyState, SegmentedControl } from '../ui/components/patterns';
+// Tokens/NFTs only. Batch 6: the NFTs view is screens/nft-grid.tsx —
+// real holdings when found, a clearly labelled Preview otherwise,
+// never a fake list.
+import { SegmentedControl } from '../ui/components/patterns';
 
 /** Which asset view is showing. */
 export type AssetTab = 'tokens' | 'nfts' | 'activity';
@@ -35,16 +35,6 @@ export function TokensNftsSwitch({
           ? [{ value: 'activity' as const, label: 'Activity' }]
           : []),
       ]}
-    />
-  );
-}
-
-/** The NFTs view while none can be listed: one honest empty state. */
-export function NftEmptyState(): ReactNode {
-  return (
-    <EmptyState
-      title="No NFTs yet"
-      description="NFTs this wallet holds will appear here."
     />
   );
 }

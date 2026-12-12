@@ -77,13 +77,14 @@ describe('T47 security headers', () => {
     expect(connectSrc).toBe(EXPECTED_CONNECT_SRC);
     // DA-149: counting rule, stated once — "origins" below means
     // remote origins, excluding 'self'; the wss origin counts as one.
-    // Exactly three hundred and five https: OCCURRENCES in the whole
+    // Exactly three hundred and eight https: OCCURRENCES in the whole
     // policy: the five img-src token-icon origins (Lane A, 2026-11-24
-    // — see below) plus the three hundred https connect-src
-    // origins. Three hosts appear in both directives
-    // (raw.githubusercontent.com, tokens.1inch.io,
-    // tokens.pancakeswap.finance), so the UNIQUE https total is two
-    // hundred and two. The connect-src origins number three hundred
+    // — see below) plus the three Batch 6 NFT artwork origins
+    // (cache.tonapi.io, ipfs.io, arweave.net; DECISIONS §104) plus
+    // the three hundred https connect-src origins. Three hosts
+    // appear in both directives (raw.githubusercontent.com,
+    // tokens.1inch.io, tokens.pancakeswap.finance), so the UNIQUE
+    // https total is three hundred and five. The connect-src origins number three hundred
     // and six in total — six are wss, not https: STON.fi plus the
     // five price-feed streaming origins (Batch 4, 2026-12-11:
     // data-stream.binance.vision, stream.bybit.com, ws.okx.com:8443,
@@ -210,6 +211,10 @@ describe('T47 security headers', () => {
       'https://coin-images.coingecko.com',
       'https://tokens.1inch.io',
       'https://tokens.pancakeswap.finance',
+      // Batch 6 NFT artwork origins (DECISIONS §104).
+      'https://cache.tonapi.io',
+      'https://ipfs.io',
+      'https://arweave.net',
       'https://mempool.space',
       'https://ethereum-rpc.publicnode.com',
       'https://eth.drpc.org',

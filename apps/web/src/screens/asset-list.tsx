@@ -7,7 +7,8 @@ import { Card } from '../ui/components/card';
 import { BawaIcon } from '../ui/components/icons';
 import { AssetRows } from './asset-rows';
 import { AddTokenDialog } from './add-token';
-import { NftEmptyState, TokensNftsSwitch, type AssetTab } from './tokens-nfts-switch';
+import { TokensNftsSwitch, type AssetTab } from './tokens-nfts-switch';
+import { NftPanel } from './nft-grid';
 import { useLivePrices } from './use-live-prices';
 import { chainConfig, type ChainId } from '../wallet/chains';
 import { DEFAULT_TOKENS, tokenKeyOf } from '../wallet/tokens';
@@ -150,7 +151,7 @@ export function AssetListScreen() {
   const [hideSmall, setHideSmall] = useHideSmall();
   const [addTokenOpen, setAddTokenOpen] = useState(false);
   // §5.6 (U2a): which asset view is showing — Tokens (the list) or
-  // NFTs (the honest empty state until an indexer exists).
+  // NFTs (Batch 6: real holdings, or a labelled Preview).
   const [assetTab, setAssetTab] = useState<AssetTab>('tokens');
   // Lane 2: the filter bar's search — 22 grouped rows are not scannable by
   // scrolling alone. Client-side only, matches name, symbol or chain.
@@ -315,8 +316,8 @@ export function AssetListScreen() {
       <FailedBalancesRetry />
 
       {/* §5.6 (U2a): Tokens and NFTs, same row, same level — tapping
-          one switches the view. The NFTs view is the honest empty
-          state until an indexer exists. */}
+          one switches the view. The NFT panel mounts only on its
+          tab, so the lookup never runs on page load. */}
       <TokensNftsSwitch value={assetTab} onChange={setAssetTab} />
 
       {assetTab === 'tokens' ? (
@@ -324,7 +325,7 @@ export function AssetListScreen() {
           <AssetRows variant="table" hideZero={hideZero} hideSmall={hideSmall} onShowAll={() => { setHideZero(false); setHideSmall(false); }} prices={pricesState.entries} pricesNowMs={Date.now()} pricesLoading={pricesLoading} pricesSettled={pricesSettled} tokenPrices={tokenPricesState.entries} tokenPricesNowMs={Date.now()} tokenPricesLoading={tokenPricesLoading} tokenPricesSettled={tokenPricesSettled} query={query} onClearQuery={() => setQuery('')} onRefreshPrices={() => { refreshPrices(); refreshTokenPrices(); }} />
         </Card>
       ) : (
-        <NftEmptyState />
+        <NftPanel />
       )}
         </>
       )}
