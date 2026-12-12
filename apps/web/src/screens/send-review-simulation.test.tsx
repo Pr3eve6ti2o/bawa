@@ -64,11 +64,7 @@ describe('SendReview Simulation section (G-02)', () => {
     render(baseProps({ simulation: EVM_OK }));
     const text = container?.textContent ?? '';
     expect(text).toContain('Simulation');
-    expect(text).toContain('Simulation: this send will go through.');
-    expect(text).toContain(
-      '0.001 ETH leaves your wallet and arrives at the recipient.',
-    );
-    expect(text).toContain('The fee is 0.0001 ETH.');
+    expect(text).toContain('Will go through.');
     expect(text).toContain('No token approvals change.');
     // No revert alert: the only role="alert" on the page is the
     // standing one-tap box at the bottom, which never mentions the
@@ -101,7 +97,7 @@ describe('SendReview Simulation section (G-02)', () => {
       }),
     );
     expect(container?.textContent).toContain(
-      'Recipient receives 0.001 SOL, as observed in the simulation.',
+      'Recipient receives 0.001 SOL.',
     );
   });
 
@@ -140,14 +136,14 @@ describe('SendReview Simulation section (G-02)', () => {
       }),
     );
     expect(container?.textContent).toContain(
-      'Simulation unavailable: The network did not answer the simulation check. You can still send — this send was not checked.',
+      'Unavailable: The network did not answer the simulation check. You can still send — unchecked.',
     );
   });
 
   it('absent (non-EVM/non-Solana chain): neutral note, never a failure', () => {
     render(baseProps({}));
     expect(container?.textContent).toContain(
-      "Simulation isn't available for this chain.",
+      'Unavailable on this chain.',
     );
     // The standing one-tap box is the only alert; no simulation
     // alert is rendered for a chain with no leg.

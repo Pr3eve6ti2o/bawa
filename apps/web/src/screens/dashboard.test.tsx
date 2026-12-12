@@ -2845,7 +2845,7 @@ describe('dashboard screen', () => {
       // longer calls refreshHistory; no Retry button is offered while
       // locked.
       expect(mockRefreshHistory).not.toHaveBeenCalled();
-      expect(mounted.div.textContent).toContain('Locked. Unlock above to see activity.');
+      expect(mounted.div.textContent).toContain('Locked.');
       expect(mounted.div.querySelectorAll('a[href="/lock"]')).toHaveLength(1);
     } finally {
       await mounted.cleanup();

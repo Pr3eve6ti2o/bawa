@@ -36,13 +36,13 @@ import {
   type PriceAlertDirection,
   type PriceAlertTarget,
 } from '../wallet/price-alerts';
-import { Alert, AlertDescription } from '../ui/components/alert';
 import { Button } from '../ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/components/card';
 import { formatLastChecked } from '../wallet/payment-pages';
 import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
 import { ChainSearchSelect, readLastUsedChain } from './chain-search-select';
+import { EmptyState, PageHeader, SegmentedControl, StatusChip } from '../ui/components/patterns';
 import { useLivePrices } from './use-live-prices';
 import {
   getNotificationPermission,
@@ -194,10 +194,10 @@ export function PriceAlertsScreen() {
     const result = await requestNotificationPermission();
     setNotificationPermission(result);
     if (result === 'granted') {
-      setNote('Browser notifications on — fired alerts will also appear as system notifications.');
+      setNote('Browser notifications on.');
     } else if (result === 'denied') {
       setError(
-        'Browser notifications are blocked for Bawa. In-app alerts still work — allow notifications in your browser settings to get system ones too.',
+        'Notifications blocked — in-app alerts still work.',
       );
       setErrorField(null);
     }
@@ -222,7 +222,7 @@ export function PriceAlertsScreen() {
     }
     if (editingId === null && alerts.length >= MAX_PRICE_ALERTS) {
       setError(
-        `You can watch ${MAX_PRICE_ALERTS} prices at once. Remove one before adding another.`,
+        `Limit ${MAX_PRICE_ALERTS} alerts. Remove one first.`,
       );
       setErrorField(null);
       setNote(null);
@@ -299,7 +299,7 @@ export function PriceAlertsScreen() {
         };
         persist([...alerts, entry]);
         setNote(
-          `Watching ${priceAlertTargetLabel(target)} — you will be told here when it goes ${direction === 'above' ? 'above' : 'below'} ${formatUsdAmount(thresholdUsd)}.`,
+          `Watching ${priceAlertTargetLabel(target)} ${direction} ${formatUsdAmount(thresholdUsd)}.`,
         );
       }
       resetForm();
@@ -366,21 +366,10 @@ export function PriceAlertsScreen() {
 
   return (
     <section className="space-y-6" aria-labelledby="price-alerts-heading">
-      <header className="space-y-2">
-        <h1 id="price-alerts-heading" className="font-bold">
-          Price alerts
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Get told when a token crosses a price you pick.
-        </p>
-      </header>
-
-      <Alert>
-        <AlertDescription>
-          Alerts fire only while Bawa is open — there is no server to
-          push one while it is closed. No wallet is needed.
-        </AlertDescription>
-      </Alert>
+      <PageHeader
+        title="Price alerts"
+        description="Fires only while Bawa is open. No wallet needed."
+      />
 
       {/* Deep Audit 5 (F3, C-N3): the Notifications card used to sit
           above the form, pushing the token picker chips to the fold
@@ -420,7 +409,7 @@ export function PriceAlertsScreen() {
                     setAssetChoice({ kind: 'native', chain })
                   }
                 >
-                  {chainConfig(chain).symbol} — native
+                  {chainConfig(chain).symbol}
                 </Button>
                 {tokensOnChain.map((token) => (
                   <Button
@@ -453,22 +442,21 @@ export function PriceAlertsScreen() {
               </div>
               {tokensOnChain.length === 0 && (
                 <p className="text-sm text-muted-foreground">
-                  No tokens on {chainConfig(chain).displayName} yet — add
-                  one from{' '}
+                  No tokens here yet — add one from{' '}
                   <Link
                     to="/assets"
                     className="text-panel-accent underline underline-offset-4"
                   >
                     Assets
                   </Link>{' '}
-                  to watch it too.
+                  first.
                 </p>
               )}
               {selectedTarget !== null && (
                 <p className="text-sm text-muted-foreground">
                   {selectedPrice !== undefined
                     ? `Now ${formatUsdAmount(selectedPrice)}`
-                    : 'Price unavailable right now — the alert still saves, and checks on the next price refresh.'}
+                    : 'Price unavailable — alert still saves.'}
                   {/* S8-02c (S6-04 pattern): a duration, never a clock time. */}
                   {lastCheckMs !== null &&
                     ` · ${formatLastChecked(lastCheckMs, nowMs)}.`}
@@ -477,30 +465,15 @@ export function PriceAlertsScreen() {
             </div>
             <div className="space-y-2">
               <Label id="price-alert-direction-label">Tell me when it goes</Label>
-              <div
-                className="flex flex-wrap gap-2"
-                role="group"
-                aria-labelledby="price-alert-direction-label"
-              >
-                <Button
-                  type="button"
-                  variant={direction === 'above' ? 'primary' : 'secondary'}
-                  size="sm"
-                  aria-pressed={direction === 'above'}
-                  onClick={() => setDirection('above')}
-                >
-                  Above
-                </Button>
-                <Button
-                  type="button"
-                  variant={direction === 'below' ? 'primary' : 'secondary'}
-                  size="sm"
-                  aria-pressed={direction === 'below'}
-                  onClick={() => setDirection('below')}
-                >
-                  Below
-                </Button>
-              </div>
+              <SegmentedControl
+                ariaLabel="Direction"
+                value={direction}
+                onChange={setDirection}
+                options={[
+                  { value: 'above', label: 'Above' },
+                  { value: 'below', label: 'Below' },
+                ]}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="price-alert-threshold">Price (USD)</Label>
@@ -520,23 +493,13 @@ export function PriceAlertsScreen() {
                 aria-describedby={errorField === 'threshold' ? 'price-alert-error' : undefined}
               />
               <p className="text-sm text-muted-foreground">
-                {selectedTarget !== null && selectedPrice !== undefined
-                  ? direction === 'above'
-                    ? selectedPrice >= Number(threshold) && threshold.trim() !== ''
-                      // 1B-F28: the old copy promised the alert fires on
-                      // the next price refresh — false: handleSave arms
-                      // it on the current side, so it fires only on the
-                      // next fresh crossing (after the price drops back
-                      // below it and crosses it again).
-                      ? 'That price is already passed — the alert fires when the price drops back below it and crosses it again.'
-                      : 'The alert fires when the price reaches this and stays quiet until it drops back.'
-                    : selectedPrice < Number(threshold) && threshold.trim() !== ''
-                      // 1B-F28: same as above, mirrored — the alert
-                      // fires on the next fresh crossing, after the
-                      // price climbs back above it and crosses it again.
-                      ? 'That price is already passed — the alert fires when the price climbs back above it and crosses it again.'
-                      : 'The alert fires when the price drops to this and stays quiet until it climbs back.'
-                  : 'The alert fires when the price crosses this, once per crossing.'}
+                {selectedTarget !== null &&
+                selectedPrice !== undefined &&
+                threshold.trim() !== '' &&
+                ((direction === 'above' && selectedPrice >= Number(threshold)) ||
+                  (direction === 'below' && selectedPrice < Number(threshold)))
+                  ? 'Already passed — fires on the next crossing back.'
+                  : 'Fires once per crossing.'}
               </p>
             </div>
             {error !== null && (
@@ -555,7 +518,7 @@ export function PriceAlertsScreen() {
             )}
             <div className="flex flex-wrap gap-2">
               <Button type="submit" size="md" disabled={isSaving}>
-                {isSaving ? 'Saving…' : editingId === null ? 'Watch this price' : 'Save changes'}
+                {isSaving ? 'Loading…' : editingId === null ? 'Watch this price' : 'Save changes'}
               </Button>
               {editingId !== null && (
                 <Button type="button" variant="secondary" size="md" onClick={resetForm}>
@@ -574,12 +537,12 @@ export function PriceAlertsScreen() {
         <CardContent className="space-y-3">
           <p className="text-sm text-muted-foreground">
             {notificationPermission === 'granted'
-              ? 'Browser notifications are on — a fired alert also appears as a system notification.'
+              ? 'On — fired alerts also appear as system notifications.'
               : notificationPermission === 'denied'
-                ? 'Browser notifications are blocked for Bawa. Fired alerts still appear here, in the app.'
+                ? 'Blocked — fired alerts still appear here.'
                 : notificationPermission === 'unsupported'
-                  ? 'This browser does not offer system notifications. Fired alerts still appear here, in the app.'
-                  : 'Fired alerts appear here, in the app. Allow browser notifications to also get them as system notifications.'}
+                  ? 'Unsupported here — fired alerts still appear in the app.'
+                  : 'Fired alerts appear here. Allow browser notifications for system ones too.'}
           </p>
           {notificationPermission === 'default' && (
             <div>
@@ -589,7 +552,7 @@ export function PriceAlertsScreen() {
                 size="sm"
                 onClick={() => void handleRequestPermission()}
               >
-                Enable browser notifications
+                Enable notifications
               </Button>
             </div>
           )}
@@ -601,78 +564,87 @@ export function PriceAlertsScreen() {
           Your alerts {alerts.length > 0 ? `(${alerts.length})` : ''}
         </h2>
         {alerts.length === 0 ? (
-          <Card>
-            <CardContent className="space-y-3">
-              <p className="font-semibold">No price alerts yet.</p>
-              <p className="text-sm text-muted-foreground">
-                Pick a token and a price above — Bawa will tell you here
-                when it crosses, while the app is open.
-              </p>
-              <div>
-                <Button type="button" size="sm" asChild>
-                  <Link to="/assets">Browse assets</Link>
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+          <EmptyState
+            title="No price alerts yet"
+            action={
+              <Button type="button" size="sm" asChild>
+                <Link to="/assets">Browse assets</Link>
+              </Button>
+            }
+          />
         ) : (
-          <ul className="space-y-3">
+          <ul className="divide-y divide-border overflow-hidden rounded-flat-lg border border-border bg-paper">
             {alerts.map((entry) => {
               const current = currentPriceFor(entry.target);
+              const confirming = confirmDeleteId === entry.id;
               return (
-                <li key={entry.id}>
-                  <Card>
-                    <CardContent className="space-y-2">
-                      <span className="flex flex-wrap items-center gap-2">
-                        <span className="min-w-0 flex-1">
-                          <span className="block font-semibold">
-                            {priceAlertTargetLabel(entry.target)}
-                          </span>
-                          <span className="block text-sm text-muted-foreground">
-                            {priceAlertConditionText(entry)}
-                            {current !== undefined
-                              ? ` · now ${formatUsdAmount(current)}`
-                              : ' · price unavailable'}
-                          </span>
-                          <span className="block text-sm text-muted-foreground">
-                            {entry.enabled ? 'On' : 'Paused'}
-                            {entry.lastFiredAtMs !== null
-                              ? ` · last fired ${formatFiredAt(entry.lastFiredAtMs)}${entry.lastFiredPriceUsd !== null ? ` at ${formatUsdAmount(entry.lastFiredPriceUsd)}` : ''}`
-                              : ' · never fired'}
-                          </span>
-                        </span>
+                <li key={entry.id} className="space-y-2 px-4 py-3">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold">
+                        {priceAlertTargetLabel(entry.target)}
                       </span>
-                      <span className="flex flex-wrap gap-2">
+                      <span className="block text-sm text-muted-foreground tabular-nums">
+                        {priceAlertConditionText(entry)}
+                        {current !== undefined
+                          ? ` · now ${formatUsdAmount(current)}`
+                          : ' · price unavailable'}
+                      </span>
+                      <span className="block text-sm text-muted-foreground tabular-nums">
+                        {entry.lastFiredAtMs !== null
+                          ? `Last fired ${formatFiredAt(entry.lastFiredAtMs)}${entry.lastFiredPriceUsd !== null ? ` at ${formatUsdAmount(entry.lastFiredPriceUsd)}` : ''}`
+                          : 'Never fired'}
+                      </span>
+                    </span>
+                    <StatusChip tone={entry.enabled ? 'success' : 'neutral'}>
+                      {entry.enabled ? 'On' : 'Paused'}
+                    </StatusChip>
+                  </span>
+                  <span className="flex flex-wrap gap-2">
+                    <Button type="button" variant="secondary" size="sm" onClick={() => handleEdit(entry)}>
+                      Edit
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      aria-pressed={entry.enabled}
+                      onClick={() => handleToggle(entry)}
+                    >
+                      {entry.enabled ? 'Pause' : 'Resume'}
+                    </Button>
+                    {confirming ? (
+                      <>
                         <Button
                           type="button"
-                          variant="secondary"
+                          variant="destructive"
                           size="sm"
-                          onClick={() => handleEdit(entry)}
-                        >
-                          Edit
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          aria-pressed={entry.enabled}
-                          onClick={() => handleToggle(entry)}
-                        >
-                          {entry.enabled ? 'Pause' : 'Resume'}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="sm"
+                          aria-label={`Confirm remove ${priceAlertTargetLabel(entry.target)} alert`}
                           onClick={() => handleDelete(entry)}
                         >
-                          {confirmDeleteId === entry.id
-                            ? 'Tap again to remove'
-                            : 'Remove'}
+                          Confirm remove
                         </Button>
-                      </span>
-                    </CardContent>
-                  </Card>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setConfirmDeleteId(null)}
+                        >
+                          Keep
+                        </Button>
+                      </>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        aria-label={`Remove ${priceAlertTargetLabel(entry.target)} alert`}
+                        onClick={() => handleDelete(entry)}
+                      >
+                        Remove
+                      </Button>
+                    )}
+                  </span>
                 </li>
               );
             })}

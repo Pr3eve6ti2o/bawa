@@ -109,15 +109,15 @@ export type SendReviewProps = {
 const approvalStageCopy = {
   review: {
     heading: 'Review your send',
-    helper: 'Review the recipient, amount and fee — tapping Send signs and broadcasts in one tap.',
+    helper: 'Check recipient, amount and fee.',
   },
   simulating: {
-    heading: 'Checking the send can go ahead…',
-    helper: 'Simulating the send to check it can go ahead before sending.',
+    heading: 'Loading…',
+    helper: 'Simulating before signing.',
   },
   signing: {
     heading: 'Sending…',
-    helper: 'Signing the send with your vault key, then broadcasting it.',
+    helper: 'Signing, then broadcasting.',
   },
   broadcasting: {
     heading: 'Sending…',
@@ -129,11 +129,11 @@ const approvalStageCopy = {
   },
   'broadcast-failed': {
     heading: 'Send failed — not sent',
-    helper: 'The broadcast failed. Nothing was sent — the signed transaction is still here.',
+    helper: 'Nothing was sent.',
   },
   'broadcast-devnet': {
     heading: 'Broadcasting to the test network…',
-    helper: 'The signed transaction is being sent to the test network. Test tokens have no value.',
+    helper: 'Test tokens have no value.',
   },
 } satisfies Record<
   SendApprovalStage,
@@ -180,8 +180,7 @@ export function reviewRowAmountSizeClass(amount: string): string {
   const digits = amount.split(' ')[0] ?? amount;
   const len = digits.length;
   if (len <= 20) return 'text-base';
-  if (len <= 26) return 'text-sm';
-  return 'text-xs';
+  return 'text-sm';
 }
 
 export function SendReview({
@@ -293,26 +292,9 @@ export function SendReview({
             </dd>
           </div>
 
-          <div className="flex items-start justify-between gap-4 py-3">
-            <dt className="shrink-0 text-sm text-muted-foreground">Amount</dt>
-            {/* Lane B: no break-words here — an exact figure must never
-                split mid-number (that is how a fee read as nonsense on
-                a phone). It wraps only at spaces; the number token is
-                NOT bounded at 20 chars (formatNativeWithSymbol emits
-                full precision — 26 chars is the longest realistic
-                number), so long numbers step down by
-                reviewRowAmountSizeClass instead of overflowing the
-                ~280 px value column at 390 px (R16). */}
-            <dd
-              className={`min-w-0 text-right tabular-nums ${reviewRowAmountSizeClass(amount)}`}
-            >
-              {amount}
-            </dd>
-          </div>
-
           {tokenContract && (
             <div className="flex items-start justify-between gap-4 py-3">
-              <dt className="shrink-0 text-sm text-muted-foreground">Token contract</dt>
+              <dt className="shrink-0 text-sm text-muted-foreground">Contract</dt>
               <dd className="min-w-0 break-all text-right font-mono text-sm">
                 {tokenContract}
               </dd>
@@ -343,14 +325,14 @@ export function SendReview({
               full-width row, not nested in the fee value column:
               nested, the value column was ~50 px wide and a
               priority fee like "0.000000906 Gwei" broke mid-number. */}
-          {feeBreakdown !== undefined && feeBreakdown.length > 0 && (
+          {((feeBreakdown !== undefined && feeBreakdown.length > 0) || feeNote) && (
             <div className="py-3">
               <details className="text-sm">
                 <summary className="flex min-h-11 cursor-pointer items-center text-muted-foreground">
                   Fee breakdown
                 </summary>
                 <dl className="mt-1 space-y-1">
-                  {feeBreakdown.map((row) => (
+                  {(feeBreakdown ?? []).map((row) => (
                     <div
                       key={row.label}
                       className="flex items-start justify-between gap-4"
@@ -364,6 +346,9 @@ export function SendReview({
                     </div>
                   ))}
                 </dl>
+                {feeNote && (
+                  <p className="mt-2 text-sm text-muted-foreground">{feeNote}</p>
+                )}
               </details>
             </div>
           )}
@@ -421,9 +406,9 @@ export function SendReview({
           {clearSigning === null ? (
             <>
               <p className="text-sm text-muted-foreground">
-                No clear-signing info — raw data below. Check carefully.
+                No clear-signing info. Check the raw data.
               </p>
-              <p className="break-all font-mono text-xs">
+              <p className="break-all font-mono text-sm">
                 {contractCall.data}
               </p>
             </>
@@ -448,8 +433,8 @@ export function SendReview({
                   </div>
                 ))}
               </dl>
-              <p className="text-xs text-muted-foreground">
-                Labels from the ERC-7730 registry snapshot.
+              <p className="text-sm text-muted-foreground">
+                Labels: ERC-7730 registry snapshot.
               </p>
             </>
           )}
@@ -469,25 +454,19 @@ export function SendReview({
         <h2 className="font-semibold">Simulation</h2>
         {simulation === undefined ? (
           <p className="text-sm text-muted-foreground">
-            Simulation isn&apos;t available for this chain.
+            Unavailable on this chain.
           </p>
         ) : simulation.status === 'ok' ? (
           <>
-            <p className="font-semibold">
-              Simulation: this send will go through.
-            </p>
+            <p className="font-semibold">Will go through.</p>
             {/* Lane B: no break-words — the amount and fee are exact
                 figures; they wrap only at spaces, so a long amount
                 never splits mid-number. */}
-            <p className="text-base tabular-nums">
-              {amount} leaves your wallet and arrives at the recipient.
-              The fee is {fee}. No token approvals change.
-            </p>
+            <p className="text-base">No token approvals change.</p>
             {simulation.chain === 'sol' &&
               simulationObservedAmount !== undefined && (
                 <p className="text-base tabular-nums">
-                  Recipient receives {simulationObservedAmount}, as
-                  observed in the simulation.
+                  Recipient receives {simulationObservedAmount}.
                 </p>
               )}
           </>
@@ -506,14 +485,11 @@ export function SendReview({
             className="space-y-2 rounded-flat-lg border border-warning-border bg-warning-surface p-3 text-warning-text"
           >
             <p className="break-words text-base">
-              Simulation unavailable: {simulation.reason} You can still
-              send — this send was not checked.
+              Unavailable: {simulation.reason} You can still send — unchecked.
             </p>
           </div>
         )}
       </div>
-
-      <small className="block text-sm text-muted-foreground">{feeNote}</small>
 
       <div
         role="alert"
@@ -523,14 +499,11 @@ export function SendReview({
           <>
             <p className="font-semibold">Devnet test mode</p>
             <p className="break-words text-base">
-              {`This send broadcasts to the ${devnetNetworkName} test network only. Test tokens have no value.`}
+              {`Broadcasts to the ${devnetNetworkName} test network only.`}
             </p>
           </>
         ) : (
-          <>
-            <p className="font-semibold">One tap sends it.</p>
-            <p className="break-words text-base">{disabledReason}</p>
-          </>
+          <p className="break-words text-base font-medium">{disabledReason}</p>
         )}
       </div>
 

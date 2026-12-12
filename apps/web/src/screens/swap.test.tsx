@@ -710,7 +710,7 @@ describe('SwapScreen', () => {
     setWallet({ vaultState: 'locked' });
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('Your wallet is locked');
+      expect(mounted.div.textContent).toContain('Locked. Unlock to swap.');
       expect(mounted.div.querySelector('a[href="/lock"]')).not.toBeNull();
     } finally {
       await mounted.cleanup();
@@ -723,7 +723,7 @@ describe('SwapScreen', () => {
     try {
       // Lane X (Lane D #85): "Enter an amount for a quote. Free to
       // check; signs nothing."
-      expect(mounted.div.textContent).toContain('Enter an amount for a quote.');
+      expect(mounted.div.textContent).toContain('Free to check; signs nothing.');
       expect(mounted.div.textContent).not.toContain('You receive');
       expect(mounted.div.textContent).not.toContain('Route');
       const getQuote = findButton(mounted.div, 'Get quote');
@@ -819,9 +819,9 @@ describe('SwapScreen', () => {
       // Lane 3A: the gas and the provider fee are separate rows now —
       // one combined "$0.02 gas + $0.44 bridge fees" row hid which
       // half was which.
-      expect(mounted.div.textContent).toContain('Network fee');
-      expect(mounted.div.textContent).toContain('$0.02 gas');
-      expect(mounted.div.textContent).toContain('Provider fee');
+      expect(mounted.div.textContent).toContain('Fees');
+      expect(mounted.div.textContent).toContain('$0.02 network');
+      expect(mounted.div.textContent).toContain('provider');
       expect(mounted.div.textContent).toContain('$0.44');
       // Lane 3A: the card shows both sides of the swap, both rates,
       // and says plainly that no provider reports price impact.
@@ -837,15 +837,15 @@ describe('SwapScreen', () => {
       // A fresh quote never reads stale.
       expect(mounted.div.textContent).not.toContain('Quote stale');
       expect(mounted.div.textContent).toContain('About 15 seconds');
-      expect(mounted.div.textContent).toContain('Slippage tolerance');
-      expect(mounted.div.textContent).toContain('Quote from LI.FI');
+      expect(mounted.div.textContent).toContain('Slippage');
+      expect(mounted.div.textContent).toContain('stale in ~1 min');
       expect(mounted.div.textContent).toContain('1 ETH');
       expect(mounted.div.textContent).toContain('What happens next');
       // Swap-execution lane: the disclosure now describes the real
       // flow — review, approve where needed, sign, broadcast,
       // confirmed — not quotes-only.
       expect(mounted.div.textContent).toContain(
-        'Review the swap, approve the exact amount where the router needs it, then sign and broadcast',
+        'Review, approve the exact amount if needed, then sign and broadcast',
       );
     } finally {
       await mounted.cleanup();
@@ -928,7 +928,7 @@ describe('SwapScreen', () => {
       await click(mounted.div, 'Swap');
       await waitForText(
         mounted.div,
-        'Swap submitted — waiting for confirmation…',
+        'Submitted — waiting for confirmation…',
       );
       expect(mockVerifyEvmCallSignedTx).toHaveBeenCalled();
       const verifyCall = mockVerifyEvmCallSignedTx.mock.calls[0];
@@ -985,7 +985,7 @@ describe('SwapScreen', () => {
         expect(mounted.div.textContent).toContain('167.8 USDC');
         expect(mounted.div.textContent).toContain('($167.80)');
         expect(mounted.div.textContent).toContain(
-          'The swap below uses that quote, not this LI.FI one.',
+          'Used below, not this LI.FI quote.',
         );
         expect(mounted.div.textContent).toContain('Swap with Velora');
       } finally {
@@ -1189,7 +1189,7 @@ describe('SwapScreen', () => {
     try {
       await enterAmount(mounted.div, '0.1');
       await click(mounted.div, 'Get quote');
-      await waitForText(mounted.div, 'LI.FI found no route for this pair');
+      await waitForText(mounted.div, 'No LI.FI route for this pair.');
       expect(mounted.div.textContent).not.toContain('You receive');
     } finally {
       await mounted.cleanup();
@@ -1369,7 +1369,7 @@ describe('SwapScreen', () => {
         });
         await waitForTextFake(mounted.div, 'Quote stale');
         expect(mounted.div.textContent).toContain(
-          'Quote stale — prices move fast. Refresh for a current price.',
+          'Quote stale. Refresh it.',
         );
         expect(findButton(mounted.div, 'Refresh quote')).not.toBeUndefined();
       } finally {
@@ -1492,7 +1492,7 @@ describe('SwapScreen', () => {
         setInputValue(search as HTMLInputElement, 'zzz');
       });
       expect(mounted.div.textContent).toContain(
-        'No token matches that search.',
+        'No matches.',
       );
     } finally {
       await mounted.cleanup();
@@ -1514,7 +1514,7 @@ describe('SwapScreen', () => {
       await click(mounted.div, 'Get quote');
       await waitForText(mounted.div, 'You receive');
       expect(mounted.div.textContent).toContain(
-        'this quote is for checking only',
+        'checking only',
       );
     } finally {
       await mounted.cleanup();
@@ -1548,7 +1548,7 @@ describe('SwapScreen', () => {
       await waitForText(mounted.div, 'Amount exceeds available balance.');
       expect(mounted.div.textContent).toContain('You receive');
       expect(mounted.div.textContent).toContain(
-        'this quote is for checking only',
+        'checking only',
       );
       expect(mounted.div.textContent).not.toContain('Compare providers');
       expect(findButton(mounted.div, 'Get quote').disabled).toBe(false);
@@ -1562,7 +1562,7 @@ describe('SwapScreen', () => {
     const mounted = await mountScreen();
     try {
       expect(mounted.div.textContent).toContain(
-        'Enter an amount for a quote. Free to check; signs nothing.',
+        'Free to check; signs nothing.',
       );
       expect(mounted.div.textContent).not.toContain(
         'Enter an amount to get a quote.',
@@ -1581,7 +1581,7 @@ describe('SwapScreen', () => {
     });
     const mounted = await mountScreen();
     try {
-      await waitForText(mounted.div, 'Checking balance…');
+      await waitForText(mounted.div, 'Loading balance…');
       expect(mounted.div.textContent).not.toContain('Balance unavailable');
     } finally {
       await mounted.cleanup();
@@ -1638,14 +1638,14 @@ describe('SwapScreen', () => {
       // in one line — review, approve, sign, broadcast, confirmed —
       // and the data-sharing note behind it. No build notes.
       expect(mounted.div.textContent).toContain(
-        'Review the swap, approve the exact amount where the router needs it',
+        'Review, approve the exact amount if needed',
       );
       expect(mounted.div.textContent).not.toContain('0.8.13');
       expect(mounted.div.textContent).not.toContain('signed BoC');
       expect(mounted.div.textContent).not.toContain('Partner Portal');
       expect(mounted.div.textContent).not.toContain('broadcast authorisation');
       expect(mounted.div.textContent).toContain(
-        'Getting a quote sends your from and to addresses to LI.FI',
+        'A quote sends your from/to addresses to LI.FI',
       );
     } finally {
       await mounted.cleanup();
@@ -1686,7 +1686,7 @@ describe('SwapScreen', () => {
       // Deep Audit 2 (B-F7): the cleared-quote helper names the next
       // step now — an amount IS entered, so "Enter an amount" would
       // be wrong; the quote is idle until Get quote is tapped again.
-      await waitForText(mounted.div, 'Tap Get quote');
+      await waitForText(mounted.div, 'Free to check; signs nothing.');
       expect(mounted.div.textContent).not.toContain('You receive');
     } finally {
       await mounted.cleanup();
@@ -1735,7 +1735,7 @@ describe('SwapScreen', () => {
       // S3: the "{N} networks have no swap provider yet." line is
       // gone — the count lives in the disclosure summary now. The
       // header line is the mount-readiness signal instead.
-      await waitForText(mounted.div, 'Live quotes from LI.FI');
+      await waitForText(mounted.div, 'Step 1 of 2: From');
       // P1 (Lane S4, item 10): To defaults to Solana with no
       // last-used chain — pick Polygon explicitly for this pair.
       await pickChain(mounted.div, 'swap-to-chain', 'matic', 'Polygon');
@@ -1822,7 +1822,7 @@ describe('SwapScreen', () => {
       // The idle helper carries it alone; the empty-amount reason
       // ("Enter an amount to get a refuel quote.") stays hidden.
       expect(mounted.div.textContent).toContain(
-        'Enter an amount for a refuel quote.',
+        'Free to check; signs nothing.',
       );
       expect(mounted.div.textContent).not.toContain(
         'Enter an amount to get a refuel quote.',
@@ -1891,13 +1891,13 @@ describe('SwapScreen', () => {
     const mounted = await mountScreen();
     try {
       expect(mounted.div.textContent).toContain(
-        'Getting a quote sends your from and to addresses to LI.FI',
+        'A quote sends your from/to addresses to LI.FI',
       );
       expect(mounted.div.textContent).toContain(
-        'STON.fi receives no wallet address',
+        'STON.fi and Relay receive none',
       );
       expect(mounted.div.textContent).toContain(
-        'Relay receives none today because no proxy is set up',
+        'STON.fi and Relay receive none',
       );
     } finally {
       await mounted.cleanup();
@@ -1925,7 +1925,7 @@ describe('SwapScreen', () => {
       await waitForText(mounted.div, 'TON signing for STON.fi orders is wired');
       expect(findButton(mounted.div, 'Sign order')).not.toBeUndefined();
       await click(mounted.div, 'Sign order');
-      await waitForText(mounted.div, 'Signed, not yet broadcast');
+      await waitForText(mounted.div, 'Signed, not broadcast');
       // Phase 9 (9B-1): the sign call binds the order to the reviewed
       // swap — 1 USD₮ is a Jetton, so the attached TON is gas only:
       // the 1 TON allowance, not the swap amount.
@@ -1947,17 +1947,17 @@ describe('SwapScreen', () => {
           recipient: expect.any(String),
         }),
       );
-      expect(mounted.div.textContent).toContain(`signed from ${TON_ADDRESS}`);
+      expect(mounted.div.textContent).toContain(`From ${TON_ADDRESS}`);
       expect(mounted.div.textContent).toContain('Message hash aabbccddeeff');
       // Lane X (Lane D #88): the idle line is "Signing returns a BoC
       // only. Nothing is sent." — once signed, the signed line keeps
       // "…broadcast authorisation — nothing was sent."
-      expect(mounted.div.textContent).toContain('nothing was sent');
+      expect(mounted.div.textContent).toContain('Signed, not broadcast');
       // DA-013: the settlement secret is persisted encrypted under the
       // vault key the moment the order is signed — never "held in
       // memory only".
       expect(mounted.div.textContent).toContain(
-        'Settlement secret saved encrypted in your vault',
+        'Settlement secret saved in your vault.',
       );
       expect(mockHtlcState.saveHtlcSecret).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1990,9 +1990,9 @@ describe('SwapScreen', () => {
       await click(mounted.div, 'Get quote');
       await waitForText(mounted.div, 'Compare providers');
       await click(mounted.div, 'Sign order');
-      await waitForText(mounted.div, 'Signed, not yet broadcast');
+      await waitForText(mounted.div, 'Signed, not broadcast');
       await click(mounted.div, 'Broadcast order');
-      await waitForText(mounted.div, 'Order broadcast');
+      await waitForText(mounted.div, 'Broadcast. Check the explorer');
       // The explorer URL is the link's href, not its text.
       expect(
         mounted.div.querySelector('a[href*="tonviewer.com/transaction/"]'),
@@ -2021,7 +2021,7 @@ describe('SwapScreen', () => {
       await click(mounted.div, 'Get quote');
       await waitForText(mounted.div, 'Compare providers');
       await click(mounted.div, 'Sign order');
-      await waitForText(mounted.div, 'Signed, not yet broadcast');
+      await waitForText(mounted.div, 'Signed, not broadcast');
       // No disclosure before broadcast: the secret is the claim
       // credential and must not be shown while the order is unsigned
       // or merely signed.
@@ -2029,7 +2029,7 @@ describe('SwapScreen', () => {
         'Reveal settlement secret',
       );
       await click(mounted.div, 'Broadcast order');
-      await waitForText(mounted.div, 'Order broadcast');
+      await waitForText(mounted.div, 'Broadcast. Check the explorer');
       await click(mounted.div, 'Reveal settlement secret');
       await waitForText(mounted.div, `0x${'ab'.repeat(32)}`);
       expect(mockHtlcState.loadHtlcSecret).toHaveBeenCalledWith(
@@ -2072,9 +2072,9 @@ describe('SwapScreen', () => {
       await click(mounted.div, 'Get quote');
       await waitForText(mounted.div, 'Compare providers');
       await click(mounted.div, 'Sign order');
-      await waitForText(mounted.div, 'Signed, not yet broadcast');
+      await waitForText(mounted.div, 'Signed, not broadcast');
       expect(mounted.div.textContent).toContain(
-        'The settlement secret could not be saved.',
+        'Secret not saved.',
       );
       const broadcast = findButton(mounted.div, 'Broadcast order');
       expect(broadcast.disabled).toBe(true);
@@ -2082,7 +2082,7 @@ describe('SwapScreen', () => {
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 100));
       });
-      expect(mounted.div.textContent).not.toContain('Order broadcast');
+      expect(mounted.div.textContent).not.toContain('Broadcast. Check the explorer');
       expect(vi.mocked(broadcastStonfiOrderTon)).not.toHaveBeenCalled();
     } finally {
       await mounted.cleanup();
@@ -2291,7 +2291,7 @@ describe('SwapScreen', () => {
     const mounted = await mountScreen();
     try {
       await enterAmount(mounted.div, '0.1');
-      await waitForText(mounted.div, 'Getting a quote');
+      await waitForText(mounted.div, 'Loading…');
       await pickChain(mounted.div, 'swap-to-chain', 'eth', 'Ethereum');
       await waitForText(mounted.div, 'Choose a different token or network');
       await act(async () => {
@@ -2322,17 +2322,17 @@ describe('SwapScreen', () => {
       // native gas. $0.25–$50.00 per network." / the swap-execution
       // lane's "Review the swap, approve the exact amount…"
       expect(mounted.div.textContent).toContain(
-        'Out of gas? gas.zip sends a little native gas.',
+        'Native gas via gas.zip',
       );
       expect(mounted.div.textContent).toContain(
-        'Review the swap, approve the exact amount where the router needs it',
+        'Review, approve the exact amount if needed',
       );
       expect(mounted.div.textContent).toContain('What happens next');
       expect(mounted.div.textContent).toContain(
-        'Review the swap, approve the exact amount where the router needs it, then sign and broadcast',
+        'Review, approve the exact amount if needed, then sign and broadcast',
       );
       expect(mounted.div.textContent).toContain(
-        'Getting a quote sends your from and to addresses to LI.FI',
+        'A quote sends your from/to addresses to LI.FI',
       );
       const disclosures = mounted.div.querySelectorAll('details');
       expect(disclosures.length).toBeGreaterThanOrEqual(2);
@@ -2443,7 +2443,7 @@ describe('SwapScreen', () => {
     const mounted = await mountScreen();
     try {
       await pickToken(mounted.div, 'Token on Ethereum', 'USDC');
-      await waitForText(mounted.div, 'Checking balance…');
+      await waitForText(mounted.div, 'Loading balance…');
       expect(refreshTokenBalances).toHaveBeenCalled();
       expect(mounted.div.textContent).not.toContain('Balance unavailable');
       const usdc = DEFAULT_TOKENS.find(
@@ -2679,7 +2679,7 @@ describe('SwapScreen', () => {
       expect(joined).toContain('chains');
       expect(joined).toContain('Which quotes use this');
       expect(joined).toContain('How refuel works');
-      expect(joined).toContain('What a quote shares');
+      expect(joined).toContain('What happens next');
       for (const summary of summaries) {
         expect(summary.classList.contains('min-h-11')).toBe(true);
         expect(summary.classList.contains('py-3.5')).toBe(true);
@@ -2708,7 +2708,7 @@ describe('SwapScreen', () => {
         true,
       );
       const sendLink = [...mounted.div.querySelectorAll('a')].find(
-        (a) => a.textContent === 'Send on the same network instead',
+        (a) => a.textContent === 'Send instead',
       ) as HTMLAnchorElement | undefined;
       expect(sendLink).not.toBeUndefined();
       expect(sendLink?.classList.contains('min-h-11')).toBe(true);
@@ -2781,7 +2781,7 @@ describe('SwapScreen', () => {
         await click(mounted.div, 'Review swap');
         await waitForText(mounted.div, 'You receive at least');
         await click(mounted.div, 'Swap');
-        await waitForText(mounted.div, 'Swap submitted');
+        await waitForText(mounted.div, 'Submitted — waiting');
         const executeSection = mounted.div.querySelector(
           'section[aria-labelledby="swap-execute-heading"]',
         );

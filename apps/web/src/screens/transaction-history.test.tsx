@@ -204,7 +204,7 @@ describe('transaction history screen', () => {
     const mounted = await mountScreen();
     try {
       expect(mounted.div.textContent).toContain('Activity');
-      expect(mounted.div.textContent).toContain('Loading your activity…');
+      expect(mounted.div.textContent).toContain('Loading…');
       expect(mounted.div.querySelector('[data-slot="skeleton"]')).not.toBeNull();
     } finally {
       await mounted.cleanup();
@@ -421,7 +421,7 @@ describe('transaction history screen', () => {
     const mounted = await mountScreen();
     try {
       expect(mounted.div.textContent).toContain('No transactions yet');
-      expect(mounted.div.textContent).toContain("Couldn't check TRON");
+      expect(mounted.div.textContent).toContain("couldn't check TRON");
       expect(mounted.div.textContent).not.toContain('history unavailable');
       expect(mounted.div.textContent).not.toContain('Retry');
     } finally {
@@ -461,9 +461,9 @@ describe('transaction history screen', () => {
     const mounted = await mountScreen();
     try {
       expect(mounted.div.textContent).toContain('No transactions yet');
-      expect(mounted.div.textContent).not.toContain("Couldn't check");
+      expect(mounted.div.textContent).not.toContain("couldn't check");
       expect(mounted.div.textContent).toContain(
-        'Devnet test mode — only BTC, ETH (Sepolia), TRON (Nile), TON and SOL have testnet history here',
+        'Devnet — testnet history: BTC, ETH (Sepolia), TRON (Nile), TON, SOL only.',
       );
     } finally {
       await mounted.cleanup();
@@ -494,8 +494,8 @@ describe('transaction history screen', () => {
     const mounted = await mountScreen();
     try {
       expect(mounted.div.textContent).toContain('No transactions yet');
-      expect(mounted.div.textContent).not.toContain("Couldn't check");
-      expect(mounted.div.textContent).toContain('Devnet test mode');
+      expect(mounted.div.textContent).not.toContain("couldn't check");
+      expect(mounted.div.textContent).toContain('Devnet — testnet history');
     } finally {
       await mounted.cleanup();
     }
@@ -531,8 +531,8 @@ describe('transaction history screen', () => {
     const mounted = await mountScreen();
     try {
       expect(mounted.div.textContent).toContain('No transactions yet');
-      expect(mounted.div.textContent).not.toContain("Couldn't check");
-      expect(mounted.div.textContent).toContain('Devnet test mode');
+      expect(mounted.div.textContent).not.toContain("couldn't check");
+      expect(mounted.div.textContent).toContain('Devnet — testnet history');
     } finally {
       await mounted.cleanup();
     }
@@ -552,8 +552,8 @@ describe('transaction history screen', () => {
     const mounted = await mountScreen();
     try {
       expect(mounted.div.textContent).toContain('No transactions yet');
-      expect(mounted.div.textContent).toContain("Couldn't check Ethereum");
-      expect(mounted.div.textContent).toContain('Devnet test mode');
+      expect(mounted.div.textContent).toContain("couldn't check Ethereum");
+      expect(mounted.div.textContent).toContain('Devnet — testnet history');
     } finally {
       await mounted.cleanup();
     }
@@ -582,8 +582,8 @@ describe('transaction history screen', () => {
     });
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain("Couldn't check Solana, Polygon");
-      expect(mounted.div.textContent).not.toContain('Devnet test mode');
+      expect(mounted.div.textContent).toContain("couldn't check Solana, Polygon");
+      expect(mounted.div.textContent).not.toContain('Devnet —');
     } finally {
       await mounted.cleanup();
     }
@@ -603,7 +603,7 @@ describe('transaction history screen', () => {
     const mounted = await mountScreen();
     try {
       expect(mounted.div.textContent).toContain('TRON history unavailable');
-      expect(mounted.div.textContent).toContain('Showing last known TRON transactions from');
+      expect(mounted.div.textContent).toContain('Last known TRON activity from');
     } finally {
       await mounted.cleanup();
     }
@@ -615,7 +615,7 @@ describe('transaction history screen', () => {
     const mounted = await mountScreen();
     try {
       // Lane X (Lane D #109): "No history on any chain yet."
-      expect(mounted.div.textContent).toContain('No history on any chain yet.');
+      expect(mounted.div.textContent).toContain('No transactions yet');
     } finally {
       await mounted.cleanup();
     }
@@ -655,7 +655,7 @@ describe('transaction history screen', () => {
     });
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('Loading your activity…');
+      expect(mounted.div.textContent).toContain('Loading…');
       expect(mounted.div.textContent).toContain('Checked 0 of 4 chains…');
     } finally {
       await mounted.cleanup();
@@ -748,9 +748,8 @@ describe('transaction history screen', () => {
       // layout, so the tests assert the classes that set the height.
       expect(select?.className).toContain('min-h-11');
       const trackLink = mounted.div.querySelector('a[href="/track"]');
-      expect(trackLink?.textContent).toContain('Look up a hash');
-      expect(trackLink?.className).toContain('py-3.5');
-      expect(trackLink?.className).toContain('-my-3.5');
+      expect(trackLink?.textContent).toContain('Track');
+      expect(trackLink?.className).toContain('min-h-11');
       // Vault + ONE watch-only option (not one per fanned-out chain).
       expect(select?.querySelectorAll('option').length).toBe(2);
       expect(select?.textContent).toContain('Ethereum Foundation');
@@ -906,6 +905,42 @@ describe('transaction history screen', () => {
         { devnet: false },
       );
       expect(mounted.div.textContent).toContain('0xef0');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('filters by direction with the segmented control (Batch 8)', async () => {
+    setWallet({
+      ...perChainEmpty(),
+      eth: {
+        status: 'loaded',
+        txs: [
+          tx('0xin1', 'eth', 'in', '1000000000000000000'),
+          tx('0xout1', 'eth', 'out', '500000000000000000'),
+        ],
+      },
+    });
+    const mounted = await mountScreen();
+    try {
+      const sent = [...mounted.div.querySelectorAll('button')].find(
+        (candidate) => candidate.textContent?.trim() === 'Sent',
+      );
+      expect(sent).not.toBeUndefined();
+      await act(async () => {
+        (sent as HTMLButtonElement).click();
+      });
+      expect(sent?.getAttribute('aria-pressed')).toBe('true');
+      expect(mounted.div.textContent).toContain('0xout1');
+      expect(mounted.div.textContent).not.toContain('0xin1');
+      const received = [...mounted.div.querySelectorAll('button')].find(
+        (candidate) => candidate.textContent?.trim() === 'Received',
+      );
+      await act(async () => {
+        (received as HTMLButtonElement).click();
+      });
+      expect(mounted.div.textContent).toContain('0xin1');
+      expect(mounted.div.textContent).not.toContain('0xout1');
     } finally {
       await mounted.cleanup();
     }

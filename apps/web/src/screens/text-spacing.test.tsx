@@ -415,8 +415,8 @@ describe('text spacing', () => {
     });
     const mounted = await mountScreen(<RecentActivity />);
     try {
-      expect(mounted.div.textContent).toContain('TON history unavailable');
-      expect(mounted.div.textContent).not.toContain('TONhistory unavailable');
+      expect(mounted.div.textContent).toContain('TON unavailable');
+      expect(mounted.div.textContent).not.toContain('TONunavailable');
     } finally {
       await mounted.cleanup();
     }
@@ -452,7 +452,7 @@ describe('text spacing', () => {
     const mounted = await mountScreen(<RecentActivity />);
     try {
       expect(mounted.div.textContent).not.toContain('No activity yet');
-      expect(mounted.div.textContent).toContain('history unavailable');
+      expect(mounted.div.textContent).toContain('Partial —');
       expect(mounted.div.textContent).toContain('Retry');
     } finally {
       await mounted.cleanup();

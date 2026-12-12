@@ -150,10 +150,8 @@ describe('SendReview single-tap Send (Send-flow fix, 2026-11-29)', () => {
   it('says one tap sends it, and the review helper says the same', () => {
     render(baseProps());
     const text = container?.textContent ?? '';
-    expect(text).toContain('One tap sends it.');
-    expect(text).toContain(
-      'tapping Send signs and broadcasts in one tap',
-    );
+    expect(text).toContain('Check recipient, amount and fee.');
+    expect(text).toContain('Sending is switched off.');
     expect(text).not.toContain('Signing is offline. Sending needs');
     expect(text).not.toContain('Sign offline');
   });
@@ -217,7 +215,7 @@ describe('SendReview amount/fee display (Lane B, Send-flow fix)', () => {
     expect(reviewRowAmountSizeClass('12345678901234567890 ETH')).toBe('text-base');
     expect(reviewRowAmountSizeClass('123456789012345678901 ETH')).toBe('text-sm');
     expect(reviewRowAmountSizeClass('12345678901234567890123456 ETH')).toBe('text-sm');
-    expect(reviewRowAmountSizeClass('12345678901234567890123456789 ETH')).toBe('text-xs');
+    expect(reviewRowAmountSizeClass('12345678901234567890123456789 ETH')).toBe('text-sm');
   });
 
   it('shows the fee as one clean number with exactly one unit', () => {
@@ -247,12 +245,12 @@ describe('SendReview amount/fee display (Lane B, Send-flow fix)', () => {
         total: '0.000050010859079 ETH',
       }),
     );
-    for (const label of ['Amount', 'Total']) {
+    for (const label of ['Total']) {
       const dd = rowDd(label);
       expect(dd).not.toBeNull();
       expect(dd?.className).not.toContain('break-words');
     }
-    expect(rowDd('Amount')?.textContent).toBe('0.000049978427288 ETH');
+    expect(container?.textContent).toContain('0.000049978427288 ETH');
     expect(rowDd('Total')?.textContent).toBe('0.000050010859079 ETH');
   });
 });

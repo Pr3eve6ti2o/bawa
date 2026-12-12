@@ -13,6 +13,7 @@ import { Button } from '../ui/components/button';
 import { ChainSearchSelect } from './chain-search-select';
 import { TxRow, txRowKey } from './tx-row';
 import { Skeleton } from '../ui/components/skeleton';
+import { EmptyState, PageHeader, SegmentedControl } from '../ui/components/patterns';
 
 // Watch-only display programme: the live interval for the watched
 // history fetch, the same 45 s as the balance poll.
@@ -165,6 +166,7 @@ export function TransactionHistoryScreen() {
     devnetEnabled,
   } = useWallet();
   const [filter, setFilter] = useState<Filter>('all');
+  const [direction, setDirection] = useState<'all' | 'in' | 'out'>('all');
   const chains = availableFor('history');
   const walletOptions = useMemo(
     () =>
@@ -416,11 +418,15 @@ export function TransactionHistoryScreen() {
     : chains;
   const shownChains: ChainId[] = filter === 'all' ? walletChains : [filter];
 
-  const rows: RowTx[] = shownChains
+  const allRows: RowTx[] = shownChains
     .flatMap((chain) =>
       (source[chain]?.txs ?? []).map((tx) => ({ ...tx, chain })),
     )
     .sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0));
+  const rows =
+    direction === 'all'
+      ? allRows
+      : allRows.filter((tx) => tx.direction === direction);
 
   const anyLoading = shownChains.some(
     (chain) => source[chain]?.status === 'loading',
@@ -586,12 +592,14 @@ export function TransactionHistoryScreen() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-bold tracking-tight text-panel-text">Activity</h1>
-      <p className="text-sm text-panel-text-muted">
-        <Link to="/track" className="text-link underline underline-offset-4 py-3.5 -my-3.5">
-          Look up a hash or an address.
-        </Link>
-      </p>
+      <PageHeader
+        title="Activity"
+        action={
+          <Link to="/track" className="inline-flex min-h-11 items-center text-base font-medium text-link underline underline-offset-4">
+            Track
+          </Link>
+        }
+      />
 
       {walletOptions.length > 1 && selectedWallet !== undefined && (
         // Item 7 (a): Activity had no wallet switcher — a watch-only
@@ -620,9 +628,7 @@ export function TransactionHistoryScreen() {
             ))}
           </select>
           {isWatchOnly && (
-            <p className="text-sm text-panel-text-muted">
-              Watch-only — showing history for {selectedWallet.label}.
-            </p>
+            <p className="text-sm text-panel-text-muted">Watch-only.</p>
           )}
         </div>
       )}
@@ -631,30 +637,29 @@ export function TransactionHistoryScreen() {
           switcher — but the screen still names whose history this
           is, so a watched address is confirmable here, not only in
           the global header. */}
-      {walletOptions.length === 1 && selectedWallet !== undefined && (
-        <p className="text-sm text-panel-text-muted">
-          {`Showing history for ${selectedWallet.label} — ${selectedWallet.sub}`}
-        </p>
-      )}
+      {walletOptions.length === 1 &&
+        selectedWallet !== undefined &&
+        selectedWallet.kind === 'watch-only' && (
+          <p className="text-sm text-panel-text-muted">
+            {`Watch-only — ${selectedWallet.label} · ${selectedWallet.sub}`}
+          </p>
+        )}
 
       {chains.length === 0 ? (
-        <div className="space-y-3 rounded-flat-lg border border-ink bg-paper p-6 text-panel-text">
-          <h2 className="font-semibold text-panel-text">No transactions yet</h2>
-          <p className="text-sm leading-5 text-panel-text-muted">
-            No history on any chain yet.
-          </p>
-          <p className="text-sm leading-5 text-panel-text-muted">
-            Import a watch-only wallet, or share an address from Receive.
-          </p>
-          <div className="flex flex-wrap gap-3 pt-1">
-            <Button type="button" size="sm" asChild>
-              <Link to="/receive">Receive</Link>
-            </Button>
-            <Button type="button" size="sm" variant="secondary" asChild>
-              <Link to="/import-wallet">Import a wallet</Link>
-            </Button>
-          </div>
-        </div>
+        <EmptyState
+          title="No transactions yet"
+          description="Import a watch-only wallet, or share an address from Receive."
+          action={
+            <span className="flex flex-wrap justify-center gap-3">
+              <Button type="button" size="sm" asChild>
+                <Link to="/receive">Receive</Link>
+              </Button>
+              <Button type="button" size="sm" variant="secondary" asChild>
+                <Link to="/import-wallet">Import a wallet</Link>
+              </Button>
+            </span>
+          }
+        />
       ) : (
         <>
           {/*
@@ -681,20 +686,30 @@ export function TransactionHistoryScreen() {
               allowAll
             />
           </div>
+          <SegmentedControl
+            ariaLabel="Direction"
+            value={direction}
+            onChange={setDirection}
+            options={[
+              { value: 'all', label: 'All' },
+              { value: 'in', label: 'Received' },
+              { value: 'out', label: 'Sent' },
+            ]}
+          />
 
           {/* Lane 3C: cached rows are labelled, never passed off as
               live — vault path only, only once some chain has loaded. */}
-          {anyLoaded && staleChains.length > 0 && (
+          {anyLoaded && staleChains.length > 0 && failedChains.length === 0 && (
             <p className="text-sm text-panel-text-muted">
               {anyRefreshing
-                ? 'Showing saved activity — loading…'
+                ? 'Saved activity — loading…'
                 : oldestStaleAt !== undefined
-                  ? `Showing saved activity from ${formatLastOk(oldestStaleAt)}.`
-                  : 'Showing saved activity.'}
+                  ? `Saved activity from ${formatLastOk(oldestStaleAt)}.`
+                  : 'Saved activity.'}
             </p>
           )}
 
-          {((anyLoading || directPending) && rows.length === 0) ? (
+          {((anyLoading || directPending) && allRows.length === 0) ? (
             // P0-6: the bare skeleton loaded for 10–35 s with no words
             // at all. The labelled skeleton carries the line
             // ("Loading your activity…") inside the box; the header
@@ -710,28 +725,30 @@ export function TransactionHistoryScreen() {
             // progress, not a stuck spinner. The counter rides
             // inside the loading card (Skeleton children), not as a
             // detached line below it.
-            <Skeleton className="h-24 w-full" label="Loading your activity…">
+            <Skeleton className="h-24 w-full" label="Loading…">
               <p className="text-sm text-panel-text-muted">
                 {`Checked ${settledCount} of ${shownChains.length} chains…`}
               </p>
             </Skeleton>
-          ) : rows.length === 0 ? (
+          ) : allRows.length === 0 ? (
             vaultState === 'no-vault' && !isWatchOnly ? (
               // Lane 2: no vault, no addresses, no history can exist —
               // the old screen rendered nothing at all below the
               // filter here (a blank void at every viewport). Say so,
               // with the way out.
-              <div className="space-y-3 rounded-flat-lg border border-ink bg-paper p-6 text-panel-text">
-                <h2 className="font-semibold text-panel-text">No wallet yet</h2>
-                <div className="flex flex-wrap gap-3 pt-1">
-                  <Button type="button" size="sm" asChild>
-                    <Link to="/create-wallet">Create a wallet</Link>
-                  </Button>
-                  <Button type="button" size="sm" variant="secondary" asChild>
-                    <Link to="/import-wallet">Import wallet</Link>
-                  </Button>
-                </div>
-              </div>
+              <EmptyState
+                title="No wallet yet"
+                action={
+                  <span className="flex flex-wrap justify-center gap-3">
+                    <Button type="button" size="sm" asChild>
+                      <Link to="/create-wallet">Create a wallet</Link>
+                    </Button>
+                    <Button type="button" size="sm" variant="secondary" asChild>
+                      <Link to="/import-wallet">Import wallet</Link>
+                    </Button>
+                  </span>
+                }
+              />
             ) : anyLoaded || directHasNoTargets ? (
               // Lane 2: the settled empty state — a title, the honest
               // line, and the Receive action (DESIGN-SYSTEM §6). The
@@ -747,7 +764,7 @@ export function TransactionHistoryScreen() {
               <div className="space-y-3 rounded-flat-lg border border-ink bg-paper p-6 text-panel-text">
                 <h2 className="font-semibold text-panel-text">No transactions yet</h2>
                 <p className="text-sm text-panel-text-muted">
-                  Your transaction history will appear here after your first transaction.
+                  They will appear here.
                 </p>
                 <div className="flex flex-wrap gap-3 pt-1">
                   <Button type="button" size="sm" asChild>
@@ -756,18 +773,14 @@ export function TransactionHistoryScreen() {
                 </div>
                 {failedChains.length > 0 && (
                   <p className="text-sm text-panel-text-muted">
-                    Couldn&apos;t check{' '}
-                    {failedChains.map((chain) => chainConfig(chain).displayName).join(', ')}{' '}
-                    — activity on those chains cannot load here right
-                    now. Activity on the chains that loaded would still
-                    show here.
+                    Partial — couldn&apos;t check{' '}
+                    {failedChains.map((chain) => chainConfig(chain).displayName).join(', ')}.
                   </p>
                 )}
                 {devnetEnabled === true && (
                   <p className="text-sm text-panel-text-muted">
-                    Devnet test mode — only BTC, ETH (Sepolia), TRON
-                    (Nile), TON and SOL have testnet history here; other
-                    chains aren&apos;t checked.
+                    Devnet — testnet history: BTC, ETH (Sepolia), TRON
+                    (Nile), TON, SOL only.
                   </p>
                 )}
               </div>
@@ -823,31 +836,37 @@ export function TransactionHistoryScreen() {
               </div>
             ) : null
           ) : (
-            <ul className="space-y-3">
-              {rows.map((tx) => (
-                <TxRow key={`${tx.chain}:${txRowKey(tx)}`} tx={tx} chain={tx.chain} showChainSymbol />
-              ))}
-            </ul>
+            rows.length === 0 ? (
+              <EmptyState
+                title={direction === 'in' ? 'No received transactions' : 'No sent transactions'}
+              />
+            ) : (
+              <ul className="space-y-3">
+                {rows.map((tx) => (
+                  <TxRow key={`${tx.chain}:${txRowKey(tx)}`} tx={tx} chain={tx.chain} showChainSymbol />
+                ))}
+              </ul>
+            )
           )}
 
           {/* While rows are already showing, chains still in flight are
               named instead of silently spinning — partial results with
               an honest "still checking" line (item 7 (b)). */}
-          {rows.length > 0 && anyLoading && (
+          {allRows.length > 0 && anyLoading && failedChains.length === 0 && (
             <p className="text-sm text-panel-text-muted">
-              {`Still checking ${shownChains.length - settledCount} more chain${shownChains.length - settledCount === 1 ? '' : 's'}…`}
+              {`Loading… ${settledCount} of ${shownChains.length} chains checked.`}
             </p>
           )}
 
           {/* Audit W-15: paging — one more page per tap, per chain. */}
-          {rows.length > 0 && mayHaveMore && (
+          {allRows.length > 0 && mayHaveMore && (
             <Button
               type="button"
               variant="secondary"
               disabled={loadingMore || anyLoading}
               onClick={() => void handleLoadMore()}
             >
-              {loadingMore || anyLoading ? 'Loading more…' : 'Load more'}
+              {loadingMore || anyLoading ? 'Loading…' : 'Load more'}
             </Button>
           )}
 
@@ -857,7 +876,7 @@ export function TransactionHistoryScreen() {
               not an error + a dead Retry for a 429 that would only 429
               again. A failed chain WITH retained transactions keeps its
               block — its rows make rows.length > 0. */}
-          {rows.length > 0 && failedChains.length > 0 && (
+          {allRows.length > 0 && failedChains.length > 0 && (
             <div className="space-y-2 rounded-flat-lg border border-ink bg-paper p-4">
               <p className="text-base">
                 {`${failedChains
@@ -891,8 +910,8 @@ export function TransactionHistoryScreen() {
                   return null;
                 return (
                   <p key={chain} className="text-sm text-muted-foreground">
-                    Showing last known {chainConfig(chain).displayName}{' '}
-                    transactions from {formatLastOk(lastOkAt)}.
+                    Last known {chainConfig(chain).displayName} activity
+                    from {formatLastOk(lastOkAt)}.
                   </p>
                 );
               })}

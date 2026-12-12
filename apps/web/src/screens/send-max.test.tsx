@@ -364,8 +364,8 @@ describe.skipIf(!templateAllowsChain('op'))('send screen Max (L1 safety reserve)
         () => !findButton(mounted.div, 'Max').disabled,
       );
       const maxButton = findButton(mounted.div, 'Max');
-      expect(maxButton.title).toBe(
-        'Use the full balance minus the estimated fee and a safety reserve for the L1 data fee',
+      expect(maxButton.getAttribute('aria-label')).toBe(
+        'Max — full balance minus fee and L1 reserve',
       );
       await clickMax(mounted.div);
       const amount = mounted.div.querySelector(
@@ -423,8 +423,8 @@ describe.skipIf(!templateAllowsChain('op'))('send screen Max (L1 safety reserve)
         () => !findButton(mounted.div, 'Max').disabled,
       );
       const maxButton = findButton(mounted.div, 'Max');
-      expect(maxButton.title).toBe(
-        'Use the full balance minus the estimated fee',
+      expect(maxButton.getAttribute('aria-label')).toBe(
+        'Max — full balance minus fee',
       );
       await clickMax(mounted.div);
       const amount = mounted.div.querySelector(

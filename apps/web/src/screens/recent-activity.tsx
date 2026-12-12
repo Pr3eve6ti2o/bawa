@@ -5,6 +5,7 @@ import { availableFor, chainConfig } from '../wallet/chains';
 import { Button } from '../ui/components/button';
 import { Skeleton } from '../ui/components/skeleton';
 import { TxRow } from './tx-row';
+import { EmptyState } from '../ui/components/patterns';
 
 /**
  * Recent activity — the real per-chain transaction history, extracted
@@ -217,8 +218,8 @@ export function RecentActivity({
                 {chains.some((chain) => history?.[chain]?.stale === true) && (
                   <p className="text-sm text-panel-text-muted">
                     {chains.some((chain) => history?.[chain]?.refreshing === true)
-                      ? 'Showing saved activity — refreshing…'
-                      : 'Showing saved activity.'}
+                      ? 'Saved activity — loading…'
+                      : 'Saved activity.'}
                   </p>
                 )}
                 <ul className="divide-y divide-panel-border overflow-hidden rounded-flat-lg border border-ink bg-paper">
@@ -261,9 +262,9 @@ export function RecentActivity({
                     merges each chain as it settles), so a list that is
                     still growing says so — the counted line used to
                     appear only while zero rows existed. */}
-                {loading ? (
+                {loading && unavailableChains.length === 0 ? (
                   <p className="text-sm text-panel-text-muted">
-                    {`Checked ${settledCount} of ${chains.length} chains…`}
+                    {`Loading… ${settledCount} of ${chains.length} chains checked.`}
                   </p>
                 ) : null}
               </>
@@ -275,12 +276,7 @@ export function RecentActivity({
                 // The counted line stays, so the ongoing check is
                 // disclosed; rows arriving later replace the card.
                 <>
-                  <div className="rounded-flat-lg border border-ink bg-paper p-4">
-                    <p className="text-base font-semibold text-panel-text">No activity yet</p>
-                    <p className="mt-1 text-sm text-panel-text-soft">
-                      Transactions you send or receive will appear here.
-                    </p>
-                  </div>
+                  <EmptyState title="No activity yet" description="They will appear here." />
                   <p className="text-sm text-panel-text-muted">
                     {`Checked ${settledCount} of ${chains.length} chains…`}
                   </p>
@@ -293,22 +289,14 @@ export function RecentActivity({
                 // the box, so the wait is named.
                 // The counter rides inside the loading card
                 // (Skeleton children), not as a detached line below it.
-                <Skeleton className="h-20 w-full" label="Loading recent activity…">
+                <Skeleton className="h-20 w-full" label="Loading…">
                   <p className="text-sm text-panel-text-muted">
                     {`Checked ${settledCount} of ${chains.length} chains…`}
                   </p>
                 </Skeleton>
               )
             ) : anyLoaded ? (
-              <div className="rounded-flat-lg border border-ink bg-paper p-4">
-                <p className="text-base font-semibold text-panel-text">No activity yet</p>
-                {/* C-6: the subline used to repeat the heading ("No
-                    transactions yet."). It now says what will appear
-                    here instead. */}
-                <p className="mt-1 text-sm text-panel-text-soft">
-                  Transactions you send or receive will appear here.
-                </p>
-              </div>
+              <EmptyState title="No activity yet" description="They will appear here." />
             ) : null}
 
             {/* Deep Audit 2 (A-F6): one collapsed line instead of a
@@ -318,7 +306,7 @@ export function RecentActivity({
             {showUnavailable && unavailableChains.length > 0 ? (
               <div className="flex items-center justify-between gap-3 rounded-flat-lg border border-ink bg-paper px-4 py-3">
                 <p className="text-sm text-panel-text-soft">
-                  {`History incomplete — ${unavailableChains.map((chain) => `${chainConfig(chain).displayName} history unavailable`).join('; ')}.`}
+                  {`Partial — ${unavailableChains.map((chain) => `${chainConfig(chain).displayName} unavailable`).join('; ')}.`}
                 </p>
                 {!isLocked && (
                   <Button
@@ -337,7 +325,7 @@ export function RecentActivity({
                 dashboard's one Unlock action. */}
             {isLocked && anyUnavailable && (
               <div className="rounded-flat-lg border border-ink bg-paper px-4 py-3">
-                <p className="text-sm text-panel-text-soft">Locked. Unlock above to see activity.</p>
+                <p className="text-sm text-panel-text-soft">Locked.</p>
               </div>
             )}
           </>

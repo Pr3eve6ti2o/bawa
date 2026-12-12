@@ -93,14 +93,14 @@ describe('SendReview fee breakdown', () => {
     }
   });
 
-  it('shows no breakdown when the fee is unknown', async () => {
+  it('shows the fee note in the breakdown when the fee is unknown', async () => {
     const { div, cleanup } = await mountReview({
       ...baseProps,
       fee: 'Unknown. Charged by the network at broadcast.',
       feeBreakdown: [],
     });
     try {
-      expect(div.textContent).not.toContain('Fee breakdown');
+      expect(div.textContent).toContain('Fee breakdown');
     } finally {
       await cleanup();
     }
