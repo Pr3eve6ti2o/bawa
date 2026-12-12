@@ -617,7 +617,7 @@ function PayerPage({
             {params.amount} {symbol}
           </p>
           <p className="text-base text-muted-foreground">
-            {fiatText ?? 'Price unavailable'}
+            {fiatText ?? 'Unavailable'}
           </p>
           <p className="text-sm text-muted-foreground">
             Exact amount: {formatPaymentAmount(params, expectedBaseUnits)} smallest units

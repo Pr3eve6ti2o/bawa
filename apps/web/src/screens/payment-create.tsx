@@ -417,7 +417,7 @@ export function PaymentCreateScreen() {
         (effectivePriceToken?.contract ?? undefined);
     if (isPricing) return `${amount.trim()} ${option.tokenSymbol ?? priceSymbol}`;
     const optionUsd = usdPriceOf(option.chain, option.tokenContract);
-    if (priceUsd === null || optionUsd === null) return 'Price unavailable';
+    if (priceUsd === null || optionUsd === null) return 'Unavailable';
     const decimals = option.tokenDecimals ?? CHAIN_DECIMALS[option.chain];
     const base = convertPriceToBaseUnits({
       priceAmount: amount.trim(),
@@ -426,7 +426,7 @@ export function PaymentCreateScreen() {
       optionUsdPerWhole: optionUsd,
       optionDecimals: decimals,
     });
-    if (base === null) return 'Price unavailable';
+    if (base === null) return 'Unavailable';
     return `≈ ${formatNativeAmountCapped(base, decimals, 6)} ${option.tokenSymbol ?? chainConfig(option.chain).symbol}`;
   }
 
@@ -707,7 +707,7 @@ export function PaymentCreateScreen() {
           {keyError && (
             <div>
               <Button type="button" variant="secondary" onClick={retryKey}>
-                Try again
+                Retry
               </Button>
             </div>
           )}

@@ -80,9 +80,9 @@ describe("ErrorBoundary", () => {
     expect(container.querySelector("p")?.textContent).toBe(
       "Something went wrong while displaying this page.",
     );
-    expect(container.querySelector("button")?.textContent).toBe("Try again");
+    expect(container.querySelector("button")?.textContent).toBe("Retry");
     // L-8: a crashing screen always has an exit — a dashboard link
-    // beside Try again, so a deterministic crash does not loop.
+    // beside Retry, so a deterministic crash does not loop.
     const dashboardLink = container.querySelector("a");
     expect(dashboardLink?.textContent).toBe("Back to dashboard");
     expect(dashboardLink?.getAttribute("href")).toBe("/");
@@ -90,7 +90,7 @@ describe("ErrorBoundary", () => {
     expect(onError).toHaveBeenCalledWith({ message: expect.any(String) });
   });
 
-  it('"Try again" restores the children', () => {
+  it('"Retry" restores the children', () => {
     let shouldThrow = true;
 
     function RecoverableChild() {
@@ -109,7 +109,7 @@ describe("ErrorBoundary", () => {
     });
 
     const retryButton = container.querySelector("button");
-    expect(retryButton?.textContent).toBe("Try again");
+    expect(retryButton?.textContent).toBe("Retry");
 
     act(() => {
       shouldThrow = false;

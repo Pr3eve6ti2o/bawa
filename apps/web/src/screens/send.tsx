@@ -3587,7 +3587,7 @@ export function SendScreen() {
             )}
             {priceUnavailable && (
               <p className="text-sm text-muted-foreground">
-                Price unavailable.
+                Unavailable.
               </p>
             )}
             {/* Lane 6 (UX-major programme): the fee line shows on

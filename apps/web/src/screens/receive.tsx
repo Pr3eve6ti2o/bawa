@@ -364,7 +364,7 @@ export function ReceiveScreen() {
         await navigator.share({
           files: [file],
           title: `Receive ${assetSymbol}`,
-          text: paymentUri ?? address,
+          text: mainQr,
           url: shareLink,
         });
         setCopyStatus('Card shared.');

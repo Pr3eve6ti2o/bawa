@@ -905,16 +905,16 @@ export function AddTokenDialog({
           fiatText = '$0.00';
           balanceWorth = '$0.00';
         } else if (fiat.kind === 'expired') {
-          fiatText = 'Price expired';
+          fiatText = 'Unavailable';
           balanceWorth = null;
         } else {
-          fiatText = 'Price unavailable';
+          fiatText = 'Unavailable';
           balanceWorth = null;
         }
       } catch {
         price = undefined;
         fiatText =
-          verification.balanceBaseUnits === '0' ? '$0.00' : 'Price unavailable';
+          verification.balanceBaseUnits === '0' ? '$0.00' : 'Unavailable';
         balanceWorth =
           verification.balanceBaseUnits === '0' ? '$0.00' : null;
       }
@@ -1655,7 +1655,7 @@ export function AddTokenDialog({
                     </span>
                     <span className="block text-xs text-ink/70">{preview.fiatText}</span>
                     <span className="block text-base font-bold text-ink">
-                      {preview.priceText ?? 'Price unavailable'}
+                      {preview.priceText ?? 'Unavailable'}
                     </span>
                     {preview.changeText !== null && (
                       <span className="block text-xs text-ink/70">{preview.changeText}</span>

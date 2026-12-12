@@ -34,7 +34,7 @@ labelled Preview; Send/Swap/Activity/Track/Alerts and
 Networks/Wallets density cuts with green on-switches and route
 aliases; accessibility (44 px, 14 px, focus traps, route titles),
 latin fonts and hidden-tab polling guards; mocked E2E 37 passed
-(E2E-20), Vitest 200 files / 5,144 passed / 5 skipped. Engine split:
+(E2E-20), Vitest 200 files / 5,146 passed / 5 skipped. Engine split:
 web wallet-core 4.9.3, tools 4.10.0, Android AAR 4.8.4. History
 blockers for the 8 D2 chains are recorded in §105; history stays 30.
 Sections below that describe the pre-upgrade screens (Receive tabs

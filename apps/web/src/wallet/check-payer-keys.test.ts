@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,12 +13,15 @@ const scriptSource = fileURLToPath(
 );
 let tempRoot: string | null = null;
 
-function runGuard(env: Record<string, string>) {
+function runGuard(env: Record<string, string>, files: Record<string, string> = {}) {
   tempRoot = mkdtempSync(join(tmpdir(), 'bawa-payer-guard-'));
   const scriptsDir = join(tempRoot, 'scripts');
   mkdirSync(scriptsDir);
   const script = join(scriptsDir, 'check-payer-keys.mjs');
   copyFileSync(scriptSource, script);
+  for (const [name, body] of Object.entries(files)) {
+    writeFileSync(join(tempRoot, name), body);
+  }
   const result = spawnSync(process.execPath, [script], {
     encoding: 'utf8',
     env: { PATH: process.env.PATH ?? '', ...env },
@@ -61,5 +64,25 @@ describe('check-payer-keys guard', () => {
     expect(output).not.toContain('dummy-ankr-value');
     expect(output).not.toContain('dummy-nodereal-value');
     expect(output).not.toContain('dummy-ramp-value');
+  });
+
+  it('passes strict mode when the keys live only in .env.local', () => {
+    const { status, output } = runGuard(
+      { BAWA_REQUIRE_PAYER_KEYS: '1' },
+      { '.env.local': 'VITE_ANKR_API_KEY=dummy-a\nVITE_NODEREAL_API_KEY=dummy-n\n' },
+    );
+    expect(status).toBe(0);
+    expect(output).not.toContain('dummy-a');
+  });
+
+  it('fails strict mode when .env.local blanks keys set in .env', () => {
+    const { status } = runGuard(
+      { BAWA_REQUIRE_PAYER_KEYS: '1' },
+      {
+        '.env': 'VITE_ANKR_API_KEY=dummy-a\nVITE_NODEREAL_API_KEY=dummy-n\n',
+        '.env.local': 'VITE_ANKR_API_KEY=\n',
+      },
+    );
+    expect(status).toBe(1);
   });
 });

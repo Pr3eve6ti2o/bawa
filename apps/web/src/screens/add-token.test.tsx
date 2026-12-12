@@ -1952,7 +1952,7 @@ describe('AddTokenDialog — pre-add preview (Lane 4)', () => {
     }
   });
 
-  it('shows Price unavailable in the preview when no feed prices the token', async () => {
+  it('shows Unavailable in the preview when no feed prices the token', async () => {
     vi.mocked(resolveTokenCoingeckoId).mockResolvedValue(null);
     mockShibVerify('0');
     const mounted = await mountDialog();
@@ -1960,7 +1960,7 @@ describe('AddTokenDialog — pre-add preview (Lane 4)', () => {
       await submitContract(SHIB_CONTRACT);
       const region = previewRegion();
       expect(region).not.toBeNull();
-      expect(region?.textContent).toContain('Price unavailable');
+      expect(region?.textContent).toContain('Unavailable');
       expect(region?.textContent).toContain('0 SHIB');
       expect(region?.textContent).toContain('Your balance: 0 SHIB ($0.00)');
       // A missing price never blocks the preview or the add.

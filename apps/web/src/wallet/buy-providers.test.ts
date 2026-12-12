@@ -74,6 +74,12 @@ describe('buy provider config', () => {
     expect(moonpayPublishableKey()).toBeNull();
     vi.stubEnv('VITE_MOONPAY_API_KEY', 'pk_test_dummy');
     expect(moonpayPublishableKey()).toBe('pk_test_dummy');
+    // Truncated stubs must not read as Ready.
+    vi.stubEnv('VITE_MOONPAY_API_KEY', 'pk_');
+    expect(moonpayPublishableKey()).toBeNull();
+    vi.stubEnv('VITE_MOONPAY_API_KEY', 'pk_live_');
+    expect(moonpayPublishableKey()).toBeNull();
+    expect(buyProviderReadiness('moonpay')).toBe('not-configured');
   });
 
   it('prefers the selected chain destination over map order', () => {

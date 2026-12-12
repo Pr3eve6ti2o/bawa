@@ -459,7 +459,7 @@ export function PriceAlertsScreen() {
                 <p className="text-sm text-muted-foreground">
                   {selectedPrice !== undefined
                     ? `Now ${formatUsdAmount(selectedPrice)}`
-                    : 'Price unavailable — alert still saves.'}
+                    : 'Unavailable — alert still saves.'}
                   {/* S8-02c (S6-04 pattern): a duration, never a clock time. */}
                   {lastCheckMs !== null &&
                     ` · ${formatLastChecked(lastCheckMs, nowMs)}.`}
