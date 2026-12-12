@@ -272,7 +272,7 @@ describe('TrackTransactionScreen', () => {
     await clickButton(div, 'Look up');
 
     expect(lookupTransaction).toHaveBeenCalledTimes(1);
-    expect(div.textContent).toContain('Transaction not found');
+    expect(div.textContent).toContain('Not found');
     expect(div.textContent).not.toMatch(/\b\d[\d,.]*\s+BTC\b/);
     expect(div.querySelector('a[href*="/tx/"]')).toBeNull();
   });
@@ -288,11 +288,11 @@ describe('TrackTransactionScreen', () => {
     setInputValue(div.querySelector<HTMLInputElement>('#transaction-hash'), '0'.repeat(64));
     await clickButton(div, 'Look up');
 
-    expect(div.textContent).toContain('Transaction lookup unavailable');
+    expect(div.textContent).toContain('Unavailable.');
     expect(div.textContent).toContain(
       'The network is busy or unreachable. Please try again in a moment.',
     );
-    expect(div.textContent).not.toContain('Transaction not found');
+    expect(div.textContent).not.toContain('Not found');
   });
 
   it.skipIf(!templateAllowsChain('ton'))('shows the TON account field and passes its address on resubmission', async () => {
@@ -325,7 +325,7 @@ describe('TrackTransactionScreen', () => {
 
     expect(lookupTransaction).toHaveBeenCalledTimes(2);
     expect(JSON.stringify(vi.mocked(lookupTransaction).mock.calls[1])).toContain(address);
-    expect(div.textContent).toContain('Transaction not found');
+    expect(div.textContent).toContain('Not found');
     expect(div.textContent).toContain('Checked the 10 most recent transactions');
   });
 
@@ -340,10 +340,10 @@ describe('TrackTransactionScreen', () => {
     const { div } = mounted;
 
     setInputValue(div.querySelector<HTMLInputElement>('#activity-address'), btcAddress);
-    await clickButton(div, 'Show recent activity');
+    await clickButton(div, 'Show activity');
 
     expect(getRecentActivity).toHaveBeenCalledTimes(1);
-    expect(div.textContent).toContain('No transactions found for this address');
+    expect(div.textContent).toContain('No transactions found');
     expect(div.textContent).not.toMatch(/unused address/i);
   });
 
@@ -356,10 +356,10 @@ describe('TrackTransactionScreen', () => {
     const { div } = mounted;
 
     setInputValue(div.querySelector<HTMLInputElement>('#activity-address'), btcAddress);
-    await clickButton(div, 'Show recent activity');
+    await clickButton(div, 'Show activity');
 
     expect(getRecentActivity).toHaveBeenCalledTimes(1);
-    expect(div.textContent).toMatch(/could not be loaded/i);
+    expect(div.textContent).toContain('Unavailable.');
     expect(div.textContent).toContain('Indexer unavailable');
   });
 
@@ -374,7 +374,7 @@ describe('TrackTransactionScreen', () => {
     const { div } = mounted;
 
     setInputValue(div.querySelector<HTMLInputElement>('#activity-address'), btcAddress);
-    await clickButton(div, 'Show recent activity');
+    await clickButton(div, 'Show activity');
     expect(getRecentActivity).toHaveBeenCalledTimes(1);
 
     await clickButton(div, 'Retry');
@@ -402,15 +402,15 @@ describe('TrackTransactionScreen', () => {
       const { div } = mounted;
 
       setInputValue(div.querySelector<HTMLInputElement>('#activity-address'), btcAddress);
-      await clickButton(div, 'Show recent activity');
+      await clickButton(div, 'Show activity');
       expect(getRecentActivity).toHaveBeenCalledTimes(1);
       // The 1 s backoff is a fake timer: advance past it for attempt 2.
       await act(async () => {
         await vi.advanceTimersByTimeAsync(1000);
       });
       expect(getRecentActivity).toHaveBeenCalledTimes(2);
-      expect(div.textContent).toContain('No transactions found for this address');
-      expect(div.textContent).not.toMatch(/could not be loaded/i);
+      expect(div.textContent).toContain('No transactions found');
+      expect(div.textContent).not.toContain('Unavailable.');
     } finally {
       vi.useRealTimers();
     }
@@ -430,7 +430,7 @@ describe('TrackTransactionScreen', () => {
       const { div } = mounted;
 
       setInputValue(div.querySelector<HTMLInputElement>('#activity-address'), btcAddress);
-      await clickButton(div, 'Show recent activity');
+      await clickButton(div, 'Show activity');
       await act(async () => {
         await vi.advanceTimersByTimeAsync(1000);
       });
@@ -438,7 +438,7 @@ describe('TrackTransactionScreen', () => {
         await vi.advanceTimersByTimeAsync(2000);
       });
       expect(getRecentActivity).toHaveBeenCalledTimes(3);
-      expect(div.textContent).toMatch(/could not be loaded/i);
+      expect(div.textContent).toContain('Unavailable.');
       expect(div.textContent).toContain('Tried 3 times');
       expect(
         [...div.querySelectorAll('button')].find(
@@ -461,10 +461,10 @@ describe('TrackTransactionScreen', () => {
     const { div } = mounted;
 
     setInputValue(div.querySelector<HTMLInputElement>('#activity-address'), btcAddress);
-    await clickButton(div, 'Show recent activity');
+    await clickButton(div, 'Show activity');
 
     expect(getRecentActivity).toHaveBeenCalledTimes(1);
-    expect(div.textContent).toMatch(/could not be loaded/i);
+    expect(div.textContent).toContain('Unavailable.');
     expect(div.textContent).not.toContain('Tried 3 times');
   });
 
@@ -483,13 +483,13 @@ describe('TrackTransactionScreen', () => {
     const { div } = mounted;
 
     setInputValue(div.querySelector<HTMLInputElement>('#activity-address'), btcAddress);
-    await clickButton(div, 'Show recent activity');
+    await clickButton(div, 'Show activity');
     expect(vi.mocked(ensureAdapters)).toHaveBeenCalledTimes(1);
     expect(getRecentActivity).toHaveBeenCalledTimes(1);
     expect(div.textContent).toContain(
       'No history adapter is available for this chain.',
     );
-    expect(div.textContent).toContain('Recent activity could not be loaded.');
+    expect(div.textContent).toContain('Unavailable.');
     expect(
       [...div.querySelectorAll('button')].find(
         (candidate) => candidate.textContent === 'Retry',
@@ -503,10 +503,8 @@ describe('TrackTransactionScreen', () => {
     mounted = mount();
     const { div } = mounted;
 
-    expect(div.textContent).toContain(
-      'Enter an address above to see its recent activity.',
-    );
-    const button = findButton(div, 'Show recent activity');
+    const button = findButton(div, 'Show activity');
+    expect(button.getAttribute('aria-label')).toContain('enter an address first');
     expect(button.disabled).toBe(true);
   });
 
@@ -518,7 +516,7 @@ describe('TrackTransactionScreen', () => {
     mounted = mount();
     const { div } = mounted;
 
-    expect(div.textContent).toContain('How tracking works');
+    expect(div.textContent).toContain('Try the first Bitcoin transaction');
     // Lane X (Lane D #98/#99/#103): the step cards and "what a result
     // shows" are gone; the lag note is the "Indexers may lag" badge.
     expect(div.textContent).toContain('Try the first Bitcoin transaction');
@@ -559,10 +557,9 @@ describe('TrackTransactionScreen', () => {
     const details = div.querySelector('details');
     expect(details).not.toBeNull();
     expect(details?.open).toBe(false);
-    const guide = div.querySelector('[aria-labelledby="track-guide-heading"]');
+    const guide = details;
     expect(guide).not.toBeNull();
     expect(guide?.textContent).toContain('Try the first Bitcoin transaction');
-    expect(guide?.textContent).toContain('The first Bitcoin transaction. Try it.');
     expect(guide?.textContent).not.toContain('Search for the chain.');
     expect(guide?.textContent).not.toContain('What a result shows');
     const grey = guide?.querySelectorAll('[class*="text-muted-foreground"], [class*="text-gray"]');
@@ -693,7 +690,7 @@ describe('TrackTransactionScreen — pasted values (F4, I-31)', () => {
     expect(div.textContent).toContain('This looks like an Ethereum address, not a transaction hash.');
     expect(div.textContent).not.toContain('Invalid transaction hash format.');
 
-    await clickButton(div, 'Show recent activity for this address');
+    await clickButton(div, 'Show activity');
 
     expect(div.querySelector<HTMLInputElement>('#activity-address')?.value).toBe(evmAddress);
     expect(div.querySelector<HTMLInputElement>('#transaction-hash')?.value).toBe('');
@@ -725,19 +722,19 @@ describe('TrackTransactionScreen — pasted values (F4, I-31)', () => {
 
     expect(vi.mocked(lookupTransaction)).not.toHaveBeenCalled();
     expect(div.querySelector<HTMLInputElement>('#transaction-hash')?.value).toBe('');
-    expect(div.textContent).toContain('That looks like a recovery phrase, not a transaction hash.');
+    expect(div.textContent).toContain('That looks like a recovery phrase.');
   });
 
   it('keeps the "Indexers may lag" badge quiet, not coral (F4, I-33)', async () => {
     mounted = mount();
     const { div } = mounted;
 
-    const badge = [...div.querySelectorAll('span')].find(
-      (el) => el.textContent === 'Indexers may lag',
+    const note = [...div.querySelectorAll('p')].find(
+      (el) => el.textContent?.includes('Indexers may lag'),
     );
-    expect(badge).not.toBeUndefined();
-    expect(badge?.className).toContain('bg-paper');
-    expect(badge?.className).not.toContain('bg-coral');
+    expect(note).not.toBeUndefined();
+    expect(note?.className).toContain('text-muted-foreground');
+    expect(note?.className).not.toContain('bg-coral');
   });
 });
 
@@ -750,9 +747,9 @@ describe('TrackTransactionScreen — malformed hashes (S8-02b)', () => {
     await clickButton(div, 'Look up');
 
     expect(vi.mocked(lookupTransaction)).not.toHaveBeenCalled();
-    expect(div.textContent).toContain("That doesn't look like a transaction hash.");
-    expect(div.textContent).toContain('64 hexadecimal characters');
-    expect(div.textContent).not.toContain('Transaction lookup unavailable');
+    expect(div.textContent).toContain("Not a transaction hash shape.");
+    expect(div.textContent).toContain('Check what you pasted.');
+    expect(div.textContent).not.toContain('Unavailable.');
     expect(div.textContent).not.toContain('Please try again later.');
     expect(
       [...div.querySelectorAll('button')].some((b) => b.textContent === 'Retry'),
@@ -775,10 +772,10 @@ describe('TrackTransactionScreen — malformed hashes (S8-02b)', () => {
 
     expect(vi.mocked(lookupTransaction)).toHaveBeenCalledTimes(1);
     expect(div.textContent).toContain(
-      'That looks like an Ethereum-style transaction hash, not a Bitcoin one.',
+      'Ethereum-style hash, not Bitcoin.',
     );
-    expect(div.textContent).toContain('without the 0x prefix');
-    expect(div.textContent).not.toContain('Transaction lookup unavailable');
+    expect(div.textContent).toContain('have no 0x prefix');
+    expect(div.textContent).not.toContain('Unavailable.');
     expect(
       [...div.querySelectorAll('button')].some((b) => b.textContent === 'Retry'),
     ).toBe(false);
@@ -794,7 +791,7 @@ describe('TrackTransactionScreen — malformed hashes (S8-02b)', () => {
     await clickButton(div, 'Look up');
 
     expect(vi.mocked(lookupTransaction)).toHaveBeenCalledTimes(1);
-    expect(div.textContent).toContain('Transaction not found');
-    expect(div.textContent).not.toContain("That doesn't look like a transaction hash.");
+    expect(div.textContent).toContain('Not found');
+    expect(div.textContent).not.toContain("Not a transaction hash shape.");
   });
 });

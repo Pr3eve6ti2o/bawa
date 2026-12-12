@@ -141,10 +141,10 @@ describe('recent activity', () => {
     );
     const mounted = await mountComponent();
     try {
-      expect(mounted.div.textContent).toContain('History incomplete');
-      expect(mounted.div.textContent).toContain('Bitcoin history unavailable');
-      expect(mounted.div.textContent).toContain('Ethereum history unavailable');
-      expect(mounted.div.textContent).not.toContain('TRON history unavailable');
+      expect(mounted.div.textContent).toContain('Partial —');
+      expect(mounted.div.textContent).toContain('Bitcoin unavailable');
+      expect(mounted.div.textContent).toContain('Ethereum unavailable');
+      expect(mounted.div.textContent).not.toContain('TRON unavailable');
       expect(retryButtons(mounted.div)).toHaveLength(1);
     } finally {
       await mounted.cleanup();
@@ -164,8 +164,8 @@ describe('recent activity', () => {
     );
     const mounted = await mountComponent();
     try {
-      expect(mounted.div.textContent).toContain('Bitcoin history unavailable');
-      expect(mounted.div.textContent).not.toContain('Ethereum history unavailable');
+      expect(mounted.div.textContent).toContain('Bitcoin unavailable');
+      expect(mounted.div.textContent).not.toContain('Ethereum unavailable');
       expect(retryButtons(mounted.div)).toHaveLength(1);
     } finally {
       await mounted.cleanup();
@@ -271,7 +271,7 @@ describe('recent activity', () => {
     const mounted = await mountComponent();
     try {
       expect(mounted.div.textContent).toContain('0.25 ETH');
-      expect(mounted.div.textContent).toContain('Checked 1 of 4 chains…');
+      expect(mounted.div.textContent).toContain('Loading… 1 of 4 chains checked.');
     } finally {
       await mounted.cleanup();
     }
@@ -291,7 +291,7 @@ describe('recent activity', () => {
     const mounted = await mountComponent();
     try {
       expect(retryButtons(mounted.div)).toHaveLength(0);
-      expect(mounted.div.textContent).toContain('Locked. Unlock above to see activity.');
+      expect(mounted.div.textContent).toContain('Locked.');
       expect(mounted.div.querySelector('a[href="/lock"]')).toBeNull();
     } finally {
       await mounted.cleanup();

@@ -163,8 +163,8 @@ describe('PriceAlertsScreen', () => {
   it('states the foreground-only limit and shows the empty state', async () => {
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('Alerts fire only while Bawa is open');
-      expect(mounted.div.textContent).toContain('No price alerts yet.');
+      expect(mounted.div.textContent).toContain('Fires only while Bawa is open');
+      expect(mounted.div.textContent).toContain('No price alerts yet');
       expect(mounted.div.textContent).toContain('Now $2,500.00');
     } finally {
       await mounted.cleanup();
@@ -199,7 +199,7 @@ describe('PriceAlertsScreen', () => {
       await createEthAlert(mounted.div, '3000');
       expect(mounted.div.textContent).toContain('ETH (Ethereum)');
       expect(mounted.div.textContent).toContain('Above $3,000.00');
-      expect(mounted.div.textContent).toContain('never fired');
+      expect(mounted.div.textContent).toContain('Never fired');
       // Lane G6 (F2): the status note wraps whole words — break-all
       // split "told" mid-word at 390px.
       const note = [...mounted.div.querySelectorAll('[role="status"]')].find(
@@ -298,7 +298,7 @@ describe('PriceAlertsScreen', () => {
     const mounted = await mountScreen('/alerts?asset=native:btc');
     try {
       const note = [...mounted.div.querySelectorAll('p')].find((p) =>
-        p.textContent?.includes('No tokens on Bitcoin yet'),
+        p.textContent?.includes('No tokens here yet'),
       );
       expect(note).not.toBeUndefined();
       const link = note?.querySelector('a[href="/assets"]');
@@ -359,10 +359,10 @@ describe('PriceAlertsScreen', () => {
       });
       expect(readPriceAlerts()).toHaveLength(1);
       await act(async () => {
-        findButton(mounted.div, 'Tap again to remove').click();
+        findButton(mounted.div, 'Confirm remove').click();
       });
       expect(readPriceAlerts()).toHaveLength(0);
-      expect(mounted.div.textContent).toContain('No price alerts yet.');
+      expect(mounted.div.textContent).toContain('No price alerts yet');
     } finally {
       await mounted.cleanup();
     }
@@ -402,7 +402,7 @@ describe('PriceAlertsScreen', () => {
       const mounted = await mountScreen();
       try {
         await act(async () => {
-          findButton(mounted.div, 'Enable browser notifications').click();
+          findButton(mounted.div, 'Enable notifications').click();
         });
         expect(requestPermission).toHaveBeenCalledTimes(1);
         expect(mounted.div.textContent).toContain(
@@ -417,6 +417,24 @@ describe('PriceAlertsScreen', () => {
       } else {
         globalRecord().Notification = previous;
       }
+    }
+  });
+
+  it('keeps the alert when delete is armed then kept (Batch 8)', async () => {
+    const mounted = await mountScreen();
+    try {
+      await createEthAlert(mounted.div, '3000');
+      await act(async () => {
+        findButton(mounted.div, 'Remove').click();
+      });
+      expect(readPriceAlerts()).toHaveLength(1);
+      await act(async () => {
+        findButton(mounted.div, 'Keep').click();
+      });
+      expect(readPriceAlerts()).toHaveLength(1);
+      expect(mounted.div.textContent).not.toContain('Confirm remove');
+    } finally {
+      await mounted.cleanup();
     }
   });
 });

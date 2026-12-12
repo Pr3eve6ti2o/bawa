@@ -517,11 +517,8 @@ describe('send screen', () => {
     setWallet();
     const mounted = await mountScreen();
     try {
-      // Send-flow fix: the entry banner states the one-tap flow —
-      // tapping Send signs and broadcasts in the same tap.
-      expect(mounted.div.textContent).toContain(
-        'One tap sends it: tapping Send signs the transaction and broadcasts it.',
-      );
+      // Batch 8: warning once, on Review — not on the form.
+      expect(mounted.div.textContent).not.toContain('One tap signs');
       await reachReview(mounted.div);
       expect(mounted.div.textContent).toContain('Review your send');
       expect(mounted.div.textContent).toContain('0.5 ETH');
@@ -534,9 +531,9 @@ describe('send screen', () => {
       // adapter's own 'stub fee' note).
       expect(mounted.div.textContent).toContain('gas estimate unavailable');
       // Send-flow fix: the review warning states the one-tap flow.
-      expect(mounted.div.textContent).toContain('One tap sends it.');
+      expect(mounted.div.textContent).toContain('One tap signs and broadcasts.');
       expect(mounted.div.textContent).toContain(
-        'Tapping Send signs the transaction with your vault key and broadcasts it in one tap',
+        'Check recipient and amount — it cannot be undone.',
       );
       expect(mounted.div.textContent).not.toContain('Sign offline');
       expect(mounted.div.textContent).not.toContain('Send now');
@@ -544,13 +541,11 @@ describe('send screen', () => {
       expect(broadcast).not.toHaveBeenCalled();
       expect(beginTxLifecycleToast).not.toHaveBeenCalled();
       await click(mounted.div, 'Send');
-      await waitForText(mounted.div, 'Sent — track it on the explorer.');
+      await waitForText(mounted.div, 'Track it on the explorer.');
       // No signed-not-sent state in between: the result is sent.
       expect(mounted.div.textContent).not.toContain('Signed — ready to send');
       expect(mounted.div.textContent).toContain('0xmainnethash');
-      expect(mounted.div.textContent).toContain(
-        'https://eth.blockscout.com/tx/0xmainnethash',
-      );
+      expect(mounted.div.querySelector('a[href="https://eth.blockscout.com/tx/0xmainnethash"]')).not.toBeNull();
       // The Transaction row shows the broadcast hash once submitted —
       // the signed hash (0xhash1234) is superseded by it. The signed
       // payload hex is still shown below.
@@ -643,10 +638,10 @@ describe('send screen', () => {
       await reachReview(mounted.div);
       await waitForText(
         mounted.div,
-        'Simulation unavailable: The network did not answer the simulation check.',
+        'Unavailable: The network did not answer the simulation check.',
       );
       await click(mounted.div, 'Send');
-      await waitForText(mounted.div, 'Sent — track it on the explorer.');
+      await waitForText(mounted.div, 'Track it on the explorer.');
       expect(vi.mocked(signEvmOffline).mock.calls).toHaveLength(1);
       expect(broadcast).toHaveBeenCalledTimes(1);
       expect(broadcast).toHaveBeenCalledWith('0xdeadbeef');
@@ -681,10 +676,10 @@ describe('send screen', () => {
       await reachReview(mounted.div);
       await waitForText(
         mounted.div,
-        'Simulation: this send will go through.',
+        'Will go through.',
       );
       await click(mounted.div, 'Send');
-      await waitForText(mounted.div, 'Sent — track it on the explorer.');
+      await waitForText(mounted.div, 'Track it on the explorer.');
       expect(vi.mocked(signEvmOffline).mock.calls).toHaveLength(1);
       expect(broadcast).toHaveBeenCalledTimes(1);
       expect(vi.mocked(runSendSimulation).mock.calls.length).toBeGreaterThanOrEqual(2);
@@ -714,15 +709,13 @@ describe('send screen', () => {
       expect(beginTxLifecycleToast).not.toHaveBeenCalled();
       expect(vi.mocked(signEvmOffline).mock.calls).toHaveLength(0);
       await click(mounted.div, 'Send');
-      await waitForText(mounted.div, 'Sent — track it on the explorer.');
+      await waitForText(mounted.div, 'Track it on the explorer.');
       // One tap: one sign, one broadcast of the signed payload.
       expect(vi.mocked(signEvmOffline).mock.calls).toHaveLength(1);
       expect(broadcast).toHaveBeenCalledTimes(1);
       expect(broadcast).toHaveBeenCalledWith('0xdeadbeef');
       expect(mounted.div.textContent).toContain('0xmainnethash');
-      expect(mounted.div.textContent).toContain(
-        'https://eth.blockscout.com/tx/0xmainnethash',
-      );
+      expect(mounted.div.querySelector('a[href="https://eth.blockscout.com/tx/0xmainnethash"]')).not.toBeNull();
       // Lane P2-B (M4): the toast starts at the tap and moves to
       // submitted with the hash and link.
       expect(beginTxLifecycleToast).toHaveBeenCalledTimes(1);
@@ -799,12 +792,12 @@ describe('send screen', () => {
         'Not sent — no transaction exists on the network.',
       );
       expect(mounted.div.textContent).toContain(
-        'the send is rebuilt from scratch with live fees',
+        'Retry rebuilds it with live fees.',
       );
       // The retry re-runs the whole send: a fresh sign, then a fresh
       // broadcast — the refused payload is never replayed.
-      await click(mounted.div, 'Try sending again');
-      await waitForText(mounted.div, 'Sent — track it on the explorer.');
+      await click(mounted.div, 'Retry send');
+      await waitForText(mounted.div, 'Track it on the explorer.');
       expect(broadcast).toHaveBeenCalledTimes(2);
       expect(vi.mocked(signEvmOffline).mock.calls).toHaveLength(2);
       expect(broadcast).toHaveBeenNthCalledWith(1, '0xdeadbeef');
@@ -837,7 +830,7 @@ describe('send screen', () => {
       await click(mounted.div, 'Send');
       await waitForText(mounted.div, 'Send unclear — check the network');
       expect(mounted.div.textContent).toContain(
-        'It is unclear whether the transaction was sent',
+        'Outcome unclear. Do not resend',
       );
       expect(mounted.div.textContent).toContain('0xdeadbeef');
       // Lane G4: the unknown-outcome explorer link is a 44px tap
@@ -850,7 +843,7 @@ describe('send screen', () => {
       // No retry: the transaction may have landed.
       expect(
         [...mounted.div.querySelectorAll('button')].find(
-          (candidate) => candidate.textContent === 'Try sending again',
+          (candidate) => candidate.textContent === 'Retry send',
         ),
       ).toBeUndefined();
       expect(broadcast).toHaveBeenCalledTimes(1);
@@ -875,7 +868,7 @@ describe('send screen', () => {
       expect(mounted.div.textContent).toContain(
         'Broadcast is not available for Ethereum yet',
       );
-      expect(mounted.div.textContent).toContain('What is the hex below?');
+      expect(mounted.div.textContent).toContain('ready to submit from');
       expect(mounted.div.textContent).toContain('0xdeadbeef');
       // Lane G4: the unsupported-state explorer link is a 44px tap
       // target at mobile widths.
@@ -887,7 +880,7 @@ describe('send screen', () => {
       // No retry button: there is nothing to send with.
       expect(
         [...mounted.div.querySelectorAll('button')].find(
-          (candidate) => candidate.textContent === 'Try sending again',
+          (candidate) => candidate.textContent === 'Retry send',
         ),
       ).toBeUndefined();
     } finally {
@@ -994,7 +987,7 @@ describe('send screen', () => {
       expect(mounted.div.textContent).toContain('0.50042 BNB');
       expect(mounted.div.textContent).not.toContain("isn't available yet");
       await click(mounted.div, 'Send');
-      await waitForText(mounted.div, 'Sent — track it on the explorer.');
+      await waitForText(mounted.div, 'Track it on the explorer.');
       expect(mounted.div.textContent).not.toContain('Signed — ready to send');
       expect(mounted.div.textContent).toContain('0xmainnethash');
       // The Transaction row shows the broadcast hash once submitted.
@@ -1071,10 +1064,10 @@ describe('send screen', () => {
         'Send broadcast to the test network',
       );
       expect(mounted.div.textContent).toContain(
-        'The broadcast to the Ethereum Sepolia test network failed — it was not broadcast.',
+        'Signed, but broadcast to the Ethereum Sepolia test network failed.',
       );
       expect(mounted.div.textContent).not.toContain(
-        'was signed offline with your vault key and broadcast to the',
+        'Broadcast to the',
       );
       // Audit W-05: a broadcast the node refused has no transaction —
       // the result says so instead of showing the signed payload's
@@ -1114,13 +1107,13 @@ describe('send screen', () => {
       await click(mounted.div, 'Send');
       await waitForText(mounted.div, 'Send failed — not sent');
       expect(mounted.div.textContent).toContain(
-        'The network refused the transaction, so nothing was sent.',
+        'The network refused it. Nothing was sent.',
       );
       expect(mounted.div.textContent).toContain(
         'Not sent — no transaction exists on the network.',
       );
       expect(mounted.div.textContent).not.toContain('0xhash1234');
-      expect(mounted.div.textContent).toContain('Try sending again');
+      expect(mounted.div.textContent).toContain('Retry send');
       expect(beginTxLifecycleToast).toHaveBeenCalledTimes(1);
       const handle =
         vi.mocked(beginTxLifecycleToast).mock.results[0]?.value;
@@ -1144,7 +1137,7 @@ describe('send screen', () => {
       });
       await waitForText(
         mounted.div,
-        'New address — this recipient is not in your address book or history.',
+        'New address — not in your address book or history.',
       );
       const amount = await waitForInput(mounted.div, '#send-amount');
       await act(async () => {
@@ -1517,7 +1510,7 @@ describe('send screen', () => {
       ) as HTMLButtonElement | undefined;
       expect(review?.disabled).toBe(true);
       expect(mounted.div.textContent).toContain(
-        'Fix the highlighted field above to review this send.',
+        'Amount exceeds available balance.',
       );
       expect(mounted.div.textContent).not.toContain('Review your send');
     } finally {
@@ -1885,7 +1878,7 @@ describe('send screen', () => {
       );
       expect(mounted.div.textContent).not.toContain("isn't available yet");
       await click(mounted.div, 'Send');
-      await waitForText(mounted.div, 'Sent — track it on the explorer.');
+      await waitForText(mounted.div, 'Track it on the explorer.');
       expect(mounted.div.textContent).not.toContain('Signed — ready to send');
       expect(mounted.div.textContent).toContain('0xmainnethash');
       // The Transaction row shows the broadcast hash once submitted.
@@ -1971,10 +1964,10 @@ describe('send screen', () => {
       await clickContaining(mounted.div, 'Ethereum · ETH');
       await waitForText(
         mounted.div,
-        'Fee estimate unavailable: The network is busy or unreachable. Please try again in a moment.',
+        'Fee unavailable: The network is busy or unreachable. Please try again in a moment.',
       );
       expect(mounted.div.textContent).toContain(
-        'Fee estimate unavailable: The network is busy or unreachable. Please try again in a moment.',
+        'Fee unavailable: The network is busy or unreachable. Please try again in a moment.',
       );
       expect(mounted.div.textContent).not.toContain('HTTP 429');
     } finally {
@@ -1996,7 +1989,7 @@ describe('send screen', () => {
       expect(mounted.div.textContent).toContain('(≈ $0.84)');
       expect(mounted.div.textContent).toContain('stub fee');
       expect(mounted.div.textContent).toContain('About this fee');
-      expect(mounted.div.textContent).toContain('it may change before signing');
+      expect(mounted.div.textContent).toContain('may change');
     } finally {
       await mounted.cleanup();
     }
@@ -2032,8 +2025,8 @@ describe('send screen', () => {
     try {
       await pickChain(mounted.div, 'Ethereum');
       await clickContaining(mounted.div, 'Ethereum · ETH');
-      await waitForText(mounted.div, 'Network fee rate: 12 sat/vB');
-      expect(mounted.div.textContent).toContain('Network fee rate: 12 sat/vB');
+      await waitForText(mounted.div, 'Fee rate: 12 sat/vB');
+      expect(mounted.div.textContent).toContain('Fee rate: 12 sat/vB');
       expect(mounted.div.textContent).toContain('stub rate');
       expect(mounted.div.textContent).not.toContain('Estimated fee:');
     } finally {
@@ -2412,7 +2405,7 @@ describe('send screen', () => {
       `/send?chain=eth&to=${RECIPIENT}&amount=0.5`,
     ]);
     try {
-      await waitForText(mounted.div, 'Choose which wallet sends this payment');
+      await waitForText(mounted.div, 'Which wallet sends this?');
       expect(mounted.div.textContent).toContain('Account 1');
       expect(mounted.div.textContent).toContain('Account 2');
       expect(mounted.div.textContent).toContain('Current wallet');
@@ -2454,7 +2447,7 @@ describe('send screen', () => {
       const amount = await waitForInput(mounted.div, '#send-amount');
       expect((amount as HTMLInputElement).value).toBe('0.5');
       expect(mounted.div.textContent).not.toContain(
-        'Choose which wallet sends this payment',
+        'Which wallet sends this?',
       );
     } finally {
       await mounted.cleanup();
@@ -2667,7 +2660,7 @@ describe('send screen address-book picker (survey Lane 3, §75 still-open (6))',
     const mounted = await mountScreen();
     try {
       expect(mounted.div.querySelector('#send-address-book')).toBeNull();
-      expect(mounted.div.textContent).toContain('Manage saved addresses');
+      expect(mounted.div.textContent).toContain('Saved');
     } finally {
       await mounted.cleanup();
     }
@@ -2678,7 +2671,7 @@ describe('send screen address-book picker (survey Lane 3, §75 still-open (6))',
     const mounted = await mountScreen();
     try {
       expect(mounted.div.querySelector('#send-address-book')).toBeNull();
-      expect(mounted.div.textContent).toContain('Manage saved addresses');
+      expect(mounted.div.textContent).toContain('Saved');
     } finally {
       await mounted.cleanup();
     }
@@ -2798,7 +2791,7 @@ describe('send screen beforeunload guard (Lane G3, SE07)', () => {
         'Not sent — no transaction exists on the network.',
       );
       const back = [...mounted.div.querySelectorAll('a')].find(
-        (candidate) => candidate.textContent === 'Back to dashboard',
+        (candidate) => candidate.textContent === 'Back to Home',
       ) as HTMLAnchorElement | undefined;
       expect(back).not.toBeUndefined();
       expect(back?.className).toContain('min-h-11');
@@ -2873,18 +2866,14 @@ describe('send screen details staging (Deep Audit 5, F2)', () => {
           (candidate.textContent ?? '').startsWith('Max is unavailable:'),
       ) as HTMLParagraphElement | undefined;
       expect(reason).not.toBeUndefined();
-      const banner = mounted.div.querySelector(
-        'p[role="note"]',
-      ) as HTMLParagraphElement | null;
-      expect(banner).not.toBeNull();
-      expect(banner?.textContent).toContain('One tap sends it');
+      // Batch 8: no entry banner on details; warning lives on Review.
+      expect(mounted.div.textContent).not.toContain('One tap signs');
       const follows = (a: Element, b: Element): boolean =>
         Boolean(
           a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING,
         );
       expect(follows(review, toggle as HTMLButtonElement)).toBe(true);
       expect(follows(review, reason as HTMLParagraphElement)).toBe(true);
-      expect(follows(review, banner as HTMLParagraphElement)).toBe(true);
       // The toggle still opens the three speed buttons.
       await act(async () => {
         toggle?.click();

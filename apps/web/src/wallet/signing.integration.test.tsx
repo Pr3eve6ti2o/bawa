@@ -55,7 +55,7 @@ function simStub(balance: string, decimals: number, fee: AdapterResult<FeeEstima
       fee: '0.00042 ETH',
       total: '0.01042 ETH',
       feeNote: 'Estimated fee from the live adapter.',
-      disabledReason: 'Tapping Send signs the transaction and broadcasts it in one tap.',
+      disabledReason: 'One tap signs and broadcasts. Check recipient and amount — it cannot be undone.',
       stage: 'review',
       onBack: () => {},
       onSend,
@@ -267,7 +267,7 @@ describe('SendReview approval stages', () => {
     { stage: 'review', heading: 'Review your send', sendDisabled: false },
     {
       stage: 'simulating',
-      heading: 'Checking the send can go ahead…',
+      heading: 'Loading…',
       sendDisabled: true,
     },
     {
@@ -304,7 +304,7 @@ describe('SendReview approval stages', () => {
         fee: '0.00042 ETH',
         total: '0.01042 ETH',
         feeNote: 'Estimated fee from the live adapter.',
-        disabledReason: 'Tapping Send signs the transaction and broadcasts it in one tap.',
+        disabledReason: 'One tap signs and broadcasts. Check recipient and amount — it cannot be undone.',
         stage,
         onBack,
         onSend,
@@ -318,7 +318,7 @@ describe('SendReview approval stages', () => {
         expect(sendButton.disabled).toBe(sendDisabled);
         expect(
           mounted.div.querySelector('[role="alert"]')?.textContent,
-        ).toContain('One tap sends it');
+        ).toContain('One tap signs and broadcasts');
 
         await act(async () => {
           sendButton.click();
