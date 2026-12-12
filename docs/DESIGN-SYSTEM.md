@@ -352,22 +352,18 @@ In this section you will learn the layout: the breakpoints as built, the mobile 
  Height ~72 px total. (Corrected 2026-11-29, Lane 3: the title is
  16 px, not 15 px as this section used to state.)
 - **Bottom nav (mobile):** sticky bottom, `border-t ink` (1 px), paper bg,
- `pb-[env(safe-area-inset-bottom)]`. Exactly **5 items** (ui-ux-pro-max
- bottom-nav limit): Home, Assets, Receive, Send, Activity. Each: 24 px
- icon tile (1 px hairline border; active = sun fill) + 12 px semibold label,
- `py-3`. Active item is marked by its sun tile alone — no squiggle
- underline (P3-B). Content gets `pb-24` so the last ~30 px never
- slides under the nav. (Corrected 2026-11-29, Lane 3: the fifth slot
- is Activity, not More — the More button and its sheet are gone.
- The More menu's remaining items live under the header account link
- → Wallets screen, and Track lives in the sidebar and inside
- Transactions. A new mobile destination does not get a sixth slot:
- it is reached from a screen that owns it — Price alerts from the
- asset detail screen and the Assets filter bar, for example.)
-- **Network pill:** sun fill, 1 px hairline border (P3-B), 12 px bold
- label ("Mainnet" / "Devnet test mode"; 10 px was below the
- readability floor — UX-major Lane 2). It is a BUTTON that toggles
- mode — never a static label. Disabled with no vault.
+ `pb-[env(safe-area-inset-bottom)]`. Exactly **5 items**: Home, Assets,
+ Receive, Send, More (UI-upgrade batch 5, 2026-12-12; the 2026-11-29
+ Activity fifth slot is superseded). Labels are 14 px. The More sheet
+ is a modal dialog (focus trap, Escape, focus return) carrying Swap,
+ Buy (only while a provider is usable), Activity, Track, Price
+ alerts, Wallets, Networks, Security and What's new. Content gets
+ `pb-24` so the last ~30 px never slides under the nav.
+- **Network pill:** explicit mode control, 14 px label
+ ("Network · Mainnet" / "Network · Devnet test") with a switch icon
+ and an aria-label naming current mode and target (batch 5). It is a
+ BUTTON that toggles mode — never a static label. Disabled with no
+ vault.
 - **Focused flows hide the nav:** `/send`, `/create-wallet` and `/lock` hide
  both the sidebar and the bottom nav (and take `pb-0`); the desktop
  header stays for account context. Any new focused flow (e.g. a
@@ -520,29 +516,22 @@ the current placement is already right — restyle it, don't move it.
  error summary.
 
 ### Receive / QR (`screens/receive.tsx`, `qr-card.tsx`, `/receive`)
-- Narrow 480 px screen. Order (Bitget pattern, §4.4): chain picker
- first (sleek search picker — search replaces
- sections with a flat filtered list; NOT a grid of every chain), then
- token picker, then the QR card. All chrome around the card is flat
- + hairline (P3-B): the Buy select, token row, template picker,
- QR-type picker and details card. Errors are red text, never a
- squiggle.
-- QR card: the seven templates A–G (default B) via the "Card style —
- tap to switch" picker (`aria-pressed`, active = sun). The card is
- the shareable object: title, network subtitle (network name bolded),
- QR, address + copy. Share / Download / Copy-link sit directly under
- the card, in that order. **The QR card itself was flattened to style
- B by Lane B (`fec71be`, 2026-11-28)** — clean 24/20/16 px radii,
- 1 px hairlines, soft `shadow-lg`; its templates keep only the
- `--qr-*` palette (§2.2). The wobble radii, 2 px ink frames and hard
- offset shadow are gone from it.
-- In-app/PNG band difference (Lane B, 2026-11-28): template A's
- in-app band is stacked — the address gets the full band width on
- its own row — while the PNG export keeps its measured single-row
- band (see `CREATE-THIS-SPEC.md` §8). Do not "fix" the difference by
- shrinking the address font below design size or widening the card
- past the locked layout.
-- The `--qr-*` palette lives ONLY inside the card (§2.2).
+
+- Network-first single screen (batch 3, 2026-12-12): searchable chain
+ picker at top, one plain QR card (white quiet zone, palette-approved
+ Minimal colours, no gradient or hand-drawn frame), chain · symbol
+ heading, identicon + middle-truncated address (full address in
+ title/aria/sr-only, Copy copies the full address), Copy + Share row,
+ one-line warning naming the selected chain.
+- Token list behind a "Token · {symbol}" disclosure; amount, QR type,
+ Download card, Copy link, payment page, share link, rotation and
+ older-address scan under one Advanced disclosure. No wizard steps,
+ no QR-code/Manage tabs.
+- The 7 card templates survive only in `qr-card.tsx` and the PNG
+ exporter (Paper default); there is no card-style picker on screen.
+ QR payloads are unchanged: payment URI when one exists, else plain
+ address. Buy lives on `/buy`; the Receive header links there only
+ while a provider is usable.
 
 ### Track (`screens/track-transaction.tsx`, `/track`)
 - Single purpose: paste hash → status. Input + "Track" coral button
@@ -557,7 +546,7 @@ the current placement is already right — restyle it, don't move it.
  It opens the create flow and carries a small message saying what it
  is and that creating it gives access to 95 chains (finish-product
  Lane I; app was at 87 chains as of the 2026-11-26 guide-update pass and is at 95 chains as of 2026-12-11). No duplicate create entry anywhere (sidebar,
- welcome — one each, same target). (Corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F47: was "sidebar, More sheet, welcome" — the More button and its sheet are gone, §4.2.)
+ welcome — one each, same target).
 - Create flow: one choice visible at a time; the multichain/HD choice
  is explicit (one 24-word phrase, one account, each chain's address
  derived from it; EVM chains share one address — the honest copy,
@@ -566,14 +555,15 @@ the current placement is already right — restyle it, don't move it.
  settings screen, not a focused flow — it keeps the sidebar and the
  bottom nav (polish F3, S4 I-06). The Lock screen is the focused
  gate: it hides both, and its header account name is plain text.
-- Import: accepts 12/15/18/21/24-word mnemonics (BIP-39; the 15-word
- gate bug is fixed — keep all five counts). Paste field + word-count
- feedback live, error inline at the field.
-- Welcome (no-vault home): single sleek entry — Create wallet primary
- (coral), Import secondary, Watch-only tertiary. No separate
- login/create-account split, no password anywhere (passwordless
- decision is Wulu's, not Bawa's — Bawa's vault is password-protected
- local encryption; keep the vault password flow exactly as built).
+- Import: segmented Phrase / Private key / Watch-only. Phrase accepts
+ 12/15/18/21/24-word mnemonics (BIP-39; the 15-word gate bug is
+ fixed — keep all five counts), paste normalises whitespace only,
+ error inline at the field. Private key is an honest refusal, never
+ a field: a key alone cannot restore this wallet.
+- Welcome (no-vault home, batch 4): one headline, one line, Create
+ and Import as equal full-width actions in one flat card, watch-only
+ a quiet tertiary link. No hand-drawn hero, marker highlight or
+ display-font headline.
 
 ### Watch-only (`screens/wallet-management.tsx`, `/wallets`)
 - One watch-only address detects balances from ALL its chains in real
@@ -778,7 +768,7 @@ What was checked, and what changed:
 | Card `padding` prop (§3) | **Deleted — one padding `p-4 desktop:p-6`. `borderTone` added.** |
 | `SquiggleDivider` in the component list (§3) | **Does not exist — removed.** Toast is the custom store, not the sonner library. |
 | Icons 27 glyphs, link kept (§3) | Confirmed; now 28 with `bell` (this lane). |
-| Bottom nav Home/Assets/Receive/Send/More + More sheet (§4.2) | **Stale — fifth slot is Activity; More is gone.** |
+| Bottom nav Home/Assets/Receive/Send/More + More sheet (§4.2) | Was stale at this re-read (fifth slot was Activity); **restored 2026-12-12, batch 5** — More sheet is current again, as a modal dialog. |
 | Mobile header title 15 px (§4.2) | **Wrong — 16 px (`text-base`).** |
 | Sidebar 11 links, no Track (§4.3) | **Stale — 13 links: Track + Price alerts joined Money.** |
 | Sidebar active item has a coral square marker (§4.3) | **Stale — the square was removed (polish F1, S13).** |
@@ -855,7 +845,7 @@ against the skill already installed there. No repo re-clone, no
 toolchain re-install (per task order).
 
 
-## UI patterns shipped in the UI-upgrade programme (2026-12-12, batches 0-7)
+## UI patterns shipped in the UI-upgrade programme (2026-12-12, batches 0-11)
 
 - Shared primitives (`ui/components/patterns.tsx`): PageHeader (the
   one h1 per screen), SettingsSection/Row, StatusChip, EmptyState,
@@ -887,6 +877,24 @@ toolchain re-install (per task order).
   Receive is network-first with one plain QR card.
 - Deprecated panel CSS shims with no remaining use are deleted;
   the panel tokens still in use stay until their screens migrate.
+- Send/Swap/Activity/Track/Alerts (batch 8): PageHeader and shared
+  patterns on every screen, Activity direction filter, Swap quote
+  card 6 rows plus Quote details, safety copy once behind
+  disclosure, destructive confirms with Keep.
+- Networks/Wallets (batch 9): green on-switch (`#177245`), long
+  lists mount only when opened (Networks ~37 DOM buttons default,
+  Wallets one empty state), route aliases `/activity`, `/whats-new`,
+  `/settings`, StatusChip 14 px app-wide.
+- Accessibility/performance (batch 10): modal More sheet and wallet
+  menu keyboard paths, Dialog trap from container focus,
+  SegmentedControl Home/End, per-route titles, always-mounted toast
+  live region, 44 px targets and 14 px meaning text throughout,
+  latin-subset fonts (78 to 20 files), hidden-tab polling guards,
+  mocked E2E 37 passed (E2E-20).
+- Docs/CI sync (batch 11): this section, the guide and skill files
+  state batches 0-10 as current; CI non-Android failures fixed in
+  files (engine split fixtures, secret-scan shape name, registry
+  stamp, copy pins).
 
 Next: Appendix D, what could not be verified.
 

@@ -2,6 +2,16 @@
 
 Load this when fitting a screen, dialog, nav, sidebar or viewport, or when judging whether a screen fits at 390, 412 and 1280.
 
+## Current state (2026-12-12, UI-upgrade batches 0-11)
+
+- Mobile bottom nav is Home, Assets, Receive, Send, More. The More sheet is a modal dialog (aria-modal, focus in, Tab trap, Escape closes and returns focus) carrying Swap, Buy (only while usable), Activity, Track, Price alerts, Wallets, Networks, Security, What's new.
+- Header network control is explicit: "Network · Mainnet/Devnet test" with an aria-label naming current mode and target. Footer is one line with 44 px links.
+- Routes: Activity `/transactions`, What's new `/activity-timeline`, Buy `/buy`; aliases `/activity`, `/whats-new`, `/settings` replace-redirect. Per-route document titles; scroll-to-top on forward navigation, not on back.
+- SegmentedControl: arrow keys skip disabled, Home/End jump. Wallet menu: ArrowDown first item, ArrowUp last, Tab closes. Skip link is 44 px when focused. Targets 44 px minimum; meaning text 14 px minimum.
+- Receive has no Share/Manage tabs (batch 3); the old receive-fit measurements describe the retired tabbed screen and do not bind the plain-card screen — re-measure before citing fit numbers.
+
+Older rules below that contradict this section are superseded; they stay as the dated record.
+
 ## Viewports and breakpoints
 
 - **Viewports to verify: 390, 412 and 1280 px, the live-preview loop.** The design-system checklist adds 820, 1440 and 1919 px. Mobile, 390 px, first. The owner judges on their phone. Desktop is the same content laid out wider, never a different app. (DESIGN-SYSTEM §1, §8, MEMORY.md)

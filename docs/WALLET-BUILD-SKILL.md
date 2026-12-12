@@ -48,7 +48,7 @@ Do not use this skill for other projects. Do not use it to re-decide anything th
 cd apps/web && npm run typecheck && npm run build && npm test && npm run lint
 ```
 
-Read the output like this: typecheck prints nothing on a pass and fails on a single type error; build must end with "Palette audit passed" and a total JS under 6,000,000 bytes; Vitest prints a passed count (4,988 passed, 5 skipped, 190 files at main a56a47f3 on 2026-12-10) and exits 0; lint prints nothing on a pass. Any non-zero exit is a FAIL, not a warning to waive.
+Read the output like this: typecheck prints nothing on a pass and fails on a single type error; build must end with "Palette audit passed" and a total JS under 6,000,000 bytes; Vitest prints a passed count (5,144 passed, 5 skipped, 200 files at main bb2b20bf on 2026-12-12; mocked E2E 37 passed, manifest E2E-20) and exits 0; lint prints nothing on a pass. Any non-zero exit is a FAIL, not a warning to waive.
 
 ## Workflow 2: Verify in live preview
 
@@ -92,7 +92,7 @@ export PATH=/home/boxd/node22/bin:$PATH   # Node 22 on hard-stone
 npm ci && cd apps/web && npm ci
 # Load keys from the payer-keys file outside the repo; never print a value.
 set -a; . "$HOME/.bawa-payment-keys"; set +a
-for k in VITE_NODEREAL_API_KEY VITE_COINGECKO_DEMO_KEY; do
+for k in VITE_ANKR_API_KEY VITE_NODEREAL_API_KEY VITE_COINGECKO_DEMO_KEY; do
   eval "test -n \"\$$k\"" && echo "$k set" || echo "$k MISSING"
 done
 BAWA_REQUIRE_PAYER_KEYS=1 npm run build   # strict payer-key guard: fails keyless
@@ -106,12 +106,46 @@ git -C <gh-pages-worktree> push origin HEAD:refs/heads/gh-pages
 
 If the keys file or a key is missing, stop — a keyless build silently drops the keyed history and price paths. (Recorded in full 2026-12-11, closing the earlier "rsync target not recorded" state.)
 
+## UI-upgrade current rules (2026-12-12, batches 0-11, DECISIONS §98-§109)
+
+These supersede any older rule below that contradicts them; the dated
+rules stay as the record of what was decided then.
+
+- **Primitives first.** PageHeader (one h1), SettingsSection/Row,
+  StatusChip, EmptyState, ErrorState (Retry), SegmentedControl,
+  AddressField, PasswordField, StatusLine, Stepper and Disclosure in
+  `ui/components/patterns.tsx`. Do not hand-roll headings, chips or
+  empty states.
+- **One status signal per surface**, vocabulary Loading… / Partial /
+  Partial total / Unavailable / Retry (+ No price). A zero total with
+  a failed balance is $0.00+; genuine zero is clean $0.00.
+- **Price streaming default-on** (unset = cex, off disables, pools
+  opt-in, no memecoin leg, $50k pool floor). REST stays settled truth.
+- **Buy is /buy**, hidden while unconfigured, readiness chips when
+  configured, selected-chain destination, pk_-only MoonPay, honest
+  pop-ups. Payer-key guard strict on republish.
+- **Security/API grouped**, type-DELETE, one API-key card, Advanced
+  for Verify/xpub. **Receive plain QR**, network-first. **Creation**
+  calm stepper, equal Welcome actions, private-key import refused.
+- **Home/nav:** four actions, day change from fresh quotes, search,
+  hide-small, More sheet modal. **NFTs:** 16 checked / 79 not
+  checked, labelled Preview, pinned image origins, no floor prices.
+- **Send/Swap/Activity/Track/Alerts, Networks/Wallets:** disclosures
+  mount long lists only when opened, green on-switches, route
+  aliases /activity, /whats-new, /settings.
+- **A11y/perf/E2E:** 44 px targets, 14 px meaning text, focus traps,
+  route titles, latin fonts (20 files), hidden-tab polling guards,
+  mocked E2E green with manifest entries per surface.
+- **Engine split:** web 4.9.3, tools 4.10.0, Android 4.8.4. Tests and
+  fixtures must anchor to the right tree; a fixture without the web
+  pin fails the registry validator by design.
+
 ## Decision frameworks
 
 - **Bundle budget 6,000,000 bytes total JS.** An over-budget commit records owner decision needed. Never silently re-baseline the budget. (perf-research REPORT)
 - **Live balances poll every 45 s while a portfolio screen is open; pause while the tab is hidden.** (CREATE-THIS-SPEC §9)
 - **/track address-activity auto-retries transient failures up to 3 attempts with 1 s then 2 s backoff.** A non-transient failure is one attempt only, then the honest error. (CREATE-THIS-SPEC §9)
-- **A quote past its 10-minute freshness reads Price expired; a failed or missing quote reads Price unavailable.** (CREATE-THIS-SPEC §7)
+- **Visible status vocabulary is Loading… / Partial / Partial total / Unavailable / Retry, plus No price for a funded unpriced holding.** Price expired, Price unavailable, Updating, Refreshing and Retrying are not visible copy (UI-upgrade batches 5, 7, 8); the underlying freshness facts stay in detail text for assistive technology. (CREATE-THIS-SPEC §7)
 - **Allocation bar has a 4 px floor.** (deep-audit-2)
 - **Touch targets: 48 dp minimum for action buttons on Android, 44 px minimum on web.** Never shrink the hit area to fit; shrink the visible content instead. (WALLET-UI-TEMPLATES-ANDROID §10, DESIGN-SYSTEM §2.5)
 - **Fix directly** when the fix is in the actual files, needs no new colour, no new dependency, no new branch and no real funds. Fix it and verify it in the live preview. (chat 2026-11-20)
@@ -160,7 +194,7 @@ If the keys file or a key is missing, stop — a keyless build silently drops th
 
 - **Mistake:** You change a colour because it looks better to you.
 - **Why it happens:** Taste feels like a reason.
-- **Instead:** Colour changes need the owner's explicit word, recorded in DECISIONS.md. The QR Template A colours are fixed and are never re-done. (MEMORY.md)
+- **Instead:** Colour changes need the owner's explicit word, recorded in DECISIONS.md. Receive is one plain QR card since batch 3; the template colours survive only in the PNG exporter and are never re-done there. (MEMORY.md)
 
 ### The coordinator's word
 
@@ -179,7 +213,7 @@ If the keys file or a key is missing, stop — a keyless build silently drops th
 - docs/wallet-build-skill/chains-providers.md — chains, registry, derivation, engine, WASM, providers, broadcast and tokens.
 - docs/wallet-build-skill/status.md — what is done and settled versus what is still open and needs the owner's word.
 - Start-here doc set: AGENTS.md, then llms.txt (generated, never hand-edited), then docs/index.md, then CREATE-THIS-SPEC.md. Docs are organised by Diátaxis; docs/index.md is the map, files are NOT moved into quadrant directories. (docs/index.md:21-23)
-- The canonical spec is docs/CREATE-THIS-SPEC.md (§0–§33). Decisions live in docs/DECISIONS.md (sections 1 to 84) as dated sections; a new note never claims a section number (the coordinator assigns numbers at merge). Evidence labels are exact: DOCUMENTED_NOT_TESTED and IMPLEMENTED_AND_VERIFIED (plus the other labels in process.md); never soften one into another. The phase-to-skill routing table lives in AGENTS.md §7: read it before starting any phase. docs/README-FULL.md is a verbatim historical snapshot: do not edit it. Diagram rules: at most 9 nodes, both SVG and Mermaid formats by owner order 2026-11-23, every box traced to a real file. (docs/index.md:9-11, docs/review-rules.md:121-123, docs/DOCUMENTATION.md, chat 2026-11-21/22, owner)
+- The canonical spec is docs/CREATE-THIS-SPEC.md (§0–§33). Decisions live in docs/DECISIONS.md (sections 1 to 109) as dated sections; a new note never claims a section number (the coordinator assigns numbers at merge). Evidence labels are exact: DOCUMENTED_NOT_TESTED and IMPLEMENTED_AND_VERIFIED (plus the other labels in process.md); never soften one into another. The phase-to-skill routing table lives in AGENTS.md §7: read it before starting any phase. docs/README-FULL.md is a verbatim historical snapshot: do not edit it. Diagram rules: at most 9 nodes, both SVG and Mermaid formats by owner order 2026-11-23, every box traced to a real file. (docs/index.md:9-11, docs/review-rules.md:121-123, docs/DOCUMENTATION.md, chat 2026-11-21/22, owner)
 - docs/DESIGN-SYSTEM.md and docs/STYLE-GUIDE.md carry tokens, radii, semantic colour and contrast values. docs/TESTING.md and docs/SECURITY.md carry the test gates and the security posture.
 - docs/DEFILLAMA.md, docs/FREE-INFRASTRUCTURE.md and docs/FREE-PAID-GUIDE.md carry free and paid provider guidance. docs/WALLET-UI-TEMPLATES.md and docs/WALLET-UI-TEMPLATES-ANDROID.md carry the template rules for web and Android.
 - docs/inventory.md is the doc register. Every doc in the repo is listed here with its count. README.md is the root README. Professional, diagrams as static SVGs with .mmd sources kept.
@@ -233,6 +267,6 @@ If the keys file or a key is missing, stop — a keyless build silently drops th
 
 - Bawa side chat, 716 turns firmly verified for the second deep redo (620 side-chat from saved JSONs + 33 Astra chat 1 + 42 Astra chat 2 + 21 VM chat), 2026-10-29 to 2026-12-08, plus 2 hand-attested side-chat turns and 1 unverifiable Main-chat turn (719 claimed in total). The first redo's 736 was corrected −17 (AC2 50→42, VC 30→21); the Lane B2 recount report has no surviving file, so the 42 and 21 rest on first-hand live re-paging, and the 2 hand-attested side-chat turns share identical attestation (same unsaved live page, index line only — no saved page, DB lookup times out), so there is no surviving basis to call one of them firmly verified and the other weak; the first redo's 621 firm / 1 weak split is not re-derivable. The Main-chat +1 has no eseq, content or date and the DB path times out, so it stays unverified. Mined as chat-pointers.md with 466 pointer bullets.
 - MEMORY.md, read in full at the 834-line file (106 pointers M2-001–M2-106), plus December daily files (45 pointers D2-001–D2-045). Mined as memory-pointers.md with 345 pointers (399 bullets including error bullets, open-item bullets and honesty notes) in the first redo; the second redo re-mined the 834-line file.
-- DECISIONS.md sections 1 to 84, and the guide docs CREATE-THIS-SPEC sections 0 to 33, DEFILLAMA, FREE-INFRASTRUCTURE, FREE-PAID-GUIDE, WALLET-UI-TEMPLATES, WALLET-UI-TEMPLATES-ANDROID, DESIGN-SYSTEM, STYLE-GUIDE, TESTING and SECURITY.
+- DECISIONS.md sections 1 to 109 (sections 98-109 are the UI-upgrade programme, 2026-12-12), and the guide docs CREATE-THIS-SPEC sections 0 to 33, DEFILLAMA, FREE-INFRASTRUCTURE, FREE-PAID-GUIDE, WALLET-UI-TEMPLATES, WALLET-UI-TEMPLATES-ANDROID, DESIGN-SYSTEM, STYLE-GUIDE, TESTING and SECURITY.
 - Programme reports: 538 inventoried, 538 processed line by line by the rule-based extractor — not a claim that a human eyeballed all 136,615 lines (the 3 Section D mild-elm files the second redo called unreadable are readable on mild-elm and were read in the deep-verification round 2), mined as reports-pointers.md with 1,232 pointers in the first redo; the second redo re-mined 23,322 pointers plus 3 contradictions. Docs: 146 inventoried, 146 read (153 at the current HEAD including the 7 skill references), mined as docs-pointers-core.md (431), docs-pointers-rest1.md (658), docs-pointers-rest2.md (529), docs-pointers-rest2x.md (307), docs-pointers-rest3.md (308): 2,233 pointers in the first redo; the second redo swept a further 1,334 pointers across 27 docs. Daily files November/September: 63 files, 7,821 pointers across three series — narrative D3-001–D3-7254 (7,254), machine D3-M001–M566 (566) and hand D3-H001 (1) — not a contiguous D3-001–D3-7821 range. Format models: the Muse-local skill template, the shopping, flight-booking and restaurant-reservations SKILL.md files, writing-skills, write-a-skill, and the simplify-software.org study of 1,792 skills. Mined as format-evaluation.md.
 - The mining trace lives outside the repo at ~/workspace/bawa-wallet-build-skill-redo2/mining/ (reports-ledger.md, memory-ledger.md, daily-ledger-nov-oct-sep.md). The first redo's trace lives at ~/workspace/bawa-wallet-build-skill-deep-redo/mining/ (chat-pointers.md, memory-pointers.md, reports-pointers.md, docs-pointers-core.md, docs-pointers-rest1.md, docs-pointers-rest2.md, docs-pointers-rest2x.md, docs-pointers-rest3.md, truncated-turns.md, code-verification.md, format-evaluation.md, reports-inventory.md, docs-inventory.md). Neither is in the repo; the counts above are the record.

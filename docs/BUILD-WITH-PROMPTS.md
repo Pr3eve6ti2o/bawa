@@ -42,7 +42,7 @@ Run the prompts in order. Each prompt is copy-paste; replace the bracketed input
 ### Prompt W2 — Engine and chains
 
 - **Input:** the generated project; spec §2, §2.1, §3; the export files `registry/chains.json` and `registry/tokens.json`.
-- **Prompt:** "Wire the pinned engine exactly as spec §3 states (@trustwallet/wallet-core 4.9.3, exact pin, WASM hash verified, copy-wasm as an explicit build step). Load chain data from the registry export at `registry/chains.json` + `registry/tokens.json` (95 chains, 191 RPCs, 56 testnets, 23 tokens) — never hand-write chain data. Derivation paths are fixed by spec §2.1; do not invent alternates. A chain supports an operation only if availableFor returns it."
+- **Prompt:** "Wire the pinned engine exactly as spec §3 states (@trustwallet/wallet-core web 4.9.3, exact pin, WASM hash verified, copy-wasm as an explicit build step; the tools tree pins 4.10.0 and the Android AAR is 4.8.4 — a recorded split, DECISIONS §100, never silently unified). Load chain data from the registry export at `registry/chains.json` + `registry/tokens.json` (95 chains, 191 RPCs, 56 testnets, 23 tokens) — never hand-write chain data. Derivation paths are fixed by spec §2.1; do not invent alternates. A chain supports an operation only if availableFor returns it."
 - **Expected output:** derivation fixtures passing, chain registry loaded, capability answers coming from `availableFor`.
 - **Gate:** derivation tests green; the Cardano passphrase caveat test (spec §2.5) passes; no chain data typed by hand.
 
@@ -56,14 +56,14 @@ Run the prompts in order. Each prompt is copy-paste; replace the bracketed input
 ### Prompt W4 — Balances, prices and honest loading
 
 - **Input:** spec §7; `docs/wallet-build-skill/prices-loading.md`.
-- **Prompt:** "Wire balances and prices with fallback legs per spec §7, under the loading-honesty rules: never a false $0.00, a partial total carries its Partial badge from the first paint, stamps advance only on fresh data, last-good values hold across a poll with an Updating marker, and failure banners stay off an empty vault."
+- **Prompt:** "Wire balances and prices with fallback legs per spec §7, under the loading-honesty rules: never a false $0.00, a partial total carries its Partial badge from the first paint and a zero total with a failed balance reads $0.00+ with a Partial total chip, stamps advance only on fresh data, last-good values hold across a poll, the hero shows exactly one status chip (Loading… / Partial / Partial total / Unavailable) plus a fiat-weighted day change from fresh quotes only, and failure banners stay off an empty vault. Price-feed CEX streaming is default-on (VITE_PRICE_FEED_STREAM unset = cex, explicit off disables, pool legs opt-in, no memecoin leg) behind REST polling, which stays the settled truth."
 - **Expected output:** Home and Assets rendering real data with honest loading states.
 - **Gate:** the price-loading tests pass, and a funded watched wallet never paints a settled $0.00 at 390, 412 or 1280.
 
 ### Prompt W5 — Receive, Send and signing legibility
 
 - **Input:** spec §5, §8, §14, §15.8; benchmarks in `docs/TESTING.md`.
-- **Prompt:** "Build Receive (QR card, per-template sizes, decode-verified) and Send (offline signing on the 69 signing chains, broadcast only on the user's explicit Send tap, EVM broadcast live, non-EVM honestly unavailable). Every signing screen shows amount, recipient, chain, fees and a plain-language outcome, warns on revert and nondeterministic outcomes, and never requests an unlimited approval by default."
+- **Prompt:** "Build Receive (network-first picker, one plain high-contrast QR card, token and Advanced disclosures, decode-verified; share-card templates live only in the PNG exporter) and Send (offline signing on the 69 signing chains, broadcast only on the user's explicit Send tap, EVM broadcast live, non-EVM honestly unavailable). Every signing screen shows amount, recipient, chain, fees and a plain-language outcome, warns on revert and nondeterministic outcomes, and never requests an unlimited approval by default."
 - **Expected output:** Receive and Send flows; signing screens that pass the benchmark set.
 - **Gate:** all ten clear-signing benchmarks in `docs/TESTING.md` render legibly at 390, 412 and 1280 against the benchmark fixtures named there (a plain ERC-20 transfer through a nested multisend and a nondeterministic outcome; screenshot each at the three widths, dated — a benchmark with no fixture is OPEN, not passed); QR codes decode-verify; Send Review is disabled with its reason on a known-invalid amount or recipient; no broadcast without the explicit tap.
 
@@ -91,7 +91,7 @@ Run the prompts in order. Each prompt is copy-paste; replace the bracketed input
 ### Prompt W5e — Buy honesty and price alerts
 
 - **Input:** spec §15.8, §33.3 Buy setup row, §33.4 items 1 and 11.
-- **Prompt:** "Build Buy honestly: until a provider is onboarded with keys, Buy is one plain panel saying it is not set up, with Back at the top and a Receive-instead route — no provider picker, no API-key or onboarding internals, no legal exclusions shown to an end user. Build price alerts with their limitation in one line (foreground-only, no push without a server) and the threshold placeholder prefilled near the current price."
+- **Prompt:** "Build Buy honestly on its own /buy route (old /receive?buy=1 links redirect there; tile and nav entry hidden while unconfigured): until a provider is onboarded with keys, Buy is one plain panel saying it is not set up, with a Receive-instead route — no provider picker, no API-key or onboarding internals, no legal exclusions shown to an end user. Once a provider is configured, /buy lists all seven providers with readiness chips (Ready / Paste address / Not set up / Needs a backend), the destination follows the selected chain, a secret MoonPay key reads as not-configured and is never echoed, and pop-ups open blank then navigate so a blocked pop-up is reported blocked. Build price alerts with their limitation in one line (foreground-only, no push without a server) and the threshold placeholder prefilled near the current price."
 - **Expected output:** a Buy panel that promises nothing it cannot do; alerts that state their limit once.
 - **Gate:** no provider name, key status or onboarding state renders while unconfigured, at three widths; the alerts limitation is one line.
 
@@ -101,6 +101,20 @@ Run the prompts in order. Each prompt is copy-paste; replace the bracketed input
 - **Prompt:** "Build payment-page creation and the payer page to spec §32: one derived API key per phrase, masked display, rotation revokes, and the payer page opening with live conversions across the payment chains. Completion on balance-watch paths is a balance delta, weaker than a confirmed transaction — never describe it as confirmation. The expiry default is 24 hours (24 hours maximum; DECISIONS §87) and pay-create discoverability is a recorded decision: build what the spec states and record the rest as OPEN, do not change the default on your own word."
 - **Expected output:** create flow end to end and a payer page that converts live.
 - **Gate:** generation completes end to end at 390 / 412 / 1280; the payer page opens with conversions; a rotated key stops verifying immediately.
+
+### Prompt W5g — Creation, Security/API, home/nav and NFTs
+
+- **Input:** spec §4, §15.7, §15.8, §32; `docs/DESIGN-SYSTEM.md` shipped patterns.
+- **Prompt:** "Build creation as one calm stepper (Password, Recovery phrase, Confirm, Done) with the passphrase behind Advanced, the phrase hidden until revealed and continuing gated until seen once; Welcome is one headline with equal Create and Import actions. Import is a segmented Phrase / Private key / Watch-only control where Private key is an honest refusal — a key alone cannot restore this wallet and is never accepted or stored. Security is grouped sections (Locking, Password, Backup, API key, Danger zone, Preferences) with status chips, collapsed password forms and type-DELETE-to-confirm; the API key is one card, masked by default, with Verify and xpub under Advanced and the regenerate consequence stated once in the confirm dialog. Home has exactly four actions (Send, Receive, Swap, Buy while usable else Track), Tokens/NFTs/Activity as one segmented control, search and persisted hide-small-balances (known fiat under $1 only); mobile nav is Home, Assets, Receive, Send, More, and the More sheet is a modal dialog with focus trap and return. Networks mounts its 95 switches only when opened, on-switches are green, and Wallets shows one empty state with Create and Import once each. NFTs: real holdings on 16 checked chains (15 EVM via Ankr, TON keyless via TonAPI), the other 79 named not checked, and a clearly labelled Preview grid through the same components when none are found — never counted, no floor prices, artwork only from pinned image origins."
+- **Expected output:** the five surfaces above, each with one h1, shared primitives and honest empty states.
+- **Gate:** screenshot each at 390, 412 and 1280 in empty, locked, watch-only and loaded states; word counts roughly half the pre-remake screens; no preview item appears in totals, search or activity.
+
+### Prompt W5h — Accessibility, performance and E2E
+
+- **Input:** spec §15.8; `docs/TESTING.md`.
+- **Prompt:** "Hold the accessibility floor: 44 px minimum targets, 14 px minimum meaning text (12 px only for badges, timestamps and column labels), visible focus, modal dialogs that trap and return focus, segmented controls with arrow and Home/End keys, per-route document titles, scroll-to-top on forward navigation, live regions mounted before their first message, and disabled reasons in aria-labels, never title-only. Hold the performance floor: latin-subset fonts, lazy routes and images, hidden-tab polling guards, and no list virtualisation without a measured need. Keep the mocked E2E suite green and extend its manifest for every new surface; a stale selector is a defect in the suite, repaired in the same batch as the UI change."
+- **Expected output:** an a11y/perf pass with counted before/after figures and a green mocked E2E run.
+- **Gate:** contrast pairs computed and AA, font files and precache counted, mocked E2E passed count recorded; live-network E2E stays opt-in.
 
 ### Prompt W6 — Quality rules and ladder self-assessment
 
@@ -161,7 +175,7 @@ These are the first four decisions an Android builder hits. Options and a recomm
 
 1. **Create rejection.** The one-prompt planner rejects Android `create` because the app cannot create a wallet on-device; the route is explicit generation plus importing an extended public key created with the repo tools. Options: (a) keep the rejection and the import route (current, honest); (b) build on-device creation, which makes Android a signing wallet and pulls in the vault, unlock and backup rules in full. Recommendation: keep (a) until the owner orders a signing Android wallet; (b) is a product decision, not a fix. Decision needed: only if (b) is wanted.
 2. **Mainnet-only versus testnet-only tension.** Watch-only is mainnet-only by owner order (2026-11-23), while the Android starter's own header states testnet-only. Options: (a) mainnet watch-only, matching the owner order and the web wallet; (b) testnet-only, matching the starter header. Recommendation: (a) — the owner order is newer and explicit, and devnet must never be threaded through watch-only silently. Decision needed: the owner resolves the tension in writing before Android watch-only work ships either way.
-3. **Wallet-core versions.** Three versions are in play: web pins 4.9.3, the Android AAR is built from 4.8.4, and the Android guide mentions 4.9.2. Options: (a) rebuild the AAR at 4.9.3 to match the web pin; (b) keep 4.8.4 and record the divergence with a fixture proof that derivation agrees. Recommendation: (a) at the next Android build, because a stale engine beside new glue is a proven incident class in this repo; until then (b)'s record must stay explicit. Decision needed: scheduling the AAR rebuild.
+3. **Wallet-core versions.** Four versions are in play: web pins 4.9.3, tools pin 4.10.0 (Dependabot #9, tools-only, DECISIONS §100), the Android AAR is built from 4.8.4, and the Android guide mentions 4.9.2. Options: (a) rebuild the AAR at 4.9.3 to match the web pin; (b) keep 4.8.4 and record the divergence with a fixture proof that derivation agrees. Recommendation: (a) at the next Android build, because a stale engine beside new glue is a proven incident class in this repo; until then (b)'s record must stay explicit. Decision needed: scheduling the AAR rebuild.
 4. **Eight missing chain logos.** The 8 chains added 2026-12-09 have no bundled Android logo (87 chain logos for 95 chains). Options: (a) bundle the 8 logos from the same pinned asset source as the web icons; (b) ship the deliberate fallback mark and record the gap. Recommendation: (a) — it is mechanical and closes a visible gap. Decision needed: none, unless asset licensing blocks a logo, in which case record that chain by name.
 
 ## Republish procedure (complete)
@@ -208,6 +222,7 @@ Republish after every merged wallet fix; docs-only merges need no republish. Thi
 ## Notes a builder should not have to rediscover
 
 - The signing-isolation worker does not exist yet: key-handling and network code are not runtime-isolated today. Dependency sandboxing is OPTIONAL in spec §33.3; do not claim isolation that is not built.
-- `use-hide-zero.ts` is the hide-zero-balances screen module; it is real behaviour (zero rows hidden by the toggle) even though older guide text never named it.
+- `use-hide-zero.ts` is the hide-zero-balances screen module; it is real behaviour (zero rows hidden by the toggle, failed balances collapsed to one count line naming the chains) even though older guide text never named it. Hide-small-balances (known fiat under $1, persisted, shared by Home and Assets) mirrors it; loading, failed and unpriced rows never hide.
+- A shape or key literally named `seed` with a template-literal value trips the secret scanner's seed-material pattern. Name preview/art shapes anything else (the NFT preview shape is `sprout`); never weaken the scanner or allowlist around it.
 - The EVM watch set is 64 chains and the EVM-transaction set is 65 (the watch set plus Ronin); offline signing covers 69 chains (65 EVM plus BTC, TRX, TON, SOL). Older text saying both sets are 65 is corrected — 64 watch is the true figure, pinned by tests.
 - Payment completion on balance-watch paths (SPL, Jetton, TRC-20) is a balance delta, weaker than a confirmed transaction (spec §32.5 item 3). Never describe it as transaction confirmation.
