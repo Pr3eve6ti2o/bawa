@@ -267,7 +267,9 @@ export function NftPanelView({
   if (state.kind === 'loading') {
     return (
       <div aria-busy="true" className="space-y-3">
-        <p className="sr-only" role="status">
+        {/* Visible, not sr-only: blank pulsing cards alone read as a
+            broken section on mobile (owner report 2026-12-12). */}
+        <p className="text-sm text-muted-foreground" role="status">
           Loading NFTs…
         </p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">

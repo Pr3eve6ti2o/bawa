@@ -983,8 +983,25 @@ function RowTitle({ model }: { model: AssetRowModel }) {
 function RowSubtitle({ model }: { model: AssetRowModel }) {
   if (model.kind === 'loading') return null;
   if (model.contractCopyValue === undefined) {
+    // Owner report 2026-12-12 (broken sections on mobile): a native
+    // row's subtitle is its own ticker, already shown beside the
+    // title — on the narrow table it added a third line to every
+    // funded row ("Ethereum ETH / 20 chains / ETH") and read as a
+    // broken layout. Hide the duplicate below the table breakpoint;
+    // the wide table keeps it, and watch/contract subtitles (which
+    // carry real information) always show.
+    const duplicateTicker =
+      model.ticker !== undefined && model.subtitle === model.ticker;
     return (
-      <span className="block text-xs text-muted-foreground">{model.subtitle}</span>
+      <span
+        className={
+          duplicateTicker
+            ? 'hidden text-xs text-muted-foreground @md:block'
+            : 'block text-xs text-muted-foreground'
+        }
+      >
+        {model.subtitle}
+      </span>
     );
   }
   return (
