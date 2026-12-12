@@ -1193,11 +1193,11 @@ export function AssetDetailScreen() {
             stays, since receiving into a watched address is the point
             of watching it. */}
         {viewingWatchOnly ? (
-          <Button type="button" size="sm" disabled title="Unavailable for watch-only wallets">
+          <Button type="button" size="sm" disabled aria-label="Send — unavailable for watch-only wallets">
             Send
           </Button>
         ) : sendZeroReason !== undefined ? (
-          <Button type="button" size="sm" disabled title={sendZeroReason}>
+          <Button type="button" size="sm" disabled aria-label={`Send — ${sendZeroReason}`}>
             Send
           </Button>
         ) : (
@@ -1235,7 +1235,7 @@ export function AssetDetailScreen() {
           </Link>
         </Button>
         {viewingWatchOnly ? (
-          <Button type="button" variant="secondary" size="sm" disabled title="Unavailable for watch-only wallets">
+          <Button type="button" variant="secondary" size="sm" disabled aria-label="Swap — unavailable for watch-only wallets">
             Swap
           </Button>
         ) : swapCovered ? (
@@ -1697,7 +1697,7 @@ export function AssetDetailScreen() {
         ) : showHistoryList ? (
           <>
             {chainHistory.status === 'loading' ? (
-              <p className="text-sm text-muted-foreground">Updating transactions…</p>
+              <p className="text-sm text-muted-foreground">Loading transactions…</p>
             ) : null}
             <ul className="space-y-3">
               {recentTxs.map((tx) => (
@@ -2433,7 +2433,7 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
           disabled={refreshingBalances}
           onClick={() => void refreshGroupedBalances()}
         >
-          {refreshingBalances ? 'Refreshing…' : 'Refresh balances'}
+          {refreshingBalances ? 'Loading…' : 'Refresh balances'}
         </Button>
       </div>
 

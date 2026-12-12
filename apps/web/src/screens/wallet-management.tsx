@@ -120,14 +120,14 @@ function WatchOnlyBalance({
   if (balance === 'error') {
     return (
       <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-        <span>Could not load balance.</span>
+        <span>Balance unavailable.</span>
         <Button
           type="button"
           variant="secondary"
           size="sm"
           onClick={() => setAttempt((count) => count + 1)}
         >
-          Retry balance
+          Retry
         </Button>
       </p>
     );

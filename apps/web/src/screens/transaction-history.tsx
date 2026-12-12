@@ -687,7 +687,7 @@ export function TransactionHistoryScreen() {
           {anyLoaded && staleChains.length > 0 && (
             <p className="text-sm text-panel-text-muted">
               {anyRefreshing
-                ? 'Showing saved activity — refreshing…'
+                ? 'Showing saved activity — loading…'
                 : oldestStaleAt !== undefined
                   ? `Showing saved activity from ${formatLastOk(oldestStaleAt)}.`
                   : 'Showing saved activity.'}

@@ -1413,7 +1413,11 @@ export function DashboardScreen() {
             // what the lock causes; the locked hero names the lock
             // (figure + Unlock) instead.
             return {
-              text: '$0.00',
+              // Batch 7 recheck (live probe): a zero total with failed
+              // balances is a lower bound, not a settled $0.00 — the
+              // trailing + and the Partial total chip say so in the
+              // figure itself, not only in a quiet note.
+              text: total.partial && !isLocked ? '$0.00+' : '$0.00',
               noPriceFeed: false,
               partialNote: false,
               quietNote: total.partial && !isLocked,
@@ -1872,7 +1876,7 @@ export function DashboardScreen() {
                 }
           : hero.isPartial || hero.partialNote || hero.quietNote
             ? {
-                label: 'Partial',
+                label: hero.text === '$0.00+' ? 'Partial total' : 'Partial',
                 detail:
                   (hero.updating === true
                     ? 'Partial total — still loading, so this total may rise as balances land.'

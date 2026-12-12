@@ -1035,7 +1035,7 @@ function ListRow({
           {/* Lane 1A: the failed state reads as a state, not a subtitle
               — ink + medium, so "Could not load balance" is not
               mistaken for a second subtitle line. */}
-          <span className="block text-xs font-medium text-ink">{model.statusText}</span>
+          <span className="block text-sm font-medium text-ink">{model.statusText}</span>
         </span>
         {model.price.kind === 'fresh' ? (
           <span className="text-right">
@@ -2364,8 +2364,22 @@ export function AssetRows({
     model.kind === 'ready' &&
     model.valueMinorUnits !== undefined &&
     model.valueMinorUnits < 100;
+  // Batch 7 recheck (live probe): with Hide zero on, a failed row
+  // (Velas) stayed as a full row in an otherwise empty fresh-wallet
+  // list. A failed balance is unknown, not zero, so it must not
+  // vanish silently — it collapses to one count line with the list
+  // Retry (failedNotice below) instead of a full asset row. Search
+  // still finds the row itself.
+  const collapsedFailed =
+    hideZero && normalizedQuery === ''
+      ? groupedModels.filter((model) => model.kind === 'unavailable')
+      : [];
   let visible = hideZero
-    ? groupedModels.filter((model) => !isZeroBalance(model))
+    ? groupedModels.filter(
+        (model) =>
+          !isZeroBalance(model) &&
+          !(normalizedQuery === '' && model.kind === 'unavailable'),
+      )
     : groupedModels;
   if (hideSmall) {
     visible = visible.filter((model) => !isSmallBalance(model));
@@ -2927,7 +2941,7 @@ export function AssetRows({
     />
   );
 
-  if (visible.length === 0 && watchFiltered.length === 0) {
+  if (visible.length === 0 && watchFiltered.length === 0 && collapsedFailed.length === 0) {
     if (normalizedQuery !== '') {
       return (
         <EmptyState
@@ -3004,6 +3018,15 @@ export function AssetRows({
   const hasFailedRow = visible.some(
     (model) => model.kind === 'unavailable',
   );
+  const failedNotice =
+    collapsedFailed.length > 0 && !isLocked ? (
+      <p className="px-4 py-3 text-sm text-muted-foreground" role="status">
+        {`${collapsedFailed.length} balance${collapsedFailed.length === 1 ? '' : 's'} couldn't be checked (${collapsedFailed
+          .slice(0, 3)
+          .map((model) => model.title)
+          .join(', ')}${collapsedFailed.length > 3 ? `, and ${collapsedFailed.length - 3} more` : ''}). Turn off Hide zero balances to see ${collapsedFailed.length === 1 ? 'it' : 'them'}.`}
+      </p>
+    ) : null;
   const lockedNotice =
     isLocked && hasFailedRow ? (
       hideLockedUnlock ? (
@@ -3063,6 +3086,7 @@ export function AssetRows({
     return (
       <>
         {lockedNotice}
+        {failedNotice}
         {priceErrorNotice}
         {/* Watch-only display programme: the watched holdings sit at
             the TOP of the list (audit F4 — they were ~5½ phone-screens
@@ -3123,6 +3147,7 @@ export function AssetRows({
   return (
     <>
       {lockedNotice}
+      {failedNotice}
       {priceErrorNotice}
       {/* Watch-only display programme: the watched holdings sit at
           the TOP of the list (audit F4 — they were ~5½ phone-screens

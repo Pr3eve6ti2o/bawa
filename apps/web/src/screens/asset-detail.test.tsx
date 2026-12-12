@@ -433,8 +433,8 @@ describe('asset detail screen', () => {
       ) as HTMLButtonElement | undefined;
       expect(send).not.toBeUndefined();
       expect(send?.disabled).toBe(true);
-      expect(send?.getAttribute('title')).toBe(
-        'Nothing to send — this wallet holds 0 TON',
+      expect(send?.getAttribute('aria-label')).toBe(
+        'Send — Nothing to send — this wallet holds 0 TON',
       );
       const receive = mounted.div.querySelector('a[href="/receive?chain=ton"]');
       expect(receive).not.toBeNull();
@@ -1319,7 +1319,7 @@ describe('asset detail screen', () => {
       ) as HTMLButtonElement | undefined;
       expect(send).not.toBeUndefined();
       expect(send?.disabled).toBe(true);
-      expect(send?.getAttribute('title')).toBe('Unavailable for watch-only wallets');
+      expect(send?.getAttribute('aria-label')).toBe('Send — unavailable for watch-only wallets');
       // The selector offers both wallets, with the watch selected.
       const select = mounted.div.querySelector('#detail-wallet') as HTMLSelectElement | null;
       expect(select).not.toBeNull();
