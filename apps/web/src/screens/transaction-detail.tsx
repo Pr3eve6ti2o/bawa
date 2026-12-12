@@ -222,7 +222,7 @@ export function TransactionDetailScreen() {
   // T1-2: the hash in the URL can change without a remount (Back /
   // Forward, direct URL edit). Remember the last hash so the mount
   // effect below can drop the previous hash's check/lookup instead of
-  // painting them under the new hash's "Requested ID" for a frame.
+  // painting them under the new hash's "Transaction hash" for a frame.
   const prevIdRef = useRef<string | undefined>(id);
 
   function handleRetry(): void {
@@ -469,7 +469,7 @@ export function TransactionDetailScreen() {
           to="/transactions"
           className="inline-flex min-h-11 items-center text-base font-medium text-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
         >
-          ← Transactions
+          ← Activity
         </Link>
         <PageHeader title="Transaction details" className="mt-3" />
       </header>
@@ -479,7 +479,7 @@ export function TransactionDetailScreen() {
           role="alert"
           className="mb-4 rounded-flat border border-warning-border bg-warning-surface p-4 text-base text-warning-text"
         >
-          Partial — showing loaded history.
+          Partial — loaded history only.
         </p>
       )}
 
@@ -524,9 +524,14 @@ export function TransactionDetailScreen() {
             </DetailRow>
 
             <DetailRow label="Counterparty">
-              <span className="break-all font-mono">
-                {found.tx.counterparty || '—'}
-              </span>
+              {found.tx.counterparty ? (
+                <span className="flex items-start justify-between gap-3">
+                  <span className="min-w-0 break-all font-mono">{found.tx.counterparty}</span>
+                  <CopyButton value={found.tx.counterparty} label="Copy counterparty address" />
+                </span>
+              ) : (
+                '—'
+              )}
             </DetailRow>
           </dl>
 
@@ -540,7 +545,7 @@ export function TransactionDetailScreen() {
                 <p
                   className={`font-medium ${STATUS_CLASSES[found.tx.status]}`}
                 >
-                  {`${found.tx.status} (network-reported).`}
+                  {found.tx.status.charAt(0).toUpperCase() + found.tx.status.slice(1)}
                 </p>
                 <p className="mt-2 text-sm text-muted-foreground">
                   <CheckedAt check={check} />
@@ -630,7 +635,7 @@ export function TransactionDetailScreen() {
             )}
             {lookup !== null && lookup.status === 'malformed' && (
               <p className="mt-4 text-sm text-muted-foreground">
-                Not a transaction hash shape. Check it.
+                That is not a transaction hash. Check it.
               </p>
             )}
           </div>
@@ -683,7 +688,7 @@ export function TransactionDetailScreen() {
                           href={explorer.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-base font-medium text-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+                          className="inline-flex min-h-11 items-center text-base font-medium text-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
                         >
                           {explorer.label}
                         </a>
@@ -699,12 +704,6 @@ export function TransactionDetailScreen() {
                   )}
               </div>
             )}
-            <Link
-              to="/transactions"
-              className="mt-5 inline-flex min-h-11 items-center text-base font-medium text-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
-            >
-              Back to Activity
-            </Link>
           </div>
         </section>
       )}

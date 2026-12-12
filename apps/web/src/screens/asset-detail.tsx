@@ -564,16 +564,15 @@ export function AssetDetailScreen() {
     // app-level NotFound does.
     return (
       <div className="space-y-4 px-4 py-8">
-        <h1 className="font-bold">Unknown chain</h1>
+        <h1 className="text-2xl font-bold leading-8 text-ink">Unknown chain</h1>
         <p className="text-base text-muted-foreground">
-          This chain is not in the wallet — the link may be out of date,
-          or the chain may have been removed.
+          This chain is not in the wallet. The link may be out of date.
         </p>
         <Link
-          to="/"
-          className="inline-block text-base font-medium text-link underline underline-offset-4"
+          to="/assets"
+          className="inline-flex min-h-11 items-center text-base font-medium text-link underline underline-offset-4"
         >
-          Back to dashboard
+          Back to Assets
         </Link>
       </div>
     );
@@ -582,25 +581,16 @@ export function AssetDetailScreen() {
   if (tokenParam !== undefined && tokenRecord === undefined) {
     return (
       <div className="space-y-4 px-4 py-8">
-        <h1 className="font-bold">Unknown token</h1>
+        <h1 className="text-2xl font-bold leading-8 text-ink">Unknown token</h1>
         <p className="text-base text-muted-foreground">
-          This token is not in the wallet — the link may be out of date,
-          or the token may have been removed.
+          This token is not in the wallet. The link may be out of date.
         </p>
-        <div className="flex flex-wrap gap-4">
-          <Link
-            to="/assets"
-            className="text-base font-medium text-link underline underline-offset-4"
-          >
-            Back to Assets
-          </Link>
-          <Link
-            to="/"
-            className="text-base font-medium text-link underline underline-offset-4"
-          >
-            Back to dashboard
-          </Link>
-        </div>
+        <Link
+          to="/assets"
+          className="inline-flex min-h-11 items-center text-base font-medium text-link underline underline-offset-4"
+        >
+          Back to Assets
+        </Link>
       </div>
     );
   }
@@ -795,7 +785,7 @@ export function AssetDetailScreen() {
               displayDecimals,
               displaySymbol,
             )
-          : 'Balance unavailable';
+          : 'Unavailable';
   const detailsBalanceFull =
     effectiveBalance.status === 'available'
       ? formatNativeWithSymbol(
@@ -806,7 +796,7 @@ export function AssetDetailScreen() {
       : undefined;
   const detailsBalanceStale =
     (effectiveBalance.status === 'available' || effectiveBalance.status === 'zero') && effectiveBalance.stale === true
-      ? ' (stale)'
+      ? ' (Partial)'
       : '';
 
   // Lane 2: the hero shows what the holding is worth, from the same
@@ -980,7 +970,7 @@ export function AssetDetailScreen() {
             )}
           </span>
           <div>
-            <h1 className="font-bold text-ink">
+            <h1 className="text-2xl font-bold leading-8 text-ink">
               {displayTitle}
             </h1>
             <p className="text-base text-ink">{displaySubtitle}</p>
@@ -1079,18 +1069,18 @@ export function AssetDetailScreen() {
           </>
         ) : (
           <>
-            <p className="text-base font-semibold text-panel-text">Balance unavailable</p>
+            <p className="text-base font-semibold text-panel-text">Unavailable</p>
             <p className="text-sm text-panel-text-muted">
               {effectiveBalance.status === 'error'
                 ? 'Could not load the balance.'
-                : 'Balance unavailable for this network.'}
+                : 'No balance source for this network.'}
               {/* Watch-only display programme (audit F8): a
                   'no-address' reason is false when the address is
                   imported — the Details card below shows it — so it
                   never reads as "No address is available" here. It
                   is a load failure; Retry is the action. */}
               {effectiveBalance.reason === 'no-address' && hasWallet
-                ? ' The address is imported — this is a load failure. Try Retry below.'
+                ? ' The address is imported — this is a load failure.'
                 : effectiveBalance.reason
                   ? ` ${humanReasonMessage(effectiveBalance.reason, 'balance')}`
                   : ''}
@@ -1119,7 +1109,7 @@ export function AssetDetailScreen() {
               ) : null}
               {`24h ${formatChangePct(change24hPct)}`}
             </span>
-            {change24hStale ? ' · stale' : ''}
+            {change24hStale ? ' · Partial' : ''}
             {` · ${priceSource}`}
           </p>
         ) : null}
@@ -1341,7 +1331,7 @@ export function AssetDetailScreen() {
                   {firstAddress !== undefined ? (
                     <>
                       <AddressIdenticon address={firstAddress} size={20} />
-                      <code className="min-w-0 truncate font-mono text-xs font-semibold">
+                      <code className="min-w-0 truncate font-mono text-sm font-semibold">
                         {`${firstAddress.slice(0, 10)}…${firstAddress.slice(-8)}`}
                       </code>
                       <CopyButton value={firstAddress} label="Copy address" />
@@ -1375,7 +1365,7 @@ export function AssetDetailScreen() {
                   <div className="flex items-center justify-between gap-3">
                     <dt className="text-muted-foreground">Contract</dt>
                     <dd className="flex min-w-0 items-center justify-end gap-2">
-                      <span className="min-w-0 break-all font-mono text-xs font-semibold">
+                      <span className="min-w-0 break-all font-mono text-sm font-semibold">
                         {tokenRecord.contract}
                       </span>
                       <CopyButton
@@ -2263,7 +2253,7 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
   if (members.length === 0) {
     return (
       <div className="space-y-4 px-4 py-8">
-        <h1 className="font-bold">{canonical}</h1>
+        <h1 className="text-2xl font-bold leading-8 text-ink">{canonical}</h1>
         <p className="text-base text-muted-foreground">
           This token is not in the wallet — the link may be out of date,
           or the token may have been removed.
@@ -2365,7 +2355,7 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
           />
         </span>
         <div>
-          <h1 className="font-bold">{canonical}</h1>
+          <h1 className="text-2xl font-bold leading-8 text-ink">{canonical}</h1>
           <p className="text-base text-ink">{displayName}</p>
         </div>
       </div>
@@ -2567,7 +2557,7 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
                           // unavailable, not failed — the list already
                           // says 'Balance unavailable' for it, so the
                           // card must say the same honest thing.
-                          'Balance unavailable'
+                          'Unavailable'
                         ) : (
                           'Could not load balance'
                         )}
@@ -2583,7 +2573,7 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
                       <div className="flex items-center justify-between gap-3">
                         <dt className="text-muted-foreground">Contract</dt>
                         <dd className="flex min-w-0 items-center justify-end gap-2">
-                          <span className="min-w-0 break-all font-mono text-xs font-semibold">
+                          <span className="min-w-0 break-all font-mono text-sm font-semibold">
                             {member.contract}
                           </span>
                           <CopyButton
