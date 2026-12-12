@@ -48,7 +48,7 @@ Do not use this skill for other projects. Do not use it to re-decide anything th
 cd apps/web && npm run typecheck && npm run build && npm test && npm run lint
 ```
 
-Read the output like this: typecheck prints nothing on a pass and fails on a single type error; build must end with "Palette audit passed" and a total JS under 6,000,000 bytes; Vitest prints a passed count (5,144 passed, 5 skipped, 200 files at main bb2b20bf on 2026-12-12; mocked E2E 37 passed, manifest E2E-20) and exits 0; lint prints nothing on a pass. Any non-zero exit is a FAIL, not a warning to waive.
+Read the output like this: typecheck prints nothing on a pass and fails on a single type error; build must end with "Palette audit passed" and a total JS under 6,000,000 bytes; Vitest prints a passed count (5,146 passed, 5 skipped, 200 files at main bb2b20bf on 2026-12-12; mocked E2E 37 passed, manifest E2E-20) and exits 0; lint prints nothing on a pass. Any non-zero exit is a FAIL, not a warning to waive.
 
 ## Workflow 2: Verify in live preview
 

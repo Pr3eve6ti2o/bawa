@@ -5411,3 +5411,49 @@ numerals.
   and the Android registry drift step remain the Android owner's;
   the registry export itself is regenerated here because it is
   shared data, not Android code.
+
+## §110 — Final adversarial recheck and showcase retake (UI-upgrade programme, Batch 12, 2026-12-12; hands-on Muse, 0 external-model calls)
+
+Every Batch 0-11 claim was rechecked against the code on main
+`d5fdfcfe`. Confirmed: Buy shells (selected-chain destination,
+MoonPay publishable-only, honest pop-ups, Relay placeholder unset),
+price-feed CEX default-on with explicit-off and typo-off, payer-key
+guard strict mode, the wallet-core split (web 4.9.3, tools 4.10.0,
+Android 4.8.4), Security/API remake, Receive plain QR with unchanged
+payloads, three-word creation confirm, home one-chip honesty with
+$0.00+ Partial total, fresh-only day change, search and hide-small,
+NFT preview plus Ankr/TON real path at 16 checked / 79 unchecked
+with pinned image origins, Networks/Wallets density and green
+switch, modal/focus accessibility, latin-only fonts, the 20-case
+E2E manifest, and docs counts 95/73/71/30 with the source-site name
+at grep 0. Latest main CI run 48927304178: every non-Android job
+success (including secret-scan, web, root-tests and mocked E2E);
+android unit tests and the quality-gates android step remain the
+Android owner's.
+
+Flaws found by the recheck and fixed in files: (1) the payer-key
+guard read only `.env`, so `.env.local` blanking the keys passed a
+strict build and keys living only in `.env.local` failed one — it
+now reads the env files Vite loads for production, in precedence
+order, with process.env overriding; (2) a truncated MoonPay
+`pk_`/`pk_live_` stub read as Ready — publishable keys must now
+match `pk_(live|test)_` plus a real suffix; (3) Receive share text
+always carried the payment URI even when the Address QR type was
+chosen — it now shares what the QR encodes; (4) the unified
+vocabulary claim was false on several screens — visible "Price
+expired", "Price unavailable" and "Price error" remained in asset
+rows, Add Token, asset detail, Send, payment pages, payment
+creation and price alerts, and "Try again" in the error boundary
+and payment creation; all now read Unavailable / Retry. "Checking…"
+action labels and full-sentence "Could not …" errors stay, by
+design: they name the action, not a status.
+
+Showcase retake landed the same day: 41 captures at 1280/390/412
+(Welcome, Create, Home, NFTs, Assets, Receive, Send, Swap,
+Activity, Wallets, Security, Networks, Buy, plus the More sheet at
+390/412; no recovery-phrase screenshot) integrated into
+`docs/preview/` under the same filenames where the screen existed
+and new filenames for new surfaces, thumbnails regenerated to the
+established dimensions. Totals 97 PNGs (86 top level: 43 full-size
++ 43 thumbnails; 11 lane4). Add Token was not retaken and remains
+the 2026-12-11 capture, named as such wherever the set is dated.
