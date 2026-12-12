@@ -5141,3 +5141,32 @@ refused honestly — Bawa restores from a phrase and a key alone
 cannot restore this wallet, so no private-key field exists.
 Watch-only stays mainnet-only and can never sign. Entropy, vault
 encryption, backup verification and import validation are unchanged.
+
+## §103 — Home, assets, nav and RPC quieting (UI-upgrade programme, Batch 5, 2026-12-12; hands-on Muse, 0 external-model calls)
+
+Decision: Home leads with the hero total and its fiat-weighted day
+change (fresh quotes only; stale-change holdings excluded, never
+counted as 0%), then exactly four actions — Send, Receive, Swap and
+Buy while a provider is usable, otherwise Track. The Copy tile is
+removed (the hero address row copies). One status signal maximum on
+the hero: Partial, stale, updating, quiet failures and price errors
+resolve to a single quiet chip (Loading… / Partial / Unavailable)
+with the detail for assistive technology; Retry appears inline only
+on error and there is no manual refresh control — polling stays
+background and settled figures update in place. Tokens / NFTs /
+Activity is one segmented control on Home; chains-with-funds,
+largest chain and tokens held move below the list behind a
+Portfolio details disclosure. Asset lists (Home and Assets) gain
+search on Home and a persisted hide-small-balances toggle (under
+$1; loading, failed and unpriced rows are never hidden). Status
+vocabulary is Loading… / Partial / Unavailable / Retry, with
+No price for a funded unpriced holding; honest loading is unchanged
+(never a false $0.00). Mobile bottom nav is Home, Assets, Receive,
+Send and More; the More sheet carries Swap, Buy (when usable),
+Activity, Track, Price alerts, Wallets, Networks, Security and
+What's new. The header network pill is an explicit Network mode
+control (label, value, switch affordance, aria naming current mode
+and target). The footer is one line with 44px essential links.
+Recheck flaws fixed: Receive shows no network/token selectors
+before a wallet exists, and the Buy empty state no longer repeats
+itself. Balance, price and polling logic are unchanged.
