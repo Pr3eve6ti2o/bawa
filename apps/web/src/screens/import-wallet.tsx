@@ -1406,9 +1406,9 @@ export function ImportWalletScreen() {
                   below it. Each sentence sits on one source line so
                   the regression test's substring matches hold. */}
               <p className="mt-2 text-sm leading-5 text-muted-foreground">
-                An extended public key tracks derivable addresses, balances and history.
-                Stored in this browser (localStorage), readable by this site&apos;s scripts and extensions with access.
-                Locking does not delete imported keys — they stay until you forget them.
+                An extended public key lets its holder track this account&apos;s addresses, balances and history, but can never spend.
+                Keys are stored in this browser (localStorage), readable by this site&apos;s scripts and extensions with access.
+                Locking does not delete them — they stay stored until you forget them.
               </p>
               <details>
                 {/* Lane G2: the nested summary was also a 20px tap

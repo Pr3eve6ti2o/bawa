@@ -13,7 +13,7 @@ This guide is for a reader who builds or runs a Bawa wallet and needs every step
 
 **How to read the figures.** Every figure names its check date. A figure older than its check date, or changed on the provider's page, needs a re-check before you rely on it. Never pay from a figure in this guide without opening the provider's own pricing page first. This guide summarises the tier entries and links to them; it does not copy their numbers a second time. The one thing that lives only here is the per-chain decision table (§3).
 
-**Scope.** This guide covers free and paid options per chain and per service for the 30 payable chains. It does not cover derivation, signing or the app architecture — those live in [docs/01](01-fundamentals/README.md), [docs/09](09-signing-and-hardware/README.md) and [docs/13](13-wallet-app-architecture/README.md). No step ends in a dead end, and no step says "sign up for X" without saying whether X is free.
+**Scope.** This guide covers free and paid options per chain and per service for the 31 payable chains. It does not cover derivation, signing or the app architecture — those live in [docs/01](01-fundamentals/README.md), [docs/09](09-signing-and-hardware/README.md) and [docs/13](13-wallet-app-architecture/README.md). No step ends in a dead end, and no step says "sign up for X" without saying whether X is free.
 
 ## Words used in this guide
 
@@ -174,15 +174,15 @@ The full DefiLlama free-versus-paid treatment — tiers, pricing, methodology, a
 
 Next: the per-chain decision table.
 
-## 3. Per-chain decision table — the 30 payable chains
+## 3. Per-chain decision table — the 31 payable chains
 
-In this section you will find the per-chain decision table for the 30 payable chains — one row per chain, Free and Paid side by side, EVM and non-EVM.
+In this section you will find the per-chain decision table for the 31 payable chains — one row per chain, Free and Paid side by side, EVM and non-EVM.
 
-A chain is "payable" when a payment page can take it: the payer page can check the payment on that chain. That is 30 chains: the 26 with verified history at the 2026-12-04 allowlist decision, plus Aptos, Starknet, BSC and Base, which joined the same day. All 95 chains can receive; only these 30 can be checked. The set is `availableFor('history')` in `apps/web/src/wallet/chains.ts`, and the registry agrees (`registry/capabilities.json`: history `IMPLEMENTED_AND_VERIFIED` for the same 30).
+A chain is "payable" when a payment page can take it: the payer page can check the payment on that chain. That is 31 chains: the 26 with verified history at the 2026-12-04 allowlist decision, plus Aptos, Starknet, BSC and Base, which joined the same day, plus Sui, which joined 2026-12-13 via its keyless GraphQL endpoint (enable-all Batch 2, DECISIONS §121). All 95 chains can receive; only these 31 can be checked. The set is `availableFor('history')` in `apps/web/src/wallet/chains.ts`, and the registry agrees (`registry/capabilities.json`: history `IMPLEMENTED_AND_VERIFIED` for the same 31).
 
 How to read a row: **Free RPC** is the exact endpoint the wallet calls, in order (primary first) — from `registry/chains.json`, live-verified per [CREATE-THIS-SPEC §2.3](CREATE-THIS-SPEC.md#23-rpcs-and-explorers). **Free history** is the indexer the wallet reads, with its limit. **Paid route** is what to buy when Free stops working. **Explorer** is where a transaction link points; "—" means no explorer URL is recorded in the registry for that chain — the wallet links to the history host instead. **Prices** is the fallback chain for that chain's native asset (CoinGecko first for all of them).
 
-### 3.1 EVM chains (22 of the 30)
+### 3.1 EVM chains (22 of the 31)
 
 | Chain | Free RPC (in order) | Free history + limit | Paid route when Free stops | Explorer | Prices |
 | --- | --- | --- | --- | --- | --- |
@@ -209,7 +209,7 @@ How to read a row: **Free RPC** is the exact endpoint the wallet calls, in order
 | Ethereum Classic (etc, 61) | `https://etc.etcdesktop.com`, `https://geth-at.etc-network.info` | `etc.blockscout.com` Blockscout v2 keyless (probed 2026-12-01) | Blockscout PRO key | `https://etc.blockscout.com` | CoinGecko → CoinLore → Coinbase |
 | ZetaChain (zetachain, 7000) | `https://zetachain-evm.blockpi.network/v1/rpc/public`, `https://zetachain-mainnet.g.allthatnode.com/archive/evm` | `zetascan.com` Blockscout v2 keyless (probed 2026-12-01) | Blockscout PRO key | `https://zetascan.com` | CoinGecko → Coinbase |
 
-### 3.2 Non-EVM chains (8 of the 30)
+### 3.2 Non-EVM chains (9 of the 31)
 
 | Chain | Free RPC (in order) | Free history + limit | Paid route when Free stops | Explorer | Prices |
 | --- | --- | --- | --- | --- | --- |
@@ -221,6 +221,7 @@ How to read a row: **Free RPC** is the exact endpoint the wallet calls, in order
 | TON (ton) | `https://toncenter.com/api/v2/jsonRPC` (+ TonAPI balance fallback) | TonCenter keyless 1 request/second | TonCenter Plus / Advanced (prices in GRAM, unverified on the official page) | — | CoinGecko → TonAPI |
 | Aptos (aptos) | `https://fullnode.mainnet.aptoslabs.com/v1/`, `https://api.mainnet.aptoslabs.com/v1/` | Aptos Labs indexer GraphQL (`https://api.mainnet.aptoslabs.com/v1/graphql`), keyless anonymous, 40,000 CU per 300 seconds per IP (probed 2026-12-04) | A keyed Aptos plan (no tier recorded in this repo — check the Aptos developer docs) | `https://explorer.aptoslabs.com` | CoinGecko → CoinLore → Coinbase |
 | Starknet (starknet) | `https://starknet-mainnet.drpc.org`, `https://starknet.drpc.org` | Starkscan keyless JSON-RPC `starknet_getEvents` (`https://starkscan.co/rpc/v0_10/SN_MAIN`, probed 2026-12-04) | None recorded in this repo — if the keyless endpoint stops answering, Starknet history needs a new indexer (owner decision) | `https://starkscan.co` | CoinGecko → CoinLore → Coinbase |
+| Sui (sui) | `https://graphql.mainnet.sui.io/graphql`, `https://fullnode.mainnet.sui.io:443` | Sui GraphQL (`https://graphql.mainnet.sui.io/graphql`), keyless, CORS `*`, signed SUI balanceChanges; native SUI only, 25-row cap, 429 is a retryable error never empty history (probed 2026-12-13) | None recorded in this repo — if the keyless endpoint stops answering, Sui history needs a new indexer (owner decision) | `https://suiscan.xyz` | CoinGecko → CoinLore → Coinbase |
 
 Next: the five blocked chains.
 
@@ -369,9 +370,9 @@ Next: what the live wallet actually uses.
 
 In this section you will find what the live wallet actually uses — checked against the code and the live site, not claimed.
 
-Checked against the code at main `e3b89f10` and the live site (serves `index-C4hFKQHl.js`):
+Checked against the code at main `c5443f3e` and the live site (serves `index-DsdR6dUn.js`), enable-all Batch 5, 2026-12-13:
 
-- **30 payable chains.** 28 via verified keyless indexers, 2 via keyed ones (BSC via NodeReal, Base via Ankr). The other 57 chains can receive; they cannot be checked on a payment page, so the merchant picker never offers them.
+- **31 payable chains.** 29 via verified keyless indexers, 2 via keyed ones (BSC via NodeReal, Base via Ankr). The other 64 chains can receive; they cannot be checked on a payment page, so the merchant picker never offers them.
 - **No key is ever invented.** When `VITE_NODEREAL_API_KEY` or `VITE_ANKR_API_KEY` is empty, the adapter reports history `unavailable` with an honest "not set up yet" reason. The same holds for every Buy provider and for the Relay proxy. A missing key is a visible state, never a silent failure.
 - **Keys in the shipped bundle are visible.** The two history keys and the Buy keys are build-time `VITE_*` env vars, so they ship in the client bundle — the same trade-off the Buy providers already make. A narrower-scoped key or a signing proxy remains the owner's call.
 - **The wallet throttles itself.** Free tiers are tight, so the app caps itself: 4 concurrent network calls on refresh, 3 read retries then stop, 1,100 ms between TonCenter requests, prices fresh for 10 minutes with no polling timer, DexScreener batched at 30 addresses per call. Full list: [docs/13](13-wallet-app-architecture/README.md#live-services-the-app-is-built-from) ("Rate limits the app itself enforces").

@@ -1376,9 +1376,11 @@ export function WalletManagementScreen() {
           what is stored, what is never stored, and the one caveat
           that matters (a copy cannot be revoked). */}
       <p className="text-sm text-muted-foreground">
-        A public key lets its holder track addresses, balances and
-        history — never spend. No phrase stored. Forgetting cannot
-        revoke a copy.
+        {
+          "An extended public key lets its holder track this account's addresses, balances and history, but can never spend."
+        }{' '}
+        Only the public key is stored — no phrase or private key is
+        stored. Forgetting cannot revoke a copy already taken.
       </p>
 
       {hasWallets && (

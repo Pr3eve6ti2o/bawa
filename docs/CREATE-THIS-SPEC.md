@@ -396,7 +396,7 @@ Bawa is an AI Wallet Builder plus a self-custodial multi-chain HD wallet.
 One plain request must produce a real, buildable project from only
 resources that actually exist. The web starter is `apps/web/`; the Android
 starter is `apps/android/`; the engine is `tools/hdwallet-gen/` (Trust
-Wallet Core 4.9.3 WASM). The builder entry point is
+Wallet Core 4.10.0 WASM). The builder entry point is
 `node scripts/build-wallet.mjs "<request>"`, which classifies, generates
 into `generated/<profile-id>`, verifies, and writes a JSON report; or
 `node scripts/generate-project.mjs <profile-id>` for an explicit profile.
@@ -486,7 +486,7 @@ history verified for BTC, ETH, TRX, TON, SOL, BSC, MATIC, ARB, OP, Base, AVAX, L
 the other five, opBNB, Metis, Fantom, Mode, Hemi, have no working
 keyless history indexer and stay blocked. Fee-quote,
 unsigned-plan, local-sign and post-sign-verify verified for BTC, ETH, TRX
-only (TON fee-quote and post-sign-verify blocked — see §5). For the expanded chains, derivation evidence is the Wallet Core 4.9.3 derivation
+only (TON fee-quote and post-sign-verify blocked — see §5). For the expanded chains, derivation evidence is the Wallet Core 4.10.0 derivation
 probe of 2026-11-24 recorded in `chains.ts:525` (the probe covered the then 65; the 8 chains added 2026-12-09 carry their own records in `chains-expanded.ts`); do not claim send,
 history, or fee behaviour for an expanded chain without its own adapter
 evidence.
@@ -626,7 +626,7 @@ derive/receive only). For Starknet, history is verified (see above) while
 balance and send have no adapter.
 
 - **Cardano (CIP-1852).** Path `m/1852'/1815'/{account}'/0/{index}`
- (payment; staking `m/1852'/1815'/0'/2/0`), via Wallet Core 4.9.3's
+ (payment; staking `m/1852'/1815'/0'/2/0`), via Wallet Core 4.10.0's
  cardano coin — the pubkey MUST come from
  `getPublicKeyEd25519Cardano` (`apps/web/src/wallet/core.ts:525`);
  the plain Ed25519 route aborts the WASM instance. CAIP-2
@@ -1080,7 +1080,7 @@ obfuscation to pretend otherwise.
  re-parsed; no BOC parser is vendored; verification is no-error +
  32-byte hash + BOC magic only).
 - **Solana signs offline via `@solana/web3.js`** (`send.ts:4962`,
- "Solana signing (minimal wire format, Lane C)"): Wallet Core 4.9.3's
+ "Solana signing (minimal wire format, Lane C)"): Wallet Core 4.10.0's
  Solana signer returns an `encoded` transaction that is not a valid
  Solana wire transaction, so the app builds and signs with
  `@solana/web3.js` instead. Broadcast stays disabled; native SOL and

@@ -750,6 +750,31 @@ export const secretAllowlist = [
     pattern: 2,
     line: 'privateKey: priv,',
   },
+  // Enable-all Batch 5: private-key import (DECISIONS section 119)
+  // added privateKey property lines whose values are runtime
+  // variables, a type, a test constant or a rejection fixture —
+  // never a literal secret. Exact trimmed lines only; a literal
+  // key on any other line still fails the gate.
+  {
+    file: 'apps/web/src/screens/import-wallet.tsx',
+    pattern: 2,
+    line: 'privateKey: draft,',
+  },
+  {
+    file: 'apps/web/src/wallet/private-key-import.ts',
+    pattern: 2,
+    line: 'privateKey: string;',
+  },
+  {
+    file: 'apps/web/src/wallet/private-key-import.test.ts',
+    pattern: 2,
+    line: 'privateKey: TEST_KEY,',
+  },
+  {
+    file: 'apps/web/src/wallet/private-key-import.test.ts',
+    pattern: 2,
+    line: "privateKey: 'not-a-key',",
+  },
   // R03: the 9 pre-existing gate failures at 3cfd5d2 (7 test fixtures
   // + 2 make_wallet.py runtime statements). Each entry is one exact
   // trimmed line; any other line text still fails the gate.

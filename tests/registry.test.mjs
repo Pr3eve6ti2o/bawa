@@ -105,9 +105,10 @@ test('the real registry validates with the expected counts', async () => {
   // Starknet ETH entry (DexScreener price fallback) on the registry-regen
   // lane. Chains went 87 -> 95 in the chain-expansion programme; this
   // pin was not moved with it and failed in CI (run 48851317367).
-  // Verified first-hand:
-  // node scripts/validate-registry.mjs reports 157 entries.
-  assert.equal(counts.entries, 157);
+  // Engines went 157 -> 158 with the wallet-core 4.10.0 adoption
+  // (enable-all Batch 2, DECISIONS section 118). Verified first-hand:
+  // node scripts/validate-registry.mjs reports 158 entries.
+  assert.equal(counts.entries, 158);
 });
 
 test('a profile missing its required status is rejected', async (t) => {
@@ -442,7 +443,7 @@ function promptFile(id) {
   return id === 'hd-wallet-cli' ? 'create-hd-wallet.md' : `create-${id}.md`;
 }
 
-function makeRepoFixture(t, { pin = '4.10.0', webPin = '4.9.3' } = {}) {
+function makeRepoFixture(t, { pin = '4.10.0', webPin = '4.10.0' } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bawa-t46-repo-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const registry = path.join(root, 'registry');
@@ -841,7 +842,7 @@ test('T46: coordinated wrong engine versions are rejected by the tool pin', asyn
   });
   const { errors } = await validateAll(fixture.registry, undefined, fixture.root);
   assert.ok(
-    errors.some((error) => error.includes("does not match the apps/web pin '4.9.3'")),
+    errors.some((error) => error.includes("does not match the apps/web pin '4.10.0'")),
     `Expected a pin-mismatch error; received:\n${errors.join('\n') || '(none)'}`,
   );
 });
@@ -857,7 +858,7 @@ test('T46: a non-exact tool pin is rejected', async (t) => {
 
 test('C-M39: the recorded Android engine split passes validation', async (t) => {
   // The android-wallet profile runs the 4.8.4 AAR by owner decision
-  // (register M-04 gated), not the 4.9.3 web pin — the fixture
+  // (register M-04 gated), not the 4.10.0 web pin — the fixture
   // copies the real registry, so this asserts the live split.
   const fixture = makeRepoFixture(t);
   const { errors } = await validateAll(fixture.registry, undefined, fixture.root);

@@ -447,6 +447,7 @@ test("mainnet broadcast exists only via the approved EVM path behind explicit ta
     "apps/web/src/wallet/adapters/sol.test.ts": true,
     "apps/web/src/wallet/adapters/apt.test.ts": true,
     "apps/web/src/wallet/adapters/starknet.test.ts": true,
+    "apps/web/src/wallet/adapters/sui.test.ts": true,
     // Tests of the deliberate devnet broadcast path, against mocked
     // transports/clients only (pinned below).
     "apps/web/src/wallet/adapters/devnet.test.ts": true,

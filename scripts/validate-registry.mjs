@@ -647,7 +647,7 @@ export function validateProfileClaims(files) {
 // engines.json — agreement between two registry files cannot catch
 // a coordinated wrong version. The tools pin is validated as an
 // exact version too: since 2026-12-12 it is a recorded split
-// (tools 4.10.0, web 4.9.3, DECISIONS section 100), so profiles
+// (tools and web 4.10.0, DECISIONS sections 100 and 118), so profiles
 // describing generated web wallets keep the web engine version.
 export function validateEnginePin(files, repoRoot, strict) {
   const errors = [];

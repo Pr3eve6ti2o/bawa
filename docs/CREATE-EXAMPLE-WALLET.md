@@ -1,6 +1,6 @@
 # Create the example web wallet
 
-> **Current state (2026-12-12, UI-upgrade programme batches 0-16 — primitives, unblocks and shells, Security/API, Receive/Buy, creation, home/nav, NFT preview and real path, cons/docs, Send/Swap, Networks/Wallets, accessibility/performance/E2E, docs/CI sync, final recheck and showcase retake, payment/backup, second recheck):** batches 0-16 are merged and the live site serves the latest published build of this branch (no commit or bundle pin here by design — pins go stale on every publish; the dated record is DECISIONS §98-§115). The bundle budget is 6,000,000 bytes. Counts: 95 chains supported, 73 expanded, 71 balance-verified, 30 history-verified and payable; NFT lookup 16 chains checked, 79 named not checked. Vitest at batches 14-16: 200 files, 5,146 passed, 5 skipped; mocked E2E 37 passed (manifest E2E-20). Verify against a fresh `ls-remote` before quoting any of these pins. The dated update notes below are the record of how the live build moved; read the newest one first, then the procedure.
+> **Current state (2026-12-13, enable-all programme Batches 1-5 — More panel/buttons/Velas balance, wallet-core 4.10.0, private-key import, Sui payable, QR animation, NFT display remake, payment/invoice remake, final sweep):** the live site serves the latest published build (no commit or bundle pin here by design — pins go stale on every publish; the dated record is DECISIONS §117-§125). The bundle budget is 6,000,000 bytes. Counts: 95 chains supported, 73 expanded, 72 balance-verified, 31 history-verified and payable; NFT lookup 16 chains checked plus labelled watch-address display items, Solana lookup key-blocked. Vitest at Batch 4: 205 files, 5,230 passed, 5 skipped; mocked E2E 37 passed (manifest E2E-20). Verify against a fresh `ls-remote` before quoting any of these pins. The dated update notes below are the record of how the live build moved; read the newest one first, then the procedure.
 >
 > _Last verified: 2026-11-29, from `panel-rebuild/token-gaps` at `75429bb9` (Node v22.23.4; `npm run build` exit 0, total JS 4,578,155, entry `index-Ba_-F3Kb.js` at that tip — the live site serves this build, gh-pages `4282736b`; vitest 130 files, 3,591 passed + 5 skipped). The Welcome screen render in headless Chromium (Create, Import and Watch-a-wallet options) and the preview-root / `wallet-core.wasm` 200s were verified 2026-11-27 at `33f1ff1` (not re-run in this lane — no live browser for a subagent)._
 >
@@ -78,7 +78,7 @@ Listing 3: Building the wallet.
 npm run build
 ```
 
-Expected: the build passes (type check, then Vite build) and creates `dist/`. The build also copies the wallet-core WASM file and checks its SHA-256 against the pinned `@trustwallet/wallet-core` 4.9.3 release. The WASM hash check is a gate, not a nicety: a wrong WASM binary would derive wrong addresses, so the build refuses to complete with one.
+Expected: the build passes (type check, then Vite build) and creates `dist/`. The build also copies the wallet-core WASM file and checks its SHA-256 against the pinned `@trustwallet/wallet-core` 4.10.0 release. The WASM hash check is a gate, not a nicety: a wrong WASM binary would derive wrong addresses, so the build refuses to complete with one.
 
 ### Step 4: Run it
 

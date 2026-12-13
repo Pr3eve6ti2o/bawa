@@ -300,7 +300,9 @@ function RecoveryPhrasePanel({
               monitoring, never spending access — spending is restored
               from the recovery words. */}
           <p className="text-base text-ink">
-            An xpub alone is watch-only. Spending needs the recovery words.
+            An extended public key alone cannot recover spending
+            access — it only restores watch-only monitoring. Spending
+            access is restored from the recovery words.
           </p>
         </section>
 

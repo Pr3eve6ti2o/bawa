@@ -5932,3 +5932,49 @@ watch wallet address holding real NFTs.
   key identifies the wallet and gates nothing server-side;
   everything lives in the link, editable by its holder — the
   merchant verifies amount and address on-chain.
+
+## §125 — Enable-all Batch 5: final sweep and flaw loop (2026-12-13; hands-on Muse, 0 external-model calls)
+
+- Full live sweep at 390/412/1280 in no-wallet, unlocked and
+  watch-only states: every route rendered with no horizontal
+  overflow and no page errors; More sheet, NFT display labels and
+  remove/undo, QR frame decode, payment prefill/demo/invoice,
+  private-key import warnings, lock/unlock and watch-only limits
+  all re-proven on the live bundle.
+- Velas infrastructure is down again: the explorer balance API
+  that answered in Batch 1 now returns 503, both RPCs hang or
+  error, and every alternative public endpoint probed is dead,
+  keyed or unauthorised. The wallet keeps the honest state —
+  Partial total naming Velas, background retry, no fabricated
+  zero. No chain is removed and no count is changed on an outage.
+- CI flaw loop: the web/docs/root/secret-scan jobs were failing
+  on stale pins and missing allowlist entries left by Batches
+  1-4, not on product behaviour. Fixed: secret-scan exact-line
+  allowlist for the private-key import property lines (runtime
+  values and test constants, never literals), broadcast-scan
+  allowlist for the Sui adapter rejection test, registry entry
+  count 157 to 158 and web engine pin 4.9.3 to 4.10.0 in the
+  registry/stale-data tests, Android registry export regenerated
+  from the web sources, and the WALLET_BUILDER capability marker
+  re-verified (the two intervening chains.ts changes touched only
+  expanded chains, so the 22-chain table is unchanged).
+- The xpub tracking disclosure, shortened past its pinned wording
+  in the text diet, is restored in full on the import, wallet
+  management and backup screens: holder tracking, localStorage
+  storage, locking does not delete, forgetting cannot revoke a
+  copy already taken, and an xpub alone cannot recover spending.
+- Docs final sync: README limits and engine pins, FREE-PAID guide
+  30 to 31 payable with the Sui row, BUILD-WITH-PROMPTS and
+  CREATE-EXAMPLE-WALLET current state, guide engine mentions
+  4.9.3 to 4.10.0 where they state the current pin (dated
+  historical records unchanged). Counts: 95 chains, 73 expanded,
+  72 balance-verified, 31 history-verified/payable, 5
+  required-build + 35 optional, wallet-core web/tools 4.10.0,
+  Android AAR 4.8.4.
+- Still blocked, exact: Solana NFT lookup needs a DAS key
+  (signup needs identity/payment, none invented); seven D2
+  history chains (Robinhood, Arc, Plasma, Stable, Pharos,
+  Provenance, Hyperliquid) for the recorded CORS/key/ledger
+  reasons; sending from an imported private key is not wired;
+  funded swap/Send/Buy/payment detection needs real funds or
+  provider keys; Android remains another AI's work.
