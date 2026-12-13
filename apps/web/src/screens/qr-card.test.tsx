@@ -323,7 +323,7 @@ describe('QrCard', () => {
     }
   });
 
-  it('falls back to the link mark when a token has no logo', async () => {
+  it('falls back to the initials identicon when a token has no logo', async () => {
     const mounted = await mountCard({
       qrValue: '0x27Ef5cDBe01777D62438AfFeb695e33fC2335979',
       amountText: '10 PENGU',
@@ -350,10 +350,9 @@ describe('QrCard', () => {
       expect(mounted.div.querySelector('img[alt="PENGU logo"]')).toBeNull();
       const empty = mounted.div.querySelector('[aria-label="PENGU logo"]');
       expect(empty).not.toBeNull();
-      expect(empty?.textContent).toBe('');
-      expect(empty?.className).not.toContain('bg-sun');
+      expect(empty?.textContent).toBe('PE');
       expect(empty?.className).not.toContain('opacity-40');
-      expect(empty?.querySelector('svg')).not.toBeNull();
+      expect(empty?.querySelector('svg')).toBeNull();
       // The centre mark falls back to the network's mark, never a broken image.
       expect(mounted.div.querySelector('#qr-card-qr svg image')).not.toBeNull();
     } finally {
@@ -871,7 +870,7 @@ describe('QrCard Starknet warning (receive-only Argent account)', () => {
         symbol: 'CAKE',
         decimals: 18,
         coingeckoId: 'pancakeswap-token',
-        iconUrl: 'https://example.invalid/cake.png',
+        iconUrl: 'https://raw.githubusercontent.com/example/cake.png',
       }),
       chain: 'bsc',
     });
@@ -882,7 +881,7 @@ describe('QrCard Starknet warning (receive-only Argent account)', () => {
       expect(header).not.toBeNull();
       const tokenImg = header?.querySelector('img[alt="CAKE logo"]');
       expect(tokenImg).not.toBeNull();
-      expect(tokenImg?.getAttribute('src')).toBe('https://example.invalid/cake.png');
+      expect(tokenImg?.getAttribute('src')).toBe('https://raw.githubusercontent.com/example/cake.png');
     } finally {
       await mounted.cleanup();
     }

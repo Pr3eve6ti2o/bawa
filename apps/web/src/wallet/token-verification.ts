@@ -873,8 +873,19 @@ export async function resolveTokenIcon(input: {
       // A failed HEAD falls through to the next source.
     }
   }
+  // Batch A (16h loop): the CoinGecko image was accepted unchecked —
+  // an image on a host outside the CSP img-src pins could never
+  // load and shadowed the list logo below. Same allowlist rule as
+  // the list logoURI.
   if (typeof input.coingeckoImage === 'string' && input.coingeckoImage !== '') {
-    return { iconUrl: input.coingeckoImage, iconSource: 'coingecko' };
+    try {
+      const host = new URL(input.coingeckoImage).hostname;
+      if (ALLOWED_TOKEN_ICON_HOSTS.has(host)) {
+        return { iconUrl: input.coingeckoImage, iconSource: 'coingecko' };
+      }
+    } catch {
+      // A malformed image URL is skipped, never used.
+    }
   }
   if (typeof input.listLogoUri === 'string' && input.listLogoUri !== '') {
     try {

@@ -654,6 +654,52 @@
     outline: 2px solid var(--bawa-ink);
     outline-offset: 2px;
   }
+
+  /* Batch A (16h loop, owner order 2026-12-13): every disclosure
+     summary reads as clickable at a glance. Root cause of the
+     plain-text summaries ("Create more accounts", "Portfolio
+     details", "Advanced"): display:flex on <summary> removes the
+     native disclosure marker in Chromium, and the non-flex
+     summaries relied on that small marker alone. One shared rule
+     replaces the marker with a chevron at the row end that
+     rotates when open, so all 37 summaries share the affordance
+     with no per-screen markup. */
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary::after {
+    content: "\203A";
+    margin-left: auto;
+    flex-shrink: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--bawa-ink);
+    transition: transform 150ms ease;
+  }
+
+  summary.justify-end::after {
+    margin-left: 0;
+  }
+
+  details[open] > summary::after {
+    transform: rotate(90deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    summary::after {
+      transition: none;
+    }
+  }
 }
 
 @layer utilities {

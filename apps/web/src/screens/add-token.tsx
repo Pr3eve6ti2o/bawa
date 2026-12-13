@@ -77,7 +77,6 @@ import {
   DEFAULT_TOKENS,
   COINGECKO_PLATFORM_FOR_CHAIN,
   detectTokenAddressKind,
-  isDefaultToken,
   isDuplicateToken,
   isVerifiedToken,
   resolveTokenByTickerOrName,
@@ -1463,7 +1462,7 @@ Check the spelling, or add by contract below. Chain off? Turn it on in Networks.
                           symbol={candidate.symbol}
                           size={32}
                           iconUrl={candidate.iconUrl ?? null}
-                          allowSymbolLogo={isDefaultToken({
+                          allowSymbolLogo={isVerifiedToken({
                             chain: candidate.chain,
                             contract: candidate.contract,
                             name: candidate.name,
@@ -1589,7 +1588,7 @@ Check the spelling, or add by contract below. Chain off? Turn it on in Networks.
                     symbol={preview.record.symbol}
                     size={40}
                     iconUrl={preview.record.iconUrl ?? null}
-                    allowSymbolLogo={isDefaultToken(preview.record)}
+                    allowSymbolLogo={isVerifiedToken(preview.record)}
                   />
                   <span className="min-w-0 flex-1">
                     {/* U1 (§5.2): token first, the chain beside it as

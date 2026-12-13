@@ -76,7 +76,7 @@ import {
 } from '../wallet/payment-links';
 import {
   DEFAULT_TOKENS,
-  isDefaultToken,
+  isVerifiedToken,
   orderAssetsByBalance,
   tokenKey,
   tokenKeyOf,
@@ -3046,7 +3046,7 @@ export function SendScreen() {
                           symbol={token.symbol}
                           size={32}
                           iconUrl={token.iconUrl ?? null}
-                          allowSymbolLogo={isDefaultToken(token)}
+                          allowSymbolLogo={isVerifiedToken(token)}
                         />
                       )}
                     </>

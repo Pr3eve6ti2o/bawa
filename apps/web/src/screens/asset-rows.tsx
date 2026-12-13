@@ -37,6 +37,7 @@ import type {
 import {
   DEFAULT_TOKENS,
   isDefaultToken,
+  isVerifiedToken,
   shortContract,
   tokenKeyOf,
   tokenSlug,
@@ -815,7 +816,7 @@ function getTokenRowModel(
       logoChain: null,
       logoSymbol: token.symbol,
       logoIconUrl: token.iconUrl ?? null,
-      logoAllowSymbol: isDefaultToken(token),
+      logoAllowSymbol: isVerifiedToken(token),
       ...(watch !== undefined ? { watchOnly: true as const } : {}),
       ...(watch !== undefined ? { watchAddress: watch.address } : {}),
     };
@@ -844,7 +845,7 @@ function getTokenRowModel(
       logoChain: null,
       logoSymbol: token.symbol,
       logoIconUrl: token.iconUrl ?? null,
-      logoAllowSymbol: isDefaultToken(token),
+      logoAllowSymbol: isVerifiedToken(token),
       ticker: token.symbol,
       chainChip: chainName,
       contractCopyValue: token.contract,
@@ -918,7 +919,7 @@ function getTokenRowModel(
     logoChain: null,
     logoSymbol: token.symbol,
     logoIconUrl: token.iconUrl ?? null,
-    logoAllowSymbol: isDefaultToken(token),
+    logoAllowSymbol: isVerifiedToken(token),
     ticker: token.symbol,
     // Diet: the chip is dropped when the detail already names the
     // chain (no price entry: 'Ethereum · Default token'); with a

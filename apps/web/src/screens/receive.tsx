@@ -34,7 +34,7 @@ import {
 } from '../wallet/payment-links';
 import {
   DEFAULT_TOKENS,
-  isDefaultToken,
+  isVerifiedToken,
   orderAssetsByBalance,
   resolveTokenByTickerOrName,
   shortContract,
@@ -623,7 +623,7 @@ export function ReceiveScreen() {
                         symbol={token.symbol}
                         size={24}
                         iconUrl={token.iconUrl ?? null}
-                        allowSymbolLogo={isDefaultToken(token)}
+                        allowSymbolLogo={isVerifiedToken(token)}
                       />
                     }
                   >

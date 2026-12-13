@@ -83,8 +83,11 @@ function DisclosureRow({
 
 function LinkRow({ to, title }: { to: string; title: string }) {
   return (
-    <Link to={to} className="flex min-h-11 items-center py-3">
+    <Link to={to} className="flex min-h-11 items-center gap-2 py-3">
       <span className="text-base font-medium leading-6 text-ink">{title}</span>
+      <span aria-hidden="true" className="ml-auto text-xl font-semibold leading-none text-ink">
+        ›
+      </span>
     </Link>
   );
 }

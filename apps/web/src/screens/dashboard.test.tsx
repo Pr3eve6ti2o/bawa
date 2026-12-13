@@ -943,6 +943,11 @@ describe('dashboard screen', () => {
       expect(mounted.div.textContent).not.toContain('Prices updated');
       expect(mounted.div.textContent).not.toContain('Balances updated');
       expect(mounted.div.textContent).toContain('Portfolio details');
+      // Batch A: at the top, under the hero — before quick actions,
+      // one instance only.
+      const text = mounted.div.textContent ?? ' ';
+      expect(text.split('Portfolio details').length - 1).toBe(1);
+      expect(text.indexOf('Portfolio details')).toBeLessThan(text.indexOf('Send'));
       // A poll resets the ETH balance to loading (no last-good).
       setWallet(
         balancesFor({

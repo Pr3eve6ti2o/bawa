@@ -34,6 +34,7 @@ import { fiatValueForTokenBalance, useTokenPrices } from '../wallet/token-prices
 import {
   DEFAULT_TOKENS,
   isDefaultToken,
+  isVerifiedToken,
   tokenKeyOf,
   tokenSlug,
   type TokenRecord,
@@ -950,7 +951,7 @@ export function AssetDetailScreen() {
                 symbol={displaySymbol}
                 size={40}
                 iconUrl={tokenRecord.iconUrl ?? null}
-                allowSymbolLogo={isDefaultToken(tokenRecord)}
+                allowSymbolLogo={isVerifiedToken(tokenRecord)}
               />
             ) : (
               <ChainLogo chain={chainId} size={40} />
@@ -2258,7 +2259,7 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
             symbol={canonical}
             size={40}
             iconUrl={primaryRecord?.iconUrl ?? null}
-            allowSymbolLogo={primaryRecord !== undefined && isDefaultToken(primaryRecord)}
+            allowSymbolLogo={primaryRecord !== undefined && isVerifiedToken(primaryRecord)}
           />
         </span>
         <div>
