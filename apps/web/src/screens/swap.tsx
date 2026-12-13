@@ -989,6 +989,12 @@ export function SwapScreen() {
       COMPARE_CHAINS.some((chain) => (addresses?.[chain] ?? []).length > 0),
     [addresses],
   );
+  // B2 (bug hunt 2026-12-13): a watch-only-only session can price a
+  // quote but can never sign one. Say so up front (banner below)
+  // and keep the primary button disabled at the review/sign step
+  // with the reason, instead of letting the user walk the whole
+  // quote flow before discovering it cannot complete.
+  const isWatchOnlyOnly = vaultState === 'no-vault' && hasWatchOnlyAddress;
 
   // S3: fiat equivalent under the amount (Send's pattern, same
   // hooks). The native feed covers the native coin, the token feed
@@ -3693,8 +3699,10 @@ export function SwapScreen() {
       }
       return {
         label: stonfiSignState.status === 'error' ? 'Retry signing' : 'Sign order',
-        disabled: false,
-        reason: null,
+        disabled: isWatchOnlyOnly,
+        reason: isWatchOnlyOnly
+          ? 'Watch-only — quotes only. This address cannot sign an order.'
+          : null,
         action: () => void handleSignStonfiOrder(),
       };
     }
@@ -3718,8 +3726,10 @@ export function SwapScreen() {
       if (executableProvider !== null) {
         return {
           label: 'Review swap',
-          disabled: false,
-          reason: null,
+          disabled: isWatchOnlyOnly,
+          reason: isWatchOnlyOnly
+            ? 'Watch-only — quotes only. This address cannot sign a swap.'
+            : null,
           action: () => void handleReviewSwap(),
         };
       }
@@ -3755,6 +3765,13 @@ export function SwapScreen() {
             gone — the count already lives in the disclosure summary
             below it ("Which N chains"), so the line only repeated it. */}
       </header>
+
+      {isWatchOnlyOnly && (
+        <p role="note" className="rounded-flat-lg border border-ink bg-paper px-4 py-3 text-base">
+          Watch-only — quotes only. This address cannot sign, so a
+          swap or refuel cannot be completed from it.
+        </p>
+      )}
 
       {/* Batch C one page: From, switch, To, recipient, route
           visual, one primary button — all on this page together. */}

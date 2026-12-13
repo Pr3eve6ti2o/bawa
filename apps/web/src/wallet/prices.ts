@@ -830,6 +830,7 @@ async function fetchCoinGeckoHistory(
   fetchFn: typeof fetch,
   coingeckoId: string,
   days: number,
+  bypassCooldown = false,
 ): Promise<{
   result: PriceHistoryResult;
   retryAfterMs?: number;
@@ -837,7 +838,9 @@ async function fetchCoinGeckoHistory(
   const url =
     `${PRICE_PROVIDER_BASE_URL}/coins/${encodeURIComponent(coingeckoId)}` +
     `/market_chart?vs_currency=usd&days=${days}`;
-  const result = await fetchJsonWithTimeout(fetchFn, url, coingeckoHeaders());
+  const result = await fetchJsonWithTimeout(fetchFn, url, coingeckoHeaders(), {
+    bypassCooldown,
+  });
   if (result.status === 'error') {
     return {
       result: { status: 'error', reason: result.error.reason },
@@ -900,7 +903,9 @@ export async function fetchPriceHistory(
   coingeckoId: string,
   days = 7,
   sleep: (ms: number) => Promise<void> = resolvePriceWait(),
+  options?: { bypassCooldown?: boolean },
 ): Promise<PriceHistoryResult> {
+  const bypassCooldown = options?.bypassCooldown === true;
   // S4-02: the fallback chain — Coinbase first, then Bitstamp for
   // the ids Coinbase cannot serve. Either leg serving ends the
   // chain; a leg with no mapped product is unavailable without a
@@ -924,7 +929,7 @@ export async function fetchPriceHistory(
     if (coinbase.status === 'error') return coinbase;
     return bitstamp;
   };
-  const first = await fetchCoinGeckoHistory(fetchFn, coingeckoId, days);
+  const first = await fetchCoinGeckoHistory(fetchFn, coingeckoId, days, bypassCooldown);
   if (first.result.status === 'ok') return first.result;
   if (first.result.status === 'unavailable') {
     const fallback = await fetchFallback();
@@ -947,7 +952,7 @@ export async function fetchPriceHistory(
   // Transient failure (network / timeout / provider): one retry
   // after a 1 s backoff, then the fallback.
   await sleep(1_000);
-  const second = await fetchCoinGeckoHistory(fetchFn, coingeckoId, days);
+  const second = await fetchCoinGeckoHistory(fetchFn, coingeckoId, days, bypassCooldown);
   if (second.result.status === 'ok') return second.result;
   if (second.result.status === 'unavailable') {
     const fallback = await fetchFallback();
@@ -1072,10 +1077,13 @@ export function parseCoinMarketStats(
 export async function fetchCoinMarketStats(
   fetchFn: typeof fetch,
   coingeckoId: string,
+  options?: { bypassCooldown?: boolean },
 ): Promise<CoinMarketStatsResult> {
   const url =
     `${PRICE_PROVIDER_BASE_URL}/coins/markets?vs_currency=usd&ids=${encodeURIComponent(coingeckoId)}&price_change_percentage=24h,7d,30d,1y`;
-  const result = await fetchJsonWithTimeout(fetchFn, url, coingeckoHeaders());
+  const result = await fetchJsonWithTimeout(fetchFn, url, coingeckoHeaders(), {
+    bypassCooldown: options?.bypassCooldown === true,
+  });
   if (result.status === 'error') {
     return { status: 'error', reason: result.error.reason };
   }

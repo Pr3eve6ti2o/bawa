@@ -951,7 +951,7 @@ function RowTitle({ model }: { model: AssetRowModel }) {
     );
   }
   return (
-    <span className="block text-base font-bold text-foreground">
+    <span title={model.title} className="block text-base font-bold text-foreground">
       {model.title}
       {model.ticker !== undefined ? (
         <span className="ml-2 text-sm font-normal text-muted-foreground">{model.ticker}</span>

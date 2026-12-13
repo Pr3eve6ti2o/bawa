@@ -186,10 +186,45 @@ const priceHostCooldowns = new Map<
 >();
 const priceInFlight = new Map<string, Promise<FetchJsonResult>>();
 
+// B1: cap concurrent requests per price host. A poll fanning out
+// ~30 tickers in parallel is what trips the limiter in the first
+// place; queued requests re-check the cooldown before they start,
+// so a 429 on an early request stops the rest of the fan-out
+// without a network call.
+const PRICE_HOST_MAX_CONCURRENT = 4;
+const priceHostActive = new Map<string, number>();
+const priceHostWaiters = new Map<string, Array<() => void>>();
+
+async function acquirePriceHostSlot(host: string): Promise<void> {
+  const active = priceHostActive.get(host) ?? 0;
+  if (active < PRICE_HOST_MAX_CONCURRENT) {
+    priceHostActive.set(host, active + 1);
+    return;
+  }
+  await new Promise<void>((resolve) => {
+    const waiters = priceHostWaiters.get(host) ?? [];
+    waiters.push(resolve);
+    priceHostWaiters.set(host, waiters);
+  });
+  priceHostActive.set(host, (priceHostActive.get(host) ?? 0) + 1);
+}
+
+function releasePriceHostSlot(host: string): void {
+  priceHostActive.set(
+    host,
+    Math.max(0, (priceHostActive.get(host) ?? 1) - 1),
+  );
+  const waiters = priceHostWaiters.get(host);
+  const next = waiters?.shift();
+  if (next !== undefined) next();
+}
+
 /** Test-only: clear cooldowns/coalescing between cases. */
 export function resetPriceFetchDisciplineForTests(): void {
   priceHostCooldowns.clear();
   priceInFlight.clear();
+  priceHostActive.clear();
+  priceHostWaiters.clear();
 }
 
 function priceHostOf(url: string): string | null {
@@ -215,9 +250,13 @@ export async function fetchJsonWithTimeout(
   fetchFn: typeof fetch,
   url: string,
   headers: Record<string, string> = { Accept: 'application/json' },
+  options?: { bypassCooldown?: boolean },
 ): Promise<FetchJsonResult> {
   const host = priceHostOf(url);
-  if (host !== null) {
+  // An explicit user Retry/Refresh may bypass the cooldown once:
+  // the discipline stops automatic re-firing, not the user.
+  const bypassCooldown = options?.bypassCooldown === true;
+  if (host !== null && !bypassCooldown) {
     const cooldown = priceHostCooldowns.get(host);
     if (cooldown !== undefined && cooldown.untilMs > Date.now()) {
       return {
@@ -233,7 +272,34 @@ export async function fetchJsonWithTimeout(
   const coalesceKey = `${url}|${JSON.stringify(headers)}`;
   const existing = priceInFlight.get(coalesceKey);
   if (existing !== undefined) return existing;
-  const promise = fetchJsonWithTimeoutOnce(fetchFn, url, headers, host);
+  const promise = (async (): Promise<FetchJsonResult> => {
+    if (host === null) {
+      return fetchJsonWithTimeoutOnce(fetchFn, url, headers, host);
+    }
+    await acquirePriceHostSlot(host);
+    try {
+      // Re-check after queueing: an earlier request in this
+      // fan-out may have armed the cooldown while this one waited.
+      const cooldown = priceHostCooldowns.get(host);
+      if (
+        !bypassCooldown &&
+        cooldown !== undefined &&
+        cooldown.untilMs > Date.now()
+      ) {
+        return {
+          status: 'error',
+          error: {
+            status: 'error',
+            reason: 'rate-limited',
+            retryAfterMs: cooldown.untilMs - Date.now(),
+          },
+        };
+      }
+      return await fetchJsonWithTimeoutOnce(fetchFn, url, headers, host);
+    } finally {
+      releasePriceHostSlot(host);
+    }
+  })();
   priceInFlight.set(coalesceKey, promise);
   try {
     return await promise;
@@ -279,11 +345,16 @@ async function fetchJsonWithTimeoutOnce(
           honoured !== null
             ? Math.min(PRICE_HOST_COOLDOWN_CAP_MS, Math.max(honoured, 1000))
             : backoff + Math.floor(Math.random() * backoff * 0.25);
-        // Arm from the third consecutive 429: one bounded
-        // retry or a user-tapped Retry may still succeed, but
-        // a host that keeps limiting is then left alone.
+        // Arm on the FIRST 429 (16h bug hunt B1, 2026-12-13):
+        // arming only from the third strike let every navigation
+        // and poll re-fire a limited host twice more before the
+        // cooldown ever engaged — 429s returned under normal
+        // route churn even though a settled view was quiet. A
+        // limited host is now left alone immediately; callers
+        // keep their honest stale/error handling and fallback
+        // legs on other hosts still run.
         priceHostCooldowns.set(host, {
-          untilMs: strikes >= 3 ? Date.now() + waitMs : 0,
+          untilMs: Date.now() + waitMs,
           strikes,
         });
       }

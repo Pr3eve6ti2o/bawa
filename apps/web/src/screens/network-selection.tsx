@@ -289,17 +289,17 @@ export function NetworkSelectionScreen() {
                 }}
                 // 44 px options, sun = selected — the same segmented
                 // pattern as the dashboard tabs were (Lane D §2).
-                className={`min-h-11 shrink-0 rounded-flat-sm px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+                className={`min-h-11 shrink-0 rounded-flat-sm border border-border px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
                   family === tab.id
                     ? 'bg-sun text-ink'
-                    : 'text-ink hover:bg-sun'
+                    : 'bg-paper text-ink hover:bg-sun'
                 }`}
               >
                 {`${tab.label} (${familyLists[tab.id].length})`}
               </button>
             ))}
             </div>
-            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-6 rounded-r-flat-lg bg-gradient-to-l from-paper to-transparent" />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 flex w-10 items-center justify-end rounded-r-flat-lg bg-gradient-to-l from-paper via-paper/80 to-transparent pr-1 text-base font-bold text-ink">›</div>
           </div>
           {/* Desktop layout (desktop-layout-v2): the Mainnet lists run
               in two columns at lg — a single 95-row column stretched

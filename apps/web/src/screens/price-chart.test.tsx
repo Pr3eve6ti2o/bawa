@@ -14,6 +14,20 @@ const testGlobal = globalThis as typeof globalThis & {
 describe('price chart', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    // The persisted last-good chart cache must not leak between
+    // cases (each case stubs its own fetch).
+    try {
+      const keys: string[] = [];
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i);
+        if (key !== null && key.startsWith('bawa:chart-cache:')) {
+          keys.push(key);
+        }
+      }
+      keys.forEach((key) => localStorage.removeItem(key));
+    } catch {
+      // No storage in this environment.
+    }
   });
 
   async function mountChart(coingeckoId: string | null) {
@@ -1338,6 +1352,41 @@ describe('price chart', () => {
       }
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  // Owner report 2026-12-14 (30D/1Y loading error): a persisted
+  // last-good window renders labelled stale when the refresh is
+  // rate-limited, instead of an error screen.
+  it('keeps the persisted stale chart when the refresh rate-limits', async () => {
+    localStorage.setItem(
+      'bawa:chart-cache:v1:bitcoin:7d',
+      JSON.stringify({
+        status: 'ready',
+        source: 'CoinGecko',
+        points: [
+          { timeMs: 1000, price: 60000 },
+          { timeMs: 2000, price: 61000 },
+          { timeMs: 3000, price: 62683 },
+        ],
+        fetchedAtMs: Date.now() - 60 * 60 * 1000,
+      }),
+    );
+    const fetchStub = vi.fn(async () => ({
+      ok: false,
+      status: 429,
+      json: async () => ({}),
+      headers: { get: (): string | null => null },
+    }));
+    vi.stubGlobal('fetch', fetchStub);
+    const { div, cleanup } = await mountChart('bitcoin');
+    try {
+      await flush();
+      expect(div.querySelector('polyline')).not.toBeNull();
+      expect(div.textContent).toContain('stale');
+      expect(div.textContent).not.toContain('rate-limiting charts');
+    } finally {
+      await cleanup();
     }
   });
 });

@@ -672,6 +672,22 @@
     cursor: pointer;
   }
 
+  /* B5 (bug hunt 2026-12-13): clickable text must look clickable.
+     Every enabled button/radio/link gets the pointer cursor, and
+     summaries and text buttons get a hover fill/underline so
+     plain-text controls (header switcher, tabs, sort amounts,
+     security rows) read as controls before the tap. */
+  button:not(:disabled),
+  [role="radio"]:not([aria-disabled="true"]),
+  a[href] {
+    cursor: pointer;
+  }
+
+  summary:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
   summary::-webkit-details-marker {
     display: none;
   }

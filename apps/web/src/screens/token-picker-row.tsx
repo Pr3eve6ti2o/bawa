@@ -20,11 +20,15 @@ export function TokenPickerRow({
   onSelect,
   logo,
   balanceText,
+  ariaLabel,
   children,
 }: {
   selected: boolean;
   onSelect: () => void;
   logo: ReactNode;
+  /** Explicit accessible name (B4): the logo img alt alone does
+      not say what the button does. */
+  ariaLabel?: string;
   /** Second line under the label — the balance the user picks on.
       Optional: Receive does not pass it and renders one line, as
       before. Send passes each row's balance (or "Balance
@@ -42,6 +46,7 @@ export function TokenPickerRow({
     >
       <button
         type="button"
+        aria-label={ariaLabel}
         aria-pressed={selected}
         onClick={onSelect}
         className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-flat-sm px-3 py-2 text-left text-ink"

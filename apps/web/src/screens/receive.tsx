@@ -596,6 +596,7 @@ export function ReceiveScreen() {
                     >
                       <button
                         type="button"
+                        aria-label={`Receive ${config.symbol} on ${config.displayName}`}
                         aria-pressed={effectiveToken === null}
                         onClick={() => selectToken(null)}
                         className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-flat-sm text-left text-ink"
@@ -617,6 +618,7 @@ export function ReceiveScreen() {
                   <TokenPickerRow
                     key={`${token.chain}:${token.contract.toLowerCase()}`}
                     selected={selected}
+                    ariaLabel={`Receive ${token.symbol} (${token.name})`}
                     onSelect={() => selectToken(token)}
                     logo={
                       <TokenLogo

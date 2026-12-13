@@ -727,7 +727,10 @@ export function AssetDetailScreen() {
     }
     let cancelled = false;
     setMarketStats('loading');
-    void fetchCoinMarketStats(globalThis.fetch, chartCoingeckoId).then(
+    void fetchCoinMarketStats(globalThis.fetch, chartCoingeckoId, {
+      // Manual Retry/Refresh bypasses the host cooldown once.
+      bypassCooldown: marketStatsAttempt > 0,
+    }).then(
       (result) => {
         if (!cancelled) setMarketStats(result);
       },

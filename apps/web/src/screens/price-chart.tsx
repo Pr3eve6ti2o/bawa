@@ -134,6 +134,70 @@ type StatsState =
   | { status: 'unavailable' }
   | { status: 'error'; reason: string };
 
+// Chart loading-error fix (owner report 2026-12-14: 30D and 1Y
+// errored): the per-mount cache meant every revisit and every
+// range tap re-hit CoinGecko's ~5 calls/min keyless budget, so
+// later ranges (30D, 1Y) landed on a 429 — and when the Coinbase
+// fallback host was also throttled the chart showed an error
+// instead of the history it had already fetched once. The last
+// good window per asset+range now persists: a fresh copy (< the
+// 10-minute quote-age bar) serves with no network call, a stale
+// copy renders immediately labelled stale while a refresh runs,
+// and a failed refresh keeps the stale line instead of replacing
+// it with an error. Points are the provider's own, never invented.
+const CHART_CACHE_PREFIX = 'bawa:chart-cache:v1:';
+const CHART_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+function readPersistedChart(cacheKey: string): ChartReady | null {
+  try {
+    const raw = globalThis.localStorage?.getItem(
+      CHART_CACHE_PREFIX + cacheKey,
+    );
+    if (raw === null || raw === undefined) return null;
+    const parsed = JSON.parse(raw) as Partial<ChartReady>;
+    if (
+      parsed.status !== 'ready' ||
+      (parsed.source !== 'CoinGecko' &&
+        parsed.source !== 'Coinbase' &&
+        parsed.source !== 'Bitstamp') ||
+      !Array.isArray(parsed.points) ||
+      parsed.points.length < 2 ||
+      typeof parsed.fetchedAtMs !== 'number' ||
+      Date.now() - parsed.fetchedAtMs > CHART_CACHE_MAX_AGE_MS
+    ) {
+      return null;
+    }
+    const points = parsed.points.filter(
+      (point) =>
+        typeof point?.timeMs === 'number' &&
+        Number.isFinite(point.timeMs) &&
+        typeof point?.price === 'number' &&
+        Number.isFinite(point.price) &&
+        point.price > 0,
+    );
+    if (points.length < 2) return null;
+    return {
+      status: 'ready',
+      source: parsed.source,
+      points,
+      fetchedAtMs: parsed.fetchedAtMs,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writePersistedChart(cacheKey: string, ready: ChartReady): void {
+  try {
+    globalThis.localStorage?.setItem(
+      CHART_CACHE_PREFIX + cacheKey,
+      JSON.stringify(ready),
+    );
+  } catch {
+    // Storage full/blocked: the in-memory cache still serves.
+  }
+}
+
 function downsample(
   points: PriceHistoryPoint[],
   max: number,
@@ -281,6 +345,8 @@ export function PriceChart({
   // interval, not one per toggle. Refresh deletes the current
   // entry so it refetches instead of serving the cache.
   const cacheRef = useRef(new Map<string, ChartReady>());
+  // A manual Refresh bypasses the fresh persisted copy once.
+  const bypassPersistedRef = useRef(false);
   const requestRef = useRef(0);
   const intervalButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -311,16 +377,36 @@ export function PriceChart({
       setState(cached);
       return;
     }
+    // Persisted last-good window: fresh serves with no call at
+    // all; stale renders now (footer labels it stale) and the
+    // refresh below replaces it — or keeps it on failure.
+    const persisted = readPersistedChart(cacheKey);
+    const bypassPersisted = bypassPersistedRef.current;
+    bypassPersistedRef.current = false;
+    if (
+      persisted !== null &&
+      !bypassPersisted &&
+      !isChartStale(persisted.fetchedAtMs, Date.now())
+    ) {
+      cacheRef.current.set(cacheKey, persisted);
+      setSelectedIndex(null);
+      lastTappedIndexRef.current = null;
+      setState(persisted);
+      return;
+    }
     // A slow fetch for the previous interval must not overwrite the
     // new one: only the latest request applies its result.
     const requestId = ++requestRef.current;
-    setState({ status: 'loading' });
+    setState(persisted ?? { status: 'loading' });
     setSelectedIndex(null);
     lastTappedIndexRef.current = null;
     void fetchPriceHistory(
       globalThis.fetch,
       coingeckoId,
       interval.days,
+      undefined,
+      // Manual Refresh/Retry bypasses the host cooldown once.
+      { bypassCooldown: bypassPersisted },
     ).then((result) => {
       if (requestRef.current !== requestId) return;
       if (result.status === 'ok') {
@@ -331,7 +417,13 @@ export function PriceChart({
           fetchedAtMs: Date.now(),
         };
         cacheRef.current.set(cacheKey, ready);
+        writePersistedChart(cacheKey, ready);
         setState(ready);
+      } else if (persisted !== null) {
+        // Refresh failed: keep the stale line, labelled stale by
+        // its fetched-at time, instead of an error screen.
+        cacheRef.current.set(cacheKey, persisted);
+        setState(persisted);
       } else if (result.status === 'unavailable') {
         setState({ status: 'unavailable' });
       } else {
@@ -350,7 +442,9 @@ export function PriceChart({
     }
     let mounted = true;
     setStatsState({ status: 'loading' });
-    void fetchCoinMarketStats(globalThis.fetch, coingeckoId).then(
+    void fetchCoinMarketStats(globalThis.fetch, coingeckoId, {
+      bypassCooldown: statsReloadCount > 0,
+    }).then(
       (result) => {
         if (!mounted) return;
         if (result.status === 'ok') {
@@ -512,6 +606,7 @@ export function PriceChart({
     if (coingeckoId !== null) {
       cacheRef.current.delete(`${coingeckoId}:${interval.id}`);
     }
+    bypassPersistedRef.current = true;
     setReloadCount((count) => count + 1);
     setStatsReloadCount((count) => count + 1);
   }

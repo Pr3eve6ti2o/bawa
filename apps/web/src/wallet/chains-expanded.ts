@@ -478,8 +478,8 @@ export const EXPANDED_CHAINS: ExpandedChainFacts[] = [
     evmChainId: 169,
     rpcEndpoints: ["https://pacific-rpc.manta.network/http", "https://manta-pacific.drpc.org"],
     rpcEvidence: ["tip block 10129787, timestamp ~probe time (-11s clock skew), 6 txs — freshness sweep 2026-11-24", "tip block 10129787, timestamp ~probe time (-11s clock skew), 6 txs — freshness sweep 2026-11-24"],
-    explorerBaseUrl: "https://pacific-explorer.manta.network",
-    explorerTxUrlPattern: "https://pacific-explorer.manta.network/tx/{hash}",
+    explorerBaseUrl: "https://manta-pacific.edge.calderaexplorer.xyz",
+    explorerTxUrlPattern: "https://manta-pacific.edge.calderaexplorer.xyz/tx/{hash}",
     explorerTxLive: true,
     priceSources: {
       coingeckoId: "ethereum",
@@ -1966,8 +1966,8 @@ export const EXPANDED_CHAINS: ExpandedChainFacts[] = [
     evmChainId: 5042,
     rpcEndpoints: ["https://rpc.mainnet.arc.io", "https://rpc.drpc.mainnet.arc.io"],
     rpcEvidence: ["eth_chainId 0x13b2, eth_getBalance 0x0 — probe 2026-12-09", "eth_chainId 0x13b2, eth_getBalance 0x0 — probe 2026-12-09"],
-    explorerBaseUrl: "https://explorer.arc.io",
-    explorerTxUrlPattern: "https://explorer.arc.io/tx/{hash}",
+    explorerBaseUrl: "https://explorer.testnet.arc.io",
+    explorerTxUrlPattern: "https://explorer.testnet.arc.io/tx/{hash}",
     explorerTxLive: false,
     priceSources: {
       coingeckoId: "usd-coin",

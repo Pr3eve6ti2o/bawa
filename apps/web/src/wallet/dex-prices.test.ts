@@ -11,6 +11,7 @@ import {
   parseTonRatesResponse,
 } from './dex-prices';
 import { tokenKey } from './tokens';
+import { resetPriceFetchDisciplineForTests } from './price-helpers';
 
 const NOW_MS = Date.UTC(2026, 10, 23, 10, 0, 0);
 
@@ -402,6 +403,9 @@ describe('fetchDexScreenerPrices', () => {
       reason: 'rate-limited',
       retryAfterMs: 10000,
     });
+    // B1: the 429 above armed the host cooldown; clear it so the
+    // 500 leg reaches the network.
+    resetPriceFetchDisciplineForTests();
     const failing = vi.fn(async () => ({
       ok: false,
       status: 500,

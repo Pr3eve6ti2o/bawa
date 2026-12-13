@@ -42,16 +42,8 @@ describe('price fetch discipline', () => {
       'https://api.exchange.coinbase.com/products/ETH-USD/ticker',
     );
     expect(first.status).toBe('error');
-    // Third consecutive 429 arms the cooldown (the first two
-    // leave room for one bounded retry or a user Retry tap).
-    await fetchJsonWithTimeout(
-      fetchFn as typeof fetch,
-      'https://api.exchange.coinbase.com/products/BTC-USD/ticker',
-    );
-    await fetchJsonWithTimeout(
-      fetchFn as typeof fetch,
-      'https://api.exchange.coinbase.com/products/ADA-USD/ticker',
-    );
+    // B1: the FIRST 429 arms the cooldown — automatic callers
+    // must not re-fire a limited host (manual Retry bypasses).
     const second = await fetchJsonWithTimeout(
       fetchFn as typeof fetch,
       'https://api.exchange.coinbase.com/products/SOL-USD/ticker',
@@ -61,7 +53,7 @@ describe('price fetch discipline', () => {
       expect(second.error.reason).toBe('rate-limited');
       expect(second.error.retryAfterMs).toBeGreaterThan(60_000);
     }
-    expect(fetchFn).toHaveBeenCalledTimes(3);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
     // A different host is unaffected.
     const other = vi.fn(async () => response(200, { ok: true }));
     const third = await fetchJsonWithTimeout(
