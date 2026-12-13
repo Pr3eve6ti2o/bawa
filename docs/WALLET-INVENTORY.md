@@ -346,7 +346,7 @@ In this section you will learn how a merchant creates a payment page, what the p
 
 ### 14.1 Create a payment page — `/pay/create`
 
-`apps/web/src/screens/payment-create.tsx` is a two-step merchant flow. Step one picks what is being sold: a chain, a token or the native coin, and an amount. Step two previews the page as the payer will see it. The merchant can offer **one option or many**: a multi-option page lets the payer choose among several chain/token/amount combinations, and the preview lists each one (`wallet/payment-links.ts`, `buildMultiPaymentPageLink`). Only chains a payment page can actually check are offered, the 30 payable chains on mainnet, the 4 devnet chains in devnet (§1), and a chain that cannot be checked is excluded with an honest note, never silently listed as payable. Creating the page produces a shareable link, a QR code, and website and bot embed snippets (`screens/payment-page-multi.tsx`).
+`apps/web/src/screens/payment-create.tsx` is a two-step merchant flow. Step one picks what is being sold: a chain, a token or the native coin, and an amount. Step two previews the page as the payer will see it. The merchant can offer **one option or many**: a multi-option page lets the payer choose among several chain/token/amount combinations, and the preview lists each one (`wallet/payment-links.ts`, `buildMultiPaymentPageLink`). Only chains a payment page can actually check are offered, the 33 payable chains on mainnet, the 4 devnet chains in devnet (§1), and a chain that cannot be checked is excluded with an honest note, never silently listed as payable. Creating the page produces a shareable link, a QR code, and website and bot embed snippets (`screens/payment-page-multi.tsx`).
 
 ### 14.2 The payer page — `/pay`
 
