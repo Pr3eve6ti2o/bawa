@@ -718,6 +718,30 @@ function invalidEvmAddressReason(chain: ChainId): string {
   return `Invalid ${chain === 'eth' ? 'Ethereum' : chain.toUpperCase()} address`;
 }
 
+
+/**
+ * Per-chain balance failure cooldown (blockers+reverify Batch 2,
+ * 2026-12-13). A chain whose explorer and every RPC fail (Velas:
+ * explorer 503, official RPC hangs, thirdweb errors) was re-fired
+ * three times per 45 s poll by the caller's bounded retry — the
+ * aborted-request traffic behind the persistent Partial chip.
+ * After two consecutive failures the chain fast-fails with the
+ * last honest reason for 3 minutes, doubling to a 10-minute cap;
+ * a success clears it. The row still reads Unavailable and the
+ * Partial chip still names the chain — only the retry storm ends.
+ */
+const BALANCE_FAILURE_COOLDOWN_BASE_MS = 180_000;
+const BALANCE_FAILURE_COOLDOWN_CAP_MS = 600_000;
+const balanceFailureCooldowns = new Map<
+  string,
+  { untilMs: number; strikes: number; reason: string }
+>();
+
+/** Test-only: clear balance failure cooldowns between cases. */
+export function resetBalanceFailureCooldownsForTests(): void {
+  balanceFailureCooldowns.clear();
+}
+
 export function createEvmAdapter(
   config: EvmAdapterConfig,
   overrides: EvmAdapterOverrides = {},
@@ -837,7 +861,11 @@ export function createEvmAdapter(
    * chains.ts HISTORY_EVIDENCE_2026_12_01_V2).
    */
   const V2_PRIMARY_HISTORY_CHAINS: ReadonlySet<ChainId> = new Set([
-    'manta',
+    // Manta left this set 2026-12-13: its explorer moved to
+    // Caldera, whose Blockscout v2 404s — history reads the
+    // Etherscan-compatible txlist there instead (chains.ts).
+    // Arc joined the same day on the arcscan v2 probe.
+    'arc',
     'ronin',
     'fuse',
     'syscoin',
@@ -1238,8 +1266,13 @@ export function createEvmAdapter(
     if (!isAddress(normalized)) {
       return { status: 'error', reason: invalidEvmAddressReason(config.chain) };
     }
+    const cooldown = balanceFailureCooldowns.get(config.chain);
+    if (cooldown !== undefined && cooldown.untilMs > Date.now()) {
+      return { status: 'error', reason: cooldown.reason };
+    }
     const fromExplorer = await explorerBalance(normalized);
     if (fromExplorer !== null) {
+      balanceFailureCooldowns.delete(config.chain);
       return {
         status: 'ok',
         data: {
@@ -1264,6 +1297,7 @@ export function createEvmAdapter(
           firstPaint: opts?.firstPaint,
         },
       );
+      balanceFailureCooldowns.delete(config.chain);
       return {
         status: 'ok',
         data: {
@@ -1279,7 +1313,24 @@ export function createEvmAdapter(
         fetchedAt: Date.now(),
       };
     } catch (error: unknown) {
-      return toAdapterError(error);
+      const failure = toAdapterError(error);
+      const strikes =
+        (balanceFailureCooldowns.get(config.chain)?.strikes ?? 0) + 1;
+      balanceFailureCooldowns.set(config.chain, {
+        // First failure stays retryable at once (the caller's
+        // bounded retry); from the second, fast-fail on cooldown.
+        untilMs:
+          strikes >= 2
+            ? Date.now() +
+              Math.min(
+                BALANCE_FAILURE_COOLDOWN_CAP_MS,
+                BALANCE_FAILURE_COOLDOWN_BASE_MS * 2 ** (strikes - 2),
+              )
+            : 0,
+        strikes,
+        reason: failure.reason,
+      });
+      return failure;
     }
   };
 

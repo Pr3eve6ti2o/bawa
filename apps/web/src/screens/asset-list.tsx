@@ -282,6 +282,12 @@ export function AssetListScreen() {
         role="search"
         aria-label="Filter assets"
       >
+        {/* Blockers+reverify Batch 2 (2026-12-13): no Search box
+            over the empty state — with every balance zero and
+            zero rows hidden there is nothing to search. It
+            returns with a non-zero balance, a typed query, or
+            Show all (hideZero off). */}
+        {anyNonZeroBalance || !hideZero || query !== '' ? (
         <div className="min-w-64 flex-1">
           <Input
             type="search"
@@ -292,6 +298,7 @@ export function AssetListScreen() {
             onChange={(event) => setQuery(event.target.value)}
           />
         </div>
+        ) : null}
         {/* Lane 4 (UX-major, data): while searching, name what the
             search matches — name, symbol, chain or the whole contract
             address — so an empty result reads as "not here", not as a

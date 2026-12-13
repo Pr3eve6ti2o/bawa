@@ -431,8 +431,12 @@ export function mergePreservingFreshEntries<
 /**
  * Retry delay for a failed price fetch: null when the fetch settled
  * (not every entry is a retryable error, or attempts are exhausted),
- * otherwise the backoff — 1s per attempt, or the provider's
- * Retry-After capped at 30s when rate-limited. Shared by usePrices
+ * otherwise the backoff — 1s per attempt for network/timeout.
+ * Rate-limited settles immediately (blockers+reverify Batch 2,
+ * 2026-12-13): retrying inside the same cycle re-fired a host
+ * that had just said 429, and the per-host cooldown in
+ * price-helpers.ts now blocks that host anyway — the next 60 s
+ * poll is the retry, after the cooldown. Shared by usePrices
  * and useTokenPrices.
  */
 function priceRetryDelayMs(
@@ -452,26 +456,14 @@ function priceRetryDelayMs(
   ) {
     return null;
   }
-  let delayMs = 1000 * (attempt + 1);
-  const rateLimited = values.find(
-    (entry) => entry.status === 'error' && entry.reason === 'rate-limited',
-  );
   if (
-    rateLimited?.status === 'error' &&
-    rateLimited.reason === 'rate-limited'
+    values.some(
+      (entry) => entry.status === 'error' && entry.reason === 'rate-limited',
+    )
   ) {
-    const retryAfterMs = rateLimited.retryAfterMs;
-    delayMs = Math.min(
-      30_000,
-      Math.max(
-        0,
-        typeof retryAfterMs === 'number' && Number.isFinite(retryAfterMs)
-          ? retryAfterMs
-          : 1000,
-      ),
-    );
+    return null;
   }
-  return delayMs;
+  return 1000 * (attempt + 1);
 }
 
 /** Sleep used by the price hooks: the injected one in tests, else setTimeout. */
@@ -872,9 +864,8 @@ async function fetchCoinGeckoHistory(
  *    re-hit of a rate-limited endpoint: the budget is spent, waiting
  *    on it is not a recovery). A network / timeout / provider
  *    failure retries CoinGecko once after a 1 s backoff, then falls
- *    back. An id with no Coinbase product retries CoinGecko once
- *    after min(Retry-After, 5 s) on a 429 — a chart is not worth a
- *    longer skeleton.
+ *    back. An id with no fallback product reports the 429
+ *    honestly with no in-cycle retry (Batch 2 cooldown).
  * 3. The fallback is Coinbase Exchange candles (keyless,
  *    CORS `*`, already in CSP connect-src, verified live
  *    2026-11-28) — see fetchCoinbaseChartHistory in
@@ -944,22 +935,12 @@ export async function fetchPriceHistory(
     const fallback = await fetchFallback();
     if (fallback.status === 'ok') return fallback;
     if (fallback.status === 'unavailable') {
-      // No Coinbase product for this id (or its candles are empty):
-      // one retry after the provider's Retry-After, capped at 5 s.
-      await sleep(
-        Math.min(
-          5_000,
-          Math.max(
-            0,
-            typeof first.retryAfterMs === 'number' &&
-              Number.isFinite(first.retryAfterMs)
-              ? first.retryAfterMs
-              : 1_000,
-          ),
-        ),
-      );
-      const retried = await fetchCoinGeckoHistory(fetchFn, coingeckoId, days);
-      return retried.result;
+      // No fallback product for this id. Blockers+reverify
+      // Batch 2 (2026-12-13): no in-cycle CoinGecko retry —
+      // the host cooldown blocks it anyway, and sleeping on a
+      // skeleton to re-hit a rate-limited host is the storm
+      // this batch removes. Report the rate limit honestly.
+      return firstError;
     }
     return firstError;
   }

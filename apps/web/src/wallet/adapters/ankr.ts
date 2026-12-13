@@ -68,7 +68,7 @@ export const ANKR_MULTICHAIN_BASE = 'https://rpc.ankr.com/multichain';
  * same "not set up yet" voice as a Buy row with no key.
  */
 export const ANKR_NOT_CONFIGURED_REASON =
-  'Ankr history is not set up yet — set VITE_ANKR_API_KEY (a free Ankr Advanced API key) to enable Base payment history.';
+  'Base history is not set up in this build yet — it needs an indexer key this build does not have.';
 
 /** Ankr rate-limit reason — retryable; the payer 3 s poll is the retry loop. */
 export const ANKR_RATE_LIMIT_REASON =
@@ -76,7 +76,7 @@ export const ANKR_RATE_LIMIT_REASON =
 
 /** Ankr key-rejected reason — a configuration error, not a retryable one. */
 export const ANKR_KEY_REJECTED_REASON =
-  'Ankr API key rejected — check the configured VITE_ANKR_API_KEY.';
+  'The Base history indexer key in this build was rejected.';
 
 /** Ankr timeout reason — retryable; the payer 3 s poll is the retry loop. */
 export const ANKR_TIMEOUT_REASON =

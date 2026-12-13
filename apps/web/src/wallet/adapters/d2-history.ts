@@ -6,7 +6,10 @@
  * shown in the live preview. Update 2026-12-13 (enable-all Batch 2
  * item 4): Sui graduated — live history + balance via the public
  * GraphQL endpoint in sui.ts, payable count 31 — so the Sui shell
- * below is superseded reference only. Seven chains remain blocked.
+ * below is superseded reference only. Update 2026-12-13
+ * (blockers+reverify Batch 2): Arc graduated too — history via
+ * testnet.arcscan.app Blockscout v2 in the EVM adapter; Arc is
+ * testnet, so it stays non-payable. Six chains remain blocked.
  * This module exists so a builder who obtains the keys, licences or
  * proxy named per chain below can wire history without redesigning
  * the request shapes or parsers. See the guide optional section
@@ -20,9 +23,13 @@
  * No key is ever invented, logged or printed.
  *
  * Per-chain blockers, stated plainly:
- * - Robinhood Chain (4663) and Arc (5042): the Etherscan V2 history
- *   API covers them only on a paid tier. A free key does not work;
- *   these shells cannot work until a paid plan is bought.
+ * - Robinhood Chain (4663): the Etherscan V2 history API covers
+ *   it only on a paid tier. A free key does not work; this shell
+ *   cannot work until a paid plan is bought.
+ * - Arc (5042): GRADUATED 2026-12-13. testnet.arcscan.app
+ *   Blockscout v2 answers per-address history with CORS *,
+ *   probed live; the EVM adapter reads it. The shell below is
+ *   kept as reference and must not be wired.
  * - Plasma (9745) and Stable (988): Etherscan V2 needs an API key
  *   and a licence that permits this use. Key alone is not permission.
  * - Pharos (1672): no public history endpoint with browser CORS was
@@ -101,7 +108,7 @@ export const D2_CHAIN_SHELLS: readonly D2ChainShell[] = [
     networkId: 'eip155:5042',
     evmChainId: 5042,
     source: 'etherscan-v2',
-    blocker: 'Etherscan V2 covers Arc only on a paid tier; a free key is refused.',
+    blocker: 'Graduated 2026-12-13: history is live via testnet.arcscan.app Blockscout v2 in the EVM adapter; this shell is superseded reference only.',
     worksWithKeyOnly: false,
     requiredEnv: [D2_ETHERSCAN_KEY_ENV],
   },

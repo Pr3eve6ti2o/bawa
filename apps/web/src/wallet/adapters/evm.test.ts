@@ -728,7 +728,7 @@ describe('evm adapter — keyed history (Ankr Base + NodeReal BSC, payment-chain
     expect(result.status).toBe('unavailable');
     if (result.status === 'unavailable') {
       expect(result.reason).toBe(ANKR_NOT_CONFIGURED_REASON);
-      expect(result.reason).toContain('VITE_ANKR_API_KEY');
+      expect(result.reason).toContain('Base history is not set up');
     }
     const tokenResult = await adapter.getTokenHistory?.(USDC_BASE, ADDRESS);
     expect(tokenResult?.status).toBe('unavailable');
@@ -740,7 +740,7 @@ describe('evm adapter — keyed history (Ankr Base + NodeReal BSC, payment-chain
     expect(result.status).toBe('unavailable');
     if (result.status === 'unavailable') {
       expect(result.reason).toBe(NODEREAL_NOT_CONFIGURED_REASON);
-      expect(result.reason).toContain('VITE_NODEREAL_API_KEY');
+      expect(result.reason).toContain('BNB Smart Chain history is not set up');
     }
     const tokenResult = await adapter.getTokenHistory?.(USDC_BASE, ADDRESS);
     expect(tokenResult?.status).toBe('unavailable');
@@ -2329,15 +2329,19 @@ describe('evm adapter — Phase 7 verified-endpoint chain-id cache', () => {
 // explorer API answered 503 twice that day, and Hemi's Blockscout 404s
 // every /api/v2/addresses/* route.
 describe('evm adapter — Blockscout v2 primary history (explorer-only chains)', () => {
+  // Batch 2 (2026-12-13): Manta left the v2-primary set (its
+  // Caldera explorer 404s v2; history reads the Etherscan-
+  // compatible txlist) and Arc joined it (arcscan v2 probed
+  // live). The fixture shapes are unchanged.
   const MANTA: EvmAdapterConfig = {
-    chain: 'manta',
-    networkId: 'eip155:169',
-    rpcUrl: 'https://pacific-rpc.manta.network/http',
-    evmChainId: 169,
-    chainName: 'Manta Pacific',
-    nativeSymbol: 'MANTA',
-    source: 'manta',
-    historyExplorerBase: 'https://pacific-explorer.manta.network',
+    chain: 'arc',
+    networkId: 'eip155:5042',
+    rpcUrl: 'https://rpc.mainnet.arc.io',
+    evmChainId: 5042,
+    chainName: 'Arc',
+    nativeSymbol: 'USDC',
+    source: 'arc',
+    historyExplorerBase: 'https://testnet.arcscan.app',
   };
   const PULSECHAIN: EvmAdapterConfig = {
     chain: 'pulsechain',
@@ -2444,11 +2448,11 @@ describe('evm adapter — Blockscout v2 primary history (explorer-only chains)',
         hash: V2_MANTA_TX.hash,
         direction: 'in',
         amountBaseUnits: '0',
-        explorerUrl: `https://pacific-explorer.manta.network/tx/${V2_MANTA_TX.hash}`,
+        explorerUrl: `https://testnet.arcscan.app/tx/${V2_MANTA_TX.hash}`,
       });
     }
     expect(seen).toHaveLength(1);
-    expect(seen[0]).toContain('pacific-explorer.manta.network/api/v2/addresses');
+    expect(seen[0]).toContain('testnet.arcscan.app/api/v2/addresses');
     expect(seen[0]).toContain('transactions?items_count=');
   });
 

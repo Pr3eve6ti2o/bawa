@@ -1473,9 +1473,9 @@ describe('usePrices', () => {
       const entries = Object.values(latest!.state.entries);
       expect(entries).toHaveLength(95);
       for (const entry of entries) expect(entry.status).not.toBe('fresh');
-      // Three CoinGecko attempts, and still no update stamp: the
+      // One CoinGecko attempt (Batch 2: no in-cycle 429 retry), and still no update stamp: the
       // fetch delivered nothing fresh.
-      expect(coinGeckoCalls(stub)).toHaveLength(3);
+      expect(coinGeckoCalls(stub)).toHaveLength(1);
       expect(latest!.state.lastFetchedAtMs).toBeNull();
     } finally {
       await cleanup();
@@ -1662,7 +1662,7 @@ describe('usePrices', () => {
     }
   });
 
-  it('retries a 429 after Retry-After and settles with fresh entries', async () => {
+  it('settles a 429 without an in-cycle retry (Batch 2: the next poll retries after cooldown)', async () => {
     localStorage.removeItem(PRICE_CACHE_KEY);
     let cleanup: (() => void | Promise<void>) | undefined;
 
@@ -1697,11 +1697,9 @@ describe('usePrices', () => {
       });
 
       expect(latest!.state.status).toBe('ready');
-      expect(latest!.state.entries).toEqual(
-        parsePriceResponse(payload, NOW_MS),
-      );
-      expect(coinGeckoCalls(fetchStub)).toHaveLength(2);
-      expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([30_000]);
+      expect(latest!.state.entries.eth.status).toBe('error');
+      expect(coinGeckoCalls(fetchStub)).toHaveLength(1);
+      expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([]);
     } finally {
       try {
         await cleanup?.();
@@ -1756,7 +1754,7 @@ describe('usePrices', () => {
     }
   });
 
-  it('stops after three 429 attempts and settles with rate-limited errors', async () => {
+  it('settles after one 429 attempt with rate-limited errors (Batch 2 cooldown)', async () => {
     localStorage.removeItem(PRICE_CACHE_KEY);
     let cleanup: (() => void | Promise<void>) | undefined;
 
@@ -1783,14 +1781,10 @@ describe('usePrices', () => {
           reason: 'rate-limited',
         });
       }
-      // Three CoinGecko attempts; the fallback calls answer 429 too
-      // and are not CoinGecko attempts.
-      expect(coinGeckoCalls(fetchStub)).toHaveLength(3);
-      expect(sleep).toHaveBeenCalledTimes(2);
-      expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([
-        30_000,
-        30_000,
-      ]);
+      // One CoinGecko attempt; a rate-limited host is not
+      // re-fired inside the cycle (Batch 2).
+      expect(coinGeckoCalls(fetchStub)).toHaveLength(1);
+      expect(sleep).toHaveBeenCalledTimes(0);
     } finally {
       try {
         await cleanup?.();
@@ -1846,7 +1840,7 @@ describe('usePrices', () => {
       });
       expect(latest!.state.status).toBe('ready');
       expect(latest!.state.entries).toEqual(expected);
-      expect(coinGeckoCalls(fetchStub)).toHaveLength(4);
+      expect(coinGeckoCalls(fetchStub)).toHaveLength(2);
     } finally {
       try {
         await cleanup?.();
@@ -2477,7 +2471,7 @@ describe('price history (Lane 4, UX-major data)', () => {
     if (result.status === 'ok') expect(result.source).toBe('Coinbase');
   });
 
-  it('retries CoinGecko once after a 429 when no Coinbase product exists', async () => {
+  it('does not retry CoinGecko after a 429 when no fallback product exists (Batch 2)', async () => {
     const calls: string[] = [];
     const sleeps: number[] = [];
     const sleep = vi.fn(async (ms: number) => {
@@ -2493,11 +2487,11 @@ describe('price history (Lane 4, UX-major data)', () => {
       7,
       sleep,
     );
-    // Two CoinGecko attempts, no Coinbase call (fantom is unmapped),
-    // and the 60 s Retry-After is capped at 5 s.
-    expect(calls).toHaveLength(2);
+    // One CoinGecko attempt, no fallback call (fantom is
+    // unmapped), no sleep-and-retry (Batch 2 cooldown).
+    expect(calls).toHaveLength(1);
     expect(calls.every((url) => url.includes('api.coingecko.com'))).toBe(true);
-    expect(sleeps).toEqual([5_000]);
+    expect(sleeps).toEqual([]);
     expect(result).toEqual({ status: 'error', reason: 'rate-limited' });
   });
 
@@ -2745,7 +2739,7 @@ describe('price history (Lane 4, UX-major data)', () => {
     expect(sleeps).toEqual([1_000]);
   });
 
-  it('S4-02: retries CoinGecko once after a 429 for 24H when no fallback product exists', async () => {
+  it('S4-02: does not retry CoinGecko after a 429 for 24H when no fallback product exists (Batch 2)', async () => {
     const calls: string[] = [];
     const sleeps: number[] = [];
     const sleep = vi.fn(async (ms: number) => {
@@ -2761,11 +2755,11 @@ describe('price history (Lane 4, UX-major data)', () => {
       1,
       sleep,
     );
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(1);
     expect(calls.every((url) => url.includes('api.coingecko.com'))).toBe(
       true,
     );
-    expect(sleeps).toEqual([5_000]);
+    expect(sleeps).toEqual([]);
     expect(result).toEqual({ status: 'error', reason: 'rate-limited' });
   });
 });

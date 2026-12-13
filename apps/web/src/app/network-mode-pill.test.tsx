@@ -108,19 +108,19 @@ describe('NetworkModePill', () => {
     }
   });
 
-  it('is disabled with no vault, and tapping does nothing', async () => {
+  it('switches with no vault too (Batch 2: the mode is a preference)', async () => {
     const wallet = setWallet({ vaultState: 'no-vault' });
     const { div, cleanup } = mount();
 
     try {
       const pill = getPill(div);
-      expect(pill.disabled).toBe(true);
+      expect(pill.disabled).toBe(false);
 
       await act(async () => {
         pill.click();
       });
 
-      expect(wallet.setDevnetEnabled).not.toHaveBeenCalled();
+      expect(wallet.setDevnetEnabled).toHaveBeenCalledWith(true);
     } finally {
       cleanup();
     }

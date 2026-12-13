@@ -73,13 +73,14 @@ describe('Solana NFT gate (OFF by default)', () => {
     expect(solanaNftNotConfiguredReason()).toContain(
       SOLANA_NFT_NOT_CONFIGURED_LABEL,
     );
-    expect(solanaNftNotConfiguredReason()).toContain(SOLANA_NFT_FLAG_ENV);
+    expect(solanaNftNotConfiguredReason()).not.toContain('VITE_');
   });
 
   it('flag alone still refuses, naming the missing key', () => {
     vi.stubEnv(SOLANA_NFT_FLAG_ENV, '1');
     expect(solanaNftEnabled()).toBe(false);
-    expect(solanaNftNotConfiguredReason()).toContain(SOLANA_NFT_KEY_ENV);
+    expect(solanaNftNotConfiguredReason()).toContain('indexer key');
+    expect(solanaNftNotConfiguredReason()).not.toContain('VITE_');
   });
 
   it('key alone still refuses while the flag is off', () => {
@@ -100,7 +101,7 @@ describe('Solana NFT gate (OFF by default)', () => {
     vi.stubEnv(SOLANA_NFT_KEY_ENV, 'fixture-key');
     vi.stubEnv('VITE_SOLANA_DAS_ENDPOINT', 'http://example.invalid');
     expect(solanaNftEnabled()).toBe(false);
-    expect(solanaNftNotConfiguredReason()).toContain('https');
+    expect(solanaNftNotConfiguredReason()).toContain('secure');
   });
 
   it('fetch while off never touches the transport', async () => {

@@ -26,7 +26,6 @@ export function DevnetSetting() {
   // Fix-all Lane H, item 12: shared with the header's NetworkModePill.
   const {
     devnetEnabled,
-    hasVault,
     disabled: controlsDisabled,
     actionError,
     toggle,
@@ -51,17 +50,12 @@ export function DevnetSetting() {
             void handleToggle(enabled);
           }}
           disabled={controlsDisabled}
-          aria-label={controlsDisabled ? "Devnet unavailable: create or import a wallet first" : `Devnet ${devnetEnabled ? "on" : "off"}`}
+          aria-label={`Devnet ${devnetEnabled ? "on" : "off"}`}
         />
       </CardHeader>
 
       <CardContent className="space-y-4">
 
-        {!hasVault ? (
-          <p className="text-sm text-muted-foreground">
-            Create or import a wallet first.
-          </p>
-        ) : null}
 
         {devnetEnabled && (
           <div className="space-y-3">

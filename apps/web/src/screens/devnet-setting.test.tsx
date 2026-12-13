@@ -182,15 +182,15 @@ describe('DevnetSetting', () => {
     }
   });
 
-  it('shows the no-vault notice when there is no vault', () => {
+  it('stays switchable with no vault (Batch 2: the mode is a preference)', () => {
     setWallet({ vaultState: 'no-vault' });
     const { div, cleanup } = mount();
 
     try {
-      expect(div.textContent).toContain(
+      expect(div.textContent).not.toContain(
         'Create or import a wallet first.',
       );
-      expect((getSwitch(div) as HTMLButtonElement).disabled).toBe(true);
+      expect((getSwitch(div) as HTMLButtonElement).disabled).toBe(false);
     } finally {
       cleanup();
     }

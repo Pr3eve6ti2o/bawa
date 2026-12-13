@@ -5978,3 +5978,51 @@ watch wallet address holding real NFTs.
   reasons; sending from an imported private key is not wired;
   funded swap/Send/Buy/payment detection needs real funds or
   provider keys; Android remains another AI's work.
+
+## §126 — Blockers+reverify Batch 2: Partial failure-traffic fix, pill, low items, Arc history (2026-12-13; hands-on Muse, 0 external-model calls)
+
+- Headline Partial persistence root cause (Batch 1 live watch):
+  failure traffic, not the chip. Coinbase 429 x78/8 min because
+  every 60 s price poll re-fired ~25 cross-check tickers plus
+  ~30 fallback tickers in parallel for chains earlier legs had
+  already priced, with no memory of the previous 429. Velas
+  explorer 503 + RPC hangs and TronGrid 429 were re-fired every
+  45 s poll by bounded retries. Manta history failed every read:
+  pacific-explorer 307-redirects to the Caldera explorer without
+  CORS on the redirect, and Caldera 404s Blockscout v2.
+- Fix: price legs run cheapest-first and only ask for chains
+  still unpriced (CoinLore batched, DexScreener, DefiLlama
+  batched, TonAPI, Coinbase last); the Coinbase cross-check runs
+  at most once per 10 minutes. Per-host cooldowns (price hosts
+  and adapter GET hosts) arm from the second consecutive
+  429/503, honour Retry-After, back off exponentially with
+  jitter to a 5-minute cap, and fast-fail with no network call
+  while armed; identical concurrent GETs coalesce. A 429 price
+  fetch settles without an in-cycle retry; the next poll is the
+  retry. EVM balance reads fast-fail per chain after two
+  consecutive failures (3 min, doubling to 10) with the last
+  honest reason — the row still reads Unavailable and Partial
+  still names the chain; only the storm ends. Velas infra is
+  still down on every keyless route probed; no route was
+  invented.
+- Manta history reads the Caldera explorer's
+  Etherscan-compatible txlist directly (200, CORS *, real rows
+  probed live 2026-12-13); links go to the Caldera host; Manta
+  leaves the Blockscout-v2 set and /track answers unsupported
+  for it honestly.
+- Mainnet pill: the devnet toggle now works with no vault —
+  the mode is a persisted preference and the next wallet lands
+  in it. Before, tapping the pill on a fresh install did
+  nothing while its label promised a switch.
+- Low items: imported private keys list on Wallets (copy and
+  remove) and the empty state accounts for them; Solana NFT
+  and Ankr/NodeReal history reasons are plain words with no
+  build-time env var names; desktop Collapse target is 44 px;
+  no Search box over the empty asset state on Home or Assets.
+- Arc D2 graduated: testnet.arcscan.app Blockscout v2 answers
+  per-address transactions and token-transfers with CORS * and
+  distinct real rows per address (probed live 2026-12-13).
+  History is enabled (history-verified 32, evidence probe-only
+  because Arc 5042 is a testnet) and Arc stays non-payable:
+  testnet USDC must never settle a payment page (payable 31).
+  Six D2 chains remain blocked for the recorded reasons.

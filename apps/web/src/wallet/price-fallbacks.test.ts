@@ -1121,11 +1121,11 @@ describe('applyPriceFallbacks', () => {
       expect(merged.zetachain.quote.source).toBe('DefiLlama');
       expect(merged.zetachain.quote.usdPrice).toBe('0.06405488');
     }
-    // Both legs ran (two Coinbase tickers + one batched DefiLlama
-    // call); the merge, not the call order, picks the winner.
-    expect(calls).toHaveLength(3);
-    expect(calls.some((u) => u.includes('products/MON-USD/ticker'))).toBe(true);
-    expect(calls.some((u) => u.includes('products/ZETA-USD/ticker'))).toBe(true);
+    // Batch 2 (2026-12-13): legs run cheapest-first and stop
+    // asking once a chain is priced — one batched DefiLlama
+    // call, no Coinbase tickers at all.
+    expect(calls).toHaveLength(1);
+    expect(calls.some((u) => u.includes('api.exchange.coinbase.com'))).toBe(false);
     expect(calls.some((u) => u.includes('coins.llama.fi'))).toBe(true);
   });
 
@@ -1196,8 +1196,8 @@ describe('applyPriceFallbacks', () => {
       expect(merged.matic.quote.source).toBe('DexScreener');
       expect(merged.matic.quote.usdPrice).toBe('0.0601');
     }
-    // Both legs ran; the merge order, not the call order, picks the winner.
-    expect(calls).toHaveLength(2);
+    // Batch 2: DexScreener answered, so DefiLlama is never asked.
+    expect(calls).toHaveLength(1);
   });
 
   it('leaves a fresh CoinGecko quote untouched and tries no fallback', async () => {
@@ -1363,19 +1363,14 @@ describe('applyPriceFallbacks', () => {
       { match: 'coins.llama.fi', body: defillamaBatch() },
     ]);
     const merged = await applyPriceFallbacks(fetchFn, cg, NOW_MS);
-    // One batched DefiLlama call prices all fourteen. Coinbase is also
-    // called for Monad, ZetaChain, Plasma and Pharos (their second leg
-    // — the stub throws for it, which the leg catches), but the merge
-    // prefers DefiLlama, so the rows show the DefiLlama price. The
-    // DexScreener WPOL call returns nothing, so DefiLlama fills
-    // Polygon too; the PulseChain DexScreener call likewise returns
-    // nothing, so DefiLlama fills it too.
-    expect(calls).toHaveLength(7);
+    // One batched DefiLlama call prices all fourteen. Batch 2
+    // (2026-12-13): Coinbase is not called at all — every chain
+    // it could price is already priced by then. The DexScreener
+    // WPOL and PulseChain calls return nothing, so DefiLlama
+    // fills those too: three calls total.
+    expect(calls).toHaveLength(3);
     expect(calls.some((u) => u.includes('coins.llama.fi'))).toBe(true);
-    expect(calls.some((u) => u.includes('products/MON-USD/ticker'))).toBe(true);
-    expect(calls.some((u) => u.includes('products/ZETA-USD/ticker'))).toBe(true);
-    expect(calls.some((u) => u.includes('products/XPL-USD/ticker'))).toBe(true);
-    expect(calls.some((u) => u.includes('products/PROS-USD/ticker'))).toBe(true);
+    expect(calls.some((u) => u.includes('api.exchange.coinbase.com'))).toBe(false);
     expect(calls.some((u) => u.includes('tokens/v1/polygon'))).toBe(true);
     for (const chain of DEFILLAMA_CHAINS) {
       expect(merged[chain]?.status).toBe('fresh');

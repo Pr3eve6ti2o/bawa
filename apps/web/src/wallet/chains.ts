@@ -644,6 +644,7 @@ function capabilitiesForExpandedBalanceChain(
   historyVerified = false,
   historyEvidence?: string,
   deriveEvidenceOverride?: string,
+  historyEvidenceLevel: CapabilityEntry['evidenceLevel'] = 'mainnet-confirmed',
 ): Capabilities {
   const base = capabilitiesForExpandedChain(chain, true, deriveEvidenceOverride);
   return {
@@ -656,7 +657,7 @@ function capabilitiesForExpandedBalanceChain(
     history: historyVerified
       ? {
           status: 'verified',
-          evidenceLevel: 'mainnet-confirmed',
+          evidenceLevel: historyEvidenceLevel,
           evidence:
             historyEvidence ??
             `Verified by apps/web/src/wallet/adapters/evm.test.ts (generic EVM adapter) + live mainnet cross-check 2026-12-01 for history.`,
@@ -1414,7 +1415,17 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor(EVM_PATH),
     rpcEndpoints: ['https://pacific-rpc.manta.network/http', 'https://manta-pacific.drpc.org'],
     evmChainId: 169,
-    historyExplorerBase: 'https://pacific-explorer.manta.network',
+    // Blockers+reverify Batch 2 (2026-12-13, probed live):
+    // pacific-explorer.manta.network now 307-redirects to the
+    // Caldera explorer without CORS on the redirect, so every
+    // browser history read failed (Activity Partial named Manta
+    // Pacific persistently), and the Caldera host answers
+    // Blockscout v2 with 404 "not available on this explorer".
+    // Its Etherscan-compatible /api txlist answers 200 with
+    // CORS * and real rows, so history reads that directly and
+    // links go to the Caldera host.
+    historyBaseUrl: 'https://manta-pacific.edge.calderaexplorer.xyz/api',
+    historyExplorerBase: 'https://manta-pacific.edge.calderaexplorer.xyz',
     capabilities: capabilitiesForExpandedBalanceChain(
       'manta',
       undefined,
@@ -2166,7 +2177,16 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor(EVM_PATH),
     rpcEndpoints: ['https://rpc.mainnet.arc.io', 'https://rpc.drpc.mainnet.arc.io'],
     evmChainId: 5042,
-    capabilities: capabilitiesForExpandedBalanceChain('arc', LANE_E_BALANCE_EVIDENCE, false, undefined, LANE_E_DERIVE_EVIDENCE),
+    // Blockers+reverify Batch 2 (2026-12-13, probed live):
+    // testnet.arcscan.app Blockscout v2 answers per-address
+    // transactions and token-transfers with CORS * and distinct
+    // real rows per address — the open route Batch 1 found.
+    // History is enabled on that evidence. Chain 5042 is Arc
+    // testnet, so payment pages still refuse it (see
+    // payment-chains.ts): testnet USDC must never settle a
+    // real payment page.
+    historyExplorerBase: 'https://testnet.arcscan.app',
+    capabilities: capabilitiesForExpandedBalanceChain('arc', LANE_E_BALANCE_EVIDENCE, true, 'Verified live 2026-12-13: testnet.arcscan.app Blockscout v2 address transactions + token-transfers, CORS *, distinct rows per address (Arc testnet chain 5042; history only, not payable).', LANE_E_DERIVE_EVIDENCE, 'probe-only'),
   },
   plasma: {
     id: 'plasma',

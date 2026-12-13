@@ -254,12 +254,12 @@ export function SidebarNav({
           aria-expanded={!collapsed}
           title={collapseLabel}
           className={[
-            // Deep-testing fixes (A-03): py-2, not py-3 — 8 px toward
-            // the 69 px the last nav item needs to clear this pinned
-            // button at 1280. Desktop-only control (the sidebar is
-            // hidden below desktop), so the 44 px touch rule for
-            // phone targets does not bind here.
-            "flex w-full items-center gap-3 rounded-flat bg-paper px-3 py-2 text-sm font-semibold text-ink transition-colors hover:bg-sun",
+            // Blockers+reverify Batch 2 (2026-12-13): min-h-11 —
+            // the py-2 row measured 36 px at 1280, the only
+            // sub-40 px target in the sweep. The nav above
+            // scrolls, so the taller pinned footer only shrinks
+            // its viewport; no item is hidden behind it.
+            "flex min-h-11 w-full items-center gap-3 rounded-flat bg-paper px-3 py-2 text-sm font-semibold text-ink transition-colors hover:bg-sun",
             collapsed ? "justify-center" : "",
           ].join(" ")}
         >

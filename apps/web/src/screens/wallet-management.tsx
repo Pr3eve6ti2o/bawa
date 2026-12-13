@@ -21,6 +21,11 @@ import {
   MAX_CREATE_AT_ONCE,
 } from "../wallet/vault";
 import { readBackupDone } from "../wallet/backup-state";
+import {
+  listImportedPrivateKeys,
+  removeImportedPrivateKey,
+  type SealedPrivateKey,
+} from "../wallet/private-key-import";
 import { watchOnlyValueKind } from "../engine/watch-only-families";
 import { fiatValueForBalance, type PriceEntry } from "../wallet/prices";
 import { useLivePrices } from "./use-live-prices";
@@ -199,6 +204,12 @@ export function WalletManagementScreen() {
   // phrase is revealed on the Backup screen or a set of backup shares
   // is created. Read on mount; navigating back here re-reads it.
   const [backedUp] = useState(() => readBackupDone());
+  // Blockers+reverify Batch 2 (2026-12-13): imported private
+  // keys were invisible here — after import, Wallets said "No
+  // wallet yet" and the keys listed only on the import screen.
+  const [importedKeys, setImportedKeys] = useState<SealedPrivateKey[]>(
+    () => listImportedPrivateKeys(),
+  );
 
   // Vault account selection (Fix Lane 3 p14b). Inputs track the context
   // selection; Apply refuses non-empty invalid input with a message
@@ -494,7 +505,7 @@ export function WalletManagementScreen() {
     // The disclosure stays first, in reading order.
     <section className="space-y-4" aria-label="Wallets">
       <PageHeader title="Wallets" />
-      {!hasVault && !hasWallets ? (
+      {!hasVault && !hasWallets && importedKeys.length === 0 ? (
         <EmptyState
           title="No wallet yet"
           action={
@@ -521,6 +532,41 @@ export function WalletManagementScreen() {
             </Button>
           </span>
         </div>
+      ) : null}
+      {importedKeys.length > 0 ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Imported private keys</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {importedKeys.map((row) => (
+              <div
+                key={row.address}
+                className="flex flex-wrap items-center gap-2 rounded-lg border p-3"
+              >
+                <span className="min-w-0 flex-1 break-all font-mono text-xs">
+                  {row.address}
+                </span>
+                <CopyButton value={row.address} label="Copy address" />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    if (removeImportedPrivateKey(row.address)) {
+                      setImportedKeys(listImportedPrivateKeys());
+                    }
+                  }}
+                >
+                  Remove
+                </Button>
+              </div>
+            ))}
+            <p className="text-sm text-muted-foreground">
+              Sealed under the password set at import. Sending from an
+              imported key is not wired yet.
+            </p>
+          </CardContent>
+        </Card>
       ) : null}
       {hasVault ? (
       <Card>

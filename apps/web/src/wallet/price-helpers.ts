@@ -159,6 +159,48 @@ export type FetchJsonResult =
   | { status: 'error'; error: Extract<PriceEntry, { status: 'error' }> };
 
 /**
+ * Rate-limit discipline for price hosts (blockers+reverify Batch 2,
+ * 2026-12-13). The owner-visible defect was a 429 storm: Coinbase
+ * answered 429 x78 in 8 minutes because every 60 s price poll
+ * re-fired ~30 cross-check tickers plus ~30 fallback tickers in
+ * parallel, with no memory of the previous 429. Two rules now live
+ * in the one shared price fetch, so every price leg inherits them:
+ *
+ * 1. Per-host cooldown. A 429 arms a cooldown for that host only:
+ *    Retry-After is honoured when sent, otherwise exponential
+ *    backoff (60 s, 120 s, 240 s, capped 5 min) with up to 25%
+ *    jitter so many clients do not retry in lockstep. While the
+ *    cooldown runs, fetches to that host resolve immediately as
+ *    rate-limited with the remaining wait — no network call, so a
+ *    limited host is never re-fired by the next poll, mount or leg.
+ *    A success clears the host's strikes.
+ * 2. In-flight coalescing. Identical concurrent GETs (the same
+ *    Coinbase product asked by the cross-check and the fallback leg
+ *    in the same pass) share one network call.
+ */
+const PRICE_HOST_COOLDOWN_BASE_MS = 60_000;
+const PRICE_HOST_COOLDOWN_CAP_MS = 300_000;
+const priceHostCooldowns = new Map<
+  string,
+  { untilMs: number; strikes: number }
+>();
+const priceInFlight = new Map<string, Promise<FetchJsonResult>>();
+
+/** Test-only: clear cooldowns/coalescing between cases. */
+export function resetPriceFetchDisciplineForTests(): void {
+  priceHostCooldowns.clear();
+  priceInFlight.clear();
+}
+
+function priceHostOf(url: string): string | null {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * One JSON GET with the price-feed timeout, shared by every price
  * fetcher (native CoinGecko, token CoinGecko, DexScreener, TonAPI):
  * 429 maps to rate-limited with Retry-After honoured, other non-OK to
@@ -167,11 +209,46 @@ export type FetchJsonResult =
  * out per key and parses the payload itself, so the fetch shape lives
  * in exactly one place. Callers that need the CoinGecko demo-key header
  * pass coingeckoHeaders(); the rest take the plain JSON accept header.
+ * Host cooldown + in-flight coalescing: see the note above.
  */
 export async function fetchJsonWithTimeout(
   fetchFn: typeof fetch,
   url: string,
   headers: Record<string, string> = { Accept: 'application/json' },
+): Promise<FetchJsonResult> {
+  const host = priceHostOf(url);
+  if (host !== null) {
+    const cooldown = priceHostCooldowns.get(host);
+    if (cooldown !== undefined && cooldown.untilMs > Date.now()) {
+      return {
+        status: 'error',
+        error: {
+          status: 'error',
+          reason: 'rate-limited',
+          retryAfterMs: cooldown.untilMs - Date.now(),
+        },
+      };
+    }
+  }
+  const coalesceKey = `${url}|${JSON.stringify(headers)}`;
+  const existing = priceInFlight.get(coalesceKey);
+  if (existing !== undefined) return existing;
+  const promise = fetchJsonWithTimeoutOnce(fetchFn, url, headers, host);
+  priceInFlight.set(coalesceKey, promise);
+  try {
+    return await promise;
+  } finally {
+    if (priceInFlight.get(coalesceKey) === promise) {
+      priceInFlight.delete(coalesceKey);
+    }
+  }
+}
+
+async function fetchJsonWithTimeoutOnce(
+  fetchFn: typeof fetch,
+  url: string,
+  headers: Record<string, string>,
+  host: string | null,
 ): Promise<FetchJsonResult> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), PRICE_FETCH_TIMEOUT_MS);
@@ -182,20 +259,40 @@ export async function fetchJsonWithTimeout(
       signal: controller.signal,
     });
     if (response.status === 429) {
-      const retryAfter = response.headers.get('Retry-After');
+      const retryAfter = response.headers?.get('Retry-After');
       const seconds =
-        retryAfter !== null && retryAfter.trim() !== ''
+        retryAfter != null && retryAfter.trim() !== ''
           ? Number(retryAfter)
           : NaN;
       const retryAfterMs = seconds * 1000;
+      const honoured =
+        Number.isFinite(retryAfterMs) && retryAfterMs >= 0
+          ? retryAfterMs
+          : null;
+      if (host !== null) {
+        const strikes = (priceHostCooldowns.get(host)?.strikes ?? 0) + 1;
+        const backoff = Math.min(
+          PRICE_HOST_COOLDOWN_CAP_MS,
+          PRICE_HOST_COOLDOWN_BASE_MS * 2 ** (strikes - 1),
+        );
+        const waitMs =
+          honoured !== null
+            ? Math.min(PRICE_HOST_COOLDOWN_CAP_MS, Math.max(honoured, 1000))
+            : backoff + Math.floor(Math.random() * backoff * 0.25);
+        // Arm from the third consecutive 429: one bounded
+        // retry or a user-tapped Retry may still succeed, but
+        // a host that keeps limiting is then left alone.
+        priceHostCooldowns.set(host, {
+          untilMs: strikes >= 3 ? Date.now() + waitMs : 0,
+          strikes,
+        });
+      }
       return {
         status: 'error',
         error: {
           status: 'error',
           reason: 'rate-limited',
-          ...(Number.isFinite(retryAfterMs) && retryAfterMs >= 0
-            ? { retryAfterMs }
-            : {}),
+          ...(honoured !== null ? { retryAfterMs: honoured } : {}),
         },
       };
     }
@@ -206,7 +303,9 @@ export async function fetchJsonWithTimeout(
       };
     }
     try {
-      return { status: 'ok', payload: await response.json() };
+      const payload = await response.json();
+      if (host !== null) priceHostCooldowns.delete(host);
+      return { status: 'ok', payload };
     } catch (error: unknown) {
       return {
         status: 'error',

@@ -60,7 +60,8 @@ describe('nodereal key + endpoint', () => {
   });
 
   it('names the setup in the not-configured reason', () => {
-    expect(NODEREAL_NOT_CONFIGURED_REASON).toContain('VITE_NODEREAL_API_KEY');
+    expect(NODEREAL_NOT_CONFIGURED_REASON).toContain('BNB Smart Chain history is not set up');
+    expect(NODEREAL_NOT_CONFIGURED_REASON).not.toContain('VITE_');
   });
 
   it('caps one page at ten rows regardless of the requested limit', () => {

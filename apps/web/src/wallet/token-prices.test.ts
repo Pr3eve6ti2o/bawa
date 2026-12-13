@@ -1106,7 +1106,7 @@ describe('useTokenPrices', () => {
       });
       expect(latest!.state.status).toBe('ready');
       expect(latest!.state.entries).toEqual(expected);
-      expect(coinGeckoCallCount).toBe(4);
+      expect(coinGeckoCallCount).toBe(2);
     } finally {
       try {
         await cleanup?.();
