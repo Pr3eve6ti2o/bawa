@@ -961,7 +961,7 @@ describe('tracker — Blockscout v2 expanded chains (Lane B)', () => {
 
   it.each([
     { chain: 'mode' as const, host: 'explorer.mode.network', networkId: 'eip155:34443' },
-    { chain: 'arc' as const, host: 'testnet.arcscan.app', networkId: 'eip155:5042' },
+    { chain: 'arc' as const, host: 'explorer.testnet.arc.io', networkId: 'eip155:5042' },
     { chain: 'ronin' as const, host: 'explorer.roninchain.com', networkId: 'eip155:2020' },
     { chain: 'fuse' as const, host: 'explorer.fuse.io', networkId: 'eip155:122' },
     { chain: 'syscoin' as const, host: 'explorer.syscoin.org', networkId: 'eip155:57' },

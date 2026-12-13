@@ -6019,7 +6019,7 @@ watch wallet address holding real NFTs.
   and Ankr/NodeReal history reasons are plain words with no
   build-time env var names; desktop Collapse target is 44 px;
   no Search box over the empty asset state on Home or Assets.
-- Arc D2 graduated: testnet.arcscan.app Blockscout v2 answers
+- Arc D2 graduated: explorer.testnet.arc.io Blockscout v2 answers
   per-address transactions and token-transfers with CORS * and
   distinct real rows per address (probed live 2026-12-13).
   History is enabled (history-verified 32, evidence probe-only

@@ -8,7 +8,7 @@
  * GraphQL endpoint in sui.ts, payable count 31 — so the Sui shell
  * below is superseded reference only. Update 2026-12-13
  * (blockers+reverify Batch 2): Arc graduated too — history via
- * testnet.arcscan.app Blockscout v2 in the EVM adapter; Arc is
+ * explorer.testnet.arc.io Blockscout v2 in the EVM adapter; Arc is
  * testnet, so it stays non-payable. Six chains remain blocked.
  * This module exists so a builder who obtains the keys, licences or
  * proxy named per chain below can wire history without redesigning
@@ -26,7 +26,7 @@
  * - Robinhood Chain (4663): the Etherscan V2 history API covers
  *   it only on a paid tier. A free key does not work; this shell
  *   cannot work until a paid plan is bought.
- * - Arc (5042): GRADUATED 2026-12-13. testnet.arcscan.app
+ * - Arc (5042): GRADUATED 2026-12-13. explorer.testnet.arc.io
  *   Blockscout v2 answers per-address history with CORS *,
  *   probed live; the EVM adapter reads it. The shell below is
  *   kept as reference and must not be wired.
@@ -108,7 +108,7 @@ export const D2_CHAIN_SHELLS: readonly D2ChainShell[] = [
     networkId: 'eip155:5042',
     evmChainId: 5042,
     source: 'etherscan-v2',
-    blocker: 'Graduated 2026-12-13: history is live via testnet.arcscan.app Blockscout v2 in the EVM adapter; this shell is superseded reference only.',
+    blocker: 'Graduated 2026-12-13: history is live via explorer.testnet.arc.io Blockscout v2 in the EVM adapter; this shell is superseded reference only.',
     worksWithKeyOnly: false,
     requiredEnv: [D2_ETHERSCAN_KEY_ENV],
   },

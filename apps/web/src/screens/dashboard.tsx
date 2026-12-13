@@ -2302,12 +2302,7 @@ export function DashboardScreen() {
                 ...Object.values(tokenBalances ?? {}),
                 ...Object.values(watchBalances ?? {}),
                 ...Object.values(watchTokenBalances ?? {}),
-              ].some(
-                (balance) =>
-                  balance.status === 'available' ||
-                  balance.status === 'error' ||
-                  balance.status === 'unavailable',
-              )) ? (
+              ].some((balance) => balance.status === 'available')) ? (
               // Blockers+reverify Batch 2 (2026-12-13): no Search
               // box over the "No non-zero balances" empty state.
               <div className="mt-3" role="search">

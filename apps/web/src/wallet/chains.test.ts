@@ -512,7 +512,7 @@ describe('chains registry', () => {
       'aptos',
       'starknet',
       // Blockers+reverify Batch 2 (2026-12-13): Arc history via
-      // testnet.arcscan.app Blockscout v2, probed live. Arc is
+      // explorer.testnet.arc.io Blockscout v2, probed live. Arc is
       // testnet — history-verified, never payable.
       'arc',
       // Enable-all Batch 2 item 4 (2026-12-13): Sui history via the
@@ -603,7 +603,7 @@ describe('chains registry', () => {
       'https://manta-pacific.edge.calderaexplorer.xyz',
     );
     for (const [chain, explorerBase] of [
-      ['arc', 'https://testnet.arcscan.app'],
+      ['arc', 'https://explorer.testnet.arc.io'],
       ['ronin', 'https://explorer.roninchain.com'],
       ['fuse', 'https://explorer.fuse.io'],
       ['syscoin', 'https://explorer.syscoin.org'],
@@ -936,14 +936,14 @@ describe('chains registry', () => {
 
   it('has no non-mainnet network, asset or endpoint string in the registry', () => {
     // One named exception (2026-12-13): Arc chain 5042 is a
-    // testnet whose history explorer is testnet.arcscan.app.
+    // testnet whose history explorer is explorer.testnet.arc.io.
     // It is history-only and non-payable (payment-chains.ts);
     // every other chain keeps the mainnet-only rule.
     const rest = { ...CHAINS } as Record<string, unknown>;
     delete rest.arc;
     const registryText = JSON.stringify(rest) + JSON.stringify(SOLANA_PROFILES);
     expect(registryText).not.toMatch(/testnet|sepolia|nile/i);
-    expect(CHAINS.arc.historyExplorerBase).toBe('https://testnet.arcscan.app');
+    expect(CHAINS.arc.historyExplorerBase).toBe('https://explorer.testnet.arc.io');
   });
 
   it('keeps devnet network ids in the devnet module only', () => {
@@ -2061,7 +2061,7 @@ describe('simulation and evidence levels (S7, items 9+23 chains halves)', () => 
             /live mainnet cross-check 2026-(11-(19|22|23|24|28)|12-(01|04|09|13))/,
           );
         } else if (chain === 'arc' && name === 'history') {
-          expect(entry.evidence).toContain('testnet.arcscan.app');
+          expect(entry.evidence).toContain('explorer.testnet.arc.io');
         } else if (entry.status === 'verified') {
           expect(entry.evidence).toMatch(/send\.test\.ts|core\.test\.ts/);
         } else {

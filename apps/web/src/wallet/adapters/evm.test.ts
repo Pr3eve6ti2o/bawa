@@ -2341,7 +2341,7 @@ describe('evm adapter — Blockscout v2 primary history (explorer-only chains)',
     chainName: 'Arc',
     nativeSymbol: 'USDC',
     source: 'arc',
-    historyExplorerBase: 'https://testnet.arcscan.app',
+    historyExplorerBase: 'https://explorer.testnet.arc.io',
   };
   const PULSECHAIN: EvmAdapterConfig = {
     chain: 'pulsechain',
@@ -2448,11 +2448,11 @@ describe('evm adapter — Blockscout v2 primary history (explorer-only chains)',
         hash: V2_MANTA_TX.hash,
         direction: 'in',
         amountBaseUnits: '0',
-        explorerUrl: `https://testnet.arcscan.app/tx/${V2_MANTA_TX.hash}`,
+        explorerUrl: `https://explorer.testnet.arc.io/tx/${V2_MANTA_TX.hash}`,
       });
     }
     expect(seen).toHaveLength(1);
-    expect(seen[0]).toContain('testnet.arcscan.app/api/v2/addresses');
+    expect(seen[0]).toContain('explorer.testnet.arc.io/api/v2/addresses');
     expect(seen[0]).toContain('transactions?items_count=');
   });
 

@@ -1805,6 +1805,12 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     rpcEndpoints: ['https://etc.etcdesktop.com', 'https://geth-at.etc-network.info'],
     evmChainId: 61,
     historyExplorerBase: 'https://etc.blockscout.com',
+    // Batch 2 (2026-12-13): both RPCs were failing live
+    // (etcdesktop EMFILE error, geth-at timeout) and ETC named
+    // itself in Partial for the whole watch. The Blockscout
+    // balance API answers 200 CORS * with coin_balance, so it
+    // is the primary balance read; RPC stays the fallback.
+    balanceExplorerBase: 'https://etc.blockscout.com',
     capabilities: capabilitiesForExpandedBalanceChain(
       'etc',
       undefined,
@@ -2178,15 +2184,17 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     rpcEndpoints: ['https://rpc.mainnet.arc.io', 'https://rpc.drpc.mainnet.arc.io'],
     evmChainId: 5042,
     // Blockers+reverify Batch 2 (2026-12-13, probed live):
-    // testnet.arcscan.app Blockscout v2 answers per-address
+    // explorer.testnet.arc.io Blockscout v2 answers per-address
     // transactions and token-transfers with CORS * and distinct
     // real rows per address — the open route Batch 1 found.
-    // History is enabled on that evidence. Chain 5042 is Arc
+    // testnet.arcscan.app 301-redirects here without CORS on
+    // the redirect (the Manta trap), so the direct host is
+    // pinned. History is enabled on that evidence. Chain 5042 is Arc
     // testnet, so payment pages still refuse it (see
     // payment-chains.ts): testnet USDC must never settle a
     // real payment page.
-    historyExplorerBase: 'https://testnet.arcscan.app',
-    capabilities: capabilitiesForExpandedBalanceChain('arc', LANE_E_BALANCE_EVIDENCE, true, 'Verified live 2026-12-13: testnet.arcscan.app Blockscout v2 address transactions + token-transfers, CORS *, distinct rows per address (Arc testnet chain 5042; history only, not payable).', LANE_E_DERIVE_EVIDENCE, 'probe-only'),
+    historyExplorerBase: 'https://explorer.testnet.arc.io',
+    capabilities: capabilitiesForExpandedBalanceChain('arc', LANE_E_BALANCE_EVIDENCE, true, 'Verified live 2026-12-13: explorer.testnet.arc.io Blockscout v2 address transactions + token-transfers, CORS *, distinct rows per address (Arc testnet chain 5042; history only, not payable).', LANE_E_DERIVE_EVIDENCE, 'probe-only'),
   },
   plasma: {
     id: 'plasma',
