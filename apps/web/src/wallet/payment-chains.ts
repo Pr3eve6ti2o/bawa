@@ -45,7 +45,11 @@ export const DEVNET_PAYMENT_CHAINS: readonly ChainId[] = ['btc', 'eth', 'trx', '
 /** Chains a payment page can take, in this mode. */
 export function payablePaymentChains(devnet: boolean): ChainId[] {
   if (devnet) return [...DEVNET_PAYMENT_CHAINS];
-  return availableFor('history');
+  // Arc (5042) has verified history since 2026-12-13 but is a
+  // testnet: its USDC has no value, so a payment page must
+  // never take it as settlement. History-verified is not
+  // payable for this one chain, stated here, not hidden.
+  return availableFor('history').filter((chain) => chain !== 'arc');
 }
 
 /** True when a payment page can take this chain in this mode. */

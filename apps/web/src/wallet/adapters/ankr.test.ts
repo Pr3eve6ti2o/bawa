@@ -65,7 +65,8 @@ describe('ankr key + alias', () => {
   });
 
   it('names the setup in the not-configured reason', () => {
-    expect(ANKR_NOT_CONFIGURED_REASON).toContain('VITE_ANKR_API_KEY');
+    expect(ANKR_NOT_CONFIGURED_REASON).toContain('Base history is not set up');
+    expect(ANKR_NOT_CONFIGURED_REASON).not.toContain('VITE_');
   });
 });
 

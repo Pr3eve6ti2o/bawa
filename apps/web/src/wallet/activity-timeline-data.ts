@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at c5443f3e58a13f7460b8a65ef8412857273848cc (through 2026-12-13). Days are calendar days (author date);
+// Source: git history at 9aa7c42d82df44df6fdeb6517e3f3c36d2ecbc84 (through 2026-12-13). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,7 +12,7 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "c5443f3e58a13f7460b8a65ef8412857273848cc",
+  "generatedFrom": "9aa7c42d82df44df6fdeb6517e3f3c36d2ecbc84",
   "generatedAt": "2026-12-13",
   "days": [
     {
@@ -870,11 +870,15 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-13",
-      "commits": 4,
-      "filesChanged": 38,
-      "insertions": 3212,
-      "deletions": 536,
+      "commits": 6,
+      "filesChanged": 84,
+      "insertions": 3362,
+      "deletions": 590,
       "labels": [
+        {
+          "label": "Documentation",
+          "commits": 2
+        },
         {
           "label": "NFT display remake: real watch-address items,…",
           "commits": 1
@@ -885,10 +889,6 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
         },
         {
           "label": "Providers",
-          "commits": 1
-        },
-        {
-          "label": "QR cards",
           "commits": 1
         }
       ]

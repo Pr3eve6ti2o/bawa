@@ -82,7 +82,10 @@ function isBlockscoutV2Chain(
  * out to; the explorer base exists only for the tx links on Ankr
  * history rows.
  */
-const NO_BLOCKSCOUT_V2_LOOKUP: ReadonlySet<ChainId> = new Set(['linea', 'base', 'bsc']);
+// Manta joined 2026-12-13: its Caldera explorer 404s Blockscout
+// v2 (history reads the Etherscan-compatible txlist instead), so
+// a v2 single-tx lookup there can only fail.
+const NO_BLOCKSCOUT_V2_LOOKUP: ReadonlySet<ChainId> = new Set(['linea', 'base', 'bsc', 'manta']);
 
 function hasBlockscoutV2Lookup(chain: ChainId): boolean {
   if (NO_BLOCKSCOUT_V2_LOOKUP.has(chain)) return false;

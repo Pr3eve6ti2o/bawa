@@ -255,8 +255,9 @@ export function outletWrapperClass(pathname: string): string | null {
 // Same pill look, same place, no restyle: the button keeps the exact
 // classes the old span had. Used in both headers (desktop + mobile).
 //
-// Disabled with no vault (the DevnetSetting rule: there is nothing to
-// re-derive). A failed toggle is announced to assistive technology and
+// Works with no vault too: the mode is a persisted preference and
+// the next wallet lands in it. A failed toggle is announced to
+// assistive technology and
 // kept on the button's title; the visible error copy lives on the
 // Networks screen's DevnetSetting, which shows the same failure.
 export function NetworkModePill() {

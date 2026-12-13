@@ -961,7 +961,7 @@ describe('tracker — Blockscout v2 expanded chains (Lane B)', () => {
 
   it.each([
     { chain: 'mode' as const, host: 'explorer.mode.network', networkId: 'eip155:34443' },
-    { chain: 'manta' as const, host: 'pacific-explorer.manta.network', networkId: 'eip155:169' },
+    { chain: 'arc' as const, host: 'testnet.arcscan.app', networkId: 'eip155:5042' },
     { chain: 'ronin' as const, host: 'explorer.roninchain.com', networkId: 'eip155:2020' },
     { chain: 'fuse' as const, host: 'explorer.fuse.io', networkId: 'eip155:122' },
     { chain: 'syscoin' as const, host: 'explorer.syscoin.org', networkId: 'eip155:57' },
@@ -980,6 +980,12 @@ describe('tracker — Blockscout v2 expanded chains (Lane B)', () => {
     expect(vi.mocked(fetch).mock.calls[0]?.[0]).toContain(
       `${host}/api/v2/transactions/${ETH_TX.hash}`,
     );
+  });
+
+  it('answers unsupported for Manta: its Caldera explorer has no Blockscout v2 (2026-12-13)', async () => {
+    expect(await lookupTransaction('manta', ETH_TX.hash)).toMatchObject({
+      status: 'unsupported',
+    });
   });
 
   it('rejects a malformed hash for an expanded Blockscout chain', async () => {

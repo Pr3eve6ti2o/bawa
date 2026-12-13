@@ -366,10 +366,91 @@ export interface ChainAdapter {
 }
 
 /**
+ * Host failure discipline for adapter reads (blockers+reverify
+ * Batch 2, 2026-12-13). A dead or throttling host used to be
+ * re-fired by every 45 s balance poll and every history refresh:
+ * Velas explorer 503 x12 + RPC aborts x12 and TronGrid 429 x6 in
+ * one 8-minute watch, with the Partial chip as the visible symptom.
+ * Now a GET that answers 429 or 503 arms a per-host cooldown
+ * (Retry-After honoured on 429; otherwise 60 s doubling to a
+ * 5-minute cap, plus jitter). While it runs, GETs to that host
+ * fail fast with the same HTTP status and no network call, so
+ * callers keep their honest error/stale handling and the fallback
+ * legs (PublicNode for TRON, RPC sweep for Velas) still run.
+ * A success clears the host. POSTs are never cooled down or
+ * coalesced — a broadcast or RPC write must always be attempted.
+ * Identical concurrent GETs share one call.
+ */
+const HOST_COOLDOWN_BASE_MS = 60_000;
+const HOST_COOLDOWN_CAP_MS = 300_000;
+const hostCooldowns = new Map<
+  string,
+  { untilMs: number; strikes: number; status: number }
+>();
+const getInFlight = new Map<string, Promise<unknown>>();
+
+/** Test-only: clear host cooldowns/coalescing between cases. */
+export function resetHostCooldownsForTests(): void {
+  hostCooldowns.clear();
+  getInFlight.clear();
+}
+
+function hostOf(url: string): string | null {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return null;
+  }
+}
+
+function armHostCooldown(
+  host: string,
+  status: number,
+  retryAfterMs: number | null,
+): void {
+  const strikes = (hostCooldowns.get(host)?.strikes ?? 0) + 1;
+  const backoff = Math.min(
+    HOST_COOLDOWN_CAP_MS,
+    HOST_COOLDOWN_BASE_MS * 2 ** (strikes - 1),
+  );
+  const waitMs =
+    retryAfterMs !== null
+      ? Math.min(HOST_COOLDOWN_CAP_MS, Math.max(retryAfterMs, 1000))
+      : backoff + Math.floor(Math.random() * backoff * 0.25);
+  // Arm from the second consecutive failure: one bounded
+  // retry may still succeed; a host that keeps failing is
+  // then left alone until the cooldown expires.
+  hostCooldowns.set(host, {
+    untilMs: strikes >= 3 ? Date.now() + waitMs : 0,
+    strikes,
+    status,
+  });
+}
+
+/**
  * Single-attempt JSON fetch with a timeout. No retries: a failed fetch is
  * reported (unavailable/error), never silently retried or replaced.
+ * GETs pass through the host cooldown/coalescing above.
  */
 export async function fetchJson(
+  url: string,
+  init?: RequestInit,
+  timeoutMs = 10000,
+): Promise<unknown> {
+  const isGet = init?.method === undefined || init.method === 'GET';
+  if (!isGet) return fetchJsonOnce(url, init, timeoutMs);
+  const existing = getInFlight.get(url);
+  if (existing !== undefined) return existing;
+  const promise = fetchJsonOnce(url, init, timeoutMs);
+  getInFlight.set(url, promise);
+  try {
+    return await promise;
+  } finally {
+    if (getInFlight.get(url) === promise) getInFlight.delete(url);
+  }
+}
+
+async function fetchJsonOnce(
   url: string,
   init?: RequestInit,
   timeoutMs = 10000,
@@ -394,6 +475,14 @@ export async function fetchWithTimeout(
   init?: RequestInit,
   timeoutMs = 10000,
 ): Promise<Response> {
+  const isGet = init?.method === undefined || init.method === 'GET';
+  const host = isGet ? hostOf(url) : null;
+  if (host !== null) {
+    const cooldown = hostCooldowns.get(host);
+    if (cooldown !== undefined && cooldown.untilMs > Date.now()) {
+      throw new Error(`HTTP ${cooldown.status}`);
+    }
+  }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -409,8 +498,21 @@ export async function fetchWithTimeout(
       );
     }
     if (!response.ok) {
+      if (host !== null && (response.status === 429 || response.status === 503)) {
+        const retryAfter = response.headers?.get('Retry-After');
+        const seconds =
+          retryAfter != null && retryAfter.trim() !== ''
+            ? Number(retryAfter)
+            : NaN;
+        armHostCooldown(
+          host,
+          response.status,
+          Number.isFinite(seconds) && seconds >= 0 ? seconds * 1000 : null,
+        );
+      }
       throw new Error(`HTTP ${response.status}`);
     }
+    if (host !== null) hostCooldowns.delete(host);
     return response;
   } finally {
     clearTimeout(timeout);

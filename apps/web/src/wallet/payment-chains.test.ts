@@ -14,8 +14,14 @@ import {
 } from './payment-chains';
 
 describe('payablePaymentChains (mainnet)', () => {
-  it('is the history-verified set: payable chains can be checked', () => {
-    expect(payablePaymentChains(false)).toEqual(availableFor('history'));
+  it('is the history-verified set minus Arc: payable chains can be checked', () => {
+    // Arc history verified 2026-12-13 on a testnet explorer;
+    // testnet USDC must never settle a payment page.
+    expect(payablePaymentChains(false)).toEqual(
+      availableFor('history').filter((chain) => chain !== 'arc'),
+    );
+    expect(payablePaymentChains(false)).not.toContain('arc');
+    expect(availableFor('history')).toContain('arc');
   });
 
   it('includes the chains the payer page already watches, and excludes the unpayable ones', () => {

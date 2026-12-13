@@ -180,32 +180,32 @@ describe('wallet context — reason messages (Lane G)', () => {
   it('passes the payer-history key reasons through verbatim', () => {
     expect(
       humanReasonMessage(
-        'Ankr history is not set up yet — set VITE_ANKR_API_KEY (a free Ankr Advanced API key) to enable Base payment history.',
+        'Base history is not set up in this build yet — it needs an indexer key this build does not have.',
         'history',
       ),
     ).toBe(
-      'Ankr history is not set up yet — set VITE_ANKR_API_KEY (a free Ankr Advanced API key) to enable Base payment history.',
+      'Base history is not set up in this build yet — it needs an indexer key this build does not have.',
     );
     expect(
       humanReasonMessage(
-        'NodeReal history is not set up yet — set VITE_NODEREAL_API_KEY (a free NodeReal MegaNode key) to enable BSC payment history.',
+        'BNB Smart Chain history is not set up in this build yet — it needs an indexer key this build does not have.',
         'history',
       ),
     ).toBe(
-      'NodeReal history is not set up yet — set VITE_NODEREAL_API_KEY (a free NodeReal MegaNode key) to enable BSC payment history.',
+      'BNB Smart Chain history is not set up in this build yet — it needs an indexer key this build does not have.',
     );
     expect(
       humanReasonMessage(
-        'Ankr API key rejected — check the configured VITE_ANKR_API_KEY.',
+        'The Base history indexer key in this build was rejected.',
         'history',
       ),
-    ).toBe('Ankr API key rejected — check the configured VITE_ANKR_API_KEY.');
+    ).toBe('The Base history indexer key in this build was rejected.');
     expect(
       humanReasonMessage(
-        'NodeReal API key rejected — check the configured VITE_NODEREAL_API_KEY.',
+        'The BNB Smart Chain history indexer key in this build was rejected.',
         'history',
       ),
-    ).toBe('NodeReal API key rejected — check the configured VITE_NODEREAL_API_KEY.');
+    ).toBe('The BNB Smart Chain history indexer key in this build was rejected.');
   });
 
   // L-43: the old "any reason with a space is shown as-is" branch let

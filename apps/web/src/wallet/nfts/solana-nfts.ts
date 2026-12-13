@@ -137,15 +137,19 @@ export function solanaNftApiKey(): string | null {
  * reason here — that is the honest, labelled not-configured state.
  */
 export function solanaNftNotConfiguredReason(): string | null {
+  // Plain words only (blockers+reverify Batch 2, 2026-12-13):
+  // this reason is shown to users on the NFT tab, so it must
+  // never name build-time env vars. The guide's optional entry
+  // carries the setup details for builders.
   if (!solanaNftFlagOn()) {
-    return `${SOLANA_NFT_NOT_CONFIGURED_LABEL} (optional extra, switched off — set ${SOLANA_NFT_FLAG_ENV}=1 with a DAS key only as its guide entry describes).`;
+    return `${SOLANA_NFT_NOT_CONFIGURED_LABEL}. Solana NFTs are an optional extra that is switched off in this build.`;
   }
   if (solanaNftApiKey() === null) {
-    return `${SOLANA_NFT_NOT_CONFIGURED_LABEL} (no DAS key — set ${SOLANA_NFT_KEY_ENV} to enable it).`;
+    return `${SOLANA_NFT_NOT_CONFIGURED_LABEL}. Solana NFTs need an indexer key that this build does not have.`;
   }
   const endpoint = readEnv(SOLANA_NFT_ENDPOINT_ENV);
   if (endpoint !== null && !endpoint.startsWith('https://')) {
-    return `${SOLANA_NFT_NOT_CONFIGURED_LABEL} (${SOLANA_NFT_ENDPOINT_ENV} must be an https URL).`;
+    return `${SOLANA_NFT_NOT_CONFIGURED_LABEL}. The Solana NFT indexer address in this build is not a secure web address.`;
   }
   return null;
 }

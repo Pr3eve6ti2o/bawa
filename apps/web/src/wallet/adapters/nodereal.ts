@@ -72,7 +72,7 @@ export const NODEREAL_BSC_BASE = 'https://bsc-mainnet.nodereal.io/v1';
  * same "not set up yet" voice as a Buy row with no key.
  */
 export const NODEREAL_NOT_CONFIGURED_REASON =
-  'NodeReal history is not set up yet — set VITE_NODEREAL_API_KEY (a free NodeReal MegaNode key) to enable BSC payment history.';
+  'BNB Smart Chain history is not set up in this build yet — it needs an indexer key this build does not have.';
 
 /** NodeReal rate-limit reason — retryable; the payer 3 s poll is the retry loop. */
 export const NODEREAL_RATE_LIMIT_REASON =
@@ -80,7 +80,7 @@ export const NODEREAL_RATE_LIMIT_REASON =
 
 /** NodeReal key-rejected reason — a configuration error, not a retryable one. */
 export const NODEREAL_KEY_REJECTED_REASON =
-  'NodeReal API key rejected — check the configured VITE_NODEREAL_API_KEY.';
+  'The BNB Smart Chain history indexer key in this build was rejected.';
 
 /** NodeReal timeout reason — retryable; the payer 3 s poll is the retry loop. */
 export const NODEREAL_TIMEOUT_REASON =

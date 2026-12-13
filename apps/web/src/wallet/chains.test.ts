@@ -363,7 +363,7 @@ describe('chains registry', () => {
     expect(availableFor('receive')).toEqual([...SUPPORTED_CHAINS]);
   });
 
-  it('lists seventy-two chains for balance, thirty-one chains for history, and three for fee-quote', () => {
+  it('lists seventy-two chains for balance, thirty-two chains for history, and three for fee-quote', () => {
     // Lane 80-APP (2026-11-24): the 44 newly-wired EVM chains use the
     // generic EVM adapter, so balance covers 66 chains — every chain
     // except the 21 derive-only chains (filecoin + the 20 non-EVM
@@ -511,6 +511,10 @@ describe('chains registry', () => {
       // Aptos history via the Aptos Labs indexer GraphQL (keyless).
       'aptos',
       'starknet',
+      // Blockers+reverify Batch 2 (2026-12-13): Arc history via
+      // testnet.arcscan.app Blockscout v2, probed live. Arc is
+      // testnet — history-verified, never payable.
+      'arc',
       // Enable-all Batch 2 item 4 (2026-12-13): Sui history via the
       // public GraphQL endpoint (keyless), probed live.
       'sui',
@@ -519,7 +523,7 @@ describe('chains registry', () => {
     expect(availableFor('fee-quote')).toEqual(['btc', 'eth', 'trx']);
   });
 
-  it('pins a keyless history indexer for the ten v1 EVM chains, and a Blockscout v2 explorer base for the nine v2-primary chains (Lane B + Fix-All Lane A + Lane 1A)', () => {
+  it('pins a keyless history indexer for the eleven v1 EVM chains, and a Blockscout v2 explorer base for the nine v2-primary chains (Lane B + Fix-All Lane A + Lane 1A)', () => {
     // The adapter reads history from the pinned URL, so a chain with a
     // verified history capability must carry its endpoint here, and a
     // blocked chain must not carry one — a stale URL would fetch history
@@ -589,8 +593,17 @@ describe('chains registry', () => {
     // (PulseChain's from historyApiBase). Each explorer answered
     // the v2 address-transactions and token-transfers lists with
     // real items, probed live 2026-12-01.
+    // Manta left the v2 set 2026-12-13 (Caldera explorer 404s
+    // v2; history reads its Etherscan-compatible txlist) and
+    // Arc joined it the same day (arcscan v2 probed live).
+    expect(CHAINS.manta.historyBaseUrl).toBe(
+      'https://manta-pacific.edge.calderaexplorer.xyz/api',
+    );
+    expect(CHAINS.manta.historyExplorerBase).toBe(
+      'https://manta-pacific.edge.calderaexplorer.xyz',
+    );
     for (const [chain, explorerBase] of [
-      ['manta', 'https://pacific-explorer.manta.network'],
+      ['arc', 'https://testnet.arcscan.app'],
       ['ronin', 'https://explorer.roninchain.com'],
       ['fuse', 'https://explorer.fuse.io'],
       ['syscoin', 'https://explorer.syscoin.org'],
@@ -922,8 +935,15 @@ describe('chains registry', () => {
 
 
   it('has no non-mainnet network, asset or endpoint string in the registry', () => {
-    const registryText = JSON.stringify(CHAINS) + JSON.stringify(SOLANA_PROFILES);
+    // One named exception (2026-12-13): Arc chain 5042 is a
+    // testnet whose history explorer is testnet.arcscan.app.
+    // It is history-only and non-payable (payment-chains.ts);
+    // every other chain keeps the mainnet-only rule.
+    const rest = { ...CHAINS } as Record<string, unknown>;
+    delete rest.arc;
+    const registryText = JSON.stringify(rest) + JSON.stringify(SOLANA_PROFILES);
     expect(registryText).not.toMatch(/testnet|sepolia|nile/i);
+    expect(CHAINS.arc.historyExplorerBase).toBe('https://testnet.arcscan.app');
   });
 
   it('keeps devnet network ids in the devnet module only', () => {
@@ -2000,7 +2020,10 @@ describe('simulation and evidence levels (S7, items 9+23 chains halves)', () => 
         // blocked or candidate entry is probe-only too.
         const expected =
           entry.status === 'verified' &&
-          (name === 'balance' || name === 'history' || name === 'fee-quote')
+          (name === 'balance' || name === 'history' || name === 'fee-quote') &&
+          // Arc history is verified on a testnet explorer
+          // (2026-12-13) — probe-only, never mainnet-confirmed.
+          !(chain === 'arc' && name === 'history')
             ? 'mainnet-confirmed'
             : 'probe-only';
         expect(entry.evidenceLevel).toBe(expected);
@@ -2037,6 +2060,8 @@ describe('simulation and evidence levels (S7, items 9+23 chains halves)', () => 
           expect(entry.evidence).toMatch(
             /live mainnet cross-check 2026-(11-(19|22|23|24|28)|12-(01|04|09|13))/,
           );
+        } else if (chain === 'arc' && name === 'history') {
+          expect(entry.evidence).toContain('testnet.arcscan.app');
         } else if (entry.status === 'verified') {
           expect(entry.evidence).toMatch(/send\.test\.ts|core\.test\.ts/);
         } else {
