@@ -692,7 +692,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
       await clickButton(div, 'Private key');
       expect(div.textContent).toContain('Import a private key');
       expect(div.textContent).toContain('no backup words');
-      expect(div.textContent).toContain('Sending from an imported key is not wired');
+      expect(div.textContent).toContain('You can send from this key on EVM chains');
       expect(div.querySelector('#recovery-phrase')).toBeNull();
       expect(div.querySelector('#wallet-xpub')).toBeNull();
       // Disposable secp256k1 test scalar 1 — controls no real funds.

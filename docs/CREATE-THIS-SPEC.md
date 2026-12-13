@@ -21,8 +21,8 @@ depth and clarity to the guide that records them.
 **Current state (2026-12-12, UI-upgrade programme batches 0-16,
 DECISIONS §98-§115):** batches 0-16 merged and live (no commit or
 bundle pin here by design; dated pins live in DECISIONS). Counts are
-95 supported, 73 expanded, 72 balance-verified, 32
-history-verified, 31 payable (Sui joined payable 2026-12-13, DECISIONS §121; Arc history joined 2026-12-13 as testnet-only, DECISIONS §126), 69 offline-signing, 56 devnet,
+95 supported, 73 expanded, 73 balance-verified, 34
+history-verified, 33 payable (Sui joined payable 2026-12-13, DECISIONS §121; Arc history joined 2026-12-13 as testnet-only, DECISIONS §126; Velas history and Provenance balance+history joined 2026-12-13, DECISIONS §127), 69 offline-signing, 56 devnet,
 registry 95/191/56/23. What changed: shared UI primitives; payer-key
 build guard (strict on republish); price-feed CEX streaming
 default-on with no memecoin leg; Buy shell fixes and its own `/buy`
@@ -44,7 +44,7 @@ superseded by this banner and DECISIONS §98-§115.
 **Free or Paid — read this first if you have no money, or if you have money.**
 [Free or Paid](FREE-PAID-GUIDE.md) is the guide's Free/Paid companion to this
 spec: every step written twice, once for someone broke and once for someone who
-can pay, with a decision table per chain and per service for the 31 payable
+can pay, with a decision table per chain and per service for the 33 payable
 chains, copy-pasteable setup, and the BSC/Base lesson (what is free on one
 chain is paid on another). This spec states what the wallet does; the Free/Paid
 guide states what each step costs.
@@ -4355,7 +4355,7 @@ Base: `panel-rebuild/token-gaps` at the Phase 11 fix-programme tip. The programm
 **In this section you will learn:**
 
 - How a payment page's API key is derived from the seed phrase (HKDF-SHA256, one per phrase), what it can and cannot do, and why a new phrase gets a new key.
-- The payment-page flow end to end — creation, the payer page, expiry, and the 31 payable chains including BSC, Base and Sui.
+- The payment-page flow end to end — creation, the payer page, expiry, and the 33 payable chains including BSC, Base and Sui.
 - The Starknet payer-page poll (10 s, 12 getEvents/min under the 20/min ceiling) and the other chains' 3 s poll.
 - The gates at the rewrite base, and, in §32.5, everything that is still open, stated plainly.
 
@@ -4388,9 +4388,9 @@ guess them from this paragraph. **No email setup** is a design
 decision, not a missing feature: the key is per-phrase, so there is
 no account to create and no password to reset.
 
-*Next: §32.2 is the payment pages themselves — creation, the payer page, expiry, and the 31 payable chains.*
+*Next: §32.2 is the payment pages themselves — creation, the payer page, expiry, and the 33 payable chains.*
 
-### §32.2 Payment pages — creation, payer page, expiry, 31 payable chains
+### §32.2 Payment pages — creation, payer page, expiry, 33 payable chains
 
 **In this section you will learn:**
 
@@ -4426,13 +4426,13 @@ is the surface the merchant's customer actually touches — it must
 show the amount and the chain before any signing, and
 it must never ask the payer for a seed phrase or a password.
 
-**31 payable chains.** 31 chains can be paid on, out of 95
-supported (§2.7). The 31 are the payable set — the chains with a
+**33 payable chains.** 33 chains can be paid on, out of 95
+supported (§2.7). The 33 are the payable set — the chains with a
 payment path wired (native + token, where the token path exists).
 **BSC** was added via NodeReal (the BSC RPC endpoint the owner
 provided) and **Base** via the Ankr multichain endpoint the owner
 provided — both landed after Aptos and Starknet, taking the live
-set from 28 to 30 (see §2.7); **Sui** joined on 2026-12-13 via the keyless public GraphQL endpoint (native-only, DECISIONS §121), taking the set to 31. The chain list for payment pages
+set from 28 to 30 (see §2.7); **Sui** joined on 2026-12-13 via the keyless public GraphQL endpoint (native-only, DECISIONS §121), taking the set to 31; **Velas** (explorer API back, probed live) and **Provenance** (public LCD with CORS, native-only) joined on 2026-12-13 (DECISIONS §127), taking the set to 33. The chain list for payment pages
 comes from `payment-chains.ts` (which contains 3 `availableFor`
 matches — the availability predicate the payment page reads), not
 from a hand-written list in the UI. A chain that is supported but
@@ -4446,7 +4446,7 @@ the page exactly as the payer will see it. The merchant can offer
 **one option or many**: a multi-option page lets the payer choose
 among several chain/token/amount combinations, and the preview lists
 each one (`wallet/payment-links.ts`, `buildMultiPaymentPageLink`).
-Only chains a payment page can actually check are offered — the 30
+Only chains a payment page can actually check are offered — the 33
 payable chains on mainnet, the 4 devnet chains in devnet (§1) — and a
 chain that cannot be checked is excluded with an honest note, never
 silently listed as payable. Creating the page produces a **shareable

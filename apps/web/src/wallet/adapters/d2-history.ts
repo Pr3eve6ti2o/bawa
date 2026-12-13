@@ -9,7 +9,7 @@
  * below is superseded reference only. Update 2026-12-13
  * (blockers+reverify Batch 2): Arc graduated too — history via
  * explorer.testnet.arc.io Blockscout v2 in the EVM adapter; Arc is
- * testnet, so it stays non-payable. Six chains remain blocked.
+ * testnet, so it stays non-payable. Five chains remain blocked (Provenance graduated in Batch 3).
  * This module exists so a builder who obtains the keys, licences or
  * proxy named per chain below can wire history without redesigning
  * the request shapes or parsers. See the guide optional section
@@ -39,9 +39,11 @@
  *   rather than assumed: keyless GraphQL answered real history and
  *   balances with CORS *, 20/20 in a burst. Live adapter: sui.ts.
  *   The shell below is kept as reference and must not be wired.
- * - Provenance: the Cosmos LCD transaction search answers without
- *   CORS headers, so a browser cannot read it. A proxy is required;
- *   no key fixes CORS.
+ * - Provenance: GRADUATED 2026-12-13 (Batch 3). The chain's own
+ *   LCD sends no CORS header, but the public Polkachu LCD answers
+ *   balance + per-address tx search with CORS *, probed live; the
+ *   Provenance adapter (provenance.ts) reads it. The shell below
+ *   is kept as reference and must not be wired.
  * - Hyperliquid: the info API returns an exchange ledger (fills and
  *   ledger updates), not chain history. Rows parsed here are ledger
  *   entries and must never be presented as on-chain transfers or
@@ -158,7 +160,7 @@ export const D2_CHAIN_SHELLS: readonly D2ChainShell[] = [
     networkId: 'cosmos:pio-mainnet-1',
     evmChainId: null,
     source: 'cosmos-lcd',
-    blocker: 'The Provenance LCD transaction search sends no CORS headers, so a browser cannot read it; a proxy is required and no key fixes CORS.',
+    blocker: 'Graduated 2026-12-13: balance + history are live via the Polkachu LCD (CORS *) in provenance.ts; this shell is superseded reference only.',
     worksWithKeyOnly: false,
     requiredEnv: [D2_PROXY_ENV],
   },

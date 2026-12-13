@@ -768,6 +768,37 @@ async function signEvmUnsignedTx(
   signedTxHex: `0x${string}`;
   txHash: string;
 } | null> {
+  return signEvmUnsignedTxWithDigest(unsigned, feeKind, chainId, async (digest) => {
+    const signer = await createPartialSigner(
+      mnemonic,
+      passphrase,
+      chain,
+      pathFor(chain, 0, addressIndex),
+    );
+    return signer.signDigest(digest);
+  });
+}
+
+/**
+ * The same shared tail with the digest signer supplied by the caller
+ * (Batch 3, 2026-12-13: imported-private-key sends sign the digest
+ * with the imported secp256k1 key instead of a phrase-derived key).
+ * `signDigest` returns the 65-byte r||s||recovery signature; the
+ * serialisation, yParity/v handling and hash are identical to the
+ * phrase path, so both paths produce the same transaction shape and
+ * the same post-sign verification applies. Returns null on a
+ * serialisation failure; a signer failure throws to the caller.
+ */
+export async function signEvmUnsignedTxWithDigest(
+  unsigned: Parameters<typeof serializeTransaction>[0],
+  feeKind: 'eip1559' | 'legacy',
+  chainId: number,
+  signDigest: (digest: Uint8Array) => Promise<Uint8Array>,
+): Promise<{
+  ok: true;
+  signedTxHex: `0x${string}`;
+  txHash: string;
+} | null> {
   let unsignedHex: `0x${string}`;
   try {
     unsignedHex = serializeTransaction(unsigned);
@@ -775,13 +806,8 @@ async function signEvmUnsignedTx(
     return null;
   }
   const digest = hexToBytes(keccak256(unsignedHex));
-  const signer = await createPartialSigner(
-    mnemonic,
-    passphrase,
-    chain,
-    pathFor(chain, 0, addressIndex),
-  );
-  const sig = await signer.signDigest(digest);
+  const sig = await signDigest(digest);
+  if (sig.length !== 65) return null;
   const r = bytesToHex(sig.slice(0, 32));
   const s = bytesToHex(sig.slice(32, 64));
   try {
@@ -1472,7 +1498,7 @@ export async function simulateSend(
   return preview;
 }
 
-type EthSignedTx =
+export type EthSignedTx =
   | { ok: true; signedTxHex: `0x${string}`; txHash: string; from: string }
   | SendFailure;
 

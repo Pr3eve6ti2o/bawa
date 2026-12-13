@@ -46,6 +46,12 @@ export const loadBuy = () =>
   import('./buy').then((m) => ({ default: m.BuyScreen }));
 export const loadSend = () =>
   import('./send').then((m) => ({ default: m.SendScreen }));
+// Batch 3 (2026-12-13): send from an imported private key — its own
+// lazy chunk, reached from Wallets and the import screen.
+export const loadSendImportedKey = () =>
+  import('./send-imported-key').then((m) => ({
+    default: m.SendImportedKeyScreen,
+  }));
 export const loadTransactionHistory = () =>
   import('./transaction-history').then((m) => ({
     default: m.TransactionHistoryScreen,
@@ -124,6 +130,7 @@ export const ROUTE_PRELOADERS: Record<string, () => Promise<unknown>> = {
   '/receive': loadReceive,
   '/buy': loadBuy,
   '/send': loadSend,
+  '/send-imported-key': loadSendImportedKey,
   '/transactions': loadTransactionHistory,
   '/track': loadTrackTransaction,
   '/networks': loadNetworkSelection,

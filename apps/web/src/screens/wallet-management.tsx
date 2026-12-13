@@ -548,6 +548,9 @@ export function WalletManagementScreen() {
                   {row.address}
                 </span>
                 <CopyButton value={row.address} label="Copy address" />
+                <Button type="button" asChild>
+                  <Link to={`/send-imported-key?from=${row.address}`}>Send</Link>
+                </Button>
                 <Button
                   type="button"
                   variant="secondary"
@@ -562,8 +565,8 @@ export function WalletManagementScreen() {
               </div>
             ))}
             <p className="text-sm text-muted-foreground">
-              Sealed under the password set at import. Sending from an
-              imported key is not wired yet.
+              Sealed under the password set at import. Send signs
+              offline on EVM chains after a review.
             </p>
           </CardContent>
         </Card>

@@ -44,6 +44,7 @@ import {
   loadReceive,
   loadSecuritySettings,
   loadSend,
+  loadSendImportedKey,
   loadSwap,
   loadTrackTransaction,
   loadTransactionDetail,
@@ -72,6 +73,7 @@ const AssetListScreen = lazy(loadAssetList);
 const ReceiveScreen = lazy(loadReceive);
 const BuyScreen = lazy(loadBuy);
 const SendScreen = lazy(loadSend);
+const SendImportedKeyScreen = lazy(loadSendImportedKey);
 const TransactionHistoryScreen = lazy(loadTransactionHistory);
 const TransactionDetailScreen = lazy(loadTransactionDetail);
 const TrackTransactionScreen = lazy(loadTrackTransaction);
@@ -985,6 +987,7 @@ export function App() {
             {/* Phase 8: a template-switched-off feature renders the
                 notice instead of its screen (see TemplateRoute). */}
             <Route path="send" element={<TemplateRoute feature="send"><SendScreen /></TemplateRoute>} />
+            <Route path="send-imported-key" element={<TemplateRoute feature="send"><SendImportedKeyScreen /></TemplateRoute>} />
             <Route path="swap" element={<TemplateRoute feature="swap"><SwapScreen /></TemplateRoute>} />
             <Route path="transactions" element={<TransactionHistoryScreen />} />
             {/* Batch 9 deep-link aliases: Activity is /transactions and

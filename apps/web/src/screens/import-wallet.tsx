@@ -8,8 +8,9 @@
 // 2026-12-13) imports one EVM key: warnings first, acknowledgement
 // required, the key is sealed under a password with the vault envelope
 // and only the sealed envelope is stored; the input is cleared on submit
-// and on unmount. Sending from an imported key is not wired yet — the
-// screen says so plainly.
+// and on unmount. Sending from an imported key is wired (Batch 3,
+// 2026-12-13): each listed key links to the send-from-imported-key
+// screen, which reviews, then signs offline.
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import type { WatchOnlyWallet } from '@bawa/contracts';
@@ -618,7 +619,7 @@ export function ImportWalletScreen() {
       setPkPasswordConfirm('');
       setPkAcknowledged(false);
       setPkNotice(
-        `Imported ${result.sealed.address}. It is sealed on this device. Sending from an imported key is not wired yet — move funds to your phrase wallet to spend.`,
+        `Imported ${result.sealed.address}. It is sealed on this device. You can send from it on EVM chains from Wallets.`,
       );
       toast.success('Private key imported.');
     } catch {
@@ -846,6 +847,9 @@ export function ImportWalletScreen() {
                       {row.address}
                     </span>
                     <CopyButton value={row.address} label="Copy address" />
+                    <Button type="button" asChild>
+                      <Link to={`/send-imported-key?from=${row.address}`}>Send</Link>
+                    </Button>
                     <Button
                       type="button"
                       variant="secondary"
@@ -856,8 +860,8 @@ export function ImportWalletScreen() {
                   </div>
                 ))}
                 <p className="text-sm text-muted-foreground">
-                  Sealed under the password set at import. Sending from an
-                  imported key is not wired yet.
+                  Sealed under the password set at import. Send signs
+                  offline on EVM chains after a review.
                 </p>
               </div>
             )}

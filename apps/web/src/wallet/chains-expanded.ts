@@ -2113,7 +2113,7 @@ export const EXPANDED_CHAINS: ExpandedChainFacts[] = [
     iconPath: "defillama/icons/chains/rsz_provenance.jpg",
     iconUrl: "https://icons.llamao.fi/icons/chains/rsz_provenance.jpg",
     sources: ["chainlist", "official-rpc"],
-    notes: "Cosmos-SDK chain, bech32 pb1 addresses, 6 decimals. No Trust Wallet Core coin: the secp256k1 key at the 505 path is bech32-encoded in-app (engine/provenance-address.ts), cross-checked against the Wallet Core Cosmos address for the same test-vector mnemonic. CoinGecko id is hash-2 (the id 'provenance' does not exist); DefiLlama covers coingecko:hash-2; Coinbase has no HASH-USD product (404, probed 2026-12-09). The old explorer.provenance.io is end-of-life — Zonescan is its named successor. Derive-only: no balance/history/send adapter in this lane.",
+    notes: "Cosmos-SDK chain, bech32 pb1 addresses, 9 decimals (nhash; corrected 2026-12-13, Batch 3 — genesis supply 1e20 nhash = 100B HASH). No Trust Wallet Core coin: the secp256k1 key at the 505 path is bech32-encoded in-app (engine/provenance-address.ts), cross-checked against the Wallet Core Cosmos address for the same test-vector mnemonic. CoinGecko id is hash-2 (the id 'provenance' does not exist); DefiLlama covers coingecko:hash-2; Coinbase has no HASH-USD product (404, probed 2026-12-09). The old explorer.provenance.io is end-of-life — Zonescan is its named successor. Derive-only: no balance/history/send adapter in this lane.",
   },
   {
     key: "hyperliquid",

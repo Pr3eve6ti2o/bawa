@@ -6026,3 +6026,53 @@ watch wallet address holding real NFTs.
   because Arc 5042 is a testnet) and Arc stays non-payable:
   testnet USDC must never settle a payment page (payable 31).
   Six D2 chains remain blocked for the recorded reasons.
+
+## §127 — Blockers+reverify Batch 3: private-key send, Velas + Provenance history, bug-hunt loop 2 (2026-12-13; hands-on Muse, 0 external-model calls)
+
+- Private-key send wired: an imported EVM key now sends the
+  native coin and ERC-20 tokens on every EVM chain, from a
+  dedicated screen reached from Wallets and the import screen.
+  Signing is offline (wallet/private-key-send.ts): the sealed
+  envelope opens for one operation, the review intent binds
+  chain/recipient/amount before the key is touched, the digest
+  is signed with the imported secp256k1 key through the same
+  serialisation tail as the phrase wallet, and the signed
+  transaction passes the same post-sign verification before the
+  existing guarded broadcast paths submit it. The review shows
+  from, to, amount, network and fee estimate before the import
+  password is asked. Devnet sends test ETH on Sepolia only.
+  Disposable keys only in tests and proof; no real funds moved.
+- Velas history enabled: the explorer API is back (Batch 1
+  found it 503 the same day) — balance, txlist and tokentx
+  answer 200 with CORS * and distinct rows per address,
+  probed live 2026-12-13. History-verified 34 with Provenance
+  below; payable 33. The Velas RPCs still fail, so balance
+  stays on the explorer API and Velas sends still cannot
+  prepare; that limit is stated, not hidden.
+- Provenance graduated: the public Polkachu LCD answers bank
+  balances and per-address tx search keyless with CORS *
+  (the chain's own LCD sends no CORS header, which was the
+  blocker). New adapter (provenance.ts): native HASH balance
+  (nhash, 9 decimals — the registry's 6 was wrong and is
+  fixed) and MsgSend history from sender + recipient
+  searches. Balance-verified 73. The D2 shell for Provenance
+  is superseded reference, like Sui and Arc before it.
+- Five D2 chains remain blocked, re-probed 2026-12-13:
+  Robinhood (Blockscout Cloudflare challenge, Etherscan V2
+  paid tier), Plasma and Stable (Etherscan V2 key + licence;
+  Routescan does not cover them), Pharos (no CORS history
+  endpoint), Hyperliquid (exchange ledger, not chain
+  history). Solana NFT lookup still needs a DAS key; keyless
+  alternatives re-probed (Magic Eden has no CORS, Tensor and
+  SolanaFM do not answer). Buy providers still need business
+  accounts and keys the owner has not supplied; none was
+  created and no identity invented.
+- Bug-hunt loop 2 (live, 412/1280): send invalid/over-balance
+  and burn warnings, swap over-balance quote, NFT
+  remove/restore persistence across reload and lock, address
+  book validation, alerts validation, track invalid hash,
+  networks, security, lock wrong-password/unlock, import
+  errors — all honest, 0 page errors. One defect fixed: the
+  burn-address warning rendered twice on Send (field error
+  plus the identical detection note); the note now shows only
+  when it adds words.
