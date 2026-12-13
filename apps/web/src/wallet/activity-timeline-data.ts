@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at 8b492c9b8055b91e4d8f895b9f2f36af1624769c (through 2026-12-13). Days are calendar days (author date);
+// Source: git history at 238c3b99fb01a94cbb3d7605c9ca66cff872dd6c (through 2026-12-13). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,7 +12,7 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "8b492c9b8055b91e4d8f895b9f2f36af1624769c",
+  "generatedFrom": "238c3b99fb01a94cbb3d7605c9ca66cff872dd6c",
   "generatedAt": "2026-12-13",
   "days": [
     {
@@ -870,14 +870,18 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-13",
-      "commits": 10,
-      "filesChanged": 119,
-      "insertions": 4304,
-      "deletions": 954,
+      "commits": 12,
+      "filesChanged": 135,
+      "insertions": 6569,
+      "deletions": 1024,
       "labels": [
         {
           "label": "Documentation",
           "commits": 3
+        },
+        {
+          "label": "Send",
+          "commits": 2
         },
         {
           "label": "Batch 2 follow-up: search gate predicate, Arc…",
@@ -885,10 +889,6 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
         },
         {
           "label": "History",
-          "commits": 1
-        },
-        {
-          "label": "NFT display remake: real watch-address items,…",
           "commits": 1
         }
       ]
