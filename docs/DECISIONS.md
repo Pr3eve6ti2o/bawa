@@ -6109,3 +6109,11 @@ watch wallet address holding real NFTs.
   keys, funded-path proof needs real funds, Velas RPCs down
   (history/balance via explorer API; sends cannot prepare),
   Android untouched (another AI's work).
+- Correction found by the final sweep: Provenance was named
+  in Partial for the whole timed run because
+  https://provenance-api.polkachu.com was listed in the
+  security-headers comment but missing from connect-src, so
+  every Provenance balance/history fetch was CSP-blocked in
+  the browser (§127's "CSP pinned" was wrong). Origin pinned
+  in connect-src with test counts updated; Velas remains
+  explorer-503 infra noise, bounded by cooldowns.
