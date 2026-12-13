@@ -45,7 +45,7 @@ import { cn } from "../lib/utils";
 // long labels at 390px). Deleted: hero (→ lg), lg's old 48px slot
 // (→ md), default/xs/tall/compact/pill (→ sm), icon/icon-sm (unused).
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center font-semibold transition-colors select-none disabled:cursor-not-allowed disabled:opacity-40 aria-invalid:border-error [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0",
+  "inline-flex shrink-0 items-center font-semibold transition-[color,background-color,border-color,box-shadow,transform] [transition-duration:var(--motion-duration-short)] [transition-timing-function:var(--motion-ease-standard)] select-none disabled:cursor-not-allowed disabled:opacity-40 aria-invalid:border-error [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {

@@ -16,7 +16,16 @@
 // (wallet/nfts/image-url.ts) through <img> with no-referrer and
 // lazy loading, placeholder tile otherwise. Suspected spam is
 // hidden behind a toggle.
-import { useState, type ReactNode } from 'react';
+//
+// Batch B (16h programme, DECISIONS §130; marketplace lane):
+// artwork is a state machine (loading → loaded | one alternate-
+// source retry → designed placeholder) in a fixed 1:1 box, so
+// load/error never shifts the grid and a blocked preview (live:
+// ERR_BLOCKED_BY_ORB on cache.tonapi.io) no longer reads as a
+// blank white tile. The remove cross is a 32px scrim disc anchored
+// 8px inside the image box with a 44px hit area; skeletons share
+// the final card geometry including the caption band.
+import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '../ui/components/button';
 import { StatusChip } from '../ui/components/patterns';
 import { useWallet } from '../state/wallet-context';
@@ -39,6 +48,76 @@ export const NFT_GRID_INITIAL_CAP = 24;
 const GRID_CLASS =
   'grid grid-cols-2 gap-3 min-[640px]:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] md:gap-4';
 
+/** Desaturated placeholder tints; same item, same tint every render. */
+const PLACEHOLDER_TINTS = [
+  '#EFE9DC',
+  '#E8EDE6',
+  '#E9EAF0',
+  '#F0E9E4',
+  '#E6EDEA',
+  '#EFE8EE',
+] as const;
+
+function placeholderTint(item: NftItem): string {
+  const key = `${item.collectionName}|${item.name}|${item.id}`;
+  let hash = 0;
+  for (let index = 0; index < key.length; index += 1) {
+    hash = (hash * 31 + key.charCodeAt(index)) >>> 0;
+  }
+  return PLACEHOLDER_TINTS[hash % PLACEHOLDER_TINTS.length] ?? '#EFE9DC';
+}
+
+function placeholderInitials(item: NftItem): string {
+  const source = (item.collectionName || item.name).trim();
+  const words = source.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word));
+  const initials = words
+    .slice(0, 2)
+    .map((word) => word.charAt(0).toUpperCase())
+    .join('');
+  return initials === '' ? '?' : initials;
+}
+
+function NftPlaceholder({ item, contain = false }: { item: NftItem; contain?: boolean }): ReactNode {
+  return (
+    <div
+      aria-hidden="true"
+      data-nft-placeholder=""
+      style={{ backgroundColor: placeholderTint(item) }}
+      className={
+        contain
+          ? 'flex aspect-square w-full flex-col items-center justify-center gap-1.5'
+          : 'absolute inset-0 flex flex-col items-center justify-center gap-1.5'
+      }
+    >
+      <span className="text-xl font-semibold text-muted-foreground">
+        {placeholderInitials(item)}
+      </span>
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        className="text-muted-foreground"
+      >
+        <rect x="3" y="5" width="18" height="14" rx="2" />
+        <circle cx="9" cy="10" r="1.6" />
+        <path d="m5 17 4.5-4.5 3 3L16 12l3 3" />
+        <path d="m4 4 16 16" />
+      </svg>
+    </div>
+  );
+}
+
+/**
+ * Artwork state machine: loading (neutral surface, fade in) →
+ * loaded, or on error one alternate-source retry, then the
+ * designed placeholder. Exactly one state, same box throughout;
+ * the <img> is swapped out on failure so alt text and the
+ * broken-image glyph never show.
+ */
 function NftArtwork({
   item,
   contain = false,
@@ -46,30 +125,54 @@ function NftArtwork({
   item: NftItem;
   contain?: boolean;
 }): ReactNode {
-  const [failed, setFailed] = useState(false);
-  if (item.imageUrl === null || failed) {
+  const sources = [item.imageUrl, item.imageFallbackUrl ?? null].filter(
+    (url, index, all): url is string =>
+      url !== null && all.indexOf(url) === index,
+  );
+  const sourceKey = sources.join('|');
+  const [attempt, setAttempt] = useState(0);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    setAttempt(0);
+    setLoaded(false);
+  }, [sourceKey]);
+  const src = sources[attempt] ?? null;
+  if (src === null) {
     return (
-      <div
-        aria-hidden="true"
-        className="flex aspect-square w-full items-center justify-center bg-paper text-4xl font-bold text-muted-foreground"
-      >
-        {(item.collectionName || item.name).trim().charAt(0).toUpperCase() ||
-          '?'}
-      </div>
+      <>
+        <NftPlaceholder item={item} contain={contain} />
+        {contain ? (
+          <p className="px-3 py-2 text-center text-sm text-muted-foreground">
+            Artwork could not be loaded.
+          </p>
+        ) : null}
+      </>
     );
   }
   return (
     <img
-      src={item.imageUrl}
+      key={src}
+      ref={(node) => {
+        // Cached art can complete before onLoad attaches; never
+        // leave a loaded image invisible.
+        if (node !== null && node.complete && node.naturalWidth > 0) {
+          setLoaded(true);
+        }
+      }}
+      src={src}
       alt={item.name}
       loading="lazy"
       decoding="async"
       referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
+      onLoad={() => setLoaded(true)}
+      onError={() => {
+        setLoaded(false);
+        setAttempt((current) => current + 1);
+      }}
       className={
         contain
-          ? 'max-h-[60vh] w-full object-contain'
-          : 'aspect-square w-full object-cover'
+          ? `bawa-nft-art mx-auto max-h-[60vh] w-full object-contain ${loaded ? 'opacity-100' : 'opacity-0'}`
+          : `bawa-nft-art absolute inset-0 h-full w-full object-cover group-hover:scale-[1.03] motion-reduce:group-hover:scale-100 ${loaded ? 'opacity-100' : 'opacity-0'}`
       }
     />
   );
@@ -89,7 +192,69 @@ export function NftCard({
 }): ReactNode {
   const display = item.provenance === 'display';
   return (
-    <article className="relative w-full max-w-[240px] overflow-hidden rounded-[10px] border border-border bg-paper transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+    <article className="bawa-nft-card group relative w-full max-w-[240px] overflow-hidden rounded-xl border border-border bg-paper hover:-translate-y-0.5 hover:border-ink/50 motion-reduce:hover:translate-y-0">
+      {/* Image box: every overlay anchors here, never to the card
+          or caption. Neutral surface + inset ring so white or
+          transparent artwork still reads as a tile. */}
+      <div
+        data-nft-image-box=""
+        className="relative aspect-square w-full overflow-hidden border-b border-border/20" style={{ backgroundColor: '#EFE9DC' }}
+      >
+        <NftArtwork item={item} />
+        <span className="absolute top-2 left-2 max-w-[55%] truncate rounded-full border border-paper/40 bg-ink/80 px-2 py-0.5 text-[11px] font-semibold text-white">
+          {item.chainLabel}
+        </span>
+        {item.suspectedSpam ? (
+          <span className="absolute bottom-2 left-2 rounded-full border border-ink bg-paper px-2 py-0.5 text-[11px] font-semibold text-ink">
+            Suspected spam
+          </span>
+        ) : null}
+        {item.amount !== '1' ? (
+          <span className="absolute right-2 bottom-2 rounded-full border border-paper/40 bg-ink/80 px-2 py-0.5 text-[11px] font-semibold text-white tabular-nums">
+            ×{item.amount}
+          </span>
+        ) : null}
+        {display && onRemove !== undefined ? (
+          <button
+            type="button"
+            onClick={() => onRemove(item)}
+            aria-label={`Remove ${item.name} from display`}
+            title="Remove from display"
+            className="absolute top-2 right-2 z-10 grid size-8 place-items-center rounded-full border border-paper/40 bg-ink/80 text-white shadow-sm after:absolute after:-inset-1.5 after:content-[''] hover:bg-ink/90 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.96] motion-reduce:active:scale-100"
+          >
+            <svg
+              aria-hidden="true"
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            >
+              <path d="m4 4 8 8M12 4l-8 8" />
+            </svg>
+          </button>
+        ) : null}
+      </div>
+      <div className="space-y-0.5 px-3 py-2.5">
+        <span className="block h-4 truncate text-xs leading-4 text-muted-foreground">
+          {item.collectionName !== '' &&
+          item.collectionName !== item.chainLabel
+            ? item.collectionName
+            : item.chainLabel}
+        </span>
+        <span className="block h-5 truncate text-sm leading-5 font-medium text-ink">
+          {item.name}
+        </span>
+        {display ? (
+          <span className="block h-4 truncate text-xs leading-4 font-semibold whitespace-nowrap text-link">
+            You do not hold this NFT
+          </span>
+        ) : null}
+      </div>
+      {/* Whole-card detail target; the remove cross sits above it
+          as a sibling control, never nested in this button. */}
       <button
         type="button"
         onClick={() => onSelect(item)}
@@ -99,57 +264,10 @@ export function NftCard({
             ? `${item.name}, ${item.collectionName || item.chainLabel}, display only. You do not hold this NFT.`
             : `${item.name}, ${item.collectionName || item.chainLabel}`
         }
-        className="block w-full text-left focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="absolute inset-0 z-[1] rounded-xl focus-visible:shadow-[inset_0_0_0_2px_var(--bawa-ink)] focus-visible:outline-none"
       >
-        <span className="relative block">
-          <NftArtwork item={item} />
-          <span className="absolute top-2 left-2 rounded-full bg-ink/80 px-2 py-0.5 text-[11px] font-semibold text-white">
-            {item.chainLabel}
-          </span>
-          {item.suspectedSpam ? (
-            <span className="absolute bottom-2 left-2 rounded-full border border-ink bg-paper px-2 py-0.5 text-[11px] font-semibold text-ink">
-              Suspected spam
-            </span>
-          ) : null}
-          {item.amount !== '1' ? (
-            <span className="absolute right-2 bottom-2 rounded-full bg-ink/80 px-2 py-0.5 text-[11px] font-semibold text-white tabular-nums">
-              ×{item.amount}
-            </span>
-          ) : null}
-        </span>
-        <span className="block space-y-0.5 px-3 py-2.5">
-          <span className="block truncate text-xs text-muted-foreground">
-            {item.collectionName !== '' &&
-            item.collectionName !== item.chainLabel
-              ? item.collectionName
-              : item.chainLabel}
-          </span>
-          <span className="block truncate text-sm font-medium text-ink">
-            {item.name}
-          </span>
-          {display ? (
-            <span className="block truncate text-xs font-semibold whitespace-nowrap text-link">
-              You do not hold this NFT
-            </span>
-          ) : null}
-        </span>
+        <span className="sr-only">{item.name}</span>
       </button>
-      {display && onRemove !== undefined ? (
-        <button
-          type="button"
-          onClick={() => onRemove(item)}
-          aria-label={`Remove ${item.name} from display`}
-          title="Remove from display"
-          className="absolute top-2 right-2 z-10 flex size-11 items-center justify-center rounded-full text-ink focus-visible:outline-2 focus-visible:outline-offset-2"
-        >
-          <span
-            aria-hidden="true"
-            className="flex size-8 items-center justify-center rounded-full border border-ink bg-paper text-base font-bold shadow-sm"
-          >
-            ×
-          </span>
-        </button>
-      ) : null}
     </article>
   );
 }
@@ -170,10 +288,10 @@ export function NftDetail({
   return (
     <section
       aria-label={item.name}
-      className="rounded-flat-lg border border-border bg-paper p-4"
+      className="bawa-detail-in rounded-flat-lg border border-border bg-paper p-4"
     >
       <div className="flex flex-wrap items-start gap-4">
-        <div className="w-full max-w-64 shrink-0 overflow-hidden rounded-[10px] border border-border">
+        <div className="w-full max-w-64 shrink-0 overflow-hidden rounded-xl border border-border" style={{ backgroundColor: '#EFE9DC' }}>
           <NftArtwork item={item} contain />
         </div>
         <div className="min-w-56 flex-1 space-y-2">
@@ -363,6 +481,38 @@ export function NftGrid({
           </Button>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+/** Loading skeleton sharing the final card geometry exactly:
+    1:1 image box + caption band at final line heights, so rows
+    never shift when artwork lands. */
+function NftSkeletonGrid({ display = false }: { display?: boolean }): ReactNode {
+  return (
+    <div className={GRID_CLASS} data-nft-skeleton="">
+      {Array.from({ length: 8 }, (_, index) => (
+        <div
+          key={index}
+          aria-hidden="true"
+          className="w-full max-w-[240px] overflow-hidden rounded-xl border border-border bg-paper"
+        >
+          <div className="aspect-square w-full animate-pulse" style={{ backgroundColor: '#EFE9DC' }} />
+          <div className="space-y-0.5 px-3 py-2.5">
+            <div className="flex h-4 items-center">
+              <div className="h-2.5 w-1/2 animate-pulse rounded" style={{ backgroundColor: '#EFE9DC' }} />
+            </div>
+            <div className="flex h-5 items-center">
+              <div className="h-3 w-3/4 animate-pulse rounded" style={{ backgroundColor: '#EFE9DC' }} />
+            </div>
+            {display ? (
+              <div className="flex h-4 items-center">
+                <div className="h-2.5 w-2/3 animate-pulse rounded" style={{ backgroundColor: '#EFE9DC' }} />
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -582,15 +732,7 @@ export function NftDisplaySection({
           <p className="text-sm text-muted-foreground" role="status">
             Loading display NFTs…
           </p>
-          <div className={GRID_CLASS}>
-            {Array.from({ length: 8 }, (_, index) => (
-              <div
-                key={index}
-                aria-hidden="true"
-                className="aspect-square animate-pulse rounded-[10px] border border-border bg-paper"
-              />
-            ))}
-          </div>
+          <NftSkeletonGrid display />
         </div>
       ) : state.kind === 'error' ? (
         <div className="space-y-2">
@@ -643,15 +785,7 @@ export function NftPanelView({
         <p className="text-sm text-muted-foreground" role="status">
           Loading NFTs…
         </p>
-        <div className={GRID_CLASS}>
-          {Array.from({ length: 8 }, (_, index) => (
-            <div
-              key={index}
-              aria-hidden="true"
-              className="aspect-square animate-pulse rounded-[10px] border border-border bg-paper"
-            />
-          ))}
-        </div>
+        <NftSkeletonGrid />
       </div>
     );
   }

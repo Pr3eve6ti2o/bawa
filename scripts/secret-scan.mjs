@@ -775,6 +775,21 @@ export const secretAllowlist = [
     pattern: 2,
     line: "privateKey: 'not-a-key',",
   },
+  // Batch B (16h programme): the two pre-existing gate failures on
+  // main 5822799a. Same reviewed shape as the entry above — the
+  // value is the disposable TEST_KEY test constant, never a literal
+  // secret. Exact trimmed lines only; a literal key on any other
+  // line still fails the gate. The scanner is not weakened.
+  {
+    file: 'apps/web/src/screens/send-imported-key.test.tsx',
+    pattern: 2,
+    line: 'privateKey: TEST_KEY,',
+  },
+  {
+    file: 'apps/web/src/wallet/private-key-send.test.ts',
+    pattern: 2,
+    line: 'privateKey: TEST_KEY,',
+  },
   // R03: the 9 pre-existing gate failures at 3cfd5d2 (7 test fixtures
   // + 2 make_wallet.py runtime statements). Each entry is one exact
   // trimmed line; any other line text still fails the gate.

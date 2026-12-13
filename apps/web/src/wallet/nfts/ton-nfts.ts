@@ -71,16 +71,29 @@ export function parseTonNftPage(
     );
     // Provider thumbnail first (pinned host); metadata image only if
     // it also lands on a pinned origin (image-url.ts decides).
-    let imageUrl: string | null = null;
+    // Batch B: keep one alternate source (next preview size, else
+    // the metadata image) so a single blocked preview — live-probed
+    // ERR_BLOCKED_BY_ORB on cache.tonapi.io — retries once instead
+    // of dropping straight to the placeholder.
+    const candidates: string[] = [];
     if (Array.isArray(entry.previews)) {
       const previews = entry.previews.filter(isRecord);
-      const preferred =
-        previews.find((preview) => preview.resolution === '500x500') ??
-        previews.find((preview) => preview.resolution === '100x100') ??
-        previews[0];
-      imageUrl = safeNftImageUrl(preferred?.url);
+      const ordered = [
+        previews.find((preview) => preview.resolution === '500x500'),
+        previews.find((preview) => preview.resolution === '100x100'),
+        ...previews,
+      ];
+      for (const preview of ordered) {
+        const url = safeNftImageUrl(preview?.url);
+        if (url !== null && !candidates.includes(url)) candidates.push(url);
+      }
     }
-    if (imageUrl === null) imageUrl = safeNftImageUrl(metadata.image);
+    const metadataImage = safeNftImageUrl(metadata.image);
+    if (metadataImage !== null && !candidates.includes(metadataImage)) {
+      candidates.push(metadataImage);
+    }
+    const imageUrl = candidates[0] ?? null;
+    const imageFallbackUrl = candidates[1] ?? null;
     const trust =
       entry.trust === 'whitelist' ||
       entry.trust === 'graylist' ||
@@ -101,6 +114,7 @@ export function parseTonNftPage(
       collectionName,
       description,
       imageUrl,
+      imageFallbackUrl,
       traits: sanitizeNftTraits(metadata.attributes),
       explorerUrl: `https://tonviewer.com/${encodeURIComponent(address)}`,
       suspectedSpam:
