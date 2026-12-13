@@ -25,6 +25,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { QRCodeSVG } from 'qrcode.react';
+import { QrFrame } from './qr-frame';
 import { CHAINS, chainConfig } from '../wallet/chains';
 import { paymentTokenWatch } from '../wallet/payment-chains';
 import { CHAIN_DECIMALS, formatNativeAmount } from '../wallet/chain-amount-format';
@@ -635,16 +636,18 @@ function PayerPage({
             aria-label="Payment QR code"
             className="space-y-3"
           >
-            <div className="flex justify-center py-2">
+            <div className="flex justify-center py-4">
+              <QrFrame>
               <QRCodeSVG
                 value={paymentUri}
                 size={200}
-                marginSize={2}
-                level="M"
+                marginSize={4}
+                level="Q"
                 fgColor="#2B2B2B"
                 bgColor="#FFFDF7"
                 title={`Pay ${params.amount} ${symbol} to ${params.address}`}
               />
+              </QrFrame>
             </div>
             <div className="space-y-2">
               <div className="flex items-center gap-2">

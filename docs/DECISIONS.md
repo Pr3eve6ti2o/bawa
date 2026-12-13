@@ -5795,3 +5795,40 @@ payable without confirmation proof.
   never chain history or payment proof.
 - No new keys obtained. Optional count stays 35 (the D2 row now
   covers seven chains).
+
+## §122 — Enable-all Batch 3 item 1: QR animation shell, dual-decoder gate (2026-12-13; hands-on Muse, 0 external-model calls)
+
+Owner order: nice QR animations using a proper GitHub repo.
+
+- Renderer: `qrcode.react` 4.2.0 (zpao/qrcode.react, ISC) was
+  already shipped for Receive and payment codes — it is the
+  research lane's recommended repo (plain square modules, smallest
+  bundle, maintained), so no second QR library was added and no
+  styled-QR library (qr-code-styling: quiet maintenance, styling
+  knobs are scannability risks) was adopted. Fountain/BC-UR
+  animated QR is a different feature (large air-gapped payloads,
+  beta libraries) and stays deferred.
+- Animation is a CSS shell only (`screens/qr-frame.tsx`,
+  `.bawa-qr-frame`): 350 ms entrance fade + 8 px rise of the whole
+  frame (no scale on the plate), then four coral corner brackets
+  9 px outside the plate pulsing slowly (2.4 s, staggered). Applied
+  to every Receive template, the plain Receive card, the payment
+  page, the multi-chain payment page and the payment-create link
+  QR. Modules, quiet zone and payload are never transformed,
+  recoloured or overlaid; no scan line crosses the code; the
+  settled code is pixel-static. `prefers-reduced-motion` removes
+  entrance travel and pulse. No animation library added.
+- Scannability fixes found by the gate: payment QR quiet zone was
+  2 modules, now 4 everywhere; payment URIs moved level M to Q —
+  at M one real payment URI decoded in jsQR but failed ZXing
+  checksum at every scale (probed first-hand), at Q both decoders
+  pass. The longer payment-page link QR stays M: at Q its density
+  failed a decoder, at M both pass.
+- Dual-decoder gate in CI (`qr-frame.test.tsx`): renders the exact
+  shipped configurations (receive H/margin 4, bare card H/margin 6,
+  payment URI Q/margin 4, long link M/margin 4), rasterises the SVG
+  module runs, decodes with jsQR (already shipped for the scanner)
+  and ZXing (`@zxing/library` 0.21.3, exact-pinned devDependency,
+  test-only, never in the production bundle) byte-for-byte at full
+  and half scale. A styling change that breaks scanning now fails
+  the suite.

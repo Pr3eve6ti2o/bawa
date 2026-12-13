@@ -93,6 +93,7 @@
 // no logo does. The PNG exporter does the same redraw on canvas.
 import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
+import { QrFrame } from './qr-frame';
 import { chainConfig, type ChainId } from '../wallet/chains';
 import type { TokenRecord } from '../wallet/tokens';
 import {
@@ -892,7 +893,12 @@ export function QrCard({
   // the same identity visibly in its summary row. 'contents' when
   // not compact, so the wrapper adds no layout of its own.
   const identityClassName = compact ? 'sr-only' : 'contents';
+  // Enable-all Batch 3: animated shell around the static plate
+  // (qr-frame.tsx). Every template shares this element, so every
+  // Receive card gets the same entrance + corner brackets; the
+  // payload, modules and quiet zone are unchanged.
   const qrCode = (
+    <QrFrame>
     <QRCodeSVG
       value={qrValue}
       size={qrVisual.size}
@@ -932,6 +938,7 @@ export function QrCard({
               }
       }
     />
+    </QrFrame>
   );
 
   if (template === 'a') {

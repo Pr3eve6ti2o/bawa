@@ -55,6 +55,7 @@ import {
   qrCardTokenSubline,
 } from './qr-card';
 import { ChainLogo, TokenLogo, chainLogoFor, qrCardHeaderLogoFor, tokenLogoFor } from './token-logo';
+import { QrFrame } from './qr-frame';
 import { TokenPickerRow } from './token-picker-row';
 import { AddressIdenticon } from '../ui/components/address-identicon';
 import { Alert, AlertDescription } from '../ui/components/alert';
@@ -664,6 +665,7 @@ export function ReceiveScreen() {
             </p>
             <div id="receive-qr" ref={qrRef} className="w-full max-w-[240px]">
               <div id="qr-card-qr" className="bg-white p-2">
+                <QrFrame className="w-full">
                 <QRCodeSVG
                   value={mainQr}
                   size={216}
@@ -674,6 +676,7 @@ export function ReceiveScreen() {
                   bgColor={QR_CARD_TEMPLATE_QR.c.bg}
                   title={mainQr}
                 />
+                </QrFrame>
               </div>
             </div>
             {amountText !== null && (

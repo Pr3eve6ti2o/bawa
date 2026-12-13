@@ -61,6 +61,7 @@
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
     "@vitejs/plugin-react": "6.0.1",
+    "@zxing/library": "0.21.3",
     "bigint-buffer": "file:../../packages/bigint-buffer",
     "bip39": "3.1.2",
     "decimal.js": "10.6.0",

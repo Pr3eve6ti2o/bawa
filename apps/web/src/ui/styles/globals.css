@@ -823,6 +823,98 @@
     animation: bawa-backdrop-in 220ms cubic-bezier(0.32, 0.72, 0, 1);
   }
 
+  /* Enable-all Batch 3 (2026-12-13): QR animation shell. The frame
+     animates, the code never does: entrance is opacity + a small
+     rise of the whole frame (no scale on the plate, so module edges
+     never blur), then four corner brackets outside the plate pulse
+     slowly. Brackets sit 9 px outside the plate edge, clear of the
+     quiet zone inside it; nothing crosses the code. Settled, the
+     plate is pixel-static. Reduced motion: no entrance travel, no
+     pulse (the global rule above also collapses durations). */
+  @keyframes bawa-qr-frame-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes bawa-qr-bracket-pulse {
+    0%,
+    100% {
+      opacity: 0.45;
+    }
+
+    50% {
+      opacity: 1;
+    }
+  }
+
+  .bawa-qr-frame {
+    position: relative;
+    display: inline-block;
+    animation: bawa-qr-frame-in 350ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .bawa-qr-frame > svg {
+    display: block;
+  }
+
+  .bawa-qr-bracket {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border: 0 solid var(--bawa-coral);
+    pointer-events: none;
+    animation: bawa-qr-bracket-pulse 2.4s ease-in-out infinite;
+  }
+
+  .bawa-qr-bracket-tl {
+    top: -9px;
+    left: -9px;
+    border-top-width: 3px;
+    border-left-width: 3px;
+    border-top-left-radius: 8px;
+  }
+
+  .bawa-qr-bracket-tr {
+    top: -9px;
+    right: -9px;
+    border-top-width: 3px;
+    border-right-width: 3px;
+    border-top-right-radius: 8px;
+    animation-delay: 0.3s;
+  }
+
+  .bawa-qr-bracket-bl {
+    bottom: -9px;
+    left: -9px;
+    border-bottom-width: 3px;
+    border-left-width: 3px;
+    border-bottom-left-radius: 8px;
+    animation-delay: 0.9s;
+  }
+
+  .bawa-qr-bracket-br {
+    right: -9px;
+    bottom: -9px;
+    border-right-width: 3px;
+    border-bottom-width: 3px;
+    border-bottom-right-radius: 8px;
+    animation-delay: 0.6s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bawa-qr-frame,
+    .bawa-qr-bracket {
+      animation: none;
+    }
+  }
+
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;

@@ -1455,6 +1455,24 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
 `apps/web/src/screens/receive.tsx`. Design record: `docs/DECISIONS.md`
 §24 (line 1987).
 
+- **QR animation shell (2026-12-13, DECISIONS §122):** the renderer
+  is `qrcode.react` (`QRCodeSVG`, zpao/qrcode.react) — plain square
+  modules, no styling knobs. Animation lives only around the plate
+  (`apps/web/src/screens/qr-frame.tsx` + `.bawa-qr-frame` in
+  globals.css): a 350 ms entrance fade/rise of the whole frame and a
+  slow 2.4 s corner-bracket pulse 9 px outside the plate, on Receive
+  (all templates + plain card) and on the payment pages. The modules
+  and quiet zone are never transformed, recoloured or overlaid; the
+  settled code is pixel-static. `prefers-reduced-motion` removes the
+  motion. Quiet zone is at least 4 modules everywhere (payment codes
+  were 2, now 4); payment URIs use error-correction level Q, the
+  longer payment-page link QR stays M (density). Scannability is a
+  test gate, not a hope: `qr-frame.test.tsx` rasterises the shipped
+  configurations and decodes them with two independent decoders
+  (jsQR + ZXing, the latter test-only) byte-for-byte at full and
+  half scale. Do not adopt a styled-QR library (rounded/dot modules,
+  gradients, logos) for address or payment codes.
+
 - **Seven templates, original Bawa designs** informed by Bitget/OKX
  patterns only — no competitor logo, colour-as-brand, cyan arrow, or
  "Deposit from Bitget Exchange" link is copied; the brand bar is Bawa's

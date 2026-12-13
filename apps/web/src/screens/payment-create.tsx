@@ -45,6 +45,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { QRCodeSVG } from 'qrcode.react';
+import { QrFrame } from './qr-frame';
 import { useWallet } from '../state/wallet-context';
 import { chainConfig, type ChainId } from '../wallet/chains';
 import { filterAllowedChains } from '../wallet/template';
@@ -1070,16 +1071,18 @@ Devnet: native coins + your Sepolia tokens only.
             </div>
             {shouldRenderPaymentQr(created.link) ? (
               <>
-                <div className="flex justify-center py-2">
+                <div className="flex justify-center py-4">
+                  <QrFrame>
                   <QRCodeSVG
                     value={created.link}
                     size={200}
-                    marginSize={2}
+                    marginSize={4}
                     level="M"
                     fgColor="#2B2B2B"
                     bgColor="#FFFDF7"
                     title="Scan to open the payment page"
                   />
+              </QrFrame>
                 </div>
               </>
             ) : (
