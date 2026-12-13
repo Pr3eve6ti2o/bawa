@@ -40,7 +40,7 @@ Reference.
 
 **Purpose:** Interpret upstream registry data, define token identity and organise metadata contributions.
 
-**Cost:** which services are free and which are paid, per chain and per service, lives in [Free or Paid](../FREE-PAID-GUIDE.md) — the decision table for the 30 payable chains, with the exact RPC endpoints, the history indexer and its limit, and the paid route. The registry records what exists; the Free/Paid guide records what it costs.
+**Cost:** which services are free and which are paid, per chain and per service, lives in [Free or Paid](../FREE-PAID-GUIDE.md) — the decision table for the 33 payable chains, with the exact RPC endpoints, the history indexer and its limit, and the paid route. The registry records what exists; the Free/Paid guide records what it costs.
 
 **Audience:** Maintainers preparing chain or asset metadata changes.
 

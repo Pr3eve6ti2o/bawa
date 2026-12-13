@@ -42,7 +42,7 @@ this file exists: a reader needs a map before they can work in it.
 | `passphrase.ts` | The BIP-39 passphrase session handling: the passphrase-used flag and the session passphrase. |
 | `format.ts` | Money and amount formatting: exact decimal handling, never floating-point. |
 | `qr-scanner.tsx` | The standalone QR scanner component (decode path verified; wired into Send via `/send?scan=1`). |
-| `payment-pages.ts` (and related files) | The merchant payment pages: 30 payable chains, detection, confirmation, and the payer flow. |
+| `payment-pages.ts` (and related files) | The merchant payment pages: 33 payable chains, detection, confirmation, and the payer flow. |
 | `tracker.ts` | The payment detection and confirmation tracking for payment pages. |
 
 ## The chain registry

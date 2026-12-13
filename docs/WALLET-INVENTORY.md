@@ -67,7 +67,7 @@ Bawa is a self-custodial multi-chain HD wallet that runs entirely in the browser
 |---|---|---|
 | Chains in the registry | 87 | `apps/web/src/wallet/chains.ts`, `SUPPORTED_CHAINS` |
 | Chains with verified history | 30 | `apps/web/src/wallet/chains.ts`, `availableFor('history')`; the list is pinned in `chains.test.ts:453` |
-| Chains a payment page can take (mainnet) | 30 | `apps/web/src/wallet/payment-chains.ts` — the payable set is exactly the history-verified set |
+| Chains a payment page can take (mainnet) | 33 | `apps/web/src/wallet/payment-chains.ts` — the payable set is exactly the history-verified set |
 | Chains a payment page can take (devnet) | 4 | `payment-chains.ts`, `DEVNET_PAYMENT_CHAINS` — btc, eth, trx, ton |
 | Chains with a fee quote | 3 | `chains.test.ts` — btc, eth, trx |
 | Routes (paths) | 25 | `apps/web/src/app/app.tsx` — 24 under the app shell plus the public `/pay` page |
