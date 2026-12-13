@@ -8,7 +8,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import type { ReactElement } from 'react';
-import { NftDisplaySection, NftGrid, NftPanelView } from './nft-grid';
+import {
+  NftCard,
+  NftDetail,
+  NftDisplaySection,
+  NftGrid,
+  NftPanelView,
+} from './nft-grid';
 import type { NftItem, NftLookupResult } from '../wallet/nfts/types';
 
 vi.mock('../wallet/nfts/index', () => ({
@@ -338,5 +344,100 @@ describe('NftDisplaySection', () => {
     expect(div.textContent).toContain('Change watch address');
     expect(div.textContent).toContain('Remove display items');
     expect(div.textContent).toContain('Restore removed items (1)');
+  });
+});
+
+describe('Batch B artwork state machine and cross rules', () => {
+  it('retries one alternate source, then shows the designed placeholder', async () => {
+    const item: NftItem = {
+      ...displayItem,
+      imageUrl: 'https://cache.tonapi.io/primary.webp',
+      imageFallbackUrl: 'https://cache.tonapi.io/fallback.webp',
+    };
+    const div = await mount(
+      <NftCard item={item} selected={false} onSelect={() => {}} onRemove={() => {}} />,
+    );
+    const first = div.querySelector('img');
+    expect(first?.getAttribute('src')).toContain('primary');
+    await act(async () => {
+      first?.dispatchEvent(new Event('error'));
+    });
+    const second = div.querySelector('img');
+    expect(second?.getAttribute('src')).toContain('fallback');
+    await act(async () => {
+      second?.dispatchEvent(new Event('error'));
+    });
+    expect(div.querySelector('img')).toBeNull();
+    const placeholder = div.querySelector('[data-nft-placeholder]');
+    expect(placeholder).not.toBeNull();
+    expect(placeholder?.textContent).toContain('BA');
+    // Caption and cross survive every artwork state.
+    expect(div.textContent).toContain('You do not hold this NFT');
+    expect(
+      div.querySelector('button[aria-label^="Remove Display Ape"]'),
+    ).not.toBeNull();
+  });
+
+  it('no-url artwork is a placeholder, never a broken image', async () => {
+    const div = await mount(
+      <NftCard
+        item={{ ...realItem, imageUrl: null }}
+        selected={false}
+        onSelect={() => {}}
+      />,
+    );
+    expect(div.querySelector('img')).toBeNull();
+    expect(div.querySelector('[data-nft-placeholder]')).not.toBeNull();
+  });
+
+  it('remove cross is a 32px disc 8px inside the image box', async () => {
+    const div = await mount(
+      <NftCard
+        item={displayItem}
+        selected={false}
+        onSelect={() => {}}
+        onRemove={() => {}}
+      />,
+    );
+    const cross = div.querySelector(
+      'button[aria-label^="Remove Display Ape"]',
+    );
+    expect(cross).not.toBeNull();
+    expect(cross?.className).toContain('size-8');
+    expect(cross?.className).toContain('top-2');
+    expect(cross?.className).toContain('right-2');
+    expect(cross?.className).toContain('bg-ink/80');
+    expect(cross?.closest('[data-nft-image-box]')).not.toBeNull();
+    expect(cross?.querySelector('svg')).not.toBeNull();
+    // Owned items have no cross at all.
+    const owned = await mount(
+      <NftCard item={realItem} selected={false} onSelect={() => {}} />,
+    );
+    expect(owned.querySelector('button[aria-label^="Remove"]')).toBeNull();
+  });
+
+  it('skeleton cards share final geometry including caption band', async () => {
+    const div = await mount(<NftPanelView state={{ kind: 'loading' }} />);
+    const skeleton = div.querySelector('[data-nft-skeleton]');
+    expect(skeleton).not.toBeNull();
+    expect(skeleton?.children).toHaveLength(8);
+    expect(skeleton?.querySelector('.aspect-square')).not.toBeNull();
+    expect(skeleton?.querySelector('.h-5')).not.toBeNull();
+  });
+
+  it('detail contains artwork and names a failed load honestly', async () => {
+    const div = await mount(
+      <NftDetail
+        item={{ ...displayItem, imageUrl: null }}
+        onClose={() => {}}
+        onRemove={() => {}}
+      />,
+    );
+    expect(div.textContent).toContain('Artwork could not be loaded.');
+    expect(div.textContent).toContain('You do not hold this NFT');
+    const loaded = await mount(
+      <NftDetail item={realItem} onClose={() => {}} />,
+    );
+    expect(loaded.querySelector('img')?.className).toContain('object-contain');
   });
 });

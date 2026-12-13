@@ -4,7 +4,19 @@
 // exact amount and network impossible to miss (BTCPay shape), honest
 // footer, printable + copyable. Bounded branding only: merchant name
 // with an initial avatar, no free-form CSS or logo URLs.
+//
+// Batch B (16h programme, DECISIONS §130): printing renders a
+// dedicated A4 invoice document (PrintInvoiceDocument, portalled
+// beside #root and shown only by the print stylesheet in
+// globals.css) — never a screenshot of the webpage. The document
+// carries issuer, item, reference, exact amount/token/network,
+// pay-to address in full, a payment QR while payable, status,
+// dates and the full transaction hash once confirmed. Status text
+// is the honest paymentStatusText: never "Paid" before on-chain
+// confirmation. No animation, no app chrome, no buttons.
 import { useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { QRCodeSVG } from 'qrcode.react';
 import {
   buildReturnUrl,
   formatPaymentInvoiceText,
@@ -41,10 +53,153 @@ function InvoiceRow({ term, children }: { term: string; children: ReactNode }) {
   );
 }
 
+function PrintRow({ term, children }: { term: string; children: ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-8 border-b border-ink/20 py-2">
+      <dt className="shrink-0 text-sm text-muted-foreground">{term}</dt>
+      <dd className="min-w-0 text-right text-sm break-words text-ink">
+        {children}
+      </dd>
+    </div>
+  );
+}
+
+/**
+ * The print-only A4 invoice document. Hidden on screen; the print
+ * stylesheet hides the app and shows only this. QR appears only
+ * while the invoice is payable (waiting / partially paid) so a
+ * printed paid or expired invoice never invites another payment.
+ */
+export function PrintInvoiceDocument({ invoice }: { invoice: PaymentInvoice }) {
+  const payable =
+    invoice.statusText === 'Waiting for payment' ||
+    invoice.statusText === 'Partially paid';
+  const qrValue = payable ? (invoice.paymentLink ?? invoice.address) : null;
+  const printedText = new Date().toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+  return (
+    <article
+      aria-label={`Invoice ${invoice.number} (print)`}
+      className="bawa-print-invoice mx-auto max-w-[170mm] bg-white font-sans"
+    >
+      <header className="flex items-start justify-between gap-8 border-b-2 border-ink pb-4">
+        <div>
+          <p className="text-xl font-bold text-ink">
+            {invoice.merchantName ?? 'Bawa'}
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">Invoice</p>
+        </div>
+        <dl className="text-right text-sm">
+          <div>
+            <dt className="inline text-muted-foreground">Number </dt>
+            <dd className="inline font-mono font-semibold text-ink">
+              {invoice.number}
+            </dd>
+          </div>
+          {invoice.createdText !== null && (
+            <div>
+              <dt className="inline text-muted-foreground">Date </dt>
+              <dd className="inline text-ink">{invoice.createdText}</dd>
+            </div>
+          )}
+          <div>
+            <dt className="inline text-muted-foreground">Status </dt>
+            <dd className="inline font-semibold text-ink">
+              {invoice.statusText}
+            </dd>
+          </div>
+        </dl>
+      </header>
+
+      <dl className="mt-2">
+        <PrintRow term="Item">{invoice.label}</PrintRow>
+        {invoice.reference !== null && (
+          <PrintRow term="Reference">{invoice.reference}</PrintRow>
+        )}
+        <PrintRow term="Amount due">
+          <span className="text-base font-bold">{invoice.amountDueText}</span>
+          {invoice.fiatText !== null && (
+            <span className="text-muted-foreground"> ({invoice.fiatText})</span>
+          )}
+        </PrintRow>
+        {invoice.amountPaidText !== null && (
+          <PrintRow term="Amount paid">{invoice.amountPaidText}</PrintRow>
+        )}
+        {invoice.amountRemainingText !== null && (
+          <PrintRow term="Remaining">{invoice.amountRemainingText}</PrintRow>
+        )}
+        {invoice.networkName !== null && (
+          <PrintRow term="Network">{invoice.networkName}</PrintRow>
+        )}
+        {invoice.address !== null && (
+          <PrintRow term="Pay to">
+            <span className="font-mono text-[13px] break-all">
+              {invoice.address}
+            </span>
+          </PrintRow>
+        )}
+        {invoice.txHash !== null && (
+          <PrintRow term="Transaction">
+            <span className="font-mono text-[13px] break-all">
+              {invoice.txHash}
+            </span>
+          </PrintRow>
+        )}
+        {invoice.explorerUrl !== null && (
+          <PrintRow term="Explorer">
+            <span className="font-mono text-[13px] break-all">
+              {invoice.explorerUrl}
+            </span>
+          </PrintRow>
+        )}
+        {invoice.paymentLink !== null && (
+          <PrintRow term="Payment page">
+            <span className="font-mono text-[13px] break-all">
+              {invoice.paymentLink}
+            </span>
+          </PrintRow>
+        )}
+      </dl>
+
+      {qrValue !== null && (
+        <figure className="mt-6 flex flex-col items-center gap-2">
+          <QRCodeSVG
+            value={qrValue}
+            size={180}
+            marginSize={4}
+            level="Q"
+            fgColor="#111111"
+            bgColor="#ffffff"
+            title={`Pay ${invoice.amountDueText} for invoice ${invoice.number}`}
+          />
+          <figcaption className="text-center text-sm text-muted-foreground">
+            {invoice.paymentLink !== null
+              ? 'Scan to open the payment page.'
+              : 'Scan to pay the address above.'}{' '}
+            Send exactly {invoice.amountDueText}
+            {invoice.networkName !== null ? ` on ${invoice.networkName}` : ''}.
+          </figcaption>
+        </figure>
+      )}
+
+      <footer className="mt-8 border-t border-ink/20 pt-3 text-sm text-muted-foreground">
+        <p>Paid directly to the merchant wallet. Bawa never holds funds.</p>
+        <p className="mt-1">
+          Printed {printedText}. Status is as shown above; a payment is
+          final only once confirmed on-chain.
+        </p>
+      </footer>
+    </article>
+  );
+}
+
 /**
  * The invoice card: number, item, reference, amount due/paid/
  * remaining, network, status, date, transaction. Copy gives the
- * plain-text invoice; Print prints the page with this card on it.
+ * plain-text invoice; Print prints the dedicated A4 document.
  */
 export function InvoiceCard({ invoice }: { invoice: PaymentInvoice }) {
   return (
@@ -116,6 +271,12 @@ export function InvoiceCard({ invoice }: { invoice: PaymentInvoice }) {
           Print invoice
         </Button>
       </div>
+      {typeof document !== 'undefined'
+        ? createPortal(
+            <PrintInvoiceDocument invoice={invoice} />,
+            document.body,
+          )
+        : null}
     </section>
   );
 }

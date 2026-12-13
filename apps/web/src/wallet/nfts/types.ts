@@ -38,6 +38,10 @@ export interface NftItem {
   description: string;
   /** Already safety-processed (image-url.ts), or null = placeholder. */
   imageUrl: string | null;
+  /** One alternate safety-processed source, tried once if imageUrl
+      fails to load (Batch B image state machine); null/absent =
+      straight to the designed placeholder. */
+  imageFallbackUrl?: string | null;
   traits: NftTrait[];
   /** Constructed by us from pinned explorer bases. */
   explorerUrl: string | null;

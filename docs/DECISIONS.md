@@ -6158,3 +6158,69 @@ clickable text must look clickable.
   underlined at rest, not hover-only. Segmented switches,
   family chips and toggles already read as controls and are
   unchanged.
+
+## §130 — 16h loop Batch B: print invoice document, NFT display state machine, M3 standard motion tokens, secret-scan fix (2026-12-13; hands-on Muse, 0 external-model calls)
+
+- Print invoice: printing no longer screenshots the webpage.
+  `InvoiceCard` portals a dedicated A4 document
+  (`PrintInvoiceDocument`, screens/payment-invoice.tsx) beside
+  `#root`; the print stylesheet (globals.css `@page` A4/16mm)
+  hides the app and shows only the document — issuer, invoice
+  number/date/status, item, reference, exact amount due (fiat
+  when priced), paid/remaining, network, full pay-to address,
+  payment-page link, full transaction hash + explorer once
+  confirmed, honest footer, printed date. The payment QR
+  prints only while payable (waiting/partially paid), never on
+  a paid/expired/confirming invoice. Status is the honest
+  `paymentStatusText` — never "Paid" before on-chain
+  confirmation; no API-key expiry; amount/label/reference
+  auto-detect unchanged. Verified by Playwright print
+  emulation (document block, app root none, 412 + 1280) and
+  print-to-PDF (1 page, A4 MediaBox).
+- NFT blank tiles root-caused live: 23/24 display artworks load
+  (500×500); the blank tile was a TonAPI preview blocked by
+  ORB (`ERR_BLOCKED_BY_ORB` on cache.tonapi.io) falling to a
+  paper-on-paper placeholder, and several real artworks are
+  white/transparent on the paper card. Fix is the marketplace
+  lane state machine: fixed 1:1 image box on a neutral surface
+  with a hairline separation, loading fade-in, exactly one
+  alternate-source retry (`imageFallbackUrl`; TonAPI keeps the
+  next preview size, else the metadata image — live-probed
+  500→100 retry, both ORB-blocked, then placeholder), then a
+  designed placeholder (deterministic desaturated tint,
+  collection initials, image-off glyph; caption and cross
+  intact, no alt text or broken glyph). Card anatomy: 12px
+  radius, caption collection/name-or-id/"You do not hold this
+  NFT" at fixed line heights, chain + quantity chips as dark
+  scrims, detail `object-contain` with an honest "Artwork
+  could not be loaded" note. Remove cross rebuilt to lane
+  rules: 32px scrim disc with SVG glyph anchored 8px inside
+  the image box (measured 8/8, 32×32 on all 24 cards at
+  390/412/1280), 44px hit area that stays inside the image,
+  sibling of the whole-card detail target, never nested.
+  Skeletons share final card geometry including the caption
+  band. Remove/Undo/Restore and detail retested; owned,
+  display, spam-hidden, empty and loading states covered by
+  unit tests. No marketplace branding, no price/floor claims.
+- Motion: M3 standard scheme as CSS custom properties
+  (spatial vs effects tokens, globals.css), applied to the
+  More sheet, backdrop, QR frame, summary chevrons, button
+  press, NFT card lift/artwork scale/fade and detail entrance.
+  No expressive bounce, no Material code or look, no Astryx
+  package, no 21st.dev copy-paste. Monetary digits are never
+  animated through intermediate values. Reduced motion
+  collapses the tokens and disables press scale.
+- Hairline: skipped this batch. Licence is MIT and clean, but
+  the library is pre-1.0, its plate colour must match each
+  surface exactly, reduced-motion still answers the pointer
+  (needs a static wrapper), and the lane itself says taste-test
+  one surface with the owner's eye before rollout — line-art
+  decoration is exactly what the owner has rejected as
+  prototype-like before. Revisit only on the owner's word.
+- Secret-scan pre-existing FAIL fixed without weakening the
+  scanner: the two flagged lines are `privateKey: TEST_KEY,`
+  in send-imported-key.test.tsx and private-key-send.test.ts
+  (disposable test constant, same reviewed shape as the
+  existing private-key-import.test.ts entry). Two exact-line
+  allowlist entries added; any literal key on any other line
+  still fails. Gate now passes.

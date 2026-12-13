@@ -684,7 +684,7 @@
     font-weight: 600;
     line-height: 1;
     color: var(--bawa-ink);
-    transition: transform 150ms ease;
+    transition: transform var(--motion-spatial-fast);
   }
 
   summary.justify-end::after {
@@ -836,8 +836,8 @@
   }
 
   /* Batch 1 (enable-all): the mobile More sheet drawer motion.
-     Transform/opacity only, 220 ms drawer curve; the backdrop fades
-     with the same duration (paired elements). The global
+     Transform/opacity only on the M3 standard spatial token;
+     the backdrop fades on the effects token (paired elements). The global
      reduced-motion rule above collapses both to an instant render. */
   @keyframes bawa-sheet-in {
     from {
@@ -862,11 +862,11 @@
   }
 
   .bawa-sheet-in {
-    animation: bawa-sheet-in 220ms cubic-bezier(0.32, 0.72, 0, 1);
+    animation: bawa-sheet-in var(--motion-spatial-default);
   }
 
   .bawa-backdrop-in {
-    animation: bawa-backdrop-in 220ms cubic-bezier(0.32, 0.72, 0, 1);
+    animation: bawa-backdrop-in var(--motion-effects-default);
   }
 
   /* Enable-all Batch 3 (2026-12-13): QR animation shell. The frame
@@ -903,7 +903,7 @@
   .bawa-qr-frame {
     position: relative;
     display: inline-block;
-    animation: bawa-qr-frame-in 350ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: bawa-qr-frame-in var(--motion-spatial-default);
   }
 
   .bawa-qr-frame > svg {
@@ -1030,5 +1030,119 @@
   .alert-flat {
     border-width: 1px;
     border-radius: var(--radius-flat-lg);
+  }
+}
+
+/* Batch B (16h programme, DECISIONS §130): M3 standard motion
+   tokens. Spatial tokens animate position/size and may settle;
+   effects tokens animate colour/opacity and never overshoot.
+   Standard scheme only (utilitarian product), no expressive
+   bounce, no Material look or code. Monetary digits are never
+   animated through intermediate values — containers move, digits
+   stay truthful. Reduced motion collapses every token to an
+   instant render (the global rule above also forces durations). */
+:root {
+  --motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --motion-ease-decelerate: cubic-bezier(0, 0, 0, 1);
+  --motion-ease-accelerate: cubic-bezier(0.3, 0, 1, 1);
+  --motion-duration-short: 150ms;
+  --motion-duration-medium: 250ms;
+  --motion-duration-long: 400ms;
+  --motion-spatial-fast: var(--motion-duration-short) var(--motion-ease-standard);
+  --motion-spatial-default: var(--motion-duration-medium) var(--motion-ease-decelerate);
+  --motion-spatial-slow: var(--motion-duration-long) var(--motion-ease-decelerate);
+  --motion-effects-fast: 100ms var(--motion-ease-standard);
+  --motion-effects-default: 200ms var(--motion-ease-standard);
+  --motion-effects-slow: 300ms var(--motion-ease-standard);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-duration-short: 0.01ms;
+    --motion-duration-medium: 0.01ms;
+    --motion-duration-long: 0.01ms;
+    --motion-effects-fast: 0.01ms linear;
+    --motion-effects-default: 0.01ms linear;
+    --motion-effects-slow: 0.01ms linear;
+  }
+
+  .btn-flat:active {
+    transform: none;
+  }
+}
+
+@layer utilities {
+  /* NFT card/detail motion on the tokens: card lift and artwork
+     scale are spatial-fast; artwork fade-in is effects-fast;
+     detail entrance is spatial-default (fade + small rise). */
+  .bawa-nft-card {
+    transition:
+      transform var(--motion-spatial-fast),
+      border-color var(--motion-effects-fast);
+  }
+
+  .bawa-nft-art {
+    transition:
+      transform var(--motion-spatial-fast),
+      opacity var(--motion-effects-fast);
+  }
+
+  @keyframes bawa-detail-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .bawa-detail-in {
+    animation: bawa-detail-in var(--motion-spatial-default);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bawa-detail-in {
+      animation: none;
+    }
+  }
+}
+
+/* Batch B: print invoice document. The invoice renders a dedicated
+   A4 document (portalled beside #root, screens/payment-invoice.tsx)
+   that is hidden on screen; printing shows only that document —
+   no app chrome, navigation, buttons or webpage screenshot. */
+.bawa-print-invoice {
+  display: none;
+}
+
+@page {
+  size: A4;
+  margin: 16mm;
+}
+
+@media print {
+  body {
+    background: #FFFDF7 !important;
+  }
+
+  body:has(.bawa-print-invoice) #root {
+    display: none !important;
+  }
+
+  .bawa-print-invoice {
+    display: block !important;
+    color: #111111;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .bawa-print-invoice *,
+  .bawa-print-invoice *::before,
+  .bawa-print-invoice *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }
