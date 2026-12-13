@@ -34,7 +34,7 @@
     "@radix-ui/react-switch": "1.2.6",
     "@radix-ui/react-tabs": "1.2.1",
     "@scure/bip39": "2.4.0",
-    "@ston-fi/omniston-sdk": "0.8.13",
+    "@ston-fi/omniston-sdk": "0.8.14",
     "@trustwallet/wallet-core": "4.10.0",
     "@velora-dex/sdk": "11.0.2",
     "class-variance-authority": "0.7.1",
