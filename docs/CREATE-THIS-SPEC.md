@@ -2351,6 +2351,24 @@ through the same one-tap mainnet path as Send. Implementation:
 `swap-quotes.ts` (LI.FI), `relay-quotes.ts`, `stonfi-quotes.ts`,
 `stonfi-signing.ts`, `velora-quotes.ts`, `swap-execution.ts`,
 `gaszip-refuel.ts`, rendered by `apps/web/src/screens/swap.tsx`.
+**Swap page shape (Batch C, owner order 2026-12-13).** One page,
+no steps and no collapsed form: From, To, recipient, a live route
+visual (from token/chain -> the provider that would actually
+execute -> to token/chain, with hop kind, minimum received, quote
+age/staleness, approval state and which providers receive the
+addresses as one data line) and ONE primary button whose label
+follows the state (Get quote / Review swap / Approve exactly /
+Swap, or Get refuel quote / Refuel / Confirm refuel in refuel
+mode; STON.fi Sign/Broadcast order likewise). Quotes auto-fire on
+amount entry and silently auto-refresh every 30 s while live and
+nothing is being reviewed or signed, so the route stays current
+without a stale quote under the user; a failed refresh keeps the
+last true quote with its age shown. The connector flows only
+while quoting/signing/broadcasting (reduced motion holds it
+still; status text carries the same meaning) and monetary digits
+are never animated. There is no "What happens next" block and no
+separate gas.zip/Relay action below the fold.
+
 **Swap execution / ERC-20 allowance flow.** The execution leg lives in `apps/web/src/wallet/swap-execution.ts` and runs quote → allowance-check → approval → signing → broadcast → confirmation: `fetchErc20Allowance` (`:238`) and `allowanceCovers` (`:284`) check the current allowance, `buildErc20AllowanceData` (`:188`) builds the allowance call and `buildErc20ApproveData` (`:203`) the exact-amount approval, the approval and the swap are signed offline with the vault key, broadcast, and `waitForSwapConfirmation` (`:320`) follows the swap to confirmed. The §27.2 record carries the same flow for the LI.FI path.
 Route selection prefers Relay / STON.fi where they cover the pair and
 are cheaper, and falls back to Velora / LI.FI otherwise; "cheaper" is
@@ -2374,8 +2392,12 @@ Relay waits on a proxy.
  (`GET /v2/chains`, `GET /v2/quotes/<deposit_chain>/<deposit_wei>/
  <outbound_chains>`) + one user-signed transaction to the Direct
  Deposit address. It is gas refuel only (native gas assets) — it
- does not swap or bridge tokens. It appears as a separate "Refuel
- gas" action, never labelled a swap. Limits $0.25–$50 per destination
+ does not swap or bridge tokens. Since Batch C (2026-12-13) it is
+ not a separate action below the form: a native-to-native pair
+ across EVM networks within the limits auto-detects as refuel on
+ the one swap page, and the one primary button reads Refuel
+ (above the limit it reads Swap and bridges instead). Refuel is
+ never labelled a swap, and a swap is never labelled refuel. Limits $0.25–$50 per destination
  chain. No published fee schedule (verified gap) — the fee lives
  only in the quote, so the UI must show the quote's per-chain
  `expected`/`usd` before signing. Quotes expire — re-quote if stale.

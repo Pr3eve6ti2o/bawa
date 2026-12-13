@@ -961,6 +961,74 @@
     }
   }
 
+  /* Batch C (2026-12-13): swap route connector. A hairline with an
+     arrowhead; while a quote loads or a transaction is in flight a
+     dot travels it (state-driven only — idle/quoted/stale hold
+     still). Reduced motion: no travel; the status text beside the
+     route carries the same meaning. Monetary digits never animate. */
+  .bawa-route-connector {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 24px;
+    height: 2px;
+    margin-top: 20px;
+    background: var(--bawa-ink);
+    opacity: 0.35;
+  }
+
+  .bawa-route-connector::after {
+    content: '';
+    position: absolute;
+    right: -1px;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    border-top: 2px solid var(--bawa-ink);
+    border-right: 2px solid var(--bawa-ink);
+    transform: translateY(-50%) rotate(45deg);
+  }
+
+  .bawa-route-flowing::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--bawa-coral);
+    transform: translate(-50%, -50%);
+    animation: bawa-route-flow 1.2s ease-in-out infinite;
+  }
+
+  @keyframes bawa-route-flow {
+    0% {
+      left: 0;
+      opacity: 0;
+    }
+
+    20% {
+      opacity: 1;
+    }
+
+    80% {
+      opacity: 1;
+    }
+
+    100% {
+      left: 100%;
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bawa-route-flowing::before {
+      animation: none;
+      left: 50%;
+      opacity: 1;
+    }
+  }
+
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;

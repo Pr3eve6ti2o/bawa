@@ -69,6 +69,19 @@ vi.mock('../wallet/send', async (importOriginal) => {
   };
 });
 
+vi.mock('../wallet/swap-execution', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../wallet/swap-execution')>();
+  return {
+    ...actual,
+    // Allowance reads 0: a token review always needs approval.
+    fetchErc20Allowance: vi.fn(async () => ({
+      status: 'ok' as const,
+      allowanceBaseUnits: '0',
+    })),
+  };
+});
+
 vi.mock('../wallet/tracker', async (importOriginal) => {
   const actual =
     await importOriginal<typeof import('../wallet/tracker')>();
@@ -455,8 +468,10 @@ function setRefuelWallet(): void {
 }
 
 async function openRefuel(div: HTMLDivElement): Promise<void> {
-  await click(div, 'Refuel gas');
-  await waitForText(div, 'Refuel');
+  // Batch C: no refuel section to open — native ETH to native Base
+  // auto-detects as refuel on the one form.
+  await pickChain(div, 'swap-to-chain', 'base', 'Base');
+  await waitForText(div, 'Get refuel quote');
 }
 
 function setWallet(overrides: Record<string, unknown> = {}): void {
@@ -725,7 +740,11 @@ describe('SwapScreen', () => {
       // check; signs nothing."
       expect(mounted.div.textContent).not.toContain('Free to check');
       expect(mounted.div.textContent).not.toContain('You receive');
-      expect(mounted.div.textContent).not.toContain('Route');
+      // Batch C: the route visual is on the one page from the start,
+      // naming no provider until a quote lands.
+      const route = mounted.div.querySelector('[data-swap-route]');
+      expect(route?.getAttribute('data-swap-route')).toBe('idle');
+      expect(mounted.div.querySelectorAll('[data-swap-primary]')).toHaveLength(1);
       const getQuote = findButton(mounted.div, 'Get quote');
       expect(getQuote.disabled).toBe(true);
     } finally {
@@ -839,14 +858,13 @@ describe('SwapScreen', () => {
       expect(mounted.div.textContent).not.toContain('Quote stale');
       expect(mounted.div.textContent).toContain('About 15 seconds');
       expect(mounted.div.textContent).toContain('Slippage');
-      expect(mounted.div.textContent).toContain('stale in ~1 min');
+      expect(mounted.div.textContent).toContain('stale ~1 min');
       expect(mounted.div.textContent).toContain('1 ETH');
-      expect(mounted.div.textContent).toContain('What happens next');
-      // Swap-execution lane: the disclosure now describes the real
-      // flow — review, approve where needed, sign, broadcast,
-      // confirmed — not quotes-only.
+      // Batch C: no What-happens-next block; the route visual
+      // carries minimum + quote age + provider as live data.
+      expect(mounted.div.textContent).not.toContain('What happens next');
       expect(mounted.div.textContent).toContain(
-        'Review, approve the exact amount if needed, then sign and broadcast',
+        'Minimum 166.163059 USDC · quote',
       );
     } finally {
       await mounted.cleanup();
@@ -1190,6 +1208,9 @@ describe('SwapScreen', () => {
       await click(mounted.div, 'Get quote');
       await waitForText(mounted.div, 'No route for this pair.');
       expect(mounted.div.textContent).not.toContain('You receive');
+      expect(
+        mounted.div.querySelector('[data-swap-route]')?.getAttribute('data-swap-route'),
+      ).toBe('no-route');
     } finally {
       await mounted.cleanup();
     }
@@ -1204,6 +1225,9 @@ describe('SwapScreen', () => {
       await click(mounted.div, 'Get quote');
       await waitForText(mounted.div, 'rate-limited');
       expect(mounted.div.textContent).not.toContain('1005');
+      expect(
+        mounted.div.querySelector('[data-swap-route]')?.getAttribute('data-swap-route'),
+      ).toBe('error');
     } finally {
       await mounted.cleanup();
     }
@@ -1340,7 +1364,7 @@ describe('SwapScreen', () => {
 
   // Lane 3A: a quote older than a minute reads stale, with a refresh
   // affordance — the price on the card is no longer the price quoted.
-  it('marks a quote stale once it passes a minute, with a refresh affordance', async () => {
+  it('auto-refreshes a live quote before it goes stale (Batch C)', async () => {
     vi.useFakeTimers();
     try {
       setWallet();
@@ -1351,26 +1375,23 @@ describe('SwapScreen', () => {
         await click(mounted.div, 'Get quote');
         await waitForTextFake(mounted.div, 'You receive');
         expect(mounted.div.textContent).not.toContain('Quote stale');
-        // Advance past the minute twice: the first advance can fire
-        // the auto-quote debounce, re-fetching a fresh quote — the
-        // second makes even that re-quote stale.
-        await act(async () => {
-          vi.advanceTimersByTime(61_000);
-          for (let index = 0; index < 8; index += 1) {
-            await Promise.resolve();
-          }
-        });
-        await act(async () => {
-          vi.advanceTimersByTime(61_000);
-          for (let index = 0; index < 8; index += 1) {
-            await Promise.resolve();
-          }
-        });
-        await waitForTextFake(mounted.div, 'Quote stale');
-        expect(mounted.div.textContent).toContain(
-          'Quote stale. Refresh it.',
-        );
-        expect(findButton(mounted.div, 'Refresh quote')).not.toBeUndefined();
+        // Batch C: the live quote silently re-quotes every 30 s, so
+        // two minutes on it is still fresh and the route visual
+        // still reads quoted — never stale under the user.
+        for (let step = 0; step < 4; step += 1) {
+          await act(async () => {
+            vi.advanceTimersByTime(31_000);
+            for (let index = 0; index < 8; index += 1) {
+              await Promise.resolve();
+            }
+          });
+        }
+        expect(mounted.div.textContent).not.toContain('Quote stale');
+        expect(
+          mounted.div
+            .querySelector('[data-swap-route]')
+            ?.getAttribute('data-swap-route'),
+        ).toBe('quoted');
       } finally {
         await mounted.cleanup();
       }
@@ -1550,7 +1571,9 @@ describe('SwapScreen', () => {
         'checking only',
       );
       expect(mounted.div.textContent).not.toContain('Compare providers');
-      expect(findButton(mounted.div, 'Get quote').disabled).toBe(false);
+      // Batch C: the one primary button is Swap, disabled while the
+      // quote is checking-only.
+      expect(findButton(mounted.div, 'Swap').disabled).toBe(true);
     } finally {
       await mounted.cleanup();
     }
@@ -1629,23 +1652,21 @@ describe('SwapScreen', () => {
     }
   });
 
-  it('keeps the "What happens next" disclosure short and user-facing (S12)', async () => {
+  it('shows the route as live data, no "What happens next" block (Batch C)', async () => {
     setWallet();
     const mounted = await mountScreen();
     try {
-      // Swap-execution lane: the disclosure describes the real flow
-      // in one line — review, approve, sign, broadcast, confirmed —
-      // and the data-sharing note behind it. No build notes.
-      expect(mounted.div.textContent).toContain(
+      // Owner order: the explanatory block and Send instead are
+      // gone; the route visual carries provider + privacy as data.
+      expect(mounted.div.textContent).not.toContain('What happens next');
+      expect(mounted.div.textContent).not.toContain('Send instead');
+      expect(mounted.div.textContent).not.toContain(
         'Review, approve the exact amount if needed',
       );
-      expect(mounted.div.textContent).not.toContain('0.8.13');
-      expect(mounted.div.textContent).not.toContain('signed BoC');
-      expect(mounted.div.textContent).not.toContain('Partner Portal');
-      expect(mounted.div.textContent).not.toContain('broadcast authorisation');
       expect(mounted.div.textContent).toContain(
-        'Quotes send from/to addresses to LI.FI',
+        'Addresses → LI.FI, Velora · STON.fi, Relay get none',
       );
+      expect(mounted.div.querySelector('[data-swap-route]')).not.toBeNull();
     } finally {
       await mounted.cleanup();
     }
@@ -1659,6 +1680,7 @@ describe('SwapScreen', () => {
       // To chain, which now defaults to Solana — pick Polygon
       // explicitly for this pair.
       await pickChain(mounted.div, 'swap-to-chain', 'matic', 'Polygon');
+      await pickToken(mounted.div, 'Token on Polygon', 'USDC');
       const input = mounted.div.querySelector(
         '#swap-recipient',
       ) as HTMLInputElement | null;
@@ -1734,7 +1756,7 @@ describe('SwapScreen', () => {
       // S3: the "{N} networks have no swap provider yet." line is
       // gone — the count lives in the disclosure summary now. The
       // header line is the mount-readiness signal instead.
-      await waitForText(mounted.div, '1/2 · From');
+      await waitForText(mounted.div, 'Best route');
       // P1 (Lane S4, item 10): To defaults to Solana with no
       // last-used chain — pick Polygon explicitly for this pair.
       await pickChain(mounted.div, 'swap-to-chain', 'matic', 'Polygon');
@@ -1765,14 +1787,13 @@ describe('SwapScreen', () => {
     try {
       await openRefuel(mounted.div);
       const input = mounted.div.querySelector(
-        '#refuel-amount',
+        '#swap-amount',
       ) as HTMLInputElement | null;
       expect(input).not.toBeNull();
       await act(async () => {
         setInputValue(input as HTMLInputElement, '0.005');
       });
       await waitForText(mounted.div, 'About $8.53');
-      await click(mounted.div, 'Get refuel quote');
       await waitForText(mounted.div, 'Refuel quote');
       expect(mounted.div.textContent).toContain('0.004999 ETH');
       expect(mounted.div.textContent).toContain('($8.54)');
@@ -1789,24 +1810,21 @@ describe('SwapScreen', () => {
     }
   });
 
-  it('blocks a refuel above the $50 per-chain maximum', async () => {
+  it('above the $50 refuel maximum the same pair auto-detects as a swap (Batch C)', async () => {
     setRefuelWallet();
     stubGasZipFetch();
     const mounted = await mountScreen();
     try {
       await openRefuel(mounted.div);
-      const input = mounted.div.querySelector(
-        '#refuel-amount',
-      ) as HTMLInputElement | null;
-      expect(input).not.toBeNull();
-      await act(async () => {
-        setInputValue(input as HTMLInputElement, '1');
-      });
-      await waitForText(
-        mounted.div,
-        'Above the $50.00 maximum per destination chain.',
-      );
-      expect(findButton(mounted.div, 'Get refuel quote').disabled).toBe(true);
+      await enterAmount(mounted.div, '1');
+      // 1 ETH is far above the gas.zip cap: the one primary button
+      // reads Get quote (swap/bridge), never a blocked refuel.
+      await waitForText(mounted.div, 'Get quote');
+      expect(
+        [...mounted.div.querySelectorAll('button')].some(
+          (b) => b.textContent === 'Get refuel quote',
+        ),
+      ).toBe(false);
     } finally {
       await mounted.cleanup();
     }
@@ -1821,7 +1839,7 @@ describe('SwapScreen', () => {
       // The idle helper carries it alone; the empty-amount reason
       // ("Enter an amount to get a refuel quote.") stays hidden.
       expect(mounted.div.textContent).toContain(
-        'Get quote',
+        'Get refuel quote',
       );
       expect(mounted.div.textContent).not.toContain(
         'Enter an amount to get a refuel quote.',
@@ -1840,11 +1858,8 @@ describe('SwapScreen', () => {
       expect(mounted.div.textContent).not.toContain(
         'Solana: no live quotes right now.',
       );
-      // The Solana note lives in the "How refuel works" disclosure
-      // now, where it belongs.
-      expect(mounted.div.textContent).toContain(
-        'No Solana destination.',
-      );
+      // The route visual names the refuel provider instead.
+      expect(mounted.div.textContent).toContain('gas.zip');
     } finally {
       await mounted.cleanup();
     }
@@ -1864,22 +1879,23 @@ describe('SwapScreen', () => {
     }
   });
 
-  it.skipIf(!templateAllowsChain('base'))('a refuel chain pick does not move the Swap screen From default (S14)', async () => {
-    // The refuel pickers used to share the Swap screen's last-used
-    // chain, so picking a refuel network silently moved the Swap
-    // screen's own From chain. Refuel picks now record into their
-    // own recent-chains list and never touch bawa:last-used-chain.
+  it('refuel mode follows the token selection on the one form (Batch C)', async () => {
+    // Native to native across networks is refuel; picking a token
+    // on the To side makes the same page a swap again — one form,
+    // one primary button, label following the selection.
     setRefuelWallet();
     stubGasZipFetch();
     const mounted = await mountScreen();
     try {
       await openRefuel(mounted.div);
-      expect(localStorage.getItem('bawa:last-used-chain')).toBeNull();
-      await pickChain(mounted.div, 'refuel-from-chain', 'base', 'Base');
-      expect(localStorage.getItem('bawa:last-used-chain')).toBeNull();
+      expect(findButton(mounted.div, 'Get refuel quote')).not.toBeUndefined();
+      await pickToken(mounted.div, 'Token on Base', 'USDC');
+      await waitForText(mounted.div, 'Get quote');
       expect(
-        localStorage.getItem('bawa:refuel-recent-chains'),
-      ).toContain('base');
+        [...mounted.div.querySelectorAll('button')].some(
+          (b) => b.textContent === 'Get refuel quote',
+        ),
+      ).toBe(false);
     } finally {
       await mounted.cleanup();
     }
@@ -1889,14 +1905,9 @@ describe('SwapScreen', () => {
     setWallet();
     const mounted = await mountScreen();
     try {
+      // Batch C: one concise data row in the route visual.
       expect(mounted.div.textContent).toContain(
-        'Quotes send from/to addresses to LI.FI',
-      );
-      expect(mounted.div.textContent).toContain(
-        'STON.fi and Relay get none.',
-      );
-      expect(mounted.div.textContent).toContain(
-        'STON.fi and Relay get none.',
+        'Addresses → LI.FI, Velora · STON.fi, Relay get none',
       );
     } finally {
       await mounted.cleanup();
@@ -2312,30 +2323,16 @@ describe('SwapScreen', () => {
     }
   });
 
-  it('collapses the Refuel essay and What happens next into one-line disclosures', async () => {
-    // P1 (Lane S4, item 10): one line each on screen; the essays
-    // live behind disclosures, still in the DOM.
+  it('has no refuel essay or What-happens-next disclosure (Batch C)', async () => {
     setWallet();
     const mounted = await mountScreen();
     try {
-      // Lane X (Lane D #86/#87): "Out of gas? gas.zip sends a little
-      // native gas. $0.25–$50.00 per network." / the swap-execution
-      // lane's "Review the swap, approve the exact amount…"
-      expect(mounted.div.textContent).toContain(
-        'gas.zip ·',
-      );
-      expect(mounted.div.textContent).toContain(
-        'Review, approve the exact amount if needed',
-      );
-      expect(mounted.div.textContent).toContain('What happens next');
-      expect(mounted.div.textContent).toContain(
-        'Review, approve the exact amount if needed, then sign and broadcast',
-      );
-      expect(mounted.div.textContent).toContain(
-        'Quotes send from/to addresses to LI.FI',
-      );
-      const disclosures = mounted.div.querySelectorAll('details');
-      expect(disclosures.length).toBeGreaterThanOrEqual(2);
+      expect(mounted.div.textContent).not.toContain('How refuel works');
+      expect(mounted.div.textContent).not.toContain('What happens next');
+      expect(mounted.div.textContent).not.toContain('Refuel gas');
+      // The route visual is the explanation, live on the page.
+      expect(mounted.div.querySelector('[data-swap-route]')).not.toBeNull();
+      expect(mounted.div.querySelectorAll('[data-swap-primary]')).toHaveLength(1);
     } finally {
       await mounted.cleanup();
     }
@@ -2406,18 +2403,17 @@ describe('SwapScreen', () => {
         base: { status: 'available', value: '1000000000000000000' },
       },
     });
-    stubGasZipFetch();
+    stubGasZipFetchFresh();
     const mounted = await mountScreen();
     try {
       await openRefuel(mounted.div);
       const input = mounted.div.querySelector(
-        '#refuel-amount',
+        '#swap-amount',
       ) as HTMLInputElement | null;
       expect(input).not.toBeNull();
       await act(async () => {
         setInputValue(input as HTMLInputElement, '0.005');
       });
-      await click(mounted.div, 'Get refuel quote');
       await waitForText(mounted.div, 'Refuel quote');
       expect(findButton(mounted.div, 'Refuel').disabled).toBe(true);
       expect(mounted.div.textContent).toContain(
@@ -2522,17 +2518,23 @@ describe('SwapScreen', () => {
   });
 
   it('blocks a refuel above the known balance (Lane 3)', async () => {
-    setRefuelWallet();
+    setWallet({
+      vaultAddresses: { eth: [FROM], base: [RECIPIENT] },
+      balances: {
+        eth: { status: 'available', value: '1000000000000000' },
+        base: { status: 'available', value: '1000000000000000000' },
+      },
+    });
     stubGasZipFetch();
     const mounted = await mountScreen();
     try {
       await openRefuel(mounted.div);
       const input = mounted.div.querySelector(
-        '#refuel-amount',
+        '#swap-amount',
       ) as HTMLInputElement | null;
       expect(input).not.toBeNull();
       await act(async () => {
-        setInputValue(input as HTMLInputElement, '2');
+        setInputValue(input as HTMLInputElement, '0.005');
       });
       await waitForText(mounted.div, 'Amount exceeds available balance.');
       expect(findButton(mounted.div, 'Get refuel quote').disabled).toBe(true);
@@ -2571,14 +2573,13 @@ describe('SwapScreen', () => {
       // The per-chain balance the deposit draws from, on the form.
       await waitForText(mounted.div, 'Balance: 1 ETH');
       const input = mounted.div.querySelector(
-        '#refuel-amount',
+        '#swap-amount',
       ) as HTMLInputElement | null;
       expect(input).not.toBeNull();
       await act(async () => {
         setInputValue(input as HTMLInputElement, '0.005');
       });
       await waitForText(mounted.div, 'About $8.53');
-      await click(mounted.div, 'Get refuel quote');
       await waitForText(mounted.div, 'Refuel quote');
       expect(mounted.div.textContent).toContain(
         '0x2a37D63EAdFe4b4682a3c28C1c2cD4F109Cc2762',
@@ -2647,14 +2648,13 @@ describe('SwapScreen', () => {
       await openRefuel(mounted.div);
       await waitForText(mounted.div, 'Balance: 1 ETH');
       const input = mounted.div.querySelector(
-        '#refuel-amount',
+        '#swap-amount',
       ) as HTMLInputElement | null;
       expect(input).not.toBeNull();
       await act(async () => {
         setInputValue(input as HTMLInputElement, '0.005');
       });
       await waitForText(mounted.div, 'About $8.53');
-      await click(mounted.div, 'Get refuel quote');
       await waitForText(mounted.div, 'Refuel quote');
       await click(mounted.div, 'Refuel');
       await waitForText(
@@ -2674,12 +2674,11 @@ describe('SwapScreen', () => {
     const mounted = await mountScreen();
     try {
       const summaries = [...mounted.div.querySelectorAll('summary')];
-      expect(summaries).toHaveLength(4);
+      // Batch C: refuel/how-it-works disclosures are gone.
+      expect(summaries).toHaveLength(2);
       const joined = summaries.map((s) => s.textContent ?? '').join(' | ');
       expect(joined).toContain('chains');
       expect(joined).toContain('Which quotes use this');
-      expect(joined).toContain('How refuel works');
-      expect(joined).toContain('What happens next');
       for (const summary of summaries) {
         expect(summary.classList.contains('min-h-11')).toBe(true);
         expect(summary.classList.contains('py-3.5')).toBe(true);
@@ -2707,11 +2706,11 @@ describe('SwapScreen', () => {
       expect(custom?.parentElement?.classList.contains('inline-flex')).toBe(
         true,
       );
+      // Batch C: no Send instead link under the form.
       const sendLink = [...mounted.div.querySelectorAll('a')].find(
         (a) => a.textContent === 'Send instead',
-      ) as HTMLAnchorElement | undefined;
-      expect(sendLink).not.toBeUndefined();
-      expect(sendLink?.classList.contains('min-h-11')).toBe(true);
+      );
+      expect(sendLink).toBeUndefined();
     } finally {
       await mounted.cleanup();
     }
@@ -2736,22 +2735,11 @@ describe('SwapScreen', () => {
       const retry = findButton(mounted.div, 'Retry');
       expect(retry).not.toBeUndefined();
       expect(retry.classList.contains('min-h-11')).toBe(true);
-      await openRefuel(mounted.div);
-      const refuelSection = mounted.div.querySelector(
-        'section[aria-labelledby="refuel-heading"]',
-      ) as HTMLElement | null;
-      expect(refuelSection).not.toBeNull();
-      // Deep Audit 3 (B-N2): the refuel panel's failed balance reads
-      // "Balance: unavailable" too, never doubled.
-      expect(refuelSection?.textContent).toContain('Balance: unavailable');
-      expect(refuelSection?.textContent).not.toContain(
-        'Balance: Balance unavailable',
-      );
-      const refuelRetry = [
-        ...(refuelSection as HTMLElement).querySelectorAll('button'),
-      ].find((b) => (b.textContent ?? '').trim() === 'Retry');
-      expect(refuelRetry).not.toBeUndefined();
-      expect(refuelRetry?.classList.contains('min-h-11')).toBe(true);
+      // Batch C: one form — the same Retry serves swap and refuel;
+      // there is no second refuel panel with its own balance row.
+      expect(
+        mounted.div.querySelector('section[aria-labelledby="refuel-heading"]'),
+      ).toBeNull();
     } finally {
       await mounted.cleanup();
     }
@@ -2797,25 +2785,25 @@ describe('SwapScreen', () => {
   );
 });
 
-describe('SwapScreen staged form (Deep Audit 5, F2)', () => {
-  it('stages the form in two steps, Continue then Back', async () => {
-    // B-N5: the one-screen form put Get quote 302px below the fold.
-    // Step 1 (From) ends in Continue; step 2 (To) ends in Get quote.
-    // Both steps stay mounted behind `hidden`, so every control keeps
-    // working exactly as before.
+describe('SwapScreen one page (Batch C)', () => {
+  it('shows From, To, route and one primary button together, no steps', async () => {
     setWallet();
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('1/2 · From');
-      await click(mounted.div, 'Continue');
-      expect(mounted.div.textContent).toContain('2/2 · To');
-      expect(
-        [...mounted.div.querySelectorAll('button')].some(
-          (candidate) => candidate.textContent === 'Get quote',
-        ),
-      ).toBe(true);
-      await click(mounted.div, 'Back');
-      expect(mounted.div.textContent).toContain('1/2 · From');
+      expect(mounted.div.textContent).not.toContain('1/2 · From');
+      expect(mounted.div.textContent).not.toContain('2/2 · To');
+      expect(mounted.div.querySelector('#swap-from-chain')).not.toBeNull();
+      expect(mounted.div.querySelector('#swap-to-chain')).not.toBeNull();
+      expect(mounted.div.querySelector('#swap-recipient')).not.toBeNull();
+      expect(mounted.div.querySelector('[data-swap-route]')).not.toBeNull();
+      expect(mounted.div.querySelectorAll('[data-swap-primary]')).toHaveLength(1);
+      for (const label of ['Continue', 'Back', 'Refuel gas', 'Edit swap']) {
+        expect(
+          [...mounted.div.querySelectorAll('button')].some(
+            (candidate) => candidate.textContent === label,
+          ),
+        ).toBe(false);
+      }
     } finally {
       await mounted.cleanup();
     }
@@ -2877,4 +2865,62 @@ describe('SwapScreen staged form (Deep Audit 5, F2)', () => {
       await mounted.cleanup();
     }
   });
+
+  it('route visual names provider, minimum and same-network hop (Batch C)', async () => {
+    setWallet();
+    stubFetch(LIFI_OK_FIXTURE);
+    const mounted = await mountScreen();
+    try {
+      await pickChain(mounted.div, 'swap-to-chain', 'eth', 'Ethereum');
+      const groups = mounted.div.querySelectorAll(
+        '[aria-label="Token on Ethereum"]',
+      );
+      const toUsdc = [...groups[1]!.querySelectorAll('button')].find(
+        (b) => b.textContent === 'USDC',
+      ) as HTMLButtonElement;
+      await act(async () => { toUsdc.click(); });
+      await enterAmount(mounted.div, '0.1');
+      await waitForText(mounted.div, 'Review swap');
+      const route = mounted.div.querySelector('[data-swap-route]');
+      expect(route?.getAttribute('data-swap-route')).toBe('quoted');
+      expect(route?.textContent).toContain('LI.FI');
+      expect(route?.textContent).toContain('same-network swap');
+      expect(route?.textContent).toContain('Minimum 166.163059 USDC');
+      expect(route?.textContent).toContain('addresses → LI.FI, Velora');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('approval needed shows in the route and on the one primary button (Batch C)', async () => {
+    setWallet({
+      tokenBalances: {
+        [tokenKey('eth', DEFAULT_TOKENS.find((t) => t.chain === 'eth' && t.symbol === 'USDC')!.contract)]: {
+          status: 'available',
+          value: '25000000',
+        },
+      },
+    });
+    stubFetch({
+      ...LIFI_OK_FIXTURE,
+      transactionRequest: {
+        ...LIFI_OK_FIXTURE.transactionRequest,
+        value: '0x0',
+      },
+    });
+    const mounted = await mountScreen();
+    try {
+      await pickToken(mounted.div, 'Token on Ethereum', 'USDC');
+      await pickChain(mounted.div, 'swap-to-chain', 'matic', 'Polygon');
+      await pickToken(mounted.div, 'Token on Polygon', 'USDC');
+      await enterAmount(mounted.div, '10');
+      await waitForText(mounted.div, 'Review swap');
+      await click(mounted.div, 'Review swap');
+      await waitForText(mounted.div, 'Approval needed');
+      expect(findButton(mounted.div, 'Approve USDC')).not.toBeUndefined();
+      expect(mounted.div.querySelectorAll('[data-swap-primary]')).toHaveLength(1);
+    } finally {
+      await mounted.cleanup();
+    }
+  }, 20000);
 });

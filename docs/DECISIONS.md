@@ -6224,3 +6224,54 @@ clickable text must look clickable.
   existing private-key-import.test.ts entry). Two exact-line
   allowlist entries added; any literal key on any other line
   still fails. Gate now passes.
+
+## §131 — 16h loop Batch C: swap one page, live route visual, one swap/refuel button (2026-12-13; hands-on Muse, 0 external-model calls)
+
+Owner orders: explain where the swap goes through with a visual
+real-time update; one page, not divided into steps; one button
+for swap or refuel, with no gas.zip/relay action buried below;
+remove the "What happens next" text block and show the route
+visually instead.
+
+- One page: the two-step form (1/2 From, 2/2 To, Continue/Back)
+  and the collapsed "Edit swap" form are gone. From, switch, To,
+  recipient, slippage (swap mode only), route visual and the one
+  primary button are visible together; quote/execution/compare
+  cards follow on the same page.
+- Route visual: from token/chain -> provider -> to token/chain.
+  The provider named is the one that would actually execute
+  (best executable, else best quoted, else gas.zip in refuel
+  mode); the LI.FI tool slug stays hidden (S6) and the hop kind
+  (same-network swap / cross-network bridge / gas refuel) says
+  where it goes through. One status data line carries minimum
+  received, live quote age, staleness, approval state and address
+  sharing (swap: addresses to LI.FI and Velora, STON.fi and Relay
+  get none; refuel: addresses to gas.zip). The connector flows
+  only while quoting/signing/broadcasting, reduced motion holds
+  it still, and monetary digits are never animated.
+- Real time: quotes auto-fire on amount entry (existing) and now
+  silently auto-refresh every 30 s while live, visible and not
+  under review/signature, before the ~60 s staleness bar; the
+  old quote stays shown during refresh and after a failed
+  refresh, with its age. Quote age ticks every second.
+- One primary button drives every state: Get quote, Review swap,
+  Approve (exact amount), Swap, waiting/confirmed; STON.fi Sign
+  order / Broadcast order; and in refuel mode Get refuel quote,
+  Refuel, Confirm refuel. Duplicate action buttons in the quote,
+  execution, compare and refuel cards are removed; cancel,
+  reveal-secret and compare stay secondary.
+- Refuel auto-detection: native-to-native across EVM networks is
+  a refuel candidate; the live gas.zip chain list decides listed
+  pairs, and an amount within $0.25-$50 runs as refuel on the
+  same form (same From/To/amount/recipient, recipient bound into
+  the signing intent). Above $50, unlisted, or gas.zip list
+  unavailable, the same selection runs as a swap/bridge and the
+  button label follows. While the list loads neither quote
+  fires. The separate refuel form/section is deleted.
+- Honesty kept: approval is exact-amount only and named in the
+  route before signing; review shows router, minimum, fees and
+  recipient; signing is offline; nothing reads success before
+  on-chain confirmation (submitted/waiting states unchanged);
+  insufficient balance keeps the quote checking-only with the
+  primary button disabled; stale quotes force refresh before
+  review/refuel.

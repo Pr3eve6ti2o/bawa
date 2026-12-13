@@ -2,14 +2,21 @@
 // comparison + Refuel gas added by Lane C, providers programme
 // Phase 2, 2026-11-26).
 //
-// Swap and bridge assets across networks with minimal manual steps:
-// pick a from chain/token and a to chain/token, enter an amount and
-// the quote auto-fires (debounced; the Get quote button stays as the
-// explicit re-fetch), see the route, the fee and the recipient. One swaps
-// button, one screen: the quote is compared across the providers
-// that cover the pair (LI.FI live today, Relay, STON.fi), with the
-// cheapest/best pre-selected, and gas.zip appears as a separate
-// "Refuel gas" action — never labelled a swap.
+// Swap and bridge assets across networks on ONE page (Batch C,
+// 2026-12-13, owner order): From, To, recipient, the live route
+// visual and ONE primary button, all visible together — no steps,
+// no collapsed form, no separate refuel section below. Pick a from
+// chain/token and a to chain/token, enter an amount and the quote
+// auto-fires (debounced) and auto-refreshes while it is live; the
+// route visual (from token/chain -> provider -> to token/chain)
+// updates with every quote state. The quote is compared across the
+// providers that cover the pair (LI.FI, Velora, Relay, STON.fi),
+// with the cheapest/best executable pre-selected. A native-to-
+// native pair across EVM networks within the gas.zip limits is a
+// gas refuel, auto-detected from the token/chain selection: the
+// same primary button reads Refuel and runs the gas.zip deposit;
+// above the limit it reads Swap again and bridges instead. Refuel
+// is never labelled a swap, and a swap is never labelled refuel.
 //
 // EXECUTION (swap-execution lane, 2026-11-29). The best executable
 // quote can be swapped end to end: Review shows the exact router,
@@ -46,8 +53,10 @@
 // wallet/relay-quotes.ts), and Relay is never an execution route.
 // The screen shows exactly what each provider returns: the amount
 // out, the route, the network fee and bridge fees in USD, and the
-// rough settlement time. The "What happens next" card says what the
-// flow does, plainly.
+// rough settlement time. The route visual carries what the old
+// "What happens next" card said, as live data: provider, minimum
+// received, quote age/staleness, approval state and which provider
+// receives the addresses — no explanatory paragraph.
 //
 // Refuel executes too (Lane 3, 2026-11-29): the gas.zip deposit is
 // signed with the vault key and broadcast through the same one-tap
@@ -90,7 +99,7 @@ import {
   humanReasonMessage,
   useWallet,
 } from '../state/wallet-context';
-import { chainConfig, SUPPORTED_CHAINS } from '../wallet/chains';
+import { chainConfig } from '../wallet/chains';
 import {
   CHAIN_DECIMALS,
   decimalToBaseUnits,
@@ -108,7 +117,6 @@ import { fiatMinorUnitsForUsdPrice, formatFiatUSD } from '../wallet/money';
 import { usePriceFeedAutoRefresh } from './use-live-prices';
 import {
   ChainSearchSelect,
-  REFUEL_RECENT_CHAINS_KEY,
   readLastUsedChain,
   SWAP_RECENT_CHAINS_KEY,
 } from './chain-search-select';
@@ -128,12 +136,10 @@ import { checkSwapTokenRisk } from '../wallet/swap-risk';
 import {
   GASZIP_MAX_USD_PER_CHAIN,
   GASZIP_MIN_USD_PER_CHAIN,
-  GASZIP_SOLANA_CHAIN_ID,
   buildGasZipDepositTx,
   fetchGasZipChains,
   fetchGasZipQuote,
   gasZipChainIdFor,
-  gasZipDepositChains,
   gasZipDepositGasLimit,
   gasZipLimitCheck,
   gasZipLimitMessage,
@@ -359,6 +365,100 @@ function SkeletonBar({ className }: { className: string }) {
     />
   );
 }
+/** Live route state for the visual: driven only by real quote /
+    execution state, never decorative. */
+type RouteVisualState =
+  | 'idle'
+  | 'loading'
+  | 'quoted'
+  | 'stale'
+  | 'no-route'
+  | 'error'
+  | 'approving'
+  | 'signing'
+  | 'broadcast'
+  | 'confirmed';
+
+/**
+ * Batch C route visual: from token/chain -> provider -> to
+ * token/chain, on the one page, updating in real time as the quote
+ * refreshes. The connector flows only while a quote is loading or
+ * a transaction is in flight (CSS in globals.css; reduced motion
+ * holds it still, and the status text carries the same meaning).
+ * Monetary digits are never animated — amounts elsewhere swap
+ * instantly to the new true figure.
+ */
+function RouteVisual({
+  fromChain,
+  fromToken,
+  toChain,
+  toToken,
+  providerLabel,
+  providerDetail,
+  state,
+  statusText,
+}: {
+  fromChain: ChainId;
+  fromToken: SwapTokenChoice;
+  toChain: ChainId;
+  toToken: SwapTokenChoice;
+  providerLabel: string;
+  providerDetail: string | null;
+  state: RouteVisualState;
+  statusText: string;
+}) {
+  const flowing =
+    state === 'loading' || state === 'signing' || state === 'broadcast';
+  const node = (chain: ChainId, token: SwapTokenChoice) => (
+    <span className="flex min-w-0 flex-col items-center gap-1 text-center">
+      {token.kind === 'native' ? (
+        <ChainLogo chain={chain} size={28} />
+      ) : (
+        <TokenLogo symbol={token.symbol} size={28} />
+      )}
+      <span className="text-sm font-semibold leading-4 text-ink">
+        {token.symbol}
+      </span>
+      <span className="max-w-full truncate text-xs leading-4 text-muted-foreground">
+        {chainConfig(chain).displayName}
+      </span>
+    </span>
+  );
+  const connector = (
+    <span
+      aria-hidden="true"
+      className={`bawa-route-connector${flowing ? ' bawa-route-flowing' : ''}`}
+    />
+  );
+  return (
+    <section
+      aria-label="Route"
+      data-swap-route={state}
+      className="space-y-2 rounded-flat-sm border border-ink bg-paper p-3"
+    >
+      <div className="flex items-start justify-between gap-2">
+        {node(fromChain, fromToken)}
+        {connector}
+        <span className="flex min-w-0 flex-col items-center gap-1 pt-1 text-center">
+          <span className="rounded-full border border-ink bg-sun px-3 py-1 text-sm font-semibold leading-4 text-ink">
+            {providerLabel}
+          </span>
+          {providerDetail !== null && (
+            <span className="max-w-full truncate text-xs leading-4 text-muted-foreground">
+              {providerDetail}
+            </span>
+          )}
+        </span>
+        {connector}
+        {node(toChain, toToken)}
+      </div>
+      <p aria-live="polite" className="text-center text-sm text-muted-foreground">
+        {statusText}
+      </p>
+    </section>
+  );
+}
+
 /** Token choices for a chain: the native coin first, then the verified tokens. */
 function tokenChoicesFor(chain: ChainId): SwapTokenChoice[] {
   const tokens = DEFAULT_TOKENS.filter((token) => token.chain === chain).map(
@@ -779,50 +879,11 @@ export function SwapScreen() {
   // quoteDisabledReason itself is untouched.
   const [recipientTouched, setRecipientTouched] = useState(false);
   const [quoteState, setQuoteState] = useState<QuoteState>({ status: 'idle' });
-  // Deep Audit 4 (F2, §5.1 rebuild): whether the swap form is open.
-  // A live quote collapses the form to an "Edit swap" summary — the
-  // quote, not the form, is the screen then — and clearing the quote
-  // (or a failed one: no route / unavailable) re-opens it, so the
-  // recovery path never costs a tap. The form stays mounted behind
-  // `hidden`, so every control keeps working exactly as before. The
-  // effect keys on the quote status only: the 15 s staleness tick
-  // re-renders but never re-collapses a form the user just opened.
-  const [formOpen, setFormOpen] = useState(true);
-  useEffect(() => {
-    setFormOpen(
-      quoteState.status !== 'ok' && quoteState.status !== 'loading',
-    );
-  }, [quoteState.status]);
-  // Deep Audit 5 (F2): the form is two steps — From, then To — so
-  // each step fits one viewport with its primary action above the
-  // fold (B-N5: Get quote sat 302 px below it; E-N2: the To-chain
-  // search sat under the sticky nav at scroll 0). No compaction of
-  // the form could reach it: even with every cut applied the Get
-  // quote button would land ~30 px below the tappable fold, and
-  // ~100 px below it with a Recent row — the form alone is ~750 px
-  // at 390. Both steps stay mounted behind `hidden` (the DA4
-  // pattern above), so every control keeps working exactly as
-  // before. Continue is pure navigation, like Send's step moves;
-  // Get quote still enforces amount + recipient. The quote
-  // auto-fires on step 1 when the recipient is already defaulted
-  // to the wallet's own address, so the common case never needs
-  // step 2 at all.
-  const [formStep, setFormStep] = useState<1 | 2>(1);
-  // Deep Audit 4 (F2): whether the slippage control is open. Closed
-  // by default — the summary names the current tolerance, so the
-  // closed state still says what the quote will use.
+  // Batch C (owner order): one page — the form never collapses and
+  // is never split into steps. From, To, recipient, route visual
+  // and the one primary button stay visible together; a live quote
+  // updates the route in place instead of replacing the form.
   const [slippageOpen, setSlippageOpen] = useState(false);
-  // Lane 3A: the quote card shows a live stale state — a LI.FI quote
-  // is stale 60 s after it was fetched (same bar as gas.zip). The
-  // tick only re-renders; it fetches nothing (keyless budget).
-  const [quoteNowMs, setQuoteNowMs] = useState(() => Date.now());
-  useEffect(() => {
-    if (quoteState.status !== 'ok') return;
-    const interval = setInterval(() => {
-      if (!document.hidden) setQuoteNowMs(Date.now());
-    }, 15_000);
-    return () => clearInterval(interval);
-  }, [quoteState.status]);
   // Phase 4 (3B F15): non-blocking warning when the token being
   // received is on no verified token list.
   const [swapRiskWarning, setSwapRiskWarning] = useState<string | null>(null);
@@ -852,16 +913,33 @@ export function SwapScreen() {
   const [execState, setExecState] = useState<SwapExecutionState>({
     status: 'idle',
   });
-  const [refuelOpen, setRefuelOpen] = useState(false);
   const [refuelChainsState, setRefuelChainsState] =
     useState<RefuelChainsState>({ status: 'idle' });
-  const [refuelFromChain, setRefuelFromChain] = useState<ChainId>('eth');
-  const [refuelToChain, setRefuelToChain] = useState<ChainId>('base');
-  const [refuelAmount, setRefuelAmount] = useState('');
+  // Batch C: refuel reads the ONE form — same From/To/amount as the
+  // swap. There is no second refuel form below the fold any more.
+  const refuelFromChain = fromChain;
+  const refuelToChain = toChain;
+  const refuelAmount = amount;
   const [refuelQuoteState, setRefuelQuoteState] =
     useState<RefuelQuoteState>({ status: 'idle' });
   const [refuelExecuteState, setRefuelExecuteState] =
     useState<RefuelExecuteState>({ status: 'idle' });
+  // Batch C: the route visual shows the live quote age — a 1 s tick
+  // while either quote is live (swap or refuel). The tick only
+  // re-renders; auto-refresh below re-quotes before staleness.
+  const [quoteNowMs, setQuoteNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    if (quoteState.status !== 'ok' && refuelQuoteState.status !== 'ok') return;
+    const interval = setInterval(() => {
+      if (!document.hidden) setQuoteNowMs(Date.now());
+    }, 1_000);
+    return () => clearInterval(interval);
+  }, [quoteState.status, refuelQuoteState.status]);
+  // Silent auto-refresh in flight: the old quote stays on screen
+  // (route shows loading) until the fresh one lands — never a
+  // skeleton flash, never a false figure.
+  const [quoteRefreshing, setQuoteRefreshing] = useState(false);
+  const [refuelRefreshing, setRefuelRefreshing] = useState(false);
   // C2: whether a Swap-triggered token-balance refresh is still
   // running — a token From with no entry reads "Checking balance…"
   // while it runs, never a settled-looking "Balance unavailable".
@@ -1218,8 +1296,62 @@ export function SwapScreen() {
   // different token is quotable, so only the identical pair is gated.
   const isSamePair =
     fromChain === toChain && choiceKey(fromToken) === choiceKey(toToken);
-  const quoteDisabledReason = devnetEnabled
-    ? 'Quotes are for mainnet. Switch off devnet test mode to get a quote.'
+  // Batch C mode detection, from the token/chain selection alone: a
+  // native coin to a native coin on a different EVM network is a
+  // gas refuel candidate (gas.zip deposits sign from EVM only, and
+  // Solana is not a gas.zip destination). The live gas.zip chain
+  // list then decides: listed chains and an amount within the
+  // $0.25-$50 limit run as refuel; above the limit, or unlisted,
+  // the same selection runs as a swap/bridge instead — the primary
+  // button label follows. While the list loads, neither quote
+  // fires, so no swap quote is shown for a refuel pair or the
+  // reverse.
+  const isRefuelCandidate =
+    fromToken.kind === 'native' &&
+    toToken.kind === 'native' &&
+    fromChain !== toChain &&
+    fromConfig.evmChainId !== null &&
+    toChain !== 'sol' &&
+    gasZipChainIdFor(fromChain) !== null &&
+    gasZipChainIdFor(toChain) !== null &&
+    !devnetEnabled;
+  const refuelChainsLoading =
+    isRefuelCandidate &&
+    (refuelChainsState.status === 'idle' ||
+      refuelChainsState.status === 'loading');
+  const refuelLivePriceUsd =
+    refuelChainsState.status === 'ok'
+      ? (refuelChainsState.chains.find(
+          (entry) => entry.chainId === gasZipChainIdFor(fromChain),
+        )?.priceUsd ?? null)
+      : null;
+  const refuelPairListed =
+    refuelChainsState.status === 'ok' &&
+    refuelChainsState.chains.some(
+      (entry) =>
+        entry.chainId === gasZipChainIdFor(fromChain) &&
+        entry.inbound &&
+        entry.mainnet,
+    ) &&
+    refuelChainsState.chains.some(
+      (entry) =>
+        entry.chainId === gasZipChainIdFor(toChain) && entry.mainnet,
+    );
+  const candidateEstimatedUsd =
+    amount.trim() === '' ||
+    refuelLivePriceUsd === null ||
+    Number.isNaN(Number(amount))
+      ? null
+      : Number(amount) * refuelLivePriceUsd;
+  const isRefuelMode =
+    isRefuelCandidate &&
+    refuelPairListed &&
+    (candidateEstimatedUsd === null ||
+      candidateEstimatedUsd <= GASZIP_MAX_USD_PER_CHAIN);
+  const quoteDisabledReason = isRefuelMode || refuelChainsLoading
+    ? 'Refuel route — use the refuel quote.'
+    : devnetEnabled
+      ? 'Quotes are for mainnet. Switch off devnet test mode to get a quote.'
     : fromAddress === null
       ? `Your wallet has no address on ${fromConfig.displayName}.`
       : amount.trim() === ''
@@ -1233,7 +1365,7 @@ export function SwapScreen() {
                 : null;
   const quoteBusy = quoteState.status === 'loading';
 
-  async function handleGetQuote(): Promise<void> {
+  async function handleGetQuote(silent = false): Promise<void> {
     if (quoteDisabledReason !== null || quoteBusy) return;
     if (amountBaseUnits === null || fromAddress === null) return;
     lastAutoQuoteKey.current = [
@@ -1246,7 +1378,11 @@ export function SwapScreen() {
       String(slippagePct),
     ].join('|');
     const id = ++requestId.current;
-    setQuoteState({ status: 'loading' });
+    if (silent) {
+      setQuoteRefreshing(true);
+    } else {
+      setQuoteState({ status: 'loading' });
+    }
     setSwapRiskWarning(null);
     // Phase 4 (3B F15): risk-check before any quote is fetched — a
     // banned token refuses the quote outright; an unverified token
@@ -1259,7 +1395,10 @@ export function SwapScreen() {
     });
     if (requestId.current !== id) return;
     if (risk.status === 'blocked') {
-      setQuoteState({ status: 'unavailable', reason: risk.reason });
+      setQuoteRefreshing(false);
+      if (!silent) {
+        setQuoteState({ status: 'unavailable', reason: risk.reason });
+      }
       return;
     }
     if (risk.status === 'unverified') {
@@ -1318,50 +1457,19 @@ export function SwapScreen() {
     });
     if (requestId.current !== id) return;
     setVeloraState(veloraResult);
+    setQuoteRefreshing(false);
     if (result.status === 'ok') {
       setQuoteState({ status: 'ok', quote: result.quote, fromAmountBaseUnits: amountBaseUnits });
+    } else if (silent) {
+      // A failed silent refresh keeps the last true quote; its age
+      // and stale marking say how old it is. Never blank it.
+      return;
     } else if (result.status === 'no-route') {
       setQuoteState({ status: 'no-route' });
     } else {
       setQuoteState({ status: 'unavailable', reason: result.reason });
     }
   }
-
-  // P1 (Lane S4, item 10): the quote auto-fires on amount entry —
-  // debounced 600 ms, so typing does not fire a request per keystroke
-  // (Uniswap / Phantom / OKX quote live as you type; no Get-quote tap
-  // exists there). The manual Get quote button stays as the explicit
-  // re-fetch — it is a real primary button (Lane T system), never
-  // dashed, never looking disabled. The key guard stops the effect
-  // re-firing on the loading→done transition: only a new request (a
-  // new chain, token, amount or recipient) arms a fresh fetch.
-  useEffect(() => {
-    if (quoteDisabledReason !== null || quoteBusy) return;
-    const key = [
-      fromChain,
-      toChain,
-      choiceKey(fromToken),
-      choiceKey(toToken),
-      amount,
-      recipient,
-      String(slippagePct),
-    ].join('|');
-    if (lastAutoQuoteKey.current === key) return;
-    const timer = setTimeout(() => {
-      void handleGetQuote();
-    }, 600);
-    return () => clearTimeout(timer);
-  }, [
-    fromChain,
-    toChain,
-    fromToken,
-    toToken,
-    amount,
-    recipient,
-    slippagePct,
-    quoteDisabledReason,
-    quoteBusy,
-  ]);
 
   /**
    * Sign a STON.fi TON-source order offline (Lane D, 2026-11-27):
@@ -1572,61 +1680,12 @@ export function SwapScreen() {
     setToToken(nativeChoice(chain));
   }
 
-  // ---- Refuel gas (gas.zip) ----
-  // The chain list is fetched live only when the section is opened —
-  // never on mount, so the swap quote flow makes no extra request.
+  // ---- Refuel gas (gas.zip), integrated (Batch C) ----
+  // The chain list is fetched live only when the selection is a
+  // refuel candidate — never on a plain swap mount, so the swap
+  // quote flow makes no extra request.
   const refuelLiveChains: GasZipChain[] =
     refuelChainsState.status === 'ok' ? refuelChainsState.chains : [];
-  const refuelDepositChains = useMemo(
-    () =>
-      gasZipDepositChains(refuelLiveChains).filter(
-        (chain) =>
-          walletAddressFor(vaultAddresses, addresses, chain) !== null,
-      ),
-    [refuelLiveChains, vaultAddresses, addresses],
-  );
-  const refuelDestinationChains = useMemo(() => {
-    const liveIds = new Set(
-      refuelLiveChains.filter((entry) => entry.mainnet).map((entry) => entry.chainId),
-    );
-    const depositId = gasZipChainIdFor(refuelFromChain);
-    return SUPPORTED_CHAINS.filter((chain) => {
-      const id = gasZipChainIdFor(chain);
-      return (
-        id !== null &&
-        id !== depositId &&
-        id !== GASZIP_SOLANA_CHAIN_ID &&
-        liveIds.has(id) &&
-        walletAddressFor(vaultAddresses, addresses, chain) !== null
-      );
-    });
-  }, [refuelLiveChains, refuelFromChain, vaultAddresses, addresses]);
-
-  // When the live list lands, keep the two pickers on chains it
-  // actually offers (the defaults are ETH -> Base, which the list
-  // carries — this only corrects a stale pick).
-  useEffect(() => {
-    if (refuelChainsState.status !== 'ok') return;
-    if (
-      refuelDepositChains.length > 0 &&
-      !refuelDepositChains.includes(refuelFromChain)
-    ) {
-      setRefuelFromChain(refuelDepositChains[0] as ChainId);
-    }
-    if (
-      refuelDestinationChains.length > 0 &&
-      !refuelDestinationChains.includes(refuelToChain)
-    ) {
-      setRefuelToChain(refuelDestinationChains[0] as ChainId);
-    }
-  }, [
-    refuelChainsState,
-    refuelDepositChains,
-    refuelDestinationChains,
-    refuelFromChain,
-    refuelToChain,
-  ]);
-
   async function handleLoadRefuelChains(): Promise<void> {
     setRefuelChainsState({ status: 'loading' });
     const result = await fetchGasZipChains();
@@ -1637,20 +1696,16 @@ export function SwapScreen() {
     );
   }
 
-  function handleToggleRefuel(): void {
-    const next = !refuelOpen;
-    setRefuelOpen(next);
-    if (
-      next &&
-      (refuelChainsState.status === 'idle' ||
-        refuelChainsState.status === 'unavailable')
-    ) {
+  // Load the live gas.zip chain list when the selection becomes a
+  // refuel candidate (once; an unavailable list falls back to the
+  // swap route and is not retried in a loop).
+  useEffect(() => {
+    if (isRefuelCandidate && refuelChainsState.status === 'idle') {
       void handleLoadRefuelChains();
     }
-  }
+  }, [isRefuelCandidate, refuelChainsState.status]);
 
   const refuelFromConfig = chainConfig(refuelFromChain);
-  const refuelToConfig = chainConfig(refuelToChain);
   // C1, refuel side: the deposit and destination addresses are the
   // vault address first, then the watch-only address, like the swap
   // sides above — a watch-only wallet can get a refuel quote too.
@@ -1665,8 +1720,9 @@ export function SwapScreen() {
     refuelFromAddress === null
       ? 0
       : (receiveIndexForAddress(refuelFromChain, refuelFromAddress) ?? 0);
-  const refuelToAddress =
-    walletAddressFor(vaultAddresses, addresses, refuelToChain) ?? '';
+  // The refuel pays gas to the form's recipient — the same address
+  // the swap would pay, bound into the signing intent below.
+  const refuelToAddress = recipient.trim();
   const refuelDepositPriceUsd =
     refuelLiveChains.find(
       (entry) => entry.chainId === gasZipChainIdFor(refuelFromChain),
@@ -1693,13 +1749,6 @@ export function SwapScreen() {
   // S9 guard; the network fee is checked again at prepare time,
   // when the fee is known.
   const refuelFromBalanceEntry = balances[refuelFromChain];
-  const refuelFromBalanceLoading =
-    refuelFromBalanceEntry === undefined ||
-    refuelFromBalanceEntry.status === 'loading';
-  const refuelFromBalanceFailed =
-    refuelFromBalanceEntry !== undefined &&
-    (refuelFromBalanceEntry.status === 'error' ||
-      refuelFromBalanceEntry.status === 'unavailable');
   const refuelFromBalanceBaseUnits: string | null = (() => {
     if (refuelFromBalanceEntry === undefined) return null;
     if (
@@ -1709,17 +1758,6 @@ export function SwapScreen() {
       return null;
     return refuelFromBalanceEntry.value ?? '0';
   })();
-  // S3: same 6-decimal cap as the swap balance above.
-  // Deep Audit 3 (B-N2): bare "unavailable" — see fromBalanceText.
-  const refuelFromBalanceText = refuelFromBalanceLoading
-    ? 'Loading balance…'
-    : refuelFromBalanceBaseUnits === null
-      ? 'unavailable'
-      : formatNativeWithSymbolCapped(
-          refuelFromBalanceBaseUnits,
-          CHAIN_DECIMALS[refuelFromChain],
-          refuelFromConfig.symbol,
-        );
   const refuelAmountError =
     refuelAmount.trim() === ''
       ? null
@@ -1732,31 +1770,40 @@ export function SwapScreen() {
                 BigInt(refuelFromBalanceBaseUnits)
             ? 'Amount exceeds available balance.'
             : null;
-  const refuelDisabledReason = devnetEnabled
-    ? 'Refuel quotes are for mainnet. Switch off devnet test mode to get a quote.'
-    : refuelChainsState.status !== 'ok'
-      ? 'The gas.zip chain list has not loaded yet.'
-      : refuelFromAddress === null
-        ? `Your wallet has no address on ${refuelFromConfig.displayName}.`
-        : refuelToAddress === ''
-          ? `Your wallet has no address on ${refuelToConfig.displayName}.`
-          : refuelAmount.trim() === ''
-            ? 'Enter an amount to get a refuel quote.'
-            : refuelAmountError !== null
-              ? refuelAmountError
-              : refuelLimitMessageText !== null
-                ? refuelLimitMessageText
-                : null;
+  const refuelDisabledReason = !isRefuelMode
+    ? 'Not a refuel pair.'
+    : refuelFromAddress === null
+      ? `Your wallet has no address on ${refuelFromConfig.displayName}.`
+      : refuelAmount.trim() === ''
+        ? 'Enter an amount to get a refuel quote.'
+        : refuelAmountError !== null
+          ? refuelAmountError
+          : recipientError !== null
+            ? recipientError
+            : refuelLimitMessageText !== null
+              ? refuelLimitMessageText
+              : null;
   const refuelBusy = refuelQuoteState.status === 'loading';
 
-  async function handleGetRefuelQuote(): Promise<void> {
+  async function handleGetRefuelQuote(silent = false): Promise<void> {
     if (refuelDisabledReason !== null || refuelBusy) return;
     if (refuelAmountBaseUnits === null || refuelFromAddress === null) return;
+    lastAutoQuoteKey.current = [
+      'refuel',
+      fromChain,
+      toChain,
+      amount,
+      recipient,
+    ].join('|');
     // A fresh quote retires any deposit execution for the old one.
     refuelExecuteId.current += 1;
     setRefuelExecuteState({ status: 'idle' });
     const id = ++refuelRequestId.current;
-    setRefuelQuoteState({ status: 'loading' });
+    if (silent) {
+      setRefuelRefreshing(true);
+    } else {
+      setRefuelQuoteState({ status: 'loading' });
+    }
     const result = await fetchGasZipQuote({
       fromChain: refuelFromChain,
       toChain: refuelToChain,
@@ -1765,18 +1812,103 @@ export function SwapScreen() {
       toAddress: refuelToAddress,
     });
     if (refuelRequestId.current !== id) return;
+    setRefuelRefreshing(false);
     if (result.status === 'ok') {
       setRefuelQuoteState({
         status: 'ok',
         quote: result.quote,
         fromAmountBaseUnits: refuelAmountBaseUnits,
       });
+    } else if (silent) {
+      return;
     } else if (result.status === 'no-route') {
       setRefuelQuoteState({ status: 'no-route', reason: result.reason });
     } else {
       setRefuelQuoteState({ status: 'unavailable', reason: result.reason });
     }
   }
+
+  // P1 (Lane S4, item 10) + Batch C: the quote auto-fires on amount
+  // entry — debounced 600 ms — for whichever mode the selection is
+  // in (swap or refuel). The one primary button stays as the
+  // explicit re-fetch / next action. The key guard stops re-firing
+  // on the loading-to-done transition.
+  useEffect(() => {
+    if (isRefuelMode) {
+      if (refuelDisabledReason !== null || refuelBusy) return;
+      const key = ['refuel', fromChain, toChain, amount, recipient].join('|');
+      if (lastAutoQuoteKey.current === key) return;
+      const timer = setTimeout(() => {
+        lastAutoQuoteKey.current = key;
+        void handleGetRefuelQuote();
+      }, 600);
+      return () => clearTimeout(timer);
+    }
+    if (quoteDisabledReason !== null || quoteBusy) return;
+    const key = [
+      fromChain,
+      toChain,
+      choiceKey(fromToken),
+      choiceKey(toToken),
+      amount,
+      recipient,
+      String(slippagePct),
+    ].join('|');
+    if (lastAutoQuoteKey.current === key) return;
+    const timer = setTimeout(() => {
+      void handleGetQuote();
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [
+    isRefuelMode,
+    refuelDisabledReason,
+    refuelBusy,
+    fromChain,
+    toChain,
+    fromToken,
+    toToken,
+    amount,
+    recipient,
+    slippagePct,
+    quoteDisabledReason,
+    quoteBusy,
+  ]);
+
+  // Batch C real-time quote: while a quote is live and nothing is
+  // being reviewed/signed, silently re-quote every 30 s (before the
+  // ~60 s staleness bar), so the route visual and figures stay
+  // current on the one page. Paused while the tab is hidden, while
+  // a review/approval/signing is in flight (the reviewed minimum
+  // must not move under the user), and after broadcast.
+  const refreshQuoteRef = useRef<() => void>(() => {});
+  refreshQuoteRef.current = () => {
+    if (typeof document !== 'undefined' && document.hidden) return;
+    if (isRefuelMode) {
+      if (
+        refuelQuoteState.status === 'ok' &&
+        refuelExecuteState.status === 'idle' &&
+        !refuelRefreshing
+      ) {
+        void handleGetRefuelQuote(true);
+      }
+      return;
+    }
+    if (
+      quoteState.status === 'ok' &&
+      execState.status === 'idle' &&
+      stonfiSignState.status === 'idle' &&
+      !quoteRefreshing
+    ) {
+      void handleGetQuote(true);
+    }
+  };
+  const quoteLive =
+    quoteState.status === 'ok' || refuelQuoteState.status === 'ok';
+  useEffect(() => {
+    if (!quoteLive) return;
+    const interval = setInterval(() => refreshQuoteRef.current(), 30_000);
+    return () => clearInterval(interval);
+  }, [quoteLive]);
 
   // ---- Refuel deposit execution (Lane 3) ----
   // The deposit is one payable contract call: the quote's
@@ -3227,6 +3359,390 @@ export function SwapScreen() {
     setStonfiDisclosureState({ status: 'idle' });
   }
 
+
+  // ---- Batch C: route visual + the one primary button ----
+  // Derived from the same state the cards below render, so the
+  // visual, the button and the cards can never disagree. The
+  // provider named is the provider that would actually execute
+  // (best executable, else best quoted, else gas.zip in refuel
+  // mode); minimum received, quote age, approval state and address
+  // sharing are data in the status line, not a paragraph.
+  const swapQuoteStale =
+    quoteState.status === 'ok' && isSwapQuoteStale(quoteState.quote, quoteNowMs);
+  const refuelQuoteStale =
+    refuelQuoteState.status === 'ok' &&
+    isGasZipQuoteStale(refuelQuoteState.quote, quoteNowMs);
+  const swapQuoteAgeSec =
+    quoteState.status === 'ok'
+      ? Math.max(0, Math.floor((quoteNowMs - quoteState.quote.fetchedAtMs) / 1000))
+      : null;
+  const refuelQuoteAgeSec =
+    refuelQuoteState.status === 'ok'
+      ? Math.max(
+          0,
+          Math.floor((quoteNowMs - refuelQuoteState.quote.fetchedAtMs) / 1000),
+        )
+      : null;
+  const routeProviderLabel = isRefuelMode
+    ? 'gas.zip'
+    : refuelChainsLoading
+      ? 'gas.zip'
+      : executableProvider !== null
+        ? PROVIDER_INFO[executableProvider].name
+        : bestProvider !== null
+          ? PROVIDER_INFO[bestProvider].name
+          : quoteState.status === 'loading' || quoteRefreshing
+            ? 'Finding route'
+            : 'Best route';
+  // The LI.FI tool slug stays hidden (S6: route jargon); the hop
+  // kind is what explains where the swap goes through.
+  const routeProviderDetail = isRefuelMode
+    ? 'gas refuel'
+    : fromChain === toChain
+      ? 'same-network swap'
+      : 'cross-network bridge';
+  const routeState: RouteVisualState = isRefuelMode
+    ? refuelExecuteState.status === 'submitted'
+      ? refuelExecuteState.confirmation === 'confirmed'
+        ? 'confirmed'
+        : 'broadcast'
+      : refuelExecuteState.status === 'signing' ||
+          refuelExecuteState.status === 'broadcasting' ||
+          refuelExecuteState.status === 'preparing'
+        ? 'signing'
+        : refuelQuoteState.status === 'loading' || refuelRefreshing
+          ? 'loading'
+          : refuelQuoteState.status === 'ok'
+            ? refuelQuoteStale
+              ? 'stale'
+              : 'quoted'
+            : refuelQuoteState.status === 'no-route'
+              ? 'no-route'
+              : refuelQuoteState.status === 'unavailable'
+                ? 'error'
+                : 'idle'
+    : execState.status === 'confirmed'
+      ? 'confirmed'
+      : execState.status === 'submitted' || execState.status === 'unknown'
+        ? 'broadcast'
+        : execState.status === 'approving'
+          ? 'approving'
+          : execState.status === 'swapping' ||
+              stonfiSignState.status === 'signing' ||
+              stonfiBroadcastState.status === 'broadcasting'
+            ? 'signing'
+            : quoteState.status === 'loading' || quoteRefreshing
+              ? 'loading'
+              : quoteState.status === 'ok'
+                ? swapQuoteStale
+                  ? 'stale'
+                  : 'quoted'
+                : quoteState.status === 'no-route'
+                  ? 'no-route'
+                  : quoteState.status === 'unavailable'
+                    ? 'error'
+                    : 'idle';
+  const routeStatusText = ((): string => {
+    if (refuelChainsLoading) return 'Checking refuel route…';
+    if (isRefuelMode) {
+      if (refuelExecuteState.status === 'submitted') {
+        return refuelExecuteState.confirmation === 'confirmed'
+          ? `Refuel confirmed · gas arriving on ${toConfig.displayName}`
+          : 'Deposit submitted · waiting for confirmation';
+      }
+      if (refuelExecuteState.status === 'ready') {
+        return 'Check the deposit below · signing is offline';
+      }
+      if (
+        refuelExecuteState.status === 'signing' ||
+        refuelExecuteState.status === 'broadcasting'
+      ) {
+        return 'Signing offline · broadcasting deposit';
+      }
+      if (refuelQuoteState.status === 'ok') {
+        const receive = formatDisplayAmount(
+          refuelQuoteState.quote.quotes[0]?.expectedBaseUnits ?? '0',
+          CHAIN_DECIMALS[toChain],
+          toToken.symbol,
+        );
+        return refuelQuoteStale
+          ? `Receive ${receive} · quote stale · refresh`
+          : `Receive ${receive} · quote ${refuelQuoteAgeSec ?? 0}s old · addresses → gas.zip`;
+      }
+      if (refuelQuoteState.status === 'loading' || refuelRefreshing) {
+        return 'Finding refuel route…';
+      }
+      if (refuelQuoteState.status === 'no-route') return 'No refuel route';
+      if (refuelQuoteState.status === 'unavailable') return 'Refuel unavailable';
+      return `Refuel · $${GASZIP_MIN_USD_PER_CHAIN.toFixed(2)}–$${GASZIP_MAX_USD_PER_CHAIN.toFixed(2)} · addresses → gas.zip`;
+    }
+    if (execState.status === 'confirmed') return 'Swap confirmed';
+    if (execState.status === 'submitted') {
+      return 'Submitted · waiting for confirmation';
+    }
+    if (execState.status === 'unknown') {
+      return 'Confirmation not tracked · check the explorer';
+    }
+    if (execState.status === 'approving') {
+      return `Approving exactly ${formatDisplayAmount(amountBaseUnits ?? '0', fromToken.decimals, fromToken.symbol)}…`;
+    }
+    if (execState.status === 'swapping') return 'Signing offline · broadcasting';
+    if (execState.status === 'review') {
+      if (
+        execState.allowance.kind === 'short' ||
+        execState.allowance.kind === 'unavailable'
+      ) {
+        return `Approval needed · exactly ${formatDisplayAmount(amountBaseUnits ?? '0', fromToken.decimals, fromToken.symbol)}`;
+      }
+      if (execState.allowance.kind === 'checking') return 'Checking allowance…';
+      return `Minimum ${formatDisplayAmount(execState.toAmountMinBaseUnits, toToken.decimals, toToken.symbol)} · no approval needed`;
+    }
+    if (execState.status === 'ready') {
+      return `Approved · minimum ${formatDisplayAmount(execState.toAmountMinBaseUnits, toToken.decimals, toToken.symbol)}`;
+    }
+    if (quoteState.status === 'ok' && executableMinBaseUnits !== null) {
+      const minimum = formatDisplayAmount(
+        executableMinBaseUnits,
+        toToken.decimals,
+        toToken.symbol,
+      );
+      return swapQuoteStale
+        ? `Minimum ${minimum} · quote stale · refresh`
+        : `Minimum ${minimum} · quote ${swapQuoteAgeSec ?? 0}s old · addresses → LI.FI, Velora`;
+    }
+    if (quoteState.status === 'loading' || quoteRefreshing) {
+      return 'Finding best route…';
+    }
+    if (quoteState.status === 'no-route') return 'No route for this pair';
+    if (quoteState.status === 'unavailable') return 'Quote unavailable';
+    return 'Addresses → LI.FI, Velora · STON.fi, Relay get none';
+  })();
+
+  // The one primary button: its label and action follow the mode
+  // (swap/refuel) and the live state. Secondary actions (cancel,
+  // reveal secret, compare) stay secondary; nothing else on the
+  // page starts a swap or a refuel.
+  const primary: {
+    label: string;
+    disabled: boolean;
+    reason: string | null;
+    action: () => void;
+  } = ((): {
+    label: string;
+    disabled: boolean;
+    reason: string | null;
+    action: () => void;
+  } => {
+    const idle = () => {};
+    if (refuelChainsLoading) {
+      return { label: 'Loading…', disabled: true, reason: null, action: idle };
+    }
+    if (isRefuelMode) {
+      if (refuelExecuteState.status === 'submitted') {
+        return {
+          label:
+            refuelExecuteState.confirmation === 'confirmed'
+              ? 'Refuel confirmed'
+              : 'Waiting for confirmation…',
+          disabled: true,
+          reason: null,
+          action: idle,
+        };
+      }
+      if (refuelExecuteState.status === 'ready') {
+        return {
+          label: 'Confirm refuel',
+          disabled: false,
+          reason: null,
+          action: () => void handleConfirmRefuel(),
+        };
+      }
+      if (
+        refuelExecuteState.status === 'preparing' ||
+        refuelExecuteState.status === 'signing' ||
+        refuelExecuteState.status === 'broadcasting'
+      ) {
+        return {
+          label:
+            refuelExecuteState.status === 'preparing'
+              ? 'Loading…'
+              : refuelExecuteState.status === 'signing'
+                ? 'Signing…'
+                : 'Broadcasting…',
+          disabled: true,
+          reason: null,
+          action: idle,
+        };
+      }
+      if (refuelQuoteState.status === 'ok') {
+        if (refuelQuoteStale) {
+          return {
+            label: 'Refresh refuel quote',
+            disabled: refuelBusy,
+            reason: 'Quote expired — fetch a fresh one before refuelling.',
+            action: () => void handleGetRefuelQuote(),
+          };
+        }
+        return {
+          label: refuelExecuteState.status === 'error' ? 'Retry refuel' : 'Refuel',
+          disabled: refuelExecuteDisabledReason !== null,
+          reason: refuelExecuteDisabledReason,
+          action: () => void handlePrepareRefuel(),
+        };
+      }
+      return {
+        label: refuelBusy ? 'Loading…' : 'Get refuel quote',
+        disabled: refuelDisabledReason !== null || refuelBusy,
+        reason:
+          refuelDisabledReason === 'Enter an amount to get a refuel quote.'
+            ? null
+            : refuelDisabledReason,
+        action: () => void handleGetRefuelQuote(),
+      };
+    }
+    // Swap mode.
+    if (execState.status === 'confirmed') {
+      return { label: 'Swap confirmed', disabled: true, reason: null, action: idle };
+    }
+    if (execState.status === 'submitted' || execState.status === 'unknown') {
+      return {
+        label: 'Waiting for confirmation…',
+        disabled: true,
+        reason: null,
+        action: idle,
+      };
+    }
+    if (execState.status === 'approving') {
+      return { label: 'Approving…', disabled: true, reason: null, action: idle };
+    }
+    if (execState.status === 'swapping') {
+      return { label: 'Signing…', disabled: true, reason: null, action: idle };
+    }
+    if (execState.status === 'review') {
+      if (
+        execState.allowance.kind === 'short' ||
+        execState.allowance.kind === 'unavailable'
+      ) {
+        return {
+          label: `Approve ${fromToken.symbol}`,
+          disabled: false,
+          reason: null,
+          action: () => void handleApprove(),
+        };
+      }
+      if (execState.allowance.kind === 'checking') {
+        return { label: 'Loading…', disabled: true, reason: null, action: idle };
+      }
+      return {
+        label: 'Swap',
+        disabled: false,
+        reason: null,
+        action: () => void handleExecuteSwap(),
+      };
+    }
+    if (execState.status === 'ready') {
+      return {
+        label: 'Swap',
+        disabled: false,
+        reason: null,
+        action: () => void handleExecuteSwap(),
+      };
+    }
+    if (execState.status === 'error') {
+      return {
+        label: 'Start over',
+        disabled: false,
+        reason: null,
+        action: () => setExecState({ status: 'idle' }),
+      };
+    }
+    const quoteAttempted =
+      quoteState.status !== 'idle' && quoteState.status !== 'loading';
+    if (
+      quoteAttempted &&
+      !isSamePair &&
+      !amountExceedsBalance &&
+      bestProvider === 'stonfi' &&
+      fromChain === 'ton' &&
+      stonfiState?.status === 'ok'
+    ) {
+      if (stonfiBroadcastState.status === 'submitted') {
+        return {
+          label: 'Order broadcast',
+          disabled: true,
+          reason: null,
+          action: idle,
+        };
+      }
+      if (stonfiBroadcastState.status === 'broadcasting') {
+        return { label: 'Broadcasting…', disabled: true, reason: null, action: idle };
+      }
+      if (stonfiSignState.status === 'signed') {
+        const blocked =
+          stonfiSignState.htlcSecretHex !== null &&
+          !stonfiSignState.secretPersisted;
+        return {
+          label: stonfiBroadcastState.status === 'error' ? 'Retry broadcast' : 'Broadcast order',
+          disabled: blocked,
+          reason: blocked ? 'Secret not saved. Do not broadcast — sign again.' : null,
+          action: () => void handleBroadcastStonfiOrder(),
+        };
+      }
+      if (stonfiSignState.status === 'signing') {
+        return { label: 'Signing…', disabled: true, reason: null, action: idle };
+      }
+      return {
+        label: stonfiSignState.status === 'error' ? 'Retry signing' : 'Sign order',
+        disabled: false,
+        reason: null,
+        action: () => void handleSignStonfiOrder(),
+      };
+    }
+    if (quoteState.status === 'ok' && !isSamePair) {
+      if (amountExceedsBalance) {
+        return {
+          label: 'Swap',
+          disabled: true,
+          reason: 'More than your balance — checking only.',
+          action: idle,
+        };
+      }
+      if (swapQuoteStale) {
+        return {
+          label: 'Refresh quote',
+          disabled: quoteBusy,
+          reason: 'Quote stale. Refresh it.',
+          action: () => void handleGetQuote(),
+        };
+      }
+      if (executableProvider !== null) {
+        return {
+          label: 'Review swap',
+          disabled: false,
+          reason: null,
+          action: () => void handleReviewSwap(),
+        };
+      }
+      if (bestProvider !== null) {
+        return {
+          label: 'Swap unavailable',
+          disabled: true,
+          reason: null,
+          action: idle,
+        };
+      }
+    }
+    return {
+      label: quoteBusy ? 'Loading…' : 'Get quote',
+      disabled: quoteDisabledReason !== null || quoteBusy,
+      reason:
+        quoteDisabledReason === 'Enter an amount to get a quote.'
+          ? null
+          : quoteDisabledReason,
+      action: () => void handleGetQuote(),
+    };
+  })();
+
   return (
     // S1 (single-column stacked): the form, the quote and the provider
     // comparison stack full-width, one below another, at every width -
@@ -3240,32 +3756,9 @@ export function SwapScreen() {
             below it ("Which N chains"), so the line only repeated it. */}
       </header>
 
-      {/* Form column: From, switch, To, Get quote. */}
-      {/* Deep Audit 4 (F2, §5.1 rebuild): once a quote is live the
-          form collapses to an "Edit swap" summary — the quote, not
-          the form, is the screen then. The form stays mounted behind
-          `hidden`, so every control keeps working exactly as before. */}
-      {!formOpen && (
-        <button
-          type="button"
-          onClick={() => setFormOpen(true)}
-          className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-flat-sm border border-ink bg-paper px-4 py-2 text-left text-base font-semibold text-ink"
-        >
-          <span>
-            {amount.trim() === ''
-              ? 'Edit swap'
-              : `Edit swap · ${amount.trim()} ${fromToken.symbol} → ${toToken.symbol}`}
-          </span>
-          <span aria-hidden="true">›</span>
-        </button>
-      )}
-      <div hidden={!formOpen} className="space-y-3">
-        {/* Deep Audit 5 (F2): the step label — Send's wizard names its
-            step the same way ("Step 3 of 6: Address & amount"). */}
-        <p className="text-sm font-medium text-panel-text-muted">
-          {`${formStep}/2 · ${formStep === 1 ? 'From' : 'To'}`}
-        </p>
-        <div hidden={formStep !== 1} className="space-y-3">
+      {/* Batch C one page: From, switch, To, recipient, route
+          visual, one primary button — all on this page together. */}
+      <div className="space-y-3">
         <section aria-labelledby="swap-from-heading" className="space-y-2">
         <h2 id="swap-from-heading" className="font-semibold">
           From
@@ -3373,21 +3866,6 @@ export function SwapScreen() {
         </button>
       </div>
 
-      {/* Deep Audit 5 (F2): the step move — pure navigation, like
-          Send's step moves. Get quote on step 2 still enforces the
-          amount and the recipient, so no new validation lives here. */}
-      <div className="flex flex-wrap gap-3">
-        <Button type="button" size="md" onClick={() => setFormStep(2)}>
-          Continue
-        </Button>
-      </div>
-      </div>
-
-      <div hidden={formStep !== 2} className="space-y-3">
-      {/* Deep Audit 5 (F2): no second direction switch here — the
-          step-1 instance covers flipping (one Back tap away), and
-          this copy cost 56px on the step where Get quote must clear
-          the mobile nav. */}
       <section aria-labelledby="swap-to-heading" className="space-y-2">
         <h2 id="swap-to-heading" className="font-semibold">
           To
@@ -3457,6 +3935,7 @@ export function SwapScreen() {
           every control keeps working exactly as before. A button,
           not a disclosure: the summaries test counts this screen's
           disclosures, and slippage is a control, not one of them. */}
+      {!isRefuelMode && (
       <section
         aria-labelledby="swap-slippage-heading"
         className="rounded-flat-sm border border-ink bg-paper p-3"
@@ -3546,36 +4025,44 @@ export function SwapScreen() {
         </div>
       </section>
 
+      )}
+      <RouteVisual
+        fromChain={fromChain}
+        fromToken={fromToken}
+        toChain={toChain}
+        toToken={toToken}
+        providerLabel={routeProviderLabel}
+        providerDetail={routeProviderDetail}
+        state={routeState}
+        statusText={routeStatusText}
+      />
+      {isRefuelMode && (
+        <p className="text-sm text-muted-foreground">
+          Limit ${GASZIP_MIN_USD_PER_CHAIN.toFixed(2)}–$
+          {GASZIP_MAX_USD_PER_CHAIN.toFixed(2)} per destination chain.
+          {refuelEstimatedUsd !== null &&
+            ` About $${refuelEstimatedUsd.toFixed(2)}.`}
+        </p>
+      )}
+      {isRefuelCandidate &&
+        refuelChainsState.status === 'unavailable' && (
+          <p role="status" className="text-sm text-muted-foreground">
+            Refuel unavailable — swap route shown.
+          </p>
+        )}
       <div className="space-y-2">
-        <div className="flex flex-wrap gap-3">
-          <Button
-            type="button"
-            variant="secondary"
-            size="md"
-            onClick={() => setFormStep(1)}
-          >
-            Back
-          </Button>
-          <Button
-            type="button"
-            size="md"
-            disabled={quoteDisabledReason !== null || quoteBusy}
-            onClick={() => void handleGetQuote()}
-          >
-            {quoteBusy ? 'Loading…' : 'Get quote'}
-          </Button>
-        </div>
-        {/* S1: the empty-amount reason ("Enter an amount to get a
-            quote.") duplicates the idle helper below it — one line is
-            enough, so the reason line stays hidden for that case and
-            the idle helper carries it. Every other reason still shows. */}
-        {quoteDisabledReason !== null &&
-          quoteDisabledReason !== 'Enter an amount to get a quote.' && (
-            <p className="text-sm text-muted-foreground">
-              {quoteDisabledReason}
-            </p>
-          )}
-      </div>
+        <Button
+          type="button"
+          size="lg"
+          data-swap-primary=""
+          disabled={primary.disabled}
+          onClick={primary.action}
+        >
+          {primary.label}
+        </Button>
+        {primary.reason !== null && (
+          <p className="text-sm text-muted-foreground">{primary.reason}</p>
+        )}
       </div>
       </div>
 
@@ -3583,7 +4070,202 @@ export function SwapScreen() {
           provider comparison. Empty until a quote is fetched, so the
           form column stands alone until then. */}
       <div className="space-y-3">
-      {quoteState.status === 'loading' && (
+      {isRefuelMode && (
+        <>
+      {refuelQuoteState.status === 'loading' && (
+        <p aria-live="polite" className="text-sm text-muted-foreground">
+          Loading…
+        </p>
+      )}
+      {refuelQuoteState.status === 'no-route' && (
+        <>
+          <p role="alert" className="text-base text-ink">
+            {refuelQuoteState.reason}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            No deposit made. Retry later, or change network or
+            amount.
+          </p>
+        </>
+      )}
+      {refuelQuoteState.status === 'unavailable' && (
+        <div role="alert" className="space-y-2 text-base">
+          <p className="text-ink">{refuelQuoteState.reason}</p>
+          {/* P0-6: same pattern as the main quote — a failed
+              refuel quote gets a Retry that refetches it, gated
+              on a refetch being runnable. */}
+        </div>
+      )}
+      {refuelQuoteState.status === 'ok' && (
+        <section
+          aria-labelledby="refuel-quote-heading"
+          className="space-y-1 rounded-flat-sm border border-ink bg-paper p-3 text-base"
+        >
+          <h3
+            id="refuel-quote-heading"
+            className="font-semibold"
+          >
+            Refuel quote
+          </h3>
+          <div className="flex justify-between gap-3">
+            <span className="shrink-0 text-ink">You receive</span>
+            <span className="min-w-0 text-right font-semibold">
+              {formatDisplayAmount(
+                refuelQuoteState.quote.quotes[0]?.expectedBaseUnits ?? '0',
+                CHAIN_DECIMALS[toChain],
+                toConfig.symbol,
+              )}
+              {refuelQuoteState.quote.quotes[0]?.usd !== null &&
+                refuelQuoteState.quote.quotes[0]?.usd !== undefined &&
+                ` ($${refuelQuoteState.quote.quotes[0].usd.toFixed(2)})`}
+            </span>
+          </div>
+          <QuoteRow label="Arrives in">
+            {refuelQuoteState.quote.quotes[0]?.speedSeconds !== null &&
+            refuelQuoteState.quote.quotes[0]?.speedSeconds !== undefined
+              ? formatDurationSeconds(refuelQuoteState.quote.quotes[0].speedSeconds)
+              : '—'}
+          </QuoteRow>
+          <QuoteRow label="Deposit address">
+            <span className="break-all">
+              {refuelQuoteState.quote.depositTo}
+            </span>
+          </QuoteRow>
+          <p className="text-sm text-muted-foreground">
+            gas.zip ·{' '}
+            {new Date(
+              refuelQuoteState.quote.fetchedAtMs,
+            ).toLocaleTimeString('en-GB')}
+            {' · '}stale ~1 min.
+          </p>
+          {isGasZipQuoteStale(refuelQuoteState.quote) && (
+            <p role="alert" className="text-base text-ink">
+              Quote stale. Refresh it.
+            </p>
+          )}
+          {refuelExecuteState.status === 'idle' &&
+            refuelExecuteDisabledReason !== null && (
+              <p className="text-sm text-muted-foreground">
+                {refuelExecuteDisabledReason}
+              </p>
+            )}
+          {refuelExecuteState.status === 'preparing' && (
+            <p aria-live="polite" className="text-sm text-muted-foreground">
+              Loading…
+            </p>
+          )}
+          {refuelExecuteState.status === 'ready' && (
+            <div className="space-y-2" role="group" aria-label="Refuel review">
+              <p className="font-semibold">Check the deposit</p>
+              <QuoteRow label="Deposit">
+                {formatDisplayAmount(
+                  refuelExecuteState.deposit.valueBaseUnits,
+                  CHAIN_DECIMALS[fromChain],
+                  fromConfig.symbol,
+                )}
+              </QuoteRow>
+              <QuoteRow label="To">
+                <span className="break-all">
+                  {refuelExecuteState.deposit.to}
+                </span>
+              </QuoteRow>
+              <QuoteRow label="You receive">
+                {formatDisplayAmount(
+                  refuelQuoteState.quote.quotes[0]?.expectedBaseUnits ?? '0',
+                  CHAIN_DECIMALS[toChain],
+                  toConfig.symbol,
+                )}
+              </QuoteRow>
+              <QuoteRow label="Max fee">
+                {formatNativeWithSymbolCapped(
+                  refuelExecuteState.maxFeeBaseUnits,
+                  CHAIN_DECIMALS[fromChain],
+                  fromConfig.symbol,
+                )}
+                {refuelReadyMaxFeeUsd !== null &&
+                  ` (about $${refuelReadyMaxFeeUsd.toFixed(2)})`}
+                {refuelExecuteState.gasEstimated
+                  ? ''
+                  : ' — upper bound, gas estimate unavailable'}
+              </QuoteRow>
+              <QuoteRow label="Max total">
+                {formatNativeWithSymbolCapped(
+                  (
+                    BigInt(refuelExecuteState.deposit.valueBaseUnits) +
+                    BigInt(refuelExecuteState.maxFeeBaseUnits)
+                  ).toString(),
+                  CHAIN_DECIMALS[fromChain],
+                  fromConfig.symbol,
+                )}
+              </QuoteRow>
+              <p className="text-sm text-muted-foreground">
+                Fee is on top; unused gas is refunded.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  onClick={() =>
+                    setRefuelExecuteState({ status: 'idle' })
+                  }
+                >
+                  Back
+                </Button>
+              </div>
+            </div>
+          )}
+          {refuelExecuteState.status === 'signing' && (
+            <p aria-live="polite" className="text-sm text-muted-foreground">
+              Signing…
+            </p>
+          )}
+          {refuelExecuteState.status === 'broadcasting' && (
+            <p aria-live="polite" className="text-sm text-muted-foreground">
+              Broadcasting…
+            </p>
+          )}
+          {refuelExecuteState.status === 'submitted' && (
+            <div role="status" className="space-y-2">
+              <p className="font-semibold">Deposit submitted</p>
+              <p className="break-all text-sm">
+                Transaction {refuelExecuteState.txHash}
+              </p>
+              {refuelExecuteState.explorerUrl !== null && (
+                <a
+                  href={refuelExecuteState.explorerUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  // Lane 3B: 44px tap target on mobile
+                  // (inline-flex min-h-11, Lane 1B pattern).
+                  className="inline-flex min-h-11 items-center text-base font-medium text-link underline underline-offset-4"
+                >
+                  View on explorer
+                </a>
+              )}
+              <p className="text-sm text-muted-foreground">
+                {refuelExecuteState.confirmation === 'waiting'
+                  ? 'Waiting for confirmation…'
+                  : refuelExecuteState.confirmation === 'confirmed'
+                    ? `Confirmed on ${fromConfig.displayName}. Your gas should arrive on ${toConfig.displayName} shortly.`
+                    : refuelExecuteState.confirmation === 'failed'
+                      ? 'The deposit transaction failed on the network — no gas was delivered.'
+                      : 'Confirmation not seen yet — check the explorer link above.'}
+              </p>
+            </div>
+          )}
+          {refuelExecuteState.status === 'error' && (
+            <div role="alert" className="space-y-2">
+              <p className="text-base text-ink">
+                {refuelExecuteState.reason}
+              </p>
+            </div>
+          )}
+        </section>
+      )}
+        </>
+      )}
+      {!isRefuelMode && quoteState.status === 'loading' && (
         <section
           aria-label="Quote loading"
           aria-live="polite"
@@ -3605,12 +4287,12 @@ export function SwapScreen() {
           <p className="text-sm text-muted-foreground">Loading…</p>
         </section>
       )}
-      {quoteState.status === 'no-route' && (
+      {!isRefuelMode && quoteState.status === 'no-route' && (
         <p role="alert" className="text-base text-ink">
           No route for this pair.
         </p>
       )}
-      {quoteState.status === 'unavailable' && (
+      {!isRefuelMode && quoteState.status === 'unavailable' && (
         <div role="alert" className="space-y-2 text-base">
           <p className="text-ink">{quoteState.reason}</p>
           {/* P0-6: a failed quote said why and offered no way back —
@@ -3630,7 +4312,7 @@ export function SwapScreen() {
           )}
         </div>
       )}
-      {quoteState.status === 'ok' && !isSamePair && (
+      {!isRefuelMode && quoteState.status === 'ok' && !isSamePair && (
         <section
           aria-labelledby="swap-quote-heading"
           className="space-y-2 rounded-flat-sm border border-ink bg-paper p-4 text-base"
@@ -3756,22 +4438,14 @@ export function SwapScreen() {
               Quote stale. Refresh it.
             </p>
           )}
-          <Button
-            type="button"
-            variant="secondary"
-            size="md"
-            disabled={quoteBusy}
-            onClick={() => void handleGetQuote()}
-          >
-            Refresh quote
-          </Button>
         </section>
       )}
 
       {/* Execution: the best executable quote, reviewed, approved
           where needed, signed, broadcast and followed to confirmed.
           Renders only after a quote attempt, for a usable pair. */}
-      {quoteState.status !== 'idle' &&
+      {!isRefuelMode &&
+        quoteState.status !== 'idle' &&
         quoteState.status !== 'loading' &&
         !isSamePair &&
         !amountExceedsBalance &&
@@ -3801,13 +4475,6 @@ export function SwapScreen() {
                 )}{' '}
                 at least, to {recipient} on {toConfig.displayName}.
               </p>
-              <Button
-                type="button"
-                size="md"
-                onClick={() => void handleReviewSwap()}
-              >
-                Review swap
-              </Button>
             </>
           )}
           {execState.status === 'review' && (
@@ -3922,26 +4589,6 @@ export function SwapScreen() {
                 </p>
               )}
               <div className="flex flex-wrap gap-2">
-                {(execState.allowance.kind === 'short' ||
-                  execState.allowance.kind === 'unavailable') && (
-                  <Button
-                    type="button"
-                    size="md"
-                    onClick={() => void handleApprove()}
-                  >
-                    Approve {fromToken.symbol}
-                  </Button>
-                )}
-                {(execState.allowance.kind === 'native' ||
-                  execState.allowance.kind === 'covered') && (
-                  <Button
-                    type="button"
-                    size="md"
-                    onClick={() => void handleExecuteSwap()}
-                  >
-                    Swap
-                  </Button>
-                )}
                 <Button
                   type="button"
                   variant="secondary"
@@ -3998,13 +4645,6 @@ export function SwapScreen() {
                 .
               </p>
               <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  size="md"
-                  onClick={() => void handleExecuteSwap()}
-                >
-                  Swap
-                </Button>
                 <Button
                   type="button"
                   variant="secondary"
@@ -4113,14 +4753,6 @@ export function SwapScreen() {
                     View on Explorer
                   </a>
                 )}
-              <Button
-                type="button"
-                variant="secondary"
-                size="md"
-                onClick={() => setExecState({ status: 'idle' })}
-              >
-                Start over
-              </Button>
             </>
           )}
         </section>
@@ -4129,7 +4761,8 @@ export function SwapScreen() {
       {/* The best quote exists but cannot be executed here — say
           which route it is and why, instead of a Swap button that
           cannot work. */}
-      {quoteState.status !== 'idle' &&
+      {!isRefuelMode &&
+        quoteState.status !== 'idle' &&
         quoteState.status !== 'loading' &&
         !isSamePair &&
         !amountExceedsBalance &&
@@ -4144,8 +4777,8 @@ export function SwapScreen() {
           </h2>
           {bestProvider === 'stonfi' && fromChain === 'ton' ? (
             <p>
-              The best quote is STON.fi — sign the order and broadcast
-              it in the comparison below.
+              The best quote is STON.fi — sign, then broadcast, with
+              the button above.
             </p>
           ) : bestProvider === 'stonfi' ? (
             <p>
@@ -4162,7 +4795,8 @@ export function SwapScreen() {
         </section>
       )}
 
-      {quoteState.status !== 'idle' &&
+      {!isRefuelMode &&
+        quoteState.status !== 'idle' &&
         quoteState.status !== 'loading' &&
         !isSamePair &&
         !amountExceedsBalance && (
@@ -4374,14 +5008,6 @@ export function SwapScreen() {
                             {storedHtlcSecret.messageHash}).
                           </p>
                         )}
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="md"
-                          onClick={() => void handleSignStonfiOrder()}
-                        >
-                          Sign order
-                        </Button>
                       </>
                     )}
                     {stonfiSignState.status === 'signing' && (
@@ -4413,19 +5039,6 @@ export function SwapScreen() {
                               again.
                             </p>
                           ))}
-                        {stonfiBroadcastState.status === 'idle' && (
-                          <Button
-                            type="button"
-                            size="md"
-                            disabled={
-                              stonfiSignState.htlcSecretHex !== null &&
-                              !stonfiSignState.secretPersisted
-                            }
-                            onClick={() => void handleBroadcastStonfiOrder()}
-                          >
-                            Broadcast order
-                          </Button>
-                        )}
                         {stonfiBroadcastState.status === 'broadcasting' && (
                           <p aria-live="polite">Broadcasting the order…</p>
                         )}
@@ -4517,36 +5130,12 @@ export function SwapScreen() {
                           </>
                         )}
                         {stonfiBroadcastState.status === 'error' && (
-                          <>
-                            <p role="alert">{stonfiBroadcastState.reason}</p>
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              size="md"
-                              disabled={
-                                stonfiSignState.htlcSecretHex !== null &&
-                                !stonfiSignState.secretPersisted
-                              }
-                              onClick={() => void handleBroadcastStonfiOrder()}
-                            >
-                              Retry broadcast
-                            </Button>
-                          </>
+                          <p role="alert">{stonfiBroadcastState.reason}</p>
                         )}
                       </>
                     )}
                     {stonfiSignState.status === 'error' && (
-                      <>
-                        <p role="alert">{stonfiSignState.reason}</p>
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="md"
-                          onClick={() => void handleSignStonfiOrder()}
-                        >
-                          Retry signing
-                        </Button>
-                      </>
+                      <p role="alert">{stonfiSignState.reason}</p>
                     )}
                   </>
                 )}
@@ -4580,456 +5169,6 @@ export function SwapScreen() {
         </p>
       </details>
 
-      <section
-        aria-labelledby="refuel-heading"
-        className="space-y-2 rounded-flat-sm border border-ink bg-paper p-3 text-base"
-      >
-        <h2 id="refuel-heading" className="sr-only">
-          Refuel gas
-        </h2>
-        <p className="text-sm leading-5 text-muted-foreground">
-          gas.zip · ${GASZIP_MIN_USD_PER_CHAIN.toFixed(2)}–$
-          {GASZIP_MAX_USD_PER_CHAIN.toFixed(2)} per network
-        </p>
-        {/* P1 (Lane S4, item 10): the Refuel essay is a one-line
-            disclosure now — the limits and fee note live behind it. */}
-        <details>
-          {/* Lane 3B: 44px tap target on mobile (min-h-11 + py-3.5);
-              no display:flex, so the disclosure marker stays. */}
-          <summary className="min-h-11 cursor-pointer py-3.5 text-sm font-medium text-foreground">
-            How refuel works
-          </summary>
-          <p className="mt-2 leading-relaxed text-muted-foreground">
-            Native gas only, ${GASZIP_MIN_USD_PER_CHAIN.toFixed(2)}–$
-            {GASZIP_MAX_USD_PER_CHAIN.toFixed(2)} per network. Live
-            gas.zip quote; fee in quote. One transaction to
-            gas.zip&apos;s deposit address. Quote alone signs nothing.
-            No Solana destination.
-          </p>
-        </details>
-        <Button
-          type="button"
-          variant="secondary"
-          size="md"
-          aria-expanded={refuelOpen}
-          onClick={handleToggleRefuel}
-        >
-          {refuelOpen ? 'Close refuel' : 'Refuel gas'}
-        </Button>
-        {refuelOpen && refuelChainsState.status === 'loading' && (
-          <p aria-live="polite" className="text-sm text-muted-foreground">
-            Loading…
-          </p>
-        )}
-        {refuelOpen && refuelChainsState.status === 'unavailable' && (
-          <>
-            <p role="alert" className="text-base text-ink">
-              {refuelChainsState.reason}
-            </p>
-            <Button
-              type="button"
-              variant="secondary"
-              size="md"
-              onClick={() => void handleLoadRefuelChains()}
-            >
-              Retry
-            </Button>
-          </>
-        )}
-        {refuelOpen && refuelChainsState.status === 'ok' && (
-          <>
-            {/* S3: the old "Solana: no live quotes right now." status
-                line is gone — it named a network the user had not
-                selected (the To network here is Base) and never tracked
-                the selection. Solana is excluded from the destination
-                list itself, and the reason lives in the "How refuel
-                works" disclosure above, where it cannot read as a
-                status about the current pick. */}
-            <div className="space-y-2">
-              <p className="text-base font-medium">From</p>
-              <ChainSearchSelect
-                chains={refuelDepositChains}
-                value={refuelFromChain}
-                onChange={setRefuelFromChain}
-                id="refuel-from-chain"
-                recentKey={REFUEL_RECENT_CHAINS_KEY}
-                recordLastUsed={false}
-                ariaLabel="Refuel from network"
-                hideLabel
-              />
-            </div>
-            <div className="space-y-2">
-              <p className="text-base font-medium">To</p>
-              <ChainSearchSelect
-                chains={refuelDestinationChains}
-                value={refuelToChain}
-                onChange={setRefuelToChain}
-                id="refuel-to-chain"
-                recentKey={REFUEL_RECENT_CHAINS_KEY}
-                recordLastUsed={false}
-                ariaLabel="Refuel to network"
-                hideLabel
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="refuel-amount">
-                {`Amount (${refuelFromConfig.symbol})`}
-              </Label>
-              <Input
-                id="refuel-amount"
-                type="text"
-                inputMode="decimal"
-                value={refuelAmount}
-                onChange={(event) => setRefuelAmount(event.target.value)}
-                placeholder="0.0"
-                autoComplete="off"
-                aria-invalid={refuelAmountError !== null}
-                aria-describedby={
-                  refuelAmountError !== null ? 'refuel-amount-error' : undefined
-                }
-              />
-              {refuelAmountError && (
-                <p
-                  id="refuel-amount-error"
-                  role="alert"
-                  className="text-base text-error"
-                >
-                  {refuelAmountError}
-                </p>
-              )}
-              {/* S5: the amount is typed in the native coin but the
-                  limit is in dollars — the cap now sits on the field
-                  itself, next to the live dollar value, so the user
-                  never has to convert it in their head. */}
-              <p className="text-sm text-muted-foreground">
-                Limit ${GASZIP_MIN_USD_PER_CHAIN.toFixed(2)}–$
-                {GASZIP_MAX_USD_PER_CHAIN.toFixed(2)} per destination
-                chain.
-              </p>
-              {refuelEstimatedUsd !== null && (
-                <p className="text-sm text-muted-foreground">
-                  {`About $${refuelEstimatedUsd.toFixed(2)}`}
-                </p>
-              )}
-              <p className="text-sm text-muted-foreground">
-                <span className="sr-only">
-                  {refuelFromBalanceLoading
-                    ? 'Loading balance…'
-                    : 'Balance: '}
-                </span>
-                {refuelFromBalanceFailed
-                  ? 'Balance: unavailable'
-                  : refuelFromBalanceLoading
-                    ? ''
-                    : refuelFromBalanceText}
-                {refuelFromBalanceFailed && (
-                  <>
-                    {' '}
-                    <button
-                      type="button"
-                      onClick={() => void refreshBalances({ force: true })}
-                      // Lane 3B: 44px tap target on mobile (inline-flex
-                      // min-h-11, Lane 1B inline-link pattern) — this
-                      // Retry only renders when a balance fetch fails.
-                      className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4"
-                    >
-                      Retry
-                    </button>
-                  </>
-                )}
-              </p>
-              {refuelLimitMessageText !== null && refuelAmount.trim() !== '' && (
-                <p role="alert" className="text-base text-ink">
-                  {refuelLimitMessageText}
-                </p>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Button
-                type="button"
-                size="md"
-                disabled={refuelDisabledReason !== null || refuelBusy}
-                onClick={() => void handleGetRefuelQuote()}
-              >
-                {refuelBusy ? 'Loading…' : 'Get refuel quote'}
-              </Button>
-              {/* S2: same dedup as the main quote — the empty-amount
-                  reason duplicates the idle helper below, so the reason
-                  line stays hidden for that case. */}
-              {refuelDisabledReason !== null &&
-                refuelDisabledReason !==
-                  'Enter an amount to get a refuel quote.' && (
-                  <p className="text-sm text-muted-foreground">
-                    {refuelDisabledReason}
-                  </p>
-                )}
-            </div>
-            {refuelQuoteState.status === 'loading' && (
-              <p aria-live="polite" className="text-sm text-muted-foreground">
-                Loading…
-              </p>
-            )}
-            {refuelQuoteState.status === 'no-route' && (
-              <>
-                <p role="alert" className="text-base text-ink">
-                  {refuelQuoteState.reason}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  No deposit made. Retry later, or change network or
-                  amount.
-                </p>
-              </>
-            )}
-            {refuelQuoteState.status === 'unavailable' && (
-              <div role="alert" className="space-y-2 text-base">
-                <p className="text-ink">{refuelQuoteState.reason}</p>
-                {/* P0-6: same pattern as the main quote — a failed
-                    refuel quote gets a Retry that refetches it, gated
-                    on a refetch being runnable. */}
-                {refuelDisabledReason === null && (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() => void handleGetRefuelQuote()}
-                  >
-                    Retry
-                  </Button>
-                )}
-              </div>
-            )}
-            {refuelQuoteState.status === 'ok' && (
-              <section
-                aria-labelledby="refuel-quote-heading"
-                className="space-y-1 rounded-flat-sm border border-ink bg-paper p-3 text-base"
-              >
-                <h3
-                  id="refuel-quote-heading"
-                  className="font-semibold"
-                >
-                  Refuel quote
-                </h3>
-                <div className="flex justify-between gap-3">
-                  <span className="shrink-0 text-ink">You receive</span>
-                  <span className="min-w-0 text-right font-semibold">
-                    {formatDisplayAmount(
-                      refuelQuoteState.quote.quotes[0]?.expectedBaseUnits ?? '0',
-                      CHAIN_DECIMALS[refuelToChain],
-                      refuelToConfig.symbol,
-                    )}
-                    {refuelQuoteState.quote.quotes[0]?.usd !== null &&
-                      refuelQuoteState.quote.quotes[0]?.usd !== undefined &&
-                      ` ($${refuelQuoteState.quote.quotes[0].usd.toFixed(2)})`}
-                  </span>
-                </div>
-                <QuoteRow label="Arrives in">
-                  {refuelQuoteState.quote.quotes[0]?.speedSeconds !== null &&
-                  refuelQuoteState.quote.quotes[0]?.speedSeconds !== undefined
-                    ? formatDurationSeconds(refuelQuoteState.quote.quotes[0].speedSeconds)
-                    : '—'}
-                </QuoteRow>
-                <QuoteRow label="Deposit address">
-                  <span className="break-all">
-                    {refuelQuoteState.quote.depositTo}
-                  </span>
-                </QuoteRow>
-                <p className="text-sm text-muted-foreground">
-                  gas.zip ·{' '}
-                  {new Date(
-                    refuelQuoteState.quote.fetchedAtMs,
-                  ).toLocaleTimeString('en-GB')}
-                  {' · '}stale ~1 min.
-                </p>
-                {isGasZipQuoteStale(refuelQuoteState.quote) && (
-                  <p role="alert" className="text-base text-ink">
-                    Quote stale. Refresh it.
-                  </p>
-                )}
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="md"
-                  disabled={refuelBusy}
-                  onClick={() => void handleGetRefuelQuote()}
-                >
-                  Refresh refuel quote
-                </Button>
-                {refuelExecuteState.status === 'idle' && (
-                  <>
-                    <Button
-                      type="button"
-                      size="md"
-                      disabled={refuelExecuteDisabledReason !== null}
-                      onClick={() => void handlePrepareRefuel()}
-                    >
-                      Refuel
-                    </Button>
-                    {refuelExecuteDisabledReason !== null && (
-                      <p className="text-sm text-muted-foreground">
-                        {refuelExecuteDisabledReason}
-                      </p>
-                    )}
-                  </>
-                )}
-                {refuelExecuteState.status === 'preparing' && (
-                  <p aria-live="polite" className="text-sm text-muted-foreground">
-                    Loading…
-                  </p>
-                )}
-                {refuelExecuteState.status === 'ready' && (
-                  <div className="space-y-2" role="group" aria-label="Refuel review">
-                    <p className="font-semibold">Check the deposit</p>
-                    <QuoteRow label="Deposit">
-                      {formatDisplayAmount(
-                        refuelExecuteState.deposit.valueBaseUnits,
-                        CHAIN_DECIMALS[refuelFromChain],
-                        refuelFromConfig.symbol,
-                      )}
-                    </QuoteRow>
-                    <QuoteRow label="To">
-                      <span className="break-all">
-                        {refuelExecuteState.deposit.to}
-                      </span>
-                    </QuoteRow>
-                    <QuoteRow label="You receive">
-                      {formatDisplayAmount(
-                        refuelQuoteState.quote.quotes[0]?.expectedBaseUnits ?? '0',
-                        CHAIN_DECIMALS[refuelToChain],
-                        refuelToConfig.symbol,
-                      )}
-                    </QuoteRow>
-                    <QuoteRow label="Max fee">
-                      {formatNativeWithSymbolCapped(
-                        refuelExecuteState.maxFeeBaseUnits,
-                        CHAIN_DECIMALS[refuelFromChain],
-                        refuelFromConfig.symbol,
-                      )}
-                      {refuelReadyMaxFeeUsd !== null &&
-                        ` (about $${refuelReadyMaxFeeUsd.toFixed(2)})`}
-                      {refuelExecuteState.gasEstimated
-                        ? ''
-                        : ' — upper bound, gas estimate unavailable'}
-                    </QuoteRow>
-                    <QuoteRow label="Max total">
-                      {formatNativeWithSymbolCapped(
-                        (
-                          BigInt(refuelExecuteState.deposit.valueBaseUnits) +
-                          BigInt(refuelExecuteState.maxFeeBaseUnits)
-                        ).toString(),
-                        CHAIN_DECIMALS[refuelFromChain],
-                        refuelFromConfig.symbol,
-                      )}
-                    </QuoteRow>
-                    <p className="text-sm text-muted-foreground">
-                      Fee is on top; unused gas is refunded.
-                    </p>
-                    <div className="flex flex-wrap gap-3">
-                      <Button
-                        type="button"
-                        size="md"
-                        onClick={() => void handleConfirmRefuel()}
-                      >
-                        Confirm refuel
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="md"
-                        onClick={() =>
-                          setRefuelExecuteState({ status: 'idle' })
-                        }
-                      >
-                        Back
-                      </Button>
-                    </div>
-                  </div>
-                )}
-                {refuelExecuteState.status === 'signing' && (
-                  <p aria-live="polite" className="text-sm text-muted-foreground">
-                    Signing…
-                  </p>
-                )}
-                {refuelExecuteState.status === 'broadcasting' && (
-                  <p aria-live="polite" className="text-sm text-muted-foreground">
-                    Broadcasting…
-                  </p>
-                )}
-                {refuelExecuteState.status === 'submitted' && (
-                  <div role="status" className="space-y-2">
-                    <p className="font-semibold">Deposit submitted</p>
-                    <p className="break-all text-sm">
-                      Transaction {refuelExecuteState.txHash}
-                    </p>
-                    {refuelExecuteState.explorerUrl !== null && (
-                      <a
-                        href={refuelExecuteState.explorerUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        // Lane 3B: 44px tap target on mobile
-                        // (inline-flex min-h-11, Lane 1B pattern).
-                        className="inline-flex min-h-11 items-center text-base font-medium text-link underline underline-offset-4"
-                      >
-                        View on explorer
-                      </a>
-                    )}
-                    <p className="text-sm text-muted-foreground">
-                      {refuelExecuteState.confirmation === 'waiting'
-                        ? 'Waiting for confirmation…'
-                        : refuelExecuteState.confirmation === 'confirmed'
-                          ? `Confirmed on ${refuelFromConfig.displayName}. Your gas should arrive on ${refuelToConfig.displayName} shortly.`
-                          : refuelExecuteState.confirmation === 'failed'
-                            ? 'The deposit transaction failed on the network — no gas was delivered.'
-                            : 'Confirmation not seen yet — check the explorer link above.'}
-                    </p>
-                  </div>
-                )}
-                {refuelExecuteState.status === 'error' && (
-                  <div role="alert" className="space-y-2">
-                    <p className="text-base text-ink">
-                      {refuelExecuteState.reason}
-                    </p>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="md"
-                      onClick={() =>
-                        setRefuelExecuteState({ status: 'idle' })
-                      }
-                    >
-                      Retry refuel
-                    </Button>
-                  </div>
-                )}
-              </section>
-            )}
-          </>
-        )}
-      </section>
-
-      <details className="rounded-flat-sm border border-ink bg-paper p-3 text-base">
-        <summary
-          id="swap-next-heading"
-          className="min-h-11 cursor-pointer py-3.5 text-base font-semibold text-ink"
-        >
-          What happens next
-        </summary>
-        <div className="space-y-2 pb-2">
-          <p className="text-sm leading-5 text-muted-foreground">
-            Review, approve the exact amount if needed, then sign and
-            broadcast. Quotes stale in ~1 min; signing re-checks the
-            minimum.
-          </p>
-          <p className="text-sm leading-5 text-muted-foreground">
-            Quotes send from/to addresses to LI.FI and Velora
-            (gas.zip for refuel). STON.fi and Relay get none.
-          </p>
-          <Link
-            to="/send"
-            className="inline-flex min-h-11 items-center text-base font-medium text-link underline underline-offset-4"
-          >
-            Send instead
-          </Link>
-        </div>
-      </details>
     </div>
   );
 }
