@@ -1581,9 +1581,18 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     // Batch 1 (2026-12-13, probed live): both RPCs above fail state
     // reads (hang >15 s / upstream -32603) while the explorer
     // balance API answers fast — see balanceExplorerBase above.
+    // Batch 3 (2026-12-13, re-probed live): the explorer API is
+    // back — balance, txlist and tokentx all answer 200 with
+    // CORS * and distinct real rows per address (an unseen address
+    // answers "No transactions found", not an error). History is
+    // enabled on that evidence. The RPCs still fail (explorer RPC
+    // timeout, thirdweb disconnect), so balance stays on the
+    // explorer API and sends still cannot prepare on Velas.
     balanceExplorerBase: 'https://evmexplorer.velas.com',
+    historyBaseUrl: 'https://evmexplorer.velas.com/api',
+    historyExplorerBase: 'https://evmexplorer.velas.com',
     evmChainId: 106,
-    capabilities: capabilitiesForExpandedBalanceChain('velas'),
+    capabilities: capabilitiesForExpandedBalanceChain('velas', undefined, true, 'Verified by apps/web/src/wallet/adapters/evm.test.ts (generic EVM adapter) + live mainnet cross-check 2026-12-13: evmexplorer.velas.com Etherscan-compatible txlist + tokentx, CORS *, distinct rows per address (Batch 3 re-probe; the explorer was 503 in Batch 1 the same day).'),
   },
   syscoin: {
     id: 'syscoin',
@@ -2268,7 +2277,25 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor("m/44'/505'/{account}'/0/{index}"),
     rpcEndpoints: ['https://rpc.provenance.io', 'https://provenance-rpc.kleomedes.network'],
     evmChainId: null,
-    capabilities: capabilitiesForExpandedChain('provenance', false, LANE_E_DERIVE_EVIDENCE),
+    // Blockers+reverify Batch 3 (2026-12-13, probed live): the
+    // public Polkachu LCD answers balance + per-address tx search
+    // keyless with CORS * (the chain's own LCD sends no CORS
+    // header, which was the blocker). Balance + history verified
+    // via the Provenance adapter (provenance.ts); native HASH
+    // only, payable as native-only like Sui.
+    capabilities: {
+      ...capabilitiesForExpandedChain('provenance', false, LANE_E_DERIVE_EVIDENCE),
+      balance: {
+        status: 'verified',
+        evidenceLevel: 'mainnet-confirmed',
+        evidence: 'Verified by apps/web/src/wallet/adapters/provenance.test.ts + live mainnet cross-check 2026-12-13: provenance-api.polkachu.com LCD bank balances, CORS *, distinct per address; nhash supply pins 9 decimals.',
+      },
+      history: {
+        status: 'verified',
+        evidenceLevel: 'mainnet-confirmed',
+        evidence: 'Verified by apps/web/src/wallet/adapters/provenance.test.ts + live mainnet cross-check 2026-12-13: LCD tx search by message.sender and transfer.recipient returns real MsgSend rows newest-first, CORS *, empty list for an unseen address.',
+      },
+    },
   },
   hyperliquid: {
     id: 'hyperliquid',

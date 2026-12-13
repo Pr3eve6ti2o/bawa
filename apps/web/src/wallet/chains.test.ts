@@ -363,7 +363,7 @@ describe('chains registry', () => {
     expect(availableFor('receive')).toEqual([...SUPPORTED_CHAINS]);
   });
 
-  it('lists seventy-two chains for balance, thirty-two chains for history, and three for fee-quote', () => {
+  it('lists seventy-three chains for balance, thirty-four chains for history, and three for fee-quote', () => {
     // Lane 80-APP (2026-11-24): the 44 newly-wired EVM chains use the
     // generic EVM adapter, so balance covers 66 chains — every chain
     // except the 21 derive-only chains (filecoin + the 20 non-EVM
@@ -449,6 +449,9 @@ describe('chains registry', () => {
       // Enable-all Batch 2 item 4 (2026-12-13): Sui balance via the
       // public GraphQL endpoint (keyless), probed live.
       'sui',
+      // Batch 3 (2026-12-13): Provenance balance via the Polkachu
+      // LCD (keyless, CORS *), probed live.
+      'provenance',
     ]);
     // Lane C, item 16 (2026-11-23): ltc/doge/sol history is verified —
     // adapters + live mainnet cross-check 2026-11-23 (second source).
@@ -501,6 +504,9 @@ describe('chains registry', () => {
       'manta',
       'ronin',
       'fuse',
+      // Batch 3 (2026-12-13): Velas history via its explorer API,
+      // back after the Batch 1 outage, probed live with CORS *.
+      'velas',
       'syscoin',
       'songbird',
       'pulsechain',
@@ -518,6 +524,9 @@ describe('chains registry', () => {
       // Enable-all Batch 2 item 4 (2026-12-13): Sui history via the
       // public GraphQL endpoint (keyless), probed live.
       'sui',
+      // Batch 3 (2026-12-13): Provenance history via the Polkachu
+      // LCD, probed live with CORS *.
+      'provenance',
     ]);
     // TON fee-quote stays blocked: it needs the unsigned message (Phase 4).
     expect(availableFor('fee-quote')).toEqual(['btc', 'eth', 'trx']);

@@ -25,6 +25,7 @@ import { createDogeAdapter } from './doge';
 import { createStarknetAdapter } from './starknet';
 import { createAptosAdapter } from './apt';
 import { createSuiAdapter } from './sui';
+import { createProvenanceAdapter } from './provenance';
 import { EVM_TX_CHAINS } from '../../engine/watch-only-families';
 
 /**
@@ -215,6 +216,12 @@ export function registerAllAdapters(): void {
   // empty history).
   if (!adapters.has('sui')) {
     registerAdapter(createSuiAdapter());
+  }
+  // Blockers+reverify Batch 3 (2026-12-13): Provenance history +
+  // balance via the public Polkachu LCD (keyless, CORS *), probed
+  // live 2026-12-13. Native HASH only; see provenance.ts.
+  if (!adapters.has('provenance')) {
+    registerAdapter(createProvenanceAdapter());
   }
 }
 

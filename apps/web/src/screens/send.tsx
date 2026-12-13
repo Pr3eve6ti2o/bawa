@@ -3350,14 +3350,19 @@ export function SendScreen() {
                 another network, is a secret, or is the token's own
                 contract. Advisory only: Review is still gated by
                 validateRecipient, and a warning never blocks it. */}
-            {recipientDetection !== null && (
-              <p
-                role={recipientDetection.tone === 'warn' ? 'alert' : 'note'}
-                className="text-base text-ink"
-              >
-                {recipientDetection.text}
-              </p>
-            )}
+            {/* Batch 3 hunt (2026-12-13): when validation already
+                shows the same words as the field error (the burn
+                address warning), the detection note repeats them
+                verbatim — show it only when it adds something. */}
+            {recipientDetection !== null &&
+              recipientDetection.text !== recipientError && (
+                <p
+                  role={recipientDetection.tone === 'warn' ? 'alert' : 'note'}
+                  className="text-base text-ink"
+                >
+                  {recipientDetection.text}
+                </p>
+              )}
             {/* Audit W-12: the first-time recipient note. `recogniseAddress`
                 returns 'new' for anything not in the address book or
                 history — including a half-typed address — so the note

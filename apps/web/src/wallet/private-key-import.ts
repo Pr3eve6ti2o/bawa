@@ -11,11 +11,13 @@
  * additionally requires the caller to pass an explicit
  * acknowledgement that the warnings below were shown and accepted.
  *
- * Honest limit: an imported key is sealed, stored and listed with
- * its address, and can be removed. Sending from an imported key is
- * NOT wired into the Send flow yet — the UI says so plainly and
- * steers the user to move funds to their phrase wallet to send.
- * Nothing here claims otherwise.
+ * Sending from an imported key is wired (Batch 3, 2026-12-13):
+ * wallet/private-key-send.ts signs native and ERC-20 transfers
+ * offline on EVM chains, behind the same review intent and
+ * post-sign verification as the phrase wallet, and the
+ * send-from-imported-key screen broadcasts through the existing
+ * guarded paths. The envelope opens only for one signing
+ * operation (withImportedPrivateKey below).
  *
  * Handling rules, enforced by construction:
  * - Memory only. The plaintext key exists as bytes inside this
@@ -69,7 +71,7 @@ export const PRIVATE_KEY_IMPORT_WARNINGS: readonly string[] = [
   'Anyone who has seen this key can take the funds at any time, even after import. Only import a key nobody else has ever seen, and consider moving funds to a fresh wallet instead.',
   'Never paste a private key into a page that asked for it unexpectedly. Bawa will never ask for your key outside this import screen.',
   'The key is stored only encrypted under the password you set here, the same protection as your seed phrase. A weak or shared password weakens both.',
-  'Sending from an imported key is not wired in Bawa yet. You can view and remove it here; to spend, move the funds to your phrase wallet first.',
+  'You can send from this key on EVM chains. Each send asks for the password set here and shows a review before anything is signed.',
 ];
 
 /** Chain families this shell honestly supports, and refuses. */

@@ -344,7 +344,11 @@ describe('chains-expanded wiring (Lane 80-APP)', () => {
       cosmos: 6, osmosis: 6, xrp: 6, tezos: 6, algorand: 6, celestia: 6,
       seicosmos: 6, axelar: 6, noble: 6, juno: 6, stellar: 7, polkadot: 10,
       near: 24, aptos: 8, hedera: 8, cardano: 6, kaspa: 8, sui: 9,
-      provenance: 6, hyperliquid: 8,
+      // Batch 3 (2026-12-13): HASH is 9 decimals (nhash = 1e-9
+      // HASH; genesis supply 1e20 nhash = 100B HASH, probed live).
+      // The earlier 6 was wrong and would have overstated balances
+      // a thousandfold once the adapter landed.
+      provenance: 9, hyperliquid: 8,
     };
     for (const [key, decimals] of Object.entries(non18)) {
       expect(CHAIN_DECIMALS[key as keyof typeof CHAIN_DECIMALS], key).toBe(decimals);

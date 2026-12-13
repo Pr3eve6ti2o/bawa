@@ -101,7 +101,7 @@ export const CHAIN_DECIMALS: Record<ChainId, number> = {
   stable: 18,
   pharos: 18,
   sui: 9,
-  provenance: 6,
+  provenance: 9,
   hyperliquid: 8,
 };
 
