@@ -77,14 +77,24 @@ export function toDisplayItems(items: readonly NftItem[]): NftItem[] {
 }
 
 /**
- * Display ordering: suspected spam last, artwork and a named
- * collection first, then round-robin across collections so one
+ * Display ordering: provider-whitelisted first, suspected spam
+ * last, artwork and a named collection preferred, then
+ * round-robin across collections so one
  * huge collection cannot fill the first screen. Stable within a
  * collection. Pure; the grid caps the initial render separately.
  */
 export function sortDisplayItems(items: readonly NftItem[]): NftItem[] {
+  const trustRank = (item: NftItem): number =>
+    item.providerTrust === 'whitelist'
+      ? 0
+      : item.providerTrust === 'graylist'
+        ? 6
+        : item.providerTrust === 'blacklist'
+          ? 8
+          : 3;
   const rank = (item: NftItem): number =>
-    (item.suspectedSpam ? 4 : 0) +
+    (item.suspectedSpam ? 16 : 0) +
+    trustRank(item) +
     (item.imageUrl === null ? 2 : 0) +
     (item.collectionName.trim() === '' ? 1 : 0);
   const sorted = [...items].sort((a, b) => rank(a) - rank(b));

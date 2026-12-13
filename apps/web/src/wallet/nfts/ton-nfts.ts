@@ -3,7 +3,10 @@
 // origin (adapters/ton.ts uses it for balance fallback). No account,
 // no key. Previews are provider thumbnails on cache.tonapi.io,
 // pinned in img-src. The provider's trust field is honoured:
-// blacklist = suspected spam (hidden behind the toggle), and
+// blacklist and graylist = suspected spam (hidden behind the
+// toggle; live display probe 2026-12-13 showed graylist/none junk
+// collections filling the first screen), whitelist sorts first
+// in display ordering, and
 // metadata text is sanitised like every other source. No floor
 // price is read or shown.
 //
@@ -78,7 +81,12 @@ export function parseTonNftPage(
       imageUrl = safeNftImageUrl(preferred?.url);
     }
     if (imageUrl === null) imageUrl = safeNftImageUrl(metadata.image);
-    const trust = typeof entry.trust === 'string' ? entry.trust : 'none';
+    const trust =
+      entry.trust === 'whitelist' ||
+      entry.trust === 'graylist' ||
+      entry.trust === 'blacklist'
+        ? entry.trust
+        : 'none';
     items.push({
       id: `ton:${address}`,
       provenance: 'onchain',
@@ -97,7 +105,9 @@ export function parseTonNftPage(
       explorerUrl: `https://tonviewer.com/${encodeURIComponent(address)}`,
       suspectedSpam:
         trust === 'blacklist' ||
+        trust === 'graylist' ||
         isSuspectedSpamNft({ name, collectionName, description, imageUrl }),
+      providerTrust: trust,
       source: 'tonapi',
       fetchedAt,
     });

@@ -42,6 +42,9 @@ export interface NftItem {
   /** Constructed by us from pinned explorer bases. */
   explorerUrl: string | null;
   suspectedSpam: boolean;
+  /** Provider trust where supplied (TonAPI): ordering/spam only,
+      never rendered as a verification claim. */
+  providerTrust?: 'whitelist' | 'none' | 'graylist' | 'blacklist';
   source: string;
   fetchedAt: number;
 }

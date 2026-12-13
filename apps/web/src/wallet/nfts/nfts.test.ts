@@ -94,6 +94,11 @@ describe('display items (watch address)', () => {
       'a3',
       'spam',
     ]);
+    const trusted = sortDisplayItems([
+      mk('none1', 'Alpha'),
+      mk('white1', 'Beta', { providerTrust: 'whitelist' }),
+    ]);
+    expect(trusted[0]?.id).toBe('white1');
   });
 
   it('prefs round-trip and malformed prefs fall back to defaults', () => {
@@ -359,6 +364,14 @@ const tonFixture = {
       ],
     },
     {
+      address: '0:gray1',
+      index: 3,
+      trust: 'graylist',
+      metadata: { name: 'Grey Item', description: '' },
+      collection: { name: 'Grey' },
+      previews: [],
+    },
+    {
       address: '0:spam1',
       index: 1,
       trust: 'blacklist',
@@ -371,10 +384,12 @@ const tonFixture = {
 };
 
 describe('TON parser', () => {
-  it('prefers the pinned 500x500 preview and honours blacklist trust', () => {
+  it('prefers the pinned 500x500 preview and honours trust (graylist/blacklist = spam)', () => {
     const parsed = parseTonNftPage(tonFixture, 2000);
-    expect(parsed?.items).toHaveLength(2);
-    const [diamond, spam] = parsed?.items ?? [];
+    expect(parsed?.items).toHaveLength(3);
+    const [diamond, grey, spam] = parsed?.items ?? [];
+    expect(diamond?.providerTrust).toBe('whitelist');
+    expect(grey?.suspectedSpam).toBe(true);
     expect(diamond?.imageUrl).toBe('https://cache.tonapi.io/big.webp');
     expect(diamond?.chainLabel).toBe('TON');
     expect(diamond?.suspectedSpam).toBe(false);

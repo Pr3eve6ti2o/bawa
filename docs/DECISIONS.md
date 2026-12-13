@@ -5873,8 +5873,12 @@ watch wallet address holding real NFTs.
   candidate vitalik.eth was probed the same day and rejected as
   default: first Ankr page mostly spam/airdrop junk with
   offensive names, 29/50 images. It stays enterable as a custom
-  EVM watch address. Display ordering: spam/imageless last,
-  round-robin across collections so one collection cannot fill
-  the first screen.
+  EVM watch address. Display ordering: provider-whitelisted
+  first (TonAPI trust retained for ordering only, never rendered
+  as a verification claim; graylist/blacklist hidden as suspected
+  spam), spam/imageless last, round-robin across collections so
+  one collection cannot fill the first screen. The first live
+  probe showed none/graylist junk collections on the first
+  screen; trust ordering was added the same day.
 - Solana NFT lookup remains wired and key-blocked (§120); the
   display watch accepts EVM/TON only for that reason.
