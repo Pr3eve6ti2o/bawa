@@ -4584,6 +4584,40 @@ gate that covers it.
  rotation revokes, masked display). Rotating the phrase still
  rotates the key (§32.1). Do not re-raise the old claim.
 
+### §32.6 Payment/invoice remake (enable-all Batch 4, 2026-12-13)
+
+A purchase auto-generates its invoice and payment page from one
+record. The create flow auto-detects amount, label and reference
+from purchase URL parameters (`amount`/`label`/`ref`,
+`item`+`price`+`qty`, or `items=Name:price:qty;...` summed with
+exact decimal arithmetic), accepts `name`/`redirect`/`support`/
+`tol` merchant options and `auto=1` to generate immediately once
+unlocked, and offers a one-click demo purchase on the same path.
+Merchant options carried in both link kinds, validated at build
+and parse: reference/order id, merchant name (bounded branding —
+name and initial avatar only), https return URL (payer returned
+after confirmed payment with `bawa_id`/`bawa_ref`/`bawa_tx`/
+`bawa_status` appended, labelled unverified, cancellable 10 s
+countdown), support contact shown when partial/expired/overpaid,
+and underpayment tolerance (0/0.5/1/2%, parse cap 5%; completion
+through tolerance is named and still waits for confirmation).
+Confirmation counts stay pinned by policy, never a merchant dial.
+The invoice (number from the payment id, merchant, item,
+reference, date, amount due/paid/remaining, network, address,
+status, transaction) renders on the payer page and the wizard's
+ready step, copyable as text and printable; no tax/shipping
+computation, server PDF or emailed receipt. Payer page: summary
+column plus payment column on desktop, stacked on mobile; token
+groups collapse with search; exact amount copy beside the QR,
+network repeated, open-in-wallet where a standard exists; after a
+partial payment the QR asks for the remainder only; paid after a
+legacy expiry is named. New pages and the API key never expire —
+a countdown appears only on legacy links carrying `exp`. Not
+offered: webhooks, server verification, single-use links,
+automatic refunds, fiat settlement, escrow, subscriptions, tax.
+The `bwk_` key gates nothing server-side; the merchant verifies
+amount and address on-chain before fulfilling. DECISIONS §124.
+
 ## §33. Maturity ladder, hard rules and optional features (guide integration, 2026-12-11, hands-on, 0 Sol calls)
 
 **In this section you will learn:**

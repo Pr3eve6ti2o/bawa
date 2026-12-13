@@ -43,8 +43,154 @@ import { DEFAULT_TOKENS, type TokenRecord } from './tokens';
 import { isPayablePaymentChain, paymentTokenWatch } from './payment-chains';
 import type { PaymentPolicyVerdict } from './payment-confirmation';
 
+/**
+ * Batch 4 (enable-all, payment/invoice remake): the merchant options
+ * a payment page can carry, modelled on BTCPay/Stripe invoice fields
+ * (order id, redirect URL, merchant name) and bounded to what a
+ * client-side link can honestly support. Everything here lives in
+ * the link, visible and editable by whoever holds it — the merchant
+ * verifies amount and address on-chain before fulfilling. There is
+ * no server, no webhook and no bwk_-gated anything: the key
+ * identifies the wallet, it authorises nothing.
+ */
+export interface PaymentPageOptions {
+  /** Merchant reference / order id, shown on the page and invoice. */
+  reference?: string;
+  /** Merchant display name (bounded branding: name + initial avatar). */
+  merchantName?: string;
+  /** https return URL after a confirmed payment (tx/ref appended, unverified). */
+  redirectUrl?: string;
+  /** Support contact: https URL or email, shown when the payer needs help. */
+  supportContact?: string;
+  /** Underpayment tolerance in basis points (50 = 0.5%), capped at 500. */
+  toleranceBps?: number;
+}
+
+export const PAYMENT_REFERENCE_MAX_LENGTH = 64;
+export const PAYMENT_MERCHANT_NAME_MAX_LENGTH = 60;
+export const PAYMENT_SUPPORT_MAX_LENGTH = 200;
+export const PAYMENT_REDIRECT_MAX_LENGTH = 500;
+export const PAYMENT_TOLERANCE_MAX_BPS = 500;
+export const PAYMENT_TOLERANCE_OPTIONS_BPS: readonly number[] = [0, 50, 100, 200];
+
+function isHttpsUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.username === '' && url.password === '';
+  } catch {
+    return false;
+  }
+}
+
+function isSupportContact(value: string): boolean {
+  if (isHttpsUrl(value)) return true;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+/** Validate merchant options before a link is built; throws on the first failure. */
+export function validatePaymentOptions(options: PaymentPageOptions): void {
+  if (
+    options.reference !== undefined &&
+    (options.reference.trim() === '' ||
+      options.reference.length > PAYMENT_REFERENCE_MAX_LENGTH)
+  ) {
+    throw new Error('Invalid payment reference.');
+  }
+  if (
+    options.merchantName !== undefined &&
+    (options.merchantName.trim() === '' ||
+      options.merchantName.length > PAYMENT_MERCHANT_NAME_MAX_LENGTH)
+  ) {
+    throw new Error('Invalid merchant name.');
+  }
+  if (
+    options.redirectUrl !== undefined &&
+    (options.redirectUrl.length > PAYMENT_REDIRECT_MAX_LENGTH ||
+      !isHttpsUrl(options.redirectUrl))
+  ) {
+    throw new Error('Invalid return URL.');
+  }
+  if (
+    options.supportContact !== undefined &&
+    (options.supportContact.length > PAYMENT_SUPPORT_MAX_LENGTH ||
+      !isSupportContact(options.supportContact.trim()))
+  ) {
+    throw new Error('Invalid support contact.');
+  }
+  if (
+    options.toleranceBps !== undefined &&
+    (!Number.isSafeInteger(options.toleranceBps) ||
+      options.toleranceBps < 0 ||
+      options.toleranceBps > PAYMENT_TOLERANCE_MAX_BPS)
+  ) {
+    throw new Error('Invalid payment tolerance.');
+  }
+}
+
+/** Append the merchant options to a link query (only when set). */
+function appendPaymentOptions(query: URLSearchParams, options: PaymentPageOptions): void {
+  if (options.reference !== undefined) query.set('ref', options.reference);
+  if (options.merchantName !== undefined) query.set('name', options.merchantName);
+  if (options.redirectUrl !== undefined) query.set('redir', options.redirectUrl);
+  if (options.supportContact !== undefined) query.set('support', options.supportContact);
+  if (options.toleranceBps !== undefined && options.toleranceBps > 0) {
+    query.set('tol', String(options.toleranceBps));
+  }
+}
+
+/**
+ * Parse the merchant options from a link query. Returns the options,
+ * or a payer-facing failure reason when a present option is invalid —
+ * a hand-edited link can never smuggle a javascript: redirect or an
+ * unbounded tolerance onto the payer page.
+ */
+function parsePaymentOptions(
+  query: URLSearchParams,
+): { ok: true; options: PaymentPageOptions } | { ok: false; reason: string } {
+  const options: PaymentPageOptions = {};
+  const reference = query.get('ref');
+  if (reference !== null) options.reference = reference;
+  const merchantName = query.get('name');
+  if (merchantName !== null) options.merchantName = merchantName;
+  const redirectUrl = query.get('redir');
+  if (redirectUrl !== null) options.redirectUrl = redirectUrl;
+  const supportContact = query.get('support');
+  if (supportContact !== null) options.supportContact = supportContact;
+  const tol = query.get('tol');
+  if (tol !== null) {
+    if (!/^\d+$/.test(tol)) {
+      return { ok: false, reason: 'This payment link has an invalid tolerance.' };
+    }
+    options.toleranceBps = Number(tol);
+  }
+  try {
+    validatePaymentOptions(options);
+  } catch {
+    return { ok: false, reason: 'This payment link has invalid payment options.' };
+  }
+  return { ok: true, options };
+}
+
+/**
+ * The merchant return URL with the payment facts appended for
+ * reconciliation. Labelled unverified wherever it is offered: anyone
+ * can craft these parameters, so the merchant must still verify the
+ * transaction on-chain.
+ */
+export function buildReturnUrl(
+  redirectUrl: string,
+  facts: { id: string; reference?: string; txHash?: string | null; status: string },
+): string {
+  const url = new URL(redirectUrl);
+  url.searchParams.set('bawa_id', facts.id);
+  url.searchParams.set('bawa_status', facts.status);
+  if (facts.reference !== undefined) url.searchParams.set('bawa_ref', facts.reference);
+  if (facts.txHash) url.searchParams.set('bawa_tx', facts.txHash);
+  return url.toString();
+}
+
 /** One payment page, as encoded in its shareable link. */
-export interface PaymentPageParams {
+export interface PaymentPageParams extends PaymentPageOptions {
   /** Client-generated UUID (crypto.randomUUID): the link's id, not a secret. */
   id: string;
   chain: ChainId;
@@ -287,6 +433,7 @@ export function validatePaymentPageParams(params: PaymentPageParams): void {
   ) {
     throw new Error('Invalid payment expiry.');
   }
+  validatePaymentOptions(params);
 }
 
 /**
@@ -307,6 +454,7 @@ export function buildPaymentPageLink(origin: string, params: PaymentPageParams):
     if (params.tokenSymbol !== undefined) query.set('sym', params.tokenSymbol);
   }
   query.set('label', params.label);
+  appendPaymentOptions(query, params);
   if (params.expiresAtMs !== null) {
     query.set('exp', String(Math.floor(params.expiresAtMs / 1000)));
   }
@@ -407,6 +555,8 @@ export function parsePaymentPageLink(search: string): PaymentPageLinkResult {
   if (id === null || id.trim() === '' || id.length > 128) {
     return fail('This payment link has no payment id.');
   }
+  const parsedOptions = parsePaymentOptions(query);
+  if (!parsedOptions.ok) return fail(parsedOptions.reason);
 
   return {
     ok: true,
@@ -419,6 +569,7 @@ export function parsePaymentPageLink(search: string): PaymentPageLinkResult {
       tokenDecimals,
       tokenSymbol,
       label,
+      ...parsedOptions.options,
       expiresAtMs,
       createdAtMs: Date.now(),
     },
@@ -473,6 +624,16 @@ export interface PaymentStatusResult {
   completingTx: PaymentIncomingTx | null;
   /** Incoming transfers that count toward this payment (failed excluded), chronological. */
   countedTxs: PaymentIncomingTx[];
+  /**
+   * Batch 4: true when the completing transfer landed after a legacy
+   * link's expiry (BTCPay Expired + Paid late). The payment still
+   * counts — post-expiry reconciliation — but the page names it, so
+   * the merchant confirms before fulfilling. New links never expire,
+   * so this is legacy-only.
+   */
+  paidLate: boolean;
+  /** True when completion relied on the merchant's underpayment tolerance. */
+  withinTolerance: boolean;
 }
 
 function addBaseUnits(a: string, b: string): string {
@@ -563,11 +724,23 @@ export function derivePaymentStatus(
       if (b.timestamp === null) return -1;
       return a.timestamp - b.timestamp;
     });
+  // Batch 4: merchant underpayment tolerance (BTCPay/NOWPayments
+  // model) — exchange withdrawal fees shave amounts, so a merchant
+  // may count a payment within tolerance as paid in full. The
+  // effective threshold is expected minus the tolerated fraction,
+  // floored; remaining still reports against the full expected
+  // amount, and overpaid still means strictly more than expected.
+  const toleranceBps = params.toleranceBps ?? 0;
+  const tolerated =
+    toleranceBps > 0
+      ? (BigInt(expected) * BigInt(toleranceBps)) / 10_000n
+      : 0n;
+  const effectiveExpected = (BigInt(expected) - tolerated).toString();
   let received = '0';
   let completingTx: PaymentIncomingTx | null = null;
   for (const tx of counted) {
     received = addBaseUnits(received, tx.amountBaseUnits);
-    if (completingTx === null && compareBaseUnits(received, expected) >= 0) {
+    if (completingTx === null && compareBaseUnits(received, effectiveExpected) >= 0) {
       completingTx = tx;
     }
   }
@@ -599,14 +772,23 @@ export function derivePaymentStatus(
   let status: PaymentStatus;
   if (compareBaseUnits(received, expected) > 0) {
     status = allConfirmed ? 'overpaid' : 'settling';
-  } else if (compareBaseUnits(received, expected) === 0) {
+  } else if (compareBaseUnits(received, effectiveExpected) >= 0 && received !== '0') {
     status = allConfirmed ? 'completed' : 'settling';
   } else if (received !== '0') {
     status = expired ? 'expired' : 'partial';
   } else {
     status = expired ? 'expired' : 'pending';
   }
-  return { status, receivedBaseUnits: received, expectedBaseUnits: expected, remainingBaseUnits: remaining, completingTx, countedTxs: counted };
+  const paidLate =
+    params.expiresAtMs !== null &&
+    completingTx !== null &&
+    completingTx.timestamp !== null &&
+    completingTx.timestamp > params.expiresAtMs;
+  const withinTolerance =
+    toleranceBps > 0 &&
+    compareBaseUnits(received, expected) < 0 &&
+    compareBaseUnits(received, effectiveExpected) >= 0;
+  return { status, receivedBaseUnits: received, expectedBaseUnits: expected, remainingBaseUnits: remaining, completingTx, countedTxs: counted, paidLate, withinTolerance };
 }
 
 // --- Merchant records (localStorage, payment details only) ---------------
@@ -834,7 +1016,7 @@ export interface PaymentPageMultiOption {
 }
 
 /** A multi-token payment page, as encoded in its shareable link. */
-export interface PaymentPageMultiParams {
+export interface PaymentPageMultiParams extends PaymentPageOptions {
   /** Client-generated UUID (crypto.randomUUID): the link's id, not a secret. */
   id: string;
   /** Short label, shown to the payer (max 80 chars). */
@@ -1090,6 +1272,7 @@ export function validateMultiPaymentPageParams(params: PaymentPageMultiParams): 
   ) {
     throw new Error('Invalid payment expiry.');
   }
+  validatePaymentOptions(params);
   if (params.chains.length === 0) {
     throw new Error('A payment page needs at least one network.');
   }
@@ -1231,6 +1414,7 @@ export function buildMultiPaymentPageLink(
     query.set(group === 'evm' ? 'aevm' : `a_${group}`, address);
   }
   query.set('label', params.label);
+  appendPaymentOptions(query, params);
   if (params.expiresAtMs !== null) {
     query.set('exp', String(Math.floor(params.expiresAtMs / 1000)));
   }
@@ -1375,12 +1559,15 @@ export function parseMultiPaymentPageLink(search: string): MultiPaymentPageLinkR
   if (id === null || id.trim() === '' || id.length > 128) {
     return fail('This payment link has no payment id.');
   }
+  const parsedOptions = parsePaymentOptions(query);
+  if (!parsedOptions.ok) return fail(parsedOptions.reason);
 
   return {
     ok: true,
     params: {
       id: id.trim(),
       label,
+      ...parsedOptions.options,
       expiresAtMs,
       createdAtMs: Date.now(),
       net,
@@ -1568,3 +1755,287 @@ export function convertPriceToBaseUnits(args: {
   return out <= 0n ? null : out.toString();
 }
 
+
+// --- Invoice (Batch 4, enable-all payment/invoice remake) --------------
+//
+// A purchase auto-generates an invoice and a payment page from the
+// same data. The invoice fields follow the Stripe/BTCPay shape —
+// human number, merchant, line item (the label), reference/order id,
+// amount due / paid / remaining, network, receiving address, status,
+// date, payment link, transaction — bounded to what a client-side
+// link can honestly state: no tax or shipping computation, no
+// server PDF, no emailed receipt. The payer and merchant get a
+// printable view and a copyable text invoice generated in the
+// browser from the link itself.
+
+/** Human invoice number from the payment id: INV-XXXXXXXX. */
+export function invoiceNumberFor(id: string): string {
+  const compact = id.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8).toUpperCase();
+  return `INV-${compact === '' ? 'PAYMENT' : compact}`;
+}
+
+export interface PaymentInvoice {
+  number: string;
+  merchantName: string | null;
+  label: string;
+  reference: string | null;
+  /** Exact amount due, e.g. "25 USDC". */
+  amountDueText: string;
+  /** Fiat equivalent when priced, e.g. "≈ $25.00"; null when unpriced. */
+  fiatText: string | null;
+  networkName: string | null;
+  address: string | null;
+  statusText: string;
+  amountPaidText: string | null;
+  amountRemainingText: string | null;
+  createdText: string | null;
+  paymentLink: string | null;
+  txHash: string | null;
+  explorerUrl: string | null;
+}
+
+export function paymentStatusText(status: PaymentStatus, paidLate = false): string {
+  switch (status) {
+    case 'pending':
+      return 'Waiting for payment';
+    case 'partial':
+      return 'Partially paid';
+    case 'settling':
+      return 'Detected — confirming';
+    case 'completed':
+      return paidLate ? 'Paid (after expiry)' : 'Paid';
+    case 'overpaid':
+      return 'Paid (overpaid)';
+    case 'expired':
+      return 'Expired';
+  }
+}
+
+export function buildPaymentInvoice(args: {
+  id: string;
+  label: string;
+  reference?: string;
+  merchantName?: string;
+  amountDueText: string;
+  fiatText?: string | null;
+  networkName?: string | null;
+  address?: string | null;
+  status: PaymentStatus;
+  paidLate?: boolean;
+  amountPaidText?: string | null;
+  amountRemainingText?: string | null;
+  createdAtMs?: number | null;
+  paymentLink?: string | null;
+  txHash?: string | null;
+  explorerUrl?: string | null;
+}): PaymentInvoice {
+  return {
+    number: invoiceNumberFor(args.id),
+    merchantName: args.merchantName ?? null,
+    label: args.label,
+    reference: args.reference ?? null,
+    amountDueText: args.amountDueText,
+    fiatText: args.fiatText ?? null,
+    networkName: args.networkName ?? null,
+    address: args.address ?? null,
+    statusText: paymentStatusText(args.status, args.paidLate ?? false),
+    amountPaidText: args.amountPaidText ?? null,
+    amountRemainingText: args.amountRemainingText ?? null,
+    createdText:
+      args.createdAtMs === undefined || args.createdAtMs === null
+        ? null
+        : new Date(args.createdAtMs).toLocaleDateString('en-GB', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+          }),
+    paymentLink: args.paymentLink ?? null,
+    txHash: args.txHash ?? null,
+    explorerUrl: args.explorerUrl ?? null,
+  };
+}
+
+/** The invoice as plain text, for copy/share/print. Honest footer included. */
+export function formatPaymentInvoiceText(invoice: PaymentInvoice): string {
+  const lines: string[] = [`Invoice ${invoice.number}`];
+  if (invoice.merchantName !== null) lines.push(`From: ${invoice.merchantName}`);
+  lines.push(`Item: ${invoice.label}`);
+  if (invoice.reference !== null) lines.push(`Reference: ${invoice.reference}`);
+  if (invoice.createdText !== null) lines.push(`Date: ${invoice.createdText}`);
+  lines.push(
+    `Amount due: ${invoice.amountDueText}${invoice.fiatText !== null ? ` (${invoice.fiatText})` : ''}`,
+  );
+  if (invoice.amountPaidText !== null) lines.push(`Amount paid: ${invoice.amountPaidText}`);
+  if (invoice.amountRemainingText !== null) {
+    lines.push(`Amount remaining: ${invoice.amountRemainingText}`);
+  }
+  if (invoice.networkName !== null) lines.push(`Network: ${invoice.networkName}`);
+  if (invoice.address !== null) lines.push(`Pay to: ${invoice.address}`);
+  lines.push(`Status: ${invoice.statusText}`);
+  if (invoice.txHash !== null) lines.push(`Transaction: ${invoice.txHash}`);
+  if (invoice.explorerUrl !== null) lines.push(`Explorer: ${invoice.explorerUrl}`);
+  if (invoice.paymentLink !== null) lines.push(`Payment page: ${invoice.paymentLink}`);
+  lines.push('Paid directly to the merchant wallet. Bawa never holds funds.');
+  return lines.join('\n');
+}
+
+// --- Purchase auto-detect (Batch 4) -------------------------------------
+//
+// A merchant system (website, bot, shop) links to /pay/create with the
+// purchase in the URL and the wizard auto-detects Amount, Label and
+// Reference — no retyping, nothing messed up by hand:
+//   ?amount=25&label=Order%2042&ref=ORD-42
+//   ?item=Sample%20mug&price=0.01&qty=2&ref=ORD-42
+//   ?items=Mug:0.01:2;Card:0.005&ref=ORD-42
+// plus name/redirect/support/tol options and auto=1 to generate the
+// invoice + payment page immediately once the wallet is unlocked.
+// All arithmetic is exact decimal string math (BigInt scaled), never
+// floats. Invalid purchase data is ignored field by field, never an
+// error page: the merchant can still type the values.
+
+export interface PurchasePrefill {
+  amount: string | null;
+  label: string | null;
+  reference: string | null;
+  merchantName: string | null;
+  redirectUrl: string | null;
+  supportContact: string | null;
+  toleranceBps: number | null;
+  autoCreate: boolean;
+  /** How the amount was detected, for the wizard's filled-in note. */
+  source: 'items' | 'item' | 'amount' | null;
+}
+
+const DECIMAL_SCALE = 18;
+
+function parseDecimalScaled(value: string): bigint | null {
+  const trimmed = value.trim();
+  if (!/^\d+(\.\d+)?$/.test(trimmed)) return null;
+  const [whole, fraction = ''] = trimmed.split('.') as [string, string];
+  if (fraction.length > DECIMAL_SCALE) return null;
+  return BigInt(whole) * 10n ** BigInt(DECIMAL_SCALE) +
+    BigInt(fraction.padEnd(DECIMAL_SCALE, '0') || '0');
+}
+
+function formatDecimalScaled(scaled: bigint): string {
+  const base = 10n ** BigInt(DECIMAL_SCALE);
+  const whole = scaled / base;
+  const fraction = (scaled % base)
+    .toString()
+    .padStart(DECIMAL_SCALE, '0')
+    .replace(/0+$/, '');
+  return fraction === '' ? whole.toString() : `${whole.toString()}.${fraction}`;
+}
+
+function parseQuantity(value: string | null): number | null {
+  if (value === null) return 1;
+  if (!/^\d+$/.test(value.trim())) return null;
+  const qty = Number(value.trim());
+  return qty >= 1 && qty <= 10_000 ? qty : null;
+}
+
+export function parsePurchasePrefill(search: string): PurchasePrefill {
+  const query = new URLSearchParams(search.startsWith('?') ? search : `?${search}`);
+  const out: PurchasePrefill = {
+    amount: null,
+    label: null,
+    reference: null,
+    merchantName: null,
+    redirectUrl: null,
+    supportContact: null,
+    toleranceBps: null,
+    autoCreate: query.get('auto') === '1',
+    source: null,
+  };
+  const reference = query.get('ref') ?? query.get('reference') ?? query.get('order');
+  if (reference !== null && reference.trim() !== '' &&
+      reference.length <= PAYMENT_REFERENCE_MAX_LENGTH) {
+    out.reference = reference.trim();
+  }
+  const merchantName = query.get('name');
+  if (merchantName !== null && merchantName.trim() !== '' &&
+      merchantName.length <= PAYMENT_MERCHANT_NAME_MAX_LENGTH) {
+    out.merchantName = merchantName.trim();
+  }
+  const redirectUrl = query.get('redirect') ?? query.get('redir');
+  if (redirectUrl !== null && redirectUrl.length <= PAYMENT_REDIRECT_MAX_LENGTH &&
+      isHttpsUrl(redirectUrl)) {
+    out.redirectUrl = redirectUrl;
+  }
+  const support = query.get('support');
+  if (support !== null && support.length <= PAYMENT_SUPPORT_MAX_LENGTH &&
+      isSupportContact(support.trim())) {
+    out.supportContact = support.trim();
+  }
+  const tol = query.get('tol');
+  if (tol !== null && /^\d+$/.test(tol) && Number(tol) <= PAYMENT_TOLERANCE_MAX_BPS) {
+    out.toleranceBps = Number(tol);
+  }
+  const labelParam = query.get('label');
+  if (labelParam !== null && labelParam.trim() !== '' &&
+      labelParam.length <= PAYMENT_LABEL_MAX_LENGTH) {
+    out.label = labelParam.trim();
+  }
+
+  // items=Name:price:qty;Name:price — summed exactly, label from names.
+  const itemsRaw = query.get('items');
+  if (itemsRaw !== null && itemsRaw.trim() !== '') {
+    let total = 0n;
+    const names: string[] = [];
+    let valid = true;
+    for (const entry of itemsRaw.split(';')) {
+      const parts = entry.split(':').map((part) => part.trim());
+      if (parts.length < 2 || parts.length > 3 || parts[0] === '') {
+        valid = false;
+        break;
+      }
+      const price = parseDecimalScaled(parts[1] as string);
+      const qty = parseQuantity(parts[2] ?? null);
+      if (price === null || price === 0n || qty === null) {
+        valid = false;
+        break;
+      }
+      total += price * BigInt(qty);
+      names.push(qty > 1 ? `${parts[0]} × ${qty}` : (parts[0] as string));
+    }
+    if (valid && total > 0n) {
+      out.amount = formatDecimalScaled(total);
+      out.source = 'items';
+      if (out.label === null) {
+        const joined = names.join(', ');
+        out.label = joined.length <= PAYMENT_LABEL_MAX_LENGTH
+          ? joined
+          : `${names[0]} + ${names.length - 1} more`;
+      }
+      return out;
+    }
+  }
+
+  // item + price + qty — one line item.
+  const item = query.get('item');
+  const priceRaw = query.get('price');
+  if (item !== null && item.trim() !== '' && priceRaw !== null) {
+    const price = parseDecimalScaled(priceRaw);
+    const qty = parseQuantity(query.get('qty') ?? query.get('quantity'));
+    if (price !== null && price > 0n && qty !== null) {
+      out.amount = formatDecimalScaled(price * BigInt(qty));
+      out.source = 'item';
+      if (out.label === null) {
+        const text = qty > 1 ? `${item.trim()} × ${qty}` : item.trim();
+        out.label = text.length <= PAYMENT_LABEL_MAX_LENGTH ? text : item.trim().slice(0, PAYMENT_LABEL_MAX_LENGTH);
+      }
+      return out;
+    }
+  }
+
+  // amount directly.
+  const amountRaw = query.get('amount');
+  if (amountRaw !== null) {
+    const amount = parseDecimalScaled(amountRaw);
+    if (amount !== null && amount > 0n) {
+      out.amount = formatDecimalScaled(amount);
+      out.source = 'amount';
+    }
+  }
+  return out;
+}

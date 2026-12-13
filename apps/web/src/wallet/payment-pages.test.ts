@@ -5,6 +5,10 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import {
   PAYMENT_PAGE_RECORDS_KEY,
+  buildPaymentInvoice,
+  buildReturnUrl,
+  formatPaymentInvoiceText,
+  parsePurchasePrefill,
   buildPaymentPageLink,
   buildMultiPaymentPageLink,
   convertPriceToBaseUnits,
@@ -1308,5 +1312,177 @@ describe('paymentPollIntervalMs (Starknet 10 s poll)', () => {
     expect(paymentPollIntervalMs('eth')).toBe(3_000);
     expect(paymentPollIntervalMs('base')).toBe(3_000);
     expect(paymentPollIntervalMs('bsc')).toBe(3_000);
+  });
+});
+
+describe('Batch 4 merchant options, invoice and purchase auto-detect', () => {
+  it('round-trips reference, merchant, redirect, support and tolerance in both link kinds', () => {
+    const legacy = buildPaymentPageLink('https://example.invalid', {
+      ...btcParams({ expiresAtMs: null }),
+      reference: 'ORD-42',
+      merchantName: 'Demo shop',
+      redirectUrl: 'https://shop.example/thanks',
+      supportContact: 'help@shop.example',
+      toleranceBps: 50,
+    });
+    const parsedLegacy = parsePaymentPageLink(new URL(legacy).search);
+    expect(parsedLegacy.ok).toBe(true);
+    if (parsedLegacy.ok) {
+      expect(parsedLegacy.params.reference).toBe('ORD-42');
+      expect(parsedLegacy.params.merchantName).toBe('Demo shop');
+      expect(parsedLegacy.params.redirectUrl).toBe('https://shop.example/thanks');
+      expect(parsedLegacy.params.supportContact).toBe('help@shop.example');
+      expect(parsedLegacy.params.toleranceBps).toBe(50);
+    }
+    const multi = buildMultiPaymentPageLink('https://example.invalid', {
+      id: 'multi-opts',
+      label: 'Order',
+      reference: 'ORD-43',
+      merchantName: 'Demo shop',
+      redirectUrl: 'https://shop.example/thanks',
+      toleranceBps: 100,
+      expiresAtMs: null,
+      createdAtMs: NOW,
+      net: 'mainnet',
+      priceAmount: '25',
+      priceChain: 'eth',
+      mode: 'specific',
+      chains: ['eth'],
+      options: [{ chain: 'eth', tokenSymbol: 'ETH' }],
+      addresses: { evm: ETH_ADDRESS },
+    });
+    const parsedMulti = parseMultiPaymentPageLink(new URL(multi).search);
+    expect(parsedMulti.ok).toBe(true);
+    if (parsedMulti.ok) {
+      expect(parsedMulti.params.reference).toBe('ORD-43');
+      expect(parsedMulti.params.toleranceBps).toBe(100);
+    }
+  });
+
+  it('rejects a non-https redirect and an unbounded tolerance at build and parse', () => {
+    expect(() =>
+      buildPaymentPageLink('https://example.invalid', {
+        ...btcParams({ expiresAtMs: null }),
+        redirectUrl: 'javascript:alert(1)',
+      }),
+    ).toThrow();
+    const link = buildPaymentPageLink('https://example.invalid', btcParams({ expiresAtMs: null }));
+    const tampered = `${new URL(link).search}&tol=9999`;
+    expect(parsePaymentPageLink(tampered).ok).toBe(false);
+    const tamperedRedirect = `${new URL(link).search}&redir=${encodeURIComponent('http://shop.example/')}`;
+    expect(parsePaymentPageLink(tamperedRedirect).ok).toBe(false);
+  });
+
+  it('counts a payment within tolerance as completed only once confirmed', () => {
+    const params = btcParams({ amount: '1', expiresAtMs: null, toleranceBps: 100 });
+    const incoming: PaymentIncomingTx[] = [
+      {
+        hash: 'h1',
+        amountBaseUnits: '99500000',
+        status: 'confirmed',
+        confirmations: 6,
+        blockHeight: 1,
+        feeBaseUnits: null,
+        explorerUrl: null,
+        timestamp: NOW,
+      },
+    ];
+    const result = derivePaymentStatus(params, incoming, NOW);
+    expect(result.status).toBe('completed');
+    expect(result.withinTolerance).toBe(true);
+    const unconfirmed = derivePaymentStatus(
+      params,
+      [{ ...incoming[0] as PaymentIncomingTx, status: 'pending' }],
+      NOW,
+    );
+    expect(unconfirmed.status).toBe('settling');
+    const below = derivePaymentStatus(
+      params,
+      [{ ...incoming[0] as PaymentIncomingTx, amountBaseUnits: '98000000' }],
+      NOW,
+    );
+    expect(below.status).toBe('partial');
+  });
+
+  it('names a payment that lands after a legacy expiry as paid late', () => {
+    const params = btcParams({ amount: '1', expiresAtMs: NOW });
+    const result = derivePaymentStatus(
+      params,
+      [
+        {
+          hash: 'h-late',
+          amountBaseUnits: '100000000',
+          status: 'confirmed',
+          confirmations: 6,
+          blockHeight: 2,
+          feeBaseUnits: null,
+          explorerUrl: null,
+          timestamp: NOW + 60_000,
+        },
+      ],
+      NOW + 120_000,
+    );
+    expect(result.status).toBe('completed');
+    expect(result.paidLate).toBe(true);
+  });
+
+  it('builds an invoice and its plain-text form from the same data', () => {
+    const invoice = buildPaymentInvoice({
+      id: 'abcd1234-0000-4000-8000-000000000000',
+      label: 'Sample item × 2',
+      reference: 'ORD-42',
+      merchantName: 'Demo shop',
+      amountDueText: '0.02 ETH',
+      fiatText: '≈ $50.00',
+      networkName: 'Ethereum',
+      address: ETH_ADDRESS,
+      status: 'completed',
+      amountPaidText: '0.02 ETH',
+      createdAtMs: NOW,
+      paymentLink: 'https://example.invalid/pay?id=x',
+      txHash: '0xabc',
+    });
+    expect(invoice.number).toBe('INV-ABCD1234');
+    expect(invoice.statusText).toBe('Paid');
+    const text = formatPaymentInvoiceText(invoice);
+    expect(text).toContain('Invoice INV-ABCD1234');
+    expect(text).toContain('Reference: ORD-42');
+    expect(text).toContain('Amount due: 0.02 ETH (≈ $50.00)');
+    expect(text).toContain('Bawa never holds funds');
+  });
+
+  it('auto-detects amount, label and reference from purchase parameters', () => {
+    const item = parsePurchasePrefill('?item=Sample%20mug&price=0.01&qty=2&ref=ORD-42');
+    expect(item.amount).toBe('0.02');
+    expect(item.label).toBe('Sample mug × 2');
+    expect(item.reference).toBe('ORD-42');
+    expect(item.source).toBe('item');
+
+    const items = parsePurchasePrefill('?items=Mug:0.01:2;Card:0.005&order=ORD-43&auto=1');
+    expect(items.amount).toBe('0.025');
+    expect(items.label).toBe('Mug × 2, Card');
+    expect(items.reference).toBe('ORD-43');
+    expect(items.autoCreate).toBe(true);
+
+    const direct = parsePurchasePrefill('?amount=25.500&label=Order&ref=ORD-44');
+    expect(direct.amount).toBe('25.5');
+    expect(direct.label).toBe('Order');
+
+    const invalid = parsePurchasePrefill('?item=X&price=abc&amount=-5&redirect=http://x.example/');
+    expect(invalid.amount).toBeNull();
+    expect(invalid.redirectUrl).toBeNull();
+  });
+
+  it('appends unverified facts to the merchant return URL', () => {
+    const url = buildReturnUrl('https://shop.example/thanks?from=bawa', {
+      id: 'pay-1',
+      reference: 'ORD-42',
+      txHash: '0xabc',
+      status: 'paid',
+    });
+    expect(url).toContain('bawa_id=pay-1');
+    expect(url).toContain('bawa_ref=ORD-42');
+    expect(url).toContain('bawa_tx=0xabc');
+    expect(url).toContain('from=bawa');
   });
 });

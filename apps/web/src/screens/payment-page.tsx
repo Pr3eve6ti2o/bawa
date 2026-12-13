@@ -51,6 +51,7 @@ import type { AdapterTx } from '../wallet/adapters/types';
 import { buildBawaSendLink, buildPaymentUri } from '../wallet/payment-links';
 import {
   PAYMENT_POLL_BUDGET_MS,
+  buildPaymentInvoice,
   derivePaymentStatus,
   explorerAddressUrl,
   formatConfirmations,
@@ -70,6 +71,12 @@ import {
   type PaymentStatusResult,
 } from '../wallet/payment-pages';
 import { MultiPayerPage } from './payment-page-multi';
+import {
+  InvoiceCard,
+  MerchantHeader,
+  ReturnToMerchant,
+  SupportLine,
+} from './payment-invoice';
 import { Button } from '../ui/components/button';
 import { CopyButton } from '../ui/components/copy-button';
 import { Alert, AlertDescription } from '../ui/components/alert';
@@ -214,27 +221,6 @@ function PayerPage({
     if (minorUnits === null) return null;
     return `≈ ${formatFiatUSD(minorUnits)}`;
   }, [priceEntry, expectedBaseUnits, decimals]);
-
-  // --- Payment URI for the QR (the payment itself, not just the address) ---
-  const paymentUri = useMemo(() => {
-    const built = buildPaymentUri({
-      chain,
-      address: params.address,
-      amount: params.amount,
-      tokenContract: params.tokenContract,
-      tokenDecimals: params.tokenDecimals,
-      label: params.label,
-    });
-    if (built.ok) return built.uri;
-    // TRON and Starknet have no payment-request URI standard: the QR
-    // opens this app's Send screen with the payment prefilled instead.
-    return buildBawaSendLink(window.location.origin, {
-      chain,
-      to: params.address,
-      amount: params.amount,
-      token: params.tokenContract,
-    });
-  }, [chain, params]);
 
   // --- Status watcher ---
   const [incoming, setIncoming] = useState<PaymentIncomingTx[]>([]);
@@ -524,6 +510,35 @@ function PayerPage({
     }
   }, [isTerminal]);
 
+  // Batch 4: the QR amount is the amount still owed — after a
+  // partial payment the code asks for the remainder only.
+  const owedHumanAmount =
+    status.status === 'partial'
+      ? formatNativeAmount(status.remainingBaseUnits, decimals)
+      : params.amount;
+  const paymentUri = useMemo(() => {
+    const built = buildPaymentUri({
+      chain,
+      address: params.address,
+      amount: owedHumanAmount,
+      tokenContract: params.tokenContract,
+      tokenDecimals: params.tokenDecimals,
+      label: params.label,
+    });
+    if (built.ok) return { uri: built.uri, walletDeepLink: true };
+    // TRON and Starknet have no payment-request URI standard: the QR
+    // opens this app's Send screen with the payment prefilled instead.
+    return {
+      uri: buildBawaSendLink(window.location.origin, {
+        chain,
+        to: params.address,
+        amount: owedHumanAmount,
+        token: params.tokenContract,
+      }),
+      walletDeepLink: false,
+    };
+  }, [chain, params, owedHumanAmount]);
+
   // B2: a new link starts a fresh deep scan.
   useEffect(() => {
     deepDoneRef.current = false;
@@ -605,23 +620,60 @@ function PayerPage({
     ? explorerAddressUrl(params.chain, params.address)
     : null;
 
+  const invoice = buildPaymentInvoice({
+    id: params.id,
+    label: params.label,
+    reference: params.reference,
+    merchantName: params.merchantName,
+    amountDueText: `${params.amount} ${symbol}`,
+    fiatText,
+    networkName: config.displayName,
+    address: params.address,
+    status: status.status,
+    paidLate: status.paidLate,
+    amountPaidText:
+      status.receivedBaseUnits !== '0'
+        ? `${formatNativeAmount(status.receivedBaseUnits, decimals)} ${symbol}`
+        : null,
+    amountRemainingText:
+      status.status === 'partial'
+        ? `${formatNativeAmount(status.remainingBaseUnits, decimals)} ${symbol}`
+        : null,
+    createdAtMs: params.createdAtMs,
+    paymentLink: typeof window === 'undefined' ? null : window.location.href,
+    txHash: completingTx !== null && completingTx.hash !== '' ? completingTx.hash : null,
+    explorerUrl,
+  });
+
   return (
     <div className="min-h-dvh bg-paper text-ink">
-      <main className="mx-auto w-full max-w-[480px] space-y-6 px-4 py-8">
-        <p className="text-sm font-semibold text-ink">Bawa</p>
+      {/* Batch 4 remake: summary left, payment right on desktop;
+          mobile stacks summary, pay, invoice. */}
+      <main className="mx-auto grid w-full max-w-[1040px] gap-6 px-4 py-8 lg:grid-cols-[minmax(0,42%)_minmax(0,1fr)] lg:items-start">
+        <div className="space-y-6 lg:col-start-1 lg:row-start-1">
+          <MerchantHeader merchantName={params.merchantName} />
+          <section aria-labelledby="pay-label-heading" className="space-y-2">
+            <h1 id="pay-label-heading" className="text-2xl font-semibold text-ink">
+              {params.label}
+            </h1>
+            {params.reference !== undefined && (
+              <p className="text-sm text-muted-foreground">
+                Reference {params.reference}
+              </p>
+            )}
+            <p className="text-4xl font-bold tracking-tight text-ink">
+              {params.amount} {symbol}
+            </p>
+            {fiatText !== null && (
+              <p className="text-base text-muted-foreground">{fiatText}</p>
+            )}
+            <p className="text-base text-ink">
+              Paying with {symbol} on {config.displayName}
+            </p>
+          </section>
+        </div>
 
-        <section aria-labelledby="pay-label-heading" className="space-y-2">
-          <h1 id="pay-label-heading" className="text-2xl font-semibold text-ink">
-            {params.label}
-          </h1>
-          <p className="text-4xl font-bold tracking-tight text-ink">
-            {params.amount} {symbol}
-          </p>
-          {fiatText !== null && (
-            <p className="text-base text-muted-foreground">{fiatText}</p>
-          )}
-        </section>
-
+        <div className="space-y-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
         {/* The QR + address are shown only while a payment is still
             wanted (pending / partial). Once the page is final — a
             payment seen (settling), confirmed (completed), overpaid,
@@ -630,25 +682,39 @@ function PayerPage({
             leaving a scannable QR above "do not send more" invites
             exactly the payment the status forbids. The watcher keeps
             running, so if a settling payment drops out of history the
-            page returns to pending and the QR comes back. */}
+            page returns to pending and the QR comes back. Batch 4:
+            exact amount + copy beside the QR, network repeated,
+            open-in-wallet for the same-phone payer. */}
         {(status.status === 'pending' || status.status === 'partial') && (
           <section
             aria-label="Payment QR code"
-            className="space-y-3"
+            className="space-y-3 print:hidden"
           >
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-2xl font-bold tracking-tight text-ink">
+                Send exactly {owedHumanAmount} {symbol}
+              </p>
+              <CopyButton value={owedHumanAmount} label="Copy amount" copyLabel="Copy amount" />
+            </div>
+            <p className="text-base text-ink">
+              on {config.displayName}. Network fee is paid separately by your wallet.
+            </p>
             <div className="flex justify-center py-4">
               <QrFrame>
               <QRCodeSVG
-                value={paymentUri}
+                value={paymentUri.uri}
                 size={200}
                 marginSize={4}
                 level="Q"
                 fgColor="#2B2B2B"
                 bgColor="#FFFDF7"
-                title={`Pay ${params.amount} ${symbol} to ${params.address}`}
+                title={`Pay ${owedHumanAmount} ${symbol} on ${config.displayName} to ${params.address}`}
               />
               </QrFrame>
             </div>
+            <p className="text-center text-sm text-muted-foreground">
+              {symbol} · {config.displayName}
+            </p>
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <button
@@ -672,6 +738,13 @@ function PayerPage({
                 <CopyButton value={params.address} label="Copy address" />
               </div>
             </div>
+            {paymentUri.walletDeepLink && (
+              <div>
+                <Button type="button" variant="primary" asChild>
+                  <a href={paymentUri.uri}>Open in wallet</a>
+                </Button>
+              </div>
+            )}
           </section>
         )}
 
@@ -695,6 +768,11 @@ function PayerPage({
             {status.status === 'overpaid' && 'Overpaid'}
           </h2>
 
+          {status.status === 'pending' && (
+            <p className="text-base leading-6 text-ink">
+              Waiting for payment — this page updates itself.
+            </p>
+          )}
           {status.status === 'partial' && (
             <p className="text-base leading-6 text-ink">
               {formatNativeAmount(status.receivedBaseUnits, decimals)} of {params.amount}{' '}
@@ -710,6 +788,10 @@ function PayerPage({
           {status.status === 'completed' && (
             <p className="text-base leading-6 text-ink">
               Confirmed on-chain. Do not send more to this address.
+              {status.paidLate &&
+                ' Payment received after expiry — the merchant must confirm.'}
+              {status.withinTolerance &&
+                ' Counted as paid in full within the merchant tolerance.'}
               {isTokenBalanceWatch && (
                 <>
                   {' '}
@@ -745,6 +827,19 @@ function PayerPage({
               — over the {params.amount} {symbol} requested. Contact the merchant.
               Don&apos;t send more.
             </p>
+          )}
+          {(status.status === 'partial' ||
+            status.status === 'expired' ||
+            status.status === 'overpaid') && (
+            <SupportLine supportContact={params.supportContact} />
+          )}
+          {(status.status === 'completed' || status.status === 'overpaid') && (
+            <ReturnToMerchant
+              redirectUrl={params.redirectUrl}
+              id={params.id}
+              reference={params.reference}
+              txHash={completingTx !== null && completingTx.hash !== '' ? completingTx.hash : null}
+            />
           )}
 
           {confirmationsOnlyReason !== null &&
@@ -851,6 +946,11 @@ Direct to the merchant&apos;s wallet. Bawa never holds funds. Check amount and a
             </Link>
           </p>
         </section>
+        </div>
+
+        <div className="lg:col-start-1 lg:row-start-2">
+          <InvoiceCard invoice={invoice} />
+        </div>
       </main>
     </div>
   );

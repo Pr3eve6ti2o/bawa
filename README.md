@@ -91,8 +91,18 @@ Each recovery phrase has one API key, shown on the Security page and in the paym
 Open **Create payment page** (`/pay/create`) in the unlocked wallet:
 
 1. **Your key** — confirm the masked key this page belongs to.
-2. **Chains & tokens** — choose "All payable tokens" or a chosen set, set one price (amount + pricing token) and a label (up to 80 characters). Payment pages do not expire.
-3. **Embed & share** — copy the link, show the QR code, paste the website-button snippet, or send the link from your bot or chat.
+2. **Chains & tokens** — choose "All payable tokens" or a chosen set, set one price (amount + pricing token) and a label (up to 80 characters). Optional merchant options: a reference/order id, your merchant name, an https return URL the payer is sent back to after a confirmed payment, a support contact shown when a payment is partial, expired or overpaid, and an underpayment tolerance (exact only, or count paid within 0.5%, 1% or 2% — for exchange fees that shave amounts). Payment pages and the API key do not expire; there is no expiry setting.
+3. **Embed & share** — copy the link, show the QR code, paste the website-button snippet, or send the link from your bot or chat. The same step shows the invoice generated from the same data (number, item, reference, amount due, network, address, status) — copy it as text or print it.
+
+### Auto-generate from a purchase
+
+Your system can link to the wizard with the purchase in the URL and the amount, label and reference fill themselves — no retyping:
+
+- `/pay/create?amount=25&label=Order%2042&ref=ORD-42`
+- `/pay/create?item=Sample%20mug&price=0.01&qty=2&ref=ORD-42` (amount and label auto-detected from item, price and quantity)
+- `/pay/create?items=Mug:0.01:2;Card:0.005&ref=ORD-42` (line items summed exactly)
+
+Add `name=`, `redirect=`, `support=` or `tol=` (tolerance in basis points) for the merchant options, `chain=`/`token=` to pre-pick the pricing token, and `auto=1` to generate the invoice and payment page immediately once the wallet is unlocked. The wizard also has a one-click demo purchase that runs the same path end to end. Everything in the link is visible and editable by whoever holds it, so verify the amount and address on-chain before fulfilling an order.
 
 Each page gets a fresh, never-before-shown address per chain, derived from your xpub, so any payment to it belongs to that invoice. The link is self-contained — chain, fresh address, amount, token, label, id — and carries no seed, no xpub and no API key. Your last 20 pages are kept in the browser so you can find a shared link again.
 
@@ -102,11 +112,11 @@ Note for whoever republishes the live site: BNB Smart Chain and Base payment his
 
 ### What the payer sees
 
-The payer opens the link (`/pay`) with no wallet, no vault and no account. They see the amount, the chains and tokens they can pay with (converted live from your one price), a QR code and the address to copy. They pay from any wallet they already have.
+The payer opens the link (`/pay`) with no wallet, no vault and no account. They see your merchant name and reference when set, the amount, the chains and tokens they can pay with (converted live from your one price, grouped by network with search), the exact amount to send with its own copy button, a QR code, the address to copy, an open-in-wallet button where the network has a payment-request standard, and the invoice for the same purchase (copyable and printable). They pay from any wallet they already have. After a partial payment the QR and amount ask for the remainder only. After a confirmed payment, a return URL sends them back to your site with `bawa_id`, `bawa_ref`, `bawa_tx` and `bawa_status` appended — navigation only, not proof: anyone can craft those parameters, so verify the transaction on-chain.
 
 The page then watches the fresh address and reports honestly:
 
-- **Pending** — nothing received yet. **Partial** — underpaid, with the remaining amount to send. **Settling** — payment detected, not yet confirmed. **Completed** — confirmed on-chain, with transaction hash and explorer link. **Overpaid** and **Expired** are reported as themselves.
+- **Pending** — nothing received yet. **Partial** — underpaid, with the remaining amount to send. **Settling** — payment detected, not yet confirmed. **Completed** — confirmed on-chain, with transaction hash and explorer link. **Overpaid** and **Expired** are reported as themselves. A payment that lands after a legacy link's expiry still counts and is named as paid after expiry; a payment counted through your tolerance is named as such. Confirmation counts are pinned by policy and cannot be lowered by a merchant setting.
 - Success is never shown before on-chain confirmation, including for overpayment. Bitcoin needs 6 confirmations; Ethereum and EVM chains need finalised inclusion plus 12 confirmations — except Fuse and Ethereum Classic, whose networks offer no finalised-block source, so they need canonical inclusion plus 12 confirmations (Fuse) or 100 confirmations (Ethereum Classic) under a confirmations-only rule the payer page names while settling and after completion; TRON needs a solidified block. Only the transfers that make up your payment must confirm — a later unrelated transfer to the same address cannot block completion, and earlier partial payments must confirm. New pages never expire; links issued before 2026-12-13 keep their expiry, and a payment that lands after that expiry still counts.
 
 ### How your system knows it was paid

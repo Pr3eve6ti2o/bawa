@@ -1037,6 +1037,14 @@ For related testing and troubleshooting guidance, see Android guide §I.8 (“Te
 No local chain stage is implemented for any chain in the Web validation draft. There is no regtest, signet or local-node mode for Bitcoin, Ethereum, TRON or TON. See Web guide §H and open item OI-049.
 
 
+### Invoice and payment page from one purchase record
+
+Generate the invoice and the payment page from the same purchase record, so the two can never disagree. The record carries: a human invoice number, the merchant name, the line item (label), a reference or order id, the exact amount due (and a fiat equivalent when priced), the network, the receiving address, the status, and — once paid — the amount paid, any amount remaining, the transaction hash and an explorer link. This is the field shape hosted invoice products expose (number, amount due/paid/remaining, line items, status); a client-side wallet can state all of it from the payment link itself, with a printable view and a copyable text invoice instead of a server PDF or an emailed receipt.
+
+Auto-detect the purchase instead of retyping it. A merchant system links to the create flow with the purchase in the URL — amount, label and reference directly, or item + price + quantity, or a list of line items summed with exact decimal arithmetic — and the form fills itself; an explicit auto flag generates the invoice and payment page immediately once the wallet is unlocked. Merchant options that a link can honestly carry: reference, merchant name (bounded branding: name and initial avatar, no free-form styling), an https return URL used after a confirmed payment (payment facts appended for reconciliation, labelled unverified because anyone can craft them), a support contact shown in the partial, expired and overpaid states, and an underpayment tolerance so exchange-fee shaving does not strand a payment as partial. Confirmation counts stay pinned by policy; a merchant setting must never lower them below the settlement rule.
+
+Name the states a payer can actually reach: waiting, detected/confirming, paid, underpaid with the remainder (the QR then asks for the remainder only), overpaid, expired on legacy links, and paid after expiry. New payment pages need not expire at all — when they do not, no countdown is shown; a countdown belongs only to links that carry an expiry. What a client-side page cannot do must not be implied: no webhooks, no server verification, no single-use links, no automatic refunds, no emailed receipts. The merchant verifies amount and address on-chain before fulfilling.
+
 Next: §16 lists the sources.
 ## 16. Sources
 

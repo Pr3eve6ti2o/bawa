@@ -5882,3 +5882,53 @@ watch wallet address holding real NFTs.
   screen; trust ordering was added the same day.
 - Solana NFT lookup remains wired and key-blocked (§120); the
   display watch accepts EVM/TON only for that reason.
+
+## §124 — Enable-all Batch 4: payment/invoice remake (2026-12-13; hands-on Muse, 0 external-model calls)
+
+- Owner orders: no expiration validity for the API key or new
+  payment pages (already §117; countdown only on legacy exp links),
+  Amount and Label auto-detect from purchase data, a purchase
+  auto-generates its invoice and payment page, research first.
+  Research banked from the payment lane (Stripe layout + bounded
+  branding, BTCPay invoice states/tolerance/redirect, Coinbase
+  two-step asset choice, NOWPayments/BitPay status vocabulary)
+  with a fresh check of BTCPay Greenfield invoice fields
+  (amount, currency, metadata.orderId, checkout.redirectURL) and
+  the Stripe invoice object (number, amount due/paid/remaining,
+  lines, hosted page, PDF).
+- Merchant options in the link (both kinds, validated at build and
+  parse): reference/order id, merchant name (name + initial avatar
+  only — no logo URL, no free CSS), https return URL (payer sent
+  back after confirmed payment with bawa_id/bawa_ref/bawa_tx/
+  bawa_status appended, labelled unverified; 10 s countdown with
+  cancel), support contact (https or email, shown when partial,
+  expired or overpaid), underpayment tolerance 0/0.5/1/2% (capped
+  5% at parse; completion through tolerance is named on the page
+  and still waits for confirmation). Confirmation counts stay
+  pinned — not a merchant dial.
+- Invoice generated from the same data as the payment page:
+  number (INV-XXXXXXXX from the payment id), merchant, item,
+  reference, date, amount due/paid/remaining, network, address,
+  status, transaction. Printable view + copyable text on the payer
+  page and the wizard's ready step. No tax/shipping computation,
+  no server PDF, no emailed receipt.
+- Purchase auto-detect: /pay/create accepts amount/label/ref,
+  item+price+qty, or items=Name:price:qty;... (exact decimal
+  arithmetic, never floats), plus name/redirect/support/tol and
+  auto=1 to generate immediately once unlocked. A one-click demo
+  purchase in the wizard runs the same path end to end.
+- Payer page remake (multi + legacy): summary column left, payment
+  right on desktop; mobile stacks summary, pay, invoice. Token
+  groups collapse with search (all-tokens pages listed 31 networks
+  expanded). Exact amount with its own copy button beside the QR,
+  network repeated beside amount and QR, fee-separately line,
+  open-in-wallet where a payment-request standard exists. After a
+  partial payment the QR and amount ask for the remainder only.
+  Paid-after-expiry is named (legacy links); success still never
+  shows before on-chain confirmation.
+- Not offered or implied (client-side limits): webhooks, server
+  verification, single-use links, emailed receipts, automatic
+  refunds, fiat settlement, escrow, subscriptions, tax. The bwk_
+  key identifies the wallet and gates nothing server-side;
+  everything lives in the link, editable by its holder — the
+  merchant verifies amount and address on-chain.

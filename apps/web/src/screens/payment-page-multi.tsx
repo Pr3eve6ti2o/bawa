@@ -60,6 +60,7 @@ import {
 } from '../wallet/payment-confirmation';
 import {
   PAYMENT_POLL_BUDGET_MS,
+  buildPaymentInvoice,
   convertPriceToBaseUnits,
   derivePaymentStatus,
   explorerAddressUrl,
@@ -84,7 +85,15 @@ import {
 import { Button } from '../ui/components/button';
 import { CopyButton } from '../ui/components/copy-button';
 import { Alert, AlertDescription } from '../ui/components/alert';
+import { BawaIcon } from '../ui/components/icons';
+import { Input } from '../ui/components/input';
 import { ChainLogo, TokenLogo } from './token-logo';
+import {
+  InvoiceCard,
+  MerchantHeader,
+  ReturnToMerchant,
+  SupportLine,
+} from './payment-invoice';
 
 function truncateHash(hash: string): string {
   if (hash.length <= 20) return hash;
@@ -154,6 +163,13 @@ export function MultiPayerPage({
   const priceDecimals = multiPriceDecimals(params);
   const priceBaseUnits = multiPriceBaseUnits(params);
   const [selected, setSelected] = useState<PaymentPageMultiResolvedOption | null>(null);
+  // Batch 4 remake: token groups collapse like the create wizard —
+  // an all-tokens page lists 31 networks, and every group expanded
+  // buried the QR thousands of pixels down. The pricing chain and
+  // the selected chain start open; search opens matching groups.
+  // Options stay mounted (hidden), so the radiogroup is unchanged.
+  const [expandedChains, setExpandedChains] = useState<ReadonlySet<string>>(new Set());
+  const [tokenFilter, setTokenFilter] = useState('');
 
   // One option needs no choice: it is selected at once, so the QR
   // shows immediately like the legacy single-token page.
@@ -299,29 +315,6 @@ export function MultiPayerPage({
     if (minorUnits === null) return null;
     return `≈ ${formatFiatUSD(minorUnits)}`;
   }, [devnet, priceBaseUnits, priceDecimals, priceUsd]);
-
-  // --- Payment URI for the QR (the payment itself, not just the address) ---
-  const paymentUri = useMemo(() => {
-    if (selected === null || selectedHumanAmount === null) return null;
-    const built = buildPaymentUri({
-      chain: selected.chain,
-      address: selected.address,
-      amount: selectedHumanAmount,
-      tokenContract: selected.tokenContract,
-      tokenDecimals: selected.tokenDecimals,
-      label: params.label,
-      devnet,
-    });
-    if (built.ok) return built.uri;
-    // TRON and Starknet have no payment-request URI standard: the QR
-    // opens this app's Send screen with the payment prefilled instead.
-    return buildBawaSendLink(window.location.origin, {
-      chain: selected.chain,
-      to: selected.address,
-      amount: selectedHumanAmount,
-      token: selected.tokenContract,
-    });
-  }, [selected, selectedHumanAmount, params.label, devnet]);
 
   // --- Status watcher (legacy logic, parameterised by the selection) ---
   const [incoming, setIncoming] = useState<PaymentIncomingTx[]>([]);
@@ -543,6 +536,7 @@ export function MultiPayerPage({
             label: params.label,
             expiresAtMs: params.expiresAtMs,
             createdAtMs: params.createdAtMs,
+            toleranceBps: params.toleranceBps,
           },
           nextIncoming,
           Date.now(),
@@ -630,6 +624,8 @@ export function MultiPayerPage({
         remainingBaseUnits: '0',
         completingTx: null,
         countedTxs: [],
+        paidLate: false,
+        withinTolerance: false,
       } satisfies PaymentStatusResult;
     }
     return derivePaymentStatus(
@@ -644,6 +640,7 @@ export function MultiPayerPage({
         label: params.label,
         expiresAtMs: params.expiresAtMs,
         createdAtMs: params.createdAtMs,
+        toleranceBps: params.toleranceBps,
       },
       incoming,
       nowMs,
@@ -661,6 +658,7 @@ export function MultiPayerPage({
     params.priceAmount,
     params.expiresAtMs,
     params.createdAtMs,
+    params.toleranceBps,
   ]);
 
   // Terminal states stop auto-polling; the payer can still check again.
@@ -681,6 +679,39 @@ export function MultiPayerPage({
       setAutoPolling(true);
     }
   }, [isTerminal]);
+
+  // Batch 4: the QR amount is the amount still owed — after a
+  // partial payment the code asks for the remainder only, never the
+  // full price again (a stale full-amount QR is a wrong-amount
+  // generator). Open-in-wallet uses the same URI when the chain has
+  // a payment-request standard; TRON/Starknet fall back to Bawa's
+  // own Send screen, which is not offered as a wallet deep link.
+  const owedHumanAmount =
+    selected !== null && status.status === 'partial'
+      ? formatNativeAmount(status.remainingBaseUnits, selected.tokenDecimals)
+      : selectedHumanAmount;
+  const paymentUri = useMemo(() => {
+    if (selected === null || owedHumanAmount === null) return null;
+    const built = buildPaymentUri({
+      chain: selected.chain,
+      address: selected.address,
+      amount: owedHumanAmount,
+      tokenContract: selected.tokenContract,
+      tokenDecimals: selected.tokenDecimals,
+      label: params.label,
+      devnet,
+    });
+    if (built.ok) return { uri: built.uri, walletDeepLink: true };
+    return {
+      uri: buildBawaSendLink(window.location.origin, {
+        chain: selected.chain,
+        to: selected.address,
+        amount: owedHumanAmount,
+        token: selected.tokenContract,
+      }),
+      walletDeepLink: false,
+    };
+  }, [selected, owedHumanAmount, params.label, devnet]);
 
   // B2: a new selection starts a fresh deep scan.
   useEffect(() => {
@@ -830,53 +861,146 @@ export function MultiPayerPage({
   }
 
   const groupedChains = [...new Set(options.map((option) => option.chain))];
+  const filter = tokenFilter.trim().toLowerCase();
+  const invoice = buildPaymentInvoice({
+    id: params.id,
+    label: params.label,
+    reference: params.reference,
+    merchantName: params.merchantName,
+    amountDueText:
+      selected !== null && selectedDisplayAmount !== null
+        ? `${selectedDisplayAmount} ${selected.tokenSymbol}`
+        : `${params.priceAmount} ${priceSymbol}`,
+    fiatText: devnet ? null : priceFiatText,
+    networkName: selectedConfig?.displayName ?? null,
+    address: selected?.address ?? null,
+    status: status.status,
+    paidLate: status.paidLate,
+    amountPaidText:
+      selected !== null && status.receivedBaseUnits !== '0'
+        ? `${formatNativeAmount(status.receivedBaseUnits, selected.tokenDecimals)} ${selected.tokenSymbol}`
+        : null,
+    amountRemainingText:
+      selected !== null && status.status === 'partial'
+        ? `${formatNativeAmount(status.remainingBaseUnits, selected.tokenDecimals)} ${selected.tokenSymbol}`
+        : null,
+    createdAtMs: params.createdAtMs,
+    paymentLink: typeof window === 'undefined' ? null : window.location.href,
+    txHash: completingTx !== null && completingTx.hash !== '' ? completingTx.hash : null,
+    explorerUrl,
+  });
 
   return (
     <div className="min-h-dvh bg-paper text-ink">
-      <main className="mx-auto w-full max-w-[480px] space-y-6 px-4 py-8">
-        <p className="text-sm font-semibold text-ink">Bawa</p>
-
-        {devnet && (
-          <Alert>
-            <AlertDescription>
-              Devnet — test funds only. Never pay real funds.
-            </AlertDescription>
-          </Alert>
-        )}
-
-        <section aria-labelledby="pay-label-heading" className="space-y-2">
-          <h1 id="pay-label-heading" className="text-2xl font-semibold text-ink">
-            {params.label}
-          </h1>
-          <p className="text-4xl font-bold tracking-tight text-ink">
-            {params.priceAmount} {priceSymbol}
-          </p>
-          {(devnet || priceFiatText !== null) && (
-            <p className="text-base text-muted-foreground">
-              {devnet ? 'Test payment' : priceFiatText}
-            </p>
+      {/* Batch 4 remake (Stripe shape, crypto-filled): summary column
+          left on desktop, payment card right; mobile stacks summary,
+          pay, invoice — the four facts (amount, token, network,
+          status) land on the first screen, invoice below the fold. */}
+      <main className="mx-auto grid w-full max-w-[1040px] gap-6 px-4 py-8 lg:grid-cols-[minmax(0,42%)_minmax(0,1fr)] lg:items-start">
+        <div className="space-y-6 lg:col-start-1 lg:row-start-1">
+          <MerchantHeader merchantName={params.merchantName} />
+          {devnet && (
+            <Alert>
+              <AlertDescription>
+                Devnet — test funds only. Never pay real funds.
+              </AlertDescription>
+            </Alert>
           )}
-        </section>
+          <section aria-labelledby="pay-label-heading" className="space-y-2">
+            <h1 id="pay-label-heading" className="text-2xl font-semibold text-ink">
+              {params.label}
+            </h1>
+            {params.reference !== undefined && (
+              <p className="text-sm text-muted-foreground">
+                Reference {params.reference}
+              </p>
+            )}
+            <p className="text-4xl font-bold tracking-tight text-ink">
+              {params.priceAmount} {priceSymbol}
+            </p>
+            {(devnet || priceFiatText !== null) && (
+              <p className="text-base text-muted-foreground">
+                {devnet ? 'Test payment' : priceFiatText}
+              </p>
+            )}
+            {selected !== null && selectedConfig !== null && (
+              <p className="text-base text-ink">
+                Paying with {selected.tokenSymbol} on {selectedConfig.displayName}
+              </p>
+            )}
+          </section>
+        </div>
 
+        <div className="space-y-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
         {/* Token select: grouped by chain, per-chain native entries
             distinct — ETH on Ethereum is a different row from ETH on
-            Arbitrum, never one ambiguous ETH. */}
-        <section aria-labelledby="pay-token-heading" className="space-y-3">
+            Arbitrum, never one ambiguous ETH. Groups collapse (Batch
+            4); the pricing and selected chains start open. */}
+        <section aria-labelledby="pay-token-heading" className="space-y-3 print:hidden">
           <h2 id="pay-token-heading" className="font-semibold text-ink">
             Pay with
           </h2>
+          {options.length > 6 && (
+            <div>
+              <label htmlFor="pay-token-filter" className="sr-only">
+                Find a token by ticker or network
+              </label>
+              <Input
+                id="pay-token-filter"
+                type="text"
+                value={tokenFilter}
+                onChange={(event) => setTokenFilter(event.target.value)}
+                placeholder="Find a token — e.g. USDC"
+                height="md"
+              />
+            </div>
+          )}
           <div className="space-y-4" role="radiogroup" aria-label="Choose a token to pay with">
             {groupedChains.map((chain) => {
               const config = chainConfig(chain);
+              const chainOptions = options.filter((option) => option.chain === chain);
+              const matchesFilter =
+                filter === '' ||
+                config.displayName.toLowerCase().includes(filter) ||
+                chainOptions.some((option) =>
+                  option.tokenSymbol.toLowerCase().includes(filter),
+                );
+              if (!matchesFilter) return null;
+              const expanded =
+                filter !== '' ||
+                expandedChains.has(chain) ||
+                selected?.chain === chain ||
+                (selected === null && pricingOption?.chain === chain) ||
+                groupedChains.length === 1;
               return (
                 <section key={chain} aria-label={`${config.displayName} tokens`} className="space-y-2">
-                  <h3 className="flex min-h-11 items-center gap-2 text-base font-semibold text-ink">
+                  <button
+                    type="button"
+                    aria-expanded={expanded}
+                    aria-label={`${config.displayName} tokens`}
+                    onClick={() =>
+                      setExpandedChains((current) => {
+                        const next = new Set(current);
+                        if (next.has(chain)) next.delete(chain);
+                        else next.add(chain);
+                        return next;
+                      })
+                    }
+                    className="flex min-h-11 w-full items-center gap-2 text-left text-base font-semibold text-ink"
+                  >
                     <ChainLogo chain={chain} size={24} />
-                    {config.displayName}
-                  </h3>
-                  <ul className="space-y-2">
-                    {options
-                      .filter((option) => option.chain === chain)
+                    <span className="min-w-0 flex-1 truncate">{config.displayName}</span>
+                    <span className="shrink-0 text-sm font-normal text-muted-foreground">
+                      {chainOptions.length} token{chainOptions.length === 1 ? '' : 's'}
+                    </span>
+                    <BawaIcon
+                      name="chevron-down"
+                      aria-hidden="true"
+                      className={expanded ? 'size-5 shrink-0 rotate-180' : 'size-5 shrink-0'}
+                    />
+                  </button>
+                  <ul className="space-y-2" hidden={!expanded}>
+                    {chainOptions
                       .map((option) => {
                         const key = `${option.chain}:${option.tokenContract?.toLowerCase() ?? 'native'}`;
                         const baseUnits = amounts.get(key) ?? null;
@@ -940,27 +1064,47 @@ export function MultiPayerPage({
         {/* The QR + address are shown only once a token is picked and
             while a payment is still wanted (pending / partial). Once
             the page is final the code and address come down, the same
-            as the legacy page. */}
+            as the legacy page. Batch 4: exact amount with its own
+            copy button sits beside the QR (wallets may ignore the
+            encoded amount), the network repeats beside both, and
+            open-in-wallet is the same-phone primary path. */}
         {selected !== null &&
           selectedHumanAmount !== null &&
+          selectedConfig !== null &&
           (status.status === 'pending' || status.status === 'partial') && (
             <section
               aria-label="Payment QR code"
-              className="space-y-3"
+              className="space-y-3 print:hidden"
             >
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-2xl font-bold tracking-tight text-ink">
+                  Send exactly {owedHumanAmount} {selected.tokenSymbol}
+                </p>
+                <CopyButton
+                  value={owedHumanAmount ?? ''}
+                  label="Copy amount"
+                  copyLabel="Copy amount"
+                />
+              </div>
+              <p className="text-base text-ink">
+                on {selectedConfig.displayName}. Network fee is paid separately by your wallet.
+              </p>
               <div className="flex justify-center py-4">
                 <QrFrame>
                 <QRCodeSVG
-                  value={paymentUri ?? ''}
+                  value={paymentUri?.uri ?? ''}
                   size={200}
                   marginSize={4}
                   level="Q"
                   fgColor="#2B2B2B"
                   bgColor="#FFFDF7"
-                  title={`Pay ${selectedDisplayAmount ?? selectedHumanAmount} ${selected.tokenSymbol} to ${selected.address}`}
+                  title={`Pay ${owedHumanAmount} ${selected.tokenSymbol} on ${selectedConfig.displayName} to ${selected.address}`}
                 />
               </QrFrame>
               </div>
+              <p className="text-center text-sm text-muted-foreground">
+                {selected.tokenSymbol} · {selectedConfig.displayName}
+              </p>
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
                   <button
@@ -987,7 +1131,12 @@ export function MultiPayerPage({
               {rateText !== null && rateText !== '' && (
                 <p className="text-sm text-muted-foreground">{rateText}</p>
               )}
-              <div>
+              <div className="flex flex-wrap gap-2">
+                {paymentUri !== null && paymentUri.walletDeepLink && (
+                  <Button type="button" variant="primary" asChild>
+                    <a href={paymentUri.uri}>Open in wallet</a>
+                  </Button>
+                )}
                 <Button type="button" variant="secondary" onClick={handleChooseDifferent}>
                   Change token
                 </Button>
@@ -1018,6 +1167,11 @@ export function MultiPayerPage({
               {status.status === 'overpaid' && 'Overpaid'}
             </h2>
 
+            {status.status === 'pending' && (
+              <p className="text-base leading-6 text-ink">
+                Waiting for payment — this page updates itself.
+              </p>
+            )}
             {status.status === 'partial' && (
               <p className="text-base leading-6 text-ink">
                 {formatNativeAmount(status.receivedBaseUnits, selected.tokenDecimals)}{' '}
@@ -1052,6 +1206,10 @@ export function MultiPayerPage({
                 Paid {selectedDisplayAmount ?? selectedHumanAmount}{' '}
                 {selected.tokenSymbol} on {selectedConfig.displayName}, confirmed
                 on-chain. Do not send more to this address.
+                {status.paidLate &&
+                  ' Payment received after expiry — the merchant must confirm.'}
+                {status.withinTolerance &&
+                  ' Counted as paid in full within the merchant tolerance.'}
                 {isTokenBalanceWatch && (
                   <>
                     {' '}
@@ -1088,6 +1246,19 @@ export function MultiPayerPage({
                 {selectedDisplayAmount ?? selectedHumanAmount}{' '}
                 {selected.tokenSymbol} requested. Contact the merchant. Don&apos;t send more.
               </p>
+            )}
+            {(status.status === 'partial' ||
+              status.status === 'expired' ||
+              status.status === 'overpaid') && (
+              <SupportLine supportContact={params.supportContact} />
+            )}
+            {(status.status === 'completed' || status.status === 'overpaid') && (
+              <ReturnToMerchant
+                redirectUrl={params.redirectUrl}
+                id={params.id}
+                reference={params.reference}
+                txHash={completingTx !== null && completingTx.hash !== '' ? completingTx.hash : null}
+              />
             )}
 
             {confirmationsOnlyReason !== null &&
@@ -1189,6 +1360,11 @@ Direct to the merchant&apos;s wallet. Bawa never holds funds. Check amount and a
             </Link>
           </p>
         </section>
+        </div>
+
+        <div className="lg:col-start-1 lg:row-start-2">
+          <InvoiceCard invoice={invoice} />
+        </div>
       </main>
     </div>
   );

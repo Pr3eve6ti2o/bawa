@@ -72,12 +72,17 @@ import {
 import { deriveApiKeyForVault, maskApiKey } from '../wallet/api-key';
 import {
   PAYMENT_LABEL_MAX_LENGTH,
+  PAYMENT_MERCHANT_NAME_MAX_LENGTH,
+  PAYMENT_REFERENCE_MAX_LENGTH,
+  PAYMENT_TOLERANCE_OPTIONS_BPS,
   addressForMultiOption,
+  buildPaymentInvoice,
   buildMultiPaymentPageLink,
   buildPaymentPageLink,
   convertPriceToBaseUnits,
   groupPaymentAddresses,
   newPaymentId,
+  parsePurchasePrefill,
   paymentPageExpiryState,
   readPaymentPageRecords,
   savePaymentPageRecord,
@@ -94,6 +99,7 @@ import { BawaIcon } from '../ui/components/icons';
 import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
 import { SegmentedControl } from '../ui/components/patterns';
+import { InvoiceCard } from './payment-invoice';
 
 /** Selection key for one allowed token: chain + contract, or chain + 'native'. */
 function tokenOptionKey(chain: ChainId, contract?: string): string {
@@ -165,7 +171,17 @@ export function PaymentCreateScreen() {
     return token === undefined ? null : { chain, token };
   }, [searchParams, payableChains, allTokens]);
 
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  // Batch 4: purchase auto-detect — a merchant system links here with
+  // the purchase in the URL (?item=&price=&qty=&ref=, ?items=, or
+  // ?amount=&label=&ref=) and Amount, Label and Reference fill
+  // themselves. auto=1 generates the invoice + payment page at once.
+  const purchase = useMemo(
+    () => parsePurchasePrefill(searchParams.toString()),
+    [searchParams],
+  );
+  const purchaseFilled =
+    purchase.amount !== null || purchase.label !== null || purchase.reference !== null;
+  const [step, setStep] = useState<1 | 2 | 3>(() => (purchaseFilled ? 2 : 1));
   const [mode, setMode] = useState<'all' | 'specific'>(
     () => (prefill !== null ? 'specific' : 'all'),
   );
@@ -188,8 +204,24 @@ export function PaymentCreateScreen() {
     () => prefill?.chain ?? (payableChains.includes('eth') ? 'eth' : payableChains[0] ?? 'eth'),
   );
   const [priceToken, setPriceToken] = useState<TokenRecord | null>(() => prefill?.token ?? null);
-  const [amount, setAmount] = useState('');
-  const [label, setLabel] = useState('');
+  const [amount, setAmount] = useState(() => purchase.amount ?? '');
+  const [label, setLabel] = useState(() => purchase.label ?? '');
+  const [reference, setReference] = useState(() => purchase.reference ?? '');
+  const [merchantName, setMerchantName] = useState(() => purchase.merchantName ?? '');
+  const [redirectUrl, setRedirectUrl] = useState(() => purchase.redirectUrl ?? '');
+  const [supportContact, setSupportContact] = useState(
+    () => purchase.supportContact ?? '',
+  );
+  const [toleranceBps, setToleranceBps] = useState(() => purchase.toleranceBps ?? 0);
+  const [optionsOpen, setOptionsOpen] = useState(
+    () =>
+      purchase.reference !== null ||
+      purchase.merchantName !== null ||
+      purchase.redirectUrl !== null ||
+      purchase.supportContact !== null,
+  );
+  const [demoPending, setDemoPending] = useState(false);
+  const autoCreateTriedRef = useRef(false);
   const [keyFull, setKeyFull] = useState<string | null>(null);
   const [, setKeyCreatedAt] = useState<string | null>(null);
   const [keyError, setKeyError] = useState(false);
@@ -447,6 +479,16 @@ export function PaymentCreateScreen() {
       : label.length > PAYMENT_LABEL_MAX_LENGTH
         ? `Keep the label under ${PAYMENT_LABEL_MAX_LENGTH} characters.`
         : null;
+  const redirectError =
+    redirectUrl.trim() === '' || /^https:\/\/[^\s]+$/.test(redirectUrl.trim())
+      ? null
+      : 'Return URL must start with https://';
+  const supportError =
+    supportContact.trim() === '' ||
+    /^https:\/\/[^\s]+$/.test(supportContact.trim()) ||
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportContact.trim())
+      ? null
+      : 'Support must be an https:// link or an email.';
   const canCreate =
     vaultState === 'unlocked' &&
     (mode === 'all' || selected.length > 0) &&
@@ -454,6 +496,8 @@ export function PaymentCreateScreen() {
     amount.trim() !== '' &&
     label.trim() !== '' &&
     labelError === null &&
+    redirectError === null &&
+    supportError === null &&
     !isCreating;
 
   function toggleSelected(chain: ChainId, contract?: string): void {
@@ -505,6 +549,12 @@ export function PaymentCreateScreen() {
       const params: PaymentPageMultiParams = {
         id: newPaymentId(),
         label: label.trim(),
+        reference: reference.trim() === '' ? undefined : reference.trim(),
+        merchantName: merchantName.trim() === '' ? undefined : merchantName.trim(),
+        redirectUrl: redirectUrl.trim() === '' ? undefined : redirectUrl.trim(),
+        supportContact:
+          supportContact.trim() === '' ? undefined : supportContact.trim(),
+        toleranceBps: toleranceBps > 0 ? toleranceBps : undefined,
         // Batch 1 (owner order): payment pages do not expire.
         expiresAtMs: null,
         createdAtMs: now,
@@ -529,6 +579,11 @@ export function PaymentCreateScreen() {
         tokenDecimals: effectivePriceToken?.decimals,
         tokenSymbol: effectivePriceToken?.symbol,
         label: params.label,
+        reference: params.reference,
+        merchantName: params.merchantName,
+        redirectUrl: params.redirectUrl,
+        supportContact: params.supportContact,
+        toleranceBps: params.toleranceBps,
         expiresAtMs: params.expiresAtMs,
         createdAtMs: now,
         keyLast4,
@@ -550,9 +605,41 @@ export function PaymentCreateScreen() {
     setCreated(null);
     setAmount('');
     setLabel('');
+    setReference('');
     setCreateError(null);
     setStep(2);
   }
+
+  // Batch 4 demo purchase: one click fills the purchase exactly as a
+  // merchant link would (item, price, reference auto-detected) and
+  // generates the invoice + payment page end to end. Test amounts on
+  // the pricing chain; nothing is sent anywhere.
+  function handleDemoPurchase(): void {
+    const demoChain = payableChains.includes('eth') ? 'eth' : payableChains[0];
+    if (demoChain === undefined) return;
+    setMode('specific');
+    setSelected([tokenOptionKey(demoChain)]);
+    setPriceChain(demoChain);
+    setPriceToken(null);
+    setAmount('0.01');
+    setLabel('Demo purchase — sample item');
+    setReference('DEMO-001');
+    setMerchantName('Demo shop');
+    setOptionsOpen(true);
+    autoCreateTriedRef.current = false;
+    setDemoPending(true);
+  }
+
+  // Auto-generate: demo purchase, or a purchase link with auto=1,
+  // creates as soon as the form is valid and the wallet unlocked.
+  useEffect(() => {
+    if (!demoPending && !purchase.autoCreate) return;
+    if (autoCreateTriedRef.current || created !== null || !canCreate) return;
+    autoCreateTriedRef.current = true;
+    setDemoPending(false);
+    void handleCreate();
+    // handleCreate reads the settled form state; canCreate is the gate.
+  }, [demoPending, purchase.autoCreate, canCreate, created]);
 
   function retryKey(): void {
     // Re-run the derive effect by toggling through the vault state
@@ -747,6 +834,27 @@ Couldn't load your API key. You can still continue.
               </AlertDescription>
             </Alert>
           )}
+          {purchaseFilled && (
+            <Alert>
+              <AlertDescription>
+                Filled from your purchase link — amount, label and reference
+                auto-detected. Check them, then create.
+              </AlertDescription>
+            </Alert>
+          )}
+          <section
+            aria-label="Demo purchase"
+            className="space-y-2 rounded-flat-lg border border-ink bg-paper p-4"
+          >
+            <p className="font-semibold text-ink">Demo purchase</p>
+            <p className="text-base leading-6 text-ink">
+              Sample item — 0.01 {chainConfig(payableChains.includes('eth') ? 'eth' : (payableChains[0] ?? 'eth')).symbol}.
+              One click generates its invoice and payment page.
+            </p>
+            <Button type="button" variant="secondary" onClick={handleDemoPurchase}>
+              Buy demo item
+            </Button>
+          </section>
           <fieldset className="space-y-3">
             <legend className="font-semibold text-ink">Allowed tokens</legend>
             <SegmentedControl
@@ -883,6 +991,99 @@ Couldn't load your API key. You can still continue.
               )}
             </section>
           )}
+
+          {/* Batch 4 merchant options (Tier 1): reference, merchant
+              name, return URL, support, tolerance. All optional, all
+              carried in the link; no expiry, no server, no webhook. */}
+          <section aria-label="Payment options" className="space-y-3">
+            <button
+              type="button"
+              aria-expanded={optionsOpen}
+              aria-controls="pay-options-body"
+              onClick={() => setOptionsOpen(!optionsOpen)}
+              className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-flat-sm py-2 text-left text-base font-semibold text-ink"
+            >
+              <span>Options — reference, return URL, support</span>
+              <span aria-hidden="true">{optionsOpen ? '▾' : '▸'}</span>
+            </button>
+            <div id="pay-options-body" hidden={!optionsOpen} className="space-y-3 pt-1">
+              <div className="space-y-1">
+                <Label htmlFor="payment-reference">Reference (optional)</Label>
+                <Input
+                  id="payment-reference"
+                  type="text"
+                  value={reference}
+                  maxLength={PAYMENT_REFERENCE_MAX_LENGTH}
+                  onChange={(event) => setReference(event.target.value)}
+                  placeholder="e.g. ORD-42"
+                  height="md"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="payment-merchant-name">Merchant name (optional)</Label>
+                <Input
+                  id="payment-merchant-name"
+                  type="text"
+                  value={merchantName}
+                  maxLength={PAYMENT_MERCHANT_NAME_MAX_LENGTH}
+                  onChange={(event) => setMerchantName(event.target.value)}
+                  placeholder="Shown on the payment page and invoice"
+                  height="md"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="payment-redirect">Return URL after payment (optional)</Label>
+                <Input
+                  id="payment-redirect"
+                  type="url"
+                  value={redirectUrl}
+                  onChange={(event) => setRedirectUrl(event.target.value)}
+                  placeholder="https://your-shop.example/thanks"
+                  height="md"
+                  aria-invalid={redirectError !== null}
+                  aria-describedby={redirectError !== null ? 'payment-redirect-error' : undefined}
+                />
+                {redirectError !== null && (
+                  <p id="payment-redirect-error" role="alert" className="text-base text-destructive">
+                    {redirectError}
+                  </p>
+                )}
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="payment-support">Support contact (optional)</Label>
+                <Input
+                  id="payment-support"
+                  type="text"
+                  value={supportContact}
+                  onChange={(event) => setSupportContact(event.target.value)}
+                  placeholder="Email or https:// link"
+                  height="md"
+                  aria-invalid={supportError !== null}
+                  aria-describedby={supportError !== null ? 'payment-support-error' : undefined}
+                />
+                {supportError !== null && (
+                  <p id="payment-support-error" role="alert" className="text-base text-destructive">
+                    {supportError}
+                  </p>
+                )}
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="payment-tolerance">Underpayment tolerance</Label>
+                <select
+                  id="payment-tolerance"
+                  value={toleranceBps}
+                  onChange={(event) => setToleranceBps(Number(event.target.value))}
+                  className="h-12 w-full rounded-flat-sm border border-ink bg-paper px-4 text-base text-ink"
+                >
+                  {PAYMENT_TOLERANCE_OPTIONS_BPS.map((bps) => (
+                    <option key={bps} value={bps}>
+                      {bps === 0 ? 'Exact amount only' : `Count paid within ${bps / 100}%`}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </section>
 
           {mode === 'specific' && (
             <section aria-labelledby="pay-token-list-heading" className="space-y-3">
@@ -1113,7 +1314,32 @@ Devnet: native coins + your Sepolia tokens only.
                 : `${created.params.options.length} token${created.params.options.length === 1 ? '' : 's'} on ${created.params.chains.length} network${created.params.chains.length === 1 ? '' : 's'}`}{' '}
               · No expiry
             </p>
+            {created.params.reference !== undefined && (
+              <p className="text-muted-foreground">
+                Reference {created.params.reference}
+              </p>
+            )}
           </section>
+          <InvoiceCard
+            invoice={buildPaymentInvoice({
+              id: created.params.id,
+              label: created.params.label,
+              reference: created.params.reference,
+              merchantName: created.params.merchantName,
+              amountDueText: `${created.params.priceAmount} ${
+                created.params.priceTokenSymbol ??
+                chainConfig(created.params.priceChain).symbol
+              }`,
+              networkName: chainConfig(created.params.priceChain).displayName,
+              address:
+                addressForMultiOption(created.params, {
+                  chain: created.params.priceChain,
+                }) ?? null,
+              status: 'pending',
+              createdAtMs: created.params.createdAtMs,
+              paymentLink: created.link,
+            })}
+          />
           <section aria-label="Embed on your website" className="space-y-3">
             {/* Deep Audit 5 (F3, D-N6): starts collapsed — the snippet
                 is secondary to the link + QR above, and keeping it
