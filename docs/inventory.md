@@ -97,7 +97,7 @@ How to use this inventory: each row names one file, its owner, the date of the l
 | `docs/WALLET-INVENTORY.md` | Pr3eve6ti2o | 2026-12-10 | Wallet inventory: what the Bawa web wallet is and does today, every claim read from the code at main 5937f5d4 (docs-rewrite). |
 | `docs/GLOSSARY.md` | Pr3eve6ti2o | 2026-12-05 | Terminology reference for the guide set, including the programme-code section (G-02, S1–S6, 1A-F35, C-M15). |
 | `docs/FAQ.md` | Pr3eve6ti2o | 2026-12-02 | Frequently asked questions: short answers on derivation, tracking, signing, security and recovery. |
-| `docs/FREE-PAID-GUIDE.md` | Pr3eve6ti2o | 2026-12-10 | Free or Paid: Free and Paid paths side by side for every chain and service; per-chain decision table for the 30 payable chains (UI + Docs 20h programme, Lane D). |
+| `docs/FREE-PAID-GUIDE.md` | Pr3eve6ti2o | 2026-12-10 | Free or Paid: Free and Paid paths side by side for every chain and service; per-chain decision table for the 33 payable chains (UI + Docs 20h programme, Lane D). |
 | `docs/FREE-INFRASTRUCTURE.md` | Pr3eve6ti2o | 2026-12-10 | Free infrastructure for a wallet builder: RPC providers, price and market-data APIs, explorers, indexers, faucets and file storage, every row checked against the provider page 2026-12-07 (docs-rewrite). |
 | `docs/DEFILLAMA.md` | Pr3eve6ti2o | 2026-12-08 | DefiLlama free and paid: what the platform tracks, the Open, Pro, API and Enterprise tiers, the TVL methodology, and how Bawa uses the free API (DefiLlama guide pass). |
 | `docs/FURTHER-READING.md` | Pr3eve6ti2o | 2026-12-01 | Further reading: primary specifications and upstream sources to consult alongside the guide. |

@@ -37,7 +37,7 @@ Each numbered README is organised around a job, not around a topic. Read only wh
 
 ## Additional documentation
 
-- [Free or Paid](FREE-PAID-GUIDE.md) — Free and Paid paths side by side for every chain and service; the per-chain decision table for the 30 payable chains. Read this before choosing a provider, because the free path and the paid path differ in limits, keys, and failure modes.
+- [Free or Paid](FREE-PAID-GUIDE.md) — Free and Paid paths side by side for every chain and service; the per-chain decision table for the 33 payable chains. Read this before choosing a provider, because the free path and the paid path differ in limits, keys, and failure modes.
 - [Mainnet guide](mainnet/MAINNET-GUIDE.md) — Everything mainnet-specific: guards, signing, unsigned transactions, and rehearsal. Mainnet is where real funds move, so this guide states the guards first and the procedures second.
 - [Architecture decisions (ADRs)](adr/README.md) — The decision record: what was decided, why, and what was rejected. Read an ADR when a guide tells you to do something that looks odd — the reason is usually recorded there, not in the guide.
 - [Implementation plan](AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md) — The plan for building the wallet, step by step, with what is built and what is not.

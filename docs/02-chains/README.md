@@ -559,7 +559,7 @@ For the full SLIP-0132 table (mainnet and testnet rows), see docs/01.
 
 ### Cost: free or paid, per chain
 
-Which services are free and which are paid, and what to do when the free tier runs out, is not a derivation question, so it does not live in this chapter. It lives in [Free or Paid](../FREE-PAID-GUIDE.md): a decision table per chain and per service for the 30 payable chains, with the exact RPC endpoints, the history indexer and its limit, the paid route, and copy-pasteable setup. Two facts to carry from there: 28 of the 30 payable chains run on verified keyless history indexers, and the other two, BSC via NodeReal MegaNode and Base via the Ankr Advanced API, need a free key each. Five chains (opBNB, Metis, Fantom, Mode, Hemi) have no working history indexer at all, free or paid, and their history stays blocked.
+Which services are free and which are paid, and what to do when the free tier runs out, is not a derivation question, so it does not live in this chapter. It lives in [Free or Paid](../FREE-PAID-GUIDE.md): a decision table per chain and per service for the 33 payable chains, with the exact RPC endpoints, the history indexer and its limit, the paid route, and copy-pasteable setup. Two facts to carry from there: 31 of the 33 payable chains run on verified keyless history indexers, and the other two, BSC via NodeReal MegaNode and Base via the Ankr Advanced API, need a free key each. Five chains (opBNB, Metis, Fantom, Mode, Hemi) have no working history indexer at all, free or paid, and their history stays blocked.
 
 
 Next: §14 states the decision order that keeps scheme and address choices from being confused.

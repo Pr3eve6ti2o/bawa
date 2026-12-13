@@ -6076,3 +6076,36 @@ watch wallet address holding real NFTs.
   burn-address warning rendered twice on Send (field error
   plus the identical detection note); the note now shows only
   when it adds words.
+
+## §128 — Blockers+reverify Batch 4 (final): docs sync, unexercised areas, final sweep (2026-12-13; hands-on Muse, 0 external-model calls)
+
+- Docs sync to 73 balance-verified / 34 history-verified /
+  33 payable everywhere outside historical DECISIONS entries:
+  FREE-PAID-GUIDE payable table now 33 rows (Velas EVM +
+  Provenance non-EVM added with exact endpoints and honest
+  limits; Arc named testnet history only, never payable),
+  README Limits + private-key send wired (was "not wired
+  yet"), guide chapters 02/12, index, inventory,
+  WALLET-INVENTORY, wallet-build-skill, wallet READMEs, and
+  the CREATE-THIS-SPEC §33.3 D2 row (five blocked chains;
+  optional count verified honest: 5 required-build + 35
+  optional = 40 rows). One stale code comment fixed
+  (payment-pages.ts 30 → 33 payable).
+- Unexercised areas exercised live at 412 (390/1280 where
+  noted), 0 page errors, no defects found: payment states
+  waiting / partial (underpaid, remaining exact) / overpaid /
+  expired all honest; custom RPC add (invalid origin refused
+  with the allowed-addresses note, non-URL refused), persist
+  across reload, remove with confirmation text; auto-lock
+  1 minute locked at 60 s; swap quote failure (quote hosts
+  aborted) shows "Swap quotes are unavailable right now"
+  with Retry; contrast AA measured on 6 screens, 175 text
+  elements, 0 failures.
+- Final full sweep + timed Partial proof on the republished
+  bundle: see the programme REPORT.md. Remaining blockers
+  unchanged and exact: five D2 chains (Robinhood paid tier;
+  Plasma/Stable key + licence; Pharos no endpoint;
+  Hyperliquid ledger), Solana NFT DAS key, Buy provider
+  keys, funded-path proof needs real funds, Velas RPCs down
+  (history/balance via explorer API; sends cannot prepare),
+  Android untouched (another AI's work).
