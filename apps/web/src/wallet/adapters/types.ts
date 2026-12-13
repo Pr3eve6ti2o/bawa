@@ -371,8 +371,9 @@ export interface ChainAdapter {
  * re-fired by every 45 s balance poll and every history refresh:
  * Velas explorer 503 x12 + RPC aborts x12 and TronGrid 429 x6 in
  * one 8-minute watch, with the Partial chip as the visible symptom.
- * Now a GET that answers 429 or 503 arms a per-host cooldown
- * (Retry-After honoured on 429; otherwise 60 s doubling to a
+ * Now a GET that answers 429 arms a per-host cooldown on the
+ * first strike, and a 503 arms it from the third consecutive
+ * failure (Retry-After honoured on 429; otherwise 60 s doubling to a
  * 5-minute cap, plus jitter). While it runs, GETs to that host
  * fail fast with the same HTTP status and no network call, so
  * callers keep their honest error/stale handling and the fallback
@@ -417,11 +418,16 @@ function armHostCooldown(
     retryAfterMs !== null
       ? Math.min(HOST_COOLDOWN_CAP_MS, Math.max(retryAfterMs, 1000))
       : backoff + Math.floor(Math.random() * backoff * 0.25);
-  // Arm from the second consecutive failure: one bounded
-  // retry may still succeed; a host that keeps failing is
-  // then left alone until the cooldown expires.
+  // A 429 arms on the FIRST strike (16h bug hunt B1,
+  // 2026-12-14): the host has explicitly said it is
+  // throttling, so bounded retries to the same host only
+  // add to the storm — callers fail fast and their
+  // fallback legs (other hosts) still run. A 503 keeps
+  // the older discipline: arm from the third consecutive
+  // failure, since one bounded retry may still succeed.
+  const armed = status === 429 || strikes >= 3;
   hostCooldowns.set(host, {
-    untilMs: strikes >= 3 ? Date.now() + waitMs : 0,
+    untilMs: armed ? Date.now() + waitMs : 0,
     strikes,
     status,
   });

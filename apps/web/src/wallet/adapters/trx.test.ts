@@ -385,8 +385,6 @@ describe('trx adapter — TronScan fallback (Fix-All Lane A)', () => {
     const fetchMock = mockFetchRawSequence([
       okBody(NOW_BLOCK),
       http429(),
-      http429(),
-      http429(),
       okBody(TRONSCAN_TXS),
     ]);
     const adapter = createTronAdapter();
@@ -410,8 +408,10 @@ describe('trx adapter — TronScan fallback (Fix-All Lane A)', () => {
         'https://tronscan.org/#/transaction/tx-out',
       );
     }
-    // 1 identity + 3 Trongrid history attempts + 1 TronScan read.
-    expect(fetchMock).toHaveBeenCalledTimes(5);
+    // 1 identity + 1 Trongrid history attempt (the first 429 arms
+    // the host cooldown, so bounded retries fail fast with no
+    // network call) + 1 TronScan read.
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
   it('rejects a TronScan balance for a different address', async () => {
@@ -429,11 +429,7 @@ describe('trx adapter — TronScan fallback (Fix-All Lane A)', () => {
   });
 
   it('never touches TronScan on the devnet adapter', async () => {
-    const fetchMock = mockFetchRawSequence([
-      http429(),
-      http429(),
-      http429(),
-    ]);
+    const fetchMock = mockFetchRawSequence([http429()]);
     const adapter = createTronAdapter({
       networkId: 'tron:nile',
       baseUrl: 'https://nile.trongrid.io',
@@ -441,7 +437,9 @@ describe('trx adapter — TronScan fallback (Fix-All Lane A)', () => {
     const result = await adapter.getBalance(ADDRESS);
     expect(result.status).toBe('error');
     const urls = fetchMock.mock.calls.map((call) => String(call[0] ?? ''));
-    expect(urls).toHaveLength(3);
+    // One network call only: the first 429 arms the host cooldown
+    // and the bounded retries fail fast without touching any host.
+    expect(urls).toHaveLength(1);
     expect(urls.every((url) => url.includes('nile.trongrid.io'))).toBe(true);
     expect(urls.some((url) => url.includes('tronscanapi'))).toBe(false);
     expect(urls.some((url) => url.includes('publicnode'))).toBe(false);
