@@ -3,7 +3,15 @@
 // 2026-12-12 (counts only in the lane report); no network in tests.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { safeNftImageUrl, ALLOWED_NFT_IMAGE_HOSTS } from './image-url';
-import { PREVIEW_NFT_ITEMS } from './preview-items';
+import {
+  DEFAULT_DISPLAY_WATCH,
+  parseDisplayWatch,
+  readDisplayPrefs,
+  sortDisplayItems,
+  toDisplayItems,
+  writeDisplayPrefs,
+} from './display-items';
+import type { NftItem } from './types';
 import {
   buildAnkrNftsBody,
   fetchAnkrNfts,
@@ -20,18 +28,94 @@ import type { FetchTransport } from '../adapters/types';
 
 const BAYC = '0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D';
 
-describe('preview items', () => {
-  it('are provenance preview with no contract, explorer or value fields', () => {
-    expect(PREVIEW_NFT_ITEMS.length).toBeGreaterThanOrEqual(4);
-    for (const item of PREVIEW_NFT_ITEMS) {
-      expect(item.provenance).toBe('preview');
-      expect(item.contractAddress).toBeNull();
-      expect(item.tokenId).toBeNull();
-      expect(item.explorerUrl).toBeNull();
-      expect(item.chainLabel).toBe('Preview');
-      expect(item.imageUrl).toMatch(/^data:image\/svg\+xml/);
-      expect(safeNftImageUrl(item.imageUrl)).toBe(item.imageUrl);
-    }
+describe('display items (watch address)', () => {
+  const baseItem: NftItem = {
+    id: 'ton:abc',
+    provenance: 'onchain',
+    chain: 'ton',
+    chainLabel: 'TON',
+    networkId: 'ton',
+    standard: 'ton',
+    contractAddress: 'abc',
+    tokenId: '1',
+    amount: '1',
+    name: 'Item',
+    collectionName: 'Collection',
+    description: '',
+    imageUrl: 'https://cache.tonapi.io/x.webp',
+    traits: [],
+    explorerUrl: 'https://tonviewer.com/abc',
+    suspectedSpam: false,
+    source: 'tonapi',
+    fetchedAt: 0,
+  };
+
+  it('default watch is a public TON address; EVM and TON parse, junk does not', () => {
+    expect(parseDisplayWatch(DEFAULT_DISPLAY_WATCH.address)).toEqual(
+      DEFAULT_DISPLAY_WATCH,
+    );
+    expect(
+      parseDisplayWatch('0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045'),
+    ).toEqual({
+      kind: 'evm',
+      address: '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045',
+    });
+    expect(parseDisplayWatch('vitalik.eth')).toBeNull();
+    expect(parseDisplayWatch('0x123')).toBeNull();
+    expect(parseDisplayWatch('')).toBeNull();
+  });
+
+  it('toDisplayItems re-tags provenance and prefixes ids', () => {
+    const [item] = toDisplayItems([baseItem]);
+    expect(item?.provenance).toBe('display');
+    expect(item?.id).toBe('display:ton:abc');
+  });
+
+  it('sort puts spam and imageless last and round-robins collections', () => {
+    const mk = (id: string, collection: string, extra: Partial<NftItem> = {}): NftItem => ({
+      ...baseItem,
+      id,
+      collectionName: collection,
+      ...extra,
+    });
+    const sorted = sortDisplayItems([
+      mk('a1', 'Alpha'),
+      mk('a2', 'Alpha'),
+      mk('a3', 'Alpha'),
+      mk('b1', 'Beta'),
+      mk('spam', 'Alpha', { suspectedSpam: true }),
+      mk('noimg', 'Beta', { imageUrl: null }),
+    ]);
+    expect(sorted.map((i) => i.id)).toEqual([
+      'a1',
+      'b1',
+      'a2',
+      'noimg',
+      'a3',
+      'spam',
+    ]);
+  });
+
+  it('prefs round-trip and malformed prefs fall back to defaults', () => {
+    const map = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => map.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        map.set(k, v);
+      },
+    };
+    expect(readDisplayPrefs(storage).watch).toEqual(DEFAULT_DISPLAY_WATCH);
+    writeDisplayPrefs(storage, {
+      watch: { kind: 'evm', address: '0x' + 'a'.repeat(40) },
+      removedIds: ['display:x'],
+      hidden: true,
+    });
+    const read = readDisplayPrefs(storage);
+    expect(read.watch.kind).toBe('evm');
+    expect(read.removedIds).toEqual(['display:x']);
+    expect(read.hidden).toBe(true);
+    map.set('bawa:nft-display:v1', 'not json');
+    expect(readDisplayPrefs(storage).watch).toEqual(DEFAULT_DISPLAY_WATCH);
   });
 });
 
@@ -66,8 +150,9 @@ describe('safeNftImageUrl', () => {
     expect(safeNftImageUrl('https://user:pass@ipfs.io/x.png')).toBeNull();
     expect(safeNftImageUrl('https://ipfs.io:8443/x.png')).toBeNull();
     expect(safeNftImageUrl('data:text/html;base64,PHNjcmlwdD4=')).toBeNull();
+    expect(safeNftImageUrl('data:image/png;base64,iVBORw0KGgo=')).toBeNull();
     expect(
-      safeNftImageUrl(`data:image/png;base64,${'A'.repeat(300_000)}`),
+      safeNftImageUrl('data:image/svg+xml;charset=utf-8,%3Csvg%3E'),
     ).toBeNull();
     expect(safeNftImageUrl('')).toBeNull();
     expect(safeNftImageUrl(null)).toBeNull();

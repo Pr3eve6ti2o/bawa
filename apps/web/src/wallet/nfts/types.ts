@@ -1,21 +1,17 @@
-// NFT data model (UI-upgrade Batch 6, 2026-12-12; DECISIONS §104
-// supersedes §44). One model for preview and on-chain items: the same
-// grid/card/detail components render both, and `provenance` is
-// mandatory so no code path can mistake a preview example for a
-// holding. Preview items never enter totals, counts, search or
-// activity — those surfaces read balances/history, never this model,
-// and the NFT panel itself only mixes preview in when no real item
-// was found (see screens/nft-grid.tsx state machine).
+// NFT data model (UI-upgrade Batch 6, 2026-12-12; DECISIONS §104,
+// display items §123). One model for owned and display items: the
+// same grid/card/detail components render both, and `provenance` is
+// mandatory so no code path can mistake a display item (real NFT
+// held by a public watch address) for a holding. Display items
+// never enter totals, counts, search or activity — those surfaces
+// read balances/history, never this model — and owned real items
+// replace display items outright in the panel (screens/nft-grid.tsx).
+// The bundled preview placeholders were removed 2026-12-13.
 import type { ChainId } from '../../engine/boundary';
 
-export type NftProvenance = 'preview' | 'onchain';
+export type NftProvenance = 'onchain' | 'display';
 
-export type NftStandard =
-  | 'erc721'
-  | 'erc1155'
-  | 'ton'
-  | 'metaplex'
-  | 'preview';
+export type NftStandard = 'erc721' | 'erc1155' | 'ton' | 'metaplex';
 
 export interface NftTrait {
   key: string;
@@ -23,15 +19,15 @@ export interface NftTrait {
 }
 
 export interface NftItem {
-  /** Stable id: chain:contract:tokenId, ton:address, or preview:slug. */
+  /** Stable id: chain:contract:tokenId or ton:address; display items are prefixed display:. */
   id: string;
   provenance: NftProvenance;
   chain: ChainId;
-  /** Human chain label for the card ("Ethereum", "TON", "Preview"). */
+  /** Human chain label for the card ("Ethereum", "TON"). */
   chainLabel: string;
   networkId: string;
   standard: NftStandard;
-  /** Null for preview items — a preview never invents a contract. */
+  /** Contract / item address where the source provides one. */
   contractAddress: string | null;
   tokenId: string | null;
   /** Quantity as a decimal string (ERC-1155); never a float. */
@@ -43,7 +39,7 @@ export interface NftItem {
   /** Already safety-processed (image-url.ts), or null = placeholder. */
   imageUrl: string | null;
   traits: NftTrait[];
-  /** Constructed by us from pinned explorer bases; null for preview. */
+  /** Constructed by us from pinned explorer bases. */
   explorerUrl: string | null;
   suspectedSpam: boolean;
   source: string;

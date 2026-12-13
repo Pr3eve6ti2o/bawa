@@ -5832,3 +5832,49 @@ Owner order: nice QR animations using a proper GitHub repo.
   test-only, never in the production bundle) byte-for-byte at full
   and half scale. A styling change that breaks scanning now fails
   the suite.
+
+## §123 — Enable-all Batch 3 item 2: NFT display remake, placeholders removed (2026-12-13; hands-on Muse, 0 external-model calls)
+
+Owner order: current NFT placeholders are too bad; copy top
+marketplace display patterns; real NFTs as display items labelled
+"You do not hold this NFT" with a remove option; test with a
+watch wallet address holding real NFTs.
+
+- Marketplace pattern (OpenSea tile, pattern only — no branding,
+  no Buy/List/Bid actions, no "Unlisted", no floor claims): 1:1
+  artwork bleeding to the card edge, 10 px radius, hairline
+  border, caption band (collection 12 px muted, name 14 px
+  medium, display label line), chain chip top-left, quantity
+  chip bottom-right when > 1, remove × top-right on display
+  cards (44 px target). Two columns at 390/412, auto-fill
+  minmax(200px, 1fr) capped 240 px on desktop, 12/16 px gaps,
+  initial render capped at 24 with Show more, skeleton loading,
+  detail with contained artwork, token/chain/contract/watch
+  rows, traits capped at 12, explorer link built by Bawa.
+- Display items replace the bundled preview placeholders
+  (`preview-items.ts` deleted, provenance is now
+  `onchain | display`). When the wallet holds no NFT (or lookup
+  is unavailable/locked/devnet), real NFTs from a public watch
+  address show under a Display header: "You do not hold these
+  NFTs — shown from a watch address …", every card labelled
+  "You do not hold this NFT", detail notice repeated, aria-labels
+  carry the phrase. Per-item remove (persisted locally, Undo,
+  Restore removed items), whole-section remove with Restore,
+  watch address changeable (EVM 0x… or TON UQ…/EQ…, validated).
+  Owned real NFTs replace display items outright; display never
+  enters totals/counts/search/activity; spam stays hidden behind
+  the toggle; image safety unchanged and tightened (`data:` URLs
+  now refused outright — the preview art that needed them is
+  gone). No price/floor without a sourced feed.
+- Default watch address probed first-hand 2026-12-13: the public
+  TON wallet UQDYzZ…nf4K (explorer-labelled) returned 100/100
+  first-page items with pinned cache.tonapi.io previews, majority
+  whitelist trust, no blacklist in page one, keyless. The EVM
+  candidate vitalik.eth was probed the same day and rejected as
+  default: first Ankr page mostly spam/airdrop junk with
+  offensive names, 29/50 images. It stays enterable as a custom
+  EVM watch address. Display ordering: spam/imageless last,
+  round-robin across collections so one collection cannot fill
+  the first screen.
+- Solana NFT lookup remains wired and key-blocked (§120); the
+  display watch accepts EVM/TON only for that reason.

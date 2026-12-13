@@ -5,7 +5,7 @@
 // Activity segment so recent activity is a tab of the asset section,
 // not a second rail competing with the list; the Assets screen keeps
 // Tokens/NFTs only. Batch 6: the NFTs view is screens/nft-grid.tsx —
-// real holdings when found, a clearly labelled Preview otherwise,
+// real holdings when found, labelled display items otherwise,
 // never a fake list.
 import { SegmentedControl } from '../ui/components/patterns';
 

@@ -32,9 +32,6 @@ export const ALLOWED_NFT_IMAGE_HOSTS: readonly string[] = [
 const IPFS_GATEWAY = 'https://ipfs.io/ipfs/';
 const ARWEAVE_GATEWAY = 'https://arweave.net/';
 const MAX_IMAGE_URL_LENGTH = 2048;
-const MAX_DATA_IMAGE_LENGTH = 262_144; // 256 KiB of data: URI text
-const DATA_IMAGE_PATTERN =
-  /^data:image\/(png|jpeg|gif|webp|svg\+xml)(;charset=utf-8)?(;base64)?,/i;
 
 /**
  * Process an untrusted image URL into a renderable one, or null for
@@ -45,12 +42,10 @@ export function safeNftImageUrl(raw: unknown): string | null {
   const value = raw.trim();
   if (value === '') return null;
 
-  // data: images (our bundled preview art is an SVG data URI).
-  // Size-capped; image types only; rendered via <img> only.
-  if (/^data:/i.test(value)) {
-    if (value.length > MAX_DATA_IMAGE_LENGTH) return null;
-    return DATA_IMAGE_PATTERN.test(value) ? value : null;
-  }
+  // data: URLs are refused outright (2026-12-13): the bundled
+  // preview art that needed them is gone, and metadata-supplied
+  // data:image/svg+xml is a known stored-XSS vector class.
+  if (/^data:/i.test(value)) return null;
 
   if (value.length > MAX_IMAGE_URL_LENGTH) return null;
 

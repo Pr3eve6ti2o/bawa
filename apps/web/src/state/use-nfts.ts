@@ -1,11 +1,12 @@
-// NFT panel state (Batch 6, DECISIONS §104). Fetch runs only when
-// the NFTs tab is open (the panel mounts then), never on dashboard
-// load. State machine:
-// - loading: skeleton, never preview (no fake-holdings flash);
-// - real: any on-chain item found — preview never mixes in;
-// - preview: only after a lookup found none, was unavailable, or
-//   failed, always labelled with the honest reason and the chains
-//   that could not be checked;
+// NFT panel state (Batch 6, DECISIONS §104; display §123). Fetch
+// runs only when the NFTs tab is open (the panel mounts then),
+// never on dashboard load. State machine:
+// - loading: skeleton (no display flash before owned is known);
+// - real: any owned on-chain item found — display items are
+//   replaced outright and never mix in;
+// - none: lookup found none, was unavailable, or failed, with the
+//   honest reason and the chains that could not be checked; the
+//   panel then shows display items from the watch address;
 // - stale real cache beats an error (last-checked stamp shown).
 // Wallet switch or lock changes the cache key, aborts the in-flight
 // lookup and resets to loading synchronously — the previous
@@ -13,7 +14,9 @@
 // the current grid until the new result lands, then swaps whole.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  lookupDisplayNfts,
   lookupNfts,
+  type DisplayWatch,
   type NftLookupAddresses,
   type NftLookupResult,
 } from '../wallet/nfts/index';
@@ -22,14 +25,14 @@ export const NFT_CACHE_KEY = 'bawa:nfts-cache:v1';
 export const NFT_CACHE_TTL_MS = 10 * 60 * 1000;
 const NFT_CACHE_MAX_BYTES = 512 * 1024;
 
-export type NftPreviewReason = 'empty' | 'unavailable' | 'error';
+export type NftNoneReason = 'empty' | 'unavailable' | 'error';
 
 export type NftPanelState =
   | { kind: 'loading' }
   | { kind: 'real'; result: NftLookupResult; stale: boolean }
   | {
-      kind: 'preview';
-      reason: NftPreviewReason;
+      kind: 'none';
+      reason: NftNoneReason;
       result: NftLookupResult | null;
     };
 
@@ -41,17 +44,17 @@ export function decideNftPanelState(
     return { kind: 'real', result, stale: false };
   }
   if (result.failedSources.length > 0) {
-    return { kind: 'preview', reason: 'error', result };
+    return { kind: 'none', reason: 'error', result };
   }
   if (result.checkedChains.length === 0) {
-    return { kind: 'preview', reason: 'unavailable', result };
+    return { kind: 'none', reason: 'unavailable', result };
   }
   if (result.unavailableSources.length > 0) {
     // Some chains checked empty, another source not configured:
     // "none held" is only true for the checked chains.
-    return { kind: 'preview', reason: 'unavailable', result };
+    return { kind: 'none', reason: 'unavailable', result };
   }
-  return { kind: 'preview', reason: 'empty', result };
+  return { kind: 'none', reason: 'empty', result };
 }
 
 export function nftCacheKeyFor(addresses: NftLookupAddresses): string {
@@ -142,7 +145,7 @@ export function useNfts(
           return;
         }
         if (cached.result.items.length > 0) {
-          // Stale real grid while revalidating — never a preview flash.
+          // Stale real grid while revalidating — never a display flash.
           setEntry({
             key: currentKey,
             state: { kind: 'real', result: cached.result, stale: true },
@@ -201,4 +204,88 @@ export function useNfts(
     enabled && entry.key === key ? entry.state : { kind: 'loading' };
 
   return { state, refresh, refreshing };
+}
+
+export type DisplayNftState =
+  | { kind: 'loading' }
+  | { kind: 'ready'; result: NftLookupResult }
+  | { kind: 'error'; reason: string };
+
+/**
+ * Display-item fetch for the watch address. Runs only while the
+ * panel is showing the display section (owned lookup found none,
+ * or owned lookup is not available); aborting on watch change or
+ * unmount so a previous watch address's items never render.
+ */
+export function useDisplayNfts(
+  watch: DisplayWatch,
+  enabled: boolean,
+): { state: DisplayNftState; refresh: () => void } {
+  const key = enabled ? `${watch.kind}:${watch.address}` : 'disabled';
+  const [entry, setEntry] = useState<{
+    key: string;
+    state: DisplayNftState;
+  }>({ key: '', state: { kind: 'loading' } });
+  const abortRef = useRef<AbortController | null>(null);
+  const watchRef = useRef(watch);
+  watchRef.current = watch;
+
+  const run = useCallback(async (): Promise<void> => {
+    if (!enabled) return;
+    const current = watchRef.current;
+    const currentKey = `${current.kind}:${current.address}`;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    try {
+      const result = await lookupDisplayNfts(current, {
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
+      if (
+        result.items.length === 0 &&
+        result.checkedChains.length === 0 &&
+        (result.failedSources.length > 0 ||
+          result.unavailableSources.length > 0)
+      ) {
+        setEntry({
+          key: currentKey,
+          state: {
+            kind: 'error',
+            reason: [...result.failedSources, ...result.unavailableSources]
+              .join(' '),
+          },
+        });
+        return;
+      }
+      setEntry({ key: currentKey, state: { kind: 'ready', result } });
+    } catch {
+      if (!controller.signal.aborted) {
+        setEntry({
+          key: currentKey,
+          state: {
+            kind: 'error',
+            reason: 'Display NFT lookup failed — try again shortly.',
+          },
+        });
+      }
+    }
+  }, [enabled]);
+
+  useEffect(() => {
+    if (!enabled) {
+      abortRef.current?.abort();
+      return;
+    }
+    void run();
+    return () => abortRef.current?.abort();
+  }, [enabled, key, run]);
+
+  const refresh = useCallback(() => {
+    void run();
+  }, [run]);
+
+  const state: DisplayNftState =
+    enabled && entry.key === key ? entry.state : { kind: 'loading' };
+  return { state, refresh };
 }

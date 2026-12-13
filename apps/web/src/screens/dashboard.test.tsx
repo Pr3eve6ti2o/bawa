@@ -2351,11 +2351,11 @@ describe('dashboard screen', () => {
       ).not.toBeUndefined();
       // §5.6 (U2a): the Tokens/NFTs switch IS a tablist now — Tokens
       // selected by default, NFTs the Batch 6 panel (this mock wallet
-      // has no addresses, so the labelled Preview shows), back to
-      // Tokens. The Preview banner lives on the NFTs tab only.
+      // has no addresses, so the display section shows), back to
+      // Tokens. The display section lives on the NFTs tab only.
       const tablist = mounted.div.querySelector('[role="group"][aria-label="Assets"]');
       expect(tablist).not.toBeNull();
-      expect(mounted.div.textContent).not.toContain('Preview — example only');
+      expect(mounted.div.textContent).not.toContain('You do not hold these NFTs');
       const nftTab = [...mounted.div.querySelectorAll('button')].find(
         (candidate) => candidate.textContent === 'NFTs',
       ) as HTMLButtonElement | undefined;
@@ -2363,7 +2363,7 @@ describe('dashboard screen', () => {
       await act(async () => {
         nftTab?.click();
       });
-      expect(mounted.div.textContent).toContain('Preview — example only, not in your wallet.');
+      expect(mounted.div.textContent).toContain('You do not hold these NFTs — shown from a watch address');
       const tokensTab = [...mounted.div.querySelectorAll('button')].find(
         (candidate) => candidate.textContent === 'Tokens',
       ) as HTMLButtonElement | undefined;
@@ -2371,7 +2371,7 @@ describe('dashboard screen', () => {
       await act(async () => {
         tokensTab?.click();
       });
-      expect(mounted.div.textContent).not.toContain('Preview — example only');
+      expect(mounted.div.textContent).not.toContain('You do not hold these NFTs');
       await openActivityTab(mounted);
       const link = mounted.div.querySelector(
         'section[aria-label="Activity"] a[href="/transactions"]',

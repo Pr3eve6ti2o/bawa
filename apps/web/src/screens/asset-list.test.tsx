@@ -1456,7 +1456,7 @@ describe('asset list screen', () => {
     try {
       await waitForText(mounted, 'Bitcoin');
       expect(mounted.div.querySelector('[role="group"][aria-label="Assets"]')).not.toBeNull();
-      expect(mounted.div.textContent).not.toContain('Preview — example only');
+      expect(mounted.div.textContent).not.toContain('You do not hold these NFTs');
       const nftTab = [...mounted.div.querySelectorAll('button')].find(
         (candidate) => candidate.textContent === 'NFTs',
       ) as HTMLButtonElement | undefined;
@@ -1465,8 +1465,8 @@ describe('asset list screen', () => {
         nftTab?.click();
       });
       // Batch 6: this mock wallet has no addresses, so the NFT tab
-      // shows the labelled Preview and says nothing was checked.
-      expect(mounted.div.textContent).toContain('Preview — example only, not in your wallet.');
+      // shows the labelled display section and says nothing was checked.
+      expect(mounted.div.textContent).toContain('You do not hold these NFTs — shown from a watch address');
       expect(mounted.div.textContent).toContain('No wallet — nothing checked.');
       expect(mounted.div.textContent).not.toContain('Bitcoin');
       const tokensTab = [...mounted.div.querySelectorAll('button')].find(
@@ -1477,7 +1477,7 @@ describe('asset list screen', () => {
         tokensTab?.click();
       });
       expect(mounted.div.textContent).toContain('Bitcoin');
-      expect(mounted.div.textContent).not.toContain('Preview — example only');
+      expect(mounted.div.textContent).not.toContain('You do not hold these NFTs');
     } finally {
       await mounted.cleanup();
     }

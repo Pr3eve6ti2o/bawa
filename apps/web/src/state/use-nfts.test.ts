@@ -7,7 +7,6 @@ import {
   writeNftCache,
   NFT_CACHE_KEY,
 } from './use-nfts';
-import { PREVIEW_NFT_ITEMS } from '../wallet/nfts/preview-items';
 import type { NftItem, NftLookupResult } from '../wallet/nfts/types';
 
 function result(partial: Partial<NftLookupResult>): NftLookupResult {
@@ -24,44 +23,53 @@ function result(partial: Partial<NftLookupResult>): NftLookupResult {
 }
 
 const realItem: NftItem = {
-  ...PREVIEW_NFT_ITEMS[0]!,
   id: 'eth:0xabc:1',
   provenance: 'onchain',
+  chain: 'eth',
   chainLabel: 'Ethereum',
+  networkId: 'eth',
   standard: 'erc721',
   contractAddress: '0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D',
   tokenId: '1',
+  amount: '1',
+  name: 'Real NFT',
+  collectionName: 'Real Collection',
+  description: '',
+  imageUrl: 'https://ipfs.io/ipfs/bafy/1.png',
+  traits: [],
   explorerUrl: 'https://etherscan.io/token/x?a=1',
+  suspectedSpam: false,
   source: 'ankr',
+  fetchedAt: 1000,
 };
 
 describe('decideNftPanelState', () => {
-  it('real items win outright — preview never mixes in', () => {
+  it('real items win outright — display never mixes in', () => {
     const state = decideNftPanelState(
       result({ items: [realItem], checkedChains: ['Ethereum'] }),
     );
     expect(state.kind).toBe('real');
   });
 
-  it('checked-empty is preview/empty, naming only checked chains', () => {
+  it('checked-empty is none/empty, naming only checked chains', () => {
     const state = decideNftPanelState(
       result({ checkedChains: ['Ethereum', 'TON'] }),
     );
-    expect(state).toMatchObject({ kind: 'preview', reason: 'empty' });
+    expect(state).toMatchObject({ kind: 'none', reason: 'empty' });
   });
 
   it('no checked chain is unavailable, never "none held"', () => {
     const state = decideNftPanelState(
       result({ unavailableSources: ['not set up'] }),
     );
-    expect(state).toMatchObject({ kind: 'preview', reason: 'unavailable' });
+    expect(state).toMatchObject({ kind: 'none', reason: 'unavailable' });
   });
 
   it('a failed source is error, not empty', () => {
     const state = decideNftPanelState(
       result({ checkedChains: ['TON'], failedSources: ['Ankr failed'] }),
     );
-    expect(state).toMatchObject({ kind: 'preview', reason: 'error' });
+    expect(state).toMatchObject({ kind: 'none', reason: 'error' });
   });
 
   it('partial coverage with an unconfigured source is unavailable', () => {
@@ -71,7 +79,7 @@ describe('decideNftPanelState', () => {
         unavailableSources: ['EVM not set up'],
       }),
     );
-    expect(state).toMatchObject({ kind: 'preview', reason: 'unavailable' });
+    expect(state).toMatchObject({ kind: 'none', reason: 'unavailable' });
   });
 });
 

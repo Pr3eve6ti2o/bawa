@@ -160,7 +160,7 @@ export function AssetListScreen() {
   const [hideSmall, setHideSmall] = useHideSmall();
   const [addTokenOpen, setAddTokenOpen] = useState(false);
   // §5.6 (U2a): which asset view is showing — Tokens (the list) or
-  // NFTs (Batch 6: real holdings, or a labelled Preview).
+  // NFTs (Batch 6 + §123: real holdings, or labelled display items).
   const [assetTab, setAssetTab] = useState<AssetTab>('tokens');
   // Lane 2: the filter bar's search — 22 grouped rows are not scannable by
   // scrolling alone. Client-side only, matches name, symbol or chain.

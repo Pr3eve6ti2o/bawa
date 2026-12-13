@@ -43,7 +43,7 @@ test('More sheet is a modal dialog: focus in, Escape closes, focus back', async 
   expect(focusBack).toBe(true);
 });
 
-test('Security sections, Buy unconfigured, Receive plain QR, NFT preview', async ({
+test('Security sections, Buy unconfigured, Receive plain QR, NFT display', async ({
   page,
 }) => {
   test.setTimeout(240_000);
@@ -85,11 +85,13 @@ test('Security sections, Buy unconfigured, Receive plain QR, NFT preview', async
   await expect(page.getByRole('button', { name: 'Share' })).toBeVisible();
   await expect(page.getByText(/only\. Other networks can't be recovered\./)).toBeVisible();
 
-  // NFTs: a fresh wallet has none — the labelled Preview, never a
-  // fake holdings list.
+  // NFTs: a fresh wallet has none — labelled display items from
+  // the watch address, never a fake holdings list. The e2e build
+  // has no network mocks for TonAPI, so assert the section header
+  // and label, which render before/regardless of the fetch.
   await gotoInApp(page, 'Assets');
   await page.getByRole('button', { name: 'NFTs', exact: true }).click();
   await expect(
-    page.getByText('Preview — example only, not in your wallet.'),
+    page.getByText(/You do not hold these NFTs — shown from a watch address/),
   ).toBeVisible({ timeout: 60_000 });
 });

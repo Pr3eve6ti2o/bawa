@@ -1,15 +1,30 @@
 // @vitest-environment jsdom
-// NFT panel states (Batch 6): loading skeleton with no preview
-// flash, real grid with no preview mixed in, labelled preview for
-// empty/unavailable/error, spam hidden behind a toggle, detail with
-// no explorer/Send for preview items.
+// NFT panel states (Batch 6, display remake §123): loading
+// skeleton with no display flash, owned grid replaces display,
+// none-owned shows the labelled display section, spam hidden
+// behind a toggle, display cards labelled "You do not hold this
+// NFT" with remove, detail labelled with no Send/List actions.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import type { ReactElement } from 'react';
-import { NftPanelView } from './nft-grid';
-import { PREVIEW_NFT_ITEMS } from '../wallet/nfts/preview-items';
+import { NftDisplaySection, NftGrid, NftPanelView } from './nft-grid';
 import type { NftItem, NftLookupResult } from '../wallet/nfts/types';
+
+vi.mock('../wallet/nfts/index', () => ({
+  lookupNfts: vi.fn(async () => {
+    throw new Error('no network in tests');
+  }),
+  lookupDisplayNfts: vi.fn(async () => ({
+    items: [],
+    checkedChains: ['TON'],
+    uncheckedChains: [],
+    failedSources: [],
+    unavailableSources: [],
+    truncated: false,
+    fetchedAt: Date.now(),
+  })),
+}));
 
 vi.mock('../state/wallet-context', () => ({
   useWallet: () => ({
@@ -45,6 +60,7 @@ afterEach(async () => {
     await act(async () => root.unmount());
     div.remove();
   }
+  window.localStorage.clear();
 });
 
 function result(partial: Partial<NftLookupResult>): NftLookupResult {
@@ -81,15 +97,24 @@ const realItem: NftItem = {
   fetchedAt: Date.now(),
 };
 
+const displayItem: NftItem = {
+  ...realItem,
+  id: 'display:eth:0xbc4:2',
+  provenance: 'display',
+  tokenId: '2',
+  name: 'Display Ape #2',
+  description: '',
+};
+
 describe('NftPanelView', () => {
-  it('loading shows a skeleton and no preview items', async () => {
+  it('loading shows a skeleton and no display items', async () => {
     const div = await mount(<NftPanelView state={{ kind: 'loading' }} />);
     expect(div.textContent).toContain('Loading NFTs');
-    expect(div.textContent).not.toContain('Preview Kite');
+    expect(div.textContent).not.toContain('You do not hold');
     expect(div.querySelector('[aria-busy="true"]')).not.toBeNull();
   });
 
-  it('real grid has no preview banner, badge or example items', async () => {
+  it('owned grid replaces display: no label, no remove, no placeholder', async () => {
     const div = await mount(
       <NftPanelView
         state={{
@@ -97,46 +122,38 @@ describe('NftPanelView', () => {
           result: result({ items: [realItem] }),
           stale: false,
         }}
+        displaySection={<p>DISPLAY-SECTION</p>}
       />,
     );
     expect(div.textContent).toContain('Bored Ape #1');
-    expect(div.textContent).not.toContain('Preview — example only');
-    expect(div.textContent).not.toContain('Preview Kite');
+    expect(div.textContent).not.toContain('You do not hold this NFT');
+    expect(div.textContent).not.toContain('DISPLAY-SECTION');
+    expect(div.textContent).not.toContain('Preview');
     const img = div.querySelector('img');
     expect(img?.getAttribute('referrerpolicy')).toBe('no-referrer');
     expect(img?.getAttribute('loading')).toBe('lazy');
   });
 
-  it('checked-empty shows banner, per-card badges and checked chains', async () => {
+  it('checked-empty shows honest reason, coverage and display section', async () => {
     const div = await mount(
       <NftPanelView
-        state={{ kind: 'preview', reason: 'empty', result: result({}) }}
+        state={{ kind: 'none', reason: 'empty', result: result({}) }}
+        displaySection={<p>DISPLAY-SECTION</p>}
       />,
     );
-    expect(div.textContent).toContain(
-      'Preview — example only, not in your wallet.',
-    );
-    expect(div.textContent).toContain('No NFTs found.');
+    expect(div.textContent).toContain('No NFTs found in your wallet.');
     expect(div.textContent).toContain('Checked 2 · Not checked 2');
     expect(div.textContent).toContain('Not checked: Solana, Sui.');
-    expect(div.textContent).toContain('Preview Kite No. 1');
-    const badges = [...div.querySelectorAll('span')].filter(
-      (span) =>
-        span.textContent === 'Preview' && span.className.includes('bg-sun'),
-    );
-    expect(badges.length).toBe(PREVIEW_NFT_ITEMS.length);
-    // No floor price, fiat value or Send anywhere in preview.
-    expect(div.textContent).not.toContain('$');
-    expect(div.textContent).not.toContain('Send');
-    expect(div.textContent).not.toContain('floor');
+    expect(div.textContent).toContain('DISPLAY-SECTION');
+    expect(div.textContent).not.toContain('Preview Kite');
   });
 
-  it('error preview offers Retry and never claims none held', async () => {
+  it('error offers Retry and never claims none held', async () => {
     const onRefresh = vi.fn();
     const div = await mount(
       <NftPanelView
         state={{
-          kind: 'preview',
+          kind: 'none',
           reason: 'error',
           result: result({
             checkedChains: [],
@@ -144,6 +161,7 @@ describe('NftPanelView', () => {
           }),
         }}
         onRefresh={onRefresh}
+        displaySection={<p>DISPLAY-SECTION</p>}
       />,
     );
     expect(div.textContent).toContain('Ankr NFT lookup failed');
@@ -156,11 +174,11 @@ describe('NftPanelView', () => {
     expect(onRefresh).toHaveBeenCalledTimes(1);
   });
 
-  it('unavailable preview names the reason and unchecked chains', async () => {
+  it('unavailable names the reason and unchecked chains', async () => {
     const div = await mount(
       <NftPanelView
         state={{
-          kind: 'preview',
+          kind: 'none',
           reason: 'unavailable',
           result: result({
             checkedChains: [],
@@ -169,6 +187,7 @@ describe('NftPanelView', () => {
             ],
           }),
         }}
+        displaySection={<p>DISPLAY-SECTION</p>}
       />,
     );
     expect(div.textContent).toContain('not set up in this build');
@@ -201,26 +220,8 @@ describe('NftPanelView', () => {
     expect(div.textContent).toContain('Suspected spam');
   });
 
-  it('preview detail has no explorer link; real detail does, text-only', async () => {
-    const previewDiv = await mount(
-      <NftPanelView
-        state={{ kind: 'preview', reason: 'empty', result: result({}) }}
-      />,
-    );
-    const card = [...previewDiv.querySelectorAll('button')].find((button) =>
-      button.textContent?.includes('Preview Kite No. 1'),
-    );
-    await act(async () => card?.click());
-    // Banner + Preview chip label it; no repeated subtitle.
-    expect(previewDiv.textContent).toContain(
-      'Preview — example only, not in your wallet.',
-    );
-    expect(previewDiv.textContent).not.toContain(
-      'Example only — not in your wallet.',
-    );
-    expect(previewDiv.querySelector('a')).toBeNull();
-
-    const realDiv = await mount(
+  it('owned detail: explorer link only, metadata text never linkified', async () => {
+    const div = await mount(
       <NftPanelView
         state={{
           kind: 'real',
@@ -229,15 +230,113 @@ describe('NftPanelView', () => {
         }}
       />,
     );
-    const realCard = [...realDiv.querySelectorAll('button')].find((button) =>
+    const card = [...div.querySelectorAll('button')].find((button) =>
       button.textContent?.includes('Bored Ape #1'),
     );
-    await act(async () => realCard?.click());
-    const link = realDiv.querySelector('a');
+    await act(async () => card?.click());
+    const link = div.querySelector('a');
     expect(link?.textContent).toContain('View on explorer');
     expect(link?.getAttribute('rel')).toContain('noopener');
-    // Description URL is text, never linkified: only the explorer link.
-    expect(realDiv.querySelectorAll('a')).toHaveLength(1);
-    expect(realDiv.textContent).toContain('Brown');
+    expect(div.querySelectorAll('a')).toHaveLength(1);
+    expect(div.textContent).toContain('Brown');
+  });
+});
+
+describe('display cards', () => {
+  it('every display card is labelled and removable; detail repeats it', async () => {
+    const onRemove = vi.fn();
+    const div = await mount(
+      <NftGrid
+        items={[displayItem]}
+        onRemove={onRemove}
+        watchAddress="UQDYzZmfsrGzhObKJUw4gzdeIxEai3jAFbiGKGwxvxHinf4K"
+      />,
+    );
+    expect(div.textContent).toContain('You do not hold this NFT');
+    expect(div.textContent).not.toContain('$');
+    expect(div.textContent).not.toContain('floor');
+    const remove = [...div.querySelectorAll('button')].find((button) =>
+      button.getAttribute('aria-label')?.startsWith('Remove Display Ape'),
+    );
+    expect(remove).toBeDefined();
+    const card = [...div.querySelectorAll('button')].find((button) =>
+      button.getAttribute('aria-label')?.includes('You do not hold'),
+    );
+    await act(async () => card?.click());
+    expect(div.textContent).toContain(
+      'You do not hold this NFT. It is shown from the watch address for display only.',
+    );
+    expect(div.textContent).not.toContain('Send');
+    const detailRemove = [...div.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Remove from display',
+    );
+    await act(async () => detailRemove?.click());
+    expect(onRemove).toHaveBeenCalledWith(displayItem);
+  });
+
+  it('grid caps the initial render with Show more', async () => {
+    const items = Array.from({ length: 30 }, (_, i) => ({
+      ...displayItem,
+      id: `display:x:${i}`,
+      name: `Item ${i}`,
+    }));
+    const div = await mount(<NftGrid items={items} onRemove={() => {}} />);
+    expect(div.querySelectorAll('article')).toHaveLength(24);
+    const more = [...div.querySelectorAll('button')].find((button) =>
+      button.textContent?.startsWith('Show more'),
+    );
+    expect(more?.textContent).toContain('(6 more)');
+    await act(async () => more?.click());
+    expect(div.querySelectorAll('article')).toHaveLength(30);
+  });
+});
+
+describe('NftDisplaySection', () => {
+  it('hidden prefs show restore; restoring unhides', async () => {
+    const onPrefsChange = vi.fn();
+    const div = await mount(
+      <NftDisplaySection
+        prefs={{
+          watch: {
+            kind: 'ton',
+            address: 'UQDYzZmfsrGzhObKJUw4gzdeIxEai3jAFbiGKGwxvxHinf4K',
+          },
+          removedIds: [],
+          hidden: true,
+        }}
+        onPrefsChange={onPrefsChange}
+      />,
+    );
+    expect(div.textContent).toContain('Display items removed.');
+    const restore = [...div.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Restore display items',
+    );
+    await act(async () => restore?.click());
+    expect(onPrefsChange).toHaveBeenCalledWith(
+      expect.objectContaining({ hidden: false }),
+    );
+  });
+
+  it('header labels the section and the watch address', async () => {
+    const div = await mount(
+      <NftDisplaySection
+        prefs={{
+          watch: {
+            kind: 'ton',
+            address: 'UQDYzZmfsrGzhObKJUw4gzdeIxEai3jAFbiGKGwxvxHinf4K',
+          },
+          removedIds: ['display:x'],
+          hidden: false,
+        }}
+        onPrefsChange={() => {}}
+      />,
+    );
+    expect(div.textContent).toContain(
+      'You do not hold these NFTs — shown from a watch address',
+    );
+    expect(div.textContent).toContain('UQDYzZ…nf4K');
+    expect(div.textContent).toContain('Change watch address');
+    expect(div.textContent).toContain('Remove display items');
+    expect(div.textContent).toContain('Restore removed items (1)');
   });
 });

@@ -21,7 +21,22 @@ import { fetchSolanaNfts } from './solana-nfts';
 import type { NftItem, NftLookupResult } from './types';
 
 export type { NftItem, NftLookupResult, NftProvenance } from './types';
-export { PREVIEW_NFT_ITEMS } from './preview-items';
+export {
+  DEFAULT_DISPLAY_WATCH,
+  parseDisplayWatch,
+  readDisplayPrefs,
+  shortWatchAddress,
+  sortDisplayItems,
+  toDisplayItems,
+  writeDisplayPrefs,
+  type DisplayWatch,
+  type NftDisplayPrefs,
+} from './display-items';
+import {
+  sortDisplayItems,
+  toDisplayItems,
+  type DisplayWatch,
+} from './display-items';
 
 /** Every Bawa chain with no NFT source wired, named for the
     coverage line (95 supported − 15 Ankr EVM − TON = 79). */
@@ -162,4 +177,29 @@ export async function lookupNfts(
     truncated,
     fetchedAt: now(),
   };
+}
+
+/**
+ * Display lookup for a public watch address (DECISIONS §123):
+ * the same sources as the owned lookup, items re-tagged
+ * provenance 'display' and ordered for the gallery. The result's
+ * coverage fields describe the watch lookup only; the panel never
+ * presents these items as holdings.
+ */
+export async function lookupDisplayNfts(
+  watch: DisplayWatch,
+  options: {
+    transport?: FetchTransport;
+    signal?: AbortSignal;
+    apiKey?: string | null;
+    now?: () => number;
+  } = {},
+): Promise<NftLookupResult> {
+  const result = await lookupNfts(
+    watch.kind === 'evm'
+      ? { evmAddress: watch.address, tonAddress: null }
+      : { evmAddress: null, tonAddress: watch.address },
+    options,
+  );
+  return { ...result, items: sortDisplayItems(toDisplayItems(result.items)) };
 }

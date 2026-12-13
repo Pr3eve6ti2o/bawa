@@ -129,7 +129,8 @@ rules stay as the record of what was decided then.
   calm stepper, equal Welcome actions, private-key import refused.
 - **Home/nav:** four actions, day change from fresh quotes, search,
   hide-small, More sheet modal. **NFTs:** 16 checked / 79 not
-  checked, labelled Preview, pinned image origins, no floor prices.
+  checked, labelled display items from a watch address when none
+  owned, pinned image origins, no floor prices.
 - **Send/Swap/Activity/Track/Alerts, Networks/Wallets:** disclosures
   mount long lists only when opened, green on-switches, route
   aliases /activity, /whats-new, /settings.
