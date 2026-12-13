@@ -2183,6 +2183,36 @@ export function DashboardScreen() {
           </div>
         </div>
       </div>
+      {/* Batch A (16h loop, owner order 2026-12-13): Portfolio
+          details sits at the top, directly under the hero card,
+          as before — one instance only, never below the list. */}
+      {!isLocked && hasSettledHero && !showHeroSkeleton && heroStatsToShow !== null ? (
+        <Disclosure title="Portfolio details">
+          <dl className="space-y-1 text-sm">
+            <div className="flex items-baseline justify-between gap-3">
+              <dt className="text-muted-foreground">Chains with funds</dt>
+              <dd className="font-semibold tabular-nums text-ink">{heroStatsToShow.chains}</dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-3">
+              <dt className="text-muted-foreground">Tokens held</dt>
+              <dd className="font-semibold tabular-nums text-ink">{heroStatsToShow.tokens}</dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-3">
+              <dt className="text-muted-foreground">Largest chain</dt>
+              <dd className="text-right font-semibold tabular-nums text-ink">
+                {heroStatsToShow.largest === null
+                  ? '—'
+                  : hideBalance
+                    ? `${chainConfig(heroStatsToShow.largest.chain).displayName} · ••••••`
+                    : `${chainConfig(heroStatsToShow.largest.chain).displayName} · ${sumFiatUSD([heroStatsToShow.largest.minorUnits])}`}
+              </dd>
+            </div>
+          </dl>
+          <p className="text-sm text-muted-foreground">
+            Tracked tokens only.
+          </p>
+        </Disclosure>
+      ) : null}
       {/* S2-01 (single-column stacked, polished): the actions are one
           labelled full-width section below the hero at every width —
           one row of five at desktop, two rows (three + two) below it.
@@ -2354,36 +2384,6 @@ export function DashboardScreen() {
                 />
               </div>
             )}
-            {/* Batch 5: portfolio trivia lives below the list, behind
-                a disclosure — chains with funds, largest chain and
-                tokens held no longer compete with the hero total. */}
-            {!isLocked && hasSettledHero && !showHeroSkeleton && heroStatsToShow !== null ? (
-              <Disclosure title="Portfolio details" className="mt-3">
-                <dl className="space-y-1 text-sm">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <dt className="text-muted-foreground">Chains with funds</dt>
-                    <dd className="font-semibold tabular-nums text-ink">{heroStatsToShow.chains}</dd>
-                  </div>
-                  <div className="flex items-baseline justify-between gap-3">
-                    <dt className="text-muted-foreground">Tokens held</dt>
-                    <dd className="font-semibold tabular-nums text-ink">{heroStatsToShow.tokens}</dd>
-                  </div>
-                  <div className="flex items-baseline justify-between gap-3">
-                    <dt className="text-muted-foreground">Largest chain</dt>
-                    <dd className="text-right font-semibold tabular-nums text-ink">
-                      {heroStatsToShow.largest === null
-                        ? '—'
-                        : hideBalance
-                          ? `${chainConfig(heroStatsToShow.largest.chain).displayName} · ••••••`
-                          : `${chainConfig(heroStatsToShow.largest.chain).displayName} · ${sumFiatUSD([heroStatsToShow.largest.minorUnits])}`}
-                    </dd>
-                  </div>
-                </dl>
-                <p className="text-sm text-muted-foreground">
-                  Tracked tokens only.
-                </p>
-              </Disclosure>
-            ) : null}
       </section>
     </div>
   );

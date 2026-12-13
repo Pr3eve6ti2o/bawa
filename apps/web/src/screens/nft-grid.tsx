@@ -140,11 +140,11 @@ export function NftCard({
           onClick={() => onRemove(item)}
           aria-label={`Remove ${item.name} from display`}
           title="Remove from display"
-          className="absolute top-1 right-1 flex size-11 items-center justify-center rounded-full text-ink focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="absolute top-2 right-2 z-10 flex size-11 items-center justify-center rounded-full text-ink focus-visible:outline-2 focus-visible:outline-offset-2"
         >
           <span
             aria-hidden="true"
-            className="flex size-8 items-center justify-center rounded-full bg-paper/90 text-base font-bold shadow-sm"
+            className="flex size-8 items-center justify-center rounded-full border border-ink bg-paper text-base font-bold shadow-sm"
           >
             ×
           </span>

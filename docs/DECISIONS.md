@@ -6117,3 +6117,44 @@ watch wallet address holding real NFTs.
   the browser (§127's "CSP pinned" was wrong). Origin pinned
   in connect-src with test counts updated; Velas remains
   explorer-503 infra noise, bounded by cooldowns.
+
+## §129 — 16h loop Batch A: Portfolio details to top, broken-image root cause, NFT cross, clickable affordances (2026-12-13; hands-on Muse, 0 external-model calls)
+
+Owner order: Portfolio details back to the top; broken/generic
+token-chain images fixed at the root; NFT remove crosses fixed;
+clickable text must look clickable.
+
+- Portfolio details (Chains with funds / Tokens held / Largest
+  chain / Tracked tokens only) moved from below the asset list
+  to directly under the hero card, before quick actions. One
+  instance only; order asserted in dashboard tests.
+- Broken-image audit (live, 390/412/1280, home/assets/ETH/TRX
+  detail/swap/payment/wallets/networks/receive/security):
+  0 broken-image glyphs, 0 failed image requests; bundled logos
+  load (naturalWidth 96). The generic-icon root causes were
+  resolver rules, not missing assets: (1) only curated defaults
+  could wear a bundled symbol logo, so a verified ETH/USDC
+  token with no recorded icon showed the generic mark although
+  its real logo is bundled — now any verified token
+  (`isVerifiedToken`) may; unverified same-symbol tokens still
+  never borrow a logo. (2) A stored icon URL on a host outside
+  the CSP `img-src` pins could never load and shadowed the
+  bundled logo — such URLs are skipped before render
+  (`isRenderableIconUrl`), and the CoinGecko icon leg in
+  `resolveTokenIcon` now applies the same host allowlist as
+  the list-logo leg. (3) The fallback itself (generic
+  chain-link disc) read as broken — replaced everywhere by a
+  designed initials identicon (deterministic palette fill,
+  ink ring), shared by TokenLogo, ChainLogo and the QR card.
+- NFT display remove cross: 44 px target kept, moved inside
+  the card corner (top-2/right-2, z-10) with a solid bordered
+  disc instead of a translucent one overlapping artwork.
+- Clickable text: root cause was `display:flex` on
+  `<summary>` removing the native disclosure marker in
+  Chromium ("Create more accounts", "Portfolio details",
+  "Advanced" read as plain headings). One global rule gives
+  every summary a rotating chevron at the row end; Security
+  link rows gain a chevron; the header account link is
+  underlined at rest, not hover-only. Segmented switches,
+  family chips and toggles already read as controls and are
+  unchanged.

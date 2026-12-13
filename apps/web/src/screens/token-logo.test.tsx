@@ -75,23 +75,23 @@ describe('TokenLogo', () => {
     expect(src).not.toBe('');
   });
 
-  it('renders an unknown symbol as the deliberate link mark without an image', () => {
-    // Lane E: no yellow ticker badge and no faded empty ring — a paper
-    // disc with an ink ring and a centred chain-link mark, no text.
+  it('renders an unknown symbol as an initials identicon without an image', () => {
+    // Batch A (16h loop, owner order): the generic link mark read as
+    // a broken/wrong icon — the fallback is a designed initials
+    // disc, never a broken-image glyph and never another token logo.
     mount('ZZZZ');
 
     expect(div.querySelector('img')).toBeNull();
 
     const empty = div.querySelector('span[role="img"]');
     expect(empty).not.toBeNull();
-    expect(empty?.textContent).toBe('');
-    expect(empty?.className).not.toContain('bg-sun');
+    expect(empty?.textContent).toBe('ZZ');
     expect(empty?.className).not.toContain('opacity-40');
-    expect(empty?.querySelector('svg')).not.toBeNull();
+    expect(empty?.querySelector('svg')).toBeNull();
     expect(empty?.getAttribute('aria-label')).toBe('ZZZZ logo unavailable');
   });
 
-  it('replaces a failed token image with the link mark', () => {
+  it('replaces a failed token image with the initials identicon', () => {
     mount('USDC');
 
     const img = div.querySelector('img');
@@ -105,9 +105,8 @@ describe('TokenLogo', () => {
 
     const empty = div.querySelector('span[role="img"]');
     expect(empty).not.toBeNull();
-    expect(empty?.textContent).toBe('');
-    expect(empty?.className).not.toContain('bg-sun');
-    expect(empty?.querySelector('svg')).not.toBeNull();
+    expect(empty?.textContent).toBe('US');
+    expect(empty?.querySelector('svg')).toBeNull();
     expect(empty?.getAttribute('aria-label')).toBe('USDC logo unavailable');
   });
 
@@ -128,7 +127,7 @@ describe('TokenLogo', () => {
   it('prefers a resolved iconUrl over the bundled symbol logo', () => {
     // Lane A: a custom token's recorded icon wins — a fake USDC must
     // not wear the real USDC mark just because it shares the symbol.
-    const iconUrl = 'https://example.invalid/bonk.png';
+    const iconUrl = 'https://raw.githubusercontent.com/example/bonk.png';
     act(() => {
       root.render(
         <MemoryRouter>
@@ -141,12 +140,12 @@ describe('TokenLogo', () => {
     expect(img?.getAttribute('src')).toBe(iconUrl);
   });
 
-  it('falls back to the link mark when a resolved icon fails and no symbol logo is allowed', () => {
+  it('falls back to the initials identicon when a resolved icon fails and no symbol logo is allowed', () => {
     // Lane A: a custom token whose icon 404s shows the deliberate
     // fallback — never the bundled logo of a different token with the
     // same symbol. Merge (2026-11-24): Lane E's link mark replaces
     // Lane B's empty ring as that fallback.
-    const iconUrl = 'https://example.invalid/gone.png';
+    const iconUrl = 'https://raw.githubusercontent.com/example/gone.png';
     act(() => {
       root.render(
         <MemoryRouter>
@@ -163,15 +162,31 @@ describe('TokenLogo', () => {
     const empty = div.querySelector('span[role="img"]');
     expect(empty).not.toBeNull();
     expect(empty?.getAttribute('aria-label')).toBe('USDC logo unavailable');
-    expect(empty?.className).not.toContain('bg-sun');
+    expect(empty?.textContent).toBe('US');
     expect(empty?.className).not.toContain('opacity-40');
-    expect(empty?.querySelector('svg')).not.toBeNull();
+    expect(empty?.querySelector('svg')).toBeNull();
+  });
+
+  it('skips an iconUrl on a host outside the CSP img-src pins', () => {
+    // Batch A: such a URL can never load live (CSP blocks it); it
+    // must not shadow the bundled logo or flash the fallback.
+    act(() => {
+      root.render(
+        <MemoryRouter>
+          <TokenLogo symbol="USDC" iconUrl="https://example.invalid/usdc.png" allowSymbolLogo />
+        </MemoryRouter>,
+      );
+    });
+    const img = div.querySelector('img');
+    expect(img).not.toBeNull();
+    expect(img?.getAttribute('src')).not.toContain('example.invalid');
+    expect(img?.getAttribute('src')).not.toBe('');
   });
 
   it('falls back to the bundled symbol logo when a resolved icon fails and it is allowed', () => {
     // Lane A: a default token whose remote icon fails still shows its
     // bundled mark — its symbol IS its identity.
-    const iconUrl = 'https://example.invalid/gone.png';
+    const iconUrl = 'https://raw.githubusercontent.com/example/gone.png';
     act(() => {
       root.render(
         <MemoryRouter>
@@ -356,7 +371,7 @@ describe('ChainLogo (Lane B, token-verify)', () => {
     });
   }
 
-  it('renders a failed ETH-symbol chain logo as the link mark, never the Ethereum logo', () => {
+  it('renders a failed ETH-symbol chain logo as initials, never the Ethereum logo', () => {
     // Merge (2026-11-24): Lane E wired a real logo for Zora, so the
     // no-logo path is exercised by failing the load instead. Zora's
     // native token is ETH: the old symbol fallback showed the
@@ -372,14 +387,13 @@ describe('ChainLogo (Lane B, token-verify)', () => {
     expect(div.querySelector('img')).toBeNull();
     const empty = div.querySelector('span[role="img"]');
     expect(empty).not.toBeNull();
-    expect(empty?.textContent).toBe('');
-    expect(empty?.className).not.toContain('bg-sun');
+    expect(empty?.textContent).toBe('ZO');
     expect(empty?.className).not.toContain('opacity-40');
-    expect(empty?.querySelector('svg')).not.toBeNull();
+    expect(empty?.querySelector('svg')).toBeNull();
     expect(empty?.getAttribute('aria-label')).toBe('Zora logo unavailable');
   });
 
-  it('renders a failed non-ETH chain logo as the link mark', () => {
+  it('renders a failed non-ETH chain logo as initials', () => {
     // Merge (2026-11-24): Velas has a real logo since Lane E; fail
     // the load to reach the fallback, which is Lane E's link mark.
     mountChain('velas');
@@ -392,8 +406,8 @@ describe('ChainLogo (Lane B, token-verify)', () => {
     expect(div.querySelector('img')).toBeNull();
     const empty = div.querySelector('span[role="img"]');
     expect(empty).not.toBeNull();
-    expect(empty?.textContent).toBe('');
-    expect(empty?.querySelector('svg')).not.toBeNull();
+    expect(empty?.textContent).toBe('VE');
+    expect(empty?.querySelector('svg')).toBeNull();
     expect(empty?.getAttribute('aria-label')).toBe('Velas logo unavailable');
   });
 
@@ -451,9 +465,9 @@ describe('qrCardHeaderLogoFor (Lane 4, honest remains, 2026-11-28)', () => {
       decimals: 18,
       coingeckoId: 'pancakeswap-token',
       addedAtMs: 1,
-      iconUrl: 'https://example.invalid/cake.png',
+      iconUrl: 'https://raw.githubusercontent.com/example/cake.png',
     };
-    expect(qrCardHeaderLogoFor(cake, 'bsc')).toBe('https://example.invalid/cake.png');
+    expect(qrCardHeaderLogoFor(cake, 'bsc')).toBe('https://raw.githubusercontent.com/example/cake.png');
   });
 
   it('shows a curated default token its bundled logo when no icon was recorded', () => {
@@ -464,6 +478,21 @@ describe('qrCardHeaderLogoFor (Lane 4, honest remains, 2026-11-28)', () => {
     expect(qrCardHeaderLogoFor({ ...usdc, iconUrl: undefined }, 'eth')).toBe(
       tokenLogoFor('USDC'),
     );
+  });
+
+  it('shows a verified non-default token its bundled logo when no icon was recorded', () => {
+    // Batch A: a verified ETH/USDC token (CoinGecko id recorded)
+    // showed the generic mark although its real logo is bundled.
+    const verifiedEth: TokenRecord = {
+      chain: 'arb',
+      contract: '0x2222222222222222222222222222222222222222',
+      name: 'ETH',
+      symbol: 'ETH',
+      decimals: 18,
+      coingeckoId: 'ethereum',
+      addedAtMs: 1,
+    };
+    expect(qrCardHeaderLogoFor(verifiedEth, 'arb')).toBe(tokenLogoFor('ETH'));
   });
 
   it('never lends a bundled logo to a user-added token sharing a symbol', () => {

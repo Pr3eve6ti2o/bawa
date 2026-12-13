@@ -9,7 +9,6 @@
 // A logo that fails to load falls back to the link mark.
 
 import { useState } from 'react';
-import { BawaIcon } from '../ui/components/icons';
 import bitcoinLogo from '../assets/chains/bitcoin.webp';
 import ethereumLogo from '../assets/chains/ethereum.webp';
 import tronLogo from '../assets/chains/tron.webp';
@@ -114,7 +113,7 @@ import wbtcLogo from '../assets/tokens/wbtc.webp';
 import wethLogo from '../assets/tokens/weth.webp';
 import usdt0Logo from '../assets/tokens/usdt0.webp';
 import { chainConfig } from '../wallet/chains';
-import { isDefaultToken, type TokenRecord } from '../wallet/tokens';
+import { isVerifiedToken, type TokenRecord } from '../wallet/tokens';
 import type { ChainId } from '../engine/boundary';
 
 // Token logos: Trust Wallet asset registry (trustwallet/assets, MIT,
@@ -315,6 +314,36 @@ export function tokenLogoFor(symbol: string): string | undefined {
 }
 
 /**
+ * Batch A (16h loop, 2026-12-13): icon hosts pinned in the CSP
+ * img-src (app/security-headers.ts). A stored iconUrl on any other
+ * host can never load live — the CSP blocks it, the <img> errors,
+ * and the row flashed the generic fallback even when a bundled
+ * logo existed. Such URLs are skipped before render instead of
+ * fetched-and-failed. Relative (bundled/self) and data: URLs are
+ * renderable; absolute URLs must be https on a pinned host.
+ */
+export const PINNED_ICON_HOSTS: ReadonlySet<string> = new Set([
+  'raw.githubusercontent.com',
+  'assets.coingecko.com',
+  'coin-images.coingecko.com',
+  'tokens.1inch.io',
+  'tokens.pancakeswap.finance',
+  'cache.tonapi.io',
+  'ipfs.io',
+  'arweave.net',
+]);
+
+export function isRenderableIconUrl(url: string): boolean {
+  if (url.startsWith('/') || url.startsWith('data:')) return true;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' && PINNED_ICON_HOSTS.has(parsed.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Header-circle logo for the QR card (Lane 4, honest remains,
  * 2026-11-28): a native coin's mark IS its chain's mark - resolve by
  * chain id first, symbol second. The old QrCard lookup asked the
@@ -333,7 +362,10 @@ export function qrCardHeaderLogoFor(token: TokenRecord | null, chain: ChainId): 
   if (token === null) {
     return chainLogoFor(chain) ?? tokenLogoFor(chainConfig(chain).symbol);
   }
-  return token.iconUrl ?? (isDefaultToken(token) ? tokenLogoFor(token.symbol) : undefined);
+  if (token.iconUrl !== undefined && token.iconUrl !== null && isRenderableIconUrl(token.iconUrl)) {
+    return token.iconUrl;
+  }
+  return isVerifiedToken(token) ? tokenLogoFor(token.symbol) : undefined;
 }
 
 /**
@@ -384,31 +416,52 @@ export function ChainLogo({ chain, size = 40 }: { chain: ChainId; size?: number 
 }
 
 /**
- * The deliberate fallback mark (Lane E, shared — merge 2026-11-24):
- * a paper disc with a full-opacity ink ring and a centred chain-link
- * mark in ink. Shared by TokenLogo, ChainLogo and the QR card's
- * LogoImage so the three can never drift apart again (the rule Lane B
- * set for the empty ring, now carried by Lane E's mark). No yellow,
- * no ticker text, no faded ring.
+ * The designed fallback (Batch A, 16h loop, owner order
+ * 2026-12-13): an initials identicon — a disc with the token or
+ * chain initials on a deterministic palette fill, ink ring, ink
+ * text. It replaces the generic chain-link mark, which read as a
+ * broken/wrong icon next to real logos (owner screenshot: ETH
+ * detail with the link glyph). Initials identify the asset at a
+ * glance without borrowing another token's logo: an unverified
+ * copycat sharing a symbol still never wears the real mark, it
+ * wears its own initials. Colour is a stable hash of the label,
+ * so the same asset always gets the same disc.
  */
+const FALLBACK_FILLS = ['bg-sun', 'bg-coral', 'bg-success-surface', 'bg-paper'] as const;
+
+export function fallbackInitials(label: string): string {
+  const cleaned = label.replace(/\s+logo( unavailable)?$/i, '').trim();
+  const words = cleaned.split(/[\s-]+/).filter(Boolean);
+  if (words.length >= 2) {
+    return ((words[0] ?? "").charAt(0) + (words[1] ?? "").charAt(0)).toUpperCase();
+  }
+  return cleaned.slice(0, 2).toUpperCase() || '?';
+}
+
 export function FallbackMark({
   label,
   size = 40,
   className = '',
+  initials,
 }: {
   label: string;
   size?: number;
   className?: string;
+  initials?: string;
 }) {
   const style = size === 40 ? undefined : { width: size, height: size };
+  let hash = 0;
+  for (let i = 0; i < label.length; i += 1) hash = (hash * 31 + label.charCodeAt(i)) >>> 0;
+  const fill = FALLBACK_FILLS[hash % FALLBACK_FILLS.length];
+  const textSize = size <= 24 ? 'text-[10px]' : size <= 32 ? 'text-xs' : 'text-sm';
   return (
     <span
       role="img"
       aria-label={label}
-      className={`flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-paper ${className}`}
+      className={`flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-ink font-bold text-ink ${fill} ${textSize} ${className}`}
       style={style}
     >
-      <BawaIcon name="link" className="size-5 text-ink" />
+      <span aria-hidden="true">{initials ?? fallbackInitials(label)}</span>
     </span>
   );
 }
@@ -456,7 +509,7 @@ export function TokenLogo({ symbol, size = 40, iconUrl, allowSymbolLogo = true }
   const logo = tokenLogoFor(symbol);
   const style = size === 40 ? undefined : { width: size, height: size };
 
-  if (iconUrl !== null && iconUrl !== undefined && !iconFailed) {
+  if (iconUrl !== null && iconUrl !== undefined && isRenderableIconUrl(iconUrl) && !iconFailed) {
     return (
       <img
         src={iconUrl}
@@ -494,5 +547,11 @@ export function TokenLogo({ symbol, size = 40, iconUrl, allowSymbolLogo = true }
   // yellow, no ticker text, no faded ring. It replaces Lane B's empty
   // ring as the shared fallback (same rule: never the bundled logo of
   // a different token with the same symbol).
-  return <FallbackMark label={`${symbol} logo unavailable`} size={size} />;
+  return (
+    <FallbackMark
+      label={`${symbol} logo unavailable`}
+      size={size}
+      initials={symbol.trim().slice(0, 2).toUpperCase() || '?'}
+    />
+  );
 }

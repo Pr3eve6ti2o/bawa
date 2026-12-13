@@ -557,8 +557,11 @@ deviation must be a recorded decision, never a convenience.
  evidence meeting the same bar (two sources + live RPC tip).
 - Icons: `apps/web/src/assets/chains/` (96 px WebP q85 — the vendored canonical source; the PNG originals were removed in `e146f460`),
  wired through `CHAIN_LOGOS` in `apps/web/src/screens/token-logo.tsx`.
- All 95 chains have a real icon; load failure shows only the deliberate
- paper-and-ink link mark, never a yellow ticker square.
+ All 95 chains have a real icon; load failure shows a designed
+ initials identicon (deterministic palette disc, ink ring), never a
+ broken-image glyph or a generic mark. Verified tokens may wear
+ their bundled symbol logo; unverified same-symbol tokens wear
+ initials, never another token's logo.
 
 *Next: §2.3 states the RPC and explorer evidence rules — two live endpoints per chain, and what `explorerTxLive` does and does not mean.*
 

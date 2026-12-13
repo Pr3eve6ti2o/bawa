@@ -64,6 +64,7 @@ import { useTokenPrices } from '../wallet/token-prices';
 import {
   DEFAULT_TOKENS,
   isDefaultToken,
+  isVerifiedToken,
   shortContract,
   tokenKeyOf,
   tokenSlug,
@@ -1186,7 +1187,7 @@ Devnet: native coins + your Sepolia tokens only.
                                 symbol={candidate.symbol}
                                 size={24}
                                 iconUrl={candidate.iconUrl ?? null}
-                                allowSymbolLogo={isDefaultToken(candidate)}
+                                allowSymbolLogo={isVerifiedToken(candidate)}
                               />
                               <span className="min-w-0 flex-1 truncate">
                                 {candidate.name} · {candidate.symbol}

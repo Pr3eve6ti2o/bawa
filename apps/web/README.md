@@ -330,9 +330,14 @@ WebP) — the PNGs from those lanes are not in the current tree, which carries
 WebP only (see above). The three logos from the expansion to 87 chains (Cardano, Kaspa, Starknet, 2026-11-25) come from the same Trust Wallet Assets pin and complete the set. All 95 registry chains now have a real logo. The Flare source
 had a checkerboard baked into its corners; the bundled PNG has those
 corners made transparent instead. The fallback for a logo that fails
-to load is no longer the faded empty ring: it is a paper disc with an
-ink ring and a centred chain-link mark, clearly intentional and never
-yellow, never a ticker square. The Add chain rows show each chain's
+to load is an initials identicon (Batch A, 2026-12-13): a disc with
+the asset initials on a deterministic palette fill and an ink ring.
+The earlier generic chain-link mark read as a broken/wrong icon next
+to real logos. A verified token (curated default, CoinGecko id or
+trusted-list source) may wear its bundled symbol logo; an unverified
+token sharing a symbol never does — it wears its initials. Stored
+icon URLs on hosts outside the CSP `img-src` pins are skipped before
+render, never fetched-and-failed. The Add chain rows show each chain's
 real logo too (ChainLogo, Lane E).
 
 ### Token logos
