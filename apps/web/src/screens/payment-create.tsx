@@ -42,17 +42,14 @@
 // contracts the merchant added themselves: the default tokens are
 // mainnet contracts that do not exist on Sepolia, so listing them
 // would offer a page that can never be paid.
-import {
-  Component,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { QRCodeSVG } from 'qrcode.react';
-import { QrFrame } from './qr-frame';
+import {
+  QrFrame,
+  SafeQrCode,
+  QR_PAYLOAD_MAX_BYTES,
+  fitsQrPayload,
+} from './qr-frame';
 import { useWallet } from '../state/wallet-context';
 import { chainConfig, type ChainId } from '../wallet/chains';
 import { filterAllowedChains } from '../wallet/template';
@@ -127,59 +124,34 @@ function tokenOptionKey(chain: ChainId, contract?: string): string {
  * wraps the QR in an error boundary, so an over-capacity payload
  * can never crash the screen whatever the link contains.
  */
-export const PAYMENT_QR_MAX_BYTES = 1000;
+export const PAYMENT_QR_MAX_BYTES = QR_PAYLOAD_MAX_BYTES;
 
 export function shouldRenderPaymentQr(link: string): boolean {
-  return new TextEncoder().encode(link).length <= PAYMENT_QR_MAX_BYTES;
-}
-
-class PaymentQrBoundary extends Component<
-  { children: ReactNode },
-  { failed: boolean }
-> {
-  state = { failed: false };
-
-  static getDerivedStateFromError(): { failed: boolean } {
-    return { failed: true };
-  }
-
-  render(): ReactNode {
-    if (this.state.failed) {
-      return (
-        <p className="text-base text-ink">
-          This link is too long for a QR code — share the link instead.
-        </p>
-      );
-    }
-    return this.props.children;
-  }
+  return fitsQrPayload(link);
 }
 
 /** The payment-link QR, or the honest too-long state. Never throws. */
 export function PaymentQr({ link }: { link: string }) {
-  if (!shouldRenderPaymentQr(link)) {
-    return (
-      <p className="text-base text-ink">
-        This link is too long for a QR code — share the link instead.
-      </p>
-    );
-  }
+  const tooLong = (
+    <p className="text-base text-ink">
+      This link is too long for a QR code — share the link instead.
+    </p>
+  );
+  if (!shouldRenderPaymentQr(link)) return tooLong;
   return (
-    <PaymentQrBoundary>
-      <div className="flex justify-center py-4">
-        <QrFrame>
-          <QRCodeSVG
-            value={link}
-            size={200}
-            marginSize={4}
-            level="M"
-            fgColor="#2B2B2B"
-            bgColor="#FFFDF7"
-            title="Scan to open the payment page"
-          />
-        </QrFrame>
-      </div>
-    </PaymentQrBoundary>
+    <div className="flex justify-center py-4">
+      <QrFrame>
+        <SafeQrCode
+          value={link}
+          size={200}
+          level="M"
+          fgColor="#2B2B2B"
+          bgColor="#FFFDF7"
+          title="Scan to open the payment page"
+          fallback={tooLong}
+        />
+      </QrFrame>
+    </div>
   );
 }
 
