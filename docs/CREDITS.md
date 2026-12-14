@@ -208,3 +208,7 @@ and a Redis URL leaked in a public commit. The leaked values were
 never used and are not recorded anywhere in this repo, and they must
 never be added — recording a leaked credential, even in a finding,
 would spread it further.
+
+## Android UI resources
+
+The Android crypto wallet UI resource list supplied by the owner on 2026-12-15 is credited in [ANDROID-UI-RESOURCES.md](ANDROID-UI-RESOURCES.md), with every resource named to its author or marketplace and its licence position, and the full inventory in [templates/android/ui-resources/manifest.json](../templates/android/ui-resources/manifest.json). Those resources are references for template creation; none of their code or design files is bundled into Bawa, paid kits are buy-only, copyleft material is study-only, and no-licence repositories are not reused.

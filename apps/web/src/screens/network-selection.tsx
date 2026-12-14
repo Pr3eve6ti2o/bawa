@@ -1,7 +1,9 @@
 // network-selection.tsx — NetworkSelectionScreen: the Networks screen.
 //
-// Which of the 95 chains are enabled (22 of 95 by default), with
-// search, filter chips and per-chain toggles, plus the devnet toggle.
+// Which of the 95 chains are enabled (22 of 95 by default), in one
+// combined alphabetical list with search and per-chain toggles, plus
+// the devnet toggle. Owner order 2026-12-15: all networks in one
+// list, no family sections or tabs on this screen.
 // Toggling a chain re-derives that chain's addresses and re-runs its
 // balance/history checks; disabling a chain hides it everywhere
 // (Add Token re-enables a disabled chain).
@@ -12,14 +14,7 @@ import { EmptyState, PageHeader, StatusChip } from '../ui/components/patterns';
 import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
 import { Switch } from '../ui/components/switch';
-import {
-  ChainSearchSelect,
-  CHAIN_FAMILY_LABELS,
-  CHAIN_FAMILY_ORDER,
-  chainFamilyId,
-  filterChains,
-  type ChainFamily,
-} from './chain-search-select';
+import { ChainSearchSelect, filterChains } from './chain-search-select';
 import { ChainLogo } from './token-logo';
 import { useWallet } from '../state/wallet-context';
 import {
@@ -40,42 +35,11 @@ import {
   validateRpcEndpoint,
 } from '../wallet/chains';
 import { filterAllowedChains } from '../wallet/template';
-import { DEFAULT_ENABLED_CHAINS } from '../wallet/tokens';
 import type { ChainId } from '../engine/boundary';
 import { probeRpcEndpoint, type RpcProbeResult } from '../wallet/rpc-probe';
 import { loadCachedPrices, type PriceSource } from '../wallet/prices';
 import { DevnetSetting, DevnetTestNetworkGrid } from './devnet-setting';
 import { DEVNET_CHAINS } from '../wallet/devnet-endpoints';
-
-// P1 item 7 (F36 / M5): chain families for the tabs — the mined
-// two-level pattern (family tabs filter the list; they don't switch a
-// provider connection). EVM is every chain with an EVM chain id;
-// Bitcoin, Litecoin and Dogecoin are separate families (owner
-// decision 2026-12-15 — LTC/DOGE do not sit under Bitcoin);
-// Solana, TON and TRON are single chains; Cosmos SDK chains
-// (Provenance included) are Cosmos; everything else is Other.
-// Counts come from the registry, never hard-coded. The family
-// mapping and order live in chain-search-select (T1-8) — one shared
-// implementation for the picker and this screen.
-const FAMILY_TABS: readonly { id: 'all' | ChainFamily; label: string }[] = [
-  { id: 'all', label: 'All' },
-  ...CHAIN_FAMILY_ORDER.map((id) => ({ id, label: CHAIN_FAMILY_LABELS[id] })),
-];
-
-// Lane G6 (F1): the family strip is a horizontal scroller at phone
-// widths (624px of radios in a 290px window at 390px). Selecting a
-// radio must bring it fully into view — the browser's focus scroll
-// left the newly-checked radio mostly off-screen after ArrowRight
-// (Bitcoin: only ~28px visible; Other: ~22px). `inline: 'nearest'`
-// scrolls the minimum needed and is a no-op when the radio is
-// already fully visible (e.g. desktop, where all seven fit).
-// Guarded: jsdom has no scrollIntoView.
-function scrollFamilyRadioIntoView(familyId: 'all' | ChainFamily): void {
-  const el = document.getElementById(`networks-family-${familyId}-radio`);
-  if (el && typeof el.scrollIntoView === 'function') {
-    el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }
-}
 
 // One chain row in the Mainnet list: logo + name + toggle only. The
 // ticker, slug, ACTIVE/DISABLED pill, Enable/Disable + View buttons
@@ -136,76 +100,37 @@ function NetworkChainRow({
 // its derived addresses stay in the vault, so re-enabling restores
 // them without any re-derivation. Nothing is deleted here.
 //
-// Lane 6 redesign: the list was one flat 95-row run of tall cards
-// with the devnet switch, the RPC manager and prices buried below it.
-// Now the mode switch (devnet) is first, the list is searchable and
-// grouped by chain family (P1 item 7, M5), and the RPC manager and
-// Prices live behind disclosures. The order on this screen is: mode,
-// chains, RPC, prices.
+// Lane 6 redesign buried the RPC manager and prices below the list;
+// they live behind disclosures. Owner order 2026-12-15 combined the
+// family sections into one list of every network. The order on this
+// screen is: chains, devnet, RPC, prices.
 export function NetworkSelectionScreen() {
   const { enabledChains, setChainEnabled, devnetEnabled } = useWallet();
   const enabled = new Set(enabledChains ?? SUPPORTED_CHAINS);
   const [query, setQuery] = useState('');
-  const [family, setFamily] = useState<'all' | ChainFamily>('all');
-  // Batch 9: closed disclosures do not render their content at all.
-  // The old native-details-only fold kept all 95 switches plus the
-  // RPC manager in the DOM (116 buttons at 412px); now the default
-  // view carries only the enabled/default chains, and More/RPC/
-  // Prices mount on first open.
-  const [moreOpen, setMoreOpen] = useState(false);
+  // Batch 9: closed disclosures do not render their content at all,
+  // so the RPC manager and Prices mount on first open.
   const [rpcOpen, setRpcOpen] = useState(false);
   const [pricesOpen, setPricesOpen] = useState(false);
   const needle = query.trim();
-  // One alphabetical list per family, computed from the registry; the
-  // search filters inside the active family (the same name/symbol/id
-  // filter Receive's chain picker uses).
+  // One combined alphabetical list of every network (owner order
+  // 2026-12-15) — no family sections, no More chains fold. Search
+  // filters the whole list with the same name/symbol/id filter
+  // Receive's chain picker uses.
   // Phase 8: the toggle list is this build's template allowlist, not
   // the whole registry — a narrowed template must not offer a toggle
   // that would widen it again. Unrestricted builds get all 95 back.
-  const familyLists = useMemo(() => {
-    const sorted = filterAllowedChains(
-      [...SUPPORTED_CHAINS].sort((a, b) =>
-        CHAINS[a].displayName.localeCompare(CHAINS[b].displayName, 'en-GB'),
+  const allChains = useMemo(
+    () =>
+      filterAllowedChains(
+        [...SUPPORTED_CHAINS].sort((a, b) =>
+          CHAINS[a].displayName.localeCompare(CHAINS[b].displayName, 'en-GB'),
+        ),
       ),
-    );
-    const lists: Record<ChainFamily, ChainId[]> = {
-      evm: [],
-      solana: [],
-      bitcoin: [],
-      litecoin: [],
-      dogecoin: [],
-      tron: [],
-      ton: [],
-      // U1 (§5.4): the Cosmos family — the 9 Cosmos SDK chains land
-      // here instead of Other, via the shared chainFamilyId helper.
-      cosmos: [],
-      other: [],
-    };
-    for (const chain of sorted) lists[chainFamilyId(chain)].push(chain);
-    return { all: sorted, ...lists };
-  }, []);
-  const familyChains = familyLists[family];
-  const visible =
-    needle === '' ? familyChains : filterChains(familyChains, needle);
-  // Reverify fix (Networks density): the flat list put 105+ visible
-  // toggle buttons on this screen — every other screen is at most
-  // 18. The primary list is now the chains that matter first: the
-  // ones enabled plus the ones on by default (22 on a fresh wallet).
-  // The rest sit behind one "More chains" disclosure — the same
-  // native <details> pattern the RPC and Prices cards below use, so
-  // every toggle stays in the DOM and reachable. Searching is an
-  // explicit look for a chain, so search results are never folded
-  // away; the family filter partitions the same way within itself.
-  const defaultChains = useMemo(
-    () => new Set<ChainId>(DEFAULT_ENABLED_CHAINS),
     [],
   );
-  const isPrimary = (chain: ChainId) =>
-    enabled.has(chain) || defaultChains.has(chain);
-  const primaryChains =
-    needle === '' ? visible.filter(isPrimary) : visible;
-  const moreChains =
-    needle === '' ? visible.filter((chain) => !isPrimary(chain)) : [];
+  const visible =
+    needle === '' ? allChains : filterChains(allChains, needle);
   const rowFor = (chain: ChainId) => (
     <NetworkChainRow
       key={chain}
@@ -229,7 +154,7 @@ export function NetworkSelectionScreen() {
         description={
           devnetEnabled
             ? `${DEVNET_CHAINS.length} test networks. Test tokens have no value.`
-            : `${enabled.size}/${familyLists.all.length} on.`
+            : `${enabled.size}/${allChains.length} on.`
         }
       />
       {devnetEnabled ? (
@@ -251,71 +176,6 @@ export function NetworkSelectionScreen() {
               onChange={(event) => setQuery(event.target.value)}
               autoComplete="off"
             />
-          </div>
-          {/* P1 item 7 (M5): family tabs filter the list — one
-              alphabetical list per family, counts from the registry.
-              The search above filters inside the active family. */}
-          {/* C-16: these filter the list — they are a radio group, not
-              tabs. The old tablist/tab roles promised tabpanels that
-              do not exist; the arrow-key nav is the radiogroup
-              pattern, so it stays. */}
-          {/* Family tabs wrap (UI hunt batch 2/3): every family is
-              visible on phones, no sideways scroll or fade hint. */}
-          <div>
-            <div
-              role="radiogroup"
-              aria-label="Chain families"
-              className="flex flex-wrap gap-1 rounded-flat-lg border border-ink bg-paper p-1"
-            >
-            {FAMILY_TABS.map((tab) => (
-              <button
-                key={tab.id}
-                id={`networks-family-${tab.id}-radio`}
-                type="button"
-                role="radio"
-                aria-checked={family === tab.id}
-                tabIndex={family === tab.id ? 0 : -1}
-                onClick={() => {
-                  setFamily(tab.id);
-                  // Lane G6 (F1): a tapped radio that was only
-                  // half-visible at the strip's edge must scroll fully
-                  // into view.
-                  scrollFamilyRadioIntoView(tab.id);
-                }}
-                onKeyDown={(event) => {
-                  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-
-                  event.preventDefault();
-                  const index = FAMILY_TABS.findIndex((entry) => entry.id === tab.id);
-                  const next =
-                    event.key === 'Home'
-                      ? FAMILY_TABS[0]!
-                      : event.key === 'End'
-                        ? FAMILY_TABS[FAMILY_TABS.length - 1]!
-                        : FAMILY_TABS[
-                            (index + (event.key === 'ArrowRight' ? 1 : FAMILY_TABS.length - 1)) %
-                              FAMILY_TABS.length
-                          ]!;
-
-                  setFamily(next.id);
-                  document.getElementById(`networks-family-${next.id}-radio`)?.focus();
-                  // Lane G6 (F1): .focus() alone does not reliably
-                  // scroll the strip — at 390px the newly-checked
-                  // radio stayed mostly off-screen (Bitcoin, Other).
-                  scrollFamilyRadioIntoView(next.id);
-                }}
-                // 44 px options, sun = selected — the same segmented
-                // pattern as the dashboard tabs were (Lane D §2).
-                className={`min-h-11 shrink-0 rounded-flat-sm border border-border px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
-                  family === tab.id
-                    ? 'bg-sun text-ink'
-                    : 'bg-paper text-ink hover:bg-sun'
-                }`}
-              >
-                {`${tab.label} (${familyLists[tab.id].length})`}
-              </button>
-            ))}
-            </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm text-muted-foreground">
@@ -353,25 +213,9 @@ export function NetworkSelectionScreen() {
           ) : (
             <>
               <h2 className="sr-only">
-                {needle === '' ? `On (${primaryChains.length})` : `Matches (${primaryChains.length})`}
+                {needle === '' ? `All networks (${visible.length})` : `Matches (${visible.length})`}
               </h2>
-              <ul aria-label="Chain list" className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-2 lg:space-y-0">{primaryChains.map(rowFor)}</ul>
-              {moreChains.length > 0 && (
-                <details
-                  className="rounded-flat-lg border border-border bg-paper"
-                  open={moreOpen}
-                  onToggle={(event) => setMoreOpen(event.currentTarget.open)}
-                >
-                  <summary className="flex min-h-11 cursor-pointer items-center px-4 py-3 text-base font-semibold text-ink">
-                    {`More chains (${moreChains.length})`}
-                  </summary>
-                  {moreOpen ? (
-                    <div className="px-4 pb-4">
-                      <ul aria-label="More chains" className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-2 lg:space-y-0">{moreChains.map(rowFor)}</ul>
-                    </div>
-                  ) : null}
-                </details>
-              )}
+              <ul aria-label="Chain list" className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-2 lg:space-y-0">{visible.map(rowFor)}</ul>
             </>
           )}
       </div>

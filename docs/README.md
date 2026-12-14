@@ -66,6 +66,7 @@ If your task is a single job, ignore the order and go straight to that guide's r
 
 - [Web wallet guide](web-wallet/WEB-GUIDE.md) — The web wallet (`apps/web`): screens, build, and the dated 2026-11-08 testnet build spec it retains, with currency notes for what has changed since.
 - [Android wallet guide](android-wallet/ANDROID-GUIDE.md) — The Android wallet: build, screens, and evidence.
+- [Android crypto wallet UI resources](ANDROID-UI-RESOURCES.md) — Design kits, code templates, design systems, real wallets to study, directories, galleries and icons, with licences and a template inventory.
 
 ## Next step
 
