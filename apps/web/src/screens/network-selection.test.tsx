@@ -570,6 +570,21 @@ describe('NetworkSelectionScreen', () => {
         'Mainnet only. This wallet never connects to a test network.',
       );
       expect(mounted.div.textContent).toContain('Bitcoin testnet4');
+      // Lane 3 (2026-12-14): devnet mode shows the compact test
+      // network grid instead of the 95-chain mainnet toggle list.
+      expect(mounted.div.textContent).toContain('Test networks (56)');
+      expect(
+        mounted.div.querySelector('ul[aria-label="Chain list"]'),
+      ).toBeNull();
+      expect(
+        mounted.div.querySelectorAll(
+          'ul[aria-label="Test network list"] li',
+        ).length,
+      ).toBe(56);
+      expect(mounted.div.querySelector('#network-search')).toBeNull();
+      expect(mounted.div.querySelector('#devnet-search')).not.toBeNull();
+      // The switch back to mainnet stays on the screen.
+      expect(mounted.div.textContent).toContain('Devnet test mode');
     } finally {
       await mounted.cleanup();
     }

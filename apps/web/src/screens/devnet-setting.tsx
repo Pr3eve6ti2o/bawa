@@ -8,6 +8,7 @@ import { useMemo, useState } from 'react';
 import { Label } from '../ui/components/label';
 import { Switch } from '../ui/components/switch';
 import { Input } from '../ui/components/input';
+import { Button } from '../ui/components/button';
 import { useDevnetToggle } from '../state/use-devnet-toggle';
 import {
   DEVNET_CHAINS,
@@ -23,6 +24,115 @@ import {
 // shared DEVNET_CHAINS from devnet-endpoints.ts — one source of truth,
 // never a local copy (a local literal drifted once already).
 
+/**
+ * The test networks as a compact, searchable grid (Lane 3, 2026-12-14).
+ * In devnet mode this grid is the Networks screen's main list: the
+ * 95-chain mainnet toggle list used to stay on screen with the test
+ * networks buried in a collapsed disclosure below it, so devnet mode
+ * looked like mainnet. Now the grid replaces that list while devnet
+ * is on — every test network visible without opening anything, two
+ * columns on a phone, more as width allows. Search matches the
+ * devnet name, the chain name, the symbol and the chain id.
+ */
+export function DevnetTestNetworkGrid() {
+  const [query, setQuery] = useState('');
+  const sorted = useMemo(
+    () =>
+      [...DEVNET_CHAINS].sort((a, b) =>
+        DEVNET_CHAIN_CONFIGS[a].devnetName.localeCompare(
+          DEVNET_CHAIN_CONFIGS[b].devnetName,
+          'en-GB',
+        ),
+      ),
+    [],
+  );
+  const visibleChains = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (needle === '') return sorted;
+    return sorted.filter((chain) => {
+      const config = DEVNET_CHAIN_CONFIGS[chain];
+      return (
+        config.devnetName.toLowerCase().includes(needle) ||
+        config.displayName.toLowerCase().includes(needle) ||
+        config.symbol.toLowerCase().includes(needle) ||
+        chain.toLowerCase().includes(needle)
+      );
+    });
+  }, [query, sorted]);
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-base font-semibold text-ink">
+          {`Test networks (${DEVNET_CHAINS.length})`}
+        </h2>
+        {query.trim() !== '' && (
+          <span className="text-sm text-muted-foreground" role="status">
+            {`${visibleChains.length} shown`}
+          </span>
+        )}
+      </div>
+      <div>
+        <Label htmlFor="devnet-search" className="sr-only">
+          Search test networks
+        </Label>
+        <Input
+          id="devnet-search"
+          type="search"
+          aria-label="Search test networks"
+          placeholder="Search test networks"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          autoComplete="off"
+        />
+      </div>
+      {visibleChains.length === 0 ? (
+        <div className="space-y-2">
+          <p className="text-sm text-muted-foreground">
+            No test networks match.
+          </p>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => setQuery('')}
+          >
+            Clear search
+          </Button>
+        </div>
+      ) : (
+        <ul
+          aria-label="Test network list"
+          className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4"
+        >
+          {visibleChains.map((chain) => {
+            const config = DEVNET_CHAIN_CONFIGS[chain];
+            return (
+              <li
+                key={chain}
+                title={config.devnetName}
+                className="flex min-h-11 items-center gap-2 rounded-flat border border-border bg-card px-2.5 py-2"
+              >
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-2 w-2 shrink-0 rounded-full bg-sun"
+                />
+                <span className="min-w-0">
+                  <span className="block break-words text-sm font-semibold leading-tight">
+                    {config.devnetName}
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
+                    {config.symbol}
+                  </span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export function DevnetSetting() {
   // Fix-all Lane H, item 12: shared with the header's NetworkModePill.
   const {
@@ -32,15 +142,6 @@ export function DevnetSetting() {
     toggle,
   } = useDevnetToggle();
 
-  const [listOpen, setListOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const visibleChains = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    if (needle === '') return DEVNET_CHAINS;
-    return DEVNET_CHAINS.filter((chain) =>
-      DEVNET_CHAIN_CONFIGS[chain].devnetName.toLowerCase().includes(needle),
-    );
-  }, [query]);
   async function handleToggle(enabled: boolean) {
     await toggle(enabled);
   }
@@ -64,56 +165,10 @@ export function DevnetSetting() {
       </CardHeader>
 
       <CardContent className="space-y-4">
-
-
         {devnetEnabled && (
-          <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              Test tokens have no value.
-            </p>
-            <details
-              open={listOpen}
-              onToggle={(event) => setListOpen(event.currentTarget.open)}
-            >
-              <summary className="flex min-h-11 cursor-pointer items-center text-base font-semibold text-ink">
-                {`Test networks (${DEVNET_CHAINS.length})`}
-              </summary>
-            {listOpen ? (
-            <div className="space-y-3 pt-2">
-              <Input
-                type="search"
-                aria-label="Search test networks"
-                placeholder="Search test networks"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                autoComplete="off"
-              />
-              {visibleChains.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  No test networks match.
-                </p>
-              ) : (
-                <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                  {visibleChains.map((chain) => (
-                    <li
-                      key={chain}
-                      className="flex min-h-11 items-center gap-2 rounded-flat border border-border bg-card px-3 py-2 text-sm font-medium"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="inline-block h-2 w-2 shrink-0 rounded-full bg-sun"
-                      />
-                      <span className="truncate">
-                        {DEVNET_CHAIN_CONFIGS[chain].devnetName}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            ) : null}
-            </details>
-          </div>
+          <p className="text-sm text-muted-foreground">
+            Test tokens have no value.
+          </p>
         )}
 
         {actionError && (
