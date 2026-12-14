@@ -336,7 +336,7 @@ describe('payment create wizard', () => {
       expect(snippet?.value).toContain('Pay with crypto</a>');
       expect(document.body.textContent).toContain('Share with a bot');
       expect(document.body.textContent).toContain('bwk_••••••••0001');
-      expect(document.body.textContent).toContain('Recent pages');
+      expect(document.body.textContent).toContain('Recent payment links');
       expect(document.body.textContent).toContain('S6 test payment');
       // Both "Open" links are 44px targets (Lane 6A: prose-link pattern).
       const openPageLink = Array.from(document.querySelectorAll('a')).find(

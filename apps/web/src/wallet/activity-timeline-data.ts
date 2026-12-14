@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at 411b392ad8ba28e18c0c62a3e03a630849e5155d (through 2026-12-13). Days are calendar days (author date);
+// Source: git history at 41e4724ecbb33d1455dfefd58dc593fecfe2fb51 (through 2026-12-14). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,8 +12,8 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "411b392ad8ba28e18c0c62a3e03a630849e5155d",
-  "generatedAt": "2026-12-13",
+  "generatedFrom": "41e4724ecbb33d1455dfefd58dc593fecfe2fb51",
+  "generatedAt": "2026-12-14",
   "days": [
     {
       "date": "2026-10-05",
@@ -870,26 +870,51 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-13",
-      "commits": 17,
-      "filesChanged": 150,
-      "insertions": 6666,
-      "deletions": 1075,
+      "commits": 29,
+      "filesChanged": 171,
+      "insertions": 9426,
+      "deletions": 2315,
       "labels": [
         {
           "label": "Documentation",
-          "commits": 6
+          "commits": 8
+        },
+        {
+          "label": "History",
+          "commits": 2
         },
         {
           "label": "Send",
           "commits": 2
         },
         {
-          "label": "Batch 2 follow-up: search gate predicate, Arc…",
-          "commits": 1
+          "label": "Swap",
+          "commits": 2
+        }
+      ]
+    },
+    {
+      "date": "2026-12-14",
+      "commits": 24,
+      "filesChanged": 254,
+      "insertions": 2966,
+      "deletions": 26656,
+      "labels": [
+        {
+          "label": "QR cards",
+          "commits": 5
         },
         {
-          "label": "History",
-          "commits": 1
+          "label": "Documentation",
+          "commits": 4
+        },
+        {
+          "label": "Interface polish",
+          "commits": 4
+        },
+        {
+          "label": "Swap",
+          "commits": 2
         }
       ]
     }

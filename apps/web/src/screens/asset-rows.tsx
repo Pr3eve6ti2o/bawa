@@ -2699,12 +2699,7 @@ export function AssetRows({
   // hide-zero default (UG-3) needs as its safety net, so a user who
   // taps "Show all" still reads the summary, not just zeros. It
   // judges balances (allZeroBalances), not fiat values — see above.
-  const allZeroSummary =
-    allZeroBalances && !anyRowLoading ? (
-      <p className="px-4 pt-3 text-sm text-muted-foreground">
-        No funds yet.
-      </p>
-    ) : null;
+  const allZeroSummary = null;
 
   // (3) The watch-only section: labelled, linked to the watched
   // details, with its own retry for failed rows (5a) and a pointer at
@@ -2837,11 +2832,7 @@ export function AssetRows({
           ) : null}
         </div>
         {allocationBlock}
-        {watchAllZeroValue && !watchLoading ? (
-          <p className="px-4 pt-2 text-sm text-muted-foreground">
-            No funds yet.
-          </p>
-        ) : null}
+
         {watchVisible.length > 0 ? (
           variant === 'table' ? (
             <div className="@container">

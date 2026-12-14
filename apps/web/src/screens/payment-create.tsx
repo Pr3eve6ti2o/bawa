@@ -89,7 +89,9 @@ import {
   newPaymentId,
   parsePurchasePrefill,
   paymentPageExpiryState,
+  clearPaymentPageRecords,
   readPaymentPageRecords,
+  removePaymentPageRecord,
   savePaymentPageRecord,
   type PaymentPageMultiOption,
   type PaymentPageMultiParams,
@@ -585,10 +587,17 @@ export function PaymentCreateScreen() {
         devnetEnabled,
       );
       const now = Date.now();
+      const paymentId = newPaymentId();
       const params: PaymentPageMultiParams = {
-        id: newPaymentId(),
+        id: paymentId,
         label: label.trim(),
-        reference: reference.trim() === '' ? undefined : reference.trim(),
+        // Automatic order id: the merchant never has to invent a
+        // reference. A supplied reference wins; otherwise one is
+        // generated from the payment id itself.
+        reference:
+          reference.trim() === ''
+            ? `ORD-${paymentId.replace(/[^A-Za-z0-9]/g, '').slice(0, 8).toUpperCase()}`
+            : reference.trim(),
         merchantName: merchantName.trim() === '' ? undefined : merchantName.trim(),
         redirectUrl: redirectUrl.trim() === '' ? undefined : redirectUrl.trim(),
         supportContact:
@@ -669,16 +678,20 @@ export function PaymentCreateScreen() {
     setDemoPending(true);
   }
 
-  // Auto-generate: demo purchase, or a purchase link with auto=1,
-  // creates as soon as the form is valid and the wallet unlocked.
+  // Auto-generate: a purchase link that already carries amount,
+  // label or reference creates the payment link on its own as
+  // soon as the form is valid and the wallet unlocked (owner
+  // order 2026-12-14: automatic, not manual). The demo purchase
+  // does the same. A bare visit with no purchase details stays
+  // manual, because there is nothing to generate from.
   useEffect(() => {
-    if (!demoPending && !purchase.autoCreate) return;
+    if (!demoPending && !purchase.autoCreate && !purchaseFilled) return;
     if (autoCreateTriedRef.current || created !== null || !canCreate) return;
     autoCreateTriedRef.current = true;
     setDemoPending(false);
     void handleCreate();
     // handleCreate reads the settled form state; canCreate is the gate.
-  }, [demoPending, purchase.autoCreate, canCreate, created]);
+  }, [demoPending, purchase.autoCreate, purchaseFilled, canCreate, created]);
 
   function retryKey(): void {
     // Re-run the derive effect by toggling through the vault state
@@ -1055,7 +1068,7 @@ Couldn't load your API key. You can still continue.
               onClick={() => setOptionsOpen(!optionsOpen)}
               className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-flat-sm py-2 text-left text-base font-semibold text-ink"
             >
-              <span>Options — reference, return URL, support</span>
+              <span>Optional details</span>
               <span aria-hidden="true">{optionsOpen ? '▾' : '▸'}</span>
             </button>
             <div id="pay-options-body" hidden={!optionsOpen} className="space-y-3 pt-1">
@@ -1067,7 +1080,7 @@ Couldn't load your API key. You can still continue.
                   value={reference}
                   maxLength={PAYMENT_REFERENCE_MAX_LENGTH}
                   onChange={(event) => setReference(event.target.value)}
-                  placeholder="e.g. ORD-42"
+                  placeholder="Left blank, an order id is made for you"
                   height="md"
                 />
               </div>
@@ -1120,7 +1133,7 @@ Couldn't load your API key. You can still continue.
                 )}
               </div>
               <div className="space-y-1">
-                <Label htmlFor="payment-tolerance">Underpayment tolerance</Label>
+                <Label htmlFor="payment-tolerance">If the payer sends slightly less</Label>
                 <select
                   id="payment-tolerance"
                   value={toleranceBps}
@@ -1297,7 +1310,7 @@ Devnet: native coins + your Sepolia tokens only.
             </Button>
           </div>
 
-          <RecentPaymentPages records={records} />
+          <RecentPaymentPages records={records} onChange={() => setRecords(readPaymentPageRecords())} />
         </div>
       )}
 
@@ -1458,22 +1471,44 @@ Devnet: native coins + your Sepolia tokens only.
               Create another
             </Button>
           </div>
-          <RecentPaymentPages records={records} />
+          <RecentPaymentPages records={records} onChange={() => setRecords(readPaymentPageRecords())} />
         </div>
       )}
     </div>
   );
 }
 
-function RecentPaymentPages({ records }: { records: PaymentPageRecord[] }) {
+function RecentPaymentPages({
+  records,
+  onChange,
+}: {
+  records: PaymentPageRecord[];
+  onChange: () => void;
+}) {
   const recent = records.slice(0, 5);
   if (recent.length === 0) return null;
   const now = Date.now();
   return (
     <section aria-labelledby="pay-recent-heading" className="space-y-3">
-      <h2 id="pay-recent-heading" className="font-semibold text-ink">
-        Recent pages
-      </h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="pay-recent-heading" className="font-semibold text-ink">
+          Recent payment links
+        </h2>
+        <button
+          type="button"
+          className="min-h-11 text-sm font-semibold text-link underline"
+          onClick={() => {
+            clearPaymentPageRecords();
+            onChange();
+          }}
+        >
+          Clear all
+        </button>
+      </div>
+      <p className="text-sm text-muted-foreground">
+        Links you created on this device. Paid status shows on each
+        link page and in Activity.
+      </p>
       {records.length > recent.length && (
         <p className="text-sm text-muted-foreground">
           {/* 1B-F37: the list caps at five — state the cap and the
@@ -1514,6 +1549,17 @@ function RecentPaymentPages({ records }: { records: PaymentPageRecord[] }) {
                   Open
                 </a>
                 <CopyButton value={link} label={`Copy link for ${record.label}`} />
+                <button
+                  type="button"
+                  aria-label={`Remove ${record.label}`}
+                  className="min-h-11 text-sm font-semibold text-link underline"
+                  onClick={() => {
+                    removePaymentPageRecord(record.id);
+                    onChange();
+                  }}
+                >
+                  Remove
+                </button>
               </div>
             </li>
           );

@@ -4,9 +4,10 @@ import {
   CardHeader,
   CardTitle,
 } from '../ui/components/card';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Label } from '../ui/components/label';
 import { Switch } from '../ui/components/switch';
+import { Input } from '../ui/components/input';
 import { useDevnetToggle } from '../state/use-devnet-toggle';
 import {
   DEVNET_CHAINS,
@@ -32,6 +33,14 @@ export function DevnetSetting() {
   } = useDevnetToggle();
 
   const [listOpen, setListOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const visibleChains = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (needle === '') return DEVNET_CHAINS;
+    return DEVNET_CHAINS.filter((chain) =>
+      DEVNET_CHAIN_CONFIGS[chain].devnetName.toLowerCase().includes(needle),
+    );
+  }, [query]);
   async function handleToggle(enabled: boolean) {
     await toggle(enabled);
   }
@@ -70,16 +79,38 @@ export function DevnetSetting() {
                 {`Test networks (${DEVNET_CHAINS.length})`}
               </summary>
             {listOpen ? (
-            <ul className="space-y-2 pt-2">
-              {DEVNET_CHAINS.map((chain) => (
-                <li
-                  key={chain}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-flat-lg border border-border bg-card p-3"
-                >
-                  <span>{DEVNET_CHAIN_CONFIGS[chain].devnetName}</span>
-                </li>
-              ))}
-            </ul>
+            <div className="space-y-3 pt-2">
+              <Input
+                type="search"
+                aria-label="Search test networks"
+                placeholder="Search test networks"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                autoComplete="off"
+              />
+              {visibleChains.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No test networks match.
+                </p>
+              ) : (
+                <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {visibleChains.map((chain) => (
+                    <li
+                      key={chain}
+                      className="flex min-h-11 items-center gap-2 rounded-flat border border-border bg-card px-3 py-2 text-sm font-medium"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="inline-block h-2 w-2 shrink-0 rounded-full bg-sun"
+                      />
+                      <span className="truncate">
+                        {DEVNET_CHAIN_CONFIGS[chain].devnetName}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
             ) : null}
             </details>
           </div>
