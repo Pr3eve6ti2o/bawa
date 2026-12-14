@@ -106,6 +106,32 @@ describe('PrintInvoiceDocument', () => {
     expect(div.querySelector('svg')).toBeNull();
   });
 
+  it('over-capacity payment link falls back to the address QR, never throws (fix loop 2)', async () => {
+    // Live 2026-12-14: an all-payable link overflowed this QR and
+    // crashed payment creation; the print document is portalled and
+    // always mounted, so the throw took the whole screen down.
+    const longLink = `https://example.invalid/bawa/pay?mode=multi&all=1&${'a_eth=0x0000000000000000000000000000000000000000&'.repeat(40)}label=Manual+test+item`;
+    const div = await mount(
+      <PrintInvoiceDocument
+        invoice={buildPaymentInvoice({
+          id: 'pay_12345678',
+          label: 'Manual test item',
+          amountDueText: '0.001 ETH',
+          networkName: 'Ethereum',
+          address: ADDRESS,
+          status: 'pending',
+          createdAtMs: Date.UTC(2026, 11, 14),
+          paymentLink: longLink,
+        })}
+      />,
+    );
+    const text = div.textContent ?? '';
+    expect(text).toContain('Manual test item');
+    expect(text).toContain(longLink);
+    expect(text).toContain('Scan to pay the address above.');
+    expect(div.querySelector('svg')).not.toBeNull();
+  });
+
   it('InvoiceCard portals the print document beside the app root', async () => {
     await mount(<InvoiceCard invoice={invoice('pending')} />);
     const printed = document.body.querySelector('.bawa-print-invoice');

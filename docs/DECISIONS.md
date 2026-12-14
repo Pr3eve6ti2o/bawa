@@ -6316,7 +6316,11 @@ shown. The QR now renders only up to 1,000 bytes (denser codes are
 unscannable at display size anyway), longer links show the link,
 copy control and an honest too-long note, and the QR sits inside
 an error boundary so an over-capacity payload can never crash the
-screen. Regression tests cover the all-payable length, the
+screen. The print-invoice QR carried the same link unguarded
+(portalled, always mounted) and crashed the same way; it now
+falls back to the pay-to address QR for a too-long link, with
+the full link still printed. Both share SafeQrCode in
+qr-frame.tsx. Regression tests cover the all-payable length, the
 too-long state and the sticky bar. Step 2 also compacts (paired
 Network/Token and Amount/Label fields, preview capped at three,
 tighter spacing, one-row demo card) and its Back/Create row sticks

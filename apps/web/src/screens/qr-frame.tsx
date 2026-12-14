@@ -8,7 +8,74 @@
 // scaled after the entrance settles, so the settled code is
 // pixel-static and scannable. prefers-reduced-motion removes the
 // motion (globals.css). Payload is untouched by this wrapper.
-import type { ReactNode } from 'react';
+import { Component, type ReactNode } from 'react';
+import { QRCodeSVG } from 'qrcode.react';
+
+/**
+ * QR payload ceiling shared by every long-payload QR (payment link,
+ * print invoice). QRCodeSVG throws a RangeError ("Data too long")
+ * on overflow; an all-payable payment link runs well past 1,000
+ * chars and crashed payment creation to the error boundary live
+ * (2026-12-14) because the old guard allowed 2,000. Past 1,000
+ * bytes a code is too dense to scan at display size anyway, so
+ * callers show the link/address instead. SafeQrCode also wraps the
+ * QR in an error boundary: an over-capacity payload can never
+ * crash the screen, whatever it contains.
+ */
+export const QR_PAYLOAD_MAX_BYTES = 1000;
+
+export function fitsQrPayload(value: string): boolean {
+  return new TextEncoder().encode(value).length <= QR_PAYLOAD_MAX_BYTES;
+}
+
+class QrBoundary extends Component<
+  { children: ReactNode; fallback: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+
+  static getDerivedStateFromError(): { failed: boolean } {
+    return { failed: true };
+  }
+
+  render(): ReactNode {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+/** QRCodeSVG that renders `fallback` instead of throwing on overflow. */
+export function SafeQrCode({
+  value,
+  size,
+  level,
+  fgColor,
+  bgColor,
+  title,
+  fallback,
+}: {
+  value: string;
+  size: number;
+  level: 'L' | 'M' | 'Q' | 'H';
+  fgColor: string;
+  bgColor: string;
+  title: string;
+  fallback: ReactNode;
+}): ReactNode {
+  if (!fitsQrPayload(value)) return fallback;
+  return (
+    <QrBoundary fallback={fallback}>
+      <QRCodeSVG
+        value={value}
+        size={size}
+        marginSize={4}
+        level={level}
+        fgColor={fgColor}
+        bgColor={bgColor}
+        title={title}
+      />
+    </QrBoundary>
+  );
+}
 
 const BRACKETS = ['tl', 'tr', 'bl', 'br'] as const;
 

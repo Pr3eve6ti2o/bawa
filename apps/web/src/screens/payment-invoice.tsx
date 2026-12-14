@@ -16,7 +16,7 @@
 // confirmation. No animation, no app chrome, no buttons.
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { QRCodeSVG } from 'qrcode.react';
+import { SafeQrCode, fitsQrPayload } from './qr-frame';
 import {
   buildReturnUrl,
   formatPaymentInvoiceText,
@@ -74,7 +74,18 @@ export function PrintInvoiceDocument({ invoice }: { invoice: PaymentInvoice }) {
   const payable =
     invoice.statusText === 'Waiting for payment' ||
     invoice.statusText === 'Partially paid';
-  const qrValue = payable ? (invoice.paymentLink ?? invoice.address) : null;
+  // Fix loop 2 (2026-12-14): an all-payable payment link exceeds QR
+  // capacity and QRCodeSVG threw uncaught from this print document
+  // (portalled, always mounted), crashing creation and the payer
+  // page. A too-long link falls back to the pay-to address QR; the
+  // full link still prints above. SafeQrCode never throws.
+  const linkFitsQr =
+    invoice.paymentLink !== null && fitsQrPayload(invoice.paymentLink);
+  const qrValue = payable
+    ? linkFitsQr
+      ? invoice.paymentLink
+      : invoice.address
+    : null;
   const printedText = new Date().toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'short',
@@ -166,17 +177,17 @@ export function PrintInvoiceDocument({ invoice }: { invoice: PaymentInvoice }) {
 
       {qrValue !== null && (
         <figure className="mt-6 flex flex-col items-center gap-2">
-          <QRCodeSVG
+          <SafeQrCode
             value={qrValue}
             size={180}
-            marginSize={4}
             level="Q"
             fgColor="#111111"
             bgColor="#ffffff"
             title={`Pay ${invoice.amountDueText} for invoice ${invoice.number}`}
+            fallback={null}
           />
           <figcaption className="text-center text-sm text-muted-foreground">
-            {invoice.paymentLink !== null
+            {linkFitsQr
               ? 'Scan to open the payment page.'
               : 'Scan to pay the address above.'}{' '}
             Send exactly {invoice.amountDueText}
