@@ -1,6 +1,6 @@
 # Watch-only derivation
 
-> **STATUS:** `derive.js`, `derive-daemon.js` and `compare.js` pass `node --check`; the commands in this document run as written. (Pin history: `docs/evidence/05-watch-only-pin-history.md`.) The interfaces below describe their behaviour.
+> **STATUS:** `derive.js`, `derive-daemon.js` and `compare.js` pass `node --check`; the commands in this document run as written. (Pin history: the watch-only pin history record (removed 2026-12-14).) The interfaces below describe their behaviour.
 
 ## Contents
 

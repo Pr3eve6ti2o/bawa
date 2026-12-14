@@ -296,6 +296,11 @@ const STANDARD_LABELS: Record<NftItem['standard'], string> = {
   erc1155: 'ERC-1155',
   ton: 'TON NFT',
   metaplex: 'Metaplex',
+  fa2: 'FA2',
+  hts: 'HTS',
+  xls20: 'XLS-20',
+  aptos: 'Aptos NFT',
+  nep171: 'NEP-171',
 };
 
 /** Middle-truncate a long identifier for display; copy keeps it whole. */
@@ -738,7 +743,7 @@ function CoverageLine({ result }: { result: NftLookupResult }): ReactNode {
       <summary className="min-h-11 cursor-pointer py-2">
         {`Checked ${result.checkedChains.length} · Not checked ${result.uncheckedChains.length}`}
       </summary>
-      <p className="pb-2 leading-5">
+      <p className="max-h-24 overflow-y-auto pb-2 leading-5">
         {result.uncheckedChains.length > 0
           ? `Not checked: ${result.uncheckedChains.join(', ')}.`
           : `Checked: ${result.checkedChains.join(', ')}.`}
@@ -1085,11 +1090,19 @@ export function NftPanel(): ReactNode {
     vaultAddresses?.ton?.[0] ?? addresses?.ton?.[0]?.address ?? null;
   const solanaAddress =
     vaultAddresses?.sol?.[0] ?? addresses?.sol?.[0]?.address ?? null;
+  const extraAddresses = {
+    tezos: vaultAddresses?.tezos?.[0] ?? addresses?.tezos?.[0]?.address ?? null,
+    hedera:
+      vaultAddresses?.hedera?.[0] ?? addresses?.hedera?.[0]?.address ?? null,
+    xrp: vaultAddresses?.xrp?.[0] ?? addresses?.xrp?.[0]?.address ?? null,
+    aptos: vaultAddresses?.aptos?.[0] ?? addresses?.aptos?.[0]?.address ?? null,
+    near: vaultAddresses?.near?.[0] ?? addresses?.near?.[0]?.address ?? null,
+  };
   const hasAddress =
     evmAddress !== null || tonAddress !== null || solanaAddress !== null;
   const enabled = !devnetEnabled && vaultState !== 'locked' && hasAddress;
   const { state, refresh, refreshing } = useNfts(
-    { evmAddress, tonAddress, solanaAddress },
+    { evmAddress, tonAddress, solanaAddress, extraAddresses },
     enabled,
   );
 

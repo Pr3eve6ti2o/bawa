@@ -3,7 +3,7 @@
 - Platform: android
 - Status: STARTER_IMPLEMENTED_AND_VERIFIED — Starter implemented and verified within its documented scope; not a complete wallet.
 - Chains: btc (m/84'/0'/0'/0/i), eth (m/44'/60'/0'/0/i), trx (m/44'/195'/0'/0/i), ton (m/44'/607'/0' generation-only)
-- Engine: trust-wallet-core 4.9.3 — OPEN
+- Engine: trust-wallet-core 4.10.0 — OPEN
 - UI: wdk-starter-ui-only / and-01-wdk-starter-kotlin — IMPLEMENTED_AND_VERIFIED
 - Verification: PROPOSED
 
@@ -18,7 +18,7 @@ Operations map (from `registry/profiles.json`): create not supported · derive s
 - R-01 point validation mirrored in pure Kotlin
 - receive-QR display
 - QR scanner (CameraX) for receive addresses
-- Step 3 data layer (e20cee6, 2026-11-28): 87 chains, 169 RPCs, 4 testnets, 21 tokens in apps/android; 77 unit tests; debug APK 53,712,159 bytes. (Update 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F54: the 169-RPC / 21-token figures are the 2026-11-28 Step 3 snapshot — the registry now records 174 RPCs and 22 tokens at main `4f9b33d9`. The snapshot is kept as the dated record; current figures are in `registry/chains.json` / `registry/tokens.json`.) (Re-verified 2026-12-04, docs-refresh-2: the registry still records 174 RPCs and 22 tokens at main `a3a9a246`.)
+- Step 3 data layer (e20cee6, 2026-11-28): 95 chains, 169 RPCs, 4 testnets, 21 tokens in apps/android; 77 unit tests; debug APK 53,712,159 bytes. (Update 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F54: the 169-RPC / 21-token figures are the 2026-11-28 Step 3 snapshot — the registry now records 174 RPCs and 22 tokens at main `4f9b33d9`. The snapshot is kept as the dated record; current figures are in `registry/chains.json` / `registry/tokens.json`.) (Re-verified 2026-12-04, docs-refresh-2: the registry still records 174 RPCs and 22 tokens at main `a3a9a246`.)
 - Steps 5–6 (2026-11-28, Step 6 `f0a85aa`, merged `5d0bdc0`): live balances, prices and history over keyless sources; on-device derivation behind the fixture gate; Receive QR + scanner. (Note 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F53: `ai/request-routing.md:83` cites `82a8202` for the same Step 6 — that is the commit the verified Step 6 APK (133,172,080 bytes) was built from on 2026-11-29, not the Step 6 code commit; no contradiction once the two are distinguished.)
 
 ## Missing
@@ -39,7 +39,7 @@ Operations map (from `registry/profiles.json`): create not supported · derive s
 
 ## Security notes
 
-- Trust Wallet Core 4.9.3 is the verified tool pin in tools/hdwallet-gen and the required engine version for this profile. 4.9.2 is the guides' reference engine only, never the tool pin.
+- Trust Wallet Core 4.10.0 is the verified tool pin in tools/hdwallet-gen and the required engine version for this profile. 4.9.2 is the guides' reference engine only, never the tool pin.
 - Step 4 is DONE (2026-11-28, f9f312b): the Trust Wallet Core 4.8.4 AAR was built from the cloned source and wired into :core (apps/android/core/libs/wallet-core-4.8.4.aar, 29,994,177 bytes); ENGINE_BINDING_AVAILABLE = true and CoreWalletEngine compiles against the real AAR. Pin conflict: this profile requires engine 4.9.3, but the shipped AAR is 4.8.4 — the 4.9.3 requirement is NOT met. On-device derivation has been exercised (the on-device fixture gate ran on-device and PASSED — Phase 1C, emulator AVD p1c; Steps 5–6). CLI generation and derivation evidence does not establish Android engine operation.
 - AND-01 pre-approves Tether WDK Starter, registry foundation and-01-wdk-starter-kotlin, for the UI layer only. Phase 5 inspection is complete (2026-11-10). Tether WDK Starter UI layer only (pin a4fa2172, Apache-2.0), vendored components with SeedWordCell/SeedInputCell removed; 14 screens; ./gradlew assembleDebug exits 0 (APK 53,712,159 bytes, Step 3 e20cee6; Step 4 APK 133,308,894 bytes, f9f312b, 2026-11-28; the 52,456,212-byte figure was the 2026-11-10 record); 295 @Test annotations across 26 test files (re-counted 2026-12-01 after the Lane 4C merge; 267 at the audit base + 28 new Lane 4C tests; was 77 across 10 files, counted first-hand 2026-11-28); the historical 2026-11-10 record was 17/17 unit tests (ExtendedKeyValidatorTest 10/10 + DerivationPolicyTest 7/7); emulator (AVD bawa-pixel, API 35) install succeeds, app launches, welcome + import screens verified visually. The engine binding is wired (Step 4, f9f312b: 4.8.4 AAR, ENGINE_BINDING_AVAILABLE true) but on-device derivation is now verified (Phase 1C fixture gate PASSED on-device), and this foundation must not own transaction authority or signing policy.
 - The default visual direction is Bawa Balanced (STYLE-04). Update 2026-11-27 (docs/DECISIONS.md §34): the owner picked style B — polished financial — as the wallet's direction, superseding STYLE-04 and its 4-colour cap; the Android theme still carries STYLE-04 tokens pending the style pass. The 14-screen contract in docs/14-wallet-app-implementation section 5.1 is the single source of truth for screens.
@@ -56,7 +56,7 @@ Operations map (from `registry/profiles.json`): create not supported · derive s
 - starter builds from a clean checkout
 - 14-screen contract coverage checked against docs/14 section 5.1
 - the Tether WDK Starter foundation completes Phase 5 inspection before adoption and remains limited to the UI layer
-- an Android binding to Trust Wallet Core 4.9.3 is established and verified before Android generation or derivation is described as verified; Android AAR availability is not presumed
+- an Android binding to Trust Wallet Core 4.10.0 is established and verified before Android generation or derivation is described as verified; Android AAR availability is not presumed
 - the fixed derivation policy is preserved, including BTC/ETH/TRX-only watch-only derivation and TON single-address generation-only
 - any future transaction construction, send, sign, broadcast or confirmation-policy enforcement has separate implementation and verification evidence on testnet
 

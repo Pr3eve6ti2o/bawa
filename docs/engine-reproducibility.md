@@ -224,7 +224,7 @@ Re-run first-hand by the guide-update pass on 2026-11-26, Node v22.23.4,
 in `tools/hdwallet-gen` (`npm ci` then `npm test`, exit 0): **412** smoke
 `ok` checks + **28** register-links `PASS` checks = **440, 0 fail**.
 This matches the 2026-11-24 record in
-`README-MARKETING-PROGRAMME.md:89-94`, so the 440 citation lands
+the readme marketing programme record, so the 440 citation lands
 on this tree. Setup note: the first run failed `MODULE_NOT_FOUND`
 (`@trustwallet/wallet-core`) because `tools/hdwallet-gen/node_modules`
 was not installed — `npm ci` in that directory is required before

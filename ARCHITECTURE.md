@@ -25,7 +25,7 @@ After reading this file you will know where every part of the repository lives, 
 
 ## Repository architecture
 
-Branch state described here: `main`. The web wallet wires **87 chains** — 22 curated chains plus 65 expansion chains, all in `apps/web/src/wallet/chains.ts` in production; the 65-chain dataset is kept canonically in `apps/web/src/wallet/chains-expanded.ts` (`EXPANDED_CHAIN_COUNT = 65`; 45 EVM + 17 non-EVM (9 Cosmos-ecosystem + 8 other) + 3 OKX-reference: Cardano, Starknet, Kaspa). The registry lives in-tree at `registry/` (`capabilities.json` v4, 87 `chainSupport` keys) — see the chain diagram in `docs/12-chain-registry-and-assets/README.md` and the full 87-chain specification in `docs/CREATE-THIS-SPEC.md` §2.
+Branch state described here: `main`. The web wallet wires **95 chains** — curated chains plus expansion chains, all in `apps/web/src/wallet/chains.ts` in production; the 65-chain dataset is kept canonically in `apps/web/src/wallet/chains-expanded.ts` (`EXPANDED_CHAIN_COUNT = 65`; 45 EVM + 17 non-EVM (9 Cosmos-ecosystem + 8 other) + 3 OKX-reference: Cardano, Starknet, Kaspa). The registry lives in-tree at `registry/` (`capabilities.json` v4, 87 `chainSupport` keys) — see the chain diagram in `docs/12-chain-registry-and-assets/README.md` and the full 87-chain specification in `docs/CREATE-THIS-SPEC.md` §2.
 
 The builder routes requests through `ai/` and selects from `registry/`. Build and check entry points live in `scripts/`. The starters under `apps/` are deployables; wallet generation and recovery are separate offline tools under `tools/`.
 
@@ -35,7 +35,7 @@ flowchart TB
     accDescr: ai/ classifies requests into twelve profiles. scripts/build-wallet.mjs selects only registry-defined stacks, then generates, verifies and reports. scripts/generate-project.mjs scaffolds generated/<profile-id>. apps/web alone consumes packages/contracts. Secrets never cross from offline generation or the web vault into watch-only or public network layers. Web broadcast is EVM-only behind the user's Send tap; Android has engine signing but no send flow and no broadcast.
 
     ai["ai/<br/>Request routing and prompts<br/>Classifies requests into 1 of 12 profiles"]
-    registry["registry/<br/>Machine-readable JSON: profiles.json (12 profiles),<br/>capabilities.json (v4, 87 chains), engines.json, ui.json<br/>Builder selects from these; never invents a stack"]
+    registry["registry/<br/>Machine-readable JSON: profiles.json (12 profiles),<br/>capabilities.json (v4, 95 chains), engines.json, ui.json<br/>Builder selects from these; never invents a stack"]
     build["scripts/build-wallet.mjs<br/>One prompt: classify → generate → verify → report"]
     generate["scripts/generate-project.mjs<br/>Project scaffolding"]
     output["generated/&lt;profile-id&gt;<br/>Scaffolded project"]
@@ -44,10 +44,10 @@ flowchart TB
     docs["docs/<br/>Guides 01–16 + mainnet docs + CREATE-THIS-SPEC"]
 
     subgraph secretBoundary["tools/ + apps/web vault — TRUST BOUNDARY<br/>Mnemonic, seed and private keys never enter apps/android or public network layers"]
-        web["apps/web<br/>React 19 + Vite; 87 chains wired, 22 enabled by default<br/>In-browser generation: Trust Wallet Core 4.9.3<br/>Vault: PBKDF2 + AES-GCM-256 in localStorage; optional auto-lock<br/>Offline signing (BTC/ETH/TRX/TON/SOL + 61 EVM); broadcast EVM-only<br/>broadcastSigned submits for EVM behind the Send tap (2026-11-29)"]
+        web["apps/web<br/>React 19 + Vite; 95 chains wired<br/>In-browser generation: Trust Wallet Core 4.10.0<br/>Vault: PBKDF2 + AES-GCM-256 in localStorage; optional auto-lock<br/>Offline signing (BTC/ETH/TRX/TON/SOL + 61 EVM); broadcast EVM-only<br/>broadcastSigned submits for EVM behind the Send tap (2026-11-29)"]
 
         subgraph offlineTools["tools/ — offline, TTY-gated"]
-            hd["tools/hdwallet-gen<br/>Node; wallet-core 4.9.3<br/>derive.js, generate.js, compare.js,<br/>extended-key.js, derive-ton.js"]
+            hd["tools/hdwallet-gen<br/>Node; wallet-core 4.10.0<br/>derive.js, generate.js, compare.js,<br/>extended-key.js, derive-ton.js"]
             make["tools/make_wallet.py<br/>Python; bip-utils"]
             decrypt["tools/decrypt_seed.py<br/>Python; bip-utils"]
         end
@@ -96,7 +96,7 @@ Wallet generation and recovery here belong to the offline, TTY-gated side of the
 
 ### `registry/`
 
-Machine-readable JSON defines 12 wallet profiles, plus capability, engine and UI registries. `capabilities.json` (v4) covers 87 chains in `chainSupport`; its `coins` table holds 57 entries (53 prospective stubs, 4 with a slip44 coin type: scroll, smartchain, arbitrum, optimism). The validator (`scripts/validate-registry.mjs`) passes clean at this tip — 149 entries validated, exit 0, per the receive-fit gates at `5937f5d4` (2026-12-07); it was last re-run first-hand 2026-12-05 at `5752aa86` (docs-restructure): `OK: 10 files, 149 entries validated`, exit 0. `chainSupport` records 30 history chains and 66 balance chains; the drift this paragraph previously described (live 30 vs `chainSupport` 26 — bsc, base, aptos, starknet) was closed by the registry regeneration at `1f8bcb64` (docs-refresh-3, 2026-12-05).
+Machine-readable JSON defines 12 wallet profiles, plus capability, engine and UI registries. `capabilities.json` (v4) covers 95 chains in `chainSupport`; its `coins` table holds 57 entries (53 prospective stubs, 4 with a slip44 coin type: scroll, smartchain, arbitrum, optimism). The validator (`scripts/validate-registry.mjs`) passes clean at this tip — 149 entries validated, exit 0, per the receive-fit gates at `5937f5d4` (2026-12-07); it was last re-run first-hand 2026-12-05 at `5752aa86` (docs-restructure): `OK: 10 files, 149 entries validated`, exit 0. `chainSupport` records 30 history chains and 66 balance chains; the drift this paragraph previously described (live 30 vs `chainSupport` 26 — bsc, base, aptos, starknet) was closed by the registry regeneration at `1f8bcb64` (docs-refresh-3, 2026-12-05).
 
 These registries provide the builder's allowed choices. The builder selects from them; it never invents a stack.
 

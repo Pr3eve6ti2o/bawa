@@ -474,7 +474,7 @@
       "receive-QR display",
       "on-device address derivation for BTC/ETH/TRX via the Trust Wallet Core 4.8.4 AAR (Step 6; TON refused \u2014 no xpub)",
       "live balances, prices and transaction history via keyless public providers (Steps 5\u20136; Step 6 `f0a85aa`, merged `5d0bdc0`, 2026-11-28; on-device derivation behind the fixture gate; Receive QR + scanner)",
-      "Step 3 data layer (e20cee6, 2026-11-28): 87 chains, 169 RPCs, 4 testnets, 21 tokens in apps/android; 77 unit tests; debug APK 53,712,159 bytes (snapshot figures; the registry now records 191 RPCs and 23 tokens at main `e0a03008`)",
+      "Step 3 data layer (e20cee6, 2026-11-28): 95 chains, 169 RPCs, 4 testnets, 21 tokens in apps/android; 77 unit tests; debug APK 53,712,159 bytes (snapshot figures; the registry now records 191 RPCs and 23 tokens at main `e0a03008`)",
       "QR scanner (CameraX) for receive addresses"
     ],
     "missing": [

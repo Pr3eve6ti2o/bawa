@@ -334,7 +334,7 @@ Phase 6) are recorded in the guide §29.
  touches a mainnet adapter or id, and the broadcast itself is never retried here.
  Returns `{ status: 'submitted', txHash, explorerUrl }` (devnet explorer fallback
  when the adapter returns no URL). Devnet test sends have run (TON testnet, app
- sends 1–3; the hashes are recorded in `DEVNET-ISSUES.md:50-66` at the repo root (correction 2026-12-01, Phase 6 Lane 6C — the Phase 4 note saying the file did not exist was wrong: the file exists at the root, only the `docs/` path was dead)); that is the only send
+ sends 1–3; the hashes are recorded in the devnet issues record at the repo root (correction 2026-12-01, Phase 6 Lane 6C — the Phase 4 note saying the file did not exist was wrong: the file exists at the root, only the `docs/` path was dead)); that is the only send
  history.
 - **Ambiguous outcome:** `markBroadcastUnknown` (`send.ts:2181-2192`, OneKey
  ServiceSend pattern) — an unknown outcome stays unresolved: never resend, never

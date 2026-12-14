@@ -1,6 +1,10 @@
-// NFT lookup orchestrator (Batch 6, DECISIONS §104). Runs the wired
-// sources in parallel — Ankr for 15 EVM chains (existing build-time
-// key), TonAPI keyless for TON, and the Solana DAS shell
+// NFT lookup orchestrator (Batch 6, DECISIONS §104; coverage
+// expanded 2026-12-14). Runs the wired sources in parallel — Ankr
+// for 15 EVM chains (existing build-time key), keyless Blockscout
+// instances for 17 more EVM chains, TonAPI keyless for TON,
+// keyless TzKT/Hedera mirror/XRPL/Aptos indexer/FastNear+NEAR RPC
+// for Tezos, Hedera, XRP Ledger, Aptos and NEAR, and the Solana
+// DAS shell
 // (solana-nfts.ts, wired 2026-12-13 enable-all Batch 2) — and
 // reports coverage honestly: which chains were actually checked,
 // which have no NFT source, and which sources failed or are not
@@ -18,6 +22,15 @@ import { ankrApiKey } from '../adapters/ankr';
 import { ANKR_NFT_CHAIN_LABELS, fetchAnkrNfts } from './ankr-nfts';
 import { fetchTonNfts } from './ton-nfts';
 import { fetchSolanaNfts } from './solana-nfts';
+import { fetchBlockscoutNfts } from './blockscout-nfts';
+import {
+  fetchAptosNfts,
+  fetchHederaNfts,
+  fetchNearNfts,
+  fetchTezosNfts,
+  fetchXrpNfts,
+  type ExtraNftFetchResult,
+} from './extra-nfts';
 import type { NftItem, NftLookupResult } from './types';
 
 export type { NftItem, NftLookupResult, NftProvenance } from './types';
@@ -39,22 +52,20 @@ import {
 } from './display-items';
 
 /** Every Bawa chain with no NFT source wired, named for the
-    coverage line (95 supported − 15 Ankr EVM − TON = 79). */
+    coverage line (95 supported − 15 Ankr EVM − 17 Blockscout EVM
+    − TON − Tezos/Hedera/XRP/Aptos/NEAR = 57). */
 export const NFT_UNCHECKED_CHAINS: readonly string[] = [
-  'Bitcoin', 'TRON', 'Solana', 'Litecoin', 'Dogecoin', 'Celo',
-  'Mantle', 'opBNB', 'Metis', 'Aurora', 'ZKsync Era', 'Cronos',
-  'Kava', 'Filecoin', 'Zora', 'Mode', 'Fraxtal', 'Berachain', 'Sei',
-  'Arbitrum Nova', 'World Chain', 'Manta Pacific', 'Unichain', 'Ink',
-  'Abstract', 'Soneium', 'ApeChain', 'Sonic', 'HyperEVM', 'Monad',
-  'Ronin', 'Immutable zkEVM', 'Fuse', 'Velas', 'Syscoin', 'Theta',
-  'IoTeX', 'Boba Network', 'Astar', 'Conflux eSpace', 'Core',
-  'Songbird', 'Rootstock', 'PulseChain', 'XDC Network', 'Chiliz',
-  'Ethereum Classic', 'ZetaChain', 'Hemi', 'BOB', 'Flow EVM',
-  'Cosmos Hub', 'Osmosis', 'XRP Ledger', 'Stellar', 'Polkadot',
-  'NEAR Protocol', 'Aptos', 'Tezos', 'Algorand', 'Hedera',
-  'Injective', 'Celestia', 'dYdX', 'Sei (Cosmos)', 'Axelar', 'Noble',
-  'Juno', 'Cardano', 'Kaspa', 'Starknet', 'Robinhood Chain', 'Arc',
-  'Plasma', 'Stable', 'Pharos', 'Sui', 'Provenance', 'Hyperliquid',
+  'Bitcoin', 'TRON', 'Solana', 'Litecoin', 'Dogecoin', 'Mantle',
+  'opBNB', 'Metis', 'ZKsync Era', 'Kava', 'Zora', 'Mode',
+  'Fraxtal', 'Berachain', 'Sei', 'Arbitrum Nova', 'World Chain',
+  'Manta Pacific', 'Abstract', 'Sonic', 'HyperEVM', 'Monad',
+  'Immutable zkEVM', 'Velas', 'Theta', 'IoTeX', 'Boba Network',
+  'Conflux eSpace', 'Core', 'PulseChain', 'XDC Network', 'Chiliz',
+  'Hemi', 'BOB', 'Cosmos Hub', 'Osmosis', 'Stellar', 'Polkadot',
+  'Algorand', 'Injective', 'Celestia', 'dYdX', 'Sei (Cosmos)',
+  'Axelar', 'Noble', 'Juno', 'Cardano', 'Kaspa', 'Starknet',
+  'Robinhood Chain', 'Arc', 'Plasma', 'Stable', 'Pharos', 'Sui',
+  'Provenance', 'Hyperliquid',
 ];
 
 export interface NftLookupAddresses {
@@ -63,6 +74,14 @@ export interface NftLookupAddresses {
   tonAddress: string | null;
   /** The wallet's Solana address, or null. Optional for old callers. */
   solanaAddress?: string | null;
+  /** Per-chain addresses for the keyless extra sources. */
+  extraAddresses?: {
+    tezos?: string | null;
+    hedera?: string | null;
+    xrp?: string | null;
+    aptos?: string | null;
+    near?: string | null;
+  };
 }
 
 export async function lookupNfts(
@@ -150,6 +169,75 @@ export async function lookupNfts(
         } else if (result.status === 'unavailable') {
           unavailableSources.push(result.reason);
         } else if (result.reason !== 'aborted') {
+          failedSources.push(result.reason);
+        }
+      }),
+    );
+  }
+
+  if (addresses.evmAddress !== null && addresses.evmAddress !== '') {
+    const evmAddress = addresses.evmAddress;
+    jobs.push(
+      fetchBlockscoutNfts({
+        address: evmAddress,
+        transport,
+        signal: options.signal,
+        now,
+      }).then((result) => {
+        checkedChains.push(...result.checkedChains);
+        items.push(...result.items);
+        truncated = truncated || result.truncated;
+        for (const chain of result.failedChains) {
+          failedSources.push(`${chain} NFT lookup failed.`);
+        }
+      }),
+    );
+  }
+
+  const extra = addresses.extraAddresses ?? {};
+  const extraJobs: {
+    label: string;
+    address: string | null | undefined;
+    run: (address: string) => Promise<ExtraNftFetchResult>;
+  }[] = [
+    {
+      label: 'Tezos',
+      address: extra.tezos,
+      run: (address) => fetchTezosNfts({ address, transport, now }),
+    },
+    {
+      label: 'Hedera',
+      address: extra.hedera,
+      run: (address) => fetchHederaNfts({ address, transport, now }),
+    },
+    {
+      label: 'XRP Ledger',
+      address: extra.xrp,
+      run: (address) => fetchXrpNfts({ address, transport, now }),
+    },
+    {
+      label: 'Aptos',
+      address: extra.aptos,
+      run: (address) => fetchAptosNfts({ address, transport, now }),
+    },
+    {
+      label: 'NEAR Protocol',
+      address: extra.near,
+      run: (address) => fetchNearNfts({ address, transport, now }),
+    },
+  ];
+  for (const job of extraJobs) {
+    if (job.address === null || job.address === undefined || job.address === '') {
+      continue;
+    }
+    const address = job.address;
+    jobs.push(
+      job.run(address).then((result) => {
+        if (result.status === 'ok') {
+          checkedChains.push(job.label);
+          items.push(...result.items);
+          truncated = truncated || result.truncated;
+        } else {
           failedSources.push(result.reason);
         }
       }),
