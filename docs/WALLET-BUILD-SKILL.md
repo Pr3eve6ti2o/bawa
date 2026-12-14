@@ -128,7 +128,7 @@ rules stay as the record of what was decided then.
   for Verify/xpub. **Receive plain QR**, network-first. **Creation**
   calm stepper, equal Welcome actions, private-key import refused.
 - **Home/nav:** four actions, day change from fresh quotes, search,
-  hide-small, More sheet modal. **NFTs:** 16 checked / 79 not
+  hide-small, More sheet modal. **NFTs:** 38 checked live / 55 not (40 wired; Hedera unavailable for a fresh address)
   checked, labelled display items from a watch address when none
   owned, pinned image origins, no floor prices.
 - **Send/Swap/Activity/Track/Alerts, Networks/Wallets:** disclosures

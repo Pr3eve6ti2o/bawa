@@ -137,7 +137,6 @@ Request routing and prompts for the builder live here. Read them with `WALLET_BU
 - `templates/` (2 files) — upstream template records (two `UPSTREAM.md` files).
 - `cdp-l7/` (1 file) — one programme record (`cdp-l7/LANE-7-REPORT.md`).
 - `patches/` (1 file) — recorded dependency modifications, as replayable patches (see `patches/README.md`).
-- `research/` (1 file) — UI research candidates (`research/ui-candidates.md`).
 
 `generated/` is build output (scaffolded projects), not a tracked directory.
 

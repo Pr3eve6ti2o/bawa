@@ -193,14 +193,14 @@ credits. Bawa does not use them, and listing them would mislead readers
 into thinking Bawa uses or endorses them:
 
 - `cryst4linqq/TurkoRat` — a wallet stealer, studied defensively only.
- See [SECURITY-RESEARCH.md](SECURITY-RESEARCH.md).
+ That note was removed in the 2026-12-14 docs cleanup; the decision record remains in DECISIONS.md.
 - `Xbener/TonTradingBot` — leaked a live bot token and a Redis URL in a
  public commit; recorded as a security finding in
- [SECURITY-RESEARCH.md](SECURITY-RESEARCH.md). The values were
+ the removed security-research note. The values were
  never used and are not recorded anywhere in this repo.
 
 These two are named here only so that a reader who finds them in the
-survey or in `SECURITY-RESEARCH.md` understands why they are absent
+survey or in that note understands why they are absent
 from the credits tables. TurkoRat is malware, a wallet stealer, and
 it was studied only to understand what it does, so Bawa can defend
 against it. TonTradingBot is a cautionary example: a live bot token

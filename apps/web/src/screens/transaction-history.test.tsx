@@ -155,7 +155,7 @@ beforeEach(() => {
   vi.mocked(chainConfig).mockImplementation((chain: ChainId) => {
     const known = CHAINS[chain as ChainKey];
     if (known) return known as unknown as ReturnType<typeof chainConfig>;
-    // The filter is the shared picker over all 87 chains now; chains
+    // The filter is the shared picker over all 95 chains now; chains
     // outside this test's 22 get a plain label.
     return {
       displayName: chain,

@@ -143,7 +143,7 @@ export interface EngineBoundaryError {
 }
 
 // Chains supported for mainnet destination validation (T31). ChainId now
-// covers 87 chains; DestinationChain is the four chains mainnet
+// covers 95 chains; DestinationChain is the four chains mainnet
 // destinations are validated for before any transaction preparation.
 export type DestinationChain = 'btc' | 'eth' | 'trx' | 'ton';
 

@@ -227,7 +227,7 @@ Owner-approved foundations, inspected in Phase 5 and adopted in Phases 6–7:
 - Android: **Tether WDK Starter Kotlin**, **UI layer only**, **Apache-2.0**, in `apps/android`.
 - Default visual direction: **style B** (owner pick, 2026-11-27 — polished financial style everywhere, illustration only for brand moments, plus a tiny bounded paper/comic fraction; see `docs/CREATE-THIS-SPEC.md` §0.3). The "Bawa Balanced" default is superseded.
 
-Inspected in Phase 5 (see research/ui-candidates.md and registry/ui.json); owner approval is not proof of integration — the adoption evidence is the starter builds, tests and preview checks in Phases 6–7. Foundation pins are recorded in registry/ui.json and templates/web/UPSTREAM.md + templates/android/UPSTREAM.md. The UI/UX catalogue is installed: docs/UI-UX-CATALOGUE.md, docs/UI-TEMPLATE-REGISTRY.yaml and docs/ui-ux-assets/ (9 files).
+Inspected in Phase 5 (see registry/ui.json); owner approval is not proof of integration — the adoption evidence is the starter builds, tests and preview checks in Phases 6–7. Foundation pins are recorded in registry/ui.json and templates/web/UPSTREAM.md + templates/android/UPSTREAM.md. The UI/UX catalogue is installed: docs/UI-UX-CATALOGUE.md, docs/UI-TEMPLATE-REGISTRY.yaml and docs/ui-ux-assets/ (9 files).
 
 Follow Doc 14 §5.1's **14-screen contract**. **Review is a Send state; Lock is an app state**, not extra screens. Required states: **loading, empty, stale, locked, gate-failed, error**. UI presentation must not acquire derivation, storage or signing policy.
 

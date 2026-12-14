@@ -289,7 +289,6 @@ These 7 live files had no row in the table.
 
 | Doc | Owner | Last changed | Notes |
 | --- | --- | --- | --- |
-| `docs/SECURITY-RESEARCH.md` | Pr3eve6ti2o | 2026-12-03 | Security research note (TonTradingBot leak, CI secret-scan gap — now closed). |
 | `docs/CACHING-PATTERN.md` | Pr3eve6ti2o | 2026-12-03 | Caching pattern: history/token-balances/hero-total caches + service worker. |
 
 ### Missing rows restored (added 2026-12-02, fix-audit-2 Lane B)

@@ -288,7 +288,6 @@ All documents remain guides. Implementation labels below apply only to the named
 | `docs/android-wallet/ANDROID-GUIDE.md` | 5,557 | Testnet-only Android guide; prose source-build pin 4.9.2 | DOCUMENTED_NOT_TESTED; Android starter implements UI/boundaries only | On-device derivation: fixture gate PASSED on emulator AVD p1c (Phase 1C, 2026-12-01); not run on physical hardware. Reconcile prose pin with repo tool pin 4.9.3. |
 | `docs/RECOVERY.md` | 751 | Recovery instructions accompanying decryption | DOCUMENTED_NOT_TESTED; tool: `tools/decrypt_seed.py` | Recovery exists as a tool/procedure, but rehearsal was not run. |
 | `docs/SECURITY.md`, `docs/TESTING.md` and other listed support/plan/review docs | — | Companion documentation; inventory alone establishes no runtime capability | DOCUMENTED_NOT_TESTED | Reference and AI implementation inputs, not execution evidence. |
-| `research/ui-candidates.md` | — | token-ui selected as WEB-01; shadcn/ui alternative not selected | DOCUMENTED_NOT_TESTED | UI selection is not wallet functionality. |
 
 **Line-count note:** this table's line counts are as of **2026-12-02** (`0a1963f2`), re-counted by fix-audit-2 Lane A; the 2026-12-01 figures they replace are in the git history. `docs/08-security-recovery/README.md` was re-counted on **2026-11-20** at **1,297 lines** (1,313 on 2026-12-01, now 1,315). WEB-GUIDE was re-counted 2026-12-02 (fix-audit-3 Lane C) at **1,291** — the 1,289 figure re-drifted by 2 lines when fix-audit-2 Lane B added lines to WEB-GUIDE in the same merge.
 
@@ -300,7 +299,7 @@ In this section you will learn the mainnet readiness gap — the difference betw
 
 **Existing, bounded components:** BTC/ETH/TRX/TON mainnet derivation; unsigned builders; local **test-only** mainnet signing; guards and fee components. These do **not** establish an operational, funded send path. Builder/signing coverage must not be assumed identical across all four chains.
 
-**Read-only evidence:** `docs/mainnet/evidence/t32-probe-2026-11-12.json` and `t32-smoke-2026-11-12c.json` record live read-only probes dated **2026-11-12**. They are not funded execution or broadcast evidence.
+**Read-only evidence:** live read-only probes dated **2026-11-12** were recorded at the time (raw evidence files removed in the 2026-12-14 docs cleanup). They are not funded execution or broadcast evidence.
 
 **Documentation is not implementation:** `docs/mainnet/MAINNET-GUIDE.md` (4,528 lines) explicitly states **“Guide prose only — no app or UI code.”** Its evidence baseline is **2026-11-09**, with code pin **e3b65fb8**, not this refresh's branch base **e493720**. The signing, unsigned-transaction, vector and guard documents, plus payment-record examples/schemas, do not implement their blueprints. `M35-REHEARSAL-PROCEDURE.md` is a **494-line DRAFT**.
 

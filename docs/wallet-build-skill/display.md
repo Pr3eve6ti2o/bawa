@@ -11,7 +11,7 @@ Load this when building or changing any wallet screen, value cell, list or sort,
 - Security/API grouped sections, collapsed password forms, type-DELETE, one API-key card with Advanced Verify/xpub. Creation calm stepper; Welcome equal Create/Import; private-key import is an honest refusal.
 - Send/Swap/Activity/Track/Alerts: PageHeader, segmented direction filter (All/Received/Sent, self transfers under All only), quote card 6 rows plus Quote details, one status signal, destructive confirms with Keep.
 - Networks/Wallets: long lists mount only when opened (Networks DOM buttons ~37 default), green on-switches, one Wallets empty state, xpub tracking warning kept in the footnote.
-- NFTs: 16 checked / 79 not checked, real display items from a watch address through the same grid when none owned, every card labelled “You do not hold this NFT” and removable, no Send/floor price, pinned image origins only.
+- NFTs: 38 checked live / 55 not checked (40 wired; Hedera unavailable for a fresh address), real display items from a watch address through the same grid when none owned, every card labelled “You do not hold this NFT” and removable, no Send/floor price, pinned image origins only.
 
 Older rules below that contradict this section are superseded; they stay as the dated record.
 

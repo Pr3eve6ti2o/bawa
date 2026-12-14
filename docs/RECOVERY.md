@@ -6,7 +6,7 @@ last-updated: 2026-12-01
 
 # Recovery procedure
 
-How-to guide. Recover a Bawa wallet from the mnemonic or the encrypted seed bundle, test the recovery before funding, and handle compromised seeds, device loss, backup separation, disaster and inheritance. Testnet only, with disposable test fixtures — the tools' testnet reference policy (`bawa-derivation-policy-v1`, the four chains BTC/ETH/TRX/TON). The example web wallet is a mainnet wallet (87 chains from the same phrase) with its own import/recovery flow — Import a wallet (`apps/web/src/screens/import-wallet.tsx`) restores a mnemonic into the vault, and Backup (`apps/web/src/screens/backup.tsx`) shows the phrase for backup. The "testnet signing check" steps below cannot run in the web wallet on mainnet; EVM sending is live since 2026-11-29 (first live mainnet send OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250); other chains still cannot broadcast.
+How-to guide. Recover a Bawa wallet from the mnemonic or the encrypted seed bundle, test the recovery before funding, and handle compromised seeds, device loss, backup separation, disaster and inheritance. Testnet only, with disposable test fixtures — the tools' testnet reference policy (`bawa-derivation-policy-v1`, the four chains BTC/ETH/TRX/TON). The example web wallet is a mainnet wallet (95 chains from the same phrase) with its own import/recovery flow — Import a wallet (`apps/web/src/screens/import-wallet.tsx`) restores a mnemonic into the vault, and Backup (`apps/web/src/screens/backup.tsx`) shows the phrase for backup. The "testnet signing check" steps below cannot run in the web wallet on mainnet; EVM sending is live since 2026-11-29 (first live mainnet send OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250); other chains still cannot broadcast.
 
 ## Who this guide is for
 
@@ -27,7 +27,7 @@ This guide is for a reader who has lost access to a wallet and needs to recover 
 > **Scope note (2026-11-27):** this procedure covers the tools'
 > testnet reference policy (`bawa-derivation-policy-v1`, the four
 > chains BTC/ETH/TRX/TON) and the encrypted seed bundle. The example
-> web wallet is a mainnet wallet (87 chains from the same phrase) with
+> web wallet is a mainnet wallet (95 chains from the same phrase) with
 > its own import/recovery flow — Import a wallet
 > (`apps/web/src/screens/import-wallet.tsx`) restores a mnemonic into
 > the vault, and Backup (`apps/web/src/screens/backup.tsx`) shows the
