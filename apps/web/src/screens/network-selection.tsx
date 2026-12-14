@@ -44,7 +44,8 @@ import { DEFAULT_ENABLED_CHAINS } from '../wallet/tokens';
 import type { ChainId } from '../engine/boundary';
 import { probeRpcEndpoint, type RpcProbeResult } from '../wallet/rpc-probe';
 import { loadCachedPrices, type PriceSource } from '../wallet/prices';
-import { DevnetSetting } from './devnet-setting';
+import { DevnetSetting, DevnetTestNetworkGrid } from './devnet-setting';
+import { DEVNET_CHAINS } from '../wallet/devnet-endpoints';
 
 // P1 item 7 (F36 / M5): chain families for the tabs — the mined
 // two-level pattern (family tabs filter the list; they don't switch a
@@ -223,10 +224,17 @@ export function NetworkSelectionScreen() {
         title="Networks"
         description={
           devnetEnabled
-            ? undefined
+            ? `${DEVNET_CHAINS.length} test networks. Test tokens have no value.`
             : `${enabled.size}/${familyLists.all.length} on.`
         }
       />
+      {devnetEnabled ? (
+        // Lane 3 (2026-12-14): devnet mode shows the test networks,
+        // not the 95-chain mainnet toggle list. The grid is expanded
+        // and searchable; switching devnet off below brings the
+        // mainnet list back unchanged.
+        <DevnetTestNetworkGrid />
+      ) : (
       <div className="space-y-3">
           <div>
             <Label htmlFor="network-search" className="sr-only">Search chains</Label>
@@ -363,6 +371,7 @@ export function NetworkSelectionScreen() {
             </>
           )}
       </div>
+      )}
 
       {/* Lane G: test networks sit below Mainnet, not above it — a
           stray tap at the top of the page used to flip the wallet

@@ -6411,3 +6411,17 @@ JSX-escape guard. Gates: markdownlint-cli2 0.24.2 clean on the CI
 file list, Vale 3.12.0 (pinned, checksum-verified) 0/0/0 in 215
 files, citation checker 438 total 0 broken, registry validate OK,
 secret scan OK.
+
+## §139 — Devnet Networks grid (2026-12-14; hands-on Muse, 0 external-model calls)
+
+In devnet mode the Networks screen showed the 95-chain mainnet
+toggle list, with the 56 test networks buried in a collapsed
+disclosure below it, so devnet looked like mainnet. Now devnet
+mode replaces that list with an expanded, searchable compact grid
+of all 56 test networks (two columns on a phone, more as width
+allows; search matches devnet name, chain name, symbol and chain
+id). The Devnet test mode switch stays below the grid, so
+switching off brings the mainnet list back unchanged. The grid is
+`DevnetTestNetworkGrid` in `devnet-setting.tsx`, fed by the shared
+`DEVNET_CHAINS` registry; no chain, endpoint or broadcast scope
+changed.

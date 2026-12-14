@@ -5,7 +5,8 @@ import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useWallet } from '../state/wallet-context';
-import { DevnetSetting } from './devnet-setting';
+import { DevnetSetting, DevnetTestNetworkGrid } from './devnet-setting';
+import { DEVNET_CHAINS } from '../wallet/devnet-endpoints';
 
 vi.mock('../state/wallet-context', () => ({
   useWallet: vi.fn(),
@@ -153,32 +154,60 @@ describe('DevnetSetting', () => {
     }
   });
 
-  it('lists the per-chain devnet status when devnet is on', () => {
-    setWallet({ devnetEnabled: true });
-    const { div, cleanup } = mount();
-
+  it('grid lists every test network, searchable, with no disclosure to open', () => {
+    // Lane 3 (2026-12-14): the grid is the Networks screen's main
+    // list in devnet mode — expanded, not buried in a disclosure
+    // under the 95-chain mainnet list.
+    const div = document.createElement('div');
+    document.body.appendChild(div);
+    const root = createRoot(div);
     try {
-      const details = [...div.querySelectorAll('details')].find((el) =>
-        el.querySelector('summary')?.textContent?.includes('Test networks'),
+      act(() => {
+        root.render(<DevnetTestNetworkGrid />);
+      });
+      expect(div.textContent).toContain(
+        `Test networks (${DEVNET_CHAINS.length})`,
       );
-      if (details && !details.open) {
-        act(() => {
-          details.open = true;
-          details.dispatchEvent(new Event('toggle'));
-        });
+      const cells = div.querySelectorAll(
+        'ul[aria-label="Test network list"] li',
+      );
+      expect(cells.length).toBe(DEVNET_CHAINS.length);
+      expect(DEVNET_CHAINS.length).toBe(56);
+      for (const name of [
+        'Bitcoin testnet4',
+        'Ethereum Sepolia',
+        'TRON Nile',
+        'TON testnet',
+        'BNB Smart Chain testnet',
+        'Base Sepolia',
+        'Solana devnet',
+      ]) {
+        expect(div.textContent).toContain(name);
       }
-      expect(div.textContent).toContain('Bitcoin testnet4');
-      expect(div.textContent).toContain('Ethereum Sepolia');
-      expect(div.textContent).toContain('TRON Nile');
-      expect(div.textContent).toContain('TON testnet');
-      // 2026-12-08 extension: the new testnets list too.
-      expect(div.textContent).toContain('BNB Smart Chain testnet');
-      expect(div.textContent).toContain('Base Sepolia');
-      expect(div.textContent).toContain('Solana devnet');
-      // Diet: no per-chain Active pill — every listed chain is active.
       expect(div.textContent).not.toContain('Active');
+      // Search narrows the grid and reports the count.
+      const input = div.querySelector<HTMLInputElement>('#devnet-search');
+      expect(input).not.toBeNull();
+      act(() => {
+        const setter = Object.getOwnPropertyDescriptor(
+          window.HTMLInputElement.prototype,
+          'value',
+        )?.set;
+        setter?.call(input, 'sepolia');
+        input?.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      const narrowed = div.querySelectorAll(
+        'ul[aria-label="Test network list"] li',
+      );
+      expect(narrowed.length).toBeGreaterThan(0);
+      expect(narrowed.length).toBeLessThan(DEVNET_CHAINS.length);
+      expect(div.textContent).toContain(`${narrowed.length} shown`);
+      expect(div.textContent).not.toContain('Bitcoin testnet4');
     } finally {
-      cleanup();
+      act(() => {
+        root.unmount();
+      });
+      div.remove();
     }
   });
 
