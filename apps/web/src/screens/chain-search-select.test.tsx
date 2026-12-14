@@ -459,7 +459,7 @@ describe('ChainSearchSelect', () => {
     const headings = [...container.querySelectorAll('[role="presentation"]')].map(
       (el) => el.textContent,
     );
-    expect(headings).toEqual(['Recent', 'EVM', 'Bitcoin', 'TRON', 'TON']);
+    expect(headings).toEqual(['Recent', 'EVM', 'Bitcoin', 'Litecoin', 'Dogecoin', 'TRON', 'TON']);
     // The Recent group leads with the recent picks, newest first, and
     // a recent chain never repeats in its family group.
     const texts = [...container.querySelectorAll('[role="option"]')].map(
@@ -524,6 +524,11 @@ describe('ChainSearchSelect', () => {
     expect(chainFamily('eth')).toBe('EVM');
     expect(chainFamily('sol')).toBe('Solana');
     expect(chainFamily('btc')).toBe('Bitcoin');
+    // Owner decision 2026-12-15: Litecoin and Dogecoin are their own
+    // families, never grouped under Bitcoin.
+    expect(chainFamily('ltc')).toBe('Litecoin');
+    expect(chainFamily('doge')).toBe('Dogecoin');
+    expect(chainFamily('provenance')).toBe('Cosmos');
     expect(chainFamily('trx')).toBe('TRON');
     expect(chainFamily('ton')).toBe('TON');
     // §5.4: the Cosmos SDK chains are their own family — Cosmos Hub,
@@ -610,7 +615,9 @@ describe('ChainSearchSelect', () => {
       { id: 'all', label: 'All', count: 22 },
       { id: 'evm', label: 'EVM', count: 16 },
       { id: 'solana', label: 'Solana', count: 1 },
-      { id: 'bitcoin', label: 'Bitcoin', count: 3 },
+      { id: 'bitcoin', label: 'Bitcoin', count: 1 },
+      { id: 'litecoin', label: 'Litecoin', count: 1 },
+      { id: 'dogecoin', label: 'Dogecoin', count: 1 },
       { id: 'tron', label: 'TRON', count: 1 },
       { id: 'ton', label: 'TON', count: 1 },
     ]);
@@ -643,7 +650,9 @@ describe('ChainSearchSelect', () => {
       'All (22)',
       'EVM (16)',
       'Solana (1)',
-      'Bitcoin (3)',
+      'Bitcoin (1)',
+      'Litecoin (1)',
+      'Dogecoin (1)',
       'TRON (1)',
       'TON (1)',
     ]);
@@ -654,7 +663,7 @@ describe('ChainSearchSelect', () => {
       [...container.querySelectorAll('[role="radio"]')].map((tab) =>
         tab.getAttribute('tabindex'),
       ),
-    ).toEqual(['0', '-1', '-1', '-1', '-1', '-1']);
+    ).toEqual(['0', '-1', '-1', '-1', '-1', '-1', '-1', '-1']);
   });
 
   it.skipIf(!templateAllowsAllChains(CHAINS))('filters the list to one family on tab click, and back on All', () => {
@@ -691,7 +700,7 @@ describe('ChainSearchSelect', () => {
     renderSelect();
     openList();
     const bitcoinTab = [...container.querySelectorAll('[role="radio"]')].find(
-      (tab) => tab.textContent === 'Bitcoin (3)',
+      (tab) => tab.textContent === 'Bitcoin (1)',
     );
     act(() => {
       bitcoinTab!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));

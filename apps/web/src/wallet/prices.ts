@@ -206,7 +206,11 @@ export type PriceSource =
   | 'Bybit'
   | 'OKX'
   | 'Raydium'
-  | 'UniswapV3';
+  | 'UniswapV3'
+  // Owner decision 2026-12-15: GeckoTerminal + Jupiter legs wired
+  // keyless within their terms (attribution via the provenance line).
+  | 'GeckoTerminal'
+  | 'Jupiter';
 
 export type PriceQuote = {
   chain: ChainId;

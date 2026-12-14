@@ -334,7 +334,7 @@ describe('chains-expanded wiring (Lane 80-APP)', () => {
     // Fix-feeds (Lane A, 2026-12-08): Polygon joins the DefiLlama
     // map on top of its DexScreener WPOL leg — the WPOL leg produced
     // zero responses in 4/15 live loads, so POL read "No price".
-    expect(priceFallbackSourcesFor('matic')).toEqual(['CoinGecko', 'DexScreener', 'DefiLlama']);
+    expect(priceFallbackSourcesFor('matic')).toEqual(['CoinGecko', 'DexScreener', 'DefiLlama', 'GeckoTerminal']);
   });
 
   it('covers all 95 chains in CHAIN_DECIMALS', () => {

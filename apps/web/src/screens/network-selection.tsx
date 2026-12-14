@@ -50,8 +50,10 @@ import { DEVNET_CHAINS } from '../wallet/devnet-endpoints';
 // P1 item 7 (F36 / M5): chain families for the tabs — the mined
 // two-level pattern (family tabs filter the list; they don't switch a
 // provider connection). EVM is every chain with an EVM chain id;
-// Bitcoin is the UTXO Bitcoin family (Bitcoin, Litecoin, Dogecoin);
-// Solana, TON and TRON are single chains; everything else is Other.
+// Bitcoin, Litecoin and Dogecoin are separate families (owner
+// decision 2026-12-15 — LTC/DOGE do not sit under Bitcoin);
+// Solana, TON and TRON are single chains; Cosmos SDK chains
+// (Provenance included) are Cosmos; everything else is Other.
 // Counts come from the registry, never hard-coded. The family
 // mapping and order live in chain-search-select (T1-8) — one shared
 // implementation for the picker and this screen.
@@ -170,6 +172,8 @@ export function NetworkSelectionScreen() {
       evm: [],
       solana: [],
       bitcoin: [],
+      litecoin: [],
+      dogecoin: [],
       tron: [],
       ton: [],
       // U1 (§5.4): the Cosmos family — the 9 Cosmos SDK chains land

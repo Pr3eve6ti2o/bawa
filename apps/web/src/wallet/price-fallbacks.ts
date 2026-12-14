@@ -465,8 +465,15 @@ export function priceFallbackSourcesFor(chain: ChainId): PriceSource[] {
     sources.push('DexScreener');
   }
   if (chain === 'ton') sources.push('TonAPI');
+  if (chain === 'sol') sources.push('Jupiter');
   if (COINBASE_PRODUCT_IDS[chain] !== undefined) sources.push('Coinbase');
   if (DEFILLAMA_NATIVE_IDS[chain] !== undefined) sources.push('DefiLlama');
+  if (
+    GECKOTERMINAL_NETWORK_IDS[chain] !== undefined &&
+    NATIVE_WRAPPED_TOKENS[chain] !== undefined
+  ) {
+    sources.push('GeckoTerminal');
+  }
   return sources;
 }
 
@@ -1408,6 +1415,182 @@ export async function fetchDefiLlamaChartHistory(
  * disagree by more than this: the live exchange ticker beats a
  * timestamp-less aggregator. Pure, so the rule is unit-testable.
  */
+
+/**
+ * GeckoTerminal + Jupiter legs (owner decision 2026-12-15: "Add both
+ * gecko terminal and Jupiter for price sources, accept whatever
+ * terms"). Both keyless, browser-direct, CORS verified live
+ * 2026-12-15 with the wallet origin; no server key ships in the
+ * bundle. Attribution: quotes self-label GeckoTerminal / Jupiter in
+ * the Price sources provenance line ("Powered by ..."), which is
+ * where CoinGecko attribution already lives.
+ *
+ * GeckoTerminal keyless limit is ~5 calls/min per IP, dynamic, and
+ * CoinGecko says keyless is not for scheduled polling — so this leg
+ * is last-resort only: it runs after every other leg, only for
+ * chains still unpriced, at most GECKOTERMINAL_MAX_CHAINS_PER_RUN
+ * chains, and at most one call per GECKOTERMINAL_MIN_INTERVAL_MS
+ * across runs. Native coins price via their wrapped contract
+ * (NATIVE_WRAPPED_TOKENS) on the mapped GeckoTerminal network.
+ * Jupiter Price v3 is Solana-only: SOL via the wrapped-SOL mint,
+ * keyless 0.5 req/s, throttled to one call per
+ * JUPITER_MIN_INTERVAL_MS. Missing token = absent from the payload
+ * on both APIs: that is unavailable, never a guessed price.
+ */
+export const GECKOTERMINAL_BASE_URL = 'https://api.geckoterminal.com/api/v2';
+export const JUPITER_PRICE_BASE_URL = 'https://api.jup.ag/price/v3';
+export const GECKOTERMINAL_MIN_INTERVAL_MS = 15_000;
+export const GECKOTERMINAL_MAX_CHAINS_PER_RUN = 4;
+export const JUPITER_MIN_INTERVAL_MS = 2_000;
+export const JUPITER_SOL_MINT =
+  'So11111111111111111111111111111111111111112';
+
+/** Bawa chain -> GeckoTerminal network id (verified live 2026-12-15
+ *  for eth/bsc/polygon_pos/solana; the rest are GeckoTerminal's
+ *  documented ids for the same networks). Unmapped chains skip. */
+export const GECKOTERMINAL_NETWORK_IDS: Partial<Record<ChainId, string>> = {
+  eth: 'eth',
+  bsc: 'bsc',
+  matic: 'polygon_pos',
+  arb: 'arbitrum',
+  op: 'optimism',
+  base: 'base',
+  avax: 'avax',
+  sol: 'solana',
+  celo: 'celo',
+  scroll: 'scroll',
+  mantle: 'mantle',
+  fantom: 'fantom',
+  cronos: 'cronos',
+};
+
+let lastGeckoTerminalCallAtMs = 0;
+let lastJupiterCallAtMs = 0;
+
+export function resetGeckoJupiterThrottleForTests(): void {
+  lastGeckoTerminalCallAtMs = 0;
+  lastJupiterCallAtMs = 0;
+}
+
+/** Parse a GeckoTerminal simple token_price payload for one chain.
+ *  Shape: { data: { attributes: { token_prices: { <lowercase
+ *  address>: "<usd string>" } } } }. Absent address = missing. */
+export function parseGeckoTerminalResponse(
+  payload: unknown,
+  chain: ChainId,
+  contract: string,
+  nowMs: number,
+): PriceEntry {
+  const data = isRecord(payload) ? ownValue(payload, 'data') : undefined;
+  const attributes = isRecord(data) ? ownValue(data, 'attributes') : undefined;
+  const prices = isRecord(attributes)
+    ? ownValue(attributes, 'token_prices')
+    : undefined;
+  if (!isRecord(prices)) return { status: 'error', reason: 'provider' };
+  const raw =
+    ownValue(prices, contract.toLowerCase()) ?? ownValue(prices, contract);
+  if (raw === undefined) return { status: 'unavailable', reason: 'missing' };
+  const price = validUsdPrice(raw);
+  if (price === null) return { status: 'unavailable', reason: 'invalid-price' };
+  return buildFreshQuote(
+    chain,
+    PRICE_ASSET_IDS[chain],
+    contract,
+    price,
+    'GeckoTerminal',
+    nowMs,
+  );
+}
+
+export async function fetchGeckoTerminalPrices(
+  fetchFn: FetchFn,
+  chains: readonly ChainId[],
+  nowMs?: number,
+): Promise<Partial<Record<ChainId, PriceEntry>>> {
+  const resolvedNowMs = nowMs ?? Date.now();
+  const entries: Partial<Record<ChainId, PriceEntry>> = {};
+  const mapped = chains.filter(
+    (chain) =>
+      GECKOTERMINAL_NETWORK_IDS[chain] !== undefined &&
+      NATIVE_WRAPPED_TOKENS[chain] !== undefined,
+  );
+  for (const chain of chains) {
+    if (!mapped.includes(chain)) {
+      entries[chain] = { status: 'unavailable', reason: 'missing' };
+    }
+  }
+  for (const chain of mapped.slice(0, GECKOTERMINAL_MAX_CHAINS_PER_RUN)) {
+    if (resolvedNowMs - lastGeckoTerminalCallAtMs < GECKOTERMINAL_MIN_INTERVAL_MS) {
+      entries[chain] = { status: 'error', reason: 'rate-limited' };
+      continue;
+    }
+    lastGeckoTerminalCallAtMs = resolvedNowMs;
+    const network = GECKOTERMINAL_NETWORK_IDS[chain] as string;
+    const contract = (NATIVE_WRAPPED_TOKENS[chain] as { contract: string })
+      .contract;
+    const result = await fetchJson(
+      fetchFn,
+      `${GECKOTERMINAL_BASE_URL}/simple/networks/${network}/token_price/${contract}`,
+    );
+    entries[chain] =
+      result.status === 'error'
+        ? { ...result.entries }
+        : parseGeckoTerminalResponse(
+            result.payload,
+            chain,
+            contract,
+            resolvedNowMs,
+          );
+  }
+  return entries;
+}
+
+/** Parse a Jupiter Price v3 payload for SOL. Shape:
+ *  { <mint>: { usdPrice, priceChange24h, liquidity, ... } }.
+ *  Absent mint = missing (unreliable/untraded tokens are omitted). */
+export function parseJupiterResponse(
+  payload: unknown,
+  nowMs: number,
+): PriceEntry {
+  const entry = isRecord(payload)
+    ? ownValue(payload, JUPITER_SOL_MINT)
+    : undefined;
+  if (!isRecord(entry)) return { status: 'unavailable', reason: 'missing' };
+  const price = validUsdPrice(ownValue(entry, 'usdPrice'));
+  if (price === null) return { status: 'unavailable', reason: 'invalid-price' };
+  const quote = buildFreshQuote(
+    'sol',
+    PRICE_ASSET_IDS['sol'],
+    JUPITER_SOL_MINT,
+    price,
+    'Jupiter',
+    nowMs,
+  );
+  const change = ownValue(entry, 'priceChange24h');
+  if (quote.status === 'fresh' && typeof change === 'number' && Number.isFinite(change)) {
+    quote.quote.change24hPct = change;
+  }
+  return quote;
+}
+
+export async function fetchJupiterSolPrice(
+  fetchFn: FetchFn,
+  nowMs?: number,
+): Promise<PriceEntry> {
+  const resolvedNowMs = nowMs ?? Date.now();
+  if (resolvedNowMs - lastJupiterCallAtMs < JUPITER_MIN_INTERVAL_MS) {
+    return { status: 'error', reason: 'rate-limited' };
+  }
+  lastJupiterCallAtMs = resolvedNowMs;
+  const result = await fetchJson(
+    fetchFn,
+    `${JUPITER_PRICE_BASE_URL}?ids=${JUPITER_SOL_MINT}`,
+  );
+  return result.status === 'error'
+    ? { ...result.entries }
+    : parseJupiterResponse(result.payload, resolvedNowMs);
+}
+
 export const PRICE_CROSSCHECK_DIVERGENCE = 0.05;
 
 export function coinbaseDivergesFromCoinLore(
@@ -1555,6 +1738,32 @@ export async function applyPriceFallbacks(
     }
   } catch {
     // Coinbase down: keep the entries the earlier legs won.
+  }
+
+  try {
+    if (!isFresh('sol')) {
+      takeFresh('sol', await fetchJupiterSolPrice(fetchFn, resolvedNowMs));
+    }
+  } catch {
+    // Jupiter down: keep the entries the earlier legs won.
+  }
+
+  const geckoChains = stillNeeding().filter(
+    (chain) =>
+      GECKOTERMINAL_NETWORK_IDS[chain] !== undefined &&
+      NATIVE_WRAPPED_TOKENS[chain] !== undefined,
+  );
+  try {
+    if (geckoChains.length > 0) {
+      const entries = await fetchGeckoTerminalPrices(
+        fetchFn,
+        geckoChains,
+        resolvedNowMs,
+      );
+      for (const chain of geckoChains) takeFresh(chain, entries[chain]);
+    }
+  } catch {
+    // GeckoTerminal down: keep the entries the earlier legs won.
   }
 
   // Deep Audit 2 (U-PRICE) cross-check, throttled: replaces a
