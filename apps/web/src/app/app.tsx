@@ -211,8 +211,8 @@ function HomeScreen() {
 // /mnemonic-backup, alongside the existing /create-wallet, /security,
 // /lock). Below desktop: every one of them keeps the 480px cap: the mobile
 // layout is untouched.
-// /swap joins the wide list at desktop (S11 below): the 480px cap stays
-// on phones only.
+// /swap is narrow at every width (density fix 2026-12-14): a centred
+// 480px swap card, like every reference swap product.
 // P10: matching runs on the path with trailing slashes stripped.
 // GitHub Pages redirects /bawa/assets to /bawa/assets/, and the
 // trailing slash used to match startsWith('/assets/') and wrap the
@@ -232,12 +232,6 @@ export function outletWrapperClass(pathname: string): string | null {
       '/lock',
       '/send',
       '/receive',
-      // S11 (polish lane F1): /swap used to be narrow-only, so at
-      // 1280 its form was a 480px column in a 1024px page (~40% dead
-      // space). The Swap screen is a two-column grid at desktop now
-      // (form + quote side by side), so it joins the wide list: the
-      // 480px cap stays on phones, desktop is uncapped.
-      '/swap',
       '/import-wallet',
       '/mnemonic-backup',
       // S6: the payment-page create form, like /receive — 480px cap
