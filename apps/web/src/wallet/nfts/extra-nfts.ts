@@ -33,6 +33,7 @@ export const NEAR_NFT_MAX_CONTRACTS = 10;
 
 export type ExtraNftFetchResult =
   | { status: 'ok'; items: NftItem[]; truncated: boolean }
+  | { status: 'unavailable'; reason: string }
   | { status: 'error'; reason: string };
 
 function baseItem(
@@ -191,6 +192,17 @@ export async function fetchHederaNfts(options: {
   now?: () => number;
 }): Promise<ExtraNftFetchResult> {
   const now = options.now ?? Date.now;
+  // A fresh Bawa Hedera address is 0.0.<hex public-key alias>:
+  // no on-ledger account exists until it is created/funded, and
+  // the mirror node rejects the alias form with HTTP 400
+  // (root-caused live 2026-12-14). That is not a failed source
+  // and not none-held either: report it unavailable, quietly.
+  if (!/^0\.0\.\d+$/.test(options.address)) {
+    return {
+      status: 'unavailable',
+      reason: 'Hedera NFTs are not checked until the account exists on-ledger.',
+    };
+  }
   try {
     const url = `https://mainnet-public.mirrornode.hedera.com/api/v1/accounts/${encodeURIComponent(options.address)}/nfts?limit=100`;
     const body = await requestJson(options.transport, url, { method: 'GET' });

@@ -236,6 +236,8 @@ export async function lookupNfts(
           checkedChains.push(job.label);
           items.push(...result.items);
           truncated = truncated || result.truncated;
+        } else if (result.status === 'unavailable') {
+          unavailableSources.push(result.reason);
         } else {
           failedSources.push(result.reason);
         }
