@@ -215,7 +215,17 @@ export async function fetchBlockscoutNfts(options: {
               { method: 'GET', headers: { Accept: 'application/json' } },
               BLOCKSCOUT_NFT_TIMEOUT_MS,
             );
-          } catch {
+          } catch (retryError) {
+            // Some instances (Hemi probed 2026-12-14) answer
+            // 404 {"message":"Not found"} for an address the
+            // indexer has never seen. That is none held on
+            // that chain, not a failed source: a holder would
+            // be indexed. Only the first page can mean this.
+            const message =
+              retryError instanceof Error ? retryError.message : '';
+            if (page === 0 && /HTTP 404/.test(message)) {
+              return { info, items, ok: true, truncated: false, aborted: false };
+            }
             return { info, items, ok: false, truncated: false, aborted: false };
           }
         }
