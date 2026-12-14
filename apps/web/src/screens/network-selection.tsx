@@ -108,8 +108,14 @@ function NetworkChainRow({
     >
       <span className="flex min-w-0 items-center gap-3">
         <ChainLogo chain={chain} size={32} />
-        <span className="min-w-0 truncate text-base font-semibold">
-          {config.displayName}
+        <span className="min-w-0">
+          <span className="block truncate text-base font-semibold">
+            {config.displayName}
+          </span>
+          <span className="block text-xs text-muted-foreground">
+            {config.symbol}
+            {isEnabled ? ' · On' : ' · Off'}
+          </span>
         </span>
       </span>
       <Switch
@@ -298,6 +304,25 @@ export function NetworkSelectionScreen() {
               </button>
             ))}
             </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm text-muted-foreground">
+              {`${visible.filter((chain) => enabled.has(chain)).length} of ${visible.length} shown are on`}
+            </span>
+            <button
+              type="button"
+              className="min-h-11 rounded-flat-sm border border-border bg-paper px-3 text-sm font-semibold text-ink"
+              onClick={() => visible.forEach((chain) => setChainEnabled(chain, true))}
+            >
+              Turn shown on
+            </button>
+            <button
+              type="button"
+              className="min-h-11 rounded-flat-sm border border-border bg-paper px-3 text-sm font-semibold text-ink"
+              onClick={() => visible.forEach((chain) => setChainEnabled(chain, false))}
+            >
+              Turn shown off
+            </button>
           </div>
           {/* Desktop layout (desktop-layout-v2): the Mainnet lists run
               in two columns at lg — a single 95-row column stretched

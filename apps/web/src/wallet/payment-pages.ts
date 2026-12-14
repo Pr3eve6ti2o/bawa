@@ -886,6 +886,16 @@ export function readPaymentPageRecords(): PaymentPageRecord[] {
   return readAllRecords();
 }
 
+/** Remove one stored payment link record by id. */
+export function removePaymentPageRecord(id: string): void {
+  writeAllRecords(readAllRecords().filter((entry) => entry.id !== id));
+}
+
+/** Remove every stored payment link record. */
+export function clearPaymentPageRecords(): void {
+  writeAllRecords([]);
+}
+
 /** Store a created page (newest first, capped). */
 export function savePaymentPageRecord(record: PaymentPageRecord): void {
   const records = readAllRecords().filter((entry) => entry.id !== record.id);

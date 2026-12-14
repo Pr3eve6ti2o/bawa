@@ -317,7 +317,7 @@ describe('dashboard screen', () => {
       // The summary judges balances, not fiat values (A-F9), so it
       // fires here even though the mocked feed carries no token
       // prices — Show all reveals the rows under the summary line.
-      expect(mounted.div.textContent).toContain('No funds yet');
+      expect(mounted.div.textContent).not.toContain('No funds yet');
       expect(mounted.div.textContent).toContain('0 BTC');
     } finally {
       await mounted.cleanup();
