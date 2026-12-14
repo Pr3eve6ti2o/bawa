@@ -5,13 +5,10 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  chainFamily,
   ChainSearchSelect,
   filterChains,
-  groupChainsByFamily,
   LAST_USED_CHAIN_KEY,
   MAX_RECENT_CHAINS,
-  pickerFamilyTabs,
   readLastUsedChain,
   readRecentChains,
   RECENT_CHAINS_KEY,
@@ -229,45 +226,14 @@ describe('ChainSearchSelect', () => {
     expect(container.querySelector('[role="listbox"]')).toBeNull();
   });
 
-  it.skipIf(groupChainsByFamily(templateExpectedChains(CHAINS)).length < 2)(
-    'wraps family tabs with no horizontal scrollbar (owner screenshot 2026-12-14)',
-    () => {
-      renderSelect();
-      openList();
-      const tablist = container.querySelector('[role="radiogroup"]');
-      expect(tablist?.className).toContain('flex-wrap');
-      expect(tablist?.className).not.toContain('overflow-x-auto');
-    },
-  );
-
-  it.skipIf(pickerFamilyTabs(templateExpectedChains(CHAINS)).length <= 2)(
-    'marks the selected family tab with an ink border hover does not have (S4)',
-    () => {
-      // A hovered tab used to read as selected: hover and selected
-      // shared the bare sun fill (proven live — a hovered Bitcoin tab
-      // computed sun with aria-checked=false). The selected tab now
-      // also carries an ink border, so selected ≠ hover.
-      renderSelect();
-      openList();
-      const tabs = [...container.querySelectorAll('[role="radio"]')];
-      expect(tabs.length).toBeGreaterThan(2);
-      const selected = tabs.filter(
-        (tab) => tab.getAttribute('aria-checked') === 'true',
-      );
-      expect(selected).toHaveLength(1);
-      // Token-exact: the unselected tabs carry `hover:bg-sun`, which
-      // contains the substring 'bg-sun' — a substring assertion
-      // cannot tell hover from selected.
-      expect(selected[0]?.className.split(' ')).toContain('bg-sun');
-      expect(selected[0]?.className).toContain('border-ink');
-      for (const tab of tabs.filter(
-        (tab) => tab.getAttribute('aria-checked') !== 'true',
-      )) {
-        expect(tab.className).toContain('border-transparent');
-        expect(tab.className.split(' ')).not.toContain('bg-sun');
-      }
-    },
-  );
+  it('shows no family tabs or family headings — one combined list (owner order 2026-12-15)', () => {
+    renderSelect();
+    openList();
+    expect(container.querySelector('[role="radiogroup"]')).toBeNull();
+    expect(container.querySelectorAll('[role="radio"]')).toHaveLength(0);
+    expect(container.querySelectorAll('[role="presentation"]')).toHaveLength(0);
+    expect(options().length).toBeGreaterThan(0);
+  });
 
   it('renders Recent pills as flat ink controls, not pill-shaped grey chips (S4)', () => {
     window.localStorage.setItem(
@@ -397,10 +363,10 @@ describe('ChainSearchSelect', () => {
     const onChange = vi.fn();
     renderSelect('btc', onChange);
     openList();
-    // Focus opens with the current chain active; one ArrowDown moves to
-    // the next chain in group order — EVM first, then Solana, then
-    // Bitcoin — so BTC is followed by LTC, not ETH.
-    // (P1 Lane S1: the list is family-grouped now.)
+    // Focus opens with the current chain active; one ArrowDown moves
+    // to the next chain in the combined alphabetical list — Bitcoin
+    // is followed by BNB Smart Chain (owner order 2026-12-15: no
+    // family grouping).
     act(() => {
       input().dispatchEvent(
         new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
@@ -411,7 +377,7 @@ describe('ChainSearchSelect', () => {
         new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
       );
     });
-    expect(onChange).toHaveBeenCalledWith('ltc');
+    expect(onChange).toHaveBeenCalledWith('bsc');
     expect(container.querySelector('[role="listbox"]')).toBeNull();
 
     // Escape closes the open list without picking anything.
@@ -448,26 +414,25 @@ describe('ChainSearchSelect', () => {
         new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
       );
     });
-    expect(onChange).toHaveBeenCalledWith('eth');
+    expect(onChange).toHaveBeenCalledWith('arb');
     expect(container.querySelector('[role="listbox"]')).toBeNull();
   });
 
-  it.skipIf(!templateAllowsChain('sol'))('groups the list by chain family, Recent first', () => {
+  it.skipIf(!templateAllowsChain('sol'))('lists every chain once, alphabetical, no family sections', () => {
     window.localStorage.setItem(RECENT_CHAINS_KEY, JSON.stringify(['sol', 'eth']));
     renderSelect('btc');
     openList();
-    const headings = [...container.querySelectorAll('[role="presentation"]')].map(
-      (el) => el.textContent,
-    );
-    expect(headings).toEqual(['Recent', 'EVM', 'Bitcoin', 'Litecoin', 'Dogecoin', 'TRON', 'TON']);
-    // The Recent group leads with the recent picks, newest first, and
-    // a recent chain never repeats in its family group.
+    expect(container.querySelectorAll('[role="presentation"]')).toHaveLength(0);
     const texts = [...container.querySelectorAll('[role="option"]')].map(
-      (option) => option.textContent,
+      (option) => option.textContent ?? '',
     );
-    expect(texts[0]).toBe('Solana SOL');
-    expect(texts[1]).toBe('Ethereum ETH');
-    expect(texts.filter((text) => text === 'Solana SOL')).toHaveLength(1);
+    // Recent picks stay in the combined list exactly once (the Recent
+    // chips below the field are the one-tap path).
+    expect(texts.filter((text) => text.startsWith('Solana SOL'))).toHaveLength(1);
+    expect(texts.filter((text) => text.startsWith('Ethereum ETH'))).toHaveLength(1);
+    const names = texts.map((text) => text.replace(/ Selected$/, ''));
+    const sorted = [...names].sort((a, b) => a.localeCompare(b));
+    expect(names).toEqual(sorted);
   });
 
   it('shows the real chain logo on every row', () => {
@@ -518,43 +483,6 @@ describe('ChainSearchSelect', () => {
     expect(readLastUsedChain()).toBe('eth');
     expect(readLastUsedChain(['btc', 'sol'])).toBeNull();
     expect(readLastUsedChain(['btc', 'eth'])).toBe('eth');
-  });
-
-  it('groups chains by family, EVM first', () => {
-    expect(chainFamily('eth')).toBe('EVM');
-    expect(chainFamily('sol')).toBe('Solana');
-    expect(chainFamily('btc')).toBe('Bitcoin');
-    // Owner decision 2026-12-15: Litecoin and Dogecoin are their own
-    // families, never grouped under Bitcoin.
-    expect(chainFamily('ltc')).toBe('Litecoin');
-    expect(chainFamily('doge')).toBe('Dogecoin');
-    expect(chainFamily('provenance')).toBe('Cosmos');
-    expect(chainFamily('trx')).toBe('TRON');
-    expect(chainFamily('ton')).toBe('TON');
-    // §5.4: the Cosmos SDK chains are their own family — Cosmos Hub,
-    // Osmosis, Injective, Celestia, dYdX, Axelar, Noble and Juno, and
-    // Sei's Cosmos side. A chain that shares nothing with them
-    // (Starknet) stays in Other, and Sei's EVM side stays EVM.
-    expect(chainFamily('cosmos')).toBe('Cosmos');
-    expect(chainFamily('osmosis')).toBe('Cosmos');
-    expect(chainFamily('injective')).toBe('Cosmos');
-    expect(chainFamily('celestia')).toBe('Cosmos');
-    expect(chainFamily('dydx')).toBe('Cosmos');
-    expect(chainFamily('axelar')).toBe('Cosmos');
-    expect(chainFamily('noble')).toBe('Cosmos');
-    expect(chainFamily('juno')).toBe('Cosmos');
-    expect(chainFamily('seicosmos')).toBe('Cosmos');
-    expect(chainFamily('sei')).toBe('EVM');
-    expect(chainFamily('starknet')).toBe('Other');
-    expect(chainFamily('cardano')).toBe('Other');
-    expect(
-      groupChainsByFamily(['ton', 'btc', 'eth', 'sol']).map((group) => group.heading),
-    ).toEqual(['EVM', 'Solana', 'Bitcoin', 'TON']);
-    expect(
-      groupChainsByFamily(['starknet', 'cosmos', 'osmosis', 'eth']).map(
-        (group) => group.heading,
-      ),
-    ).toEqual(['EVM', 'Cosmos', 'Other']);
   });
 
   it('offers an All chains row when allowAll', () => {
@@ -610,155 +538,14 @@ describe('ChainSearchSelect', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('counts family tabs from the offered chains, omitting empty families', () => {
-    expect(pickerFamilyTabs(CHAINS)).toEqual([
-      { id: 'all', label: 'All', count: 22 },
-      { id: 'evm', label: 'EVM', count: 16 },
-      { id: 'solana', label: 'Solana', count: 1 },
-      { id: 'bitcoin', label: 'Bitcoin', count: 1 },
-      { id: 'litecoin', label: 'Litecoin', count: 1 },
-      { id: 'dogecoin', label: 'Dogecoin', count: 1 },
-      { id: 'tron', label: 'TRON', count: 1 },
-      { id: 'ton', label: 'TON', count: 1 },
-    ]);
-    expect(pickerFamilyTabs(['eth', 'base'])).toEqual([
-      { id: 'all', label: 'All', count: 2 },
-      { id: 'evm', label: 'EVM', count: 2 },
-    ]);
-    // §5.4: Cosmos splits out of Other — two Cosmos chains and one
-    // true Other (Starknet) tabulate separately.
-    expect(
-      pickerFamilyTabs(['cosmos', 'osmosis', 'starknet', 'eth']),
-    ).toEqual([
-      { id: 'all', label: 'All', count: 4 },
-      { id: 'evm', label: 'EVM', count: 1 },
-      { id: 'cosmos', label: 'Cosmos', count: 2 },
-      { id: 'other', label: 'Other', count: 1 },
-    ]);
-  });
-
-  it.skipIf(!templateAllowsAllChains(CHAINS))('shows family tabs with counts, All selected, when the list opens', () => {
+  it.skipIf(!templateAllowsAllChains(['btc', 'ltc', 'doge']))('search filters the whole combined list', () => {
     renderSelect();
     openList();
-    const tablist = container.querySelector('[role="radiogroup"]');
-    expect(tablist).not.toBeNull();
-    expect(tablist?.getAttribute('aria-label')).toBe('Filter chains by family');
-    const tabs = [...container.querySelectorAll('[role="radio"]')].map(
-      (tab) => tab.textContent,
-    );
-    expect(tabs).toEqual([
-      'All (22)',
-      'EVM (16)',
-      'Solana (1)',
-      'Bitcoin (1)',
-      'Litecoin (1)',
-      'Dogecoin (1)',
-      'TRON (1)',
-      'TON (1)',
-    ]);
-    const selected = container.querySelector('[role="radio"][aria-checked="true"]');
-    expect(selected?.textContent).toBe('All (22)');
-    // Roving tabindex: only the selected tab is in the tab order.
-    expect(
-      [...container.querySelectorAll('[role="radio"]')].map((tab) =>
-        tab.getAttribute('tabindex'),
-      ),
-    ).toEqual(['0', '-1', '-1', '-1', '-1', '-1', '-1', '-1']);
-  });
-
-  it.skipIf(!templateAllowsAllChains(CHAINS))('filters the list to one family on tab click, and back on All', () => {
-    renderSelect();
-    openList();
-    const evmTab = [...container.querySelectorAll('[role="radio"]')].find(
-      (tab) => tab.textContent === 'EVM (16)',
-    );
-    expect(evmTab).not.toBeUndefined();
-    act(() => {
-      evmTab!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-      (evmTab as HTMLButtonElement).click();
-    });
-    // Still open, EVM only — the EVM rows are the sub-chain selector.
-    expect(container.querySelector('[role="listbox"]')).not.toBeNull();
-    expect(options()).toHaveLength(16);
-    expect(options().map((option) => option.textContent)).not.toContain('Solana SOL');
-    expect(options().map((option) => option.textContent)).not.toContain('Bitcoin BTC');
-    expect(options().map((option) => option.textContent)).toContain('Ethereum ETH');
-    // The tab already names the family, so the group headings are gone.
-    expect(container.querySelectorAll('[role="presentation"]')).toHaveLength(0);
-    const allTab = [...container.querySelectorAll('[role="radio"]')].find(
-      (tab) => tab.textContent === 'All (22)',
-    );
-    act(() => {
-      allTab!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-      (allTab as HTMLButtonElement).click();
-    });
-    expect(options()).toHaveLength(CHAINS.length);
-    expect(container.querySelectorAll('[role="presentation"]').length).toBeGreaterThan(0);
-  });
-
-  it.skipIf(!templateAllowsAllChains(['btc', 'ltc', 'doge']))('searches inside the active family, not the whole list', () => {
-    renderSelect();
-    openList();
-    const bitcoinTab = [...container.querySelectorAll('[role="radio"]')].find(
-      (tab) => tab.textContent === 'Bitcoin (1)',
-    );
-    act(() => {
-      bitcoinTab!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-      (bitcoinTab as HTMLButtonElement).click();
-    });
-    // 'bit' matches Bitcoin and Arbitrum in the whole list — under the
-    // Bitcoin tab only Bitcoin stays. (The row also carries the
-    // 'Selected' marker: the fixture's current chain is Bitcoin.)
+    // 'bit' matches Bitcoin and Arbitrum One in the one list — no
+    // family tab narrows it first (owner order 2026-12-15).
     setInputValue('bit');
-    expect(options()).toHaveLength(1);
-    expect(options()[0]?.textContent).toContain('Bitcoin BTC');
-    expect(options().map((option) => option.textContent)).not.toContain(
-      'Arbitrum One ETH',
-    );
-  });
-
-  it.skipIf(!templateAllowsAllChains(CHAINS))('moves between family tabs with arrow keys', () => {
-    renderSelect();
-    openList();
-    const allTab = container.querySelector(
-      '[role="radio"][aria-checked="true"]',
-    ) as HTMLButtonElement;
-    act(() => {
-      allTab.focus();
-      allTab.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
-      );
-    });
-    const evmTab = document.getElementById('test-chain-search-family-evm-radio');
-    expect(document.activeElement).toBe(evmTab);
-    expect(evmTab?.getAttribute('aria-checked')).toBe('true');
-    expect(options()).toHaveLength(16);
-    act(() => {
-      evmTab!.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Home', bubbles: true }),
-      );
-    });
-    expect(document.activeElement?.getAttribute('aria-checked')).toBe('true');
-    expect(document.activeElement?.textContent).toBe('All (22)');
-    expect(options()).toHaveLength(CHAINS.length);
-  });
-
-  it('hides the tab row when the offered chains span one family', () => {
-    const onChange = vi.fn();
-    act(() => {
-      root.render(
-        <ChainSearchSelect
-          chains={['eth', 'base']}
-          value="eth"
-          onChange={onChange}
-          id="test-chain-search"
-        />,
-      );
-    });
-    openList();
-    expect(container.querySelector('[role="radiogroup"]')).toBeNull();
-    // Phase 11, Lane F: the row count is the template's share of the
-    // two offered chains — both in-repo, only Ethereum under minimal.
-    expect(options()).toHaveLength(templateExpectedChains(['eth', 'base']).length);
+    const texts = options().map((option) => option.textContent ?? '');
+    expect(texts.some((text) => text.includes('Bitcoin BTC'))).toBe(true);
+    expect(texts.some((text) => text.includes('Arbitrum One'))).toBe(true);
   });
 });

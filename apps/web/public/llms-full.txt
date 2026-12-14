@@ -214,6 +214,7 @@ Numbered labels (Doc 01, Doc 02, and so on) follow the guide sequence in docs/01
 - Doc 01, Fundamentals, `DOCUMENTED_NOT_TESTED`.
 - [Web wallet](web-wallet/WEB-GUIDE.md) — `DOCUMENTED_NOT_TESTED`: specialist guide; verified starter checks are listed below.
 - [Android wallet](android-wallet/ANDROID-GUIDE.md) — `DOCUMENTED_NOT_TESTED`: specialist guide; the Android Add path remains `UNVERIFIED`.
+- [Android crypto wallet UI resources](ANDROID-UI-RESOURCES.md) — design kits, code templates, design systems, real wallets to study, directories, galleries and icons with licences; template inventory in `templates/android/ui-resources/`.
 
 ## How-to guides — accomplish a task
 

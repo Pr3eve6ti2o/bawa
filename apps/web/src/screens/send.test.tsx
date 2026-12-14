@@ -1218,12 +1218,12 @@ describe('send screen', () => {
       // Redesign Lane 3: the picker is a search listbox now — open it
       // and read its options instead of the old chip row.
       await openChainPicker(mounted.div);
-      // P1 (Lane S1): the list is family-grouped now — EVM first, then
-      // Bitcoin, TRON, TON.
+      // Owner order 2026-12-15: one combined alphabetical list, no
+      // family tabs or sections — Bitcoin, Ethereum, TON, TRON.
       // Phase 11, Lane F: the picker offers the template's share of
       // the four devnet chains, in that display order — all four
       // in-repo, only Ethereum under minimal.
-      const expectedDevnet = (['eth', 'btc', 'trx', 'ton'] as const)
+      const expectedDevnet = (['btc', 'eth', 'ton', 'trx'] as const)
         .filter((chain) => templateAllowsChain(chain))
         .map(
           (chain) =>
