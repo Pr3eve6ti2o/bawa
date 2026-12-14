@@ -97,4 +97,4 @@ This is reference/security-conscious code, not a security audit and not a hosted
 
 ## Next step
 
-For the testing that backs the verification layers above, see [Testing](TESTING.md). For the derivation paths in the wider guide, see [guide 04, Wallet Generation](04-wallet-generation/README.md) and [guide 11, Trust Wallet Core & Independent Verification](11-trust-wallet-and-independent-verification/README.md).
+For the testing that backs the verification layers above, see [Testing](TESTING.md). For the derivation paths in the wider guide, see guide 04, Wallet Generation and guide 11, Trust Wallet Core & Independent Verification.

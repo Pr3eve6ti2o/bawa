@@ -919,7 +919,7 @@ the fresh worktree failed only on absent `node_modules`, not on code).
 CDP re-verification at 1919/1440/820/390 was done by the coordinator on
 `ui-ux-fixes` before the merge and passed; Lane E did not re-run CDP.
 
-Item 21 (document everything): `docs/UI-UX-FIXES-PROGRAMME.md` is the
+Item 21 (document everything): the programme record (removed 2026-12-14) is the
 programme record (all 21 items, gates, branch state, preview/Pages
 pointers, still-open list). Doc-only updates were pushed to `main` and
 the active remote branches (`adopt-proper`, `desktop-layout-v2`,
@@ -930,12 +930,12 @@ left alone (superseded intermediates, not on the remote).
 Still open after the programme: E2E-03/06 need a stable-network run;
 non-zero DOGE watch-row render unproven; 1919 settled widths not
 captured; TON Issue 5 (first-send state init) and Issue 6 (`/track`
-message hash) in `DEVNET-ISSUES.md`; devnet exception E1 expires
+message hash) in the programme record (removed 2026-12-14); devnet exception E1 expires
 2027-02-20; the mobile Receive 40 px question was decided 2026-11-23
 ~14:17 IST (owner: keep the fix — do not re-ask; the fix itself was
 restored to the token-gaps tree by reverify lane 1, see
-`docs/REVERIFY-CHECKLIST.md` item R-14); the item-14 cannot-add chain
-list is now recorded in `docs/UI-UX-FIXES-PROGRAMME.md` (reverify lane
+the programme record (removed 2026-12-14) item R-14); the item-14 cannot-add chain
+list is now recorded in the programme record (removed 2026-12-14) (reverify lane
 1, item R-16).
 
 **Failure mode and cost:** any of the 21 items regresses. Cost: the programme is run again. Lane E verified each item on the merged tree.
@@ -1004,7 +1004,7 @@ Decisions taken in the programme:
  bar shows all chains on click, with picked chains in a Recent row
  below it.
 
-Item 10 (document everything): `docs/UI-UX-ROUND2-PROGRAMME.md` is the
+Item 10 (document everything): the programme record (removed 2026-12-14) is the
 programme record (all 10 items, gates, branch state, preview/Pages
 pointers, still-open list). Doc-only updates were pushed to `main` and
 the active remote branches (`adopt-proper`, `desktop-layout-v2`,
@@ -1019,12 +1019,12 @@ token contract tail truncated on one-line rows; review and sign steps
 not CDP-verified; CoinGecko 429s on the shared VM IP; the word grid at
 1024 px is tight; the import path now has a "Continue to your send"
 button on the restored screen (reverify lane 1, 2026-11-23, see
-`docs/REVERIFY-CHECKLIST.md` item R-15); external wallet apps not
+the programme record (removed 2026-12-14) item R-15); external wallet apps not
 tested for deep links; the mobile Receive 40 px question was decided
 2026-11-23 ~14:17 IST (owner: keep the fix — do not re-ask; the fix
 itself was restored to the token-gaps tree by reverify lane 1, see
-`docs/REVERIFY-CHECKLIST.md` item R-14); devnet exception
-E1 expires 2027-02-20; TON Issues 5 and 6 in `DEVNET-ISSUES.md`.
+the programme record (removed 2026-12-14) item R-14); devnet exception
+E1 expires 2027-02-20; TON Issues 5 and 6 in the programme record (removed 2026-12-14).
 
 **Failure mode and cost:** an invented dollar value returns, or a recovery-phrase word is misread. Cost: a misread word can lose the wallet. The E2E failures recorded here are the check.
 
@@ -1044,8 +1044,8 @@ updates pushed the same day to `main` (`e64679e`),
 `panel-rebuild/adopt-proper` (`d0aa6ba`),
 `panel-rebuild/desktop-layout-v2` (`df6e54d`),
 `panel-rebuild/devnet-temp` (`bd4bdd4`) and
-`panel-rebuild/token-discovery` (`81994e8`). Full record: `docs/REVERIFY-PROGRAMME.md`;
-checklist: `docs/REVERIFY-CHECKLIST.md`. Hands-on Muse, 0 Sol calls.
+`panel-rebuild/token-discovery` (`81994e8`). Full record: the programme record (removed 2026-12-14);
+checklist: the programme record (removed 2026-12-14). Hands-on Muse, 0 Sol calls.
 
 - **Vitest baseline corrected.** The Round 2 record says 89 files /
  1697 passed / 5 skipped on tip `b089c28`. Four independent
@@ -1113,7 +1113,7 @@ Next: 13. Deep Audit + Devnet E2E programme: 5 lanes, merged into token-gaps.
 `71326e1` merged in) was merged into token-gaps by the coordinator
 (hands-on Muse, 0 Sol calls). No code merged into adopt-proper or
 main. Full record: `docs/DEEP-AUDIT-DEVNET-PROGRAMME.md`;
-`docs/GAP-ANALYSIS.md` (24 gaps, repos checked live).
+the programme record (removed 2026-12-14) (24 gaps, repos checked live).
 
 Decisions and findings recorded here:
 
@@ -1183,7 +1183,7 @@ Decisions and findings recorded here:
  validation, derivation and balance adapters is multi-site with
  mainnet safety implications and overrides a recorded deliberate
  decision. Needs an owner decision; fix sketch in the Lane B
- report; recorded as gap 21 in `docs/GAP-ANALYSIS.md`.
+ report; recorded as gap 21 in the programme record (removed 2026-12-14).
 - **E2E harness fixed (ADR-0011).** Root-base `build:e2e` +
  `preview:e2e`; CI e2e job builds with `build:e2e`; Playwright
  config reads `E2E_PORT` (default 4193) so a shared machine
@@ -1258,7 +1258,7 @@ byte-identical to the verified `a8018fd` tree).
  (programme branch), main, adopt-proper, token-gaps, gh-pages. Local 59 -> 56
  branches; the rest are pinned by checked-out worktrees and need a
  worktree-removal pass (finish-product Lane E). Full lists in
- `docs/MARKETING-FIX-PROGRAMME.md`.
+ the programme record (removed 2026-12-14).
 - **Lane 7 (QR templates, owner correction).** The owner was right: templates
  were not visible as asked (Receive opened on the network picker; alternates
  40 px, below the fold, unlabelled; Payment request a disabled grey box;
@@ -1408,7 +1408,7 @@ created.
  2026-11-23 ~20:34 IST) — no code change.
 - **Gaps 3/5/6 verified already fixed** (adapters + token logos;
  refresh limiter cap 4; TON Issues 5/6) and statuses updated in
- `docs/GAP-ANALYSIS.md` and `DEVNET-ISSUES.md`.
+ the programme record (removed 2026-12-14) and the programme record (removed 2026-12-14).
 - **Not duplicated:** gaps 13/18/19 (Networks copy) belong to Lane
  C; gap 15 belongs to Lane A; gap 2 (multi-phrase vaults) stays a
  decision (design questions unsettled); gaps 9/10/12/22/23 stay
@@ -1679,7 +1679,7 @@ Worktree `bawa-fixall-g`, branch `panel-rebuild/fix-all-g`, base `8191b2c`
  because the coordinator reasoned re-pushing would recurse. That reasoning was wrong — a document
  cannot contain its own commit hash, and that is normal: the record lists
  the SHAs of the other pushes, and its own commit gets a new hash, which is
- fine. `docs/FINISH-PRODUCT-PROGRAMME.md` now lists the final SHAs
+ fine. the programme record (removed 2026-12-14) now lists the final SHAs
  (`finish-product` `8191b2c`, `token-gaps` `8191b2c`, `main` `6af3daf`,
  `desktop-layout-v2` `3c1a6df`, `devnet-temp` `db221c4`,
  `token-discovery` `84142e2`, `ui-ux-fixes` `d4ea91d`;
@@ -1783,7 +1783,7 @@ scan method + verify-before-deleting rule), `order-traceability-checklist`
  `bf00f54` was NOT ported — finish-product Lane J already gates Retry on
  this tree. Verified `token-gaps` had no `980` in `apps/web/src` before.
 - **Lane G docs incorporated (`77ad733`, cherry-pick of `0dd82de`).**
- Final SHAs in `docs/FINISH-PRODUCT-PROGRAMME.md` (the `bdb8fa8` →
+ Final SHAs in the programme record (removed 2026-12-14) (the `bdb8fa8` →
  `8191b2c` fix the owner ordered) + DECISIONS §19 (skills archive note).
  The branch variants (`5fff7ce` etc.) carry the record half only; the
  fuller `0dd82de` was picked.
@@ -1809,7 +1809,7 @@ scan method + verify-before-deleting rule), `order-traceability-checklist`
 - **Docs brought to the new state (this commit).** `docs/index.md` project
  structure re-verified by `git ls-files` against `8191b2c`:
  `apps/web` 273 → 304 files, `src/screens` 57 → 56, `src/wallet` 80 → 86,
- `docs/` 216 → 219; root-docs list extended (added `DEVNET-ISSUES.md`,
+ `docs/` 216 → 219; root-docs list extended (added the programme record (removed 2026-12-14),
  `PERF.md`, `SECURITY-FINDINGS.md`, the three `NOV18-*.md` reports);
  stamp `d47d282` → `8191b2c`. `README.md` Project history gains the
  FIX-ALL line. `NAMING-MAP.md` §1 gains the `item-d` row.
@@ -2186,7 +2186,7 @@ dedupe without breaking the hook.
 `git rm`. Zero production importers (only the two test files imported
 `createRefresh`); `wallet-context.tsx` owns refresh inline
 (`refreshBalances` / `refreshTokenBalances`). The 6 infeasibility reasons
-(from `docs/MARKETING-FIX-PROGRAMME.md` (c2)): 4 hardcoded chains vs 21
+(from the programme record (removed 2026-12-14) (c2)): 4 hardcoded chains vs 21
 registry chains; mainnet-only vs devnet-aware; different retry policy
 (observable under 429s); `refreshing` / `stale` flags the context sets
 and UI renders; `bawa:balances-cache:v1` the context writes; token
@@ -2201,8 +2201,8 @@ e.g. `wallet-context.tsx:883`); header now points at
 `wallet-context.tsx` inline with the deletion noted.
 `docs/HOW-IT-WORKS.md:222` refresh pointer wallet-refresh.ts →
 wallet-context.tsx. Historical programme records mentioning wallet-refresh
-(`docs/MARKETING-FIX-PROGRAMME.md:63`, `docs/DECISIONS.md:816,955,1021`,
-`docs/REVERIFY-PROGRAMME.md:155`, `docs/GAP-ANALYSIS.md:616,618`) left as
+(`MARKETING-FIX-PROGRAMME.md:63`, `docs/DECISIONS.md:816,955,1021`,
+`REVERIFY-PROGRAMME.md:155`, `GAP-ANALYSIS.md:616,618`) left as
 dated records.
 
 ### Open decisions carried forward (unchanged from §18, minus the items decided above)
@@ -3463,7 +3463,7 @@ below record the pre-fix state from the code at `c631f65` and the research, and 
 NEW behaviour is an open follow-up to be recorded here when the lane tips land.
 
 **1. Repo research — RECOMMENDED: BlueWallet (`BlueWallet/BlueWallet`, MIT).**
-Full record: `docs/SENDFIX-REPO-RESEARCH.md`. The owner asked for "more perfect repo
+The full research record was removed in the 2026-12-14 docs cleanup. The owner asked for "more perfect repo
 which could help you" for the Send flow, fee estimation and camera-scan UI. BlueWallet
 is the first source surveyed anywhere in this programme that actually *is* a
 self-custodial wallet app with all three areas — stepped Send flow (`screen/send/
@@ -3555,7 +3555,7 @@ Base `c631f65`. Merge tip `9d0344b` + merge-time fixes (see below). Owner order 
 
 **Lane D — post-sign dead end / broadcast** (`fix-send-broadcast`, `020d6b6`): the Result screen stranded the user with a hex and nowhere to put it. Now "Signed — ready to send" with To / Amount / Network fee restated, a hex explainer, and a real "Send now" button — a distinct confirmation step after signing; nothing auto-sent; signing stays offline. On tap, `broadcastSigned` sends via the EVM adapter (viem `sendRawTransaction`, per-endpoint chain-identity check + RPC failover) and reports the tx hash + explorer link. Failure: "Send failed — not sent" (hex kept, "Try sending again", cannot double-send); unknown: "Send unclear — check the network" (NO retry, recorded as pending); unsupported chains get the guided hex path. EVM only; BTC/TRX/SOL/TON unsupported. Live verification: a transport probe (fresh disposable account, offline-signed 0.00005 ETH) reached the live OP node, which received it and rejected it as "insufficient funds for gas * price + value" — proving the `eth_sendRawTransaction` path with nothing sent. Browser flow at 390/412/1280 with `--tap-send` showed the new Result screen; the real node refused → "Send failed — not sent" + retry. One wart fixed in-loop: the fee wrapped mid-"$0.00" on phones (`break-all`) → now wraps cleanly between tokens. HONEST LIMITS: a live successful mainnet submission was NOT verified (needs a funded account — only the owner's; the first live success awaits the owner's explicit tap with the tiny test amount 0.000049978427288 ETH on OP). Live devnet broadcast NOT verified (no funded devnet wallet; faucets 0 / captcha-blocked). `evm.ts` was touched (the adapter owns transport, so the real broadcast lives there).
 
-**Lane E — repo research + docs** (`fix-send-research-docs`, `f7b9116`): recommended **BlueWallet** (`BlueWallet/BlueWallet`, MIT, tip `f6c5721`) — the first source surveyed anywhere in this programme that actually is a self-custodial wallet app with all three fix areas in one readable TypeScript codebase (stepped Send flow, Slow/Medium/Fastest fee tiers from live network data, full-screen camera scanner). Supporting: **Electrum** (MIT) for fee methodology. Rejected: MetaMask (proprietary non-commercial), Rainbow (GPL-3.0), Cake Wallet (Dart/Flutter), Taho (not locatable). Nothing copied verbatim, no dependency added. Docs: `docs/SENDFIX-REPO-RESEARCH.md` (new), `docs/SEND-FLOW.md` (new, pre-fix reference), §58, guide §22. The MetaMask clone (licence inspection only, execution-risk notice) was removed from loud-stone by the coordinator.
+**Lane E — repo research + docs** (`fix-send-research-docs`, `f7b9116`): recommended **BlueWallet** (`BlueWallet/BlueWallet`, MIT, tip `f6c5721`) — the first source surveyed anywhere in this programme that actually is a self-custodial wallet app with all three fix areas in one readable TypeScript codebase (stepped Send flow, Slow/Medium/Fastest fee tiers from live network data, full-screen camera scanner). Supporting: **Electrum** (MIT) for fee methodology. Rejected: MetaMask (proprietary non-commercial), Rainbow (GPL-3.0), Cake Wallet (Dart/Flutter), Taho (not locatable). Nothing copied verbatim, no dependency added. Docs: the programme record (removed 2026-12-14) (new), `docs/SEND-FLOW.md` (new, pre-fix reference), §58, guide §22. The MetaMask clone (licence inspection only, execution-risk notice) was removed from loud-stone by the coordinator.
 
 **Merge-time fixes (coordinator, on the merge tip, hands-on, 0 Sol):** (1) `formatFeePreview` (`wallet/money.ts`) is now adaptive — a non-zero fee never displays as "0" (OP fees ~2.5e10 wei = 0.0000000255 ETH rounded to "0" at 6 dp; precision now widens to 12 dp until the first significant digit shows), mirroring Lane C's adaptive `formatGwei`. This closes Lane B's "Estimated fee: 0 ETH" false zero on the amount screen. (2) `buildFeeBreakdown` (`wallet/fee-display.ts`) adds an "L1 data fee: Not included — could not be estimated" row when the tier reports `l1FeeUnavailable`. (3) `security-settings.tsx:411-412` stale copy fixed: "Sending is off until approved. Offline signing only." → "Sending is on: transactions are signed offline and sent only when you tap Send now." (test updated). (4) `send.tsx` details-fee comment updated (no longer "rounds display to 6 places").
 
@@ -3962,7 +3962,7 @@ Next: Lane 1 (held-items fix programme), B-1 allowlist-vs-code decisions + B-2 m
 
 **Test 7 — app.tsx imports vault: CODE (the code was wrong).** `app/app.tsx:116` imported the vault module for one pure display helper, `displayAccountName` (`vault.ts:1041`, documented "Pure"). The invariant (app/ must not import the vault-access boundary) is worth keeping at full strength, so the code moved instead of the allowlist: new `apps/web/src/wallet/account-names.ts` holds the pure `accountName` + `displayAccountName` (zero imports); `vault.ts` imports `accountName` back for `renameAccountName`; importers updated in `app/app.tsx`, `screens/send.tsx`, `screens/wallet-management.tsx`, `screens/import-wallet.tsx` and `wallet/vault.test.ts`. `renameAccountName`, `removeAccountName` and `MAX_ACCOUNT_NAME_LENGTH` stay in `vault.ts` (still vault-owned / still imported from vault by screens and the context). The moved helpers' tests stay in `vault.test.ts` with the import updated (minimal diff; no test file moved). Test 7 itself is unchanged and passes as written.
 
-**B-2 — marker regenerated; inventory had two more gaps on this base.** WALLET_BUILDER marker `ceade79` → `de5373b88c779db9e9936bd7b618a7e0339259aa` (chains.ts HEAD). Re-verified first-hand: the three intervening chains.ts changes (`75909dd` ETH history Blockscout v1 → Routescan, `1886ae0e` `mainnetLabel` helper, `de5373b8` dead-code removal) change no capability status, and no row names the ETH history source URL — the 22 rows stand; the re-verification is recorded in the marker line per the file's convention. The inventory cause (B-2b) was NOT just the already-fixed `docs/TOOLS.md` (Lane D, 2026-11-29): on this base the drift script's inventory step also failed on `docs/SEND-FLOW.md` and `docs/SENDFIX-REPO-RESEARCH.md` — Send-fix Lane E/D docs, present and uninventoried since the Send-fix merge, masked at Lane C's base because the marker check exits first. Added both rows (count 131 → 133). B-4 (registry drift) was already fixed on this base (`e1019b27` regenerated; `--check` OK, android-registry tests 18/18) — not re-fixed. Lane C's L-1 `.cache` precondition did not bite: the generator `--check` passed on this tip after the web gates ran.
+**B-2 — marker regenerated; inventory had two more gaps on this base.** WALLET_BUILDER marker `ceade79` → `de5373b88c779db9e9936bd7b618a7e0339259aa` (chains.ts HEAD). Re-verified first-hand: the three intervening chains.ts changes (`75909dd` ETH history Blockscout v1 → Routescan, `1886ae0e` `mainnetLabel` helper, `de5373b8` dead-code removal) change no capability status, and no row names the ETH history source URL — the 22 rows stand; the re-verification is recorded in the marker line per the file's convention. The inventory cause (B-2b) was NOT just the already-fixed `docs/TOOLS.md` (Lane D, 2026-11-29): on this base the drift script's inventory step also failed on `docs/SEND-FLOW.md` and the programme record (removed 2026-12-14) — Send-fix Lane E/D docs, present and uninventoried since the Send-fix merge, masked at Lane C's base because the marker check exits first. Added both rows (count 131 → 133). B-4 (registry drift) was already fixed on this base (`e1019b27` regenerated; `--check` OK, android-registry tests 18/18) — not re-fixed. Lane C's L-1 `.cache` precondition did not bite: the generator `--check` passed on this tip after the web gates ran.
 
 **Gates on the branch tip (first-hand on loud-stone, Node v22.23.4, fresh `npm ci` in apps/web).** `tsc --noEmit`: **0**. `npm run lint` (full): **clean**. `npm run build`: **0** (palette audit passed: 3 files, 46 approved colour literals). `vitest run` (full suite): **3,591 passed + 5 skipped, 130 files, 0 failed** — identical to the base figure, zero drops. Bundle (CI snippet): total JS **4,578,154 / 6,000,000**, largest chunk **2,906,616 / 3,050,000** (`boundary-CNiW7oJR.js`). `node scripts/crypto-architecture.test.js`: **7/7**. Whole CI web job replicated step by step on the tip: bundle gate OK, `npm audit` 0 vulnerabilities, `check-pinned-dependencies.js` OK, `check-wallet-cycles` OK (139 files, 663 edges, 0 cycles, 0 layer violations), `verify-token-bitget` 9/9, `generate-chains.mjs --check` OK, `generate-android-registry.mjs --check` OK (87 chains, 170 RPC endpoints), clear-signing snapshot `--check` OK, `tests/android-registry.test.mjs` 18/18. CI docs-checks job replicated: `check-links.py` OK (185 files), drift check OK (marker = chains_head, inventory complete). **Verdict: CI's web + docs-checks jobs should go green on this branch.** The e2e job was not run locally (Playwright suite against the built app); web going green unblocks it in CI but its result is unverified here.
 
@@ -4397,7 +4397,7 @@ the V1 live-operation-limits block), `docs/11` (§1 update block, §Verification
 fixtures, §Verification and testing, §CI discipline), `docs/13` (Signing
 boundary), `docs/14` (Open signing proof), `docs/CREATE-THIS-SPEC.md` §5.
 Left untouched: dated records that describe the state on their date
-(`docs/BSC-SEND-FIX.md` — explicitly retained as written;
+(the programme record (removed 2026-12-14) — explicitly retained as written;
 `docs/DECISIONS.md` §71 Lane 1 note; CAPABILITY-MAP's dated 2026-11-28
 update block; `docs/02` SOL row, where "broadcast stays disabled" is still
 true for SOL). Still open (data, not docs): `registry/capabilities.json`
@@ -4431,8 +4431,8 @@ FIX-ALL programme" label dropped; WEB-GUIDE session-lifetime paragraph
 implementation" sentence deleted) and screenshots line trimmed. Left as
 self-labelled historical records, not rewritten: `docs/14` §3.3
 pre-removal paragraph (says so itself), CAPABILITY-MAP's dated update
-blocks, `docs/DECISIONS.md` sections, `docs/BSC-SEND-FIX.md`,
-`docs/AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md` baseline record,
+blocks, `docs/DECISIONS.md` sections, the programme record (removed 2026-12-14),
+the programme record (removed 2026-12-14) baseline record,
 `docs/README-FULL.md` verbatim snapshot.
 
 **D-03 — CONFIRMED + fixed.** Guide 07 §2 repeated chain-specific
@@ -4489,8 +4489,8 @@ kept: they mark values the reader supplies, not placeholder steps.
 label.** No "4.8.4 WASM" label exists in `docs/02-chains/README.md` §5 in
 the current tree — the section has no WASM-abort warning at all. Where the
 warning exists it already carries the 4.9.3 label
-(`NOV18-WALLET-PANEL-RESEARCH.md`, `docs/wallet-reference-map.md`,
-`docs/archive/web-verification-2026-11-20/implementation-report.md`), and
+(the programme record (removed 2026-12-14), `docs/wallet-reference-map.md`,
+the programme record (removed 2026-12-14)), and
 the abort on 4.9.3 is proven in-tree by
 `apps/web/src/wallet/core.test.ts` ("proves the TRX 33-byte abort and the
 65-byte rule on raw WASM"). The warning is now also in guide 02 §5 with
@@ -6111,7 +6111,7 @@ watch wallet address holding real NFTs.
   Android untouched (another AI's work).
 - Correction found by the final sweep: Provenance was named
   in Partial for the whole timed run because
-  https://provenance-api.polkachu.com was listed in the
+  <https://provenance-api.polkachu.com> was listed in the
   security-headers comment but missing from connect-src, so
   every Provenance balance/history fetch was CSP-blocked in
   the browser (§127's "CSP pinned" was wrong). Origin pinned
@@ -6392,3 +6392,22 @@ wrapped rows on phones. Removed. Watch-only sweep (import address,
 down) passes alone and as a whole file (3/3, ~8 s each) on current
 main; it is a full-suite-load flake, not a proven product defect,
 and stays named as such.
+
+## §138 — Docs cleanup (2026-12-14; hands-on Muse, 0 external-model calls)
+
+Owner order: update the guide with everything new, remove history
+and audit files that hold flaws, reduce branches. Removed from the
+working tree (history not rewritten): the docs/archive tree (91
+files), 21 programme/reverify/gap/timeline/marketing/research
+records, three NOV18 research files, DEVNET-ISSUES.md and a stray
+commit-msg.txt — 116 files. Inbound links were unwrapped to plain
+text; internal link check 0 broken. Kept on purpose: this file,
+INCIDENTS.md (disclosure record), SECURITY-AUDIT-TOOLCHAIN.md
+(security tooling), the captcha folder, preview screenshots and
+wallet UI templates. README and BUILD-WITH-PROMPTS now state the
+NFT detail dialog, one-page Swap, Portfolio-details corner,
+adapter cooldowns, chart last-good, wrapping family tabs and the
+JSX-escape guard. Gates: markdownlint-cli2 0.24.2 clean on the CI
+file list, Vale 3.12.0 (pinned, checksum-verified) 0/0/0 in 215
+files, citation checker 438 total 0 broken, registry validate OK,
+secret scan OK.

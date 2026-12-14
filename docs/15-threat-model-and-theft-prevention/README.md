@@ -31,9 +31,9 @@ Explanation.
 
 This chapter is for a holder of a self-custody wallet who needs the threats named plainly, phishing, fake apps, SIM swap, address poisoning, malware, supply-chain compromise, weak generation, and the free and paid fixes that answer them. After reading it you will be able to establish your threat model and trust boundary, respond to recovery-material exposure, recognise the attack patterns that actually steal funds, apply the fixes mapped to each threat, work the personal security checklist for your risk level, and run the incident-response playbook when something goes wrong.
 
-**Prerequisites.** Read [docs/01](../01-fundamentals/README.md) (what the recovery material is and why it matters) and [docs/08](../08-security-recovery/README.md) (backup, recovery, incident response) first. Read [SECURITY.md](../SECURITY.md) for the wider threat model, trust boundaries, secret-handling rules and known limitations — this chapter is the explanation around it, not a replacement.
+**Prerequisites.** Read docs/01 (what the recovery material is and why it matters) and docs/08 (backup, recovery, incident response) first. Read [SECURITY.md](../SECURITY.md) for the wider threat model, trust boundaries, secret-handling rules and known limitations — this chapter is the explanation around it, not a replacement.
 
-**Scope.** This chapter covers the threat model and theft prevention for a self-custody holder: threats, exposure response, malware, supply chain, weak generation, review and recovery status, what not to buy or do, fixes mapped to threats, checklists by risk level, incident response, and what no solution prevents. It is an explanation, not a promise: the last section states plainly what no solution prevents. Nothing in this chapter authorises mainnet use on its own — the funding gates live in [docs/08](../08-security-recovery/README.md) and [docs/16](../16-security-decision-guide/README.md).
+**Scope.** This chapter covers the threat model and theft prevention for a self-custody holder: threats, exposure response, malware, supply chain, weak generation, review and recovery status, what not to buy or do, fixes mapped to threats, checklists by risk level, incident response, and what no solution prevents. It is an explanation, not a promise: the last section states plainly what no solution prevents. Nothing in this chapter authorises mainnet use on its own — the funding gates live in docs/08 and docs/16.
 
 ## Terminology
 
@@ -293,7 +293,7 @@ Prices change; check the vendor's current pricing before choosing.
 
 | Vendor | Reference |
 | --- | --- |
-| Casa | Consult `docs/16` for the re-checked Casa figures. For the fuller vendor price tables, including Unchained, Fireblocks and BitGo, see [docs/08-security-recovery](../08-security-recovery/README.md). |
+| Casa | Consult `docs/16` for the re-checked Casa figures. For the fuller vendor price tables, including Unchained, Fireblocks and BitGo, see docs/08-security-recovery. |
 
 ### Setup and recovery checklist
 

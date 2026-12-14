@@ -88,7 +88,7 @@ In this section you will learn recipient entry and camera scan — how a scanned
  flow advances to the `details` step. The advance is required because the
  recipient/amount inputs only render there; a bare-address scan from the chain
  step used to close the scanner with nothing visibly changed (fixed 2026-11-24,
- `docs/SCAN-QR-FIX.md`).
+).
 3. **Invalid recipient:** the validation reason is shown as the recipient error; the
  flow still advances to `details` so the error is visible.
 4. **Burn addresses are refused:** `validateRecipient` refuses the zero / dead
@@ -128,7 +128,7 @@ In this section you will learn recipient entry and camera scan — how a scanned
 - **Wiring:** scanner buttons on the chain step (`send.tsx:2690-2718`) and the
  details step (`send.tsx:3016-3029`), both rendering the same `<QrScanner>`
  component. Contract follows BlueWallet's `ScanQRCode`: a decoded value + a cancel
- action (see `docs/SENDFIX-REPO-RESEARCH.md` §1).
+ action (see the programme record (removed 2026-12-14) §1).
 
 Next: fee estimation.
 
@@ -380,7 +380,7 @@ changed. The lanes' reports are the authority for the new behaviour.
  address for the chain. A user with several vault accounts cannot pick the sending
  account from the Send screen.
 2. **Scanner has no viewfinder, torch or zoom** (§3): the preview is a bare cropped
- video. BlueWallet's `CameraScreen` (see `docs/SENDFIX-REPO-RESEARCH.md` §1) is
+ video. BlueWallet's `CameraScreen` (see the programme record (removed 2026-12-14) §1) is
  the reference for what to add.
 3. **The tier fee shown is the maximum, not the expected fee** (§4): the preview,
  review and breakdown all quote max fee × gas limit. The user sees the ceiling;

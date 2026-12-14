@@ -131,7 +131,7 @@ Check your network connection and run `npm ci` again. No other step can proceed 
 
 ## What to read next
 
-- [README](../README.md) — what Bawa is, and the note on the 95 chains this wallet supports versus the 168 chains the guide covers.
+- README — what Bawa is, and the note on the 95 chains this wallet supports versus the 168 chains the guide covers.
 - [Guide index](index.md) — the full guide.
-- [Web starter README](../apps/web/README.md) — what works, what is mock, and the security notes.
+- Web starter README — what works, what is mock, and the security notes.
 - [Wallet lifecycle](wallet-lifecycle.md) — cold-test the wallet safely, then delete the vault.

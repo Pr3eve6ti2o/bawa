@@ -44,7 +44,7 @@ This chapter is for a reader who operates Bawa — installing it from a clean ma
 
 **Prerequisites.** A Unix-like environment (for the interactive `/dev/tty` generation flow), Node matching `engines` (`>=22 <23`), npm, Python 3.11+ with a venv, and enough disk for dependencies and recovery backups. Generation itself needs an offline or trusted machine — never generate a real wallet on an untrusted shell or CI runner. The reference code baseline is `e3b65fb832db287fdc8d54794980dd0b3456cc12`; the guide was published at `754721cd` (documentation-only changes).
 
-**Scope.** This chapter covers operations and testing only: install, CI, release gates, troubleshooting, testnet verification, architecture by size, differential verification, test evidence, checklists, backup rotation, restore drills, secret and dependency scanning, and incident response. It does not cover derivation ([docs/01](../01-fundamentals/README.md), [docs/02](../02-chains/README.md)), generation ([docs/04](../04-wallet-generation/README.md)) or the app architecture ([docs/13](../13-wallet-app-architecture/README.md)). Where a check's result is dated or superseded, the text says so — keep local repair results separate from checkout results, and never present a differential-test pass alone as a CI pass.
+**Scope.** This chapter covers operations and testing only: install, CI, release gates, troubleshooting, testnet verification, architecture by size, differential verification, test evidence, checklists, backup rotation, restore drills, secret and dependency scanning, and incident response. It does not cover derivation (docs/01, docs/02), generation (docs/04) or the app architecture (docs/13). Where a check's result is dated or superseded, the text says so — keep local repair results separate from checkout results, and never present a differential-test pass alone as a CI pass.
 
 ## Terminology
 
@@ -1559,7 +1559,7 @@ In this section you will learn the incident-response playbook: lost or stolen de
 
 OI-065 — Operational/security ownership and a vulnerability-disclosure procedure are not established by the supplied evidence. Obtain maintainer-approved responsibilities, a reporting channel, and handling/escalation instructions, and publish them here. **Update 2026-11-28 (Lane A docs audit):** the reporting channel half is now resolved — root `SECURITY.md` documents GitHub private vulnerability reporting. Operational/security ownership and handling/escalation instructions remain open. No response commitment is claimed meanwhile. Owner: W2 (documentation closure).
 
-The guides give no incident-response playbook today beyond this section. Use the playbook created here in docs/10 for the operations-side response, and cross-reference [docs/15](../15-threat-model-and-theft-prevention/README.md) for the holder-side playbook. Do not treat these instructions as evidence that any incident has been rehearsed or any response tested.
+The guides give no incident-response playbook today beyond this section. Use the playbook created here in docs/10 for the operations-side response, and cross-reference docs/15 for the holder-side playbook. Do not treat these instructions as evidence that any incident has been rehearsed or any response tested.
 
 Follow each scenario in order: contain first, choose trusted-device recovery or fresh-seed migration, revoke approvals and sessions, then escalate and review before resuming. Preserve devices and incident records throughout.
 

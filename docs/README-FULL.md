@@ -18,7 +18,7 @@ In this section you will find when and how this guide was verified — the scope
 | Environment/runner | muse-vm |
 | Actually run | Differential test; live wallet creation and restore; TON fixture derivation; integrated browser flow; Web starter build + 25 tests; Android starter build + 17 unit tests + emulator install/launch |
 | Not run/unresolved | live testnet spend; recovery rehearsal; on-device Android Add-button acceptance; KVM-backed emulator run; mainnet use |
-| Evidence | Recorded in §11, §18, docs/android-evidence.md and docs/archive/handoff-2026-11-10.md |
+| Evidence | Recorded in §11, §18, docs/android-evidence.md and handoff-2026-11-10.md |
 | Sources fetched on | 2026-11-08 |
 
 > **Currency note (2026-12-06, Deep Audit 2, main `e3b89f10`):** current state at main `e3b89f10`: the live site serves `index-C4hFKQHl.js` (gh-pages `3c60b1af`, main `e3b89f10`, republished 2026-12-06); web gates (Deep Audit 2, hands-on, 0 Sol calls, first-hand on mild-elm, Node v22.23.4) — build PASS, tsc 0, eslint 0, vitest 4,778 passed + 5 skipped (185 files), JS bundle 5,049,194 / 6,000,000 (gate build, entry `index-DueOzV9_.js`); check-links OK (263 files); llms --check OK; validate-registry OK (10 files, 149 entries); check-wallet-cycles OK (181 files, 950 edges, 0 cycles); timeline `--check` exits 0; secret-scan OK; drift OK. The 2026-12-05 note below is the dated record.
@@ -69,7 +69,7 @@ Bawa keeps the wallet reference and the project builder together. Sections 2–1
 2. Follow [`WALLET_BUILDER.md`](../WALLET_BUILDER.md) for request classification and routing.
 3. Run `node scripts/build-wallet.mjs "<request>"`. The supporting scripts are `scripts/classify-request.mjs`, `scripts/plan-build.mjs` and `scripts/generate-project.mjs`. (`scripts/setup.mjs`, `scripts/build.mjs` and `scripts/test.mjs` were removed as dead code; the Node-22 guard they used to carry now lives inline in `scripts/quality-gates.mjs`, `scripts/build-wallet.mjs` and `scripts/build-platforms.mjs` — 1E-F19.)
 
-Sample requests are in [`docs/sample-requests.md`](sample-requests.md). The implementation plan is [`docs/AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md`](AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md).
+Sample requests are in [`docs/sample-requests.md`](sample-requests.md). The implementation plan is the programme record (removed 2026-12-14).
 
 [`registry/`](../registry/) contains twelve profiles alongside the capabilities, engines and UI registries. These provide the selection data for the builder rather than leaving the agent to invent a stack.
 
@@ -147,7 +147,7 @@ Learn from scratch — reading order:
 
 Deep-dive guides: docs/09-signing-and-hardware, docs/10-operations-and-testing, docs/11-trust-wallet-and-independent-verification, docs/12-chain-registry-and-assets, docs/13-wallet-app-architecture, docs/14-wallet-app-implementation, docs/15-threat-model-and-theft-prevention, docs/16-security-decision-guide, docs/RECOVERY.md, docs/GLOSSARY.md, docs/FAQ.md, docs/FURTHER-READING.md. Troubleshooting and the FAQ pointer live in §13 and §14 of this README.
 
-Supporting documentation: the [docs map](README.md) lists every guide in reading order, with [References](REFERENCES.md), [Security](SECURITY.md) and [Testing](TESTING.md) alongside. Platform guides: [Web wallet guide](web-wallet/WEB-GUIDE.md) and [Android wallet guide](android-wallet/ANDROID-GUIDE.md).
+Supporting documentation: the docs map lists every guide in reading order, with [References](REFERENCES.md), [Security](SECURITY.md) and [Testing](TESTING.md) alongside. Platform guides: [Web wallet guide](web-wallet/WEB-GUIDE.md) and [Android wallet guide](android-wallet/ANDROID-GUIDE.md).
 
 
 
@@ -1423,9 +1423,9 @@ In this section you will find where to go next after this guide.
 
 - [`AGENTS.md`](../AGENTS.md) — repository instructions and boundaries for agents working on a wallet build.
 - [`WALLET_BUILDER.md`](../WALLET_BUILDER.md) — the starting point for the one-prompt builder workflow.
-- [`docs/AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md`](AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md) — programme scope, milestones and implementation work.
+- the programme record (removed 2026-12-14) — programme scope, milestones and implementation work.
 - [`node scripts/build-wallet.mjs`](../scripts/build-wallet.mjs) — the builder workflow command; see [sample requests](sample-requests.md) for request examples.
-- [`docs/archive/handoff-2026-11-10.md`](archive/handoff-2026-11-10.md) — what to record and pass on with a build, including verification and remaining limits.
+- the programme record (removed 2026-12-14) — what to record and pass on with a build, including verification and remaining limits.
 - [`docs/SECURITY-RELEASE-GATES.md`](SECURITY-RELEASE-GATES.md) — security checks, release gates and approval requirements.
 
 

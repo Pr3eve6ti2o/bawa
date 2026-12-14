@@ -26,9 +26,9 @@
 
 This chapter is for the reader who runs Bawa's watch-only derivation tools — the server that creates receiving addresses without ever becoming a spending wallet. After reading it you will be able to derive addresses with the one-shot tool and the persistent daemon, explain why the export sits after the last hardened step, allocate indexes safely under concurrency, diagnose gap-limit and branch mismatches, and operate the daemon as a supervised service without leaking extended keys into logs, unit files or command lines.
 
-**Prerequisites.** Read [docs/01](../01-fundamentals/README.md) (§2–§3, §6) for the BIP-32 hardened boundary and the leak rule, and [docs/04](../04-wallet-generation/README.md) for how the account public roots are exported in the first place. The tools live in `tools/hdwallet-gen`; run the commands from the repository root. You need Node 22.
+**Prerequisites.** Read docs/01 (§2–§3, §6) for the BIP-32 hardened boundary and the leak rule, and docs/04 for how the account public roots are exported in the first place. The tools live in `tools/hdwallet-gen`; run the commands from the repository root. You need Node 22.
 
-**Scope.** This chapter covers watch-only derivation only: the one-shot tool, the daemon, TON's public-key-only route, allocation, privacy, gap limits and service operation. It does not cover balance or history (those need a separate chain-data source — see [docs/06](../06-tracking/README.md)), sending ([docs/09](../09-signing-and-hardware/README.md)), or the chain-specific address formats ([docs/02](../02-chains/README.md)). Two boundaries to hold throughout: a derived address is not a balance (unknown, not zero, without a chain-data source), and a watch-only export is a privacy exposure even though it cannot spend.
+**Scope.** This chapter covers watch-only derivation only: the one-shot tool, the daemon, TON's public-key-only route, allocation, privacy, gap limits and service operation. It does not cover balance or history (those need a separate chain-data source — see docs/06), sending (docs/09), or the chain-specific address formats (docs/02). Two boundaries to hold throughout: a derived address is not a balance (unknown, not zero, without a chain-data source), and a watch-only export is a privacy exposure even though it cannot spend.
 
 ## Terminology
 
