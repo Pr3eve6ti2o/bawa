@@ -25,8 +25,24 @@
 // blank white tile. The remove cross is a 32px scrim disc anchored
 // 8px inside the image box with a 44px hit area; skeletons share
 // the final card geometry including the caption band.
+//
+// Detail layout (owner order 2026-12-14, DECISIONS §135): tapping
+// a card opens a marketplace-style detail dialog immediately —
+// artwork left, collection/name/provenance, properties, details
+// and activity right on desktop; artwork top, details directly
+// under it in a scrolling sheet on mobile. The detail never sits
+// below the grid at the page bottom. No floor/last-sale/owner
+// history is shown: the model carries no such sourced data, so
+// activity is an honest empty state and the explorer link (owned
+// items only, never display items) is the history route.
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '../ui/components/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '../ui/components/dialog';
 import { StatusChip } from '../ui/components/patterns';
 import { useWallet } from '../state/wallet-context';
 import {
@@ -171,7 +187,7 @@ function NftArtwork({
       }}
       className={
         contain
-          ? `bawa-nft-art mx-auto max-h-[60vh] w-full object-contain ${loaded ? 'opacity-100' : 'opacity-0'}`
+          ? `bawa-nft-art mx-auto max-h-[45dvh] md:max-h-[calc(100dvh-2rem)] w-full object-contain ${loaded ? 'opacity-100' : 'opacity-0'}`
           : `bawa-nft-art absolute inset-0 h-full w-full object-cover group-hover:scale-[1.03] motion-reduce:group-hover:scale-100 ${loaded ? 'opacity-100' : 'opacity-0'}`
       }
     />
@@ -192,7 +208,9 @@ export function NftCard({
 }): ReactNode {
   const display = item.provenance === 'display';
   return (
-    <article className="bawa-nft-card group relative w-full max-w-[240px] overflow-hidden rounded-xl border border-border bg-paper hover:-translate-y-0.5 hover:border-ink/50 motion-reduce:hover:translate-y-0">
+    <article
+      className={`bawa-nft-card group relative w-full max-w-[240px] overflow-hidden rounded-xl border bg-paper hover:-translate-y-0.5 hover:border-ink/50 motion-reduce:hover:translate-y-0 ${selected ? 'border-ink ring-2 ring-ink/70' : 'border-border'}`}
+    >
       {/* Image box: every overlay anchors here, never to the card
           or caption. Neutral surface + inset ring so white or
           transparent artwork still reads as a tile. */}
@@ -258,6 +276,7 @@ export function NftCard({
       <button
         type="button"
         onClick={() => onSelect(item)}
+        aria-haspopup="dialog"
         aria-expanded={selected}
         aria-label={
           display
@@ -272,139 +291,319 @@ export function NftCard({
   );
 }
 
+const STANDARD_LABELS: Record<NftItem['standard'], string> = {
+  erc721: 'ERC-721',
+  erc1155: 'ERC-1155',
+  ton: 'TON NFT',
+  metaplex: 'Metaplex',
+};
+
+/** Middle-truncate a long identifier for display; copy keeps it whole. */
+function truncateMiddle(value: string): string {
+  return value.length <= 20
+    ? value
+    : `${value.slice(0, 10)}…${value.slice(-8)}`;
+}
+
+/** Truncated identifier with a 44px copy control (marketplace pattern). */
+function CopyableValue({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}): ReactNode {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+  return (
+    <span className="flex min-w-0 items-center gap-1">
+      <span className="min-w-0 truncate font-mono text-sm text-ink" title={value}>
+        {truncateMiddle(value)}
+      </span>
+      <button
+        type="button"
+        aria-label={`Copy ${label}`}
+        onClick={() => {
+          void navigator.clipboard
+            ?.writeText(value)
+            .then(() => setCopied(true))
+            .catch(() => setCopied(false));
+        }}
+        className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-flat-sm px-2 text-sm font-semibold text-link hover:bg-sun focus-visible:outline-2 focus-visible:outline-offset-2"
+      >
+        {copied ? 'Copied' : 'Copy'}
+      </button>
+    </span>
+  );
+}
+
+function DetailRow({
+  term,
+  children,
+}: {
+  term: string;
+  children: ReactNode;
+}): ReactNode {
+  return (
+    <div className="flex min-h-11 items-center justify-between gap-3 border-b border-border/60 py-1 last:border-b-0">
+      <dt className="shrink-0 text-sm text-muted-foreground">{term}</dt>
+      <dd className="min-w-0 text-right text-sm text-ink">{children}</dd>
+    </div>
+  );
+}
+
 export function NftDetail({
   item,
   onClose,
   onRemove,
   watchAddress,
+  onPrevious,
+  onNext,
 }: {
   item: NftItem;
   onClose: () => void;
   onRemove?: (item: NftItem) => void;
   /** Display items: the watch address holding the item. */
   watchAddress?: string;
+  /** Browse the grid without closing (marketplace pattern). */
+  onPrevious?: () => void;
+  onNext?: () => void;
 }): ReactNode {
   const display = item.provenance === 'display';
+  // Explorer history is for real on-chain holdings only; a display
+  // item never gets an outbound marketplace/explorer link.
+  const explorerUrl = display ? null : item.explorerUrl;
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'ArrowLeft') onPrevious?.();
+      if (event.key === 'ArrowRight') onNext?.();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [onPrevious, onNext]);
+
   return (
-    <section
-      aria-label={item.name}
-      className="bawa-detail-in rounded-flat-lg border border-border bg-paper p-4"
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
     >
-      <div className="flex flex-wrap items-start gap-4">
-        <div className="w-full max-w-64 shrink-0 overflow-hidden rounded-xl border border-border" style={{ backgroundColor: '#EFE9DC' }}>
-          <NftArtwork item={item} contain />
-        </div>
-        <div className="min-w-56 flex-1 space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-base font-semibold text-ink">{item.name}</h3>
-            {item.suspectedSpam ? (
-              <StatusChip tone="warning">Suspected spam</StatusChip>
-            ) : null}
-          </div>
-          <p className="text-sm text-muted-foreground">
-            {item.collectionName === '' ||
-            item.collectionName === item.chainLabel
-              ? item.chainLabel
-              : `${item.collectionName} · ${item.chainLabel}`}
-          </p>
-          {display ? (
-            <p
-              role="note"
-              className="rounded-flat-sm border border-ink bg-sun px-3 py-2 text-sm font-semibold text-ink"
-            >
-              You do not hold this NFT. It is shown from the watch
-              address for display only.
-            </p>
-          ) : null}
-          {item.description !== '' ? (
-            <p className="text-sm leading-5 text-ink">{item.description}</p>
-          ) : null}
-          <dl className="space-y-1 text-sm">
-            {item.tokenId !== null ? (
-              <div className="flex gap-2">
-                <dt className="text-muted-foreground">Token</dt>
-                <dd className="break-all text-ink tabular-nums">
-                  {item.tokenId}
-                </dd>
-              </div>
-            ) : null}
-            <div className="flex gap-2">
-              <dt className="text-muted-foreground">Chain</dt>
-              <dd className="text-ink">{item.chainLabel}</dd>
+      <DialogContent
+        showCloseButton={false}
+        data-nft-detail=""
+        className="max-h-[calc(100dvh-1rem)] max-w-[calc(100%-1rem)] gap-0 overflow-y-auto p-0 sm:max-w-3xl md:overflow-hidden lg:max-w-4xl"
+      >
+        <div className="grid min-w-0 md:max-h-[calc(100dvh-2rem)] md:grid-cols-2">
+          {/* Artwork column: left on desktop, top on mobile, always
+              beside (never below the grid from) the details. */}
+          <div
+            className="relative flex items-center justify-center border-b border-border md:border-r md:border-b-0"
+            style={{ backgroundColor: '#EFE9DC' }}
+          >
+            <div className="w-full max-w-md md:max-w-none">
+              <NftArtwork item={item} contain />
             </div>
-            {item.contractAddress !== null ? (
-              <div className="flex gap-2">
-                <dt className="shrink-0 text-muted-foreground">Contract</dt>
-                <dd className="break-all text-ink">
-                  {item.contractAddress}
-                </dd>
-              </div>
-            ) : null}
-            {display && watchAddress !== undefined ? (
-              <div className="flex gap-2">
-                <dt className="shrink-0 text-muted-foreground">
-                  Watch address
-                </dt>
-                <dd className="break-all text-ink">{watchAddress}</dd>
-              </div>
-            ) : null}
+            <span className="absolute top-3 left-3 max-w-[55%] truncate rounded-full border border-paper/40 bg-ink/80 px-2.5 py-1 text-sm font-semibold text-white">
+              {item.chainLabel}
+            </span>
             {item.amount !== '1' ? (
-              <div className="flex gap-2">
-                <dt className="text-muted-foreground">Quantity</dt>
-                <dd className="text-ink tabular-nums">×{item.amount}</dd>
+              <span className="absolute bottom-3 left-3 rounded-full border border-paper/40 bg-ink/80 px-2.5 py-1 text-sm font-semibold text-white tabular-nums">
+                ×{item.amount}
+              </span>
+            ) : null}
+          </div>
+
+          {/* Details column: right on desktop (own scroll), directly
+              under the artwork on mobile. */}
+          <div className="min-w-0 space-y-4 p-5 md:overflow-y-auto">
+            <div className="space-y-1 pr-11">
+              <p className="truncate text-sm font-semibold text-link">
+                {item.collectionName === '' ||
+                item.collectionName === item.chainLabel
+                  ? item.chainLabel
+                  : item.collectionName}
+              </p>
+              <DialogTitle className="text-xl leading-7 break-words">
+                {item.name}
+              </DialogTitle>
+              <DialogDescription className="text-sm text-muted-foreground">
+                {display
+                  ? `${item.chainLabel} · Display only`
+                  : `${item.chainLabel} · In your wallet`}
+              </DialogDescription>
+            </div>
+
+            {display ? (
+              <p
+                role="note"
+                className="rounded-flat-sm border border-ink bg-sun px-3 py-2 text-sm font-semibold text-ink"
+              >
+                You do not hold this NFT. It is shown from the watch
+                address for display only.
+              </p>
+            ) : null}
+            {item.suspectedSpam ? (
+              <div className="space-y-2">
+                <StatusChip tone="warning">Suspected spam</StatusChip>
+                <p className="text-sm leading-5 text-ink">
+                  Anyone can send an NFT to a public address. Never
+                  follow links in names or descriptions.
+                </p>
               </div>
             ) : null}
-          </dl>
-          {item.traits.length > 0 ? (
-            <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {item.traits.slice(0, 12).map((trait) => (
-                <div
-                  key={`${trait.key}:${trait.value}`}
-                  className="rounded-flat-sm border border-border p-2"
-                >
-                  <dt className="truncate text-sm font-semibold text-muted-foreground">
-                    {trait.key}
-                  </dt>
-                  <dd className="truncate text-sm text-ink">{trait.value}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : null}
-          {item.suspectedSpam ? (
-            <p className="text-sm leading-5 text-ink">
-              Anyone can send an NFT to a public address. Never follow
-              links in names or descriptions.
-            </p>
-          ) : null}
-          <div className="flex flex-wrap gap-2 pt-1">
-            {item.explorerUrl !== null ? (
-              <Button type="button" variant="secondary" size="sm" asChild>
-                <a
-                  href={item.explorerUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  View on explorer
-                </a>
-              </Button>
+            {item.description !== '' ? (
+              <p className="text-sm leading-5 break-words text-ink">
+                {item.description}
+              </p>
             ) : null}
-            {display && onRemove !== undefined ? (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => onRemove(item)}
-              >
-                Remove from display
-              </Button>
+
+            {item.traits.length > 0 ? (
+              <section aria-label="Properties" className="space-y-2">
+                <h3 className="text-sm font-semibold text-ink">
+                  Properties
+                </h3>
+                <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {item.traits.slice(0, 12).map((trait) => (
+                    <div
+                      key={`${trait.key}:${trait.value}`}
+                      className="min-w-0 rounded-flat-sm border border-border bg-sun/40 p-2.5"
+                    >
+                      <dt className="truncate text-sm font-semibold text-muted-foreground">
+                        {trait.key}
+                      </dt>
+                      <dd className="truncate text-sm font-medium text-ink">
+                        {trait.value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
             ) : null}
-            <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-              Close
-            </Button>
+
+            <section aria-label="Details" className="space-y-1">
+              <h3 className="text-sm font-semibold text-ink">Details</h3>
+              <dl>
+                <DetailRow term="Chain">{item.chainLabel}</DetailRow>
+                <DetailRow term="Standard">
+                  {STANDARD_LABELS[item.standard]}
+                </DetailRow>
+                {item.contractAddress !== null ? (
+                  <DetailRow term="Contract">
+                    <CopyableValue
+                      label="contract address"
+                      value={item.contractAddress}
+                    />
+                  </DetailRow>
+                ) : null}
+                {item.tokenId !== null ? (
+                  <DetailRow term="Token ID">
+                    <CopyableValue label="token ID" value={item.tokenId} />
+                  </DetailRow>
+                ) : null}
+                <DetailRow term="Owner">
+                  {display && watchAddress !== undefined ? (
+                    <CopyableValue
+                      label="watch address"
+                      value={watchAddress}
+                    />
+                  ) : display ? (
+                    'Watch address'
+                  ) : (
+                    'Your wallet'
+                  )}
+                </DetailRow>
+                {item.amount !== '1' ? (
+                  <DetailRow term="Quantity">
+                    <span className="tabular-nums">×{item.amount}</span>
+                  </DetailRow>
+                ) : null}
+              </dl>
+            </section>
+
+            <section aria-label="Activity" className="space-y-2">
+              <h3 className="text-sm font-semibold text-ink">Activity</h3>
+              <p className="text-sm leading-5 text-muted-foreground">
+                No activity history is available for this NFT yet.
+              </p>
+              {explorerUrl !== null ? (
+                <Button type="button" variant="secondary" size="sm" asChild>
+                  <a
+                    href={explorerUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    View history on explorer
+                  </a>
+                </Button>
+              ) : null}
+            </section>
+
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {display && onRemove !== undefined ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => onRemove(item)}
+                >
+                  Remove from display
+                </Button>
+              ) : null}
+              {onPrevious !== undefined || onNext !== undefined ? (
+                <span className="ml-auto flex gap-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-label="Previous NFT"
+                    disabled={onPrevious === undefined}
+                    onClick={onPrevious}
+                  >
+                    ← Prev
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-label="Next NFT"
+                    disabled={onNext === undefined}
+                    onClick={onNext}
+                  >
+                    Next →
+                  </Button>
+                </span>
+              ) : null}
+            </div>
           </div>
         </div>
-      </div>
-    </section>
+
+        <button
+          type="button"
+          aria-label="Close NFT details"
+          onClick={onClose}
+          className="absolute top-3 right-3 z-10 grid size-11 place-items-center rounded-full border border-border bg-paper text-ink shadow-sm hover:bg-sun focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          >
+            <path d="m4 4 8 8M12 4l-8 8" />
+          </svg>
+        </button>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -424,7 +623,16 @@ export function NftGrid({
   const hiddenCount = items.length - nonSpam.length;
   const pool = showHidden ? items : nonSpam;
   const visible = pool.slice(0, cap);
-  const selected = pool.find((item) => item.id === selectedId) ?? null;
+  const selectedIndex = pool.findIndex((item) => item.id === selectedId);
+  const selected = selectedIndex >= 0 ? (pool[selectedIndex] ?? null) : null;
+  const step = (delta: number): void => {
+    const next = pool[selectedIndex + delta];
+    if (next === undefined) return;
+    if (selectedIndex + delta >= cap) {
+      setCap(selectedIndex + delta + 1);
+    }
+    setSelectedId(next.id);
+  };
   return (
     <div className="space-y-3">
       {visible.length > 0 ? (
@@ -434,11 +642,7 @@ export function NftGrid({
               key={item.id}
               item={item}
               selected={selectedId === item.id}
-              onSelect={(next) =>
-                setSelectedId((current) =>
-                  current === next.id ? null : next.id,
-                )
-              }
+              onSelect={(next) => setSelectedId(next.id)}
               onRemove={onRemove}
             />
           ))}
@@ -452,8 +656,19 @@ export function NftGrid({
         <NftDetail
           item={selected}
           onClose={() => setSelectedId(null)}
-          onRemove={onRemove}
+          onRemove={
+            onRemove === undefined
+              ? undefined
+              : (item) => {
+                  setSelectedId(null);
+                  onRemove(item);
+                }
+          }
           watchAddress={watchAddress}
+          onPrevious={selectedIndex > 0 ? () => step(-1) : undefined}
+          onNext={
+            selectedIndex < pool.length - 1 ? () => step(1) : undefined
+          }
         />
       ) : null}
       <div className="flex flex-wrap gap-2">

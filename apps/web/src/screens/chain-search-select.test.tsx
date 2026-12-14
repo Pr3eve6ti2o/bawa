@@ -230,13 +230,13 @@ describe('ChainSearchSelect', () => {
   });
 
   it.skipIf(groupChainsByFamily(templateExpectedChains(CHAINS)).length < 2)(
-    'keeps family tabs on one scrollable row (F4, I-22 pattern)',
+    'wraps family tabs with no horizontal scrollbar (owner screenshot 2026-12-14)',
     () => {
       renderSelect();
       openList();
       const tablist = container.querySelector('[role="radiogroup"]');
-      expect(tablist?.className).toContain('flex-nowrap');
-      expect(tablist?.className).toContain('overflow-x-auto');
+      expect(tablist?.className).toContain('flex-wrap');
+      expect(tablist?.className).not.toContain('overflow-x-auto');
     },
   );
 

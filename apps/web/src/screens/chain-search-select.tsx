@@ -292,6 +292,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
   ariaLabel = 'Search chains',
   placeholder = 'Search chains…',
   hideLabel = false,
+  inlineDropdown = false,
 }: {
   /** Every chain the picker may offer, in display order. */
   chains: readonly ChainId[];
@@ -326,6 +327,12 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
   /** Hide the visible "Chain" label (label-beside-value diet);
       the combobox keeps its ariaLabel. */
   hideLabel?: boolean;
+  /** Render the dropdown in-flow instead of absolutely positioned.
+      Inside a scrolling dialog (Swap token picker) an absolute
+      sheet is clipped by the dialog and adds a second scrollbar
+      beside the list's own; in-flow, the dialog is the only
+      scroller and the family tabs stick to its top. */
+  inlineDropdown?: boolean;
 }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -596,7 +603,14 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
           />
         </span>
         {open && (
-          <div ref={dropdownRef} className="absolute left-0 right-0 top-full z-10 mt-1 border border-ink bg-paper shadow-lg">
+          <div
+            ref={dropdownRef}
+            className={
+              inlineDropdown
+                ? 'mt-1 border border-ink bg-paper'
+                : 'absolute left-0 right-0 top-full z-10 mt-1 border border-ink bg-paper shadow-lg'
+            }
+          >
             {/* Lane P2-C (M5): family filter — one radio per family
                 with its count, same set and styling as the Networks
                 screen. Hidden when the offered chains span a single
@@ -608,7 +622,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
               <div
                 role="radiogroup"
                 aria-label="Filter chains by family"
-                className="flex flex-nowrap gap-1 overflow-x-auto border-b-2 border-ink p-1"
+                className={`flex flex-wrap gap-1 border-b-2 border-ink bg-paper p-1 ${inlineDropdown ? 'sticky top-0 z-10' : ''}`}
               >
                 {tabs.map((tab) => (
                   <button
@@ -657,7 +671,11 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
               // label's "A" visible; rounded-xl still let the coral Add
               // button peek through the bottom corner). A dropdown that
               // overlaps form content has to be opaque to its edges.
-              className="max-h-64 overflow-auto rounded-none"
+              className={
+                inlineDropdown
+                  ? 'rounded-none'
+                  : 'max-h-64 overflow-y-auto overflow-x-hidden overscroll-contain rounded-none'
+              }
             >
             {allowAll && (
               <li

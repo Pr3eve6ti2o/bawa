@@ -6327,3 +6327,41 @@ tighter spacing, one-row demo card) and its Back/Create row sticks
 above the 69px mobile bottom nav (viewport bottom on desktop), so
 Create is visible in an 800px viewport at 412 and 1280; it sat at
 996/1100px before.
+
+## §135 — NFT detail beside the artwork (2026-12-14; hands-on Muse, 0 external-model calls)
+
+Owner order: tapping an NFT showed its history/details at the page
+bottom, not beside it; use marketplace ideas. The detail is now a
+dialog that opens immediately on tap (existing Dialog: portal,
+focus trap, Escape and overlay close, focus return, body scroll
+lock, background inert; overlay gained the scrim it lacked).
+Desktop: artwork left, details right with its own scroll —
+collection, name, provenance, description, Properties (traits),
+Details (chain, standard, contract and token ID truncated with
+copy, owner, quantity) and Activity. Mobile: artwork top, details
+directly under it in the scrolling sheet; no page-bottom hunt.
+Prev/Next (buttons and arrow keys) browse the grid without
+closing; the selected card is ringed. Marketplace ideas are
+pattern-only and data-honest: the model carries no floor, last
+sale or transfer history, so none is shown or invented — Activity
+is an honest empty state, and "View history on explorer" appears
+only for owned on-chain items, never for display items. Display
+items keep the prominent "You do not hold this NFT" banner, owner
+shown as the truncated watch address with copy, and Remove from
+display (Undo/Restore unchanged). Image safety, spam handling,
+text/icon diet and all other sections unchanged.
+
+Same batch (owner screenshots 2026-12-14 16:20–16:21, UI bug hunt):
+literal unicode escapes in JSX text rendered as-is on Swap
+("Slippage \u00b7 1%", token pills, Watch-only note) — JSX text is
+not a JS string, so the six escapes became real characters and
+src/app/jsx-escape-guard.test.ts now scans every .tsx for JSX-text
+escapes (string/template escapes stay allowed). The chain picker
+sheet showed three scrollbars (family-tab row, list, Swap dialog):
+tabs wrap instead of scrolling sideways, the list scrolls
+vertically only with contained overscroll, and inside the Swap
+picker the dropdown renders in-flow (inlineDropdown) so the dialog
+is the only scroller with the tabs sticky at its top. The footer
+rule spanned the full main column with its text stranded left of
+the centred content; it is centred on a softer border. The shared
+Dialog overlay gained the scrim it lacked.
