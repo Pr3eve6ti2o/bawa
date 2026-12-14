@@ -6,6 +6,11 @@
 // items/next_page_params shape. Chains whose explorer answered
 // without CORS, with HTML, or 401/403/404 are not listed; they
 // stay unchecked rather than guessed at. No key, no account.
+// Origins are the FINAL hosts: cronos/ronin/zetachain/flow
+// *.blockscout.com aliases 301-redirect cross-origin, which
+// browsers refuse under CORS (root-caused live 2026-12-14 in
+// Chromium/Firefox/WebKit; the final hosts answer 200 CORS *).
+// Hemi and Arbitrum Nova added same day (200, CORS *, items).
 // Each chain is fetched on its own so one slow instance fails
 // only its own chain, named in the coverage result.
 import type { ChainId } from '../../engine/boundary';
@@ -34,13 +39,13 @@ export const BLOCKSCOUT_NFT_CHAINS: Partial<
 > = {
   celo: { label: 'Celo', origin: 'https://celo.blockscout.com' },
   aurora: { label: 'Aurora', origin: 'https://explorer.aurora.dev' },
-  cronos: { label: 'Cronos', origin: 'https://cronos.blockscout.com' },
+  cronos: { label: 'Cronos', origin: 'https://blockscout.cronos.com' },
   filecoin: { label: 'Filecoin', origin: 'https://filecoin.blockscout.com' },
   unichain: { label: 'Unichain', origin: 'https://unichain.blockscout.com' },
   ink: { label: 'Ink', origin: 'https://explorer.inkonchain.com' },
   soneium: { label: 'Soneium', origin: 'https://soneium.blockscout.com' },
   apechain: { label: 'ApeChain', origin: 'https://apechain.blockscout.com' },
-  ronin: { label: 'Ronin', origin: 'https://ronin.blockscout.com' },
+  ronin: { label: 'Ronin', origin: 'https://explorer.roninchain.com' },
   fuse: { label: 'Fuse', origin: 'https://explorer.fuse.io' },
   syscoin: { label: 'Syscoin', origin: 'https://explorer.syscoin.org' },
   astar: { label: 'Astar', origin: 'https://astar.blockscout.com' },
@@ -53,8 +58,13 @@ export const BLOCKSCOUT_NFT_CHAINS: Partial<
     origin: 'https://rootstock.blockscout.com',
   },
   etc: { label: 'Ethereum Classic', origin: 'https://etc.blockscout.com' },
-  zetachain: { label: 'ZetaChain', origin: 'https://zetachain.blockscout.com' },
-  flowevm: { label: 'Flow EVM', origin: 'https://flow.blockscout.com' },
+  zetachain: { label: 'ZetaChain', origin: 'https://zetascan.com' },
+  flowevm: { label: 'Flow EVM', origin: 'https://evm.flow.com' },
+  hemi: { label: 'Hemi', origin: 'https://explorer.hemi.xyz' },
+  arbnova: {
+    label: 'Arbitrum Nova',
+    origin: 'https://arbitrum-nova.blockscout.com',
+  },
 };
 
 export const BLOCKSCOUT_NFT_CHAIN_LABELS: string[] = Object.values(
@@ -197,7 +207,17 @@ export async function fetchBlockscoutNfts(options: {
             BLOCKSCOUT_NFT_TIMEOUT_MS,
           );
         } catch {
-          return { info, items, ok: false, truncated: false, aborted: false };
+          // One bounded retry: instances under parallel load
+          // drop first attempts; a second failure is reported.
+          try {
+            body = await options.transport.request(
+              blockscoutNftsUrl(info.origin, options.address, pageParams),
+              { method: 'GET', headers: { Accept: 'application/json' } },
+              BLOCKSCOUT_NFT_TIMEOUT_MS,
+            );
+          } catch {
+            return { info, items, ok: false, truncated: false, aborted: false };
+          }
         }
         const parsed = parseBlockscoutNftPage(chain, info, body, now());
         if (parsed === null) {

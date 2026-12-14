@@ -424,11 +424,11 @@ describe('lookupNfts coverage', () => {
     expect(result.items).toHaveLength(0);
     expect(result.checkedChains).toContain('Ethereum');
     expect(result.checkedChains).toContain('TON');
-    expect(result.checkedChains).toHaveLength(33);
+    expect(result.checkedChains).toHaveLength(35);
     expect(result.uncheckedChains).toContain('Solana');
     expect(result.uncheckedChains).toContain('Sui');
-    expect(result.uncheckedChains).toHaveLength(57);
-    expect(NFT_UNCHECKED_CHAINS).toHaveLength(57);
+    expect(result.uncheckedChains).toHaveLength(55);
+    expect(NFT_UNCHECKED_CHAINS).toHaveLength(55);
     expect(result.checkedChains).toContain('Celo');
     expect(result.uncheckedChains).not.toContain('Celo');
   });
@@ -445,7 +445,7 @@ describe('lookupNfts coverage', () => {
       { transport, apiKey: null },
     );
     // Ankr chains are unavailable; keyless Blockscout chains still check.
-    expect(result.checkedChains).toHaveLength(17);
+    expect(result.checkedChains).toHaveLength(19);
     expect(result.unavailableSources).toHaveLength(1);
   });
 
@@ -462,7 +462,7 @@ describe('lookupNfts coverage', () => {
     );
     expect(result.items.length).toBeGreaterThan(0);
     // Ankr plus each failed Blockscout chain is named.
-    expect(result.failedSources).toHaveLength(18);
+    expect(result.failedSources).toHaveLength(20);
     expect(result.checkedChains).toEqual(['TON']);
   });
 });

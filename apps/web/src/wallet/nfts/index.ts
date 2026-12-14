@@ -1,7 +1,7 @@
 // NFT lookup orchestrator (Batch 6, DECISIONS §104; coverage
 // expanded 2026-12-14). Runs the wired sources in parallel — Ankr
 // for 15 EVM chains (existing build-time key), keyless Blockscout
-// instances for 17 more EVM chains, TonAPI keyless for TON,
+// instances for 19 more EVM chains, TonAPI keyless for TON,
 // keyless TzKT/Hedera mirror/XRPL/Aptos indexer/FastNear+NEAR RPC
 // for Tezos, Hedera, XRP Ledger, Aptos and NEAR, and the Solana
 // DAS shell
@@ -52,16 +52,15 @@ import {
 } from './display-items';
 
 /** Every Bawa chain with no NFT source wired, named for the
-    coverage line (95 supported − 15 Ankr EVM − 17 Blockscout EVM
-    − TON − Tezos/Hedera/XRP/Aptos/NEAR = 57). */
+    coverage line (95 supported − 15 Ankr EVM − 19 Blockscout EVM
+    − TON − Tezos/Hedera/XRP/Aptos/NEAR = 55). */
 export const NFT_UNCHECKED_CHAINS: readonly string[] = [
   'Bitcoin', 'TRON', 'Solana', 'Litecoin', 'Dogecoin', 'Mantle',
   'opBNB', 'Metis', 'ZKsync Era', 'Kava', 'Zora', 'Mode',
-  'Fraxtal', 'Berachain', 'Sei', 'Arbitrum Nova', 'World Chain',
+  'Fraxtal', 'Berachain', 'Sei', 'World Chain',
   'Manta Pacific', 'Abstract', 'Sonic', 'HyperEVM', 'Monad',
   'Immutable zkEVM', 'Velas', 'Theta', 'IoTeX', 'Boba Network',
-  'Conflux eSpace', 'Core', 'PulseChain', 'XDC Network', 'Chiliz',
-  'Hemi', 'BOB', 'Cosmos Hub', 'Osmosis', 'Stellar', 'Polkadot',
+  'Conflux eSpace', 'Core', 'PulseChain', 'XDC Network', 'Chiliz', 'BOB', 'Cosmos Hub', 'Osmosis', 'Stellar', 'Polkadot',
   'Algorand', 'Injective', 'Celestia', 'dYdX', 'Sei (Cosmos)',
   'Axelar', 'Noble', 'Juno', 'Cardano', 'Kaspa', 'Starknet',
   'Robinhood Chain', 'Arc', 'Plasma', 'Stable', 'Pharos', 'Sui',

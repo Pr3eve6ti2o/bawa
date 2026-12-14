@@ -72,7 +72,15 @@ async function requestJson(
   url: string,
   init: { method: string; headers?: Record<string, string>; body?: string },
 ): Promise<unknown> {
-  return transport.request(url, init, EXTRA_NFT_TIMEOUT_MS);
+  try {
+    return await transport.request(url, init, EXTRA_NFT_TIMEOUT_MS);
+  } catch {
+    // One bounded retry (all extra-source calls are reads):
+    // Hedera/XRP first attempts dropped under parallel load
+    // in the live check 2026-12-14 while direct browser
+    // fetches answered 200. A second failure is reported.
+    return transport.request(url, init, EXTRA_NFT_TIMEOUT_MS);
+  }
 }
 
 /** Tezos FA2 balances from TzKT. */
