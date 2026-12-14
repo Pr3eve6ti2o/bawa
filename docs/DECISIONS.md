@@ -6381,3 +6381,14 @@ li role=status, which breaks list semantics (axe list; status moved
 to the sr-only loading text). One e2e failure stands open from
 batch 1: E2E-11 Solana with both RPCs down shows 0 SOL instead of
 Unavailable in the mocked suite — under investigation, not hidden.
+
+## §137 — UI hunt batch 3 (2026-12-14; hands-on Muse, 0 external-model calls)
+
+The Networks family-tab strip kept its old scroll-affordance fade
+and chevron after the tabs started wrapping — a stray "›" over the
+wrapped rows on phones. Removed. Watch-only sweep (import address,
+412: Swap/Send/Receive/Assets/Security) clean: overflow 0, escapes
+0, broken images 0. The §136 e2e failure (E2E-11 Solana both RPCs
+down) passes alone and as a whole file (3/3, ~8 s each) on current
+main; it is a full-suite-load flake, not a proven product defect,
+and stays named as such.

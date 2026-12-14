@@ -241,10 +241,9 @@ export function NetworkSelectionScreen() {
               tabs. The old tablist/tab roles promised tabpanels that
               do not exist; the arrow-key nav is the radiogroup
               pattern, so it stays. */}
-          {/* Deep Audit 2 (A-F14): the strip used to end mid-label
-              with no hint it scrolls. The right-edge fade + end
-              padding say so. */}
-          <div className="relative">
+          {/* Family tabs wrap (UI hunt batch 2/3): every family is
+              visible on phones, no sideways scroll or fade hint. */}
+          <div>
             <div
               role="radiogroup"
               aria-label="Chain families"
@@ -299,7 +298,6 @@ export function NetworkSelectionScreen() {
               </button>
             ))}
             </div>
-            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 flex w-10 items-center justify-end rounded-r-flat-lg bg-gradient-to-l from-paper via-paper/80 to-transparent pr-1 text-base font-bold text-ink">›</div>
           </div>
           {/* Desktop layout (desktop-layout-v2): the Mainnet lists run
               in two columns at lg — a single 95-row column stretched
