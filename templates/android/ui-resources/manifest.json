@@ -1,0 +1,5464 @@
+{
+ "source": "Owner-supplied Android crypto wallet UI resource list, compiled 2026-12-14, fed into the guide 2026-12-15",
+ "entries": 604,
+ "unique_urls": 527,
+ "resources": [
+  {
+   "section": "1. QUICK PICKS (START HERE)",
+   "title": "Bitcoin Wallet UI Kit - open Figma design system made by the",
+   "urls": [
+    "https://github.com/GBKS/bitcoin-wallet-ui-kit"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 45
+  },
+  {
+   "section": "1. QUICK PICKS (START HERE)",
+   "title": "Whollet - complete free wallet kit, ~15 screens",
+   "urls": [
+    "https://www.lapa.ninja/freebies/whollet-crypto-wallet-free-ui-kit"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 48
+  },
+  {
+   "section": "1. QUICK PICKS (START HERE)",
+   "title": "Coinbase Design System - has a native Kotlin/Jetpack",
+   "urls": [
+    "https://github.com/coinbase/cds"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 50
+  },
+  {
+   "section": "1. QUICK PICKS (START HERE)",
+   "title": "Bitkit Android - Kotlin, MIT, Bitcoin + Lightning",
+   "urls": [
+    "https://github.com/synonymdev/bitkit-android"
+   ],
+   "licence": "MIT",
+   "source_line": 53
+  },
+  {
+   "section": "1. QUICK PICKS (START HERE)",
+   "title": "Gem Wallet - open-source multi-chain wallet",
+   "urls": [
+    "https://github.com/gemwalletcom/wallet"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 55
+  },
+  {
+   "section": "1. QUICK PICKS (START HERE)",
+   "title": "Unstoppable Wallet Android - Kotlin, MIT",
+   "urls": [
+    "https://github.com/horizontalsystems/unstoppable-wallet-android"
+   ],
+   "licence": "MIT",
+   "source_line": 57
+  },
+  {
+   "section": "1. QUICK PICKS (START HERE)",
+   "title": "Reown (WalletConnect) Kotlin sample wallet - reference",
+   "urls": [
+    "https://github.com/reown-com/reown-kotlin/tree/develop/sample/wallet"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 59
+  },
+  {
+   "section": "1. QUICK PICKS (START HERE)",
+   "title": "Compose wallet template - MVVM, MIT",
+   "urls": [
+    "https://github.com/lucas-cordeiro/Crypto-Wallet-App"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 62
+  },
+  {
+   "section": "1. QUICK PICKS (START HERE)",
+   "title": "Flutter wallet UI challenge",
+   "urls": [
+    "https://github.com/kalismeras61/flutter_wallet_ui"
+   ],
+   "licence": "BSD-2-Clause",
+   "source_line": 64
+  },
+  {
+   "section": "1. QUICK PICKS (START HERE)",
+   "title": "Mobbin crypto app screens (real app flows)",
+   "urls": [
+    "https://mobbin.com/explore/mobile/app-categories/crypto-web-3"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 66
+  },
+  {
+   "section": "1. QUICK PICKS (START HERE)",
+   "title": "Bitcoin Design Guide - flows for onboarding, backup, send, receive",
+   "urls": [
+    "https://bitcoin.design/guide/"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 68
+  },
+  {
+   "section": "1. QUICK PICKS (START HERE)",
+   "title": "ethereum.org wallet directory (filter by Android)",
+   "urls": [
+    "https://ethereum.org/wallets/find-wallet"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 70
+  },
+  {
+   "section": "2. FREE DESIGN KITS (FIGMA / XD / SKETCH)",
+   "title": "Bitcoin Wallet UI Kit - design system + UI kit for bitcoin",
+   "urls": [
+    "https://github.com/GBKS/bitcoin-wallet-ui-kit",
+    "https://www.figma.com/community/file/916680391812923706"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 77
+  },
+  {
+   "section": "2. FREE DESIGN KITS (FIGMA / XD / SKETCH)",
+   "title": "Whollet - free crypto wallet kit by MVP Workshop",
+   "urls": [
+    "https://www.lapa.ninja/freebies/whollet-crypto-wallet-free-ui-kit",
+    "https://mockplus.com/example/rp/82"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 82
+  },
+  {
+   "section": "2. FREE DESIGN KITS (FIGMA / XD / SKETCH)",
+   "title": "Ghost - 10 mobile screens, Figma",
+   "urls": [
+    "https://statsstudio.gumroad.com/l/free-ghost-crypto-ui-kit"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 87
+  },
+  {
+   "section": "2. FREE DESIGN KITS (FIGMA / XD / SKETCH)",
+   "title": "Crypto and Finance Template for Figma - 100+ screens/components,",
+   "urls": [
+    "https://www.producthunt.com/posts/crypto-and-finance-template-for-figma"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 89
+  },
+  {
+   "section": "2. FREE DESIGN KITS (FIGMA / XD / SKETCH)",
+   "title": "Neutrade AI UI Kit - Mobile by UI8 (crypto dashboard style)",
+   "urls": [
+    "https://dribbble.com/UI8/tags/free"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 92
+  },
+  {
+   "section": "2. FREE DESIGN KITS (FIGMA / XD / SKETCH)",
+   "title": "Cooin - Adobe XD kit: buy/sell flows, line charts,",
+   "urls": [
+    "https://blog.adobe.com/en/publish/2018/04/03/free-adobe-xd-ui-kit-next-level-ux-digital-currency-experiences",
+    "https://blog.adobe.com/en/publish/2018/04/16/create-digital-currency-app-adobe-xd"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 94
+  },
+  {
+   "section": "3. PAID DESIGN KITS AND MARKETPLACES",
+   "title": "CryptoWallet App UI kit (70+ screens, 450+ coin icons)",
+   "urls": [
+    "https://creativemarket.com/Zhenya_ux/92083596-CryptoWallet-App-UI-kit"
+   ],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 105
+  },
+  {
+   "section": "3. PAID DESIGN KITS AND MARKETPLACES",
+   "title": "Crypto Wallet Mobile App UI Kit (ofspace)",
+   "urls": [
+    "https://creativemarket.com/ofspace/6528107-Crypto-Wallet-Mobile-App-UI-Kit"
+   ],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 107
+  },
+  {
+   "section": "3. PAID DESIGN KITS AND MARKETPLACES",
+   "title": "Crypto Wallet iOS UI Kit (artcoaststudio)",
+   "urls": [
+    "https://creativemarket.com/artcoaststudio/3981729-Crypto-Wallet-iOS-UI-Kit"
+   ],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 109
+  },
+  {
+   "section": "3. PAID DESIGN KITS AND MARKETPLACES",
+   "title": "Crypto Wallet App UI Kit (betush)",
+   "urls": [
+    "https://creativemarket.com/betush/6430352-Crypto-Wallet-App-UI-Kit"
+   ],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 111
+  },
+  {
+   "section": "3. PAID DESIGN KITS AND MARKETPLACES",
+   "title": "Crypto Mobile App UI Kit (betush, Sketch/Figma/XD/PSD) - 3 versions",
+   "urls": [
+    "https://creativemarket.com/betush/35930570-Crypto-Mobile-App-UI-Kit",
+    "https://creativemarket.com/betush/10912973-Crypto-Mobile-App-UI-Kit",
+    "https://creativemarket.com/betush/8446384-Crypto-Mobile-App-UI-Kit"
+   ],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 113
+  },
+  {
+   "section": "3. PAID DESIGN KITS AND MARKETPLACES",
+   "title": "Cryptocurrency App UI Kit (betush)",
+   "urls": [
+    "https://creativemarket.com/betush/7006194-Cryptocurrency-App-UI-Kit"
+   ],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 117
+  },
+  {
+   "section": "3. PAID DESIGN KITS AND MARKETPLACES",
+   "title": "Crypto Exchanging Mobile App UI Kit (betush / uicube)",
+   "urls": [
+    "https://creativemarket.com/betush/31379789-Crypto-Exchanging-Mobile-App-UI-Kit",
+    "https://creativemarket.com/uicube/14484247-Crypto-Exchanging-Mobile-App-UI-Kit"
+   ],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 119
+  },
+  {
+   "section": "3. PAID DESIGN KITS AND MARKETPLACES",
+   "title": "Crypto & Blockchain Platform UI Kit (uicube)",
+   "urls": [
+    "https://creativemarket.com/uicube/68772434-Crypto-Blockchain-Platform-UI-Kit"
+   ],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 122
+  },
+  {
+   "section": "3. PAID DESIGN KITS AND MARKETPLACES",
+   "title": "Crypto Wallet App UI Kit (Diatu)",
+   "urls": [
+    "https://creativemarket.com/Diatu/42185302-Crypto-Wallet-App-UI-Kit"
+   ],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 124
+  },
+  {
+   "section": "3. PAID DESIGN KITS AND MARKETPLACES",
+   "title": "Keyra - Calm Control Crypto Wallet UI",
+   "urls": [
+    "https://creativemarket.com/productype1/292078866-Keyra-Calm-Control-Crypto-Wallet-UI"
+   ],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 126
+  },
+  {
+   "section": "3. PAID DESIGN KITS AND MARKETPLACES",
+   "title": "Curium - Financial UI Kit",
+   "urls": [
+    "https://creativemarket.com/hoangpts/4360007-Curium-Financial-UI-Kit"
+   ],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 128
+  },
+  {
+   "section": "3. PAID DESIGN KITS AND MARKETPLACES",
+   "title": "Fintech Mobile App UI Kit",
+   "urls": [
+    "https://creativemarket.com/SimonaMeleca/291590184-Fintech-Mobile-App-UI-Kit"
+   ],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 130
+  },
+  {
+   "section": "3. PAID DESIGN KITS AND MARKETPLACES",
+   "title": "Crypro - 30+ iOS + Android screens in Figma. Screen list: My Wallet,",
+   "urls": [
+    "https://themeforest.net/item/crypro-crypto-wallet-mobile-app-kit/46187713"
+   ],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 134
+  },
+  {
+   "section": "3. PAID DESIGN KITS AND MARKETPLACES",
+   "title": "Hashed Crypto Wallet UI Kit (40+ components)",
+   "urls": [
+    "https://themeforest.net/item/hashed-crypto-wallet-ui-kit/26275702"
+   ],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 139
+  },
+  {
+   "section": "3. PAID DESIGN KITS AND MARKETPLACES",
+   "title": "Wallet kits search (Cointex 90+ mobile screens, Kripton, Bitex, DeGe)",
+   "urls": [
+    "https://themeforest.net/category/ui-templates?term=send"
+   ],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 141
+  },
+  {
+   "section": "3. PAID DESIGN KITS AND MARKETPLACES",
+   "title": "Envato Elements - Crypto Wallet Mobile Apps (Figma)",
+   "urls": [
+    "https://elements.envato.com/crypto-wallet-mobile-apps-62ZQTLK"
+   ],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 143
+  },
+  {
+   "section": "3. PAID DESIGN KITS AND MARKETPLACES",
+   "title": "Envato Elements - Crypto Wallet Mobile App",
+   "urls": [
+    "https://elements.envato.com/crypto-wallet-mobile-app-ERUMLR8"
+   ],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 145
+  },
+  {
+   "section": "3. PAID DESIGN KITS AND MARKETPLACES",
+   "title": "Envato Elements - Relyon secure asset management kit",
+   "urls": [
+    "https://elements.envato.com/relyon-secure-asset-management-app-ui-kit-D8QXWXT"
+   ],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 147
+  },
+  {
+   "section": "3. PAID DESIGN KITS AND MARKETPLACES",
+   "title": "Cryvo   https://www.templatemonster.com/ui-elements/cryvo-calm-precision-crypto-wallet-ui-kit-562132.html",
+   "urls": [],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 151
+  },
+  {
+   "section": "3. PAID DESIGN KITS AND MARKETPLACES",
+   "title": "Privex  https://www.templatemonster.com/ui-elements/privex-secure-fintech-crypto-wallet-ui-kit-562140.html",
+   "urls": [],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 152
+  },
+  {
+   "section": "3. PAID DESIGN KITS AND MARKETPLACES",
+   "title": "Relyon  https://www.templatemonster.com/ui-elements/relyon-secure-asset-management-app-ui-kit-562138.html",
+   "urls": [],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 153
+  },
+  {
+   "section": "3. PAID DESIGN KITS AND MARKETPLACES",
+   "title": "Cryptix https://www.templatemonster.com/ui-elements/cryptix-daily-trader-crypto-wallet-ui-kit-562141.html",
+   "urls": [],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 154
+  },
+  {
+   "section": "3. PAID DESIGN KITS AND MARKETPLACES",
+   "title": "Cryptha https://www.templatemonster.com/ui-elements/cryptha-professional-web3-wallet-mobile-ui-562136.html",
+   "urls": [],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 155
+  },
+  {
+   "section": "3. PAID DESIGN KITS AND MARKETPLACES",
+   "title": "Crypton https://www.templatemonster.com/ui-elements/crypton-secure-web3-crypto-wallet-mobile-ui-562130.html",
+   "urls": [],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 156
+  },
+  {
+   "section": "3. PAID DESIGN KITS AND MARKETPLACES",
+   "title": "Cryptonix - 70+ screens, $35",
+   "urls": [
+    "https://artisanukraine.gumroad.com/l/cryptonix",
+    "https://www.figma.com/community/file/1174322286049550738"
+   ],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 159
+  },
+  {
+   "section": "3. PAID DESIGN KITS AND MARKETPLACES",
+   "title": "Wiipay - crypto exchange wallet mobile UI kit (Yellow Images)",
+   "urls": [
+    "https://yellowimages.com/stock/wiipay-crypto-blockchain-exchange-wallet-mobile-app-ui-ux-design-ui-kit-96043"
+   ],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 163
+  },
+  {
+   "section": "3. PAID DESIGN KITS AND MARKETPLACES",
+   "title": "Crypto Wallet App UI Kit shots - K_Sukhov (widgets, QR, settings)",
+   "urls": [
+    "https://dribbble.com/K_Sukhov/shots"
+   ],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 165
+  },
+  {
+   "section": "4. DESIGN SYSTEMS, UX GUIDES, WALLET SDK UI",
+   "title": "Coinbase Design System (CDS) - cross-platform component",
+   "urls": [
+    "https://github.com/coinbase/cds",
+    "https://cds.coinbase.com",
+    "https://coinbase.com/blog/Coinbase-has-open-sourced-its-design-system"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 172
+  },
+  {
+   "section": "4. DESIGN SYSTEMS, UX GUIDES, WALLET SDK UI",
+   "title": "MetaMask Design System - React + React Native component",
+   "urls": [
+    "https://github.com/MetaMask/metamask-design-system"
+   ],
+   "licence": "MIT",
+   "source_line": 179
+  },
+  {
+   "section": "4. DESIGN SYSTEMS, UX GUIDES, WALLET SDK UI",
+   "title": "Bitcoin Design Guide - flows for first use, backup, send,",
+   "urls": [
+    "https://bitcoin.design/guide/",
+    "https://bitcoin.design/guide/designing-products/common-user-flows/",
+    "https://github.com/BitcoinDesign/Guide"
+   ],
+   "licence": "Apache-2.0 OR MIT (images CC-BY-4.0)",
+   "source_line": 182
+  },
+  {
+   "section": "4. DESIGN SYSTEMS, UX GUIDES, WALLET SDK UI",
+   "title": "Reown WalletKit for Android (docs) - how to build the wallet side of",
+   "urls": [
+    "https://docs.reown.com/walletkit/android/usage"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 188
+  },
+  {
+   "section": "4. DESIGN SYSTEMS, UX GUIDES, WALLET SDK UI",
+   "title": "Reown AppKit Android options (wallet picker modal for dApps)",
+   "urls": [
+    "https://docs.reown.com/appkit/android/core/options.md"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 191
+  },
+  {
+   "section": "4. DESIGN SYSTEMS, UX GUIDES, WALLET SDK UI",
+   "title": "Coinbase Mobile Wallet Protocol SDK (Kotlin)",
+   "urls": [
+    "https://github.com/MobileWalletProtocol/wallet-mobile-sdk"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 193
+  },
+  {
+   "section": "4. DESIGN SYSTEMS, UX GUIDES, WALLET SDK UI",
+   "title": "Trust Wallet Core (cross-platform wallet library, has Android sample)",
+   "urls": [
+    "https://github.com/trustwallet/wallet-core"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 195
+  },
+  {
+   "section": "4. DESIGN SYSTEMS, UX GUIDES, WALLET SDK UI",
+   "title": "Ant Design Web3 - React wallet-connect UI components (web)",
+   "urls": [
+    "https://github.com/ant-design/ant-design-web3"
+   ],
+   "licence": "MIT",
+   "source_line": 197
+  },
+  {
+   "section": "5. CODE TEMPLATES - KOTLIN / JETPACK COMPOSE (all GitHub, free)",
+   "title": "Crypto-Wallet-App - Compose, Clean Architecture, MVVM, MIT; built",
+   "urls": [
+    "https://github.com/lucas-cordeiro/Crypto-Wallet-App"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 205
+  },
+  {
+   "section": "5. CODE TEMPLATES - KOTLIN / JETPACK COMPOSE (all GitHub, free)",
+   "title": "ktwallet - create/import wallet, pay, copy address, QR (Compose)",
+   "urls": [
+    "https://github.com/iamonuwa/ktwallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 208
+  },
+  {
+   "section": "5. CODE TEMPLATES - KOTLIN / JETPACK COMPOSE (all GitHub, free)",
+   "title": "Trustathon (TrusToken) - login, home, payment, details, PIN screen",
+   "urls": [
+    "https://github.com/Saurav1375/Trustathon"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 210
+  },
+  {
+   "section": "5. CODE TEMPLATES - KOTLIN / JETPACK COMPOSE (all GitHub, free)",
+   "title": "pocket-node - Nervos CKB wallet; Compose + Material 3; Home, Send,",
+   "urls": [
+    "https://github.com/RaheemJnr/pocket-node"
+   ],
+   "licence": "MIT",
+   "source_line": 212
+  },
+  {
+   "section": "5. CODE TEMPLATES - KOTLIN / JETPACK COMPOSE (all GitHub, free)",
+   "title": "CryptoWallet - Kotlin, MVVM, Compose wallet",
+   "urls": [
+    "https://github.com/Hassan-Ghasemzadeh/CryptoWallet"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 215
+  },
+  {
+   "section": "5. CODE TEMPLATES - KOTLIN / JETPACK COMPOSE (all GitHub, free)",
+   "title": "ESM-Wallet - modern Compose wallet",
+   "urls": [
+    "https://github.com/EsmaeeilMoradi/ESM-Wallet"
+   ],
+   "licence": "MIT",
+   "source_line": 217
+  },
+  {
+   "section": "5. CODE TEMPLATES - KOTLIN / JETPACK COMPOSE (all GitHub, free)",
+   "title": "AndroidCryptoWallet - non-custodial Bitcoin + EVM wallet",
+   "urls": [
+    "https://github.com/GunnarKarlsson/AndroidCryptoWallet"
+   ],
+   "licence": "MIT",
+   "source_line": 219
+  },
+  {
+   "section": "5. CODE TEMPLATES - KOTLIN / JETPACK COMPOSE (all GitHub, free)",
+   "title": "CryptoWalletTemplate - wallet UI/UX template for Android",
+   "urls": [
+    "https://github.com/Pekwerike/CryptoWalletTemplate"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 221
+  },
+  {
+   "section": "5. CODE TEMPLATES - KOTLIN / JETPACK COMPOSE (all GitHub, free)",
+   "title": "android-eth-wallet - clean-architecture ETH wallet",
+   "urls": [
+    "https://github.com/ibrahimsn98/android-eth-wallet"
+   ],
+   "licence": "MIT",
+   "source_line": 223
+  },
+  {
+   "section": "5. CODE TEMPLATES - KOTLIN / JETPACK COMPOSE (all GitHub, free)",
+   "title": "DashCoin - light, modern crypto tracker in Compose (300+ stars)",
+   "urls": [
+    "https://github.com/MathRoda/DashCoin"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 227
+  },
+  {
+   "section": "5. CODE TEMPLATES - KOTLIN / JETPACK COMPOSE (all GitHub, free)",
+   "title": "CoinTrend - open-source crypto monitor, MVVM/MVI (270+ stars)",
+   "urls": [
+    "https://github.com/CoinTrend/CoinTrend"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 229
+  },
+  {
+   "section": "5. CODE TEMPLATES - KOTLIN / JETPACK COMPOSE (all GitHub, free)",
+   "title": "crypto-portfolio-jetpack-compose - multi-module portfolio app",
+   "urls": [
+    "https://github.com/kursatkumsuz/crypto-portfolio-jetpack-compose"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 231
+  },
+  {
+   "section": "5. CODE TEMPLATES - KOTLIN / JETPACK COMPOSE (all GitHub, free)",
+   "title": "kotlin-android-crypto-app - home, details, portfolio, settings",
+   "urls": [
+    "https://github.com/teasec4/kotlin-android-crypto-app"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 233
+  },
+  {
+   "section": "5. CODE TEMPLATES - KOTLIN / JETPACK COMPOSE (all GitHub, free)",
+   "title": "CryptoApp_Compose - Compose app on the Coinpaprika API",
+   "urls": [
+    "https://github.com/bosankus/CryptoApp_Compose"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 235
+  },
+  {
+   "section": "5. CODE TEMPLATES - KOTLIN / JETPACK COMPOSE (all GitHub, free)",
+   "title": "jetpack-compose-crypto - sample market-prices app (Nimble)",
+   "urls": [
+    "https://github.com/nimblehq/jetpack-compose-crypto"
+   ],
+   "licence": "MIT",
+   "source_line": 237
+  },
+  {
+   "section": "5. CODE TEMPLATES - KOTLIN / JETPACK COMPOSE (all GitHub, free)",
+   "title": "CryptoUIJetpackCompose - crypto app UI toolkit in Compose",
+   "urls": [
+    "https://github.com/srivathsanvenkateswaran/CryptoUIJetpackCompose"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 239
+  },
+  {
+   "section": "5. CODE TEMPLATES - KOTLIN / JETPACK COMPOSE (all GitHub, free)",
+   "title": "Kriptofolio series (freeCodeCamp) - Kotlin + MVVM crypto app, step",
+   "urls": [
+    "https://www.freecodecamp.org/news/kriptofolio-app-series"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 243
+  },
+  {
+   "section": "6. CODE TEMPLATES - FLUTTER",
+   "title": "flutter_wallet_ui - \"Flutter Wallet APP UI Challenge\" (550+ stars)",
+   "urls": [
+    "https://github.com/kalismeras61/flutter_wallet_ui"
+   ],
+   "licence": "BSD-2-Clause",
+   "source_line": 252
+  },
+  {
+   "section": "6. CODE TEMPLATES - FLUTTER",
+   "title": "FlutterCryptoUI - crypto app concept UI (190+ stars)",
+   "urls": [
+    "https://github.com/JideGuru/FlutterCryptoUI"
+   ],
+   "licence": "WTFPL",
+   "source_line": 254
+  },
+  {
+   "section": "6. CODE TEMPLATES - FLUTTER",
+   "title": "wallet_app_workshop - wallet app UI workshop (170+ stars)",
+   "urls": [
+    "https://github.com/Roaa94/wallet_app_workshop"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 256
+  },
+  {
+   "section": "6. CODE TEMPLATES - FLUTTER",
+   "title": "flutter-crypto-wallet - multiplatform wallet example",
+   "urls": [
+    "https://github.com/JErazo7/flutter-crypto-wallet"
+   ],
+   "licence": "MIT",
+   "source_line": 258
+  },
+  {
+   "section": "6. CODE TEMPLATES - FLUTTER",
+   "title": "WalletUiApp - implementation of an UpLabs design",
+   "urls": [
+    "https://github.com/iamEtornam/WalletUiApp"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 260
+  },
+  {
+   "section": "6. CODE TEMPLATES - FLUTTER",
+   "title": "crypto-dashboard - Flutter crypto dashboard UI",
+   "urls": [
+    "https://github.com/olayemii/crypto-dashboard"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 262
+  },
+  {
+   "section": "6. CODE TEMPLATES - FLUTTER",
+   "title": "Crypto-App-UI-Flutter - dark + light mode",
+   "urls": [
+    "https://github.com/MonsieurZbanowanYY/Crypto-App-UI-Flutter"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 264
+  },
+  {
+   "section": "6. CODE TEMPLATES - FLUTTER",
+   "title": "NFT-Marketplace-App-UI-Flutter - dark mode NFT UI",
+   "urls": [
+    "https://github.com/MonsieurZbanowanYY/NFT-Marketplace-App-UI-Flutter"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 266
+  },
+  {
+   "section": "6. CODE TEMPLATES - FLUTTER",
+   "title": "banking-app-demo - banking/crypto UI showcase",
+   "urls": [
+    "https://github.com/andreykuzovlevv/banking-app-demo"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 268
+  },
+  {
+   "section": "6. CODE TEMPLATES - FLUTTER",
+   "title": "Flutter-UI-Template",
+   "urls": [
+    "https://github.com/AgnelSelvan/Flutter-UI-Template"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 270
+  },
+  {
+   "section": "6. CODE TEMPLATES - FLUTTER",
+   "title": "Flutter-Crypto-App - sample crypto wallet UI",
+   "urls": [
+    "https://github.com/Faiz-rhm/Flutter-Crypto-App"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 272
+  },
+  {
+   "section": "6. CODE TEMPLATES - FLUTTER",
+   "title": "safe_wallet - security-focused multichain wallet (Android/iOS)",
+   "urls": [
+    "https://github.com/ascenx/safe_wallet"
+   ],
+   "licence": "MIT",
+   "source_line": 274
+  },
+  {
+   "section": "6. CODE TEMPLATES - FLUTTER",
+   "title": "onchain_wallet - open-source decentralized wallet",
+   "urls": [
+    "https://github.com/mrtnetwork/onchain_wallet"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 276
+  },
+  {
+   "section": "6. CODE TEMPLATES - FLUTTER",
+   "title": "crypto_wallet_app - wallet that works like MetaMask / Trust",
+   "urls": [
+    "https://github.com/cscoderr/crypto_wallet_app"
+   ],
+   "licence": "MIT",
+   "source_line": 278
+  },
+  {
+   "section": "6. CODE TEMPLATES - FLUTTER",
+   "title": "voult-ui-kit-flutter - 15+ screen UI kit",
+   "urls": [
+    "https://github.com/mah-shamim/voult-ui-kit-flutter"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 280
+  },
+  {
+   "section": "6. CODE TEMPLATES - FLUTTER",
+   "title": "rwa-kit-flutter - recovery-phrase screens for wallets (reusable)",
+   "urls": [
+    "https://github.com/globalmpc/rwa-kit-flutter"
+   ],
+   "licence": "MIT",
+   "source_line": 282
+  },
+  {
+   "section": "6. CODE TEMPLATES - FLUTTER",
+   "title": "wallet_template - wallet/shares template",
+   "urls": [
+    "https://github.com/chadiayari/wallet_template"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 284
+  },
+  {
+   "section": "6. CODE TEMPLATES - FLUTTER",
+   "title": "crypto-ui topic (browse many)",
+   "urls": [
+    "https://github.com/topics/crypto-ui"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 286
+  },
+  {
+   "section": "6. CODE TEMPLATES - FLUTTER",
+   "title": "my_wallet_app_ui",
+   "urls": [
+    "https://github.com/singh-saheb/my_wallet_app_ui"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 288
+  },
+  {
+   "section": "6. CODE TEMPLATES - FLUTTER",
+   "title": "Viper (30+ screens)",
+   "urls": [
+    "https://codecanyon.net/item/viper-crypto-wallet-flutter-app-ui-kit/38193759"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 292
+  },
+  {
+   "section": "6. CODE TEMPLATES - FLUTTER",
+   "title": "CryptoPouch - onboarding, OTP, ID verification, dashboard,",
+   "urls": [
+    "https://codecanyon.net/item/cryptopouch-a-crypto-wallet-flutter-ui-kit/39538391"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 294
+  },
+  {
+   "section": "6. CODE TEMPLATES - FLUTTER",
+   "title": "Crypto Wallet UI - Android/iOS",
+   "urls": [
+    "https://codecanyon.net/item/crypto-wallet-ui-flutter-app-android-ios/32149455"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 297
+  },
+  {
+   "section": "6. CODE TEMPLATES - FLUTTER",
+   "title": "E-Wallet App UI Template (Material 3)",
+   "urls": [
+    "https://codecanyon.net/item/e-wallet-app-ui-template-flutter/48685149"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 299
+  },
+  {
+   "section": "6. CODE TEMPLATES - FLUTTER",
+   "title": "Wallet App UI Template",
+   "urls": [
+    "https://codecanyon.net/item/wallet-app-ui-template-flutter/34251311"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 301
+  },
+  {
+   "section": "6. CODE TEMPLATES - FLUTTER",
+   "title": "Fintech - Finance and Banking App UI Kit",
+   "urls": [
+    "https://codecanyon.net/item/fintech-finance-banking-app-ui-kit/40388499"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 303
+  },
+  {
+   "section": "7. CODE TEMPLATES - REACT NATIVE",
+   "title": "react-native-wallet-ui - RN 0.73, TypeScript, bottom sheet",
+   "urls": [
+    "https://github.com/Krishnanand2517/react-native-wallet-ui"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 313
+  },
+  {
+   "section": "7. CODE TEMPLATES - REACT NATIVE",
+   "title": "wallet-ui-react - React Native build of the Bitcoin UI kit (WIP)",
+   "urls": [
+    "https://github.com/Aman035/wallet-ui-react"
+   ],
+   "licence": "MIT",
+   "source_line": 315
+  },
+  {
+   "section": "7. CODE TEMPLATES - REACT NATIVE",
+   "title": "wallet (byteab) - demo wallet app",
+   "urls": [
+    "https://github.com/byteab/wallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 317
+  },
+  {
+   "section": "7. CODE TEMPLATES - REACT NATIVE",
+   "title": "react-native-crypto-wallet-app - example wallet (MIT)",
+   "urls": [
+    "https://github.com/fatihcandev/react-native-crypto-wallet-app"
+   ],
+   "licence": "MIT",
+   "source_line": 319
+  },
+  {
+   "section": "7. CODE TEMPLATES - REACT NATIVE",
+   "title": "rn-crypto-wallet (MIT)",
+   "urls": [
+    "https://github.com/vinnyhoward/rn-crypto-wallet"
+   ],
+   "licence": "MIT",
+   "source_line": 321
+  },
+  {
+   "section": "7. CODE TEMPLATES - REACT NATIVE",
+   "title": "aura-wallet - open-source self-custody Bitcoin wallet",
+   "urls": [
+    "https://github.com/sovnari/aura-wallet"
+   ],
+   "licence": "MIT",
+   "source_line": 323
+  },
+  {
+   "section": "7. CODE TEMPLATES - REACT NATIVE",
+   "title": "crypto-wallet - EVM wallet, RN + Expo + TypeScript",
+   "urls": [
+    "https://github.com/ThalesBMC/crypto-wallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 325
+  },
+  {
+   "section": "7. CODE TEMPLATES - REACT NATIVE",
+   "title": "react-native-web3-wallet - ethers.js based",
+   "urls": [
+    "https://github.com/heroims/react-native-web3-wallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 327
+  },
+  {
+   "section": "7. CODE TEMPLATES - REACT NATIVE",
+   "title": "walletkit - wallet UI kit for React Native",
+   "urls": [
+    "https://github.com/crypblizz8/walletkit"
+   ],
+   "licence": "MIT",
+   "source_line": 329
+  },
+  {
+   "section": "7. CODE TEMPLATES - REACT NATIVE",
+   "title": "react-native-crypto - UI demo of a crypto wallet",
+   "urls": [
+    "https://github.com/benschlegel/react-native-crypto"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 331
+  },
+  {
+   "section": "7. CODE TEMPLATES - REACT NATIVE",
+   "title": "react-native-crypto-wallet-ui",
+   "urls": [
+    "https://github.com/bloomverga/react-native-crypto-wallet-ui"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 333
+  },
+  {
+   "section": "7. CODE TEMPLATES - REACT NATIVE",
+   "title": "react-native-crypto-wallet-app - TypeScript starter",
+   "urls": [
+    "https://github.com/ClickHere0521/react-native-crypto-wallet-app"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 335
+  },
+  {
+   "section": "7. CODE TEMPLATES - REACT NATIVE",
+   "title": "walletCryptocurrency - UI template tutorial project",
+   "urls": [
+    "https://github.com/sidm033/walletCryptocurrency"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 337
+  },
+  {
+   "section": "7. CODE TEMPLATES - REACT NATIVE",
+   "title": "NativeBase Startup+ wallet template (React / RN, dark mode)",
+   "urls": [
+    "https://startup.nativebase.io/build-your-own/wallet-app"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 339
+  },
+  {
+   "section": "7. CODE TEMPLATES - REACT NATIVE",
+   "title": "wdk-uikit-react-native - stateless RN wallet UI parts",
+   "urls": [
+    "https://github.com/tetherto/wdk-uikit-react-native"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 341
+  },
+  {
+   "section": "7. CODE TEMPLATES - REACT NATIVE",
+   "title": "mallory - RN crypto x AI chat boilerplate with embedded wallet",
+   "urls": [
+    "https://github.com/darkresearch/mallory"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 343
+  },
+  {
+   "section": "7. CODE TEMPLATES - REACT NATIVE",
+   "title": "Cryptox - RN CLI wallet UI kit (auth, balances, history, charts,",
+   "urls": [
+    "https://codecanyon.net/item/cryptox-crypto-wallet-app-react-native-cli-ui-kit/56549531"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 347
+  },
+  {
+   "section": "7. CODE TEMPLATES - REACT NATIVE",
+   "title": "Wallo / Keyra / CoinSafe / Chainex - multi-chain wallet UI (RN, Expo",
+   "urls": [
+    "https://codecanyon.net/category/mobile?term=chain"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 350
+  },
+  {
+   "section": "8. PAID CODE TEMPLATES (CODECANYON LISTINGS)",
+   "title": "CryptWallet - Mobile Wallet Pro (Android, Kotlin, MVP architecture)",
+   "urls": [
+    "https://codecanyon.net/item/cryptwallet-crypto-currency-mobile-wallet-pro/25583702"
+   ],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 361
+  },
+  {
+   "section": "8. PAID CODE TEMPLATES (CODECANYON LISTINGS)",
+   "title": "Android app templates for \"nft\" search - includes CryptoWallet PRO",
+   "urls": [
+    "https://codecanyon.net/category/mobile/android?term=nft"
+   ],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 363
+  },
+  {
+   "section": "8. PAID CODE TEMPLATES (CODECANYON LISTINGS)",
+   "title": "Full search: \"crypto currency wallet\" (50+ results: CoinWallet",
+   "urls": [
+    "https://codecanyon.net/search/crypto%20currency%20wallet"
+   ],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 366
+  },
+  {
+   "section": "8. PAID CODE TEMPLATES (CODECANYON LISTINGS)",
+   "title": "Multi-chain wallet UI/UX (Expo / RN): Wallo, Keyra, CoinSafe,",
+   "urls": [
+    "https://codecanyon.net/category/mobile?term=chain"
+   ],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 371
+  },
+  {
+   "section": "8. PAID CODE TEMPLATES (CODECANYON LISTINGS)",
+   "title": "Flutter + RN kits: see sections 6 and 7.",
+   "urls": [],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 374
+  },
+  {
+   "section": "8. PAID CODE TEMPLATES (CODECANYON LISTINGS)",
+   "title": "Tip: buyers get \"template only\" UI; buttons usually just navigate.",
+   "urls": [],
+   "licence": "Paid \u2014 buy a licence; not copied",
+   "source_line": 375
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Gem Wallet - open-source iOS + Android wallet (Rust core)",
+   "urls": [
+    "https://github.com/gemwalletcom/wallet",
+    "https://github.com/gemwalletcom/gem-android"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 385
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Unstoppable Wallet",
+   "urls": [
+    "https://github.com/horizontalsystems/unstoppable-wallet-android"
+   ],
+   "licence": "MIT",
+   "source_line": 389
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "OneKey app-monorepo - RN/TypeScript wallet",
+   "urls": [
+    "https://github.com/OneKeyHQ/app-monorepo"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 391
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Edge Wallet - React Native GUI",
+   "urls": [
+    "https://github.com/EdgeApp/edge-react-gui"
+   ],
+   "licence": "BSD-3-Clause",
+   "source_line": 393
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "AlphaWallet - ERC-20/NFT wallet + dApp browser",
+   "urls": [
+    "https://github.com/AlphaWallet/alpha-wallet-android"
+   ],
+   "licence": "MIT",
+   "source_line": 395
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Cake Wallet - multi-coin, privacy-focused",
+   "urls": [
+    "https://github.com/cake-tech/cake_wallet"
+   ],
+   "licence": "MIT",
+   "source_line": 397
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Stack Wallet - open-source multi-coin (Android, iOS, desktop)",
+   "urls": [
+    "https://stackwallet.com/"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 399
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Vultisig Android - seedless MPC wallet",
+   "urls": [
+    "https://github.com/vultisig/vultisig-android"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 401
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Mixin Network Android - messenger + wallet",
+   "urls": [
+    "https://github.com/MixinNetwork/android-app"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 403
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "WALLETH - native Android Ethereum wallet",
+   "urls": [
+    "https://github.com/walleth/walleth"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 405
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "BitPay app (ex-Copay)",
+   "urls": [
+    "https://github.com/bitpay/bitpay-app"
+   ],
+   "licence": "MIT",
+   "source_line": 407
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Blockchain.com wallet v3 Android",
+   "urls": [
+    "https://www.github.com/blockchain/My-Wallet-V3-Android"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 409
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "OpenWallet (Coinomi fork)",
+   "urls": [
+    "https://github.com/openwalletGH/openwallet-android"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 411
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Status legacy app",
+   "urls": [
+    "https://github.com/status-im/status-legacy"
+   ],
+   "licence": "MPL-2.0",
+   "source_line": 413
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "MEWconnect Android",
+   "urls": [
+    "https://github.com/MyEtherWallet/MEWconnect-Android"
+   ],
+   "licence": "MIT",
+   "source_line": 415
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Bitcoin Wallet (Schildbach)",
+   "urls": [
+    "https://github.com/bitcoin-wallet/bitcoin-wallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 419
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "BlueWallet",
+   "urls": [
+    "https://github.com/BlueWallet/BlueWallet"
+   ],
+   "licence": "MIT",
+   "source_line": 421
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Mycelium",
+   "urls": [
+    "https://github.com/mycelium-com/wallet-android"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 423
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Bitkit Android - self-custodial BTC + Lightning",
+   "urls": [
+    "https://github.com/synonymdev/bitkit-android",
+    "https://github.com/synonymdev/bitkit-react-native"
+   ],
+   "licence": "MIT",
+   "source_line": 425
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Zeus - mobile wallet for your own LN node",
+   "urls": [
+    "https://github.com/ZeusLN/zeus"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 429
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Breez - Lightning",
+   "urls": [
+    "https://github.com/breez/breezmobile"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 431
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Phoenix (ACINQ)",
+   "urls": [
+    "https://github.com/ACINQ/phoenix"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 433
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Muun",
+   "urls": [
+    "https://github.com/muun"
+   ],
+   "licence": "MIT",
+   "source_line": 435
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Ibis Wallet - customizable BTC wallet",
+   "urls": [
+    "https://github.com/aeonBTC/IbisWallet"
+   ],
+   "licence": "MIT",
+   "source_line": 437
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Nunchuk Android - multisig focused",
+   "urls": [
+    "https://github.com/nunchuk-io/nunchuk-android"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 439
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Blockstream Green Android",
+   "urls": [
+    "https://github.com/Blockstream/green_android"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 441
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "LaWallet Android - Lightning Address + Nostr Wallet Connect",
+   "urls": [
+    "https://github.com/lawalletio/android-wallet"
+   ],
+   "licence": "MIT",
+   "source_line": 443
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Lightning Piggy - family Lightning wallet",
+   "urls": [
+    "https://github.com/LightningPiggy/lightning-piggy-mobile"
+   ],
+   "licence": "MIT",
+   "source_line": 445
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "eNuts - Cashu ecash wallet",
+   "urls": [
+    "https://github.com/cashubtc/eNuts"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 447
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Bitcoin Tribe classic",
+   "urls": [
+    "https://github.com/bithyve/bitcointribe-classic"
+   ],
+   "licence": "MIT",
+   "source_line": 449
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "HODL Wallet Android",
+   "urls": [
+    "https://github.com/hodlwallet/hodl-wallet-android"
+   ],
+   "licence": "MIT",
+   "source_line": 451
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Sentinel watch-only wallet (maintained fork)",
+   "urls": [
+    "https://github.com/Sentinel-Watch-OSP/sentinel-android"
+   ],
+   "licence": "Unlicense",
+   "source_line": 453
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Samourai Wallet Android",
+   "urls": [
+    "https://github.com/Samourai-Wallet/samourai-wallet-android"
+   ],
+   "licence": "Unlicense",
+   "source_line": 455
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Bither",
+   "urls": [
+    "https://github.com/bither/bither-android"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 457
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Open Bitcoin Wallet   https://github.com/nbd-wtf/obw",
+   "urls": [],
+   "licence": "Check source licence before reuse",
+   "source_line": 459
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Zap Android           https://github.com/LN-Zap/zap-android",
+   "urls": [],
+   "licence": "Check source licence before reuse",
+   "source_line": 460
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Eclair Mobile         https://github.com/ACINQ/eclair-mobile",
+   "urls": [],
+   "licence": "Check source licence before reuse",
+   "source_line": 461
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Breadwallet Android        https://github.com/breadwallet/breadwallet-android",
+   "urls": [],
+   "licence": "Check source licence before reuse",
+   "source_line": 462
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "GreenBits             https://github.com/greenaddress/GreenBits",
+   "urls": [],
+   "licence": "Check source licence before reuse",
+   "source_line": 463
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Monerujo - Android Monero wallet",
+   "urls": [
+    "https://github.com/m2049r/xmrwallet"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 466
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Monero One Android",
+   "urls": [
+    "https://github.com/bwgh0/MoneroOne.Android"
+   ],
+   "licence": "MIT",
+   "source_line": 468
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "WooKey Monero wallet",
+   "urls": [
+    "https://github.com/WooKeyWallet/monero-wallet-android-app"
+   ],
+   "licence": "MIT",
+   "source_line": 470
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Anonero",
+   "urls": [
+    "https://github.com/daviduhden/ANONERO"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 472
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "MyMonero mobile",
+   "urls": [
+    "https://github.com/mymonero/mymonero-mobile"
+   ],
+   "licence": "BSD-3-Clause",
+   "source_line": 474
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Zodl (Zcash) Android",
+   "urls": [
+    "https://github.com/zodl-inc/zodl-android"
+   ],
+   "licence": "MIT",
+   "source_line": 476
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Zcash Android wallet SDK",
+   "urls": [
+    "https://github.com/zcash/zcash-android-wallet-sdk"
+   ],
+   "licence": "MIT",
+   "source_line": 478
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Nighthawk Zcash Android",
+   "urls": [
+    "https://github.com/nighthawk-apps/nighthawk-wallet-android"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 480
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Nova Wallet Android (Polkadot / Kusama)",
+   "urls": [
+    "https://github.com/novasamatech/nova-wallet-android"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 484
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Fearless Wallet Android (Substrate)",
+   "urls": [
+    "https://github.com/soramitsu/fearless-Android"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 486
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Polkadot Android community prototype",
+   "urls": [
+    "https://github.com/paritytech/polkadot-android-community"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 488
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Cosmostation Android (Cosmos)",
+   "urls": [
+    "https://github.com/cosmostation/cosmostation-android"
+   ],
+   "licence": "MIT",
+   "source_line": 490
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Yoroi (Cardano)",
+   "urls": [
+    "https://github.com/Emurgo/yoroi"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 492
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Tonkeeper (TON) - RN monorepo; native Kotlin repo",
+   "urls": [
+    "https://github.com/tonkeeper/wallet",
+    "https://github.com/tonkeeper/android"
+   ],
+   "licence": "GPLv3",
+   "source_line": 494
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "TkTonWallet (TON)",
+   "urls": [
+    "https://github.com/kazei92/TkTonWallet"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 497
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "TON Wallet Challenge entry",
+   "urls": [
+    "https://github.com/asnov/TONWallet"
+   ],
+   "licence": "MIT",
+   "source_line": 499
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Concordium Android wallet",
+   "urls": [
+    "https://github.com/Concordium/cryptox-android"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 501
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Chia Green wallet Android source",
+   "urls": [
+    "https://github.com/Green-App-Development/green-wallet-android-source"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 503
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "DeFiChain wallet",
+   "urls": [
+    "https://github.com/BirthdayResearch/defichain-wallet"
+   ],
+   "licence": "MIT",
+   "source_line": 505
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "ScPrime wallet Android",
+   "urls": [
+    "https://github.com/paolo96/scp-wallet-android"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 507
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Solar wallet (Solana, native Android)",
+   "urls": [
+    "https://github.com/dlgrech/solar-wallet"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 509
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "LockWallet (Solana, Android)",
+   "urls": [
+    "https://github.com/ChristopherKirstusCamargo/LockWallet"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 511
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Tron wallets: https://github.com/james19870606/TronWallet",
+   "urls": [
+    "https://github.com/lky1001/tron-android-wallet"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 513
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Tangem app (card wallet) Android",
+   "urls": [
+    "https://github.com/tangem/tangem-app-android",
+    "https://github.com/tangem/tangem-binaries"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 517
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "MetroVault - offline Bitcoin signer app",
+   "urls": [
+    "https://github.com/gorunjinian/MetroVault"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 520
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "AirVault - air-gapped wallet for Android",
+   "urls": [
+    "https://github.com/al-shukran/airvault"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 522
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Keycard Pal - air-gapped wallet for Status Keycard",
+   "urls": [
+    "https://github.com/mmlado/keycard-pal"
+   ],
+   "licence": "MIT",
+   "source_line": 524
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Reown WalletKit sample wallet (Kotlin)",
+   "urls": [
+    "https://github.com/reown-com/reown-kotlin/tree/develop/sample/wallet"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 528
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Trust Wallet Core (Android sample inside)",
+   "urls": [
+    "https://github.com/trustwallet/wallet-core"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 530
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Horizontal Systems kits: bitcoin / ethereum / solana for Android",
+   "urls": [
+    "https://github.com/horizontalsystems/bitcoin-kit-android",
+    "https://github.com/horizontalsystems/ethereum-kit-android",
+    "https://github.com/horizontalsystems/solana-kit-android"
+   ],
+   "licence": "MIT",
+   "source_line": 532
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "bitcoindevkit demo wallet",
+   "urls": [
+    "https://github.com/thunderbiscuit/devkit-wallet"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 536
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "uMlando (Lightning Dev Kit Android demo wallet)",
+   "urls": [
+    "https://github.com/ConorOkus/uMlando-wallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 538
+  },
+  {
+   "section": "9. REAL OPEN-SOURCE ANDROID WALLETS (STUDY FINISHED UIs)",
+   "title": "Coinbase Mobile Wallet Protocol SDK (Kotlin)",
+   "urls": [
+    "https://github.com/MobileWalletProtocol/wallet-mobile-sdk"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 540
+  },
+  {
+   "section": "10. WALLET DIRECTORIES (FIND OBSCURE WALLETS)",
+   "title": "ethereum.org \"Find a wallet\" - reviewed listings; filter by NFT,",
+   "urls": [
+    "https://ethereum.org/wallets/find-wallet"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 548
+  },
+  {
+   "section": "10. WALLET DIRECTORIES (FIND OBSCURE WALLETS)",
+   "title": "Solana wallet directory (161 wallets) - Backpack, Solflare,",
+   "urls": [
+    "https://solana.com/wallets",
+    "https://solana.com/developers/guides/intro/wallets-explained",
+    "https://solanacompass.com/solana/wallets"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 557
+  },
+  {
+   "section": "10. WALLET DIRECTORIES (FIND OBSCURE WALLETS)",
+   "title": "Monero wallet downloads (community mobile wallets: Cake,",
+   "urls": [
+    "https://getmonero.org/downloads/",
+    "https://beta.getmonero.org/downloads/community/",
+    "https://guides.monero.com/docs/app-support/app-support",
+    "https://gist.github.com/anhdres/1844db6826941faa3d1e30f708f89ba5"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 563
+  },
+  {
+   "section": "10. WALLET DIRECTORIES (FIND OBSCURE WALLETS)",
+   "title": "WalletConnect WalletGuide (wallet explorer for connectable wallets)",
+   "urls": [
+    "https://walletguide.walletconnect.network/"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 569
+  },
+  {
+   "section": "10. WALLET DIRECTORIES (FIND OBSCURE WALLETS)",
+   "title": "WalletScrutiny - security verdicts on 3,000+ mobile/hardware wallets",
+   "urls": [
+    "https://walletscrutiny.com/methodology/",
+    "https://gitlab.com/walletscrutiny/walletScrutinyCom/-/work_items/306"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 571
+  },
+  {
+   "section": "10. WALLET DIRECTORIES (FIND OBSCURE WALLETS)",
+   "title": "bitcoin.org Android wallet pages",
+   "urls": [
+    "https://bitcoin.org/en/wallets/mobile/android/unstoppable/"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 575
+  },
+  {
+   "section": "10. WALLET DIRECTORIES (FIND OBSCURE WALLETS)",
+   "title": "F-Droid + IzzyOnDroid (look for the \"Wallet\" category)",
+   "urls": [
+    "https://f-droid.org/en/packages/io.horizontalsystems.bankwallet",
+    "https://apt.izzysoft.de/ftp/repo/fdroid/index/apk/io.horizontalsystems.bankwallet?repo=main",
+    "https://docs.cakewallet.com/get-started/android/fdroid/"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 577
+  },
+  {
+   "section": "10. WALLET DIRECTORIES (FIND OBSCURE WALLETS)",
+   "title": "AlternativeTo - MetaMask alternatives, page 4 (SAI Wallet, Lumo,",
+   "urls": [
+    "https://alternativeto.net/software/metamask/?p=4"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 583
+  },
+  {
+   "section": "10. WALLET DIRECTORIES (FIND OBSCURE WALLETS)",
+   "title": "AlternativeTo - Rabby alternatives, page 2",
+   "urls": [
+    "https://alternativeto.net/software/rabby-wallet/?p=2"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 586
+  },
+  {
+   "section": "10. WALLET DIRECTORIES (FIND OBSCURE WALLETS)",
+   "title": "AlternativeTo - SimpleHold alternatives",
+   "urls": [
+    "https://alternativeto.net/software/simplehold"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 588
+  },
+  {
+   "section": "10. WALLET DIRECTORIES (FIND OBSCURE WALLETS)",
+   "title": "AlternativeTo - \"non-custodial\" tag (2,900+ apps; filter Android +",
+   "urls": [
+    "https://alternativeto.net/feature/non-custodial",
+    "https://alternativeto.net/software/mesh-usdt-wallet/about/",
+    "https://alternativeto.net/software/minipay-wallet/about/",
+    "https://alternativeto.net/software/noone-web3-wallet/about/",
+    "https://alternativeto.net/software/lumo-wallet/about/",
+    "https://alternativeto.net/software/tronoxa/about/",
+    "https://alternativeto.net/software/muun-1/about/"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 590
+  },
+  {
+   "section": "10. WALLET DIRECTORIES (FIND OBSCURE WALLETS)",
+   "title": "AlternativeTo - Monero tag / Monerujo / Monero.com / MyMonero",
+   "urls": [
+    "https://alternativeto.net/browse/all/?tag=monero",
+    "https://alternativeto.net/software/monerujo/",
+    "https://alternativeto.net/software/monero-com",
+    "https://alternativeto.net/software/mymonero"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 600
+  },
+  {
+   "section": "10. WALLET DIRECTORIES (FIND OBSCURE WALLETS)",
+   "title": "Lightning wallet list (Lightning Address support)",
+   "urls": [
+    "https://github.com/fiatjaf/lightning-address"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 607
+  },
+  {
+   "section": "10. WALLET DIRECTORIES (FIND OBSCURE WALLETS)",
+   "title": "Lightning Labs community resource list",
+   "urls": [
+    "https://docs.lightning.engineering/community-resources/resource-list.md"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 609
+  },
+  {
+   "section": "10. WALLET DIRECTORIES (FIND OBSCURE WALLETS)",
+   "title": "Non-custodial BTC + Lightning wallets for Android",
+   "urls": [
+    "https://monierate.com/blog/7-great-non-custodial-bitcoin-lightning-wallets-for-android-now"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 611
+  },
+  {
+   "section": "10. WALLET DIRECTORIES (FIND OBSCURE WALLETS)",
+   "title": "CryptoSlate lists",
+   "urls": [
+    "https://cryptoslate.com/crypto-wallets/decentralized-self-custodial/",
+    "https://cryptoslate.com/crypto-wallets/anonymous-wallets/",
+    "https://cryptoslate.com/crypto-wallets/monero-wallets/"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 613
+  },
+  {
+   "section": "10. WALLET DIRECTORIES (FIND OBSCURE WALLETS)",
+   "title": "CryptoPotato non-custodial list",
+   "urls": [
+    "https://cryptopotato.com/best-non-custodial-crypto-wallets-list/"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 617
+  },
+  {
+   "section": "10. WALLET DIRECTORIES (FIND OBSCURE WALLETS)",
+   "title": "CoinTracker top wallets",
+   "urls": [
+    "https://cointracker.io/blog/top-crypto-wallets"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 619
+  },
+  {
+   "section": "10. WALLET DIRECTORIES (FIND OBSCURE WALLETS)",
+   "title": "Awesome lists",
+   "urls": [
+    "https://github.com/awesomelistsio/awesome-crypto-wallets",
+    "https://github.com/MoneroEcosystem",
+    "https://github.com/cashubtc/awesome-cashu"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 621
+  },
+  {
+   "section": "11. UI GALLERIES AND INSPIRATION",
+   "title": "Crypto / Web3 apps (11 apps)",
+   "urls": [
+    "https://mobbin.com/explore/mobile/app-categories/crypto-web-3"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 631
+  },
+  {
+   "section": "11. UI GALLERIES AND INSPIRATION",
+   "title": "Crypto onboarding flows",
+   "urls": [
+    "https://mobbin.com/explore/mobile/flows/crypto-onboarding"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 633
+  },
+  {
+   "section": "11. UI GALLERIES AND INSPIRATION",
+   "title": "Wallet balance screens (mobile)",
+   "urls": [
+    "https://mobbin.com/explore/mobile/screens/wallet-balance"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 635
+  },
+  {
+   "section": "11. UI GALLERIES AND INSPIRATION",
+   "title": "Wallet balance screens (web)",
+   "urls": [
+    "https://mobbin.com/explore/web/screens/wallet-balance"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 637
+  },
+  {
+   "section": "11. UI GALLERIES AND INSPIRATION",
+   "title": "rzaytan \"crypto\" collection",
+   "urls": [
+    "https://dribbble.com/rzaytan/collections/6732020-crypto?page=1",
+    "https://dribbble.com/rzaytan/collections/6732020-crypto?page=2"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 641
+  },
+  {
+   "section": "11. UI GALLERIES AND INSPIRATION",
+   "title": "sajiburdesign \"Crypto\"",
+   "urls": [
+    "https://dribbble.com/sajiburdesign/collections/7356865-Crypto"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 644
+  },
+  {
+   "section": "11. UI GALLERIES AND INSPIRATION",
+   "title": "ArtShevDesign \"Crypto\"",
+   "urls": [
+    "https://dribbble.com/ArtShevDesign/collections/6498571-Crypto"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 646
+  },
+  {
+   "section": "11. UI GALLERIES AND INSPIRATION",
+   "title": "paolospazzini \"Crypto Wallets\"",
+   "urls": [
+    "https://dribbble.com/paolospazzini/collections/6073226-Crypto-Wallets"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 648
+  },
+  {
+   "section": "11. UI GALLERIES AND INSPIRATION",
+   "title": "mohmedi \"Wallet App\"",
+   "urls": [
+    "https://dribbble.com/mohmedi/collections/7584362-Wallet-App"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 650
+  },
+  {
+   "section": "11. UI GALLERIES AND INSPIRATION",
+   "title": "joniko \"MP\"",
+   "urls": [
+    "https://dribbble.com/joniko/collections/1842905-MP"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 652
+  },
+  {
+   "section": "11. UI GALLERIES AND INSPIRATION",
+   "title": "maxim_synyava \"UI Inspiration\"",
+   "urls": [
+    "https://dribbble.com/maxim_synyava/collections/6110793-UI-Inspiration"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 654
+  },
+  {
+   "section": "11. UI GALLERIES AND INSPIRATION",
+   "title": "gantzdesign \"Bol\"",
+   "urls": [
+    "https://dribbble.com/gantzdesign/collections/4035483-Bol"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 656
+  },
+  {
+   "section": "11. UI GALLERIES AND INSPIRATION",
+   "title": "extej - crypto-app tag, crypto dashboards, mobile banking",
+   "urls": [
+    "https://dribbble.com/extej/tags/crypto-app",
+    "https://dribbble.com/extej/tags/crypto-dashboard-website",
+    "https://dribbble.com/extej/tags/mobile-banking-app"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 658
+  },
+  {
+   "section": "11. UI GALLERIES AND INSPIRATION",
+   "title": "K_Sukhov - wallet UI kit shots (price alerts, DeFi pool tracking,",
+   "urls": [
+    "https://dribbble.com/K_Sukhov/shots",
+    "https://dribbble.com/K_Sukhov?page=2"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 662
+  },
+  {
+   "section": "11. UI GALLERIES AND INSPIRATION",
+   "title": "Faith-olohijere3 - recovery phrase management, token pairs,",
+   "urls": [
+    "https://dribbble.com/Faith-olohijere3"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 666
+  },
+  {
+   "section": "11. UI GALLERIES AND INSPIRATION",
+   "title": "maxusweb - wallet concept",
+   "urls": [
+    "https://dribbble.com/maxusweb"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 669
+  },
+  {
+   "section": "11. UI GALLERIES AND INSPIRATION",
+   "title": "Contra - Kraster crypto wallet app full case study",
+   "urls": [
+    "https://contra.com/p/mBPNeOcU-kraster-crypto-wallet-app-full-case-study"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 673
+  },
+  {
+   "section": "11. UI GALLERIES AND INSPIRATION",
+   "title": "Speckyboy - crypto-inspired mobile + web UI concepts",
+   "urls": [
+    "https://speckyboy.com/crypto-inspired-design-concepts.md"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 675
+  },
+  {
+   "section": "11. UI GALLERIES AND INSPIRATION",
+   "title": "InVision - 7 crypto app + wallet interfaces on Dribbble",
+   "urls": [
+    "https://www.invisionapp.com/blog/cryptocurrency-app-design/"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 677
+  },
+  {
+   "section": "11. UI GALLERIES AND INSPIRATION",
+   "title": "Fireart - crypto design inspirations",
+   "urls": [
+    "https://fireart.studio/blog/15-best-crypto-web-design-inpirations/"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 679
+  },
+  {
+   "section": "11. UI GALLERIES AND INSPIRATION",
+   "title": "Best crypto wallet features for startups in 2026 (DEV)",
+   "urls": [
+    "https://dev.to/dappfort/best-crypto-wallet-features-for-startups-in-2026-1loh"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 683
+  },
+  {
+   "section": "11. UI GALLERIES AND INSPIRATION",
+   "title": "10 essential features every modern wallet must have in 2026",
+   "urls": [
+    "https://blockexplorer.one/news/blockexplorer/2394167-10-essential-features-every-modern-crypto-wallet-must-have-in-2026"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 685
+  },
+  {
+   "section": "11. UI GALLERIES AND INSPIRATION",
+   "title": "What features to look for in a crypto wallet app (DEV)",
+   "urls": [
+    "https://dev.to/elaniewilliams/what-features-should-you-look-for-in-a-crypto-wallet-app-15ic"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 687
+  },
+  {
+   "section": "12. ICONS AND TOKEN LOGO ASSETS",
+   "title": "cryptocurrency-icons (spothq) - CC0 icon set, many coins",
+   "urls": [
+    "https://github.com/spothq/cryptocurrency-icons"
+   ],
+   "licence": "CC0-1.0",
+   "source_line": 697
+  },
+  {
+   "section": "12. ICONS AND TOKEN LOGO ASSETS",
+   "title": "Token Icons - 2,500+ optimized SVG token + network icons (npm too)",
+   "urls": [
+    "https://github.com/0xa3k5/token-icons",
+    "https://npmjs.com/package/@token-icons/core"
+   ],
+   "licence": "MIT",
+   "source_line": 699
+  },
+  {
+   "section": "12. ICONS AND TOKEN LOGO ASSETS",
+   "title": "Trust Wallet assets - large token logo repo used by Trust Wallet",
+   "urls": [
+    "https://github.com/trustwallet/assets"
+   ],
+   "licence": "MIT",
+   "source_line": 702
+  },
+  {
+   "section": "12. ICONS AND TOKEN LOGO ASSETS",
+   "title": "Cryptofonts - 1,500+ SVG crypto logos + token data API",
+   "urls": [
+    "https://www.alchemy.com/dapps/cryptofonts"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 704
+  },
+  {
+   "section": "12. ICONS AND TOKEN LOGO ASSETS",
+   "title": "cryptocurrency-logos - 200+ SVG logos",
+   "urls": [
+    "https://github.com/iaremarkus/cryptocurrency-logos"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 706
+  },
+  {
+   "section": "12. ICONS AND TOKEN LOGO ASSETS",
+   "title": "Kitzen assets - token data + 36x36 SVG logos",
+   "urls": [
+    "https://github.com/kitzen-io/assets"
+   ],
+   "licence": "MIT",
+   "source_line": 708
+  },
+  {
+   "section": "12. ICONS AND TOKEN LOGO ASSETS",
+   "title": "tokenassets - token logo CDN (SVG + PNG)",
+   "urls": [
+    "https://github.com/0xbebis/tokenassets"
+   ],
+   "licence": "MIT",
+   "source_line": 710
+  },
+  {
+   "section": "12. ICONS AND TOKEN LOGO ASSETS",
+   "title": "Web3 Icons vector set (Framer)",
+   "urls": [
+    "https://www.framer.com/community/marketplace/vectors/web3-icons/"
+   ],
+   "licence": "Check source licence before reuse",
+   "source_line": 712
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "bitcoin-wallet/bitcoin-wallet",
+   "urls": [
+    "https://github.com/bitcoin-wallet/bitcoin-wallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 803
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "horizontalsystems/unstoppable-wallet-android",
+   "urls": [
+    "https://github.com/horizontalsystems/unstoppable-wallet-android"
+   ],
+   "licence": "MIT",
+   "source_line": 806
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "omnilaboratory/OBAndroid",
+   "urls": [
+    "https://github.com/omnilaboratory/OBAndroid"
+   ],
+   "licence": "MIT",
+   "source_line": 809
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "mycelium-com/wallet-android",
+   "urls": [
+    "https://github.com/mycelium-com/wallet-android"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 812
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "m2049r/xmrwallet",
+   "urls": [
+    "https://github.com/m2049r/xmrwallet"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 815
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Samourai-Wallet/samourai-wallet-android",
+   "urls": [
+    "https://github.com/Samourai-Wallet/samourai-wallet-android"
+   ],
+   "licence": "Unlicense",
+   "source_line": 818
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "AlphaWallet/alpha-wallet-android",
+   "urls": [
+    "https://github.com/AlphaWallet/alpha-wallet-android"
+   ],
+   "licence": "MIT",
+   "source_line": 821
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "walleth/walleth",
+   "urls": [
+    "https://github.com/walleth/walleth"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 824
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "MixinNetwork/android-app",
+   "urls": [
+    "https://github.com/MixinNetwork/android-app"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 827
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "bither/bither-android",
+   "urls": [
+    "https://github.com/bither/bither-android"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 830
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "breadwallet/breadwallet-android",
+   "urls": [
+    "https://github.com/breadwallet/breadwallet-android"
+   ],
+   "licence": "MIT",
+   "source_line": 833
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "manuelsc/Lunary-Ethereum-Wallet",
+   "urls": [
+    "https://github.com/manuelsc/Lunary-Ethereum-Wallet"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 836
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "mertceyhan/bitcoin-market-android",
+   "urls": [
+    "https://github.com/mertceyhan/bitcoin-market-android"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 839
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "MathRoda/DashCoin",
+   "urls": [
+    "https://github.com/MathRoda/DashCoin"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 842
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "MobileWalletProtocol/wallet-mobile-sdk",
+   "urls": [
+    "https://github.com/MobileWalletProtocol/wallet-mobile-sdk"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 845
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "WalletConnect/WalletConnectKotlinV2",
+   "urls": [
+    "https://github.com/WalletConnect/WalletConnectKotlinV2"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 848
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "CoinTrend/CoinTrend",
+   "urls": [
+    "https://github.com/CoinTrend/CoinTrend"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 851
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "DwayneQ1016/ETHWallet",
+   "urls": [
+    "https://github.com/DwayneQ1016/ETHWallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 854
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Tactical-Advantage-Trading/wallet",
+   "urls": [
+    "https://github.com/Tactical-Advantage-Trading/wallet"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 857
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "horizontalsystems/bitcoin-kit-android",
+   "urls": [
+    "https://github.com/horizontalsystems/bitcoin-kit-android"
+   ],
+   "licence": "MIT",
+   "source_line": 860
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "WalletConnect/kotlin-walletconnect-lib",
+   "urls": [
+    "https://github.com/WalletConnect/kotlin-walletconnect-lib"
+   ],
+   "licence": "MIT",
+   "source_line": 863
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "LN-Zap/zap-android",
+   "urls": [
+    "https://github.com/LN-Zap/zap-android"
+   ],
+   "licence": "MIT",
+   "source_line": 866
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "gemwalletcom/gem-android",
+   "urls": [
+    "https://github.com/gemwalletcom/",
+    "https://github.com/gemwalletcom/gem-android"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 869
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "shorthouse/CoinWatch",
+   "urls": [
+    "https://github.com/shorthouse/CoinWatch"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 872
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "neow3j/neow3j",
+   "urls": [
+    "https://github.com/neow3j/neow3j"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 875
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "uncleleonfan/FunWallet",
+   "urls": [
+    "https://github.com/uncleleonfan/FunWallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 878
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "cosmostation/cosmostation-android",
+   "urls": [
+    "https://github.com/cosmostation/cosmostation-android"
+   ],
+   "licence": "MIT",
+   "source_line": 881
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Samourai-Wallet/sentinel-android",
+   "urls": [
+    "https://github.com/Samourai-Wallet/sentinel-android"
+   ],
+   "licence": "Unlicense",
+   "source_line": 884
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "horizontalsystems/ethereum-kit-android",
+   "urls": [
+    "https://github.com/horizontalsystems/ethereum-kit-android"
+   ],
+   "licence": "MIT",
+   "source_line": 887
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "nbd-wtf/obw",
+   "urls": [
+    "https://github.com/nbd-wtf/obw"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 890
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "zodl-inc/zodl-android",
+   "urls": [
+    "https://github.com/zodl-inc/zodl-android"
+   ],
+   "licence": "MIT",
+   "source_line": 893
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "baiyanwu/CoinMonitor",
+   "urls": [
+    "https://github.com/baiyanwu/CoinMonitor"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 896
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "openwalletGH/openwallet-android",
+   "urls": [
+    "https://github.com/openwalletGH/openwallet-android"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 899
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "soramitsu/fearless-Android",
+   "urls": [
+    "https://github.com/soramitsu/fearless-Android"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 902
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "novasamatech/nova-wallet-android",
+   "urls": [
+    "https://github.com/novasamatech/nova-wallet-android"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 905
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "nunchuk-io/nunchuk-android",
+   "urls": [
+    "https://github.com/nunchuk-io/nunchuk-android"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 908
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "tangem/tangem-sdk-android-old",
+   "urls": [
+    "https://github.com/tangem/tangem-sdk-android-old"
+   ],
+   "licence": "MIT",
+   "source_line": 911
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "greenaddress/GreenBits",
+   "urls": [
+    "https://github.com/greenaddress/GreenBits"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 914
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "pink-room/walletconnectkit-android",
+   "urls": [
+    "https://github.com/pink-room/walletconnectkit-android"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 917
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "aeonBTC/IbisWallet",
+   "urls": [
+    "https://github.com/aeonBTC/IbisWallet"
+   ],
+   "licence": "MIT",
+   "source_line": 920
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "nekuroporisu/n26-android-challenge",
+   "urls": [
+    "https://github.com/nekuroporisu/n26-android-challenge"
+   ],
+   "licence": "MIT",
+   "source_line": 923
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Kr1ptal/ethers-kt",
+   "urls": [
+    "https://github.com/Kr1ptal/ethers-kt"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 926
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "thinkmobiles/BitcoinJ-Wallet-Sample-Android",
+   "urls": [
+    "https://github.com/thinkmobiles/BitcoinJ-Wallet-Sample-Android"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 929
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Dryec/tron-wallet-android",
+   "urls": [
+    "https://github.com/Dryec/tron-wallet-android"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 931
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "MyEtherWallet/MEWconnect-Android",
+   "urls": [
+    "https://github.com/MyEtherWallet/MEWconnect-Android"
+   ],
+   "licence": "MIT",
+   "source_line": 933
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "wavesplatform/WavesWallet-android",
+   "urls": [
+    "https://github.com/wavesplatform/WavesWallet-android"
+   ],
+   "licence": "MIT",
+   "source_line": 936
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "kursatkumsuz/crypto-portfolio-jetpack-compose",
+   "urls": [
+    "https://github.com/kursatkumsuz/crypto-portfolio-jetpack-compose"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 939
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "ZainMustafaaa/Web3j-Android-Ether-Wallet-Ethereum-Client",
+   "urls": [
+    "https://github.com/ZainMustafaaa/Web3j-Android-Ether-Wallet-Ethereum-Client"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 942
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "icerockdev/moko-web3",
+   "urls": [
+    "https://github.com/icerockdev/moko-web3"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 945
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "xieyueshu/trust-wallet-android",
+   "urls": [
+    "https://github.com/xieyueshu/trust-wallet-android"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 948
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "blockchain/unused-My-Wallet-V3-jar",
+   "urls": [
+    "https://github.com/blockchain/My-Wallet-V3-Android/tree/m",
+    "https://github.com/blockchain/unused-My-Wallet-V3-jar"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 951
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "ibrahimsn98/android-eth-wallet",
+   "urls": [
+    "https://github.com/ibrahimsn98/android-eth-wallet"
+   ],
+   "licence": "MIT",
+   "source_line": 954
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "cosmojg/open-coinomi-android",
+   "urls": [
+    "https://github.com/cosmojg/open-coinomi-android"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 957
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "arcbit/arcbit-android",
+   "urls": [
+    "http://arcbit.io",
+    "https://github.com/arcbit/arcbit-android"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 960
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "hoanghiephui/Bitcoin-Wallet",
+   "urls": [
+    "https://github.com/hoanghiephui/Bitcoin-Wallet"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 963
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "memtrip/eosreach-android",
+   "urls": [
+    "https://github.com/memtrip/eosreach-android"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 966
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "nimblehq/jetpack-compose-crypto",
+   "urls": [
+    "https://github.com/nimblehq/jetpack-compose-crypto"
+   ],
+   "licence": "MIT",
+   "source_line": 969
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "lky1001/tron-android-wallet",
+   "urls": [
+    "https://github.com/lky1001/tron-android-wallet"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 972
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Multy-io/Multy-Android",
+   "urls": [
+    "https://github.com/Multy-io/Multy-Android"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 975
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "EasyToken/Android-Wallet-Token-ERC20",
+   "urls": [
+    "https://github.com/EasyToken/Android-Wallet-Token-ERC20"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 978
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "thunderbiscuit/devkit-wallet",
+   "urls": [
+    "https://github.com/thunderbiscuit/devkit-wallet"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 981
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Sentinel-Watch-OSP/sentinel-android",
+   "urls": [
+    "https://github.com/Sentinel-Watch-OSP/sentinel-android"
+   ],
+   "licence": "Unlicense",
+   "source_line": 984
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "nighthawk-apps/nighthawk-wallet-android",
+   "urls": [
+    "https://github.com/nighthawk-apps/nighthawk-wallet-android"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 987
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "uport-project/uport-android-sdk",
+   "urls": [
+    "https://github.com/uport-project/uport-android-sdk"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 990
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Block-Equity/stellar-android-wallet",
+   "urls": [
+    "https://github.com/Block-Equity/stellar-android-wallet"
+   ],
+   "licence": "MIT",
+   "source_line": 993
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Wraecca/etherspace-java",
+   "urls": [
+    "https://github.com/Wraecca/etherspace-java"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 996
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "WooKeyWallet/monero-wallet-android-app",
+   "urls": [
+    "https://github.com/WooKeyWallet/monero-wallet-android-app"
+   ],
+   "licence": "MIT",
+   "source_line": 999
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "5afe/svalinn-kotlin",
+   "urls": [
+    "https://github.com/5afe/svalinn-kotlin"
+   ],
+   "licence": "MIT",
+   "source_line": 1002
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "gorunjinian/MetroVault",
+   "urls": [
+    "https://github.com/gorunjinian/MetroVault"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 1005
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "vultisig/vultisig-android",
+   "urls": [
+    "https://github.com/vultisig/vultisig-android"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1008
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "novasamatech/nova-android-app",
+   "urls": [
+    "https://github.com/novasamatech/nova-android-app"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1011
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "zcash/zcash-android-wallet-sdk",
+   "urls": [
+    "https://github.com/zcash/zcash-android-wallet-sdk"
+   ],
+   "licence": "MIT",
+   "source_line": 1014
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Marcos-cmyk/BitcoinKotlin",
+   "urls": [
+    "https://github.com/Marcos-cmyk/BitcoinKotlin"
+   ],
+   "licence": "MIT",
+   "source_line": 1017
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "5daytech/udex-app-android",
+   "urls": [
+    "https://github.com/5daytech/udex-app-android"
+   ],
+   "licence": "MIT",
+   "source_line": 1020
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Elizabet1926/solana-web3",
+   "urls": [
+    "https://github.com/Elizabet1926/solana-web3"
+   ],
+   "licence": "MIT",
+   "source_line": 1023
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "snailflying/ETH_Wallet_Kotlin",
+   "urls": [
+    "https://github.com/snailflying/ETHWallet",
+    "https://github.com/snailflying/ETH_Wallet_Kotlin"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1026
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "jemshit/WalletConnect",
+   "urls": [
+    "https://github.com/jemshit/WalletConnect"
+   ],
+   "licence": "MIT",
+   "source_line": 1029
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "horizontalsystems/atomic-swap-kit-android",
+   "urls": [
+    "https://github.com/horizontalsystems/atomic-swap-kit-android"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1032
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "MatthewLM/peercoin-android-wallet",
+   "urls": [
+    "https://github.com/MatthewLM/peercoin-android-wallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1035
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "ytam/Jet-CoinList",
+   "urls": [
+    "https://github.com/ytam/Jet-CoinList"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1038
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "popshootjapan/WeiWallet-Android",
+   "urls": [
+    "https://github.com/popshootjapan/WeiWallet-Android"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1041
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "bitstashco/BitStash-Android-Wallet",
+   "urls": [
+    "https://github.com/bitstashco/BitStash-Android-Wallet"
+   ],
+   "licence": "MIT",
+   "source_line": 1044
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Appscrunch/Multy-android",
+   "urls": [
+    "https://github.com/Appscrunch/Multy-android"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1047
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "ConorOkus/uMlando-wallet",
+   "urls": [
+    "https://github.com/ConorOkus/uMlando-wallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1050
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "zcash/zcash-android-wallet-poc",
+   "urls": [
+    "https://github.com/zcash/zcash-android-wallet-poc"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1053
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "walleth/KHardWareWallet",
+   "urls": [
+    "https://github.com/walleth/KHardWareWallet"
+   ],
+   "licence": "MIT",
+   "source_line": 1056
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "miguelmarco/ZcashPannel",
+   "urls": [
+    "https://github.com/miguelmarco/ZcashPannel"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 1059
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "hodlwallet/hodl-wallet-android",
+   "urls": [
+    "https://github.com/hodlwallet/hodl-wallet-android"
+   ],
+   "licence": "MIT",
+   "source_line": 1062
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "synonymdev/bitkit-android",
+   "urls": [
+    "https://github.com/synonymdev/bitkit-android"
+   ],
+   "licence": "MIT",
+   "source_line": 1065
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "jvsena42/floresta_wallet",
+   "urls": [
+    "https://github.com/jvsena42/floresta_wallet"
+   ],
+   "licence": "MIT",
+   "source_line": 1068
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "biafra23/EtherWallet",
+   "urls": [
+    "https://github.com/biafra23/EtherWallet"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 1071
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "james19870606/TronWallet",
+   "urls": [
+    "https://github.com/james19870606/TronWallet"
+   ],
+   "licence": "MIT",
+   "source_line": 1074
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Bitcoin-com/slp-wallet-sdk-android",
+   "urls": [
+    "https://github.com/Bitcoin-com/slp-wallet-sdk-android"
+   ],
+   "licence": "MIT",
+   "source_line": 1077
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "lawalletio/android-wallet",
+   "urls": [
+    "https://github.com/lawalletio/android-wallet"
+   ],
+   "licence": "MIT",
+   "source_line": 1080
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "willjgriff/android-ethereum-wallet",
+   "urls": [
+    "https://github.com/willjgriff/android-ethereum-wallet"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1083
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "EjaraApp/trustdart",
+   "urls": [
+    "https://github.com/EjaraApp/trustdart"
+   ],
+   "licence": "MIT",
+   "source_line": 1086
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "vergecurrency/vDroid",
+   "urls": [
+    "https://github.com/vergecurrency/vDroid"
+   ],
+   "licence": "MIT",
+   "source_line": 1089
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "carlosamcruz/BCAPP",
+   "urls": [
+    "https://github.com/carlosamcruz/BCAPP"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1092
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Kilombino/kilowallet",
+   "urls": [
+    "https://github.com/Kilombino/kilowallet"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1095
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "yenom/bitcoinj.cash-Sample-App",
+   "urls": [
+    "https://github.com/yenom/bitcoinj.cash-Sample-App"
+   ],
+   "licence": "MIT",
+   "source_line": 1098
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "privkeyio/keep-android",
+   "urls": [
+    "https://github.com/privkeyio/keep-android"
+   ],
+   "licence": "MIT",
+   "source_line": 1101
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "sreejithcr22/Crypto-Watch-Wallet-Android",
+   "urls": [
+    "https://github.com/sreejithcr22/Crypto-Watch-Wallet-Android"
+   ],
+   "licence": "MIT",
+   "source_line": 1104
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Green-App-Development/green-wallet-android-source",
+   "urls": [
+    "https://github.com/Green-App-Development/green-wallet-android-source"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 1107
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "mrk-9/Android_Blockchain-Merchant",
+   "urls": [
+    "https://github.com/mrk-9/Android_Blockchain-Merchant"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1110
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "thunderbiscuit/summerofbitcoin-wallet",
+   "urls": [
+    "https://github.com/thunderbiscuit/summerofbitcoin-wallet"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1113
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "2gatherproject/open-super-dapp-android",
+   "urls": [
+    "https://github.com/2gatherproject/open-super-dapp-android"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1116
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "srivathsanvenkateswaran/CryptoUIJetpackCompose",
+   "urls": [
+    "https://github.com/srivathsanvenkateswaran/CryptoUIJetpackCompose"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1119
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "centerprime/Ethereum-Android-Wallet-Sample",
+   "urls": [
+    "https://github.com/centerprime/Ethereum-Android-Wallet-Sample"
+   ],
+   "licence": "MIT",
+   "source_line": 1122
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "horizontalsystems/solana-kit-android",
+   "urls": [
+    "https://github.com/horizontalsystems/solana-kit-android"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1124
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Pekwerike/CryptoWalletTemplate",
+   "urls": [
+    "https://github.com/Pekwerike/CryptoWalletTemplate"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1127
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "ethauvin/cryptoprice",
+   "urls": [
+    "https://github.com/ethauvin/cryptoprice"
+   ],
+   "licence": "BSD-3-Clause",
+   "source_line": 1130
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "alanqjt/ETHWallet",
+   "urls": [
+    "https://github.com/alanqjt/ETHWallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1133
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Antik21/eip712",
+   "urls": [
+    "https://github.com/Antik21/eip712"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1136
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Concordium/cryptox-android",
+   "urls": [
+    "https://github.com/Concordium/cryptox-android"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1139
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "kyawsanoo/WalletConnectApp",
+   "urls": [
+    "https://github.com/kyawsanoo/WalletConnectApp"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1142
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Enes-Kayiklik/Wallet-Connect-Example",
+   "urls": [
+    "https://github.com/Enes-Kayiklik/Wallet-Connect-Example"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1145
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "shahjadsunny/wallet-connect-dapp",
+   "urls": [
+    "https://github.com/shahjadsunny/wallet-connect-dapp"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1148
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "devldm/SimpleAndroidWallet",
+   "urls": [
+    "https://github.com/devldm/SimpleAndroidWallet"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 1151
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "horizontalsystems/lightning-wallet-android",
+   "urls": [
+    "https://github.com/horizontalsystems/lightning-wallet-android"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1154
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "jaym21/CryptoWatch",
+   "urls": [
+    "https://github.com/jaym21/CryptoWatch"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1157
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "LucaWilliams4831/Ethereum-Android-Wallet-Sample",
+   "urls": [
+    "https://github.com/LucaWilliams4831/Ethereum-Android-Wallet-Sample"
+   ],
+   "licence": "MIT",
+   "source_line": 1160
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "dlgrech/solar-wallet",
+   "urls": [
+    "https://github.com/dlgrech/solar-wallet"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1162
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "bwgh0/MoneroOne.Android",
+   "urls": [
+    "https://github.com/bwgh0/MoneroOne.Android"
+   ],
+   "licence": "MIT",
+   "source_line": 1165
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "EmmanuelDav/CryptoTracker",
+   "urls": [
+    "https://github.com/EmmanuelDav/CryptoTracker"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1168
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "natiqhaciyef/JetpackComposeRetrofitCryptoCurrencyApp",
+   "urls": [
+    "https://github.com/natiqhaciyef/JetpackComposeRetrofitCryptoCurrencyApp"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1171
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "mayojava/CryptoCoinList",
+   "urls": [
+    "https://github.com/mayojava/CryptoCoinList"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1174
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "NewikovN/CryptoWatch",
+   "urls": [
+    "https://github.com/NewikovN/CryptoWatch"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1177
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "bahattinyunus/gdg_atolye",
+   "urls": [
+    "https://github.com/bahattinyunus/gdg_atolye"
+   ],
+   "licence": "MIT",
+   "source_line": 1180
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "kamronk/AtHomeWallet",
+   "urls": [
+    "https://github.com/kamronk/AtHomeWallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1183
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "EOSNOVA/Auth-SDK-ANDROID",
+   "urls": [
+    "https://github.com/EOSNOVA/Auth-SDK-ANDROID"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1186
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "kazei92/TkTonWallet",
+   "urls": [
+    "https://github.com/kazei92/TkTonWallet"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 1189
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "zabo-api/zabo-sdk-react-native",
+   "urls": [
+    "https://github.com/zabo-api/zabo-sdk-react-native"
+   ],
+   "licence": "MIT",
+   "source_line": 1192
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "metehanbolatt/JetpackCompose-Crypto",
+   "urls": [
+    "https://github.com/metehanbolatt/JetpackCompose-Crypto"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1195
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Kratos1996/CryptoAppJetpackCompose",
+   "urls": [
+    "https://github.com/Kratos1996/CryptoAppJetpackCompose"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1198
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "zurche/crypto_trade_app",
+   "urls": [
+    "https://github.com/zurche/crypto_trade_app"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1200
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Anass001/CryptoTracker",
+   "urls": [
+    "https://github.com/Anass001/CryptoTracker"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1203
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "NovaCrypto/NovaWallet",
+   "urls": [
+    "https://github.com/NovaCrypto/NovaWallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1206
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "asnov/TONWallet",
+   "urls": [
+    "https://github.com/asnov/TONWallet"
+   ],
+   "licence": "MIT",
+   "source_line": 1209
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "paritytech/polkadot-android-community",
+   "urls": [
+    "https://github.com/paritytech/polkadot-android-community"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 1212
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "welldone-tech/satoshi-signer",
+   "urls": [
+    "https://github.com/welldone-tech/satoshi-signer"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1215
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "larkes-cyber/CryptoWalletApp",
+   "urls": [
+    "https://github.com/larkes-cyber/CryptoWalletApp"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1218
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "innfocus/cryptowallet",
+   "urls": [
+    "https://github.com/innfocus/cryptowallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1221
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "ChristopherKirstusCamargo/LockWallet",
+   "urls": [
+    "https://github.com/ChristopherKirstusCamargo/LockWallet"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1224
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "mustafaunlu0/CryptoApp",
+   "urls": [
+    "https://github.com/mustafaunlu0/CryptoApp"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1227
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "kaaneneskpc/CryptoMoney",
+   "urls": [
+    "https://github.com/kaaneneskpc/CryptoMoney"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1230
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "t-regbs/CryptoConverter",
+   "urls": [
+    "https://github.com/t-regbs/CryptoConverter"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1233
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "kl3jvi/crypto_app",
+   "urls": [
+    "https://github.com/kl3jvi/crypto_app"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1236
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "AndresGarciaSobrado91/crypto_info",
+   "urls": [
+    "https://github.com/AndresGarciaSobrado91/crypto_info"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 1239
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Ivanmw97/CryptoTracker",
+   "urls": [
+    "https://github.com/Ivanmw97/CryptoTracker"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1242
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "ELTEGANI/Cryptocurrency-App",
+   "urls": [
+    "https://github.com/ELTEGANI/Cryptocurrency-App"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1245
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "ashar-7/FearNGreed",
+   "urls": [
+    "https://github.com/ashar-7/FearNGreed"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1248
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "zodl-inc/zodl-android-wallet-sdk",
+   "urls": [
+    "https://github.com/zodl-inc/zodl-android-wallet-sdk"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1251
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "oudaykhaled/Android-Wallet-JetCompose-MVVM-Clean-Architecture-MDS3",
+   "urls": [
+    "https://github.com/oudaykhaled/Android-Wallet-JetCompose-MVVM-Clean-Architecture-MDS3"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1254
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "cake-tech/cake_wallet",
+   "urls": [
+    "https://github.com/cake-tech/cake_wallet"
+   ],
+   "licence": "MIT",
+   "source_line": 1260
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "kalismeras61/flutter_wallet_ui",
+   "urls": [
+    "https://github.com/kalismeras61/flutter_wallet_ui"
+   ],
+   "licence": "BSD-2-Clause",
+   "source_line": 1263
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "JideGuru/FlutterCryptoUI",
+   "urls": [
+    "https://github.com/JideGuru/FlutterCryptoUI"
+   ],
+   "licence": "WTFPL",
+   "source_line": 1266
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Roaa94/wallet_app_workshop",
+   "urls": [
+    "https://github.com/Roaa94/wallet_app_workshop"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1269
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "JErazo7/flutter-crypto-wallet",
+   "urls": [
+    "https://github.com/JErazo7/flutter-crypto-wallet"
+   ],
+   "licence": "MIT",
+   "source_line": 1272
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "ascenx/safe_wallet",
+   "urls": [
+    "https://github.com/ascenx/safe_wallet"
+   ],
+   "licence": "MIT",
+   "source_line": 1275
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "iamEtornam/WalletUiApp",
+   "urls": [
+    "https://github.com/iamEtornam/WalletUiApp"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1278
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "olayemii/crypto-dashboard",
+   "urls": [
+    "https://github.com/olayemii/crypto-dashboard"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1281
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "marc2332/reactor-wallet",
+   "urls": [
+    "https://github.com/marc2332/reactor-wallet"
+   ],
+   "licence": "MIT",
+   "source_line": 1284
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "MonsieurZbanowanYY/NFT-Marketplace-App-UI-Flutter",
+   "urls": [
+    "https://github.com/MonsieurZbanowanYY/NFT-Marketplace-App-UI-Flutter"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1287
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Faiz-rhm/Flutter-Crypto-App",
+   "urls": [
+    "https://github.com/Faiz-rhm/Flutter-Crypto-App"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1290
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "reown-com/reown_flutter",
+   "urls": [
+    "https://github.com/reown-com/reown_flutter"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1293
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "mrtnetwork/onchain_wallet",
+   "urls": [
+    "https://github.com/mrtnetwork/onchain_wallet"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1296
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "sangvaleap/app-flutter-crypto-wallet",
+   "urls": [
+    "https://github.com/sangvaleap/app-flutter-crypto-wallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1299
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "AgnelSelvan/Flutter-UI-Template",
+   "urls": [
+    "https://github.com/AgnelSelvan/Flutter-UI-Template"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1301
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "julvikramsupandi/flutter-ui-wallet-cryptocurrency",
+   "urls": [
+    "https://github.com/julvikramsupandi/flutter-ui-wallet-cryptocurrency"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1304
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "MonsieurZbanowanYY/Crypto-App-UI-Flutter",
+   "urls": [
+    "https://github.com/MonsieurZbanowanYY/Crypto-App-UI-Flutter"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1307
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "cscoderr/crypto_wallet_app",
+   "urls": [
+    "https://github.com/cscoderr/crypto_wallet_app"
+   ],
+   "licence": "MIT",
+   "source_line": 1310
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "andreykuzovlevv/banking-app-demo",
+   "urls": [
+    "https://github.com/andreykuzovlevv/banking-app-demo"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1313
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "debugerrorx/crypto_trading_ui",
+   "urls": [
+    "https://github.com/debugerrorx/crypto_trading_ui"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1316
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "StackmateNetwork/the-stackmate",
+   "urls": [
+    "https://github.com/StackmateNetwork/the-stackmate"
+   ],
+   "licence": "MIT",
+   "source_line": 1319
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "anipy1/bijli_ln_wallet",
+   "urls": [
+    "https://github.com/anipy1/bijli_ln_wallet"
+   ],
+   "licence": "MIT",
+   "source_line": 1322
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "genabdulrehman/crypto-wallet",
+   "urls": [
+    "https://github.com/genabdulrehman/crypto-wallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1325
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "shenoyganeshprasad/Wallet-App-UI-Flutter",
+   "urls": [
+    "https://github.com/shenoyganeshprasad/Wallet-App-UI-Flutter"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1328
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "puzzleleaf/flutter_crypto_wallet_app",
+   "urls": [
+    "https://github.com/puzzleleaf/flutter_crypto_wallet_app"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1331
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "prkindia/crypto-wallet-flutter",
+   "urls": [
+    "https://github.com/prkindia/crypto-wallet-flutter"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1333
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "globalmpc/rwa-kit-flutter",
+   "urls": [
+    "https://github.com/globalmpc/rwa-kit-flutter"
+   ],
+   "licence": "MIT",
+   "source_line": 1336
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "MonsieurZbanowanYY/Crypto-App-Flutter",
+   "urls": [
+    "https://github.com/MonsieurZbanowanYY/Crypto-App-Flutter"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1339
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "viktorvoltz/SAND-wallet",
+   "urls": [
+    "https://github.com/viktorvoltz/SAND-wallet"
+   ],
+   "licence": "BSD-3-Clause",
+   "source_line": 1342
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "kutigbolahan/FlutterWallet",
+   "urls": [
+    "https://github.com/kutigbolahan/FlutterWallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1345
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "debbsefe/ChartImplementation",
+   "urls": [
+    "https://github.com/debbsefe/ChartImplementation"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1348
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "LtbLightning/bdk-flutter-app",
+   "urls": [
+    "https://github.com/LtbLightning/bdk-flutter-app"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1351
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "anipy1/savior-bitcoin-wallet",
+   "urls": [
+    "https://github.com/anipy1/savior-bitcoin-wallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1354
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "tustoz/crypto_wallet",
+   "urls": [
+    "https://github.com/tustoz/crypto_wallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1357
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "3Dpass/threedpass",
+   "urls": [
+    "https://github.com/3Dpass/threedpass"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 1360
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "PixelAppsMobile/crypto-wallet-flutter",
+   "urls": [
+    "https://github.com/PixelAppsMobile/crypto-wallet-flutter"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1363
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "AmirmahdiNourkazemi/cryptoUi",
+   "urls": [
+    "https://github.com/AmirmahdiNourkazemi/cryptoUi"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1365
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "0xAdiyat/CoinPulse-UI-Kit",
+   "urls": [
+    "https://github.com/0xAdiyat/CoinPulse-UI-Kit"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1368
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "ShakibulDeveloper/Mobile-Banking-App",
+   "urls": [
+    "https://github.com/ShakibulDeveloper/Mobile-Banking-App"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1371
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "codexoy/Digital-Wallet-Flutter-UI",
+   "urls": [
+    "https://github.com/codexoy/Digital-Wallet-Flutter-UI"
+   ],
+   "licence": "BSD-2-Clause",
+   "source_line": 1374
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "bearbywallet/Bearby",
+   "urls": [
+    "https://github.com/bearbywallet/Bearby"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 1377
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "aldrinzigmundv/thirdbank",
+   "urls": [
+    "https://github.com/aldrinzigmundv/thirdbank"
+   ],
+   "licence": "AGPL-3.0",
+   "source_line": 1380
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "chyiiiiiiiiiiii/nft_wallet",
+   "urls": [
+    "https://github.com/chyiiiiiiiiiiii/nft_wallet"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1383
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "dokind/cryptocurrency_app",
+   "urls": [
+    "https://github.com/dokind/cryptocurrency_app"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1386
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "jyotiraditya-chauhan/E_Wallet",
+   "urls": [
+    "https://github.com/jyotiraditya-chauhan/E_Wallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1389
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "kumulynja/ldk_node_flutter_demo",
+   "urls": [
+    "https://github.com/kumulynja/ldk_node_flutter_demo"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1392
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "kumulynja/nwc_wallet",
+   "urls": [
+    "https://github.com/kumulynja/nwc_wallet"
+   ],
+   "licence": "MIT",
+   "source_line": 1395
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Tezsure/plenty-wallet",
+   "urls": [
+    "https://github.com/Tezsure/plenty-wallet"
+   ],
+   "licence": "MIT",
+   "source_line": 1398
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "daniwebdev/flutter-wallet-app-ui",
+   "urls": [
+    "https://github.com/daniwebdev/flutter-wallet-app-ui"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1401
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "utkarsh1148/Blockchain_Flutter-_App",
+   "urls": [
+    "https://github.com/utkarsh1148/Blockchain_Flutter-_App"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1403
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "renealexander616/Flutter-Crypto-Wallet-App",
+   "urls": [
+    "https://github.com/renealexander616/Flutter-Crypto-Wallet-App"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1406
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "SnowStar0423/Flutter-Crypto-Wallet-App",
+   "urls": [
+    "https://github.com/SnowStar0423/Flutter-Crypto-Wallet-App"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1408
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "problemsolver-eng/Flutter-Wallet-UI",
+   "urls": [
+    "https://github.com/problemsolver-eng/Flutter-Wallet-UI"
+   ],
+   "licence": "BSD-2-Clause",
+   "source_line": 1410
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "lhalcyon/token_realm",
+   "urls": [
+    "https://github.com/lhalcyon/token_realm"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1412
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "muratpurc/flutter-web3-wallet",
+   "urls": [
+    "https://github.com/muratpurc/flutter-web3-wallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1415
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "cimplesid/Cryptocurrency-app",
+   "urls": [
+    "https://github.com/cimplesid/Cryptocurrency-app"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1418
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "PrioxisTechnologies/CryptoMarketApp",
+   "urls": [
+    "https://github.com/PrioxisTechnologies/CryptoMarketApp"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1421
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "iampranabray/CryptoWallet",
+   "urls": [
+    "https://github.com/iampranabray/CryptoWallet"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1424
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "srckto/E-Wallet-app-UI-flutter",
+   "urls": [
+    "https://github.com/srckto/E-Wallet-app-UI-flutter"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1427
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "YusufErdemK/adiyok",
+   "urls": [
+    "https://github.com/YusufErdemK/adiyok"
+   ],
+   "licence": "MIT",
+   "source_line": 1429
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "0xlimon/flutter-crypto-signal-app-ui",
+   "urls": [
+    "https://github.com/0xlimon/flutter-crypto-signal-app-ui"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1432
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "MuhammadBilalAkbar/flutter_crypto_tracker_ui",
+   "urls": [
+    "https://github.com/MuhammadBilalAkbar/flutter_crypto_tracker_ui"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1435
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "AbdullahAli2005/CryptoVault",
+   "urls": [
+    "https://github.com/AbdullahAli2005/CryptoVault"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1438
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "greyscriptdg/CardHive_Flutter_3D_UI",
+   "urls": [
+    "https://github.com/greyscriptdg/CardHive_Flutter_3D_UI"
+   ],
+   "licence": "MIT",
+   "source_line": 1441
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "LtbLightning/dartstr",
+   "urls": [
+    "https://github.com/LtbLightning/dartstr"
+   ],
+   "licence": "MIT",
+   "source_line": 1444
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "pbmena/crypto_wallet",
+   "urls": [
+    "https://github.com/pbmena/crypto_wallet"
+   ],
+   "licence": "MIT",
+   "source_line": 1447
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "gonkavip/wallet",
+   "urls": [
+    "https://github.com/gonkavip/wallet"
+   ],
+   "licence": "MIT",
+   "source_line": 1450
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "better-dart/flutter_trust_wallet_core_achived",
+   "urls": [
+    "https://github.com/better-dart/flutter_trust_wallet_core_achived"
+   ],
+   "licence": "MIT",
+   "source_line": 1453
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "mathan1995/Crypto-Walllet-pub",
+   "urls": [
+    "https://github.com/mathan1995/Crypto-Walllet-pub"
+   ],
+   "licence": "MIT",
+   "source_line": 1455
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "feMoraes0/wallet-ui",
+   "urls": [
+    "https://github.com/feMoraes0/wallet-ui"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1458
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "meetalif/flutter-wallet-app",
+   "urls": [
+    "https://github.com/meetalif/flutter-wallet-app"
+   ],
+   "licence": "MIT",
+   "source_line": 1461
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "mah-shamim/voult-ui-kit-flutter",
+   "urls": [
+    "https://github.com/mah-shamim/voult-ui-kit-flutter"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1464
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "nimafarzin-pr/flutter-cryptocurrency-application",
+   "urls": [
+    "https://github.com/nimafarzin-pr/flutter-cryptocurrency-application"
+   ],
+   "licence": "MIT",
+   "source_line": 1467
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "debbsefe/Haggle-X",
+   "urls": [
+    "https://github.com/debbsefe/Haggle-X"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1470
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "ashwanisng/Your-Coin",
+   "urls": [
+    "https://github.com/ashwanisng/Your-Coin"
+   ],
+   "licence": "MIT",
+   "source_line": 1472
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "codeforany/wallet_management_flutter_3_ui",
+   "urls": [
+    "https://github.com/codeforany/wallet_management_flutter_3_ui"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1475
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "map3xyz/supercharge_flutter",
+   "urls": [
+    "https://github.com/map3xyz/supercharge_flutter"
+   ],
+   "licence": "MIT",
+   "source_line": 1477
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "elforgaani/wallet_app_flutter_ui",
+   "urls": [
+    "https://github.com/elforgaani/wallet_app_flutter_ui"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1480
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "a-k-o-r-e-d-e/crypto_dashboard_ui",
+   "urls": [
+    "https://github.com/a-k-o-r-e-d-e/crypto_dashboard_ui"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1483
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Akash-Ramjyothi/WallEasy",
+   "urls": [
+    "https://github.com/Akash-Ramjyothi/WallEasy"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1486
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "ethicnology/dart-bip329-labels",
+   "urls": [
+    "https://github.com/ethicnology/dart-bip329-labels"
+   ],
+   "licence": "MIT",
+   "source_line": 1489
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "itsolutions2026/Solana_wallet_android_ios",
+   "urls": [
+    "https://github.com/itsolutions2026/Solana_wallet_android_ios"
+   ],
+   "licence": "MIT",
+   "source_line": 1492
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Wannabe-King/NFTGalleryApp",
+   "urls": [
+    "https://github.com/Wannabe-King/NFTGalleryApp"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1494
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "parsaniksirat/Flutter_CryptoWallet_Ui",
+   "urls": [
+    "https://github.com/parsaniksirat/Flutter_CryptoWallet_Ui"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1497
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "tan-eson/web3_wallet_flutter",
+   "urls": [
+    "https://github.com/tan-eson/web3_wallet_flutter"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1500
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "HoltzTomas/Crypto-Wallet",
+   "urls": [
+    "https://github.com/HoltzTomas/Crypto-Wallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1503
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "AYOMITIDE-OAJ/cryptotrade",
+   "urls": [
+    "https://github.com/AYOMITIDE-OAJ/cryptotrade"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1506
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "blankmaru/crypto-wallet-app",
+   "urls": [
+    "https://github.com/blankmaru/crypto-wallet-app"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1509
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "MohamedAmin911/crypto-wallet-app-flutter",
+   "urls": [
+    "https://github.com/MohamedAmin911/crypto-wallet-app-flutter"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1512
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Tbelei/crypto-wallet-flutter-ui-main",
+   "urls": [
+    "https://github.com/Tbelei/crypto-wallet-flutter-ui-main"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1514
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "ankitghosh00/Cryptocurrency_Wallet",
+   "urls": [
+    "https://github.com/ankitghosh00/Cryptocurrency_Wallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1516
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "WinstonMoh/Crypto-Tracker",
+   "urls": [
+    "https://github.com/WinstonMoh/Crypto-Tracker"
+   ],
+   "licence": "MIT",
+   "source_line": 1519
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "MenasriaMohamed/Crypto-Trading-App-UI-Kit-Flutter",
+   "urls": [
+    "https://github.com/MenasriaMohamed/Crypto-Trading-App-UI-Kit-Flutter"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1522
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Ozurumba007/wallet_app_UI",
+   "urls": [
+    "https://github.com/Ozurumba007/wallet_app_UI"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1525
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Ahmadjondev/WalletUI",
+   "urls": [
+    "https://github.com/Ahmadjondev/WalletUI"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1528
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Yazdani1/Flutter-WalletApp-UI-Design",
+   "urls": [
+    "https://github.com/Yazdani1/Flutter-WalletApp-UI-Design"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1531
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "davidzcode/wallet_app",
+   "urls": [
+    "https://github.com/davidzcode/wallet_app"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1533
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "shujaatsunasra/Flypto",
+   "urls": [
+    "https://github.com/shujaatsunasra/Flypto"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1536
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "WilmanTb/wallet-app-UI-with-flutter",
+   "urls": [
+    "https://github.com/WilmanTb/wallet-app-UI-with-flutter"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1539
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "adultcode/Flutter-Crypto-Exchange-",
+   "urls": [
+    "https://github.com/adultcode/Flutter-Crypto-Exchange-"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1541
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "codewithdarkwa/crypto-app-ui-flutter",
+   "urls": [
+    "https://github.com/codewithdarkwa/crypto-app-ui-flutter"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1544
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "baimamboukar/crypto_ui",
+   "urls": [
+    "https://github.com/baimamboukar/crypto_ui"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1547
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "EngFred/CryptoWatch--Flutter",
+   "urls": [
+    "https://github.com/EngFred/CryptoWatch--Flutter"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1549
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Ozurumba007/Wallet_UI_Tutorial",
+   "urls": [
+    "https://github.com/Ozurumba007/Wallet_UI_Tutorial"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1552
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "reven-erlangga/flutter_wallet_ui",
+   "urls": [
+    "https://github.com/reven-erlangga/flutter_wallet_ui"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1555
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "bdgwallet/dailywallet-flutter",
+   "urls": [
+    "https://github.com/bdgwallet/dailywallet-flutter"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1558
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "kumuly/fluttoshi_packages",
+   "urls": [
+    "https://github.com/kumuly/fluttoshi_packages"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1561
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "BlueWallet/BlueWallet",
+   "urls": [
+    "https://github.com/BlueWallet/BlueWallet"
+   ],
+   "licence": "MIT",
+   "source_line": 1567
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "OneKeyHQ/app-monorepo",
+   "urls": [
+    "https://github.com/OneKeyHQ/app-monorepo"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1570
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "ZeusLN/zeus",
+   "urls": [
+    "https://github.com/ZeusLN/zeus"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1573
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Adamant-im/adamant-im",
+   "urls": [
+    "https://github.com/Adamant-im/adamant-im"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 1576
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "xilibi2003/Upchain-wallet",
+   "urls": [
+    "https://github.com/xilibi2003/Upchain-wallet"
+   ],
+   "licence": "AGPL-3.0",
+   "source_line": 1579
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "EdgeApp/edge-react-gui",
+   "urls": [
+    "https://github.com/EdgeApp/edge-react-gui"
+   ],
+   "licence": "BSD-3-Clause",
+   "source_line": 1582
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "cashubtc/eNuts",
+   "urls": [
+    "https://github.com/cashubtc/eNuts"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1585
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Emurgo/yoroi",
+   "urls": [
+    "https://github.com/Emurgo/yoroi"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1588
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "synonymdev/bitkit-react-native",
+   "urls": [
+    "https://github.com/synonymdev/bitkit-react-native"
+   ],
+   "licence": "MIT",
+   "source_line": 1591
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "TP-Lab/Mobile-SDK",
+   "urls": [
+    "https://github.com/TP-Lab/Mobile-SDK"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1594
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "bitpay/bitpay-app",
+   "urls": [
+    "https://github.com/bitpay/bitpay-app"
+   ],
+   "licence": "MIT",
+   "source_line": 1597
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "bithyve/bitcointribe-classic",
+   "urls": [
+    "https://github.com/bithyve/bitcointribe-classic"
+   ],
+   "licence": "MIT",
+   "source_line": 1600
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "oasisprotocol/wallet",
+   "urls": [
+    "https://github.com/oasisprotocol/wallet"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1603
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "BirthdayResearch/defichain-wallet",
+   "urls": [
+    "https://github.com/BirthdayResearch/defichain-wallet"
+   ],
+   "licence": "MIT",
+   "source_line": 1606
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "mlitvaj/react-native-wallet",
+   "urls": [
+    "https://github.com/mlitvaj/react-native-wallet"
+   ],
+   "licence": "MIT",
+   "source_line": 1609
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "blocktrail/blocktrail-wallet",
+   "urls": [
+    "https://github.com/blocktrail/blocktrail-wallet"
+   ],
+   "licence": "AGPL-3.0",
+   "source_line": 1612
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "jdogresorg/freewallet-mobile",
+   "urls": [
+    "https://github.com/jdogresorg/freewallet-mobile"
+   ],
+   "licence": "MIT",
+   "source_line": 1615
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "coreyphillips/moonshine",
+   "urls": [
+    "https://github.com/coreyphillips/moonshine"
+   ],
+   "licence": "MIT",
+   "source_line": 1618
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "fatihcandev/react-native-crypto-wallet-app",
+   "urls": [
+    "https://github.com/fatihcandev/react-native-crypto-wallet-app"
+   ],
+   "licence": "MIT",
+   "source_line": 1621
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "vinnyhoward/rn-crypto-wallet",
+   "urls": [
+    "https://github.com/vinnyhoward/rn-crypto-wallet"
+   ],
+   "licence": "MIT",
+   "source_line": 1624
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "cawfree/react-native-walletconnect",
+   "urls": [
+    "https://github.com/cawfree/react-native-walletconnect"
+   ],
+   "licence": "MIT",
+   "source_line": 1627
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "sovnari/aura-wallet",
+   "urls": [
+    "https://github.com/sovnari/aura-wallet"
+   ],
+   "licence": "MIT",
+   "source_line": 1630
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "photon-sdk/photon-lib",
+   "urls": [
+    "https://github.com/photon-sdk/photon-lib"
+   ],
+   "licence": "MIT",
+   "source_line": 1633
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "darkresearch/mallory",
+   "urls": [
+    "https://github.com/darkresearch/mallory"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1636
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "safe-global/safe-client-gateway",
+   "urls": [
+    "https://github.com/safe-global/safe-client-gateway"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1639
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "heroims/react-native-web3-wallet",
+   "urls": [
+    "https://github.com/heroims/react-native-web3-wallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1642
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "stylo-app/stylo",
+   "urls": [
+    "https://github.com/stylo-app/stylo"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 1645
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "ChainSafe/WeiPay",
+   "urls": [
+    "https://github.com/ChainSafe/WeiPay"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 1648
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "mymonero/mymonero-mobile",
+   "urls": [
+    "https://github.com/mymonero/mymonero-mobile"
+   ],
+   "licence": "BSD-3-Clause",
+   "source_line": 1651
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "PrivAtlas/FireBolt",
+   "urls": [
+    "https://github.com/PrivAtlas/FireBolt"
+   ],
+   "licence": "MIT",
+   "source_line": 1654
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "qvapay/mobile_app",
+   "urls": [
+    "https://github.com/qvapay/mobile_app"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1657
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "shocknet/wallet",
+   "urls": [
+    "https://github.com/shocknet/wallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1660
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "bitcoin-dot-org/BitcoinWalletMobile",
+   "urls": [
+    "https://github.com/bitcoin-dot-org/BitcoinWalletMobile"
+   ],
+   "licence": "MIT",
+   "source_line": 1663
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "GBKS/bitcoin-wallet-ui-kit",
+   "urls": [
+    "https://github.com/GBKS/bitcoin-wallet-ui-kit"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1666
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "alicedapp/alice-react-native",
+   "urls": [
+    "https://github.com/alicedapp/alice-react-native"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 1669
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "bitbat-io/ethereum-light-wallet-android",
+   "urls": [
+    "https://github.com/bitbat-io/ethereum-light-wallet-android"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1672
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "akinncar/frogchain",
+   "urls": [
+    "https://github.com/akinncar/frogchain"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1675
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Sifir-io/sifir-mobile-wallet",
+   "urls": [
+    "https://github.com/Sifir-io/sifir-mobile-wallet"
+   ],
+   "licence": "AGPL-3.0",
+   "source_line": 1678
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "tixl/autobahn-wallet-app",
+   "urls": [
+    "https://github.com/tixl/autobahn-wallet-app"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1681
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "bloomverga/react-native-crypto-wallet-ui",
+   "urls": [
+    "https://github.com/bloomverga/react-native-crypto-wallet-ui"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1684
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "mmlado/keycard-pal",
+   "urls": [
+    "https://github.com/mmlado/keycard-pal"
+   ],
+   "licence": "MIT",
+   "source_line": 1687
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "ClickHere0521/react-native-crypto-wallet-app",
+   "urls": [
+    "https://github.com/ClickHere0521/react-native-crypto-wallet-app"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1690
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "ConcealNetwork/conceal-mobile-old",
+   "urls": [
+    "https://github.com/ConcealNetwork/conceal-mobile-old"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 1693
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "nisargpatel28/crypto-wallet",
+   "urls": [
+    "https://github.com/nisargpatel28/crypto-wallet"
+   ],
+   "licence": "MIT",
+   "source_line": 1696
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "LightningPiggy/lightning-piggy-mobile",
+   "urls": [
+    "https://github.com/LightningPiggy/lightning-piggy-mobile"
+   ],
+   "licence": "MIT",
+   "source_line": 1699
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "BitPortal/bitportal-client",
+   "urls": [
+    "https://github.com/BitPortal/bitportal-client"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1702
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "QuantaEx/QWallet",
+   "urls": [
+    "https://github.com/QuantaEx/QWallet"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 1705
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "IndieSquare/pebblewallet",
+   "urls": [
+    "https://github.com/IndieSquare/pebblewallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1708
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "maxslimb/BenzeneCoin",
+   "urls": [
+    "https://github.com/maxslimb/BenzeneCoin"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1711
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "3Dpass/wallet",
+   "urls": [
+    "https://github.com/3Dpass/wallet"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 1714
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "bretth18/PresidioWallet",
+   "urls": [
+    "https://github.com/bretth18/PresidioWallet"
+   ],
+   "licence": "MIT",
+   "source_line": 1717
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "LucaWilliams4831/compose-wallet-connection",
+   "urls": [
+    "https://github.com/LucaWilliams4831/compose-wallet-connection"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1720
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "BitCraftIO/Hail",
+   "urls": [
+    "https://github.com/BitCraftIO/Hail"
+   ],
+   "licence": "AGPL-3.0",
+   "source_line": 1722
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "ThalesBMC/crypto-wallet",
+   "urls": [
+    "https://github.com/ThalesBMC/crypto-wallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1725
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "sash20m/react-native-xportal",
+   "urls": [
+    "https://github.com/sash20m/react-native-xportal"
+   ],
+   "licence": "MIT",
+   "source_line": 1728
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "mergeos-bounties/MRGWallet",
+   "urls": [
+    "https://github.com/mergeos-bounties/MRGWallet"
+   ],
+   "licence": "MIT",
+   "source_line": 1731
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "0xalpha0123/react-native-crypto-wallet-app",
+   "urls": [
+    "https://github.com/0xalpha0123/react-native-crypto-wallet-app"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1734
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "blockstart/nem-meteor-wallet-android",
+   "urls": [
+    "https://github.com/blockstart/nem-meteor-wallet-android"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1737
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "eminsaygi/CryptoApp",
+   "urls": [
+    "https://github.com/eminsaygi/CryptoApp"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1740
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "sidm033/walletCryptocurrency",
+   "urls": [
+    "https://github.com/sidm033/walletCryptocurrency"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1743
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Remato/investment-platform",
+   "urls": [
+    "https://github.com/Remato/investment-platform"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1746
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "vivekupasani/mock3wallet",
+   "urls": [
+    "https://github.com/vivekupasani/mock3wallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1749
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "DeepakSilaych/aptrade_mobile",
+   "urls": [
+    "https://github.com/DeepakSilaych/aptrade_mobile"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1752
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "tetherto/wdk-uikit-react-native",
+   "urls": [
+    "https://github.com/tetherto/wdk-uikit-react-native"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1755
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "crypblizz8/walletkit",
+   "urls": [
+    "https://github.com/crypblizz8/walletkit"
+   ],
+   "licence": "MIT",
+   "source_line": 1758
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "SolWear/SolWear",
+   "urls": [
+    "https://github.com/SolWear/SolWear"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1761
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "vansh070605/WEB3-UPI",
+   "urls": [
+    "https://github.com/vansh070605/WEB3-UPI"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1764
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "benschlegel/react-native-crypto",
+   "urls": [
+    "https://github.com/benschlegel/react-native-crypto"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1767
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "640774n6/Walletron",
+   "urls": [
+    "https://github.com/640774n6/Walletron"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1770
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "vikMiller/crypto-wallet",
+   "urls": [
+    "https://github.com/vikMiller/crypto-wallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1773
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "mrijke/stashwatcher",
+   "urls": [
+    "https://github.com/mrijke/stashwatcher"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1776
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "rabdulsal/FullStack-Blockchain-Crypto",
+   "urls": [
+    "https://github.com/rabdulsal/FullStack-Blockchain-Crypto"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1779
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Victor5g/Cryptocoin",
+   "urls": [
+    "https://github.com/Victor5g/Cryptocoin"
+   ],
+   "licence": "MIT",
+   "source_line": 1782
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Mohfazam/Punk-Crypto-Wallet",
+   "urls": [
+    "https://github.com/Mohfazam/Punk-Crypto-Wallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1785
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "CodeHex083/FullStack-Blockchain-Crypto",
+   "urls": [
+    "https://github.com/CodeHex083/FullStack-Blockchain-Crypto"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1788
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "status-im/status-legacy",
+   "urls": [
+    "https://github.com/status-im/status-legacy"
+   ],
+   "licence": "MPL-2.0",
+   "source_line": 1794
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "gemwalletcom/wallet",
+   "urls": [
+    "https://github.com/gemwalletcom/wallet"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 1797
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "ACINQ/eclair-mobile",
+   "urls": [
+    "https://github.com/ACINQ/eclair-mobile"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1800
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Nethereum/Nethereum.UI.Wallet.Sample",
+   "urls": [
+    "https://github.com/Nethereum/Nethereum.UI.Wallet.Sample"
+   ],
+   "licence": "MIT",
+   "source_line": 1803
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "cosmostation/cosmostation-mobile",
+   "urls": [
+    "https://github.com/cosmostation/cosmostation-mobile"
+   ],
+   "licence": "MIT",
+   "source_line": 1806
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "metamarcdw/nowallet",
+   "urls": [
+    "https://github.com/metamarcdw/nowallet"
+   ],
+   "licence": "MIT",
+   "source_line": 1809
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "AndreMiras/PyWallet",
+   "urls": [
+    "https://github.com/AndreMiras/PyWallet"
+   ],
+   "licence": "MIT",
+   "source_line": 1812
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "g45t345rt/g45w",
+   "urls": [
+    "https://github.com/g45t345rt/g45w"
+   ],
+   "licence": "MIT",
+   "source_line": 1815
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "bitshares/bitshares-mobile-app",
+   "urls": [
+    "https://github.com/bitshares/bitshares-mobile-app"
+   ],
+   "licence": "MIT",
+   "source_line": 1818
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "0xfnzero/FnzSafe",
+   "urls": [
+    "https://github.com/0xfnzero/FnzSafe"
+   ],
+   "licence": "MIT",
+   "source_line": 1821
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "39otrebla/react-native-bitcoin-wallet",
+   "urls": [
+    "https://github.com/39otrebla/react-native-bitcoin-wallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1824
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "novasamatech/nova-wallet-android-releases",
+   "urls": [
+    "https://github.com/novasamatech/nova-wallet-android-releases"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1827
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Yazan98/KMM-Cryptocurrency",
+   "urls": [
+    "https://github.com/Yazan98/KMM-Cryptocurrency"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1830
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Altumptic/Phobia-Wallet",
+   "urls": [
+    "https://github.com/Altumptic/Phobia-Wallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1833
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Fabrice-Fabio/crypto_wallet_ui",
+   "urls": [
+    "https://github.com/Fabrice-Fabio/crypto_wallet_ui"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1836
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "MilesBellum/Blockchain-Example-With-Kotlin",
+   "urls": [
+    "https://github.com/MilesBellum/Blockchain-Example-With-Kotlin"
+   ],
+   "licence": "GPL-3.0",
+   "source_line": 1838
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "al-shukran/airvault",
+   "urls": [
+    "https://github.com/al-shukran/airvault"
+   ],
+   "licence": "Apache-2.0",
+   "source_line": 1841
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "coingrig/coingrig-wallet-generator",
+   "urls": [
+    "https://github.com/coingrig/coingrig-wallet-generator"
+   ],
+   "licence": "MIT",
+   "source_line": 1844
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "backmeupplz/plainwallet",
+   "urls": [
+    "https://github.com/backmeupplz/plainwallet"
+   ],
+   "licence": "MIT",
+   "source_line": 1847
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "sidorovkirill/Phantomity",
+   "urls": [
+    "https://github.com/sidorovkirill/Phantomity"
+   ],
+   "licence": "MIT",
+   "source_line": 1850
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "WooKeyWallet/monero-android-lib",
+   "urls": [
+    "https://github.com/WooKeyWallet/monero-android-lib"
+   ],
+   "licence": "MIT",
+   "source_line": 1853
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "praharshbhatt/flutter-banking-UI-kit",
+   "urls": [
+    "https://github.com/praharshbhatt/flutter-banking-UI-kit"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1856
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "pcboy/libwallet",
+   "urls": [
+    "https://github.com/pcboy/libwallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1859
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Nexatrode/nexawal",
+   "urls": [
+    "https://github.com/Nexatrode/nexawal"
+   ],
+   "licence": "MIT",
+   "source_line": 1862
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "UsmanAfzal8/Flutter_crypto_wallet",
+   "urls": [
+    "https://github.com/UsmanAfzal8/Flutter_crypto_wallet"
+   ],
+   "licence": "No licence shown \u2014 do not reuse",
+   "source_line": 1865
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "Jeet-programmer/Wallet-App-UI-Flutter",
+   "urls": [
+    "https://github.com/Jeet-programmer/Wallet-App-UI-Flutter"
+   ],
+   "licence": "MIT",
+   "source_line": 1867
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "2h-team/2h-wallet",
+   "urls": [
+    "https://github.com/2h-team/2h-wallet"
+   ],
+   "licence": "LGPL-3.0",
+   "source_line": 1870
+  },
+  {
+   "section": "APPENDIX A. BULK GITHUB LIST (AUTO-COLLECTED, 363 REPOS)",
+   "title": "nimafarzin-pr/live-cryptocurrency-streaming-app",
+   "urls": [
+    "https://github.com/nimafarzin-pr/live-cryptocurrency-streaming-app"
+   ],
+   "licence": "MIT",
+   "source_line": 1873
+  }
+ ]
+}

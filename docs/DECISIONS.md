@@ -6457,7 +6457,6 @@ pinned provider origins) and docs/PRICE-FEED.md,
 docs/FREE-INFRASTRUCTURE.md and docs/CREATE-THIS-SPEC.md
 updated. Android untouched.
 
-
 ## §141 — Owner decisions 2026-12-15: network families, GeckoTerminal/Jupiter legs, DAS and D2 alternatives
 
 Owner orders 2026-12-15 ~01:07 IST, hands-on Muse, 0 external-model
@@ -6488,3 +6487,39 @@ fills/ledger and its user websocket are keyless and CORS-open but
 remain an exchange ledger, never chain history or payment proof.
 No account or key was created; the shipped build stays gated OFF
 until the owner supplies a key. Android untouched.
+
+## §142 — Networks combined into one list (2026-12-15)
+
+Owner order 2026-12-15 ~01:56 IST, hands-on Muse, 0 external-model
+calls: "Combine all Networks into one, rather than different section
+for each, in network section." The Networks screen is now one
+combined alphabetical list of all 95 chains. The family tabs
+(All/EVM/Solana/Bitcoin/Litecoin/Dogecoin/TRON/TON/Cosmos/Other)
+and the More chains fold are removed from that screen. Search, the
+shown count, Turn shown on/off, per-chain toggles, compact rows and
+44 px targets stay; bulk actions act on the shown (searched) chains.
+The family mapping itself stays in chain-search-select and the chain
+picker elsewhere is unchanged. This supersedes the Networks parts
+of §141(1) presentation and the earlier density fold; the family
+assignments in §141 still stand where families are used. Android
+untouched.
+
+## §143 — Android UI resources fed into the guide (2026-12-15)
+
+Owner order 2026-12-15 ~01:57 IST, hands-on Muse, 0 external-model
+calls: feed the supplied Android crypto wallet UI resource list
+(2026-12-14) into the guide properly and save the templates for
+template creation. Done as docs/ANDROID-UI-RESOURCES.md (quick picks,
+free and paid design kits, design systems and SDK UI, Kotlin/Compose,
+Flutter and React Native code templates, paid code templates, real
+open-source wallets to study, directories, galleries, icons and the
+screens checklist, each with credits and licence position), linked
+from the docs index, platform guides, CREDITS and the Android build
+prompts. The full inventory (604 entries, 527 unique URLs, including
+the 363-repository bulk appendix) is
+templates/android/ui-resources/manifest.json, with
+fetch-templates.sh shallow-cloning the 35 permissively licensed
+template, design-system and icon repositories for local template
+creation. Paid kits are buy-only and were not copied; no-licence
+repositories were not copied; GPL/AGPL material is study-only and
+never bundled. Android application code untouched.

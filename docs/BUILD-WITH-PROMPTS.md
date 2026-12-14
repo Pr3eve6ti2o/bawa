@@ -81,12 +81,12 @@ Run the prompts in order. Each prompt is copy-paste; replace the bracketed input
 - **Expected output:** history and tracking screens; no naming collision.
 - **Gate:** a long address is fully visible at 390 / 412 / 1280 with no clipping and no document overflow; rows show short hashes.
 
-### Prompt W5d — Networks and Wallets, density under disclosure
+### Prompt W5d — Networks combined list and Wallets disclosure
 
 - **Input:** spec §15.8, §33.4 items 5, 7 and 14.
-- **Prompt:** "Build Networks and Wallets under the disclosure rule: a long list folds behind a disclosure that states its count, never silently. Networks shows enabled-plus-default chains first (22 on a fresh wallet) with the rest behind More chains (73), Devnet below Mainnet, a defaults line stating what is on and why, and bulk actions (Switch all to backup, Reset all to defaults) two-tap armed with Cancel. Wallets keeps addresses and public keys behind an Advanced disclosure. Assets search is quiet (placeholder Search, aria-label Search your assets, held only) and Add token is the discovery route by name or ticker. Balance failures show no banner: a Partial chip opens the failed count/names and one Retry on demand, with background retries behind the scenes."
-- **Expected output:** both screens usable one-handed; visible-button counts in the low thirties, not over a hundred.
-- **Gate:** count visible buttons at 1280 / 390 / 412 before and after opening each disclosure; one stray tap on a bulk action changes nothing; search results are never folded.
+- **Prompt:** "Build Networks and Wallets under the disclosure rule: a long list folds behind a disclosure that states its count, never silently. Networks is one combined list of all 95 chains (owner order 2026-12-15: no family sections or tabs, no More chains fold) with search, a shown count, bulk Turn shown on/off, and Devnet below the list, and bulk actions (Switch all to backup, Reset all to defaults) two-tap armed with Cancel. Wallets keeps addresses and public keys behind an Advanced disclosure. Assets search is quiet (placeholder Search, aria-label Search your assets, held only) and Add token is the discovery route by name or ticker. Balance failures show no banner: a Partial chip opens the failed count/names and one Retry on demand, with background retries behind the scenes."
+- **Expected output:** both screens usable one-handed; Networks shows every chain in one searchable list.
+- **Gate:** at 1280 / 390 / 412 Networks has one chain list and no family radios; search and bulk toggles act on the shown chains; one stray tap on a destructive bulk action changes nothing.
 
 ### Prompt W5e — Buy honesty and price alerts
 
@@ -132,7 +132,7 @@ Run the prompts in order. Each prompt is copy-paste; replace the bracketed input
 
 ## Android wallet sequence
 
-Android is another builder's workstream, but the guide covers building it: the same spec governs, the registry export is the data source, and no Android lane may hand-write chain data. The starter is a watch-only UI starter, not a wallet — never let a prompt assume otherwise.
+Android is another builder's workstream, but the guide covers building it: the same spec governs, the registry export is the data source, and no Android lane may hand-write chain data. The starter is a watch-only UI starter, not a wallet — never let a prompt assume otherwise. For interface design and template creation, use [ANDROID-UI-RESOURCES.md](ANDROID-UI-RESOURCES.md): quick picks, free and paid design kits, Kotlin/Compose, Flutter and React Native code templates, design systems, real wallets to study, directories, galleries, icons and the screens checklist, each with its licence position. Fetch only permissively licensed templates with `templates/android/ui-resources/fetch-templates.sh`; paid kits are buy-only, copyleft is study-only, and no-licence code is never reused.
 
 ### Prompt A1 — Decide the first decisions
 

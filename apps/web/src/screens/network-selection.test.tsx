@@ -7,16 +7,10 @@ import { NetworkSelectionScreen } from './network-selection';
 import { useWallet } from '../state/wallet-context';
 import { SUPPORTED_CHAINS, RPC_MANAGED_CHAINS, CHAINS } from '../wallet/chains';
 import {
-  templateAllowsAllChains,
   templateAllowsChain,
   templateExpectedChains,
 } from '../wallet/template-test';
-import {
-  CHAIN_FAMILY_LABELS,
-  CHAIN_FAMILY_ORDER,
-  chainFamilyId,
-  filterChains,
-} from './chain-search-select';
+import { filterChains } from './chain-search-select';
 import type { ChainId } from '../engine/boundary';
 import { DEFAULT_ENABLED_CHAINS } from '../wallet/tokens';
 
@@ -169,29 +163,20 @@ describe('NetworkSelectionScreen', () => {
       expect(
         chainList(mounted).querySelectorAll('[role="switch"]'),
       ).toHaveLength(offered.length);
-      // Family filter options (M5, C-16: a radiogroup, not tabs) with
-      // registry counts — the counts are the template's share per
-      // family, and every family tab renders even at zero.
-      const familyCounts = new Map<string, number>();
-      for (const chain of offered) {
-        const family = chainFamilyId(chain);
-        familyCounts.set(family, (familyCounts.get(family) ?? 0) + 1);
-      }
-      const tabs = [...mounted.div.querySelectorAll('[role="radio"]')].map(
-        (tab) => tab.textContent,
-      );
-      expect(tabs).toEqual([
-        `All (${offered.length})`,
-        ...CHAIN_FAMILY_ORDER.map(
-          (id) => `${CHAIN_FAMILY_LABELS[id]} (${familyCounts.get(id) ?? 0})`,
-        ),
-      ]);
+      // Owner order 2026-12-15: one combined list — no family
+      // sections, tabs or radios on this screen.
+      expect(mounted.div.querySelector('[role="radiogroup"]')).toBeNull();
+      expect(mounted.div.querySelectorAll('[role="radio"]')).toHaveLength(0);
+      expect(
+        mounted.div.querySelectorAll('ul[aria-label="Chain list"]'),
+      ).toHaveLength(1);
+      expect(mounted.div.textContent).not.toContain('More chains');
     } finally {
       await mounted.cleanup();
     }
   });
 
-  it('default view carries only enabled/default switches, no RPC buttons (Batch 9)', async () => {
+  it('combined list carries every switch; closed RPC/Prices render nothing (Batch 9)', async () => {
     setWallet([...DEFAULT_ENABLED_CHAINS]);
     const div = document.createElement('div');
     document.body.appendChild(div);
@@ -205,10 +190,11 @@ describe('NetworkSelectionScreen', () => {
       );
     });
     try {
+      const offered = templateExpectedChains(SUPPORTED_CHAINS);
       const switches = div.querySelectorAll('[role="switch"]');
-      // 22 enabled chains + devnet switch; More/RPC/Prices closed
-      // render nothing.
-      expect(switches.length).toBeLessThanOrEqual(DEFAULT_ENABLED_CHAINS.length + 1);
+      // Every offered chain in the one list + the devnet switch;
+      // closed RPC/Prices disclosures render nothing.
+      expect(switches.length).toBe(offered.length + 1);
       expect(div.textContent).not.toContain('Check all connections');
       expect(div.textContent).not.toContain('Add RPC');
     } finally {
@@ -217,33 +203,30 @@ describe('NetworkSelectionScreen', () => {
     }
   });
 
-  it('keeps non-default chains behind a More chains disclosure on a fresh wallet', async () => {
-    // Reverify fix (Networks density): 105+ visible toggles became
-    // the enabled-or-default chains up front, the rest behind one
-    // disclosure. Every toggle stays in the DOM and reachable.
+  it('shows every network in one combined list on a fresh wallet', async () => {
+    // Owner order 2026-12-15: no family sections and no More chains
+    // fold — enabled, default and off chains share one list.
     setWallet([...DEFAULT_ENABLED_CHAINS]);
     const mounted = await mountScreen();
     try {
       const offered = templateExpectedChains(SUPPORTED_CHAINS);
-      const primary = chainList(mounted).querySelectorAll('[role="switch"]');
+      const list = chainList(mounted);
+      expect(list.querySelectorAll('[role="switch"]')).toHaveLength(
+        offered.length,
+      );
       expect(mounted.div.querySelector('ul[aria-label="More chains"]')).toBeNull();
-      await openDisclosures(mounted.div, ['More chains']);
-      const moreList = mounted.div.querySelector('ul[aria-label="More chains"]');
-      const more = moreList?.querySelectorAll('[role="switch"]') ?? [];
-      expect(primary.length + more.length).toBe(offered.length);
-      if (offered.length > DEFAULT_ENABLED_CHAINS.length) {
-        expect(primary.length).toBeLessThan(offered.length);
-        expect(more.length).toBeGreaterThan(0);
-        const details = moreList?.closest('details');
-        expect(details).not.toBeNull();
-        expect(details?.open).toBe(true);
-        expect(details?.querySelector('summary')?.textContent).toContain(
-          `More chains (${more.length})`,
+      expect(mounted.div.textContent).not.toContain('More chains');
+      expect(mounted.div.querySelector('[role="radiogroup"]')).toBeNull();
+      // Shown count and bulk toggles stay.
+      expect(mounted.div.textContent).toContain(
+        `${DEFAULT_ENABLED_CHAINS.filter((chain) => offered.includes(chain as ChainId)).length} of ${offered.length} shown are on`,
+      );
+      for (const label of ['Turn shown on', 'Turn shown off']) {
+        const button = [...mounted.div.querySelectorAll('button')].find(
+          (b) => b.textContent === label,
         );
-        // No enabled chain is folded away.
-        for (const toggle of more) {
-          expect(toggle.getAttribute('aria-checked')).toBe('false');
-        }
+        expect(button).toBeDefined();
+        expect(button?.className).toContain('min-h-11');
       }
       // Diet: short count line up front.
       expect(mounted.div.textContent).toMatch(/\d+\/\d+ on\./);
@@ -370,46 +353,27 @@ describe('NetworkSelectionScreen', () => {
     }
   });
 
-  it.skipIf(!templateAllowsAllChains(['btc', 'ltc', 'doge']))('the Bitcoin family option shows only Bitcoin, not Litecoin or Dogecoin', async () => {
+  it('keeps Bitcoin, Litecoin, Dogecoin and Ethereum in the same list', async () => {
     setWallet([...SUPPORTED_CHAINS]);
     const mounted = await mountScreen();
     try {
-      const tab = [...mounted.div.querySelectorAll('[role="radio"]')].find(
-        (entry) => entry.textContent === 'Bitcoin (1)',
-      ) as HTMLButtonElement | undefined;
-      expect(tab).not.toBeUndefined();
-      await act(async () => {
-        tab!.click();
-      });
-      // Scoped to the chain list: the "Bitcoin (1)" tab label itself
-      // is outside it, and so is the Devnet switch.
       const list = chainList(mounted);
-      expect(list.querySelectorAll('[role="switch"]')).toHaveLength(1);
-      expect(list.textContent).toContain('Bitcoin');
-      expect(list.textContent).not.toContain('Litecoin');
-      expect(list.textContent).not.toContain('Dogecoin');
-      expect(list.textContent).not.toContain('Ethereum');
+      for (const name of ['Bitcoin', 'Litecoin', 'Dogecoin', 'Ethereum']) {
+        if (templateExpectedChains(SUPPORTED_CHAINS).length > 1) {
+          expect(list.textContent).toContain(name);
+        }
+      }
+      expect(mounted.div.querySelectorAll('[role="radio"]')).toHaveLength(0);
     } finally {
       await mounted.cleanup();
     }
   });
 
-  it('search filters inside the active family option', async () => {
+  it('search filters the whole combined list', async () => {
     setWallet([...SUPPORTED_CHAINS]);
     const mounted = await mountScreen();
     try {
-      // Phase 11, Lane F: the EVM tab label carries the template's
-      // EVM count, and 'arbi' matches the Arbitrum chains the template
-      // offers (both in-repo, neither under minimal).
       const offered = templateExpectedChains(SUPPORTED_CHAINS);
-      const evmOffered = offered.filter((chain) => chainFamilyId(chain) === 'evm');
-      const tab = [...mounted.div.querySelectorAll('[role="radio"]')].find(
-        (entry) => entry.textContent === `EVM (${evmOffered.length})`,
-      ) as HTMLButtonElement | undefined;
-      expect(tab).not.toBeUndefined();
-      await act(async () => {
-        tab!.click();
-      });
       const input = mounted.div.querySelector(
         '#network-search',
       ) as HTMLInputElement | null;
@@ -424,18 +388,17 @@ describe('NetworkSelectionScreen', () => {
           input.dispatchEvent(new Event('input', { bubbles: true }));
         }
       });
-      const arbiMatches = filterChains(evmOffered, 'arbi');
+      const arbiMatches = filterChains(offered, 'arbi');
       for (const chain of arbiMatches) {
         expect(mounted.div.textContent).toContain(CHAINS[chain].displayName);
       }
-      // Scoped to the chain list: "Bitcoin" still appears in the
-      // family option label and the RPC manager's Dogecoin note.
-      // Phase 11, Lane F: with no match the screen renders its empty
-      // state instead of the list — there is no list to count.
       if (arbiMatches.length > 0) {
         const list = chainList(mounted);
         expect(list.querySelectorAll('[role="switch"]')).toHaveLength(arbiMatches.length);
         expect(list.textContent).not.toContain('Bitcoin');
+        expect(mounted.div.textContent).toContain(
+          `${arbiMatches.length} of ${arbiMatches.length} shown are on`,
+        );
       } else {
         expect(mounted.div.textContent).toContain('No chains match');
       }
@@ -477,78 +440,38 @@ describe('NetworkSelectionScreen', () => {
     }
   });
 
-  it('keeps family options on one scrollable row (F4, I-22)', async () => {
-    setWallet([...SUPPORTED_CHAINS]);
+  it('bulk toggle acts on the shown chains only', async () => {
+    const wallet = setWallet([...SUPPORTED_CHAINS]);
     const mounted = await mountScreen();
     try {
-      const tablist = mounted.div.querySelector('[role="radiogroup"]'); // (radiogroup, C-16)
-      expect(tablist?.className).toContain('flex-wrap');
-      expect(tablist?.className).not.toContain('overflow-x-auto');
-    } finally {
-      await mounted.cleanup();
-    }
-  });
-
-  // Lane G6 (F1): at 390px the strip holds 624px of radios in a
-  // 290px window, and the browser's focus scroll left the
-  // newly-checked radio mostly off-screen after ArrowRight (Bitcoin:
-  // only ~28px visible; Other: ~22px). The handler must scroll the
-  // newly-checked radio fully into view. jsdom has no layout and no
-  // scrollIntoView, so the pin is the call itself (stubbed here) on
-  // the right element with the minimum-scroll options.
-  it('scrolls the newly-checked family radio into view on arrow-key nav (Lane G6 F1)', async () => {
-    setWallet([...SUPPORTED_CHAINS]);
-    const scrollIntoView = vi.fn();
-    const original = HTMLElement.prototype.scrollIntoView;
-    HTMLElement.prototype.scrollIntoView = scrollIntoView as unknown as typeof HTMLElement.prototype.scrollIntoView;
-    const mounted = await mountScreen();
-    try {
-      const all = mounted.div.querySelector(
-        '[role="radio"][aria-checked="true"]',
-      ) as HTMLButtonElement;
-      expect(all.textContent).toContain('All (');
+      const input = mounted.div.querySelector(
+        '#network-search',
+      ) as HTMLInputElement | null;
       await act(async () => {
-        all.dispatchEvent(
-          new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
-        );
+        if (input) {
+          const setter = Object.getOwnPropertyDescriptor(
+            window.HTMLInputElement.prototype,
+            'value',
+          )?.set;
+          setter?.call(input, 'arbi');
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
       });
-      const evm = mounted.div.querySelector(
-        '#networks-family-evm-radio',
-      ) as HTMLButtonElement;
-      expect(evm.getAttribute('aria-checked')).toBe('true');
-      expect(scrollIntoView).toHaveBeenCalledWith({
-        block: 'nearest',
-        inline: 'nearest',
-      });
-      expect(scrollIntoView.mock.instances).toContain(evm);
-    } finally {
-      await mounted.cleanup();
-      HTMLElement.prototype.scrollIntoView = original;
-    }
-  });
-
-  it('scrolls a tapped family radio into view (Lane G6 F1)', async () => {
-    setWallet([...SUPPORTED_CHAINS]);
-    const scrollIntoView = vi.fn();
-    const original = HTMLElement.prototype.scrollIntoView;
-    HTMLElement.prototype.scrollIntoView = scrollIntoView as unknown as typeof HTMLElement.prototype.scrollIntoView;
-    const mounted = await mountScreen();
-    try {
-      const solana = mounted.div.querySelector(
-        '#networks-family-solana-radio',
-      ) as HTMLButtonElement;
+      const offered = templateExpectedChains(SUPPORTED_CHAINS);
+      const matches = filterChains(offered, 'arbi');
+      const off = [...mounted.div.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Turn shown off',
+      );
+      expect(off).toBeDefined();
       await act(async () => {
-        solana.click();
+        off!.click();
       });
-      expect(solana.getAttribute('aria-checked')).toBe('true');
-      expect(scrollIntoView).toHaveBeenCalledWith({
-        block: 'nearest',
-        inline: 'nearest',
-      });
-      expect(scrollIntoView.mock.instances).toContain(solana);
+      expect(wallet.setChainEnabled).toHaveBeenCalledTimes(matches.length);
+      for (const chain of matches) {
+        expect(wallet.setChainEnabled).toHaveBeenCalledWith(chain, false);
+      }
     } finally {
       await mounted.cleanup();
-      HTMLElement.prototype.scrollIntoView = original;
     }
   });
 
