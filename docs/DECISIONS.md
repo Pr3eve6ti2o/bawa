@@ -6457,3 +6457,34 @@ pinned provider origins) and docs/PRICE-FEED.md,
 docs/FREE-INFRASTRUCTURE.md and docs/CREATE-THIS-SPEC.md
 updated. Android untouched.
 
+
+## §141 — Owner decisions 2026-12-15: network families, GeckoTerminal/Jupiter legs, DAS and D2 alternatives
+
+Owner orders 2026-12-15 ~01:07 IST, hands-on Muse, 0 external-model
+calls. (1) Networks: Litecoin and Dogecoin no longer sit in the
+Bitcoin section. Bitcoin, Litecoin and Dogecoin are separate
+families in the shared family mapping (picker and Networks screen);
+all 95 assignments audited — EVM 66, Solana 1, Bitcoin 1, Litecoin 1,
+Dogecoin 1, TRON 1, TON 1, Cosmos 10 (Provenance, a Cosmos SDK
+chain, moved out of Other), Other 13. (2) Price: GeckoTerminal and
+Jupiter wired keyless within their terms, owner accepting the terms.
+Jupiter Price v3 is the Solana leg (wrapped-SOL mint, one call per
+2 s); GeckoTerminal simple token_price is a last-resort leg for 13
+mapped chains via wrapped contracts, one call per 15 s, at most 4
+chains per run (keyless limit ~5 calls/min per IP). Quotes self-label
+in the Price sources provenance line (attribution); both origins
+pinned in CSP connect-src (251 pinned provider origins); no server
+key ships in the bundle. (3) Solana NFT DAS: no reliable keyless DAS
+and the keyless token-account fallback misses compressed NFTs and
+is refused by public endpoints, so it stays unwired rather than
+risk a false "none held"; free no-card key routes (Helius, QuickNode,
+Shyft, Alchemy) are documented in the guide optional row — each
+needs an account identity, none was invented or created. (4) D2
+history alternatives re-probed: one free Etherscan V2 key covers
+Plasma and Stable; a free Blockscout Pro key covers Robinhood Chain
+(its sequencer websocket is live-only, not history); Pharos still
+has no route beyond a bounded partial eth_getLogs scan; Hyperliquid
+fills/ledger and its user websocket are keyless and CORS-open but
+remain an exchange ledger, never chain history or payment proof.
+No account or key was created; the shipped build stays gated OFF
+until the owner supplies a key. Android untouched.

@@ -4,16 +4,19 @@ import { priceFallbackSourcesFor } from './price-fallbacks';
 
 describe('priceFallbackSourcesFor (Lane F, FIX-ALL)', () => {
   it('tries CoinGecko first, then CoinLore, then DexScreener where verified', () => {
+    // GeckoTerminal last (owner decision 2026-12-15, throttled leg).
     expect(priceFallbackSourcesFor('eth')).toEqual([
       'CoinGecko',
       'CoinLore',
       'DexScreener',
+      'GeckoTerminal',
     ]);
     expect(priceFallbackSourcesFor('btc')).toEqual(['CoinGecko', 'CoinLore']);
     expect(priceFallbackSourcesFor('fantom')).toEqual([
       'CoinGecko',
       'CoinLore',
       'DexScreener',
+      'GeckoTerminal',
     ]);
   });
 
@@ -24,7 +27,7 @@ describe('priceFallbackSourcesFor (Lane F, FIX-ALL)', () => {
 
   it('gives Gnosis and Mantle CoinLore as their second source (Lane B)', () => {
     expect(priceFallbackSourcesFor('gnosis')).toEqual(['CoinGecko', 'CoinLore']);
-    expect(priceFallbackSourcesFor('mantle')).toEqual(['CoinGecko', 'CoinLore', 'DexScreener']);
+    expect(priceFallbackSourcesFor('mantle')).toEqual(['CoinGecko', 'CoinLore', 'DexScreener', 'GeckoTerminal']);
   });
 
   it('every chain has a verified second source — the ten DefiLlama chains included', () => {
@@ -80,6 +83,7 @@ describe('priceFallbackSourcesFor (Lane F, FIX-ALL)', () => {
       'CoinGecko',
       'DexScreener',
       'DefiLlama',
+      'GeckoTerminal',
     ]);
     // R18 (2026-12-10): PulseChain joins the DefiLlama map on top
     // of its DexScreener WPLS leg.

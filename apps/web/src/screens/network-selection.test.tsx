@@ -370,24 +370,24 @@ describe('NetworkSelectionScreen', () => {
     }
   });
 
-  it.skipIf(!templateAllowsAllChains(['btc', 'ltc', 'doge']))('the Bitcoin family option shows only the three UTXO chains', async () => {
+  it.skipIf(!templateAllowsAllChains(['btc', 'ltc', 'doge']))('the Bitcoin family option shows only Bitcoin, not Litecoin or Dogecoin', async () => {
     setWallet([...SUPPORTED_CHAINS]);
     const mounted = await mountScreen();
     try {
       const tab = [...mounted.div.querySelectorAll('[role="radio"]')].find(
-        (entry) => entry.textContent === 'Bitcoin (3)',
+        (entry) => entry.textContent === 'Bitcoin (1)',
       ) as HTMLButtonElement | undefined;
       expect(tab).not.toBeUndefined();
       await act(async () => {
         tab!.click();
       });
-      // Scoped to the chain list: the "Bitcoin (3)" tab label itself
+      // Scoped to the chain list: the "Bitcoin (1)" tab label itself
       // is outside it, and so is the Devnet switch.
       const list = chainList(mounted);
-      expect(list.querySelectorAll('[role="switch"]')).toHaveLength(3);
+      expect(list.querySelectorAll('[role="switch"]')).toHaveLength(1);
       expect(list.textContent).toContain('Bitcoin');
-      expect(list.textContent).toContain('Litecoin');
-      expect(list.textContent).toContain('Dogecoin');
+      expect(list.textContent).not.toContain('Litecoin');
+      expect(list.textContent).not.toContain('Dogecoin');
       expect(list.textContent).not.toContain('Ethereum');
     } finally {
       await mounted.cleanup();

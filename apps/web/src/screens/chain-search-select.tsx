@@ -133,6 +133,8 @@ export type ChainFamily =
   | 'evm'
   | 'solana'
   | 'bitcoin'
+  | 'litecoin'
+  | 'dogecoin'
   | 'tron'
   | 'ton'
   | 'cosmos'
@@ -145,6 +147,8 @@ export const CHAIN_FAMILY_ORDER: readonly ChainFamily[] = [
   'evm',
   'solana',
   'bitcoin',
+  'litecoin',
+  'dogecoin',
   'tron',
   'ton',
   'cosmos',
@@ -156,6 +160,8 @@ export const CHAIN_FAMILY_LABELS: Record<ChainFamily, string> = {
   evm: 'EVM',
   solana: 'Solana',
   bitcoin: 'Bitcoin',
+  litecoin: 'Litecoin',
+  dogecoin: 'Dogecoin',
   tron: 'TRON',
   ton: 'TON',
   cosmos: 'Cosmos',
@@ -165,9 +171,13 @@ export const CHAIN_FAMILY_LABELS: Record<ChainFamily, string> = {
 /** The family a chain belongs to, derived from the registry data —
     evmChainId for EVM, coinTypeName for the rest — so a chain added
     to the registry later groups itself without a code change.
-    Cosmos is its own family (§5.4: the nine Cosmos SDK chains used
+    Cosmos is its own family (§5.4: the Cosmos SDK chains used
     to sit in Other next to Cardano and Starknet, which share nothing
-    with them — same SDK, same IBC ecosystem, same bech32 addresses).
+    with them — same SDK, same IBC ecosystem, same bech32 addresses;
+    Provenance is a Cosmos SDK chain and belongs here too).
+    Bitcoin, Litecoin and Dogecoin are separate families (owner
+    decision 2026-12-15): sharing UTXO mechanics does not make
+    Litecoin or Dogecoin a Bitcoin chain, and the tabs must say so.
     'sei' here is the Cosmos side (Sei's coin type); the EVM side
     ('seiEVM', chain 1329) is caught by the evmChainId check first. */
 export function chainFamilyId(chain: ChainId): ChainFamily {
@@ -177,9 +187,11 @@ export function chainFamilyId(chain: ChainId): ChainFamily {
     case 'solana':
       return 'solana';
     case 'bitcoin':
-    case 'litecoin':
-    case 'dogecoin':
       return 'bitcoin';
+    case 'litecoin':
+      return 'litecoin';
+    case 'dogecoin':
+      return 'dogecoin';
     case 'tron':
       return 'tron';
     case 'ton':
@@ -193,6 +205,7 @@ export function chainFamilyId(chain: ChainId): ChainFamily {
     case 'axelar':
     case 'noble':
     case 'juno':
+    case 'provenance':
       return 'cosmos';
     default:
       return 'other';
