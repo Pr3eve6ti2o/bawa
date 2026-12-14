@@ -949,9 +949,10 @@ describe('dashboard screen', () => {
       const text = mounted.div.textContent ?? ' ';
       expect(text.split('Portfolio details').length - 1).toBe(1);
       expect(text.indexOf('Portfolio details')).toBeLessThan(text.indexOf('Send'));
-      const disclosure = mounted.div.querySelector('details');
-      expect(disclosure?.textContent).toContain('Portfolio details');
-      let card: Element | null = disclosure;
+      const aside = mounted.div.querySelector('[data-hero-stats]');
+      expect(aside?.textContent).toContain('Portfolio details');
+      expect(aside?.textContent).toContain('Chains with funds');
+      let card: Element | null = aside;
       while (card !== null && card.querySelector('[data-hero-total]') === null) {
         card = card.parentElement;
       }

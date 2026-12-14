@@ -40,7 +40,7 @@ import { useLiveBalances } from './use-live-balances';
 import { useHideZero } from './use-hide-zero';
 import { useHideSmall } from './use-hide-small';
 import { Input } from '../ui/components/input';
-import { Disclosure, StatusChip } from '../ui/components/patterns';
+import { StatusChip } from '../ui/components/patterns';
 // 1B-F07: the strict dollar parse lives in the ui NumberTicker now.
 import { parseDollarAmount } from '../ui/components/number-ticker';
 import {
@@ -1916,13 +1916,11 @@ export function DashboardScreen() {
             listing every wallet with its own real total, then Add /
             Manage. Never beside the header: only ~137px free there
             at 390px, too narrow for any wallet name. */}
-        {/* Detail+proportion programme: the hero is two columns on
-            desktop — the balance stack left, "At a glance" right —
-            so the card reads as full instead of 73% empty. The
-            caption row above stays full-width (the icon row belongs
-            to the card, not to either column). Below desktop the
-            panel is hidden and the stack is unchanged, so the phone
-            hero keeps its Deep Audit 5 compaction. */}
+        {/* Portfolio details corner restore (2026-12-14): hero is two
+            columns on desktop — balance stack left, Portfolio details
+            aside right under the eye row, vertical hairline between.
+            Below desktop the same aside stacks as a 3-column strip
+            inside the card. One instance at every width. */}
         <div className="flex flex-col gap-1 desktop:flex-row desktop:gap-6">
           <div className="min-w-0 flex-1 space-y-1 max-desktop:space-y-0.5">
         <div className="relative pt-1 max-desktop:pt-0">
@@ -2184,41 +2182,37 @@ export function DashboardScreen() {
           </div>
         ) : null}
           </div>
+          {!isLocked && hasSettledHero && !showHeroSkeleton && heroStatsToShow !== null ? (
+            <aside
+              data-hero-stats
+              aria-label="Portfolio details"
+              className="mt-2 border-t border-border pt-2 desktop:mt-0 desktop:flex desktop:w-[19rem] desktop:shrink-0 desktop:flex-col desktop:justify-center desktop:gap-2 desktop:border-l desktop:border-t-0 desktop:pl-6 desktop:pt-0"
+            >
+              <p className="text-xs font-semibold text-panel-text-muted">Portfolio details{viewedHeroLoading ? ' \u00b7 Updating\u2026' : ''}</p>
+              <dl className="mt-1 grid grid-cols-3 gap-2 desktop:mt-0 desktop:flex desktop:flex-col desktop:gap-2">
+                <div className="desktop:flex desktop:items-baseline desktop:justify-between desktop:gap-3">
+                  <dt className="text-xs text-panel-text-muted desktop:text-sm">Chains with funds</dt>
+                  <dd className="text-sm font-semibold tabular-nums text-ink">{heroStatsToShow.chains}</dd>
+                </div>
+                <div className="desktop:flex desktop:items-baseline desktop:justify-between desktop:gap-3">
+                  <dt className="text-xs text-panel-text-muted desktop:text-sm">Tokens held</dt>
+                  <dd className="text-sm font-semibold tabular-nums text-ink">{heroStatsToShow.tokens}</dd>
+                </div>
+                <div className="desktop:flex desktop:items-baseline desktop:justify-between desktop:gap-3">
+                  <dt className="shrink-0 text-xs text-panel-text-muted desktop:text-sm">Largest chain</dt>
+                  <dd className="text-sm font-semibold tabular-nums text-ink desktop:text-right">
+                    {heroStatsToShow.largest === null
+                      ? '\u2014'
+                      : hideBalance
+                        ? `${chainConfig(heroStatsToShow.largest.chain).displayName} \u00b7 \u2022\u2022\u2022\u2022\u2022\u2022`
+                        : `${chainConfig(heroStatsToShow.largest.chain).displayName} \u00b7 ${sumFiatUSD([heroStatsToShow.largest.minorUnits])}` + (!viewedHeroLoading && displayTotal.minorUnits > 0 ? ` \u00b7 ${((heroStatsToShow.largest.minorUnits / displayTotal.minorUnits) * 100).toFixed(1)}%` : '')}
+                  </dd>
+                </div>
+              </dl>
+              <p className="mt-1 text-xs text-panel-text-muted desktop:mt-0">Tracked tokens only.</p>
+            </aside>
+          ) : null}
         </div>
-        {/* Owner order 2026-12-14: Portfolio details lives inside
-            the balance card, as displayed before — one instance
-            only, no separate card below. Borderless disclosure
-            with a top divider so it reads as part of the card. */}
-        {!isLocked && hasSettledHero && !showHeroSkeleton && heroStatsToShow !== null ? (
-          <Disclosure
-            title="Portfolio details"
-            className="rounded-none border-x-0 border-b-0 bg-transparent px-0"
-          >
-          <dl className="space-y-1 text-sm">
-            <div className="flex items-baseline justify-between gap-3">
-              <dt className="text-muted-foreground">Chains with funds</dt>
-              <dd className="font-semibold tabular-nums text-ink">{heroStatsToShow.chains}</dd>
-            </div>
-            <div className="flex items-baseline justify-between gap-3">
-              <dt className="text-muted-foreground">Tokens held</dt>
-              <dd className="font-semibold tabular-nums text-ink">{heroStatsToShow.tokens}</dd>
-            </div>
-            <div className="flex items-baseline justify-between gap-3">
-              <dt className="text-muted-foreground">Largest chain</dt>
-              <dd className="text-right font-semibold tabular-nums text-ink">
-                {heroStatsToShow.largest === null
-                  ? '—'
-                  : hideBalance
-                    ? `${chainConfig(heroStatsToShow.largest.chain).displayName} · ••••••`
-                    : `${chainConfig(heroStatsToShow.largest.chain).displayName} · ${sumFiatUSD([heroStatsToShow.largest.minorUnits])}`}
-              </dd>
-            </div>
-          </dl>
-          <p className="text-sm text-muted-foreground">
-            Tracked tokens only.
-          </p>
-          </Disclosure>
-        ) : null}
       </div>
       {/* S2-01 (single-column stacked, polished): the actions are one
           labelled full-width section below the hero at every width —

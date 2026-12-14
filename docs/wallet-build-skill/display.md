@@ -128,7 +128,7 @@ Older rules below that contradict this section are superseded; they stay as the 
 
 ## Hero card, activity rail and proportion
 
-- **The hero card hollow on desktop is fixed with a desktop-only At a glance panel.** Chains with funds, Tokens held, Largest chain with amount and percent. Masked when hide-balance is on. Grid 616 plus 352 px became 552 plus 416 px. (MEMORY.md, detail-proportion, 2026-12-08, bawa-detail-proportion/REPORT.md §1)
+- **The hero card hollow on desktop is fixed with a Portfolio details panel in the balance-card corner (right column on desktop, 3-column strip on phones).** Chains with funds, Tokens held, Largest chain with amount and percent. Masked when hide-balance is on. Grid 616 plus 352 px became 552 plus 416 px. (MEMORY.md, detail-proportion, 2026-12-08, bawa-detail-proportion/REPORT.md §1)
 - **The panel label is "Largest chain", not "Largest holding".** The value is the largest single-chain native holding, while the asset list's "Ethereum" is the grouped all-chains total. (bawa-detail-proportion/REPORT.md §1)
 - **The panel is hidden while locked and until the hero settles.** Stats are computed during render, not memoised on a stable object. The first build kept a stale partial figure. (bawa-detail-proportion/REPORT.md §1)
 - **Activity truncation of 10 of 10 rows became 0.** (bawa-detail-proportion/REPORT.md §1)
