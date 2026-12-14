@@ -1,6 +1,6 @@
 # Bawa — value proposition
 
-**Version:** v1, 2026-11-23 (marketing-fix Lane 3); chain count updated 2026-11-26 (guide-update pass): 22 → 87 chains, 22 enabled by default, see the dated note at the end. Corrected 2026-11-27 (docs-currency Lane 4): swaps/buy wording, price fallbacks, "one address per chain" — see the dated note at the end. Corrected 2026-12-01 (docs-refresh Lane D): sending wording (EVM sending live since 2026-11-29) and history 27 chains — see the dated note at the end. Chain count updated 2026-12-11: 87 → 95 chains (8 added 2026-12-09), 22 enabled by default, history 30 chains.
+**Version:** v1, 2026-11-23 (marketing-fix Lane 3); chain count updated 2026-11-26 (guide-update pass): 22 → 87 chains, 22 enabled by default, see the dated note at the end. Corrected 2026-11-27 (docs-currency Lane 4): swaps/buy wording, price fallbacks, "one address per chain" — see the dated note at the end. Corrected 2026-12-01 (docs-refresh Lane D): sending wording (EVM sending live since 2026-11-29) and history 27 chains — see the dated note at the end. Chain count updated 2026-12-11: 87 → 95 chains (8 added 2026-12-09), 22 enabled by default, history 30 chains. Rechecked 2026-12-14: 95 chains, 73 balance-verified, 34 history-verified, 33 payable; NFT holdings checked live on 38 chains (40 wired).
 **Status:** wording for Lane 4 to take into the root README rewrite. Every
 claim below was checked against the build on branch `panel-rebuild/marketing-fix`
 at `4c4cad9` before it was written; the evidence pointer after each claim is

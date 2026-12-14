@@ -1256,7 +1256,7 @@ Apply fallbacks only to the chains whose CoinGecko quote is not fresh. A chain n
 3. **TonAPI for TON and Coinbase Exchange for Litecoin** (and the other chains Coinbase lists), the chains CoinLore cannot cover.
 4. **DefiLlama last** for the seven chains no other fallback covers (Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain, XDC) — one batched call to `https://coins.llama.fi/prices/current/coingecko:<id>,...`, keyless, with `access-control-allow-origin: *`. A price is used only when DefiLlama reports confidence 0.9 or above; below that the chain stays unpriced rather than showing a price DefiLlama does not trust. Rootstock prices as bitcoin (RBTC is BTC locked 1:1 in the Rootstock bridge).
 
-Coverage: 87 of 87 chains have at least one verified fallback (price-fix, 2026-12-08). The seven chains no other fallback covers — Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain and XDC — are priced by DefiLlama, each price verified live against CoinGecko the same day. Say so in the UI when one of those chains has no fresh quote; do not hide the gap behind another chain's price. No fallback source returns a timestamp, so treat a fallback quote as fresh from the moment it was fetched and expire it on the same 10-minute rule.
+Coverage: 95 of 95 chains have a second price source (capability map, rechecked 2026-12-14; the fallback set was first verified at 87 of 87 on 2026-12-08). The seven chains no other fallback covers — Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain and XDC — are priced by DefiLlama, each price verified live against CoinGecko the same day. Say so in the UI when one of those chains has no fresh quote; do not hide the gap behind another chain's price. No fallback source returns a timestamp, so treat a fallback quote as fresh from the moment it was fetched and expire it on the same 10-minute rule.
 
 **Failure mode.** A chain with no fresh quote from any source has no price at all; say so in the UI and mark the total partial, as Section L.4 requires.
 
@@ -1439,7 +1439,7 @@ Use the repo's evidence vocabulary. **Implemented-and-verified** means implement
 | Security | Implemented-unverified | Strong CSP, vault auto-lock (optional, off by default), password-only unlock. No biometric or WebAuthn; clipboard handling is not reviewed. |
 | Hardware wallet signing | Missing | Documented in the repo guide; not implemented. |
 | dApp connection (WalletConnect / EIP-1193) | Missing | Removed; not available. |
-| NFTs | Missing | Not implemented. |
+| NFTs | Implemented-unverified | Real holdings on 40 wired chains (38 checked in the 2026-12-14 live check; varies when a source does not answer: 15 EVM via Ankr, 19 EVM keyless via Blockscout final hosts incl. Hemi and Arbitrum Nova, TON, Tezos, XRP Ledger, Aptos, NEAR; Hedera wired but unavailable for a fresh address). Quiet "Checked 38 · Not checked 55" line; Solana unchecked, DAS key-gated. Display items labelled "You do not hold this NFT". |
 | Android | Implemented-unverified | Watch-only only: balances, prices, history, Receive QR and scanner. No on-device vault, signing or send. |
 
 **Failure mode.** Reading "implemented-unverified" as "done" turns an unverified behaviour into a release claim; use the vocabulary exactly.

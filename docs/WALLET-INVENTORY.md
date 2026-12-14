@@ -192,7 +192,7 @@ In this section you will learn how the wallet lists what the user holds, what on
 
 `apps/web/src/screens/asset-list.tsx` lists the user's holdings as grouped rows — one row per token per chain, so "USDC on Base" and "USDC on Ethereum" are separate rows with their own names, never merged into one ambiguous line. The filter bar offers search (placeholder Search; by name, symbol, chain, or contract address), Add token, Alerts, Hide zero and Hide small. Failures are quiet: a Partial chip beside the Assets heading opens the failed count/names and one Retry on demand. Hiding zero balances removes the rows that show $0.00 rather than presenting them as money the user holds. The list is grouped by the rules in `screens/token-groups.ts`.
 
-Above the list sits the **Tokens / NFTs switch** (`screens/tokens-nfts-switch.tsx`): two buttons, Tokens and NFTs, side by side at the same level. The Tokens view is the list above. The NFTs view says "No NFTs yet" — there is no NFT indexer yet, and the screen says so in one plain line instead of pretending otherwise.
+Above the list sits the **Tokens / NFTs switch** (`screens/tokens-nfts-switch.tsx`): two buttons, Tokens and NFTs, side by side at the same level. The Tokens view is the list above. The NFTs view lists real holdings on 40 wired chains (38 checked in the 2026-12-14 live check; Hedera unavailable for a fresh address), with a quiet "Checked 38 · Not checked 55" line and labelled display items when none are held.
 
 ### 5.2 Asset detail — `/assets/:chain` and `/assets/:chain/:token`
 
@@ -451,7 +451,7 @@ The next section states plainly what the wallet does not do, so the inventory is
 
 In this section you will learn the honest limits: the features that are missing, removed, or blocked, and why each one is that way.
 
-- **NFTs.** The Tokens/NFTs switch exists (§5.1) but the NFTs view says "No NFTs yet": there is no NFT indexer yet.
+- **NFTs.** The Tokens/NFTs switch exists (§5.1); the NFTs view checked 38 chains live on 2026-12-14 (40 wired, 55 not checked, Solana DAS key-gated) and shows labelled display items when none are held.
 - **WalletConnect.** Removed in the providers programme (2026-11-26). The wallet does not connect to dapps through WalletConnect.
 - **History blocked on 65 chains.** Only 30 of the 95 chains have verified history. The other 65 can receive and show balances where an adapter exists, but their past transfers are not listed. Five chains stay blocked for want of a keyless history source: opBNB, Fantom, Metis, Mode, and Hemi.
 - **Fee quotes on most chains.** Only btc, eth, and trx have a verified fee quote; other chains show the fee the adapter returns at send time, not a pre-quoted one.
