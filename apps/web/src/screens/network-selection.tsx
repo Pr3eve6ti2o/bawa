@@ -248,7 +248,7 @@ export function NetworkSelectionScreen() {
             <div
               role="radiogroup"
               aria-label="Chain families"
-              className="flex flex-nowrap gap-1 overflow-x-auto rounded-flat-lg border border-ink bg-paper p-1 pe-6"
+              className="flex flex-wrap gap-1 rounded-flat-lg border border-ink bg-paper p-1"
             >
             {FAMILY_TABS.map((tab) => (
               <button
