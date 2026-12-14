@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-BB9-612F.js";var t=e(),n=[`tl`,`tr`,`bl`,`br`];function r({children:e,className:r}){return(0,t.jsxs)(`span`,{"data-testid":`qr-frame`,className:`bawa-qr-frame${r===void 0?``:` ${r}`}`,children:[n.map(e=>(0,t.jsx)(`span`,{"aria-hidden":`true`,className:`bawa-qr-bracket bawa-qr-bracket-${e}`},e)),e]})}export{r as t};
