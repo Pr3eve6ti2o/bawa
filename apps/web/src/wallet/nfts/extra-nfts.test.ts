@@ -19,8 +19,8 @@ import {
 const CONTRACT = '0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D';
 
 describe('Blockscout NFT source', () => {
-  it('covers 17 keyless EVM chains', () => {
-    expect(Object.keys(BLOCKSCOUT_NFT_CHAINS)).toHaveLength(17);
+  it('covers 19 keyless EVM chains', () => {
+    expect(Object.keys(BLOCKSCOUT_NFT_CHAINS)).toHaveLength(19);
   });
 
   it('builds the address NFT URL with both standards', () => {
