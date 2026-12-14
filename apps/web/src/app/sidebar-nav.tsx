@@ -197,7 +197,7 @@ export function SidebarNav({
                     collapsed ? "justify-center" : "",
                     isActive
                       ? "bg-sun font-semibold text-ink"
-                      : "bg-paper text-ink hover:bg-sun",
+                      : "bg-paper text-ink hover:bg-sun/40",
                   ].join(" ")
                 }
               >
@@ -259,7 +259,7 @@ export function SidebarNav({
             // sub-40 px target in the sweep. The nav above
             // scrolls, so the taller pinned footer only shrinks
             // its viewport; no item is hidden behind it.
-            "flex min-h-11 w-full items-center gap-3 rounded-flat bg-paper px-3 py-2 text-sm font-semibold text-ink transition-colors hover:bg-sun",
+            "flex min-h-11 w-full items-center gap-3 rounded-flat bg-paper px-3 py-2 text-sm font-semibold text-ink transition-colors hover:bg-sun/40",
             collapsed ? "justify-center" : "",
           ].join(" ")}
         >

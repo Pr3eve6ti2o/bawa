@@ -2845,7 +2845,7 @@ export function SendScreen() {
     // current step in one column at every width - no sticky left rail.
     // Wrappers use space-y-3 to match this screen's mobile spacing
     // (not the tag's space-y-6).
-    <div className="space-y-3">
+    <div className="mx-auto w-full max-w-[560px] space-y-3">
       <div className="space-y-3">
       <header className="space-y-2">
         <PageHeader title="Send" />

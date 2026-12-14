@@ -674,8 +674,9 @@ export function WalletManagementScreen() {
                 open={createOpen}
                 onToggle={(event) => setCreateOpen(event.currentTarget.open)}
               >
-                <summary className="flex min-h-11 cursor-pointer items-center text-base font-semibold text-ink">
-                  Create more accounts
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-base font-semibold text-ink [&::-webkit-details-marker]:hidden">
+                  <span>Create more accounts</span>
+                  <span aria-hidden="true" className={createOpen ? 'rotate-180 transition-transform' : 'transition-transform'}>{'\u25be'}</span>
                 </summary>
               {createOpen ? (
               <div className="space-y-3 pt-2">

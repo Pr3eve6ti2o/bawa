@@ -882,7 +882,7 @@ function AppLayout() {
                           onFocus={() => preloadRoute(to)}
                           onClick={() => setMoreOpen(false)}
                           className={({ isActive }) =>
-                            `flex min-h-11 touch-manipulation items-center gap-3 rounded-flat-sm px-3 py-2.5 text-base font-semibold text-ink hover:bg-sun active:bg-sun ${isActive ? 'bg-sun' : ''}`
+                            `flex min-h-11 touch-manipulation items-center gap-3 rounded-flat-sm px-3 py-2.5 text-base font-semibold text-ink hover:bg-sun/40 active:bg-sun ${isActive ? 'bg-sun' : ''}`
                           }
                         >
                           <BawaIcon name={icon} className="size-5 shrink-0" aria-hidden="true" />

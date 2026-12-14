@@ -297,4 +297,6 @@ MIT — see [LICENSE](LICENSE). The repository owner, **Pr3eve6ti2o**, maintains
 
 Bawa stands on open-source work — the full list, with licences, is in [docs/CREDITS.md](docs/CREDITS.md). The engine is [Trust Wallet Core](https://github.com/trustwallet/wallet-core); the EVM registry is validated against [ethereum-lists/chains](https://github.com/ethereum-lists/chains); swaps run on [Velora](https://github.com/VeloraDEX/sdk) and LI.FI; address-poisoning rules come from [Kenning](https://github.com/getkenning/kenning).
 
+Motion tokens adapted from Material Design 3 by Google (https://m3.material.io), available under the Apache License 2.0 and CC BY 4.0. Bawa uses the standard motion scheme (spatial/effects tokens) reimplemented as its own CSS custom properties; no Material code, imagery or branding is included. Changes: values adapted to Bawa's surfaces; expressive scheme not used. Full notices are in [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES).
+
 Two repositories the survey flagged, a wallet stealer and a bot that leaked credentials, are deliberately not credited here; both were studied defensively only. See [docs/SECURITY-RESEARCH.md](docs/SECURITY-RESEARCH.md).
