@@ -3775,7 +3775,7 @@ export function SwapScreen() {
             onClick={() => setSlippageOpen(!slippageOpen)}
             className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-ink bg-paper px-3 text-sm font-semibold text-ink"
           >
-            <span>Slippage \u00b7 {slippagePct}%</span>
+            <span>Slippage · {slippagePct}%</span>
             <span aria-hidden="true">{slippageOpen ? '\u25be' : '\u25b8'}</span>
           </button>
         )}
@@ -3783,7 +3783,7 @@ export function SwapScreen() {
 
       {isWatchOnlyOnly && (
         <p role="note" className="rounded-flat-lg border border-ink bg-paper px-4 py-3 text-base">
-          Watch-only \u2014 quotes only. This address cannot sign, so a
+          Watch-only — quotes only. This address cannot sign, so a
           swap or refuel cannot be completed from it.
         </p>
       )}
@@ -3901,8 +3901,8 @@ export function SwapScreen() {
           <Button type="button" variant="secondary" size="sm" disabled={!maxInfo.enabled} aria-label={maxInfo.enabled ? 'Max \u2014 use the full balance' : `Max unavailable \u2014 ${maxInfo.reason}`} onClick={handleMax}>Max</Button>
           <button type="button" aria-haspopup="dialog" aria-expanded={pickerSide === 'from'} aria-label={`Choose From token, currently ${fromToken.symbol} on ${fromConfig.displayName}`} onClick={() => setPickerSide('from')} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-ink bg-paper px-3 text-sm font-semibold text-ink">
             {fromToken.kind === 'native' ? <ChainLogo chain={fromChain} size={24} /> : <TokenLogo symbol={fromToken.symbol} size={24} />}
-            <span className="max-w-[9rem] truncate">{fromToken.symbol} \u00b7 {fromConfig.displayName}</span>
-            <span aria-hidden="true">\u25be</span>
+            <span className="max-w-[9rem] truncate">{fromToken.symbol} · {fromConfig.displayName}</span>
+            <span aria-hidden="true">▾</span>
           </button>
         </div>
         {amountError && (<p id="swap-amount-error" role="alert" className="text-base text-error">{amountError}</p>)}
@@ -3924,8 +3924,8 @@ export function SwapScreen() {
           <p aria-label="Amount you receive" className="min-w-0 flex-1 truncate px-1 text-[28px] font-semibold tabular-nums text-ink">{!isRefuelMode && quoteState.status === 'ok' ? formatDisplayAmount(quoteState.quote.toAmountBaseUnits, toToken.decimals, toToken.symbol).replace(` ${toToken.symbol}`, '') : '0.0'}</p>
           <button type="button" aria-haspopup="dialog" aria-expanded={pickerSide === 'to'} aria-label={`Choose To token, currently ${toToken.symbol} on ${toConfig.displayName}`} onClick={() => setPickerSide('to')} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-ink bg-paper px-3 text-sm font-semibold text-ink">
             {toToken.kind === 'native' ? <ChainLogo chain={toChain} size={24} /> : <TokenLogo symbol={toToken.symbol} size={24} />}
-            <span className="max-w-[9rem] truncate">{toToken.symbol} \u00b7 {toConfig.displayName}</span>
-            <span aria-hidden="true">\u25be</span>
+            <span className="max-w-[9rem] truncate">{toToken.symbol} · {toConfig.displayName}</span>
+            <span aria-hidden="true">▾</span>
           </button>
         </div>
         {!isRefuelMode && quoteState.status === 'ok' && (
@@ -3949,17 +3949,17 @@ export function SwapScreen() {
       </div>
 
       <div hidden={pickerSide === null} inert={pickerSide === null} className={pickerSide === null ? undefined : 'fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-3 desktop:items-center'}>
-        <div role="dialog" aria-modal="true" aria-label={pickerSide === 'to' ? 'Choose To token' : 'Choose From token'} className="max-h-[85dvh] w-full max-w-[480px] space-y-3 overflow-y-auto rounded-flat-lg border border-ink bg-paper p-4">
+        <div role="dialog" aria-modal="true" aria-label={pickerSide === 'to' ? 'Choose To token' : 'Choose From token'} className="max-h-[85dvh] w-full max-w-[480px] space-y-3 overflow-y-auto overscroll-contain rounded-flat-lg border border-ink bg-paper p-4">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-base font-semibold">{pickerSide === 'to' ? 'To token' : 'From token'}</h2>
             <button type="button" onClick={() => setPickerSide(null)} className="inline-flex min-h-11 cursor-pointer items-center px-2 text-sm font-semibold text-link underline underline-offset-4">Close</button>
           </div>
           <div hidden={pickerSide !== 'from'} inert={pickerSide !== 'from'} className="space-y-3">
-            <ChainSearchSelect chains={COMPARE_CHAINS} value={fromChain} onChange={handleFromChainChange} id="swap-from-chain" recentKey={SWAP_RECENT_CHAINS_KEY} ariaLabel="From network" hideLabel />
+            <ChainSearchSelect chains={COMPARE_CHAINS} value={fromChain} onChange={handleFromChainChange} id="swap-from-chain" recentKey={SWAP_RECENT_CHAINS_KEY} ariaLabel="From network" hideLabel inlineDropdown />
             <TokenChips key={fromChain} chain={fromChain} choices={fromChoices} selected={fromToken} onSelect={(choice) => { setFromToken(choice); setPickerSide(null); }} />
           </div>
           <div hidden={pickerSide !== 'to'} inert={pickerSide !== 'to'} className="space-y-3">
-            <ChainSearchSelect chains={COMPARE_CHAINS} value={toChain} onChange={handleToChainChange} id="swap-to-chain" recentKey={SWAP_RECENT_CHAINS_KEY} ariaLabel="To network" hideLabel />
+            <ChainSearchSelect chains={COMPARE_CHAINS} value={toChain} onChange={handleToChainChange} id="swap-to-chain" recentKey={SWAP_RECENT_CHAINS_KEY} ariaLabel="To network" hideLabel inlineDropdown />
             <TokenChips key={toChain} chain={toChain} choices={toChoices} selected={toToken} onSelect={(choice) => { setToToken(choice); setPickerSide(null); }} disabledKeys={toChain === fromChain ? new Set([choiceKey(fromToken)]) : undefined} />
           </div>
         </div>

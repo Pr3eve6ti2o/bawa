@@ -240,11 +240,33 @@ describe('NftPanelView', () => {
       button.textContent?.includes('Bored Ape #1'),
     );
     await act(async () => card?.click());
-    const link = div.querySelector('a');
-    expect(link?.textContent).toContain('View on explorer');
+    // Detail is a dialog beside the artwork, portalled to body —
+    // never dumped below the grid.
+    const dialog = document.querySelector('[data-nft-detail]');
+    expect(dialog).not.toBeNull();
+    expect(dialog?.getAttribute('role')).toBe('dialog');
+    expect(dialog?.getAttribute('aria-modal')).toBe('true');
+    expect(div.querySelector('[data-nft-detail]')).toBeNull();
+    const link = dialog?.querySelector('a');
+    expect(link?.textContent).toContain('View history on explorer');
     expect(link?.getAttribute('rel')).toContain('noopener');
-    expect(div.querySelectorAll('a')).toHaveLength(1);
-    expect(div.textContent).toContain('Brown');
+    expect(dialog?.querySelectorAll('a')).toHaveLength(1);
+    expect(dialog?.textContent).toContain('Brown');
+    expect(dialog?.textContent).toContain('Properties');
+    expect(dialog?.textContent).toContain('Details');
+    expect(dialog?.textContent).toContain('Activity');
+    expect(dialog?.textContent).toContain(
+      'No activity history is available for this NFT yet.',
+    );
+    expect(dialog?.textContent).toContain('ERC-721');
+    expect(dialog?.textContent).toContain('Your wallet');
+    // Contract is truncated for display, whole only via Copy.
+    expect(dialog?.textContent).not.toContain(
+      '0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D',
+    );
+    expect(
+      dialog?.querySelector('button[aria-label="Copy contract address"]'),
+    ).not.toBeNull();
   });
 });
 
@@ -269,11 +291,16 @@ describe('display cards', () => {
       button.getAttribute('aria-label')?.includes('You do not hold'),
     );
     await act(async () => card?.click());
-    expect(div.textContent).toContain(
+    const dialog = document.querySelector('[data-nft-detail]');
+    expect(dialog?.textContent).toContain(
       'You do not hold this NFT. It is shown from the watch address for display only.',
     );
-    expect(div.textContent).not.toContain('Send');
-    const detailRemove = [...div.querySelectorAll('button')].find(
+    expect(dialog?.textContent).not.toContain('Send');
+    // Display items never get an explorer/marketplace link, even
+    // when the source supplied one.
+    expect(dialog?.querySelector('a')).toBeNull();
+    expect(dialog?.textContent).toContain('Owner');
+    const detailRemove = [...document.querySelectorAll('button')].find(
       (button) => button.textContent === 'Remove from display',
     );
     await act(async () => detailRemove?.click());
@@ -426,18 +453,79 @@ describe('Batch B artwork state machine and cross rules', () => {
   });
 
   it('detail contains artwork and names a failed load honestly', async () => {
-    const div = await mount(
+    await mount(
       <NftDetail
         item={{ ...displayItem, imageUrl: null }}
         onClose={() => {}}
         onRemove={() => {}}
       />,
     );
-    expect(div.textContent).toContain('Artwork could not be loaded.');
-    expect(div.textContent).toContain('You do not hold this NFT');
-    const loaded = await mount(
-      <NftDetail item={realItem} onClose={() => {}} />,
+    expect(document.body.textContent).toContain(
+      'Artwork could not be loaded.',
     );
-    expect(loaded.querySelector('img')?.className).toContain('object-contain');
+    expect(document.body.textContent).toContain('You do not hold this NFT');
+    await mount(<NftDetail item={realItem} onClose={() => {}} />);
+    expect(document.querySelector('[data-nft-detail] img')?.className).toContain(
+      'object-contain',
+    );
+  });
+});
+
+describe('detail dialog layout (DECISIONS §135)', () => {
+  it('Escape closes and focus returns to the card', async () => {
+    const div = await mount(<NftGrid items={[realItem]} />);
+    const card = [...div.querySelectorAll('button')].find((button) =>
+      button.getAttribute('aria-label')?.includes('Bored Ape #1'),
+    );
+    card?.focus();
+    await act(async () => card?.click());
+    expect(document.querySelector('[data-nft-detail]')).not.toBeNull();
+    await act(async () => {
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+    });
+    expect(document.querySelector('[data-nft-detail]')).toBeNull();
+    expect(document.activeElement).toBe(card);
+  });
+
+  it('Prev/Next browse without closing; ends disable', async () => {
+    const second = { ...realItem, id: 'eth:0xbc4:9', tokenId: '9', name: 'Bored Ape #9' };
+    const div = await mount(<NftGrid items={[realItem, second]} />);
+    const card = [...div.querySelectorAll('button')].find((button) =>
+      button.getAttribute('aria-label')?.includes('Bored Ape #1'),
+    );
+    await act(async () => card?.click());
+    const prev = document.querySelector<HTMLButtonElement>(
+      'button[aria-label="Previous NFT"]',
+    );
+    expect(prev?.disabled).toBe(true);
+    const next = document.querySelector<HTMLButtonElement>(
+      'button[aria-label="Next NFT"]',
+    );
+    await act(async () => next?.click());
+    expect(
+      document.querySelector('[data-nft-detail]')?.textContent,
+    ).toContain('Bored Ape #9');
+    const nextAgain = document.querySelector<HTMLButtonElement>(
+      'button[aria-label="Next NFT"]',
+    );
+    expect(nextAgain?.disabled).toBe(true);
+  });
+
+  it('copy writes the whole contract address', async () => {
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(window.navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    await mount(<NftDetail item={realItem} onClose={() => {}} />);
+    const copy = document.querySelector<HTMLButtonElement>(
+      'button[aria-label="Copy contract address"]',
+    );
+    await act(async () => copy?.click());
+    expect(writeText).toHaveBeenCalledWith(
+      '0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D',
+    );
   });
 });
