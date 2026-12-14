@@ -73,7 +73,7 @@ export const SIDEBAR_GROUPS: SidebarNavGroup[] = [
     items: [
       { to: "/security", label: "Security", icon: "shield" },
       { to: "/networks", label: "Networks", icon: "network" },
-      { to: "/mnemonic-backup", label: "Mnemonic backup", icon: "key" },
+      { to: "/mnemonic-backup", label: "Recovery phrase", icon: "key" },
     ],
   },
   {

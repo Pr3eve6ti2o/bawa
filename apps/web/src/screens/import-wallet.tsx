@@ -881,7 +881,7 @@ export function ImportWalletScreen() {
       {mode === 'phrase' && phraseStep === 'enter' && (
         <Card>
           <CardHeader>
-            <CardDescription>12–24 words, in order. Cleared after use.</CardDescription>
+            <CardDescription>12, 15, 18, 21 or 24 words, in order. Cleared after use.</CardDescription>
           </CardHeader>
           <CardContent>
             <form className="space-y-4" noValidate onSubmit={(event) => void handlePhraseSubmit(event)}>

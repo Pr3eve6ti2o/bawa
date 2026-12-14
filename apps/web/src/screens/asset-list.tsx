@@ -330,7 +330,7 @@ export function AssetListScreen() {
           <Button
             type="button"
             aria-pressed={hideSmall}
-            aria-label="Hide small balances"
+            aria-label="Hide small balances (under $1)"
             onClick={() => setHideSmall((current) => !current)}
             variant="filter"
             size="sm"

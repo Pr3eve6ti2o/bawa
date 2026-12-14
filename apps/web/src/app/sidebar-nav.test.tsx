@@ -180,7 +180,7 @@ describe('sidebar nav — collapse toggle (Lane A)', () => {
     expect(labels).not.toContain('Import wallet');
   });
 
-  it('hides Mnemonic backup when there is no vault', async () => {
+  it('hides Recovery phrase when there is no vault', async () => {
     // Watch-only display programme (audit F16): with no vault there
     // is no recovery phrase, so the backup item has nothing to back
     // up. The exported link list stays the full list (pinned above);
@@ -234,7 +234,7 @@ describe('sidebar nav — collapse toggle (Lane A)', () => {
     try {
       const link = mounted.div.querySelector('a[href="/mnemonic-backup"]');
       expect(link).not.toBeNull();
-      expect(link?.textContent).toContain('Mnemonic backup');
+      expect(link?.textContent).toContain('Recovery phrase');
       expect(link?.querySelector('.truncate')).toBeNull();
     } finally {
       await mounted.cleanup();
