@@ -42,7 +42,14 @@
 // contracts the merchant added themselves: the default tokens are
 // mainnet contracts that do not exist on Sepolia, so listing them
 // would offer a page that can never be paid.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Component,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { QRCodeSVG } from 'qrcode.react';
 import { QrFrame } from './qr-frame';
@@ -109,12 +116,71 @@ function tokenOptionKey(chain: ChainId, contract?: string): string {
 
 /**
  * A QR code stays scannable only while the link is short enough:
- * QRCodeSVG throws on overflow, so a link past 2,000 chars gets
- * copy-link UI instead of a broken QR. An "all" link is ~700 chars,
- * so the guard should rarely trigger.
+ * QRCodeSVG throws a RangeError ("Data too long") on overflow, and
+ * that throw used to take the whole screen to the error boundary —
+ * an all-payable link (33 chains, per-chain EVM addresses because
+ * Ronin's ronin: form differs from the shared 0x form) runs well
+ * past 1,000 chars, so manual all-payable creation crashed with no
+ * link shown (live, 2026-12-14). Past 1,000 bytes the QR would be
+ * too dense to scan at display size anyway, so the link + copy UI
+ * is shown with an honest too-long note instead. PaymentQr also
+ * wraps the QR in an error boundary, so an over-capacity payload
+ * can never crash the screen whatever the link contains.
  */
+export const PAYMENT_QR_MAX_BYTES = 1000;
+
 export function shouldRenderPaymentQr(link: string): boolean {
-  return link.length <= 2000;
+  return new TextEncoder().encode(link).length <= PAYMENT_QR_MAX_BYTES;
+}
+
+class PaymentQrBoundary extends Component<
+  { children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+
+  static getDerivedStateFromError(): { failed: boolean } {
+    return { failed: true };
+  }
+
+  render(): ReactNode {
+    if (this.state.failed) {
+      return (
+        <p className="text-base text-ink">
+          This link is too long for a QR code — share the link instead.
+        </p>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+/** The payment-link QR, or the honest too-long state. Never throws. */
+export function PaymentQr({ link }: { link: string }) {
+  if (!shouldRenderPaymentQr(link)) {
+    return (
+      <p className="text-base text-ink">
+        This link is too long for a QR code — share the link instead.
+      </p>
+    );
+  }
+  return (
+    <PaymentQrBoundary>
+      <div className="flex justify-center py-4">
+        <QrFrame>
+          <QRCodeSVG
+            value={link}
+            size={200}
+            marginSize={4}
+            level="M"
+            fgColor="#2B2B2B"
+            bgColor="#FFFDF7"
+            title="Scan to open the payment page"
+          />
+        </QrFrame>
+      </div>
+    </PaymentQrBoundary>
+  );
 }
 
 const STEPS = [
@@ -824,7 +890,12 @@ Couldn't load your API key. You can still continue.
 
       {step === 2 && (
         // Deep Audit 5 (F3, D-N6): same mobile compaction as step 1.
-        <div className="space-y-6 max-desktop:space-y-4">
+        // Fix loop 2 (2026-12-14): step 2 compacts at every width
+        // (paired price fields, capped preview, tighter spacing)
+        // and the Create action sticks above the mobile nav, so
+        // Create is visible in an 800px viewport at 412 and 1280 —
+        // it sat at 996/1100px before.
+        <div className="space-y-4">
           <h2 ref={stepHeadingRef} tabIndex={-1} className="text-xl font-semibold text-ink focus:outline-none">
             Chains &amp; tokens
           </h2>
@@ -845,18 +916,20 @@ Couldn't load your API key. You can still continue.
           )}
           <section
             aria-label="Demo purchase"
-            className="space-y-2 rounded-flat-lg border border-ink bg-paper p-4"
+            className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-flat-lg border border-ink bg-paper p-3"
           >
-            <p className="font-semibold text-ink">Demo purchase</p>
-            <p className="text-base leading-6 text-ink">
-              Sample item — 0.01 {chainConfig(payableChains.includes('eth') ? 'eth' : (payableChains[0] ?? 'eth')).symbol}.
-              One click generates its invoice and payment page.
-            </p>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-ink">Demo purchase</p>
+              <p className="text-sm leading-5 text-ink">
+                Sample item — 0.01 {chainConfig(payableChains.includes('eth') ? 'eth' : (payableChains[0] ?? 'eth')).symbol}.
+                One click generates its invoice and payment page.
+              </p>
+            </div>
             <Button type="button" variant="secondary" onClick={handleDemoPurchase}>
               Buy demo item
             </Button>
           </section>
-          <fieldset className="space-y-3">
+          <fieldset className="space-y-2">
             <legend className="font-semibold text-ink">Allowed tokens</legend>
             <SegmentedControl
               ariaLabel="Allowed tokens"
@@ -874,14 +947,17 @@ Couldn't load your API key. You can still continue.
 
           {/* Deep Audit 2 (D-F16): the Price fields sit directly under the selection summary now - they used to sit below the whole 30-chain token list, ~5,000px down. */}
           {(mode === 'all' || selected.length > 0) && (
-            <section aria-labelledby="pay-create-price-heading" className="space-y-3">
-              <h3 id="pay-create-price-heading" className="font-semibold text-ink">
-                Price
-              </h3>
-              <p className="text-base leading-6 text-ink">
-                Converted per token, never rounded up.
-              </p>
-              <div className="space-y-1">
+            <section aria-labelledby="pay-create-price-heading" className="space-y-2">
+              <div className="flex flex-wrap items-baseline gap-x-2">
+                <h3 id="pay-create-price-heading" className="font-semibold text-ink">
+                  Price
+                </h3>
+                <p className="text-sm leading-5 text-ink">
+                  Converted per token, never rounded up.
+                </p>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+              <div className="min-w-0 space-y-1">
                 <Label htmlFor="payment-price-chain">Network</Label>
                 <select
                   id="payment-price-chain"
@@ -899,7 +975,7 @@ Couldn't load your API key. You can still continue.
                   ))}
                 </select>
               </div>
-              <div className="space-y-1">
+              <div className="min-w-0 space-y-1">
                 <Label htmlFor="payment-price-token">Token</Label>
                 <select
                   id="payment-price-token"
@@ -927,7 +1003,9 @@ Couldn't load your API key. You can still continue.
                   ))}
                 </select>
               </div>
-              <div className="space-y-1">
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+              <div className="min-w-0 space-y-1">
                 <Label htmlFor="payment-amount">Amount ({priceSymbol})</Label>
                 <Input
                   id="payment-amount"
@@ -954,7 +1032,7 @@ Couldn't load your API key. You can still continue.
                   </p>
                 )}
               </div>
-              <div className="space-y-1">
+              <div className="min-w-0 space-y-1">
                 <Label htmlFor="payment-label">Label</Label>
                 <Input
                   id="payment-label"
@@ -974,18 +1052,19 @@ Couldn't load your API key. You can still continue.
                   </p>
                 )}
               </div>
+              </div>
               {amountBaseUnits !== null && amountBaseUnits !== '0' && (
-                <div className="space-y-1">
-                  <ul className="space-y-1 text-base text-ink">
-                    {previewOptions.slice(0, 5).map((option) => (
+                <div className="space-y-0.5">
+                  <ul className="space-y-0.5 text-sm leading-5 text-ink">
+                    {previewOptions.slice(0, 3).map((option) => (
                       <li key={tokenOptionKey(option.chain, option.tokenContract)}>
                         {previewTextFor(option)} · {chainConfig(option.chain).displayName}
                       </li>
                     ))}
                   </ul>
-                  {previewOptions.length > 5 && (
+                  {previewOptions.length > 3 && (
                     <p className="text-sm text-muted-foreground">
-+{previewOptions.length - 5} more
++{previewOptions.length - 3} more
                     </p>
                   )}
                 </div>
@@ -996,7 +1075,7 @@ Couldn't load your API key. You can still continue.
           {/* Batch 4 merchant options (Tier 1): reference, merchant
               name, return URL, support, tolerance. All optional, all
               carried in the link; no expiry, no server, no webhook. */}
-          <section aria-label="Payment options" className="space-y-3">
+          <section aria-label="Payment options" className="space-y-2">
             <button
               type="button"
               aria-expanded={optionsOpen}
@@ -1218,13 +1297,21 @@ Devnet: native coins + your Sepolia tokens only.
               control is removed entirely — payment pages and the
               API key have no expiration validity. New links carry
               no exp; already-issued links keep theirs. */}
-          {createError !== null && (
-            <p role="alert" className="text-base text-destructive">
-              {createError}
-            </p>
-          )}
-
-          <div className="flex flex-wrap gap-2">
+          {/* Fix loop 2: the action row sticks above the mobile
+              bottom nav (69px, app.tsx) and at the viewport bottom
+              on desktop, so Create is always visible in an 800px
+              viewport (Send-review sticky pattern). The create
+              error rides inside the bar so it is never below the
+              fold either. */}
+          <div
+            data-pay-create-actions
+            className="sticky bottom-[69px] z-[5] flex flex-wrap items-center justify-between gap-2 rounded-flat-sm border border-ink bg-paper p-2 desktop:bottom-0"
+          >
+            {createError !== null && (
+              <p role="alert" className="w-full text-base text-destructive">
+                {createError}
+              </p>
+            )}
             <Button type="button" variant="secondary" onClick={() => setStep(1)}>
               Back
             </Button>
@@ -1271,27 +1358,7 @@ Devnet: native coins + your Sepolia tokens only.
               />
               <CopyButton value={created.link} label="Copy payment link" />
             </div>
-            {shouldRenderPaymentQr(created.link) ? (
-              <>
-                <div className="flex justify-center py-4">
-                  <QrFrame>
-                  <QRCodeSVG
-                    value={created.link}
-                    size={200}
-                    marginSize={4}
-                    level="M"
-                    fgColor="#2B2B2B"
-                    bgColor="#FFFDF7"
-                    title="Scan to open the payment page"
-                  />
-              </QrFrame>
-                </div>
-              </>
-            ) : (
-              <p className="text-base text-ink">
-                This link is too long for a QR code — share the link instead.
-              </p>
-            )}
+            <PaymentQr link={created.link} />
             <p>
               <a
                 href={created.link}

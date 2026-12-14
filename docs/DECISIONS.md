@@ -6304,3 +6304,22 @@ phones, always visible. Restored as one responsive aside headed
 bottom disclosure deleted, one instance. Largest chain regains its
 share percent on desktop. §132 no-plus rule and Partial chip stand;
 only §132 placement is superseded.
+
+## §134 — Payment-create QR guard and sticky Create (2026-12-14; hands-on Muse, 0 external-model calls)
+
+Manual all-payable payment creation crashed to the error boundary:
+the all-payable link (33 chains; per-chain EVM addresses because
+Ronin's ronin: form differs from the shared 0x form) exceeded QR
+capacity while staying under the old 2,000-char guard, and
+QRCodeSVG threw RangeError "Data too long" uncaught, so no link was
+shown. The QR now renders only up to 1,000 bytes (denser codes are
+unscannable at display size anyway), longer links show the link,
+copy control and an honest too-long note, and the QR sits inside
+an error boundary so an over-capacity payload can never crash the
+screen. Regression tests cover the all-payable length, the
+too-long state and the sticky bar. Step 2 also compacts (paired
+Network/Token and Amount/Label fields, preview capped at three,
+tighter spacing, one-row demo card) and its Back/Create row sticks
+above the 69px mobile bottom nav (viewport bottom on desktop), so
+Create is visible in an 800px viewport at 412 and 1280; it sat at
+996/1100px before.
