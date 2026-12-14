@@ -740,9 +740,9 @@ export function PaymentCreateScreen() {
     created === null ? '' : `<a href="${created.link}">Pay with crypto</a>`;
 
   return (
-    <div className="mx-auto w-full max-w-[560px] space-y-6">
+    <div className="mx-auto w-full max-w-[560px] space-y-4">
       <div>
-        <h1 className="text-2xl font-semibold text-ink">
+        <h1 className="text-xl font-semibold text-ink desktop:text-2xl">
           {created !== null ? 'Payment page ready' : 'Create a payment page'}
         </h1>
       </div>
@@ -867,7 +867,7 @@ Couldn't load your API key. You can still continue.
         // and the Create action sticks above the mobile nav, so
         // Create is visible in an 800px viewport at 412 and 1280 —
         // it sat at 996/1100px before.
-        <div className="space-y-4">
+        <div className="space-y-3">
           <h2 ref={stepHeadingRef} tabIndex={-1} className="text-xl font-semibold text-ink focus:outline-none">
             Chains &amp; tokens
           </h2>
@@ -888,13 +888,13 @@ Couldn't load your API key. You can still continue.
           )}
           <section
             aria-label="Demo purchase"
-            className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-flat-lg border border-ink bg-paper p-3"
+            className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-flat-lg border border-ink bg-paper p-2.5"
           >
             <div className="min-w-0 flex-1">
               <p className="font-semibold text-ink">Demo purchase</p>
               <p className="text-sm leading-5 text-ink">
-                Sample item — 0.01 {chainConfig(payableChains.includes('eth') ? 'eth' : (payableChains[0] ?? 'eth')).symbol}.
-                One click generates its invoice and payment page.
+                Sample item — 0.01 {chainConfig(payableChains.includes('eth') ? 'eth' : (payableChains[0] ?? 'eth')).symbol},
+                invoice + page in one click.
               </p>
             </div>
             <Button type="button" variant="secondary" onClick={handleDemoPurchase}>
@@ -938,7 +938,7 @@ Couldn't load your API key. You can still continue.
                     setPriceChain(event.target.value as ChainId);
                     setPriceToken(null);
                   }}
-                  className="h-12 w-full rounded-flat-sm border border-ink bg-paper px-4 text-base text-ink"
+                  className="h-11 w-full rounded-flat-sm border border-ink bg-paper px-3 text-base text-ink"
                 >
                   {pricingChains.map((chain) => (
                     <option key={chain} value={chain}>
@@ -963,7 +963,7 @@ Couldn't load your API key. You can still continue.
                     );
                     setPriceToken(token ?? null);
                   }}
-                  className="h-12 w-full rounded-flat-sm border border-ink bg-paper px-4 text-base text-ink"
+                  className="h-11 w-full rounded-flat-sm border border-ink bg-paper px-3 text-base text-ink"
                 >
                   <option value="">
 {chainConfig(effectivePriceChain).symbol} · Native
