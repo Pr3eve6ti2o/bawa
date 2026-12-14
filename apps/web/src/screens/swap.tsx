@@ -3412,7 +3412,7 @@ export function SwapScreen() {
     ? 'gas refuel'
     : fromChain === toChain
       ? 'same-network swap'
-      : 'cross-network bridge';
+      : 'cross-chain bridge';
   const routeState: RouteVisualState = isRefuelMode
     ? refuelExecuteState.status === 'submitted'
       ? refuelExecuteState.confirmation === 'confirmed'
@@ -3527,7 +3527,7 @@ export function SwapScreen() {
     }
     if (quoteState.status === 'no-route') return 'No route for this pair';
     if (quoteState.status === 'unavailable') return 'Quote unavailable';
-    return 'Addresses → LI.FI, Velora · STON.fi, Relay get none';
+    return 'Your addresses go to LI.FI and Velora for quotes. STON.fi and Relay get none.';
   })();
 
   // The one primary button: its label and action follow the mode
@@ -4258,11 +4258,6 @@ export function SwapScreen() {
           <h2 id="swap-quote-heading" className="font-semibold">
             Quote
           </h2>
-          {amountExceedsBalance && (
-            <p role="status" className="text-sm text-ink">
-              More than your balance — checking only.
-            </p>
-          )}
           {swapRiskWarning !== null && (
             <p role="status" className="text-sm text-ink">
               {swapRiskWarning}
@@ -5100,7 +5095,7 @@ export function SwapScreen() {
             min-h-11 + py-3.5 makes it 44px (Lane 1B pattern). No
             display:flex: that would drop the disclosure marker. */}
         <summary className="min-h-11 cursor-pointer py-3.5 text-sm font-medium text-foreground">
-          Which {UNCOVERED_CHAINS.length} chains
+          Chains swap does not cover ({UNCOVERED_CHAINS.length})
         </summary>
         <p className="mt-2 text-sm leading-5 text-muted-foreground">
           {UNCOVERED_CHAINS.map((chain) => chainConfig(chain).displayName).join(', ')}.

@@ -333,7 +333,7 @@ describe('buy screen', () => {
       // the top, no picker and no owner-facing setup internals.
       expect(mounted.div.textContent).toContain('Buy');
       expect(mounted.div.textContent).not.toContain('Buy crypto');
-      expect(mounted.div.textContent).toContain("Buy isn't set up");
+      expect(mounted.div.textContent).toContain("Buy is not available in this build");
       expect(mounted.div.textContent).not.toContain(
         'No provider is configured',
       );

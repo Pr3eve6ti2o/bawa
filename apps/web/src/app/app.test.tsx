@@ -534,7 +534,7 @@ describe.sequential('App', () => {
       expect(sheet?.querySelector('a[href="/buy"]')).toBeNull();
       // Batch 1 (enable-all): heading row + an icon beside every
       // label; Address book is reachable on mobile at last, and
-      // Mnemonic backup stays hidden with no vault (sidebar rule).
+      // Recovery phrase stays hidden with no vault (sidebar rule).
       expect(sheet?.querySelector('#more-menu-title')?.textContent).toBe('More');
       expect(sheet?.querySelector('a[href="/address-book"]')).not.toBeNull();
       expect(sheet?.querySelector('a[href="/mnemonic-backup"]')).toBeNull();

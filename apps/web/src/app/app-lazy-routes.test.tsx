@@ -122,14 +122,14 @@ describe('re-lazied routes resolve to their screens', () => {
 
   it('renders SecuritySettings at /security', async () => {
     // Deep Audit 2 (C-F9): the no-vault Security screen no longer
-    // links Mnemonic backup / Backup shares — the wait marker is
+    // links Recovery phrase / Backup shares — the wait marker is
     // the no-vault line instead, and the test pins the links absent.
     const mounted = await mountApp('/security', 'Version 0.1.0');
     try {
       expect(mounted.div.textContent).toContain('Security & backup');
       expect(mounted.div.textContent).not.toContain('No vault yet.');
       expect(mounted.div.textContent).toContain('Create wallet');
-      expect(mounted.div.textContent).not.toContain('Mnemonic backup');
+      expect(mounted.div.textContent).not.toContain('Recovery phrase');
     } finally {
       await mounted.cleanup();
     }

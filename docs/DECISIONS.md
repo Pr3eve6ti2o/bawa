@@ -6538,3 +6538,20 @@ no family headings, no radiogroup. Search, selection, Recent chips,
 are unchanged. The family mapping helpers are deleted with the tabs.
 This supersedes the picker-unchanged sentence in §142 and the family
 presentation in §141; Android untouched.
+
+## §145 — Launch-weakness wording fixes (2026-12-15)
+
+Owner order 2026-12-15 ~03:12 IST: curious whole-wallet test loop,
+Muse and an external model reviewing independently, fix anything
+that makes the wallet look weak in public. First batch, each
+verified live before fixing: Swap says "cross-chain bridge" (not
+cross-network), the quote data-sharing line is plain English, the
+uncovered-chains disclosure is labelled "Chains swap does not
+cover (n)" (the old "Which n chains" never said the chains were
+uncovered), the duplicated "checking only" line is gone, Import
+names the valid phrase lengths (12, 15, 18, 21 or 24 words), the
+sidebar says "Recovery phrase" not "Mnemonic backup", Buy says
+"Buy is not available in this build", Hide small names its
+threshold in its accessible name (under $1), and the payment-page
+network list is alphabetical like every other chain list.
+Android untouched.

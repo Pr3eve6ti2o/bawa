@@ -1173,7 +1173,7 @@ Couldn't load your API key. You can still continue.
 Devnet: native coins + your Sepolia tokens only.
                 </p>
               )}
-              {payableChains.map((chain) => {
+              {[...payableChains].sort((a, b) => chainConfig(a).displayName.localeCompare(chainConfig(b).displayName)).map((chain) => {
                 const config = chainConfig(chain);
                 const tokens = tokensForChain(chain).filter(tokenMatchesFilter);
                 const nativeMatches = chainMatchesFilter(chain);

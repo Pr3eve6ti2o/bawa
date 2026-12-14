@@ -490,7 +490,7 @@ export function BuyScreen() {
       )}
       {!anyUsable || selected === undefined ? (
         <EmptyState
-          title="Buy isn't set up."
+          title="Buy is not available in this build."
           action={
             <Button asChild variant="secondary" size="md">
               <Link to="/receive">Receive instead</Link>

@@ -1664,7 +1664,7 @@ describe('SwapScreen', () => {
         'Review, approve the exact amount if needed',
       );
       expect(mounted.div.textContent).toContain(
-        'Addresses → LI.FI, Velora · STON.fi, Relay get none',
+        'Your addresses go to LI.FI and Velora for quotes. STON.fi and Relay get none.',
       );
       expect(mounted.div.querySelector('[data-swap-route]')).not.toBeNull();
     } finally {
@@ -1907,7 +1907,7 @@ describe('SwapScreen', () => {
     try {
       // Batch C: one concise data row in the route visual.
       expect(mounted.div.textContent).toContain(
-        'Addresses → LI.FI, Velora · STON.fi, Relay get none',
+        'Your addresses go to LI.FI and Velora for quotes. STON.fi and Relay get none.',
       );
     } finally {
       await mounted.cleanup();
@@ -2677,7 +2677,7 @@ describe('SwapScreen', () => {
       // Batch C: refuel/how-it-works disclosures are gone.
       expect(summaries).toHaveLength(2);
       const joined = summaries.map((s) => s.textContent ?? '').join(' | ');
-      expect(joined).toContain('chains');
+      expect(joined).toContain('Chains swap does not cover');
       expect(joined).toContain('Which quotes use this');
       for (const summary of summaries) {
         expect(summary.classList.contains('min-h-11')).toBe(true);
