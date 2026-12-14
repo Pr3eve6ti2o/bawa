@@ -37,6 +37,7 @@ import { BTC_CONFIRMATIONS_REQUIRED } from '../engine/confirmation-policy';
 import { CHAIN_DECIMALS, decimalToBaseUnits, formatNativeAmount, formatNativeAmountCapped } from './chain-amount-format';
 import { detectAddressFormat } from './address-detection';
 import { isValidStarknetAddress } from '../engine/starknet-derive';
+import { isValidProvenanceAddress } from '../engine/provenance-address';
 import { isValidTestnetBtcAddress } from './devnet';
 import { appBasePath } from './payment-links';
 import { DEFAULT_TOKENS, type TokenRecord } from './tokens';
@@ -365,6 +366,26 @@ function isStarknetPaymentAddress(chain: string, address: string): boolean {
 }
 
 /**
+ * Sui / Provenance carve-outs (2026-12-14, manual-create bug): both
+ * became payable 2026-12-13 (history-verified / payable), but neither
+ * address form is known to detectAddressFormat — a Sui address is
+ * 0x + 64 hex (read as a private key, like Starknet/Aptos) and a
+ * Provenance address is pb1 bech32 (no pattern at all). All-payable
+ * creation therefore failed with "Invalid payment address." while
+ * the ETH-only demo worked. Same scoped rule as Starknet: accept
+ * only when the link's own chain names that chain and the value
+ * validates for it (address-book.ts rules). A Sui-shaped value on
+ * any other chain stays rejected as a secret.
+ */
+function isChainScopedPaymentAddress(chain: string, address: string): boolean {
+  const value = address.trim();
+  if (isStarknetPaymentAddress(chain, value)) return true;
+  if (chain === 'sui') return /^0x[0-9a-fA-F]{64}$/.test(value);
+  if (chain === 'provenance') return isValidProvenanceAddress(value);
+  return false;
+}
+
+/**
  * Validate the params before a link is built (L-20): build must never
  * emit a link parse rejects. Mirrors parsePaymentPageLink's rules —
  * the same chain, address, amount, token, label and expiry checks —
@@ -390,7 +411,7 @@ export function validatePaymentPageParams(params: PaymentPageParams): void {
     // the format-kind checks below do not run: there is no format to
     // check (the original code threw here, so format was never null
     // below it — the else-if keeps that invariant).
-    if (!isStarknetPaymentAddress(params.chain, params.address)) {
+    if (!isChainScopedPaymentAddress(params.chain, params.address)) {
       throw new Error('Invalid payment address.');
     }
   } else if (format.kind === 'chain' && format.chain !== params.chain) {
@@ -490,7 +511,7 @@ export function parsePaymentPageLink(search: string): PaymentPageLinkResult {
     // the chain/evm checks below do not run: there is no format to
     // check (the original code failed here, so format was never null
     // below it — the else-if keeps that invariant).
-    if (!isStarknetPaymentAddress(chain, address)) {
+    if (!isChainScopedPaymentAddress(chain, address)) {
       return fail('This payment link has an invalid payment address.');
     }
   } else if (format.kind === 'chain' && format.chain !== chain) {
@@ -1213,7 +1234,7 @@ export function isValidMultiPaymentAddress(
     // The EVM-group check (format.kind !== 'evm') is a separate call
     // site and is untouched: a secret-shaped value is still never an
     // EVM address.
-    return isStarknetPaymentAddress(chain, value);
+    return isChainScopedPaymentAddress(chain, value);
   }
   if (format.kind === 'chain') return format.chain === chain;
   return CHAINS[chain].evmChainId !== null;

@@ -702,7 +702,7 @@ export function PaymentCreateScreen() {
     created === null ? '' : `<a href="${created.link}">Pay with crypto</a>`;
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto w-full max-w-[560px] space-y-6">
       <div>
         <h1 className="text-2xl font-semibold text-ink">
           {created !== null ? 'Payment page ready' : 'Create a payment page'}

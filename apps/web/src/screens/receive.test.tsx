@@ -1471,7 +1471,7 @@ describe('receive screen — open on the last-used QR (P1 Lane S4, item 11)', ()
       const summaries = [...mounted.div.querySelectorAll('summary')].map(
         (el) => el.textContent,
       );
-      expect(summaries).toContain('Advanced');
+      expect(summaries.some((t) => (t ?? '').includes('Advanced'))).toBe(true);
       expect(mounted.div.querySelector('#receive-amount')).not.toBeNull();
     } finally {
       await mounted.cleanup();

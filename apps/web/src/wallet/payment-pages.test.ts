@@ -1243,6 +1243,46 @@ describe('multi-token per-chain addresses', () => {
       groupPaymentAddresses([{ chain: 'sol', address: APTOS_ADDRESS }], false),
     ).toThrow('Invalid payment address.');
   });
+
+  it('accepts Sui and Provenance addresses (2026-12-14 manual-create bug)', () => {
+    // Sui became payable 2026-12-13; its 0x + 64 hex address reads
+    // as a private key and Provenance pb1 bech32 has no generic
+    // pattern, so all-payable manual creation failed with
+    // "Invalid payment address." while the ETH-only demo worked.
+    const SUI_ADDRESS =
+      '0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef';
+    const PROVENANCE_ADDRESS = 'pb1k3u8zz47dha90uhws7e5jz72unp6jxauz35xgr';
+    expect(
+      groupPaymentAddresses(
+        [
+          { chain: 'eth', address: ETH_ADDRESS },
+          { chain: 'sui', address: SUI_ADDRESS },
+          { chain: 'provenance', address: PROVENANCE_ADDRESS },
+        ],
+        false,
+      ),
+    ).toEqual({ evm: ETH_ADDRESS, sui: SUI_ADDRESS, provenance: PROVENANCE_ADDRESS });
+    const params = multiParams({
+      chains: ['eth', 'sui', 'provenance'],
+      mode: 'all',
+      options: [],
+      addresses: { evm: ETH_ADDRESS, sui: SUI_ADDRESS, provenance: PROVENANCE_ADDRESS },
+    });
+    const link = buildMultiPaymentPageLink('https://example.invalid', params);
+    const parsed = parseMultiPaymentPageLink(new URL(link).search);
+    expect(parsed.ok).toBe(true);
+    // Chain-scoped only: the Sui shape on another chain, and a bad
+    // Provenance value, stay rejected.
+    expect(() =>
+      groupPaymentAddresses([{ chain: 'sol', address: SUI_ADDRESS }], false),
+    ).toThrow('Invalid payment address.');
+    expect(() =>
+      groupPaymentAddresses([{ chain: 'provenance', address: 'pb1garbage' }], false),
+    ).toThrow('Invalid payment address.');
+    expect(() =>
+      groupPaymentAddresses([{ chain: 'sui', address: ETH_ADDRESS }], false),
+    ).toThrow('Invalid payment address.');
+  });
 });
 
 describe('convertPriceToBaseUnits', () => {

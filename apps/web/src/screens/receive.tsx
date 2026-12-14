@@ -115,6 +115,7 @@ export function ReceiveScreen() {
   const [selectedToken, setSelectedToken] = useState<TokenRecord | null>(assetToken);
   const [tokenFilter, setTokenFilter] = useState('');
   const [addTokenOpen, setAddTokenOpen] = useState(false);
+  const [tokenPickerOpen, setTokenPickerOpen] = useState(false);
   const [template, setTemplate] = useState<QrTemplate | null>(null);
   const [isRotating, setIsRotating] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
@@ -208,6 +209,7 @@ export function ReceiveScreen() {
   }
 
   function selectToken(token: TokenRecord | null): void {
+    setTokenPickerOpen(false);
     setCopyStatus('');
     setAmount('');
     setSelectedToken(token);
@@ -556,14 +558,19 @@ export function ReceiveScreen() {
         hideLabel
       />
 
-      <details className="rounded-flat-sm border border-border bg-paper px-4">
+      <details
+        open={tokenPickerOpen}
+        onToggle={(event) => setTokenPickerOpen(event.currentTarget.open)}
+        className="rounded-flat-sm border border-border bg-paper px-4"
+      >
         <summary
           aria-label={`Token ${assetSymbol}`}
-          className="flex min-h-11 cursor-pointer items-center text-base font-semibold text-ink"
+          className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-base font-semibold text-ink [&::-webkit-details-marker]:hidden"
         >
-          {assetSymbol}
+          <span>{assetSymbol}</span>
+          <span aria-hidden="true" className={tokenPickerOpen ? 'rotate-180 transition-transform' : 'transition-transform'}>{'\u25be'}</span>
         </summary>
-        <div className="space-y-2 pb-4">
+        <div hidden={!tokenPickerOpen} inert={!tokenPickerOpen} className="space-y-2 pb-4">
           <div className="space-y-1">
             <Label htmlFor="receive-token-filter" className="sr-only">
               Find a token by ticker or name
@@ -738,8 +745,9 @@ export function ReceiveScreen() {
           )}
 
           <details className="rounded-flat-sm border border-border bg-paper px-4">
-            <summary className="flex min-h-11 cursor-pointer items-center text-base font-semibold text-ink">
-              Advanced
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-base font-semibold text-ink [&::-webkit-details-marker]:hidden">
+              <span>Advanced</span>
+              <span aria-hidden="true">{'\u25be'}</span>
             </summary>
             <div className="space-y-3 pb-4">
               <div className="space-y-1">
