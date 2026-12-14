@@ -96,7 +96,7 @@ function AssetRow({
             <div dir="auto" title={contractCopyValue ?? subline} className="flex min-w-0 items-center gap-1 text-sm text-ink">
               <span className="min-w-0 truncate">{subline}</span>
               {contractCopyValue !== undefined ? (
-                <InlineCopyButton value={contractCopyValue} label="Copy contract address" />
+                <InlineCopyButton value={contractCopyValue} label={`Copy ${ticker ?? symbol} contract address`} />
               ) : null}
             </div>
           )}
