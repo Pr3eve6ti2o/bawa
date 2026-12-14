@@ -3715,7 +3715,7 @@ In this section, you will learn:
 - the status, evidence, operational restriction and clearance condition for each item M-01–M-46, in a single repeated skeleton;
 - the 32 carried-forward items from the M35 register, and which of them are closed, resolved, partial or still open.
 
-This register records mainnet-scope questions and risks for Bawa at [`56396a20`](https://github.com/Pr3eve6ti2o/bawa/tree/56396a20). It follows the re-checked register (M35 re-check addendum, dated 9 November 2026, a local working file, not part of this guide), retaining its evidence locators. Read it alongside Doc 3's register (ANDROID-GUIDE.md, Consolidated open-items register, L5274). [README §18 (README.md:1160-1192)](https://github.com/Pr3eve6ti2o/bawa/blob/56396a20/README.md#L1160) is a **testnet-only gate catalogue, not mainnet authorisation**.
+This register records mainnet-scope questions and risks for Bawa at [`56396a20`](https://github.com/Pr3eve6ti2o/bawa/tree/56396a20). It follows the re-checked register (M35 re-check addendum, dated 9 November 2026, a local working file, not part of this guide), retaining its evidence locators. Read it alongside Doc 3's register (ANDROID-GUIDE.md, Consolidated open-items register, L5274). README §18 (README.md:1160-1192) is a **testnet-only gate catalogue, not mainnet authorisation**.
 
 Under M36 F7, M-series IDs are allocated only to actual items, not placeholders. A shared issue has two scope-specific rows: an OI row in Doc 3 and an M- row here, with the M- row linking to its OI counterpart. Closing either row does not close the other. Every status change must cite evidence meeting that row's clearance condition. Registering a gap does not clear it.
 

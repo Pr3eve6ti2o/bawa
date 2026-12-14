@@ -27,9 +27,9 @@ How-to guide.
 
 This guide is for a reader who must choose between the free route and paid help for a testnet wallet, by holder type, budget and skill, and complete the checklist before funding anything. After reading it you will be able to state who holds what under each route, judge the free route honestly, state what paid help actually buys, choose between the routes, work the spending-threshold arithmetic, apply the two scenarios, choose by budget and by skill, apply the wallet and recovery rules, and complete the pre-funding checklist.
 
-**Prerequisites.** Read [docs/08](../08-security-recovery/README.md) (backup, recovery, incident response) and [docs/15](../15-threat-model-and-theft-prevention/README.md) (threat model) first. This guide is the decision procedure that sits on top of those chapters.
+**Prerequisites.** Read docs/08 (backup, recovery, incident response) and docs/15 (threat model) first. This guide is the decision procedure that sits on top of those chapters.
 
-**Scope.** This guide is for testnet wallets only. Passing any gate does not authorise mainnet use. (The "mainnet is absent from this guide set" sentence in the original text is the 2026-11-08 record — mainnet is now covered by `docs/mainnet/MAINNET-GUIDE.md`; this guide itself stays testnet-scoped.) It does not cover the paid options in detail, those live in [docs/08](../08-security-recovery/README.md) §§17–23, and it does not replace the recovery procedure in [RECOVERY.md](../RECOVERY.md).
+**Scope.** This guide is for testnet wallets only. Passing any gate does not authorise mainnet use. (The "mainnet is absent from this guide set" sentence in the original text is the 2026-11-08 record — mainnet is now covered by `docs/mainnet/MAINNET-GUIDE.md`; this guide itself stays testnet-scoped.) It does not cover the paid options in detail, those live in docs/08 §§17–23, and it does not replace the recovery procedure in [RECOVERY.md](../RECOVERY.md).
 
 ## Terminology
 

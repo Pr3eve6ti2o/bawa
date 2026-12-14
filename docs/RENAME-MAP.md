@@ -83,7 +83,7 @@ Live references updated: `registry/profiles.json:627` and
 file) now point at the archive path. All other `lane/` mentions are
 historical prose in reports that moved to the archive with the files, or
 records of other lanes' worktrees (`apps/web/UI-UX-REFERENCE.md`,
-`NOV18-*.md`, `docs/UI-UX-REFERENCE-RESEARCH.md`) — left as written, per
+`NOV18-*.md`,) — left as written, per
 the NAMING-MAP §3 precedent. One exception inside the archive itself:
 `report-b.md:40` still cites the old `lane/evidence/probe-2026-11-20.jsonl`
 path; it is the archived report's own contemporary citation, left untouched.
@@ -98,11 +98,11 @@ path as it was on the day it was written is correct as written.
 |---|---|
 | `lane-d/` | `docs/archive/lane-d-diagrams-2026-11-20/` |
 | `lane-d/AUDIT.md` | `docs/archive/lane-d-diagrams-2026-11-20/AUDIT.md` |
-| `lane-d/sol1.mmd` / `sol1.svg` | `docs/archive/lane-d-diagrams-2026-11-20/repository-architecture-diagram-1.mmd` / `.svg` |
-| `lane-d/sol2.mmd` / `sol2.svg` | `docs/archive/lane-d-diagrams-2026-11-20/web-wallet-components-diagram-2.mmd` / `.svg` |
-| `lane-d/sol3.mmd` / `sol3.svg` | `docs/archive/lane-d-diagrams-2026-11-20/chain-support-overview-diagram-3.mmd` / `.svg` |
-| `lane-d/sol4.mmd` / `sol4.svg` | `docs/archive/lane-d-diagrams-2026-11-20/one-prompt-wallet-build-workflow-diagram-4.mmd` / `.svg` |
-| `lane-d/verify-diagrams.py` | `docs/archive/lane-d-diagrams-2026-11-20/verify-diagrams.py` |
+| `lane-d/sol1.mmd` / `sol1.svg` | the programme record (removed 2026-12-14) / `.svg` |
+| `lane-d/sol2.mmd` / `sol2.svg` | the programme record (removed 2026-12-14) / `.svg` |
+| `lane-d/sol3.mmd` / `sol3.svg` | the programme record (removed 2026-12-14) / `.svg` |
+| `lane-d/sol4.mmd` / `sol4.svg` | the programme record (removed 2026-12-14) / `.svg` |
+| `lane-d/verify-diagrams.py` | the programme record (removed 2026-12-14) |
 
 Topics come from each diagram's own `accTitle` (verified first-hand):
 1, repository architecture, 2, web wallet components and data flow,
@@ -115,7 +115,7 @@ by grep), so it needed no update. `verify-diagrams.py` was updated: the four
 `CASES` paths, the docstring ("archived .mmd files"), and the root resolution
 (`parents[1]` → `parents[3]`, because the script now sits three levels below
 the repo root instead of one). Verified: `python3
-docs/archive/lane-d-diagrams-2026-11-20/verify-diagrams.py` → ALL OK (4/4
+verify-diagrams.py` → ALL OK (4/4
 match the embedded blocks and render). The `parents[1]` → `parents[3]`
 change is the kind of detail that breaks silently if missed: the script
 resolves the repo root by walking up from its own location, and moving
@@ -127,12 +127,12 @@ move is what proves the fix is right.
 | Old path | New path |
 |---|---|
 | `lane-f/` | `docs/archive/lane-f-layout-evidence-2026-11-20/` |
-| `lane-f/o01-design-spec.md` | `docs/archive/lane-f-layout-evidence-2026-11-20/sol-output-design-spec.md` |
-| `lane-f/o02-sidebar-nav.md` | `docs/archive/lane-f-layout-evidence-2026-11-20/sol-output-sidebar-nav.md` |
-| `lane-f/o03-app-layout.md` | `docs/archive/lane-f-layout-evidence-2026-11-20/sol-output-app-layout.md` |
-| `lane-f/p01-design-spec.md` | `docs/archive/lane-f-layout-evidence-2026-11-20/sol-prompt-design-spec.md` |
-| `lane-f/p02-sidebar-nav.md` | `docs/archive/lane-f-layout-evidence-2026-11-20/sol-prompt-sidebar-nav.md` |
-| `lane-f/p03-app-layout.md` | `docs/archive/lane-f-layout-evidence-2026-11-20/sol-prompt-app-layout.md` |
+| `lane-f/o01-design-spec.md` | the programme record (removed 2026-12-14) |
+| `lane-f/o02-sidebar-nav.md` | the programme record (removed 2026-12-14) |
+| `lane-f/o03-app-layout.md` | the programme record (removed 2026-12-14) |
+| `lane-f/p01-design-spec.md` | the programme record (removed 2026-12-14) |
+| `lane-f/p02-sidebar-nav.md` | the programme record (removed 2026-12-14) |
+| `lane-f/p03-app-layout.md` | the programme record (removed 2026-12-14) |
 
 All other 58 files moved unchanged (screenshots, probe JSON, probe/serve
 scripts, and all logs). The `o`/`p` distinction, confirmed from
@@ -149,7 +149,7 @@ The logs (`build-2.log` `build-6.log`, `chrome2.log`, `pinggy.log`,
 `serve-baseline.log`, `typecheck-*.log`, `vitest-*.log`, `sol-p*.log`) were
 **archived, not deleted**, on the coordinator decision — Lane E §4.1 #7
 proposed deletion, which this lane overruled. New:
-`docs/archive/lane-f-layout-evidence-2026-11-20/README.md` records the
+the programme record (removed 2026-12-14) records the
 `o`/`p` distinction and the `o03` exception. Zero live references to
 `lane-f/` existed outside the directory itself (verified by grep).
 The coordinator's archive-don't-delete decision is the standing rule
@@ -183,14 +183,14 @@ flow, start at `create-wallet.tsx`, not at this section.
 
 | Old path | New path |
 |---|---|
-| `apps/web/VERIFY-A-BUILD.md` | `docs/archive/web-verification-2026-11-20/verify-a-build.md` |
-| `apps/web/VERIFY-B-DERIVE.md` | `docs/archive/web-verification-2026-11-20/verify-b-derive.md` |
-| `apps/web/VERIFY-C-ADDRS.md` | `docs/archive/web-verification-2026-11-20/verify-c-addrs.md` |
-| `apps/web/VERIFY-D-BALANCES.md` | `docs/archive/web-verification-2026-11-20/verify-d-balances.md` |
-| `apps/web/VERIFY-E-SIGN.md` | `docs/archive/web-verification-2026-11-20/verify-e-sign.md` |
-| `apps/web/VERIFY-F-SECRETS.md` | `docs/archive/web-verification-2026-11-20/verify-f-secrets.md` |
-| `apps/web/IMPLEMENTATION-REPORT.md` | `docs/archive/web-verification-2026-11-20/implementation-report.md` |
-| `apps/web/REBUILD-EVIDENCE.md` | `docs/archive/web-verification-2026-11-20/rebuild-evidence.md` |
+| `apps/web/VERIFY-A-BUILD.md` | the programme record (removed 2026-12-14) |
+| `apps/web/VERIFY-B-DERIVE.md` | the programme record (removed 2026-12-14) |
+| `apps/web/VERIFY-C-ADDRS.md` | the programme record (removed 2026-12-14) |
+| `apps/web/VERIFY-D-BALANCES.md` | the programme record (removed 2026-12-14) |
+| `apps/web/VERIFY-E-SIGN.md` | the programme record (removed 2026-12-14) |
+| `apps/web/VERIFY-F-SECRETS.md` | the programme record (removed 2026-12-14) |
+| `apps/web/IMPLEMENTATION-REPORT.md` | the programme record (removed 2026-12-14) |
+| `apps/web/REBUILD-EVIDENCE.md` | the programme record (removed 2026-12-14) |
 
 Zero references from `docs/` or `apps/web/README.md` (verified). The only
 references to the VERIFY files live inside `IMPLEMENTATION-REPORT.md`
@@ -211,7 +211,7 @@ break when the file moves, and updating them would rewrite history.
 | `scripts/test.mjs` | `scripts/run-test-suites.mjs` |
 
 References updated: `docs/index.md:71`, `docs/CAPABILITY-MAP.md:140`,
-`docs/AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md:494`, `ARCHITECTURE.md:86`,
+`AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md:494`, `ARCHITECTURE.md:86`,
 plus the script's own usage string (`scripts/run-test-suites.mjs:62`).
 `docs/README-FULL.md:28` still says `scripts/test.mjs` — verbatim
 preservation, not touched. Verified by running the renamed script:
@@ -221,12 +221,12 @@ The script's own usage string is often missed in a rename — it is
 inside the file that moved, and it names the file itself — so it is
 listed explicitly here as a reference that was updated.
 
-## 7`docs/handoff.md` → `docs/archive/handoff-2026-11-10.md`
+## 7`docs/handoff.md` → the programme record (removed 2026-12-14)
 
 References updated: `docs/index.md:89,99` and
-`docs/AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md:512`. The two
+`AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md:512`. The two
 `docs/BAWA-ENV-RENAME-PLAN.md` pointers inside the handoff file itself were
-updated to `docs/archive/bawa-env-rename-plan.md` (the target moved in the
+updated to the programme record (removed 2026-12-14) (the target moved in the
 same lane). Remaining `docs/handoff.md` mentions are historical prose in
 `NAMING-MAP.md:22`, `CHANGELOG.md:5`, `docs/README-FULL.md:17,1300`
 (verbatim) and the archived `branch-doc-status.md` /
@@ -241,11 +241,11 @@ archived file.
 | Old path | New path |
 |---|---|
 | `docs/BRANCH-AUDIT.md` | `docs/archive/branch-audit.md` |
-| `docs/MULTIBRANCH-REPORT.md` | `docs/archive/multibranch-report.md` |
-| `docs/BRANCH-DOC-STATUS.md` | `docs/archive/branch-doc-status.md` |
-| `docs/MAINNET-GAP-ASSESSMENT.md` | `docs/archive/mainnet-gap-assessment.md` |
-| `docs/ARCHIVAL-TAGS.md` | `docs/archive/archival-tags.md` |
-| `docs/BAWA-ENV-RENAME-PLAN.md` | `docs/archive/bawa-env-rename-plan.md` |
+| `docs/MULTIBRANCH-REPORT.md` | the programme record (removed 2026-12-14) |
+| `docs/BRANCH-DOC-STATUS.md` | the programme record (removed 2026-12-14) |
+| `docs/MAINNET-GAP-ASSESSMENT.md` | the programme record (removed 2026-12-14) |
+| `docs/ARCHIVAL-TAGS.md` | the programme record (removed 2026-12-14) |
+| `docs/BAWA-ENV-RENAME-PLAN.md` | the programme record (removed 2026-12-14) |
 
 Live references updated: `docs/index.md:54,55`
 (`MAINNET-GAP-ASSESSMENT.md`, `BRANCH-AUDIT.md`),
@@ -277,7 +277,7 @@ move, not a separate decision.
 `AGENTS.md`, `WALLET_BUILDER.md`, the implementation plan, the builder
 command, `README.md` and `README-FULL.md` only). Remaining mentions are
 bare filenames in `docs/SECURITY-FINDINGS.md:68,146`,
-`docs/archive/branch-doc-status.md:101` and the archived reports
+`branch-doc-status.md:101` and the archived reports
 themselves — historical prose, left as written. `NAMING-MAP.md` stays at
 the root (not moved in this lane). These five files keep their original
 case (unlike §8's lowercasing) because they moved as a group into a
@@ -288,8 +288,8 @@ record of the reports as they were named when written.
 
 Case consistency with its SECURITY group (`SECURITY.md`,
 `SECURITY-FINDINGS.md`, `SECURITY-AUDIT-TOOLCHAIN.md`). References updated:
-`docs/index.md:85,93`, `docs/AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md:502`,
-`docs/archive/bawa-env-rename-plan.md:16`, `AGENTS.md:41`.
+`docs/index.md:85,93`, `AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md:502`,
+`bawa-env-rename-plan.md:16`, `AGENTS.md:41`.
 `docs/README-FULL.md:1301` still links the old lowercase path — verbatim
 preservation, not touched (see "Known consequence" below). A case-only
 rename is invisible on a case-insensitive filesystem and breaking on a
@@ -315,7 +315,7 @@ updates: `tests/registry.test.mjs:319` (fixture manifest now uses
 Deliberately untouched: the vault AAD `bawa-web-vault-v1` and database
 `bawa-web-wallet` (different identifiers — asserted by
 `tests/register-t01.test.mjs`, must not change; correction 2026-12-01, Phase 4 Lane 4E: the test asserts only that a guide contains the '-mainnet'-suffixed strings, and neither identifier exists in code — the web vault uses no AAD, keys `bawa-vault` / `bawa-vault-backup`), the archived
-`docs/archive/multibranch-report.md:412` (historical report), and the
+`multibranch-report.md:412` (historical report), and the
 archived `lane-f` build logs (`> bawa-web@0.1.0 build` — run records).
 Lockfile sync verified: `npm install --package-lock-only --dry-run` in
 `apps/web` reports "up to date", and `npm --prefix tools/hdwallet-gen run

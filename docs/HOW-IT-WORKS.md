@@ -2,7 +2,7 @@
 
 This page explains, in plain terms, how this repository works, how it
 starts, and what it can do. The same architecture is drawn as
-hand-crafted SVG at the top of the [README](../README.md) — those
+hand-crafted SVG at the top of the README — those
 diagrams render everywhere, including the GitHub mobile app. This page
 carries the same content as Mermaid text: editable, diffable, and
 rendered by github.com in a browser. The diagrams are kept small on
@@ -25,7 +25,7 @@ belong in the diagram.
 
 This page is for a reader who wants the whole repository in plain terms, how it works, how it starts, and what it can do, before diving into any single guide. After reading it you will be able to explain the repository in one paragraph, read the three diagrams (system map, keys and vault, balances/prices/flows), run the wallet, and trace every box in every diagram to a real file.
 
-**Two formats, one architecture.** The same architecture is drawn as hand-crafted SVG at the top of the [README](../README.md) — those diagrams render everywhere, including the GitHub mobile app. This page carries the same content as Mermaid text: editable, diffable, and rendered by github.com in a browser. The diagrams are kept small on purpose: nine nodes at most per diagram, so they stay readable and inside GitHub's rendering limits. Known trade-off, stated plainly: the GitHub mobile app shows Mermaid blocks as raw code, not as a rendered diagram. The diagrams render on github.com in a browser (desktop and mobile web). That is why both formats exist, and the owner ordered both (2026-11-23).
+**Two formats, one architecture.** The same architecture is drawn as hand-crafted SVG at the top of the README — those diagrams render everywhere, including the GitHub mobile app. This page carries the same content as Mermaid text: editable, diffable, and rendered by github.com in a browser. The diagrams are kept small on purpose: nine nodes at most per diagram, so they stay readable and inside GitHub's rendering limits. Known trade-off, stated plainly: the GitHub mobile app shows Mermaid blocks as raw code, not as a rendered diagram. The diagrams render on github.com in a browser (desktop and mobile web). That is why both formats exist, and the owner ordered both (2026-11-23).
 
 **Scope.** This page is the plain-terms overview. The detail lives in the guides it points to: the sixteen sections in `docs/`, the machine-readable `registry/`, and the example web wallet in `apps/web/`. Nothing here is invented — the accuracy trace below maps every box to a real file, and a box with no file behind it does not belong in a diagram.
 
@@ -193,8 +193,8 @@ What each part means, in the wallet's own terms:
  (up to three per chain in the registry, with fallbacks; a custom
  endpoint can be added per chain, at most three in total). The full
  per-chain endpoint table, the history indexers and the rate limits the
- app enforces on itself are in [docs/13](13-wallet-app-architecture/README.md#live-services-the-app-is-built-from)
- and [docs/06](06-tracking/README.md#3-rpc-is-not-an-indexer).
+ app enforces on itself are in docs/13
+ and docs/06.
 - **Balances from public RPCs** — the dashboard refreshes every enabled
  chain's balance from its adapter. A failed fetch shows as unavailable,
  never as zero or as a made-up number.

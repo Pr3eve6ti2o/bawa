@@ -1,6 +1,6 @@
 # ai/request-routing.md
 
-Read `AGENTS.md` and `WALLET_BUILDER.md`. Governing policy, layer rules and engine detail remain there and in `docs/AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md`.
+Read `AGENTS.md` and `WALLET_BUILDER.md`. Governing policy, layer rules and engine detail remain there and in the programme record (removed 2026-12-14).
 The twelve profiles are validated in `registry/profiles.json`; one profile file exists per profile in `ai/profiles/<id>.md`; the mapped prompt per profile is `ai/prompts/create-<id>.md`. A routing match is not proof of availability or verification.
 Follow the entry-point workflow: parse → plan → profile → engine → chains → template → inspect → scaffold → implement → verify → audit claims → report.
 

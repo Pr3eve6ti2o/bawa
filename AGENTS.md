@@ -27,7 +27,7 @@ Read in this order, and do not skip ahead: each document assumes the ones before
 1. `AGENTS.md` (this file).
 2. `CONSTRAINTS.md` — the written quality bar. Read it before writing code. **Do not weaken it to make a change pass.**
 3. `WALLET_BUILDER.md`.
-4. `docs/AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md`.
+4. the programme record (removed 2026-12-14).
 5. `README.md`, then only the request-relevant documents below; use `docs/README.md` as the documentation map.
 
 Before starting a phase of work, check for an applicable skill in §7 below. A lane prompt that names no skill must say why none applies. Review rules, severity taxonomy, and report templates live in `docs/review-rules.md`.

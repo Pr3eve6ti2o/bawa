@@ -112,4 +112,4 @@ A row stays `Not run` until the evidence in its middle column exists and has bee
 
 ## Next step
 
-For the TON testing this workflow builds on, see [ton-watch-only-testing.md](ton-watch-only-testing.md). For the watch-only guide itself, see [the watch-only guide](../05-watch-only/README.md).
+For the TON testing this workflow builds on, see [ton-watch-only-testing.md](ton-watch-only-testing.md). For the watch-only guide itself, see the watch-only guide.

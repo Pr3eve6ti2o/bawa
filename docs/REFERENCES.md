@@ -134,4 +134,4 @@ These are the upstream repositories the wallet's code, patterns, or study materi
 
 ## Next step
 
-For how the standards above are applied to key derivation, see [guide 04, Wallet Generation](04-wallet-generation/README.md). For the provider choices behind the live-services list, see [guide 06, Wallet Tracking](06-tracking/README.md) (history indexers), [guide 13, Wallet App Architecture](13-wallet-app-architecture/README.md) (RPCs), and ADR-0007 (price sources).
+For how the standards above are applied to key derivation, see guide 04, Wallet Generation. For the provider choices behind the live-services list, see guide 06, Wallet Tracking (history indexers), guide 13, Wallet App Architecture (RPCs), and ADR-0007 (price sources).

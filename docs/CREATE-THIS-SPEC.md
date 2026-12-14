@@ -326,7 +326,7 @@ owner order at `f5a5f19` (2026-11-26); see §0.2 for why.
 1. **Mainnet broadcast is implemented for EVM chains and has landed; swap execution is implemented (§74).**
  The single **Send** button on the Review screen signs and broadcasts in one tap — `broadcastSigned` (`apps/web/src/wallet/send.ts:2093`) submits the signed transaction through the chain's mainnet adapter (`adapter.broadcast(signedTxHex)`; the EVM adapter implements it with viem `sendRawTransaction` at `adapters/evm.ts:1850`, per-endpoint chain-identity check + RPC failover) immediately after signing, with no intermediate 'Signed — ready to send' state and no second confirmation; signing itself stays offline, nothing auto-sends. Non-EVM chains still cannot broadcast: their adapters throw `BROADCAST_DISABLED_MESSAGE` and `broadcastSigned` reports them `unsupported` (`send.ts:2120-2126`). The "Nothing here broadcasts" comments are in the offline signers: `send.ts:1783` (`signEvmOffline`, def `:1788`), `:2674` (`signTrxOffline`, def `:2676`), `:3869` (`signEvmCallOffline`, def `:3876`), `:4335` (`signTrc20Offline`, def `:4337`), `:4557` (`signJettonOffline`, def `:4559`); `signEvmCalldataOffline` (def `:4102`), `signTonOffline` (def `:2951`), `verifyEthSignedTx` (def `:1645`) and `verifyEvmCallSignedTx` (def `:3759`) carry no such comment. (Citations re-traced 2026-12-03 at the merged fix-audit-3 tip `9a8c5477`, final re-pin pass; was `:2099` / `:1377` / `send.ts:2120-2126` and the older signer lines at main `0a1963f2`, fix-audit-2 Lane A. Re-traced 2026-12-04 at main `a3a9a246`, docs-refresh-2: `:2093` / `evm.ts:1564` / signer defs one line earlier throughout; the `:4557` Jetton comment line and the `:2120-2126` unsupported range are unchanged.) Mainnet send history: three attempts on OP Mainnet under the owner's explicit orders (2026-11-29). The first two were refused by the node — the first (agent attempt, 0.00005 ETH to `0x4e2CA414541B24df8761959A5Cd02c27B71bb092`) with "insufficient funds for gas * price + value: have 50000000000000 want 50000019747279" (shortfall 19,747,279 wei — the OP L1 data fee moved between estimation and execution, and Max leaves no headroom for it); the second refusal (error pasted by the owner ~14:07 IST, value 49,977,563,665,555 wei, shortfall 67,059,310 wei) is not established as an agent attempt. The third attempt (owner order ~21:44 IST, Max minus the 0.000001 ETH buffer, against the live §73 build) SUCCEEDED — 0.000048964274351392 ETH sent, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250, receipt status 1. Sender balance now 0.000001001581644055 ETH, nonce 1. The wallet's Max calculation now leaves a safety reserve equal to 1× the tier's L1 fee (DECISIONS.md §73, fixed 2026-11-29). (Corrected 2026-11-29, bughunt fix-phase Lane D (docs) — the old "broadcast disabled / no mainnet send has ever run" wording predated the Send-fix merge `9d0344b` and the owner's live-send orders; updated again 2026-11-29 for the single-tap flow and the Max reserve, DECISIONS.md §73.) Devnet
  test sends have run (TON testnet, app sends 1–3 with transaction hashes;
- `DEVNET-ISSUES.md:50-66`). Owner order 2026-11-27 approved swap execution — it is now implemented and live (DECISIONS.md §74, 2026-11-30): LI.FI + Velora quotes, exact-amount approval, offline signing, broadcast → submitted → confirmed with an explorer link.
+ the devnet record). Owner order 2026-11-27 approved swap execution — it is now implemented and live (DECISIONS.md §74, 2026-11-30): LI.FI + Velora quotes, exact-amount approval, offline signing, broadcast → submitted → confirmed with an explorer link.
  The only other broadcast path is the temporary devnet-only path, §10. No new broadcast path may be built or enabled without the owner's explicit approval, and nothing auto-sends.
 2. **Bundle budget: total JS in `dist/assets` ≤ 6,000,000 bytes; largest
  single JS chunk ≤ 3,050,000 bytes** (`CONSTRAINTS.md:40`; CI bundle-size
@@ -458,7 +458,7 @@ fact records live in the same file (cardano `:1836`, kaspa `:1863`,
 starknet `:1890`), not in a separate file. `SUPPORTED_CHAINS`
 (`chains.ts:2218`) holds all 95.**
 The expansion programme wired 84 into the app (adapters, prices,
-icons, explorers; `docs/EXPANSION-PROGRAMME.md`); Lane B added the
+icons, explorers); Lane B added the
 three, so the app wired 87; the 2026-12-09 expansion (Lane E, redo2)
 added eight more — robinhood, arc, plasma, stable, pharos, sui,
 provenance, hyperliquid — so the app now wires 95. The 22-row capability
@@ -1091,12 +1091,12 @@ obfuscation to pretend otherwise.
 - **Other chains: a send builder exists — the "no adapter or send builder exists" claim was wrong.** The generalised EVM signer (`signEvmOffline`, `send.ts:1788`) covers all 65 EVM-transaction chains, and SOL offline signing exists (`signSolOffline`, `send.ts:4962`, stated in the bullet above). Beyond those builders, a capability the code does not verify stays blocked, and no capability is ever faked.
 - **Pre-send simulation shipped (G-02, 2026-12-04, §22).** `simulate` is no longer candidate-only: `apps/web/src/wallet/run-send-simulation.ts` runs a live preview + freshness check before every signing, and simulation is verified on 21 of the 22 curated chains — every chain with a mainnet adapter (the 60 EVM-transaction chains, SOL, LTC) except DOGE, whose preview refuses because its inputs are honestly unavailable (`simulateCovered`, `chains.ts:146`, 1A-F35). A chain without an adapter fails simulation closed (adapter-unavailable), so its `simulate` stays a candidate. Simulation is a pre-check, never confirmation.
 - EVM send builder: generalised EVM signer (chainId 56 for BSC;
- `docs/BSC-SEND-FIX.md`). The Receive/Send QR flow, the 22-button grid
+). The Receive/Send QR flow, the 22-button grid
  fix (single "Create wallet" button with a message saying what it is
  and that creating it gives access to 95 chains —
  `welcome.tsx`; the count is the full
  wired set, 22 enabled by default), and the Scan icon are covered by
- the finish-product programme (`docs/FINISH-PRODUCT-PROGRAMME.md`).
+ the finish-product programme .
 - **Address book — Send recipient source.** The address book (`apps/web/src/wallet/address-book.ts`) stores named recipients the Send screen offers as a recipient source. Its behaviour, storage, add/edit/remove, use as a Send recipient, lives in `docs/SEND-FLOW.md` and `docs/web-wallet/WEB-GUIDE.md`; this section states only that it exists and where it is described.
 - **Kenning defence — address-poisoning guard on Send.** The Send flow checks the recipient against the address book, history and public labels with the Kenning lookalike rule (`apps/web/src/wallet/lookalike.ts`): two different addresses on the same chain are lookalikes when their bodies share at least 3 leading AND at least 3 trailing characters, reaching a minimum total of 7 against your own book/history and 8 against a public label. The full rule and its porting record live in §26.2 below, `docs/SEND-FLOW.md` and `docs/15-threat-model-and-theft-prevention/README.md`; this section states only that the guard exists and its thresholds.
 
@@ -1895,7 +1895,7 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
 - It exists to test send and receive on every chain with valueless test
  tokens and report per chain with transaction hashes. The owner extended
  it to cover ALL tokens, not just the four main chains. The picker offers
- only devnet chains in devnet mode (`docs/DEVNET-SEND-CRASH-FIX.md`).
+ only devnet chains in devnet mode .
 - **Exception E1** (`CONSTRAINTS.md`, owner 2026-11-22, **expires
  2027-02-20**): carves the devnet-only broadcast path out of the "no
  broadcast path" floor. Mainnet broadcast is now enabled for EVM chains via the single Send tap (DECISIONS.md §73); E1 still carves out the devnet-only broadcast path (`broadcastSignedDevnet`).
@@ -2724,7 +2724,7 @@ The survey's verified facts, which Lane F implemented from:
  verified GitHub UI repositories — is [`docs/WALLET-UI-TEMPLATES.md`](WALLET-UI-TEMPLATES.md).
  The two are different references: the inventory states what exists,
  the templates file states what can be built next.
-- **In-app "What's new" timeline.** The wallet renders its own build-log timeline (nav label "What's new" since 2026-12-11; formerly "Development activity") from generated data (`apps/web/src/wallet/activity-timeline-data.ts`). The timeline's content and history live in `docs/DEVELOPMENT-TIMELINE.md` and the README; its app-side home is `docs/13-wallet-app-architecture/README.md` and Doc 14. This section states only that the timeline exists and where it is documented.
+- **In-app "What's new" timeline.** The wallet renders its own build-log timeline (nav label "What's new" since 2026-12-11; formerly "Development activity") from generated data (`apps/web/src/wallet/activity-timeline-data.ts`). The timeline's content and history live in the README; its app-side home is `docs/13-wallet-app-architecture/README.md` and Doc 14. This section states only that the timeline exists and where it is documented.
 - Default visual direction: **style B** (owner pick, 2026-11-27 —
  polished financial style everywhere, illustration only for brand
  moments, plus a tiny bounded paper/comic fraction; §0.3). The
@@ -3041,7 +3041,7 @@ were re-measured from that tree (see the rows below). **Per-row re-trace (2026-1
 | §3 engine pins | `WALLET_BUILDER.md` "Verified 4.9.3 workflow"; `apps/web/package.json` pin | Test counts stale (40 files / 460 tests, 2026-11-20); engine smoke 217 stale; `dinero.js` listed as adopted but removed by token-verify Lane C (0 hits in `package-lock.json`) | Fixed in place (110 files — the 2,945 + 5 skipped figure is Lane C's loud-stone run, not reproduced in this sandbox, 2026-11-26; smoke 440; dinero.js dropped). Re-traced 2026-12-07 at `be1b3419`: 187 test files under `apps/web` (WALLET_BUILDER.md:136 records 187 files; 4,822 passed + 5 skipped at main `5937f5d4`); dinero.js still 0 hits in `package-lock.json`. |
 | §4 vault + auto-lock | `apps/web/src/wallet/vault.ts:127` (`PBKDF2_ITERATIONS`), `:172` (`hasPassword`); `auto-lock.ts:17-19` (`AUTO_LOCK_OPTIONS`, `AUTO_LOCK_LABELS`) | `WALLET_BUILDER.md` + `AGENTS.md` said "no lock exists" (5e7eb1d) | Fixed in place |
 | §5 offline signing | `apps/web/src/wallet/send.ts:4962` (Solana signing); capability table in `WALLET_BUILDER.md` | Correct; SOL `@solana/web3.js` route added from code | Verified; citation re-traced 2026-11-29, bughunt fix-phase Lane D (docs) |
-| §6 token verification | `apps/web/src/wallet/token-verification.ts:25-45`, `:101` | Correct in code; `docs/TOKEN-VERIFY-PROGRAMME.md` records the programme | Verified |
+| §6 token verification | `apps/web/src/wallet/token-verification.ts:25-45`, `:101` | Correct in code; the programme record was removed in the 2026-12-14 docs cleanup | Verified |
 | §6.6 Bitget Agent API | `token-verification.ts` (Lane A browser leg, read first-hand); live answers verified by Lane H (USDC/PEPE VERIFIED, fake UNVERIFIED, 2026-11-26) | Not in the guide before | Implemented (Lane A browser leg + Lane H agent-side) |
 | §6.6 Bitget Agent API (Lane H) | `token-verification.ts` (Lane A browser leg, read first-hand); `scripts/verify-token-bitget.mjs` + test (10 tests); live USDC/PEPE VERIFIED, fake UNVERIFIED, 2026-11-26 | Browser leg wired but fail-closed at the CORS preflight; no agent-side form existed | Implemented (agent-side) + browser leg recorded |
 | §11 WalletConnect (Lane H) | `repo1.maven.org/.../com/walletconnect/web3wallet/maven-metadata.xml` (1.35.2, live); `Web3Wallet.kt` `approveSession`; Apache-2.0 LICENSE | Android route named but unversioned | Added (Android record only; no Gradle change — no SDK on loud-stone at the time, toolchain installed 2026-11-27, §2.6; app has no signing path; Maven link not re-checked in this pass (fetch denied 2026-12-07, not proof the link is dead)) |
@@ -3486,7 +3486,7 @@ and the pre-fix reference only, and the lanes' NEW behaviour is recorded in
 DECISIONS.md §58–§60 as it lands.
 
 - **Repo research — recommended: BlueWallet (`BlueWallet/BlueWallet`, MIT).**
- Full record: `docs/SENDFIX-REPO-RESEARCH.md`. The first source surveyed anywhere
+ The full research record was removed in the 2026-12-14 docs cleanup. The first source surveyed anywhere
  in this programme that actually *is* a self-custodial wallet app with all three
  fix areas — stepped Send flow, Slow / Medium / Fastest fee tiers from live network
  data (mempool histogram + Core `estimatefee`), full-screen camera scanner (100 ms

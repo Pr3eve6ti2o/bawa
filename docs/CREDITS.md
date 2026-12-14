@@ -2,7 +2,7 @@
 
 ## What this file is
 
-The full credits list for Bawa. The root [README](../README.md) links
+The full credits list for Bawa. The root README links
 here.
 
 Bawa stands on open-source work. The repositories below are the ones

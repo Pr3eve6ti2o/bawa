@@ -26,7 +26,7 @@ because the numbers 0001–0005 were already taken. The content is unchanged
 by the renumbering; only the number moved. (A numbering collision from
 that import, two records briefly claiming the same number, was found and
 fixed on the `panel-rebuild/multichain-adr0007` branch at `b0365ba`; see
-`docs/archive/branch-doc-status.md` for the contemporaneous note.)
+the programme record (removed 2026-12-14) for the contemporaneous note.)
 
 ## Decision
 
@@ -58,5 +58,5 @@ current scope should read ADR-0010.
 - [ADR-0010](0010-guide-scope-extension.md) — the superseding record:
  the guide scope is now `docs/01`–`docs/16` plus the web, Android, and
  mainnet guides and the implementation plan.
-- `docs/archive/branch-doc-status.md` — the contemporaneous note on the
+- the programme record (removed 2026-12-14) — the contemporaneous note on the
  ADR numbering collision from the branch import and its fix.

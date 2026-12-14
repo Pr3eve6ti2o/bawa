@@ -33,9 +33,9 @@
 
 This chapter is for a reader who holds real funds in a Bawa wallet, or who is responsible for the security of someone who does, and needs the honest picture: what the guide promises and what it does not, how to back up and recover, what to do when something is compromised, and how to choose between free and paid defences. After reading it you will be able to build a backup that actually restores, run a recovery drill before funding, respond to a lost device, a compromised vault or a disclosed phrase, and choose a security setup by threat and budget — including the exit checks that matter more than the onboarding pitch.
 
-**Prerequisites.** Read [docs/01](../01-fundamentals/README.md) (entropy, mnemonic, seed, derivation, the leak rule) and [docs/04](../04-wallet-generation/README.md) (generation, seed bundle, backup acceptance) first: this chapter assumes those foundations and does not re-teach them. The recovery procedure itself lives in [RECOVERY.md](../RECOVERY.md); this chapter is the security reasoning around it.
+**Prerequisites.** Read docs/01 (entropy, mnemonic, seed, derivation, the leak rule) and docs/04 (generation, seed bundle, backup acceptance) first: this chapter assumes those foundations and does not re-teach them. The recovery procedure itself lives in [RECOVERY.md](../RECOVERY.md); this chapter is the security reasoning around it.
 
-**Scope.** This chapter covers security and recovery for a self-custodial wallet: honest limitations (§1), backup and recovery (§3), supply-chain discipline (§4), incident response (§6), air-gapped and multisig options (§§8–13), free defences (§§14–16) and paid options (§§17–23). It is a guide, not a promise: §1 lists twelve things it does not promise, and the external security review gate in §7 stands at FAIL — an open item, not a passed check. Recovery rehearsal has never been executed; the chapter says so where it matters. Cost figures follow the canonical pricing note in [docs/03](../03-tools-and-repositories/README.md#10-canonical-pricing-note): the costs reference in this chapter is the single place price figures appear in the guide set, as an indicative snapshot dated 30 October 2026, recheck-required.
+**Scope.** This chapter covers security and recovery for a self-custodial wallet: honest limitations (§1), backup and recovery (§3), supply-chain discipline (§4), incident response (§6), air-gapped and multisig options (§§8–13), free defences (§§14–16) and paid options (§§17–23). It is a guide, not a promise: §1 lists twelve things it does not promise, and the external security review gate in §7 stands at FAIL — an open item, not a passed check. Recovery rehearsal has never been executed; the chapter says so where it matters. Cost figures follow the canonical pricing note in docs/03: the costs reference in this chapter is the single place price figures appear in the guide set, as an indicative snapshot dated 30 October 2026, recheck-required.
 
 ## Terminology
 
@@ -100,7 +100,7 @@ An xpub does not normally let an attacker spend, but its holder can derive many 
 - Do not paste them into public issue trackers, untrusted analytics dashboards, random "xpub checkers", unreviewed browser extensions or unnecessary chat messages.
 - For a multi-account application, consider whether each subsystem really needs the account-level xpub or a narrower public node suffices.
 - An xpub or zpub CANNOT recover the wallet: it reproduces only public descendants below the exported account node ([docs/RECOVERY.md](../RECOVERY.md)).
-- Bawa documents an xpub-only import workflow in [docs/05-watch-only](../05-watch-only/README.md), and the `apps/web` import-wallet screen implements it (xpub import for BTC/ETH/TRX; public-address import for TON).
+- Bawa documents an xpub-only import workflow in docs/05-watch-only, and the `apps/web` import-wallet screen implements it (xpub import for BTC/ETH/TRX; public-address import for TON).
 
 Next: §3 covers backup and recovery.
 ## 3. Backup and recovery

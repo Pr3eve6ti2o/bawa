@@ -1,6 +1,6 @@
 # WALLET_BUILDER.md
 
-This file is the builder's routing document: it tells an agent (or a reader) how to take a wallet request, classify it to a validated profile, select the authoritative sources, run the twelve build steps, and report the result honestly. It is not a product manual — for the product route, see [README.md](README.md) ("If you want a wallet to use"); for the repository map, see [ARCHITECTURE.md](ARCHITECTURE.md); for the quality bar, see [CONSTRAINTS.md](CONSTRAINTS.md).
+This file is the builder's routing document: it tells an agent (or a reader) how to take a wallet request, classify it to a validated profile, select the authoritative sources, run the twelve build steps, and report the result honestly. It is not a product manual — for the product route, see README.md ("If you want a wallet to use"); for the repository map, see [ARCHITECTURE.md](ARCHITECTURE.md); for the quality bar, see [CONSTRAINTS.md](CONSTRAINTS.md).
 
 After reading this file you will be able to take any wallet request, state it in one plain sentence, route it to one of the twelve validated profiles (or state that it has none), find the sources that govern that profile, run the build, and report what the build proved and what it did not. Every section below opens with what it enables; the file ends where the work ends, at honest reporting and the stop rules.
 
@@ -51,7 +51,7 @@ Once the profile is chosen, the next section names the sources that govern it �
 
 ## Select authoritative sources
 
-- **Plan:** `docs/AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md`; read front matter for post-draft updates. It governs architecture, phases, templates, gates and decisions.
+- **Plan:** the programme record (removed 2026-12-14); read front matter for post-draft updates. It governs architecture, phases, templates, gates and decisions.
 - **Canonical guides:** `README.md` and Docs 01–16. Resolve actual numbered-guide filenames by inspection, not naming guesses.
 - **Web wallet:** `docs/web-wallet/WEB-GUIDE.md` for Web guidance.
 - **Android wallet:** `docs/android-wallet/ANDROID-GUIDE.md` for Android guidance.
@@ -204,7 +204,7 @@ Merchant how-to (in the example web wallet, on the Security page, vault unlocked
 - **Copy:** tap Copy beside the key; the clipboard clears after 60 seconds.
 - **Rotate (revoke):** open Regenerate and confirm in the dialog — the old key stops verifying immediately and a new key is derived for the same phrase. Regenerate only when the key has leaked or you want to revoke it.
 
-If you want to use a wallet to hold funds, see the product-user route in [README.md](README.md) ("If you want a wallet to use"). This document is builder material.
+If you want to use a wallet to hold funds, see the product-user route in README.md ("If you want a wallet to use"). This document is builder material.
 
 Derivation is fixed: **BIP-39, 256-bit entropy, 24 words, empty passphrase, account 0, receiving branch 0 only**. Preserve the chain-specific paths below; do not invent alternate paths or index ranges.
 

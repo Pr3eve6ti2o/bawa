@@ -24,7 +24,7 @@ Study status — read this before citing this section: the lane planned a read-o
 
 ### The threat class, as Bawa already documents it
 
-Bawa's own threat model already covers the infostealer class, in [`docs/15-threat-model-and-theft-prevention/README.md`](15-threat-model-and-theft-prevention/README.md):
+Bawa's own threat model already covers the infostealer class, in `docs/15-threat-model-and-theft-prevention/README.md`:
 
 - **Malware on your machine** — keyloggers, clipboard hijackers, infostealers and abused remote-access tools; malicious downloads (including cracked software and counterfeit extensions) as routes of infection. The guide's position: on an infected machine, assume permanent loss of all wallet funds if secrets are copied or payment addresses replaced.
 - **Clipboard hijacking and address poisoning** — malware can substitute a different destination when an address is copied and pasted, and misleading history entries can present lookalike addresses. The defence is full-address verification against an independently confirmed destination, checked on the trusted signer — not just the beginning and end of the address.
@@ -75,8 +75,8 @@ A live Telegram bot token and a Redis URL were committed to the public repo in `
 
 - Repo survey, 2026-11-29: `REPORT.md` §D and §7, `lane-d/REPORT.md` §5.10 and §12 (both repos surfaced there).
 - TonTradingBot timeline verified against the public GitHub API, 2026-11-29 (commit list, per-commit diffs, HEAD tree check) and re-verified 2026-12-01 (commit dates/messages + HEAD 404 check).
-- Bawa defences cited from [`docs/SECURITY.md`](SECURITY.md) and [`docs/15-threat-model-and-theft-prevention/README.md`](15-threat-model-and-theft-prevention/README.md).
+- Bawa defences cited from [`docs/SECURITY.md`](SECURITY.md) and `docs/15-threat-model-and-theft-prevention/README.md`.
 
 ## Next step
 
-For the threat model this note's defences belong to, see [guide 15, Threat Model & Theft Prevention](15-threat-model-and-theft-prevention/README.md). For the secret-scanning gate, see [Documentation](DOCUMENTATION.md) (§secret-scan failure path) and [`docs/SECURITY.md`](SECURITY.md).
+For the threat model this note's defences belong to, see guide 15, Threat Model & Theft Prevention. For the secret-scanning gate, see [Documentation](DOCUMENTATION.md) (§secret-scan failure path) and [`docs/SECURITY.md`](SECURITY.md).

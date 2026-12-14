@@ -120,4 +120,4 @@ The wallet-ID check is the decisive evidence for §3: the same public key, the s
 
 ## Next step
 
-For the step-by-step GUI workflow built on this evaluation, see [gui-watch-only-workflow.md](gui-watch-only-workflow.md). For the watch-only guide itself, see [the watch-only guide](../05-watch-only/README.md). For the mainnet vectors behind the fixture, see [MAINNET-VECTORS.md](../mainnet/MAINNET-VECTORS.md).
+For the step-by-step GUI workflow built on this evaluation, see [gui-watch-only-workflow.md](gui-watch-only-workflow.md). For the watch-only guide itself, see the watch-only guide. For the mainnet vectors behind the fixture, see [MAINNET-VECTORS.md](../mainnet/MAINNET-VECTORS.md).

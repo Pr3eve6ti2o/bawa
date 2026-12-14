@@ -44,7 +44,7 @@ Reference.
 
 **Audience:** Maintainers preparing chain or asset metadata changes.
 
-**Prerequisites:** [Chain-specific rules and verified network scope](../02-chains/README.md); [Trust Wallet Core integration and independent verification](../11-trust-wallet-and-independent-verification/README.md).
+**Prerequisites:** Chain-specific rules and verified network scope; Trust Wallet Core integration and independent verification.
 
 **Status:** Metadata reference; contribution and validation procedures are incomplete.
 
@@ -52,13 +52,13 @@ Bawa ships a local chain registry: `registry/capabilities.json` (v4, with 95 cha
 
 The Trust Wallet Core registry is mainnet metadata: it holds 168 entries and zero testnet entries. Re-count (2026-12-02, fix-audit-2 Lane B): the 4.9.3 registry still holds 168 entries (`registry.json` at tag 4.9.3, fetched and counted first-hand); the 4.9.2 measurements below stay as 4.9.2 measurements. It describes coin, derivation and address parameters for Trust Wallet Core; it does not define Bawa's supported networks. Trust Wallet Assets supplies asset metadata for identification and display; an entry there does not establish Bawa's engine compatibility or payment support.
 
-For payment tracking, use the [canonical payment-request record and reconciliation guidance](../07-payment-tracking/README.md). Upstream metadata does not replace that record or its reconciliation rules.
+For payment tracking, use the canonical payment-request record and reconciliation guidance. Upstream metadata does not replace that record or its reconciliation rules.
 
 ## Who this chapter is for
 
 This chapter is for a maintainer who prepares chain or asset metadata changes and needs to interpret upstream registry data correctly — keeping coin, network, derivation, address and asset identities separate. After reading it you will be able to read the Trust Wallet Core registry without collapsing identifiers, state what Bawa's own registry records per chain, explain the Bitcoin testnet4 deviation, work with Trust Wallet Assets logos, establish token identity unambiguously, and prepare a metadata change with its validation.
 
-**Prerequisites.** Chain-specific rules and verified network scope ([docs/02](../02-chains/README.md)); Trust Wallet Core integration and independent verification ([docs/11](../11-trust-wallet-and-independent-verification/README.md)). The verification record above is dated 2026-11-08 against `754721cd`, partially verified, with the currency notes stating what has changed since — including the 2026-12-05 registry regeneration, which closed the history lag (`node scripts/validate-registry.mjs` PASS).
+**Prerequisites.** Chain-specific rules and verified network scope (docs/02); Trust Wallet Core integration and independent verification (docs/11). The verification record above is dated 2026-11-08 against `754721cd`, partially verified, with the currency notes stating what has changed since — including the 2026-12-05 registry regeneration, which closed the history lag (`node scripts/validate-registry.mjs` PASS).
 
 **Scope.** This chapter is a metadata reference. Contribution and validation procedures are incomplete — the chapter says so rather than implying a complete workflow. It does not define Bawa's supported networks: the Core registry is mainnet metadata (168 entries, zero testnet entries), and an entry in Trust Wallet Assets does not establish engine compatibility or payment support. Cost figures live in [FREE-PAID-GUIDE.md](../FREE-PAID-GUIDE.md), not here.
 
@@ -82,7 +82,7 @@ The field inventory in this section was verified against the four original Bawa 
 This is a selected subset of fields in `registry.json`, not a complete inventory:
 
 - **internal chain ID** and display name.
-- **Wallet Core coin ID** and optional [SLIP-44 coin type](https://github.com/satoshilabs/slips/blob/master/slip-0044.md); see [chain guidance](../02-chains/README.md) for chain-specific derivation rules.
+- **Wallet Core coin ID** and optional [SLIP-44 coin type](https://github.com/satoshilabs/slips/blob/master/slip-0044.md); see chain guidance for chain-specific derivation rules.
 - Native symbol and decimals.
 - Blockchain implementation family.
 - Derivation paths and alternate derivations.
@@ -172,7 +172,7 @@ Next: Bawa's four original chains in the registry.
 
 In this section you will learn how Bawa's four original chains, BTC, ETH, TRX and TON, appear in the registry, including TON's native registry entry.
 
-The table gives Core's `registry.json` values at tag `4.9.2`, commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, fetched 2026-11-08. These are the registry's values, not Bawa's derivation policy. For Bawa's pinned selections at repo commit `e3b65fb832db287fdc8d54794980dd0b3456cc12`, use docs/02's [Derivation and network policy](../02-chains/README.md#derivation-and-network-policy). The table covers the four original chains only; the eighteen additional chains are listed with their derivation paths in [Bawa's own chain support](#bawas-own-chain-support) below, and the nine newer chains have their registry pins in the [nine-chain pins table](#nine-chain-pins-core-493) above — their entries also live in `registry/capabilities.json`.
+The table gives Core's `registry.json` values at tag `4.9.2`, commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, fetched 2026-11-08. These are the registry's values, not Bawa's derivation policy. For Bawa's pinned selections at repo commit `e3b65fb832db287fdc8d54794980dd0b3456cc12`, use docs/02's Derivation and network policy. The table covers the four original chains only; the eighteen additional chains are listed with their derivation paths in [Bawa's own chain support](#bawas-own-chain-support) below, and the nine newer chains have their registry pins in the [nine-chain pins table](#nine-chain-pins-core-493) above — their entries also live in `registry/capabilities.json`.
 
 | Registry field | Bitcoin | Ethereum | Tron | TON (`id: "ton"`) |
 | --- | --- | --- | --- | --- |
@@ -192,7 +192,7 @@ Keep coin identity separate from network identity. Ethereum's `coinId` is 60, wh
 
 For these four chains, the SLIP-44 coin value is the `coinId`: 0, 60, 195 and 607 respectively. Only 12 of the 168 registry entries carry a separate `slip44` key, and none of these four does.
 
-Bitcoin's testnet derivation is reproduced as stored, including the registry's `xpub: "zpub"` label. Do not treat that label as Bawa's testnet extended-key policy. Use the complete [testnet SLIP-0132 table in docs/02's policy section](../02-chains/README.md#derivation-and-network-policy) for that reference.
+Bitcoin's testnet derivation is reproduced as stored, including the registry's `xpub: "zpub"` label. Do not treat that label as Bawa's testnet extended-key policy. Use the complete testnet SLIP-0132 table in docs/02's policy section for that reference.
 
 ### TON: the native registry entry
 
@@ -202,7 +202,7 @@ Use the entry ID `ton` as the lookup anchor, with coin ID 607 as corroboration. 
 
 At tag `4.9.2`, the entry's derivation is `[{path: "m/44'/607'/0'"}]`: an account node with no `/0/0` level. That literal path comes from Core's registry, not from inferring a path from coin ID 607.
 
-In Bawa's CLI tools, TON support is **generation-only**. The generator outputs one deposit address per wallet, records `ton_address` and `ton_path`, and exports no TON xpub. Neither `derive.js` nor `derive-daemon.js` supports TON (watch-only TON derivation lives in `derive-ton.js`). The web app is not generation-only for TON: it has TON balance and history adapters and offline signing (`signTonOffline` in `send.ts`); mainnet broadcast is disabled for non-EVM chains. Bawa stores the Wallet Core-derived value as `ton_path`, obtained from `CoinTypeExt.derivationPath(CoinType.ton)`; see docs/02's [Derivation and network policy](../02-chains/README.md#derivation-and-network-policy) for its interpretation.
+In Bawa's CLI tools, TON support is **generation-only**. The generator outputs one deposit address per wallet, records `ton_address` and `ton_path`, and exports no TON xpub. Neither `derive.js` nor `derive-daemon.js` supports TON (watch-only TON derivation lives in `derive-ton.js`). The web app is not generation-only for TON: it has TON balance and history adapters and offline signing (`signTonOffline` in `send.ts`); mainnet broadcast is disabled for non-EVM chains. Bawa stores the Wallet Core-derived value as `ton_path`, obtained from `CoinTypeExt.derivationPath(CoinType.ton)`; see docs/02's Derivation and network policy for its interpretation.
 
 For TON wallet configuration, the registry answers derivation only: it carries no wallet ID, no contract version and no testnet flag. The mainnet `info.rpc` endpoint does not supply those wallet settings.
 
@@ -333,7 +333,7 @@ The following results come from live endpoint checks on **2026-11-08**, not from
 
 > **Project deviation:** Bawa pins Core's default mainnet SegWit derivation, selected explicitly in `generate.js`, and applies it to testnet4. Bawa's Bitcoin testnet4 workflow retains `m/84'/0'/0'/0/i` and `zpub` serialisation. This is not the BIP-44/SLIP-44 testnet convention.
 >
-> See the **[canonical deviation explanation in docs/02](../02-chains/README.md#derivation-and-network-policy)**.
+> See the **canonical deviation explanation in docs/02**.
 
 The registry states: "The first derivation is considered the default". Its first derivation is mainnet SegWit `m/84'/0'/0'/0/0`. That ordering rule does not specify automatic testnet selection.
 
@@ -345,7 +345,7 @@ The registry's `xpub` field declares its XPub/XPriv format metadata; it is not i
 
 In a Bitcoin Core descriptor, the testnet extended public key is conventionally `tpub`, and the `wpkh(...)` wrapper carries the script type. For a BIP-84 testnet account export, the standards prefix is `vpub` (`0x045f1cf6`). Changing an extended-key prefix re-encodes the same node; it does not move it onto another derivation path. Reserialising `zpub` as `vpub` does not derive a different testnet account.
 
-The [complete testnet rows in docs/02](../02-chains/README.md#derivation-and-network-policy) cover BIP-44 (`tpub`), BIP-49 (`upub`) and BIP-84 (`vpub`), including their version bytes and account paths. The SLIP-0132 table in docs/01 now carries both mainnet and testnet rows, each labelled by network; the complete testnet rows are also in docs/02's policy section.
+The complete testnet rows in docs/02 cover BIP-44 (`tpub`), BIP-49 (`upub`) and BIP-84 (`vpub`), including their version bytes and account paths. The SLIP-0132 table in docs/01 now carries both mainnet and testnet rows, each labelled by network; the complete testnet rows are also in docs/02's policy section.
 
 
 Next: the Cosmos Chain Registry.
@@ -574,17 +574,17 @@ Next: payment requests.
 
 In this section you will learn how payment requests relate to registry and asset metadata — and why the registry never replaces the payment-request record.
 
-Use [docs/07](../07-payment-tracking/README.md) for the full payment-request record, payment matching and reconciliation.
+Use docs/07 for the full payment-request record, payment matching and reconciliation.
 
 Record the network, asset type, chain-specific asset identity, decimals verified under the shared identity policy, recipient, amount in atomic units, and memo/tag where required. Freeze the quote snapshot into the payment request before presenting the amount, retaining its timestamp and expiry where applicable. Keep live price collection separate from payment calculation. The watcher must compare the observed destination, asset and atomic amount against the saved request's frozen values, validate the required fields, and apply the confirmation/finality policy before accepting a match.
 
 For ERC-20 requests, record the chain ID and token contract explicitly alongside the recipient and amount in atomic units. Keep request identity separate from the later observation record.
 
-For ERC-20, a watcher can check whether an observed Transfer matches the requested chain, token contract, recipient and amount. A standard token-transfer event contains no invoice reference, so a shared recipient and matching amount do not establish unique invoice attribution. See [docs/07](../07-payment-tracking/README.md) for event evidence and attribution limits.
+For ERC-20, a watcher can check whether an observed Transfer matches the requested chain, token contract, recipient and amount. A standard token-transfer event contains no invoice reference, so a shared recipient and matching amount do not establish unique invoice attribution. See docs/07 for event evidence and attribution limits.
 
 ### Receive QR payload
 
-Receive-QR encoding follows the payment-request record in [docs/07](../07-payment-tracking/README.md), where the full payload table and verification contract live. The Web guide contains the Web scanning specification.
+Receive-QR encoding follows the payment-request record in docs/07, where the full payload table and verification contract live. The Web guide contains the Web scanning specification.
 
 Keep the six-field application request separate from the QR payload. Serialise only the fields allowed by the selected profile below, never an application-specific six-field QR object. Retain fields not carried by the payload in the associated request and display them with it. All profiles below are testnet-only. Currency note (2026-11-28): the live web wallet is mainnet-only, and mainnet Receive uses the same payload shapes with mainnet addresses (see docs/07 and `docs/web-wallet/WEB-GUIDE.md` §J); the web Receive card renders seven templates A–G with a Starknet receive-only warning on every template and in the exported PNG (77e4473). The testnet forms below remain the testnet procedure.
 

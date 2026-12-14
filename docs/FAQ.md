@@ -46,7 +46,7 @@ ask them, not by the guide order.
 
 ### Where should I start?
 
-Start with [Fundamentals](01-fundamentals/README.md), then read [Chain Guides](02-chains/README.md) and the [Tool & Repository Map](03-tools-and-repositories/README.md) before moving on to [Wallet Generation](04-wallet-generation/README.md). Choose only the READMEs you need, each is organised around a job. You do not need to read the guides in order after the fundamentals: each guide is organised around one job (generate, derive, watch, sign, recover), so pick the job you are doing and read that guide.
+Start with Fundamentals, then read Chain Guides and the Tool & Repository Map before moving on to Wallet Generation. Choose only the READMEs you need, each is organised around a job. You do not need to read the guides in order after the fundamentals: each guide is organised around one job (generate, derive, watch, sign, recover), so pick the job you are doing and read that guide.
 
 **Work with testnet wallets only. Mainnet is absent from this guide set.** *(Guide model — the example wallet in this repo is mainnet; see the scope note above.)*
 
@@ -58,7 +58,7 @@ Use Bawa as an HD-wallet reference to generate wallet material on a trusted mach
 
 Restore your wallet only with the mnemonic and its BIP-39 passphrase. Keep the BIP-39 passphrase empty, as required by this guide's policy. *(Guide model — the example wallet additionally offers an optional non-empty BIP-39 passphrase; see `CREATE-THIS-SPEC.md` §4.)* Do not confuse it with the vault unlock passphrase, which unlocks the vault (the encrypted store). There are two different passphrases in Bawa and they do different jobs: the BIP-39 passphrase is part of the seed derivation (it changes which wallet the words recover), while the vault unlock passphrase only unlocks the encrypted store in the browser (it does not change the wallet). Confusing them is the most common recovery mistake: entering the vault password where the BIP-39 passphrase belongs recovers a different wallet, and the user concludes their funds are gone when they are looking at the wrong wallet.
 
-See [Watch-only derivation](05-watch-only/README.md) and [Security & Recovery](08-security-recovery/README.md).
+See Watch-only derivation and Security & Recovery.
 
 ### What does Bawa not do?
 
@@ -68,7 +68,7 @@ Do not expect Bawa to **run a node**. The example wallet does fetch real balance
 
 Keep signing in a separate signer or hardware wallet. Bawa's tracker side does not sign. *(Guide model — the example wallet does sign offline and broadcasts for EVM; see the broadcast note above.)*
 
-See [Signing & Hardware](09-signing-and-hardware/README.md).
+See Signing & Hardware.
 
 ### How do I fund a test wallet safely?
 
@@ -82,13 +82,13 @@ Before relying on your backups:
 
 "Separated copies" means copies in different places, so that one event (a fire, a theft, a lost bag) cannot take all of them. "Never digitise them" means do not photograph them, do not type them into a file, do not store them in a password manager: a digital copy can be stolen at a distance, while a paper copy cannot. "Never share them with support" is absolute: no legitimate support team ever asks for your seed phrase, and anyone who does is stealing it. The restore test (step 3) is what proves the backup works, a backup that has never been tested is a hope, not a backup, and it is done with a tiny testnet amount so that a failed restore costs nothing.
 
-See [Chain Guides](02-chains/README.md) and [Operations & Testing](10-operations-and-testing/README.md).
+See Chain Guides and Operations & Testing.
 
 ### What do I do if a seed is compromised?
 
 Follow the procedure in [My seed may be stolen, what now?](#my-seed-may-be-stolen-what-now); it applies to both confirmed and suspected compromise. There is no separate procedure for "maybe" — the cost of treating a suspected compromise as confirmed is a wallet migration, while the cost of treating a confirmed compromise as "maybe" is losing the funds. So the procedure is the same either way, and it starts with assuming the worst.
 
-See [Security & Recovery](08-security-recovery/README.md).
+See Security & Recovery.
 
 ### Why does a derived address not match the expected address?
 
@@ -115,7 +115,7 @@ Also check the chain-specific details:
 
 TON is the sharpest case: the address depends on the wallet contract's state init (version + parameters), not just on the public key, so the same key with a different contract version is a different address. Cardano has its own derivation standard (CIP-1852) with roles that do not map onto the BIP-44 account/branch/index model directly. Solana has two derivation conventions in common use (the Wallet Core default and the Phantom/OKX `bip44Change` profile) that derive different addresses from the same seed even at index 0 — see `docs/wallet-reference-map.md` for both profiles.
 
-See [Watch-only derivation](05-watch-only/README.md).
+See Watch-only derivation.
 
 ### Why is my EVM balance zero when the address is right?
 
@@ -131,7 +131,7 @@ Confirm:
 
 Each item is one way the network can be wrong: the chain ID is the number that identifies the network (1 for Ethereum mainnet); the RPC endpoint is the server you are asking; the network name and native currency are the human-readable labels that should match the chain you intend; and the explorer is the website where you can look the address up independently. If any of them is wrong, the balance you see belongs to a different network than the one you meant.
 
-See [Tracking](06-tracking/README.md).
+See Tracking.
 
 ### How does payment tracking differ from wallet tracking?
 
@@ -150,7 +150,7 @@ Atomic units are the smallest unit of the asset (satoshis, wei, SUN, nanoTON) �
 
 Follow **allocation → observation → confirmation → reconciliation**, and handle duplicates, retries and temporary outages throughout. *Allocation* is assigning an incoming payment to the request it satisfies; *observation* is seeing the chain event; *confirmation* is waiting for enough confirmations that the event is final; *reconciliation* is matching the confirmed events against the requests and reporting what is settled, what is pending, and what is missing. Duplicates (the same event seen twice), retries (a payment re-sent after a failure) and outages (the indexer going down mid-check) are normal, and the pipeline must handle them rather than assume they will not happen.
 
-See [Payment tracking](07-payment-tracking/README.md) and [Operations & testing](10-operations-and-testing/README.md).
+See Payment tracking and Operations & testing.
 
 ### Why must signing stay separate from tracking?
 
@@ -164,7 +164,7 @@ Keep those roles separate in the conceptual PSBT flow:
 
 A *PSBT* (Partially Signed Bitcoin Transaction) is the standard format for passing a transaction between the builder and the signer: the tracker builds the unsigned transaction, the signing device verifies the recipient and amount on its own screen (not on the tracker's screen, which could be lying), signs it, and the signed transaction is then finalised and broadcast. The verification on the signing device's own screen is the step that matters: if the tracker is compromised, it could display one recipient and build a PSBT for another, and only the signer's independent display catches it.
 
-See [Signing & hardware](09-signing-and-hardware/README.md).
+See Signing & hardware.
 
 ### Can I build a wallet app from Bawa?
 

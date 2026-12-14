@@ -21,7 +21,7 @@ How-to guide.
 
 This chapter is for a reader who implements the Bawa wallet app module by module and needs the code-level rules: project structure, the fixture gate, derivation, storage, network, signing and UI, with typed errors and a build-from-scratch checklist. After reading it you will be able to state what each module owns and must never do, enforce the fixture gate before any wallet operation, keep secrets out of application-wide state, and build the app from scratch against the checklist.
 
-**Prerequisites.** Read [docs/13](../13-wallet-app-architecture/README.md) first — this chapter is the implementation of that architecture, module by module. You should also know the derivation policy ([docs/09](../09-signing-and-hardware/README.md)), the watch-only tools ([docs/05](../05-watch-only/README.md)) and the test evidence ([docs/10](../10-operations-and-testing/README.md)). Node `>=22 <23`, Wallet Core pinned to 4.9.3 (the Android Step 4 AAR build pins 4.8.4 per its build doc).
+**Prerequisites.** Read docs/13 first — this chapter is the implementation of that architecture, module by module. You should also know the derivation policy (docs/09), the watch-only tools (docs/05) and the test evidence (docs/10). Node `>=22 <23`, Wallet Core pinned to 4.9.3 (the Android Step 4 AAR build pins 4.8.4 per its build doc).
 
 **Scope.** This chapter covers the wallet app implementation only, as a how-to guide with a mainnet-only web starter and published vectors. It does not cover the architecture's reasoning (docs/13), the chain guides (docs/02) or operations and release gates (docs/10). Where a record is dated or superseded — the 4.9.2 pin, the old Web draft's `>=20` declaration, the pre-`f9f312b` "no Core AAR yet" clause — the text says so inline.
 

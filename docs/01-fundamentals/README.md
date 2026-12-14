@@ -24,7 +24,7 @@ This chapter is for a reader who builds, audits or restores a Bawa wallet and ne
 
 **Prerequisites.** You should be comfortable reading hex, following a hash-function construction, and running commands on a Unix-like system. You do not need to know elliptic-curve mathematics: the chapter states what each operation does and what it protects, and cites the standard that defines it. No Bawa code is required for this chapter; §12 works through the whole flow without it.
 
-**Scope.** This chapter covers the deterministic foundations only: entropy, BIP-39 mnemonics, BIP-32 HD derivation, BIP-43/44 paths, extended-key serialisation, and the recording rules that make a backup restorable. It does not cover chain-specific address formats (those live in [docs/02](../02-chains/README.md)), sending or signing (see [docs/09](../09-signing-and-hardware/README.md)), or recovery procedures (see [docs/08](../08-security-recovery/README.md) and [RECOVERY.md](../RECOVERY.md)). Where a rule is Bawa policy rather than a BIP requirement, the text says so explicitly — do not read a Bawa policy as a property of the standard, or of another wallet.
+**Scope.** This chapter covers the deterministic foundations only: entropy, BIP-39 mnemonics, BIP-32 HD derivation, BIP-43/44 paths, extended-key serialisation, and the recording rules that make a backup restorable. It does not cover chain-specific address formats (those live in docs/02), sending or signing (see docs/09), or recovery procedures (see docs/08 and [RECOVERY.md](../RECOVERY.md)). Where a rule is Bawa policy rather than a BIP requirement, the text says so explicitly — do not read a Bawa policy as a property of the standard, or of another wallet.
 
 ## Terminology
 
@@ -253,7 +253,7 @@ This design is unsafe if someone holding the account xpub obtains any descendant
 | ed25519 | `"ed25519 seed"` |
 | curve25519 | `"curve25519 seed"` |
 
-The HMAC key is part of the standard, not a free choice: using the wrong key string derives a different master node, and nothing later in the chain will match. For ed25519 and curve25519, you must derive children through a hardened step from a private parent. There is no non-hardened derivation, so you cannot derive a watch-only sequence of new addresses from a public node. That is a property of the curve's derivation scheme, not a limitation of your tooling — ed25519 chains (TON, Solana, Cardano) need a different watch-only design, covered in [docs/02](../02-chains/README.md).
+The HMAC key is part of the standard, not a free choice: using the wrong key string derives a different master node, and nothing later in the chain will match. For ed25519 and curve25519, you must derive children through a hardened step from a private parent. There is no non-hardened derivation, so you cannot derive a watch-only sequence of new addresses from a public node. That is a property of the curve's derivation scheme, not a limitation of your tooling — ed25519 chains (TON, Solana, Cardano) need a different watch-only design, covered in docs/02.
 
 Next: §7 turns the path layout into operational rules for accounts, change and indexes.
 
@@ -431,4 +431,4 @@ Bawa does not name a concrete CSPRNG, mnemonic or PBKDF2 API here, or give exact
 
 There is no runnable derivation or signing workflow with expected outputs here. Follow the full [BIP-32 procedure](https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki), choose a documented API and check your derivation against the published BIP-32 test vectors.
 
-For the chain-specific address formats that build on these foundations, continue to [docs/02 — Chain guides](../02-chains/README.md). For recovery procedures that use them, see [docs/08 — Security and recovery](../08-security-recovery/README.md) and [RECOVERY.md](../RECOVERY.md).
+For the chain-specific address formats that build on these foundations, continue to docs/02 — Chain guides. For recovery procedures that use them, see docs/08 — Security and recovery and [RECOVERY.md](../RECOVERY.md).

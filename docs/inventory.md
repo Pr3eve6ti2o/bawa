@@ -2,7 +2,7 @@
 
 One home per fact. This file is the inventory of `docs/`: 66 Markdown
 files before Lane P5, 78 with Lane P5's 10 new files (ADR-0009 and
-the 9 process docs below) plus Lane P2's 2 new files (vault-design, custody), 106 after the repo-study merge into adopt-proper (2026-11-22) adds 36 adopt-proper-side docs: ADRs 0007–0008, DECISIONS.md, RENAME-MAP.md, SECURITY-RELEASE-GATES.md and 31 archive files — and drops 8 rows whose files moved into `docs/archive/` (7) or were renamed (lowercase `security-release-gates.md` → uppercase), 107 after the layout-rebuild merge (2026-11-22) adds ADR-0010 (renumbered from 0009), 110 after the reverify-pro Lane 3 pass (2026-11-23) adds the 3 programme/how-to docs below (CREATE-EXAMPLE-WALLET, UI-UX-FIXES-PROGRAMME, UI-UX-ROUND2-PROGRAMME), 112 after the reverify-pro merge-lane pass (2026-11-23) adds the 2 reverify docs below (REVERIFY-PROGRAMME, REVERIFY-CHECKLIST). 129 after the guide-update pass (2026-11-26) adds the 17 rows below (the 16 files the drift check was failing on, plus the new docs/DESIGN-SYSTEM.md). 130 after the M9 note (2026-11-28) adds docs/M9-NOT-BUILT.md below. 131 after the Lane D fix (2026-11-29) adds docs/TOOLS.md below. 133 after the held-items Lane 1 fix (2026-11-29) adds docs/SEND-FLOW.md and docs/SENDFIX-REPO-RESEARCH.md below. 139 after the bughunt fix-phase Lane D (docs) (2026-11-29) adds the 6 rows below (DOCUMENTATION.md, STYLE-GUIDE.md, the 4 templates). 146 after the Phase 4 Lane 4E docs fix (2026-12-01) adds the 7 rows below (BUNDLE-SONDA.md, SECURITY-RESEARCH.md, CACHING-PATTERN.md, VELORADEX-QUOTE.md, SURVEY-L1-REGISTRY-REPORT.md, evidence/05-watch-only-pin-history.md, evidence/agents-table-history.md) and moves 27 live docs out of the Archive section. 148 after the fix-audit-2 Lane B fix (2026-12-02) adds the 2 rows below (CREDITS.md, DEVELOPMENT-TIMELINE.md). 223 after the fix-audit-3 Lane C fix (2026-12-02) adds the 75 missing archive rows below (audit-redo L-12: the Archive section listed 31 of 106 archive files). 226 after the follow-ups fix (2026-12-04) adds the 3 rows below (docs/archive/web-verification-2026-11-20/README.md, docs/archive/lane-d-diagrams-2026-11-20/AMENDMENT-2026-12-02.md, docs/preview/README.md). 231 after the docs-refresh-2 pass (2026-12-04) adds the 5 rows below (docs/archive/README.md and the 4 lane-D diagram SVG renders). 231 after the docs-refresh-2 rebase onto main cafe6cf0 (2026-12-04) — no rows added or removed (drift check: 152 docs Markdown files on disk, 152 listed); 25 row dates re-measured to 2026-12-04. 231 after the docs-refresh-3 pass (2026-12-05) — no rows added or removed (drift check: 152 docs Markdown files on disk, 152 listed); 26 row dates re-measured to 2026-12-05 for the files this pass touched. 231 after the docs-restructure pass (2026-12-05) — no rows added or removed (drift check: 152 docs Markdown files on disk, 152 listed); 5 stale row dates re-measured to 2026-12-05, purpose notes added to the 59 empty rows, and 3 row dates re-measured to 2026-12-05 for the files this pass touched (README, preview/README, GLOSSARY). 232 after the UI + Docs 20h programme Lane D (docs) (2026-12-05) adds docs/FREE-PAID-GUIDE.md below; the docs/02 and docs/12 row notes are updated to record the Lane D edit (the Phase 3 "do not edit" note referred to a Phase 3 lane, now over). 232 after the docs-rewrite Lane W1 (2026-12-07) — no rows added or removed (drift check: 153 docs Markdown files on disk, 153 listed); 33 row dates re-measured to 2026-12-07 for the files this lane touched. 235 after the docs-rewrite Lane F gate fix (2026-12-07) adds the 3 rows below (WALLET-INVENTORY.md, WALLET-UI-TEMPLATES.md, FREE-INFRASTRUCTURE.md) (drift check: 156 docs Markdown files on disk, 156 listed). 236 after the templates-android programme (2026-12-07) adds the 1 row below (WALLET-UI-TEMPLATES-ANDROID.md) (drift check: 144 docs Markdown files on disk, 144 listed). 307 after the templates-screenshots pass (2026-12-07) adds the 71 rows below (template screenshots in docs/wallet-ui-templates/screenshots/). 308 after the DefiLlama guide pass (2026-12-08) adds the 1 row below (docs/DEFILLAMA.md) (drift check: 145 docs Markdown files on disk, 145 listed). 309 after the wallet-build-skill pass (2026-12-08) adds the 1 row below (docs/WALLET-BUILD-SKILL.md) (drift check: 146 docs Markdown files on disk, 146 listed). 290 after the Lane D3 docs pass (2026-12-10) — no rows added or removed by this pass; the history skipped two moves since 2026-12-08 (309 → 316 by cc8004c2, then 316 → 290 at ce5fa1dd, which dropped 26 rows for Lane D deleted audit files); drift check: 153 docs Markdown files on disk, 153 listed; row dates re-measured to 2026-12-10 for the files this pass touched. 291 after the gated-UI decisions batch (2026-12-11) adds the 1 row below (docs/INCIDENTS.md). Who owns each doc and how fresh it is. A doc without an owner here defaults to the repository owner
+the 9 process docs below) plus Lane P2's 2 new files (vault-design, custody), 106 after the repo-study merge into adopt-proper (2026-11-22) adds 36 adopt-proper-side docs: ADRs 0007–0008, DECISIONS.md, RENAME-MAP.md, SECURITY-RELEASE-GATES.md and 31 archive files — and drops 8 rows whose files moved into `docs/archive/` (7) or were renamed (lowercase `security-release-gates.md` → uppercase), 107 after the layout-rebuild merge (2026-11-22) adds ADR-0010 (renumbered from 0009), 110 after the reverify-pro Lane 3 pass (2026-11-23) adds the 3 programme/how-to docs below (CREATE-EXAMPLE-WALLET, UI-UX-FIXES-PROGRAMME, UI-UX-ROUND2-PROGRAMME), 112 after the reverify-pro merge-lane pass (2026-11-23) adds the 2 reverify docs below (REVERIFY-PROGRAMME, REVERIFY-CHECKLIST). 129 after the guide-update pass (2026-11-26) adds the 17 rows below (the 16 files the drift check was failing on, plus the new docs/DESIGN-SYSTEM.md). 130 after the M9 note (2026-11-28) adds docs/M9-NOT-BUILT.md below. 131 after the Lane D fix (2026-11-29) adds docs/TOOLS.md below. 133 after the held-items Lane 1 fix (2026-11-29) adds docs/SEND-FLOW.md and SENDFIX-REPO-RESEARCH.md below. 139 after the bughunt fix-phase Lane D (docs) (2026-11-29) adds the 6 rows below (DOCUMENTATION.md, STYLE-GUIDE.md, the 4 templates). 146 after the Phase 4 Lane 4E docs fix (2026-12-01) adds the 7 rows below (BUNDLE-SONDA.md, SECURITY-RESEARCH.md, CACHING-PATTERN.md, VELORADEX-QUOTE.md, SURVEY-L1-REGISTRY-REPORT.md, evidence/05-watch-only-pin-history.md, evidence/agents-table-history.md) and moves 27 live docs out of the Archive section. 148 after the fix-audit-2 Lane B fix (2026-12-02) adds the 2 rows below (CREDITS.md, DEVELOPMENT-TIMELINE.md). 223 after the fix-audit-3 Lane C fix (2026-12-02) adds the 75 missing archive rows below (audit-redo L-12: the Archive section listed 31 of 106 archive files). 226 after the follow-ups fix (2026-12-04) adds the 3 rows below (README.md, AMENDMENT-2026-12-02.md, docs/preview/README.md). 231 after the docs-refresh-2 pass (2026-12-04) adds the 5 rows below (README.md and the 4 lane-D diagram SVG renders). 231 after the docs-refresh-2 rebase onto main cafe6cf0 (2026-12-04) — no rows added or removed (drift check: 152 docs Markdown files on disk, 152 listed); 25 row dates re-measured to 2026-12-04. 231 after the docs-refresh-3 pass (2026-12-05) — no rows added or removed (drift check: 152 docs Markdown files on disk, 152 listed); 26 row dates re-measured to 2026-12-05 for the files this pass touched. 231 after the docs-restructure pass (2026-12-05) — no rows added or removed (drift check: 152 docs Markdown files on disk, 152 listed); 5 stale row dates re-measured to 2026-12-05, purpose notes added to the 59 empty rows, and 3 row dates re-measured to 2026-12-05 for the files this pass touched (README, preview/README, GLOSSARY). 232 after the UI + Docs 20h programme Lane D (docs) (2026-12-05) adds docs/FREE-PAID-GUIDE.md below; the docs/02 and docs/12 row notes are updated to record the Lane D edit (the Phase 3 "do not edit" note referred to a Phase 3 lane, now over). 232 after the docs-rewrite Lane W1 (2026-12-07) — no rows added or removed (drift check: 153 docs Markdown files on disk, 153 listed); 33 row dates re-measured to 2026-12-07 for the files this lane touched. 235 after the docs-rewrite Lane F gate fix (2026-12-07) adds the 3 rows below (WALLET-INVENTORY.md, WALLET-UI-TEMPLATES.md, FREE-INFRASTRUCTURE.md) (drift check: 156 docs Markdown files on disk, 156 listed). 236 after the templates-android programme (2026-12-07) adds the 1 row below (WALLET-UI-TEMPLATES-ANDROID.md) (drift check: 144 docs Markdown files on disk, 144 listed). 307 after the templates-screenshots pass (2026-12-07) adds the 71 rows below (template screenshots in docs/wallet-ui-templates/screenshots/). 308 after the DefiLlama guide pass (2026-12-08) adds the 1 row below (docs/DEFILLAMA.md) (drift check: 145 docs Markdown files on disk, 145 listed). 309 after the wallet-build-skill pass (2026-12-08) adds the 1 row below (docs/WALLET-BUILD-SKILL.md) (drift check: 146 docs Markdown files on disk, 146 listed). 290 after the Lane D3 docs pass (2026-12-10) — no rows added or removed by this pass; the history skipped two moves since 2026-12-08 (309 → 316 by cc8004c2, then 316 → 290 at ce5fa1dd, which dropped 26 rows for Lane D deleted audit files); drift check: 153 docs Markdown files on disk, 153 listed; row dates re-measured to 2026-12-10 for the files this pass touched. 291 after the gated-UI decisions batch (2026-12-11) adds the 1 row below (docs/INCIDENTS.md). Who owns each doc and how fresh it is. A doc without an owner here defaults to the repository owner
 (**Pr3eve6ti2o**); a doc that needs a different owner must name one in
 the table. "Last changed" is the last commit touching the file on this
 branch (`git log -1 --format=%cs`), re-measured 2026-12-07 at main 5937f5d4 (docs-rewrite, Lane W1; was 2026-12-05 at main 5752aa86, docs-restructure; was 1f8bcb64, docs-refresh-3). A recent date
@@ -194,10 +194,10 @@ How to use this inventory: each row names one file, its owner, the date of the l
 | `docs/wallet-ui-templates/screenshots/wallet-register-login-verify.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Register login verify concept (templates-screenshots). |
 | `docs/wallet-ui-templates/screenshots/zerion-loading-skeleton-desktop.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Zerion loading skeleton desktop (templates-screenshots). |
 | `docs/wallet-ui-templates/screenshots/zerion-markets-desktop.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Zerion markets desktop (templates-screenshots). |
-| `docs/UI-UX-REFERENCE-RESEARCH.md` | Pr3eve6ti2o | 2026-11-19 | UI/UX reference research: historical layout-page research (2026-11-18, panel-rebuild/ui-ux). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-19 | UI/UX reference research: historical layout-page research (2026-11-18, panel-rebuild/ui-ux). |
 | `docs/EXTERNAL-TOOLS.md` | Pr3eve6ti2o | 2026-11-14 | External tools: recommended libraries, frameworks, SDKs and UI sources, verified first-hand. |
-| `docs/EXTERNAL-TOOLS-RESEARCH-NOTES.md` | Pr3eve6ti2o | 2026-12-02 | External-tools research notes (lane D4): verification method and raw evidence locations. |
-| `docs/AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md` | Pr3eve6ti2o | 2026-12-04 | Governs architecture, phases, templates, gates, decisions. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-02 | External-tools research notes (lane D4): verification method and raw evidence locations. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-04 | Governs architecture, phases, templates, gates, decisions. |
 | `docs/vault-design.md` | Lane P2 | 2026-12-03 | Vault envelope, backup/migration, error table, KDF evaluation. |
 | `docs/custody.md` | Lane P2 | 2026-12-03 | Custody guarantees/non-guarantees, unlock behaviour, test identities. |
 | `docs/DECISIONS.md` | Pr3eve6ti2o | 2026-12-10 | Decisions register (§1–§84): owner-delegated decisions with evidence and outcomes. |
@@ -210,10 +210,10 @@ How to use this inventory: each row names one file, its owner, the date of the l
 | Doc | Owner | Last changed | Notes |
 | --- | --- | --- | --- |
 | `docs/CREATE-EXAMPLE-WALLET.md` | Pr3eve6ti2o | 2026-12-06 | Create the example web wallet from a clean checkout. |
-| `docs/UI-UX-FIXES-PROGRAMME.md` | Pr3eve6ti2o | 2026-12-06 | UI/UX Fixes programme record: 21 items, merged into panel-rebuild/token-gaps (4eb0242). |
-| `docs/UI-UX-ROUND2-PROGRAMME.md` | Pr3eve6ti2o | 2026-12-04 | UI/UX Round 2 programme record: 10 items, merged into panel-rebuild/token-gaps (6147b74). |
-| `docs/REVERIFY-PROGRAMME.md` | Pr3eve6ti2o | 2026-12-04 | Reverify + Professional Polish programme record: 5 lanes, merged into panel-rebuild/token-gaps. |
-| `docs/REVERIFY-CHECKLIST.md` | Pr3eve6ti2o | 2026-12-04 | Reverify checklist: every owner order 2026-11-22 to 2026-11-23, with verdict and evidence per order. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-06 | UI/UX Fixes programme record: 21 items, merged into panel-rebuild/token-gaps (4eb0242). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-04 | UI/UX Round 2 programme record: 10 items, merged into panel-rebuild/token-gaps (6147b74). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-04 | Reverify + Professional Polish programme record: 5 lanes, merged into panel-rebuild/token-gaps. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-04 | Reverify checklist: every owner order 2026-11-22 to 2026-11-23, with verdict and evidence per order. |
 
 ### Security
 
@@ -259,25 +259,25 @@ evidence. Moved here so the Archive section holds only `docs/archive/` files.
 
 | Doc | Owner | Last changed | Notes |
 | --- | --- | --- | --- |
-| `docs/BSC-SEND-FIX.md` | Pr3eve6ti2o | 2026-12-01 | Dated fix record: EVM signer generalised to chainId 56. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-01 | Dated fix record: EVM signer generalised to chainId 56. |
 | `docs/CREATE-THIS-SPEC.md` | Pr3eve6ti2o | 2026-12-10 | The single 'create this' specification (§0–§32); canonical guide entry point. |
 | `docs/DESIGN-SYSTEM.md` | Pr3eve6ti2o | 2026-12-03 | Design system (tokens, contrast, 44 px rule, breakpoints, per-section placement); moved into the repo by the guide-update pass. |
-| `docs/DEVNET-SEND-CRASH-FIX.md` | Pr3eve6ti2o | 2026-12-02 | Dated fix record. |
-| `docs/EXPANSION-PROGRAMME.md` | Pr3eve6ti2o | 2026-12-04 | Expansion programme record: 80+ chains, Solana sending fix, captcha merge, smoothness pass. |
-| `docs/FINISH-PRODUCT-PROGRAMME.md` | Pr3eve6ti2o | 2026-12-04 | Finish the Product programme record: merged into token-gaps (8191b2c). |
-| `docs/FIX-ALL-PROGRAMME.md` | Pr3eve6ti2o | 2026-12-02 | Dated programme record. |
-| `docs/GAP-ANALYSIS.md` | Pr3eve6ti2o | 2026-12-04 | Gap register; reframed for the 95-chain tree by the guide-update pass. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-02 | Dated fix record. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-04 | Expansion programme record: 80+ chains, Solana sending fix, captcha merge, smoothness pass. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-04 | Finish the Product programme record: merged into token-gaps (8191b2c). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-02 | Dated programme record. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-04 | Gap register; reframed for the 95-chain tree by the guide-update pass. |
 | `docs/HOW-IT-WORKS.md` | Pr3eve6ti2o | 2026-12-10 | How-it-works with the accuracy trace; updated by the guide-update pass. |
 | `docs/INCIDENTS.md` | Pr3eve6ti2o | 2026-12-11 | Public incident log: disclosure practice, current record, design-against classes (DECISIONS §89). |
 | `docs/M9-NOT-BUILT.md` | Pr3eve6ti2o | 2026-11-27 | Dated M9 record: okx-dex-market NOT-BUILT (live probes 402/401). |
 | `docs/TOOLS.md` | Pr3eve6ti2o | 2026-12-02 | Tool paths (mmdc persistent install, never `/tmp`); added 2026-11-28, Lane 3 mmdc fix (DECISIONS.md §49). |
-| `docs/MARKETING-FIX-PROGRAMME.md` | Pr3eve6ti2o | 2026-12-02 | Dated programme record. |
-| `docs/README-MARKETING-PROGRAMME.md` | Pr3eve6ti2o | 2026-12-03 | Dated programme record; 440-check provenance (412 smoke + 28 register-links). |
-| `docs/SCAN-QR-FIX.md` | Pr3eve6ti2o | 2026-12-02 | Dated fix record. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-02 | Dated programme record. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-03 | Dated programme record; 440-check provenance (412 smoke + 28 register-links). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-02 | Dated fix record. |
 | `docs/SEND-FLOW.md` | Pr3eve6ti2o | 2026-12-04 | Send-flow fix programme reference: the pre-fix send flow at `c631f65` (Lane E); fix lanes recorded in DECISIONS §59–§60. |
-| `docs/SENDFIX-REPO-RESEARCH.md` | Pr3eve6ti2o | 2026-11-29 | Send-flow fix programme repo research: reference wallets for Send, fees and camera scan (Lane E); research only, nothing copied. |
-| `docs/TOKEN-EVERYWHERE-PROGRAMME.md` | Pr3eve6ti2o | 2026-12-06 | Dated programme record. |
-| `docs/TOKEN-VERIFY-PROGRAMME.md` | Pr3eve6ti2o | 2026-12-04 | Token-verify programme record: tokens verified by contract address, merged into token-gaps (7f12de4). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-29 | Send-flow fix programme repo research: reference wallets for Send, fees and camera scan (Lane E); research only, nothing copied. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-06 | Dated programme record. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-04 | Token-verify programme record: tokens verified by contract address, merged into token-gaps (7f12de4). |
 | `docs/VALUE-PROPOSITION.md` | Pr3eve6ti2o | 2026-12-04 | Value proposition: README-rewrite wording (marketing-fix Lane 3), claims checked against the build. |
 | `docs/adr/0011-e2e-root-base-build.md` | Pr3eve6ti2o | 2026-12-02 | ADR: E2E root-base build. |
 | `docs/DOCUMENTATION.md` | Pr3eve6ti2o | 2026-12-05 | Documentation system (Diátaxis spine, context engineering, docs-as-code, checks); added 2026-11-29, bughunt fix-phase Lane D (docs). |
@@ -302,108 +302,108 @@ These 7 live files had no row in the table.
 
 ### Missing rows restored (added 2026-12-02, fix-audit-2 Lane B)
 
-These 2 live files had no row in the table (second deep-audit finding M-21): `docs/CREDITS.md` was added 2026-11-29 by the survey follow-through and `docs/DEVELOPMENT-TIMELINE.md` by the second deep-audit programme merge (`e146f460`). The drift check (`find docs -name '*.md'` vs this file, CI `docs-checks`) lists both files when run — the check logic is correct; the rows were missed at landing time, not by the check.
+These 2 live files had no row in the table (second deep-audit finding M-21): `docs/CREDITS.md` was added 2026-11-29 by the survey follow-through and the programme record (removed 2026-12-14) by the second deep-audit programme merge (`e146f460`). The drift check (`find docs -name '*.md'` vs this file, CI `docs-checks`) lists both files when run — the check logic is correct; the rows were missed at landing time, not by the check.
 
 | Doc | Owner | Last changed | Notes |
 | --- | --- | --- | --- |
 | `docs/CREDITS.md` | Pr3eve6ti2o | 2026-12-02 | Credits list for Bawa (survey 2026-11-29); linked from the root README. |
-| `docs/DEVELOPMENT-TIMELINE.md` | Pr3eve6ti2o | 2026-12-05 | Development timeline (written companion to the in-app `/activity-timeline`); added by the second deep-audit programme merge `e146f460`. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-05 | Development timeline (written companion to the in-app `/activity-timeline`); added by the second deep-audit programme merge `e146f460`. |
 
 ### Archive (adopt-proper side, 2026-11-20 programme work — kept as evidence, not live guidance)
 
 | Doc | Owner | Last changed | Notes |
 | --- | --- | --- | --- |
-| `docs/archive/README.md` | Pr3eve6ti2o | 2026-12-04 | Archive index — frozen 2026-11-20 evidence map; corrections log for stale claims in frozen files. |
-| `docs/archive/mainnet-gap-assessment.md` | Pr3eve6ti2o | 2026-12-03 | Archived mainnet gap assessment. |
-| `docs/archive/archival-tags.md` | Pr3eve6ti2o | 2026-12-02 | Archived archival-tags record. |
-| `docs/archive/branch-doc-status.md` | Pr3eve6ti2o | 2026-12-02 | Archived branch doc status. |
-| `docs/archive/multibranch-report.md` | Pr3eve6ti2o | 2026-12-02 | Archived consolidated multi-branch audit report (2026-11-14): dependencies verified on every branch. |
-| `docs/archive/bawa-env-rename-plan.md` | Pr3eve6ti2o | 2026-12-02 | Archived env rename plan. |
-| `docs/archive/handoff-2026-11-10.md` | Pr3eve6ti2o | 2026-11-28 | Archived handoff note. |
-| `docs/archive/lane-d-diagrams-2026-11-20/AMENDMENT-2026-12-02.md` | Pr3eve6ti2o | 2026-12-02 | Archived lane D diagrams amendment (2026-12-02, fix-audit-3 C-M28): the 2026-11-20 diagram snapshots drifted from the live docs. |
-| `docs/archive/web-verification-2026-11-20/README.md` | Pr3eve6ti2o | 2026-12-02 | Archived web verification index — frozen 2026-11-20 evidence. |
-| `docs/archive/web-verification-2026-11-20/implementation-report.md` | Pr3eve6ti2o | 2026-11-20 | Archived web verification implementation report. |
-| `docs/archive/web-verification-2026-11-20/rebuild-evidence.md` | Pr3eve6ti2o | 2026-12-02 | Archived web verification rebuild evidence. |
-| `docs/archive/web-verification-2026-11-20/verify-a-build.md` | Pr3eve6ti2o | 2026-11-20 | Archived web verification: build. |
-| `docs/archive/web-verification-2026-11-20/verify-b-derive.md` | Pr3eve6ti2o | 2026-11-20 | Archived web verification: derive. |
-| `docs/archive/web-verification-2026-11-20/verify-c-addrs.md` | Pr3eve6ti2o | 2026-11-20 | Archived web verification: addresses. |
-| `docs/archive/web-verification-2026-11-20/verify-d-balances.md` | Pr3eve6ti2o | 2026-11-20 | Archived web verification: balances. |
-| `docs/archive/web-verification-2026-11-20/verify-e-sign.md` | Pr3eve6ti2o | 2026-12-02 | Archived web verification: signing. |
-| `docs/archive/web-verification-2026-11-20/verify-f-secrets.md` | Pr3eve6ti2o | 2026-11-20 | Archived web verification: secrets. |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/README.md` | Pr3eve6ti2o | 2026-12-03 | Archived lane F layout evidence index. |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/DESIGN-SPEC.md` | Pr3eve6ti2o | 2026-12-02 | Archived lane F layout design spec. |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/sol-prompt-app-layout.md` | Pr3eve6ti2o | 2026-11-20 | Archived lane F Sol prompt: app layout. |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/sol-output-app-layout.md` | Pr3eve6ti2o | 2026-11-20 | Archived lane F Sol output: app layout. |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/sol-prompt-sidebar-nav.md` | Pr3eve6ti2o | 2026-11-20 | Archived lane F Sol prompt: sidebar nav. |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/sol-output-sidebar-nav.md` | Pr3eve6ti2o | 2026-11-20 | Archived lane F Sol output: sidebar nav. |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/sol-prompt-design-spec.md` | Pr3eve6ti2o | 2026-11-20 | Archived lane F Sol prompt: design spec. |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/sol-output-design-spec.md` | Pr3eve6ti2o | 2026-11-20 | Archived lane F Sol output: design spec. |
-| `docs/archive/lane-d-diagrams-2026-11-20/chain-support-overview-diagram-3.mmd` | Pr3eve6ti2o | 2026-12-02 | Archived lane D diagrams: chain support overview diagram 3 (frozen 2026-11-20). |
-| `docs/archive/lane-d-diagrams-2026-11-20/chain-support-overview-diagram-3.svg` | Pr3eve6ti2o | 2026-12-02 | Archived lane D diagrams: chain support overview diagram 3 — SVG render (frozen 2026-11-20). |
-| `docs/archive/lane-d-diagrams-2026-11-20/one-prompt-wallet-build-workflow-diagram-4.mmd` | Pr3eve6ti2o | 2026-11-20 | Archived lane D diagrams: one prompt wallet build workflow diagram 4 (frozen 2026-11-20). |
-| `docs/archive/lane-d-diagrams-2026-11-20/one-prompt-wallet-build-workflow-diagram-4.svg` | Pr3eve6ti2o | 2026-12-02 | Archived lane D diagrams: one prompt wallet build workflow diagram 4 — SVG render (frozen 2026-11-20). |
-| `docs/archive/lane-d-diagrams-2026-11-20/repository-architecture-diagram-1.mmd` | Pr3eve6ti2o | 2026-12-02 | Archived lane D diagrams: repository architecture diagram 1 (frozen 2026-11-20). |
-| `docs/archive/lane-d-diagrams-2026-11-20/repository-architecture-diagram-1.svg` | Pr3eve6ti2o | 2026-12-02 | Archived lane D diagrams: repository architecture diagram 1 — SVG render (frozen 2026-11-20). |
-| `docs/archive/lane-d-diagrams-2026-11-20/verify-diagrams.py` | Pr3eve6ti2o | 2026-12-03 | Archived lane D diagrams: verify diagrams (frozen 2026-11-20). |
-| `docs/archive/lane-d-diagrams-2026-11-20/web-wallet-components-diagram-2.mmd` | Pr3eve6ti2o | 2026-12-02 | Archived lane D diagrams: web wallet components diagram 2 (frozen 2026-11-20). |
-| `docs/archive/lane-d-diagrams-2026-11-20/web-wallet-components-diagram-2.svg` | Pr3eve6ti2o | 2026-12-02 | Archived lane D diagrams: web wallet components diagram 2 — SVG render (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/RUN-LOG.jsonl` | Pr3eve6ti2o | 2026-12-02 | Archived lane F layout evidence: RUN LOG (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/after-create-1440.json` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after create 1440 (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/after-create-1440.png` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after create 1440 (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/after-create-390.json` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after create 390 (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/after-create-390.png` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after create 390 (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/after-dash-1440.json` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after dash 1440 (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/after-dash-1440.png` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after dash 1440 (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/after-home-1440.json` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after home 1440 (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/after-home-1440.png` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after home 1440 (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/after-home-390-more.json` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after home 390 more (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/after-home-390-more.png` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after home 390 more (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/after-home-390.json` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after home 390 (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/after-home-390.png` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after home 390 (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/after-track-1440.json` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after track 1440 (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/after-track-1440.png` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after track 1440 (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/after-track-390.json` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after track 390 (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/after-track-390.png` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after track 390 (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/after-welcome-1440.json` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after welcome 1440 (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/after-welcome-1440.png` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after welcome 1440 (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/after-welcome-390-more.json` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after welcome 390 more (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/after-welcome-390-more.png` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after welcome 390 more (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/after-welcome-390.json` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after welcome 390 (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/after-welcome-390.png` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after welcome 390 (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/baseline-build.log` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: baseline build (frozen 2026-11-20). Held .log — state noted only, never corrected (see docs/archive/README.md). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/baseline-create-1440.json` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: baseline create 1440 (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/baseline-create-1440.png` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: baseline create 1440 (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/baseline-home-1440.json` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: baseline home 1440 (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/baseline-home-1440.log` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: baseline home 1440 (frozen 2026-11-20). Held .log — state noted only, never corrected (see docs/archive/README.md). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/baseline-home-1440.png` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: baseline home 1440 (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/baseline-home-390.json` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: baseline home 390 (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/baseline-home-390.png` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: baseline home 390 (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/baseline-npm-ci.log` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: baseline npm ci (frozen 2026-11-20). Held .log — state noted only, never corrected (see docs/archive/README.md). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/baseline-track-1440.json` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: baseline track 1440 (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/baseline-track-1440.png` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: baseline track 1440 (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/build-2.log` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: build 2 (frozen 2026-11-20). Held .log — state noted only, never corrected (see docs/archive/README.md). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/build-3.log` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: build 3 (frozen 2026-11-20). Held .log — state noted only, never corrected (see docs/archive/README.md). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/build-4.log` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: build 4 (frozen 2026-11-20). Held .log — state noted only, never corrected (see docs/archive/README.md). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/build-5.log` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: build 5 (frozen 2026-11-20). Held .log — state noted only, never corrected (see docs/archive/README.md). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/build-6.log` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: build 6 (frozen 2026-11-20). Held .log — state noted only, never corrected (see docs/archive/README.md). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/cdp-check.mjs` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: cdp check (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/chrome2.log` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: chrome2 (frozen 2026-11-20). Held .log — state noted only, never corrected (see docs/archive/README.md). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/pinggy.log` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: pinggy (frozen 2026-11-20). Held .log — state noted only, never corrected (see docs/archive/README.md). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/probe-create.mjs` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: probe create (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/serve-baseline.log` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: serve baseline (frozen 2026-11-20). Held .log — state noted only, never corrected (see docs/archive/README.md). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/serve.mjs` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: serve (frozen 2026-11-20). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/sol-p01.log` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: sol p01 (frozen 2026-11-20). Held .log — state noted only, never corrected (see docs/archive/README.md). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/sol-p02.log` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: sol p02 (frozen 2026-11-20). Held .log — state noted only, never corrected (see docs/archive/README.md). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/sol-p03.log` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: sol p03 (frozen 2026-11-20). Held .log — state noted only, never corrected (see docs/archive/README.md). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/typecheck-1.log` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: typecheck 1 (frozen 2026-11-20). Held .log — state noted only, never corrected (see docs/archive/README.md). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/typecheck-2.log` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: typecheck 2 (frozen 2026-11-20). Held .log — state noted only, never corrected (see docs/archive/README.md). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/typecheck-3.log` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: typecheck 3 (frozen 2026-11-20). Held .log — state noted only, never corrected (see docs/archive/README.md). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/typecheck-4.log` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: typecheck 4 (frozen 2026-11-20). Held .log — state noted only, never corrected (see docs/archive/README.md). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/vitest-1.log` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: vitest 1 (frozen 2026-11-20). Held .log — state noted only, never corrected (see docs/archive/README.md). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/vitest-2.log` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: vitest 2 (frozen 2026-11-20). Held .log — state noted only, never corrected (see docs/archive/README.md). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/vitest-3.log` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: vitest 3 (frozen 2026-11-20). Held .log — state noted only, never corrected (see docs/archive/README.md). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/vitest-4.log` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: vitest 4 (frozen 2026-11-20). Held .log — state noted only, never corrected (see docs/archive/README.md). |
-| `docs/archive/lane-f-layout-evidence-2026-11-20/vitest-dash-2.log` | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: vitest dash 2 (frozen 2026-11-20). Held .log — state noted only, never corrected (see docs/archive/README.md). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-04 | Archive index — frozen 2026-11-20 evidence map; corrections log for stale claims in frozen files. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-03 | Archived mainnet gap assessment. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-02 | Archived archival-tags record. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-02 | Archived branch doc status. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-02 | Archived consolidated multi-branch audit report (2026-11-14): dependencies verified on every branch. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-02 | Archived env rename plan. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-28 | Archived handoff note. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-02 | Archived lane D diagrams amendment (2026-12-02, fix-audit-3 C-M28): the 2026-11-20 diagram snapshots drifted from the live docs. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-02 | Archived web verification index — frozen 2026-11-20 evidence. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived web verification implementation report. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-02 | Archived web verification rebuild evidence. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived web verification: build. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived web verification: derive. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived web verification: addresses. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived web verification: balances. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-02 | Archived web verification: signing. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived web verification: secrets. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-03 | Archived lane F layout evidence index. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-02 | Archived lane F layout design spec. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F Sol prompt: app layout. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F Sol output: app layout. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F Sol prompt: sidebar nav. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F Sol output: sidebar nav. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F Sol prompt: design spec. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F Sol output: design spec. |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-02 | Archived lane D diagrams: chain support overview diagram 3 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-02 | Archived lane D diagrams: chain support overview diagram 3 — SVG render (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane D diagrams: one prompt wallet build workflow diagram 4 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-02 | Archived lane D diagrams: one prompt wallet build workflow diagram 4 — SVG render (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-02 | Archived lane D diagrams: repository architecture diagram 1 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-02 | Archived lane D diagrams: repository architecture diagram 1 — SVG render (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-03 | Archived lane D diagrams: verify diagrams (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-02 | Archived lane D diagrams: web wallet components diagram 2 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-02 | Archived lane D diagrams: web wallet components diagram 2 — SVG render (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-02 | Archived lane F layout evidence: RUN LOG (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after create 1440 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after create 1440 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after create 390 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after create 390 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after dash 1440 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after dash 1440 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after home 1440 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after home 1440 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after home 390 more (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after home 390 more (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after home 390 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after home 390 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after track 1440 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after track 1440 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after track 390 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after track 390 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after welcome 1440 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after welcome 1440 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after welcome 390 more (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after welcome 390 more (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after welcome 390 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: after welcome 390 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: baseline build (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: baseline create 1440 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: baseline create 1440 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: baseline home 1440 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: baseline home 1440 (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: baseline home 1440 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: baseline home 390 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: baseline home 390 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: baseline npm ci (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: baseline track 1440 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: baseline track 1440 (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: build 2 (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: build 3 (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: build 4 (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: build 5 (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: build 6 (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: cdp check (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: chrome2 (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: pinggy (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: probe create (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: serve baseline (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: serve (frozen 2026-11-20). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: sol p01 (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: sol p02 (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: sol p03 (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: typecheck 1 (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: typecheck 2 (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: typecheck 3 (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: typecheck 4 (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: vitest 1 (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: vitest 2 (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: vitest 3 (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: vitest 4 (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
+| the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: vitest dash 2 (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
 
 ### Out of this lane's scope (named so nobody re-invents them)
 
