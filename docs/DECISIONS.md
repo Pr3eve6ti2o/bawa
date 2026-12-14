@@ -6365,3 +6365,19 @@ is the only scroller with the tabs sticky at its top. The footer
 rule spanned the full main column with its text stranded left of
 the centred content; it is centred on a softer border. The shared
 Dialog overlay gained the scrim it lacked.
+
+## §136 — UI bug hunt batch 2 (2026-12-14; hands-on Muse, 0 external-model calls)
+
+Cross-browser hunt (Playwright Chromium/Firefox/WebKit, 1280 and
+412/390, every route no-wallet and unlocked, axe-core WCAG 2 A/AA):
+overflow, broken images, literal escapes, undefined text and page
+errors were 0 across 234 route checks; the defects were the
+Networks family tabs scrolling sideways with four tabs offscreen on
+phones (now wrap, as do chart range buttons; Swap token chips keep
+their deliberate one-row scroll, which saves picker height), the hero NumberTicker putting
+aria-label on a generic span (axe aria-prohibited-attr; settled
+figure carries role=img with the settled label now), and asset loading rows using
+li role=status, which breaks list semantics (axe list; status moved
+to the sr-only loading text). One e2e failure stands open from
+batch 1: E2E-11 Solana with both RPCs down shows 0 SOL instead of
+Unavailable in the mocked suite — under investigation, not hidden.

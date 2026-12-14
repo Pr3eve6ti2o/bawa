@@ -143,7 +143,7 @@ export function NumberTicker({ text }: { text: string }) {
   // Batch 10 a11y: assistive tech gets the settled figure, never an
   // intermediate animation frame.
   return (
-    <span aria-label={text}>
+    <span role="img" aria-label={text}>
       <span aria-hidden="true">
         {formatDollarAmount(displayed)}
         {suffix}

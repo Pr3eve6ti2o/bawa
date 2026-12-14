@@ -522,11 +522,11 @@ function RowLoadingStatus({
           </div>
         </div>
       )}
-      <span className="sr-only">{`Loading ${title} balance…`}</span>
+      <span role="status" className="sr-only">{`Loading ${title} balance…`}</span>
     </>
   );
   return (
-    <li role="status">
+    <li>
       {link === undefined ? (
         inner
       ) : (

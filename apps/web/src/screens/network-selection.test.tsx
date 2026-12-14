@@ -482,8 +482,8 @@ describe('NetworkSelectionScreen', () => {
     const mounted = await mountScreen();
     try {
       const tablist = mounted.div.querySelector('[role="radiogroup"]'); // (radiogroup, C-16)
-      expect(tablist?.className).toContain('flex-nowrap');
-      expect(tablist?.className).toContain('overflow-x-auto');
+      expect(tablist?.className).toContain('flex-wrap');
+      expect(tablist?.className).not.toContain('overflow-x-auto');
     } finally {
       await mounted.cleanup();
     }

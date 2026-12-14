@@ -821,7 +821,7 @@ export function PriceChart({
         role="group"
         aria-label="Chart interval"
         onKeyDown={onIntervalKeyDown}
-        className="inline-flex max-w-full overflow-x-auto rounded-flat border border-ink"
+        className="inline-flex max-w-full flex-wrap rounded-flat border border-ink"
       >
         {CHART_INTERVALS.map((candidate, index) => {
           const active = candidate.id === intervalId;
