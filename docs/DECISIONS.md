@@ -6292,3 +6292,15 @@ which displays like this '0.00+'."
   the figure carries the lower-bound honesty. Genuine zero stays a
   clean $0.00 with no chip; funded partial totals keep the Partial
   chip. No figure ever reads as settled while balances are missing.
+
+## §133 — Portfolio details corner restore (2026-12-14; hands-on Muse, 0 external-model calls)
+
+Owner correction 2026-12-14: Portfolio details was displayed in the
+top-right corner of the balance card before. The earlier layout was
+the right-hand stats panel inside the hero card on desktop (below the
+eye row, vertical hairline) and a 3-column strip inside the card on
+phones, always visible. Restored as one responsive aside headed
+"Portfolio details": desktop right column, mobile 3-column strip,
+bottom disclosure deleted, one instance. Largest chain regains its
+share percent on desktop. §132 no-plus rule and Partial chip stand;
+only §132 placement is superseded.
