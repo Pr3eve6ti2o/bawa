@@ -7,7 +7,11 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import { MemoryRouter } from 'react-router';
-import { PaymentCreateScreen, shouldRenderPaymentQr } from './payment-create';
+import {
+  PaymentCreateScreen,
+  PaymentQr,
+  shouldRenderPaymentQr,
+} from './payment-create';
 import { useWallet } from '../state/wallet-context';
 import { deriveApiKeyForVault } from '../wallet/api-key';
 import { PAYMENT_PAGE_RECORDS_KEY } from '../wallet/payment-pages';
@@ -688,8 +692,88 @@ describe('payment create wizard', () => {
 });
 
 describe('shouldRenderPaymentQr', () => {
-  it('renders the QR for short links and hides it past 2,000 chars', () => {
+  it('renders the QR for short links and hides it past 1,000 bytes', () => {
     expect(shouldRenderPaymentQr('https://example.invalid/pay?mode=multi')).toBe(true);
     expect(shouldRenderPaymentQr(`https://example.invalid/pay?${'x'.repeat(2000)}`)).toBe(false);
+  });
+
+  it('hides the QR for an all-payable-length link (fix loop 2 crash)', () => {
+    // Live 2026-12-14: a manual all-payable link (~1,900 chars,
+    // under the old 2,000 guard) overflowed QRCodeSVG, which threw
+    // RangeError "Data too long" and crashed creation to the error
+    // boundary with no link shown.
+    const allPayableLength = `https://example.invalid/bawa/pay?mode=multi&all=1&${'a_eth=0x0000000000000000000000000000000000000000&'.repeat(38)}label=Manual+test+item`;
+    expect(allPayableLength.length).toBeGreaterThan(1000);
+    expect(allPayableLength.length).toBeLessThan(2000);
+    expect(shouldRenderPaymentQr(allPayableLength)).toBe(false);
+  });
+});
+
+describe('PaymentQr', () => {
+  async function renderQr(link: string): Promise<{
+    text: string;
+    svgCount: number;
+    cleanup: () => Promise<void>;
+  }> {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const qrRoot = createRoot(host);
+    const previousActEnvironment = testGlobal.IS_REACT_ACT_ENVIRONMENT;
+    testGlobal.IS_REACT_ACT_ENVIRONMENT = true;
+    await act(async () => {
+      qrRoot.render(<PaymentQr link={link} />);
+    });
+    return {
+      text: host.textContent ?? '',
+      svgCount: host.querySelectorAll('svg').length,
+      cleanup: async () => {
+        await act(async () => {
+          qrRoot.unmount();
+        });
+        host.remove();
+        testGlobal.IS_REACT_ACT_ENVIRONMENT = previousActEnvironment;
+      },
+    };
+  }
+
+  it('renders a QR svg for a short link', async () => {
+    const { svgCount, cleanup } = await renderQr(
+      'https://example.invalid/bawa/pay?mode=multi&price=0.001',
+    );
+    try {
+      expect(svgCount).toBeGreaterThan(0);
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('shows the too-long state instead of throwing for an over-capacity link', async () => {
+    const overCapacity = `https://example.invalid/bawa/pay?${'x'.repeat(3000)}`;
+    const { text, svgCount, cleanup } = await renderQr(overCapacity);
+    try {
+      expect(text).toContain('too long for a QR code');
+      expect(svgCount).toBe(0);
+    } finally {
+      await cleanup();
+    }
+  });
+});
+
+describe('payment create step 2 actions', () => {
+  it('keeps Create in a sticky bar above the mobile nav (fix loop 2)', async () => {
+    setWallet();
+    const { cleanup } = await mount();
+    try {
+      await goToStep2();
+      const bar = document.querySelector('[data-pay-create-actions]');
+      expect(bar).not.toBeNull();
+      expect(bar?.className).toContain('sticky');
+      expect(bar?.className).toContain('bottom-[69px]');
+      expect(bar?.className).toContain('desktop:bottom-0');
+      expect(bar?.textContent).toContain('Create payment page');
+      expect(bar?.textContent).toContain('Back');
+    } finally {
+      await cleanup();
+    }
   });
 });
