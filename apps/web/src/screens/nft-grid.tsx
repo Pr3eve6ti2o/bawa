@@ -1033,11 +1033,16 @@ export function NftPanelView({
             </Button>
           ) : null}
         </div>
-        {result.failedSources.map((reason) => (
-          <p key={reason} className="text-sm text-ink">
-            {reason}
-          </p>
-        ))}
+        {result.failedSources.length > 0 ? (
+          <details className="text-sm text-muted-foreground">
+            <summary className="min-h-11 cursor-pointer py-2">
+              {`${result.failedSources.length} sources did not answer`}
+            </summary>
+            <p className="max-h-24 overflow-y-auto pb-2 leading-5">
+              {result.failedSources.join(' ')}
+            </p>
+          </details>
+        ) : null}
         {/* Owned real NFTs replace display items outright. */}
         <NftGrid items={result.items} />
         <CoverageLine result={result} />
@@ -1053,7 +1058,7 @@ export function NftPanelView({
     (reason === 'empty' && result !== null
       ? 'No NFTs found in your wallet.'
       : reason === 'error' && result !== null
-        ? result.failedSources.join(' ')
+        ? `${result.failedSources.length} NFT sources did not answer. Retry.`
         : result !== null && result.unavailableSources.length > 0
           ? result.unavailableSources.join(' ')
           : "NFT lookup isn't available yet.");

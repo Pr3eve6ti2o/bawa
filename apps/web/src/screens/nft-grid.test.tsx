@@ -170,7 +170,7 @@ describe('NftPanelView', () => {
         displaySection={<p>DISPLAY-SECTION</p>}
       />,
     );
-    expect(div.textContent).toContain('Ankr NFT lookup failed');
+    expect(div.textContent).toContain('1 NFT sources did not answer');
     expect(div.textContent).not.toContain('No NFTs found');
     const retry = [...div.querySelectorAll('button')].find(
       (button) => button.textContent === 'Retry',
