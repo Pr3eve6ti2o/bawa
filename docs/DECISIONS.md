@@ -6275,3 +6275,20 @@ visually instead.
   insufficient balance keeps the quote checking-only with the
   primary button disabled; stale quotes force refresh before
   review/refuel.
+
+## §132 — Portfolio details inside the balance card; no '+' on the balance (2026-12-14; hands-on Muse, 0 external-model calls)
+
+Owner order 2026-12-14: "Move portfolio details in balance card, the
+way it was displayed before. Remove the '+' plus icon from balance,
+which displays like this '0.00+'."
+
+- Portfolio details (Chains with funds / Tokens held / Largest chain
+  / Tracked tokens only) moves from the separate disclosure card
+  under the hero into the balance card itself, as a borderless
+  disclosure with a top divider. One instance only; the separate
+  card below is gone. This supersedes the Batch A placement (§129).
+- The zero-total-with-failed-balance hero figure no longer carries
+  a '+' suffix: it reads $0.00, and the Partial total chip beside
+  the figure carries the lower-bound honesty. Genuine zero stays a
+  clean $0.00 with no chip; funded partial totals keep the Partial
+  chip. No figure ever reads as settled while balances are missing.

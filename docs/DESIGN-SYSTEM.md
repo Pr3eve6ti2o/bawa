@@ -856,7 +856,7 @@ toolchain re-install (per task order).
   stale, updating and price failure to a single chip — Loading…,
   Partial, Partial total or Unavailable — with the detail kept for
   assistive technology. A zero total with a failed balance reads
-  $0.00+ (a lower bound), never a settled $0.00.
+  $0.00 with a Partial total chip (a lower bound; no '+' suffix), never a settled-looking $0.00.
 - Vocabulary is Loading… / Partial / Unavailable / Retry (plus
   No price for a funded unpriced holding). Updating, Refreshing
   and Retrying are not visible copy.

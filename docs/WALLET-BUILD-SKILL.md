@@ -118,7 +118,7 @@ rules stay as the record of what was decided then.
   empty states.
 - **One status signal per surface**, vocabulary Loading… / Partial /
   Partial total / Unavailable / Retry (+ No price). A zero total with
-  a failed balance is $0.00+; genuine zero is clean $0.00.
+  a failed balance is $0.00 with a Partial total chip (no '+' suffix); genuine zero is clean $0.00 with no chip.
 - **Price streaming default-on** (unset = cex, off disables, pools
   opt-in, no memecoin leg, $50k pool floor). REST stays settled truth.
 - **Buy is /buy**, hidden while unconfigured, readiness chips when
