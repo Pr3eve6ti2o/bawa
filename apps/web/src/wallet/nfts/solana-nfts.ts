@@ -84,7 +84,7 @@ export const SOLANA_NFT_TIMEOUT_MS = 15_000;
 
 /** Label for the not-configured state, shared by reason strings. */
 export const SOLANA_NFT_NOT_CONFIGURED_LABEL =
-  'Solana NFT lookup is not set up in this build';
+  'Solana NFTs are not checked in this build';
 
 /**
  * DAS interfaces that are collectibles. FungibleAsset /
@@ -142,14 +142,14 @@ export function solanaNftNotConfiguredReason(): string | null {
   // never name build-time env vars. The guide's optional entry
   // carries the setup details for builders.
   if (!solanaNftFlagOn()) {
-    return `${SOLANA_NFT_NOT_CONFIGURED_LABEL}. Solana NFTs are an optional extra that is switched off in this build.`;
+    return 'Solana NFTs are not checked in this build.';
   }
   if (solanaNftApiKey() === null) {
-    return `${SOLANA_NFT_NOT_CONFIGURED_LABEL}. Solana NFTs need an indexer key that this build does not have.`;
+    return 'Solana NFTs are not checked in this build.';
   }
   const endpoint = readEnv(SOLANA_NFT_ENDPOINT_ENV);
   if (endpoint !== null && !endpoint.startsWith('https://')) {
-    return `${SOLANA_NFT_NOT_CONFIGURED_LABEL}. The Solana NFT indexer address in this build is not a secure web address.`;
+    return 'Solana NFTs are not checked in this build.';
   }
   return null;
 }

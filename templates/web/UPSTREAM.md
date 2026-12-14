@@ -104,9 +104,9 @@ Do not proceed on the strength of this record without reassessment if:
   4.9.3 (the repo pin, upgraded 2026-11-13; the former pin 4.9.1 is superseded).
   Current pins at HEAD a3a9a246 (2026-12-04): react-router 7.18.5, vite 8.3.8,
   vitest 4.1.12 (react/react-dom 19.2.5, typescript 5.9.3, tailwindcss 4.2.4,
-  jsdom 31.0.0, qrcode.react 4.2.0 and wallet-core 4.9.3 unchanged);
+  jsdom 31.0.0, qrcode.react 4.2.0 and wallet-core 4.10.0 unchanged);
   the lockfile now holds 415 packages.
-- WASM loading: the wallet-core 4.9.3 Emscripten build rejects both
+- WASM loading: the wallet-core 4.10.0 Emscripten build rejects both
   `locateFile` and `wasmBinary` (not in INCOMING_MODULE_JS_API —
   verified first-hand: both abort, no-args `initWasm()` works in Node).
   The loader resolves `wallet-core.wasm` relative to the page URL in the

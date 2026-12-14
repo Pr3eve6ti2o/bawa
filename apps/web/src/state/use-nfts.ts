@@ -58,7 +58,8 @@ export function decideNftPanelState(
 }
 
 export function nftCacheKeyFor(addresses: NftLookupAddresses): string {
-  return `${addresses.evmAddress ?? ''}|${addresses.tonAddress ?? ''}|${addresses.solanaAddress ?? ''}`;
+  const extra = addresses.extraAddresses ?? {};
+  return `${addresses.evmAddress ?? ''}|${addresses.tonAddress ?? ''}|${addresses.solanaAddress ?? ''}|${extra.tezos ?? ''}|${extra.hedera ?? ''}|${extra.xrp ?? ''}|${extra.aptos ?? ''}|${extra.near ?? ''}`;
 }
 
 interface NftCacheEntry {

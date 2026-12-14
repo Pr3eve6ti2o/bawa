@@ -45,7 +45,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Verbatim-preserved historical snapshots: frozen at capture time and
 # must not be edited, so their internal links rot as files move. Excluded
-# from the link check; the rename map (docs/RENAME-MAP.md) records where
 # the targets went. Add a file here only with a recorded reason.
 EXCLUDED = {
     "docs/README-FULL.md",
@@ -102,10 +101,8 @@ BACKTICK_TOP_DIRS = {
 # snapshots — and must not be rewritten to current paths.
 BACKTICK_EXCLUDED_PREFIXES = ("docs/archive/",)
 BACKTICK_EXCLUDED_FILES = {
-    "docs/RENAME-MAP.md",
     "docs/DECISIONS.md",
     "CHANGELOG.md",
-    "NAMING-MAP.md",
     "docs/REVERIFY-PROGRAMME.md",
     "docs/UI-UX-REFERENCE-RESEARCH.md",
     "NOV18-WALLET-PANEL-RESEARCH.md",

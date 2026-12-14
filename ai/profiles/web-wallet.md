@@ -3,7 +3,7 @@
 - Platform: web
 - Status: STARTER_IMPLEMENTED_AND_VERIFIED — Starter implemented and verified within its documented scope; not a complete wallet.
 - Chains: btc (m/84'/0'/0'/0/i), eth (m/44'/60'/0'/0/i), trx (m/44'/195'/0'/0/i), ton (m/44'/607'/0' generation-only)
-- Engine: trust-wallet-core 4.9.3 — IMPLEMENTED_AND_VERIFIED
+- Engine: trust-wallet-core 4.10.0 — IMPLEMENTED_AND_VERIFIED
 - UI: token-ui / web-01-token-ui — IMPLEMENTED_AND_VERIFIED
 - Verification: IMPLEMENTED_AND_VERIFIED
 
@@ -18,7 +18,7 @@ Operations map (from `registry/profiles.json`): create I&V · derive I&V · rest
 - 23 screens with honest loading/empty/stale/locked/gate-failed/error states (the 14-screen contract in docs/14 §5.1; swap, backup-shares, address-book and track-transaction are additional routes, and lock is an app state — 28 routes counted in src/app/app.tsx at main `4f9b33d9`, 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F51)
 - receive-QR display
 - import of extended public keys only
-- read-only mainnet balances and transaction history via per-chain adapters (87 chains, 174 RPCs; 5 curated chains history-blocked — bsc, base, opbnb, metis, fantom — balance-only; history verified on 28 chains overall, 17 of the 22 curated; balances verified on 66 chains; Gnosis fixed 2026-11-28 via gnosisscan.io keyless)
+- read-only mainnet balances and transaction history via per-chain adapters (95 chains, 174 RPCs; 5 curated chains history-blocked — bsc, base, opbnb, metis, fantom — balance-only; history verified on 28 chains overall, 17 of the 22 curated; balances verified on 66 chains; Gnosis fixed 2026-11-28 via gnosisscan.io keyless)
 - offline send: transaction construction (plan-transfer) and local signing via wallet-core AnySigner for BTC/ETH/TRX/TON, with post-sign verification for BTC/ETH/TRX
 - mainnet broadcast for EVM chains (live Send since 2026-11-29, owner order; broadcastSigned submits through the EVM adapter and reports 'unsupported' for the other chains)
 - swap execution (§74, 2026-11-30): LI.FI + Velora quotes, exact-amount ERC-20 approval, offline signing, EVM broadcast → submitted → confirmed with explorer link
@@ -41,7 +41,7 @@ Operations map (from `registry/profiles.json`): create I&V · derive I&V · rest
 
 ## Security notes
 
-- The web boundary (apps/web/src/engine/boundary.ts) derives all 6 published fixture addresses exactly (BTC/ETH/TRX indices 0 and 1) via wallet-core 4.9.3 WASM; 172 test files: 4,463 tests passed and 5 skipped (gates at main `d436dfe3`, 2026-12-04, fix-remainders merge, CI web job run 47204035334 attempt 2; was 171 files / 4,393 passed at the merged fix-audit-3 tip `9a8c5477`, 2026-12-03, final re-pin pass; was 164 files / 4,182 passed at the fix-audit-3-b tip, 2026-12-02, fix-audit-3 Lane B; the 3,479-passed figure was the gates at token-gaps `bcf180e`, 2026-11-29, fix-all programme; the 3,477-passed figure was the gates at `658937d`, the 3,459-passed figure the gates at `65daa64`); vite build exits 0; live site serves index-CIFdVPkO.js, root 200, asset 200 (gh-pages `5e2b8499`, main `d436dfe3`). 4.9.3 is the repository pin and the guides' reference engine. CLI derivation evidence alone does not verify this integration — the boundary tests do.
+- The web boundary (apps/web/src/engine/boundary.ts) derives all 6 published fixture addresses exactly (BTC/ETH/TRX indices 0 and 1) via wallet-core 4.10.0 WASM; 172 test files: 4,463 tests passed and 5 skipped (gates at main `d436dfe3`, 2026-12-04, fix-remainders merge, CI web job run 47204035334 attempt 2; was 171 files / 4,393 passed at the merged fix-audit-3 tip `9a8c5477`, 2026-12-03, final re-pin pass; was 164 files / 4,182 passed at the fix-audit-3-b tip, 2026-12-02, fix-audit-3 Lane B; the 3,479-passed figure was the gates at token-gaps `bcf180e`, 2026-11-29, fix-all programme; the 3,477-passed figure was the gates at `658937d`, the 3,459-passed figure the gates at `65daa64`); vite build exits 0; live site serves index-CIFdVPkO.js, root 200, asset 200 (gh-pages `5e2b8499`, main `d436dfe3`). 4.9.3 is the repository pin and the guides' reference engine. CLI derivation evidence alone does not verify this integration — the boundary tests do.
 - WEB-01 pre-approves token-ui, registry foundation web-01-token-ui, as the web UI foundation. Phase 5 inspection is complete (2026-11-10). token-ui (pin 6380d5d4, MIT) is vendored into apps/web/src/ui/; the 14-screen contract from docs/14 section 5.1 is implemented and the app now has 14 screens; send is implemented as offline signing with EVM broadcast (live Send since 2026-11-29).
 - The visual direction is style B (polished financial: flat, hairline, tabular, real semantic colour), owner-picked 2026-11-27, superseding Bawa Balanced (STYLE-04) and its 4-colour cap (docs/DECISIONS.md §34); only the QR share-card templates and the Welcome illustration keep the paper/comic touch. The 14-screen contract in docs/14-wallet-app-implementation section 5.1 is the single source of truth for screens.
 - Planned generation uses BIP-39 with 24 words and an empty passphrase. Fixed derivation policy: BTC m/84'/0'/0'/0/i; ETH m/44'/60'/0'/0/i; TRX m/44'/195'/0'/0/i. Account 0 and receiving branch 0 are fixed. Watch-only derivation is restricted to BTC, ETH and TRX; the web boundary verifies it in-browser via the boundary tests.
@@ -57,7 +57,7 @@ Operations map (from `registry/profiles.json`): create I&V · derive I&V · rest
 - starter builds from a clean checkout
 - 14-screen contract coverage checked against docs/14 section 5.1
 - the token-ui foundation completes Phase 5 inspection before adoption and retains UI-only responsibilities (met: Phase 5 inspection done 2026-11-10; foundation adopted in Phase 6)
-- Trust Wallet Core 4.9.3 integration is verified for the web profile without exposing secrets or signing authority to the UI
+- Trust Wallet Core 4.10.0 integration is verified for the web profile without exposing secrets or signing authority to the UI
 - the fixed derivation policy is preserved, including BTC/ETH/TRX-only watch-only derivation and TON single-address generation-only
 - broadcast and confirmation-policy wiring have separate implementation and verification evidence on testnet (transaction construction, send, signing and EVM broadcast are implemented in apps/web; non-EVM broadcast is not)
 

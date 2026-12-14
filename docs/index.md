@@ -85,7 +85,6 @@ Numbered labels (Doc 01, Doc 02, and so on) follow the guide sequence in docs/01
 - [Vault design](vault-design.md) — `DOCUMENTED_NOT_TESTED`: vault envelope, backup/migration, error table, KDF evaluation.
 - [Wallet reference map](wallet-reference-map.md) — `DOCUMENTED_NOT_TESTED`: panel-rebuild research report, transcribed with repo-verified facts.
 - [Reference implementation](IMPLEMENTATION.md) — `DOCUMENTED_NOT_TESTED`: the small, security-conscious reference implementation for one-time creation and watch-only derivation.
-- [Rename map](RENAME-MAP.md) — `DOCUMENTED_NOT_TESTED`: rename map (env/file renames).
 - [Tutorial template](templates/tutorial.md) — `DOCUMENTED_NOT_TESTED`: tutorial template (evidence label, verified-at-commit, security note).
 - [How-to template](templates/how-to.md) — `DOCUMENTED_NOT_TESTED`: how-to template (evidence label, verified-at-commit, security note).
 - [Reference template](templates/reference.md) — `DOCUMENTED_NOT_TESTED`: reference template (evidence label, verified-at-commit, security note).
@@ -172,18 +171,12 @@ Numbered labels (Doc 01, Doc 02, and so on) follow the guide sequence in docs/01
 - [Security guidance](SECURITY.md) — `DOCUMENTED_NOT_TESTED`: security documentation, not independent approval.
 - [Quality gates](../scripts/quality-gates.mjs) — `FAIL` on the 2026-12-02 run on this tree (`--skip-android`, fix-audit-2 Lane A): 2 gates failed — `root-suite` (the `android-registry` `--check` leg: the registry export was stamp-stale after the UI-programme merges; regenerated stamp-only in this lane, 18/18 green on re-run) and `web-tests` (1 flake in `lane-a-derivation.test.ts`, 13/13 green on direct re-run); `phase9-tests` PASS (stale-data 7/7) and `secret-scan` PASS; 4 skipped (android-tests, audit-pip, sast-bandit, sast-ruff). The 2026-11-20 `FAIL` (also 2 gates — `phase9-tests` and `secret-scan`) is superseded: both of those gates now pass. The earlier 11/11 and 13/13 figures are earlier runs, not this tree's current result; not mainnet or independent-review clearance.
 - Handoff — `DOCUMENTED_NOT_TESTED`: handover record and unresolved work.
-- [Launch checklist](launch-checklist.md) — `DOCUMENTED_NOT_TESTED`: pre-B-1 checklist.
 - [Release procedure](release-procedure.md) — `DOCUMENTED_NOT_TESTED`: tagged baseline + rollback (full ceremony deferred).
 - Gap analysis — `DOCUMENTED_NOT_TESTED`: what the wallet still lacks, which public repositories solve each gap (stars and licences checked live 2026-11-23), and where the fix belongs in the guide (Lane E, Deep Audit + Devnet E2E programme, 2026-11-23; gaps 21+ added by the coordinator from Lane B findings).
 - [Security audit toolchain](SECURITY-AUDIT-TOOLCHAIN.md) — `DOCUMENTED_NOT_TESTED`: audit toolchain (§6: ecdsa adjudication).
-- [Watch-only pin history](evidence/05-watch-only-pin-history.md) — `DOCUMENTED_NOT_TESTED`: evidence record: watch-only pin history.
-- [Agents-table history](evidence/agents-table-history.md) — `DOCUMENTED_NOT_TESTED`: evidence record: agents-table history.
-- [Bundle sonda](BUNDLE-SONDA.md) — `DOCUMENTED_NOT_TESTED`: bundle analysis snapshot (2026-11-29, base 6d60fb53); dated figures, not current.
 - [Caching pattern](CACHING-PATTERN.md) — `DOCUMENTED_NOT_TESTED`: caching pattern: history/token-balances/hero-total caches + service worker.
-- [VeloraDEX quote](VELORADEX-QUOTE.md) — `DOCUMENTED_NOT_TESTED`: VeloraDEX quote record (2026-11-29); Velora is wired into the swap UI.
 - External-tools research notes — `DOCUMENTED_NOT_TESTED`: lane D4 research notes: verification method and raw evidence locations.
 - UI/UX reference research — `DOCUMENTED_NOT_TESTED`: historical layout-page UI/UX research (2026-11-18, panel-rebuild/ui-ux).
-- [M9 not built](M9-NOT-BUILT.md) — `DOCUMENTED_NOT_TESTED`: dated M9 record: okx-dex-market NOT-BUILT (live probes 402/401).
 - [Value proposition](VALUE-PROPOSITION.md) — `DOCUMENTED_NOT_TESTED`: README-rewrite wording (marketing-fix Lane 3), claims checked against the build.
 
 ## Open items
@@ -206,7 +199,6 @@ Counts are tracked files (`git ls-files`).
 ```text
 bawa/
   README.md, WALLET_BUILDER.md, ARCHITECTURE.md, CONSTRAINTS.md,
-  AGENTS.md, CLAUDE.md, NAMING-MAP.md, SECURITY.md, CHANGELOG.md, CONTRIBUTING.md,
   DEVNET-ISSUES.md, PERF.md,
   NOV18-TRUTH-REPRODUCIBILITY-EVIDENCE.md,
   NOV18-WALLET-GENERATION-SDK-PICK.md, NOV18-WALLET-PANEL-RESEARCH.md
@@ -298,5 +290,4 @@ bawa/
 Naming: source files are kebab-case throughout `apps/web/src`
 (`wallet-context.tsx`, not `walletContext.tsx` — kebab-case throughout; the former `secret-handoff.ts` example was deleted by fix-all Lane H, so it no longer exists. Corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F23.) The Android tree keeps Java/Kotlin PascalCase by
 convention. Deliberate near-duplicate names are recorded in
-[NAMING-MAP.md](../NAMING-MAP.md) (for example the
 `confirmation-policy.md` spec beside `confirmation-policy.ts`).

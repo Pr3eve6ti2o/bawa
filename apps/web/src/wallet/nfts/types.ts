@@ -11,7 +11,16 @@ import type { ChainId } from '../../engine/boundary';
 
 export type NftProvenance = 'onchain' | 'display';
 
-export type NftStandard = 'erc721' | 'erc1155' | 'ton' | 'metaplex';
+export type NftStandard =
+  | 'erc721'
+  | 'erc1155'
+  | 'ton'
+  | 'metaplex'
+  | 'fa2'
+  | 'hts'
+  | 'xls20'
+  | 'aptos'
+  | 'nep171';
 
 export interface NftTrait {
   key: string;

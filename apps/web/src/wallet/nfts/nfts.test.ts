@@ -410,10 +410,13 @@ describe('TON parser', () => {
 
 describe('lookupNfts coverage', () => {
   it('names checked and unchecked chains honestly', async () => {
-    const { transport } = fakeTransport([
-      { result: { assets: [] } },
-      { nft_items: [] },
-    ]);
+    const transport: FetchTransport = {
+      request: async (url: string) => {
+        if (url.includes('tonapi.io')) return { nft_items: [] };
+        if (url.includes('/api/v2/addresses/')) return { items: [] };
+        return { result: { assets: [] } };
+      },
+    };
     const result = await lookupNfts(
       { evmAddress: '0xabc', tonAddress: 'UQabc' },
       { transport, apiKey: 'test-key' },
@@ -421,30 +424,36 @@ describe('lookupNfts coverage', () => {
     expect(result.items).toHaveLength(0);
     expect(result.checkedChains).toContain('Ethereum');
     expect(result.checkedChains).toContain('TON');
-    expect(result.checkedChains).toHaveLength(16);
+    expect(result.checkedChains).toHaveLength(33);
     expect(result.uncheckedChains).toContain('Solana');
     expect(result.uncheckedChains).toContain('Sui');
-    expect(result.uncheckedChains).toHaveLength(79);
-    expect(NFT_UNCHECKED_CHAINS).toHaveLength(79);
+    expect(result.uncheckedChains).toHaveLength(57);
+    expect(NFT_UNCHECKED_CHAINS).toHaveLength(57);
+    expect(result.checkedChains).toContain('Celo');
+    expect(result.uncheckedChains).not.toContain('Celo');
   });
 
   it('reports unavailable when no Ankr key is configured', async () => {
-    const { transport } = fakeTransport([{ nft_items: [] }]);
+    const transport: FetchTransport = {
+      request: async (url: string) => {
+        if (url.includes('/api/v2/addresses/')) return { items: [] };
+        return { nft_items: [] };
+      },
+    };
     const result = await lookupNfts(
       { evmAddress: '0xabc', tonAddress: null },
       { transport, apiKey: null },
     );
-    expect(result.checkedChains).toHaveLength(0);
+    // Ankr chains are unavailable; keyless Blockscout chains still check.
+    expect(result.checkedChains).toHaveLength(17);
     expect(result.unavailableSources).toHaveLength(1);
   });
 
   it('keeps real items from one source when the other fails', async () => {
-    let call = 0;
     const transport: FetchTransport = {
-      request: async () => {
-        call += 1;
-        if (call === 1) throw new Error('HTTP 500');
-        return tonFixture;
+      request: async (url: string) => {
+        if (url.includes('tonapi.io')) return tonFixture;
+        throw new Error('HTTP 500');
       },
     };
     const result = await lookupNfts(
@@ -452,7 +461,8 @@ describe('lookupNfts coverage', () => {
       { transport, apiKey: 'test-key' },
     );
     expect(result.items.length).toBeGreaterThan(0);
-    expect(result.failedSources).toHaveLength(1);
+    // Ankr plus each failed Blockscout chain is named.
+    expect(result.failedSources).toHaveLength(18);
     expect(result.checkedChains).toEqual(['TON']);
   });
 });
@@ -472,7 +482,7 @@ describe('lookupNfts Solana DAS wiring (2026-12-13)', () => {
     expect(result.checkedChains).toEqual(['TON']);
     expect(result.uncheckedChains).toContain('Solana');
     expect(result.unavailableSources.join(' ')).toContain(
-      'Solana NFT lookup is not set up',
+      'Solana NFTs are not checked in this build.',
     );
     // No DAS request was made while gated off.
     expect(urls.join(' ')).not.toContain('helius');

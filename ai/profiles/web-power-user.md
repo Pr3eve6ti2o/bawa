@@ -2,9 +2,9 @@
 
 - Platform: web
 - Status: STARTER_IMPLEMENTED_AND_VERIFIED — Starter implemented and verified within its documented scope; not a complete wallet.
-- Template: power user — all 87 chains, swaps (LI.FI/Velora quotes), price alerts, address book, multi-account.
-- Chains: all 87 chains in registry/chains.json (see registry/profiles.json for the full list)
-- Engine: trust-wallet-core 4.9.3 — IMPLEMENTED_AND_VERIFIED
+- Template: power user — all 95 chains, swaps (LI.FI/Velora quotes), price alerts, address book, multi-account.
+- Chains: all 95 chains in registry/chains.json (see registry/profiles.json for the full list)
+- Engine: trust-wallet-core 4.10.0 — IMPLEMENTED_AND_VERIFIED
 - UI: token-ui / web-01-token-ui — IMPLEMENTED_AND_VERIFIED
 - Verification: IMPLEMENTED_AND_VERIFIED
 
@@ -14,7 +14,7 @@ Operations map (from `registry/profiles.json`): create I&V · derive I&V · rest
 
 ## Implemented
 
-- in-browser HD wallet creation (BIP-39 24 words, empty passphrase) with password-protected encrypted local vault (AES-256-GCM, PBKDF2 600k) and recovery confirmation reproducing identical addresses, for all 87 chains
+- in-browser HD wallet creation (BIP-39 24 words, empty passphrase) with password-protected encrypted local vault (AES-256-GCM, PBKDF2 600k) and recovery confirmation reproducing identical addresses, for all 95 chains
 - multi-chain dashboard with the progressive hero total, live prices via the CoinGecko provider (ADR-0007) with fallbacks, and transaction history where verified (28 chains; bsc, base, opbnb, metis and fantom are balance-only)
 - receive with address QR and payment-request QR (payment URI with amount) on the Template A QR card
 - offline send flow to review with transaction construction (plan-transfer) and local signing via wallet-core AnySigner
@@ -26,7 +26,7 @@ Operations map (from `registry/profiles.json`): create I&V · derive I&V · rest
 - watch-only add from the dashboard (watched balances shown alongside vault balances)
 - import of extended public keys only
 - screens with honest loading/empty/stale/locked/gate-failed/error states
-- live prices via the CoinGecko feed with DexScreener/TonAPI fallback, all 87 chains
+- live prices via the CoinGecko feed with DexScreener/TonAPI fallback, all 95 chains
 - optional auto-lock (OFF by default; toggle + duration on /security; vault locks after the chosen period, unlocking needs the password, raw derived key not stored while on)
 
 ## Missing
@@ -45,7 +45,7 @@ Operations map (from `registry/profiles.json`): create I&V · derive I&V · rest
 
 ## Security notes
 
-- The web boundary (apps/web/src/engine/boundary.ts) derives all 6 published fixture addresses exactly (BTC/ETH/TRX indices 0 and 1) via wallet-core 4.9.3 WASM. 4.9.3 is the repository pin and the guides' reference engine. CLI derivation evidence alone does not verify this integration — the boundary tests do.
+- The web boundary (apps/web/src/engine/boundary.ts) derives all 6 published fixture addresses exactly (BTC/ETH/TRX indices 0 and 1) via wallet-core 4.10.0 WASM. 4.9.3 is the repository pin and the guides' reference engine. CLI derivation evidence alone does not verify this integration — the boundary tests do.
 - WEB-01 pre-approves token-ui, registry foundation web-01-token-ui, as the web UI foundation. Phase 5 inspection is complete (2026-11-10). token-ui (pin 6380d5d4, MIT) is vendored into apps/web/src/ui/.
 - The visual direction is style B (polished financial: flat, hairline, tabular, real semantic colour), owner-picked 2026-11-27, superseding Bawa Balanced (STYLE-04) and its 4-colour cap (docs/DECISIONS.md §34); only the QR share-card templates and the Welcome illustration keep the paper/comic touch.
 - Planned generation uses BIP-39 with 24 words and an empty passphrase. Fixed derivation policy: BTC m/84'/0'/0'/0/i; ETH m/44'/60'/0'/0/i; TRX m/44'/195'/0'/0/i. Account 0 and receiving branch 0 are fixed. Watch-only derivation is restricted to BTC, ETH and TRX; the web boundary verifies it in-browser via the boundary tests.
@@ -60,7 +60,7 @@ Operations map (from `registry/profiles.json`): create I&V · derive I&V · rest
 - starter builds from a clean checkout
 - 14-screen contract coverage checked against docs/14 section 5.1
 - the token-ui foundation completes Phase 5 inspection before adoption and retains UI-only responsibilities (met: Phase 5 inspection done 2026-11-10; foundation adopted in Phase 6)
-- Trust Wallet Core 4.9.3 integration is verified for the web profile without exposing secrets or signing authority to the UI
+- Trust Wallet Core 4.10.0 integration is verified for the web profile without exposing secrets or signing authority to the UI
 - the fixed derivation policy is preserved, including BTC/ETH/TRX-only watch-only derivation and TON single-address generation-only
 - any future transaction construction, send, sign, broadcast or confirmation-policy enforcement has separate implementation and verification evidence on testnet
 

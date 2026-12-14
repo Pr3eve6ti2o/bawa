@@ -56,4 +56,3 @@ Release branches, signed/DCO commits, the draft-release CI chain, the post-relea
 
 ## Next step
 
-For the launch checklist that gates B-1, see [launch checklist](launch-checklist.md).
