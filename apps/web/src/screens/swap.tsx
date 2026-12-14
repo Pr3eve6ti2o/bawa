@@ -419,7 +419,7 @@ function RouteVisual({
       <span className="text-sm font-semibold leading-4 text-ink">
         {token.symbol}
       </span>
-      <span className="max-w-full truncate text-xs leading-4 text-muted-foreground">
+      <span className="max-w-full truncate text-sm leading-4 text-muted-foreground">
         {chainConfig(chain).displayName}
       </span>
     </span>
@@ -444,7 +444,7 @@ function RouteVisual({
             {providerLabel}
           </span>
           {providerDetail !== null && (
-            <span className="max-w-full truncate text-xs leading-4 text-muted-foreground">
+            <span className="max-w-full truncate text-sm leading-4 text-muted-foreground">
               {providerDetail}
             </span>
           )}
@@ -884,6 +884,12 @@ export function SwapScreen() {
   // and the one primary button stay visible together; a live quote
   // updates the route in place instead of replacing the form.
   const [slippageOpen, setSlippageOpen] = useState(false);
+  // Density fix (2026-12-14): chain/search/token choice lives in a
+  // picker sheet opened from the selector pill; recipient is a
+  // truncated row until Edit. Closed sheets are hidden + inert so
+  // nothing invisible stays focusable.
+  const [pickerSide, setPickerSide] = useState<'from' | 'to' | null>(null);
+  const [recipientEditing, setRecipientEditing] = useState(false);
   // Phase 4 (3B F15): non-blocking warning when the token being
   // received is on no verified token list.
   const [swapRiskWarning, setSwapRiskWarning] = useState<string | null>(null);
@@ -3758,220 +3764,40 @@ export function SwapScreen() {
     // comparison stack full-width, one below another, at every width -
     // no right column. The 480px shell cap for /swap stays lifted in
     // app.tsx (isWideAtDesktop).
-    <div className="space-y-3">
-      <header className="space-y-2">
+    <div className="mx-auto w-full max-w-[480px] space-y-3">
+      <header className="flex items-center justify-between gap-3">
         <PageHeader title="Swap" />
-        {/* S3: the "N networks have no swap provider yet" line is
-            gone — the count already lives in the disclosure summary
-            below it ("Which N chains"), so the line only repeated it. */}
-      </header>
-
-      {isWatchOnlyOnly && (
-        <p role="note" className="rounded-flat-lg border border-ink bg-paper px-4 py-3 text-base">
-          Watch-only — quotes only. This address cannot sign, so a
-          swap or refuel cannot be completed from it.
-        </p>
-      )}
-
-      {/* Batch C one page: From, switch, To, recipient, route
-          visual, one primary button — all on this page together. */}
-      <div className="space-y-3">
-        <section aria-labelledby="swap-from-heading" className="space-y-2">
-        <h2 id="swap-from-heading" className="font-semibold">
-          From
-        </h2>
-        <ChainSearchSelect
-          chains={COMPARE_CHAINS}
-          value={fromChain}
-          onChange={handleFromChainChange}
-          id="swap-from-chain"
-          recentKey={SWAP_RECENT_CHAINS_KEY}
-          ariaLabel="From network"
-          hideLabel
-        />
-        <TokenChips
-          key={fromChain}
-          chain={fromChain}
-          choices={fromChoices}
-          selected={fromToken}
-          onSelect={setFromToken}
-        />
-        <div className="space-y-2">
-          <Label htmlFor="swap-amount">{`Amount (${fromToken.symbol})`}</Label>
-          {/* P3-B: same amount-group treatment as Send — a coral ring
-              on focus-within, a red border when the amount is
-              invalid, no wavy underline anywhere. */}
-          <div className={`flex h-14 items-center gap-2 rounded-flat-lg border ${amountError !== null ? 'border-error' : 'border-ink'} bg-paper pl-4 pr-2 focus-within:outline-none focus-within:ring-2 focus-within:ring-ink`}>
-            <input
-              id="swap-amount"
-              type="text"
-              inputMode="decimal"
-              value={amount}
-              onChange={(event) => setAmount(event.target.value)}
-              placeholder="0.0"
-              autoComplete="off"
-              aria-invalid={amountError !== null}
-              aria-describedby={amountError !== null ? 'swap-amount-error' : undefined}
-              // Lane 3B: h-full — the input's own box was 28px tall
-              // inside the h-14 group; it now fills the group, so
-              // the whole field is the tap target (Lane 1B, Send).
-              className="h-full min-w-0 flex-1 bg-transparent text-xl font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-muted-foreground selection:bg-sun selection:text-ink"
-            />
-            {/* S3: Max, Send's shape (secondary sm, inside the
-                amount group). Token-only — a native swap keeps some
-                balance for gas, so Max stays disabled there rather
-                than filling an amount the swap could not afford. */}
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              disabled={!maxInfo.enabled}
-              aria-label={maxInfo.enabled ? 'Max — use the full balance' : `Max unavailable — ${maxInfo.reason}`}
-              onClick={handleMax}
-            >
-              Max
-            </Button>
-          </div>
-          {amountError && (
-            <p id="swap-amount-error" role="alert" className="text-base text-error">
-              {amountError}
-            </p>
-          )}
-          {amountFiatText !== null && (
-            <p className="text-sm text-muted-foreground">{amountFiatText}</p>
-          )}
-          <p className="text-sm text-muted-foreground">
-            <span className="sr-only">
-              {fromBalanceLoading ? 'Loading balance…' : 'Balance: '}
-            </span>
-            {fromBalanceFailed
-              ? 'Balance: unavailable'
-              : fromBalanceLoading
-                ? ''
-                : fromBalanceText}
-            {fromBalanceFailed && (
-              <>
-                {' '}
-                <button
-                  type="button"
-                  onClick={() =>
-                    void (fromToken.kind === 'token'
-                      ? refreshTokenBalances({ force: true })
-                      : refreshBalances({ force: true }))
-                  }
-                  // Lane 3B: 44px tap target on mobile (inline-flex
-                  // min-h-11, Lane 1B inline-link pattern) — this
-                  // Retry only renders when a balance fetch fails.
-                  className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4"
-                >
-                  Retry
-                </button>
-              </>
-            )}
-          </p>
-        </div>
-      </section>
-
-      <div className="flex justify-center">
-        <button
-          type="button"
-          aria-label="Switch direction"
-          onClick={handleFlip}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-ink bg-paper transition-transform active:scale-95"
-        >
-          <BawaIcon name="swap" className="size-6 text-ink" aria-hidden="true" />
-        </button>
-      </div>
-
-      <section aria-labelledby="swap-to-heading" className="space-y-2">
-        <h2 id="swap-to-heading" className="font-semibold">
-          To
-        </h2>
-        <ChainSearchSelect
-          chains={COMPARE_CHAINS}
-          value={toChain}
-          onChange={handleToChainChange}
-          id="swap-to-chain"
-          recentKey={SWAP_RECENT_CHAINS_KEY}
-          ariaLabel="To network"
-          hideLabel
-        />
-        <TokenChips
-          key={toChain}
-          chain={toChain}
-          choices={toChoices}
-          selected={toToken}
-          onSelect={setToToken}
-          disabledKeys={
-            toChain === fromChain ? new Set([choiceKey(fromToken)]) : undefined
-          }
-        />
-        <div className="space-y-2">
-          <Label htmlFor="swap-recipient">
-            Recipient
-            <span className="sr-only">
-              {` address on ${toConfig.displayName}`}
-            </span>
-          </Label>
-          <Input
-            id="swap-recipient"
-            type="text"
-            value={recipient}
-            onChange={(event) => {
-              setRecipientTouched(true);
-              setRecipient(event.target.value);
-            }}
-            onBlur={() => setRecipientTouched(true)}
-            placeholder={`${toConfig.displayName} address`}
-            autoComplete="off"
-            aria-invalid={showRecipientError}
-            aria-describedby={showRecipientError ? 'swap-recipient-error' : undefined}
-          />
-          {showRecipientError && (
-            <p id="swap-recipient-error" role="alert" className="text-base text-error">
-              {recipientError}
-            </p>
-          )}
-          {toAddressDefault === '' && (
-            <p className="text-sm text-muted-foreground">
-              {`This wallet has no ${toConfig.displayName} address yet.`}
-            </p>
-          )}
-        </div>
-      </section>
-
-      {/* Lane 3A: slippage tolerance — presets + custom, 0.1–5%.
-          It prices the quote, so it sits with the form, above Get
-          quote. LI.FI + Velora honour it; STON.fi orders keep their
-          own 1% limit. */}
-      {/* Deep Audit 4 (F2, §5.1 rebuild): slippage is a control the
-          quote needs, not a paragraph the form needs open — it sits
-          behind a toggle that names the current tolerance, so the
-          form reads as From → To → Get quote. The presets, the
-          custom input and the explainer stay mounted inside, so
-          every control keeps working exactly as before. A button,
-          not a disclosure: the summaries test counts this screen's
-          disclosures, and slippage is a control, not one of them. */}
-      {!isRefuelMode && (
-      <section
-        aria-labelledby="swap-slippage-heading"
-        className="rounded-flat-sm border border-ink bg-paper p-3"
-      >
-        <h2 id="swap-slippage-heading" className="font-semibold">
+        {!isRefuelMode && (
           <button
             type="button"
             aria-expanded={slippageOpen}
             aria-controls="swap-slippage-body"
             onClick={() => setSlippageOpen(!slippageOpen)}
-            className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-flat-sm py-3.5 text-left text-base font-semibold text-ink"
+            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-ink bg-paper px-3 text-sm font-semibold text-ink"
           >
-            <span>Slippage · {slippagePct}%</span>
-            <span aria-hidden="true">{slippageOpen ? '▾' : '▸'}</span>
+            <span>Slippage \u00b7 {slippagePct}%</span>
+            <span aria-hidden="true">{slippageOpen ? '\u25be' : '\u25b8'}</span>
           </button>
-        </h2>
+        )}
+      </header>
+
+      {isWatchOnlyOnly && (
+        <p role="note" className="rounded-flat-lg border border-ink bg-paper px-4 py-3 text-base">
+          Watch-only \u2014 quotes only. This address cannot sign, so a
+          swap or refuel cannot be completed from it.
+        </p>
+      )}
+
+      {!isRefuelMode && (
+      <section
+        aria-labelledby="swap-slippage-heading"
+        hidden={!slippageOpen}
+        inert={!slippageOpen}
+        className="rounded-flat-sm border border-ink bg-paper p-3"
+      >
+        <h2 id="swap-slippage-heading" className="sr-only">Slippage</h2>
         <div
           id="swap-slippage-body"
-          hidden={!slippageOpen}
           className="space-y-2 pt-2"
         >
         <div
@@ -4041,8 +3867,104 @@ export function SwapScreen() {
         </details>
         </div>
       </section>
-
       )}
+
+      <div className="space-y-0">
+        <section aria-labelledby="swap-from-heading" className="space-y-1 rounded-flat-lg border border-ink bg-paper p-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 id="swap-from-heading" className="text-sm font-semibold">From</h2>
+          <p className="min-w-0 truncate text-sm text-muted-foreground">
+            <span className="sr-only">{fromBalanceLoading ? 'Loading balance\u2026' : 'Balance: '}</span>
+            {fromBalanceFailed ? 'Balance: unavailable' : fromBalanceLoading ? '' : fromBalanceText}
+            {fromBalanceFailed && (
+              <>
+                {' '}
+                <button type="button" onClick={() => void (fromToken.kind === 'token' ? refreshTokenBalances({ force: true }) : refreshBalances({ force: true }))} className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4">Retry</button>
+              </>
+            )}
+          </p>
+        </div>
+        <Label htmlFor="swap-amount" className="sr-only">{`Amount (${fromToken.symbol})`}</Label>
+        <div className="flex h-12 items-center gap-2">
+          <input
+            id="swap-amount"
+            type="text"
+            inputMode="decimal"
+            value={amount}
+            onChange={(event) => setAmount(event.target.value)}
+            placeholder="0.0"
+            autoComplete="off"
+            aria-invalid={amountError !== null}
+            aria-describedby={amountError !== null ? 'swap-amount-error' : undefined}
+            className={`h-full min-w-0 flex-1 rounded-flat-lg border ${amountError !== null ? 'border-error' : 'border-transparent'} bg-transparent px-1 text-[28px] font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-muted-foreground selection:bg-sun selection:text-ink focus:ring-2 focus:ring-ink`}
+          />
+          <Button type="button" variant="secondary" size="sm" disabled={!maxInfo.enabled} aria-label={maxInfo.enabled ? 'Max \u2014 use the full balance' : `Max unavailable \u2014 ${maxInfo.reason}`} onClick={handleMax}>Max</Button>
+          <button type="button" aria-haspopup="dialog" aria-expanded={pickerSide === 'from'} aria-label={`Choose From token, currently ${fromToken.symbol} on ${fromConfig.displayName}`} onClick={() => setPickerSide('from')} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-ink bg-paper px-3 text-sm font-semibold text-ink">
+            {fromToken.kind === 'native' ? <ChainLogo chain={fromChain} size={24} /> : <TokenLogo symbol={fromToken.symbol} size={24} />}
+            <span className="max-w-[9rem] truncate">{fromToken.symbol} \u00b7 {fromConfig.displayName}</span>
+            <span aria-hidden="true">\u25be</span>
+          </button>
+        </div>
+        {amountError && (<p id="swap-amount-error" role="alert" className="text-base text-error">{amountError}</p>)}
+        {amountFiatText !== null && (<p className="text-sm text-muted-foreground">{amountFiatText}</p>)}
+      </section>
+
+      <div className="relative z-10 -my-3 flex justify-center">
+        <button type="button" aria-label="Switch direction" onClick={handleFlip} className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-ink bg-paper transition-transform active:scale-95">
+          <BawaIcon name="swap" className="size-6 text-ink" aria-hidden="true" />
+        </button>
+      </div>
+
+      <section aria-labelledby="swap-to-heading" className="space-y-1 rounded-flat-lg border border-ink bg-paper p-3 pt-4">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 id="swap-to-heading" className="text-sm font-semibold">To</h2>
+          <span className="min-w-0 truncate font-mono text-sm text-muted-foreground">{recipient === '' ? '' : recipient.length > 14 ? `${recipient.slice(0, 8)}\u2026${recipient.slice(-6)}` : recipient}</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <p aria-label="Amount you receive" className="min-w-0 flex-1 truncate px-1 text-[28px] font-semibold tabular-nums text-ink">{!isRefuelMode && quoteState.status === 'ok' ? formatDisplayAmount(quoteState.quote.toAmountBaseUnits, toToken.decimals, toToken.symbol).replace(` ${toToken.symbol}`, '') : '0.0'}</p>
+          <button type="button" aria-haspopup="dialog" aria-expanded={pickerSide === 'to'} aria-label={`Choose To token, currently ${toToken.symbol} on ${toConfig.displayName}`} onClick={() => setPickerSide('to')} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-ink bg-paper px-3 text-sm font-semibold text-ink">
+            {toToken.kind === 'native' ? <ChainLogo chain={toChain} size={24} /> : <TokenLogo symbol={toToken.symbol} size={24} />}
+            <span className="max-w-[9rem] truncate">{toToken.symbol} \u00b7 {toConfig.displayName}</span>
+            <span aria-hidden="true">\u25be</span>
+          </button>
+        </div>
+        {!isRefuelMode && quoteState.status === 'ok' && (
+          <p className="text-sm text-muted-foreground">{`Minimum received ${formatDisplayAmount(quoteState.quote.toAmountMinBaseUnits, toToken.decimals, toToken.symbol)}`}</p>
+        )}
+      </section>
+      </div>
+
+      <div className="space-y-2">
+        <div className="flex min-h-11 items-center gap-2 rounded-flat-lg border border-ink bg-paper px-3">
+          <span className="shrink-0 text-sm font-semibold text-ink">Recipient</span>
+          <span className="min-w-0 flex-1 truncate font-mono text-sm text-ink">{recipient === '' ? `${toConfig.displayName} address` : recipient.length > 18 ? `${recipient.slice(0, 10)}\u2026${recipient.slice(-8)}` : recipient}</span>
+          <button type="button" aria-expanded={recipientEditing} aria-controls="swap-recipient-field" onClick={() => setRecipientEditing(!recipientEditing)} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center px-2 text-sm font-semibold text-link underline underline-offset-4">{recipientEditing ? 'Done' : 'Edit'}</button>
+        </div>
+        <div id="swap-recipient-field" hidden={!recipientEditing} inert={!recipientEditing}>
+          <Label htmlFor="swap-recipient" className="sr-only">Recipient<span className="sr-only">{` address on ${toConfig.displayName}`}</span></Label>
+          <Input id="swap-recipient" type="text" value={recipient} onChange={(event) => { setRecipientTouched(true); setRecipient(event.target.value); }} onBlur={() => setRecipientTouched(true)} placeholder={`${toConfig.displayName} address`} autoComplete="off" aria-invalid={showRecipientError} aria-describedby={showRecipientError ? 'swap-recipient-error' : undefined} />
+        </div>
+        {showRecipientError && (<p id="swap-recipient-error" role="alert" className="text-base text-error">{recipientError}</p>)}
+        {toAddressDefault === '' && (<p className="text-sm text-muted-foreground">{`This wallet has no ${toConfig.displayName} address yet.`}</p>)}
+      </div>
+
+      <div hidden={pickerSide === null} inert={pickerSide === null} className={pickerSide === null ? undefined : 'fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-3 desktop:items-center'}>
+        <div role="dialog" aria-modal="true" aria-label={pickerSide === 'to' ? 'Choose To token' : 'Choose From token'} className="max-h-[85dvh] w-full max-w-[480px] space-y-3 overflow-y-auto rounded-flat-lg border border-ink bg-paper p-4">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-base font-semibold">{pickerSide === 'to' ? 'To token' : 'From token'}</h2>
+            <button type="button" onClick={() => setPickerSide(null)} className="inline-flex min-h-11 cursor-pointer items-center px-2 text-sm font-semibold text-link underline underline-offset-4">Close</button>
+          </div>
+          <div hidden={pickerSide !== 'from'} inert={pickerSide !== 'from'} className="space-y-3">
+            <ChainSearchSelect chains={COMPARE_CHAINS} value={fromChain} onChange={handleFromChainChange} id="swap-from-chain" recentKey={SWAP_RECENT_CHAINS_KEY} ariaLabel="From network" hideLabel />
+            <TokenChips key={fromChain} chain={fromChain} choices={fromChoices} selected={fromToken} onSelect={(choice) => { setFromToken(choice); setPickerSide(null); }} />
+          </div>
+          <div hidden={pickerSide !== 'to'} inert={pickerSide !== 'to'} className="space-y-3">
+            <ChainSearchSelect chains={COMPARE_CHAINS} value={toChain} onChange={handleToChainChange} id="swap-to-chain" recentKey={SWAP_RECENT_CHAINS_KEY} ariaLabel="To network" hideLabel />
+            <TokenChips key={toChain} chain={toChain} choices={toChoices} selected={toToken} onSelect={(choice) => { setToToken(choice); setPickerSide(null); }} disabledKeys={toChain === fromChain ? new Set([choiceKey(fromToken)]) : undefined} />
+          </div>
+        </div>
+      </div>
+
       <RouteVisual
         fromChain={fromChain}
         fromToken={fromToken}
@@ -4080,7 +4002,6 @@ export function SwapScreen() {
         {primary.reason !== null && (
           <p className="text-sm text-muted-foreground">{primary.reason}</p>
         )}
-      </div>
       </div>
 
       {/* Quote column: the quote states, the quote card and the
