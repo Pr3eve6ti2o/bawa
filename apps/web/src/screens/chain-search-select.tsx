@@ -16,9 +16,10 @@
 // Transactions filter, Import, Address book, Networks, and (wired by
 // Lane S4) Swap and Receive. One component, one behaviour:
 // - search box (name, symbol or chain id);
-// - chain-family grouping (EVM / Solana / Bitcoin / TRON / TON /
-//   Cosmos / Other), with the Recent picks first — the list is
-//   grouped, never a flat 95;
+// - one combined alphabetical list (owner order 2026-12-15: no
+//   family tabs or family sections anywhere — Send, Receive, Swap
+//   and every other picker show the same single list, search
+//   filters the whole of it);
 // - logo + name + chain on every row (ChainLogo, the real chain mark);
 // - the last-used chain is recorded on every pick (LAST_USED_CHAIN_KEY)
 //   so the flows can pre-select it and the common case needs no chain
@@ -28,7 +29,7 @@
 // the input carries role="combobox" with aria-expanded, aria-controls
 // and aria-activedescendant; the list is role="listbox" with
 // role="option" rows. Arrow keys move, Enter picks, Escape closes.
-import { Fragment, useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import type { ChainId } from '../engine/boundary';
 import { chainConfig, filterChains, SUPPORTED_CHAINS } from '../wallet/chains';
 import { filterAllowedChains } from '../wallet/template';
@@ -124,170 +125,6 @@ export function recordLastUsedChain(chain: ChainId): void {
   }
 }
 
-// --- Chain families (P1 Lane S1; Lane E M5) ---
-
-/** The family a chain belongs to, as a stable id — one implementation
-    shared by the picker and the Networks screen (T1-8): the two used
-    to disagree on TRON (picker: "TRON", Networks: "Other"). */
-export type ChainFamily =
-  | 'evm'
-  | 'solana'
-  | 'bitcoin'
-  | 'litecoin'
-  | 'dogecoin'
-  | 'tron'
-  | 'ton'
-  | 'cosmos'
-  | 'other';
-
-/** The order family groups render in: EVM first, then the
-    single-chain families, then Cosmos, then everything else. Shared
-    by the picker and the Networks tabs. */
-export const CHAIN_FAMILY_ORDER: readonly ChainFamily[] = [
-  'evm',
-  'solana',
-  'bitcoin',
-  'litecoin',
-  'dogecoin',
-  'tron',
-  'ton',
-  'cosmos',
-  'other',
-];
-
-/** Display label for a family id. */
-export const CHAIN_FAMILY_LABELS: Record<ChainFamily, string> = {
-  evm: 'EVM',
-  solana: 'Solana',
-  bitcoin: 'Bitcoin',
-  litecoin: 'Litecoin',
-  dogecoin: 'Dogecoin',
-  tron: 'TRON',
-  ton: 'TON',
-  cosmos: 'Cosmos',
-  other: 'Other',
-};
-
-/** The family a chain belongs to, derived from the registry data —
-    evmChainId for EVM, coinTypeName for the rest — so a chain added
-    to the registry later groups itself without a code change.
-    Cosmos is its own family (§5.4: the Cosmos SDK chains used
-    to sit in Other next to Cardano and Starknet, which share nothing
-    with them — same SDK, same IBC ecosystem, same bech32 addresses;
-    Provenance is a Cosmos SDK chain and belongs here too).
-    Bitcoin, Litecoin and Dogecoin are separate families (owner
-    decision 2026-12-15): sharing UTXO mechanics does not make
-    Litecoin or Dogecoin a Bitcoin chain, and the tabs must say so.
-    'sei' here is the Cosmos side (Sei's coin type); the EVM side
-    ('seiEVM', chain 1329) is caught by the evmChainId check first. */
-export function chainFamilyId(chain: ChainId): ChainFamily {
-  const config = chainConfig(chain);
-  if (config.evmChainId !== null && config.evmChainId !== undefined) return 'evm';
-  switch (config.coinTypeName) {
-    case 'solana':
-      return 'solana';
-    case 'bitcoin':
-      return 'bitcoin';
-    case 'litecoin':
-      return 'litecoin';
-    case 'dogecoin':
-      return 'dogecoin';
-    case 'tron':
-      return 'tron';
-    case 'ton':
-      return 'ton';
-    case 'cosmos':
-    case 'osmosis':
-    case 'nativeInjective':
-    case 'tia':
-    case 'dydx':
-    case 'sei':
-    case 'axelar':
-    case 'noble':
-    case 'juno':
-    case 'provenance':
-      return 'cosmos';
-    default:
-      return 'other';
-  }
-}
-
-/** The family a chain belongs to, as a display label. Thin wrapper
-    over chainFamilyId — the label contract the picker tests pin. */
-export function chainFamily(chain: ChainId): string {
-  return CHAIN_FAMILY_LABELS[chainFamilyId(chain)];
-}
-
-// --- Family tabs (Lane P2-C, M5) ---
-
-/** One family tab for the picker: 'all' plus one tab per family
-    that has chains in the offered set, counts from the registry
-    (never hard-coded). The same tab set as the Networks screen (P1
-    item 7) — same mapping (T1-8), same labels, same order — so the
-    two never disagree; TRON keeps its own tab in both. */
-export interface PickerFamilyTab {
-  id: 'all' | ChainFamily;
-  label: string;
-  count: number;
-}
-
-export function pickerFamilyTabs(
-  chains: readonly ChainId[],
-): PickerFamilyTab[] {
-  const counts = new Map<ChainFamily, number>();
-  for (const chain of chains) {
-    const family = chainFamilyId(chain);
-    counts.set(family, (counts.get(family) ?? 0) + 1);
-  }
-  const tabs: PickerFamilyTab[] = [
-    { id: 'all', label: 'All', count: chains.length },
-  ];
-  for (const family of CHAIN_FAMILY_ORDER) {
-    const count = counts.get(family) ?? 0;
-    if (count > 0) {
-      tabs.push({ id: family, label: CHAIN_FAMILY_LABELS[family], count });
-    }
-  }
-  return tabs;
-}
-
-interface ChainGroup {
-  heading: string;
-  chains: ChainId[];
-}
-
-/** Group chains for a picker list: an optional Recent group first
-    (newest first), then one group per family in CHAIN_FAMILY_ORDER.
-    Chains in `recent` never repeat in their family group. */
-export function groupChainsByFamily(
-  chains: readonly ChainId[],
-  recent: readonly ChainId[] = [],
-): ChainGroup[] {
-  const recentSet = new Set(recent);
-  const groups: ChainGroup[] = [];
-  // Newest first: the stored recent order, restricted to the chains
-  // actually offered (and matching the search, when there is one).
-  const recentChains = recent.filter((chain) => chains.includes(chain));
-  if (recentChains.length > 0) {
-    groups.push({ heading: 'Recent', chains: recentChains });
-  }
-  const byFamily = new Map<ChainFamily, ChainId[]>();
-  for (const chain of chains) {
-    if (recentSet.has(chain)) continue;
-    const family = chainFamilyId(chain);
-    const list = byFamily.get(family) ?? [];
-    list.push(chain);
-    byFamily.set(family, list);
-  }
-  for (const family of CHAIN_FAMILY_ORDER) {
-    const list = byFamily.get(family);
-    if (list !== undefined && list.length > 0) {
-      groups.push({ heading: CHAIN_FAMILY_LABELS[family], chains: list });
-    }
-  }
-  return groups;
-}
-
 /** A picker value: one chain, or 'all' for the Transactions filter
     (the only call site that filters rather than picks). */
 type ChainPickerValue = ChainId | 'all';
@@ -344,7 +181,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
       Inside a scrolling dialog (Swap token picker) an absolute
       sheet is clipped by the dialog and adds a second scrollbar
       beside the list's own; in-flow, the dialog is the only
-      scroller and the family tabs stick to its top. */
+      scroller. */
   inlineDropdown?: boolean;
 }) {
   const [query, setQuery] = useState('');
@@ -381,11 +218,6 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
   }, [open]);
   const [activeId, setActiveId] = useState<ChainPickerValue | null>(null);
   const [recent, setRecent] = useState<ChainId[]>(() => readRecentChains(recentKey));
-  // Lane P2-C (M5): the active family tab — 'all' is the whole list,
-  // a family filters it. The search filters inside the active family
-  // (the Networks screen's pattern, P1 item 7).
-  const [family, setFamily] = useState<'all' | ChainFamily>('all');
-
   const listboxId = `${id}-listbox`;
   // Phase 8: the picker offers only chains this build's template
   // allows. Unrestricted builds (the full wallet) get the input back
@@ -397,20 +229,16 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
   // picker itself.
   const offered = useMemo(() => filterAllowedChains(chains), [chains]);
   const filtered = useMemo(() => filterChains(offered, query), [offered, query]);
-  const tabs = useMemo(() => pickerFamilyTabs(offered), [offered]);
-  // A family tab with no chains in the offered set cannot stay
-  // active (the offered set changed under the picker): it reads as All.
-  const effectiveFamily =
-    family === 'all' || tabs.some((tab) => tab.id === family) ? family : 'all';
-  // The tabs filter the list. The list under the EVM tab IS the EVM
-  // sub-chain selector — the mined pattern's second level, with no
-  // extra dropdown: every EVM chain is one row with its logo.
-  function chainsForFamily(nextFamily: 'all' | ChainFamily): ChainId[] {
-    return nextFamily === 'all'
-      ? filtered
-      : filtered.filter((chain) => chainFamilyId(chain) === nextFamily);
-  }
-  const familyFiltered = chainsForFamily(effectiveFamily);
+  // One combined list, alphabetical by display name — the same order
+  // as the Networks screen. No family tabs, no family headings
+  // (owner order 2026-12-15).
+  const sortedChains = useMemo(
+    () =>
+      [...filtered].sort((a, b) =>
+        chainConfig(a).displayName.localeCompare(chainConfig(b).displayName),
+      ),
+    [filtered],
+  );
   // Closed, the field shows the selected chain's name, so the current
   // choice is always visible. Open, it shows what the user typed.
   const inputValue = open
@@ -421,24 +249,13 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
   // The current chain is already the selection; the Recent row only
   // needs the other chains the user picked before.
   const recentVisible = recent.filter((chain) => chain !== value);
-  // The dropdown's Recent group shows the recents that match the
-  // query (the chips below stay unfiltered — they are the one-tap
-  // path and the open dropdown covers them anyway). The family tab
-  // filters the recents too: a recent from another family is not in
-  // this family's list.
-  const recentInList = recent.filter(
-    (chain) => chain !== value && familyFiltered.includes(chain),
-  );
-  const groups = groupChainsByFamily(familyFiltered, recentInList);
   // What the keyboard can land on: the All row first when present,
-  // then every group in order. Disabled chains are shown, never
-  // landed on.
+  // then the combined list in order. Disabled chains are shown,
+  // never landed on.
   const navigable: ChainPickerValue[] = [];
   if (allowAll) navigable.push('all');
-  for (const group of groups) {
-    for (const chain of group.chains) {
-      if (isDisabled?.(chain) == null) navigable.push(chain);
-    }
+  for (const chain of sortedChains) {
+    if (isDisabled?.(chain) == null) navigable.push(chain);
   }
 
   function select(chain: ChainId): void {
@@ -473,48 +290,13 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
   }
 
   // The first row the keyboard lands on for a fresh filter: the All
-  // row when present, else the first pickable chain in group order.
+  // row when present, else the first pickable chain in list order.
   function firstPickable(nextFiltered: ChainId[]): ChainPickerValue | null {
     if (allowAll) return 'all';
-    const nextRecent = recent.filter(
-      (chain) => chain !== value && nextFiltered.includes(chain),
+    const ordered = [...nextFiltered].sort((a, b) =>
+      chainConfig(a).displayName.localeCompare(chainConfig(b).displayName),
     );
-    for (const group of groupChainsByFamily(nextFiltered, nextRecent)) {
-      const pick = group.chains.find((chain) => isDisabled?.(chain) == null);
-      if (pick !== undefined) return pick;
-    }
-    return null;
-  }
-
-  // Switching family re-aims the keyboard at the first pickable row
-  // of the new family — a stale activeId from the old family would
-  // make ArrowDown jump to a row that is no longer listed.
-  function selectFamily(next: 'all' | ChainFamily): void {
-    setFamily(next);
-    setActiveId(firstPickable(chainsForFamily(next)));
-  }
-
-  function handleFamilyTabKeyDown(
-    event: KeyboardEvent<HTMLButtonElement>,
-    tabId: 'all' | ChainFamily,
-  ): void {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-    // Roving tabindex, automatic activation — the radiogroup pattern,
-    // same as the Networks screen's family filter: arrows move focus
-    // and switch the family in one motion.
-    event.preventDefault();
-    const index = tabs.findIndex((entry) => entry.id === tabId);
-    const next =
-      event.key === 'Home'
-        ? tabs[0]!
-        : event.key === 'End'
-          ? tabs[tabs.length - 1]!
-          : tabs[
-              (index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) %
-                tabs.length
-            ]!;
-    selectFamily(next.id);
-    document.getElementById(`${id}-family-${next.id}-radio`)?.focus();
+    return ordered.find((chain) => isDisabled?.(chain) == null) ?? null;
   }
 
   function closeList(): void {
@@ -624,56 +406,6 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
                 : 'absolute left-0 right-0 top-full z-10 mt-1 border border-ink bg-paper shadow-lg'
             }
           >
-            {/* Lane P2-C (M5): family filter — one radio per family
-                with its count, same set and styling as the Networks
-                screen. Hidden when the offered chains span a single
-                family (All and that family would list the same rows).
-                The filter sits outside the scrolling list, so it never
-                scrolls away. L-05: radiogroup, not tablist — the
-                buttons filter the list, they switch no tabpanel. */}
-            {tabs.length > 2 && (
-              <div
-                role="radiogroup"
-                aria-label="Filter chains by family"
-                className={`flex flex-wrap gap-1 border-b-2 border-ink bg-paper p-1 ${inlineDropdown ? 'sticky top-0 z-10' : ''}`}
-              >
-                {tabs.map((tab) => (
-                  <button
-                    key={tab.id}
-                    id={`${id}-family-${tab.id}-radio`}
-                    type="button"
-                    role="radio"
-                    aria-checked={effectiveFamily === tab.id}
-                    tabIndex={effectiveFamily === tab.id ? 0 : -1}
-                    onMouseDown={(event) => {
-                      // Keep focus in the search field: without this
-                      // the input blurs and the list closes before
-                      // the click lands (same as the option rows).
-                      event.preventDefault();
-                    }}
-                    onClick={() => selectFamily(tab.id)}
-                    onKeyDown={(event) => handleFamilyTabKeyDown(event, tab.id)}
-                    // S4: the selected tab carries a border the hover
-                    // does not. Hover and selected used to share the
-                    // bare sun fill, so a hovered tab read as
-                    // selected — proven live (Bitcoin tab computed
-                    // sun, aria-selected=false, :hover=true). The
-                    // unselected tabs carry a transparent border so
-                    // selecting one never shifts the row. The old
-                    // focus-visible:outline-panel-accent is gone too
-                    // (coral outline, 2.77:1) — the global 2px ink
-                    // :focus-visible rule is the focus signal now.
-                    className={`min-h-11 shrink-0 rounded-flat-sm border px-3 py-2 text-sm font-semibold transition-colors ${
-                      effectiveFamily === tab.id
-                        ? 'border-ink bg-sun text-ink'
-                        : 'border-transparent text-ink hover:bg-sun'
-                    }`}
-                  >
-                    {`${tab.label} (${tab.count})`}
-                  </button>
-                ))}
-              </div>
-            )}
             <ul
               id={listboxId}
               role="listbox"
@@ -720,21 +452,8 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
                 )}
               </li>
             )}
-            {groups.map((group) => (
-              <Fragment key={group.heading}>
-                {/* Under All the family headings group the list (as
-                    before); under a family tab the tab already names
-                    the family, so the heading would only repeat it. */}
-                {effectiveFamily === 'all' && (
-                  <li
-                    role="presentation"
-                    aria-hidden="true"
-                    className="px-4 pb-1 pt-3 text-sm font-bold text-muted-foreground"
-                  >
-                    {group.heading}
-                  </li>
-                )}
-                {group.chains.map((chain) => {
+            {sortedChains.map((chain) => {
+
                   const config = chainConfig(chain);
                   const isSelected = chain === value;
                   const isActive = chain === activeId;
@@ -781,14 +500,10 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
                       ) : null}
                     </li>
                   );
-                })}
-              </Fragment>
-            ))}
-            {familyFiltered.length === 0 && (
+            })}
+            {sortedChains.length === 0 && (
               <li className="px-4 py-3 text-sm text-muted-foreground">
-                {effectiveFamily === 'all'
-                  ? `No chains match “${query.trim()}”.`
-                  : `No ${CHAIN_FAMILY_LABELS[effectiveFamily]} chains match “${query.trim()}”.`}
+                {`No chains match “${query.trim()}”.`}
               </li>
             )}
             </ul>

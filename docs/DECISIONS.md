@@ -6523,3 +6523,18 @@ template, design-system and icon repositories for local template
 creation. Paid kits are buy-only and were not copied; no-licence
 repositories were not copied; GPL/AGPL material is study-only and
 never bundled. Android application code untouched.
+
+## §144 — No family tabs in any chain picker (2026-12-15)
+
+Owner correction 2026-12-15 ~03:04 IST: the network family tabs were
+still in Send and Receive — §142 removed them from the Networks
+screen only and left the shared picker unchanged, which was wrong.
+The shared chain picker (Send, Receive, Swap From/To, Track, Import
+watch-only, Address book, Price alerts, Transactions filter, the
+Networks RPC manager) and the Add Chain list now show one combined
+alphabetical list with search over the whole list: no family tabs,
+no family headings, no radiogroup. Search, selection, Recent chips,
+44 px targets, combobox/listbox roles, arrow keys, Enter and Escape
+are unchanged. The family mapping helpers are deleted with the tabs.
+This supersedes the picker-unchanged sentence in §142 and the family
+presentation in §141; Android untouched.

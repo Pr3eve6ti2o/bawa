@@ -53,20 +53,17 @@
  *
  * Built on the existing dialog.tsx / Button / Input / Label primitives
  * and the 4-colour drawing-illustration style; the Add Chain
- * list reuses the shared picker's family grouping (P1 Lane S1).
+ * list is one combined alphabetical list, no family sections
+ * (owner order 2026-12-15).
  * The dialog content portals to document.body, as DialogContent does
  * for every dialog in this codebase.
  */
-import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { ChainId } from '../engine/boundary';
 import { availableFor, chainConfig, filterChains } from '../wallet/chains';
 import { filterAllowedChains } from '../wallet/template';
 import { ChainLogo } from './token-logo';
-import {
-  groupChainsByFamily,
-  readLastUsedChain,
-  recordLastUsedChain,
-} from './chain-search-select';
+import { recordLastUsedChain } from './chain-search-select';
 import { Badge } from '../ui/components/badge';
 import { CopyButton } from '../ui/components/copy-button';
 import {
@@ -339,14 +336,10 @@ export function AddTokenDialog({
   const filteredAddChains = filterChains(addableChains, chainQuery).filter(
     (chainId) => !enabledChains.includes(chainId),
   );
-  // P1 (Lane S1): the Add Chain list reuses the shared picker's
-  // family grouping, with the last-used chain first.
-  const lastUsedAddChain = readLastUsedChain(addableChains);
-  const addChainGroups = groupChainsByFamily(
-    filteredAddChains,
-    lastUsedAddChain !== null && filteredAddChains.includes(lastUsedAddChain)
-      ? [lastUsedAddChain]
-      : [],
+  // Owner order 2026-12-15: one combined alphabetical list — no
+  // family tabs or family headings in any chain picker.
+  const addChainList = [...filteredAddChains].sort((a, b) =>
+    chainConfig(a).displayName.localeCompare(chainConfig(b).displayName),
   );
 
   const switchMode = (next: 'token' | 'chain') => {
@@ -1293,15 +1286,7 @@ export function AddTokenDialog({
               inputMode="text"
             />
           <ul className="flex max-h-[50vh] flex-col gap-2 overflow-y-auto">
-            {addChainGroups.map((group) => (
-              <Fragment key={group.heading}>
-                <li
-                  aria-hidden="true"
-                  className="px-3 pb-1 pt-3 text-sm font-bold text-ink/70"
-                >
-                  {group.heading}
-                </li>
-                {group.chains.map((chainId) => {
+            {addChainList.map((chainId) => {
                   const config = chainConfig(chainId);
                   return (
                     <li
@@ -1315,10 +1300,9 @@ export function AddTokenDialog({
                         </span>
                         <span className="block text-sm text-ink/70">{config.symbol}</span>
                       </span>
-                      {/* C-17: the groups are built from
-                          filteredAddChains, which already excludes
-                          enabled chains — there is no Enabled branch
-                          to render here, every row gets an Add button. */}
+                      {/* The list is built from filteredAddChains, which
+                          already excludes enabled chains — every row
+                          gets an Add button. */}
                       <Button
                         type="button"
                         size="sm"
@@ -1330,8 +1314,6 @@ export function AddTokenDialog({
                     </li>
                   );
                 })}
-              </Fragment>
-            ))}
             {filteredAddChains.length === 0 && (
               <li className="px-3 py-2 text-base text-ink">
                 {chainQuery.trim() === ''
