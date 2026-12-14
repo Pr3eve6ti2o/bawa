@@ -2591,7 +2591,7 @@ describe('price history (Lane 4, UX-major data)', () => {
   // closes, but Lane 2A made it hourly for days <= 7 — 24 honest
   // hourly candles, not a two-point line. And USDC has no Coinbase
   // candles at all (USDC-USD/USDT both 404), so it needs the
-  // Bitstamp leg. These tests FAIL until the fallback is enabled
+  // DefiLlama leg (replaced the dead Bitstamp leg 2026-12-14).
   // for days <= 1.
   it('S4-02: falls back to Coinbase hourly candles for the 24H window when CoinGecko rate-limits', async () => {
     // 60 s in the past: see coinbaseCandles above (future-filter race).
@@ -2635,7 +2635,7 @@ describe('price history (Lane 4, UX-major data)', () => {
     expect(result.points).toHaveLength(24);
   });
 
-  it('S4-02: falls back to Bitstamp 5-minute candles for the 24H window when CoinGecko rate-limits and Coinbase has no product', async () => {
+  it('S4-02: falls back to DefiLlama 5-minute samples for the 24H window when CoinGecko rate-limits and Coinbase has no product', async () => {
     // 60 s in the past: see coinbaseCandles above (future-filter race);
     // the oldest candle stays 240 s inside the 24H window.
     const nowSec = Math.floor(Date.now() / 1000) - 60;
@@ -2644,22 +2644,18 @@ describe('price history (Lane 4, UX-major data)', () => {
     const fetchFn = vi.fn(async (url: RequestInfo | URL) => {
       const urlString = String(url);
       calls.push(urlString);
-      if (urlString.includes('www.bitstamp.net')) {
-        // 288 five-minute candles, newest first — the live
-        // /v2/ohlc/usdcusd/ shape (2026-12-04): string fields.
-        const ohlc = Array.from({ length: 288 }, (_, index) => {
-          const timestamp = nowSec - (287 - index) * 300;
-          const close = (0.9995 + index * 0.000001).toFixed(5);
-          return {
-            timestamp: String(timestamp),
-            open: close,
-            high: close,
-            low: close,
-            close,
-            volume: '100.00000',
-          };
-        }).reverse();
-        return okJson({ data: { pair: 'USDC/USD', ohlc } });
+      if (urlString.includes('coins.llama.fi')) {
+        // 288 five-minute samples, oldest first — the live
+        // /chart/coingecko:usd-coin shape (2026-12-14).
+        const prices = Array.from({ length: 288 }, (_, index) => ({
+          timestamp: nowSec - (287 - index) * 300,
+          price: 0.9995 + index * 0.000001,
+        }));
+        return okJson({
+          coins: {
+            'coingecko:usd-coin': { symbol: 'USDC', confidence: 0.99, prices },
+          },
+        });
       }
       return rateLimited('60');
     });
@@ -2669,17 +2665,17 @@ describe('price history (Lane 4, UX-major data)', () => {
       1,
       sleep,
     );
-    // CoinGecko once, then Bitstamp — no Coinbase call (usd-coin
+    // CoinGecko once, then DefiLlama — no Coinbase call (usd-coin
     // is unmapped there) and no CoinGecko retry.
     expect(calls).toHaveLength(2);
     expect(calls[0]).toContain('api.coingecko.com');
     expect(calls[1]).toBe(
-      'https://www.bitstamp.net/api/v2/ohlc/usdcusd/?step=300&limit=288',
+      'https://coins.llama.fi/chart/coingecko:usd-coin?span=288&period=5m',
     );
     expect(sleep).not.toHaveBeenCalled();
     expect(result.status).toBe('ok');
     if (result.status !== 'ok') return;
-    expect(result.source).toBe('Bitstamp');
+    expect(result.source).toBe('DefiLlama');
     expect(result.points).toHaveLength(288);
   });
 
@@ -2699,26 +2695,19 @@ describe('price history (Lane 4, UX-major data)', () => {
     const fetchFn = vi.fn(async (url: RequestInfo | URL) => {
       const urlString = String(url);
       calls.push(urlString);
-      if (urlString.includes('www.bitstamp.net')) {
-        const ohlc = [
-          {
-            timestamp: String(nowSec),
-            open: '0.99980',
-            high: '0.99980',
-            low: '0.99980',
-            close: '0.99980',
-            volume: '10.00000',
+      if (urlString.includes('coins.llama.fi')) {
+        return okJson({
+          coins: {
+            'coingecko:usd-coin': {
+              symbol: 'USDC',
+              confidence: 0.99,
+              prices: [
+                { timestamp: nowSec - 300, price: 0.99979 },
+                { timestamp: nowSec, price: 0.9998 },
+              ],
+            },
           },
-          {
-            timestamp: String(nowSec - 300),
-            open: '0.99979',
-            high: '0.99979',
-            low: '0.99979',
-            close: '0.99979',
-            volume: '10.00000',
-          },
-        ];
-        return okJson({ data: { pair: 'USDC/USD', ohlc } });
+        });
       }
       throw new TypeError('Failed to fetch');
     });
@@ -2730,7 +2719,7 @@ describe('price history (Lane 4, UX-major data)', () => {
     );
     expect(result.status).toBe('ok');
     if (result.status !== 'ok') return;
-    expect(result.source).toBe('Bitstamp');
+    expect(result.source).toBe('DefiLlama');
     expect(result.points).toHaveLength(2);
     // One transient retry of CoinGecko, then the fallback.
     expect(

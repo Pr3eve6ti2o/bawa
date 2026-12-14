@@ -171,6 +171,10 @@ describe('NftPanelView', () => {
       />,
     );
     expect(div.textContent).toContain('1 NFT sources did not answer');
+    // The failing source is named, not just counted (2026-12-14).
+    expect(div.textContent).toContain(
+      'Ankr NFT lookup failed — try again shortly.',
+    );
     expect(div.textContent).not.toContain('No NFTs found');
     const retry = [...div.querySelectorAll('button')].find(
       (button) => button.textContent === 'Retry',

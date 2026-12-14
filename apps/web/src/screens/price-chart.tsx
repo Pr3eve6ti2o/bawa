@@ -26,7 +26,7 @@ import { Skeleton } from '../ui/components/skeleton';
  * The data is real history only (see fetchPriceHistory): CoinGecko
  * first, Coinbase candles as fallback — hourly for 7D, six-hourly
  * for 30D, daily beyond — and for 24H hourly Coinbase candles, or
- * Bitstamp five-minute candles for the ids Coinbase has no candles
+ * DefiLlama five-minute samples for the ids Coinbase has no candles
  * for (USDC, USDT). S4-02 retired the old no-fallback-for-24H rule:
  * its "daily closes" premise died when the Coinbase granularity
  * started following the window.
@@ -117,7 +117,7 @@ type ChartIntervalId = (typeof CHART_INTERVALS)[number]['id'];
 
 type ChartReady = {
   status: 'ready';
-  source: 'CoinGecko' | 'Coinbase' | 'Bitstamp';
+  source: 'CoinGecko' | 'Coinbase' | 'DefiLlama';
   points: PriceHistoryPoint[];
   fetchedAtMs: number;
 };
@@ -159,7 +159,7 @@ function readPersistedChart(cacheKey: string): ChartReady | null {
       parsed.status !== 'ready' ||
       (parsed.source !== 'CoinGecko' &&
         parsed.source !== 'Coinbase' &&
-        parsed.source !== 'Bitstamp') ||
+        parsed.source !== 'DefiLlama') ||
       !Array.isArray(parsed.points) ||
       parsed.points.length < 2 ||
       typeof parsed.fetchedAtMs !== 'number' ||
@@ -252,7 +252,7 @@ function chartErrorText(reason: string): string {
  */
 function windowText(
   intervalId: ChartIntervalId,
-  source: 'CoinGecko' | 'Coinbase' | 'Bitstamp' | undefined,
+  source: 'CoinGecko' | 'Coinbase' | 'DefiLlama' | undefined,
   first: PriceHistoryPoint | undefined,
   lastPoint: PriceHistoryPoint | undefined,
 ): { title: string; summary: string } {

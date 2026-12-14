@@ -462,3 +462,83 @@ pricing page that day, test free keys at sustained rate, measure
 latency locally, monitor 429s and credit burn, confirm licence/
 attribution (CoinGecko/GeckoTerminal attribution, CoinPaprika
 personal use, CoinLore consent), test region availability.
+
+### Reference re-check (2026-12-14)
+
+The owner file was re-read ID by ID (A1-A8, P1-P30, I1-I12,
+R1-R15, C1-C13, gaps, verification checklist) against this
+document. Everything above already covers the substance; the
+items below were the only missing URLs and details, added here
+without deleting or duplicating anything. CONFLICT and
+UNVERIFIED marks above stand unchanged.
+
+- A3 measurement: one recorded comparison had a Binance BTC
+  trade stream delivering 1,382 messages in a minute versus 136
+  for a Coinbase ticker — the reason the display pipeline
+  coalesces to a few UI updates per second per token.
+- P4 source: the single-venue endpoint notes come from a
+  CoinMarketCap comparison (vendor, verified Aug 2026):
+  https://coinmarketcap.com/api/resources/crypto-websocket-apis-compared-latency-limits-and-reconnects
+  Bitstamp's stream is `wss://ws.bitstamp.net` with
+  `bts:subscribe` event names. Note the wallet's Bitstamp REST
+  chart leg is retired: a live-origin probe on 2026-12-14 found
+  its fetch failing from the wallet origin, and the stablecoin
+  chart fallback now uses DefiLlama's coins chart
+  (`coins.llama.fi/chart/coingecko:<id>?span=&period=`, keyless,
+  CORS reflects the wallet origin, verified live 2026-12-14 at
+  5m/1h/6h/1d periods; see `fetchDefiLlamaChartHistory` in
+  `price-fallbacks.ts`). The Bitstamp origin was removed from
+  CSP connect-src (249 pinned provider origins).
+- P9 remaining reference-code URLs: pump-fun-bot
+  https://github.com/chainstacklabs/pump-fun-bot/ (trading bot —
+  reuse listener/decoding only); pump-realtime-prices
+  https://github.com/eduardo-yuschuk/pump-realtime-prices
+  (UNVERIFIED quality); pump-swap-rust-sdk
+  https://github.com/jongan69/pump-swap-rust-sdk (UNVERIFIED
+  quality); solanatracker/examples
+  https://github.com/solanatracker/examples (its price example
+  uses the paid Datastream, P25). A third-party feed description
+  says new pump.fun tokens (create_v2) are Token-2022 mints,
+  which matters when decoding.
+- I4 endpoint: `https://mainnet.helius-rpc.com/?api-key=<KEY>`.
+  I5 docs: https://www.alchemy.com/docs/reference/alchemy-das-apis-for-solana-v2/solana-das-api-v2-endpoints/get-asset-v-2
+  I8 pattern:
+  `https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/<chain>/assets/<address>/logo.png`
+  (EVM addresses in checksum format; chains such as ethereum,
+  smartchain, solana, tron). I9: https://github.com/spothq/cryptocurrency-icons
+  (about 500 major coins, CC0, static set, last release 0.18.1;
+  pattern `.../master/svg/color/<lowercase ticker>.svg`; majors
+  only, never DEX tokens).
+- R3 provider URLs: Helius https://www.helius.dev/pricing ;
+  Alchemy https://www.alchemy.com/pricing ; Chainstack
+  https://chainstack.com/pricing/ ; GetBlock
+  https://getblock.io/pricing/ ; PublicNode
+  https://solana.publicnode.com/ ; Solana Tracker RPC
+  https://www.solanatracker.io/account/rpc ; Shyft
+  https://shyft.to/solana-rpc-grpc-pricing ; Tatum
+  https://docs.tatum.io/docs/plans-limits ; dRPC
+  https://drpc.org/pricing ; Ankr
+  https://www.ankr.com/docs/rpc-service/service-plans/ ; Infura
+  https://docs.infura.io/get-started/pricing/ ; QuickNode
+  https://www.quicknode.com/pricing ; Triton One
+  https://triton.one/pricing ; Instanodes claims UNVERIFIED
+  (vendor blog). Source note: the R3/R4 numbers come mainly
+  from Chainstack's comparisons (Solana read 2026-11-30,
+  Ethereum updated 2026-12-02); Chainstack discloses it is one
+  of the providers listed — confirm on each pricing page.
+- R10 extras: streaming data add-on bundles 5 TB $500, 10 TB
+  $900, 25 TB $2,000, 50 TB $3,500, 100 TB $6,000
+  (https://www.helius.dev/solana-rpcs); credits doc
+  https://www.helius.dev/docs/billing/credits ; dedicated nodes
+  listed from $2,900/mo (verify); enhanced WebSocket
+  (transactionSubscribe, up to 100 subscriptions per connection)
+  on Developer since 2026-04-07
+  (https://www.helius.dev/blog/laserstream-websockets).
+- R11 extras: 11 regions (New York, Los Angeles, Utah,
+  St. Louis, Chicago, Frankfurt, Strasbourg, Amsterdam,
+  Siauliai, Tokyo, Singapore); annual billing saves 15% on RPC
+  plans.
+- R13 extra: RPC Fast free tier 1.5M CU at 15 requests/second
+  with 4 heavy methods blocked (vendor blog:
+  https://rpcfast.com/blog/free-solana-rpc-endpoints).
+- R14 comparison: https://chainstack.com/learn/compare/best-yellowstone-grpc-providers-solana-2026/

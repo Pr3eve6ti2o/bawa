@@ -159,7 +159,6 @@ import type {
 
 const COINLORE_BASE_URL = 'https://api.coinlore.net';
 const COINBASE_BASE_URL = 'https://api.exchange.coinbase.com';
-const BITSTAMP_BASE_URL = 'https://www.bitstamp.net';
 
 /**
  * Native asset -> CoinLore coin id. ETH-native chains (Arbitrum,
@@ -1257,88 +1256,92 @@ export async function fetchCoinbaseChartHistory(
 }
 
 /**
- * Second chart fallback: CoinGecko id -> Bitstamp USD pair for the
- * OHLC endpoint (S4-02, UI/UX REDO 2, 2026-12-04). Coinbase has no
- * candles for the stablecoins — USDC-USD and USDC-USDT both answer
- * NotFound — so a CoinGecko 429 left USDC with no recovery path at
- * any window (the hunt's S9-F02). Bitstamp fills exactly that gap.
- * Each pair below was verified live the same day from the endpoint
- * itself: usdcusd answers 288 five-minute closes for 24H, 168
- * hourly for 7D and 365 daily for 1Y, CORS
- * `access-control-allow-origin: *`, closes 0.99976-0.99981
- * cross-checked against CoinGecko USDC 0.999263 live; usdtusd the
- * same shape. Excluded live (do not re-add without a fresh probe):
- * - dai (DAI/USD 404s — no pair).
- * - ftmusd returns BTC data, not FTM (Lane B) — the map is
- *   allowlist-only, never derived from a symbol, so a wrong pair
- *   can never slip in. A pair that stops answering degrades to
- *   `unavailable` through the shared fetch shape, never to a
- *   guessed price.
+ * Second chart fallback: DefiLlama coins chart for the stablecoin
+ * ids Coinbase has no candles for (usd-coin, tether — USDC-USD and
+ * USDT-USD both 404). This leg replaces the Bitstamp OHLC leg
+ * (S4-02, 2026-12-04) on 2026-12-14: a live-origin browser probe
+ * on 2026-12-14 found the Bitstamp fetch failing from the wallet
+ * origin (server-side it answered a 403 bot-wall with no CORS
+ * header that day), so the leg was dead where it matters.
+ * DefiLlama is already a wired price leg and its origin is already
+ * pinned in CSP connect-src, so the replacement adds no origin.
+ * Verified live 2026-12-14 from hard-stone with the wallet Origin:
+ * GET coins.llama.fi/chart/coingecko:usd-coin?span=288&period=5m
+ * answers 200, CORS reflects the origin, 287 five-minute points
+ * around $0.9999; tether span/period 288/5m, 168/1h, 120/6h and
+ * 365/1d answer 287/168/120/365 points around $0.9993-$1.0001.
+ * The map stays allowlist-only, never derived from a symbol, so a
+ * wrong series can never slip in. A series that stops answering
+ * degrades to `unavailable` through the shared fetch shape, never
+ * to a guessed price.
  */
-const BITSTAMP_CHART_PRODUCTS: Record<string, string> = {
-  'usd-coin': 'usdcusd',
-  tether: 'usdtusd',
+const DEFILLAMA_CHART_IDS: Record<string, string> = {
+  'usd-coin': 'coingecko:usd-coin',
+  tether: 'coingecko:tether',
 };
 
 /**
- * Parse a Bitstamp /v2/ohlc payload into chart points. The endpoint
- * returns `{ data: { pair, ohlc: [{ timestamp, open, high, low,
- * close, volume }] } }` with timestamp in epoch SECONDS and every
- * figure a string; the chart plots the candle CLOSE, one point per
- * candle inside the window, oldest first. Only finite [time, close]
- * pairs with a positive close survive; fewer than two points in the
- * window is not a chart — `unavailable`, never a line through one
- * point or a flat line invented from a single price. A non-object
- * payload is `unavailable` too.
+ * Parse a DefiLlama /chart payload into chart points. The endpoint
+ * returns `{ coins: { 'coingecko:<id>': { symbol, confidence,
+ * prices: [{ timestamp, price }] } } }` with timestamp in epoch
+ * SECONDS; the chart plots one point per sample inside the window,
+ * oldest first. Only finite [time, price] pairs with a positive
+ * price survive; fewer than two points in the window is not a
+ * chart — `unavailable`, never a line through one point or a flat
+ * line invented from a single price. A non-object payload, a
+ * missing coin entry or a non-array prices field is `unavailable`
+ * too.
  */
-export function parseBitstampCandles(
+export function parseDefiLlamaChart(
   payload: unknown,
+  coingeckoId: string,
   nowMs: number,
   days = 7,
 ): PriceHistoryResult {
   if (!isRecord(payload)) return { status: 'unavailable' };
-  const data = ownValue(payload, 'data');
-  if (!isRecord(data)) return { status: 'unavailable' };
-  const ohlc = ownValue(data, 'ohlc');
-  if (!Array.isArray(ohlc)) return { status: 'unavailable' };
+  const coins = ownValue(payload, 'coins');
+  if (!isRecord(coins)) return { status: 'unavailable' };
+  const coin = ownValue(coins, `coingecko:${coingeckoId}`);
+  if (!isRecord(coin)) return { status: 'unavailable' };
+  const prices = ownValue(coin, 'prices');
+  if (!Array.isArray(prices)) return { status: 'unavailable' };
   const windowStartMs = nowMs - days * 86_400_000;
   const points: PriceHistoryPoint[] = [];
-  for (const candle of ohlc) {
-    if (!isRecord(candle)) continue;
-    const timeSeconds = Number(ownValue(candle, 'timestamp'));
-    const close = Number(ownValue(candle, 'close'));
+  for (const sample of prices) {
+    if (!isRecord(sample)) continue;
+    const timeSeconds = Number(ownValue(sample, 'timestamp'));
+    const price = Number(ownValue(sample, 'price'));
     if (
       !Number.isFinite(timeSeconds) ||
-      !Number.isFinite(close) ||
-      close <= 0
+      !Number.isFinite(price) ||
+      price <= 0
     ) {
       continue;
     }
     const timeMs = timeSeconds * 1000;
     if (timeMs < windowStartMs || timeMs > nowMs) continue;
-    points.push({ timeMs, price: close });
+    points.push({ timeMs, price });
   }
   points.sort((a, b) => a.timeMs - b.timeMs);
   if (points.length < 2) return { status: 'unavailable' };
-  return { status: 'ok', source: 'Bitstamp', points };
+  return { status: 'ok', source: 'DefiLlama', points };
 }
 
 /**
- * S4-02: the Bitstamp OHLC step follows the window, the same ladder
- * as the Coinbase granularity — five-minute closes for a day (288
- * points, matching CoinGecko's 288 five-minute 24H points), hourly
- * for a week, six-hourly for a month, daily beyond. Each band is
- * the finest step whose candle count still covers the whole window.
+ * The DefiLlama chart period follows the window, the same ladder
+ * the retired Bitstamp step used — five-minute samples for a day
+ * (matching CoinGecko's 288 five-minute 24H points), hourly for a
+ * week, six-hourly for a month, daily beyond.
  */
-export function bitstampCandlesStep(days: number): number {
-  if (days <= 1) return 300;
-  if (days <= 7) return 3600;
-  if (days <= 30) return 21600;
-  return 86400;
+export function defiLlamaChartPeriod(days: number): string {
+  if (days <= 1) return '5m';
+  if (days <= 7) return '1h';
+  if (days <= 30) return '6h';
+  return '1d';
 }
 
-/** S4-02: how many Bitstamp candles the step above needs per window. */
-export function bitstampCandlesLimit(days: number): number {
+/** How many DefiLlama samples the period above needs per window. */
+export function defiLlamaChartSpan(days: number): number {
   if (days <= 1) return 288;
   if (days <= 7) return 168;
   if (days <= 30) return 120;
@@ -1346,30 +1349,31 @@ export function bitstampCandlesLimit(days: number): number {
 }
 
 /**
- * Chart history from Bitstamp OHLC, for a CoinGecko id with a mapped
- * USD pair. Keyless, CORS `access-control-allow-origin: *`. An
- * unmapped id is `unavailable` without a fetch — there is no pair to
- * ask for. A failed fetch maps through the shared fetchJson shape: a
- * 429 is `rate-limited`, other failures keep their reason, so the
- * caller can report the primary source's failure honestly.
+ * Chart history from the DefiLlama coins chart, for a CoinGecko id
+ * with a mapped series. Keyless; CORS reflects the wallet origin
+ * (verified live 2026-12-14, see the map note). An unmapped id is
+ * `unavailable` without a fetch — there is no series to ask for. A
+ * failed fetch maps through the shared fetchJson shape: a 429 is
+ * `rate-limited`, other failures keep their reason, so the caller
+ * can report the primary source's failure honestly.
  */
-export async function fetchBitstampChartHistory(
+export async function fetchDefiLlamaChartHistory(
   fetchFn: FetchFn,
   coingeckoId: string,
   days = 7,
   nowMs?: number,
 ): Promise<PriceHistoryResult> {
-  const pair = BITSTAMP_CHART_PRODUCTS[coingeckoId];
-  if (pair === undefined) return { status: 'unavailable' };
+  const series = DEFILLAMA_CHART_IDS[coingeckoId];
+  if (series === undefined) return { status: 'unavailable' };
   const resolvedNowMs = nowMs ?? Date.now();
   const result = await fetchJson(
     fetchFn,
-    `${BITSTAMP_BASE_URL}/api/v2/ohlc/${pair}/?step=${bitstampCandlesStep(days)}&limit=${bitstampCandlesLimit(days)}`,
+    `${DEFILLAMA_BASE_URL}/chart/${series}?span=${defiLlamaChartSpan(days)}&period=${defiLlamaChartPeriod(days)}`,
   );
   if (result.status === 'error') {
     return { status: 'error', reason: result.entries.reason };
   }
-  return parseBitstampCandles(result.payload, resolvedNowMs, days);
+  return parseDefiLlamaChart(result.payload, coingeckoId, resolvedNowMs, days);
 }
 
 /**

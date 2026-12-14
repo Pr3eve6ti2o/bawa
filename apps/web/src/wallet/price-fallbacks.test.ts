@@ -9,18 +9,18 @@ import {
   DEFILLAMA_NATIVE_IDS,
   NATIVE_WRAPPED_TOKENS,
   applyPriceFallbacks,
-  bitstampCandlesLimit,
-  bitstampCandlesStep,
+  defiLlamaChartPeriod,
+  defiLlamaChartSpan,
   coinbaseCandlesGranularity,
   coinbaseDivergesFromCoinLore,
-  fetchBitstampChartHistory,
+  fetchDefiLlamaChartHistory,
   fetchCoinLorePrices,
   fetchCoinbaseChartHistory,
   fetchCoinbasePrice,
   fetchCoinbasePrices,
   fetchDefiLlamaPrices,
   fetchDexScreenerNativePrices,
-  parseBitstampCandles,
+  parseDefiLlamaChart,
   parseCoinLoreResponse,
   parseCoinbaseCandles,
   parseCoinbaseResponse,
@@ -1578,83 +1578,55 @@ describe('fetchCoinbaseChartHistory', () => {
   });
 });
 
-// S4-02 (UI/UX REDO 2): Bitstamp OHLC as the second chart fallback,
-// for the ids Coinbase has no candles for (usd-coin, tether).
-// Live shape, Bitstamp /v2/ohlc/usdcusd/?step=300&limit=288,
-// 2026-12-04: { data: { pair: 'USDC/USD', ohlc: [{ timestamp
-// (string seconds), open, high, low, close, volume (strings) }] } },
-// oldest first, 288 five-minute closes, CORS *. USDC-USD and
-// USDC-USDT candles on Coinbase both 404; DAI/USD 404s on Bitstamp
-// too, so dai stays unmapped. These tests FAIL until the Bitstamp
-// leg exists.
-describe('parseBitstampCandles', () => {
+// Five-steps 2026-12-14: DefiLlama coins chart as the second
+// chart fallback, replacing the dead Bitstamp OHLC leg, for the
+// ids Coinbase has no candles for (usd-coin, tether). Live shape,
+// coins.llama.fi/chart/coingecko:usd-coin?span=288&period=5m,
+// 2026-12-14: { coins: { 'coingecko:usd-coin': { symbol,
+// confidence, prices: [{ timestamp (seconds), price }] } } },
+// oldest first, CORS reflects the wallet origin.
+describe('parseDefiLlamaChart', () => {
   function payload(): Record<string, unknown> {
     const nowSec = Math.floor(NOW_MS / 1000);
-    const closes = ['0.99980', '0.99979', '0.99978'];
-    const ohlc = closes.map((close, index) => ({
-      timestamp: String(nowSec - (closes.length - 1 - index) * 300),
-      open: close,
-      high: close,
-      low: close,
-      close,
-      volume: '100.00000',
+    const prices = [0.9998, 0.99979, 0.99978].map((price, index) => ({
+      timestamp: nowSec - (2 - index) * 300,
+      price,
     }));
-    return { data: { pair: 'USDC/USD', ohlc } };
+    return {
+      coins: {
+        'coingecko:usd-coin': { symbol: 'USDC', confidence: 0.99, prices },
+      },
+    };
   }
 
-  it('plots five-minute closes oldest first from the live shape', () => {
+  it('plots five-minute samples oldest first from the live shape', () => {
     const nowSec = Math.floor(NOW_MS / 1000);
-    const result = parseBitstampCandles(payload(), NOW_MS, 1);
+    const result = parseDefiLlamaChart(payload(), 'usd-coin', NOW_MS, 1);
     expect(result).toEqual({
       status: 'ok',
-      source: 'Bitstamp',
-      points: ['0.99980', '0.99979', '0.99978'].map((price, index) => ({
+      source: 'DefiLlama',
+      points: [0.9998, 0.99979, 0.99978].map((price, index) => ({
         timeMs: (nowSec - (2 - index) * 300) * 1000,
-        price: Number(price),
+        price,
       })),
     });
   });
 
-  it('drops bad rows and candles outside the 24-hour window', () => {
+  it('drops bad rows and samples outside the 24-hour window', () => {
     const nowSec = Math.floor(NOW_MS / 1000);
-    const base = payload().data as { ohlc: Record<string, unknown>[] };
-    const ohlc = [
-      ...base.ohlc,
-      {
-        timestamp: String(nowSec - 30 * 86_400),
-        open: '0.5',
-        high: '0.5',
-        low: '0.5',
-        close: '0.5',
-        volume: '1',
-      },
-      {
-        timestamp: 'bad',
-        open: '1',
-        high: '1',
-        low: '1',
-        close: '1',
-        volume: '1',
-      },
-      {
-        timestamp: String(nowSec),
-        open: '1',
-        high: '1',
-        low: '1',
-        close: 'NaN',
-        volume: '1',
-      },
-      {
-        timestamp: String(nowSec),
-        open: '1',
-        high: '1',
-        low: '1',
-        close: '0',
-        volume: '1',
-      },
+    const coin = (
+      payload().coins as Record<string, { prices: unknown[] }>
+    )['coingecko:usd-coin'] as { prices: unknown[] };
+    const prices = [
+      ...coin.prices,
+      { timestamp: nowSec - 30 * 86_400, price: 0.5 },
+      { timestamp: 'bad', price: 1 },
+      { timestamp: nowSec, price: Number.NaN },
+      { timestamp: nowSec, price: 0 },
     ];
-    const result = parseBitstampCandles(
-      { data: { pair: 'USDC/USD', ohlc } },
+    const result = parseDefiLlamaChart(
+      { coins: { 'coingecko:usd-coin': { prices } } },
+      'usd-coin',
       NOW_MS,
       1,
     );
@@ -1665,31 +1637,24 @@ describe('parseBitstampCandles', () => {
     }
   });
 
-  it('reports unavailable for a non-object payload or fewer than two points', () => {
-    expect(parseBitstampCandles(null, NOW_MS, 1)).toEqual({
+  it('reports unavailable for a non-object payload, a missing coin or fewer than two points', () => {
+    expect(parseDefiLlamaChart(null, 'usd-coin', NOW_MS, 1)).toEqual({
       status: 'unavailable',
     });
-    expect(parseBitstampCandles({ data: { pair: 'USDC/USD', ohlc: [] } }, NOW_MS, 1)).toEqual({
-      status: 'unavailable',
-    });
+    expect(
+      parseDefiLlamaChart({ coins: {} }, 'usd-coin', NOW_MS, 1),
+    ).toEqual({ status: 'unavailable' });
     const nowSec = Math.floor(NOW_MS / 1000);
     expect(
-      parseBitstampCandles(
+      parseDefiLlamaChart(
         {
-          data: {
-            pair: 'USDC/USD',
-            ohlc: [
-              {
-                timestamp: String(nowSec),
-                open: '0.99980',
-                high: '0.99980',
-                low: '0.99980',
-                close: '0.99980',
-                volume: '1',
-              },
-            ],
+          coins: {
+            'coingecko:usd-coin': {
+              prices: [{ timestamp: nowSec, price: 0.9998 }],
+            },
           },
         },
+        'usd-coin',
         NOW_MS,
         1,
       ),
@@ -1697,66 +1662,55 @@ describe('parseBitstampCandles', () => {
   });
 });
 
-describe('bitstampCandlesStep', () => {
+describe('defiLlamaChartPeriod', () => {
   it('is five-minute for a day, hourly for a week, six-hourly for a month, daily beyond', () => {
-    expect(bitstampCandlesStep(1)).toBe(300);
-    expect(bitstampCandlesStep(7)).toBe(3600);
-    expect(bitstampCandlesStep(8)).toBe(21600);
-    expect(bitstampCandlesStep(30)).toBe(21600);
-    expect(bitstampCandlesStep(31)).toBe(86400);
-    expect(bitstampCandlesStep(365)).toBe(86400);
+    expect(defiLlamaChartPeriod(1)).toBe('5m');
+    expect(defiLlamaChartPeriod(7)).toBe('1h');
+    expect(defiLlamaChartPeriod(8)).toBe('6h');
+    expect(defiLlamaChartPeriod(30)).toBe('6h');
+    expect(defiLlamaChartPeriod(31)).toBe('1d');
+    expect(defiLlamaChartPeriod(365)).toBe('1d');
   });
 });
 
-describe('bitstampCandlesLimit', () => {
-  it('covers the window at the step without over-fetching', () => {
-    expect(bitstampCandlesLimit(1)).toBe(288);
-    expect(bitstampCandlesLimit(7)).toBe(168);
-    expect(bitstampCandlesLimit(30)).toBe(120);
-    expect(bitstampCandlesLimit(365)).toBe(365);
+describe('defiLlamaChartSpan', () => {
+  it('covers the window at the period without over-fetching', () => {
+    expect(defiLlamaChartSpan(1)).toBe(288);
+    expect(defiLlamaChartSpan(7)).toBe(168);
+    expect(defiLlamaChartSpan(30)).toBe(120);
+    expect(defiLlamaChartSpan(365)).toBe(365);
   });
 });
 
-describe('fetchBitstampChartHistory', () => {
-  function ohlcPayload(): Record<string, unknown> {
+describe('fetchDefiLlamaChartHistory', () => {
+  function chartPayload(id: string): Record<string, unknown> {
     const nowSec = Math.floor(NOW_MS / 1000);
     return {
-      data: {
-        pair: 'USDC/USD',
-        ohlc: [
-          {
-            timestamp: String(nowSec),
-            open: '0.99980',
-            high: '0.99980',
-            low: '0.99980',
-            close: '0.99980',
-            volume: '10.00000',
-          },
-          {
-            timestamp: String(nowSec - 300),
-            open: '0.99979',
-            high: '0.99979',
-            low: '0.99979',
-            close: '0.99979',
-            volume: '10.00000',
-          },
-        ],
+      coins: {
+        [`coingecko:${id}`]: {
+          symbol: 'USDC',
+          confidence: 0.99,
+          prices: [
+            { timestamp: nowSec, price: 0.9998 },
+            { timestamp: nowSec - 300, price: 0.99979 },
+          ],
+        },
       },
     };
   }
 
-  it('fetches USDC/USD five-minute candles for the usd-coin id over 1 day', async () => {
+  it('fetches five-minute samples for the usd-coin id over 1 day', async () => {
     const { fetchFn, calls } = stubFetch([
-      { match: 'www.bitstamp.net', body: ohlcPayload() },
+      { match: 'coins.llama.fi', body: chartPayload('usd-coin') },
     ]);
-    const result = await fetchBitstampChartHistory(fetchFn, 'usd-coin', 1, NOW_MS);
+    const result = await fetchDefiLlamaChartHistory(fetchFn, 'usd-coin', 1, NOW_MS);
     expect(calls).toHaveLength(1);
     expect(calls[0]).toBe(
-      'https://www.bitstamp.net/api/v2/ohlc/usdcusd/?step=300&limit=288',
+      'https://coins.llama.fi/chart/coingecko:usd-coin?span=288&period=5m',
     );
     expect(result).toEqual({
       status: 'ok',
-      source: 'Bitstamp',
+      source: 'DefiLlama',
       points: [
         {
           timeMs: (Math.floor(NOW_MS / 1000) - 300) * 1000,
@@ -1767,29 +1721,29 @@ describe('fetchBitstampChartHistory', () => {
     });
   });
 
-  it('fetches hourly candles for 7 days for the tether id', async () => {
+  it('fetches hourly samples for 7 days for the tether id', async () => {
     const { fetchFn, calls } = stubFetch([
-      { match: 'www.bitstamp.net', body: ohlcPayload() },
+      { match: 'coins.llama.fi', body: chartPayload('tether') },
     ]);
-    const result = await fetchBitstampChartHistory(fetchFn, 'tether', 7, NOW_MS);
+    const result = await fetchDefiLlamaChartHistory(fetchFn, 'tether', 7, NOW_MS);
     expect(calls[0]).toBe(
-      'https://www.bitstamp.net/api/v2/ohlc/usdtusd/?step=3600&limit=168',
+      'https://coins.llama.fi/chart/coingecko:tether?span=168&period=1h',
     );
     expect(result.status).toBe('ok');
   });
 
-  it('does not fetch for an id with no mapped pair', async () => {
+  it('does not fetch for an id with no mapped series', async () => {
     const { fetchFn, calls } = stubFetch([]);
-    const result = await fetchBitstampChartHistory(fetchFn, 'bitcoin', 1, NOW_MS);
+    const result = await fetchDefiLlamaChartHistory(fetchFn, 'bitcoin', 1, NOW_MS);
     expect(calls).toHaveLength(0);
     expect(result).toEqual({ status: 'unavailable' });
   });
 
   it('maps a 429 to a rate-limited chart error', async () => {
     const { fetchFn } = stubFetch([
-      { match: 'www.bitstamp.net', body: null, status: 429 },
+      { match: 'coins.llama.fi', body: null, status: 429 },
     ]);
-    const result = await fetchBitstampChartHistory(fetchFn, 'usd-coin', 1, NOW_MS);
+    const result = await fetchDefiLlamaChartHistory(fetchFn, 'usd-coin', 1, NOW_MS);
     expect(result).toEqual({ status: 'error', reason: 'rate-limited' });
   });
 });

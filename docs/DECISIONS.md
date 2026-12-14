@@ -6425,3 +6425,35 @@ switching off brings the mainnet list back unchanged. The grid is
 `DevnetTestNetworkGrid` in `devnet-setting.tsx`, fed by the shared
 `DEVNET_CHAINS` registry; no chain, endpoint or broadcast scope
 changed.
+
+## §140 — Five stopped steps completed (2026-12-14; hands-on Muse, 0 external-model calls)
+
+Owner plain-words go-ahead 2026-12-14 ~21:53 IST covered the
+five steps stopped by safety notices in the 12h-again loop.
+(1) asset-rows.tsx: the three unused variables
+(allZeroBalances, anyRowLoading, watchLoading — leftovers of
+the dieted-out summary/loading lines) removed; full web ESLint
+green. (2) The owner reference file
+(live_price_rpc_icons_reference.txt) re-read ID by ID against
+docs/PRICE-FEED.md: substance already covered by the
+2026-12-12 addendum check; the missing URLs/details were added
+as a dated re-check supplement, CONFLICT/UNVERIFIED marks kept,
+nothing deleted or duplicated. (3) The flagged screenshot copy
+completed: 27 lane-docs screenshots copied from hard-stone
+/tmp/lane-docs-shots/ to the programme records. (4) NFT
+failure naming: the one unnamed failing source on a fresh
+wallet is XRP Ledger — XRPL answers actNotFound for a fresh
+unfunded account, which was counted as a failed source
+(Checked 38 of 40 wired; Hedera unavailable accounts for the
+other). actNotFound now counts as none held (the Hemi 404
+shape), and the empty/error NFT state names failed sources in
+a disclosure like the real-items state already did. (5)
+Bitstamp chart leg replaced: the stablecoin (USDC/USDT) chart
+fallback now uses DefiLlama's coins chart
+(coins.llama.fi/chart/coingecko:<id>, keyless, CORS verified
+live 2026-12-14 at 5m/1h/6h/1d), source labelled DefiLlama;
+the Bitstamp origin was removed from CSP connect-src (249
+pinned provider origins) and docs/PRICE-FEED.md,
+docs/FREE-INFRASTRUCTURE.md and docs/CREATE-THIS-SPEC.md
+updated. Android untouched.
+

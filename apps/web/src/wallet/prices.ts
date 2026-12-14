@@ -66,7 +66,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { isPlainObject, ownValue } from './guards';
 import {
   applyPriceFallbacks,
-  fetchBitstampChartHistory,
+  fetchDefiLlamaChartHistory,
   fetchCoinbaseChartHistory,
 } from './price-fallbacks';
 import {
@@ -781,7 +781,7 @@ export type PriceHistoryPoint = { timeMs: number; price: number };
 export type PriceHistoryResult =
   | {
       status: 'ok';
-      source: 'CoinGecko' | 'Coinbase' | 'Bitstamp';
+      source: 'CoinGecko' | 'Coinbase' | 'DefiLlama';
       points: PriceHistoryPoint[];
     }
   | { status: 'unavailable' }
@@ -888,15 +888,17 @@ async function fetchCoinGeckoHistory(
  *    made the Coinbase granularity follow the window (hourly for
  *    days <= 7), so a 24H fallback is 24 honest hourly candles,
  *    not a two-point line. The chain is Coinbase first, then
- *    Bitstamp for the ids Coinbase has no candles for (usd-coin,
- *    tether — USDC-USD/USDT both 404; see fetchBitstampChartHistory
- *    in price-fallbacks.ts). A leg with no mapped product answers
+ *    DefiLlama's coins chart for the ids Coinbase has no candles
+ *    for (usd-coin, tether — USDC-USD/USDT both 404; see
+ *    fetchDefiLlamaChartHistory in price-fallbacks.ts; this leg
+ *    replaced the dead Bitstamp OHLC leg on 2026-12-14). A leg
+ *    with no mapped product answers
  *    unavailable without a fetch. The windows the chart offers
  *    (24H/7D/30D/1Y) are the ones CoinGecko fills honestly,
  *    measured live 2026-12-02: days=1 gives 288 five-minute
  *    points, days=7 gives 169 hourly, days=30 gives 721 hourly,
  *    days=365 gives 366 daily — and the fallbacks match that grain
- *    (24H Coinbase hourly, Bitstamp five-minute).
+ *    (24H Coinbase hourly, DefiLlama five-minute).
  */
 export async function fetchPriceHistory(
   fetchFn: typeof fetch,
@@ -906,7 +908,7 @@ export async function fetchPriceHistory(
   options?: { bypassCooldown?: boolean },
 ): Promise<PriceHistoryResult> {
   const bypassCooldown = options?.bypassCooldown === true;
-  // S4-02: the fallback chain — Coinbase first, then Bitstamp for
+  // S4-02: the fallback chain — Coinbase first, then DefiLlama for
   // the ids Coinbase cannot serve. Either leg serving ends the
   // chain; a leg with no mapped product is unavailable without a
   // fetch. When both legs miss, the result is unavailable (so the
@@ -920,14 +922,14 @@ export async function fetchPriceHistory(
       days,
     );
     if (coinbase.status === 'ok') return coinbase;
-    const bitstamp = await fetchBitstampChartHistory(
+    const defiLlama = await fetchDefiLlamaChartHistory(
       fetchFn,
       coingeckoId,
       days,
     );
-    if (bitstamp.status === 'ok') return bitstamp;
+    if (defiLlama.status === 'ok') return defiLlama;
     if (coinbase.status === 'error') return coinbase;
-    return bitstamp;
+    return defiLlama;
   };
   const first = await fetchCoinGeckoHistory(fetchFn, coingeckoId, days, bypassCooldown);
   if (first.result.status === 'ok') return first.result;

@@ -107,6 +107,21 @@ describe('extra NFT parsers', () => {
     );
     expect(items?.[0]?.standard).toBe('xls20');
     expect(parseXrpNfts({ result: { status: 'error' } }, 0)).toBeNull();
+    // Fresh unfunded account: actNotFound is none held, not a
+    // failed source (diagnosed live 2026-12-14).
+    expect(
+      parseXrpNfts(
+        {
+          result: {
+            error: 'actNotFound',
+            error_code: 19,
+            error_message: 'Account not found.',
+            status: 'error',
+          },
+        },
+        0,
+      ),
+    ).toEqual([]);
   });
 
   it('parses Aptos ownerships', () => {
