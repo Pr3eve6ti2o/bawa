@@ -1518,7 +1518,7 @@ describe('asset list screen', () => {
         li.textContent?.includes('USDC'),
       );
       const copyButton = usdcRow?.querySelector(
-        'button[aria-label="Copy contract address"]',
+        'button[aria-label^="Copy "][aria-label$=" contract address"]',
       ) as HTMLButtonElement | null;
       expect(copyButton).not.toBeNull();
       await act(async () => {
