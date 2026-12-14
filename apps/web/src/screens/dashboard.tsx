@@ -1408,11 +1408,11 @@ export function DashboardScreen() {
             // what the lock causes; the locked hero names the lock
             // (figure + Unlock) instead.
             return {
-              // Batch 7 recheck (live probe): a zero total with failed
-              // balances is a lower bound, not a settled $0.00 — the
-              // trailing + and the Partial total chip say so in the
-              // figure itself, not only in a quiet note.
-              text: total.partial && !isLocked ? '$0.00+' : '$0.00',
+              // Owner order 2026-12-14: no '+' suffix on the figure
+              // (was '$0.00+'). A zero total with failed balances is
+              // still a lower bound, not a settled $0.00 — the
+              // Partial total chip beside the figure says so.
+              text: '$0.00',
               noPriceFeed: false,
               partialNote: false,
               quietNote: total.partial && !isLocked,
@@ -1825,7 +1825,10 @@ export function DashboardScreen() {
                 }
           : hero.isPartial || hero.partialNote || hero.quietNote
             ? {
-                label: hero.text === '$0.00+' ? 'Partial total' : 'Partial',
+                label:
+                  hero.quietNote && hero.text === '$0.00'
+                    ? 'Partial total'
+                    : 'Partial',
                 detail:
                   hero.updating === true
                     ? 'Partial total — still loading, so this total may rise as balances land.'
@@ -2182,12 +2185,15 @@ export function DashboardScreen() {
         ) : null}
           </div>
         </div>
-      </div>
-      {/* Batch A (16h loop, owner order 2026-12-13): Portfolio
-          details sits at the top, directly under the hero card,
-          as before — one instance only, never below the list. */}
-      {!isLocked && hasSettledHero && !showHeroSkeleton && heroStatsToShow !== null ? (
-        <Disclosure title="Portfolio details">
+        {/* Owner order 2026-12-14: Portfolio details lives inside
+            the balance card, as displayed before — one instance
+            only, no separate card below. Borderless disclosure
+            with a top divider so it reads as part of the card. */}
+        {!isLocked && hasSettledHero && !showHeroSkeleton && heroStatsToShow !== null ? (
+          <Disclosure
+            title="Portfolio details"
+            className="rounded-none border-x-0 border-b-0 bg-transparent px-0"
+          >
           <dl className="space-y-1 text-sm">
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-muted-foreground">Chains with funds</dt>
@@ -2211,8 +2217,9 @@ export function DashboardScreen() {
           <p className="text-sm text-muted-foreground">
             Tracked tokens only.
           </p>
-        </Disclosure>
-      ) : null}
+          </Disclosure>
+        ) : null}
+      </div>
       {/* S2-01 (single-column stacked, polished): the actions are one
           labelled full-width section below the hero at every width —
           one row of five at desktop, two rows (three + two) below it.

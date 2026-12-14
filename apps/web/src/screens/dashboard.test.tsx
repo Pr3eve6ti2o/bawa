@@ -335,7 +335,7 @@ describe('dashboard screen', () => {
     }
   });
 
-  it('shows a $0.00+ Partial total hero when every loaded balance is zero and a chain failed', async () => {
+  it('shows a $0.00 Partial total hero when every loaded balance is zero and a chain failed', async () => {
     // Marketing fix, Lane 1: a fresh wallet whose only failure is one
     // chain (the old SOL 403 / DOGE 429 shape) must not read the
     // alarming "$0.00 (Partial)" — the loaded total is genuinely $0.00,
@@ -351,9 +351,9 @@ describe('dashboard screen', () => {
     window.localStorage.setItem('bawa:hide-zero:v1', 'true');
     const mounted = await mountScreen();
     try {
-      // Batch 7: lower-bound figure + Partial total chip, never a
-      // settled-looking $0.00 over a failed balance.
-      expect(heroAmount(mounted)).toBe('$0.00+');
+      // Owner order 2026-12-14: no '+' suffix on the figure; the
+      // Partial total chip carries the lower-bound honesty.
+      expect(heroAmount(mounted)).toBe('$0.00');
       expect(mounted.div.textContent).toContain('Partial total');
       expect(mounted.div.textContent).not.toContain('Nothing here yet');
       // Diet: no collapsed-failure count line on the surface; the
@@ -943,11 +943,20 @@ describe('dashboard screen', () => {
       expect(mounted.div.textContent).not.toContain('Prices updated');
       expect(mounted.div.textContent).not.toContain('Balances updated');
       expect(mounted.div.textContent).toContain('Portfolio details');
-      // Batch A: at the top, under the hero — before quick actions,
-      // one instance only.
+      // Owner order 2026-12-14: inside the balance card, before
+      // quick actions, one instance only. The disclosure's card
+      // ancestor also holds the hero figure.
       const text = mounted.div.textContent ?? ' ';
       expect(text.split('Portfolio details').length - 1).toBe(1);
       expect(text.indexOf('Portfolio details')).toBeLessThan(text.indexOf('Send'));
+      const disclosure = mounted.div.querySelector('details');
+      expect(disclosure?.textContent).toContain('Portfolio details');
+      let card: Element | null = disclosure;
+      while (card !== null && card.querySelector('[data-hero-total]') === null) {
+        card = card.parentElement;
+      }
+      expect(card).not.toBeNull();
+      expect(card?.textContent).toContain('$62,683.00');
       // A poll resets the ETH balance to loading (no last-good).
       setWallet(
         balancesFor({
