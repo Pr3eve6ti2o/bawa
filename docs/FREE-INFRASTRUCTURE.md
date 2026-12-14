@@ -423,7 +423,7 @@ the switch as a configuration change, not a code change.
 
 These are the APIs that answer "what is this token worth" and "what did
 this wallet hold". The wallet itself uses CoinGecko, CoinLore, DexScreener,
-TonAPI, Coinbase, and Bitstamp (see `apps/web/src/wallet/price-fallbacks.ts`).
+TonAPI, Coinbase, and DefiLlama (see `apps/web/src/wallet/price-fallbacks.ts`).
 The rest are verified options a builder can add.
 
 | Provider | Endpoint (example) | Free plan | Free limit | Rate limit | Chains / coverage | Key needed |
@@ -515,7 +515,7 @@ The rest are verified options a builder can add.
  capped at 15 requests a second per profile.
 - **Source:** <https://docs.cdp.coinbase.com/exchange/rest-api/rate-limits>
 
-### Bitstamp
+### Bitstamp (retired from the wallet 2026-12-14)
 
 - **Good for:** exchange prices with no key, at a high ceiling — 400
  requests a second by default.
@@ -523,8 +523,13 @@ The rest are verified options a builder can add.
  10 minutes. One source says 8,000 per 10 minutes; the docs page says
  10,000. This guide uses the docs figure.
 - **Failure mode:** error `400.002` when the limit is exceeded.
-- **Next step:** none needed for public market data; private endpoints
- need a key.
+- **Wallet status:** Bitstamp was the stablecoin chart fallback
+ (USDC/USDT OHLC) until 2026-12-14, when a live-origin probe found
+ its fetch failing from the wallet origin (server-side 403
+ bot-wall, no CORS header that day). The leg now uses DefiLlama's
+ coins chart on the already-pinned `coins.llama.fi` origin, and
+ the Bitstamp origin was removed from CSP connect-src. Do not
+ re-add without a fresh live-origin probe.
 - **Source:** <https://www.bitstamp.net/api/>
 
 ### CoinMarketCap

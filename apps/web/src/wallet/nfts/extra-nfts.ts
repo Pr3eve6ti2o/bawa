@@ -219,6 +219,13 @@ export async function fetchHederaNfts(options: {
 /** XRP Ledger account_nfts. URIs are never fetched. */
 export function parseXrpNfts(body: unknown, fetchedAt: number): NftItem[] | null {
   if (!isRecord(body) || !isRecord(body.result)) return null;
+  // A fresh, unfunded account is not on the ledger yet: XRPL
+  // answers actNotFound (diagnosed live 2026-12-14 — this was the
+  // one unnamed failing NFT source on a fresh wallet, Checked 38
+  // of 40 wired). An account that does not exist holds no NFTs,
+  // so that is none held, not a failed source — the same shape as
+  // the Hemi Blockscout 404 rule.
+  if (body.result.error === 'actNotFound') return [];
   if (body.result.status !== 'success') return null;
   if (!Array.isArray(body.result.account_nfts)) return null;
   const items: NftItem[] = [];

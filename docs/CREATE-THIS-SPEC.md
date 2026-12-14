@@ -1351,7 +1351,7 @@ seven CoinGecko-only chains (Fraxtal, Velas, Telos, Songbird,
 Rootstock, PulseChain, XDC) say so in the UI when they have no fresh
 quote; the gap is not hidden behind another chain's price. For the
 free limits behind the price feeds — CoinGecko, CoinLore,
-DexScreener, TonAPI, Coinbase Exchange, Bitstamp, CoinMarketCap,
+DexScreener, TonAPI, Coinbase Exchange, DefiLlama, CoinMarketCap,
 Binance, Mobula, OKX Onchain OS, Chainbase, Zerion and DeFiLlama,
 each with its verified free limit — see
 [`docs/FREE-INFRASTRUCTURE.md`](FREE-INFRASTRUCTURE.md) §3 (checked 2026-12-07).

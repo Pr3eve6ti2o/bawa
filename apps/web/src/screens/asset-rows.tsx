@@ -1944,7 +1944,7 @@ interface AssetRowsProps {
    * Deep Audit 3 (E-F4): the hero's progressive/updating state
    * outlasts the row models' loading state — the rows settle while
    * the hero total is still updating, so the Watch-only section
-   * total needs the hero's signal too, not just anyRowLoading, to
+   * total needs the hero's signal too, not just row loading, to
    * carry its "Loading…" marker. The dashboard passes its
    * viewedHeroLoading; the asset list has no hero and leaves this
    * undefined (the marker then follows the rows alone, as before).
@@ -2661,17 +2661,6 @@ export function AssetRows({
     visible.every(
       (model) => model.kind === 'ready' && model.valueText === '$0.00',
     );
-  // Deep Audit 2 (A-F9): the summary below must NOT reuse
-  // allZeroValue — a grouped row (ETH across 7 chains, USDT across
-  // 10) has no single fiat value when any member chain lacks a
-  // price, so its valueText is '—' and the summary could never
-  // fire on a real multi-chain wallet. A zero balance is $0.00
-  // regardless of price, so the summary judges balances, not fiat.
-  const allZeroBalances =
-    visible.length > 0 &&
-    visible.every(
-      (model) => model.kind === 'ready' && model.balanceStatus === 'zero',
-    );
   const provenance = priceProvenanceLine(prices, tokenPrices, nowMs);
   // Lane 4 (UX-major, data): the match count, next to the provenance
   // line — both counts are real (visible rows of all rows), so a
@@ -2683,22 +2672,10 @@ export function AssetRows({
       </p>
     ) : null;
 
-  // S1: loading says what is loading — a visible line above the list
-  // while any row is still fetching (each row also carries its own
-  // sr-only label). It clears when the last row settles; the 45 s
-  // poll never re-shows it, because a refresh keeps last-good rows.
-  const anyRowLoading =
-    visible.some((model) => model.kind === 'loading') ||
-    watchVisible.some((model) => model.kind === 'loading');
   // Diet: no list-level Loading line — skeleton rows show loading
   // and each carries an sr-only label; retries run in background.
-
-  // Deep Audit 2 (A-F9): an all-zero wallet used to show a wall of
-  // 22 × $0.00 rows with no summary anywhere. One line above the
-  // list says so, once loading has settled — the same line the
-  // hide-zero default (UG-3) needs as its safety net, so a user who
-  // taps "Show all" still reads the summary, not just zeros. It
-  // judges balances (allZeroBalances), not fiat values — see above.
+  // The all-zero summary line was likewise removed by the diet;
+  // the placeholder keeps both render sites unchanged.
   const allZeroSummary = null;
 
   // (3) The watch-only section: labelled, linked to the watched
@@ -2706,7 +2683,6 @@ export function AssetRows({
   // /wallets for the full list. Under an active search with no watch
   // match it stays hidden — the no-match empty state owns that screen
   // instead.
-  const watchLoading = watchVisible.some((model) => model.kind === 'loading');
   const watchAllZeroValue =
     watchVisible.length > 0 &&
     watchVisible.every(

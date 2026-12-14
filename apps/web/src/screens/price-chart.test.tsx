@@ -505,35 +505,35 @@ describe('price chart', () => {
     }
   });
 
-  it('S4-02: plots Bitstamp candles for USDC 24H when CoinGecko rate-limits and Coinbase has no product', async () => {
+  it('S4-02: plots DefiLlama samples for USDC 24H when CoinGecko rate-limits and Coinbase has no product', async () => {
     // The hunt's S9-F02, at the component: USDC 24H failed while
     // 7D worked, because the 24H interval had no fallback and
-    // Coinbase has no USDC candles at any window. Bitstamp serves
-    // both windows here.
+    // Coinbase has no USDC candles at any window. DefiLlama serves
+    // both windows here (replaced the dead Bitstamp leg 2026-12-14).
     const nowSec = Math.floor(Date.now() / 1000);
     const calls: string[] = [];
     const fetchStub = vi.fn(async (url: RequestInfo | URL) => {
       const urlString = String(url);
       calls.push(urlString);
-      if (urlString.includes('www.bitstamp.net')) {
-        const step = urlString.includes('step=300') ? 300 : 3600;
+      if (urlString.includes('coins.llama.fi')) {
+        const step = urlString.includes('period=5m') ? 300 : 3600;
         const count = step === 300 ? 288 : 24;
-        const ohlc = Array.from({ length: count }, (_, index) => {
-          const timestamp = nowSec - (count - 1 - index) * step;
-          const close = (0.9995 + index * 0.000001).toFixed(5);
-          return {
-            timestamp: String(timestamp),
-            open: close,
-            high: close,
-            low: close,
-            close,
-            volume: '100.00000',
-          };
-        }).reverse();
+        const prices = Array.from({ length: count }, (_, index) => ({
+          timestamp: nowSec - (count - 1 - index) * step,
+          price: 0.9995 + index * 0.000001,
+        }));
         return {
           ok: true,
           status: 200,
-          json: async () => ({ data: { pair: 'USDC/USD', ohlc } }),
+          json: async () => ({
+            coins: {
+              'coingecko:usd-coin': {
+                symbol: 'USDC',
+                confidence: 0.99,
+                prices,
+              },
+            },
+          }),
           headers: { get: (): string | null => null },
         };
       }
@@ -555,21 +555,21 @@ describe('price chart', () => {
     const { div, cleanup } = await mountChart('usd-coin');
     try {
       await flush();
-      // 7D served by Bitstamp (Coinbase has no USDC product).
+      // 7D served by DefiLlama (Coinbase has no USDC product).
       expect(div.querySelector('polyline')).not.toBeNull();
-      expect(div.textContent).toContain('· Bitstamp');
+      expect(div.textContent).toContain('· DefiLlama');
       await act(async () => {
         clickInterval(div, 'Last 24 hours');
       });
       await flush();
       expect(div.querySelector('polyline')).not.toBeNull();
-      expect(div.textContent).toContain('· Bitstamp');
+      expect(div.textContent).toContain('· DefiLlama');
       expect(div.textContent).not.toContain('rate-limiting charts');
       expect(
         calls.some((url) => url.includes('api.exchange.coinbase.com')),
       ).toBe(false);
       expect(
-        calls.filter((url) => url.includes('www.bitstamp.net')),
+        calls.filter((url) => url.includes('coins.llama.fi')),
       ).toHaveLength(2);
     } finally {
       await cleanup();
