@@ -579,7 +579,7 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
       <Card>
         <CardHeader>
           <CardDescription>
-            {'Vault key, split: any ' + scheme.threshold + ' of ' + scheme.total + ' shares verify this vault; one alone cannot.'}
+            {'Backup key, split: any ' + scheme.threshold + ' of ' + scheme.total + ' shares verify this backup; one alone cannot.'}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">

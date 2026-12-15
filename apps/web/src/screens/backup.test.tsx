@@ -633,7 +633,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
     const { div, cleanup } = await mountApp('/mnemonic-backup?tab=shares');
     try {
-      expect(div.textContent).toContain('any 2 of 3 shares verify this vault; one alone cannot');
+      expect(div.textContent).toContain('any 2 of 3 shares verify this backup; one alone cannot');
       const radio = div.querySelector(
         'input[value="3 of 5"]',
       ) as HTMLInputElement | null;
@@ -641,8 +641,8 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       await act(async () => {
         radio!.click();
       });
-      expect(div.textContent).toContain('any 3 of 5 shares verify this vault; one alone cannot');
-      expect(div.textContent).not.toContain('any 2 of 3 shares verify this vault');
+      expect(div.textContent).toContain('any 3 of 5 shares verify this backup; one alone cannot');
+      expect(div.textContent).not.toContain('any 2 of 3 shares verify this backup');
     } finally {
       await cleanup();
     }

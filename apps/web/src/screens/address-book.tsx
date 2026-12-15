@@ -214,6 +214,7 @@ export function AddressBookScreen() {
                 // and clipped it mid-word. The examples alone fit.
                 placeholder="Label"
                 value={label}
+                maxLength={80}
                 onChange={(event) => setLabel(event.target.value)}
                 autoComplete="off"
                 // L-1: only the field the error is about is marked.
@@ -317,7 +318,7 @@ export function AddressBookScreen() {
                         <span className="flex flex-wrap items-center gap-2">
                           <ChainLogo chain={entry.chain} size={32} />
                           <span className="min-w-0 flex-1">
-                            <span className="block font-semibold">
+                            <span className="block font-semibold [overflow-wrap:anywhere]">
                               {entry.label}
                               <span className="font-normal text-muted-foreground">
                                 {' · ' + chainConfig(entry.chain).displayName}

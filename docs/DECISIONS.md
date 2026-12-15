@@ -6706,3 +6706,21 @@ Named owner-paced: /help 404 with no Help surface in the app
 (content decision), no fiat currency choice, search typo
 tolerance, Networks Add Chain/RPC entry absent. WebKit sweep
 blocked on host libraries in the sandbox; not claimed.
+
+## §152 — Launch-loop-again iteration 4 fixes (2026-12-15)
+
+Iteration 4 (dialogs/controls/a11y/touch/axe all routes, missed
+retries: imported-key notice scroll and auto-lock 1-minute timing
+both verified; display-NFT persistence and Send review still
+missed in sandbox egress/unfunded). Five weaknesses fixed:
+address-book long unbroken labels overflowed the page (621 px at
+412) — label wraps anywhere and caps at 80; payment amounts typed
+".5" displayed as ".5 ETH" on the created page/invoice — amounts
+normalise to "0.5" at creation and the label heading wraps; Track
+Look up was enabled with an empty hash and silently did nothing —
+disabled until a hash is typed; Send QR scanner ignored Escape —
+Escape now cancels like other dialogs; backup-shares copy said
+"vault" — plain "backup" wording. External review
+(deepseek-v4.1-flash, text only) agreed candidates 1–7 real;
+payment-link QR length, formatted-amount paste and 0 releases
+left owner-paced.
