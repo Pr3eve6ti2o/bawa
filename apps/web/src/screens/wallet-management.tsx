@@ -352,7 +352,10 @@ export function WalletManagementScreen() {
   }
 
   async function createAccounts(count: number) {
-    if (isCreating || !createVaultAccounts) return;
+    // Launch-loop-again iter8: a locked vault must not create or
+    // switch accounts — the lock screen promises addresses
+    // hidden and signing off.
+    if (isLocked || isCreating || !createVaultAccounts) return;
     if (!Number.isInteger(count) || count < 1 || count > MAX_CREATE_AT_ONCE) {
       setCreateSuccess(null);
       setCreateError(
@@ -409,7 +412,7 @@ export function WalletManagementScreen() {
   }
 
   async function switchToAccount(account: number) {
-    if (switchingAccount !== null || !selectVaultAccount) return;
+    if (isLocked || switchingAccount !== null || !selectVaultAccount) return;
     setSwitchError(null);
     setSwitchingAccount(account);
     try {
@@ -654,6 +657,19 @@ export function WalletManagementScreen() {
           </details>
           )}
 
+          {isLocked && hasVault && (
+            <p className="text-sm text-muted-foreground">
+              Locked. Unlock to create or switch accounts.{" "}
+              <Link
+                to="/lock"
+                className="font-medium text-link underline underline-offset-4 py-3.5 -my-3.5"
+              >
+                Unlock
+              </Link>
+              .
+            </p>
+          )}
+
           {vaultPassphraseNeeded && hasVault && (
             <p className="text-sm text-muted-foreground">
               BIP-39 passphrase wallet. Unlock with your passphrase to
@@ -696,7 +712,7 @@ export function WalletManagementScreen() {
                         setCountInput(event.target.value);
                         setConfirmCreateCount(null);
                       }}
-                      disabled={isCreating}
+                      disabled={isLocked || isCreating}
                       width="sm"
                     />
                     {/* S3-02: the quick picks are 1 / 10 / 50, as the
@@ -715,7 +731,7 @@ export function WalletManagementScreen() {
                       className="min-w-11"
                       aria-label="1 — create 1 account"
                       onClick={() => requestCreateAccounts(1)}
-                      disabled={isCreating || !createVaultAccounts}
+                      disabled={isLocked || isCreating || !createVaultAccounts}
                     >
                       1
                     </Button>
@@ -735,7 +751,7 @@ export function WalletManagementScreen() {
                           : '10 — create 10 accounts'
                       }
                       onClick={() => requestCreateAccounts(10)}
-                      disabled={isCreating || !createVaultAccounts}
+                      disabled={isLocked || isCreating || !createVaultAccounts}
                     >
                       {confirmCreateCount === 10
                         ? "Tap again to create 10"
@@ -754,7 +770,7 @@ export function WalletManagementScreen() {
                           : '50 — create 50 accounts'
                       }
                       onClick={() => requestCreateAccounts(50)}
-                      disabled={isCreating || !createVaultAccounts}
+                      disabled={isLocked || isCreating || !createVaultAccounts}
                     >
                       {confirmCreateCount === 50
                         ? "Tap again to create 50"
@@ -765,7 +781,7 @@ export function WalletManagementScreen() {
                       onClick={() =>
                         requestCreateAccounts(Number(countInput))
                       }
-                      disabled={isCreating || !createVaultAccounts}
+                      disabled={isLocked || isCreating || !createVaultAccounts}
                     >
                       {isCreating
                         ? "Creating…"
@@ -865,6 +881,7 @@ export function WalletManagementScreen() {
                                   aria-label={`Switch to ${displayName}`}
                                   onClick={() => void switchToAccount(account)}
                                   disabled={
+                                    isLocked ||
                                     switchingAccount !== null ||
                                     !selectVaultAccount
                                   }

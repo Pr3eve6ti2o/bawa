@@ -770,7 +770,7 @@ function isUnknownBroadcastOutcome(reason: string): boolean {
 }
 
 export function SwapScreen() {
-  const { vaultState, vaultAddresses, addresses, vaultAccount, balances, tokenBalances, devnetEnabled, refreshBalances, refreshTokenBalances, receiveIndexForAddress: receiveIndexForAddressRaw } =
+  const { vaultState, vaultAddresses, addresses, vaultAccount, balances, tokenBalances, devnetEnabled, enabledChains, setChainEnabled, refreshBalances, refreshTokenBalances, receiveIndexForAddress: receiveIndexForAddressRaw } =
     useWallet();
   // W-03 follow-up: the HD receive index of the address a swap /
   // refuel signs from — 0 for the main address, the discovered index
@@ -889,6 +889,17 @@ export function SwapScreen() {
   // truncated row until Edit. Closed sheets are hidden + inert so
   // nothing invisible stays focusable.
   const [pickerSide, setPickerSide] = useState<'from' | 'to' | null>(null);
+  // Launch-loop-again iter8: Escape closes the token picker, as
+  // it does the Receive chain listbox and the hero menu. It used
+  // to stay open, which reads as a keyboard trap.
+  useEffect(() => {
+    if (pickerSide === null) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPickerSide(null);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [pickerSide]);
   const [recipientEditing, setRecipientEditing] = useState(false);
   // Phase 4 (3B F15): non-blocking warning when the token being
   // received is on no verified token list.
@@ -3902,12 +3913,25 @@ export function SwapScreen() {
             className={`h-full min-w-0 flex-1 rounded-flat-lg border ${amountError !== null ? 'border-error' : 'border-transparent'} bg-transparent px-1 text-[28px] font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-muted-foreground selection:bg-sun selection:text-ink focus:ring-2 focus:ring-ink`}
           />
           <Button type="button" variant="secondary" size="sm" disabled={!maxInfo.enabled} aria-label={maxInfo.enabled ? 'Max \u2014 use the full balance' : `Max unavailable \u2014 ${maxInfo.reason}`} onClick={handleMax}>Max</Button>
-          <button type="button" aria-haspopup="dialog" aria-expanded={pickerSide === 'from'} aria-label={`Choose From token, currently ${fromToken.symbol} on ${fromConfig.displayName}`} onClick={() => setPickerSide('from')} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-ink bg-paper px-3 text-sm font-semibold text-ink">
+          <button type="button" aria-haspopup="dialog" aria-expanded={pickerSide === 'from'} aria-label={`${fromToken.symbol} \u00b7 ${fromConfig.displayName} \u2014 Choose From token`} onClick={() => setPickerSide('from')} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-ink bg-paper px-3 text-sm font-semibold text-ink">
             {fromToken.kind === 'native' ? <ChainLogo chain={fromChain} size={24} /> : <TokenLogo symbol={fromToken.symbol} size={24} />}
             <span className="max-w-[9rem] truncate">{fromToken.symbol} · {fromConfig.displayName}</span>
             <span aria-hidden="true">▾</span>
           </button>
         </div>
+        {!devnetEnabled && enabledChains !== undefined && !enabledChains.includes(fromChain) && (
+          <p role="note" className="text-sm text-ink">
+            {fromConfig.displayName} is off in Networks, so its balance
+            stays hidden on Home and Assets.{' '}
+            <button
+              type="button"
+              className="font-medium text-link underline underline-offset-4"
+              onClick={() => setChainEnabled?.(fromChain, true)}
+            >
+              Turn {fromConfig.displayName} on
+            </button>
+          </p>
+        )}
         {amountError && (<p id="swap-amount-error" role="alert" className="text-base text-error">{amountError}</p>)}
         {amountFiatText !== null && (<p className="text-sm text-muted-foreground">{amountFiatText}</p>)}
       </section>
@@ -3925,12 +3949,25 @@ export function SwapScreen() {
         </div>
         <div className="flex items-center gap-2">
           <p className="min-w-0 flex-1 truncate px-1 text-[28px] font-semibold tabular-nums text-ink"><span className="sr-only">Amount you receive: </span>{!isRefuelMode && quoteState.status === 'ok' ? formatDisplayAmount(quoteState.quote.toAmountBaseUnits, toToken.decimals, toToken.symbol).replace(` ${toToken.symbol}`, '') : '0.0'}</p>
-          <button type="button" aria-haspopup="dialog" aria-expanded={pickerSide === 'to'} aria-label={`Choose To token, currently ${toToken.symbol} on ${toConfig.displayName}`} onClick={() => setPickerSide('to')} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-ink bg-paper px-3 text-sm font-semibold text-ink">
+          <button type="button" aria-haspopup="dialog" aria-expanded={pickerSide === 'to'} aria-label={`${toToken.symbol} \u00b7 ${toConfig.displayName} \u2014 Choose To token`} onClick={() => setPickerSide('to')} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-ink bg-paper px-3 text-sm font-semibold text-ink">
             {toToken.kind === 'native' ? <ChainLogo chain={toChain} size={24} /> : <TokenLogo symbol={toToken.symbol} size={24} />}
             <span className="max-w-[9rem] truncate">{toToken.symbol} · {toConfig.displayName}</span>
             <span aria-hidden="true">▾</span>
           </button>
         </div>
+        {!devnetEnabled && enabledChains !== undefined && !enabledChains.includes(toChain) && (
+          <p role="note" className="text-sm text-ink">
+            {toConfig.displayName} is off in Networks, so its balance
+            stays hidden on Home and Assets.{' '}
+            <button
+              type="button"
+              className="font-medium text-link underline underline-offset-4"
+              onClick={() => setChainEnabled?.(toChain, true)}
+            >
+              Turn {toConfig.displayName} on
+            </button>
+          </p>
+        )}
         {!isRefuelMode && quoteState.status === 'ok' && (
           <p className="text-sm text-muted-foreground">{`Minimum received ${formatDisplayAmount(quoteState.quote.toAmountMinBaseUnits, toToken.decimals, toToken.symbol)}`}</p>
         )}
