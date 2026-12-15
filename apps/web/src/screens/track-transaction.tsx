@@ -555,7 +555,7 @@ export function TrackTransactionScreen() {
               id='transaction-hash'
               placeholder='Paste hash'
               value={hash}
-              onChange={(event) => setHash(event.target.value)}
+              onChange={(event) => { setHash(event.target.value); setLookup({ kind: 'idle' }); }}
               required
             />
           </div>
@@ -570,7 +570,7 @@ export function TrackTransactionScreen() {
                 id='ton-account-address'
                 placeholder='EQ… or UQ… address'
                 value={tonAddress}
-                onChange={(event) => setTonAddress(event.target.value)}
+                onChange={(event) => { setTonAddress(event.target.value); setLookup({ kind: 'idle' }); }}
                 />
             </div>
           )}
@@ -710,6 +710,7 @@ export function TrackTransactionScreen() {
               onChange={(event) => {
                 setAddressTouched(true);
                 setAddress(event.target.value);
+                setActivity({ kind: 'idle' });
               }}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' && !event.shiftKey) {

@@ -271,7 +271,16 @@ export function NetworkModePill() {
   useEffect(() => {
     if (!armed) return undefined;
     const timer = window.setTimeout(() => setArmed(false), 4000);
-    return () => window.clearTimeout(timer);
+    // Launch-loop-again iter13: Escape cancels the armed state,
+    // like every other armed/open control in the app.
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setArmed(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('keydown', onKeyDown);
+    };
   }, [armed]);
 
   async function handleToggle() {
@@ -483,6 +492,7 @@ function AppLayout() {
         sessionStorage.removeItem('bawa:address-book-draft');
         sessionStorage.removeItem('bawa:track-draft-hash');
         sessionStorage.removeItem('bawa:track-draft-address');
+        sessionStorage.removeItem('bawa:add-token-draft');
       } catch {
         // Best-effort; storage may be unavailable.
       }

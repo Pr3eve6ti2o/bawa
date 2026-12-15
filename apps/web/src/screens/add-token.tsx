@@ -236,7 +236,17 @@ export function AddTokenDialog({
   // TRON/Solana/TON, registry + DexScreener for an EVM contract,
   // registry + CoinGecko for a name/ticker) and carried on the
   // picked candidate / preview record after that.
-  const [contract, setContract] = useState('');
+  const [contract, setContract] = useState(() => {
+    // Launch-loop-again iter13: typed contract/name survives
+    // in-app navigation (session, cleared while locked).
+    try { return sessionStorage.getItem('bawa:add-token-draft') ?? ''; } catch { return ''; }
+  });
+  useEffect(() => {
+    try {
+      if (contract === '') sessionStorage.removeItem('bawa:add-token-draft');
+      else sessionStorage.setItem('bawa:add-token-draft', contract);
+    } catch { /* storage unavailable */ }
+  }, [contract]);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<ReactNode | null>(null);
   const [checking, setChecking] = useState(false);
@@ -1342,6 +1352,7 @@ export function AddTokenDialog({
                   value={searchQuery}
                   onChange={(event) => {
                     setSearchQuery(event.target.value);
+                    setSearchError(null);
                     // A new query retires the old query's empty state.
                     setSearchNoMatch(null);
                     // Deep Audit 3 (D-N1): editing the query retires
@@ -1537,6 +1548,7 @@ Check the spelling, or add by contract below. Chain off? Turn it on in Networks.
                 value={contract}
                 onChange={(event) => {
                   setContract(event.target.value);
+                  setError(null);
                   // An edited contract retires the preview: it names
                   // the old contract, and must never confirm the new one.
                   setPreview(null);

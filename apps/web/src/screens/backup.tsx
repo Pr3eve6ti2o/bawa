@@ -363,7 +363,7 @@ function RecoveryPhrasePanel({
                 type="password"
                 autoComplete="current-password"
                 value={password}
-                onChange={(event) => setPassword(event.target.value)}
+                onChange={(event) => { setPassword(event.target.value); setPasswordError(null); }}
                 disabled={isVerifying}
                 aria-invalid={passwordError !== null}
                 aria-describedby={passwordError ? 'reveal-error' : undefined}

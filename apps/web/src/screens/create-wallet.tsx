@@ -304,7 +304,7 @@ export function CreateWalletScreen() {
                     label="Password"
                     autoComplete="new-password"
                     value={password}
-                    onChange={(event) => setPassword(event.target.value)}
+                    onChange={(event) => { setPassword(event.target.value); setError(null); }}
                     hint="Empty = no password. Min. 8 characters."
                   />
                   <PasswordField
@@ -312,7 +312,7 @@ export function CreateWalletScreen() {
                     label="Repeat password"
                     autoComplete="new-password"
                     value={confirmPassword}
-                    onChange={(event) => setConfirmPassword(event.target.value)}
+                    onChange={(event) => { setConfirmPassword(event.target.value); setError(null); }}
                   />
                   <Disclosure title="Advanced">
                     <PasswordField
@@ -320,7 +320,7 @@ export function CreateWalletScreen() {
                       label="BIP-39 passphrase (optional)"
                       autoComplete="off"
                       value={passphrase}
-                      onChange={(event) => setPassphrase(event.target.value)}
+                      onChange={(event) => { setPassphrase(event.target.value); setError(null); }}
                       hint="Not your vault password, never stored. Different passphrase = different wallet; forgotten = funds unreachable."
                     />
                   </Disclosure>

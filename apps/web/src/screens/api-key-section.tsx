@@ -266,7 +266,7 @@ export function ApiKeySection() {
                         spellCheck={false}
                         placeholder="bwk_…"
                         value={verifyInput}
-                        onChange={(event) => setVerifyInput(event.target.value)}
+                        onChange={(event) => { setVerifyInput(event.target.value); setRegenError(null); }}
                         disabled={isVerifying}
                         aria-describedby={
                           verifyResult !== null

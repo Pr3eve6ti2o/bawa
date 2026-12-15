@@ -256,18 +256,24 @@ export function PaymentCreateScreen() {
   const [amount, setAmount] = useState(() => purchase.amount ?? payDraft.amount ?? '');
   const [label, setLabel] = useState(() => purchase.label ?? payDraft.label ?? '');
   const [reference, setReference] = useState(() => purchase.reference ?? payDraft.reference ?? '');
+  // Launch-loop-again iter13: merchant/return/support/tolerance
+  // draft with amount/label/reference; they used to vanish on
+  // navigation while the other typed fields survived.
+  const [merchantName, setMerchantName] = useState(() => purchase.merchantName ?? payDraft.merchantName ?? '');
+  const [redirectUrl, setRedirectUrl] = useState(() => purchase.redirectUrl ?? payDraft.redirectUrl ?? '');
+  const [supportContact, setSupportContact] = useState(
+    () => purchase.supportContact ?? payDraft.supportContact ?? '',
+  );
+  const [toleranceBps, setToleranceBps] = useState(() => purchase.toleranceBps ?? payDraft.toleranceBps ?? 0);
   useEffect(() => {
     try {
-      if (amount === '' && label === '' && reference === '') sessionStorage.removeItem('bawa:pay-draft');
-      else sessionStorage.setItem('bawa:pay-draft', JSON.stringify({ amount, label, reference }));
+      if (amount === '' && label === '' && reference === '' && merchantName === '' && redirectUrl === '' && supportContact === '' && toleranceBps === 0) {
+        sessionStorage.removeItem('bawa:pay-draft');
+      } else {
+        sessionStorage.setItem('bawa:pay-draft', JSON.stringify({ amount, label, reference, merchantName, redirectUrl, supportContact, toleranceBps }));
+      }
     } catch { /* storage unavailable */ }
-  }, [amount, label, reference]);
-  const [merchantName, setMerchantName] = useState(() => purchase.merchantName ?? '');
-  const [redirectUrl, setRedirectUrl] = useState(() => purchase.redirectUrl ?? '');
-  const [supportContact, setSupportContact] = useState(
-    () => purchase.supportContact ?? '',
-  );
-  const [toleranceBps, setToleranceBps] = useState(() => purchase.toleranceBps ?? 0);
+  }, [amount, label, reference, merchantName, redirectUrl, supportContact, toleranceBps]);
   const [optionsOpen, setOptionsOpen] = useState(
     () =>
       purchase.reference !== null ||
@@ -1043,7 +1049,7 @@ Couldn't load your API key. You can still continue.
                   id="payment-amount"
                   inputMode="decimal"
                   value={amount}
-                  onChange={(event) => setAmount(event.target.value)}
+                  onChange={(event) => { setAmount(event.target.value); setCreateError(null); }}
                   placeholder="0.00"
                   height="md"
                   aria-invalid={amountError !== null}
@@ -1072,7 +1078,7 @@ Couldn't load your API key. You can still continue.
                   aria-required="true"
                   value={label}
                   maxLength={PAYMENT_LABEL_MAX_LENGTH}
-                  onChange={(event) => setLabel(event.target.value)}
+                  onChange={(event) => { setLabel(event.target.value); setCreateError(null); }}
                   placeholder="e.g. Invoice 42"
                   height="md"
                   aria-invalid={labelError !== null}
@@ -1126,7 +1132,7 @@ Couldn't load your API key. You can still continue.
                   type="text"
                   value={reference}
                   maxLength={PAYMENT_REFERENCE_MAX_LENGTH}
-                  onChange={(event) => setReference(event.target.value)}
+                  onChange={(event) => { setReference(event.target.value); setCreateError(null); }}
                   placeholder="Left blank, an order id is made for you"
                   height="md"
                 />
@@ -1138,7 +1144,7 @@ Couldn't load your API key. You can still continue.
                   type="text"
                   value={merchantName}
                   maxLength={PAYMENT_MERCHANT_NAME_MAX_LENGTH}
-                  onChange={(event) => setMerchantName(event.target.value)}
+                  onChange={(event) => { setMerchantName(event.target.value); setCreateError(null); }}
                   placeholder="Shown on the payment page and invoice"
                   height="md"
                 />
@@ -1149,7 +1155,7 @@ Couldn't load your API key. You can still continue.
                   id="payment-redirect"
                   type="url"
                   value={redirectUrl}
-                  onChange={(event) => setRedirectUrl(event.target.value)}
+                  onChange={(event) => { setRedirectUrl(event.target.value); setCreateError(null); }}
                   placeholder="https://your-shop.example/thanks"
                   height="md"
                   aria-invalid={redirectError !== null}
@@ -1167,7 +1173,7 @@ Couldn't load your API key. You can still continue.
                   id="payment-support"
                   type="text"
                   value={supportContact}
-                  onChange={(event) => setSupportContact(event.target.value)}
+                  onChange={(event) => { setSupportContact(event.target.value); setCreateError(null); }}
                   placeholder="Email or https:// link"
                   height="md"
                   aria-invalid={supportError !== null}

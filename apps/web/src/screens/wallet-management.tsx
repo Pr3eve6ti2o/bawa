@@ -662,14 +662,14 @@ export function WalletManagementScreen() {
 
           {isLocked && hasVault && (
             <p className="text-sm text-muted-foreground">
-              Locked. Unlock to create or switch accounts.{" "}
+              Locked.{" "}
               <Link
                 to="/lock"
                 className="font-medium text-link underline underline-offset-4 py-3.5 -my-3.5"
               >
                 Unlock
-              </Link>
-              .
+              </Link>{" "}
+              to create or switch accounts.
             </p>
           )}
 
@@ -1033,7 +1033,7 @@ export function WalletManagementScreen() {
                       min={0}
                       step={1}
                       value={accountInput}
-                      onChange={(event) => setAccountInput(event.target.value)}
+                      onChange={(event) => { setAccountInput(event.target.value); setAccountError(null); }}
                       disabled={isDeriving}
                       width="sm"
                     />
@@ -1048,7 +1048,7 @@ export function WalletManagementScreen() {
                       min={0}
                       step={1}
                       value={indexInput}
-                      onChange={(event) => setIndexInput(event.target.value)}
+                      onChange={(event) => { setIndexInput(event.target.value); setCreateError(null); }}
                       disabled={isDeriving}
                       width="sm"
                     />

@@ -808,7 +808,7 @@ export function ImportWalletScreen() {
                       spellCheck={false}
                       placeholder="64 hex characters, with or without 0x"
                       value={pkDraft}
-                      onChange={(event) => setPkDraft(event.target.value)}
+                      onChange={(event) => { setPkDraft(event.target.value); setPkError(null); }}
                     />
                   </div>
                   <PasswordField
@@ -816,7 +816,7 @@ export function ImportWalletScreen() {
                     label="Password for this key"
                     autoComplete="new-password"
                     value={pkPassword}
-                    onChange={(event) => setPkPassword(event.target.value)}
+                    onChange={(event) => { setPkPassword(event.target.value); setPkError(null); }}
                     hint="Min. 8 characters. The key is sealed under it on this device."
                   />
                   <PasswordField
@@ -824,14 +824,14 @@ export function ImportWalletScreen() {
                     label="Repeat password"
                     autoComplete="new-password"
                     value={pkPasswordConfirm}
-                    onChange={(event) => setPkPasswordConfirm(event.target.value)}
+                    onChange={(event) => { setPkPasswordConfirm(event.target.value); setPkError(null); }}
                   />
                   <label className="flex items-start gap-3 text-sm">
                     <input
                       type="checkbox"
                       className="mt-1 h-5 w-5 shrink-0"
                       checked={pkAcknowledged}
-                      onChange={(event) => setPkAcknowledged(event.target.checked)}
+                      onChange={(event) => { setPkAcknowledged(event.target.checked); setPkError(null); }}
                     />
                     <span>
                       I have read the warnings. I understand there are no
@@ -1193,7 +1193,7 @@ export function ImportWalletScreen() {
                   label="Password (optional)"
                   autoComplete="new-password"
                   value={vaultPassword}
-                  onChange={(event) => setVaultPassword(event.target.value)}
+                  onChange={(event) => { setVaultPassword(event.target.value); setPasswordError(null); }}
                   hint="Empty = no password — anyone with this device can open it. Min. 8 characters."
                 />
                 <PasswordField
@@ -1201,7 +1201,7 @@ export function ImportWalletScreen() {
                   label="Repeat password"
                   autoComplete="new-password"
                   value={vaultPasswordConfirm}
-                  onChange={(event) => setVaultPasswordConfirm(event.target.value)}
+                  onChange={(event) => { setVaultPasswordConfirm(event.target.value); setPasswordError(null); }}
                   error={passwordError ?? undefined}
                 />
                 {phraseError && (
