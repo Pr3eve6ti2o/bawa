@@ -1835,6 +1835,7 @@ No address yet.
             <span className="flex flex-wrap gap-2">
               <Button
                 type="button"
+                id="asset-remove-token"
                 variant={confirmRemove ? 'destructive' : 'secondary'}
                 onClick={handleRemoveToken}
               >
@@ -1844,11 +1845,21 @@ No address yet.
                 <Button
                   type="button"
                   variant="secondary"
-                  onClick={() => setConfirmRemove(false)}
+                  onClick={() => {
+                    setConfirmRemove(false);
+                    // Iter15: Keep unmounts; return focus.
+                    document.getElementById('asset-remove-token')?.focus();
+                  }}
                 >
                   Keep
                 </Button>
               )}
+              {/* Launch-loop-again iter15: announce the armed remove. */}
+              <span role="status" className="sr-only">
+                {confirmRemove
+                  ? 'Remove token armed. Tap again to remove, or Keep to cancel.'
+                  : ''}
+              </span>
             </span>
             {removeStatus !== '' ? (
               <p role="status" className="text-sm text-muted-foreground">{removeStatus}</p>

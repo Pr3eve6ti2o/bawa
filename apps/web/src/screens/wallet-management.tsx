@@ -408,6 +408,12 @@ export function WalletManagementScreen() {
     }
     setCreateError(null);
     setCreateSuccess(null);
+    // Launch-loop-again iter15: one arm at a time on this screen —
+    // arming a second confirm used to extend the first one's timer
+    // and leave two destructive confirms live together.
+    setArmedDeleteAccount(null);
+    setForgetAllArmed(false);
+    setForgetWalletArmed(null);
     setConfirmCreateCount(count);
   }
 
@@ -502,6 +508,10 @@ export function WalletManagementScreen() {
     if (armedDeleteAccount !== account) {
       setDeleteStatus(null);
       setDeleteError(null);
+      // Iter15: one arm at a time (see create).
+      setConfirmCreateCount(null);
+      setForgetAllArmed(false);
+      setForgetWalletArmed(null);
       setArmedDeleteAccount(account);
       return;
     }
@@ -540,6 +550,18 @@ export function WalletManagementScreen() {
     // The disclosure stays first, in reading order.
     <section className="space-y-4" aria-label="Wallets">
       <PageHeader title="Wallets" />
+      {/* Launch-loop-again iter15: announce whichever confirm is
+          armed; label changes alone are not reliably announced.
+          Create already has its own status note. */}
+      <span role="status" className="sr-only">
+        {armedDeleteAccount !== null
+          ? 'Delete account armed. Tap again to delete, or Keep to cancel.'
+          : forgetWalletArmed !== null
+            ? 'Forget this wallet armed. Tap again to forget, or Keep to cancel.'
+            : forgetAllArmed
+              ? 'Forget all stored keys armed. Tap again to forget, or Keep to cancel.'
+              : ''}
+      </span>
       {!hasVault && !hasWallets && importedKeys.length === 0 ? (
         <EmptyState
           title="No wallet yet"
@@ -779,6 +801,7 @@ export function WalletManagementScreen() {
                       // Lane G5 (F1): min-w-11 -- the "10" label measured
                       // 41 px wide, under the 44 px touch rule.
                       className="min-w-11"
+                      id="wallet-create-10"
                       aria-label={
                         confirmCreateCount === 10
                           ? 'Tap again to create 10'
@@ -798,6 +821,7 @@ export function WalletManagementScreen() {
                       // Lane G5 (F1): min-w-11 -- pins the width at 44 px
                       // like the "10" button (was exactly 44 px).
                       className="min-w-11"
+                      id="wallet-create-50"
                       aria-label={
                         confirmCreateCount === 50
                           ? 'Tap again to create 50'
@@ -812,6 +836,7 @@ export function WalletManagementScreen() {
                     </Button>
                     <Button
                       type="button"
+                      id="wallet-create-custom"
                       onClick={() =>
                         requestCreateAccounts(Number(countInput))
                       }
@@ -832,7 +857,17 @@ export function WalletManagementScreen() {
                     <Button
                       type="button"
                       variant="secondary"
-                      onClick={() => setConfirmCreateCount(null)}
+                      onClick={() => {
+                        const armedId =
+                          confirmCreateCount === 10
+                            ? 'wallet-create-10'
+                            : confirmCreateCount === 50
+                              ? 'wallet-create-50'
+                              : 'wallet-create-custom';
+                        setConfirmCreateCount(null);
+                        // Iter15: Cancel unmounts; return focus.
+                        document.getElementById(armedId)?.focus();
+                      }}
                     >
                       Cancel
                     </Button>
@@ -957,6 +992,7 @@ export function WalletManagementScreen() {
                                 <>
                                 <Button
                                   type="button"
+                                  id={`wallet-delete-account-${account}`}
                                   variant={isDeleteArmed ? "destructive" : "secondary"}
                                   aria-label={isDeleteArmed ? `Tap again to delete ${displayName}` : `Delete ${displayName}`}
                                   onClick={() => void deleteAccount(account)}
@@ -976,7 +1012,11 @@ export function WalletManagementScreen() {
                                   <Button
                                     type="button"
                                     variant="secondary"
-                                    onClick={() => setArmedDeleteAccount(null)}
+                                    onClick={() => {
+                                      setArmedDeleteAccount(null);
+                                      // Iter15: Keep unmounts; return focus.
+                                      document.getElementById(`wallet-delete-account-${account}`,)?.focus();
+                                    }}
                                   >
                                     Keep
                                   </Button>
@@ -1462,9 +1502,14 @@ export function WalletManagementScreen() {
                       <span className="flex flex-wrap gap-2">
                       <Button
                         type="button"
+                        id={`wallet-forget-${value}`}
                         variant={forgetWalletArmed === value ? "destructive" : "secondary"}
                         onClick={() => {
                           if (forgetWalletArmed !== value) {
+                            // Iter15: one arm at a time (see create).
+                            setConfirmCreateCount(null);
+                            setArmedDeleteAccount(null);
+                            setForgetAllArmed(false);
                             setForgetWalletArmed(value);
                             return;
                           }
@@ -1477,7 +1522,15 @@ export function WalletManagementScreen() {
                           : 'Forget this wallet'}
                       </Button>
                       {forgetWalletArmed === value && (
-                        <Button type="button" variant="secondary" onClick={() => setForgetWalletArmed(null)}>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={() => {
+                            setForgetWalletArmed(null);
+                            // Iter15: Keep unmounts; return focus.
+                            document.getElementById(`wallet-forget-${value}`)?.focus();
+                          }}
+                        >
                           Keep
                         </Button>
                       )}
@@ -1506,9 +1559,14 @@ export function WalletManagementScreen() {
         <span className="flex flex-wrap gap-2">
         <Button
           type="button"
+          id="wallet-forget-all"
           variant={forgetAllArmed ? "destructive" : "secondary"}
           onClick={() => {
             if (!forgetAllArmed) {
+              // Iter15: one arm at a time (see create).
+              setConfirmCreateCount(null);
+              setArmedDeleteAccount(null);
+              setForgetWalletArmed(null);
               setForgetAllArmed(true);
               return;
             }
@@ -1521,7 +1579,15 @@ export function WalletManagementScreen() {
             : 'Forget all stored keys'}
         </Button>
         {forgetAllArmed && (
-          <Button type="button" variant="secondary" onClick={() => setForgetAllArmed(false)}>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              setForgetAllArmed(false);
+              // Iter15: Keep unmounts; return focus.
+              document.getElementById('wallet-forget-all')?.focus();
+            }}
+          >
             Keep
           </Button>
         )}
