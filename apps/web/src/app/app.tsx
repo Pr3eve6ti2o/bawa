@@ -492,7 +492,6 @@ function AppLayout() {
         sessionStorage.removeItem('bawa:address-book-draft');
         sessionStorage.removeItem('bawa:track-draft-hash');
         sessionStorage.removeItem('bawa:track-draft-address');
-        sessionStorage.removeItem('bawa:add-token-draft');
       } catch {
         // Best-effort; storage may be unavailable.
       }

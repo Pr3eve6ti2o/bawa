@@ -6984,8 +6984,7 @@ account inputs, add-token search/contract and payment create —
 they now clear on change, matching Send, Swap and price alerts.
 Payment merchant name, return URL, support contact and tolerance
 were lost on navigation while amount/label/reference drafted;
-they now draft in the same session store. The add-token typed
-contract/name now drafts in session and clears on lock. The armed
+they now draft in the same session store. The armed
 Devnet pill ignored Escape; Escape now disarms it. Locked
 Networks repeated its locked sentence and locked Wallets ended
 with a dangling "Unlock."; both read once now. External review:

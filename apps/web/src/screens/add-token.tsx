@@ -236,17 +236,7 @@ export function AddTokenDialog({
   // TRON/Solana/TON, registry + DexScreener for an EVM contract,
   // registry + CoinGecko for a name/ticker) and carried on the
   // picked candidate / preview record after that.
-  const [contract, setContract] = useState(() => {
-    // Launch-loop-again iter13: typed contract/name survives
-    // in-app navigation (session, cleared while locked).
-    try { return sessionStorage.getItem('bawa:add-token-draft') ?? ''; } catch { return ''; }
-  });
-  useEffect(() => {
-    try {
-      if (contract === '') sessionStorage.removeItem('bawa:add-token-draft');
-      else sessionStorage.setItem('bawa:add-token-draft', contract);
-    } catch { /* storage unavailable */ }
-  }, [contract]);
+  const [contract, setContract] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<ReactNode | null>(null);
   const [checking, setChecking] = useState(false);
@@ -309,8 +299,7 @@ export function AddTokenDialog({
     // retired — its timeout must never fire into the fresh dialog.
     cancelPendingSearch();
     setMode('token');
-    // Iter13: reopening restores the typed draft, not a blank.
-    try { setContract(sessionStorage.getItem('bawa:add-token-draft') ?? ''); } catch { setContract(''); }
+    setContract('');
     setError(null);
     setStatus(null);
     setChecking(false);
