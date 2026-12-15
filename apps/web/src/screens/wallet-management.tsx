@@ -482,7 +482,7 @@ export function WalletManagementScreen() {
         // Unreachable from this screen (the only account has no Delete
         // button), but the store refuses it — say so plainly.
         setDeleteError(
-          "Delete the vault in Security settings to remove it.",
+          "Delete the wallet in Security settings to remove it.",
         );
         return;
       }
@@ -933,7 +933,7 @@ export function WalletManagementScreen() {
                 </ul>
                 {vaultAccounts.length === 1 && (
                   <p className="text-sm text-muted-foreground">
-                    Delete the vault in{" "}
+                    Delete the wallet in{" "}
                     <Link
                       to="/security"
                       className="font-medium text-link underline underline-offset-4 py-3.5 -my-3.5"

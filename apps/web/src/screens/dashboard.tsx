@@ -2096,7 +2096,7 @@ export function DashboardScreen() {
                 <p className="text-sm leading-5 text-ink">{heroStatus.detail}</p>
                 {partialBalances.count > 0 ? (
                   <p className="max-h-40 overflow-y-auto text-sm leading-5 text-ink">
-                    {`${partialBalances.count} balance${partialBalances.count === 1 ? '' : 's'} couldn't be checked${partialBalances.labels.length > 0 ? `: ${partialBalances.labels.join(', ')}` : ''}.`}
+                    {`${partialBalances.count} balance${partialBalances.count === 1 ? '' : 's'} couldn't be checked${partialBalances.labels.length > 0 ? `: ${partialBalances.labels.slice(0, 12).join(', ')}${partialBalances.labels.length > 12 ? ` and ${partialBalances.labels.length - 12} more` : ''}` : ''}.`}
                   </p>
                 ) : missingHoldings.length > 0 ? (
                   <p className="max-h-40 overflow-y-auto text-sm leading-5 text-ink">

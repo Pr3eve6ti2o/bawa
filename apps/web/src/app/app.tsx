@@ -175,7 +175,7 @@ export function routeTitle(pathname: string): string {
       : normalized.startsWith('/transactions/')
         ? 'Transaction'
         : null);
-  return label === null ? 'Bawa Web Wallet' : `${label} — Bawa Web Wallet`;
+  return label === null ? 'Page not found — Bawa Web Wallet' : `${label} — Bawa Web Wallet`;
 }
 
 // Phase 8: a route whose feature is switched off by the template

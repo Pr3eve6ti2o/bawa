@@ -1486,7 +1486,7 @@ describe('wallet management — rename and per-account delete', () => {
         ),
       ).toBe(false);
       expect(mounted.div.textContent).toContain(
-        'Delete the vault in',
+        'Delete the wallet in',
       );
       expect(
         mounted.div.querySelector('a[href="/security"]'),
