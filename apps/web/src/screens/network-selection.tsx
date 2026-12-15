@@ -9,6 +9,7 @@
 // (Add Token re-enables a disabled chain).
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { Button } from '../ui/components/button';
 import { EmptyState, PageHeader, StatusChip } from '../ui/components/patterns';
 import { Input } from '../ui/components/input';
@@ -163,10 +164,22 @@ export function NetworkSelectionScreen() {
         description={
           devnetEnabled
             ? `${DEVNET_CHAINS.length} test networks. Test tokens have no value.`
-            : `${enabled.size}/${allChains.length} on.`
+            : isLocked
+              ? 'Locked. Unlock to see or change networks.'
+              : `${enabled.size}/${allChains.length} on.`
         }
       />
-      {devnetEnabled ? (
+      {isLocked && !devnetEnabled ? (
+        // Launch-loop-again iter11: the enabled-chain set is wallet
+        // metadata; locked shows no counts or on/off states.
+        <p className="text-sm text-muted-foreground">
+          Locked.{' '}
+          <Link to="/lock" className="font-medium text-link underline underline-offset-4">
+            Unlock
+          </Link>{' '}
+          to see or change networks.
+        </p>
+      ) : devnetEnabled ? (
         // Lane 3 (2026-12-14): devnet mode shows the test networks,
         // not the 95-chain mainnet toggle list. The grid is expanded
         // and searchable; switching devnet off below brings the

@@ -37,6 +37,7 @@ function DisclosureRow({
   open,
   onToggle,
   controlsId,
+  disabled = false,
   children,
 }: {
   title: string;
@@ -45,6 +46,7 @@ function DisclosureRow({
   open: boolean;
   onToggle: () => void;
   controlsId: string;
+  disabled?: boolean;
   children: ReactNode;
 }) {
   // Launch-loop-again iter10: Escape closes the disclosure, like
@@ -61,8 +63,9 @@ function DisclosureRow({
     <div className="py-2">
       <button
         type="button"
-        aria-expanded={open}
+        aria-expanded={open && !disabled}
         aria-controls={controlsId}
+        disabled={disabled}
         onClick={onToggle}
         className="flex min-h-11 w-full items-center justify-between gap-4 py-2 text-left"
       >
@@ -82,7 +85,7 @@ function DisclosureRow({
           className={`size-5 shrink-0 ${open ? "rotate-180" : ""}`}
         />
       </button>
-      {open && (
+      {open && !disabled && (
         <div id={controlsId} className="pb-4 pt-2">
           {children}
         </div>
@@ -110,7 +113,6 @@ export function SecuritySettingsScreen() {
     vaultHasPassword = true,
     refreshVaultAccounts,
     resetReceiveRotation = () => {},
-    unlockVault,
   } = useWallet();
   const [changeOpen, setChangeOpen] = useState(false);
   const [removeOpen, setRemoveOpen] = useState(false);
@@ -156,14 +158,15 @@ export function SecuritySettingsScreen() {
   }, [vaultState, vaultHasPassword]);
 
   // The current password is verified by trial decrypt before anything
-  // is re-encrypted. A locked vault is unlocked through the context
-  // first, because changePassword needs the mnemonic in the closure.
+  // is re-encrypted. Locked vaults never reach here (iter11).
   // The same form sets a first password on a passwordless vault.
   // Setting/changing/removing re-encrypts under a new key, so existing
   // backup-share sets are cancelled.
   async function handleChangePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isChanging) return;
+    // Launch-loop-again iter11: no credential write from the locked
+    // state; Unlock first, like every other locked mutation.
+    if (isChanging || vaultState === "locked") return;
     setChangeError(null);
     setChangeErrorField(null);
     setChangeSuccess(null);
@@ -188,11 +191,6 @@ export function SecuritySettingsScreen() {
           setCurrentPassword("");
           return;
         }
-        if (vaultState === "locked") {
-          await unlockVault(currentPassword);
-        }
-      } else if (vaultState === "locked") {
-        await unlockVault("");
       }
       await changePassword(newPassword);
       setCurrentPassword("");
@@ -215,7 +213,7 @@ export function SecuritySettingsScreen() {
 
   async function handleRemovePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isRemoving) return;
+    if (isRemoving || vaultState === "locked") return;
     setRemoveError(null);
     setRemoveSuccess(null);
     setIsRemoving(true);
@@ -224,9 +222,6 @@ export function SecuritySettingsScreen() {
         setRemoveError("Incorrect password.");
         setRemovePassword("");
         return;
-      }
-      if (vaultState === "locked") {
-        await unlockVault(removePassword);
       }
       await changePassword("");
       setRemovePassword("");
@@ -287,6 +282,7 @@ export function SecuritySettingsScreen() {
             open={changeOpen}
             onToggle={() => setChangeOpen((open) => !open)}
             controlsId="change-password-panel"
+            disabled={vaultState === "locked"}
           >
             <form onSubmit={handleChangePassword} className="max-w-xl space-y-4">
               {vaultHasPassword && (
@@ -347,6 +343,7 @@ export function SecuritySettingsScreen() {
               open={removeOpen}
               onToggle={() => setRemoveOpen((open) => !open)}
               controlsId="remove-password-panel"
+              disabled={vaultState === "locked"}
             >
               <form onSubmit={handleRemovePassword} className="max-w-xl space-y-4">
                 <PasswordField
@@ -367,6 +364,11 @@ export function SecuritySettingsScreen() {
 
           {/* Owner order 2026-12-15: the auto-lock on/off switch sits
               in the same place as the password controls. */}
+          {vaultState === "locked" && (
+            <p className="py-2 text-sm text-muted-foreground">
+              Locked. Unlock to change or remove the password.
+            </p>
+          )}
           <AutoLockSetting />
         </SettingsSection>
       )}

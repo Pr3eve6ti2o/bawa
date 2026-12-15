@@ -819,10 +819,11 @@ export function WalletManagementScreen() {
                 <ul className="space-y-2">
                   {vaultAccounts.map((account) => {
                     const isCurrent = vaultAccount.account === account;
-                    const displayName = displayAccountName(
-                      account,
-                      vaultAccountNames,
-                    );
+                    // Launch-loop-again iter11: locked shows the
+                    // default name, never a custom identifying name.
+                    const displayName = isLocked
+                      ? accountName(account)
+                      : displayAccountName(account, vaultAccountNames);
                     const defaultName = accountName(account);
                     const isRenaming = renamingAccount === account;
                     const isDeleteArmed = armedDeleteAccount === account;
@@ -1006,7 +1007,15 @@ export function WalletManagementScreen() {
                 <summary className="cursor-pointer text-base font-semibold text-ink min-h-11 py-3.5">
                   Advanced — addresses and public keys
                 </summary>
-                {advancedOpen ? (
+                {advancedOpen && isLocked ? (
+                <p className="pt-2 text-sm text-muted-foreground">
+                  Locked —{' '}
+                  <Link to="/lock" className="font-medium text-link underline underline-offset-4">
+                    Unlock
+                  </Link>{' '}
+                  to see addresses and public keys.
+                </p>
+                ) : advancedOpen ? (
                 <div className="space-y-3 pt-2">
               <div className="space-y-2">
                 {/* S3-02: the number fields get a heading of their own

@@ -421,6 +421,30 @@ function AppLayout() {
     };
   }, [moreOpen]);
 
+  // Launch-loop-again iter11: native details disclosures close on
+  // Escape like the button disclosures. The open details nearest the
+  // focus closes; with focus elsewhere the last open one does. A
+  // dialog or menu that already handled Escape keeps it.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (document.querySelector('[role="dialog"], [role="menu"]')) return;
+      const open = Array.from(
+        document.querySelectorAll<HTMLDetailsElement>('details[open]'),
+      );
+      if (open.length === 0) return;
+      const active = document.activeElement;
+      const target =
+        open.find((details) => active !== null && details.contains(active)) ??
+        open[open.length - 1];
+      if (target === undefined) return;
+      target.open = false;
+      target.querySelector<HTMLElement>('summary')?.focus();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   useEffect(() => {
     const wasUnlocked = prevVaultState.current === 'unlocked';
     prevVaultState.current = vaultState;
@@ -551,12 +575,17 @@ function AppLayout() {
   // link to /wallets — the header link is the same bypass as the nav
   // chrome, through the header instead of the sidebar.
   const isLockRoute = pathname === '/lock';
+  // Launch-loop-again iter11: a custom account name can identify the
+  // owner or purpose, so the locked header and lock screen show a
+  // neutral label, never the custom name.
   const accountLabel =
     vaultState === 'no-vault'
       ? hasWatchAddresses
         ? 'Watch-only'
         : 'No wallet'
-      : displayAccountName(vaultAccount.account, vaultAccountNames ?? {});
+      : vaultState === 'locked'
+        ? 'Locked wallet'
+        : displayAccountName(vaultAccount.account, vaultAccountNames ?? {});
 
   return (
     <div className="min-h-dvh bg-paper sm:py-6 desktop:py-0">

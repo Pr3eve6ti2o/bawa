@@ -10,6 +10,7 @@ import type { DerivedAddress, WatchOnlyWallet } from '@bawa/contracts';
 import type { AdapterTx } from '../wallet/adapters/types';
 import type { TrackerActivityResult } from '../wallet/tracker';
 import { Button } from '../ui/components/button';
+import { Input } from '../ui/components/input';
 import { ChainSearchSelect } from './chain-search-select';
 import { TxRow, txRowKey } from './tx-row';
 import { Skeleton } from '../ui/components/skeleton';
@@ -167,6 +168,10 @@ export function TransactionHistoryScreen() {
   } = useWallet();
   const [filter, setFilter] = useState<Filter>('all');
   const [direction, setDirection] = useState<'all' | 'in' | 'out'>('all');
+  // Launch-loop-again iter11: text search over the loaded rows only
+  // (hash, counterparty, chain, token, amount) — labelled as such,
+  // never presented as a full-history search.
+  const [query, setQuery] = useState('');
   const chains = availableFor('history');
   const walletOptions = useMemo(
     () =>
@@ -423,10 +428,28 @@ export function TransactionHistoryScreen() {
       (source[chain]?.txs ?? []).map((tx) => ({ ...tx, chain })),
     )
     .sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0));
-  const rows =
+  const directionRows =
     direction === 'all'
       ? allRows
       : allRows.filter((tx) => tx.direction === direction);
+  const needle = query.trim().toLowerCase();
+  const rows =
+    needle === ''
+      ? directionRows
+      : directionRows.filter((tx) =>
+          [
+            tx.hash,
+            tx.counterparty ?? '',
+            chainConfig(tx.chain).displayName,
+            chainConfig(tx.chain).symbol,
+            tx.token?.symbol ?? '',
+            tx.amountBaseUnits,
+            tx.status,
+          ]
+            .join(' ')
+            .toLowerCase()
+            .includes(needle),
+        );
 
   const anyLoading = shownChains.some(
     (chain) => source[chain]?.status === 'loading',
@@ -673,6 +696,19 @@ export function TransactionHistoryScreen() {
               hideLabel
             />
           </div>
+          <div className="desktop:max-w-md">
+            <label htmlFor="history-search" className="sr-only">
+              Search loaded activity
+            </label>
+            <Input
+              id="history-search"
+              type="search"
+              placeholder="Search loaded activity…"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              autoComplete="off"
+            />
+          </div>
           <SegmentedControl
             ariaLabel="Direction"
             value={direction}
@@ -826,7 +862,13 @@ export function TransactionHistoryScreen() {
           ) : (
             rows.length === 0 ? (
               <EmptyState
-                title={direction === 'in' ? 'No received transactions' : 'No sent transactions'}
+                title={
+                  needle !== ''
+                    ? 'No loaded activity matches your search'
+                    : direction === 'in'
+                      ? 'No received transactions'
+                      : 'No sent transactions'
+                }
               />
             ) : (
               <ul className="space-y-3">

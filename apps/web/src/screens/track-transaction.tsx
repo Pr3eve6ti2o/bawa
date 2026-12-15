@@ -562,7 +562,13 @@ export function TrackTransactionScreen() {
                 />
             </div>
           )}
-          <Button type='submit' disabled={lookup.kind === 'loading' || hash.trim() === ''}>
+          <Button
+            type='submit'
+            disabled={lookup.kind === 'loading' || hash.trim() === ''}
+            aria-label={
+              hash.trim() === '' ? 'Look up — paste a transaction hash first' : undefined
+            }
+          >
             Look up
           </Button>
         </form>

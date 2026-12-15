@@ -808,6 +808,11 @@ export function PaymentCreateScreen() {
                 <button
                   type="button"
                   disabled={!reached}
+                  aria-label={
+                    reached
+                      ? undefined
+                      : `${item.label} — complete the earlier step first`
+                  }
                   aria-current={current ? 'step' : undefined}
                   onClick={() => {
                     if (item.number === 3) return;

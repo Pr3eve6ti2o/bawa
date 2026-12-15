@@ -3816,10 +3816,10 @@ export function SwapScreen() {
     return {
       label: quoteBusy ? 'Loading…' : 'Get quote',
       disabled: quoteDisabledReason !== null || quoteBusy,
-      reason:
-        quoteDisabledReason === 'Enter an amount to get a quote.'
-          ? null
-          : quoteDisabledReason,
+      // Launch-loop-again iter11: the empty-amount reason shows like
+      // every other disabled reason; a silent disabled button reads
+      // as broken.
+      reason: quoteDisabledReason,
       action: () => void handleGetQuote(),
     };
   })();
