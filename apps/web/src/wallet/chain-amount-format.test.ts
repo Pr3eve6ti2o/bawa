@@ -4,6 +4,7 @@ import {
   formatListAmountWithSymbol,
   formatNativeAmount,
   formatNativeWithSymbol,
+  normaliseDecimalAmountText,
 } from './chain-amount-format';
 
 describe('formatNativeAmount', () => {
@@ -101,5 +102,15 @@ describe('decimalToBaseUnits', () => {
     expect(decimalToBaseUnits('1.234567891', 8)).toBeNull();
     expect(decimalToBaseUnits('', 18)).toBeNull();
     expect(decimalToBaseUnits('.', 18)).toBeNull();
+  });
+});
+
+describe('normaliseDecimalAmountText', () => {
+  it('normalises typed amounts for display', () => {
+    expect(normaliseDecimalAmountText('.5')).toBe('0.5');
+    expect(normaliseDecimalAmountText('5.')).toBe('5');
+    expect(normaliseDecimalAmountText('00.50')).toBe('0.50');
+    expect(normaliseDecimalAmountText(' 12 ')).toBe('12');
+    expect(normaliseDecimalAmountText('abc')).toBe('abc');
   });
 });

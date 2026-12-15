@@ -232,3 +232,16 @@ export function decimalToBaseUnits(amount: string, decimals: number): string | n
   const combined = (whole + fraction.padEnd(decimals, '0')).replace(/^0+(?=\d)/, '');
   return combined === '' ? '0' : combined;
 }
+
+/**
+ * Normalise a typed decimal amount for display and storage: ".5"
+ * becomes "0.5", "5." becomes "5", "00.50" becomes "0.50".
+ * Precision is preserved; invalid text returns trimmed unchanged.
+ */
+export function normaliseDecimalAmountText(amount: string): string {
+  const trimmed = amount.trim();
+  if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(trimmed)) return trimmed;
+  const [whole = '', fraction] = trimmed.split('.');
+  const wholePart = whole.replace(/^0+(?=\d)/, '') || '0';
+  return fraction ? wholePart + '.' + fraction : wholePart;
+}

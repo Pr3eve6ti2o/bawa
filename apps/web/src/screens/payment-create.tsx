@@ -56,6 +56,7 @@ import { filterAllowedChains } from '../wallet/template';
 import {
   CHAIN_DECIMALS,
   decimalToBaseUnits,
+  normaliseDecimalAmountText,
   formatNativeAmountCapped,
 } from '../wallet/chain-amount-format';
 import { fiatMinorUnitsForUsdPrice, formatFiatUSD } from '../wallet/money';
@@ -482,7 +483,7 @@ export function PaymentCreateScreen() {
       option.chain === effectivePriceChain &&
       (option.tokenContract ?? undefined) ===
         (effectivePriceToken?.contract ?? undefined);
-    if (isPricing) return `${amount.trim()} ${option.tokenSymbol ?? priceSymbol}`;
+    if (isPricing) return `${normaliseDecimalAmountText(amount)} ${option.tokenSymbol ?? priceSymbol}`;
     const optionUsd = usdPriceOf(option.chain, option.tokenContract);
     if (priceUsd === null || optionUsd === null) return 'Unavailable';
     const decimals = option.tokenDecimals ?? CHAIN_DECIMALS[option.chain];
@@ -613,7 +614,7 @@ export function PaymentCreateScreen() {
         expiresAtMs: null,
         createdAtMs: now,
         net: devnetEnabled ? 'devnet' : 'mainnet',
-        priceAmount: amount.trim(),
+        priceAmount: normaliseDecimalAmountText(amount),
         priceChain: effectivePriceChain,
         priceTokenContract: effectivePriceToken?.contract,
         priceTokenDecimals: effectivePriceToken?.decimals,
@@ -628,7 +629,7 @@ export function PaymentCreateScreen() {
         id: params.id,
         chain: effectivePriceChain,
         address: addressForMultiOption(params, { chain: effectivePriceChain }) ?? '',
-        amount: amount.trim(),
+        amount: normaliseDecimalAmountText(amount),
         tokenContract: effectivePriceToken?.contract,
         tokenDecimals: effectivePriceToken?.decimals,
         tokenSymbol: effectivePriceToken?.symbol,
@@ -1371,7 +1372,7 @@ Devnet: native coins + your Sepolia tokens only.
             </p>
           </section>
           <section aria-label="Payment details" className="space-y-1 text-base">
-            <p className="text-ink">
+            <p className="text-ink [overflow-wrap:anywhere]">
               {created.params.label} — {created.params.priceAmount}{' '}
               {created.params.priceTokenSymbol ??
                 chainConfig(created.params.priceChain).symbol}

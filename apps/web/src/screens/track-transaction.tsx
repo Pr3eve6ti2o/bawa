@@ -527,7 +527,7 @@ export function TrackTransactionScreen() {
                 />
             </div>
           )}
-          <Button type='submit' disabled={lookup.kind === 'loading'}>
+          <Button type='submit' disabled={lookup.kind === 'loading' || hash.trim() === ''}>
             Look up
           </Button>
         </form>

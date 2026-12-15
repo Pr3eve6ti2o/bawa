@@ -151,6 +151,14 @@ function cameraErrorMessage(error: unknown): string {
  * whenever no feed was showing, and it dominated the screen.
  */
 export function QrScanner({ onScan, onCancel }: QrScannerProps) {
+  // Escape closes the scanner like every other dialog/picker.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onCancel();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onCancel]);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const scannedRef = useRef(false);
