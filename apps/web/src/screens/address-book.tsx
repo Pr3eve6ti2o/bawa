@@ -207,7 +207,7 @@ export function AddressBookScreen() {
               <Label htmlFor="address-book-label" className="sr-only">Label</Label>
               <Input
                 id="address-book-label"
-                className="max-desktop:h-10"
+                className="max-desktop:h-11"
                 type="text"
                 // Polish F2 (S3 A1, S4 I-28): the "For example: " prefix
                 // pushed the placeholder past the field at phone widths
@@ -234,7 +234,7 @@ export function AddressBookScreen() {
               <Label htmlFor="address-book-address" className="sr-only">Address</Label>
               <Input
                 id="address-book-address"
-                className="max-desktop:h-10"
+                className="max-desktop:h-11"
                 type="text"
                 // Polish F2 (S3 A1, S4 I-28): "Enter an Ethereum address
                 // or .eth name" clipped mid-word at phone widths. The

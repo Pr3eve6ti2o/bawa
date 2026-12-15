@@ -465,6 +465,21 @@ describe('lookupNfts coverage', () => {
     expect(result.failedSources).toHaveLength(20);
     expect(result.checkedChains).toEqual(['TON']);
   });
+
+  it('settles honestly at the overall deadline when a source hangs', async () => {
+    const transport: FetchTransport = {
+      request: async (url: string) => {
+        if (url.includes('tonapi.io')) return { nft_items: [] };
+        return new Promise(() => {});
+      },
+    };
+    const result = await lookupNfts(
+      { evmAddress: '0xabc', tonAddress: 'UQabc' },
+      { transport, apiKey: 'test-key', timeoutMs: 30 },
+    );
+    expect(result.checkedChains).toContain('TON');
+    expect(result.failedSources.join(' ')).toMatch(/timed out/);
+  });
 });
 
 describe('lookupNfts Solana DAS wiring (2026-12-13)', () => {

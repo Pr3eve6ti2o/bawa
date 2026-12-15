@@ -83,6 +83,12 @@ export interface NftLookupAddresses {
   };
 }
 
+/** Overall NFT lookup deadline. Each source is bounded on its own,
+ * but sequential pages and retries can stack to minutes, so the
+ * panel must settle honestly (partial results, named timeout,
+ * Retry) instead of holding Loading. */
+export const NFT_LOOKUP_TIMEOUT_MS = 30_000;
+
 export async function lookupNfts(
   addresses: NftLookupAddresses,
   options: {
@@ -91,11 +97,20 @@ export async function lookupNfts(
     /** Injectable for tests; defaults to the build-time env key. */
     apiKey?: string | null;
     now?: () => number;
+    /** Injectable for tests; defaults to NFT_LOOKUP_TIMEOUT_MS. */
+    timeoutMs?: number;
   } = {},
 ): Promise<NftLookupResult> {
   const transport = options.transport ?? httpFetchTransport;
   const now = options.now ?? Date.now;
   const apiKey = options.apiKey !== undefined ? options.apiKey : ankrApiKey();
+  // One controller for every source: the caller's abort and the
+  // overall deadline both stop the fetchers that take a signal.
+  const controller = new AbortController();
+  const onCallerAbort = () => controller.abort();
+  if (options.signal?.aborted) controller.abort();
+  else options.signal?.addEventListener('abort', onCallerAbort, { once: true });
+  const signal = controller.signal;
 
   const checkedChains: string[] = [];
   const failedSources: string[] = [];
@@ -117,7 +132,7 @@ export async function lookupNfts(
           apiKey,
           address: evmAddress,
           transport,
-          signal: options.signal,
+          signal,
           now,
         }).then((result) => {
           if (result.status === 'ok') {
@@ -138,7 +153,7 @@ export async function lookupNfts(
       fetchTonNfts({
         address: tonAddress,
         transport,
-        signal: options.signal,
+        signal,
         now,
       }).then((result) => {
         if (result.status === 'ok') {
@@ -158,7 +173,7 @@ export async function lookupNfts(
       fetchSolanaNfts({
         address: solanaAddress,
         transport,
-        signal: options.signal,
+        signal,
         now,
       }).then((result) => {
         if (result.status === 'ok') {
@@ -180,7 +195,7 @@ export async function lookupNfts(
       fetchBlockscoutNfts({
         address: evmAddress,
         transport,
-        signal: options.signal,
+        signal,
         now,
       }).then((result) => {
         checkedChains.push(...result.checkedChains);
@@ -245,9 +260,35 @@ export async function lookupNfts(
     );
   }
 
-  await Promise.all(jobs);
+  const timeoutMs =
+    typeof options.timeoutMs === 'number' && options.timeoutMs > 0
+      ? options.timeoutMs
+      : NFT_LOOKUP_TIMEOUT_MS;
+  let timedOut = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<void>((resolve) => {
+    timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+      resolve();
+    }, timeoutMs);
+  });
+  const callerAborted = new Promise<void>((resolve) => {
+    if (options.signal?.aborted) resolve();
+    else options.signal?.addEventListener('abort', () => resolve(), { once: true });
+  });
+  await Promise.race([Promise.all(jobs), deadline, callerAborted]);
+  if (timer !== undefined) clearTimeout(timer);
+  options.signal?.removeEventListener('abort', onCallerAbort);
+  if (timedOut && !options.signal?.aborted) {
+    failedSources.push(
+      'NFT lookup timed out — some chains were not checked. Retry.',
+    );
+  }
 
   // Dedupe by id (a source could repeat a row across pages).
+  // Arrays are copied into the result below: a source that lands
+  // after the deadline must not mutate a settled result.
   const seen = new Set<string>();
   const deduped = items.filter((item) => {
     if (seen.has(item.id)) return false;
@@ -257,12 +298,12 @@ export async function lookupNfts(
 
   return {
     items: deduped,
-    checkedChains,
+    checkedChains: [...checkedChains],
     uncheckedChains: NFT_UNCHECKED_CHAINS.filter(
       (chain) => !checkedChains.includes(chain),
     ),
-    failedSources,
-    unavailableSources,
+    failedSources: [...failedSources],
+    unavailableSources: [...unavailableSources],
     truncated,
     fetchedAt: now(),
   };

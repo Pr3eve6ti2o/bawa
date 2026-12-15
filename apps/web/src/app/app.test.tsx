@@ -564,6 +564,9 @@ describe.sequential('App', () => {
     expect(routeTitle('/assets/eth')).toBe('Asset — Bawa Web Wallet');
     expect(routeTitle('/transactions/abc')).toBe('Transaction — Bawa Web Wallet');
     expect(routeTitle('/nope')).toBe('Page not found — Bawa Web Wallet');
+    // The router matches case-insensitively, so the title must too.
+    expect(routeTitle('/SEND')).toBe('Send — Bawa Web Wallet');
+    expect(routeTitle('/Assets/ETH')).toBe('Asset — Bawa Web Wallet');
   });
 
   it('labels the network mode control explicitly (Batch 5)', async () => {
