@@ -911,7 +911,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
         setInputValue(password!, TEST_PASSWORD);
         setInputValue(confirm!, TEST_PASSWORD);
       });
-      await clickButton(first.div, 'Save to vault');
+      await clickButton(first.div, 'Save wallet');
       await waitFor(first.div, () =>
         (first.div.textContent ?? '').includes('Wallet restored'),
       );
@@ -967,7 +967,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
         setInputValue(password!, TEST_PASSWORD);
         setInputValue(confirm!, TEST_PASSWORD);
       });
-      await clickButton(first.div, 'Save to vault');
+      await clickButton(first.div, 'Save wallet');
       await waitFor(first.div, () =>
         (first.div.textContent ?? '').includes('Wallet restored'),
       );
@@ -981,9 +981,9 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
       await waitFor(second.div, () =>
         (second.div.textContent ?? '').includes('Different phrase'),
       );
-      expect(second.div.textContent).toContain('Replace vault');
+      expect(second.div.textContent).toContain('Replace wallet');
       expect(second.div.textContent).toContain('Add account instead');
-      await clickButton(second.div, 'Replace vault');
+      await clickButton(second.div, 'Replace wallet');
       await waitFor(second.div, () =>
         (second.div.textContent ?? '').includes('stays on the device until the new wallet'),
       );
@@ -1035,7 +1035,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
         setInputValue(password!, TEST_PASSWORD);
         setInputValue(confirm!, TEST_PASSWORD);
       });
-      await clickButton(div, 'Save to vault');
+      await clickButton(div, 'Save wallet');
       await waitFor(div, () =>
         (div.textContent ?? '').includes('Wallet restored'),
       );
@@ -1081,7 +1081,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
         setInputValue(password!, TEST_PASSWORD);
         setInputValue(confirm!, TEST_PASSWORD);
       });
-      await clickButton(div, 'Save to vault');
+      await clickButton(div, 'Save wallet');
       await waitFor(div, () =>
         (div.textContent ?? '').includes('Wallet restored'),
       );
@@ -1117,7 +1117,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
         setInputValue(password!, TEST_PASSWORD);
         setInputValue(confirm!, TEST_PASSWORD);
       });
-      await clickButton(div, 'Save to vault');
+      await clickButton(div, 'Save wallet');
       await waitFor(div, () =>
         (div.textContent ?? '').includes('Wallet restored'),
       );
@@ -1155,7 +1155,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
       });
       // No guard before saving.
       expect(dispatchBeforeUnload()).toBe(true);
-      await clickButton(div, 'Save to vault');
+      await clickButton(div, 'Save wallet');
       let warned = false;
       await act(async () => {
         for (

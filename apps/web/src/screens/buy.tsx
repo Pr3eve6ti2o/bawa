@@ -66,7 +66,7 @@ function readinessChip(provider: BuyProviderInfo): {
     case 'ready-no-prefill':
       return { label: 'Paste address', tone: 'warning' };
     case 'needs-backend':
-      return { label: 'Needs a backend', tone: 'neutral' };
+      return { label: 'Not available in this build', tone: 'neutral' };
     case 'not-configured':
       return { label: 'Not set up', tone: 'neutral' };
   }

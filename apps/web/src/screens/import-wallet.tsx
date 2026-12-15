@@ -924,6 +924,7 @@ export function ImportWalletScreen() {
                     }}
                     autoComplete="off"
                     autoCapitalize="none"
+                    autoCorrect="off"
                     spellCheck={false}
                     placeholder="word word word…"
                   />
@@ -941,7 +942,7 @@ export function ImportWalletScreen() {
                         // restore" like the phrase lengths, not as an
                         // error.
                         return [12, 15, 18, 21, 24, 25].includes(count)
-                          ? `${count} words ✓`
+                          ? count === 25 ? '25 words — 24 plus passphrase' : `${count} words ✓`
                           : `${count} ${count === 1 ? 'word' : 'words'} — a phrase has 12, 15, 18, 21 or 24 words (25 with a passphrase).`;
                       })()}
                     </p>
@@ -1074,7 +1075,7 @@ export function ImportWalletScreen() {
                   variant="secondary"
                   onClick={() => setReplaceArmed(true)}
                 >
-                  Replace vault
+                  Replace wallet
                 </Button>
               )}
               {!compareUnavailable && replaceArmed && (
@@ -1199,7 +1200,7 @@ export function ImportWalletScreen() {
                     ? 'Saving…'
                     : replaceConfirmed
                       ? 'Replace and save'
-                      : 'Save to vault'}
+                      : 'Save wallet'}
                 </Button>
               </fieldset>
             </form>
@@ -1268,7 +1269,8 @@ export function ImportWalletScreen() {
                   event.preventDefault();
                   handleWatchOnlyInput(pasted.trim());
                 }}
-                autoComplete="off" autoCapitalize="none" spellCheck={false}
+                autoComplete="off" autoCapitalize="none"
+                    autoCorrect="off" spellCheck={false}
                 placeholder={inputConfigByChain[chain].placeholder} disabled={isAdding}
                 aria-label={inputConfigByChain[chain].label}
                 aria-invalid={error !== null}

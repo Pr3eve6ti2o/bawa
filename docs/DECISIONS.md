@@ -6587,3 +6587,17 @@ toggle. Networks now states that off chains are hidden, not deleted,
 and bulk on/off needs a confirming second tap. Mobile navigation and
 the route title say "Recovery phrase", matching desktop. The shared
 chain picker shows the real symbol, not the internal chain ID.
+
+Further launch-loop polish in the same programme: payment-link
+removal now says it only removes the device record and the link still
+works, Clear all is two-tap armed, and the 20-record/5-shown caps are
+stated. Welcome states scope and no-reset in one line and glosses
+watch-only. Devnet explains hidden real balances before the flip.
+User copy says wallet, not vault, in the main destructive and status
+labels, and adapter/indexer/engine messages are plain English.
+In-app price alerts have visible labels, a plain placeholder, Paused
+state, $/comma-tolerant thresholds and Saving wording. Route titles,
+en-GB language, manifest and touch icon were added; NFT badges use
+the 12px floor and en-GB time; switch names no longer repeat state;
+the error boundary reassures that nothing was sent; the recovery
+phrase field disables auto-correct.

@@ -302,7 +302,7 @@ describe('security settings screen', () => {
       // F3 (polish, I-02): the row label carries "Delete vault", so
       // the button is just "Delete" — the old row read the same words
       // twice.
-      expect(div.textContent).toContain('Delete vault');
+      expect(div.textContent).toContain('Delete wallet');
       const deleteButton = Array.from(div.querySelectorAll('button')).find(
         (button) => button.textContent === 'Delete',
       );
@@ -316,7 +316,7 @@ describe('security settings screen', () => {
       // DELETE is typed, and Cancel disarms it.
       const confirmButton = () =>
         Array.from(div.querySelectorAll('button')).find(
-          (button) => button.textContent === 'Delete vault',
+          (button) => button.textContent === 'Delete wallet',
         ) as HTMLButtonElement | undefined;
       expect(confirmButton()).not.toBeUndefined();
       expect(confirmButton()?.disabled).toBe(true);
@@ -380,7 +380,7 @@ describe('security settings screen', () => {
         setInputValue(confirmInput, 'DELETE');
       });
       const confirmButton = Array.from(div.querySelectorAll('button')).find(
-        (button) => button.textContent === 'Delete vault',
+        (button) => button.textContent === 'Delete wallet',
       );
       await act(async () => {
         confirmButton!.click();
@@ -402,11 +402,11 @@ describe('security settings screen', () => {
     }
   });
 
-  it('shows no Delete vault row when there is no vault', async () => {
+  it('shows no Delete wallet row when there is no wallet', async () => {
     setWallet('no-vault');
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent ?? '').not.toContain('Delete vault');
+      expect(mounted.div.textContent ?? '').not.toContain('Delete wallet');
     } finally {
       await mounted.cleanup();
     }

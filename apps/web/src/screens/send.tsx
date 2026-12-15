@@ -1631,7 +1631,7 @@ export function SendScreen() {
     if (vaultState !== 'unlocked') {
       setSignState({
         status: 'error',
-        reason: 'Your vault is locked. Unlock it on the lock screen to sign.',
+        reason: 'Your wallet is locked. Unlock it to sign.',
       });
       setApprovalStage('review');
       setStep('review');

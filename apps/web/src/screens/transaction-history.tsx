@@ -461,7 +461,7 @@ export function TransactionHistoryScreen() {
         devnetEnabled === true &&
         (source[chain]?.reason === 'no-adapter' ||
           source[chain]?.reason ===
-            'No history adapter is available for this chain.' ||
+            'History is not available for this chain yet.' ||
           isHistoryNotConnectedReason(source[chain]?.reason))
       ),
   );

@@ -581,7 +581,7 @@ export function WalletManagementScreen() {
               subtitle states the one-phrase model before any action,
               so the backup row and the explainer below read as parts
               of one vault, not three loose blocks. */}
-          <CardTitle>Your vault</CardTitle>
+          <CardTitle>Your wallet</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           {/* S3-A (P1 item 8, F28): the backup-completion state on

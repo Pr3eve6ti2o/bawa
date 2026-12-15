@@ -18,7 +18,7 @@ interface ErrorBoundaryState {
   hasError: boolean;
 }
 
-const SAFE_ERROR_MESSAGE = "Something went wrong while displaying this page.";
+const SAFE_ERROR_MESSAGE = "Something went wrong while displaying this page. Your keys and funds are unaffected, and nothing was sent.";
 
 // Boundaries catch render errors only, never async refresh failures —
 // the refresh path has its own explicit failure state.

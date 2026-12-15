@@ -159,6 +159,8 @@ const ROUTE_TITLES: Record<string, string> = {
   '/wallets': 'Wallets',
   '/address-book': 'Address book',
   '/alerts': 'In-app price alerts',
+  '/send-imported-key': 'Send from imported key',
+  '/pay': 'Pay',
   '/activity-timeline': "What's new",
   '/security': 'Security & backup',
   '/lock': 'Unlock',

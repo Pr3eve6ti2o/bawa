@@ -707,7 +707,7 @@ export function humanReasonMessage(
     return 'TON lookups need the account address: TonCenter identifies a transaction by account, lt and hash, so paste the account address as well as the hash.';
   }
   if (normalized === 'no history adapter is available for this chain.') {
-    return 'No history adapter is available for this chain.';
+    return 'History is not available for this chain yet.';
   }
   // Payer-history key reasons (Lane D F1): the Ankr/NodeReal
   // not-configured and key-rejected sentences are the app's own
@@ -730,7 +730,7 @@ export function humanReasonMessage(
   // activity tests use it for the non-transient failure path.
   // Exact match only; no provider wording can enter through it.
   if (normalized === 'indexer unavailable') {
-    return 'Indexer unavailable';
+    return 'History service unavailable';
   }
 
   return 'Please try again later.';

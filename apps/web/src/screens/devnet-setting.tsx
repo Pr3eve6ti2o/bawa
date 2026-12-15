@@ -160,16 +160,16 @@ export function DevnetSetting() {
             void handleToggle(enabled);
           }}
           disabled={controlsDisabled}
-          aria-label={`Devnet ${devnetEnabled ? "on" : "off"}`}
+          aria-label="Devnet"
         />
       </CardHeader>
 
       <CardContent className="space-y-4">
-        {devnetEnabled && (
-          <p className="text-sm text-muted-foreground">
-            Test tokens have no value.
-          </p>
-        )}
+        <p className="text-sm text-muted-foreground">
+          {devnetEnabled
+            ? 'Test networks only. Real balances are hidden while this is on. Test tokens have no value.'
+            : 'Turn on to use test networks. Real balances are hidden while it is on.'}
+        </p>
 
         {actionError && (
           <p role="alert" className="text-base text-destructive">

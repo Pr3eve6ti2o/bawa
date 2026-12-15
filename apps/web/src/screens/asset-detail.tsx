@@ -1776,7 +1776,7 @@ No address yet.
                   vault address in the vault view. Showing the watch
                   xpub under a vault view would name the wrong source
                   for the vault's addresses. */}
-              <dt className="text-sm text-muted-foreground">{viewingWatch && xpub ? (chain === 'ton' ? 'Imported TON address' : 'Imported xpub') : hasVaultAddress ? 'Vault address' : (chain === 'ton' ? 'Imported TON address' : 'Imported xpub')}</dt>
+              <dt className="text-sm text-muted-foreground">{viewingWatch && xpub ? (chain === 'ton' ? 'Imported TON address' : 'Imported xpub') : hasVaultAddress ? 'Wallet address' : (chain === 'ton' ? 'Imported TON address' : 'Imported xpub')}</dt>
               <dd className="break-all font-mono text-sm">
                 {viewingWatch && xpub
                   ? `${xpub.slice(0, 12)}…${xpub.slice(-8)}`
@@ -1789,7 +1789,7 @@ No address yet.
               <dt className="text-sm text-muted-foreground">Derivation</dt>
               <dd className="break-all text-base">
                 {chain === 'ton' ? (
-                  'Single address, no derivation (TON path fully hardened).'
+                  'One address for this wallet on TON.'
                 ) : (
                   // The three documented templates first; every other
                   // chain falls back to its registry path (account 0,

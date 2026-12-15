@@ -1546,7 +1546,7 @@ export function SwapScreen() {
     if (!adapter) {
       setStonfiSignState({
         status: 'error',
-        reason: 'The TON adapter is not available, so the order cannot be signed.',
+        reason: 'TON signing is not available in this build, so the order cannot be signed.',
       });
       return;
     }
@@ -1563,7 +1563,7 @@ export function SwapScreen() {
       if (inputs.data.kind !== 'seqno') {
         setStonfiSignState({
           status: 'error',
-          reason: 'The TON adapter did not return a seqno, so the order cannot be signed.',
+          reason: 'The TON network did not return the next transaction number, so the order cannot be signed.',
         });
         return;
       }
@@ -1574,7 +1574,7 @@ export function SwapScreen() {
         reason:
           error instanceof Error
             ? humanReasonMessage(error.message, 'general')
-            : 'TON seqno unavailable.',
+            : 'TON transaction number unavailable. Try again.',
       });
       return;
     }
@@ -2559,7 +2559,7 @@ export function SwapScreen() {
     if (!adapter) {
       return {
         status: 'error',
-        reason: `No adapter for ${fromConfig.displayName}, so the swap cannot be prepared.`,
+        reason: `Swaps from ${fromConfig.displayName} cannot be prepared in this build.`,
       };
     }
     let nonce: string;
@@ -2574,7 +2574,7 @@ export function SwapScreen() {
       if (inputs.data.kind !== 'nonce') {
         return {
           status: 'error',
-          reason: `The ${fromConfig.displayName} adapter did not return a nonce, so the swap cannot be prepared.`,
+          reason: `The ${fromConfig.displayName} network did not return the next transaction number, so the swap cannot be prepared.`,
         };
       }
       nonce = String(inputs.data.nonce);

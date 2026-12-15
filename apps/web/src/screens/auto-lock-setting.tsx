@@ -70,10 +70,10 @@ export function AutoLockSetting() {
           disabled={controlsDisabled}
           aria-label={
             !hasVault
-              ? 'Auto-lock unavailable: no vault yet'
+              ? 'Auto-lock unavailable: no wallet yet'
               : !vaultHasPassword
                 ? 'Auto-lock unavailable: set a password first'
-                : `Auto-lock ${autoLockEnabled ? 'on' : 'off'}`
+                : 'Auto-lock'
           }
         />
       </div>
@@ -90,7 +90,7 @@ export function AutoLockSetting() {
 
       {isLocked && (
         <p className="text-sm leading-5 text-ink">
-          Vault locked.{' '}
+          Wallet locked.{' '}
           <Link
             to="/lock"
             className="py-3.5 -my-3.5 font-medium text-ink underline underline-offset-4"

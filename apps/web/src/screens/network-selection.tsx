@@ -418,7 +418,7 @@ function RpcEndpointManager() {
     const changed = promoteBackupEndpointsAll();
     void applyAndRefresh(
       changed.length === 0
-        ? 'No backup endpoint to switch to.'
+        ? 'No other RPC endpoint is available to switch to.'
         : `Switched ${changed.length} chain${changed.length === 1 ? '' : 's'} to backup.`,
     );
   };
