@@ -9,7 +9,7 @@
 // asked. Every saved address is validated for its chain before it is
 // stored (the same validator Send uses), so a saved entry is a
 // sendable entry; Send still re-validates when it is picked.
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent, useEffect } from 'react';
 import { Link } from 'react-router';
 import { useWallet } from '../state/wallet-context';
 import { Button } from '../ui/components/button';
@@ -38,13 +38,19 @@ export function AddressBookScreen() {
   // Launch-loop-again iter9: while locked the book is read-only
   // and its entries stay hidden — a device holder must not be
   // able to add a lookalike contact for a later send.
-  const { vaultState } = useWallet();
+  const { vaultState, enabledChains, setChainEnabled, devnetEnabled } = useWallet();
   const isLocked = vaultState === 'locked';
   const [entries, setEntries] = useState<AddressBookEntry[]>(() => readAddressBook());
-  const [label, setLabel] = useState('');
+  // Launch-loop-again iter10: the typed label/address survive
+  // in-app navigation (sessionStorage, cleared while locked).
+  const [label, setLabel] = useState(() => {
+    try { return JSON.parse(sessionStorage.getItem('bawa:address-book-draft') ?? '{}').label ?? ''; } catch { return ''; }
+  });
   // P1 (Lane S1): the chain starts at the last-used chain.
   const [chain, setChain] = useState<ChainId>(() => readLastUsedChain(SUPPORTED_CHAINS) ?? 'eth');
-  const [address, setAddress] = useState('');
+  const [address, setAddress] = useState(() => {
+    try { return JSON.parse(sessionStorage.getItem('bawa:address-book-draft') ?? '{}').address ?? ''; } catch { return ''; }
+  });
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // L-1: which field the error is about — aria-invalid must follow
@@ -60,6 +66,12 @@ export function AddressBookScreen() {
   // address, case-insensitively; an address fragment works too, so
   // pasting the tail of an address finds its entry.
   const [query, setQuery] = useState('');
+  useEffect(() => {
+    try {
+      if (label === '' && address === '') sessionStorage.removeItem('bawa:address-book-draft');
+      else sessionStorage.setItem('bawa:address-book-draft', JSON.stringify({ label, address }));
+    } catch { /* storage unavailable */ }
+  }, [label, address]);
   const visibleEntries = useMemo(() => {
     const needle = query.trim().toLowerCase();
     if (needle === '') return entries;
@@ -230,6 +242,7 @@ export function AddressBookScreen() {
                 // and clipped it mid-word. The examples alone fit.
                 placeholder="Label"
                 value={label}
+                disabled={isLocked}
                 maxLength={80}
                 onChange={(event) => setLabel(event.target.value)}
                 autoComplete="off"
@@ -245,7 +258,22 @@ export function AddressBookScreen() {
               id="address-book-chain"
               recentKey={RECENT_KEY}
               hideLabel
+              disabled={isLocked}
             />
+            {!devnetEnabled && enabledChains !== undefined && !enabledChains.includes(chain) && (
+              <p role="note" className="text-sm text-ink">
+                {chainConfig(chain).displayName} is off in Networks, so its balance stays
+                hidden on Home and Assets.{' '}
+                <button
+                  type="button"
+                  className="font-medium text-link underline underline-offset-4"
+                  disabled={isLocked}
+                  onClick={() => setChainEnabled(chain, true)}
+                >
+                  Turn {chainConfig(chain).displayName} on
+                </button>
+              </p>
+            )}
             <div className="space-y-2 max-desktop:space-y-1">
               <Label htmlFor="address-book-address" className="sr-only">Address</Label>
               <Input
@@ -262,6 +290,7 @@ export function AddressBookScreen() {
                     : chainConfig(chain).displayName + ' address'
                 }
                 value={address}
+                disabled={isLocked}
                 onChange={(event) => setAddress(event.target.value)}
                 autoComplete="off"
                 // L-1: only the field the error is about is marked.
@@ -300,7 +329,7 @@ export function AddressBookScreen() {
 
       <div className="space-y-3 max-desktop:space-y-2">
         <h2 className="font-semibold">
-          Saved {entries.length > 0 ? '(' + entries.length + ')' : ''}
+          Saved {!isLocked && entries.length > 0 ? '(' + entries.length + ')' : ''}
         </h2>
         {isLocked ? (
           <EmptyState title="Locked" description="Unlock to see saved addresses." />

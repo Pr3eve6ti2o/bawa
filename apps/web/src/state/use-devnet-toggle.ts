@@ -22,7 +22,10 @@ export function useDevnetToggle() {
   // wallet created or imported next lands in the chosen mode.
   // Before this, tapping the Mainnet pill on a fresh install did
   // nothing at all while its label promised a switch.
-  const disabled = isToggling;
+  // Launch-loop-again iter10: flipping mainnet/devnet is a wallet
+  // mutation, so a locked vault cannot do it. No vault still can:
+  // the mode is then just a preference for the next wallet.
+  const disabled = isToggling || vaultState === 'locked';
 
   async function toggle(enabled: boolean) {
     if (disabled) return;

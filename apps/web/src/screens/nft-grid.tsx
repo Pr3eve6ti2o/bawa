@@ -1169,6 +1169,11 @@ export function NftPanel({ query = '' }: { query?: string } = {}): ReactNode {
         state={{ kind: 'none', reason: 'unavailable', result: null }}
         unavailableNote={note}
         query={query}
+        // Launch-loop-again iter10: while locked the display items,
+        // their watch address and the remove/change controls stay
+        // hidden, like saved addresses. They used to list and
+        // remove successfully under the lock.
+        displaySection={vaultState === 'locked' ? <></> : undefined}
       />
     );
   }

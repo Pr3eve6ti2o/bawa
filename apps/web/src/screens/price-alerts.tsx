@@ -69,7 +69,7 @@ function formatFiredAt(ms: number): string {
 export function PriceAlertsScreen() {
   // Launch-loop-again iter9: while locked alerts are read-only,
   // like every other wallet mutation.
-  const { customTokens, vaultState } = useWallet();
+  const { customTokens, vaultState, enabledChains, setChainEnabled, devnetEnabled } = useWallet();
   const isLocked = vaultState === 'locked';
   const { pricesState, tokenPricesState } = useLivePrices();
   const [searchParams] = useSearchParams();
@@ -81,7 +81,17 @@ export function PriceAlertsScreen() {
     chain: readLastUsedChain(SUPPORTED_CHAINS) ?? 'eth',
   }));
   const [direction, setDirection] = useState<PriceAlertDirection>('above');
-  const [threshold, setThreshold] = useState('');
+  // Launch-loop-again iter10: the typed threshold survives in-app
+  // navigation (sessionStorage, cleared while locked).
+  const [threshold, setThreshold] = useState(() => {
+    try { return sessionStorage.getItem('bawa:alert-draft-threshold') ?? ''; } catch { return ''; }
+  });
+  useEffect(() => {
+    try {
+      if (threshold === '') sessionStorage.removeItem('bawa:alert-draft-threshold');
+      else sessionStorage.setItem('bawa:alert-draft-threshold', threshold);
+    } catch { /* storage unavailable */ }
+  }, [threshold]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [errorField, setErrorField] = useState<'threshold' | 'asset' | null>(null);
@@ -420,7 +430,22 @@ export function PriceAlertsScreen() {
               id="price-alert-chain"
               recentKey={RECENT_KEY}
               hideLabel
+              disabled={isLocked}
             />
+            {!devnetEnabled && enabledChains !== undefined && !enabledChains.includes(chain) && (
+              <p role="note" className="text-sm text-ink">
+                {chainConfig(chain).displayName} is off in Networks, so its balance stays
+                hidden on Home and Assets.{' '}
+                <button
+                  type="button"
+                  className="font-medium text-link underline underline-offset-4"
+                  disabled={isLocked}
+                  onClick={() => setChainEnabled(chain, true)}
+                >
+                  Turn {chainConfig(chain).displayName} on
+                </button>
+              </p>
+            )}
             <div className="space-y-2">
               <Label id="price-alert-asset-label">Asset</Label>
               <div
@@ -435,6 +460,7 @@ export function PriceAlertsScreen() {
                   }
                   size="sm"
                   aria-pressed={assetChoice.kind === 'native'}
+                  disabled={isLocked}
                   onClick={() =>
                     setAssetChoice({ kind: 'native', chain })
                   }
@@ -458,6 +484,7 @@ export function PriceAlertsScreen() {
                       assetChoice.contract.toLowerCase() ===
                         token.contract.toLowerCase()
                     }
+                    disabled={isLocked}
                     onClick={() =>
                       setAssetChoice({
                         kind: 'token',
@@ -500,8 +527,8 @@ export function PriceAlertsScreen() {
                 value={direction}
                 onChange={setDirection}
                 options={[
-                  { value: 'above', label: 'Above' },
-                  { value: 'below', label: 'Below' },
+                  { value: 'above', label: 'Above', disabled: isLocked },
+                  { value: 'below', label: 'Below', disabled: isLocked },
                 ]}
               />
             </div>
@@ -513,6 +540,7 @@ export function PriceAlertsScreen() {
                 inputMode="decimal"
                 placeholder="100"
                 value={threshold}
+                disabled={isLocked}
                 onChange={(event) => setThreshold(event.target.value)}
                 autoComplete="off"
                 aria-invalid={errorField === 'threshold'}
@@ -589,9 +617,14 @@ export function PriceAlertsScreen() {
 
       <div className="space-y-3">
         <h2 className="font-semibold">
-          Alerts {alerts.length > 0 ? `(${alerts.length})` : ''}
+          Alerts {!isLocked && alerts.length > 0 ? `(${alerts.length})` : ''}
         </h2>
-        {alerts.length === 0 ? (
+        {isLocked ? (
+          // Launch-loop-again iter10: alert thresholds are the user's
+          // own data; while locked they hide like saved addresses
+          // instead of listing in full.
+          <EmptyState title="Locked" description="Unlock to see your alerts." />
+        ) : alerts.length === 0 ? (
           <EmptyState
             title="No alerts yet"
             action={

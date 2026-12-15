@@ -2730,7 +2730,8 @@ describe('dashboard screen', () => {
     );
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('Unavailable');
+      // Launch-loop-again iter10: locked asset rows stay hidden.
+      expect(mounted.div.textContent).toContain('Locked. Unlock above to see balances.');
       const retryButtons = [...mounted.div.querySelectorAll('button')].filter(
         (candidate) => candidate.textContent === 'Retry',
       );

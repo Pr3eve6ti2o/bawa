@@ -208,7 +208,7 @@ export function TransactionDetails({ data, chain, checkedAt }: {
 }
 
 export function TrackTransactionScreen() {
-  const { devnetEnabled, xpubs: xpubsRaw, addresses: addressesRaw } = useWallet();
+  const { devnetEnabled, enabledChains, setChainEnabled, xpubs: xpubsRaw, addresses: addressesRaw } = useWallet();
   // Older mocked contexts may not provide the new fields; default them
   // so the screen still renders.
   const xpubs = xpubsRaw ?? {};
@@ -224,7 +224,19 @@ export function TrackTransactionScreen() {
       readLastUsedChain(SUPPORTED_CHAINS) ??
       'eth',
   );
-  const [hash, setHash] = useState(() => searchParams.get('hash') ?? '');
+  // Launch-loop-again iter10: the typed hash survives in-app
+  // navigation (sessionStorage, cleared while locked); a URL hash wins.
+  const [hash, setHash] = useState(() => {
+    const fromUrl = searchParams.get('hash');
+    if (fromUrl) return fromUrl;
+    try { return sessionStorage.getItem('bawa:track-draft-hash') ?? ''; } catch { return ''; }
+  });
+  useEffect(() => {
+    try {
+      if (hash === '') sessionStorage.removeItem('bawa:track-draft-hash');
+      else sessionStorage.setItem('bawa:track-draft-hash', hash);
+    } catch { /* storage unavailable */ }
+  }, [hash]);
   const [tonAddress, setTonAddress] = useState('');
   // Watch-only display programme (audit F12): the address starts at
   // ?address= when the URL names one, and is prefilled from the first
@@ -502,6 +514,21 @@ export function TrackTransactionScreen() {
           id='track-chain'
           hideLabel
         />
+        {/* Launch-loop-again iter10: a switched-off default chain is
+            named here too, as on Receive/Send/Swap. */}
+        {!devnetEnabled && enabledChains !== undefined && !enabledChains.includes(chain) && (
+          <p role='note' className='text-sm text-ink'>
+            {chainConfig(chain).displayName} is off in Networks, so its balance stays
+            hidden on Home and Assets.{' '}
+            <button
+              type='button'
+              className='font-medium text-link underline underline-offset-4'
+              onClick={() => setChainEnabled(chain, true)}
+            >
+              Turn {chainConfig(chain).displayName} on
+            </button>
+          </p>
+        )}
 
         <form
           className='space-y-4 max-desktop:space-y-3'

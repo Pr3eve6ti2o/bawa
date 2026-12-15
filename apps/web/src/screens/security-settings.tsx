@@ -47,6 +47,16 @@ function DisclosureRow({
   controlsId: string;
   children: ReactNode;
 }) {
+  // Launch-loop-again iter10: Escape closes the disclosure, like
+  // the Swap/Send/API-key disclosures.
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onToggle();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open, onToggle]);
   return (
     <div className="py-2">
       <button

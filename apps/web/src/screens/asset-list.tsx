@@ -172,6 +172,10 @@ export function AssetListScreen() {
   // scrolling alone. Client-side only, matches name, symbol or chain.
   const [query, setQuery] = useState('');
   const { vaultState, addresses, balances, tokenBalances, watchBalances, watchTokenBalances } = useWallet();
+  // Launch-loop-again iter10: while locked the filter bar is
+  // read-only; flipping Hide zero used to reveal every asset row
+  // under the Locked line, and Add token opened in full.
+  const isLocked = vaultState === 'locked';
   // (3) A watch-only-only wallet has no vault, but it DOES have
   // balances — refreshBalances reads the watched addresses — so the
   // no-wallet empty state must not hide the list from it. The list
@@ -314,6 +318,7 @@ export function AssetListScreen() {
           <Button
             type="button"
             onClick={() => setAddTokenOpen(true)}
+            disabled={isLocked}
             variant="secondary"
             size="sm"
             
@@ -330,6 +335,7 @@ export function AssetListScreen() {
             onClick={() => setHideZero((current) => !current)}
             variant="filter"
             size="sm"
+            disabled={isLocked}
           >
             Hide zero
           </Button>
@@ -340,6 +346,7 @@ export function AssetListScreen() {
             onClick={() => setHideSmall((current) => !current)}
             variant="filter"
             size="sm"
+            disabled={isLocked}
           >
             Hide small
           </Button>

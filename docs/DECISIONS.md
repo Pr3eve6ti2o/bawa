@@ -6864,3 +6864,42 @@ search, off-chain selector defaults and delete-wallet while
 locked stay named. External review: deepseek-v4.1-flash, text
 only; it agreed the candidates were real and ranked the
 locked-state write barrier most severe.
+
+## §158 — Launch-loop-again iteration 10 fixes (2026-12-16)
+
+Iteration 10 verified the iteration 9 fixes live and ran the
+remaining locked-barrier writes, locked privacy reads on every
+route, drafts on the other forms, the Get quote disabled
+reason, activity search, off-chain selector defaults,
+delete-wallet while locked, Escape on the remaining
+disclosures, search hidden-by-filter, native logo mapping,
+Track explorer fallback on other errors, first paint, silent
+clicks and docs. Iteration 9 fixes held. New weaknesses
+fixed: the locked barrier was still incomplete — account
+rename and per-account delete were enabled, the
+Mainnet/Devnet pill and Networks devnet switch flipped mode,
+Hide zero/small flipped and revealed every asset row under
+the Locked line, Add token opened in full, NFT display items
+listed with remove/change enabled, the address-book form
+accepted typing, and seeded alerts listed in full. All are
+now read-only or hidden while locked (payment creation, API
+key, backup reveal, alert pause/delete, networks bulk were
+already gated). Typed payment amount/label/reference, alert
+threshold, address-book label/address, Track hash and Swap
+recipient were silently lost on in-app navigation — they now
+survive it in session storage, cleared while locked, like
+Send/Swap. Escape did not close the API-key Advanced,
+Change/Remove password or payment Optional details
+disclosures — it now does. Track, price alerts and the
+address book defaulted to a switched-off chain with no note
+— they now name it off with Turn on, as Receive/Send/Swap
+do. The Assets no-match line now says a chain that is off
+in Networks does not show there. Grouped native detail
+logos, Track shape errors and the known-balance Get quote
+block were verified. Activity search, the empty-amount Get
+quote reason, delete-wallet while locked (typed DELETE,
+the forgotten-password path), account names in the header
+while locked and native details Escape stay named.
+External review: deepseek-v4.1-flash, text only; it agreed
+the candidates were real and ranked the locked barrier most
+severe.

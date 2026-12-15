@@ -69,6 +69,16 @@ export function ApiKeySection() {
   const [xpubFailed, setXpubFailed] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  // Launch-loop-again iter10: Escape closes the Advanced
+  // disclosure, like the Swap/Send disclosures.
+  useEffect(() => {
+    if (!advancedOpen) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setAdvancedOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [advancedOpen]);
   const [regenOpen, setRegenOpen] = useState(false);
   const [regenError, setRegenError] = useState<string | null>(null);
   const [isRegenerating, setIsRegenerating] = useState(false);
