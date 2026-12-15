@@ -309,7 +309,8 @@ export function AddTokenDialog({
     // retired — its timeout must never fire into the fresh dialog.
     cancelPendingSearch();
     setMode('token');
-    setContract('');
+    // Iter13: reopening restores the typed draft, not a blank.
+    try { setContract(sessionStorage.getItem('bawa:add-token-draft') ?? ''); } catch { setContract(''); }
     setError(null);
     setStatus(null);
     setChecking(false);

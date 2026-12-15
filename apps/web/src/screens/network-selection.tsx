@@ -165,7 +165,7 @@ export function NetworkSelectionScreen() {
           devnetEnabled
             ? `${DEVNET_CHAINS.length} test networks. Test tokens have no value.`
             : isLocked
-              ? 'Unlock to see or change networks.'
+              ? undefined
               : `${enabled.size}/${allChains.length} on.`
         }
       />
