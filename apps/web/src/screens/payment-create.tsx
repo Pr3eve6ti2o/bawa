@@ -850,7 +850,7 @@ Couldn't load your API key. You can still continue.
                   id="payment-api-key"
                   readOnly
                   value={revealed ? keyFull : (keyMasked ?? '')}
-                  className="min-w-0 flex-1 font-mono text-sm"
+                  className="min-w-0 flex-1 font-mono text-base"
                 />
                 <button
                   type="button"
@@ -1355,7 +1355,7 @@ Devnet: native coins + your Sepolia tokens only.
                 id="payment-page-link"
                 readOnly
                 value={created.link}
-                className="min-w-0 flex-1 font-mono text-sm"
+                className="min-w-0 flex-1 font-mono text-base"
               />
               <CopyButton value={created.link} label="Copy payment link" />
             </div>
@@ -1432,7 +1432,7 @@ Devnet: native coins + your Sepolia tokens only.
                   readOnly
                   rows={3}
                   value={websiteSnippet}
-                  className="w-full rounded-flat-sm border border-ink bg-paper px-3 py-2 font-mono text-sm text-ink"
+                  className="w-full rounded-flat-sm border border-ink bg-paper px-3 py-2 font-mono text-base text-ink"
                 />
               </div>
               <div>

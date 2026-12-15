@@ -1212,6 +1212,17 @@
     background: #FFFDF7 !important;
   }
 
+  /* Iteration 7: non-invoice pages print their content, not the
+     app chrome — navigation, headers, footers, buttons and
+     toasts are screen controls. */
+  header,
+  nav,
+  footer,
+  button,
+  [data-slot='toaster'] {
+    display: none !important;
+  }
+
   body:has(.bawa-print-invoice) #root {
     display: none !important;
   }

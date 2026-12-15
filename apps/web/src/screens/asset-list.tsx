@@ -293,7 +293,7 @@ export function AssetListScreen() {
             zero rows hidden there is nothing to search. It
             returns with a non-zero balance, a typed query, or
             Show all (hideZero off). */}
-        {[...Object.values(balances ?? {}), ...Object.values(tokenBalances ?? {}), ...Object.values(watchBalances ?? {}), ...Object.values(watchTokenBalances ?? {})].some((balance) => balance.status === 'available') || !hideZero || query !== '' ? (
+        {assetTab === 'nfts' || [...Object.values(balances ?? {}), ...Object.values(tokenBalances ?? {}), ...Object.values(watchBalances ?? {}), ...Object.values(watchTokenBalances ?? {})].some((balance) => balance.status === 'available') || !hideZero || query !== '' ? (
         <div className="min-w-64 flex-1">
           <Input
             type="search"
