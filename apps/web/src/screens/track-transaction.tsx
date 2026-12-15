@@ -242,7 +242,19 @@ export function TrackTransactionScreen() {
   // ?address= when the URL names one, and is prefilled from the first
   // watched wallet below — /track used to open on a blank generic
   // lookup (Bitcoin) that ignored the watched wallet entirely.
-  const [address, setAddress] = useState(() => searchParams.get('address') ?? '');
+  const [address, setAddress] = useState(() => {
+    const fromUrl = searchParams.get('address');
+    if (fromUrl) return fromUrl;
+    // Launch-loop-again iter12: the typed address survives in-app
+    // navigation like the hash draft (session, cleared while locked).
+    try { return sessionStorage.getItem('bawa:track-draft-address') ?? ''; } catch { return ''; }
+  });
+  useEffect(() => {
+    try {
+      if (address === '') sessionStorage.removeItem('bawa:track-draft-address');
+      else sessionStorage.setItem('bawa:track-draft-address', address);
+    } catch { /* storage unavailable */ }
+  }, [address]);
   const [addressTouched, setAddressTouched] = useState(false);
   const [lookup, setLookup] = useState<LookupState>({ kind: 'idle' });
   const [activity, setActivity] = useState<ActivityState>({ kind: 'idle' });

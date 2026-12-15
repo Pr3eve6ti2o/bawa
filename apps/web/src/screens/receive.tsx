@@ -567,6 +567,7 @@ export function ReceiveScreen() {
         value={chain}
         onChange={selectChain}
         id="receive-chain"
+        disabled={isLockedVault && chainsWithAddress.length === 0}
         recentKey={RECEIVE_RECENT_CHAINS_KEY}
         ariaLabel="Network"
         hideLabel

@@ -1891,6 +1891,7 @@ export function DashboardScreen() {
           <div className="flex shrink-0 items-center gap-1">
             <button
               type="button"
+              disabled={isLocked}
               aria-pressed={hideBalance}
               aria-label={hideBalance ? 'Show balance on Home and Assets' : 'Hide balance on Home and Assets'}
               title={hideBalance ? 'Show balance on Home and Assets' : 'Hide balance on Home and Assets'}
@@ -2326,7 +2327,7 @@ export function DashboardScreen() {
             {/* §5.6 (U2a): Tokens and NFTs, same row, same level —
                 tapping one switches the view. */}
             <div className="mt-3">
-              <TokensNftsSwitch value={assetTab} onChange={setAssetTab} showActivity />
+              <TokensNftsSwitch value={assetTab} onChange={setAssetTab} showActivity disabled={isLocked} />
             </div>
             {assetTab === 'tokens' &&
             (assetQuery !== '' ||

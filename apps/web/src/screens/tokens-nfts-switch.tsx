@@ -16,11 +16,14 @@ export function TokensNftsSwitch({
   value,
   onChange,
   showActivity = false,
+  disabled = false,
 }: {
   value: AssetTab;
   onChange: (tab: AssetTab) => void;
   /** Home only: add the Activity segment. */
   showActivity?: boolean;
+  /** Launch-loop-again iter12: locked wallet, tabs are read-only. */
+  disabled?: boolean;
 }) {
   return (
     <SegmentedControl
@@ -29,10 +32,10 @@ export function TokensNftsSwitch({
       onChange={onChange}
       className="flex w-full [&>button]:flex-1 sm:inline-flex sm:w-auto [&>button]:sm:flex-none"
       options={[
-        { value: 'tokens', label: 'Tokens' },
-        { value: 'nfts', label: 'NFTs' },
+        { value: 'tokens', label: 'Tokens', disabled },
+        { value: 'nfts', label: 'NFTs', disabled },
         ...(showActivity
-          ? [{ value: 'activity' as const, label: 'Activity' }]
+          ? [{ value: 'activity' as const, label: 'Activity', disabled }]
           : []),
       ]}
     />

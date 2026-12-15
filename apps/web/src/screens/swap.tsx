@@ -943,6 +943,17 @@ export function SwapScreen() {
   const [recipientEditing, setRecipientEditing] = useState(() => {
     try { return (sessionStorage.getItem('bawa:swap-draft-recipient') ?? '') !== ''; } catch { return false; }
   });
+  // Launch-loop-again iter12: Escape closes the recipient editor,
+  // like the slippage disclosure and token picker. It used to stay
+  // open with focus on Done, reading as a keyboard trap.
+  useEffect(() => {
+    if (!recipientEditing) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setRecipientEditing(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [recipientEditing]);
   // Phase 4 (3B F15): non-blocking warning when the token being
   // received is on no verified token list.
   const [swapRiskWarning, setSwapRiskWarning] = useState<string | null>(null);

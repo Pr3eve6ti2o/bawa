@@ -34,7 +34,9 @@ test('E2E-12 header pill toggles mainnet to devnet and back', async ({ page }) =
   const mainnetAddress = await btcAddress(page);
   expect(mainnetAddress.startsWith('bc1q')).toBe(true);
 
+  // Launch-loop-again iter12: leaving mainnet takes two taps.
   await page.getByRole('button', { name: 'Switch to devnet' }).click();
+  await page.getByRole('button', { name: 'Tap again to switch to devnet' }).click();
   await expect(
     page.getByRole('button', { name: 'Switch to mainnet' }),
   ).toBeVisible({ timeout: 15_000 });

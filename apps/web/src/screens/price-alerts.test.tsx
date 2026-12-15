@@ -296,7 +296,7 @@ describe('PriceAlertsScreen', () => {
     const mounted = await mountScreen('/alerts?asset=native:btc');
     try {
       const note = [...mounted.div.querySelectorAll('p')].find((p) =>
-        p.textContent?.includes('No tokens — add in'),
+        p.textContent?.includes('No other tokens on this chain — add in'),
       );
       expect(note).not.toBeUndefined();
       const link = note?.querySelector('a[href="/assets"]');
