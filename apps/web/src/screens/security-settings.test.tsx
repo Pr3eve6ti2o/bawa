@@ -786,7 +786,7 @@ describe('security settings screen', () => {
     try {
       const text = mounted.div.textContent ?? '';
       expect(text).toContain('API key');
-      expect(text).toContain('gates nothing server-side today');
+      expect(text).toContain('cannot move funds');
       expect(text).not.toContain('Phrase 1');
       expect(text).toContain('Created 2 Dec 2026');
       // xpub lives under Advanced, closed by default.

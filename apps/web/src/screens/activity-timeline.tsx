@@ -178,11 +178,36 @@ export type TimelineLabelSummary = {
 };
 
 /**
- * Work areas for the log filter: every label in the data, with how
- * many days carry it and how many commits it covers, most commits
- * first (ties broken by label, en-GB). Labels come from the generator
- * (commit-subject keywords), so a long subject fragment can appear
- * here verbatim — the filter shows the data as it is.
+ * Named work areas the generator assigns. Anything else in the data
+ * is a raw commit subject the generator fell back to (internal
+ * shorthand, phase names, loop names) and must not reach the public
+ * filter list.
+ */
+const NAMED_WORK_AREAS = new Set([
+  'Documentation',
+  'Security',
+  'Tests',
+  'Token verification',
+  'Android app',
+  'Interface polish',
+  'QR cards',
+  'Send',
+  'Prices',
+  'Merge',
+  'History',
+  'Audit fixes',
+  'Chain support',
+  'Wallet',
+  'Watch-only wallets',
+  'Captcha guides',
+  'Swap',
+  'WalletConnect',
+]);
+
+/**
+ * Work areas for the log filter: the named areas in the data, with
+ * how many days carry each and how many commits it covers, most
+ * commits first (ties broken by label, en-GB).
  */
 export function timelineLabels(
   days: ActivityTimelineDay[],
@@ -190,6 +215,7 @@ export function timelineLabels(
   const byLabel = new Map<string, TimelineLabelSummary>();
   for (const day of days) {
     for (const entry of day.labels) {
+      if (!NAMED_WORK_AREAS.has(entry.label)) continue;
       const existing = byLabel.get(entry.label);
       if (existing === undefined) {
         byLabel.set(entry.label, {

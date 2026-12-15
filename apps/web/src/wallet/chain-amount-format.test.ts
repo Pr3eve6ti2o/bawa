@@ -91,6 +91,8 @@ describe('decimalToBaseUnits', () => {
     expect(decimalToBaseUnits('0.00000001', 8)).toBe('1');
     expect(decimalToBaseUnits('0', 6)).toBe('0');
     expect(decimalToBaseUnits('12', 6)).toBe('12000000');
+    expect(decimalToBaseUnits('.5', 18)).toBe('500000000000000000');
+    expect(decimalToBaseUnits('5.', 6)).toBe('5000000');
   });
 
   it('returns null for invalid or over-precise amounts', () => {
@@ -98,5 +100,6 @@ describe('decimalToBaseUnits', () => {
     expect(decimalToBaseUnits('-1', 18)).toBeNull();
     expect(decimalToBaseUnits('1.234567891', 8)).toBeNull();
     expect(decimalToBaseUnits('', 18)).toBeNull();
+    expect(decimalToBaseUnits('.', 18)).toBeNull();
   });
 });

@@ -155,7 +155,7 @@ describe('ApiKeySection', () => {
       const text = mounted.div.textContent ?? '';
       const heading = mounted.div.querySelector('h2');
       expect(heading?.textContent).toBe('API key');
-      expect(text).toContain('gates nothing server-side today');
+      expect(text).toContain('cannot move funds');
       expect(text).toContain('cannot move funds');
       expect(text).not.toContain('Phrase 1');
       expect(text).not.toContain('Active');

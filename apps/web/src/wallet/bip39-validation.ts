@@ -98,10 +98,14 @@ export function splitMnemonicAndPassphrase(input: string): SplitMnemonic {
   }
 
   // An exact-count input is a plain mnemonic: it must validate whole.
+  // Mnemonic words are case-normalised: mobile keyboards
+  // autocapitalise the first word, and a capitalised or ALL-CAPS
+  // paste of a valid phrase must restore, not refuse. Only the
+  // mnemonic is normalised — a passphrase (below) stays case-exact.
   if (
     (MNEMONIC_WORD_COUNTS as readonly number[]).includes(words.length)
   ) {
-    const candidate = words.join(' ');
+    const candidate = words.map((word) => word.toLowerCase()).join(' ');
     if (validateBip39Mnemonic(candidate)) {
       return { mnemonic: candidate, passphrase: '' };
     }
@@ -124,7 +128,10 @@ export function splitMnemonicAndPassphrase(input: string): SplitMnemonic {
   const valid: { count: number; mnemonic: string }[] = [];
   for (const count of counts) {
     if (words.length < count) continue;
-    const candidate = words.slice(0, count).join(' ');
+    const candidate = words
+      .slice(0, count)
+      .map((word) => word.toLowerCase())
+      .join(' ');
     if (validateBip39Mnemonic(candidate)) {
       valid.push({ count, mnemonic: candidate });
     }

@@ -6678,3 +6678,31 @@ Verified not defects: Send amount 0 already explains itself
 clean; Swap quoting an over-balance amount is checking-only by
 design with Swap disabled. WebKit sweep blocked on host
 libraries in the sandbox; not claimed.
+
+## §151 — Launch-loop-again iteration 3 fixes (2026-12-15)
+
+Different angles from iterations 1-2: text/copy audit of every
+surface, numbers formatting, search aliases/typos/empty,
+sorting/filtering, clipboard feedback, QR decode, print invoice
+PDF, share-link deep open, localStorage persistence, wallet
+create/import/restore errors, lock/unlock/auto-lock, Send/Swap/
+Track/Transactions, Networks RPC/Add Chain hunt, Help/What's
+new accuracy, header/footer consistency, loading samples,
+Chromium and Firefox 23 routes x 4 widths. New weaknesses
+fixed: a valid recovery phrase with a capitalised first word
+(mobile autocapitalise) or in ALL CAPS was refused — mnemonic
+words are now case-normalised on import, passphrase case kept
+exact; amounts ".5" and "5." were refused by Send/Swap/Payment/
+Receive while price alerts accepted them — the shared amount
+parser now accepts both; the payment Label was silently
+required, leaving Create disabled with no reason — it now says
+"Add a label — it names the invoice"; What's new work-area
+filter listed raw internal commit subjects — only named work
+areas show; API-key copy "gates nothing server-side" rewritten
+in plain English with the same honesty. Verified not defects:
+Swap heading is an h1 (PageHeader); Swap quoting an
+over-balance amount stays checking-only by design (§150).
+Named owner-paced: /help 404 with no Help surface in the app
+(content decision), no fiat currency choice, search typo
+tolerance, Networks Add Chain/RPC entry absent. WebKit sweep
+blocked on host libraries in the sandbox; not claimed.
