@@ -564,7 +564,7 @@ function AppLayout() {
           caps for readability (see <main>); it just grows with the
           window now. At 1440px and below nothing changes: the cap never
           bound there. */}
-      <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-paper text-ink sm:min-h-[720px] sm:rounded-flat-lg sm:border sm:border-ink desktop:max-w-none desktop:flex-row desktop:rounded-none desktop:border-0 desktop:min-h-dvh">
+      <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-paper text-ink sm:max-w-[640px] sm:min-h-[720px] sm:rounded-flat-lg sm:border sm:border-ink desktop:max-w-none desktop:flex-row desktop:rounded-none desktop:border-0 desktop:min-h-dvh">
         {!isFocusedFlow && (
           <aside
             // DA-151: the sidebar width as data, not only as a class —
@@ -854,7 +854,7 @@ function AppLayout() {
                   role="dialog"
                   aria-modal="true"
                   aria-labelledby="more-menu-title"
-                  className="bawa-sheet-in fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[85dvh] w-full max-w-[430px] overflow-y-auto overscroll-contain rounded-t-flat-lg border border-ink bg-paper p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-lg"
+                  className="bawa-sheet-in fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[85dvh] w-full max-w-[430px] overflow-y-auto overscroll-contain rounded-t-flat-lg sm:max-w-[640px] border border-ink bg-paper p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-lg"
                 >
                   <div className="flex items-center justify-between px-3 pb-1 pt-2">
                     <h2

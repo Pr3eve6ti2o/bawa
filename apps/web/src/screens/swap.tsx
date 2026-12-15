@@ -1662,6 +1662,9 @@ export function SwapScreen() {
   }
 
   function handleFlip(): void {
+    // The typed amount belongs to the old From token; carrying it
+    // across would silently turn 1 ETH into 1 USDC.
+    setAmount('');
     setFromChain(toChain);
     setToChain(fromChain);
     setFromToken(toToken);
@@ -3921,7 +3924,7 @@ export function SwapScreen() {
           <span className="min-w-0 truncate font-mono text-sm text-muted-foreground">{recipient === '' ? '' : recipient.length > 14 ? `${recipient.slice(0, 8)}\u2026${recipient.slice(-6)}` : recipient}</span>
         </div>
         <div className="flex items-center gap-2">
-          <p aria-label="Amount you receive" className="min-w-0 flex-1 truncate px-1 text-[28px] font-semibold tabular-nums text-ink">{!isRefuelMode && quoteState.status === 'ok' ? formatDisplayAmount(quoteState.quote.toAmountBaseUnits, toToken.decimals, toToken.symbol).replace(` ${toToken.symbol}`, '') : '0.0'}</p>
+          <p className="min-w-0 flex-1 truncate px-1 text-[28px] font-semibold tabular-nums text-ink"><span className="sr-only">Amount you receive: </span>{!isRefuelMode && quoteState.status === 'ok' ? formatDisplayAmount(quoteState.quote.toAmountBaseUnits, toToken.decimals, toToken.symbol).replace(` ${toToken.symbol}`, '') : '0.0'}</p>
           <button type="button" aria-haspopup="dialog" aria-expanded={pickerSide === 'to'} aria-label={`Choose To token, currently ${toToken.symbol} on ${toConfig.displayName}`} onClick={() => setPickerSide('to')} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-ink bg-paper px-3 text-sm font-semibold text-ink">
             {toToken.kind === 'native' ? <ChainLogo chain={toChain} size={24} /> : <TokenLogo symbol={toToken.symbol} size={24} />}
             <span className="max-w-[9rem] truncate">{toToken.symbol} · {toConfig.displayName}</span>
@@ -3937,7 +3940,7 @@ export function SwapScreen() {
       <div className="space-y-2">
         <div className="flex min-h-11 items-center gap-2 rounded-flat-lg border border-ink bg-paper px-3">
           <span className="shrink-0 text-sm font-semibold text-ink">Recipient</span>
-          <span className="min-w-0 flex-1 truncate font-mono text-sm text-ink">{recipient === '' ? `${toConfig.displayName} address` : recipient.length > 18 ? `${recipient.slice(0, 10)}\u2026${recipient.slice(-8)}` : recipient}</span>
+          <span className="min-w-0 flex-1 truncate font-mono text-sm text-ink">{recipient === '' ? `${toConfig.displayName} address` : `${recipient === toAddressDefault && !recipientTouched ? 'Your wallet · ' : ''}${recipient.length > 18 ? `${recipient.slice(0, 10)}\u2026${recipient.slice(-8)}` : recipient}`}</span>
           <button type="button" aria-expanded={recipientEditing} aria-controls="swap-recipient-field" onClick={() => setRecipientEditing(!recipientEditing)} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center px-2 text-sm font-semibold text-link underline underline-offset-4">{recipientEditing ? 'Done' : 'Edit'}</button>
         </div>
         <div id="swap-recipient-field" hidden={!recipientEditing} inert={!recipientEditing}>

@@ -6601,3 +6601,10 @@ en-GB language, manifest and touch icon were added; NFT badges use
 the 12px floor and en-GB time; switch names no longer repeat state;
 the error boundary reassures that nothing was sent; the recovery
 phrase field disables auto-correct.
+
+More launch-loop polish: the hide-balance control names its scope
+(Home and Assets); Swap flip clears the typed amount instead of
+carrying it to a different token, the auto-filled recipient reads
+"Your wallet", and the receive amount has a proper screen-reader
+prefix; tablet widths (640–979px) use a 640px frame instead of a
+phone-width column.
