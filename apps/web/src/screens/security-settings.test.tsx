@@ -231,7 +231,7 @@ describe('security settings screen', () => {
       expect(text).not.toContain('watch-only starter does not create');
       expect(text).not.toContain('kept encrypted in the vault');
       expect(text).not.toContain('Keys never leave this device');
-      expect(text).toContain('Version 0.1.0');
+      expect(text).toContain('Web wallet version 0.1.0');
       expect(text).not.toContain('Sending is off until approved');
       expect(text).not.toContain('Offline signing only');
       expect(text).not.toContain('Sending is on');
@@ -498,7 +498,7 @@ describe('security settings screen', () => {
       const text = mounted.div.textContent ?? '';
       // The version line is a hardcoded string in the screen; it must
       // match package.json, or this fails on the next bump.
-      expect(text).toContain(`Version ${packageJson.version}`);
+      expect(text).toContain(`Web wallet version ${packageJson.version}`);
     } finally {
       await mounted.cleanup();
     }

@@ -449,7 +449,7 @@ export function SecuritySettingsScreen() {
       </SettingsSection>
 
       <p className="text-sm leading-5 text-muted-foreground">
-        Version {APP_VERSION}
+        Web wallet version {APP_VERSION}
       </p>
     </section>
   );

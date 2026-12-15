@@ -6570,3 +6570,12 @@ was added. A 1280×640 social preview image and Open Graph/Twitter
 metadata were added for the live site. Auto-lock default and
 beta/audit labelling remain owner decisions and were not changed.
 Android untouched.
+
+Launch-surface follow-up in the same programme: issue-template
+chooser links (private security reporting and Code of Conduct), a
+feature-request template with the same never-share-secrets warning, an
+honest no-SLA security triage statement, stale maintained-branch
+wording corrected, and the in-app version labelled "Web wallet
+version" so it is not confused with the changelog's recorded
+documentation version. Version alignment and any tagged release remain
+owner decisions.
