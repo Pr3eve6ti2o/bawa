@@ -1929,8 +1929,9 @@ export function DashboardScreen() {
             type="button"
             id="hero-wallet"
             ref={switcherButtonRef}
+            disabled={isLocked}
             aria-haspopup="menu"
-            aria-expanded={switcherOpen}
+            aria-expanded={switcherOpen && !isLocked}
             aria-controls="hero-wallet-menu"
             aria-label={`${heroButtonLabel} \u2014 Choose wallet`}
             onClick={() => setSwitcherOpen((open) => !open)}
@@ -1961,7 +1962,7 @@ export function DashboardScreen() {
               aria-hidden="true"
             />
           </button>
-          {switcherOpen && (
+          {switcherOpen && !isLocked && (
             <>
               <div
                 aria-hidden="true"
