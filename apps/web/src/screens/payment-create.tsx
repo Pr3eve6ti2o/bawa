@@ -1549,7 +1549,7 @@ function RecentPaymentPages({
               key={record.id}
               className="space-y-1 rounded-flat-sm border border-ink bg-paper p-3"
             >
-              <p className="text-base font-semibold text-ink">{record.label}</p>
+              <p className="text-base font-semibold text-ink [overflow-wrap:anywhere]">{record.label}</p>
               <p className="text-sm text-muted-foreground">
                 {record.amount} {record.tokenSymbol ?? recordConfig.symbol} ·{' '}
                 {recordConfig.displayName} ·{' '}
