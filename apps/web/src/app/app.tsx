@@ -425,6 +425,18 @@ function AppLayout() {
     const wasUnlocked = prevVaultState.current === 'unlocked';
     prevVaultState.current = vaultState;
 
+    // Launch-loop-again iter9: typed Send/Swap drafts live in
+    // sessionStorage while unlocked; a locked vault (boot or
+    // lock transition) clears them wherever the user lands.
+    if (vaultState === 'locked') {
+      try {
+        sessionStorage.removeItem('bawa:send-draft');
+        sessionStorage.removeItem('bawa:swap-draft-amount');
+      } catch {
+        // Best-effort; storage may be unavailable.
+      }
+    }
+
     // Focused and restore flows retain state and handle locks themselves.
     if (
       wasUnlocked &&
