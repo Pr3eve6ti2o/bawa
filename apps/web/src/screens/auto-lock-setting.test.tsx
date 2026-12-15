@@ -95,11 +95,11 @@ describe('AutoLockSetting', () => {
     const { div, cleanup } = mount();
 
     try {
-      expect(div.textContent).toContain('Set a password below to enable locking.');
+      expect(div.textContent).toContain('Set a password above to enable locking.');
       // F3 (polish, I-01): the risk sentence lives once, in the
       // Set-a-password form on the Security screen — this row only
       // says why the switch is inert.
-      expect(div.textContent).toContain('Set a password below to enable locking.');
+      expect(div.textContent).toContain('Set a password above to enable locking.');
       expect(div.textContent).not.toContain(
         'anyone with this device can open the wallet',
       );

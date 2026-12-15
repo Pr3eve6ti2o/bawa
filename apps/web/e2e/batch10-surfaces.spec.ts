@@ -56,11 +56,14 @@ test('Security sections, Buy unconfigured, Receive plain QR, NFT display', async
   await expect(
     page.getByRole('heading', { name: 'Security & backup', level: 1 }),
   ).toBeVisible({ timeout: 30_000 });
-  for (const section of ['Locking', 'Password', 'Backup', 'Danger zone']) {
+  for (const section of ['Password', 'Backup', 'Danger zone']) {
     await expect(
       page.getByRole('heading', { name: section, level: 2 }),
     ).toBeVisible();
   }
+  await expect(
+    page.getByRole('switch', { name: 'Auto-lock' }),
+  ).toBeVisible();
   await expect(page).toHaveTitle(/Security & backup/);
 
   // Buy: no provider configured in this build — one honest panel
