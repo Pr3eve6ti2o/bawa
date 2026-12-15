@@ -6623,3 +6623,16 @@ minutes / 1 hour / 1 day remain selectable when on, and the select
 states the choice then). With no wallet, the disabled switch and
 Create wallet button remain under a Locking heading. Default stays
 OFF; unlock flow unchanged. Android untouched.
+
+## §148 — Launch-loop redo fixes (2026-12-15)
+
+Deeper re-run of the launch loop (live sweep 390/412/768/1280,
+disposable wallet, dual independent review). Verified weaknesses
+fixed: price-alert "Already passed" no longer shows beside an
+invalid-price error or for a non-positive price; remaining
+user-visible "vault" wording in Wallets and Import now says
+"wallet"; the Partial detail caps its chain-name list at 12 plus
+"and N more" instead of an 82-name wall; unknown routes title
+"Page not found — Bawa Web Wallet". Settled decisions unchanged:
+auto-lock optional switch in Password, default OFF, 5-minute
+default; beta/audit labelling left as is. Android untouched.

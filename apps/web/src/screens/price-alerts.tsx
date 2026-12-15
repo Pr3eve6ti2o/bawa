@@ -496,7 +496,8 @@ export function PriceAlertsScreen() {
               />
               {selectedTarget !== null &&
               selectedPrice !== undefined &&
-              threshold.trim() !== '' &&
+              errorField !== 'threshold' &&
+              Number(threshold.replace(/[$,]/g, '')) > 0 &&
               ((direction === 'above' && selectedPrice >= Number(threshold.replace(/[$,]/g, ''))) ||
                 (direction === 'below' && selectedPrice < Number(threshold.replace(/[$,]/g, '')))) ? (
                 <p className="text-sm text-muted-foreground">

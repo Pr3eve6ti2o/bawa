@@ -881,7 +881,7 @@ export function ImportWalletScreen() {
       {mode === 'phrase' && vaultExists && (
         <Alert>
           <AlertDescription>
-            Same phrase? Add an account. A different phrase replaces the vault.
+            Same phrase? Add an account. A different phrase replaces the wallet.
           </AlertDescription>
         </Alert>
       )}

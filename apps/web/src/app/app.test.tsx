@@ -563,7 +563,7 @@ describe.sequential('App', () => {
     expect(routeTitle('/security')).toBe('Security & backup — Bawa Web Wallet');
     expect(routeTitle('/assets/eth')).toBe('Asset — Bawa Web Wallet');
     expect(routeTitle('/transactions/abc')).toBe('Transaction — Bawa Web Wallet');
-    expect(routeTitle('/nope')).toBe('Bawa Web Wallet');
+    expect(routeTitle('/nope')).toBe('Page not found — Bawa Web Wallet');
   });
 
   it('labels the network mode control explicitly (Batch 5)', async () => {
