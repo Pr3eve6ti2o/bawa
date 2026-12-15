@@ -36,6 +36,7 @@ import {
   type PriceAlertDirection,
   type PriceAlertTarget,
 } from '../wallet/price-alerts';
+import { canonicalDecimalAmountText } from '../wallet/chain-amount-format';
 import { Button } from '../ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/components/card';
 import { formatLastChecked } from '../wallet/payment-pages';
@@ -216,7 +217,11 @@ export function PriceAlertsScreen() {
       setNote(null);
       return;
     }
-    const thresholdUsd = Number(threshold.replace(/[$,]/g, '').trim());
+    const canonicalThreshold = canonicalDecimalAmountText(
+      threshold.trim().replace(/^\$/, ''),
+    );
+    const thresholdUsd =
+      canonicalThreshold === null ? Number.NaN : Number(canonicalThreshold);
     if (threshold.trim() === '' || !Number.isFinite(thresholdUsd)) {
       setError('Enter a price as a number — for example 100 or 0.5.');
       setErrorField('threshold');
@@ -503,9 +508,14 @@ export function PriceAlertsScreen() {
               {selectedTarget !== null &&
               selectedPrice !== undefined &&
               errorField !== 'threshold' &&
-              Number(threshold.replace(/[$,]/g, '')) > 0 &&
-              ((direction === 'above' && selectedPrice >= Number(threshold.replace(/[$,]/g, ''))) ||
-                (direction === 'below' && selectedPrice < Number(threshold.replace(/[$,]/g, '')))) ? (
+              (canonicalDecimalAmountText(threshold.trim().replace(/^\$/, '')) !== null &&
+                Number(canonicalDecimalAmountText(threshold.trim().replace(/^\$/, ''))) > 0) &&
+              ((direction === 'above' &&
+                selectedPrice >=
+                  Number(canonicalDecimalAmountText(threshold.trim().replace(/^\$/, '')))) ||
+                (direction === 'below' &&
+                  selectedPrice <
+                    Number(canonicalDecimalAmountText(threshold.trim().replace(/^\$/, ''))))) ? (
                 <p className="text-sm text-muted-foreground">
                   Already passed — fires on next crossing back.
                 </p>

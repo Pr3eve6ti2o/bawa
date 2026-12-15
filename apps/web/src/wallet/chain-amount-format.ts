@@ -222,12 +222,30 @@ export function tryBigInt(value: string): bigint | null {
     return null;
   }
 }
+/**
+ * Canonical decimal text for a typed or pasted amount, or null.
+ * One grammar everywhere amounts are typed (Send, Swap, Payment,
+ * Receive, price alerts): plain decimals, .5 and 5., a leading +,
+ * and thousands grouping with commas or spaces exactly as the app
+ * itself displays grouped amounts (1,000 / 1 000 / 1,000.5, NBSP
+ * and thin-space variants). Ambiguous comma-decimals (0,5,
+ * 1.000,5, 1,23) are refused, never guessed — stripping the comma
+ * would silently turn 0,5 into 5.
+ */
+export function canonicalDecimalAmountText(amount: string): string | null {
+  const trimmed = amount.trim().replace(/^\+/, '');
+  if (/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(trimmed)) return trimmed;
+  const grouped =
+    /^\d{1,3}(?:,\d{3})+(?:\.\d*)?$/.test(trimmed) ||
+    /^\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:\.\d*)?$/.test(trimmed);
+  if (!grouped) return null;
+  return trimmed.replace(/[, \u00a0\u202f]/g, '');
+}
+
 export function decimalToBaseUnits(amount: string, decimals: number): string | null {
-  const trimmed = amount.trim();
-  // .5 and 5. are amounts people type; price alerts already accept
-  // them, so Send/Swap/Payment/Receive must not refuse them.
-  if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(trimmed)) return null;
-  const [whole, fraction = ''] = trimmed.split('.');
+  const canonical = canonicalDecimalAmountText(amount);
+  if (canonical === null) return null;
+  const [whole, fraction = ''] = canonical.split('.');
   if (fraction.length > decimals) return null;
   const combined = (whole + fraction.padEnd(decimals, '0')).replace(/^0+(?=\d)/, '');
   return combined === '' ? '0' : combined;
@@ -240,8 +258,9 @@ export function decimalToBaseUnits(amount: string, decimals: number): string | n
  */
 export function normaliseDecimalAmountText(amount: string): string {
   const trimmed = amount.trim();
-  if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(trimmed)) return trimmed;
-  const [whole = '', fraction] = trimmed.split('.');
+  const canonical = canonicalDecimalAmountText(amount);
+  if (canonical === null) return trimmed;
+  const [whole = '', fraction] = canonical.split('.');
   const wholePart = whole.replace(/^0+(?=\d)/, '') || '0';
   return fraction ? wholePart + '.' + fraction : wholePart;
 }

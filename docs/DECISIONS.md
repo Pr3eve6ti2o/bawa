@@ -6724,3 +6724,22 @@ Escape now cancels like other dialogs; backup-shares copy said
 (deepseek-v4.1-flash, text only) agreed candidates 1–7 real;
 payment-link QR length, formatted-amount paste and 0 releases
 left owner-paced.
+
+## §153 — Launch-loop-again iteration 5 fixes (2026-12-15)
+
+Fresh angles plus the iteration-4 owner-paced candidates that were
+low-risk: one amount grammar everywhere amounts are typed
+(canonicalDecimalAmountText — grouped 1,000 / 1 000 / 1,000.5 and
+a leading + accepted in Send/Swap/Payment/Receive and price
+alerts; ambiguous comma-decimals 0,5 / 1.000,5 refused, never
+guessed, which also stops price alerts reading 0,5 as 5);
+address-book Label/Address inputs 40px to 44px at phone widths;
+NFT lookup overall 30s deadline settling with partial results and
+a named timeout plus Retry instead of unbounded Loading (per-source
+bounds stack through sequential pages and retries); Receive amount
+normalised for display, payment URI and share link (.5 shows
+0.5 ETH, grouped paste encodes canonically); route titles match
+the router's case-insensitive matching (/SEND titles Send, not
+Page not found); PWA manifest gains 192 and maskable icons.
+Payment-link QR compaction, payer-page title, releases, dark
+theme, help content and fiat currency stay owner decisions.

@@ -23,7 +23,11 @@ import {
 import { filterAllowedChains } from '../wallet/template';
 import { devnetChainConfigOrUndefined } from '../wallet/devnet-endpoints';
 import { anyBuyProviderUsable } from '../wallet/buy-providers';
-import { CHAIN_DECIMALS, decimalToBaseUnits } from '../wallet/chain-amount-format';
+import {
+  CHAIN_DECIMALS,
+  decimalToBaseUnits,
+  normaliseDecimalAmountText,
+} from '../wallet/chain-amount-format';
 import {
   buildBawaSendLink,
   buildPaymentUri,
@@ -298,7 +302,8 @@ export function ReceiveScreen() {
     const result = buildPaymentUri({
       chain,
       address,
-      amount: trimmed === '' ? undefined : trimmed,
+      amount:
+        trimmed === '' ? undefined : normaliseDecimalAmountText(trimmed),
       tokenContract: effectiveToken?.contract,
       tokenDecimals: effectiveToken?.decimals,
     });
@@ -316,7 +321,10 @@ export function ReceiveScreen() {
       ? buildBawaSendLink(window.location.origin, {
           chain,
           to: address,
-          amount: amount.trim() === '' || amountError ? undefined : amount.trim(),
+          amount:
+            amount.trim() === '' || amountError
+              ? undefined
+              : normaliseDecimalAmountText(amount),
           token: effectiveToken?.contract,
         })
       : '';
@@ -399,7 +407,7 @@ export function ReceiveScreen() {
   const amountText =
     amount.trim() === '' || amountError
       ? null
-      : `${amount.trim()} ${assetSymbol}`;
+      : `${normaliseDecimalAmountText(amount)} ${assetSymbol}`;
 
   async function qrPngFile(): Promise<File | null> {
     const svg = qrRef.current?.querySelector('#qr-card-qr svg');
@@ -745,7 +753,7 @@ export function ReceiveScreen() {
           )}
           {paymentUriUnavailable && (
             <p className="text-sm text-ink">
-              Requested {amount.trim()} {assetSymbol} — QR has the address only.
+              Requested {normaliseDecimalAmountText(amount)} {assetSymbol} — QR has the address only.
             </p>
           )}
 

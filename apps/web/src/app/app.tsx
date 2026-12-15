@@ -167,7 +167,7 @@ const ROUTE_TITLES: Record<string, string> = {
 };
 
 export function routeTitle(pathname: string): string {
-  const normalized = pathname.replace(/\/+$/, '') || '/';
+  const normalized = pathname.replace(/\/+$/, '').toLowerCase() || '/';
   const label =
     ROUTE_TITLES[normalized] ??
     (normalized.startsWith('/assets/')

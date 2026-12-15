@@ -96,6 +96,23 @@ describe('decimalToBaseUnits', () => {
     expect(decimalToBaseUnits('5.', 6)).toBe('5000000');
   });
 
+  it('accepts pasted grouped amounts and a leading plus', () => {
+    expect(decimalToBaseUnits('1,000', 6)).toBe('1000000000');
+    expect(decimalToBaseUnits('1 000', 6)).toBe('1000000000');
+    expect(decimalToBaseUnits('1,000.5', 6)).toBe('1000500000');
+    expect(decimalToBaseUnits('1\u00a0000.5', 6)).toBe('1000500000');
+    expect(decimalToBaseUnits('+5', 6)).toBe('5000000');
+    expect(decimalToBaseUnits('+.5', 6)).toBe('500000');
+  });
+
+  it('refuses ambiguous comma-decimals instead of guessing', () => {
+    expect(decimalToBaseUnits('0,5', 6)).toBeNull();
+    expect(decimalToBaseUnits('1.000,5', 6)).toBeNull();
+    expect(decimalToBaseUnits('1,23', 6)).toBeNull();
+    expect(decimalToBaseUnits('12,34,567', 6)).toBeNull();
+    expect(decimalToBaseUnits('1 00', 6)).toBeNull();
+  });
+
   it('returns null for invalid or over-precise amounts', () => {
     expect(decimalToBaseUnits('abc', 18)).toBeNull();
     expect(decimalToBaseUnits('-1', 18)).toBeNull();
@@ -112,5 +129,8 @@ describe('normaliseDecimalAmountText', () => {
     expect(normaliseDecimalAmountText('00.50')).toBe('0.50');
     expect(normaliseDecimalAmountText(' 12 ')).toBe('12');
     expect(normaliseDecimalAmountText('abc')).toBe('abc');
+    expect(normaliseDecimalAmountText('1,000.50')).toBe('1000.50');
+    expect(normaliseDecimalAmountText('+5')).toBe('5');
+    expect(normaliseDecimalAmountText('0,5')).toBe('0,5');
   });
 });
