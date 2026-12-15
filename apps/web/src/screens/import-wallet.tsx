@@ -11,7 +11,7 @@
 // and on unmount. Sending from an imported key is wired (Batch 3,
 // 2026-12-13): each listed key links to the send-from-imported-key
 // screen, which reviews, then signs offline.
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import type { WatchOnlyWallet } from '@bawa/contracts';
 import { validateWatchOnlyImport, type ChainId } from '../engine/boundary';
@@ -572,6 +572,15 @@ export function ImportWalletScreen() {
   const [pkAcknowledged, setPkAcknowledged] = useState(false);
   const [pkError, setPkError] = useState<string | null>(null);
   const [pkNotice, setPkNotice] = useState<string | null>(null);
+  const pkNoticeRef = useRef<HTMLDivElement | null>(null);
+  // The success notice renders below the warnings and password
+  // fields; without this a first-timer can miss that the import
+  // worked (launch-loop-again iteration 2).
+  useEffect(() => {
+    if (pkNotice !== null) {
+      pkNoticeRef.current?.scrollIntoView?.({ block: 'nearest' });
+    }
+  }, [pkNotice]);
   const [pkBusy, setPkBusy] = useState(false);
   const [importedKeys, setImportedKeys] = useState<SealedPrivateKey[]>(() =>
     listImportedPrivateKeys(),
@@ -833,9 +842,11 @@ export function ImportWalletScreen() {
                     </Alert>
                   )}
                   {pkNotice && (
-                    <Alert>
-                      <AlertDescription>{pkNotice}</AlertDescription>
-                    </Alert>
+                    <div ref={pkNoticeRef}>
+                      <Alert>
+                        <AlertDescription>{pkNotice}</AlertDescription>
+                      </Alert>
+                    </div>
                   )}
                   <Button type="submit" size="lg" className="w-full">
                     {pkBusy ? 'Importing…' : 'Import key'}

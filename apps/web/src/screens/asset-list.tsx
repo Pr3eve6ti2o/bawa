@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { Button } from '../ui/components/button';
 import { Input } from '../ui/components/input';
 import { useWallet, type BalanceState } from '../state/wallet-context';
@@ -111,6 +111,9 @@ export function PartialBalancesDisclosure({
         aria-expanded={open}
         aria-label="Partial. Show details"
         onClick={() => setOpen((current) => !current)}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') setOpen(false);
+        }}
         className="inline-flex min-h-11 items-center rounded-full"
       >
         <StatusChip tone="warning">Partial</StatusChip>
@@ -161,7 +164,10 @@ export function AssetListScreen() {
   const [addTokenOpen, setAddTokenOpen] = useState(false);
   // §5.6 (U2a): which asset view is showing — Tokens (the list) or
   // NFTs (Batch 6 + §123: real holdings, or labelled display items).
-  const [assetTab, setAssetTab] = useState<AssetTab>('tokens');
+  const [searchParams] = useSearchParams();
+  const [assetTab, setAssetTab] = useState<AssetTab>(
+    searchParams.get('tab') === 'nfts' ? 'nfts' : 'tokens',
+  );
   // Lane 2: the filter bar's search — 22 grouped rows are not scannable by
   // scrolling alone. Client-side only, matches name, symbol or chain.
   const [query, setQuery] = useState('');

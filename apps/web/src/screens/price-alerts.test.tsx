@@ -312,7 +312,7 @@ describe('PriceAlertsScreen', () => {
       await act(async () => {
         findButton(mounted.div, 'Add alert').click();
       });
-      expect(mounted.div.textContent).toContain('Enter a price above $0');
+      expect(mounted.div.textContent).toContain('Enter a price as a number');
       await createEthAlert(mounted.div, '3000');
       await createEthAlert(mounted.div, '3000');
       expect(mounted.div.textContent).toContain('already watch');

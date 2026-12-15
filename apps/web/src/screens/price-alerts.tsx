@@ -217,7 +217,13 @@ export function PriceAlertsScreen() {
       return;
     }
     const thresholdUsd = Number(threshold.replace(/[$,]/g, '').trim());
-    if (threshold.trim() === '' || !Number.isFinite(thresholdUsd) || thresholdUsd <= 0) {
+    if (threshold.trim() === '' || !Number.isFinite(thresholdUsd)) {
+      setError('Enter a price as a number — for example 100 or 0.5.');
+      setErrorField('threshold');
+      setNote(null);
+      return;
+    }
+    if (thresholdUsd <= 0) {
       setError('Enter a price above $0 — for example 100 or 0.5.');
       setErrorField('threshold');
       setNote(null);

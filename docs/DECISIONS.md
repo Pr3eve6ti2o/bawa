@@ -6656,3 +6656,25 @@ total discipline, Buy shell, Backup-step-done wording. Model-only
 claims checked false: no-wallet nav dead ends, Help/NFTs dead links,
 Receive hard-coded chain warning. Owner-paced named: What's-new
 metrics, tagged release/version, Swap default route.
+
+## §150 — Launch-loop-again iteration 2 fixes (2026-12-15)
+
+Different angles from iteration 1: keyboard/focus/Escape, axe,
+200% zoom/text, offline/slow, reload/back/deep-link, watch-only,
+imported-key, multi-account, address-book and price-alert CRUD
+edges, Swap/Buy/payment edges, NFT detail, Networks toggle,
+docs false-claim recheck, Chromium and Firefox sweeps. New
+weaknesses fixed: chain search now matches "Toncoin" for TON
+(shared filterChains alias, so every picker gains it); price
+alerts distinguish a non-number ("Enter a price as a number")
+from a price at or below zero; /nfts redirects to the Assets
+NFTs tab instead of 404ing (same deep-link alias pattern as
+/activity, /whats-new, /settings); Escape closes the Partial
+disclosure on Home and Assets; the imported-key success notice
+scrolls into view so a first-timer sees the import worked.
+Verified not defects: Send amount 0 already explains itself
+("Enter an amount greater than 0."); Receive/Wallets
+"unlabelled" metric hits are collapsed-details content, axe
+clean; Swap quoting an over-balance amount is checking-only by
+design with Swap disabled. WebKit sweep blocked on host
+libraries in the sandbox; not claimed.

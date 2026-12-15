@@ -2082,6 +2082,9 @@ export function DashboardScreen() {
                     aria-expanded={heroStatusOpen}
                     aria-label={`${heroStatus.label}. Show details`}
                     onClick={() => setHeroStatusOpen((current) => !current)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Escape') setHeroStatusOpen(false);
+                    }}
                     className="inline-flex min-h-11 items-center rounded-full"
                   >
                     <StatusChip tone={heroStatus.label === 'Unavailable' ? 'danger' : 'warning'}>
