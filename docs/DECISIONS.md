@@ -6743,3 +6743,28 @@ the router's case-insensitive matching (/SEND titles Send, not
 Page not found); PWA manifest gains 192 and maskable icons.
 Payment-link QR compaction, payer-page title, releases, dark
 theme, help content and fiat currency stay owner decisions.
+
+## §154 — Launch-loop-again iteration 6 fixes (2026-12-15)
+
+Iteration 6 re-verified iteration 5 (grouped amounts, Receive
+normalise, 44px address inputs, /SEND title, PWA icons, NFT
+deadline) and completed the missed retries: account rename and
+switch, amount sort toggle, watch-only funded read-only,
+imported-key import, NFT search. New weaknesses fixed: the
+Assets search box above the NFTs tab filtered hidden token rows
+and left NFT cards unchanged — it now filters owned and display
+NFTs by name, collection or chain, with a no-match line and a
+"Search NFTs" label on that tab; amount-sort buttons carried
+only a title tooltip, so screen readers heard no sort purpose —
+both list and table buttons now name the amount and the sort
+action; an imported private key alone left Home on the welcome
+screen reading as no wallet — welcome now names the imported
+key(s) on the device and points at Wallets for Send, copy and
+Remove. Display NFT loading shares the owned lookup deadline;
+the two deadlines run in sequence, so the display section can
+legitimately load after the owned result settles. Watch-only
+Swap default pair, CSP on GitHub Pages, chart All equalling
+1Y and Get quote with an over-balance amount were left as
+named, owner-paced items. External review: deepseek-v4.1-flash,
+text only; it agreed the candidates were real and ranked the
+imported-key state most severe.

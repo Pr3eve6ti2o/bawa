@@ -9,6 +9,7 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import type { ReactElement } from 'react';
 import {
+  filterNftItems,
   NftCard,
   NftDetail,
   NftDisplaySection,
@@ -531,5 +532,20 @@ describe('detail dialog layout (DECISIONS §135)', () => {
     expect(writeText).toHaveBeenCalledWith(
       '0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D',
     );
+  });
+});
+
+describe('filterNftItems (iteration 6 NFT search)', () => {
+  const items = [
+    { ...realItem, id: 'a', name: 'Clover Pin #1', collectionName: 'Clover Pins', chainLabel: 'TON' },
+    { ...realItem, id: 'b', name: 'Bored Ape #9', collectionName: 'Bored Ape', chainLabel: 'Ethereum' },
+  ];
+  it('empty query keeps every item', () => {
+    expect(filterNftItems(items, '  ')).toHaveLength(2);
+  });
+  it('matches name, collection and chain, case-insensitively', () => {
+    expect(filterNftItems(items, 'clover').map((i) => i.id)).toEqual(['a']);
+    expect(filterNftItems(items, 'ETHEREUM').map((i) => i.id)).toEqual(['b']);
+    expect(filterNftItems(items, 'zzzz-no-match')).toHaveLength(0);
   });
 });

@@ -1,10 +1,16 @@
 import { Link } from "react-router";
 import { Button } from "../ui/components/button";
+import { listImportedPrivateKeys } from "../wallet/private-key-import";
 
 // Batch 4: one headline, one line, two equal actions. No hand-drawn
 // hero, marker highlight or repeated card headlines; watch-only is a
 // quiet tertiary link.
 export function WelcomeScreen() {
+  // Iteration 6: an imported private key alone is a real holding on
+  // this device. The welcome screen must name it and point at
+  // Wallets (Send/Remove live there) instead of reading as if
+  // nothing was ever imported.
+  const importedKeys = listImportedPrivateKeys();
   return (
     <section
       aria-labelledby="welcome-title"
@@ -23,6 +29,30 @@ export function WelcomeScreen() {
           way back.
         </p>
       </div>
+
+      {importedKeys.length > 0 ? (
+        <div className="space-y-2 rounded-flat-lg border border-ink bg-paper p-4">
+          <p className="text-base font-semibold text-ink">
+            Imported private key{importedKeys.length === 1 ? '' : 's'} on
+            this device
+          </p>
+          {importedKeys.map((row) => (
+            <p
+              key={row.address}
+              className="break-all font-mono text-xs text-muted-foreground"
+            >
+              {row.address}
+            </p>
+          ))}
+          <p className="text-sm leading-5 text-muted-foreground">
+            No recovery-phrase wallet yet. Send from the key, copy its
+            address or remove it in Wallets.
+          </p>
+          <Button asChild variant="secondary" className="w-full">
+            <Link to="/wallets">Open Wallets</Link>
+          </Button>
+        </div>
+      ) : null}
 
       <div className="space-y-3">
           <Button asChild size="lg" className="w-full">

@@ -297,7 +297,9 @@ export function AssetListScreen() {
         <div className="min-w-64 flex-1">
           <Input
             type="search"
-            aria-label="Search your assets"
+            aria-label={
+              assetTab === 'nfts' ? 'Search NFTs' : 'Search your assets'
+            }
             
             placeholder="Search"
             value={query}
@@ -357,7 +359,7 @@ export function AssetListScreen() {
           <AssetRows variant="table" hideZero={hideZero} hideSmall={hideSmall} onShowAll={() => { setHideZero(false); setHideSmall(false); }} prices={pricesState.entries} pricesNowMs={Date.now()} pricesLoading={pricesLoading} pricesSettled={pricesSettled} tokenPrices={tokenPricesState.entries} tokenPricesNowMs={Date.now()} tokenPricesLoading={tokenPricesLoading} tokenPricesSettled={tokenPricesSettled} query={query} onClearQuery={() => setQuery('')} onRefreshPrices={() => { refreshPrices(); refreshTokenPrices(); }} />
         </Card>
       ) : (
-        <NftPanel />
+        <NftPanel query={query} />
       )}
         </>
       )}
