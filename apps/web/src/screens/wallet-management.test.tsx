@@ -1122,12 +1122,12 @@ describe('wallet management — export list search (Lane 6)', () => {
 });
 
 describe('wallet management — backup-completion state (S3-A, F28)', () => {
-  it('shows a Backed up badge once the phrase was revealed or shares were created', async () => {
+  it('shows a Backup step done badge once the phrase was revealed or shares were created', async () => {
     writeBackupDone();
     setWallet(vi.fn(async () => {}));
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('Backed up');
+      expect(mounted.div.textContent).toContain('Backup step done');
       expect(mounted.div.textContent).not.toContain(
         'Back up your recovery phrase',
       );
@@ -1142,7 +1142,7 @@ describe('wallet management — backup-completion state (S3-A, F28)', () => {
     setWallet(vi.fn(async () => {}));
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).not.toContain('Backed up');
+      expect(mounted.div.textContent).not.toContain('Backup step done');
       const link = mounted.div.querySelector(
         'a[href="/mnemonic-backup"]',
       ) as HTMLAnchorElement | null;
@@ -1163,7 +1163,7 @@ describe('wallet management — backup-completion state (S3-A, F28)', () => {
     setWallet(vi.fn(async () => {}), { account: 0, index: 0 }, { vaultAccounts: [] });
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).not.toContain('Backed up');
+      expect(mounted.div.textContent).not.toContain('Backup step done');
       expect(mounted.div.textContent).not.toContain(
         'Back up your recovery phrase',
       );

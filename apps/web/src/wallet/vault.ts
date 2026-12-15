@@ -571,6 +571,57 @@ export async function createVault(
 }
 
 /**
+ * Replaces the stored vault with a newly imported phrase.
+ *
+ * The new envelope is encrypted BEFORE any stored state is touched.
+ * If validation or encryption fails, the current vault remains exactly
+ * as it was. Only after encryption succeeds are the old envelope,
+ * backup, account records, backup-completion flag, HTLC secrets and
+ * signers cleared/replaced. This prevents the destructive gap where a
+ * user confirms replacement, abandons the password step, and is left
+ * with neither wallet saved on the device.
+ */
+export async function replaceVault(
+  mnemonic: string,
+  password: string,
+  profileIds: string[],
+  passphrase = '',
+  provenance: KeyProvenance = { source: 'imported', isTesting: false },
+): Promise<void> {
+  if (mnemonic.length === 0) {
+    throw new Error('Mnemonic must not be empty.');
+  }
+  if (!isKeyProvenance(provenance)) {
+    throw new Error('Invalid key provenance.');
+  }
+  const storedProvenance: KeyProvenance = {
+    source: provenance.source,
+    isTesting: provenance.isTesting,
+  };
+  const { envelope, key } = await encryptEnvelope(
+    mnemonic,
+    password,
+    profileIds,
+    storedProvenance,
+  );
+  // Point of no return: the replacement is ready to store. Clear state
+  // belonging to the old phrase, then write the new vault records.
+  clearHtlcSecrets();
+  removeLegacyStoredKey();
+  deleteVaultBackup();
+  clearVaultAccounts();
+  clearVaultAccountNames();
+  clearBackupDone();
+  invalidatePartialSigners();
+  writeEnvelope(envelope);
+  writeVaultBackup();
+  writeVaultAccounts([0]);
+  setUnlockedKey(key);
+  unlockedMnemonic = mnemonic;
+  unlockedPassphrase = passphrase;
+}
+
+/**
  * True when a vault envelope is stored. A corrupt envelope still counts
  * as a vault existing — it must never be treated as "no vault" and
  * opened without a password.

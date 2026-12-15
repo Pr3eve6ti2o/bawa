@@ -370,7 +370,7 @@ export function PriceAlertsScreen() {
   return (
     <section className="space-y-6" aria-labelledby="price-alerts-heading">
       <PageHeader
-        title="Price alerts"
+        title="In-app price alerts"
         description="Only while Bawa is open."
       />
 

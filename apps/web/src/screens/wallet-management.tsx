@@ -596,10 +596,10 @@ export function WalletManagementScreen() {
           {hasVault && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-flat border px-3 py-3">
               {backedUp ? (
-                <StatusChip tone="success">Backed up</StatusChip>
+                <StatusChip tone="success">Backup step done</StatusChip>
               ) : (
                 <>
-                  <StatusChip tone="warning">Not backed up</StatusChip>
+                  <StatusChip tone="warning">Backup not done</StatusChip>
                   <Link
                     to="/mnemonic-backup"
                     aria-label="Back up your recovery phrase"

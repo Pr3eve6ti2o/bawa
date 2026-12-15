@@ -905,7 +905,7 @@ export function BackupScreen() {
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="text-2xl font-bold leading-8 text-ink">Backup</h1>
         {backedUp && (
-          <Badge variant="success">Backed up</Badge>
+          <Badge variant="success">Backup step done</Badge>
         )}
       </div>
       {/* Tabs use the Networks family-tabs pattern (role=tablist,

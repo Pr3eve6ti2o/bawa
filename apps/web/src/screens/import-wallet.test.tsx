@@ -985,13 +985,31 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
       expect(second.div.textContent).toContain('Add account instead');
       await clickButton(second.div, 'Replace vault');
       await waitFor(second.div, () =>
-        (second.div.textContent ?? '').includes('Deletes this wallet from this device'),
+        (second.div.textContent ?? '').includes('stays on the device until the new wallet'),
       );
       await clickButton(second.div, 'Yes, replace');
-      // Back in the normal save flow, phrase still loaded.
+      // Back in the normal save flow, phrase still loaded. The old
+      // vault must still exist: confirmation alone deletes nothing.
       await waitFor(second.div, () =>
         (second.div.textContent ?? '').includes('Check addresses'),
       );
+      expect(hasVault()).toBe(true);
+      expect(second.div.textContent).toContain('current wallet stays saved');
+      const password = second.div.querySelector<HTMLInputElement>(
+        '#import-vault-password',
+      );
+      const confirm = second.div.querySelector<HTMLInputElement>(
+        '#import-vault-password-confirm',
+      );
+      await act(async () => {
+        setInputValue(password!, TEST_PASSWORD);
+        setInputValue(confirm!, TEST_PASSWORD);
+      });
+      await clickButton(second.div, 'Replace and save');
+      await waitFor(second.div, () =>
+        (second.div.textContent ?? '').includes('Wallet restored'),
+      );
+      expect(hasVault()).toBe(true);
     } finally {
       await second.cleanup();
     }

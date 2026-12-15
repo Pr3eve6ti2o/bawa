@@ -124,7 +124,7 @@ const moreItems: ReadonlyArray<{ to: string; label: string; icon: BawaIconName }
   { to: '/buy', label: 'Buy', icon: 'arrow-down-left' },
   { to: '/transactions', label: 'Activity', icon: 'activity' },
   { to: '/track', label: 'Track', icon: 'search' },
-  { to: '/alerts', label: 'Price alerts', icon: 'bell' },
+  { to: '/alerts', label: 'In-app price alerts', icon: 'bell' },
   { to: '/wallets', label: 'Wallets', icon: 'wallet' },
   // Batch 1 (enable-all): Address book and Mnemonic backup were in
   // the desktop sidebar but missing from mobile More — Address book
@@ -158,7 +158,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/networks': 'Networks',
   '/wallets': 'Wallets',
   '/address-book': 'Address book',
-  '/alerts': 'Price alerts',
+  '/alerts': 'In-app price alerts',
   '/activity-timeline': "What's new",
   '/security': 'Security & backup',
   '/lock': 'Unlock',
