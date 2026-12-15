@@ -452,7 +452,7 @@ describe('transaction history screen', () => {
         ...perChainEmpty(),
         ltc: {
           status: 'unavailable',
-          reason: 'No history adapter is available for this chain.',
+          reason: 'History is not available for this chain yet.',
           txs: [],
         },
       },
@@ -577,7 +577,7 @@ describe('transaction history screen', () => {
       sol: { status: 'unavailable', reason: 'no-adapter', txs: [] },
       matic: {
         status: 'unavailable',
-        reason: 'No history adapter is available for this chain.',
+        reason: 'History is not available for this chain yet.',
         txs: [],
       },
     });

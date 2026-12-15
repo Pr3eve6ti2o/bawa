@@ -18,7 +18,9 @@ export function WelcomeScreen() {
           Welcome to Bawa
         </h1>
         <p className="text-base leading-6 text-muted-foreground">
-          Keys stay on this device.
+          One recovery phrase for 95 chains. Keys stay on this
+          device. No account and no reset — the phrase is the only
+          way back.
         </p>
       </div>
 
@@ -38,6 +40,7 @@ export function WelcomeScreen() {
         >
           Watch a wallet
         </Link>
+        {' '}— see balances without keys.
       </p>
     </section>
   );

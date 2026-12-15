@@ -124,7 +124,7 @@ const moreItems: ReadonlyArray<{ to: string; label: string; icon: BawaIconName }
   { to: '/buy', label: 'Buy', icon: 'arrow-down-left' },
   { to: '/transactions', label: 'Activity', icon: 'activity' },
   { to: '/track', label: 'Track', icon: 'search' },
-  { to: '/alerts', label: 'Price alerts', icon: 'bell' },
+  { to: '/alerts', label: 'In-app price alerts', icon: 'bell' },
   { to: '/wallets', label: 'Wallets', icon: 'wallet' },
   // Batch 1 (enable-all): Address book and Mnemonic backup were in
   // the desktop sidebar but missing from mobile More — Address book
@@ -134,7 +134,7 @@ const moreItems: ReadonlyArray<{ to: string; label: string; icon: BawaIconName }
   { to: '/address-book', label: 'Address book', icon: 'book' },
   { to: '/networks', label: 'Networks', icon: 'network' },
   { to: '/security', label: 'Security', icon: 'shield' },
-  { to: '/mnemonic-backup', label: 'Mnemonic backup', icon: 'key' },
+  { to: '/mnemonic-backup', label: 'Recovery phrase', icon: 'key' },
   { to: '/activity-timeline', label: "What's new", icon: 'timeline' },
 ];
 
@@ -146,7 +146,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/welcome': 'Welcome',
   '/create-wallet': 'Create wallet',
   '/import-wallet': 'Import wallet',
-  '/mnemonic-backup': 'Backup',
+  '/mnemonic-backup': 'Recovery phrase',
   '/assets': 'Assets',
   '/receive': 'Receive',
   '/buy': 'Buy',
@@ -158,7 +158,9 @@ const ROUTE_TITLES: Record<string, string> = {
   '/networks': 'Networks',
   '/wallets': 'Wallets',
   '/address-book': 'Address book',
-  '/alerts': 'Price alerts',
+  '/alerts': 'In-app price alerts',
+  '/send-imported-key': 'Send from imported key',
+  '/pay': 'Pay',
   '/activity-timeline': "What's new",
   '/security': 'Security & backup',
   '/lock': 'Unlock',
@@ -562,7 +564,7 @@ function AppLayout() {
           caps for readability (see <main>); it just grows with the
           window now. At 1440px and below nothing changes: the cap never
           bound there. */}
-      <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-paper text-ink sm:min-h-[720px] sm:rounded-flat-lg sm:border sm:border-ink desktop:max-w-none desktop:flex-row desktop:rounded-none desktop:border-0 desktop:min-h-dvh">
+      <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-paper text-ink sm:max-w-[640px] sm:min-h-[720px] sm:rounded-flat-lg sm:border sm:border-ink desktop:max-w-none desktop:flex-row desktop:rounded-none desktop:border-0 desktop:min-h-dvh">
         {!isFocusedFlow && (
           <aside
             // DA-151: the sidebar width as data, not only as a class —
@@ -852,7 +854,7 @@ function AppLayout() {
                   role="dialog"
                   aria-modal="true"
                   aria-labelledby="more-menu-title"
-                  className="bawa-sheet-in fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[85dvh] w-full max-w-[430px] overflow-y-auto overscroll-contain rounded-t-flat-lg border border-ink bg-paper p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-lg"
+                  className="bawa-sheet-in fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[85dvh] w-full max-w-[430px] overflow-y-auto overscroll-contain rounded-t-flat-lg sm:max-w-[640px] border border-ink bg-paper p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-lg"
                 >
                   <div className="flex items-center justify-between px-3 pb-1 pt-2">
                     <h2

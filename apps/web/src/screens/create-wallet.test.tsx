@@ -347,7 +347,7 @@ describe('create wallet screen', () => {
       ], '');
       expect(mockRefreshVaultAccounts).toHaveBeenCalledTimes(1);
       // S3-A follow-up: Create completed, so the backup-done flag is
-      // set — Wallets shows "Backed up" instead of the nudge.
+      // set — Wallets shows "Backup step done" instead of the nudge.
       expect(readBackupDone()).toBe(true);
       // The mnemonic is cleared: no recovery word is shown any more.
       expect(mounted.div.textContent).not.toContain('abandon');

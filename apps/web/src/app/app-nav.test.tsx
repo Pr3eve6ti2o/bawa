@@ -142,7 +142,7 @@ describe('app nav — focused flows and sidebar collapse (Lane A)', () => {
       await click(more as Element);
       const sheet = mounted.div.querySelector('#more-menu');
       expect(sheet).not.toBeNull();
-      for (const label of ['Swap', 'Security', 'Wallets', 'Networks', 'Track', 'Price alerts', "What's new"]) {
+      for (const label of ['Swap', 'Security', 'Wallets', 'Networks', 'Track', 'In-app price alerts', "What's new"]) {
         expect(sheet?.textContent).toContain(label);
       }
       const activity = sheet?.querySelector('a[href="/transactions"]');

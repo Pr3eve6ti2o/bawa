@@ -1309,8 +1309,8 @@ describe('send screen', () => {
     try {
       await reachReview(mounted.div);
       await click(mounted.div, 'Send');
-      await waitForText(mounted.div, 'Your vault is locked. Unlock it on the lock screen to sign.');
-      expect(mounted.div.textContent).toContain('Your vault is locked. Unlock it on the lock screen to sign.');
+      await waitForText(mounted.div, 'Your wallet is locked. Unlock it to sign.');
+      expect(mounted.div.textContent).toContain('Your wallet is locked. Unlock it to sign.');
       expect(mounted.div.querySelector('a[href="/lock"]')).not.toBeNull();
     } finally {
       await mounted.cleanup();

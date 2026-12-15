@@ -248,7 +248,7 @@ function signedTxResult(
 }
 
 export function SendScreen() {
-  const { vaultState, vaultAddresses, vaultAccount, vaultAccounts: vaultAccountsRaw, vaultAccountNames: vaultAccountNamesRaw, selectVaultAccount, balances, selectedChain, customTokens, tokenBalances, tokenBalancesSettled: tokenBalancesSettledRaw, devnetEnabled, refreshBalances, refreshTokenBalances, history, discoveredReceiveAddresses: discoveredReceiveAddressesRaw, receiveIndexForAddress: receiveIndexForAddressRaw, xpubs: xpubsRaw } = useWallet();
+  const { vaultState, vaultAddresses, vaultAccount, vaultAccounts: vaultAccountsRaw, vaultAccountNames: vaultAccountNamesRaw, selectVaultAccount, balances, selectedChain, customTokens, tokenBalances, tokenBalancesSettled: tokenBalancesSettledRaw, devnetEnabled, refreshBalances, refreshTokenBalances, history, discoveredReceiveAddresses: discoveredReceiveAddressesRaw, receiveIndexForAddress: receiveIndexForAddressRaw, xpubs: xpubsRaw, setChainEnabled } = useWallet();
   // Deep Audit 3 (B-N3): older mocked contexts may not provide the
   // token-pass settled flag; default to unsettled (loading), never
   // to a zero balance.
@@ -1055,6 +1055,7 @@ export function SendScreen() {
       );
       return;
     }
+    setChainEnabled?.(next, true);
     selectChain(next);
   }
 
@@ -1630,7 +1631,7 @@ export function SendScreen() {
     if (vaultState !== 'unlocked') {
       setSignState({
         status: 'error',
-        reason: 'Your vault is locked. Unlock it on the lock screen to sign.',
+        reason: 'Your wallet is locked. Unlock it to sign.',
       });
       setApprovalStage('review');
       setStep('review');

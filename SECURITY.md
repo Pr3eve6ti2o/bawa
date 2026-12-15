@@ -24,7 +24,7 @@ Auto-lock is implemented (owner order 2026-11-20): an optional setting on the `/
 
 ## Supported versions
 
-No versioned releases exist yet. Tags exist in the repository but are save-points, not releases (`save/mobile-2026-11-25`, `save/mobile-2026-11-26`, `save/mobile-loved-2026-11-22`). Security fixes are applied to the maintained branches (`main` and `panel-rebuild/token-gaps`). Report against the tip of the branch you use, and say which branch and commit you tested — a report that names no commit cannot be reproduced, and an unreproducible report cannot be fixed.
+No versioned releases exist yet. Tags exist in the repository but are save-points, not releases (`save/mobile-2026-11-25`, `save/mobile-2026-11-26`, `save/mobile-loved-2026-11-22`). Security fixes are applied to the maintained branches (`main`; `gh-pages` carries the published live build). Report against the tip of the branch you use, and say which branch and commit you tested — a report that names no commit cannot be reproduced, and an unreproducible report cannot be fixed.
 
 ## Never publish
 
@@ -48,7 +48,11 @@ To report, open a private vulnerability report on GitHub, describe what you foun
 
 ## What happens after you report
 
-The report is triaged against the maintained branches. A confirmed issue is fixed on `main` (and `panel-rebuild/token-gaps` where it applies) and recorded in [CHANGELOG.md](CHANGELOG.md). A deferral, an accepted residual risk, is recorded with its reason, owner and review date, not silently dropped. If your report turns out to describe intended behaviour, the answer says which documented decision covers it and where that decision lives.
+Reports are triaged in severity order against the maintained
+branches. No response-time guarantee is published: a small project
+must not promise a security SLA it cannot staff. If a report is
+confirmed, the fix and disclosure timing are coordinated with the
+reporter where possible. A confirmed issue is fixed on `main` and recorded in [CHANGELOG.md](CHANGELOG.md). A deferral, an accepted residual risk, is recorded with its reason, owner and review date, not silently dropped. If your report turns out to describe intended behaviour, the answer says which documented decision covers it and where that decision lives.
 
 ## Where the detail lives
 

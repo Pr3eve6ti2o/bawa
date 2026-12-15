@@ -230,7 +230,7 @@ describe('NetworkSelectionScreen', () => {
       }
       // Diet: short count line up front.
       expect(mounted.div.textContent).toMatch(/\d+\/\d+ on\./);
-      expect(mounted.div.textContent).not.toContain('Off chains hide');
+      expect(mounted.div.textContent).toContain('Off chains are hidden, not deleted');
     } finally {
       await mounted.cleanup();
     }
@@ -248,7 +248,7 @@ describe('NetworkSelectionScreen', () => {
         ? { id: 'btc', name: 'Bitcoin' }
         : { id: 'eth', name: 'Ethereum' };
       const button = chainList(mounted).querySelector(
-        `[aria-label^="${toggled.name} "]`,
+        `[aria-label="${toggled.name}"]`,
       ) as HTMLButtonElement | null;
       expect(button).not.toBeNull();
       expect(button?.getAttribute('aria-checked')).toBe('true');
@@ -318,7 +318,7 @@ describe('NetworkSelectionScreen', () => {
         ? { id: 'btc', name: 'Bitcoin' }
         : { id: 'eth', name: 'Ethereum' };
       const row = chainList(mounted)
-        .querySelector(`[aria-label^="${toggled.name} "]`)
+        .querySelector(`[aria-label="${toggled.name}"]`)
         ?.closest('li');
       expect(row).not.toBeNull();
       await act(async () => {
@@ -340,7 +340,7 @@ describe('NetworkSelectionScreen', () => {
       );
       expect(off).toHaveLength(1);
       const sol = chainList(mounted).querySelector(
-        '[aria-label^="Solana "]',
+        '[aria-label="Solana"]',
       ) as HTMLButtonElement | null;
       expect(sol).not.toBeNull();
       await act(async () => {
@@ -465,6 +465,15 @@ describe('NetworkSelectionScreen', () => {
       expect(off).toBeDefined();
       await act(async () => {
         off!.click();
+      });
+      // Bulk off is two-tap armed: first tap changes nothing.
+      expect(wallet.setChainEnabled).not.toHaveBeenCalled();
+      const confirm = [...mounted.div.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Confirm turn off',
+      );
+      expect(confirm).toBeDefined();
+      await act(async () => {
+        confirm!.click();
       });
       expect(wallet.setChainEnabled).toHaveBeenCalledTimes(matches.length);
       for (const chain of matches) {

@@ -374,7 +374,7 @@ export function SecuritySettingsScreen() {
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="min-w-0 space-y-0.5">
                 <p className="text-base font-medium leading-6 text-ink">
-                  Delete vault
+                  Delete wallet
                 </p>
                 <p className="text-sm leading-5 text-muted-foreground">
                   Removes wallet from this device; phrase can restore it.
@@ -424,12 +424,12 @@ export function SecuritySettingsScreen() {
                     disabled={deleteConfirmText !== "DELETE"}
                     aria-label={
                       deleteConfirmText !== "DELETE"
-                        ? "Delete vault unavailable: type DELETE to confirm"
-                        : "Delete vault"
+                        ? "Delete wallet unavailable: type DELETE to confirm"
+                        : "Delete wallet"
                     }
                     onClick={() => void handleDeleteVault()}
                   >
-                    Delete vault
+                    Delete wallet
                   </Button>
                 </div>
               </div>
@@ -449,7 +449,7 @@ export function SecuritySettingsScreen() {
       </SettingsSection>
 
       <p className="text-sm leading-5 text-muted-foreground">
-        Version {APP_VERSION}
+        Web wallet version {APP_VERSION}
       </p>
     </section>
   );

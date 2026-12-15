@@ -6555,3 +6555,56 @@ sidebar says "Recovery phrase" not "Mnemonic backup", Buy says
 threshold in its accessible name (under $1), and the payment-page
 network list is alphabetical like every other chain list.
 Android untouched.
+
+## §146 — Launch-loop low-risk five (2026-12-15)
+
+Owner order: resume the launch loop and apply the low-risk five.
+Import replacement now confirms first and replaces only inside the
+final save, after the new envelope has been encrypted; confirming or
+backing out leaves the current vault untouched. The backup badge
+reads "Backup step done" / "Backup not done", because the stored flag
+records a backup step, not proof that words were safely written down.
+Price alerts are labelled "In-app price alerts" in navigation, page
+title and loading text; the route is unchanged. `CODE_OF_CONDUCT.md`
+was added. A 1280×640 social preview image and Open Graph/Twitter
+metadata were added for the live site. Auto-lock default and
+beta/audit labelling remain owner decisions and were not changed.
+Android untouched.
+
+Launch-surface follow-up in the same programme: issue-template
+chooser links (private security reporting and Code of Conduct), a
+feature-request template with the same never-share-secrets warning, an
+honest no-SLA security triage statement, stale maintained-branch
+wording corrected, and the in-app version labelled "Web wallet
+version" so it is not confused with the changelog's recorded
+documentation version. Version alignment and any tagged release remain
+owner decisions.
+
+Launch-loop review fixes in the same programme: picking a chain in
+Receive or Send, choosing a Receive token, or creating a payment page
+turns that chain on so received funds cannot hide behind the Networks
+toggle. Networks now states that off chains are hidden, not deleted,
+and bulk on/off needs a confirming second tap. Mobile navigation and
+the route title say "Recovery phrase", matching desktop. The shared
+chain picker shows the real symbol, not the internal chain ID.
+
+Further launch-loop polish in the same programme: payment-link
+removal now says it only removes the device record and the link still
+works, Clear all is two-tap armed, and the 20-record/5-shown caps are
+stated. Welcome states scope and no-reset in one line and glosses
+watch-only. Devnet explains hidden real balances before the flip.
+User copy says wallet, not vault, in the main destructive and status
+labels, and adapter/indexer/engine messages are plain English.
+In-app price alerts have visible labels, a plain placeholder, Paused
+state, $/comma-tolerant thresholds and Saving wording. Route titles,
+en-GB language, manifest and touch icon were added; NFT badges use
+the 12px floor and en-GB time; switch names no longer repeat state;
+the error boundary reassures that nothing was sent; the recovery
+phrase field disables auto-correct.
+
+More launch-loop polish: the hide-balance control names its scope
+(Home and Assets); Swap flip clears the typed amount instead of
+carrying it to a different token, the auto-filled recipient reads
+"Your wallet", and the receive amount has a proper screen-reader
+prefix; tablet widths (640–979px) use a 640px frame instead of a
+phone-width column.

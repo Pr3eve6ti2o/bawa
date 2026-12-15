@@ -527,7 +527,7 @@ describe.sequential('App', () => {
       });
       const sheet = div.querySelector('#more-menu');
       expect(sheet).not.toBeNull();
-      for (const label of ['Swap', 'Security', 'Wallets', 'Networks', 'Track', 'Price alerts', "What's new", 'Activity', 'Address book']) {
+      for (const label of ['Swap', 'Security', 'Wallets', 'Networks', 'Track', 'In-app price alerts', "What's new", 'Activity', 'Address book']) {
         expect(sheet?.textContent).toContain(label);
       }
       // Buy only while a provider is usable (none configured here).

@@ -169,6 +169,7 @@ export function PaymentCreateScreen() {
     devnetEnabled,
     customTokens,
     createFreshReceiveAddresses,
+    setChainEnabled,
   } = useWallet();
   const [searchParams] = useSearchParams();
 
@@ -637,6 +638,9 @@ export function PaymentCreateScreen() {
         keyLast4,
         link,
       });
+      // Funds paid through this page must be visible: every chain
+      // on the page is turned on when the page is created.
+      pageChains.forEach((chain) => setChainEnabled?.(chain, true));
       setRecords(readPaymentPageRecords());
       setCreated({ params, link });
       setStep(3);
@@ -1485,6 +1489,7 @@ function RecentPaymentPages({
   records: PaymentPageRecord[];
   onChange: () => void;
 }) {
+  const [clearArmed, setClearArmed] = useState(false);
   const recent = records.slice(0, 5);
   if (recent.length === 0) return null;
   const now = Date.now();
@@ -1498,16 +1503,19 @@ function RecentPaymentPages({
           type="button"
           className="min-h-11 text-sm font-semibold text-link underline"
           onClick={() => {
+            if (!clearArmed) { setClearArmed(true); return; }
             clearPaymentPageRecords();
+            setClearArmed(false);
             onChange();
           }}
         >
-          Clear all
+          {clearArmed ? 'Confirm clear' : 'Clear all'}
         </button>
       </div>
       <p className="text-sm text-muted-foreground">
-        Links you created on this device. Paid status shows on each
-        link page and in Activity.
+        Links created on this device. Removing one here does not
+        switch the link off — it still works. This device keeps the
+        newest 20 records and shows 5.
       </p>
       {records.length > recent.length && (
         <p className="text-sm text-muted-foreground">
@@ -1551,14 +1559,14 @@ function RecentPaymentPages({
                 <CopyButton value={link} label={`Copy link for ${record.label}`} />
                 <button
                   type="button"
-                  aria-label={`Remove ${record.label}`}
+                  aria-label={`Remove ${record.label} from this device. The link still works.`}
                   className="min-h-11 text-sm font-semibold text-link underline"
                   onClick={() => {
                     removePaymentPageRecord(record.id);
                     onChange();
                   }}
                 >
-                  Remove
+                  Remove from device
                 </button>
               </div>
             </li>

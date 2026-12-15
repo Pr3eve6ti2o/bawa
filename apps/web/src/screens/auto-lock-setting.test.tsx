@@ -223,7 +223,7 @@ describe('AutoLockSetting', () => {
     const { div, cleanup } = mount();
 
     try {
-      expect(div.textContent).toContain('Vault locked.');
+      expect(div.textContent).toContain('Wallet locked.');
 
       const link = div.querySelector<HTMLAnchorElement>('a[href="/lock"]');
       expect(link).not.toBeNull();

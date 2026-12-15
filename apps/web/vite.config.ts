@@ -148,9 +148,9 @@ export default defineConfig({
         // DOM as document.documentElement.dataset.bawaBuild).
         const withStamp = replaceOrThrow(
           withBase,
-          '<html lang="en">',
-          `<html lang="en" data-bawa-build="${buildCommit} ${buildTime}">`,
-          '<html lang="en">',
+          '<html lang="en-GB">',
+          `<html lang="en-GB" data-bawa-build="${buildCommit} ${buildTime}">`,
+          '<html lang="en-GB">',
         )
         const stampComment = `<!-- Bawa build: ${buildCommit} ${buildTime} -->`
         // Insert before the LAST </head>: a first-occurrence replace breaks

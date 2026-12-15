@@ -581,7 +581,7 @@ export function WalletManagementScreen() {
               subtitle states the one-phrase model before any action,
               so the backup row and the explainer below read as parts
               of one vault, not three loose blocks. */}
-          <CardTitle>Your vault</CardTitle>
+          <CardTitle>Your wallet</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           {/* S3-A (P1 item 8, F28): the backup-completion state on
@@ -596,10 +596,10 @@ export function WalletManagementScreen() {
           {hasVault && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-flat border px-3 py-3">
               {backedUp ? (
-                <StatusChip tone="success">Backed up</StatusChip>
+                <StatusChip tone="success">Backup step done</StatusChip>
               ) : (
                 <>
-                  <StatusChip tone="warning">Not backed up</StatusChip>
+                  <StatusChip tone="warning">Backup not done</StatusChip>
                   <Link
                     to="/mnemonic-backup"
                     aria-label="Back up your recovery phrase"

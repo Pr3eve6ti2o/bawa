@@ -58,7 +58,7 @@ export const SIDEBAR_GROUPS: SidebarNavGroup[] = [
       // action, not a setting. The mobile bottom nav stays 5 slots,
       // so phones reach alerts from the asset detail screen and the
       // Assets filter bar instead.
-      { to: "/alerts", label: "Price alerts", icon: "bell" },
+      { to: "/alerts", label: "In-app price alerts", icon: "bell" },
     ],
   },
   {

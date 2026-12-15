@@ -23,7 +23,7 @@ import {
   type WalletAddresses,
 } from '../wallet/core';
 import { accountName } from '../wallet/account-names';
-import { createVault, deleteVault, hasVault } from '../wallet/vault';
+import { createVault, hasVault, replaceVault } from '../wallet/vault';
 import {
   PRIVATE_KEY_IMPORT_WARNINGS,
   listImportedPrivateKeys,
@@ -396,6 +396,10 @@ export function ImportWalletScreen() {
   // Deep Audit 2 (D-F6): the replace-vault confirm is armed, never
   // one tap — deleting the current vault is destructive.
   const [replaceArmed, setReplaceArmed] = useState(false);
+  // Confirmed replacement is not executed until the new wallet is
+  // saved. Until then the current vault stays untouched, so backing
+  // out of the password step cannot strand the user with no wallet.
+  const [replaceConfirmed, setReplaceConfirmed] = useState(false);
 
   // Clear the phrase when the screen unmounts.
   useEffect(() => () => {
@@ -415,6 +419,7 @@ export function ImportWalletScreen() {
     setAddedAccount(null);
     setCompareUnavailable(false);
     setReplaceArmed(false);
+    setReplaceConfirmed(false);
     // One field takes every form: 12/15/18/21/24 words, or more words
     // where the rest is the BIP-39 passphrase (the 25-word form).
     // The input is cleared immediately: a rejected phrase must not linger.
@@ -524,13 +529,16 @@ export function ImportWalletScreen() {
       // Merge 1 (Lane B): an imported mnemonic is recorded as
       // 'imported', not 'created' — createVault's default provenance is
       // 'created', which is only correct for the create-wallet flow.
-      await createVault(mnemonic, vaultPassword, profileIds, passphrase, {
+      const saveVault = replaceConfirmed ? replaceVault : createVault;
+      await saveVault(mnemonic, vaultPassword, profileIds, passphrase, {
         source: 'imported',
         isTesting: false,
       });
       // The vault is persisted now — the guard lifts before the
       // (recoverable on next load) address refresh below.
       setIsSavingVault(false);
+      setVaultExists(true);
+      setReplaceConfirmed(false);
       // A new phrase starts HD receive rotation at index 0.
       resetReceiveRotation();
       setNormalizedMnemonic(null);
@@ -916,6 +924,7 @@ export function ImportWalletScreen() {
                     }}
                     autoComplete="off"
                     autoCapitalize="none"
+                    autoCorrect="off"
                     spellCheck={false}
                     placeholder="word word word…"
                   />
@@ -933,7 +942,7 @@ export function ImportWalletScreen() {
                         // restore" like the phrase lengths, not as an
                         // error.
                         return [12, 15, 18, 21, 24, 25].includes(count)
-                          ? `${count} words ✓`
+                          ? count === 25 ? '25 words — 24 plus passphrase' : `${count} words ✓`
                           : `${count} ${count === 1 ? 'word' : 'words'} — a phrase has 12, 15, 18, 21 or 24 words (25 with a passphrase).`;
                       })()}
                     </p>
@@ -1040,8 +1049,8 @@ export function ImportWalletScreen() {
               </p>
             ) : (
               <p className="text-base leading-6">
-                Replacing removes this wallet from this device. Keep its
-                phrase written down.
+                Replacing removes this wallet from this device when the
+                new wallet is saved. Keep its phrase written down.
               </p>
             )}
             {/* Deep Audit 2 (D-F6): the different-phrase screen used
@@ -1054,8 +1063,8 @@ export function ImportWalletScreen() {
             {!compareUnavailable && replaceArmed && (
               <Alert>
                 <AlertDescription>
-                  Deletes this wallet from this device. Only its written
-                  phrase restores it.
+                  This wallet stays on the device until the new wallet
+                  is saved. After that, only its written phrase restores it.
                 </AlertDescription>
               </Alert>
             )}
@@ -1066,7 +1075,7 @@ export function ImportWalletScreen() {
                   variant="secondary"
                   onClick={() => setReplaceArmed(true)}
                 >
-                  Replace vault
+                  Replace wallet
                 </Button>
               )}
               {!compareUnavailable && replaceArmed && (
@@ -1075,12 +1084,10 @@ export function ImportWalletScreen() {
                     type="button"
                     variant="primary"
                     onClick={() => {
-                      // Delete first, then hand the entered phrase to
-                      // the normal save flow — no duplicated create
-                      // logic, and the password choice is preserved.
-                      deleteVault();
-                      resetReceiveRotation();
-                      setVaultExists(false);
+                      // Confirm only. The old vault is replaced inside
+                      // the save operation after the new envelope has
+                      // been encrypted, never before it.
+                      setReplaceConfirmed(true);
                       setReplaceArmed(false);
                       setPhraseStep('preview');
                     }}
@@ -1118,6 +1125,7 @@ export function ImportWalletScreen() {
                   setSplitPassphrase('');
                   setCompareUnavailable(false);
                   setReplaceArmed(false);
+                  setReplaceConfirmed(false);
                 }}
               >
                 Back
@@ -1127,7 +1135,7 @@ export function ImportWalletScreen() {
         </Card>
       )}
 
-      {mode === 'phrase' && !vaultExists && phraseStep === 'preview' && derived !== null && (
+      {mode === 'phrase' && (!vaultExists || replaceConfirmed) && phraseStep === 'preview' && derived !== null && (
         <Card>
           <CardHeader>
             <CardTitle>Check addresses</CardTitle>
@@ -1142,6 +1150,14 @@ export function ImportWalletScreen() {
                 </AlertDescription>
               </Alert>
             )}
+            {replaceConfirmed && (
+              <Alert>
+                <AlertDescription>
+                  Your current wallet stays saved until you choose
+                  “Replace and save” below.
+                </AlertDescription>
+              </Alert>
+            )}
             <DerivedAddressesList derived={derived} copyable />
              <Button
                type="button"
@@ -1151,6 +1167,7 @@ export function ImportWalletScreen() {
                  setDerived(null);
                  setNormalizedMnemonic(null);
                  setSplitPassphrase('');
+                 setReplaceConfirmed(false);
                }}
              >
                Edit phrase
@@ -1179,7 +1196,11 @@ export function ImportWalletScreen() {
                   </Alert>
                 )}
                 <Button type="submit" size="lg" className="w-full">
-                  {isSaving ? 'Saving…' : 'Save to vault'}
+                  {isSaving
+                    ? 'Saving…'
+                    : replaceConfirmed
+                      ? 'Replace and save'
+                      : 'Save wallet'}
                 </Button>
               </fieldset>
             </form>
@@ -1187,7 +1208,7 @@ export function ImportWalletScreen() {
         </Card>
       )}
 
-      {mode === 'phrase' && !vaultExists && phraseStep === 'saved' && derived !== null && (
+      {mode === 'phrase' && phraseStep === 'saved' && derived !== null && (
         <Card>
           <CardHeader>
             <CardTitle>Wallet restored</CardTitle>
@@ -1248,7 +1269,8 @@ export function ImportWalletScreen() {
                   event.preventDefault();
                   handleWatchOnlyInput(pasted.trim());
                 }}
-                autoComplete="off" autoCapitalize="none" spellCheck={false}
+                autoComplete="off" autoCapitalize="none"
+                    autoCorrect="off" spellCheck={false}
                 placeholder={inputConfigByChain[chain].placeholder} disabled={isAdding}
                 aria-label={inputConfigByChain[chain].label}
                 aria-invalid={error !== null}

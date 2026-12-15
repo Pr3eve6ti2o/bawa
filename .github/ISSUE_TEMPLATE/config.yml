@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/Pr3eve6ti2o/bawa/security/advisories/new
+    about: Report vulnerabilities privately. Never include a recovery phrase, private key, password or API key.
+  - name: Code of Conduct
+    url: https://github.com/Pr3eve6ti2o/bawa/blob/main/CODE_OF_CONDUCT.md
+    about: Read the participation and reporting rules before opening an issue.

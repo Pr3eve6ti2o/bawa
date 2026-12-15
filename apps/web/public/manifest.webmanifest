@@ -1,0 +1,18 @@
+{
+  "name": "Bawa Web Wallet",
+  "short_name": "Bawa",
+  "description": "Self-custodial multi-chain wallet. One recovery phrase for 95 chains.",
+  "start_url": "/bawa/",
+  "scope": "/bawa/",
+  "display": "standalone",
+  "background_color": "#FFFDF7",
+  "theme_color": "#FFFDF7",
+  "icons": [
+    {
+      "src": "/bawa/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

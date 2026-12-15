@@ -472,14 +472,14 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
     const { div, cleanup } = await mountApp('/mnemonic-backup');
     try {
-      expect(div.textContent).not.toContain('Backed up');
+      expect(div.textContent).not.toContain('Backup step done');
       await openPasswordStage(div);
       await verifyPassword(div, TEST_PASSWORD);
       await waitForText(div, 'Hide phrase');
       expect(div.textContent).toContain('abandon');
       expect(div.textContent).toContain('about');
       // Revealing marks the wallet backed up.
-      expect(div.textContent).toContain('Backed up');
+      expect(div.textContent).toContain('Backup step done');
       // The revealed phrase can be copied whole (same CopyButton as
       // the create flow).
       const writeText = vi.fn(async () => {});
@@ -506,7 +506,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       expect(div.textContent).not.toContain('abandon');
       expect(div.textContent).toContain('Reveal phrase');
       // The backed-up state stays: hiding is not un-backing-up.
-      expect(div.textContent).toContain('Backed up');
+      expect(div.textContent).toContain('Backup step done');
     } finally {
       await cleanup();
     }
@@ -751,7 +751,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
         .map((area) => (area as HTMLTextAreaElement).value);
       expect(shown).toEqual(FAKE_SHARES);
       // Creating a set marks the wallet backed up.
-      expect(div.textContent).toContain('Backed up');
+      expect(div.textContent).toContain('Backup step done');
       // The check form follows the created scheme: 3 shares needed,
       // 3 paste boxes.
       const threshold = div.querySelector(

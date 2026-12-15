@@ -968,7 +968,7 @@ export function formatPaymentCountdown(ms: number): string {
  */
 export function isPaymentWatchUnavailable(reason: string): boolean {
   return (
-    reason.includes('No history adapter is available') ||
+    reason.includes('History is not available for this chain') ||
     reason.includes('history is not set up yet') ||
     reason.includes('API key rejected')
   );

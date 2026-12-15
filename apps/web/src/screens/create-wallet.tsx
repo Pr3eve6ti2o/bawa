@@ -164,7 +164,7 @@ export function CreateWalletScreen() {
     }
     setIsBusy(true);
     try {
-      setProgress('Loading wallet engine…');
+      setProgress('Preparing your wallet…');
       await yieldFrame();
       await loadEngineCore();
 

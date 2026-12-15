@@ -219,16 +219,16 @@ export function NftCard({
         className="relative aspect-square w-full overflow-hidden border-b border-border/20" style={{ backgroundColor: '#EFE9DC' }}
       >
         <NftArtwork item={item} />
-        <span className="absolute top-2 left-2 max-w-[55%] truncate rounded-full border border-paper/40 bg-ink/80 px-2 py-0.5 text-[11px] font-semibold text-white">
+        <span className="absolute top-2 left-2 max-w-[55%] truncate rounded-full border border-paper/40 bg-ink/80 px-2 py-0.5 text-xs font-semibold text-white">
           {item.chainLabel}
         </span>
         {item.suspectedSpam ? (
-          <span className="absolute bottom-2 left-2 rounded-full border border-ink bg-paper px-2 py-0.5 text-[11px] font-semibold text-ink">
+          <span className="absolute bottom-2 left-2 rounded-full border border-ink bg-paper px-2 py-0.5 text-xs font-semibold text-ink">
             Suspected spam
           </span>
         ) : null}
         {item.amount !== '1' ? (
-          <span className="absolute right-2 bottom-2 rounded-full border border-paper/40 bg-ink/80 px-2 py-0.5 text-[11px] font-semibold text-white tabular-nums">
+          <span className="absolute right-2 bottom-2 rounded-full border border-paper/40 bg-ink/80 px-2 py-0.5 text-xs font-semibold text-white tabular-nums">
             ×{item.amount}
           </span>
         ) : null}

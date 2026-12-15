@@ -216,7 +216,7 @@ export function PriceAlertsScreen() {
       setNote(null);
       return;
     }
-    const thresholdUsd = Number(threshold.trim());
+    const thresholdUsd = Number(threshold.replace(/[$,]/g, '').trim());
     if (threshold.trim() === '' || !Number.isFinite(thresholdUsd) || thresholdUsd <= 0) {
       setError('Enter a price above $0 — for example 100 or 0.5.');
       setErrorField('threshold');
@@ -370,7 +370,7 @@ export function PriceAlertsScreen() {
   return (
     <section className="space-y-6" aria-labelledby="price-alerts-heading">
       <PageHeader
-        title="Price alerts"
+        title="In-app price alerts"
         description="Only while Bawa is open."
       />
 
@@ -398,7 +398,7 @@ export function PriceAlertsScreen() {
               hideLabel
             />
             <div className="space-y-2">
-              <Label id="price-alert-asset-label" className="sr-only">Asset</Label>
+              <Label id="price-alert-asset-label">Asset</Label>
               <div
                 className="flex flex-wrap gap-2"
                 role="group"
@@ -470,7 +470,7 @@ export function PriceAlertsScreen() {
               )}
             </div>
             <div className="space-y-2">
-              <Label id="price-alert-direction-label" className="sr-only">Tell me when it goes</Label>
+              <Label id="price-alert-direction-label">Tell me when it goes</Label>
               <SegmentedControl
                 ariaLabel="Tell me when it goes"
                 value={direction}
@@ -487,11 +487,7 @@ export function PriceAlertsScreen() {
                 id="price-alert-threshold"
                 type="text"
                 inputMode="decimal"
-                placeholder={
-                  selectedPrice !== undefined
-                    ? String(selectedPrice)
-                    : '100'
-                }
+                placeholder="100"
                 value={threshold}
                 onChange={(event) => setThreshold(event.target.value)}
                 autoComplete="off"
@@ -501,8 +497,8 @@ export function PriceAlertsScreen() {
               {selectedTarget !== null &&
               selectedPrice !== undefined &&
               threshold.trim() !== '' &&
-              ((direction === 'above' && selectedPrice >= Number(threshold)) ||
-                (direction === 'below' && selectedPrice < Number(threshold))) ? (
+              ((direction === 'above' && selectedPrice >= Number(threshold.replace(/[$,]/g, ''))) ||
+                (direction === 'below' && selectedPrice < Number(threshold.replace(/[$,]/g, '')))) ? (
                 <p className="text-sm text-muted-foreground">
                   Already passed — fires on next crossing back.
                 </p>
@@ -524,7 +520,7 @@ export function PriceAlertsScreen() {
             )}
             <div className="flex flex-wrap gap-2">
               <Button type="submit" size="md" disabled={isSaving}>
-                {isSaving ? 'Loading…' : editingId === null ? 'Add alert' : 'Save changes'}
+                {isSaving ? 'Saving…' : editingId === null ? 'Add alert' : 'Save changes'}
               </Button>
               {editingId !== null && (
                 <Button type="button" variant="secondary" size="md" onClick={resetForm}>
@@ -585,6 +581,9 @@ export function PriceAlertsScreen() {
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold">
                         {priceAlertTargetLabel(entry.target)}
+                        {!entry.enabled && (
+                          <span className="ml-2 text-sm font-medium text-muted-foreground">Paused</span>
+                        )}
                       </span>
                       <span className="block text-sm text-muted-foreground tabular-nums">
                         {priceAlertConditionText(entry)}

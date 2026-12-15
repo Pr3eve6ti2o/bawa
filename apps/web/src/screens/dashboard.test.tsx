@@ -1843,7 +1843,7 @@ describe('dashboard screen', () => {
       await clickRefreshPrices(mounted);
       expect(heroAmount(mounted)).toBe('$62,683.00');
       const hideButton = mounted.div.querySelector(
-        'button[aria-label="Hide balance"]',
+        'button[aria-label="Hide balance on Home and Assets"]',
       ) as HTMLButtonElement;
       expect(hideButton).not.toBeNull();
       await act(async () => {
@@ -1885,7 +1885,7 @@ describe('dashboard screen', () => {
       await clickRefreshPrices(remounted);
       expect(heroAmount(remounted)).toBe('••••••');
       expect(
-        remounted.div.querySelector('button[aria-label="Show balance"]'),
+        remounted.div.querySelector('button[aria-label="Show balance on Home and Assets"]'),
       ).not.toBeNull();
       const remountedCells = [...remounted.div.querySelectorAll('[data-slot="asset-row"]')].flatMap((row) => {
         // Token-sort programme: see rowCells above — the amount is a

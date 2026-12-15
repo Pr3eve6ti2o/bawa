@@ -18,7 +18,7 @@ import type { TemplateFeature } from '../wallet/template';
 const FEATURE_LABELS: Record<TemplateFeature, string> = {
   send: 'Send',
   swap: 'Swap',
-  priceAlerts: 'Price alerts',
+  priceAlerts: 'In-app price alerts',
   addressBook: 'Address book',
   multiAccount: 'Wallets',
   watchOnly: 'Watch-only wallets',

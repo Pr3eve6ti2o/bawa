@@ -1118,7 +1118,7 @@ export async function getRecentTokenActivity(
   const clamped = Math.max(1, Math.min(20, Math.trunc(Number.isNaN(requested) ? 10 : requested)));
   const adapter = getAdapterForMode(chain, opts?.devnet === true);
   if (!adapter) {
-    return { status: 'unavailable', reason: 'No history adapter is available for this chain.' };
+    return { status: 'unavailable', reason: 'History is not available for this chain yet.' };
   }
   if (adapter.getTokenHistory === undefined) {
     return { status: 'unavailable', reason: 'Token history is not available for this chain yet.' };
@@ -1143,7 +1143,7 @@ export async function getRecentActivity(
   const clamped = Math.max(1, Math.min(100, Math.trunc(Number.isNaN(requested) ? 10 : requested)));
   const adapter = getAdapterForMode(chain, opts?.devnet === true);
   if (!adapter) {
-    return { status: 'unavailable', reason: 'No history adapter is available for this chain.' };
+    return { status: 'unavailable', reason: 'History is not available for this chain yet.' };
   }
   return adapter.getHistory(address, clamped);
 }
@@ -1190,7 +1190,7 @@ export async function getPaymentHistory(
 ): Promise<TrackerActivityResult> {
   const adapter = getAdapterForMode(chain, opts?.devnet === true);
   if (!adapter) {
-    return { status: 'unavailable', reason: 'No history adapter is available for this chain.' };
+    return { status: 'unavailable', reason: 'History is not available for this chain yet.' };
   }
   const maxPages = Math.max(
     1,
@@ -1234,7 +1234,7 @@ export async function getPaymentTokenHistory(
 ): Promise<TrackerActivityResult> {
   const adapter = getAdapterForMode(chain, opts?.devnet === true);
   if (!adapter) {
-    return { status: 'unavailable', reason: 'No history adapter is available for this chain.' };
+    return { status: 'unavailable', reason: 'History is not available for this chain yet.' };
   }
   const maxPages = Math.max(
     1,

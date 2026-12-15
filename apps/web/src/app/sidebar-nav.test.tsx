@@ -173,7 +173,7 @@ describe('sidebar nav — collapse toggle (Lane A)', () => {
     expect(labels).toContain('Activity');
     expect(labels).toContain("What's new");
     expect(labels).toContain('Track');
-    expect(labels).toContain('Price alerts');
+    expect(labels).toContain('In-app price alerts');
     expect(labels).not.toContain('Welcome');
     expect(labels).not.toContain('Track a transaction');
     expect(labels).not.toContain('Create wallet');

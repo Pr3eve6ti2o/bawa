@@ -80,6 +80,7 @@ export function ReceiveScreen() {
     vaultState,
     selectedChain,
     setSelectedChain,
+    setChainEnabled,
     customTokens,
     devnetEnabled,
     receiveAddresses: receiveAddressesRaw,
@@ -199,6 +200,9 @@ export function ReceiveScreen() {
   }
 
   function selectChain(next: ChainId): void {
+    // A receive address must never hide its own funds: picking a
+    // chain turns it on, so the balance shows on Home and Assets.
+    setChainEnabled?.(next, true);
     setCopyStatus('');
     setAmount('');
     setSelectedToken(null);
@@ -214,6 +218,7 @@ export function ReceiveScreen() {
     setAmount('');
     setSelectedToken(token);
     if (token !== null) {
+      setChainEnabled?.(token.chain, true);
       setPickedChain(token.chain);
       setSelectedChain(token.chain);
     }

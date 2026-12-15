@@ -1892,8 +1892,8 @@ export function DashboardScreen() {
             <button
               type="button"
               aria-pressed={hideBalance}
-              aria-label={hideBalance ? 'Show balance' : 'Hide balance'}
-              title={hideBalance ? 'Show balance' : 'Hide balance'}
+              aria-label={hideBalance ? 'Show balance on Home and Assets' : 'Hide balance on Home and Assets'}
+              title={hideBalance ? 'Show balance on Home and Assets' : 'Hide balance on Home and Assets'}
               onClick={() => toggleHideBalance()}
               className="flex size-11 -my-1.5 items-center justify-center rounded-flat-sm text-ink hover:bg-sun"
             >
