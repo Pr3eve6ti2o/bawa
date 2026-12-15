@@ -6962,3 +6962,35 @@ External review: deepseek-v4.1-flash, text only; it agreed the
 candidates were real, ranked the devnet pill most severe, and
 called locked devnet Networks listing and one-alert-per-direction
 by-design or overstated — both left as they are.
+
+## §161 — Launch-loop-again iteration 13 fixes (2026-12-16)
+
+Iteration 13 verified the iteration 12 fixes live and ran locked
+exhaustive final, devnet arm consistency, stale errors on every
+form, loading feedback and no-match reasons on every list, Escape
+and disabled-reason finals, drafts final, the ADA/Cardano row,
+activity settled, Firefox post-fix, full sweeps and end-to-end
+curious flows. A chain that is on but whose balance cannot be
+checked yet (Cardano, Stellar, Aptos and peers) has no Assets row
+by construction, and search answered "No assets match" with copy
+telling the user to turn it on in Networks when it already was on;
+the no-match copy now names the chain and says Bawa cannot check
+its balance yet. Stale form errors persisted after correcting the
+field — Address book label, Track hash and address, create-wallet
+password, security change/remove password, lock password, import
+private-key and vault passwords, backup reveal password, NFT
+watch draft, API-key verify, send-from-imported-key, wallet
+account inputs, add-token search/contract and payment create —
+they now clear on change, matching Send, Swap and price alerts.
+Payment merchant name, return URL, support contact and tolerance
+were lost on navigation while amount/label/reference drafted;
+they now draft in the same session store. The add-token typed
+contract/name now drafts in session and clears on lock. The armed
+Devnet pill ignored Escape; Escape now disarms it. Locked
+Networks repeated its locked sentence and locked Wallets ended
+with a dangling "Unlock."; both read once now. External review:
+deepseek-v4.1-flash, text only; it agreed the candidates were
+real, ranked the unchecked-chain copy most severe, and called
+chain-picker no-match reasons overstated — left as they are.
+Search-query drafts stay fresh by design; the Networks devnet
+switch stays one tap on its deliberate screen.

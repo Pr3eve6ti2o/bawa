@@ -395,7 +395,7 @@ export function SendImportedKeyScreen() {
                   id="pk-from"
                   className={SELECT_CLASS}
                   value={fromAddress}
-                  onChange={(event) => setFromAddress(event.target.value)}
+                  onChange={(event) => { setFromAddress(event.target.value); setError(null); }}
                 >
                   {keys.map((row) => (
                     <option key={row.address} value={row.address}>
@@ -442,7 +442,7 @@ export function SendImportedKeyScreen() {
                   id="pk-asset"
                   className={SELECT_CLASS}
                   value={tokenContract}
-                  onChange={(event) => setTokenContract(event.target.value)}
+                  onChange={(event) => { setTokenContract(event.target.value); setError(null); }}
                 >
                   <option value="native">{config.symbol} (native)</option>
                   {chainTokens.map((token) => (
@@ -458,7 +458,7 @@ export function SendImportedKeyScreen() {
               <Input
                 id="pk-recipient"
                 value={recipient}
-                onChange={(event) => setRecipient(event.target.value)}
+                onChange={(event) => { setRecipient(event.target.value); setError(null); }}
                 placeholder="0x…"
               />
               {recipient.trim().toLowerCase() ===
@@ -475,7 +475,7 @@ export function SendImportedKeyScreen() {
                 id="pk-amount"
                 value={amount}
                 inputMode="decimal"
-                onChange={(event) => setAmount(event.target.value)}
+                onChange={(event) => { setAmount(event.target.value); setError(null); }}
                 placeholder="0.0"
               />
             </div>
@@ -565,7 +565,7 @@ export function SendImportedKeyScreen() {
                 type="password"
                 autoComplete="current-password"
                 value={password}
-                onChange={(event) => setPassword(event.target.value)}
+                onChange={(event) => { setPassword(event.target.value); setError(null); }}
               />
             </div>
             {error !== null ? (

@@ -23,7 +23,7 @@ import { Link } from 'react-router';
 import { preloadRoute } from './route-preload';
 import { ensureAdapters, useWallet } from '../state/wallet-context';
 import type { BalanceState } from '../state/wallet-context';
-import { availableFor, chainConfig, mainnetLabel } from '../wallet/chains';
+import { availableFor, chainConfig, mainnetLabel, SUPPORTED_CHAINS } from '../wallet/chains';
 import { shortenAddress } from '../wallet/address-detection';
 import { CHAIN_DECIMALS, formatListAmountWithSymbol, formatNativeWithSymbolCapped } from '../wallet/chain-amount-format';
 import { formatFiatUSD } from '../wallet/money';
@@ -2887,11 +2887,29 @@ export function AssetRows({
 
   if (visible.length === 0 && watchFiltered.length === 0 && collapsedFailed.length === 0) {
     if (normalizedQuery !== '') {
+      // Launch-loop-again iter13: an on chain whose balance cannot
+      // be checked yet (Cardano, Stellar, Aptos, ...) has no row
+      // here by construction. The old copy told the user to turn
+      // it on in Networks when it already was on.
+      const balanceChains = availableFor('balance');
+      const uncheckedOn = SUPPORTED_CHAINS.filter((chain) => {
+        if (enabledChains === undefined || !enabledChains.includes(chain)) return false;
+        if (balanceChains.includes(chain)) return false;
+        const config = chainConfig(chain);
+        const text = `${config.displayName} ${config.symbol} ${chain}`.toLowerCase();
+        return normalizedQuery.length >= 6
+          ? text.includes(normalizedQuery)
+          : text.split(/[^a-z0-9]+/).some((word) => word.startsWith(normalizedQuery));
+      });
+      const description =
+        uncheckedOn.length > 0
+          ? `${uncheckedOn.map((chain) => chainConfig(chain).displayName).join(', ')} is on, but Bawa cannot check its balance yet, so no balance row shows here.`
+          : 'A chain that is off in Networks does not show here. Turn it on there, or try Add token.';
       return (
         <EmptyState
           className="border-0"
           title={`No assets match “${query?.trim()}”`}
-          description="A chain that is off in Networks does not show here. Turn it on there, or try Add token."
+          description={description}
           action={
             <Button type="button" variant="secondary" onClick={() => onClearQuery?.()}>
               Show all assets

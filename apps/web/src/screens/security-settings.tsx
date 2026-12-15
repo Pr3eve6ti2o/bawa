@@ -291,7 +291,7 @@ export function SecuritySettingsScreen() {
                   label="Current password"
                   autoComplete="current-password"
                   value={currentPassword}
-                  onChange={(event) => setCurrentPassword(event.target.value)}
+                  onChange={(event) => { setCurrentPassword(event.target.value); setChangeError(null); setChangeErrorField(null); }}
                   disabled={isChanging}
                   error={
                     changeErrorField === "current" ? changeError ?? undefined : undefined
@@ -303,7 +303,7 @@ export function SecuritySettingsScreen() {
                 label={vaultHasPassword ? "New password" : "Password"}
                 autoComplete="new-password"
                 value={newPassword}
-                onChange={(event) => setNewPassword(event.target.value)}
+                onChange={(event) => { setNewPassword(event.target.value); setChangeError(null); setChangeErrorField(null); }}
                 disabled={isChanging}
                 error={
                   changeErrorField === "new" ? changeError ?? undefined : undefined
@@ -314,7 +314,7 @@ export function SecuritySettingsScreen() {
                 label="Confirm new password"
                 autoComplete="new-password"
                 value={confirmPassword}
-                onChange={(event) => setConfirmPassword(event.target.value)}
+                onChange={(event) => { setConfirmPassword(event.target.value); setChangeError(null); setChangeErrorField(null); }}
                 disabled={isChanging}
                 error={
                   changeErrorField === "confirm" ? changeError ?? undefined : undefined
@@ -351,7 +351,7 @@ export function SecuritySettingsScreen() {
                   label="Current password"
                   autoComplete="current-password"
                   value={removePassword}
-                  onChange={(event) => setRemovePassword(event.target.value)}
+                  onChange={(event) => { setRemovePassword(event.target.value); setRemoveError(null); }}
                   disabled={isRemoving}
                   error={removeError ?? undefined}
                 />

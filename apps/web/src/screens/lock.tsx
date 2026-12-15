@@ -318,9 +318,10 @@ export function LockScreen() {
                       type={showPassword ? "text" : "password"}
                       autoComplete="current-password"
                       value={password}
-                      onChange={(event) =>
-                        setPassword(event.currentTarget.value)
-                      }
+                      onChange={(event) => {
+                        setPassword(event.currentTarget.value);
+                        setError(null);
+                      }}
                       aria-invalid={error !== null}
                       aria-describedby={error !== null ? "lock-error" : undefined}
                       disabled={isUnlocking}

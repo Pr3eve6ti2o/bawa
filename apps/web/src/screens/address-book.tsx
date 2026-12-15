@@ -244,7 +244,7 @@ export function AddressBookScreen() {
                 value={label}
                 disabled={isLocked}
                 maxLength={80}
-                onChange={(event) => setLabel(event.target.value)}
+                onChange={(event) => { setLabel(event.target.value); setError(null); setErrorField(null); }}
                 autoComplete="off"
                 // L-1: only the field the error is about is marked.
                 aria-invalid={errorField === 'label'}
@@ -254,7 +254,7 @@ export function AddressBookScreen() {
             <ChainSearchSelect
               chains={SUPPORTED_CHAINS}
               value={chain}
-              onChange={setChain}
+              onChange={(next) => { setChain(next); setError(null); setErrorField(null); }}
               id="address-book-chain"
               recentKey={RECENT_KEY}
               hideLabel
@@ -291,7 +291,7 @@ export function AddressBookScreen() {
                 }
                 value={address}
                 disabled={isLocked}
-                onChange={(event) => setAddress(event.target.value)}
+                onChange={(event) => { setAddress(event.target.value); setError(null); setErrorField(null); }}
                 autoComplete="off"
                 // L-1: only the field the error is about is marked.
                 aria-invalid={errorField === 'address'}

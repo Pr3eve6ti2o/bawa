@@ -930,7 +930,7 @@ export function NftDisplaySection({
             <input
               id="nft-watch-address"
               value={draft}
-              onChange={(event) => setDraft(event.target.value)}
+              onChange={(event) => { setDraft(event.target.value); setDraftError(null); }}
               autoCapitalize="off"
               autoCorrect="off"
               spellCheck={false}
