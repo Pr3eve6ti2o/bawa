@@ -224,7 +224,9 @@ export function tryBigInt(value: string): bigint | null {
 }
 export function decimalToBaseUnits(amount: string, decimals: number): string | null {
   const trimmed = amount.trim();
-  if (!/^\d+(\.\d+)?$/.test(trimmed)) return null;
+  // .5 and 5. are amounts people type; price alerts already accept
+  // them, so Send/Swap/Payment/Receive must not refuse them.
+  if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(trimmed)) return null;
   const [whole, fraction = ''] = trimmed.split('.');
   if (fraction.length > decimals) return null;
   const combined = (whole + fraction.padEnd(decimals, '0')).replace(/^0+(?=\d)/, '');

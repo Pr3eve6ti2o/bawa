@@ -385,6 +385,15 @@ describe("development activity timeline helpers", () => {
     expect(labels[0]).toEqual({ label: "Swap", days: 1, commits: 528 });
     expect(labels[1]).toEqual({ label: "Wallet", days: 2, commits: 13 });
     expect(timelineLabels([])).toEqual([]);
+    // Raw commit subjects the generator fell back to never reach
+    // the public work-area filter.
+    const raw = [
+      syntheticDay("2026-12-15", 3, 10, 5, "D7/H1/429 fixes"),
+      syntheticDay("2026-12-15", 2, 10, 5, "Wallet"),
+    ];
+    expect(timelineLabels(raw)).toEqual([
+      { label: "Wallet", days: 1, commits: 2 },
+    ]);
   });
 
   it("scales chart bars from zero, max value reaching full plot height", () => {

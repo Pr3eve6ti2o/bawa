@@ -156,7 +156,7 @@ export function ApiKeySection() {
   return (
     <SettingsSection
       title="API key"
-      description="For payment pages; gates nothing server-side today, cannot move funds."
+      description="For payment pages. It cannot move funds or unlock anything."
     >
       <div className="space-y-4 py-4">
         {status === 'locked' && (

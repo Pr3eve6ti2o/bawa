@@ -210,7 +210,7 @@ describe('payment create wizard', () => {
       expect(document.body.textContent).toContain('Your key');
       expect(document.body.textContent).toContain('API key');
       // Batch 13: the key's limits are stated where it is shown.
-      expect(document.body.textContent).toContain('gates nothing server-side');
+      expect(document.body.textContent).toContain('cannot move funds');
       await goToStep2();
       expect(document.body.textContent).toContain('Chains & tokens');
       // Batch 1 (owner order): no Expires-after control — payment

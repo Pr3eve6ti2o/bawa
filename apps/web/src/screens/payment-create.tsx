@@ -517,7 +517,12 @@ export function PaymentCreateScreen() {
           : null;
   const labelError =
     label.trim() === ''
-      ? null
+      ? // The label is required (it names the invoice) — once an
+        // amount is in, say so instead of leaving Create silently
+        // disabled beside an optional-looking field.
+        amount.trim() !== '' && amountError === null
+        ? 'Add a label — it names the invoice, for example Invoice 42.'
+        : null
       : label.length > PAYMENT_LABEL_MAX_LENGTH
         ? `Keep the label under ${PAYMENT_LABEL_MAX_LENGTH} characters.`
         : null;
@@ -817,7 +822,7 @@ export function PaymentCreateScreen() {
             Your key
           </h2>
           <p className="text-base leading-6 text-ink">
-Identifies your pages; gates nothing server-side. Keep it private.
+Identifies your pages. It cannot move funds. Keep it private.
           </p>
           {keyLoading && (
             <p className="text-base text-muted-foreground">Loading…</p>
@@ -1471,7 +1476,7 @@ Devnet: native coins + your Sepolia tokens only.
                   <CopyButton value={keyFull} label="Copy API key" />
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  Keep private — gates nothing server-side.
+                  Keep private — it cannot move funds.
                 </p>
               </div>
             </section>

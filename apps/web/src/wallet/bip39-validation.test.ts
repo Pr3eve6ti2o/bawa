@@ -321,6 +321,22 @@ describe('splitMnemonicAndPassphrase', () => {
     ).toEqual({ mnemonic: MNEMONIC_12, passphrase: 'TREZOR' });
   });
 
+  it('normalises mnemonic case, keeping passphrase case exact', () => {
+    const capitalised =
+      MNEMONIC_12.charAt(0).toUpperCase() + MNEMONIC_12.slice(1);
+    expect(splitMnemonicAndPassphrase(capitalised)).toEqual({
+      mnemonic: MNEMONIC_12,
+      passphrase: '',
+    });
+    expect(splitMnemonicAndPassphrase(MNEMONIC_12.toUpperCase())).toEqual({
+      mnemonic: MNEMONIC_12,
+      passphrase: '',
+    });
+    expect(
+      splitMnemonicAndPassphrase(`${capitalised} MyPassPhrase`),
+    ).toEqual({ mnemonic: MNEMONIC_12, passphrase: 'MyPassPhrase' });
+  });
+
   it('rejects too few words', () => {
     expect(() => splitMnemonicAndPassphrase('hello world')).toThrow(
       /12-, 15-, 18-, 21- or 24-word/,
