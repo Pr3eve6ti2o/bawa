@@ -919,7 +919,9 @@ implemented (owner order 2026-11-20). Implement and describe it as follows.
  `hasPassword` flag (`vault.ts:172`); envelopes written before the flag
  existed all had a password and read as `hasPassword: true`.
 - Auto-lock is an **optional setting on the /security page, OFF by
- default**: a toggle plus a duration — Immediately / 1 minute / 5 minutes
+ default**, with its on/off switch in the Password section beside
+ the password controls (owner order 2026-12-15): a toggle plus a
+ duration (5 minutes unless changed) — Immediately / 1 minute / 5 minutes
  / 15 minutes / 1 hour / 1 day (`apps/web/src/wallet/auto-lock.ts`:
  `AUTO_LOCK_OPTIONS = [0, 1, 5, 15, 60, 1440]`, `AUTO_LOCK_LABELS`,
  keys `bawa-auto-lock-enabled` / `bawa-auto-lock-minutes`). It applies

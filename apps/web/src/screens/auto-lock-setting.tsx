@@ -50,7 +50,7 @@ export function AutoLockSetting() {
   const hint = !hasVault
     ? null
     : !vaultHasPassword
-      ? 'Set a password below to enable locking.'
+      ? 'Set a password above to enable locking.'
       : isLocked || autoLockEnabled
         ? null
         : 'Unlocked until locked or reload.';
@@ -58,9 +58,18 @@ export function AutoLockSetting() {
   return (
     <div className="space-y-3 py-4">
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <Label htmlFor="auto-lock-enabled" className="min-h-11">
-          Auto-lock
-        </Label>
+        <div className="min-w-0 space-y-0.5">
+          <Label htmlFor="auto-lock-enabled" className="min-h-11">
+            Auto-lock
+          </Label>
+          {!autoLockEnabled && (
+            <p className="text-sm leading-5 text-muted-foreground">
+              {autoLockMinutes === 0
+                ? 'When on, locks when you leave the page.'
+                : `When on, locks after ${AUTO_LOCK_LABELS[autoLockMinutes]} idle.`}
+            </p>
+          )}
+        </div>
         <Switch
           id="auto-lock-enabled"
           checked={autoLockEnabled}

@@ -254,9 +254,11 @@ export function SecuritySettingsScreen() {
     <section aria-label="Security and backup" className="space-y-4">
       <PageHeader title="Security & backup" />
 
-      <SettingsSection title="Locking">
-        <AutoLockSetting />
-      </SettingsSection>
+      {!hasVault && (
+        <SettingsSection title="Locking">
+          <AutoLockSetting />
+        </SettingsSection>
+      )}
 
       {hasVault && (
         <SettingsSection title="Password">
@@ -352,6 +354,10 @@ export function SecuritySettingsScreen() {
               </form>
             </DisclosureRow>
           )}
+
+          {/* Owner order 2026-12-15: the auto-lock on/off switch sits
+              in the same place as the password controls. */}
+          <AutoLockSetting />
         </SettingsSection>
       )}
 

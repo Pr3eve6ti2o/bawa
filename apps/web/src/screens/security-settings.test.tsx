@@ -256,6 +256,17 @@ describe('security settings screen', () => {
       expect(text).not.toContain('Off — anyone with this device can open it.');
       expect(text).not.toContain('Vault stays unlocked');
       expect(mounted.div.querySelector('select#auto-lock')).toBeNull();
+      // Beside the password controls, timeout stated while off.
+      expect(text).toContain('When on, locks after 5 minutes idle.');
+      expect(text.indexOf('Change password')).toBeLessThan(
+        text.indexOf('Auto-lock'),
+      );
+      expect(text.indexOf('Auto-lock')).toBeLessThan(text.indexOf('Backup'));
+      expect(
+        mounted.div.querySelector(
+          '[role="switch"][aria-label="Auto-lock"]',
+        ),
+      ).not.toBeNull();
     } finally {
       await mounted.cleanup();
     }
@@ -430,7 +441,9 @@ describe('security settings screen', () => {
       const headings = [...mounted.div.querySelectorAll('h2')].map(
         (heading) => heading.textContent,
       );
-      expect(headings).toContain('Locking');
+      // Owner order 2026-12-15: auto-lock switch sits in the same
+      // place as the password controls, not its own Locking section.
+      expect(headings).not.toContain('Locking');
       expect(headings).toContain('Password');
       expect(headings).toContain('Backup');
       expect(headings).toContain('API key');

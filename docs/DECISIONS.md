@@ -6608,3 +6608,18 @@ carrying it to a different token, the auto-filled recipient reads
 "Your wallet", and the receive amount has a proper screen-reader
 prefix; tablet widths (640–979px) use a 640px frame instead of a
 phone-width column.
+
+## §147 — Auto-lock switch beside password controls (2026-12-15)
+
+Owner decision: "auto-lock optional with switch on off button same
+place where password is in security settings." The optional auto-lock
+already existed (OFF by default, password vaults only, persisted in
+localStorage, inactivity timer drops the in-memory key); its switch
+sat in a separate "Locking" section above Password. It now sits
+inside the Password section, after the change/remove-password rows,
+and states the timeout while off ("When on, locks after 5 minutes
+idle." — 5 minutes is the default duration; Immediately / 1 / 15
+minutes / 1 hour / 1 day remain selectable when on, and the select
+states the choice then). With no wallet, the disabled switch and
+Create wallet button remain under a Locking heading. Default stays
+OFF; unlock flow unchanged. Android untouched.
