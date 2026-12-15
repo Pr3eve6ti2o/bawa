@@ -715,7 +715,7 @@ describe('buy screen', () => {
       expect(rows).toHaveLength(7);
       expect(rows[0]?.textContent).toBe('Ramp');
       expect(mounted.div.textContent).toContain('Not set up');
-      expect(mounted.div.textContent).toContain('Needs a backend');
+      expect(mounted.div.textContent).toContain('Not available in this build');
       await selectBuyProvider(mounted.div, 'transak');
       expect(mounted.div.textContent).toContain('Not set up.');
       expect(

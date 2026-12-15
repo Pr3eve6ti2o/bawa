@@ -706,7 +706,7 @@ export function humanReasonMessage(
   if (normalized === 'ton lookups need the account address: toncenter identifies a transaction by account, lt and hash, so paste the account address as well as the hash.') {
     return 'TON lookups need the account address: TonCenter identifies a transaction by account, lt and hash, so paste the account address as well as the hash.';
   }
-  if (normalized === 'no history adapter is available for this chain.') {
+  if (normalized === 'history is not available for this chain yet.' || normalized === 'no history adapter is available for this chain.') {
     return 'History is not available for this chain yet.';
   }
   // Payer-history key reasons (Lane D F1): the Ankr/NodeReal
@@ -729,7 +729,7 @@ export function humanReasonMessage(
   // Short human label for an indexer outage — the track screen's
   // activity tests use it for the non-transient failure path.
   // Exact match only; no provider wording can enter through it.
-  if (normalized === 'indexer unavailable') {
+  if (normalized === 'history service unavailable' || normalized === 'indexer unavailable') {
     return 'History service unavailable';
   }
 

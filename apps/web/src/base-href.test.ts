@@ -123,11 +123,11 @@ describe('vite config base rewrite (dev WASM regression)', () => {
     );
   });
 
-  it('throws when <html lang="en"> is absent at build', () => {
+  it('throws when <html lang="en-GB"> is absent at build', () => {
     plugin.configResolved({ base: '/bawa/' });
-    const drifted = indexHtml.replace('<html lang="en">', '<html lang="fr">');
+    const drifted = indexHtml.replace('<html lang="en-GB">', '<html lang="fr">');
     expect(() => plugin.transformIndexHtml(drifted, {})).toThrow(
-      /<html lang="en"> not found/,
+      /<html lang="en-GB"> not found/,
     );
   });
 

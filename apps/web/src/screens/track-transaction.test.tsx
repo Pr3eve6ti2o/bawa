@@ -349,7 +349,7 @@ describe('TrackTransactionScreen', () => {
   it('shows the reason recent activity could not be loaded', async () => {
     vi.mocked(getRecentActivity).mockResolvedValue({
       status: 'error',
-      reason: 'Indexer unavailable',
+      reason: 'History service unavailable',
     });
     mounted = mount();
     const { div } = mounted;
@@ -359,7 +359,7 @@ describe('TrackTransactionScreen', () => {
 
     expect(getRecentActivity).toHaveBeenCalledTimes(1);
     expect(div.textContent).toContain('Unavailable.');
-    expect(div.textContent).toContain('Indexer unavailable');
+    expect(div.textContent).toContain('Unavailable. History service unavailable');
   });
 
   it('offers a Retry on the activity error that refetches it', async () => {
@@ -367,7 +367,7 @@ describe('TrackTransactionScreen', () => {
     // activity error had none. Same failure, same action.
     vi.mocked(getRecentActivity).mockResolvedValue({
       status: 'error',
-      reason: 'Indexer unavailable',
+      reason: 'History service unavailable',
     });
     mounted = mount();
     const { div } = mounted;
@@ -450,11 +450,11 @@ describe('TrackTransactionScreen', () => {
   });
 
   it('does not auto-retry a non-transient activity failure', async () => {
-    // 'Indexer unavailable' is not transient: one attempt, then the
+    // 'History service unavailable' is not transient: one attempt, then the
     // error + manual Retry, exactly as before.
     vi.mocked(getRecentActivity).mockResolvedValue({
       status: 'error',
-      reason: 'Indexer unavailable',
+      reason: 'History service unavailable',
     });
     mounted = mount();
     const { div } = mounted;
@@ -476,7 +476,7 @@ describe('TrackTransactionScreen', () => {
     // adapter still gets the reason, but no dead Retry.
     vi.mocked(getRecentActivity).mockResolvedValue({
       status: 'unavailable',
-      reason: 'No history adapter is available for this chain.',
+      reason: 'History is not available for this chain yet.',
     });
     mounted = mount();
     const { div } = mounted;
@@ -486,7 +486,7 @@ describe('TrackTransactionScreen', () => {
     expect(vi.mocked(ensureAdapters)).toHaveBeenCalledTimes(1);
     expect(getRecentActivity).toHaveBeenCalledTimes(1);
     expect(div.textContent).toContain(
-      'No history adapter is available for this chain.',
+      'History is not available for this chain yet.',
     );
     expect(div.textContent).toContain('Unavailable.');
     expect(

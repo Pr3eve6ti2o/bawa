@@ -877,7 +877,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
         // TEST_MNEMONIC is 24 words; the extra word makes 25.
         setInputValue(input!, `${TEST_MNEMONIC} TREZOR`);
       });
-      expect(div.textContent).toContain('25 words ✓');
+      expect(div.textContent).toContain('25 words — 24 plus passphrase');
       await act(async () => {
         setInputValue(input!, 'abandon '.repeat(12).trim() + ' extra');
       });

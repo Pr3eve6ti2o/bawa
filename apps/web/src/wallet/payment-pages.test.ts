@@ -1026,7 +1026,7 @@ describe('formatConfirmations (S6-04)', () => {
 
 describe('isPaymentWatchUnavailable (S6-04)', () => {
   it('matches only the no-adapter failure', () => {
-    expect(isPaymentWatchUnavailable('No history adapter is available for this chain.')).toBe(true);
+    expect(isPaymentWatchUnavailable('History is not available for this chain yet.')).toBe(true);
     // Lane D F1: a missing or rejected history key is a configuration
     // failure on the merchant's side, so it points at the merchant too.
     expect(

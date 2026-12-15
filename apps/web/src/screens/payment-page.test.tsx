@@ -499,7 +499,7 @@ describe('payer page', () => {
   it('says so when the watcher cannot check this network', async () => {
     vi.mocked(getRecentActivity).mockResolvedValue({
       status: 'unavailable',
-      reason: 'No history adapter is available for this chain.',
+      reason: 'History is not available for this chain yet.',
     } as never);
     const { cleanup } = await mount(btcLink());
     try {
@@ -611,7 +611,7 @@ describe('payer page', () => {
   it('says what to do next when the check fails (S6-04)', async () => {
     vi.mocked(getRecentActivity).mockResolvedValue({
       status: 'unavailable',
-      reason: 'No history adapter is available for this chain.',
+      reason: 'History is not available for this chain yet.',
     } as never);
     const first = await mount(btcLink());
     try {

@@ -78,7 +78,7 @@ describe("ErrorBoundary", () => {
       "Unable to show your wallet",
     );
     expect(container.querySelector("p")?.textContent).toBe(
-      "Something went wrong while displaying this page.",
+      "Something went wrong while displaying this page. Your keys and funds are unaffected, and nothing was sent.",
     );
     expect(container.querySelector("button")?.textContent).toBe("Retry");
     // L-8: a crashing screen always has an exit — a dashboard link
@@ -146,7 +146,7 @@ describe("ErrorBoundary", () => {
     }
 
     expect(onError).toHaveBeenCalledWith({
-      message: "Something went wrong while displaying this page.",
+      message: "Something went wrong while displaying this page. Your keys and funds are unaffected, and nothing was sent.",
     });
   });
 });
