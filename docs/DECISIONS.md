@@ -6768,3 +6768,34 @@ Swap default pair, CSP on GitHub Pages, chart All equalling
 named, owner-paced items. External review: deepseek-v4.1-flash,
 text only; it agreed the candidates were real and ranked the
 imported-key state most severe.
+
+## §155 — Launch-loop-again iteration 7 fixes (2026-12-15)
+
+Iteration 7 ran the state matrix (no wallet, watch-only,
+imported-key-only, HD with and without password, locked — 23
+routes each), devnet on/off, networks all off/on, hide balances,
+alerts pause/resume, address book empty and full, repeated
+payment links, NFT display remove/restore, token and chain-picker
+alias search, Max and fee display, copy feedback, modal Escape,
+scroll restore, viewports 320–1920 and print emulation, plus
+docs link/anchor and branch checks. Iteration 6 sort labels and
+imported-key welcome re-verified; chart "All" is the chain
+filter, not a range, so that candidate was false. New weaknesses
+fixed: NFT search was unreachable on the NFTs tab while Hide
+zero was on and balances were empty or unavailable — it now
+shows on that tab regardless; Receive copy status sat at the
+page foot, away from the Copy button — it now sits under
+Copy/Share; Send and Receive presented a switched-off chain as
+active with no note — both now name it and offer Turn on; the
+grouped ETH/BNB detail header read "ET" over "ETH" over "ETH" —
+native groups now take the chain name and symbol logo; payment
+API-key, payment-link and snippet fields were 14px and zoomed
+on iOS focus — now 16px; non-invoice printing carried app
+chrome and buttons — print now hides navigation, headers,
+footers, buttons and toasts. Hide-balances scope (Home and
+Assets, as labelled), locked address-book/alerts/networks
+access, CSP/host, /help, watch-only Swap defaults and
+Get-quote over balance stay named owner-paced policy items.
+External review: deepseek-v4.1-flash, text only; it agreed the
+candidates were real and ranked the switched-off chain screens
+most severe.

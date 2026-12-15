@@ -2124,11 +2124,17 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
   );
 
   // The display name is the most frequent token member's name — the
-  // eth member's title first when one is present. Native-only groups
-  // (ETH with no token member) fall back to the symbol itself.
+  // eth member's title first when one is present. Native-only
+  // groups (ETH/BNB with no token member) take the native chain's
+  // name — the symbol alone read as a duplicated heading
+  // ("ETH" over "ETH", iteration 7).
   const displayName = (() => {
     const ethMember = memberRecords.find((record) => record.symbol.toUpperCase() === 'ETH');
     if (ethMember !== undefined) return ethMember.name;
+    const nativeMember = members.find((member) => member.isNative);
+    if (memberRecords.length === 0 && nativeMember !== undefined) {
+      return nativeMember.name;
+    }
     const counts = new Map<string, number>();
     for (const record of memberRecords) {
       counts.set(record.name, (counts.get(record.name) ?? 0) + 1);
@@ -2262,7 +2268,7 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
             symbol={canonical}
             size={40}
             iconUrl={primaryRecord?.iconUrl ?? null}
-            allowSymbolLogo={primaryRecord !== undefined && isVerifiedToken(primaryRecord)}
+            allowSymbolLogo={(primaryRecord !== undefined && isVerifiedToken(primaryRecord)) || members.some((member) => member.isNative)}
           />
         </span>
         <div>

@@ -85,6 +85,7 @@ export function ReceiveScreen() {
     selectedChain,
     setSelectedChain,
     setChainEnabled,
+    enabledChains,
     customTokens,
     devnetEnabled,
     receiveAddresses: receiveAddressesRaw,
@@ -741,6 +742,24 @@ export function ReceiveScreen() {
               ? `Devnet only — ${networkName}. Other networks can't be recovered.`
               : `${networkName} only. Other networks can't be recovered.`}
           </p>
+          {copyStatus !== '' && (
+            <p role="status" className="w-full text-center text-base text-ink">
+              {copyStatus}
+            </p>
+          )}
+          {!devnetEnabled && enabledChains !== undefined && !enabledChains.includes(selectedChain) && (
+            <p role="note" className="text-sm text-ink">
+              {networkName} is off in Networks, so its balance stays
+              hidden on Home and Assets.{' '}
+              <button
+                type="button"
+                className="font-medium text-link underline underline-offset-4"
+                onClick={() => setChainEnabled(selectedChain, true)}
+              >
+                Turn {networkName} on
+              </button>
+            </p>
+          )}
           {isWatchOnly && (
             <Alert>
               <AlertDescription>
@@ -898,11 +917,6 @@ export function ReceiveScreen() {
         />
       )}
 
-      {copyStatus !== '' && (
-        <p role="status" className="w-full text-center text-base text-ink">
-          {copyStatus}
-        </p>
-      )}
     </div>
   );
 }

@@ -248,7 +248,7 @@ function signedTxResult(
 }
 
 export function SendScreen() {
-  const { vaultState, vaultAddresses, vaultAccount, vaultAccounts: vaultAccountsRaw, vaultAccountNames: vaultAccountNamesRaw, selectVaultAccount, balances, selectedChain, customTokens, tokenBalances, tokenBalancesSettled: tokenBalancesSettledRaw, devnetEnabled, refreshBalances, refreshTokenBalances, history, discoveredReceiveAddresses: discoveredReceiveAddressesRaw, receiveIndexForAddress: receiveIndexForAddressRaw, xpubs: xpubsRaw, setChainEnabled } = useWallet();
+  const { vaultState, vaultAddresses, vaultAccount, vaultAccounts: vaultAccountsRaw, vaultAccountNames: vaultAccountNamesRaw, selectVaultAccount, balances, selectedChain, customTokens, tokenBalances, tokenBalancesSettled: tokenBalancesSettledRaw, devnetEnabled, refreshBalances, refreshTokenBalances, history, discoveredReceiveAddresses: discoveredReceiveAddressesRaw, receiveIndexForAddress: receiveIndexForAddressRaw, xpubs: xpubsRaw, setChainEnabled, enabledChains } = useWallet();
   // Deep Audit 3 (B-N3): older mocked contexts may not provide the
   // token-pass settled flag; default to unsettled (loading), never
   // to a zero balance.
@@ -2874,6 +2874,19 @@ export function SendScreen() {
               ? 'Devnet — sends on BTC, ETH (Sepolia), TRON (Nile) and TON testnet only. Test tokens have no value.'
               : `Devnet — no test network for ${config.displayName}.`}
         </p>
+        )}
+        {!devnetEnabled && enabledChains !== undefined && !enabledChains.includes(chain) && (
+          <p role="note" className="text-sm text-ink">
+            {config.displayName} is off in Networks, so its balance
+            stays hidden on Home and Assets.{' '}
+            <button
+              type="button"
+              className="font-medium text-link underline underline-offset-4"
+              onClick={() => setChainEnabled(chain, true)}
+            >
+              Turn {config.displayName} on
+            </button>
+          </p>
         )}
         {step === 'details' && devnetEnabled && entryStep === 'chain' && (
           <p className="text-sm text-muted-foreground">
