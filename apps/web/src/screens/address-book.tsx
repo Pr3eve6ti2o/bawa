@@ -61,6 +61,21 @@ export function AddressBookScreen() {
   const [note, setNote] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  // Launch-loop-again iter14: an armed two-tap confirm disarms on
+  // Escape and after 8 s, like the devnet pill — a stray later tap
+  // must never complete a destructive action armed minutes ago.
+  useEffect(() => {
+    if (confirmDeleteId === null) return undefined;
+    const timer = window.setTimeout(() => setConfirmDeleteId(null), 8000);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setConfirmDeleteId(null);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [confirmDeleteId]);
   // Repo-survey follow-through Lane 3: search — a book of up to 100
   // entries is not scannable by eye. Matches the label or the
   // address, case-insensitively; an address fragment works too, so
@@ -244,7 +259,7 @@ export function AddressBookScreen() {
                 value={label}
                 disabled={isLocked}
                 maxLength={80}
-                onChange={(event) => { setLabel(event.target.value); setError(null); setErrorField(null); }}
+                onChange={(event) => { setLabel(event.target.value); setError(null); setErrorField(null); setNote(null); }}
                 autoComplete="off"
                 // L-1: only the field the error is about is marked.
                 aria-invalid={errorField === 'label'}
@@ -254,7 +269,7 @@ export function AddressBookScreen() {
             <ChainSearchSelect
               chains={SUPPORTED_CHAINS}
               value={chain}
-              onChange={(next) => { setChain(next); setError(null); setErrorField(null); }}
+              onChange={(next) => { setChain(next); setError(null); setErrorField(null); setNote(null); }}
               id="address-book-chain"
               recentKey={RECENT_KEY}
               hideLabel
@@ -291,7 +306,7 @@ export function AddressBookScreen() {
                 }
                 value={address}
                 disabled={isLocked}
-                onChange={(event) => { setAddress(event.target.value); setError(null); setErrorField(null); }}
+                onChange={(event) => { setAddress(event.target.value); setError(null); setErrorField(null); setNote(null); }}
                 autoComplete="off"
                 // L-1: only the field the error is about is marked.
                 aria-invalid={errorField === 'address'}

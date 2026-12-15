@@ -98,6 +98,21 @@ export function PriceAlertsScreen() {
   const [note, setNote] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  // Launch-loop-again iter14: an armed two-tap confirm disarms on
+  // Escape and after 8 s, like the devnet pill — a stray later tap
+  // must never complete a destructive action armed minutes ago.
+  useEffect(() => {
+    if (confirmDeleteId === null) return undefined;
+    const timer = window.setTimeout(() => setConfirmDeleteId(null), 8000);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setConfirmDeleteId(null);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [confirmDeleteId]);
   const [notificationPermission, setNotificationPermission] =
     useState<NotificationPermissionState>(() => getNotificationPermission());
   // S8-02c: the "checked" label is a duration (S6-04's
@@ -205,6 +220,7 @@ export function PriceAlertsScreen() {
   function handleChainChange(nextChain: ChainId) {
     setChain(nextChain);
     setAssetChoice({ kind: 'native', chain: nextChain });
+    setNote(null);
   }
 
   async function handleRequestPermission() {
@@ -461,9 +477,10 @@ export function PriceAlertsScreen() {
                   size="sm"
                   aria-pressed={assetChoice.kind === 'native'}
                   disabled={isLocked}
-                  onClick={() =>
-                    setAssetChoice({ kind: 'native', chain })
-                  }
+                  onClick={() => {
+                    setAssetChoice({ kind: 'native', chain });
+                    setNote(null);
+                  }}
                 >
                   {chainConfig(chain).symbol}
                 </Button>
@@ -485,13 +502,14 @@ export function PriceAlertsScreen() {
                         token.contract.toLowerCase()
                     }
                     disabled={isLocked}
-                    onClick={() =>
+                    onClick={() => {
                       setAssetChoice({
                         kind: 'token',
                         chain,
                         contract: token.contract,
-                      })
-                    }
+                      });
+                      setNote(null);
+                    }}
                   >
                     {token.symbol}
                   </Button>
@@ -525,7 +543,7 @@ export function PriceAlertsScreen() {
               <SegmentedControl
                 ariaLabel="Tell me when it goes"
                 value={direction}
-                onChange={setDirection}
+                onChange={(next) => { setDirection(next); setNote(null); }}
                 options={[
                   { value: 'above', label: 'Above', disabled: isLocked },
                   { value: 'below', label: 'Below', disabled: isLocked },
@@ -543,6 +561,7 @@ export function PriceAlertsScreen() {
                 disabled={isLocked}
                 onChange={(event) => {
                   setThreshold(event.target.value);
+                  setNote(null);
                   if (errorField === 'threshold') {
                     setError(null);
                     setErrorField(null);

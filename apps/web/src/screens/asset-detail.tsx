@@ -314,6 +314,21 @@ export function AssetDetailScreen() {
   // Two-tap Remove (address-book pattern): the first tap arms the
   // button, the second tap removes the token and leaves for /assets.
   const [confirmRemove, setConfirmRemove] = useState(false);
+  // Launch-loop-again iter14: an armed two-tap confirm disarms on
+  // Escape and after 8 s, like the devnet pill — a stray later tap
+  // must never complete a destructive action armed minutes ago.
+  useEffect(() => {
+    if (!confirmRemove) return undefined;
+    const timer = window.setTimeout(() => setConfirmRemove(false), 8000);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setConfirmRemove(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [confirmRemove]);
   const [removeStatus, setRemoveStatus] = useState('');
 
   // The registry is the source of truth for "known chain": chainConfig
@@ -1815,15 +1830,26 @@ No address yet.
         <section aria-label="Remove token" className="space-y-3">
           <div className="space-y-3 rounded-flat-lg border border-ink bg-paper p-4">
             <p className="text-sm text-muted-foreground">
-              'You can add it again later.'
+              You can add it again later.
             </p>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={handleRemoveToken}
-            >
-              {confirmRemove ? 'Tap again to remove' : 'Remove token'}
-            </Button>
+            <span className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant={confirmRemove ? 'destructive' : 'secondary'}
+                onClick={handleRemoveToken}
+              >
+                {confirmRemove ? 'Tap again to remove' : 'Remove token'}
+              </Button>
+              {confirmRemove && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setConfirmRemove(false)}
+                >
+                  Keep
+                </Button>
+              )}
+            </span>
             {removeStatus !== '' ? (
               <p role="status" className="text-sm text-muted-foreground">{removeStatus}</p>
             ) : null}

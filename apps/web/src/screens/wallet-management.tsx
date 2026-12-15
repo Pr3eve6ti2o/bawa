@@ -438,6 +438,35 @@ export function WalletManagementScreen() {
   const [deletingAccount, setDeletingAccount] = useState<number | null>(null);
   const [deleteStatus, setDeleteStatus] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  // Launch-loop-again iter14: every armed two-tap confirm on this
+  // screen (bulk create, account delete, forget wallet/all) disarms
+  // on Escape and after 8 s, like the devnet pill — the create arm
+  // used to survive its disclosure collapsing and reopening.
+  useEffect(() => {
+    if (
+      confirmCreateCount === null &&
+      armedDeleteAccount === null &&
+      !forgetAllArmed &&
+      forgetWalletArmed === null
+    ) {
+      return undefined;
+    }
+    const disarm = () => {
+      setConfirmCreateCount(null);
+      setArmedDeleteAccount(null);
+      setForgetAllArmed(false);
+      setForgetWalletArmed(null);
+    };
+    const timer = window.setTimeout(disarm, 8000);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") disarm();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [confirmCreateCount, armedDeleteAccount, forgetAllArmed, forgetWalletArmed]);
 
   function startRename(account: number) {
     // Launch-loop-again iter10: rename/delete are wallet mutations;
@@ -714,6 +743,8 @@ export function WalletManagementScreen() {
                       onChange={(event) => {
                         setCountInput(event.target.value);
                         setConfirmCreateCount(null);
+                        setCreateError(null);
+                        setCreateSuccess(null);
                       }}
                       disabled={isLocked || isCreating}
                       width="sm"
@@ -796,8 +827,15 @@ export function WalletManagementScreen() {
                   </div>
                 </div>
                 {confirmCreateCount !== null && (
-                  <p role="status" className="text-sm text-muted-foreground">
+                  <p role="status" className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
                     Extra accounts are deleted one by one.
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => setConfirmCreateCount(null)}
+                    >
+                      Cancel
+                    </Button>
                   </p>
                 )}
                 {createError && (
@@ -1048,7 +1086,7 @@ export function WalletManagementScreen() {
                       min={0}
                       step={1}
                       value={indexInput}
-                      onChange={(event) => { setIndexInput(event.target.value); setCreateError(null); }}
+                      onChange={(event) => { setIndexInput(event.target.value); setAccountError(null); }}
                       disabled={isDeriving}
                       width="sm"
                     />

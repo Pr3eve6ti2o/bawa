@@ -117,6 +117,20 @@ export function SecuritySettingsScreen() {
   const [changeOpen, setChangeOpen] = useState(false);
   const [removeOpen, setRemoveOpen] = useState(false);
   const [deleteArmed, setDeleteArmed] = useState(false);
+  // Launch-loop-again iter14: Escape disarms the delete confirm,
+  // like every other armed control. No timeout here — typing
+  // DELETE is deliberate and the Cancel button stays.
+  useEffect(() => {
+    if (!deleteArmed) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setDeleteArmed(false);
+        setDeleteConfirmText("");
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [deleteArmed]);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [deleteSuccess, setDeleteSuccess] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
