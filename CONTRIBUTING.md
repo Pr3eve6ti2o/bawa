@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for considering contributing to Bawa. It is people like you that make Bawa such a useful reference. This guide covers the practical steps; the repository instructions in `AGENTS.md` cover how the work itself is done.
+Thank you for considering contributing to Bawa. Participation is covered by the [Code of Conduct](CODE_OF_CONDUCT.md). It is people like you that make Bawa such a useful reference. This guide covers the practical steps; the repository instructions in `AGENTS.md` cover how the work itself is done.
 
 After reading this file you will be able to open a useful issue, create a branch from the right line, run the checks CI will run, publish the live demo correctly, adopt a dependency the right way, and get a change reviewed and merged. If you only need one of those, use the contents list below and skip the rest.
 
@@ -29,11 +29,9 @@ If you are unsure whether your idea fits the repository, a new chain, a new prov
 
 ## Branch workflow
 
-Create your change branch from `main`, the working line (currently `5937f5d4`, 2026-12-07, receive-fit merge; was `5752aa86`, 2026-12-05; was `a3a9a246`, 2026-12-04; `panel-rebuild/token-gaps` is preserved at `4668d8bd` and is not the working line). Name the branch after the work, for example `fix-audit-3-b`. Target the pull request at the branch the work belongs to; ask in the issue if you are unsure. One short-lived branch per programme, deleted right after the merge.
+Create your change branch from `main`, the working line. Name the branch after the work, for example `fix-audit-3-b`. Target the pull request at `main`; ask in the issue if you are unsure. One short-lived branch per programme, deleted right after the merge.
 
-The repo's branches are `main`, `panel-rebuild/token-gaps`, `survey-followthrough-merge` and `gh-pages`, plus the 16 `dependabot/*` branches (bot-managed) and one short-lived branch per programme. There are no `redesign/*` or `usable-*` branches. (Corrected 2026-12-02, fix-audit-3 C-M11; re-verified 2026-12-07, docs-rewrite Lane W1: `git ls-remote origin` returns `panel-rebuild/token-gaps` at `4668d8bd` and 16 `dependabot/*` refs; the five programme branches named in the 2026-12-05 completeness audit — `docs-followups`, `g02-presend-simulation`, `payment-allowlist-bscbase`, `registry-regen`, `starknet-poll-10s` — were deleted after their merges and return no ref.)
-
-Why this matters: `main` is the only line the guide is written against. Branching from `panel-rebuild/token-gaps` gives you a tree that is fully merged into `main` already (tip `f386105f`, zero unique commits) and kept only as a remote branch by owner order — work started there would be work started on a dead line. Branching from a programme branch gives you work that no longer exists. If `git branch -a` shows a branch you do not recognise, check it against this paragraph before building on it.
+The maintained branches are `main` and `gh-pages` (the published live build), plus Dependabot proposal branches and one short-lived branch per active programme.
 
 ## Code style
 
