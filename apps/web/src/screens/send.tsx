@@ -960,13 +960,15 @@ export function SendScreen() {
     // common fat-finger case; it gets the same immediate inline
     // treatment as the over-balance case. (An empty field parses to
     // null, so no error shows before anything is typed.)
-    amountBaseUnits !== null && BigInt(amountBaseUnits) === 0n
-      ? 'Enter an amount greater than 0.'
-      : amountBaseUnits !== null &&
-          amountBalanceBaseUnits !== null &&
-          BigInt(amountBaseUnits) > BigInt(amountBalanceBaseUnits)
-        ? 'Amount exceeds available balance.'
-        : null;
+    amount.trim() !== '' && amountBaseUnits === null
+      ? 'Enter a valid amount.'
+      : amountBaseUnits !== null && BigInt(amountBaseUnits) === 0n
+        ? 'Enter an amount greater than 0.'
+        : amountBaseUnits !== null &&
+            amountBalanceBaseUnits !== null &&
+            BigInt(amountBaseUnits) > BigInt(amountBalanceBaseUnits)
+          ? 'Amount exceeds available balance.'
+          : null;
 
   // Per-row balance for the token picker: the balance is the decision
   // input at pick time, so each row shows its own (the old rows showed

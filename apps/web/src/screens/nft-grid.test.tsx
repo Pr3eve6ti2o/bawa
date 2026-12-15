@@ -170,7 +170,7 @@ describe('NftPanelView', () => {
         displaySection={<p>DISPLAY-SECTION</p>}
       />,
     );
-    expect(div.textContent).toContain('1 NFT sources did not answer');
+    expect(div.textContent).toContain('1 NFT source did not answer');
     // The failing source is named, not just counted (2026-12-14).
     expect(div.textContent).toContain(
       'Ankr NFT lookup failed — try again shortly.',

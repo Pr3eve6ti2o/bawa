@@ -209,7 +209,7 @@ export function CreateWalletScreen() {
     setIsBusy(true);
     setIsSavingVault(true);
     try {
-      setProgress('Encrypting vault…');
+      setProgress('Encrypting wallet…');
       await yieldFrame();
       const profileIds = [...new Set(SUPPORTED_CHAINS.map((chain) => profileFor(chain)))];
       await createVault(mnemonic, password, profileIds, passphrase);
@@ -255,7 +255,7 @@ export function CreateWalletScreen() {
         <Card>
           <CardContent className="space-y-4 px-6 py-6 max-desktop:px-4">
             <p className="text-base leading-6 text-ink">
-              Add an account in Wallets. Another phrase needs this vault
+              Add an account in Wallets. Another phrase needs this wallet
               deleted in Security — without its phrase, that loses it.
             </p>
             <div className="flex flex-wrap gap-3">
