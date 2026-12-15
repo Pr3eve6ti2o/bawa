@@ -134,7 +134,7 @@ const moreItems: ReadonlyArray<{ to: string; label: string; icon: BawaIconName }
   { to: '/address-book', label: 'Address book', icon: 'book' },
   { to: '/networks', label: 'Networks', icon: 'network' },
   { to: '/security', label: 'Security', icon: 'shield' },
-  { to: '/mnemonic-backup', label: 'Mnemonic backup', icon: 'key' },
+  { to: '/mnemonic-backup', label: 'Recovery phrase', icon: 'key' },
   { to: '/activity-timeline', label: "What's new", icon: 'timeline' },
 ];
 
@@ -146,7 +146,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/welcome': 'Welcome',
   '/create-wallet': 'Create wallet',
   '/import-wallet': 'Import wallet',
-  '/mnemonic-backup': 'Backup',
+  '/mnemonic-backup': 'Recovery phrase',
   '/assets': 'Assets',
   '/receive': 'Receive',
   '/buy': 'Buy',

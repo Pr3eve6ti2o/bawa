@@ -6579,3 +6579,11 @@ wording corrected, and the in-app version labelled "Web wallet
 version" so it is not confused with the changelog's recorded
 documentation version. Version alignment and any tagged release remain
 owner decisions.
+
+Launch-loop review fixes in the same programme: picking a chain in
+Receive or Send, choosing a Receive token, or creating a payment page
+turns that chain on so received funds cannot hide behind the Networks
+toggle. Networks now states that off chains are hidden, not deleted,
+and bulk on/off needs a confirming second tap. Mobile navigation and
+the route title say "Recovery phrase", matching desktop. The shared
+chain picker shows the real symbol, not the internal chain ID.

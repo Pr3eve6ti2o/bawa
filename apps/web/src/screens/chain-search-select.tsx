@@ -486,7 +486,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
                       >
                         {config.displayName}{' '}
                         <span className="text-muted-foreground">
-                          {chain.toUpperCase()}
+                          {config.symbol}
                         </span>
                       </span>
                       {disabledReason !== null ? (

@@ -88,7 +88,7 @@ function NetworkChainRow({
       <Switch
         checked={isEnabled}
         onCheckedChange={(enabled) => onToggle(chain, enabled)}
-        aria-label={`${config.displayName} ${isEnabled ? 'on' : 'off'}`}
+        aria-label={config.displayName}
       />
     </li>
   );
@@ -112,6 +112,7 @@ export function NetworkSelectionScreen() {
   // so the RPC manager and Prices mount on first open.
   const [rpcOpen, setRpcOpen] = useState(false);
   const [pricesOpen, setPricesOpen] = useState(false);
+  const [bulkArmed, setBulkArmed] = useState<'on' | 'off' | null>(null);
   const needle = query.trim();
   // One combined alphabetical list of every network (owner order
   // 2026-12-15) — no family sections, no More chains fold. Search
@@ -165,6 +166,10 @@ export function NetworkSelectionScreen() {
         <DevnetTestNetworkGrid />
       ) : (
       <div className="space-y-3">
+          <p className="text-sm text-muted-foreground">
+            Off chains are hidden, not deleted. Their balances do not
+            show on Home until the chain is turned on.
+          </p>
           <div>
             <Label htmlFor="network-search" className="sr-only">Search chains</Label>
             <Input
@@ -173,7 +178,7 @@ export function NetworkSelectionScreen() {
               aria-label="Search chains"
               placeholder="Search chains"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => { setQuery(event.target.value); setBulkArmed(null); }}
               autoComplete="off"
             />
           </div>
@@ -184,16 +189,24 @@ export function NetworkSelectionScreen() {
             <button
               type="button"
               className="min-h-11 rounded-flat-sm border border-border bg-paper px-3 text-sm font-semibold text-ink"
-              onClick={() => visible.forEach((chain) => setChainEnabled(chain, true))}
+              onClick={() => {
+                if (bulkArmed !== 'on') { setBulkArmed('on'); return; }
+                visible.forEach((chain) => setChainEnabled(chain, true));
+                setBulkArmed(null);
+              }}
             >
-              Turn shown on
+              {bulkArmed === 'on' ? 'Confirm turn on' : 'Turn shown on'}
             </button>
             <button
               type="button"
               className="min-h-11 rounded-flat-sm border border-border bg-paper px-3 text-sm font-semibold text-ink"
-              onClick={() => visible.forEach((chain) => setChainEnabled(chain, false))}
+              onClick={() => {
+                if (bulkArmed !== 'off') { setBulkArmed('off'); return; }
+                visible.forEach((chain) => setChainEnabled(chain, false));
+                setBulkArmed(null);
+              }}
             >
-              Turn shown off
+              {bulkArmed === 'off' ? 'Confirm turn off' : 'Turn shown off'}
             </button>
           </div>
           {/* Desktop layout (desktop-layout-v2): the Mainnet lists run

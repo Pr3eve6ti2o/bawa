@@ -169,6 +169,7 @@ export function PaymentCreateScreen() {
     devnetEnabled,
     customTokens,
     createFreshReceiveAddresses,
+    setChainEnabled,
   } = useWallet();
   const [searchParams] = useSearchParams();
 
@@ -637,6 +638,9 @@ export function PaymentCreateScreen() {
         keyLast4,
         link,
       });
+      // Funds paid through this page must be visible: every chain
+      // on the page is turned on when the page is created.
+      pageChains.forEach((chain) => setChainEnabled?.(chain, true));
       setRecords(readPaymentPageRecords());
       setCreated({ params, link });
       setStep(3);
