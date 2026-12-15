@@ -1036,7 +1036,7 @@ export function NftPanelView({
         {result.failedSources.length > 0 ? (
           <details className="text-sm text-muted-foreground">
             <summary className="min-h-11 cursor-pointer py-2">
-              {`${result.failedSources.length} sources did not answer`}
+              {`Show failed sources (${result.failedSources.length})`}
             </summary>
             <p className="max-h-24 overflow-y-auto pb-2 leading-5">
               {result.failedSources.join(' ')}
@@ -1058,7 +1058,7 @@ export function NftPanelView({
     (reason === 'empty' && result !== null
       ? 'No NFTs found in your wallet.'
       : reason === 'error' && result !== null
-        ? `${result.failedSources.length} NFT sources did not answer. Retry.`
+        ? `${result.failedSources.length} NFT source${result.failedSources.length === 1 ? '' : 's'} did not answer. Retry.`
         : result !== null && result.unavailableSources.length > 0
           ? result.unavailableSources.join(' ')
           : "NFT lookup isn't available yet.");
@@ -1082,7 +1082,7 @@ export function NftPanelView({
         {result !== null && result.failedSources.length > 0 ? (
           <details className="text-sm text-muted-foreground">
             <summary className="min-h-11 cursor-pointer py-2">
-              {`${result.failedSources.length} sources did not answer`}
+              {`Show failed sources (${result.failedSources.length})`}
             </summary>
             <p className="max-h-24 overflow-y-auto pb-2 leading-5">
               {result.failedSources.join(' ')}

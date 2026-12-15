@@ -119,7 +119,7 @@ export function PartialBalancesDisclosure({
         <div className="mt-1 max-w-md space-y-2 rounded-flat-lg border border-border bg-paper p-3">
           {count > 0 ? (
             <p className="max-h-40 overflow-y-auto text-sm leading-5 text-ink">
-              {`${count} balance${count === 1 ? '' : 's'} couldn't be checked${labels.length > 0 ? `: ${labels.slice(0, 12).join(', ')}${labels.length > 12 ? ` and ${labels.length - 12} more` : ''}` : ''}.`}
+              {`${count} balance${count === 1 ? '' : 's'} couldn't be checked.${labels.length > 0 ? ` Affected: ${labels.slice(0, 12).join(', ')}${labels.length > 12 ? ` and ${labels.length - 12} more` : ''}.` : ''}`}
             </p>
           ) : null}
           {priceErrorCount > 0 ? (

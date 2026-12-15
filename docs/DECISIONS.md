@@ -6636,3 +6636,23 @@ user-visible "vault" wording in Wallets and Import now says
 "Page not found — Bawa Web Wallet". Settled decisions unchanged:
 auto-lock optional switch in Password, default OFF, 5-minute
 default; beta/audit labelling left as is. Android untouched.
+
+## §149 — Launch-loop-again iteration 1 fixes (2026-12-15)
+
+Owner order: 10-hour endless launch loop again, iteration 1. Live
+sweep 23 routes at 412/390/768/1280, timed Partial stay, button and
+form edge probes, dual independent review (Muse + deepseek-v4.1-flash,
+text only). Fixed: Send non-empty unparseable amount (-5, abc, 1e30)
+now errors inline "Enter a valid amount." and disables Review, like
+zero/over-balance already did; Partial detail sentence no longer
+mixes balance count with chain-label list ("43 balances couldn't be
+checked. Affected: ... and 20 more."); NFT failed-sources details
+summary de-duplicated ("Show failed sources (N)") and "1 NFT source"
+grammar; Create wallet "vault" wording to "wallet" (including
+Encrypting progress); payment-create Network select alphabetical
+like every other picker. Settled items unchanged: auto-lock switch
+default OFF in Password section, beta/audit labelling, Partial
+total discipline, Buy shell, Backup-step-done wording. Model-only
+claims checked false: no-wallet nav dead ends, Help/NFTs dead links,
+Receive hard-coded chain warning. Owner-paced named: What's-new
+metrics, tagged release/version, Swap default route.

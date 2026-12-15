@@ -361,7 +361,7 @@ describe('dashboard screen', () => {
       expect(mounted.div.textContent).not.toContain("couldn't be checked");
       await openHeroStatus(mounted);
       expect(mounted.div.textContent).toContain("Some balances couldn't be checked.");
-      expect(mounted.div.textContent).toContain("1 balance couldn't be checked: Ethereum");
+      expect(mounted.div.textContent).toContain("1 balance couldn't be checked. Affected: Ethereum");
       expect(mounted.div.querySelector('a[href="/assets/eth"]')).toBeNull();
     } finally {
       await mounted.cleanup();
@@ -1758,7 +1758,7 @@ describe('dashboard screen', () => {
       await openHeroStatus(mounted);
       expect(mounted.div.textContent).toContain('Partial total');
       expect(mounted.div.textContent).toContain('Failed balances count as 0');
-      expect(mounted.div.textContent).toContain("1 balance couldn't be checked: Ethereum");
+      expect(mounted.div.textContent).toContain("1 balance couldn't be checked. Affected: Ethereum");
       expect(mounted.div.textContent).toContain('Powered by CoinGecko');
       // Only the failed chain is marked; the hero itself is a total.
       expect(mounted.div.textContent).toContain('Unavailable');
@@ -2530,7 +2530,7 @@ describe('dashboard screen', () => {
         ),
       ).toHaveLength(0);
       await openHeroStatus(mounted);
-      expect(mounted.div.textContent).toContain("1 balance couldn't be checked: Ethereum");
+      expect(mounted.div.textContent).toContain("1 balance couldn't be checked. Affected: Ethereum");
       const retryButtons = [...mounted.div.querySelectorAll('button')].filter(
         (candidate) => candidate.textContent === 'Retry',
       );
@@ -2561,7 +2561,7 @@ describe('dashboard screen', () => {
     try {
       expect(mounted.div.textContent).not.toMatch(/\d+ balances failed/);
       await openHeroStatus(mounted);
-      expect(mounted.div.textContent).toContain("2 balances couldn't be checked: Bitcoin, Ethereum");
+      expect(mounted.div.textContent).toContain("2 balances couldn't be checked. Affected: Bitcoin, Ethereum");
     } finally {
       await mounted.cleanup();
     }

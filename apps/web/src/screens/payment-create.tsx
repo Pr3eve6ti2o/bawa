@@ -957,11 +957,17 @@ Couldn't load your API key. You can still continue.
                   }}
                   className="h-11 w-full rounded-flat-sm border border-ink bg-paper px-3 text-base text-ink"
                 >
-                  {pricingChains.map((chain) => (
+                  {[...pricingChains]
+                    .sort((a, b) =>
+                      chainConfig(a).displayName.localeCompare(
+                        chainConfig(b).displayName,
+                      ),
+                    )
+                    .map((chain) => (
                     <option key={chain} value={chain}>
                       {chainConfig(chain).displayName}
-                    </option>
-                  ))}
+                      </option>
+                    ))}
                 </select>
               </div>
               <div className="min-w-0 space-y-1">
