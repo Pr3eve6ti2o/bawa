@@ -7025,3 +7025,45 @@ quote marks; removed. External review: deepseek-v4.1-flash, text
 only; it agreed candidates 1–6 were real and ranked the armed
 confirms most severe. Add-token search latency and activity
 settled remain egress-bound observations, named not claimed.
+
+## §163 — Launch-loop-again iteration 15 fixes (2026-12-16)
+
+Iteration 15 verified the iteration 14 fixes live and ran armed
+confirms exhaustively (focus return, announcement, timeout
+consistency), stale success/error final, locked precedence on
+every route and state, unchecked-chain copy final, activity
+settled retry, add-token latency, full Chromium and Firefox
+sweeps, end-to-end curious flows, docs, chain cycles and timed
+Partial. Activity settled was finally observed live ("No
+transactions yet", Partial naming TRON and Velas, honest search
+no-match) and add-token search resolved in about 1.5 seconds or
+an honest no-token state. Weaknesses found in the armed confirms
+themselves: Keep/Cancel buttons unmounted on activation and
+keyboard focus dropped to the page body (address book, Networks
+bulk, Security delete), the price-alert arm swapped the Remove
+element for Confirm remove so focus dropped on arming itself, the
+Security Delete arm replaced its button with the typed-DELETE
+panel with focus on the body and the input unfocused, and a
+successful address-book delete also dropped focus. Focus now
+returns to the arm button on Keep/Cancel, the alert arm is one
+button element, the DELETE input takes focus on arming and Delete
+regains it on Cancel/Escape, and deletes move focus to the form.
+No armed state was announced to screen readers except
+create-accounts; every arm now has an sr-only status announcement.
+Timeouts were inconsistent and extendable: the devnet pill
+disarmed at 4 seconds against 8 everywhere else (now 8), and RPC
+switch-all/reset-all plus the wallet-management confirms could be
+armed together, each new arm resetting the shared timer (the RPC
+switch arm stayed live past 11 seconds); one arm at a time now,
+arming a second disarms the first. Stale success final: Security
+"Password changed." survived typing a new password and now clears
+on change, and the delete-vault error clears on re-arm and
+typing. Locked precedence held on 18 routes (only More enabled on
+most); the exceptions are decided behaviour, re-proved live:
+delete-wallet while locked is the forgotten-password path,
+mnemonic Reveal asks for the password, Track is public lookup,
+import is the recovery path. External review:
+deepseek-v4.1-flash, text only; it agreed candidates 1–4 were
+real and ranked the double-arm worst. Its Cardano-row suggestion
+is model-only: unchecked chains have no balance row by design and
+the copy is honest, named not changed.

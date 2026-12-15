@@ -1565,6 +1565,7 @@ function RecentPaymentPages({
         </h2>
         <button
           type="button"
+          id="payment-clear-all"
           className="min-h-11 text-sm font-semibold text-link underline"
           onClick={() => {
             if (!clearArmed) { setClearArmed(true); return; }
@@ -1579,11 +1580,21 @@ function RecentPaymentPages({
           <button
             type="button"
             className="min-h-11 text-sm font-semibold text-link underline"
-            onClick={() => setClearArmed(false)}
+            onClick={() => {
+              setClearArmed(false);
+              // Iter15: Keep unmounts; return focus.
+              document.getElementById('payment-clear-all')?.focus();
+            }}
           >
             Keep
           </button>
         )}
+        {/* Launch-loop-again iter15: announce the armed clear. */}
+        <span role="status" className="sr-only">
+          {clearArmed
+            ? 'Clear all armed. Confirm clear, or Keep to cancel.'
+            : ''}
+        </span>
       </div>
       <p className="text-sm text-muted-foreground">
         Links created on this device. Removing one here does not

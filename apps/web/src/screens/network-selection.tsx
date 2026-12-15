@@ -229,6 +229,7 @@ export function NetworkSelectionScreen() {
             </span>
             <button
               type="button"
+              id="networks-bulk-on"
               className="min-h-11 rounded-flat-sm border border-border bg-paper px-3 text-sm font-semibold text-ink"
               disabled={isLocked}
               onClick={() => {
@@ -241,6 +242,7 @@ export function NetworkSelectionScreen() {
             </button>
             <button
               type="button"
+              id="networks-bulk-off"
               className="min-h-11 rounded-flat-sm border border-border bg-paper px-3 text-sm font-semibold text-ink"
               disabled={isLocked}
               onClick={() => {
@@ -255,11 +257,23 @@ export function NetworkSelectionScreen() {
               <button
                 type="button"
                 className="min-h-11 rounded-flat-sm border border-border bg-paper px-3 text-sm font-semibold text-ink"
-                onClick={() => setBulkArmed(null)}
+                onClick={() => {
+                  const armedId =
+                    bulkArmed === 'on' ? 'networks-bulk-on' : 'networks-bulk-off';
+                  setBulkArmed(null);
+                  // Iter15: Cancel unmounts; return focus.
+                  document.getElementById(armedId)?.focus();
+                }}
               >
                 Cancel
               </button>
             )}
+            {/* Launch-loop-again iter15: announce the armed bulk. */}
+            <span role="status" className="sr-only">
+              {bulkArmed !== null
+                ? `Confirm turn ${bulkArmed} armed. Tap again to confirm, or Cancel.`
+                : ''}
+            </span>
           </div>
           {/* Desktop layout (desktop-layout-v2): the Mainnet lists run
               in two columns at lg — a single 95-row column stretched
@@ -618,8 +632,13 @@ function RpcEndpointManager() {
           <button
             type="button"
             className="min-h-11 rounded-flat-sm border border-border bg-paper px-3 py-2 text-sm font-semibold text-ink"
+            id="rpc-switch-all"
             onClick={() => {
               if (!switchArmed) {
+                // Iter15: one arm at a time — arming this disarms
+                // reset, so no timer extension and never two live
+                // destructive confirms.
+                setResetArmed(false);
                 setSwitchArmed(true);
                 return;
               }
@@ -636,19 +655,33 @@ function RpcEndpointManager() {
               type="button"
               className="min-h-11 rounded-flat-sm border border-border bg-paper px-3 py-2 text-sm font-semibold text-ink"
               onClick={() => {
+                const armedId = switchArmed ? 'rpc-switch-all' : 'rpc-reset-all';
                 setResetArmed(false);
                 setSwitchArmed(false);
+                // Iter15: Cancel unmounts; return focus.
+                document.getElementById(armedId)?.focus();
               }}
             >
               Cancel
             </button>
           )}
+          {/* Launch-loop-again iter15: announce the armed RPC action. */}
+          <span role="status" className="sr-only">
+            {switchArmed
+              ? 'Switch all to backup armed. Tap again to confirm, or Cancel.'
+              : resetArmed
+                ? 'Reset all RPC endpoints armed. Tap again to confirm, or Cancel.'
+                : ''}
+          </span>
           <button
             type="button"
+            id="rpc-reset-all"
             aria-label={resetArmed ? 'Tap again to reset all RPC endpoints to defaults' : 'Reset all RPC endpoints to defaults'}
             className={`min-h-11 rounded-flat-sm border px-3 py-2 text-sm font-semibold ${resetArmed ? 'border-link bg-paper text-link' : 'border-border bg-paper text-ink'}`}
             onClick={() => {
               if (!resetArmed) {
+                // Iter15: one arm at a time (see switch-all).
+                setSwitchArmed(false);
                 setResetArmed(true);
                 return;
               }

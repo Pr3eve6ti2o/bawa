@@ -397,6 +397,8 @@ export function PriceAlertsScreen() {
     persist(alerts.filter((candidate) => candidate.id !== entry.id));
     setConfirmDeleteId(null);
     setNote(`${priceAlertTargetLabel(entry.target)} alert removed.`);
+    // Launch-loop-again iter15: the row unmounts; focus the form.
+    document.getElementById('price-alert-add')?.focus();
     if (editingId === entry.id) resetForm();
   }
 
@@ -601,8 +603,14 @@ export function PriceAlertsScreen() {
                 {note}
               </p>
             )}
+            {/* Launch-loop-again iter15: announce the armed remove. */}
+            <span role="status" className="sr-only">
+              {confirmDeleteId !== null
+                ? 'Remove armed. Confirm remove, or Keep to cancel.'
+                : ''}
+            </span>
             <div className="flex flex-wrap gap-2">
-              <Button type="submit" size="md" disabled={isSaving || isLocked}>
+              <Button type="submit" id="price-alert-add" size="md" disabled={isSaving || isLocked}>
                 {isSaving ? 'Saving…' : editingId === null ? 'Add alert' : 'Save changes'}
               </Button>
               {editingId !== null && (
@@ -700,37 +708,35 @@ export function PriceAlertsScreen() {
                     >
                       {entry.enabled ? 'Pause' : 'Resume'}
                     </Button>
-                    {confirming ? (
-                      <>
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          size="sm"
-                          aria-label={`Confirm remove ${priceAlertTargetLabel(entry.target)} alert`}
-                          disabled={isLocked}
-                          onClick={() => handleDelete(entry)}
-                        >
-                          Confirm remove
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => setConfirmDeleteId(null)}
-                        >
-                          Keep
-                        </Button>
-                      </>
-                    ) : (
+                    {/* Launch-loop-again iter15: one button element
+                        for both states — swapping elements dropped
+                        keyboard focus to the page body on arming. */}
+                    <Button
+                      type="button"
+                      id={`price-alert-remove-${entry.id}`}
+                      variant={confirming ? 'destructive' : 'secondary'}
+                      size="sm"
+                      aria-label={
+                        confirming
+                          ? `Confirm remove ${priceAlertTargetLabel(entry.target)} alert`
+                          : `Remove ${priceAlertTargetLabel(entry.target)} alert`
+                      }
+                      disabled={isLocked}
+                      onClick={() => handleDelete(entry)}
+                    >
+                      {confirming ? 'Confirm remove' : 'Remove'}
+                    </Button>
+                    {confirming && (
                       <Button
                         type="button"
                         variant="secondary"
                         size="sm"
-                        aria-label={`Remove ${priceAlertTargetLabel(entry.target)} alert`}
-                        disabled={isLocked}
-                        onClick={() => handleDelete(entry)}
+                        onClick={() => {
+                          setConfirmDeleteId(null);
+                          document.getElementById(`price-alert-remove-${entry.id}`)?.focus();
+                        }}
                       >
-                        Remove
+                        Keep
                       </Button>
                     )}
                   </span>

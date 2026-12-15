@@ -270,7 +270,9 @@ export function NetworkModePill() {
   const [armed, setArmed] = useState(false);
   useEffect(() => {
     if (!armed) return undefined;
-    const timer = window.setTimeout(() => setArmed(false), 4000);
+    // Launch-loop-again iter15: 8 s, the same arm timeout as
+    // every other two-tap confirm (was 4 s here only).
+    const timer = window.setTimeout(() => setArmed(false), 8000);
     // Launch-loop-again iter13: Escape cancels the armed state,
     // like every other armed/open control in the app.
     const onKeyDown = (event: KeyboardEvent) => {
@@ -336,6 +338,11 @@ export function NetworkModePill() {
           {actionError}
         </span>
       )}
+      {/* Launch-loop-again iter15: announce the armed state; a
+          label change alone is not reliably announced. */}
+      <span role="status" className="sr-only">
+        {armed ? 'Tap again to switch to devnet test mode, or press Escape to cancel.' : ''}
+      </span>
     </>
   );
 }

@@ -122,10 +122,17 @@ export function SecuritySettingsScreen() {
   // DELETE is deliberate and the Cancel button stays.
   useEffect(() => {
     if (!deleteArmed) return undefined;
+    // Launch-loop-again iter15: arming swaps the Delete button for
+    // this panel and focus dropped to the page body; move it to
+    // the confirm input, and back to Delete on Escape.
+    document.getElementById("delete-vault-confirm")?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setDeleteArmed(false);
         setDeleteConfirmText("");
+        window.requestAnimationFrame(() =>
+          document.getElementById("security-delete-wallet")?.focus(),
+        );
       }
     };
     document.addEventListener('keydown', onKey);
@@ -305,7 +312,7 @@ export function SecuritySettingsScreen() {
                   label="Current password"
                   autoComplete="current-password"
                   value={currentPassword}
-                  onChange={(event) => { setCurrentPassword(event.target.value); setChangeError(null); setChangeErrorField(null); }}
+                  onChange={(event) => { setCurrentPassword(event.target.value); setChangeError(null); setChangeErrorField(null); setChangeSuccess(null); }}
                   disabled={isChanging}
                   error={
                     changeErrorField === "current" ? changeError ?? undefined : undefined
@@ -317,7 +324,7 @@ export function SecuritySettingsScreen() {
                 label={vaultHasPassword ? "New password" : "Password"}
                 autoComplete="new-password"
                 value={newPassword}
-                onChange={(event) => { setNewPassword(event.target.value); setChangeError(null); setChangeErrorField(null); }}
+                onChange={(event) => { setNewPassword(event.target.value); setChangeError(null); setChangeErrorField(null); setChangeSuccess(null); }}
                 disabled={isChanging}
                 error={
                   changeErrorField === "new" ? changeError ?? undefined : undefined
@@ -328,7 +335,7 @@ export function SecuritySettingsScreen() {
                 label="Confirm new password"
                 autoComplete="new-password"
                 value={confirmPassword}
-                onChange={(event) => { setConfirmPassword(event.target.value); setChangeError(null); setChangeErrorField(null); }}
+                onChange={(event) => { setConfirmPassword(event.target.value); setChangeError(null); setChangeErrorField(null); setChangeSuccess(null); }}
                 disabled={isChanging}
                 error={
                   changeErrorField === "confirm" ? changeError ?? undefined : undefined
@@ -415,8 +422,14 @@ export function SecuritySettingsScreen() {
               {!deleteArmed && (
                 <Button
                   type="button"
+                  id="security-delete-wallet"
                   variant="destructive"
-                  onClick={() => setDeleteArmed(true)}
+                  onClick={() => {
+                    // Iter15: a stale delete error must not greet a
+                    // fresh attempt.
+                    setDeleteError(null);
+                    setDeleteArmed(true);
+                  }}
                 >
                   Delete
                 </Button>
@@ -434,9 +447,10 @@ export function SecuritySettingsScreen() {
                     autoComplete="off"
                     spellCheck={false}
                     value={deleteConfirmText}
-                    onChange={(event) =>
-                      setDeleteConfirmText(event.target.value)
-                    }
+                    onChange={(event) => {
+                      setDeleteConfirmText(event.target.value);
+                      setDeleteError(null);
+                    }}
                   />
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -446,6 +460,12 @@ export function SecuritySettingsScreen() {
                     onClick={() => {
                       setDeleteArmed(false);
                       setDeleteConfirmText("");
+                      // Iter15: Cancel unmounts; return focus.
+                      window.requestAnimationFrame(() =>
+                        document
+                          .getElementById("security-delete-wallet")
+                          ?.focus(),
+                      );
                     }}
                   >
                     Cancel

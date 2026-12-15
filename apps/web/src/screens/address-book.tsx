@@ -220,6 +220,9 @@ export function AddressBookScreen() {
     persist(entries.filter((candidate) => candidate.id !== entry.id));
     setConfirmDeleteId(null);
     setNote(entry.label + ' removed.');
+    // Launch-loop-again iter15: the row unmounts; move focus to
+    // the form instead of dropping it to the page body.
+    document.getElementById('address-book-save')?.focus();
     if (editingId === entry.id) resetForm();
   }
 
@@ -328,8 +331,14 @@ export function AddressBookScreen() {
                 {note}
               </p>
             )}
+            {/* Launch-loop-again iter15: announce the armed remove. */}
+            <span role="status" className="sr-only">
+              {confirmDeleteId !== null
+                ? 'Remove armed. Tap again to remove, or Keep to cancel.'
+                : ''}
+            </span>
             <div className="flex flex-wrap gap-2">
-              <Button type="submit" size="md" disabled={isSaving || isLocked}>
+              <Button type="submit" id="address-book-save" size="md" disabled={isSaving || isLocked}>
                 {isSaving ? 'Loading…' : editingId === null ? 'Save address' : 'Save changes'}
               </Button>
               {editingId !== null && (
@@ -407,6 +416,7 @@ export function AddressBookScreen() {
                           </Button>
                           <Button
                             type="button"
+                            id={`address-book-remove-${entry.id}`}
                             disabled={isLocked}
                             variant={confirmDeleteId === entry.id ? 'destructive' : 'secondary'}
                             aria-label={confirmDeleteId === entry.id ? `Tap again to remove ${entry.label}` : `Remove ${entry.label}`}
@@ -415,7 +425,16 @@ export function AddressBookScreen() {
                             {confirmDeleteId === entry.id ? 'Tap again to remove' : 'Remove'}
                           </Button>
                           {confirmDeleteId === entry.id && (
-                            <Button type="button" variant="secondary" onClick={() => setConfirmDeleteId(null)}>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              onClick={() => {
+                                setConfirmDeleteId(null);
+                                // Iter15: Keep unmounts; return focus
+                                // to the Remove button it belongs to.
+                                document.getElementById(`address-book-remove-${entry.id}`)?.focus();
+                              }}
+                            >
                               Keep
                             </Button>
                           )}
