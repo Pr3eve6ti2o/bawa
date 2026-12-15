@@ -1931,7 +1931,7 @@ export function DashboardScreen() {
             aria-haspopup="menu"
             aria-expanded={switcherOpen}
             aria-controls="hero-wallet-menu"
-            aria-label="Choose wallet"
+            aria-label={`${heroButtonLabel} \u2014 Choose wallet`}
             onClick={() => setSwitcherOpen((open) => !open)}
             onKeyDown={(event) => {
               if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {

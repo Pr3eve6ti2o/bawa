@@ -288,13 +288,12 @@ export function AssetListScreen() {
         role="search"
         aria-label="Filter assets"
       >
-        {/* Blockers+reverify Batch 2 (2026-12-13): no Search box
-            over the empty state — with every balance zero and
-            zero rows hidden there is nothing to search. It
-            returns with a non-zero balance, a typed query, or
-            Show all (hideZero off). */}
-        {assetTab === 'nfts' || [...Object.values(balances ?? {}), ...Object.values(tokenBalances ?? {}), ...Object.values(watchBalances ?? {}), ...Object.values(watchTokenBalances ?? {})].some((balance) => balance.status === 'available') || !hideZero || query !== '' ? (
-        <div className="min-w-64 flex-1">
+        {/* Launch-loop-again iter8: Search is always shown, on
+            Tokens as on NFTs (iter7). Hiding it while Hide zero
+            filtered every row out made search unreachable in the
+            default empty-wallet state; a typed query reveals
+            matching zero rows. */}
+                <div className="min-w-64 flex-1">
           <Input
             type="search"
             aria-label={
@@ -306,7 +305,6 @@ export function AssetListScreen() {
             onChange={(event) => setQuery(event.target.value)}
           />
         </div>
-        ) : null}
         {/* Lane 4 (UX-major, data): while searching, name what the
             search matches — name, symbol, chain or the whole contract
             address — so an empty result reads as "not here", not as a

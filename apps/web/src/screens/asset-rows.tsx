@@ -2918,6 +2918,25 @@ export function AssetRows({
         </p>
       );
     }
+    // Launch-loop-again iter8: while locked, rows exist but are
+    // not readable yet — the first paint used to read "No
+    // non-zero balances" with no Unlock until rows failed.
+    // Name the lock immediately instead of a false empty state.
+    if (isLocked) {
+      if (hideLockedUnlock) {
+        return (
+          <p className="p-4 text-sm text-muted-foreground">Locked. Unlock above to see balances.</p>
+        );
+      }
+      return (
+        <div className="flex items-center justify-between gap-3 p-4">
+          <p className="text-sm text-muted-foreground">Locked. Unlock to see balances.</p>
+          <Button type="button" variant="secondary" asChild>
+            <Link to="/lock">Unlock</Link>
+          </Button>
+        </div>
+      );
+    }
     // Rows exist and hideZero filtered every one out: this is the
     // only state the "No non-zero balances" note describes.
     return hideZeroEmpty;
@@ -2933,11 +2952,8 @@ export function AssetRows({
   // Unlock action, so hideLockedUnlock renders the notice without a
   // second button ("Unlock above") — the Assets screen keeps the
   // button, where the list is the only Unlock on the page.
-  const hasFailedRow = visible.some(
-    (model) => model.kind === 'unavailable',
-  );
   const lockedNotice =
-    isLocked && hasFailedRow ? (
+    isLocked ? (
       hideLockedUnlock ? (
         <p className="px-4 py-3 text-sm text-muted-foreground">Locked. Unlock above to see balances.</p>
       ) : (
@@ -2979,7 +2995,7 @@ export function AssetRows({
             </details>
           </div>
         ) : null}
-        {(hideZero || hideSmall) && visible.length === 0 && normalizedQuery === '' ? hideZeroEmpty : null}
+        {!isLocked && (hideZero || hideSmall) && visible.length === 0 && normalizedQuery === '' ? hideZeroEmpty : null}
         {allZeroSummary}
         {visible.length === 0 ? null : (
           // L-04: no aria-hidden here — this row is the list's only
@@ -3035,7 +3051,7 @@ export function AssetRows({
           </details>
         </div>
       ) : null}
-      {(hideZero || hideSmall) && visible.length === 0 && normalizedQuery === '' ? hideZeroEmpty : null}
+      {!isLocked && (hideZero || hideSmall) && visible.length === 0 && normalizedQuery === '' ? hideZeroEmpty : null}
       {allZeroSummary}
       <ul className="divide-y divide-border">
         {mainVisible.map((model) => (

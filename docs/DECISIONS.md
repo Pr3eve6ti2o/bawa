@@ -6799,3 +6799,35 @@ Get-quote over balance stay named owner-paced policy items.
 External review: deepseek-v4.1-flash, text only; it agreed the
 candidates were real and ranked the switched-off chain screens
 most severe.
+
+## §156 — Launch-loop-again iteration 8 fixes (2026-12-15)
+
+Iteration 8 verified the iteration 7 fixes live and ran fresh
+angles: switched-off chain consistency on Swap, Buy, Pay,
+Track, alerts, address book, Receive, Send and token detail;
+Hide zero, Hide small and hide-balances scope; locked
+deep-links and session reloads in every state; copy feedback
+placement; iOS input zoom; print on every route; grouped asset
+headers; search reachability; empty-state actions; error
+retry; loading timing; dialog stacking and Escape; dirty-form
+navigation; account and network switching mid-flow; price
+staleness and chart ranges; NFT display persistence, search
+and detail; explorer links; guide and README claims;
+accessibility (axe) on changed surfaces; performance.
+Iteration 7 fixes held. New weaknesses fixed: Swap presented a
+switched-off From or To chain as active with no note — it now
+names it and offers Turn on, as Send and Receive already did;
+Assets Tokens search was unreachable while Hide zero filtered
+every row out — it now always shows, as NFT search already
+did; the Swap token picker ignored Escape — it now closes;
+axe label-in-name failures on the Home wallet button and Swap
+pickers — accessible names now start with the visible text; a
+locked vault could create and switch accounts in Wallets —
+both are now disabled while locked with an Unlock note; locked
+Assets first paint read "No non-zero balances" with no Unlock
+— it now names the lock immediately. In-app dirty-form
+discard, NFT search silence while the display lookup fails,
+chart terminal failure state, Track explorer fallback and the
+BNB initials disc stay named. External review:
+deepseek-v4.1-flash, text only; it agreed the candidates were
+real and ranked the locked-state items most severe.
