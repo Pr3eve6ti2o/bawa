@@ -2515,6 +2515,12 @@ export function availableFor(capability: CapabilityName): ChainId[] {
  * logo + input imports) into their chunks. The picker re-exports this,
  * so its tests and existing importers keep working unchanged.
  */
+const CHAIN_SEARCH_ALIASES: Partial<Record<ChainId, readonly string[]>> = {
+  // The chain and coin are both branded TON now; "Toncoin" is still
+  // the name most people type (launch-loop-again iteration 2).
+  ton: ['toncoin'],
+};
+
 export function filterChains(
   chains: readonly ChainId[],
   query: string,
@@ -2526,7 +2532,10 @@ export function filterChains(
     return (
       config.displayName.toLowerCase().includes(needle) ||
       config.symbol.toLowerCase().includes(needle) ||
-      chain.toLowerCase().includes(needle)
+      chain.toLowerCase().includes(needle) ||
+      (CHAIN_SEARCH_ALIASES[chain] ?? []).some((alias) =>
+        alias.includes(needle),
+      )
     );
   });
 }

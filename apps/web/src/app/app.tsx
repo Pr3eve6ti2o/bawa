@@ -992,6 +992,7 @@ export function App() {
             <Route path="activity" element={<Navigate to="/transactions" replace />} />
             <Route path="whats-new" element={<Navigate to="/activity-timeline" replace />} />
             <Route path="settings" element={<Navigate to="/security" replace />} />
+            <Route path="nfts" element={<Navigate to="/assets?tab=nfts" replace />} />
             <Route path="transactions/:id" element={<TransactionDetailScreen />} />
             <Route path="track" element={<TrackTransactionScreen />} />
             <Route path="networks" element={<NetworkSelectionScreen />} />
