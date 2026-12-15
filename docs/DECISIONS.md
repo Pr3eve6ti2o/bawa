@@ -6943,7 +6943,9 @@ the locked notice — Receive chain picker (showing the last selected
 chain), Assets search and Tokens/NFTs tabs, Activity chain filter,
 loaded-activity search and direction, Home hide/show-balance toggle
 (which wrote the preference while locked) — are now disabled while
-locked; watch-only Receive keeps its picker. Swap recipient Edit
+locked; watch-only Receive keeps its picker. The Home hero wallet
+switcher also opened Add/Manage wallets while locked — it is
+disabled while locked too. Swap recipient Edit
 ignored Escape — Escape now closes it, like slippage and the token
 picker. Activity search on a zero-transaction wallet showed "No
 transactions yet" — a non-empty search now earns the no-match state
