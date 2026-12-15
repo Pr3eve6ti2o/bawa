@@ -612,14 +612,35 @@ export function NftDetail({
   );
 }
 
+/** Search filter for the NFTs tab (iteration 6): the Assets search
+ * box stays above both tabs, so on the NFTs tab it must filter the
+ * cards in front of the user — name, collection or chain — instead
+ * of the token rows hidden behind the tab. */
+export function filterNftItems(
+  items: readonly NftItem[],
+  query: string,
+): readonly NftItem[] {
+  const needle = query.trim().toLowerCase();
+  if (needle === '') return items;
+  return items.filter((item) =>
+    [item.name, item.collectionName, item.chainLabel]
+      .join(' ')
+      .toLowerCase()
+      .includes(needle),
+  );
+}
+
 export function NftGrid({
   items,
   onRemove,
   watchAddress,
+  emptyLabel,
 }: {
   items: readonly NftItem[];
   onRemove?: (item: NftItem) => void;
   watchAddress?: string;
+  /** Shown instead of the spam line when a search matches nothing. */
+  emptyLabel?: string;
 }): ReactNode {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showHidden, setShowHidden] = useState(false);
@@ -654,7 +675,7 @@ export function NftGrid({
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">
-          All found NFTs look like spam — hidden.
+          {emptyLabel ?? 'All found NFTs look like spam — hidden.'}
         </p>
       )}
       {selected !== null ? (
@@ -775,10 +796,13 @@ function browserStorage(): Storage | null {
 export function NftDisplaySection({
   prefs: controlledPrefs,
   onPrefsChange,
+  query = '',
 }: {
   /** Test seam: controlled prefs; uncontrolled reads localStorage. */
   prefs?: NftDisplayPrefs;
   onPrefsChange?: (prefs: NftDisplayPrefs) => void;
+  /** Assets search text; filters display cards on the NFTs tab. */
+  query?: string;
 } = {}): ReactNode {
   const [internalPrefs, setInternalPrefs] = useState<NftDisplayPrefs>(() =>
     readDisplayPrefs(browserStorage()),
@@ -974,9 +998,14 @@ export function NftDisplaySection({
         </p>
       ) : (
         <NftGrid
-          items={items}
+          items={filterNftItems(items, query)}
           onRemove={removeItem}
           watchAddress={prefs.watch.address}
+          emptyLabel={
+            query.trim() === ''
+              ? undefined
+              : 'No display NFTs match your search.'
+          }
         />
       )}
     </section>
@@ -990,10 +1019,13 @@ export function NftPanelView({
   refreshing = false,
   unavailableNote,
   displaySection,
+  query = '',
 }: {
   state: NftPanelState;
   onRefresh?: () => void;
   refreshing?: boolean;
+  /** Assets search text; filters owned and display cards. */
+  query?: string;
   /** Overrides the none reason line (locked / devnet / no wallet). */
   unavailableNote?: string;
   /** Test seam: replaces the live display section. */
@@ -1044,7 +1076,12 @@ export function NftPanelView({
           </details>
         ) : null}
         {/* Owned real NFTs replace display items outright. */}
-        <NftGrid items={result.items} />
+        <NftGrid
+          items={filterNftItems(result.items, query)}
+          emptyLabel={
+            query.trim() === '' ? undefined : 'No NFTs match your search.'
+          }
+        />
         <CoverageLine result={result} />
       </div>
     );
@@ -1091,13 +1128,13 @@ export function NftPanelView({
         ) : null}
         {result !== null ? <CoverageLine result={result} /> : null}
       </div>
-      {displaySection ?? <NftDisplaySection />}
+      {displaySection ?? <NftDisplaySection query={query} />}
     </div>
   );
 }
 
 /** Wallet-connected panel; mounts only when the NFTs tab opens. */
-export function NftPanel(): ReactNode {
+export function NftPanel({ query = '' }: { query?: string } = {}): ReactNode {
   const { vaultState, vaultAddresses, addresses, devnetEnabled } = useWallet();
   const evmAddress =
     vaultAddresses?.eth?.[0] ?? addresses?.eth?.[0]?.address ?? null;
@@ -1131,10 +1168,11 @@ export function NftPanel(): ReactNode {
       <NftPanelView
         state={{ kind: 'none', reason: 'unavailable', result: null }}
         unavailableNote={note}
+        query={query}
       />
     );
   }
   return (
-    <NftPanelView state={state} onRefresh={refresh} refreshing={refreshing} />
+    <NftPanelView state={state} onRefresh={refresh} refreshing={refreshing} query={query} />
   );
 }

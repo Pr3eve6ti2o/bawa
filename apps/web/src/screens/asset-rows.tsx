@@ -1329,6 +1329,11 @@ function TableRow({
             type="button"
             onClick={onAmountClick}
             aria-pressed={amountSortActive === true}
+            aria-label={
+              amountSortActive === true
+                ? balanceText + ' — sorted by amount, highest first. Activate to restore the default order'
+                : balanceText + ' — sort by amount, highest first'
+            }
             title={
               amountSortActive === true
                 ? 'Sorted by amount, highest first — click to restore the default order'
