@@ -90,6 +90,7 @@ beforeEach(() => {
   // P1 (Lane S1): the chain starts at the last-used chain now, so a
   // pick in one test must not leak into the next.
   localStorage.clear();
+  sessionStorage.clear();
   // afterEach resets all mocks, so restore the devnet-off default here.
   vi.mocked(useWallet).mockReturnValue({
     devnetEnabled: false,

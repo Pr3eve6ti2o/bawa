@@ -262,8 +262,24 @@ export function NetworkModePill() {
   // Fix-all Lane H, item 12: the toggle state lives in
   // useDevnetToggle, shared with the Networks screen's DevnetSetting.
   const { devnetEnabled, disabled, actionError, toggle } = useDevnetToggle();
+  // Launch-loop-again iter12: leaving mainnet takes two taps. One
+  // accidental tap used to flip the whole wallet to testnet, and the
+  // next Receive address was a testnet address. First tap arms the
+  // pill for a few seconds; second tap switches. Returning to
+  // mainnet stays one tap.
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return undefined;
+    const timer = window.setTimeout(() => setArmed(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [armed]);
 
   async function handleToggle() {
+    if (!devnetEnabled && !armed) {
+      setArmed(true);
+      return;
+    }
+    setArmed(false);
     await toggle(!devnetEnabled);
   }
 
@@ -281,13 +297,17 @@ export function NetworkModePill() {
         aria-label={
           devnetEnabled
             ? 'Network mode: devnet test mode. Switch to mainnet'
-            : 'Network mode: mainnet. Switch to devnet test mode'
+            : armed
+              ? 'Network mode: mainnet. Tap again to switch to devnet test mode'
+              : 'Network mode: mainnet. Switch to devnet test mode'
         }
         title={
           actionError ??
           (devnetEnabled
             ? 'Devnet test mode. Tap to switch back to mainnet'
-            : 'Mainnet. Tap to switch to devnet test mode.')
+            : armed
+              ? 'Tap again to switch to devnet test mode. Test tokens have no value.'
+              : 'Mainnet. Tap twice to switch to devnet test mode.')
         }
         disabled={disabled}
         onClick={() => {
@@ -300,7 +320,7 @@ export function NetworkModePill() {
         // its title text; the label keeps full contrast.
         className="flex h-11 shrink-0 items-center gap-1.5 rounded-flat-sm border border-ink bg-sun px-3 text-sm font-bold text-ink disabled:cursor-not-allowed"
       >
-        <span>{devnetEnabled ? 'Devnet test' : 'Mainnet'}</span>
+        <span>{devnetEnabled ? 'Devnet test' : armed ? 'Devnet?' : 'Mainnet'}</span>
       </button>
       {actionError !== null && (
         <span role="alert" className="sr-only">
@@ -462,6 +482,7 @@ function AppLayout() {
         sessionStorage.removeItem('bawa:alert-draft-threshold');
         sessionStorage.removeItem('bawa:address-book-draft');
         sessionStorage.removeItem('bawa:track-draft-hash');
+        sessionStorage.removeItem('bawa:track-draft-address');
       } catch {
         // Best-effort; storage may be unavailable.
       }

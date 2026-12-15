@@ -305,6 +305,7 @@ export function AssetListScreen() {
             }
             
             placeholder="Search"
+            disabled={isLocked}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
@@ -357,7 +358,7 @@ export function AssetListScreen() {
       {/* §5.6 (U2a): Tokens and NFTs, same row, same level — tapping
           one switches the view. The NFT panel mounts only on its
           tab, so the lookup never runs on page load. */}
-      <TokensNftsSwitch value={assetTab} onChange={setAssetTab} />
+      <TokensNftsSwitch value={assetTab} onChange={setAssetTab} disabled={isLocked} />
 
       {assetTab === 'tokens' ? (
         <Card>

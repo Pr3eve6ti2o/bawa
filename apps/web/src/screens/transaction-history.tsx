@@ -630,6 +630,7 @@ export function TransactionHistoryScreen() {
           </label>
           <select
             id="history-wallet"
+            disabled={vaultState === 'locked' && !isWatchOnly}
             value={selectedId}
             onChange={(event) => changeWallet(event.target.value)}
             className="w-full rounded-flat-lg border border-ink bg-paper px-3 py-2 text-base text-panel-text min-h-11"
@@ -694,6 +695,8 @@ export function TransactionHistoryScreen() {
               id="history-chain-filter"
               allowAll
               hideLabel
+              disabled={vaultState === 'locked' && !isWatchOnly}
+              noMatchNote="Only chains with history here are listed. A chain that is off in Networks does not show here."
             />
           </div>
           <div className="desktop:max-w-md">
@@ -704,6 +707,7 @@ export function TransactionHistoryScreen() {
               id="history-search"
               type="search"
               placeholder="Search loaded activity…"
+              disabled={vaultState === 'locked' && !isWatchOnly}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               autoComplete="off"
@@ -714,9 +718,9 @@ export function TransactionHistoryScreen() {
             value={direction}
             onChange={setDirection}
             options={[
-              { value: 'all', label: 'All' },
-              { value: 'in', label: 'Received' },
-              { value: 'out', label: 'Sent' },
+              { value: 'all', label: 'All', disabled: vaultState === 'locked' && !isWatchOnly },
+              { value: 'in', label: 'Received', disabled: vaultState === 'locked' && !isWatchOnly },
+              { value: 'out', label: 'Sent', disabled: vaultState === 'locked' && !isWatchOnly },
             ]}
           />
 
@@ -790,7 +794,7 @@ export function TransactionHistoryScreen() {
               // no activity at all — the Lane C merged rule, pinned
               // by test — so a fresh wallet never sees a dead Retry.
               <div className="space-y-3 rounded-flat-lg border border-ink bg-paper p-6 text-panel-text">
-                <h2 className="font-semibold text-panel-text">No transactions yet</h2>
+                <h2 className="font-semibold text-panel-text">{needle !== '' ? 'No loaded activity matches your search' : 'No transactions yet'}</h2>
                 <div className="flex flex-wrap gap-3 pt-1">
                   <Button type="button" size="sm" asChild>
                     <Link to="/receive">Receive</Link>

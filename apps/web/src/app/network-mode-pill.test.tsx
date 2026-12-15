@@ -63,7 +63,7 @@ describe('NetworkModePill', () => {
     vi.clearAllMocks();
   });
 
-  it('renders Mainnet as a button that switches to devnet when tapped', async () => {
+  it('renders Mainnet as a button that arms on first tap and switches to devnet on second', async () => {
     const wallet = setWallet({ devnetEnabled: false });
     const { div, cleanup } = mount();
 
@@ -75,6 +75,12 @@ describe('NetworkModePill', () => {
       expect(pill.getAttribute('aria-label')).toBe('Network mode: mainnet. Switch to devnet test mode');
       expect(pill.getAttribute('aria-pressed')).toBe('false');
       expect(pill.disabled).toBe(false);
+
+      await act(async () => {
+        pill.click();
+      });
+      expect(wallet.setDevnetEnabled).not.toHaveBeenCalled();
+      expect(pill.textContent).toBe('Devnet?');
 
       await act(async () => {
         pill.click();
@@ -119,6 +125,9 @@ describe('NetworkModePill', () => {
       await act(async () => {
         pill.click();
       });
+      await act(async () => {
+        pill.click();
+      });
 
       expect(wallet.setDevnetEnabled).toHaveBeenCalledWith(true);
     } finally {
@@ -137,6 +146,9 @@ describe('NetworkModePill', () => {
     try {
       const pill = getPill(div);
 
+      await act(async () => {
+        pill.click();
+      });
       await act(async () => {
         pill.click();
       });

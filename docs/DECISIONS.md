@@ -6931,3 +6931,32 @@ assessed and not added: session-only plus lock clearing is the
 boundary. External review: deepseek-v4.1-flash, text only; it
 agreed the candidates were real, ranked locked Advanced and
 locked password forms most severe, and agreed no draft expiry.
+
+## §160 — Launch-loop-again iteration 12 fixes (2026-12-16)
+
+Iteration 12 verified the iteration 11 fixes live and ran locked
+exhaustive, search semantics, disabled reasons, Escape, drafts,
+switched-off, first paint, silent clicks, copy/print/iOS, docs,
+Chromium and Firefox sweeps, timed Partial, chain cycles and
+end-to-end curious flows. Locked controls that stayed enabled above
+the locked notice — Receive chain picker (showing the last selected
+chain), Assets search and Tokens/NFTs tabs, Activity chain filter,
+loaded-activity search and direction, Home hide/show-balance toggle
+(which wrote the preference while locked) — are now disabled while
+locked; watch-only Receive keeps its picker. Swap recipient Edit
+ignored Escape — Escape now closes it, like slippage and the token
+picker. Activity search on a zero-transaction wallet showed "No
+transactions yet" — a non-empty search now earns the no-match state
+once loading settles, and the Activity chain filter names why a
+chain may be absent. NFT search while loading gave no feedback — it
+now says search applies to loaded NFTs. Price alert threshold error
+stayed after correcting the input — it clears on change; "No
+tokens" beside a native asset now reads "No other tokens on this
+chain". Track address draft was lost on navigation — it survives in
+session like the hash draft and clears on lock. The Mainnet pill
+flipped the whole wallet to devnet on one tap — leaving mainnet now
+takes two taps (first arms "Devnet?"), returning stays one tap.
+External review: deepseek-v4.1-flash, text only; it agreed the
+candidates were real, ranked the devnet pill most severe, and
+called locked devnet Networks listing and one-alert-per-direction
+by-design or overstated — both left as they are.

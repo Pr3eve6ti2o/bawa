@@ -974,7 +974,9 @@ export function NftDisplaySection({
       {state.kind === 'loading' ? (
         <div aria-busy="true" className="space-y-3">
           <p className="text-sm text-muted-foreground" role="status">
-            Loading display NFTs…
+            {query.trim() === ''
+              ? 'Loading display NFTs…'
+              : 'Loading display NFTs… Search applies to loaded NFTs.'}
           </p>
           <NftSkeletonGrid display />
         </div>
@@ -1035,7 +1037,9 @@ export function NftPanelView({
     return (
       <div aria-busy="true" className="space-y-3">
         <p className="text-sm text-muted-foreground" role="status">
-          Loading NFTs…
+          {query.trim() === ''
+            ? 'Loading NFTs…'
+            : 'Loading NFTs… Search applies to loaded NFTs.'}
         </p>
         <NftSkeletonGrid />
       </div>

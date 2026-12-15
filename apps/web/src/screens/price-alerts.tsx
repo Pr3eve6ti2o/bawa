@@ -499,7 +499,7 @@ export function PriceAlertsScreen() {
               </div>
               {tokensOnChain.length === 0 && (
                 <p className="text-sm text-muted-foreground">
-                  No tokens — add in{' '}
+                  No other tokens on this chain — add in{' '}
                   <Link
                     to="/assets"
                     className="text-panel-accent underline underline-offset-4"
@@ -541,7 +541,13 @@ export function PriceAlertsScreen() {
                 placeholder="100"
                 value={threshold}
                 disabled={isLocked}
-                onChange={(event) => setThreshold(event.target.value)}
+                onChange={(event) => {
+                  setThreshold(event.target.value);
+                  if (errorField === 'threshold') {
+                    setError(null);
+                    setErrorField(null);
+                  }
+                }}
                 autoComplete="off"
                 aria-invalid={errorField === 'threshold'}
                 aria-describedby={errorField === 'threshold' ? 'price-alert-error' : undefined}

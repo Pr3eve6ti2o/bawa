@@ -449,7 +449,10 @@ describe('receive screen', () => {
     });
     const mounted = await mountScreen();
     try {
-      await reachDetails(mounted.div);
+      // Launch-loop-again iter12: the chain picker is disabled while
+      // locked with no watch address; the locked state shows directly.
+      const picker = mounted.div.querySelector<HTMLInputElement>('#receive-chain');
+      expect(picker?.disabled).toBe(true);
       expect(mounted.div.textContent).toContain('Locked.');
       expect(mounted.div.querySelector('a[href="/lock"]')).not.toBeNull();
       expect(mounted.div.textContent).not.toContain('No address for this chain.');

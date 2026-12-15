@@ -143,6 +143,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
   placeholder = 'Search chains…',
   hideLabel = false,
   inlineDropdown = false,
+  noMatchNote,
 }: {
   /** Every chain the picker may offer, in display order. */
   chains: readonly ChainId[];
@@ -183,6 +184,9 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
       beside the list's own; in-flow, the dialog is the only
       scroller. */
   inlineDropdown?: boolean;
+  /** Launch-loop-again iter12: why a chain may be absent from this
+      picker's list (Activity history filter), shown on no match. */
+  noMatchNote?: string;
 }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -504,6 +508,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
             {sortedChains.length === 0 && (
               <li className="px-4 py-3 text-sm text-muted-foreground">
                 {`No chains match “${query.trim()}”.`}
+                {noMatchNote !== undefined ? ' ' + noMatchNote : ''}
               </li>
             )}
             </ul>
