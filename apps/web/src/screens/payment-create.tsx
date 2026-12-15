@@ -1539,6 +1539,21 @@ function RecentPaymentPages({
   onChange: () => void;
 }) {
   const [clearArmed, setClearArmed] = useState(false);
+  // Launch-loop-again iter14: an armed two-tap confirm disarms on
+  // Escape and after 8 s, like the devnet pill — a stray later tap
+  // must never complete a destructive action armed minutes ago.
+  useEffect(() => {
+    if (!clearArmed) return undefined;
+    const timer = window.setTimeout(() => setClearArmed(false), 8000);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setClearArmed(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [clearArmed]);
   const recent = records.slice(0, 5);
   if (recent.length === 0) return null;
   const now = Date.now();
@@ -1560,6 +1575,15 @@ function RecentPaymentPages({
         >
           {clearArmed ? 'Confirm clear' : 'Clear all'}
         </button>
+        {clearArmed && (
+          <button
+            type="button"
+            className="min-h-11 text-sm font-semibold text-link underline"
+            onClick={() => setClearArmed(false)}
+          >
+            Keep
+          </button>
+        )}
       </div>
       <p className="text-sm text-muted-foreground">
         Links created on this device. Removing one here does not

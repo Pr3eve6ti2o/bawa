@@ -121,6 +121,21 @@ export function NetworkSelectionScreen() {
   const [rpcOpen, setRpcOpen] = useState(false);
   const [pricesOpen, setPricesOpen] = useState(false);
   const [bulkArmed, setBulkArmed] = useState<'on' | 'off' | null>(null);
+  // Launch-loop-again iter14: an armed two-tap confirm disarms on
+  // Escape and after 8 s, like the devnet pill — a stray later tap
+  // must never complete a destructive action armed minutes ago.
+  useEffect(() => {
+    if (bulkArmed === null) return undefined;
+    const timer = window.setTimeout(() => setBulkArmed(null), 8000);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setBulkArmed(null);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [bulkArmed]);
   const needle = query.trim();
   // One combined alphabetical list of every network (owner order
   // 2026-12-15) — no family sections, no More chains fold. Search
@@ -236,6 +251,15 @@ export function NetworkSelectionScreen() {
             >
               {bulkArmed === 'off' ? 'Confirm turn off' : 'Turn shown off'}
             </button>
+            {bulkArmed !== null && (
+              <button
+                type="button"
+                className="min-h-11 rounded-flat-sm border border-border bg-paper px-3 text-sm font-semibold text-ink"
+                onClick={() => setBulkArmed(null)}
+              >
+                Cancel
+              </button>
+            )}
           </div>
           {/* Desktop layout (desktop-layout-v2): the Mainnet lists run
               in two columns at lg — a single 95-row column stretched
@@ -371,6 +395,27 @@ function RpcEndpointManager() {
   // order with no confirmation.
   const [resetArmed, setResetArmed] = useState(false);
   const [switchArmed, setSwitchArmed] = useState(false);
+  // Launch-loop-again iter14: an armed two-tap confirm disarms on
+  // Escape and after 8 s, like the devnet pill — a stray later tap
+  // must never complete a destructive action armed minutes ago.
+  useEffect(() => {
+    if (!resetArmed && !switchArmed) return undefined;
+    const timer = window.setTimeout(() => {
+      setResetArmed(false);
+      setSwitchArmed(false);
+    }, 8000);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setResetArmed(false);
+        setSwitchArmed(false);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [resetArmed, switchArmed]);
   // L-6: progress + cancel for the all-chains run (see checkAll).
   const [checkAllDone, setCheckAllDone] = useState(0);
   const [checkingAll, setCheckingAll] = useState(false);
@@ -518,7 +563,7 @@ function RpcEndpointManager() {
         <ChainSearchSelect
           chains={RPC_MANAGED_CHAINS}
           value={selectedChain}
-          onChange={setSelectedChain}
+          onChange={(next) => { setSelectedChain(next); setMessage(null); }}
           id="rpc-chain"
           // Deep Audit 2 (C-F5): the main Networks search is already
           // "Search chains" — this picker takes its own name.
@@ -541,7 +586,7 @@ function RpcEndpointManager() {
               autoComplete="off"
               placeholder="https://your-rpc.example"
               value={customUrl}
-              onChange={(event) => setCustomUrl(event.target.value)}
+              onChange={(event) => { setCustomUrl(event.target.value); setMessage(null); }}
               className="min-w-0 rounded-flat-sm border bg-card px-3 py-2 text-base"
             />
           </label>

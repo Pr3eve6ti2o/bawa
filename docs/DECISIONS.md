@@ -6993,3 +6993,35 @@ real, ranked the unchecked-chain copy most severe, and called
 chain-picker no-match reasons overstated — left as they are.
 Search-query drafts stay fresh by design; the Networks devnet
 switch stays one tap on its deliberate screen.
+
+## §162 — Launch-loop-again iteration 14 fixes (2026-12-16)
+
+Iteration 14 verified the iteration 13 fixes live and ran the
+unchecked-chain copy on every surface, stale success and error
+clearing on every form, remaining drafts, Escape and arm/disarm,
+a duplicate-copy audit, locked final, add-token search and draft,
+activity settled retry, Firefox 1280, full sweeps, end-to-end
+curious flows and docs. The Activity history filter gave a false
+reason: Cardano and Stellar turned on still matched "A chain that
+is off in Networks does not show here"; the note now says a chain
+without history here does not show even when it is on. Armed
+two-tap confirms ignored Escape and never timed out — address-book
+and price-alert Remove, Networks bulk turn on/off (which also had
+no Cancel), wallet bulk create (the arm survived its disclosure
+collapsing and reopening), account delete, forget wallet/all, RPC
+reset and switch-all, payment Clear all and asset-detail Remove
+token (the last two also had no Keep) — they now disarm on Escape
+and after 8 seconds, with Cancel/Keep everywhere, matching the
+devnet pill; the typed-DELETE wallet delete disarms on Escape
+with no timeout. Stale success notes survived edits in the address
+book and price alerts and now clear on change, like stale errors;
+the wallet index field cleared the wrong error and the count field
+left create success/error stale, both fixed, and the RPC manager
+message clears when the URL or chain changes. Locked Activity
+showed "No transactions yet" with a Receive action when history
+had loaded empty before locking; locked now takes precedence with
+a Locked panel and Unlock. The remove-token copy rendered literal
+quote marks; removed. External review: deepseek-v4.1-flash, text
+only; it agreed candidates 1–6 were real and ranked the armed
+confirms most severe. Add-token search latency and activity
+settled remain egress-bound observations, named not claimed.

@@ -696,7 +696,7 @@ export function TransactionHistoryScreen() {
               allowAll
               hideLabel
               disabled={vaultState === 'locked' && !isWatchOnly}
-              noMatchNote="Only chains with history here are listed. A chain that is off in Networks does not show here."
+              noMatchNote="Only chains with history here are listed. A chain without history here does not show, even when it is on in Networks."
             />
           </div>
           <div className="desktop:max-w-md">
@@ -741,7 +741,18 @@ export function TransactionHistoryScreen() {
             </p>
           )}
 
-          {((anyLoading || directPending) && allRows.length === 0) ? (
+          {vaultState === 'locked' && !isWatchOnly ? (
+            // Launch-loop-again iter14: locked takes precedence over
+            // every empty/loaded claim — a locked wallet that had
+            // loaded empty history used to say "No transactions yet"
+            // with a Receive action and no Locked line.
+            <div className="space-y-2 rounded-flat-lg border border-ink bg-paper p-4">
+              <p className="text-base">Locked.</p>
+              <Button type="button" variant="secondary" asChild>
+                <Link to="/lock">Unlock</Link>
+              </Button>
+            </div>
+          ) : ((anyLoading || directPending) && allRows.length === 0) ? (
             // P0-6: the bare skeleton loaded for 10–35 s with no words
             // at all. The labelled skeleton carries the line
             // ("Loading your activity…") inside the box; the header
