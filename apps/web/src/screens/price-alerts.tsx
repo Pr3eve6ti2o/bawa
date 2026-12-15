@@ -67,7 +67,10 @@ function formatFiredAt(ms: number): string {
 }
 
 export function PriceAlertsScreen() {
-  const { customTokens } = useWallet();
+  // Launch-loop-again iter9: while locked alerts are read-only,
+  // like every other wallet mutation.
+  const { customTokens, vaultState } = useWallet();
+  const isLocked = vaultState === 'locked';
   const { pricesState, tokenPricesState } = useLivePrices();
   const [searchParams] = useSearchParams();
 
@@ -208,6 +211,7 @@ export function PriceAlertsScreen() {
   }
 
   function handleSave(event: FormEvent<HTMLFormElement>) {
+    if (isLocked) return;
     event.preventDefault();
     if (isSaving) return;
     const target = targetForChoice(assetChoice);
@@ -323,6 +327,7 @@ export function PriceAlertsScreen() {
   }
 
   function handleEdit(entry: PriceAlert) {
+    if (isLocked) return;
     setChain(entry.target.chain);
     setAssetChoice(
       entry.target.kind === 'native'
@@ -342,6 +347,7 @@ export function PriceAlertsScreen() {
   }
 
   function handleToggle(entry: PriceAlert) {
+    if (isLocked) return;
     persist(
       alerts.map((candidate) =>
         candidate.id === entry.id
@@ -357,6 +363,7 @@ export function PriceAlertsScreen() {
   }
 
   function handleDelete(entry: PriceAlert) {
+    if (isLocked) return;
     if (confirmDeleteId !== entry.id) {
       setConfirmDeleteId(entry.id);
       return;
@@ -384,6 +391,12 @@ export function PriceAlertsScreen() {
         title="In-app price alerts"
         description="Only while Bawa is open."
       />
+      {isLocked && (
+        <p className="text-sm text-muted-foreground">
+          Locked. <Link to="/lock" className="font-medium text-ink underline underline-offset-4">Unlock</Link> to
+          change alerts.
+        </p>
+      )}
 
       {/* Deep Audit 5 (F3, C-N3): the Notifications card used to sit
           above the form, pushing the token picker chips to the fold
@@ -536,7 +549,7 @@ export function PriceAlertsScreen() {
               </p>
             )}
             <div className="flex flex-wrap gap-2">
-              <Button type="submit" size="md" disabled={isSaving}>
+              <Button type="submit" size="md" disabled={isSaving || isLocked}>
                 {isSaving ? 'Saving…' : editingId === null ? 'Add alert' : 'Save changes'}
               </Button>
               {editingId !== null && (
@@ -616,7 +629,7 @@ export function PriceAlertsScreen() {
                     </span>
                   </span>
                   <span className="flex flex-wrap gap-2">
-                    <Button type="button" variant="secondary" size="sm" onClick={() => handleEdit(entry)}>
+                    <Button type="button" variant="secondary" size="sm" disabled={isLocked} onClick={() => handleEdit(entry)}>
                       Edit
                     </Button>
                     <Button
@@ -624,6 +637,7 @@ export function PriceAlertsScreen() {
                       variant="secondary"
                       size="sm"
                       aria-pressed={entry.enabled}
+                      disabled={isLocked}
                       onClick={() => handleToggle(entry)}
                     >
                       {entry.enabled ? 'Pause' : 'Resume'}
@@ -635,6 +649,7 @@ export function PriceAlertsScreen() {
                           variant="destructive"
                           size="sm"
                           aria-label={`Confirm remove ${priceAlertTargetLabel(entry.target)} alert`}
+                          disabled={isLocked}
                           onClick={() => handleDelete(entry)}
                         >
                           Confirm remove
@@ -654,6 +669,7 @@ export function PriceAlertsScreen() {
                         variant="secondary"
                         size="sm"
                         aria-label={`Remove ${priceAlertTargetLabel(entry.target)} alert`}
+                        disabled={isLocked}
                         onClick={() => handleDelete(entry)}
                       >
                         Remove

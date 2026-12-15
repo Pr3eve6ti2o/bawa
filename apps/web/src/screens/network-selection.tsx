@@ -55,15 +55,18 @@ function NetworkChainRow({
   chain,
   isEnabled,
   onToggle,
+  disabled = false,
 }: {
   chain: ChainId;
   isEnabled: boolean;
   onToggle: (chain: ChainId, enabled: boolean) => void;
+  disabled?: boolean;
 }) {
   const config = CHAINS[chain];
   return (
     <li
       onClick={(event) => {
+        if (disabled) return;
         if (
           (event.target as HTMLElement).closest('[role="switch"]') !== null
         ) {
@@ -87,6 +90,7 @@ function NetworkChainRow({
       </span>
       <Switch
         checked={isEnabled}
+        disabled={disabled}
         onCheckedChange={(enabled) => onToggle(chain, enabled)}
         aria-label={config.displayName}
       />
@@ -105,7 +109,10 @@ function NetworkChainRow({
 // family sections into one list of every network. The order on this
 // screen is: chains, devnet, RPC, prices.
 export function NetworkSelectionScreen() {
-  const { enabledChains, setChainEnabled, devnetEnabled } = useWallet();
+  // Launch-loop-again iter9: while locked the chain list is
+  // read-only, like every other wallet mutation.
+  const { enabledChains, setChainEnabled, devnetEnabled, vaultState } = useWallet();
+  const isLocked = vaultState === 'locked';
   const enabled = new Set(enabledChains ?? SUPPORTED_CHAINS);
   const [query, setQuery] = useState('');
   // Batch 9: closed disclosures do not render their content at all,
@@ -138,6 +145,7 @@ export function NetworkSelectionScreen() {
       chain={chain}
       isEnabled={enabled.has(chain)}
       onToggle={setChainEnabled}
+      disabled={isLocked}
     />
   );
 
@@ -170,6 +178,11 @@ export function NetworkSelectionScreen() {
             Off chains are hidden, not deleted. Their balances do not
             show on Home until the chain is turned on.
           </p>
+          {isLocked && (
+            <p className="text-sm text-muted-foreground">
+              Locked. Unlock to change networks.
+            </p>
+          )}
           <div>
             <Label htmlFor="network-search" className="sr-only">Search chains</Label>
             <Input
@@ -189,6 +202,7 @@ export function NetworkSelectionScreen() {
             <button
               type="button"
               className="min-h-11 rounded-flat-sm border border-border bg-paper px-3 text-sm font-semibold text-ink"
+              disabled={isLocked}
               onClick={() => {
                 if (bulkArmed !== 'on') { setBulkArmed('on'); return; }
                 visible.forEach((chain) => setChainEnabled(chain, true));
@@ -200,6 +214,7 @@ export function NetworkSelectionScreen() {
             <button
               type="button"
               className="min-h-11 rounded-flat-sm border border-border bg-paper px-3 text-sm font-semibold text-ink"
+              disabled={isLocked}
               onClick={() => {
                 if (bulkArmed !== 'off') { setBulkArmed('off'); return; }
                 visible.forEach((chain) => setChainEnabled(chain, false));

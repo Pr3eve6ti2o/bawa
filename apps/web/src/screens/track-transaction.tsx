@@ -256,6 +256,14 @@ export function TrackTransactionScreen() {
   // is answered honestly by the tracker itself ('unsupported' + reason),
   // so the form never blocks the user from seeing that explanation.
   const canLookup = Boolean(hash.trim());
+  // Launch-loop-again iter9: a not-found or failed lookup still
+  // offers the chain explorer for the pasted hash — a wrong-chain
+  // hash is exactly when checking the explorer helps.
+  const explorerBase = chainConfig(chain).historyExplorerBase;
+  const explorerUrl =
+    explorerBase !== undefined && hash.trim() !== ''
+      ? `${explorerBase}/tx/${hash.trim()}`
+      : null;
 
   useEffect(() => () => {
     lookupRequest.current += 1;
@@ -547,6 +555,21 @@ export function TrackTransactionScreen() {
             <AlertDescription className='space-y-2'>
               <p>Not found. Check hash and chain; indexers lag.</p>
               {lookup.result.note && <p>{lookup.result.note}</p>}
+              <span className='flex flex-wrap items-center gap-3'>
+                <Button type='button' variant='secondary' disabled={!canLookup} onClick={() => void runLookup()}>
+                  Retry
+                </Button>
+                {explorerUrl !== null && (
+                  <a
+                    href={explorerUrl}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    className='inline-flex min-h-11 items-center underline underline-offset-4'
+                  >
+                    View on explorer
+                  </a>
+                )}
+              </span>
             </AlertDescription>
           </Alert>
         )}
@@ -559,9 +582,21 @@ export function TrackTransactionScreen() {
           <Alert variant='destructive'>
             <AlertDescription className='space-y-2'>
               <p>{humanReasonMessage(lookup.result.reason, 'track')}</p>
-              <Button type='button' variant='secondary' disabled={!canLookup} onClick={() => void runLookup()}>
-                Retry
-              </Button>
+              <span className='flex flex-wrap items-center gap-3'>
+                <Button type='button' variant='secondary' disabled={!canLookup} onClick={() => void runLookup()}>
+                  Retry
+                </Button>
+                {explorerUrl !== null && (
+                  <a
+                    href={explorerUrl}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    className='inline-flex min-h-11 items-center underline underline-offset-4'
+                  >
+                    View on explorer
+                  </a>
+                )}
+              </span>
             </AlertDescription>
           </Alert>
         )}

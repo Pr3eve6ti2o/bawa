@@ -237,10 +237,10 @@ describe('AutoLockSetting', () => {
     }
   });
 
-  it('disables auto-lock while locked with no password step', async () => {
-    // Toggling is a preference flip only now: disabling while locked
-    // used to ask for the password (to re-store the key). There is no
-    // stored key any more, so the toggle just flips.
+  it('cannot change auto-lock while locked', async () => {
+    // Launch-loop-again iter9: the preference cannot be weakened
+    // while the vault is locked; the switch is disabled until
+    // unlock, with no password step either way.
     const setAutoLockEnabled = vi.fn(async () => {});
     setWallet({
       vaultState: 'locked',
@@ -258,8 +258,8 @@ describe('AutoLockSetting', () => {
         toggle.click();
       });
 
-      expect(setAutoLockEnabled).toHaveBeenCalledTimes(1);
-      expect(setAutoLockEnabled).toHaveBeenCalledWith(false);
+      expect((toggle as HTMLButtonElement).disabled).toBe(true);
+      expect(setAutoLockEnabled).not.toHaveBeenCalled();
       expect(div.querySelector('input[type="password"]')).toBeNull();
     } finally {
       cleanup();

@@ -19,6 +19,17 @@ vi.mock('../wallet/send', () => ({
   validateRecipient: vi.fn(),
 }));
 
+// Launch-loop-again iter9: the screen reads vaultState for the
+// locked gate; these tests run unlocked.
+vi.mock('../state/wallet-context', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../state/wallet-context')>();
+  return {
+    ...actual,
+    useWallet: vi.fn(() => ({ vaultState: 'unlocked' })),
+  };
+});
+
 const testGlobal = globalThis as typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;
 };

@@ -247,6 +247,25 @@ function signedTxResult(
   return { ok: true as const, txHash, payload, payloadLabel };
 }
 
+// Launch-loop-again iter9: the typed recipient and amount
+// survive in-app navigation away and back (sessionStorage only,
+// dies with the tab, cleared while locked). They used to be
+// silently discarded.
+const SEND_DRAFT_KEY = 'bawa:send-draft';
+function readSendDraft(): { recipient: string; amount: string } {
+  try {
+    const raw = sessionStorage.getItem(SEND_DRAFT_KEY);
+    if (raw === null) return { recipient: '', amount: '' };
+    const parsed = JSON.parse(raw) as Partial<{ recipient: string; amount: string }>;
+    return {
+      recipient: typeof parsed.recipient === 'string' ? parsed.recipient : '',
+      amount: typeof parsed.amount === 'string' ? parsed.amount : '',
+    };
+  } catch {
+    return { recipient: '', amount: '' };
+  }
+}
+
 export function SendScreen() {
   const { vaultState, vaultAddresses, vaultAccount, vaultAccounts: vaultAccountsRaw, vaultAccountNames: vaultAccountNamesRaw, selectVaultAccount, balances, selectedChain, customTokens, tokenBalances, tokenBalancesSettled: tokenBalancesSettledRaw, devnetEnabled, refreshBalances, refreshTokenBalances, history, discoveredReceiveAddresses: discoveredReceiveAddressesRaw, receiveIndexForAddress: receiveIndexForAddressRaw, xpubs: xpubsRaw, setChainEnabled, enabledChains } = useWallet();
   // Deep Audit 3 (B-N3): older mocked contexts may not provide the
@@ -374,7 +393,9 @@ export function SendScreen() {
   // it...", or the devnet variant) shows once, at entry, whichever
   // step that is.
   const [entryStep] = useState<Step>(initialStep);
-  const [recipient, setRecipient] = useState('');
+  const [recipient, setRecipient] = useState(() =>
+    vaultState === 'locked' ? '' : readSendDraft().recipient,
+  );
   const [recipientError, setRecipientError] = useState<string | null>(null);
   // P2-A, M1: ENS resolution for the recipient field. `resolvedRecipient`
   // is the address a `.eth` name resolved to; the send always uses
@@ -458,7 +479,33 @@ export function SendScreen() {
   // not a paragraph the form needs open. One state for both tier
   // blocks (EVM and Bitcoin) — only one chain's block renders.
   const [feeTiersOpen, setFeeTiersOpen] = useState(false);
-  const [amount, setAmount] = useState('');
+  // Launch-loop-again iter9: Escape closes the fee disclosure,
+  // like every picker and sheet.
+  useEffect(() => {
+    if (!feeTiersOpen) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setFeeTiersOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [feeTiersOpen]);
+  const [amount, setAmount] = useState(() =>
+    vaultState === 'locked' ? '' : readSendDraft().amount,
+  );
+  useEffect(() => {
+    try {
+      if (vaultState === 'locked' || (recipient === '' && amount === '')) {
+        sessionStorage.removeItem(SEND_DRAFT_KEY);
+      } else {
+        sessionStorage.setItem(
+          SEND_DRAFT_KEY,
+          JSON.stringify({ recipient, amount }),
+        );
+      }
+    } catch {
+      // Draft retention is best-effort; storage may be unavailable.
+    }
+  }, [recipient, amount, vaultState]);
   const [preview, setPreview] = useState<SendPreview | TokenSendPreview | null>(null);
   // A-7: the signing intent created when the send entered review,
   // from the exact details the review screen shows. Null outside a

@@ -680,6 +680,9 @@ async function pickChain(
 
 beforeEach(() => {
   vi.restoreAllMocks();
+  // Launch-loop-again iter9: the swap amount draft lives in
+  // sessionStorage; clear it so tests start pristine.
+  sessionStorage.clear();
   // Lane 3A: restoreAllMocks does not reset these hoisted mocks'
   // implementations in this setup (verified first-hand: a
   // mockResolvedValue set in one test still answered in the next),

@@ -769,6 +769,18 @@ function isUnknownBroadcastOutcome(reason: string): boolean {
   );
 }
 
+// Launch-loop-again iter9: the typed amount survives in-app
+// navigation away and back (sessionStorage only, dies with the
+// tab, cleared while locked). It used to be silently discarded.
+const SWAP_DRAFT_KEY = 'bawa:swap-draft-amount';
+function readSwapDraftAmount(): string {
+  try {
+    return sessionStorage.getItem(SWAP_DRAFT_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
 export function SwapScreen() {
   const { vaultState, vaultAddresses, addresses, vaultAccount, balances, tokenBalances, devnetEnabled, enabledChains, setChainEnabled, refreshBalances, refreshTokenBalances, receiveIndexForAddress: receiveIndexForAddressRaw } =
     useWallet();
@@ -830,7 +842,20 @@ export function SwapScreen() {
   const [toToken, setToToken] = useState<SwapTokenChoice>(() =>
     nativeChoice(initialToChain),
   );
-  const [amount, setAmount] = useState('');
+  const [amount, setAmount] = useState(() =>
+    vaultState === 'locked' ? '' : readSwapDraftAmount(),
+  );
+  useEffect(() => {
+    try {
+      if (vaultState === 'locked' || amount === '') {
+        sessionStorage.removeItem(SWAP_DRAFT_KEY);
+      } else {
+        sessionStorage.setItem(SWAP_DRAFT_KEY, amount);
+      }
+    } catch {
+      // Draft retention is best-effort; storage may be unavailable.
+    }
+  }, [amount, vaultState]);
   // Lane 3A: slippage tolerance for LI.FI + Velora quotes, in
   // percent. Default 1% — the old hardcoded value for both
   // providers. STON.fi orders keep their own 1% limit (see the
@@ -900,6 +925,16 @@ export function SwapScreen() {
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [pickerSide]);
+  // Launch-loop-again iter9: Escape closes the slippage
+  // disclosure too, like every picker and sheet.
+  useEffect(() => {
+    if (!slippageOpen) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSlippageOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [slippageOpen]);
   const [recipientEditing, setRecipientEditing] = useState(false);
   // Phase 4 (3B F15): non-blocking warning when the token being
   // received is on no verified token list.
