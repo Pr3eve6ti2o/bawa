@@ -894,7 +894,12 @@ export function SwapScreen() {
       setSlippagePct(parsed);
     }
   }
-  const [recipient, setRecipient] = useState('');
+  // Launch-loop-again iter10: a hand-typed recipient survives
+  // in-app navigation (sessionStorage, cleared while locked). It
+  // used to reset silently to the wallet's own address.
+  const [recipient, setRecipient] = useState(() => {
+    try { return sessionStorage.getItem('bawa:swap-draft-recipient') ?? ''; } catch { return ''; }
+  });
   // S3: whether the user has typed in the recipient field. The
   // "Recipient address is required." error reads as a fault on a
   // pristine form when the wallet has no address on the To chain
@@ -935,7 +940,9 @@ export function SwapScreen() {
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [slippageOpen]);
-  const [recipientEditing, setRecipientEditing] = useState(false);
+  const [recipientEditing, setRecipientEditing] = useState(() => {
+    try { return (sessionStorage.getItem('bawa:swap-draft-recipient') ?? '') !== ''; } catch { return false; }
+  });
   // Phase 4 (3B F15): non-blocking warning when the token being
   // received is on no verified token list.
   const [swapRiskWarning, setSwapRiskWarning] = useState<string | null>(null);
@@ -1122,6 +1129,15 @@ export function SwapScreen() {
       lastAutoRecipient.current = toAddressDefault;
     }
   }, [toChain, toAddressDefault, recipient]);
+  useEffect(() => {
+    try {
+      if (recipient === '' || recipient === lastAutoRecipient.current) {
+        sessionStorage.removeItem('bawa:swap-draft-recipient');
+      } else {
+        sessionStorage.setItem('bawa:swap-draft-recipient', recipient);
+      }
+    } catch { /* storage unavailable */ }
+  }, [recipient]);
 
   // A quote belongs to one exact request: changing either side, the
   // amount, the recipient or the slippage clears it, so nobody acts

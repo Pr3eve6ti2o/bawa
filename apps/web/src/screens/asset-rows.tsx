@@ -2430,9 +2430,10 @@ export function AssetRows({
     model.valueMinorUnits !== undefined &&
     model.valueMinorUnits < 1;
   const dustModels =
-    normalizedQuery === '' ? visible.filter(isDustModel) : [];
-  const mainVisible =
-    dustModels.length > 0
+    !isLocked && normalizedQuery === '' ? visible.filter(isDustModel) : [];
+  const mainVisible = isLocked
+    ? []
+    : dustModels.length > 0
       ? visible.filter((model) => !isDustModel(model))
       : visible;
   // The dust disclosure, shared by the table and list variants — the
@@ -2863,13 +2864,33 @@ export function AssetRows({
     />
   );
 
+  // Launch-loop-again iter10: a locked vault shows the lock, never
+  // its asset rows. Flipping Hide zero off or searching used to
+  // reveal every row (balances Unavailable, prices shown) under the
+  // Locked line. Watch-only rows are public and stay visible below.
+  if (isLocked && watchFiltered.length === 0) {
+    if (hideLockedUnlock) {
+      return (
+        <p className="p-4 text-sm text-muted-foreground">Locked. Unlock above to see balances.</p>
+      );
+    }
+    return (
+      <div className="flex items-center justify-between gap-3 p-4">
+        <p className="text-sm text-muted-foreground">Locked. Unlock to see balances.</p>
+        <Button type="button" variant="secondary" asChild>
+          <Link to="/lock">Unlock</Link>
+        </Button>
+      </div>
+    );
+  }
+
   if (visible.length === 0 && watchFiltered.length === 0 && collapsedFailed.length === 0) {
     if (normalizedQuery !== '') {
       return (
         <EmptyState
           className="border-0"
           title={`No assets match “${query?.trim()}”`}
-          description="Try Add token."
+          description="A chain that is off in Networks does not show here. Turn it on there, or try Add token."
           action={
             <Button type="button" variant="secondary" onClick={() => onClearQuery?.()}>
               Show all assets

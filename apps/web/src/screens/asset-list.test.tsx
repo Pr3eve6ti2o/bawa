@@ -539,8 +539,11 @@ describe('asset list screen', () => {
     } as unknown as ReturnType<typeof useWallet>);
     const mounted = await mountScreen();
     try {
-      await waitForText(mounted, '$62,683.00');
-      expect(mounted.div.textContent).toContain('Unavailable');
+      // Launch-loop-again iter10: locked rows and their prices stay
+      // hidden; only the lock and Unlock show.
+      await waitForText(mounted, 'Locked. Unlock to see balances.');
+      expect(mounted.div.textContent).not.toContain('Unavailable');
+      expect(mounted.div.textContent).not.toContain('$62,683.00');
       const retryButtons = [...mounted.div.querySelectorAll('button')].filter(
         (candidate) => candidate.textContent === 'Retry',
       );

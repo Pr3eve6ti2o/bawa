@@ -440,13 +440,16 @@ export function WalletManagementScreen() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   function startRename(account: number) {
+    // Launch-loop-again iter10: rename/delete are wallet mutations;
+    // a locked vault is read-only here too (Switch/Create already were).
+    if (isLocked) return;
     setRenameError(null);
     setRenameInput(displayAccountName(account, vaultAccountNames));
     setRenamingAccount(account);
   }
 
   function saveRename() {
-    if (renamingAccount === null || !renameVaultAccount) return;
+    if (isLocked || renamingAccount === null || !renameVaultAccount) return;
     const account = renamingAccount;
     const trimmed = renameInput.trim();
     if (trimmed.length > MAX_ACCOUNT_NAME_LENGTH) {
@@ -466,7 +469,7 @@ export function WalletManagementScreen() {
   }
 
   async function deleteAccount(account: number) {
-    if (deletingAccount !== null || !deleteVaultAccount) return;
+    if (isLocked || deletingAccount !== null || !deleteVaultAccount) return;
     if (armedDeleteAccount !== account) {
       setDeleteStatus(null);
       setDeleteError(null);
@@ -904,6 +907,7 @@ export function WalletManagementScreen() {
                                 variant="secondary"
                                 onClick={() => startRename(account)}
                                 disabled={
+                                  isLocked ||
                                   renamingAccount !== null ||
                                   !renameVaultAccount
                                 }
@@ -918,6 +922,7 @@ export function WalletManagementScreen() {
                                   aria-label={isDeleteArmed ? `Tap again to delete ${displayName}` : `Delete ${displayName}`}
                                   onClick={() => void deleteAccount(account)}
                                   disabled={
+                                    isLocked ||
                                     deletingAccount !== null ||
                                     !deleteVaultAccount
                                   }

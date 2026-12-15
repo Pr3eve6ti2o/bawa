@@ -432,6 +432,12 @@ function AppLayout() {
       try {
         sessionStorage.removeItem('bawa:send-draft');
         sessionStorage.removeItem('bawa:swap-draft-amount');
+        // Launch-loop-again iter10: the other form drafts clear too.
+        sessionStorage.removeItem('bawa:swap-draft-recipient');
+        sessionStorage.removeItem('bawa:pay-draft');
+        sessionStorage.removeItem('bawa:alert-draft-threshold');
+        sessionStorage.removeItem('bawa:address-book-draft');
+        sessionStorage.removeItem('bawa:track-draft-hash');
       } catch {
         // Best-effort; storage may be unavailable.
       }

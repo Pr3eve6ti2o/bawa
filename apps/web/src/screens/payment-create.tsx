@@ -247,9 +247,21 @@ export function PaymentCreateScreen() {
     () => prefill?.chain ?? (payableChains.includes('eth') ? 'eth' : payableChains[0] ?? 'eth'),
   );
   const [priceToken, setPriceToken] = useState<TokenRecord | null>(() => prefill?.token ?? null);
-  const [amount, setAmount] = useState(() => purchase.amount ?? '');
-  const [label, setLabel] = useState(() => purchase.label ?? '');
-  const [reference, setReference] = useState(() => purchase.reference ?? '');
+  // Launch-loop-again iter10: typed amount/label/reference survive
+  // in-app navigation (sessionStorage, cleared while locked); a
+  // purchase prefill still wins over the draft.
+  const [payDraft] = useState(() => {
+    try { return JSON.parse(sessionStorage.getItem('bawa:pay-draft') ?? '{}'); } catch { return {}; }
+  });
+  const [amount, setAmount] = useState(() => purchase.amount ?? payDraft.amount ?? '');
+  const [label, setLabel] = useState(() => purchase.label ?? payDraft.label ?? '');
+  const [reference, setReference] = useState(() => purchase.reference ?? payDraft.reference ?? '');
+  useEffect(() => {
+    try {
+      if (amount === '' && label === '' && reference === '') sessionStorage.removeItem('bawa:pay-draft');
+      else sessionStorage.setItem('bawa:pay-draft', JSON.stringify({ amount, label, reference }));
+    } catch { /* storage unavailable */ }
+  }, [amount, label, reference]);
   const [merchantName, setMerchantName] = useState(() => purchase.merchantName ?? '');
   const [redirectUrl, setRedirectUrl] = useState(() => purchase.redirectUrl ?? '');
   const [supportContact, setSupportContact] = useState(
@@ -284,6 +296,20 @@ export function PaymentCreateScreen() {
   const [botOpen, setBotOpen] = useState(false);
   const [step3KeyOpen, setStep3KeyOpen] = useState(false);
   const [records, setRecords] = useState<PaymentPageRecord[]>(() => readPaymentPageRecords());
+  // Launch-loop-again iter10: Escape closes the button disclosures
+  // (Optional details, Embed, bot, key), like Swap/Send.
+  useEffect(() => {
+    if (!optionsOpen && !embedOpen && !botOpen && !step3KeyOpen) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setOptionsOpen(false);
+      setEmbedOpen(false);
+      setBotOpen(false);
+      setStep3KeyOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [optionsOpen, embedOpen, botOpen, step3KeyOpen]);
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
 
   // The step title takes focus on change (S5's step pattern), so a

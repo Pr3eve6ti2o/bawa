@@ -167,6 +167,8 @@ async function mountScreen() {
 
 describe('AddressBookScreen', () => {
   beforeEach(() => {
+    // Launch-loop-again iter10: drafts live in sessionStorage.
+    sessionStorage.clear();
     window.localStorage.clear();
     vi.mocked(validateRecipient).mockReset();
     vi.mocked(validateRecipient).mockResolvedValue({ ok: true });
