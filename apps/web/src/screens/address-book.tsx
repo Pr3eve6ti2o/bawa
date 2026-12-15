@@ -10,6 +10,8 @@
 // stored (the same validator Send uses), so a saved entry is a
 // sendable entry; Send still re-validates when it is picked.
 import { useMemo, useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
+import { useWallet } from '../state/wallet-context';
 import { Button } from '../ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/components/card';
 import { CopyButton } from '../ui/components/copy-button';
@@ -33,6 +35,11 @@ import {
 const RECENT_KEY = 'bawa:address-book-recent-chains';
 
 export function AddressBookScreen() {
+  // Launch-loop-again iter9: while locked the book is read-only
+  // and its entries stay hidden — a device holder must not be
+  // able to add a lookalike contact for a later send.
+  const { vaultState } = useWallet();
+  const isLocked = vaultState === 'locked';
   const [entries, setEntries] = useState<AddressBookEntry[]>(() => readAddressBook());
   const [label, setLabel] = useState('');
   // P1 (Lane S1): the chain starts at the last-used chain.
@@ -78,6 +85,7 @@ export function AddressBookScreen() {
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isLocked) return;
     if (isSaving) return;
     const cleanLabel = label.trim();
     const cleanAddress = address.trim();
@@ -166,6 +174,7 @@ export function AddressBookScreen() {
   }
 
   function handleEdit(entry: AddressBookEntry) {
+    if (isLocked) return;
     setLabel(entry.label);
     setChain(entry.chain);
     setAddress(entry.address);
@@ -176,6 +185,7 @@ export function AddressBookScreen() {
   }
 
   function handleDelete(entry: AddressBookEntry) {
+    if (isLocked) return;
     if (confirmDeleteId !== entry.id) {
       setConfirmDeleteId(entry.id);
       return;
@@ -194,6 +204,12 @@ export function AddressBookScreen() {
   return (
     <section className="space-y-4 max-desktop:pb-24" aria-label="Address book">
       <PageHeader title="Address book" />
+      {isLocked && (
+        <p className="text-sm text-muted-foreground">
+          Locked. <Link to="/lock" className="font-medium text-ink underline underline-offset-4">Unlock</Link> to
+          see or change your address book.
+        </p>
+      )}
 
       <Card className="max-desktop:p-3">
         {editingId !== null && (
@@ -269,7 +285,7 @@ export function AddressBookScreen() {
               </p>
             )}
             <div className="flex flex-wrap gap-2">
-              <Button type="submit" size="md" disabled={isSaving}>
+              <Button type="submit" size="md" disabled={isSaving || isLocked}>
                 {isSaving ? 'Loading…' : editingId === null ? 'Save address' : 'Save changes'}
               </Button>
               {editingId !== null && (
@@ -286,7 +302,9 @@ export function AddressBookScreen() {
         <h2 className="font-semibold">
           Saved {entries.length > 0 ? '(' + entries.length + ')' : ''}
         </h2>
-        {entries.length === 0 ? (
+        {isLocked ? (
+          <EmptyState title="Locked" description="Unlock to see saved addresses." />
+        ) : entries.length === 0 ? (
           <EmptyState title="No addresses yet" />
         ) : (
           <>
@@ -340,11 +358,12 @@ export function AddressBookScreen() {
                           </code>
                         </span>
                         <span className="flex flex-wrap gap-2">
-                          <Button type="button" variant="secondary" onClick={() => handleEdit(entry)}>
+                          <Button type="button" variant="secondary" disabled={isLocked} onClick={() => handleEdit(entry)}>
                             Edit
                           </Button>
                           <Button
                             type="button"
+                            disabled={isLocked}
                             variant={confirmDeleteId === entry.id ? 'destructive' : 'secondary'}
                             aria-label={confirmDeleteId === entry.id ? `Tap again to remove ${entry.label}` : `Remove ${entry.label}`}
                             onClick={() => handleDelete(entry)}

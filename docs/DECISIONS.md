@@ -6831,3 +6831,36 @@ chart terminal failure state, Track explorer fallback and the
 BNB initials disc stay named. External review:
 deepseek-v4.1-flash, text only; it agreed the candidates were
 real and ranked the locked-state items most severe.
+
+## §157 — Launch-loop-again iteration 9 fixes (2026-12-15)
+
+Iteration 9 verified the iteration 8 fixes live and ran fresh
+angles: the locked-state contract on every route and action;
+dirty-draft retention; NFT search no-match; chart terminal
+failure; Track explorer fallback; BNB logo; Escape on every
+picker, dialog, sheet and menu; label-in-name on every route;
+search visibility on every tab; switched-off consistency;
+first-paint false-empty states locked, unlocked and with no
+wallet; disabled-button reasons; a silent-click sweep;
+double-submit; persistence; copy feedback; print; iOS input
+sizes; docs and guide links; performance. Iteration 8 fixes
+held. New weaknesses fixed: while locked, price alerts could
+be created, network chains toggled, the address book changed
+and the auto-lock preference flipped — all are now read-only
+while locked with an Unlock note, and saved addresses stay
+hidden until unlock; Assets search applied Hide zero before
+searching, so searching a zero-balance asset answered "No
+assets match" — search now covers every asset; the BNB detail
+header showed "BN" initials although the logo is bundled —
+native symbols now map to their bundled logos; Escape did not
+close the Swap slippage or Send fee disclosures — it now does;
+a Track not-found or failed lookup offered no way to check the
+chain explorer — both states now link to it, and not-found
+gains Retry; typed Send recipient and amount and Swap amount
+were silently discarded on in-app navigation — they now
+survive it in session storage, cleared while locked. The
+disabled Get quote reason on an empty amount, activity
+search, off-chain selector defaults and delete-wallet while
+locked stay named. External review: deepseek-v4.1-flash, text
+only; it agreed the candidates were real and ranked the
+locked-state write barrier most severe.

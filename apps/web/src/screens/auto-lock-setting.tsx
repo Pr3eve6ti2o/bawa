@@ -32,7 +32,9 @@ export function AutoLockSetting() {
   // With no password there is nothing to lock: the switch is disabled
   // until a password is set.
   const hasPassword = hasVault && vaultHasPassword;
-  const controlsDisabled = !hasVault || !hasPassword || isToggling;
+  // Launch-loop-again iter9: the auto-lock preference cannot be
+  // weakened (or changed at all) while the vault is locked.
+  const controlsDisabled = !hasVault || !hasPassword || isToggling || isLocked;
 
   async function handleToggle(enabled: boolean) {
     if (controlsDisabled) return;
@@ -82,7 +84,9 @@ export function AutoLockSetting() {
               ? 'Auto-lock unavailable: no wallet yet'
               : !vaultHasPassword
                 ? 'Auto-lock unavailable: set a password first'
-                : 'Auto-lock'
+                : isLocked
+                  ? 'Auto-lock unavailable: wallet locked'
+                  : 'Auto-lock'
           }
         />
       </div>

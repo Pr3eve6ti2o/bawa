@@ -263,7 +263,7 @@ describe('TrackTransactionScreen', () => {
     expect(explorer?.getAttribute('href')).toContain('mempool.space/tx/f4184fc5');
   });
 
-  it('shows a missing transaction without fabricating an amount or explorer link', async () => {
+  it('shows a missing transaction without fabricating an amount, with an explorer fallback', async () => {
     vi.mocked(lookupTransaction).mockResolvedValue({ status: 'not-found' });
     mounted = mount();
     const { div } = mounted;
@@ -274,7 +274,10 @@ describe('TrackTransactionScreen', () => {
     expect(lookupTransaction).toHaveBeenCalledTimes(1);
     expect(div.textContent).toContain('Not found');
     expect(div.textContent).not.toMatch(/\b\d[\d,.]*\s+BTC\b/);
-    expect(div.querySelector('a[href*="/tx/"]')).toBeNull();
+    // Launch-loop-again iter9: not-found still offers the chain
+    // explorer for the pasted hash (a check, not a fabrication).
+    expect(div.querySelector('a[href*="/tx/"]')).not.toBeNull();
+    expect(div.textContent).toContain('View on explorer');
   });
 
   it('distinguishes a lookup failure from a missing transaction', async () => {

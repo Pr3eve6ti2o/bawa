@@ -2390,22 +2390,26 @@ export function AssetRows({
     hideZero && normalizedQuery === ''
       ? groupedModels.filter((model) => model.kind === 'unavailable')
       : [];
-  let visible = hideZero
-    ? groupedModels.filter(
-        (model) =>
-          !isZeroBalance(model) &&
-          !(normalizedQuery === '' && model.kind === 'unavailable'),
-      )
-    : groupedModels;
-  if (hideSmall) {
-    visible = visible.filter((model) => !isSmallBalance(model));
-  }
+  // Launch-loop-again iter9: a search looks across every asset,
+  // including zero and small balances Hide zero/small would drop.
+  // Applying hide-zero first made searching "BNB" on an empty
+  // wallet answer "No assets match" for a row that exists.
+  let visible = groupedModels;
   if (normalizedQuery !== '') {
     visible = visible.filter((model) =>
       (model.searchText ?? `${model.title} ${model.subtitle}`)
         .toLowerCase()
         .includes(normalizedQuery),
     );
+  } else {
+    if (hideZero) {
+      visible = visible.filter(
+        (model) => !isZeroBalance(model) && model.kind !== 'unavailable',
+      );
+    }
+    if (hideSmall) {
+      visible = visible.filter((model) => !isSmallBalance(model));
+    }
   }
   // S1: largest holding first (see sortByValueDesc). Token-sort
   // programme: the amount cell toggles amount-descending instead —

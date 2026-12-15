@@ -261,6 +261,9 @@ beforeEach(() => {
   // P1 (Lane S1): scans record the last-used chain, so a scan in one
   // test must not change the entry chain of the next.
   localStorage.clear();
+  // Launch-loop-again iter9: the send draft lives in
+  // sessionStorage; clear it so tests start pristine.
+  sessionStorage.clear();
 });
 
 describe('send screen — scanning a QR from the amount form (Round 2, item 1)', () => {
