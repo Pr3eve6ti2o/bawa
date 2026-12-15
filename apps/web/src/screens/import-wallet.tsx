@@ -322,6 +322,9 @@ export function ImportWalletScreen() {
     vaultPassphraseNeeded,
     createVaultAccounts,
     selectVaultAccount,
+    enabledChains,
+    setChainEnabled,
+    devnetEnabled,
   } = useWallet();
   const imported = chains
     .map((id) => xpubs[id])
@@ -1336,6 +1339,24 @@ export function ImportWalletScreen() {
                 placeholder="Search…"
                 disabled={isAdding}
               />
+              {/* Launch-loop-again iter11: name a switched-off chain
+                  here too, as Receive/Send/Swap/Track already do —
+                  its balance stays hidden until it is turned on. */}
+              {!devnetEnabled &&
+                enabledChains !== undefined &&
+                !enabledChains.includes(chain) && (
+                  <p className="text-sm text-muted-foreground">
+                    {chainConfig(chain).displayName} is off in Networks, so
+                    its balance stays hidden.{' '}
+                    <button
+                      type="button"
+                      className="font-medium text-link underline underline-offset-4"
+                      onClick={() => setChainEnabled?.(chain, true)}
+                    >
+                      Turn on
+                    </button>
+                  </p>
+                )}
             </div>
 
             <div className="space-y-2">

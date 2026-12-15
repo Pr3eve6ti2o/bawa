@@ -1582,14 +1582,16 @@ describe('SwapScreen', () => {
     }
   });
 
-  it('shows one helper line under Get quote, never the duplicated pair (S1)', async () => {
+  it('names the empty-amount reason under Get quote (iter11)', async () => {
     setWallet();
     const mounted = await mountScreen();
     try {
       expect(mounted.div.textContent).toContain(
         'Get quote',
       );
-      expect(mounted.div.textContent).not.toContain(
+      // Launch-loop-again iter11: a disabled Get quote with no reason
+      // reads as broken; the empty-amount reason shows once.
+      expect(mounted.div.textContent).toContain(
         'Enter an amount to get a quote.',
       );
     } finally {

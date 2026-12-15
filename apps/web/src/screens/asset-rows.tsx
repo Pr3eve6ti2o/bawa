@@ -2394,13 +2394,18 @@ export function AssetRows({
   // including zero and small balances Hide zero/small would drop.
   // Applying hide-zero first made searching "BNB" on an empty
   // wallet answer "No assets match" for a row that exists.
+  // Launch-loop-again iter11: a short query matches word prefixes
+  // only. Substring over grouped search text matched "ADA" inside a
+  // Tether member contract and returned only USDT. Longer queries
+  // keep substring so contract fragments still find their row.
+  const matchesQuery = (model: { searchText?: string; title: string; subtitle: string }) => {
+    const text = (model.searchText ?? `${model.title} ${model.subtitle}`).toLowerCase();
+    if (normalizedQuery.length >= 6) return text.includes(normalizedQuery);
+    return text.split(/[^a-z0-9]+/).some((word) => word.startsWith(normalizedQuery));
+  };
   let visible = groupedModels;
   if (normalizedQuery !== '') {
-    visible = visible.filter((model) =>
-      (model.searchText ?? `${model.title} ${model.subtitle}`)
-        .toLowerCase()
-        .includes(normalizedQuery),
-    );
+    visible = visible.filter(matchesQuery);
   } else {
     if (hideZero) {
       visible = visible.filter(
@@ -2518,11 +2523,7 @@ export function AssetRows({
   const groupedWatchModels = groupAssetModels(watchModels);
   let watchFiltered = groupedWatchModels;
   if (normalizedQuery !== '') {
-    watchFiltered = watchFiltered.filter((model) =>
-      (model.searchText ?? `${model.title} ${model.subtitle}`)
-        .toLowerCase()
-        .includes(normalizedQuery),
-    );
+    watchFiltered = watchFiltered.filter(matchesQuery);
   }
   const watchZeroCount = watchFiltered.filter(isZeroBalance).length;
   // S1: the watch section sorts by value too (see sortByValueDesc) —

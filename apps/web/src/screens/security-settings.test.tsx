@@ -657,9 +657,9 @@ describe('security settings screen', () => {
     }
   });
 
-  it('unlocks a locked vault with the current password before changing it', async () => {
-    // changePassword needs the mnemonic in the closure, which a locked
-    // vault does not have — so the current password unlocks it first.
+  it('does not offer password change while locked (iter11)', async () => {
+    // Launch-loop-again iter11: no credential write from the locked
+    // state. The disclosures are disabled and no form renders.
     const { changePassword, verifyVaultPassword } = await import(
       '../wallet/vault'
     );
@@ -671,11 +671,13 @@ describe('security settings screen', () => {
     setWallet('locked', { unlockVault });
     const { div, cleanup } = await mountScreen();
     try {
-      await fillChangePasswordForm(div, 'old password', 'new password here', 'new password here');
-      await submitChangePassword(div);
-      expect(unlockVault).toHaveBeenCalledWith('old password');
-      expect(changePassword).toHaveBeenCalledWith('new password here');
-      expect(div.textContent ?? '').toContain('Password changed.');
+      expect(div.querySelector('#change-current-password')).toBeNull();
+      expect(div.querySelector('#remove-current-password')).toBeNull();
+      expect(div.textContent ?? '').toContain(
+        'Locked. Unlock to change or remove the password.',
+      );
+      expect(unlockVault).not.toHaveBeenCalled();
+      expect(changePassword).not.toHaveBeenCalled();
     } finally {
       await cleanup();
     }

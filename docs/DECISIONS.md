@@ -6903,3 +6903,31 @@ while locked and native details Escape stay named.
 External review: deepseek-v4.1-flash, text only; it agreed
 the candidates were real and ranked the locked barrier most
 severe.
+
+## §159 — Launch-loop-again iteration 11 fixes (2026-12-16)
+
+Iteration 11 verified the iteration 10 fixes live (drafts, locked
+hiding, draft keys cleared on lock) and ran the named leftovers.
+A custom account name showed in the header and on the lock screen
+while locked — locked now shows a neutral label and the default
+account name in Wallets. Change/Remove password forms opened and
+succeeded while locked — both are disabled while locked, Unlock
+first; delete wallet stays the forgotten-password path. Locked
+Networks showed the enabled-chain counts and on/off states — it
+now shows only a locked notice. Locked Wallets Advanced had
+enabled inputs and Apply — it now shows only a locked notice.
+Native details disclosures stayed open on Escape — one global
+handler closes the open details nearest focus. Assets search
+"ADA" returned only Tether USD (substring inside a member
+contract) — short queries now match word prefixes, longer queries
+keep contract-fragment substring. Get quote with an empty amount
+was disabled with no reason — the reason shows. Activity had no
+text search — a search over loaded rows only, labelled as such,
+with a no-match state. Track Look up and payment step buttons
+were disabled with no reason — both name the missing input/step.
+Import watch-only did not name a switched-off chain — it now does,
+with Turn on, as Receive/Send/Swap/Track do. Draft expiry was
+assessed and not added: session-only plus lock clearing is the
+boundary. External review: deepseek-v4.1-flash, text only; it
+agreed the candidates were real, ranked locked Advanced and
+locked password forms most severe, and agreed no draft expiry.
