@@ -363,7 +363,7 @@ describe('chains registry', () => {
     expect(availableFor('receive')).toEqual([...SUPPORTED_CHAINS]);
   });
 
-  it('lists seventy-three chains for balance, thirty-four chains for history, and three for fee-quote', () => {
+  it('lists eighty-two chains for balance, thirty-four chains for history, and three for fee-quote', () => {
     // Lane 80-APP (2026-11-24): the 44 newly-wired EVM chains use the
     // generic EVM adapter, so balance covers 66 chains — every chain
     // except the 21 derive-only chains (filecoin + the 20 non-EVM
@@ -441,6 +441,17 @@ describe('chains registry', () => {
       'hemi',
       'bob',
       'flowevm',
+      // Iteration 28 (2026-12-16): nine Cosmos SDK chains, native
+      // balance via the Polkachu LCD (keyless, CORS *), probed live.
+      'cosmos',
+      'osmosis',
+      'injective',
+      'celestia',
+      'dydx',
+      'seicosmos',
+      'axelar',
+      'noble',
+      'juno',
       'robinhood',
       'arc',
       'plasma',
@@ -2063,11 +2074,14 @@ describe('simulation and evidence levels (S7, items 9+23 chains halves)', () => 
           // BSC, Ankr Advanced API for Base; single source — the
           // host itself, stated in the evidence), and the five
           // Lane E balance chains 2026-12-09 (two pinned RPCs agree
-          // on chain id and zero-address balance).
+          // on chain id and zero-address balance), and the nine
+          // Cosmos LCD balance chains 2026-12-16 (iteration 28:
+          // Polkachu LCD bank balances, single source — the host
+          // itself, stated in the evidence).
           // Any of the dates is accepted; the rule that a verified
           // balance/history needs a dated cross-check stays intact.
           expect(entry.evidence).toMatch(
-            /live mainnet cross-check 2026-(11-(19|22|23|24|28)|12-(01|04|09|13))/,
+            /live mainnet cross-check 2026-(11-(19|22|23|24|28)|12-(01|04|09|13|16))/,
           );
         } else if (chain === 'arc' && name === 'history') {
           expect(entry.evidence).toContain('explorer.testnet.arc.io');

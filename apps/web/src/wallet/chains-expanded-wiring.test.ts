@@ -294,7 +294,8 @@ describe('chains-expanded wiring (Lane 80-APP)', () => {
       expect(registered, chain).toContain(chain);
     }
     expect(registered).not.toContain('filecoin');
-    expect(registered).not.toContain('cosmos');
+    // Iteration 28: Cosmos Hub registers the LCD balance adapter.
+    expect(registered).toContain('cosmos');
   });
 
   it('covers all 95 chains in the price maps, with a fallback for 95', () => {
