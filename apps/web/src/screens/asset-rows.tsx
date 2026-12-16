@@ -447,7 +447,9 @@ function SkeletonBar({ className }: { className: string }) {
   return (
     <span
       aria-hidden="true"
-      className={className}
+      // Iter17: fixed rem widths double at 200% text and pushed the
+      // loading row past the viewport (489px at 412px).
+      className={`${className} max-w-full`}
       style={{
         display: 'block',
         borderRadius: '999px',

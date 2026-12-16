@@ -913,7 +913,7 @@ function AppLayout() {
                     // P3-B (style B): the active tab is marked by its
                     // sun tile below, not a wavy underline — the old
                     // squiggle on the label is gone.
-                    'flex flex-col items-center gap-1 py-2.5 text-sm font-semibold text-ink'
+                    'flex min-w-0 flex-col items-center gap-1 px-0.5 py-2.5 text-sm font-semibold text-ink'
                   }
                 >
                   {({ isActive }) => (
@@ -925,7 +925,10 @@ function AppLayout() {
                       >
                         <BawaIcon name={icon} className="size-4" aria-hidden="true" />
                       </span>
-                      {label}
+                      {/* Iter17: at 200% text the bare label
+                          overflowed its grid cell and collided with
+                          the neighbouring labels. */}
+                      <span className="max-w-full truncate">{label}</span>
                     </>
                   )}
                 </NavLink>
@@ -937,14 +940,14 @@ function AppLayout() {
                 aria-expanded={moreOpen}
                 aria-controls="more-menu"
                 onClick={() => setMoreOpen((open) => !open)}
-                className="flex touch-manipulation flex-col items-center gap-1 py-2.5 text-sm font-semibold text-ink active:bg-sun/50"
+                className="flex min-w-0 touch-manipulation flex-col items-center gap-1 px-0.5 py-2.5 text-sm font-semibold text-ink active:bg-sun/50"
               >
                 <span
                   className={`flex size-6 items-center justify-center rounded-flat-sm border border-ink ${moreOpen ? 'bg-sun text-ink' : 'bg-paper text-ink'}`}
                 >
                   <BawaIcon name="more" className="size-4" aria-hidden="true" />
                 </span>
-                More
+                <span className="max-w-full truncate">More</span>
               </button>
             </div>
             {moreOpen && (

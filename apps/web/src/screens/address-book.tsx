@@ -292,6 +292,13 @@ export function AddressBookScreen() {
                 aria-invalid={errorField === 'label'}
                 aria-describedby={errorField === 'label' ? 'address-book-error' : undefined}
               />
+              {/* Iter17: maxLength silently truncated a pasted long
+                  label; name the limit once it is reached. */}
+              {label.length >= 80 && (
+                <p className="text-sm text-muted-foreground">
+                  Label is at the 80-character limit.
+                </p>
+              )}
             </div>
             <ChainSearchSelect
               chains={SUPPORTED_CHAINS}

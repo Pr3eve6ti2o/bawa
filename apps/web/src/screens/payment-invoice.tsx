@@ -168,9 +168,18 @@ export function PrintInvoiceDocument({ invoice }: { invoice: PaymentInvoice }) {
         )}
         {invoice.paymentLink !== null && (
           <PrintRow term="Payment page">
-            <span className="font-mono text-[13px] break-all">
-              {invoice.paymentLink}
-            </span>
+            {invoice.paymentLink.length <= 300 ? (
+              <span className="font-mono text-[13px] break-all">
+                {invoice.paymentLink}
+              </span>
+            ) : (
+              // Iter17: an all-payable link is thousands of
+              // characters; printing it filled the invoice with
+              // wrapped URL text nobody can type. The QR (or the
+              // pay-to address above) carries the payment; the full
+              // link stays copyable on screen.
+              <span>Link too long to print — scan the QR code or copy the link from the payment page.</span>
+            )}
           </PrintRow>
         )}
       </dl>
