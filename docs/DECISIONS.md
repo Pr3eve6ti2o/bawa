@@ -7897,4 +7897,8 @@ iteration (Blockfrost/CardanoScan key-gated, AdaStat
 same-site CORS, pool.pm HTML no CORS; Koios and
 cexplorer inconclusive in sandbox egress, iteration 37
 complete evidence stands); balance-verified stays 94 of
-95.
+95. Touching chain-amount-format.ts, a registry data
+source, moved the android-registry sourceCommit stamp;
+registry/chains.json and registry/tokens.json were
+regenerated in a follow-up commit (stamp only, counts
+unchanged) after CI named the drift.
