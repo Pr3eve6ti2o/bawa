@@ -2,6 +2,8 @@
   "name": "Bawa Web Wallet",
   "short_name": "Bawa",
   "description": "Self-custodial multi-chain wallet. One recovery phrase for 95 chains.",
+  "lang": "en-GB",
+  "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
