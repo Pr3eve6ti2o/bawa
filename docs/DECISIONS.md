@@ -7365,3 +7365,30 @@ vulnerability reporting route from SECURITY.md as Contact
 served from this repo). Checked honest, unchanged: rename and
 watch-only races, RPC manager cross-tab view, malformed seeded
 lists, clipboard-denied copy, print sweep, meta/CSP set.
+
+## §173 — Launch-loop-again iteration 25 fixes (2026-12-16)
+
+Iteration 24 fixes verified live (mid-send mode flip clears the
+amount with a note both directions, devnet Receive filename
+carries -testnet, security.txt 200 under the app path). New
+angles: swap and payment-draft mode flips, quota rename/token/
+watch, custom-token race live, security.txt, cross-tab quota,
+print, meta, deep boundary seeds. New weaknesses fixed:
+(1) a mainnet Swap quote, route and Swap button survived a flip
+into devnet under a "Devnet test" header, bypassing the devnet
+quote refusal; a mode flip now clears the amount and quote and
+says so, both directions. (2) A devnet payment draft flipped to
+mainnet silently, banner gone and amount carried, so Create made
+a real mainnet page from a test draft; a mode flip now clears
+the amount and says so, both directions. (3) Adding a watch-only
+address (or extended key) under full storage claimed success and
+the wallet vanished on reload; persistence is now reported and
+the UI labels it session-only. (4) Account rename under full
+storage showed the raw browser exception naming the internal
+storage key; it now says plainly the name was not saved.
+(5) No referrer meta on the Pages deployment, where the intended
+Referrer-Policy header cannot be sent; index.html now carries
+meta referrer no-referrer. Checked honest, unchanged:
+custom-token race keeps both tokens, quota custom-token add,
+address-book delete not resurrected by a stale tab, deep
+malformed seeds, print sweep, cross-tab quota chain toggle.

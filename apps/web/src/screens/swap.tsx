@@ -1174,7 +1174,26 @@ export function SwapScreen() {
     setStonfiBroadcastState({ status: 'idle' });
     setStonfiDisclosureState({ status: 'idle' });
     setExecState({ status: 'idle' });
-  }, [fromChain, toChain, fromToken, toToken, amount, recipient, slippagePct]);
+  }, [fromChain, toChain, fromToken, toToken, amount, recipient, slippagePct, devnetEnabled]);
+
+  // Iter25: a network-mode flip must never leave a mainnet quote
+  // standing under a "Devnet test" header (or a devnet-era amount
+  // under Mainnet). The quote-clear effect above now keys on
+  // devnetEnabled too; this clears the amount and says so, both
+  // directions, mirroring Send iter24.
+  const [modeChangeNote, setModeChangeNote] = useState('');
+  const lastDevnetEnabled = useRef(devnetEnabled);
+  useEffect(() => {
+    if (lastDevnetEnabled.current === devnetEnabled) return;
+    lastDevnetEnabled.current = devnetEnabled;
+    if (amount.trim() === '') return;
+    setAmount('');
+    setModeChangeNote(
+      devnetEnabled
+        ? 'Network mode changed to devnet test. Amount and quote cleared — quotes are for mainnet.'
+        : 'Network mode changed to mainnet. Amount cleared — check the pair and recipient before swapping real funds.',
+    );
+  }, [devnetEnabled, amount]);
 
   // DA-013: when the current quote already has a settlement secret saved
   // (signed before a parameter change or unmount wiped the panel), say
@@ -4003,6 +4022,7 @@ export function SwapScreen() {
           </p>
         )}
         {amountError && (<p id="swap-amount-error" role="alert" className="text-base text-error">{amountError}</p>)}
+        {modeChangeNote !== '' && (<p role="note" className="text-base text-ink">{modeChangeNote}</p>)}
         {amountFiatText !== null && (<p className="text-sm text-muted-foreground">{amountFiatText}</p>)}
       </section>
 

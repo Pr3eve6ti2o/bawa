@@ -363,7 +363,7 @@ export type RefreshBalancesOptions = {
 
 export interface WalletContextValue extends WalletState {
   selectedChain: ChainId;
-  addXpub(chain: ChainId, xpub: string, label: string): Promise<void>;
+  addXpub(chain: ChainId, xpub: string, label: string): Promise<boolean>;
   /**
    * Lane B (Finish the Product): add a plain public address watch-only.
    * The address fans out to every chain in its family (all sixty-five
@@ -377,7 +377,7 @@ export interface WalletContextValue extends WalletState {
     chain: ChainId,
     address: string,
     label: string,
-  ): Promise<{ added: ChainId[]; skipped: ChainId[] }>;
+  ): Promise<{ added: ChainId[]; skipped: ChainId[]; persisted: boolean }>;
   removeXpub(chain: ChainId): void;
   refreshChain(chain: ChainId): Promise<void>;
   setSelectedChain(chain: ChainId): void;
@@ -3804,6 +3804,18 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // refreshes: wallet management shows balances.) These live below
   // refreshBalances/refreshHistory so their stable identities can
   // be listed as dependencies.
+  // Iter25: explicit watch-only persistence with a result. The
+  // state effect further down keeps memory and storage in step but
+  // cannot report failure to the caller that just added a wallet.
+  const persistXpubs = useCallback((xpubs: WalletState['xpubs']): boolean => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(xpubs));
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+
   const addXpub = useCallback(async (chain: ChainId, xpub: string, label: string) => {
     const request = ++additions.current[chain];
     const epoch = lifetime.current;
@@ -3811,7 +3823,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     const { validateWatchOnlyImport } = await import('../engine/boundary');
     const validation = await validateWatchOnlyImport(chain, publicKey);
     if (!validation.ok) throw new Error(validation.message);
-    if (epoch !== lifetime.current || request !== additions.current[chain]) return;
+    if (epoch !== lifetime.current || request !== additions.current[chain]) return true;
     changed.current[chain] = true;
     const trimmedLabel = label.trim();
     if (trimmedLabel.length > LABEL_MAX_LENGTH) {
@@ -3821,7 +3833,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     // contracts). TON has one address because its path is fully hardened.
     const wallet = { chain, xpub: publicKey, label: trimmedLabel, derivedCount: chain === 'ton' ? 1 : 5 };
     await putWallet(chain, wallet);
-  }, [putWallet]);
+    // Iter25: report persistence. The xpub effect below swallows
+    // write failures, so under full storage the add claimed success
+    // and the wallet vanished on reload.
+    return persistXpubs(current.current.xpubs);
+  }, [putWallet, persistXpubs]);
 
   // Lane B (Finish the Product): add a plain public address watch-only,
   // fanned out to every chain in its family. One 0x address is the same
@@ -3844,7 +3860,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     if (validation.kind !== 'address') {
       throw new Error('Expected a public address for this import.');
     }
-    if (epoch !== lifetime.current) return { added: [], skipped: [] };
+    if (epoch !== lifetime.current) return { added: [], skipped: [], persisted: true };
     const trimmedLabel = label.trim();
     if (trimmedLabel.length > LABEL_MAX_LENGTH) {
       throw new Error(`Label must be at most ${LABEL_MAX_LENGTH} characters.`);
@@ -3876,8 +3892,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     // the viewing screens' 45 s poll now refreshes history too, so a
     // newly watched wallet's history lands within one poll tick of
     // opening a portfolio screen — no import-time fetch needed.)
-    return { added, skipped };
-  }, [putWallet]);
+    // Iter25: persisted reports the storage write (see addXpub).
+    return { added, skipped, persisted: persistXpubs(current.current.xpubs) };
+  }, [putWallet, persistXpubs]);
 
   const removeXpub = useCallback((chain: ChainId) => {
     ++additions.current[chain];
@@ -4292,7 +4309,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       account,
       name,
     );
-    vault.writeVaultAccountNames(names);
+    try {
+      vault.writeVaultAccountNames(names);
+    } catch {
+      // Iter25: never show the raw storage exception (it names the
+      // internal key); the name simply was not saved.
+      throw new Error(
+        'Name not saved — storage is full or blocked on this device.',
+      );
+    }
     update(previous => ({ ...previous, vaultAccountNames: names }));
   }, [update]);
 
