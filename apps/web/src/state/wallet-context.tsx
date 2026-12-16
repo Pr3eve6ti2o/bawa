@@ -28,6 +28,7 @@ import {
   NODEREAL_NOT_CONFIGURED_REASON,
 } from '../wallet/adapters/nodereal';
 import {
+  CUSTOM_TOKENS_KEY,
   DEFAULT_ENABLED_CHAINS,
   ENABLED_CHAINS_KEY,
   DEFAULT_TOKENS,
@@ -54,6 +55,7 @@ import {
   writeAutoLockMinutes,
 } from '../wallet/auto-lock';
 import {
+  DEVNET_ENABLED_KEY,
   readDevnetEnabled,
   writeDevnetEnabled,
 } from '../wallet/devnet';
@@ -510,7 +512,10 @@ export interface WalletContextValue extends WalletState {
   // from unit tests. Native balances stay boot-wired; token balances are
   // asset-screen state, like prices (usePrices/useTokenPrices).
   refreshTokenBalances(options?: RefreshBalancesOptions): Promise<void>;
-  setChainEnabled(chain: ChainId, enabled: boolean): void;
+  /** Iter23: false when the change could not be saved (storage
+   * full or blocked) — it applies for this session only and the
+   * caller must say so, like address book and alerts already do. */
+  setChainEnabled(chain: ChainId, enabled: boolean): boolean;
   addCustomToken(record: TokenRecord): { ok: true } | { ok: false; error: string };
   /**
    * Remove a user-added token (Lane C §6b fix): drops the record from
@@ -3909,12 +3914,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       SUPPORTED_CHAINS.filter((candidate) => next.includes(candidate)),
       { emptyMeansUnchanged: false },
     );
-    writeEnabledChains(ordered);
+    const saved = writeEnabledChains(ordered);
     update(previous => ({ ...previous, enabledChains: ordered }));
     if (enabled) {
       void refreshBalances();
       void refreshTokenBalances();
     }
+    return saved;
   }, [update, refreshBalances, refreshTokenBalances]);
 
   // Adds a user-verified token record (the Add Token dialog verifies
@@ -3923,16 +3929,20 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // create a second row. Persisted (public data only), then its balance
   // is fetched.
   const addCustomToken = useCallback((record: TokenRecord) => {
+    // Iter23: re-read the stored list before writing. Writing the
+    // whole list from this tab's in-memory state lost a token
+    // another tab had just added (the iter22 chain race, here).
+    const stored = readCustomTokens();
     if (
       isDuplicateToken(
-        [...DEFAULT_TOKENS, ...current.current.customTokens],
+        [...DEFAULT_TOKENS, ...stored],
         record.chain,
         record.contract,
       )
     ) {
       return { ok: false as const, error: 'Already added' };
     }
-    const result = addCustomTokenToList(current.current.customTokens, record);
+    const result = addCustomTokenToList(stored, record);
     if ('error' in result) {
       return { ok: false as const, error: result.error };
     }
@@ -3954,7 +3964,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // addCustomToken — same persistence, same state update, same
   // balance refresh, so the row disappears everywhere at once.
   const removeCustomToken = useCallback((chain: ChainId, contract: string) => {
-    const result = removeCustomTokenFromList(current.current.customTokens, chain, contract);
+    // Iter23: re-read before writing (see addCustomToken) — a stale
+    // tab removing one token must not resurrect another tab's
+    // removal or drop its addition.
+    const result = removeCustomTokenFromList(readCustomTokens(), chain, contract);
     if ('error' in result) {
       return { ok: false as const, error: result.error };
     }
@@ -4268,8 +4281,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     if (!current.current.vaultAccounts.includes(account)) {
       throw new Error('Account not found.');
     }
+    // Iter23: stored names win over this tab's possibly stale map
+    // (another tab may have renamed a different account); session-
+    // only names for accounts not in storage survive the merge.
     const names = vault.renameAccountName(
-      current.current.vaultAccountNames,
+      {
+        ...current.current.vaultAccountNames,
+        ...vault.readVaultAccountNames(),
+      },
       account,
       name,
     );
@@ -4749,6 +4768,92 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         setAutoLockMinutesState(readAutoLockMinutes());
         return;
       }
+      // Iter23: custom tokens, account names, devnet mode and
+      // watch-only wallets went stale across tabs (verified live
+      // for devnet: tab A in devnet, tab B still handing out a
+      // mainnet Receive address while storage said devnet).
+      if (event.key === CUSTOM_TOKENS_KEY) {
+        update(previous => ({
+          ...previous,
+          customTokens: readCustomTokens(),
+        }));
+        return;
+      }
+      if (event.key === vault.VAULT_ACCOUNT_NAMES_KEY) {
+        update(previous => ({
+          ...previous,
+          vaultAccountNames: {
+            ...previous.vaultAccountNames,
+            ...syncedVaultAccountNames(),
+          },
+        }));
+        return;
+      }
+      if (event.key === DEVNET_ENABLED_KEY) {
+        const enabled = readDevnetEnabled();
+        if (enabled !== devnetEnabledRef.current) {
+          devnetEnabledRef.current = enabled;
+          setDevnetEnabledState(enabled);
+          void refreshVaultAccounts().catch(() => undefined);
+        }
+        return;
+      }
+      if (event.key === STORAGE_KEY) {
+        // Watch-only wallets: adopt the stored map chain by chain
+        // where it differs, so the write effect below rewrites the
+        // same content and the tabs converge instead of ping-
+        // ponging. Shape-checked; derivation failures are caught
+        // by refreshChain like any stored wallet.
+        try {
+          const parsed: unknown = JSON.parse(event.newValue ?? '{}');
+          if (!isRecord(parsed)) return;
+          const next = { ...current.current.xpubs };
+          const changedChains: ChainId[] = [];
+          for (const chain of ALL_CHAIN_IDS) {
+            const raw = parsed[chain];
+            let wallet: WatchOnlyWallet | null = null;
+            if (isRecord(raw)) {
+              const { xpub, label, derivedCount } = raw as {
+                xpub?: unknown;
+                label?: unknown;
+                derivedCount?: unknown;
+              };
+              if (
+                typeof xpub === 'string' &&
+                xpub !== '' &&
+                typeof label === 'string' &&
+                Number.isSafeInteger(derivedCount) &&
+                (derivedCount as number) >= 1 &&
+                (derivedCount as number) <= 20
+              ) {
+                wallet = {
+                  chain,
+                  xpub,
+                  label,
+                  derivedCount: derivedCount as number,
+                };
+              }
+            }
+            if (
+              JSON.stringify(next[chain] ?? null) !==
+              JSON.stringify(wallet)
+            ) {
+              next[chain] = wallet;
+              changedChains.push(chain);
+            }
+          }
+          if (changedChains.length > 0) {
+            update(previous => ({ ...previous, xpubs: next }));
+            for (const chain of changedChains) {
+              void refreshChain(chain).catch(() => undefined);
+            }
+            void refreshBalances().catch(() => undefined);
+          }
+        } catch {
+          // A corrupt record syncs nothing; this tab stays as it is.
+        }
+        return;
+      }
       if (event.key === VAULT_ADDRESSES_KEY && !vault.isLocked()) {
         try {
           const parsed: unknown = JSON.parse(event.newValue ?? 'null');
@@ -4780,7 +4885,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
-  }, [lockVault, refreshVaultAccounts, setVaultAccount, update]);
+  }, [
+    lockVault,
+    refreshBalances,
+    refreshChain,
+    refreshVaultAccounts,
+    setVaultAccount,
+    update,
+  ]);
 
   const setAutoLockMinutes = useCallback((minutes: number) => {
     if (!(AUTO_LOCK_OPTIONS as readonly number[]).includes(minutes)) return;

@@ -124,6 +124,10 @@ export function NetworkSelectionScreen() {
   // Iter19: announce chain toggles to assistive tech; the count
   // and aria-checked changed silently before.
   const [toggleNote, setToggleNote] = useState('');
+  // Iter23: a toggle that could not be saved (storage full) must
+  // say so visibly, like address book and alerts — it used to show
+  // "On" silently and vanish on reload (verified live under quota).
+  const [saveNote, setSaveNote] = useState('');
   // Iter16: announce disarming too (see address book).
   const [bulkArmNote, setBulkArmNote] = useState('');
   // Launch-loop-again iter14: an armed two-tap confirm disarms on
@@ -170,11 +174,16 @@ export function NetworkSelectionScreen() {
       chain={chain}
       isEnabled={enabled.has(chain)}
       onToggle={(nextChain, nextEnabled) => {
-        setChainEnabled(nextChain, nextEnabled);
+        const saved = setChainEnabled(nextChain, nextEnabled);
         const nextCount =
           enabled.size + (nextEnabled ? 1 : -1);
         setToggleNote(
           `${CHAINS[nextChain].displayName} ${nextEnabled ? 'on' : 'off'}. ${nextCount} of ${allChains.length} chains on.`,
+        );
+        setSaveNote(
+          saved
+            ? ''
+            : 'Change not saved on this device — storage is full or blocked. Kept for this session only.',
         );
       }}
       disabled={isLocked}
@@ -250,7 +259,12 @@ export function NetworkSelectionScreen() {
               disabled={isLocked}
               onClick={() => {
                 if (bulkArmed !== 'on') { setBulkArmNote(''); setBulkArmed('on'); return; }
-                visible.forEach((chain) => setChainEnabled(chain, true));
+                const bulkSaved = visible.map((chain) => setChainEnabled(chain, true));
+                setSaveNote(
+                  bulkSaved.every(Boolean)
+                    ? ''
+                    : 'Changes not saved on this device — storage is full or blocked. Kept for this session only.',
+                );
                 setBulkArmed(null);
                 setBulkArmNote('');
               }}
@@ -264,7 +278,12 @@ export function NetworkSelectionScreen() {
               disabled={isLocked}
               onClick={() => {
                 if (bulkArmed !== 'off') { setBulkArmNote(''); setBulkArmed('off'); return; }
-                visible.forEach((chain) => setChainEnabled(chain, false));
+                const bulkSaved = visible.map((chain) => setChainEnabled(chain, false));
+                setSaveNote(
+                  bulkSaved.every(Boolean)
+                    ? ''
+                    : 'Changes not saved on this device — storage is full or blocked. Kept for this session only.',
+                );
                 setBulkArmed(null);
                 setBulkArmNote('');
               }}
@@ -325,6 +344,11 @@ export function NetworkSelectionScreen() {
       <span role="status" className="sr-only">
         {toggleNote}
       </span>
+      {saveNote !== '' && (
+        <p role="status" className="text-sm text-destructive">
+          {saveNote}
+        </p>
+      )}
 
       <DevnetSetting />
 

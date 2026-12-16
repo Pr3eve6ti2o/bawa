@@ -9,7 +9,7 @@
 // asked. Every saved address is validated for its chain before it is
 // stored (the same validator Send uses), so a saved entry is a
 // sendable entry; Send still re-validates when it is picked.
-import { useMemo, useState, type FormEvent, useEffect } from 'react';
+import { useMemo, useRef, useState, type FormEvent, useEffect } from 'react';
 import { Link } from 'react-router';
 import { useWallet } from '../state/wallet-context';
 import { Button } from '../ui/components/button';
@@ -25,7 +25,9 @@ import { chainConfig, SUPPORTED_CHAINS, type ChainId } from '../wallet/chains';
 import { validateRecipient } from '../wallet/send';
 import { isEvmTxChain } from '../engine/watch-only-families';
 import {
+  ADDRESS_BOOK_KEY,
   MAX_ADDRESS_BOOK_ENTRIES,
+  mergeAddressBookEntries,
   newAddressBookId,
   readAddressBook,
   writeAddressBook,
@@ -112,10 +114,61 @@ export function AddressBookScreen() {
     setEditingId(null);
   }
 
-  function persist(next: AddressBookEntry[]): boolean {
+  // Iter23: ids kept only in this session because a write was
+  // refused (quota). They merge into the next write; every other
+  // session entry that storage no longer holds was deleted in
+  // another tab and must not be resurrected by a stale save.
+  const sessionOnlyIds = useRef<ReadonlySet<string>>(new Set());
+  const mergedEntries = () =>
+    mergeAddressBookEntries(
+      entries.filter((entry) => sessionOnlyIds.current.has(entry.id)),
+      readAddressBook(),
+    );
+
+  // Iter23: apply the change to the merged stored+session list,
+  // never to this tab's possibly stale in-memory list alone.
+  function persist(
+    update: (current: AddressBookEntry[]) => AddressBookEntry[],
+  ): boolean {
+    const stored = readAddressBook();
+    const next = update(
+      mergeAddressBookEntries(
+        entries.filter((entry) => sessionOnlyIds.current.has(entry.id)),
+        stored,
+      ),
+    );
     setEntries(next);
-    return writeAddressBook(next);
+    const saved = writeAddressBook(next);
+    const storedIds = new Set(stored.map((entry) => entry.id));
+    sessionOnlyIds.current = saved
+      ? new Set()
+      : new Set(
+          next
+            .filter((entry) => !storedIds.has(entry.id))
+            .map((entry) => entry.id),
+        );
+    return saved;
   }
+
+  // Iter23: follow other tabs — an entry saved or removed there
+  // shows here without a reload (and a stale list cannot be the
+  // base of the next save).
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === ADDRESS_BOOK_KEY) {
+        setEntries((session) =>
+          mergeAddressBookEntries(
+            session.filter((entry) =>
+              sessionOnlyIds.current.has(entry.id),
+            ),
+            readAddressBook(),
+          ),
+        );
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -135,7 +188,10 @@ export function AddressBookScreen() {
       setNote(null);
       return;
     }
-    if (editingId === null && entries.length >= MAX_ADDRESS_BOOK_ENTRIES) {
+    if (
+      editingId === null &&
+      mergedEntries().length >= MAX_ADDRESS_BOOK_ENTRIES
+    ) {
       setError('Address book full (' + MAX_ADDRESS_BOOK_ENTRIES + '). Remove one first.');
       setErrorField(null);
       setNote(null);
@@ -164,7 +220,7 @@ export function AddressBookScreen() {
       // (0x casing is not significant); other chains compare exactly.
       // The entry being edited is excluded, so saving its own
       // unchanged address is not a duplicate.
-      const duplicate = entries.find(
+      const duplicate = mergedEntries().find(
         (entry) =>
           entry.id !== editingId &&
           entry.chain === chain &&
@@ -180,12 +236,13 @@ export function AddressBookScreen() {
         return;
       }
       if (editingId !== null) {
-        const next = entries.map((entry) =>
-          entry.id === editingId
-            ? { id: entry.id, label: cleanLabel, address: addressToSave, chain }
-            : entry,
+        const saved = persist((current) =>
+          current.map((entry) =>
+            entry.id === editingId
+              ? { id: entry.id, label: cleanLabel, address: addressToSave, chain }
+              : entry,
+          ),
         );
-        const saved = persist(next);
         setNote(
           saved
             ? cleanLabel + ' saved.'
@@ -199,7 +256,7 @@ export function AddressBookScreen() {
           address: addressToSave,
           chain,
         };
-        const saved = persist([...entries, entry]);
+        const saved = persist((current) => [...current, entry]);
         setNote(
           !saved
             ? cleanLabel +
@@ -233,8 +290,8 @@ export function AddressBookScreen() {
       setConfirmDeleteId(entry.id);
       return;
     }
-    const saved = persist(
-      entries.filter((candidate) => candidate.id !== entry.id),
+    const saved = persist((current) =>
+      current.filter((candidate) => candidate.id !== entry.id),
     );
     setConfirmDeleteId(null);
     setArmNote('');

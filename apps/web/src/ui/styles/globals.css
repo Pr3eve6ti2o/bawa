@@ -1219,6 +1219,10 @@
   nav,
   footer,
   button,
+  input,
+  select,
+  textarea,
+  [role='switch'],
   a[href='#main-content'],
   [data-print-hide],
   [data-slot='toaster'] {

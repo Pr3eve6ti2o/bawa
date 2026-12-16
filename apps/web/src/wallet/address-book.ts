@@ -158,6 +158,22 @@ export function readAddressBook(store?: AddressBookStore): AddressBookEntry[] {
   }
 }
 
+/** Iter23: merge this tab's session entries with the stored list
+ * before a whole-blob write. Writing the in-memory list alone lost
+ * an entry another tab had just saved (verified live: Alice saved
+ * in tab A, Bob in stale tab B, Alice gone). Stored entries win by
+ * id; session-only entries (kept after a quota refusal) survive. */
+export function mergeAddressBookEntries(
+  session: readonly AddressBookEntry[],
+  stored: readonly AddressBookEntry[],
+): AddressBookEntry[] {
+  const storedIds = new Set(stored.map((entry) => entry.id));
+  return [
+    ...stored,
+    ...session.filter((entry) => !storedIds.has(entry.id)),
+  ];
+}
+
 export function writeAddressBook(
   entries: readonly AddressBookEntry[],
   store?: AddressBookStore,

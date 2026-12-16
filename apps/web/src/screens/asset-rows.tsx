@@ -21,6 +21,7 @@ import {
 } from 'react';
 import { Link } from 'react-router';
 import { preloadRoute } from './route-preload';
+import { useHideBalance } from './use-hide-balance';
 import { ensureAdapters, useWallet } from '../state/wallet-context';
 import type { BalanceState } from '../state/wallet-context';
 import { availableFor, chainConfig, mainnetLabel, SUPPORTED_CHAINS } from '../wallet/chains';
@@ -2055,15 +2056,10 @@ export function AssetRows({
   // the same key). The dashboard passes its live state; the Assets
   // screen reads the stored value, so a hidden Home stays hidden
   // there. A missing or unreadable store means visible.
-  const hideBalance =
-    hideBalanceProp ??
-    (() => {
-      try {
-        return globalThis.localStorage?.getItem('bawa:hide-balance:v1') === '1';
-      } catch {
-        return false;
-      }
-    })();
+  // Iter23: the stored value via the shared hook, so hiding the
+  // balance in another tab masks these rows too, without a remount.
+  const [storedHideBalance] = useHideBalance();
+  const hideBalance = hideBalanceProp ?? storedHideBalance;
   // Defensive defaults: the existing screen tests mock useWallet with
   // only { balances, refreshBalances, vaultState } — token fields are
   // absent there, and the rows must still render the natives.
