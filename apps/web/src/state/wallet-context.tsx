@@ -1217,6 +1217,8 @@ function readCachedBalances(): Partial<Record<ChainId, CachedBalance>> {
 function saveCachedBalances(entries: Partial<Record<ChainId, CachedBalance>>): void {
   try {
     if (typeof window === 'undefined') return;
+    // Iter22: no vault, no wallet cache (see delete leftovers).
+    if (!vault.hasVault()) return;
     window.localStorage.setItem(
       BALANCE_CACHE_KEY,
       JSON.stringify({ version: 1, balances: entries }),
@@ -1352,6 +1354,8 @@ function readCachedHistory(): Partial<Record<ChainId, CachedHistory>> {
 function saveCachedHistory(entries: Partial<Record<ChainId, CachedHistory>>): void {
   try {
     if (typeof window === 'undefined') return;
+    // Iter22: no vault, no wallet cache (see delete leftovers).
+    if (!vault.hasVault()) return;
     window.localStorage.setItem(
       HISTORY_CACHE_KEY,
       JSON.stringify({ version: 1, history: entries }),
@@ -1410,6 +1414,8 @@ function readCachedTokenBalances(): Partial<Record<string, CachedTokenBalance>> 
 function saveCachedTokenBalances(entries: Partial<Record<string, CachedTokenBalance>>): void {
   try {
     if (typeof window === 'undefined') return;
+    // Iter22: no vault, no wallet cache (see delete leftovers).
+    if (!vault.hasVault()) return;
     window.localStorage.setItem(
       TOKEN_BALANCE_CACHE_KEY,
       JSON.stringify({ version: 1, tokenBalances: entries }),
@@ -4031,6 +4037,18 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         // W-03: while locked, derived addresses stay hidden — the
         // discovered receive addresses go with the main ones.
         discoveredReceiveAddresses: perChain<DiscoveredReceiveAddress[]>(() => []),
+        // Iter22: a deleted vault leaves no balances/history in
+        // state for a poll to re-cache under its addresses.
+        ...(vaultState === 'no-vault'
+          ? {
+              balances: clearedBalances(),
+              history: clearedHistory(),
+              tokenBalances: {},
+              balancesUpdatedAtMs: null,
+              tokenBalancesSettled: false,
+              receiveAddresses: perChain<string | null>(() => null),
+            }
+          : {}),
       }));
       return;
     }
