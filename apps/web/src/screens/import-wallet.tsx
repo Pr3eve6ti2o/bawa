@@ -723,7 +723,7 @@ export function ImportWalletScreen() {
       // (one 0x address covers all 64 EVM chains); an extended key
       // watches one chain, as before.
       if (validation.kind === 'address') {
-        const { added, skipped } = await addWatchOnlyAddress(chain, publicKey, label.trim());
+        const { added, skipped, persisted } = await addWatchOnlyAddress(chain, publicKey, label.trim());
         if (added.length === 0) {
           setNotice(
             skipped.length === 1
@@ -741,16 +741,22 @@ export function ImportWalletScreen() {
             `Watching this address on ${added.length} ${added.length === 1 ? 'chain' : 'chains'}` +
               (skipped.length > 0
                 ? ` (${skipped.length} ${skipped.length === 1 ? 'chain' : 'chains'} already watched — kept as they were).`
-                : '.'),
+                : '.') +
+              (persisted
+                ? ''
+                : ' Not saved — storage is full or blocked on this device, so it is kept for this session only and will disappear on reload.'),
           );
-          toast.success('Watch-only wallet added.');
+          if (persisted) toast.success('Watch-only wallet added.');
         }
       } else {
-        await addXpub(chain, publicKey, label.trim());
+        const persisted = await addXpub(chain, publicKey, label.trim());
         setNotice(
-          `Added. Watching this wallet on ${chainConfig(chain).displayName}.`,
+          `Added. Watching this wallet on ${chainConfig(chain).displayName}.` +
+            (persisted
+              ? ''
+              : ' Not saved — storage is full or blocked on this device, so it is kept for this session only and will disappear on reload.'),
         );
-        toast.success('Watch-only wallet added.');
+        if (persisted) toast.success('Watch-only wallet added.');
       }
       setLabel('');
     } catch {

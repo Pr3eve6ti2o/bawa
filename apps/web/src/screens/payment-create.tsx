@@ -275,6 +275,23 @@ export function PaymentCreateScreen() {
       }
     } catch { /* storage unavailable */ }
   }, [amount, label, reference, merchantName, redirectUrl, supportContact, toleranceBps]);
+  // Iter25: a network-mode flip must never silently promote a
+  // devnet draft into a real mainnet payment page (or the reverse).
+  // Clear the amount and say so, both directions; the label stays
+  // for re-checking. Mirrors Send iter24.
+  const [modeChangeNote, setModeChangeNote] = useState('');
+  const lastDevnetEnabled = useRef(devnetEnabled);
+  useEffect(() => {
+    if (lastDevnetEnabled.current === devnetEnabled) return;
+    lastDevnetEnabled.current = devnetEnabled;
+    if (amount.trim() === '') return;
+    setAmount('');
+    setModeChangeNote(
+      devnetEnabled
+        ? 'Network mode changed to devnet test. Amount cleared — this page would ask for test funds only.'
+        : 'Network mode changed to mainnet. Amount cleared — check the label before creating a real payment page.',
+    );
+  }, [devnetEnabled, amount]);
   const [optionsOpen, setOptionsOpen] = useState(
     () =>
       purchase.reference !== null ||
@@ -951,6 +968,11 @@ Couldn't load your API key. You can still continue.
               <AlertDescription>
                 Devnet test funds only — never share as a real payment.
               </AlertDescription>
+            </Alert>
+          )}
+          {modeChangeNote !== '' && (
+            <Alert>
+              <AlertDescription>{modeChangeNote}</AlertDescription>
             </Alert>
           )}
           {purchaseFilled && (
