@@ -2527,15 +2527,21 @@ export function filterChains(
 ): ChainId[] {
   const needle = query.trim().toLowerCase();
   if (needle === '') return [...chains];
+  // Iter18: "bit coin" must find Bitcoin — compare with spaces and
+  // hyphens removed on both sides as well as the plain substring.
+  const compact = (value: string) => value.replace(/[\s-]+/g, '');
+  const compactNeedle = compact(needle);
   return chains.filter((chain) => {
     const config = chainConfig(chain);
-    return (
-      config.displayName.toLowerCase().includes(needle) ||
-      config.symbol.toLowerCase().includes(needle) ||
-      chain.toLowerCase().includes(needle) ||
-      (CHAIN_SEARCH_ALIASES[chain] ?? []).some((alias) =>
-        alias.includes(needle),
-      )
+    const fields = [
+      config.displayName.toLowerCase(),
+      config.symbol.toLowerCase(),
+      chain.toLowerCase(),
+      ...(CHAIN_SEARCH_ALIASES[chain] ?? []),
+    ];
+    return fields.some(
+      (field) =>
+        field.includes(needle) || compact(field).includes(compactNeedle),
     );
   });
 }

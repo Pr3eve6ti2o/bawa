@@ -545,7 +545,10 @@ describe('asset detail screen', () => {
     );
     const mounted = await mountScreen('/assets/eth');
     try {
-      expect(mounted.div.textContent).toContain('Unavailable');
+      expect(mounted.div.textContent).toContain('Locked');
+      expect(mounted.div.textContent).not.toContain('Not imported');
+      expect(mounted.div.textContent).not.toContain('No wallet for this chain');
+      expect(mounted.div.textContent).not.toContain('No address is available');
       const retryButtons = [...mounted.div.querySelectorAll('button')].filter(
         (candidate) => candidate.textContent === 'Retry',
       );
@@ -623,7 +626,8 @@ describe('asset detail screen', () => {
     );
     const mounted = await mountScreen('/assets/eth');
     try {
-      expect(mounted.div.textContent).toContain('Could not load.');
+      expect(mounted.div.textContent).toContain('History is hidden while the wallet is locked.');
+      expect(mounted.div.textContent).not.toContain('No address is available');
       const retryButtons = [...mounted.div.querySelectorAll('button')].filter(
         (candidate) => candidate.textContent === 'Retry',
       );

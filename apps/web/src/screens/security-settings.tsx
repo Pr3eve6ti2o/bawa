@@ -420,6 +420,9 @@ export function SecuritySettingsScreen() {
                 </p>
                 <p className="text-sm leading-5 text-muted-foreground">
                   Removes wallet from this device; phrase can restore it.
+                  {vaultState === 'locked'
+                    ? ' Works while locked — you need the recovery phrase to restore it.'
+                    : ''}
                 </p>
               </div>
               <span role="status" className="sr-only">

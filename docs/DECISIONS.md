@@ -7133,3 +7133,28 @@ text only; it agreed the candidates were real, ranked the 200%
 nav collision worst and upgraded watch-only Receive to
 safety-adjacent. What's-new commit statistics and Account 2
 discoverability named, not changed (design calls).
+
+## §166 — Launch-loop-again iteration 18 fixes (2026-12-16)
+
+Iteration 17 fixes verified live (print long-link note, 200% text
+Home, swap exceeds-balance copy, label limit, watch-only Receive,
+price-alert already-passed on hard-stone). New weaknesses fixed:
+(1) Locked asset detail misled: deep-linking /assets/eth while
+locked said "No source for this network. No address is available
+for this chain yet.", Details "Address | Not imported", history
+"No address is available", and "No wallet for this chain |
+Import wallet" — as if the wallet had vanished, inviting a
+duplicate import. Locked now reads Locked/hidden-until-unlock in
+the hero, details, history, addresses and source rows, with no
+import invitation. (2) Networks locked "Unlock" link was a
+46x17 px touch target; it is now at least 44 px tall. (3) Chain
+and asset search: "bit coin" matched nothing; matching now also
+compares with spaces and hyphens removed, so it finds Bitcoin.
+(4) Delete wallet stays available while locked (the
+forgotten-password escape, still type-DELETE confirmed) and now
+says so, with the phrase needed to restore. External review:
+deepseek-v4.1-flash, text only; it ranked the locked asset
+detail severe and agreed the rest; its future-date claim was
+wrong (the date is 16 December 2026) and its "+3 amount" point
+is deliberate parser behaviour, both rejected. What's-new
+statistics and Account 2 discoverability named, not changed.
