@@ -1,0 +1,1 @@
+function e(e,t,n){if(typeof e!=`object`||!e)return!1;let r=e;return r.devnet===t&&r.account===n}export{e as t};
