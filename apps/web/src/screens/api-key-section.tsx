@@ -185,7 +185,8 @@ export function ApiKeySection() {
 
         {status === 'error' && (
           <ErrorState
-            title={loadError ?? 'Could not load API key.'}
+            title="Could not load API key."
+            description={loadError ?? undefined}
             onRetry={() => setRetryNonce((nonce) => nonce + 1)}
             retryLabel="Retry"
           />
