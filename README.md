@@ -14,7 +14,7 @@
 
 Bawa is an open-source reference for HD-wallet workflows and an AI Wallet Builder. Give it one plain request — "Create a Web wallet" — and it produces a real project from resources that actually exist: real derivation, real balances and prices from public endpoints, no invented figures, no fake money.
 
-**[Try the example wallet live](https://pr3eve6ti2o.github.io/bawa)** — no install, no clone. It serves the latest published build.
+**[Try the example wallet live](https://pr3eve6ti2o.github.io/bawa)** — no install, no clone. It serves the latest published build of this branch.
 
 > Bawa is builder material, not a wallet product. Do not use this repository to hold funds. Use a production wallet for real money; cold-test the starter with a disposable wallet you never fund. See [If you want a wallet to use](#if-you-want-a-wallet-to-use).
 
@@ -155,7 +155,7 @@ Home is the portfolio dashboard with one-tap Copy on the address. Assets lists e
 
 95 chains are supported; 22 curated chains are enabled by default (btc, eth, trx, ton, sol, bsc, matic, arb, op, base, avax, ltc, doge, gnosis, celo, linea, mantle, scroll, opbnb, metis, aurora, fantom) and the other 73 expanded chains are reachable via Networks and Add Token, by name, ticker or contract address verified against the contract. The full list is `SUPPORTED_CHAINS` in `apps/web/src/wallet/chains.ts` and `chainSupport` in `registry/capabilities.json`.
 
-Verification is per operation, not one number: 73 balance-verified, 34 history-verified, 33 payable, 69 offline-signing, EVM-only broadcast, 56 devnet chains. The registry export is 95 chains, 191 RPC endpoints, 56 testnets and 23 tokens (`registry/`). The guide's derivation data comes from the upstream Trust Wallet Core registry; Bawa supports 95 of its chains. The web wallet pins wallet-core 4.10.0 (WASM); the Android AAR is 4.8.4. A chain outside the 95 cannot be added from the wallet — it needs a registry change first.
+Verification is per operation, not one number: 73 balance-verified, 34 history-verified, 33 payable, 69 offline-signing, EVM-only broadcast, 56 devnet chains. The 69 counts chains whose native send the web wallet signs offline (65 EVM-transaction chains plus BTC, TRX, TON and SOL); the registry capability record verifies local-sign for the four adapter chains (BTC, ETH, TRX, TON) only, so the two numbers measure different evidence and neither replaces the other. The registry export is 95 chains, 191 RPC endpoints, 56 testnets and 23 tokens (`registry/`). The guide's derivation data comes from the upstream Trust Wallet Core registry; Bawa supports 95 of its chains. The web wallet pins wallet-core 4.10.0 (WASM); the Android AAR is 4.8.4. A chain outside the 95 cannot be added from the wallet — it needs a registry change first.
 
 ## Create your own
 

@@ -145,13 +145,19 @@ The workflow's limits are stated in its own last paragraph on purpose: the build
 ## Capability section (generated from `chains.ts`)
 
 <!-- BEGIN GENERATED: capabilities from apps/web/src/wallet/chains.ts.
-     Generated from chains.ts at 67495f3278274c70cdc16fa4221001a11b1ae2b1 — this short line is the
+     Generated from chains.ts at d03eaabe4d64fdba8858eee5d5fed917a87bcbac — this short line is the
      drift-check marker (CI greps the first line containing the word
      for generated output and extracts the hash after "from chains.ts
      at"); keep it the only such line, and put re-verification history
      below it, never on it, so the extraction stays unambiguous.
      Regenerate when chains.ts changes; the CI drift check fails otherwise.
      Re-verification history:
+     Re-checked 2026-12-16: the seven chains.ts changes since the
+     previous marker touched expanded-chain history/balance paths
+     (Arc, Velas, Provenance, Ethereum Classic), private-key send
+     wiring, search aliases and RPC honesty — none changes a cell
+     in the 22-chain curated table below, so every row stands.
+     Marker moved to the last chains.ts commit.
      Re-checked 2026-12-13 (enable-all Batch 5): the two chains.ts
      changes since the previous marker touched only expanded chains
      (Velas balance-explorer path, Batch 1; Sui history/balance,
