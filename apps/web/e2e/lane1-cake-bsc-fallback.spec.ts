@@ -74,11 +74,11 @@ test('E2E-15 CAKE adds by contract on BSC when the first two RPCs are down', asy
   page,
 }) => {
   test.setTimeout(300_000);
-  await createTestWallet(page);
-
   // Reproduce the sandbox failure mode: the first two BSC endpoints
   // are dead at the network layer, so only the DeFiBit fallback can
-  // answer the contract read.
+  // answer the contract read. Iteration 31: the blocks register
+  // before wallet creation, as in E2E-11, so no BSC read fetched
+  // during creation can settle and mask the outage.
   await page.route(BSC_PRIMARY, (route) => route.abort());
   await page.route(BSC_BACKUP, (route) => route.abort());
 
@@ -86,6 +86,7 @@ test('E2E-15 CAKE adds by contract on BSC when the first two RPCs are down', asy
   page.on('request', (request) => {
     requestedHosts.push(new URL(request.url()).host);
   });
+  await createTestWallet(page);
 
   await gotoInApp(page, 'Assets');
 
