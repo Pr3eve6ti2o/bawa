@@ -1229,6 +1229,13 @@
     display: none !important;
   }
 
+  /* Iter23: app links are screen controls too. Scoped to #root so
+     the print-invoice document (portalled beside #root) keeps any
+     link it carries. */
+  #root a {
+    display: none !important;
+  }
+
   body:has(.bawa-print-invoice) #root {
     display: none !important;
   }
