@@ -783,7 +783,7 @@ function readSwapDraft(
     if (raw === null || raw === '') return { amount: '', cleared: false };
     try {
       const parsed = JSON.parse(raw) as Partial<{ amount: string }>;
-      if (typeof parsed.amount === 'string') {
+      if (typeof parsed.amount === 'string' && parsed.amount.length <= 100) {
         const cleared =
           parsed.amount.trim() !== '' &&
           !draftStampMatches(parsed, devnet, account);

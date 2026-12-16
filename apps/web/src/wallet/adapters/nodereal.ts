@@ -115,17 +115,6 @@ function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0;
 }
 
-function isDigitString(value: unknown): value is string {
-  // Iter41: 1,000-digit bound, as in tryBigInt — a crafted
-  // provider string must fail fast, never freeze rendering
-  // in an unbounded BigInt conversion.
-  return (
-    typeof value === 'string' &&
-    value.length <= 1_000 &&
-    /^[0-9]+$/.test(value)
-  );
-}
-
 function isHexQuantity(value: unknown): value is string {
   // Iter41: same bound for hex quantities (see isDigitString).
   return (
@@ -153,13 +142,33 @@ function secondsToMs(value: unknown): number | null {
   // Iter41: a huge finite seconds value overflowed to an
   // Infinity timestamp, rendered as "Invalid Date".
   const ms = value * 1000;
-  return Number.isFinite(ms) ? ms : null;
+  // Iter43: see ankr secondsToMs — positive, near now.
+  return Number.isFinite(ms) && ms > 0 && ms <= Date.now() + 86_400_000
+    ? ms
+    : null;
 }
 
-/** Token decimals: a digit string or a finite number, or null. */
+// Iter43: provider pages refused beyond 10,000 rows.
+const HISTORY_PAGE_MAX = 10_000;
+
+/** Token decimals: plain digits or an integer 0-255, or null. */
 function parseDecimals(value: unknown): number | null {
-  if (typeof value === 'number' && Number.isFinite(value)) return value;
-  if (isDigitString(value)) return Number(value);
+  // Iter43: a long digit string converted to Infinity here
+  // (no finite check on that branch) and any finite number
+  // passed, including negative and fractional — both make
+  // the amount formatter throw in TxRow.
+  if (
+    typeof value === 'number' &&
+    Number.isSafeInteger(value) &&
+    value >= 0 &&
+    value <= 255
+  ) {
+    return value;
+  }
+  if (typeof value === 'string' && value.length <= 3 && /^\d+$/.test(value)) {
+    const decimals = Number(value);
+    return decimals <= 255 ? decimals : null;
+  }
   return null;
 }
 
@@ -237,7 +246,7 @@ export function parseAssetTransfers(
 ): NodeRealParsedRow[] | null {
   if (!isRecord(body) || !isRecord(body.result)) return null;
   const transfers = body.result.transfers;
-  if (!Array.isArray(transfers)) return null;
+  if (!Array.isArray(transfers) || transfers.length > HISTORY_PAGE_MAX) return null;
   const rows: NodeRealParsedRow[] = [];
   for (const entry of transfers) {
     if (!isRecord(entry)) return null;
@@ -284,6 +293,8 @@ export function parseAssetTransfers(
       options.contract !== undefined &&
       typeof asset === 'string' &&
       asset !== '' &&
+      asset.length <= 64 &&
+      ![...asset].some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127) &&
       decimals !== null
         ? { symbol: asset, decimals }
         : undefined;

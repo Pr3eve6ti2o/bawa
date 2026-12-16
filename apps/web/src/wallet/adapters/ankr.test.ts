@@ -701,3 +701,43 @@ describe('Ankr pagination (B2)', () => {
     }
   });
 });
+
+describe('Iter43 history shape bounds', () => {
+  it('drops token info for out-of-range decimals and refuses oversized pages', () => {
+    const row = {
+      blockchain: 'base',
+      contractAddress: KNC_CONTRACT,
+      fromAddress: '0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed',
+      timestamp: 1511258315,
+      toAddress: ADDRESS,
+      tokenDecimals: 999,
+      tokenSymbol: 'KNC',
+      transactionHash: '0xabc',
+      value: '100',
+      valueRawInteger: '100',
+    };
+    const opts = {
+      address: ADDRESS.toLowerCase(),
+      contract: KNC_CONTRACT.toLowerCase(),
+      blockchain: 'base' as const,
+      chain: 'base' as const,
+      networkId: 'eip155:8453',
+    };
+    const rows = parseTokenTransfers(
+      { result: { transfers: [row] } },
+      opts,
+    );
+    expect(rows?.[0]?.token).toBeUndefined();
+    expect(
+      parseTokenTransfers(
+        { result: { transfers: Array.from({ length: 10001 }, () => row) } },
+        opts,
+      ),
+    ).toBeNull();
+    const future = parseTokenTransfers(
+      { result: { transfers: [{ ...row, tokenDecimals: 18, timestamp: 9999999999 }] } },
+      opts,
+    );
+    expect(future?.[0]?.timestamp).toBeNull();
+  });
+});

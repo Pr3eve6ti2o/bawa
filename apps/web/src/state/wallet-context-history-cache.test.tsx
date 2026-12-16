@@ -758,3 +758,62 @@ describe('wallet context — history cache (Lane 3C)', () => {
     }
   }, 20000);
 });
+
+describe('Iter43 cached-row shape bounds', () => {
+  it('drops a non-digit cached amount and bad token decimals, never the good row', async () => {
+    const calls: Record<string, number> = {};
+    registerCountingStubs(calls);
+    localStorage.setItem(
+      HISTORY_CACHE_KEY,
+      JSON.stringify({
+        version: 1,
+        history: {
+          eth: {
+            address: VECTOR_ETH,
+            status: 'loaded',
+            txs: [
+              { ...makeTx('0xbad', 'eth'), amountBaseUnits: 'abc' },
+              { ...makeTx('0xgood', 'eth'), token: { symbol: 'USDC', decimals: 999 } },
+            ],
+            fetchedAtMs: Date.now(),
+          },
+        },
+      }),
+    );
+    const mounted = await mountProvider();
+    try {
+      await createVaultAndFetch();
+      expect(latest?.history.eth.txs.map((tx) => tx.hash)).toEqual(['0xgood']);
+      expect(latest?.history.eth.txs[0]?.token).toBeUndefined();
+    } finally {
+      await mounted.cleanup();
+    }
+  }, 20000);
+
+  it('a far-future fetchedAtMs does not suppress refresh', async () => {
+    const calls: Record<string, number> = {};
+    registerCountingStubs(calls);
+    localStorage.setItem(
+      HISTORY_CACHE_KEY,
+      JSON.stringify({
+        version: 1,
+        history: {
+          eth: {
+            address: VECTOR_ETH,
+            status: 'loaded',
+            txs: [makeTx('0xstale', 'eth')],
+            fetchedAtMs: Date.now() + 365 * 24 * 60 * 60 * 1000,
+          },
+        },
+      }),
+    );
+    const mounted = await mountProvider();
+    try {
+      await createVaultAndFetch();
+      expect(calls.eth).toBe(1);
+      expect(latest?.history.eth.txs[0]?.hash).toBe('0xabc');
+    } finally {
+      await mounted.cleanup();
+    }
+  }, 20000);
+});

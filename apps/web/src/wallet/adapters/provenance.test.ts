@@ -152,3 +152,27 @@ describe('provenance adapter (stub transport)', () => {
     expect((await adapter.estimateFee()).status).toBe('unavailable');
   });
 });
+
+describe('Iter43 history shape bounds', () => {
+  it('refuses an oversized page and nulls a far-future timestamp', () => {
+    expect(
+      parseProvenanceHistory(
+        { txs: Array.from({ length: 10001 }, () => ({})), tx_responses: [] },
+        OWNER,
+      ),
+    ).toBeNull();
+    const rows = parseProvenanceHistory(
+      {
+        txs: [{ body: { messages: [{
+          '@type': '/cosmos.bank.v1beta1.MsgSend',
+          from_address: OTHER,
+          to_address: OWNER,
+          amount: [{ denom: 'nhash', amount: '1000' }],
+        }] } }],
+        tx_responses: [{ txhash: 'ABC123', code: 0, timestamp: '9999-01-01T00:00:00Z' }],
+      },
+      OWNER,
+    );
+    expect(rows?.[0]?.timestamp).toBeNull();
+  });
+});

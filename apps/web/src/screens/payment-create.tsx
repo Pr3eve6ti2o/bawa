@@ -261,20 +261,42 @@ export function PaymentCreateScreen() {
     typeof payDraft.amount === 'string' &&
     payDraft.amount.trim() !== '' &&
     !draftStampMatches(payDraft, devnetEnabled, vaultAccount?.account ?? null);
+  // Iter43: draft fields are untrusted session storage — a
+  // non-string or over-long value starts empty instead of
+  // breaking trim or input rendering downstream.
+  const draftString = (value: unknown, max: number): string =>
+    typeof value === 'string' && value.length <= max ? value : '';
   const [amount, setAmount] = useState(
-    () => purchase.amount ?? (payDraftCleared ? '' : payDraft.amount ?? ''),
+    () => purchase.amount ?? (payDraftCleared ? '' : draftString(payDraft.amount, 100)),
   );
-  const [label, setLabel] = useState(() => purchase.label ?? payDraft.label ?? '');
-  const [reference, setReference] = useState(() => purchase.reference ?? payDraft.reference ?? '');
+  const [label, setLabel] = useState(
+    () => purchase.label ?? draftString(payDraft.label, PAYMENT_LABEL_MAX_LENGTH),
+  );
+  const [reference, setReference] = useState(
+    () => purchase.reference ?? draftString(payDraft.reference, PAYMENT_REFERENCE_MAX_LENGTH),
+  );
   // Launch-loop-again iter13: merchant/return/support/tolerance
   // draft with amount/label/reference; they used to vanish on
   // navigation while the other typed fields survived.
-  const [merchantName, setMerchantName] = useState(() => purchase.merchantName ?? payDraft.merchantName ?? '');
-  const [redirectUrl, setRedirectUrl] = useState(() => purchase.redirectUrl ?? payDraft.redirectUrl ?? '');
-  const [supportContact, setSupportContact] = useState(
-    () => purchase.supportContact ?? payDraft.supportContact ?? '',
+  const [merchantName, setMerchantName] = useState(
+    () => purchase.merchantName ?? draftString(payDraft.merchantName, PAYMENT_MERCHANT_NAME_MAX_LENGTH),
   );
-  const [toleranceBps, setToleranceBps] = useState(() => purchase.toleranceBps ?? payDraft.toleranceBps ?? 0);
+  const [redirectUrl, setRedirectUrl] = useState(
+    () => purchase.redirectUrl ?? draftString(payDraft.redirectUrl, 2_048),
+  );
+  const [supportContact, setSupportContact] = useState(
+    () => purchase.supportContact ?? draftString(payDraft.supportContact, 256),
+  );
+  const [toleranceBps, setToleranceBps] = useState(
+    () =>
+      purchase.toleranceBps ??
+      (typeof payDraft.toleranceBps === 'number' &&
+      Number.isSafeInteger(payDraft.toleranceBps) &&
+      payDraft.toleranceBps >= 0 &&
+      payDraft.toleranceBps <= 500
+        ? payDraft.toleranceBps
+        : 0),
+  );
   useEffect(() => {
     try {
       if (amount === '' && label === '' && reference === '' && merchantName === '' && redirectUrl === '' && supportContact === '' && toleranceBps === 0) {

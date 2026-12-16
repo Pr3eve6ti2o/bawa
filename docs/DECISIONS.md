@@ -8061,3 +8061,40 @@ CORS header, Blockfrost and CardanoScan key-gated with
 CORS, AdaStat same-site CORS, pool.pm HTML no CORS,
 cexplorer inconclusive in sandbox egress;
 balance-verified stays 94 of 95.
+
+## 193. Cached-row and history-parser shape, bounded pages and drafts (2026-12-17)
+
+Iteration 43. Cached balance, token-balance and history
+values were trusted by type only: any non-empty string
+reached the amount formatter, which throws on a non-digit
+amount or decimals outside integer 0-255, so one corrupted
+stored row crashed rendering on every load, and a
+far-future fetchedAtMs read as fresh and suppressed
+refresh. Cached amounts are bounded digit strings,
+decimals integer 0-255, string fields bounded, fetchedAt
+positive within a minute of skew, and cache iteration is
+bounded before normalising. History token decimals were
+read through Number or finite-only checks (hex, scientific,
+empty, negative and fractional values attached; NodeReal
+returned Infinity for a long digit string) and symbols
+were unbounded; only plain integer decimals 0-255 with a
+bounded symbol attach now, otherwise the row keeps native
+formatting. History amounts and timestamps were
+inconsistent: Blockscout values were not digit-checked,
+Etherscan and D2 digit strings were unbounded and
+converted through Number, and Date.parse or numeric
+seconds accepted pre-epoch and far-future times that sort
+first for ever; amounts are digit-bounded at 1,000 and
+timestamps must be positive within a day of future skew
+or null. History provider pages are refused beyond
+10,000 entries, never truncated, as chart arrays were in
+iteration 42. Session drafts were type-confused: address
+book and payment-create fields had no type check and
+send/swap drafts no length bound; fields must now be
+strings within their real bounds, tolerance an integer
+within its cap, otherwise the field starts empty.
+Cardano recheck: Koios answered with no CORS header,
+Blockfrost and CardanoScan key-gated with CORS, AdaStat
+same-site CORS, pool.pm HTML no CORS, cexplorer
+inconclusive in sandbox egress; balance-verified stays
+94 of 95.

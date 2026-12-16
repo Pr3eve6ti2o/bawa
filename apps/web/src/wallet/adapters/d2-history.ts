@@ -270,7 +270,27 @@ export function buildHyperliquidFillsBody(address: string): Record<string, unkno
 // ---------------------------------------------------------------------------
 
 function isDigitString(value: unknown): value is string {
-  return typeof value === 'string' && /^[0-9]+$/.test(value);
+  // Iter43: 1,000-digit bound, as in tryBigInt.
+  return typeof value === 'string' && value.length <= 1_000 && /^[0-9]+$/.test(value);
+}
+
+// Iter43: provider pages refused beyond 10,000 rows, and
+// timestamps must be positive and near now — pre-epoch or
+// far-future times sort first for ever.
+const HISTORY_PAGE_MAX = 10_000;
+
+function historyTimestampMs(value: unknown): number | null {
+  if (typeof value !== 'string') return null;
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) && ms > 0 && ms <= Date.now() + 86_400_000
+    ? ms
+    : null;
+}
+
+function historySecondsMs(value: string): number | null {
+  if (value.length > 15) return null;
+  const ms = Number(value) * 1000;
+  return ms > 0 && ms <= Date.now() + 86_400_000 ? ms : null;
 }
 
 function directionOf(from: string, to: string, address: string): 'in' | 'out' | 'self' {
@@ -288,6 +308,7 @@ export function parseEtherscanTxlist(
   address: string,
 ): AdapterTx[] | null {
   if (!isRecord(body) || !Array.isArray(body.result)) return null;
+  if (body.result.length > HISTORY_PAGE_MAX) return null;
   const txs: AdapterTx[] = [];
   for (const entry of body.result) {
     if (!isRecord(entry)) return null;
@@ -305,7 +326,7 @@ export function parseEtherscanTxlist(
       direction,
       amountBaseUnits: value,
       counterparty: direction === 'self' ? null : direction === 'in' ? from : to,
-      timestamp: Number(timeStamp) * 1000,
+      timestamp: historySecondsMs(timeStamp),
       status: isError === '1' ? 'failed' : 'confirmed',
       explorerUrl: null,
     });
@@ -320,14 +341,14 @@ export function parseSuiHistory(body: unknown, address: string): AdapterTx[] | n
   if (!isRecord(body) || !isRecord(body.data) || !isRecord(body.data.address)) return null;
   const transactions = body.data.address.transactions;
   if (!isRecord(transactions) || !Array.isArray(transactions.nodes)) return null;
+  if (transactions.nodes.length > HISTORY_PAGE_MAX) return null;
   const txs: AdapterTx[] = [];
   for (const node of transactions.nodes) {
     if (!isRecord(node) || typeof node.digest !== 'string' || node.digest === '') return null;
     const sender = isRecord(node.sender) && typeof node.sender.address === 'string'
       ? node.sender.address : null;
     const effects = isRecord(node.effects) ? node.effects : null;
-    const ts = effects && typeof effects.timestamp === 'string'
-      ? Date.parse(effects.timestamp) : NaN;
+    const ts = effects ? historyTimestampMs(effects.timestamp) : null;
     const statusRaw = effects && typeof effects.status === 'string' ? effects.status : '';
     txs.push({
       hash: node.digest,
@@ -336,7 +357,7 @@ export function parseSuiHistory(body: unknown, address: string): AdapterTx[] | n
       direction: sender !== null && sender.toLowerCase() === address.toLowerCase() ? 'out' : 'in',
       amountBaseUnits: '0',
       counterparty: sender,
-      timestamp: Number.isFinite(ts) ? ts : null,
+      timestamp: ts,
       status: /fail/i.test(statusRaw) ? 'failed' : 'confirmed',
       explorerUrl: null,
     });
@@ -348,10 +369,11 @@ export function parseSuiHistory(body: unknown, address: string): AdapterTx[] | n
  * amounts need a message-level leg before any payment use). */
 export function parseProvenanceHistory(body: unknown): AdapterTx[] | null {
   if (!isRecord(body) || !Array.isArray(body.tx_responses)) return null;
+  if (body.tx_responses.length > HISTORY_PAGE_MAX) return null;
   const txs: AdapterTx[] = [];
   for (const entry of body.tx_responses) {
     if (!isRecord(entry) || typeof entry.txhash !== 'string' || entry.txhash === '') return null;
-    const ts = typeof entry.timestamp === 'string' ? Date.parse(entry.timestamp) : NaN;
+    const ts = historyTimestampMs(entry.timestamp);
     txs.push({
       hash: entry.txhash,
       chain: 'provenance',
@@ -359,7 +381,7 @@ export function parseProvenanceHistory(body: unknown): AdapterTx[] | null {
       direction: 'out',
       amountBaseUnits: '0',
       counterparty: null,
-      timestamp: Number.isFinite(ts) ? ts : null,
+      timestamp: ts,
       status: entry.code === 0 || entry.code === '0' ? 'confirmed' : 'failed',
       explorerUrl: null,
     });
@@ -371,13 +393,22 @@ export function parseProvenanceHistory(body: unknown): AdapterTx[] | null {
  * chain transfers; hash carries the ledger tid and amount stays '0'
  * so no caller can mistake a fill for a received payment. */
 export function parseHyperliquidFills(body: unknown): AdapterTx[] | null {
-  if (!Array.isArray(body)) return null;
+  if (!Array.isArray(body) || body.length > HISTORY_PAGE_MAX) return null;
   const txs: AdapterTx[] = [];
   for (const entry of body) {
     if (!isRecord(entry)) return null;
     const tid = entry.tid;
-    if (typeof tid !== 'number' && typeof tid !== 'string') return null;
-    const time = typeof entry.time === 'number' && Number.isFinite(entry.time) ? entry.time : null;
+    if (
+      !(typeof tid === 'number' && Number.isSafeInteger(tid)) &&
+      !(typeof tid === 'string' && tid !== '' && tid.length <= 64)
+    ) return null;
+    const time =
+      typeof entry.time === 'number' &&
+      Number.isFinite(entry.time) &&
+      entry.time > 0 &&
+      entry.time <= Date.now() + 86_400_000
+        ? entry.time
+        : null;
     txs.push({
       hash: `hyperliquid-ledger-${String(tid)}`,
       chain: 'hyperliquid',

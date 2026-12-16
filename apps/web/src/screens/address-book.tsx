@@ -46,12 +46,20 @@ export function AddressBookScreen() {
   // Launch-loop-again iter10: the typed label/address survive
   // in-app navigation (sessionStorage, cleared while locked).
   const [label, setLabel] = useState(() => {
-    try { return JSON.parse(sessionStorage.getItem('bawa:address-book-draft') ?? '{}').label ?? ''; } catch { return ''; }
+    // Iter43: a crafted draft could put a number or object
+    // into string state and break trim/rendering later.
+    try {
+      const value: unknown = JSON.parse(sessionStorage.getItem('bawa:address-book-draft') ?? '{}').label;
+      return typeof value === 'string' && value.length <= 80 ? value : '';
+    } catch { return ''; }
   });
   // P1 (Lane S1): the chain starts at the last-used chain.
   const [chain, setChain] = useState<ChainId>(() => readLastUsedChain(SUPPORTED_CHAINS) ?? 'eth');
   const [address, setAddress] = useState(() => {
-    try { return JSON.parse(sessionStorage.getItem('bawa:address-book-draft') ?? '{}').address ?? ''; } catch { return ''; }
+    try {
+      const value: unknown = JSON.parse(sessionStorage.getItem('bawa:address-book-draft') ?? '{}').address;
+      return typeof value === 'string' && value.length <= 256 ? value : '';
+    } catch { return ''; }
   });
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

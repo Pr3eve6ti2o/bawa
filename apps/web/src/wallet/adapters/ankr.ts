@@ -150,8 +150,12 @@ function hexToDecimal(value: string): string {
 function hexSecondsToMs(value: unknown): number | null {
   if (!isHexQuantity(value)) return null;
   // Iter41: refuse a non-finite result (see secondsToMs).
+  // Iter43: pre-epoch and far-future times sort first for
+  // ever; a real block time is positive and near now.
   const ms = Number(BigInt(value)) * 1000;
-  return Number.isFinite(ms) ? ms : null;
+  return Number.isFinite(ms) && ms > 0 && ms <= Date.now() + 86_400_000
+    ? ms
+    : null;
 }
 
 /** Numeric seconds (token transfers) to epoch milliseconds, or null when absent/invalid. */
@@ -160,8 +164,14 @@ function secondsToMs(value: unknown): number | null {
   // Iter41: a huge finite seconds value overflowed to an
   // Infinity timestamp, rendered as "Invalid Date".
   const ms = value * 1000;
-  return Number.isFinite(ms) ? ms : null;
+  return Number.isFinite(ms) && ms > 0 && ms <= Date.now() + 86_400_000
+    ? ms
+    : null;
 }
+
+// Iter43: provider pages are refused beyond 10,000 rows
+// (chart precedent, iteration 42), never truncated.
+const HISTORY_PAGE_MAX = 10_000;
 
 // ---------------------------------------------------------------------------
 // ankr_getTransactionsByAddress — native history.
@@ -233,7 +243,7 @@ export function parseTransactionsByAddress(
 ): AdapterTx[] | null {
   if (!isRecord(body) || !isRecord(body.result)) return null;
   const transactions = body.result.transactions;
-  if (!Array.isArray(transactions)) return null;
+  if (!Array.isArray(transactions) || transactions.length > HISTORY_PAGE_MAX) return null;
   const rows: AdapterTx[] = [];
   for (const entry of transactions) {
     if (!isRecord(entry)) return null;
@@ -351,7 +361,7 @@ export function parseTokenTransfers(
 ): AdapterTx[] | null {
   if (!isRecord(body) || !isRecord(body.result)) return null;
   const transfers = body.result.transfers;
-  if (!Array.isArray(transfers)) return null;
+  if (!Array.isArray(transfers) || transfers.length > HISTORY_PAGE_MAX) return null;
   const rows: AdapterTx[] = [];
   for (const entry of transfers) {
     if (!isRecord(entry)) return null;
@@ -390,11 +400,17 @@ export function parseTokenTransfers(
       fromSelf && toSelf ? 'self' : fromSelf ? 'out' : 'in';
     const symbol = entry.tokenSymbol;
     const decimals = entry.tokenDecimals;
+    // Iter43: decimals outside integer 0-255 make the amount
+    // formatter throw in TxRow; symbol is bounded too.
     const token =
       typeof symbol === 'string' &&
       symbol !== '' &&
+      symbol.length <= 64 &&
+      ![...symbol].some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127) &&
       typeof decimals === 'number' &&
-      Number.isFinite(decimals)
+      Number.isSafeInteger(decimals) &&
+      decimals >= 0 &&
+      decimals <= 255
         ? { symbol, decimals }
         : undefined;
     rows.push({

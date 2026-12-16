@@ -2592,3 +2592,61 @@ describe('evm adapter — Blockscout v2 primary history (explorer-only chains)',
     }
   });
 });
+
+describe('Iter43 history shape bounds', () => {
+  const opts = { chain: 'eth' as const, networkId: 'eip155:1', address: ADDRESS };
+  const item = {
+    hash: '0xabc',
+    timestamp: '2026-01-01T00:00:00Z',
+    status: 'ok',
+    value: '1000',
+    from: { hash: '0x74bfc11416e3443a5f3ff85f71acfb503216a165' },
+    to: { hash: ADDRESS },
+  };
+
+  it('refuses a non-digit or oversized v2 amount and an oversized page', () => {
+    expect(parseBlockscoutV2TxList({ items: [{ ...item, value: 'abc' }] }, opts)).toBeNull();
+    expect(
+      parseBlockscoutV2TxList({ items: [{ ...item, value: '9'.repeat(1001) }] }, opts),
+    ).toBeNull();
+    expect(
+      parseBlockscoutV2TxList({ items: Array.from({ length: 10001 }, () => item) }, opts),
+    ).toBeNull();
+  });
+
+  it('nulls a far-future v2 timestamp instead of sorting it first', () => {
+    const rows = parseBlockscoutV2TxList(
+      { items: [{ ...item, timestamp: '9999-01-01T00:00:00Z' }] },
+      opts,
+    );
+    expect(rows?.[0]?.timestamp).toBeNull();
+  });
+
+  it('drops token info for hex or out-of-range decimals', () => {
+    const transfer = {
+      transaction_hash: '0xdef',
+      timestamp: '2026-01-01T00:00:00Z',
+      from: { hash: '0x74bfc11416e3443a5f3ff85f71acfb503216a165' },
+      to: { hash: ADDRESS },
+      token: {
+        address_hash: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+        symbol: 'USDC',
+        decimals: '0x6',
+      },
+      total: { value: '1000', decimals: '6' },
+    };
+    const parsed = parseBlockscoutV2TokenTransfers(
+      { items: [transfer], next_page_params: null },
+      { ...opts, contract: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48' },
+    );
+    expect(parsed?.txs[0]?.token).toBeUndefined();
+    const good = parseBlockscoutV2TokenTransfers(
+      {
+        items: [{ ...transfer, token: { ...transfer.token, decimals: '6' } }],
+        next_page_params: null,
+      },
+      { ...opts, contract: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48' },
+    );
+    expect(good?.txs[0]?.token).toEqual({ symbol: 'USDC', decimals: 6 });
+  });
+});

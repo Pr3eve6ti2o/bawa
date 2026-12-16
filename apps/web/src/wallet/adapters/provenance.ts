@@ -96,11 +96,14 @@ export function provenanceTxToAdapterTxs(
 ): AdapterTx[] {
   if (!isRecord(response)) return [];
   const hash = response['txhash'];
-  if (typeof hash !== 'string' || hash === '') return [];
+  if (typeof hash !== 'string' || hash === '' || hash.length > 256) return [];
   const tsRaw = response['timestamp'];
+  const parsedTs = typeof tsRaw === 'string' ? Date.parse(tsRaw) : NaN;
+  // Iter43: positive and near now, like the other history
+  // parsers — far-future rows sort first for ever.
   const timestamp =
-    typeof tsRaw === 'string' && Number.isFinite(Date.parse(tsRaw))
-      ? Date.parse(tsRaw)
+    Number.isFinite(parsedTs) && parsedTs > 0 && parsedTs <= Date.now() + 86_400_000
+      ? parsedTs
       : null;
   const failed = !(response['code'] === 0 || response['code'] === '0');
   const body = isRecord(tx) && isRecord(tx['body']) ? tx['body'] : null;
@@ -108,6 +111,8 @@ export function provenanceTxToAdapterTxs(
     body !== null && Array.isArray(body['messages'])
       ? (body['messages'] as unknown[])
       : [];
+  // Iter43: provider arrays refused beyond 10,000 entries.
+  if (messages.length > 10_000) return [];
   const rows: AdapterTx[] = [];
   for (const message of messages) {
     if (!isRecord(message)) continue;
@@ -119,6 +124,7 @@ export function provenanceTxToAdapterTxs(
     const coins = Array.isArray(message['amount'])
       ? (message['amount'] as unknown[])
       : [];
+    if (coins.length > 10_000) continue;
     let amount: bigint | null = null;
     for (const coin of coins) {
       if (!isRecord(coin) || coin['denom'] !== HASH_DENOM) continue;
@@ -158,6 +164,7 @@ export function parseProvenanceHistory(
   const txs = raw['txs'];
   const responses = raw['tx_responses'];
   if (!Array.isArray(txs) || !Array.isArray(responses)) return null;
+  if (txs.length > 10_000 || responses.length > 10_000) return null;
   const rows: AdapterTx[] = [];
   for (let i = 0; i < responses.length; i += 1) {
     rows.push(...provenanceTxToAdapterTxs(txs[i], responses[i], owner));

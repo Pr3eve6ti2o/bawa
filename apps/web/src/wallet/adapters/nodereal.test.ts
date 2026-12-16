@@ -620,3 +620,40 @@ describe('NodeReal pagination (B2)', () => {
     expect(page.data.nextCursor).not.toBeNull();
   });
 });
+
+describe('Iter43 history shape bounds', () => {
+  const opts = {
+    address: ADDRESS.toLowerCase(),
+    contract: JUN_CONTRACT.toLowerCase(),
+    explorerBase: 'https://bscscan.com',
+    chain: 'bsc' as const,
+    networkId: 'eip155:56',
+  };
+
+  it('refuses Infinity-producing and fractional decimals', () => {
+    const long = parseAssetTransfers(
+      { result: { transfers: [tokenRow({ decimal: '9'.repeat(400) })] } },
+      opts,
+    );
+    expect(long?.[0]?.tx.token).toBeUndefined();
+    const fractional = parseAssetTransfers(
+      { result: { transfers: [tokenRow({ decimal: 18.5 })] } },
+      opts,
+    );
+    expect(fractional?.[0]?.tx.token).toBeUndefined();
+    const good = parseAssetTransfers(
+      { result: { transfers: [tokenRow()] } },
+      opts,
+    );
+    expect(good?.[0]?.tx.token).toEqual({ symbol: 'JUN', decimals: 18 });
+  });
+
+  it('refuses an oversized page', () => {
+    expect(
+      parseAssetTransfers(
+        { result: { transfers: Array.from({ length: 10001 }, () => tokenRow()) } },
+        opts,
+      ),
+    ).toBeNull();
+  });
+});

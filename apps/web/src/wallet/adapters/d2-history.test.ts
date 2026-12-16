@@ -242,3 +242,26 @@ describe('D2 gated read with a fake transport', () => {
     expect(calls).toBe(0);
   });
 });
+
+describe('Iter43 history shape bounds', () => {
+  it('bounds amounts, timestamps and page size', () => {
+    const shell = d2ShellFor('plasma');
+    if (shell === null) throw new Error('shell missing');
+    const row = { hash: '0xaaa', from: OTHER, to: ADDRESS, value: '1000', timeStamp: '1700000000', isError: '0' };
+    expect(
+      parseEtherscanTxlist({ result: [{ ...row, value: '9'.repeat(1001) }] }, shell, ADDRESS),
+    ).toBeNull();
+    expect(
+      parseEtherscanTxlist({ result: Array.from({ length: 10001 }, () => row) }, shell, ADDRESS),
+    ).toBeNull();
+    const future = parseEtherscanTxlist(
+      { result: [{ ...row, timeStamp: '9999999999' }] },
+      shell,
+      ADDRESS,
+    );
+    expect(future?.[0]?.timestamp).toBeNull();
+    expect(parseHyperliquidFills([{ tid: 'x'.repeat(65), time: 1700000000000, side: 'B' }])).toBeNull();
+    const fills = parseHyperliquidFills([{ tid: 7, time: 9999999999999, side: 'B' }]);
+    expect(fills?.[0]?.timestamp).toBeNull();
+  });
+});

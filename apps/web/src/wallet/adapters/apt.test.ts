@@ -287,3 +287,10 @@ describe('aptos adapter — unconnected capabilities', () => {
     );
   });
 });
+
+describe('Iter43 amount bounds', () => {
+  it('refuses an oversized digit-string balance', () => {
+    expect(parseFullnodeBalance('9'.repeat(1001))).toBeNull();
+    expect(parseFullnodeBalance('1000')).toBe('1000');
+  });
+});

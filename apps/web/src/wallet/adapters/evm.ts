@@ -357,33 +357,79 @@ function blockscoutV2Tx(
   };
 }
 
+// Iter43: history amounts, timestamps, token info and page
+// sizes were trusted by type only. A non-digit amount or
+// decimals outside integer 0-255 makes the amount formatter
+// throw in TxRow, a far-future timestamp sorts first for
+// ever, and a provider page of any length was walked whole
+// although the app keeps at most 100 rows (chart parsers
+// capped at 10,000 in iteration 42; same bound here).
+const HISTORY_PAGE_MAX = 10_000;
+
+function isHistoryAmount(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 1_000 && /^\d+$/.test(value);
+}
+
+function historyTimestampMs(value: unknown): number | null {
+  if (typeof value !== 'string') return null;
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) && ms > 0 && ms <= Date.now() + 86_400_000
+    ? ms
+    : null;
+}
+
+function historySecondsMs(value: unknown): number | null {
+  if (typeof value !== 'string' || value.length > 15 || !/^\d+$/.test(value)) {
+    return null;
+  }
+  const ms = Number(value) * 1000;
+  return ms > 0 && ms <= Date.now() + 86_400_000 ? ms : null;
+}
+
+function historyToken(
+  symbol: unknown,
+  decimalsRaw: unknown,
+): { symbol: string; decimals: number } | undefined {
+  if (
+    typeof symbol !== 'string' ||
+    symbol === '' ||
+    symbol.length > 64 ||
+    [...symbol].some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127) ||
+    typeof decimalsRaw !== 'string' ||
+    decimalsRaw.length > 3 ||
+    !/^\d+$/.test(decimalsRaw)
+  ) {
+    return undefined;
+  }
+  const decimals = Number(decimalsRaw);
+  return decimals <= 255 ? { symbol, decimals } : undefined;
+}
+
 export function parseBlockscoutV2TxList(
   raw: unknown,
   opts: BlockscoutV2ParseOpts,
 ): AdapterTx[] | null {
   if (!isRecord(raw) || !Array.isArray(raw['items'])) return null;
+  if (raw['items'].length > HISTORY_PAGE_MAX) return null;
   const txs: AdapterTx[] = [];
   for (const item of raw['items']) {
     if (!isRecord(item)) return null;
     const hash = typeof item['hash'] === 'string' ? item['hash'] : null;
     const value = typeof item['value'] === 'string' ? item['value'] : null;
-    if (hash === null || value === null) return null;
+    if (hash === null || !isHistoryAmount(value)) return null;
     const from = isRecord(item['from']) ? item['from'] : null;
     const to = isRecord(item['to']) ? item['to'] : null;
     if (from === null || typeof from['hash'] !== 'string') return null;
     const toRaw =
       to !== null && typeof to['hash'] === 'string' ? to['hash'] : '';
-    const parsedTime =
-      typeof item['timestamp'] === 'string'
-        ? Date.parse(item['timestamp'])
-        : NaN;
+    const parsedTime = historyTimestampMs(item['timestamp']);
     txs.push(
       blockscoutV2Tx(
         hash,
         from['hash'],
         toRaw,
         value,
-        Number.isFinite(parsedTime) ? parsedTime : null,
+        parsedTime,
         item['status'] === 'error',
         opts,
       ),
@@ -402,6 +448,7 @@ export function parseBlockscoutV2TokenTransfers(
   opts: BlockscoutV2ParseOpts & { contract: string },
 ): BlockscoutV2TokenTransfersPage | null {
   if (!isRecord(raw) || !Array.isArray(raw['items'])) return null;
+  if (raw['items'].length > HISTORY_PAGE_MAX) return null;
   // The server-side ?token= filter hangs (probed live 2026-11-28,
   // same slow path as v1's contractaddress filter), so the token is
   // filtered client-side on token.address_hash.
@@ -424,36 +471,23 @@ export function parseBlockscoutV2TokenTransfers(
       total !== null && typeof total['value'] === 'string'
         ? total['value']
         : null;
-    if (hash === null || value === null) return null;
+    if (hash === null || !isHistoryAmount(value)) return null;
     const from = isRecord(item['from']) ? item['from'] : null;
     const to = isRecord(item['to']) ? item['to'] : null;
     if (from === null || typeof from['hash'] !== 'string') return null;
     const toRaw =
       to !== null && typeof to['hash'] === 'string' ? to['hash'] : '';
-    const parsedTime =
-      typeof item['timestamp'] === 'string'
-        ? Date.parse(item['timestamp'])
-        : NaN;
-    const symbol =
-      token !== null && typeof token['symbol'] === 'string'
-        ? token['symbol']
-        : '';
-    const decimals =
-      token !== null && typeof token['decimals'] === 'string'
-        ? Number(token['decimals'])
-        : NaN;
+    const parsedTime = historyTimestampMs(item['timestamp']);
     txs.push(
       blockscoutV2Tx(
         hash,
         from['hash'],
         toRaw,
         value,
-        Number.isFinite(parsedTime) ? parsedTime : null,
+        parsedTime,
         false,
         opts,
-        symbol !== '' && Number.isFinite(decimals)
-          ? { symbol, decimals }
-          : undefined,
+        historyToken(token?.['symbol'], token?.['decimals']),
       ),
     );
   }
@@ -1511,7 +1545,7 @@ export function createEvmAdapter(
         }
         return { status: 'error', reason: message || 'History request failed' };
       }
-      if (!Array.isArray(raw['result'])) {
+      if (!Array.isArray(raw['result']) || raw['result'].length > HISTORY_PAGE_MAX) {
         return { status: 'error', reason: 'Invalid response: expected a result list' };
       }
       const lower = normalized.toLowerCase();
@@ -1530,24 +1564,21 @@ export function createEvmAdapter(
         const fromRaw = typeof entry['from'] === 'string' ? entry['from'] : '';
         const toRaw = typeof entry['to'] === 'string' ? entry['to'] : '';
         const value = typeof entry['value'] === 'string' ? entry['value'] : '';
-        if (hash === '' || fromRaw === '' || !/^[0-9]+$/.test(value)) {
+        if (hash === '' || fromRaw === '' || !isHistoryAmount(value)) {
           return { status: 'error', reason: 'Invalid response: malformed transaction entry' };
         }
         const from = fromRaw.toLowerCase();
         const to = toRaw.toLowerCase();
-        const timeStamp =
-          typeof entry['timeStamp'] === 'string' ? Number(entry['timeStamp']) : NaN;
+        const timeStampMs = historySecondsMs(entry['timeStamp']);
         const receiptStatus = entry['txreceipt_status'];
         const isError = entry['isError'];
         const failed = receiptStatus === '0' || isError === '1';
         const fromSelf = from === lower;
         const toSelf = to === lower;
-        const tokenSymbol =
-          typeof entry['tokenSymbol'] === 'string' ? entry['tokenSymbol'] : '';
-        const tokenDecimal =
-          typeof entry['tokenDecimal'] === 'string'
-            ? Number(entry['tokenDecimal'])
-            : NaN;
+        const tokenInfo =
+          action === 'tokentx'
+            ? historyToken(entry['tokenSymbol'], entry['tokenDecimal'])
+            : undefined;
         txs.push({
           hash,
           chain: config.chain,
@@ -1556,7 +1587,7 @@ export function createEvmAdapter(
           amountBaseUnits: value,
           counterparty:
             fromSelf && toSelf ? null : fromSelf ? toRaw || null : fromRaw || null,
-          timestamp: Number.isFinite(timeStamp) ? timeStamp * 1000 : null,
+          timestamp: timeStampMs,
           status: failed ? 'failed' : 'confirmed',
           explorerUrl:
             historyExplorerBase !== undefined
@@ -1564,10 +1595,8 @@ export function createEvmAdapter(
               : null,
           // A tokentx entry names its token; the amount is in that
           // token's smallest units, so the row carries the token with it.
-          ...(action === 'tokentx' &&
-          tokenSymbol !== '' &&
-          Number.isFinite(tokenDecimal)
-            ? { token: { symbol: tokenSymbol, decimals: tokenDecimal } }
+          ...(tokenInfo !== undefined
+            ? { token: tokenInfo }
             : {}),
         });
       }

@@ -263,9 +263,18 @@ function readSendDraft(): {
       devnet: unknown;
       account: unknown;
     }>;
+    // Iter43: bound restored draft lengths like the other
+    // session drafts — a million-character recipient or
+    // amount must not be restored whole.
     return {
-      recipient: typeof parsed.recipient === 'string' ? parsed.recipient : '',
-      amount: typeof parsed.amount === 'string' ? parsed.amount : '',
+      recipient:
+        typeof parsed.recipient === 'string' && parsed.recipient.length <= 256
+          ? parsed.recipient
+          : '',
+      amount:
+        typeof parsed.amount === 'string' && parsed.amount.length <= 100
+          ? parsed.amount
+          : '',
       devnet: parsed.devnet,
       account: parsed.account,
     };

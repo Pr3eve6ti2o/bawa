@@ -1046,6 +1046,23 @@ export const HISTORY_CONCURRENCY_LIMIT = 2;
 const isStoredAddress = (value: unknown): value is string =>
   typeof value === 'string' && value.length > 0 && value.length <= 128 && !/\s/.test(value);
 
+// Iter43: cached amounts were trusted by type only — any
+// non-empty string reached the amount formatter, which
+// throws on a non-digit value, so one corrupted stored row
+// crashed rendering on every load. A cached amount is a
+// bounded digit string, as every adapter amount now is.
+const isCachedAmount = (value: unknown): value is string =>
+  typeof value === 'string' && value.length <= 1_000 && /^\d+$/.test(value);
+
+// Iter43: a far-future fetchedAtMs read as fresh for ever
+// and suppressed refresh. It is written by this device, so
+// beyond a minute of clock skew it is corruption, not data.
+const isPlausibleFetchedAtMs = (value: unknown): value is number =>
+  typeof value === 'number' &&
+  Number.isFinite(value) &&
+  value > 0 &&
+  value <= Date.now() + 60_000;
+
 interface PersistedVaultAddresses {
   account: number;
   index: number;
@@ -1199,8 +1216,8 @@ function readCachedBalances(): Partial<Record<ChainId, CachedBalance>> {
       if (!isRecord(entry)) continue;
       if (!isStoredAddress(entry.address)) continue;
       if (entry.status !== 'available' && entry.status !== 'zero') continue;
-      if (typeof entry.value !== 'string' || entry.value === '') continue;
-      if (typeof entry.fetchedAtMs !== 'number' || !Number.isFinite(entry.fetchedAtMs)) continue;
+      if (!isCachedAmount(entry.value)) continue;
+      if (!isPlausibleFetchedAtMs(entry.fetchedAtMs)) continue;
       out[chain] = {
         address: entry.address,
         status: entry.status,
@@ -1272,37 +1289,53 @@ function sameAddressList(a: readonly string[], b: readonly string[]): boolean {
 // per-entry validation). timestamp is null when unknown (adapters/types).
 function normalizeCachedHistoryTx(value: unknown): AdapterTx | null {
   if (!isRecord(value)) return null;
-  if (typeof value.hash !== 'string' || value.hash === '') return null;
+  if (typeof value.hash !== 'string' || value.hash === '' || value.hash.length > 256) return null;
   if (
     typeof value.chain !== 'string' ||
     !(ALL_CHAIN_IDS as readonly string[]).includes(value.chain)
   ) return null;
-  if (typeof value.amountBaseUnits !== 'string' || value.amountBaseUnits === '') return null;
+  if (!isCachedAmount(value.amountBaseUnits)) return null;
   if (value.direction !== 'in' && value.direction !== 'out' && value.direction !== 'self') return null;
   if (
     value.timestamp !== null &&
-    (typeof value.timestamp !== 'number' || !Number.isFinite(value.timestamp))
+    (typeof value.timestamp !== 'number' ||
+      !Number.isFinite(value.timestamp) ||
+      value.timestamp <= 0 ||
+      value.timestamp > Date.now() + 86_400_000)
   ) return null;
   if (value.status !== 'confirmed' && value.status !== 'pending' && value.status !== 'failed') return null;
   return {
     hash: value.hash,
     chain: value.chain as ChainId,
-    networkId: typeof value.networkId === 'string' ? value.networkId : '',
+    networkId:
+      typeof value.networkId === 'string' && value.networkId.length <= 128
+        ? value.networkId
+        : '',
     direction: value.direction,
     amountBaseUnits: value.amountBaseUnits,
     counterparty:
-      typeof value.counterparty === 'string' || value.counterparty === null
+      (typeof value.counterparty === 'string' && value.counterparty.length <= 256) ||
+      value.counterparty === null
         ? value.counterparty
         : null,
     timestamp: value.timestamp,
     status: value.status,
     explorerUrl:
-      typeof value.explorerUrl === 'string' || value.explorerUrl === null
+      (typeof value.explorerUrl === 'string' && value.explorerUrl.length <= 2_048) ||
+      value.explorerUrl === null
         ? value.explorerUrl
         : null,
+    // Iter43: decimals outside integer 0-255 make the amount
+    // formatter throw in TxRow; an unbounded symbol bloats
+    // the row. Either drops the token info, never the row.
     ...(isRecord(value.token) &&
     typeof value.token.symbol === 'string' &&
-    typeof value.token.decimals === 'number'
+    value.token.symbol !== '' &&
+    value.token.symbol.length <= 64 &&
+    typeof value.token.decimals === 'number' &&
+    Number.isSafeInteger(value.token.decimals) &&
+    value.token.decimals >= 0 &&
+    value.token.decimals <= 255
       ? { token: { symbol: value.token.symbol, decimals: value.token.decimals } }
       : {}),
   };
@@ -1322,9 +1355,12 @@ function readCachedHistory(): Partial<Record<ChainId, CachedHistory>> {
       if (!isStoredAddress(entry.address)) continue;
       if (entry.status !== 'loaded' && entry.status !== 'empty') continue;
       if (!Array.isArray(entry.txs)) continue;
-      if (typeof entry.fetchedAtMs !== 'number' || !Number.isFinite(entry.fetchedAtMs)) continue;
+      if (!isPlausibleFetchedAtMs(entry.fetchedAtMs)) continue;
       const txs: AdapterTx[] = [];
-      for (const tx of entry.txs as unknown[]) {
+      // Iter43: bound before normalising — stored rows are
+      // capped at HISTORY_MAX_LIMIT, so a longer array is
+      // corruption and must not be walked whole on load.
+      for (const tx of (entry.txs as unknown[]).slice(0, HISTORY_MAX_LIMIT)) {
         const normalized = normalizeCachedHistoryTx(tx);
         if (normalized !== null) txs.push(normalized);
       }
@@ -1335,7 +1371,7 @@ function readCachedHistory(): Partial<Record<ChainId, CachedHistory>> {
       // is the set they cover.
       const storedAddresses: unknown = entry.addresses;
       const addresses = Array.isArray(storedAddresses)
-        ? storedAddresses.filter(
+        ? storedAddresses.slice(0, 32).filter(
             (candidate): candidate is string =>
               typeof candidate === 'string' && isStoredAddress(candidate),
           )
@@ -1390,7 +1426,9 @@ function readCachedTokenBalances(): Partial<Record<string, CachedTokenBalance>> 
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed) || parsed.version !== 1 || !isRecord(parsed.tokenBalances)) return {};
     const out: Partial<Record<string, CachedTokenBalance>> = {};
-    for (const key of Object.keys(parsed.tokenBalances)) {
+    // Iter43: bound the key walk like the history rows.
+    for (const key of Object.keys(parsed.tokenBalances).slice(0, 1_000)) {
+      if (key.length > 512) continue;
       const entry: unknown = parsed.tokenBalances[key];
       if (!isRecord(entry)) continue;
       // The key is `${chain}:${contract}` (tokenKey, lowercased
@@ -1405,8 +1443,8 @@ function readCachedTokenBalances(): Partial<Record<string, CachedTokenBalance>> 
       if (!(ALL_CHAIN_IDS as readonly string[]).includes(chain)) continue;
       if (!isStoredAddress(entry.address)) continue;
       if (entry.status !== 'available' && entry.status !== 'zero') continue;
-      if (typeof entry.value !== 'string' || entry.value === '') continue;
-      if (typeof entry.fetchedAtMs !== 'number' || !Number.isFinite(entry.fetchedAtMs)) continue;
+      if (!isCachedAmount(entry.value)) continue;
+      if (!isPlausibleFetchedAtMs(entry.fetchedAtMs)) continue;
       out[key] = {
         address: entry.address,
         status: entry.status,

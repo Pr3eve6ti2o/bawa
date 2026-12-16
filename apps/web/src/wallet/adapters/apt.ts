@@ -131,14 +131,19 @@ function parseAmount(value: unknown): string | null {
     if (!Number.isSafeInteger(value) || value < 0) return null;
     return String(value);
   }
-  if (typeof value === 'string' && /^\d+$/.test(value)) return value;
+  // Iter43: 1,000-digit bound, as in tryBigInt.
+  if (typeof value === 'string' && value.length <= 1_000 && /^\d+$/.test(value)) return value;
   return null;
 }
 
 function parseTimestamp(value: unknown): number | null {
   if (typeof value !== 'string') return null;
   const ms = Date.parse(value);
-  return Number.isFinite(ms) ? ms : null;
+  // Iter43: positive and near now, like the other history
+  // parsers — far-future rows sort first for ever.
+  return Number.isFinite(ms) && ms > 0 && ms <= Date.now() + 86_400_000
+    ? ms
+    : null;
 }
 
 /**
@@ -179,7 +184,8 @@ function parseActivities(raw: unknown): AdapterTx[] | null {
   const data = raw['data'];
   if (!isRecord(data)) return null;
   const rows = data['fungible_asset_activities'];
-  if (!Array.isArray(rows)) return null;
+  // Iter43: provider pages refused beyond 10,000 rows.
+  if (!Array.isArray(rows) || rows.length > 10_000) return null;
   const txs: AdapterTx[] = [];
   for (const row of rows as unknown[]) {
     const tx = aptActivityToTx(row);
@@ -198,7 +204,7 @@ export function parseFullnodeBalance(raw: unknown): string | null {
   if (typeof raw === 'number') {
     return Number.isSafeInteger(raw) && raw >= 0 ? String(raw) : null;
   }
-  if (typeof raw === 'string' && /^\d+$/.test(raw)) return raw;
+  if (typeof raw === 'string' && raw.length <= 1_000 && /^\d+$/.test(raw)) return raw;
   return null;
 }
 
