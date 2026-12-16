@@ -121,14 +121,20 @@ export function NetworkSelectionScreen() {
   const [rpcOpen, setRpcOpen] = useState(false);
   const [pricesOpen, setPricesOpen] = useState(false);
   const [bulkArmed, setBulkArmed] = useState<'on' | 'off' | null>(null);
+  // Iter16: announce disarming too (see address book).
+  const [bulkArmNote, setBulkArmNote] = useState('');
   // Launch-loop-again iter14: an armed two-tap confirm disarms on
   // Escape and after 8 s, like the devnet pill — a stray later tap
   // must never complete a destructive action armed minutes ago.
   useEffect(() => {
     if (bulkArmed === null) return undefined;
-    const timer = window.setTimeout(() => setBulkArmed(null), 8000);
+    const disarm = () => {
+      setBulkArmed(null);
+      setBulkArmNote('Bulk change cancelled.');
+    };
+    const timer = window.setTimeout(disarm, 8000);
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setBulkArmed(null);
+      if (event.key === 'Escape') disarm();
     };
     document.addEventListener('keydown', onKey);
     return () => {
@@ -233,9 +239,10 @@ export function NetworkSelectionScreen() {
               className="min-h-11 rounded-flat-sm border border-border bg-paper px-3 text-sm font-semibold text-ink"
               disabled={isLocked}
               onClick={() => {
-                if (bulkArmed !== 'on') { setBulkArmed('on'); return; }
+                if (bulkArmed !== 'on') { setBulkArmNote(''); setBulkArmed('on'); return; }
                 visible.forEach((chain) => setChainEnabled(chain, true));
                 setBulkArmed(null);
+                setBulkArmNote('');
               }}
             >
               {bulkArmed === 'on' ? 'Confirm turn on' : 'Turn shown on'}
@@ -246,9 +253,10 @@ export function NetworkSelectionScreen() {
               className="min-h-11 rounded-flat-sm border border-border bg-paper px-3 text-sm font-semibold text-ink"
               disabled={isLocked}
               onClick={() => {
-                if (bulkArmed !== 'off') { setBulkArmed('off'); return; }
+                if (bulkArmed !== 'off') { setBulkArmNote(''); setBulkArmed('off'); return; }
                 visible.forEach((chain) => setChainEnabled(chain, false));
                 setBulkArmed(null);
+                setBulkArmNote('');
               }}
             >
               {bulkArmed === 'off' ? 'Confirm turn off' : 'Turn shown off'}
@@ -261,6 +269,7 @@ export function NetworkSelectionScreen() {
                   const armedId =
                     bulkArmed === 'on' ? 'networks-bulk-on' : 'networks-bulk-off';
                   setBulkArmed(null);
+                  setBulkArmNote('Bulk change cancelled.');
                   // Iter15: Cancel unmounts; return focus.
                   document.getElementById(armedId)?.focus();
                 }}
@@ -272,7 +281,7 @@ export function NetworkSelectionScreen() {
             <span role="status" className="sr-only">
               {bulkArmed !== null
                 ? `Confirm turn ${bulkArmed} armed. Tap again to confirm, or Cancel.`
-                : ''}
+                : bulkArmNote}
             </span>
           </div>
           {/* Desktop layout (desktop-layout-v2): the Mainnet lists run
@@ -409,20 +418,21 @@ function RpcEndpointManager() {
   // order with no confirmation.
   const [resetArmed, setResetArmed] = useState(false);
   const [switchArmed, setSwitchArmed] = useState(false);
+  // Iter16: announce disarming too (see address book).
+  const [rpcArmNote, setRpcArmNote] = useState('');
   // Launch-loop-again iter14: an armed two-tap confirm disarms on
   // Escape and after 8 s, like the devnet pill — a stray later tap
   // must never complete a destructive action armed minutes ago.
   useEffect(() => {
     if (!resetArmed && !switchArmed) return undefined;
-    const timer = window.setTimeout(() => {
+    const disarm = () => {
       setResetArmed(false);
       setSwitchArmed(false);
-    }, 8000);
+      setRpcArmNote('RPC change cancelled.');
+    };
+    const timer = window.setTimeout(disarm, 8000);
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setResetArmed(false);
-        setSwitchArmed(false);
-      }
+      if (event.key === 'Escape') disarm();
     };
     document.addEventListener('keydown', onKey);
     return () => {
@@ -639,10 +649,12 @@ function RpcEndpointManager() {
                 // reset, so no timer extension and never two live
                 // destructive confirms.
                 setResetArmed(false);
+                setRpcArmNote('');
                 setSwitchArmed(true);
                 return;
               }
               setSwitchArmed(false);
+              setRpcArmNote('');
               switchAll();
             }}
           >
@@ -658,6 +670,7 @@ function RpcEndpointManager() {
                 const armedId = switchArmed ? 'rpc-switch-all' : 'rpc-reset-all';
                 setResetArmed(false);
                 setSwitchArmed(false);
+                setRpcArmNote('RPC change cancelled.');
                 // Iter15: Cancel unmounts; return focus.
                 document.getElementById(armedId)?.focus();
               }}
@@ -671,7 +684,7 @@ function RpcEndpointManager() {
               ? 'Switch all to backup armed. Tap again to confirm, or Cancel.'
               : resetArmed
                 ? 'Reset all RPC endpoints armed. Tap again to confirm, or Cancel.'
-                : ''}
+                : rpcArmNote}
           </span>
           <button
             type="button"
@@ -682,11 +695,13 @@ function RpcEndpointManager() {
               if (!resetArmed) {
                 // Iter15: one arm at a time (see switch-all).
                 setSwitchArmed(false);
+                setRpcArmNote('');
                 setResetArmed(true);
                 return;
               }
               resetAllRpcEndpoints();
               setResetArmed(false);
+              setRpcArmNote('');
               void applyAndRefresh('RPC endpoints reset to defaults.');
             }}
           >

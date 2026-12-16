@@ -1016,15 +1016,18 @@ export function readEnabledChains(
   }
 }
 
-export function writeEnabledChains(chains: readonly ChainId[], store?: TokenStore): void {
+export function writeEnabledChains(chains: readonly ChainId[], store?: TokenStore): boolean {
   const storage = store ?? defaultStore();
   try {
-    storage?.setItem(
+    if (storage === null) return false;
+    storage.setItem(
       ENABLED_CHAINS_KEY,
       JSON.stringify({ version: 1, chains: [...chains] }),
     );
+    return true;
   } catch {
-    // Persistence is best-effort; the in-memory set still works.
+    // Iter16: report the failure (see writeAddressBook).
+    return false;
   }
 }
 
@@ -1102,15 +1105,18 @@ export function readCustomTokens(store?: TokenStore): TokenRecord[] {
   }
 }
 
-export function writeCustomTokens(tokens: readonly TokenRecord[], store?: TokenStore): void {
+export function writeCustomTokens(tokens: readonly TokenRecord[], store?: TokenStore): boolean {
   const storage = store ?? defaultStore();
   try {
-    storage?.setItem(
+    if (storage === null) return false;
+    storage.setItem(
       CUSTOM_TOKENS_KEY,
       JSON.stringify({ version: 1, tokens: [...tokens] }),
     );
+    return true;
   } catch {
-    // Persistence is best-effort; the in-memory list still works.
+    // Iter16: report the failure (see writeAddressBook).
+    return false;
   }
 }
 

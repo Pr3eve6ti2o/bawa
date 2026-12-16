@@ -3900,7 +3900,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     if ('error' in result) {
       return { ok: false as const, error: result.error };
     }
-    writeCustomTokens(result.list);
+    // Iter16: a failed write must not read as "Token added" — the
+    // token would vanish on reload. Refuse honestly instead.
+    if (!writeCustomTokens(result.list)) {
+      return {
+        ok: false as const,
+        error:
+          'Not saved — storage is full or blocked on this device. Free space or use a normal window, then try again.',
+      };
+    }
     update(previous => ({ ...previous, customTokens: result.list }));
     void refreshTokenBalances();
     return { ok: true as const };
@@ -3914,7 +3922,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     if ('error' in result) {
       return { ok: false as const, error: result.error };
     }
-    writeCustomTokens(result.list);
+    if (!writeCustomTokens(result.list)) {
+      return {
+        ok: false as const,
+        error:
+          'Not removed — storage is full or blocked on this device.',
+      };
+    }
     update(previous => ({ ...previous, customTokens: result.list }));
     void refreshTokenBalances();
     return { ok: true as const };

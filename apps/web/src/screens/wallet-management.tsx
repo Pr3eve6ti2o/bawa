@@ -441,6 +441,8 @@ export function WalletManagementScreen() {
   const [renameInput, setRenameInput] = useState("");
   const [renameError, setRenameError] = useState<string | null>(null);
   const [armedDeleteAccount, setArmedDeleteAccount] = useState<number | null>(null);
+  // Iter16: announce disarming too (see address book).
+  const [armNote, setArmNote] = useState('');
   const [deletingAccount, setDeletingAccount] = useState<number | null>(null);
   const [deleteStatus, setDeleteStatus] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -462,6 +464,7 @@ export function WalletManagementScreen() {
       setArmedDeleteAccount(null);
       setForgetAllArmed(false);
       setForgetWalletArmed(null);
+      setArmNote('Confirmation cancelled.');
     };
     const timer = window.setTimeout(disarm, 8000);
     const onKey = (event: KeyboardEvent) => {
@@ -560,7 +563,7 @@ export function WalletManagementScreen() {
             ? 'Forget this wallet armed. Tap again to forget, or Keep to cancel.'
             : forgetAllArmed
               ? 'Forget all stored keys armed. Tap again to forget, or Keep to cancel.'
-              : ''}
+              : armNote}
       </span>
       {!hasVault && !hasWallets && importedKeys.length === 0 ? (
         <EmptyState
@@ -1014,6 +1017,7 @@ export function WalletManagementScreen() {
                                     variant="secondary"
                                     onClick={() => {
                                       setArmedDeleteAccount(null);
+                                      setArmNote('Confirmation cancelled.');
                                       // Iter15: Keep unmounts; return focus.
                                       document.getElementById(`wallet-delete-account-${account}`,)?.focus();
                                     }}
@@ -1527,6 +1531,7 @@ export function WalletManagementScreen() {
                           variant="secondary"
                           onClick={() => {
                             setForgetWalletArmed(null);
+                            setArmNote('Confirmation cancelled.');
                             // Iter15: Keep unmounts; return focus.
                             document.getElementById(`wallet-forget-${value}`)?.focus();
                           }}
@@ -1584,6 +1589,7 @@ export function WalletManagementScreen() {
             variant="secondary"
             onClick={() => {
               setForgetAllArmed(false);
+              setArmNote('Confirmation cancelled.');
               // Iter15: Keep unmounts; return focus.
               document.getElementById('wallet-forget-all')?.focus();
             }}

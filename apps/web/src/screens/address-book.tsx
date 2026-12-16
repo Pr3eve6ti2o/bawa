@@ -61,14 +61,21 @@ export function AddressBookScreen() {
   const [note, setNote] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  // Iter16: disarming (Escape, Keep, timeout) is announced too —
+  // the armed message must not just vanish for screen readers.
+  const [armNote, setArmNote] = useState('');
   // Launch-loop-again iter14: an armed two-tap confirm disarms on
   // Escape and after 8 s, like the devnet pill — a stray later tap
   // must never complete a destructive action armed minutes ago.
   useEffect(() => {
     if (confirmDeleteId === null) return undefined;
-    const timer = window.setTimeout(() => setConfirmDeleteId(null), 8000);
+    const disarm = () => {
+      setConfirmDeleteId(null);
+      setArmNote('Remove cancelled.');
+    };
+    const timer = window.setTimeout(disarm, 8000);
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setConfirmDeleteId(null);
+      if (event.key === 'Escape') disarm();
     };
     document.addEventListener('keydown', onKey);
     return () => {
@@ -105,9 +112,9 @@ export function AddressBookScreen() {
     setEditingId(null);
   }
 
-  function persist(next: AddressBookEntry[]) {
+  function persist(next: AddressBookEntry[]): boolean {
     setEntries(next);
-    writeAddressBook(next);
+    return writeAddressBook(next);
   }
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
@@ -178,8 +185,13 @@ export function AddressBookScreen() {
             ? { id: entry.id, label: cleanLabel, address: addressToSave, chain }
             : entry,
         );
-        persist(next);
-        setNote(cleanLabel + ' saved.');
+        const saved = persist(next);
+        setNote(
+          saved
+            ? cleanLabel + ' saved.'
+            : cleanLabel +
+                ' not saved on this device — storage is full or blocked. Kept for this session only.',
+        );
       } else {
         const entry: AddressBookEntry = {
           id: newAddressBookId(),
@@ -187,11 +199,14 @@ export function AddressBookScreen() {
           address: addressToSave,
           chain,
         };
-        persist([...entries, entry]);
+        const saved = persist([...entries, entry]);
         setNote(
-          result.resolvedAddress !== undefined
-            ? cleanLabel + ' saved as ' + addressToSave + '.'
-            : cleanLabel + ' saved.',
+          !saved
+            ? cleanLabel +
+                ' not saved on this device — storage is full or blocked. Kept for this session only.'
+            : result.resolvedAddress !== undefined
+              ? cleanLabel + ' saved as ' + addressToSave + '.'
+              : cleanLabel + ' saved.',
         );
       }
       resetForm();
@@ -214,12 +229,21 @@ export function AddressBookScreen() {
   function handleDelete(entry: AddressBookEntry) {
     if (isLocked) return;
     if (confirmDeleteId !== entry.id) {
+      setArmNote('');
       setConfirmDeleteId(entry.id);
       return;
     }
-    persist(entries.filter((candidate) => candidate.id !== entry.id));
+    const saved = persist(
+      entries.filter((candidate) => candidate.id !== entry.id),
+    );
     setConfirmDeleteId(null);
-    setNote(entry.label + ' removed.');
+    setArmNote('');
+    setNote(
+      saved
+        ? entry.label + ' removed.'
+        : entry.label +
+            ' removed for this session only — storage is full or blocked, so it may return after reload.',
+    );
     // Launch-loop-again iter15: the row unmounts; move focus to
     // the form instead of dropping it to the page body.
     document.getElementById('address-book-save')?.focus();
@@ -335,7 +359,7 @@ export function AddressBookScreen() {
             <span role="status" className="sr-only">
               {confirmDeleteId !== null
                 ? 'Remove armed. Tap again to remove, or Keep to cancel.'
-                : ''}
+                : armNote}
             </span>
             <div className="flex flex-wrap gap-2">
               <Button type="submit" id="address-book-save" size="md" disabled={isSaving || isLocked}>
@@ -430,6 +454,7 @@ export function AddressBookScreen() {
                               variant="secondary"
                               onClick={() => {
                                 setConfirmDeleteId(null);
+                                setArmNote('Remove cancelled.');
                                 // Iter15: Keep unmounts; return focus
                                 // to the Remove button it belongs to.
                                 document.getElementById(`address-book-remove-${entry.id}`)?.focus();

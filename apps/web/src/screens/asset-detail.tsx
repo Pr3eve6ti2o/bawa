@@ -314,14 +314,20 @@ export function AssetDetailScreen() {
   // Two-tap Remove (address-book pattern): the first tap arms the
   // button, the second tap removes the token and leaves for /assets.
   const [confirmRemove, setConfirmRemove] = useState(false);
+  // Iter16: announce disarming too (see address book).
+  const [armNote, setArmNote] = useState('');
   // Launch-loop-again iter14: an armed two-tap confirm disarms on
   // Escape and after 8 s, like the devnet pill — a stray later tap
   // must never complete a destructive action armed minutes ago.
   useEffect(() => {
     if (!confirmRemove) return undefined;
-    const timer = window.setTimeout(() => setConfirmRemove(false), 8000);
+    const disarm = () => {
+      setConfirmRemove(false);
+      setArmNote('Remove token cancelled.');
+    };
+    const timer = window.setTimeout(disarm, 8000);
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setConfirmRemove(false);
+      if (event.key === 'Escape') disarm();
     };
     document.addEventListener('keydown', onKey);
     return () => {
@@ -928,12 +934,14 @@ export function AssetDetailScreen() {
   function handleRemoveToken() {
     if (tokenRecord === undefined) return;
     if (!confirmRemove) {
+      setArmNote('');
       setConfirmRemove(true);
       return;
     }
     const result = removeCustomToken(tokenRecord.chain, tokenRecord.contract);
+    setArmNote('');
     if (!result.ok) {
-      setRemoveStatus('Could not remove this token. Please try again.');
+      setRemoveStatus(result.error ?? 'Could not remove this token. Please try again.');
       setConfirmRemove(false);
       return;
     }
@@ -1847,6 +1855,7 @@ No address yet.
                   variant="secondary"
                   onClick={() => {
                     setConfirmRemove(false);
+                    setArmNote('Remove token cancelled.');
                     // Iter15: Keep unmounts; return focus.
                     document.getElementById('asset-remove-token')?.focus();
                   }}
@@ -1858,7 +1867,7 @@ No address yet.
               <span role="status" className="sr-only">
                 {confirmRemove
                   ? 'Remove token armed. Tap again to remove, or Keep to cancel.'
-                  : ''}
+                  : armNote}
               </span>
             </span>
             {removeStatus !== '' ? (

@@ -237,7 +237,9 @@ export function SegmentedControl<T extends string>({
     <div
       role="group"
       aria-label={ariaLabel}
-      className={cn("inline-flex max-w-full rounded-full border border-border bg-paper p-1", className)}
+      // Iter16: wrap instead of overflowing at 200% text scaling —
+      // shrink-0 segments pushed Activity off a 412 px screen.
+      className={cn("inline-flex max-w-full flex-wrap rounded-full border border-border bg-paper p-1", className)}
     >
       {options.map((option, index) => {
         const selected = option.value === value;
@@ -253,7 +255,7 @@ export function SegmentedControl<T extends string>({
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
-              "min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold text-ink transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+              "min-h-11 min-w-0 rounded-full px-4 text-sm font-semibold text-ink transition-colors disabled:cursor-not-allowed disabled:opacity-40",
               selected ? "bg-sun" : "bg-transparent hover:bg-paper",
             )}
           >

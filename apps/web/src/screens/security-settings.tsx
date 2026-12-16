@@ -117,6 +117,8 @@ export function SecuritySettingsScreen() {
   const [changeOpen, setChangeOpen] = useState(false);
   const [removeOpen, setRemoveOpen] = useState(false);
   const [deleteArmed, setDeleteArmed] = useState(false);
+  // Iter16: announce cancelling the delete confirm too.
+  const [deleteArmNote, setDeleteArmNote] = useState('');
   // Launch-loop-again iter14: Escape disarms the delete confirm,
   // like every other armed control. No timeout here — typing
   // DELETE is deliberate and the Cancel button stays.
@@ -129,6 +131,7 @@ export function SecuritySettingsScreen() {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setDeleteArmed(false);
+        setDeleteArmNote('Delete wallet cancelled.');
         setDeleteConfirmText("");
         window.requestAnimationFrame(() =>
           document.getElementById("security-delete-wallet")?.focus(),
@@ -419,6 +422,11 @@ export function SecuritySettingsScreen() {
                   Removes wallet from this device; phrase can restore it.
                 </p>
               </div>
+              <span role="status" className="sr-only">
+                {deleteArmed
+                  ? 'Delete wallet armed. Type DELETE to confirm, or Cancel.'
+                  : deleteArmNote}
+              </span>
               {!deleteArmed && (
                 <Button
                   type="button"
@@ -428,6 +436,7 @@ export function SecuritySettingsScreen() {
                     // Iter15: a stale delete error must not greet a
                     // fresh attempt.
                     setDeleteError(null);
+                    setDeleteArmNote('');
                     setDeleteArmed(true);
                   }}
                 >
@@ -459,6 +468,7 @@ export function SecuritySettingsScreen() {
                     variant="secondary"
                     onClick={() => {
                       setDeleteArmed(false);
+                      setDeleteArmNote('Delete wallet cancelled.');
                       setDeleteConfirmText("");
                       // Iter15: Cancel unmounts; return focus.
                       window.requestAnimationFrame(() =>

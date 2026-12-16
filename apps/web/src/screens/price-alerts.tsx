@@ -98,14 +98,20 @@ export function PriceAlertsScreen() {
   const [note, setNote] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  // Iter16: announce disarming too (see address book).
+  const [armNote, setArmNote] = useState('');
   // Launch-loop-again iter14: an armed two-tap confirm disarms on
   // Escape and after 8 s, like the devnet pill — a stray later tap
   // must never complete a destructive action armed minutes ago.
   useEffect(() => {
     if (confirmDeleteId === null) return undefined;
-    const timer = window.setTimeout(() => setConfirmDeleteId(null), 8000);
+    const disarm = () => {
+      setConfirmDeleteId(null);
+      setArmNote('Remove cancelled.');
+    };
+    const timer = window.setTimeout(disarm, 8000);
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setConfirmDeleteId(null);
+      if (event.key === 'Escape') disarm();
     };
     document.addEventListener('keydown', onKey);
     return () => {
@@ -206,9 +212,9 @@ export function PriceAlertsScreen() {
     };
   }
 
-  function persist(next: PriceAlert[]) {
+  function persist(next: PriceAlert[]): boolean {
     setAlerts(next);
-    writePriceAlerts(next);
+    return writePriceAlerts(next);
   }
 
   function resetForm() {
@@ -325,9 +331,11 @@ export function PriceAlertsScreen() {
               }
             : entry,
         );
-        persist(next);
+        const saved = persist(next);
         setNote(
-          `Alert updated — ${priceAlertTargetLabel(target)} ${direction === 'above' ? 'Above' : 'Below'} ${formatUsdAmount(thresholdUsd)}.`,
+          saved
+            ? `Alert updated — ${priceAlertTargetLabel(target)} ${direction === 'above' ? 'Above' : 'Below'} ${formatUsdAmount(thresholdUsd)}.`
+            : 'Alert not saved on this device — storage is full or blocked. Kept for this session only.',
         );
       } else {
         const entry: PriceAlert = {
@@ -341,9 +349,11 @@ export function PriceAlertsScreen() {
           lastFiredPriceUsd: null,
           lastNotifiedSide,
         };
-        persist([...alerts, entry]);
+        const saved = persist([...alerts, entry]);
         setNote(
-          `Watching ${priceAlertTargetLabel(target)} ${direction} ${formatUsdAmount(thresholdUsd)}.`,
+          saved
+            ? `Watching ${priceAlertTargetLabel(target)} ${direction} ${formatUsdAmount(thresholdUsd)}.`
+            : 'Alert not saved on this device — storage is full or blocked. Kept for this session only.',
         );
       }
       resetForm();
@@ -374,7 +384,7 @@ export function PriceAlertsScreen() {
 
   function handleToggle(entry: PriceAlert) {
     if (isLocked) return;
-    persist(
+    const saved = persist(
       alerts.map((candidate) =>
         candidate.id === entry.id
           ? { ...candidate, enabled: !candidate.enabled }
@@ -382,21 +392,31 @@ export function PriceAlertsScreen() {
       ),
     );
     setNote(
-      entry.enabled
-        ? `${priceAlertTargetLabel(entry.target)} alerts paused.`
-        : `${priceAlertTargetLabel(entry.target)} alerts on again.`,
+      !saved
+        ? 'Change not saved on this device — storage is full or blocked. Kept for this session only.'
+        : entry.enabled
+          ? `${priceAlertTargetLabel(entry.target)} alerts paused.`
+          : `${priceAlertTargetLabel(entry.target)} alerts on again.`,
     );
   }
 
   function handleDelete(entry: PriceAlert) {
     if (isLocked) return;
     if (confirmDeleteId !== entry.id) {
+      setArmNote('');
       setConfirmDeleteId(entry.id);
       return;
     }
-    persist(alerts.filter((candidate) => candidate.id !== entry.id));
+    const saved = persist(
+      alerts.filter((candidate) => candidate.id !== entry.id),
+    );
     setConfirmDeleteId(null);
-    setNote(`${priceAlertTargetLabel(entry.target)} alert removed.`);
+    setArmNote('');
+    setNote(
+      saved
+        ? `${priceAlertTargetLabel(entry.target)} alert removed.`
+        : 'Alert removed for this session only — storage is full or blocked, so it may return after reload.',
+    );
     // Launch-loop-again iter15: the row unmounts; focus the form.
     document.getElementById('price-alert-add')?.focus();
     if (editingId === entry.id) resetForm();
@@ -607,7 +627,7 @@ export function PriceAlertsScreen() {
             <span role="status" className="sr-only">
               {confirmDeleteId !== null
                 ? 'Remove armed. Confirm remove, or Keep to cancel.'
-                : ''}
+                : armNote}
             </span>
             <div className="flex flex-wrap gap-2">
               <Button type="submit" id="price-alert-add" size="md" disabled={isSaving || isLocked}>
@@ -733,6 +753,7 @@ export function PriceAlertsScreen() {
                         size="sm"
                         onClick={() => {
                           setConfirmDeleteId(null);
+                          setArmNote('Remove cancelled.');
                           document.getElementById(`price-alert-remove-${entry.id}`)?.focus();
                         }}
                       >

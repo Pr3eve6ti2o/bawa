@@ -268,15 +268,23 @@ export function NetworkModePill() {
   // pill for a few seconds; second tap switches. Returning to
   // mainnet stays one tap.
   const [armed, setArmed] = useState(false);
+  // Iter16: announce disarming too (see address book).
+  const [armNote, setArmNote] = useState('');
   useEffect(() => {
     if (!armed) return undefined;
     // Launch-loop-again iter15: 8 s, the same arm timeout as
     // every other two-tap confirm (was 4 s here only).
-    const timer = window.setTimeout(() => setArmed(false), 8000);
+    const timer = window.setTimeout(() => {
+      setArmed(false);
+      setArmNote('Switch to devnet cancelled.');
+    }, 8000);
     // Launch-loop-again iter13: Escape cancels the armed state,
     // like every other armed/open control in the app.
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setArmed(false);
+      if (event.key === 'Escape') {
+        setArmed(false);
+        setArmNote('Switch to devnet cancelled.');
+      }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => {
@@ -287,10 +295,12 @@ export function NetworkModePill() {
 
   async function handleToggle() {
     if (!devnetEnabled && !armed) {
+      setArmNote('');
       setArmed(true);
       return;
     }
     setArmed(false);
+    setArmNote('');
     await toggle(!devnetEnabled);
   }
 
@@ -341,9 +351,40 @@ export function NetworkModePill() {
       {/* Launch-loop-again iter15: announce the armed state; a
           label change alone is not reliably announced. */}
       <span role="status" className="sr-only">
-        {armed ? 'Tap again to switch to devnet test mode, or press Escape to cancel.' : ''}
+        {armed
+          ? 'Tap again to switch to devnet test mode, or press Escape to cancel.'
+          : armNote}
       </span>
     </>
+  );
+}
+
+// Iter16: offline is stated, not implied by empty balances. A
+// funded wallet offline used to read "$0.00 … No non-zero
+// balances" with nothing saying the device had no connection.
+function OfflineBanner() {
+  const [online, setOnline] = useState(
+    () => typeof navigator === 'undefined' || navigator.onLine,
+  );
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    update();
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, []);
+  if (online) return null;
+  return (
+    <p
+      role="status"
+      className="mb-4 rounded-flat-sm border border-ink bg-sun px-3 py-2 text-sm font-semibold text-ink"
+    >
+      You are offline. Balances and prices may be out of date or
+      unavailable until the connection returns.
+    </p>
   );
 }
 
@@ -781,6 +822,7 @@ function AppLayout() {
               isFocusedFlow ? 'pb-0' : isFitPaddingRoute ? 'pb-6' : 'pb-24'
             }`}
           >
+            <OfflineBanner />
             {/* T1-15: the Suspense sits around the Outlet, not the
                 Routes — the shell (headers, sidebar, bottom nav) is
                 eager, so a cold deep link shows the header while the
