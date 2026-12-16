@@ -3138,7 +3138,7 @@ export function SendScreen() {
           and on result the screen speaks for itself — the bar would
           eat ~60 px on both. */}
       {(step === 'token' || step === 'details') && (
-        <p className="flex items-center justify-between gap-3 rounded-flat-sm border border-ink bg-paper p-2 text-base text-ink">
+        <p className="flex flex-wrap items-center justify-between gap-3 rounded-flat-sm border border-ink bg-paper p-2 text-base text-ink">
           <span>
             <span className="font-semibold">
               {selectedToken === null

@@ -3841,7 +3841,7 @@ export function SwapScreen() {
     // no right column. The 480px shell cap for /swap stays lifted in
     // app.tsx (isWideAtDesktop).
     <div className="mx-auto w-full max-w-[480px] space-y-3">
-      <header className="flex items-center justify-between gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <PageHeader title="Swap" />
         {!isRefuelMode && (
           <button
@@ -3961,7 +3961,7 @@ export function SwapScreen() {
           </p>
         </div>
         <Label htmlFor="swap-amount" className="sr-only">{`Amount (${fromToken.symbol})`}</Label>
-        <div className="flex h-12 items-center gap-2">
+        <div className="flex min-h-12 flex-wrap items-center gap-2">
           <input
             id="swap-amount"
             type="text"
@@ -3977,7 +3977,9 @@ export function SwapScreen() {
           <Button type="button" variant="secondary" size="sm" disabled={!maxInfo.enabled} aria-label={maxInfo.enabled ? 'Max \u2014 use the full balance' : `Max unavailable \u2014 ${maxInfo.reason}`} onClick={handleMax}>Max</Button>
           <button type="button" aria-haspopup="dialog" aria-expanded={pickerSide === 'from'} aria-label={`${fromToken.symbol} \u00b7 ${fromConfig.displayName} \u2014 Choose From token`} onClick={() => setPickerSide('from')} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-ink bg-paper px-3 text-sm font-semibold text-ink">
             {fromToken.kind === 'native' ? <ChainLogo chain={fromChain} size={24} /> : <TokenLogo symbol={fromToken.symbol} size={24} />}
-            <span className="max-w-[9rem] truncate">{fromToken.symbol} · {fromConfig.displayName}</span>
+            {/* px cap, not rem: at 200% text a 9rem cap doubles
+                and pushes the pill off a 412 px screen. */}
+            <span className="max-w-[144px] truncate">{fromToken.symbol} · {fromConfig.displayName}</span>
             <span aria-hidden="true">▾</span>
           </button>
         </div>
@@ -4013,7 +4015,7 @@ export function SwapScreen() {
           <p className="min-w-0 flex-1 truncate px-1 text-[28px] font-semibold tabular-nums text-ink"><span className="sr-only">Amount you receive: </span>{!isRefuelMode && quoteState.status === 'ok' ? formatDisplayAmount(quoteState.quote.toAmountBaseUnits, toToken.decimals, toToken.symbol).replace(` ${toToken.symbol}`, '') : '0.0'}</p>
           <button type="button" aria-haspopup="dialog" aria-expanded={pickerSide === 'to'} aria-label={`${toToken.symbol} \u00b7 ${toConfig.displayName} \u2014 Choose To token`} onClick={() => setPickerSide('to')} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-ink bg-paper px-3 text-sm font-semibold text-ink">
             {toToken.kind === 'native' ? <ChainLogo chain={toChain} size={24} /> : <TokenLogo symbol={toToken.symbol} size={24} />}
-            <span className="max-w-[9rem] truncate">{toToken.symbol} · {toConfig.displayName}</span>
+            <span className="max-w-[144px] truncate">{toToken.symbol} · {toConfig.displayName}</span>
             <span aria-hidden="true">▾</span>
           </button>
         </div>
