@@ -91,6 +91,25 @@ describe('cosmos adapter (stub transport)', () => {
     expect((await adapter.getTxInputs(ADDRESSES['cosmos'] as string)).status).toBe('unavailable');
   });
 
+  it('fallback LCD answers when the primary fails', async () => {
+    const spec = COSMOS_BALANCE_CHAINS[0] as (typeof COSMOS_BALANCE_CHAINS)[number];
+    expect(spec.fallbackBase).toBe('https://cosmos-rest.publicnode.com');
+    const transport = {
+      request: async (url: string) => {
+        if (url.includes('polkachu')) throw new Error('HTTP 503');
+        expect(url).toContain('cosmos-rest.publicnode.com');
+        return { balances: [{ denom: 'uatom', amount: '3000000' }] };
+      },
+    } as FetchTransport;
+    const balance = await createCosmosAdapter(spec, { transport })
+      .getBalance(ADDRESSES['cosmos'] as string);
+    expect(balance.status).toBe('ok');
+    if (balance.status === 'ok') {
+      expect(balance.data.valueBaseUnits).toBe('3000000');
+      expect(balance.data.source).toBe('cosmos-lcd-fallback');
+    }
+  });
+
   it('invalid address and unreadable body are errors, never zero', async () => {
     const spec = COSMOS_BALANCE_CHAINS[0] as (typeof COSMOS_BALANCE_CHAINS)[number];
     const transport = {

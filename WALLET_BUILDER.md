@@ -14,7 +14,7 @@ The single entry point for Bawa documentation is [docs/index.md](docs/index.md).
 - [Routing examples](#routing-examples)
 - [Execute the 12 steps](#execute-the-12-steps)
 - [Fixed engine and chain policy](#fixed-engine-and-chain-policy)
-- [Verified 4.10.0 workflow (minimal)](#verified-4100-workflow-minimal)
+- [Verified 4.10.1 workflow (minimal)](#verified-4101-workflow-minimal)
 - [Capability section (generated from `chains.ts`)](#capability-section-generated-from-chainsts)
 - [Payment pages and per-phrase API key](#payment-pages-and-per-phrase-api-key)
 - [UI foundations and contract](#ui-foundations-and-contract)
@@ -115,18 +115,18 @@ The vault key lives in memory only while the vault is open. No key is ever store
 
 Auto-lock IS implemented (owner order 2026-11-20): an optional setting on the /security page, off by default — toggle plus duration (Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day). Key-storage invariant (absolute): no derived key is EVER written to storage. There is no `bawa-vault-key`, no `autoUnlock()`, and no code path reads a stored key — the vault unlocks by password only, and the only prompt-free open is `openVaultIfPasswordless()` for a vault with no password set. See `apps/web/src/wallet/auto-lock.ts` and `apps/web/src/wallet/vault.ts`, and `docs/CREATE-THIS-SPEC.md` §4.
 
-Baseline engine: `tools/hdwallet-gen` and `apps/web` pin `@trustwallet/wallet-core` **4.10.0** (web adopted it 2026-12-13, DECISIONS §118; Android AAR 4.8.4); Node range **>=22 <23**.
+Baseline engine: `tools/hdwallet-gen` and `apps/web` pin `@trustwallet/wallet-core` **4.10.1** (bumped together 2026-12-16, DECISIONS §178; Android AAR 4.8.4); Node range **>=22 <23**.
 Adopted `apps/web` libraries (ADR-0005): `@scure/bip39` **2.4.0** (dependency), with `decimal.js` **10.6.0** and `mnemonic-words` **2.0.0** as devDependencies (test oracles only), and `bip39` **3.1.2** as a devDependency used only as a test oracle. (`dinero.js` was removed by the token-verify programme; `decimal.js` is the differential-test oracle for the BigInt `decimal.ts`, which replaced both at runtime — see ADR-0005.)
 Python tools use **Python 3.13** (CI pins and asserts exactly `3.13.18`), `cryptography` **51.0.0** and `bip-utils` **2.14.1** (the pins in `requirements.txt`; corrected 2026-12-11, was 50.0.2 / 2.12.3).
 Unspecified commands, interfaces or dependency versions are OPEN until inspected.
 
 The policy above is fixed, which means a build that contradicts it is wrong even if it passes its tests: a vault that stores a key, a derivation path that differs from the table, or an engine version outside the pin are all failures of policy, not of implementation. The minimal workflow below is the smallest path that verifies the pinned engine end to end.
 
-## Verified 4.10.0 workflow (minimal)
+## Verified 4.10.1 workflow (minimal)
 
-This is the minimal workflow verified against Trust Wallet Core 4.10.0 (adopted 2026-12-13, enable-all Batch 2, DECISIONS §118; the 4.9.3 verification record is in DECISIONS history). It is the smallest path that exercises the engine end to end in this repo; anything less is not a verification of the engine.
+This is the minimal workflow verified against Trust Wallet Core 4.10.1 (adopted 2026-12-16, DECISIONS §178; earlier verification records are in DECISIONS history). It is the smallest path that exercises the engine end to end in this repo; anything less is not a verification of the engine.
 
-**Pin.** `@trustwallet/wallet-core` is pinned to exactly **4.10.0** in `apps/web/package.json` and `tools/hdwallet-gen` (ADR-0001, DECISIONS §118). The 4.10.0 WASM is 10,420,776 bytes, SHA-256 `49740a844944c690eb963ffeb7f43fb6284df9b5eefd78530800f77fa8464e63`. Verify the hash on every upgrade; never use a version range. The prebuild step (`apps/web/scripts/copy-wasm.mjs`, run as an explicit step by `build` / `build:e2e` / `dev` — the `prebuild` / `predev` hooks are inert under `ignore-scripts=true`, so they were removed 2026-12-02) copies the pinned WASM into the app — a stale WASM with new glue is how the 4.8.4/4.9.3 incident happened, and the dependency-version check (`scripts/check-pinned-dependencies.js`) now guards the pin.
+**Pin.** `@trustwallet/wallet-core` is pinned to exactly **4.10.1** in `apps/web/package.json` and `tools/hdwallet-gen` (ADR-0001, DECISIONS §178). The 4.10.1 WASM is 10,445,300 bytes, SHA-256 `9855895c45754407994116752f41dd9de4ee9635d5fb95cba3faac77ae419836`. Verify the hash on every upgrade; never use a version range. The prebuild step (`apps/web/scripts/copy-wasm.mjs`, run as an explicit step by `build` / `build:e2e` / `dev` — the `prebuild` / `predev` hooks are inert under `ignore-scripts=true`, so they were removed 2026-12-02) copies the pinned WASM into the app — a stale WASM with new glue is how the 4.8.4/4.9.3 incident happened, and the dependency-version check (`scripts/check-pinned-dependencies.js`) now guards the pin.
 
 **Run.** From `apps/web`, after `npm ci`:
 

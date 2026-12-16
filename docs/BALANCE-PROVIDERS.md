@@ -1,6 +1,6 @@
 # Balance providers, chain by chain
 
-Current state (2026-12-16): 95 chains supported, 82 balance-verified,
+Current state (2026-12-16): 95 chains supported, 88 balance-verified,
 34 history-verified, 33 payable. This page records, for every chain
 that was balance-unsupported at the start of 2026-12-16, the
 provider that can answer a native balance, whether it is wired,
@@ -39,29 +39,51 @@ chains, and none of them became payable.
 
 Provenance (HASH) already used the same route
 (`provenance-api.polkachu.com`, denom `nhash`, 9 decimals) with
-balance and history verified 2026-12-13. Single source per
-chain, stated plainly: if that chain's LCD is down, the balance
-reports an error, never a zero.
+balance and history verified 2026-12-13.
 
-## Still balance-blocked: the remaining thirteen
+Fallback LCDs were wired later on 2026-12-16 (iteration 29):
+PublicNode REST (`cosmos-rest.publicnode.com` and the matching
+per-chain hosts) for eight chains and the official
+`api.noble.xyz` for Noble, each probed live with node_info
+network ids matching and bank balances agreeing with the
+primary, CORS `*`. The fallback answers only when the primary
+fails or is unreadable; if both fail, the balance reports an
+error, never a zero.
+
+## Wired 2026-12-16: six more native balances
+
+XRP Ledger, Stellar, NEAR, Tezos, Algorand and Kaspa joined
+later the same day (iteration 29), each probed live with a
+funded and an unfunded account, CORS on the response, and a
+second source agreeing where one exists. Adapter:
+`apps/web/src/wallet/adapters/native-balance.ts`. Balance
+only; history, fee-quote and transaction inputs stay
+unavailable, none became payable, and the asset detail says
+"Balance only" with Send and Payment page disabled. The
+figure is the account total: XRP and Stellar reserves and
+the Algorand minimum balance are part of it, and no spendable
+amount is claimed because sending is not connected.
+
+| Chain | Provider and route | Genuine zero | Decimals |
+| --- | --- | --- | --- |
+
+XRP and Kaspa are single-source, stated plainly: the Ripple
+`s1.ripple.com` endpoint answers without CORS, so the browser
+cannot use it as a fallback.
+
+## Still balance-blocked: the remaining seven
 
 Each row names the best keyless provider found, the live probe
 result, and the specific blocker. None of these is wired yet;
-the registry keeps balance `NOT_SUPPORTED` for all thirteen.
+the registry keeps balance `NOT_SUPPORTED` for all seven.
 
 | Chain | Provider and route | Probe 2026-12-16 | Blocker |
 | --- | --- | --- | --- |
 | Filecoin (FIL) | Glif node `Filecoin.WalletBalance` JSON-RPC | Answered with CORS `*` but rejected the probe address encoding | Wallet address is `f1...`, not `0x`; needs a valid-address funded cross-check and attoFIL handling before wiring |
-| XRP Ledger (XRP) | `xrplcluster.com` `account_info` | 200, CORS `*`, real funded balance in drops | Not wired yet; an unfunded account answers `actNotFound`, which must map to a genuine zero, and the 20 XRP reserve must not be presented as spendable |
-| Stellar (XLM) | Horizon `horizon.stellar.org/accounts/{id}` | 200, CORS echoes the site origin, native balance in the balances list | Not wired yet; unfunded accounts answer 404 (genuine zero) and the base reserve must be handled honestly |
 | Polkadot (DOT) | PublicNode `polkadot-rpc.publicnode.com` JSON-RPC | 200, CORS `*`, `system_chain` answered `Polkadot` | Balance needs a `state_call`/`System.Account` storage read with SCALE decoding; no plain balance method |
-| NEAR (NEAR) | `rpc.mainnet.near.org` `query` `view_account` | 200, CORS `*`, real `amount` in yoctoNEAR | Not wired yet; implicit-account (64-hex) versus named-account address forms must both be handled |
 | Aptos (APT) | Aptos Labs indexer GraphQL `current_fungible_asset_balances` | Adapter already implements balance, but the live probe was rate-limited (HTTP 408 then 429, anonymous per-IP limit) | Capability stays blocked until a live funded cross-check passes; history is already verified through the same indexer |
-| Tezos (XTZ) | `rpc.tzbeta.net` contract balance endpoint | 200, CORS `*`, mutez string for the burn address | Not wired yet; `tz1`/`tz2`/`tz3`/`KT1` address forms and the empty-account 404 must be handled |
-| Algorand (ALGO) | Algonode `mainnet-api.algonode.cloud/v2/accounts/{addr}` | 200, CORS `*`, `amount` in microAlgos | Not wired yet; minimum-balance lockup must not be presented as spendable |
 | Hedera (HBAR) | Mirror node `mainnet-public.mirrornode.hedera.com/api/v1/accounts/{id}` | 200, CORS `*`, balance in tinybars for `0.0.98` | Derived wallet address form (account id versus alias/EVM address) must be pinned before wiring; a wrong form reads someone else's account |
 | Cardano (ADA) | Koios `api.koios.rest/api/v1/address_info` | 200 with an empty list for the probe address, but no CORS header | Browser reads are blocked without CORS; needs a CORS-sending keyless provider or a key |
-| Kaspa (KAS) | `api.kaspa.org/addresses/{addr}/balance` | 200, CORS `*`, balance in sompi | Not wired yet; CashAddr checksum validation must precede any request |
 | Starknet (STRK) | Starkscan JSON-RPC (history) | History verified 2026-12-04; the generic dRPC endpoints answer `starknet_chainId` with CORS `*` | STRK balance is an ERC-20 `balanceOf` contract call (`starknet_call`) against the STRK token contract; not wired or cross-checked yet |
 | Hyperliquid (HYPE) | `api.hyperliquid.xyz/info` | 200, CORS `*`, but the spot state answer for the zero address returned non-zero balances | Do not wire on this evidence: the response does not behave like a per-address balance for an unfunded address, and HYPE spot versus HyperEVM balances must not be conflated |
 

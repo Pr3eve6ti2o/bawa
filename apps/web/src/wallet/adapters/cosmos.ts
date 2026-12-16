@@ -16,8 +16,12 @@
  * Balance only. History, fee-quote and tx inputs report
  * unavailable, never faked; broadcast stays disabled. A failed
  * or unreadable LCD answer is an error result, never a zero.
- * Single source per chain, stated plainly: if that LCD is down,
- * the balance reports an error.
+ * Iteration 29 (2026-12-16): each chain also has a fallback LCD
+ * (PublicNode REST for eight chains, the official Noble API
+ * for Noble), probed live the same day: node_info network ids
+ * matched, bank balances agreed with the primary, CORS *.
+ * The fallback answers only when the primary fails or is
+ * unreadable; if both fail the balance reports an error.
  */
 import {
   createDisabledBroadcast,
@@ -40,21 +44,22 @@ export interface CosmosChainSpec {
   displayName: string;
   networkId: string;
   lcdBase: string;
+  fallbackBase: string;
   denom: string;
   decimals: number;
   addressPrefix: string;
 }
 
 export const COSMOS_BALANCE_CHAINS: readonly CosmosChainSpec[] = [
-  { chain: 'cosmos', displayName: 'Cosmos Hub', networkId: 'cosmos:cosmoshub-4', lcdBase: 'https://cosmos-api.polkachu.com', denom: 'uatom', decimals: 6, addressPrefix: 'cosmos' },
-  { chain: 'osmosis', displayName: 'Osmosis', networkId: 'cosmos:osmosis-1', lcdBase: 'https://osmosis-api.polkachu.com', denom: 'uosmo', decimals: 6, addressPrefix: 'osmo' },
-  { chain: 'injective', displayName: 'Injective', networkId: 'cosmos:injective-1', lcdBase: 'https://injective-api.polkachu.com', denom: 'inj', decimals: 18, addressPrefix: 'inj' },
-  { chain: 'celestia', displayName: 'Celestia', networkId: 'cosmos:celestia', lcdBase: 'https://celestia-api.polkachu.com', denom: 'utia', decimals: 6, addressPrefix: 'celestia' },
-  { chain: 'dydx', displayName: 'dYdX', networkId: 'cosmos:dydx-mainnet-1', lcdBase: 'https://dydx-api.polkachu.com', denom: 'adydx', decimals: 18, addressPrefix: 'dydx' },
-  { chain: 'seicosmos', displayName: 'Sei', networkId: 'cosmos:pacific-1', lcdBase: 'https://sei-api.polkachu.com', denom: 'usei', decimals: 6, addressPrefix: 'sei' },
-  { chain: 'axelar', displayName: 'Axelar', networkId: 'cosmos:axelar-dojo-1', lcdBase: 'https://axelar-api.polkachu.com', denom: 'uaxl', decimals: 6, addressPrefix: 'axelar' },
-  { chain: 'noble', displayName: 'Noble', networkId: 'cosmos:noble-1', lcdBase: 'https://noble-api.polkachu.com', denom: 'uusdc', decimals: 6, addressPrefix: 'noble' },
-  { chain: 'juno', displayName: 'Juno', networkId: 'cosmos:juno-1', lcdBase: 'https://juno-api.polkachu.com', denom: 'ujuno', decimals: 6, addressPrefix: 'juno' },
+  { chain: 'cosmos', displayName: 'Cosmos Hub', networkId: 'cosmos:cosmoshub-4', lcdBase: 'https://cosmos-api.polkachu.com', fallbackBase: 'https://cosmos-rest.publicnode.com', denom: 'uatom', decimals: 6, addressPrefix: 'cosmos' },
+  { chain: 'osmosis', displayName: 'Osmosis', networkId: 'cosmos:osmosis-1', lcdBase: 'https://osmosis-api.polkachu.com', fallbackBase: 'https://osmosis-rest.publicnode.com', denom: 'uosmo', decimals: 6, addressPrefix: 'osmo' },
+  { chain: 'injective', displayName: 'Injective', networkId: 'cosmos:injective-1', lcdBase: 'https://injective-api.polkachu.com', fallbackBase: 'https://injective-rest.publicnode.com', denom: 'inj', decimals: 18, addressPrefix: 'inj' },
+  { chain: 'celestia', displayName: 'Celestia', networkId: 'cosmos:celestia', lcdBase: 'https://celestia-api.polkachu.com', fallbackBase: 'https://celestia-rest.publicnode.com', denom: 'utia', decimals: 6, addressPrefix: 'celestia' },
+  { chain: 'dydx', displayName: 'dYdX', networkId: 'cosmos:dydx-mainnet-1', lcdBase: 'https://dydx-api.polkachu.com', fallbackBase: 'https://dydx-rest.publicnode.com', denom: 'adydx', decimals: 18, addressPrefix: 'dydx' },
+  { chain: 'seicosmos', displayName: 'Sei', networkId: 'cosmos:pacific-1', lcdBase: 'https://sei-api.polkachu.com', fallbackBase: 'https://sei-rest.publicnode.com', denom: 'usei', decimals: 6, addressPrefix: 'sei' },
+  { chain: 'axelar', displayName: 'Axelar', networkId: 'cosmos:axelar-dojo-1', lcdBase: 'https://axelar-api.polkachu.com', fallbackBase: 'https://axelar-rest.publicnode.com', denom: 'uaxl', decimals: 6, addressPrefix: 'axelar' },
+  { chain: 'noble', displayName: 'Noble', networkId: 'cosmos:noble-1', lcdBase: 'https://noble-api.polkachu.com', fallbackBase: 'https://api.noble.xyz', denom: 'uusdc', decimals: 6, addressPrefix: 'noble' },
+  { chain: 'juno', displayName: 'Juno', networkId: 'cosmos:juno-1', lcdBase: 'https://juno-api.polkachu.com', fallbackBase: 'https://juno-rest.publicnode.com', denom: 'ujuno', decimals: 6, addressPrefix: 'juno' },
 ];
 
 const LCD_TIMEOUT_MS = 12_000;
@@ -97,7 +102,9 @@ export function createCosmosAdapter(
   spec: CosmosChainSpec,
   overrides: CosmosAdapterOverrides = {},
 ): ChainAdapter {
-  const lcdBase = (overrides.lcdBase ?? spec.lcdBase).replace(/\/$/, '');
+  const bases = overrides.lcdBase !== undefined
+    ? [overrides.lcdBase.replace(/\/$/, '')]
+    : [spec.lcdBase, spec.fallbackBase];
   const transport = overrides.transport ?? httpFetchTransport;
   const source = spec.chain + '-lcd';
 
@@ -108,22 +115,32 @@ export function createCosmosAdapter(
     if (!isCosmosAddress(spec, owner)) {
       return { status: 'error', reason: 'Invalid ' + spec.displayName + ' address' };
     }
-    let raw: unknown;
-    try {
-      raw = await transport.request(
-        lcdBase + '/cosmos/bank/v1beta1/balances/' + encodeURIComponent(owner),
-        undefined,
-        LCD_TIMEOUT_MS,
-      );
-    } catch (error: unknown) {
-      return { status: 'error', reason: toAdapterError(error).reason };
+    let value: string | null = null;
+    let answeredSource = source;
+    let lastError: unknown = new Error(
+      'Invalid response: expected a ' + spec.displayName + ' balance',
+    );
+    for (const [index, base] of bases.entries()) {
+      try {
+        const raw = await transport.request(
+          base + '/cosmos/bank/v1beta1/balances/' + encodeURIComponent(owner),
+          undefined,
+          LCD_TIMEOUT_MS,
+        );
+        value = parseCosmosBalance(raw, spec.denom);
+        if (value !== null) {
+          answeredSource = index === 0 ? source : source + '-fallback';
+          break;
+        }
+        lastError = new Error(
+          'Invalid response: expected a ' + spec.displayName + ' balance',
+        );
+      } catch (error: unknown) {
+        lastError = error;
+      }
     }
-    const value = parseCosmosBalance(raw, spec.denom);
     if (value === null) {
-      return {
-        status: 'error',
-        reason: 'Invalid response: expected a ' + spec.displayName + ' balance',
-      };
+      return { status: 'error', reason: toAdapterError(lastError).reason };
     }
     const now = Date.now();
     return {
@@ -134,10 +151,10 @@ export function createCosmosAdapter(
         networkId: spec.networkId,
         valueBaseUnits: value,
         decimals: spec.decimals,
-        source,
+        source: answeredSource,
         fetchedAt: now,
       },
-      source,
+      source: answeredSource,
       fetchedAt: now,
     };
   };

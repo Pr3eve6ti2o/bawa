@@ -1954,7 +1954,18 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor("m/44'/144'/{account}'/0/{index}"),
     rpcEndpoints: ['https://s1.ripple.com:51234', 'https://xrplcluster.com'],
     evmChainId: null,
-    capabilities: capabilitiesForExpandedChain('xrp', true),
+    // Iteration 29 (2026-12-16, probed live): native balance
+    // via xrplcluster.com account_info (drops; actNotFound is a genuine zero), keyless with CORS; balance verified
+    // via the native-balance adapter. Balance only: history
+    // stays blocked, not wired, never faked.
+    capabilities: {
+      ...capabilitiesForExpandedChain('xrp', true),
+      balance: {
+        status: 'verified',
+        evidenceLevel: 'mainnet-confirmed',
+        evidence: 'Verified by apps/web/src/wallet/adapters/native-balance.test.ts + live mainnet cross-check 2026-12-16: xrplcluster.com account_info (drops; actNotFound is a genuine zero).',
+      },
+    },
   },
   stellar: {
     id: 'stellar',
@@ -1967,7 +1978,18 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor("m/44'/148'/{account}'"),
     rpcEndpoints: ['https://horizon.stellar.org/', 'https://horizon.stellar.lobstr.co/'],
     evmChainId: null,
-    capabilities: capabilitiesForExpandedChain('stellar', false),
+    // Iteration 29 (2026-12-16, probed live): native balance
+    // via Horizon horizon.stellar.org account balances (native stroops; 404 is a genuine zero, LOBSTR Horizon fallback), keyless with CORS; balance verified
+    // via the native-balance adapter. Balance only: history
+    // stays blocked, not wired, never faked.
+    capabilities: {
+      ...capabilitiesForExpandedChain('stellar', false),
+      balance: {
+        status: 'verified',
+        evidenceLevel: 'mainnet-confirmed',
+        evidence: 'Verified by apps/web/src/wallet/adapters/native-balance.test.ts + live mainnet cross-check 2026-12-16: Horizon horizon.stellar.org account balances (native stroops; 404 is a genuine zero, LOBSTR Horizon fallback).',
+      },
+    },
   },
   polkadot: {
     id: 'polkadot',
@@ -1993,7 +2015,18 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor("m/44'/397'/{account}'"),
     rpcEndpoints: ['https://rpc.mainnet.near.org', 'https://near.drpc.org'],
     evmChainId: null,
-    capabilities: capabilitiesForExpandedChain('near', false),
+    // Iteration 29 (2026-12-16, probed live): native balance
+    // via rpc.mainnet.near.org view_account (yoctoNEAR; UNKNOWN_ACCOUNT is a genuine zero, near.drpc.org fallback), keyless with CORS; balance verified
+    // via the native-balance adapter. Balance only: history
+    // stays blocked, not wired, never faked.
+    capabilities: {
+      ...capabilitiesForExpandedChain('near', false),
+      balance: {
+        status: 'verified',
+        evidenceLevel: 'mainnet-confirmed',
+        evidence: 'Verified by apps/web/src/wallet/adapters/native-balance.test.ts + live mainnet cross-check 2026-12-16: rpc.mainnet.near.org view_account (yoctoNEAR; UNKNOWN_ACCOUNT is a genuine zero, near.drpc.org fallback).',
+      },
+    },
   },
   aptos: {
     id: 'aptos',
@@ -2030,7 +2063,18 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor("m/44'/1729'/{account}'/0'"),
     rpcEndpoints: ['https://rpc.tzbeta.net/chains/main/blocks/head/header', 'https://rpc.tzkt.io/mainnet/chains/main/blocks/head/header'],
     evmChainId: null,
-    capabilities: capabilitiesForExpandedChain('tezos', false),
+    // Iteration 29 (2026-12-16, probed live): native balance
+    // via rpc.tzbeta.net contract balance (mutez; rpc.tzkt.io fallback), keyless with CORS; balance verified
+    // via the native-balance adapter. Balance only: history
+    // stays blocked, not wired, never faked.
+    capabilities: {
+      ...capabilitiesForExpandedChain('tezos', false),
+      balance: {
+        status: 'verified',
+        evidenceLevel: 'mainnet-confirmed',
+        evidence: 'Verified by apps/web/src/wallet/adapters/native-balance.test.ts + live mainnet cross-check 2026-12-16: rpc.tzbeta.net contract balance (mutez; rpc.tzkt.io fallback).',
+      },
+    },
   },
   algorand: {
     id: 'algorand',
@@ -2043,7 +2087,18 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor("m/44'/283'/{account}'/0'/{index}'"),
     rpcEndpoints: ['https://mainnet-api.algonode.cloud/v2/status', 'https://mainnet-api.4160.nodely.dev/v2/status'],
     evmChainId: null,
-    capabilities: capabilitiesForExpandedChain('algorand', false),
+    // Iteration 29 (2026-12-16, probed live): native balance
+    // via mainnet-api.algonode.cloud account amount (microAlgos; Nodely fallback), keyless with CORS; balance verified
+    // via the native-balance adapter. Balance only: history
+    // stays blocked, not wired, never faked.
+    capabilities: {
+      ...capabilitiesForExpandedChain('algorand', false),
+      balance: {
+        status: 'verified',
+        evidenceLevel: 'mainnet-confirmed',
+        evidence: 'Verified by apps/web/src/wallet/adapters/native-balance.test.ts + live mainnet cross-check 2026-12-16: mainnet-api.algonode.cloud account amount (microAlgos; Nodely fallback).',
+      },
+    },
   },
   hedera: {
     id: 'hedera',
@@ -2250,7 +2305,18 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor("m/44'/111111'/{account}'/0/{index}"),
     rpcEndpoints: ['https://api.kaspa.org/info/blockdag', 'https://api.kaspa.org/info/network'],
     evmChainId: null,
-    capabilities: capabilitiesForExpandedChain('kaspa', false, KASPA_DERIVE_EVIDENCE),
+    // Iteration 29 (2026-12-16, probed live): native balance
+    // via api.kaspa.org address balance (sompi; CashAddr checksum validated before any request), keyless with CORS; balance verified
+    // via the native-balance adapter. Balance only: history
+    // stays blocked, not wired, never faked.
+    capabilities: {
+      ...capabilitiesForExpandedChain('kaspa', false, KASPA_DERIVE_EVIDENCE),
+      balance: {
+        status: 'verified',
+        evidenceLevel: 'mainnet-confirmed',
+        evidence: 'Verified by apps/web/src/wallet/adapters/native-balance.test.ts + live mainnet cross-check 2026-12-16: api.kaspa.org address balance (sompi; CashAddr checksum validated before any request).',
+      },
+    },
   },
   starknet: {
     id: 'starknet',

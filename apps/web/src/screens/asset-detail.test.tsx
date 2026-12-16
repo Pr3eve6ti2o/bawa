@@ -238,8 +238,37 @@ async function mountScreen(path: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(chainConfig).mockImplementation(
-    (chain: ChainId) => CHAINS[chain as ChainKey] as unknown as ReturnType<typeof chainConfig>,
+  // Iteration 29: the detail reads evmChainId and capabilities
+  // (balance-only label, Send/Payment gating) and availableFor
+  // (payable set via payment-chains). The stub chains carry
+  // neither, so answer with the real shapes: EVM stubs are EVM,
+  // Cosmos is balance-only, the rest are balance+history.
+  const EVM_STUBS = new Set([
+    'eth', 'bsc', 'matic', 'arb', 'op', 'base', 'avax', 'gnosis',
+    'celo', 'linea', 'mantle', 'scroll', 'opbnb', 'metis',
+    'aurora', 'fantom',
+  ]);
+  const configCache = new Map<string, unknown>();
+  vi.mocked(chainConfig).mockImplementation((chain: ChainId) => {
+    // Stable identity per chain: effects depend on config, and a
+    // fresh object per call would re-run them on every render.
+    if (!configCache.has(chain)) {
+      configCache.set(chain, {
+        ...CHAINS[chain as ChainKey],
+        evmChainId: EVM_STUBS.has(chain) ? 1 : null,
+        capabilities: {
+          balance: { status: 'verified' },
+          history: { status: chain === 'cosmos' ? 'blocked' : 'verified' },
+        },
+      });
+    }
+    return configCache.get(chain) as ReturnType<typeof chainConfig>;
+  });
+  vi.mocked(availableFor).mockImplementation(
+    (capability: string) =>
+      (Object.keys(CHAINS) as ChainKey[]).filter(
+        (chain) => capability !== 'history' || chain !== 'cosmos',
+      ) as ReturnType<typeof availableFor>,
   );
   setPrices(unavailablePrices);
   setTokenPrices({ status: 'idle', entries: {} });
@@ -1243,8 +1272,10 @@ describe('asset detail screen', () => {
   it('disables Swap with its reason on a chain no provider covers', async () => {
     // Lane P2-C (F7): Cosmos is in no provider's coverage, so the
     // Swap button is disabled with the reason — never a live button
-    // to a screen that cannot swap this asset. Send and Receive still
-    // carry the chain.
+    // to a screen that cannot swap this asset. Iteration 29:
+    // Cosmos is balance-only, so Send and Payment page are also
+    // disabled with their reasons and the detail says so;
+    // Receive still carries the chain.
     // F5 (polish, D1): the mock is a vault view (a vault address for
     // Cosmos) — a watched view would disable Swap with the watch-only
     // reason instead of the coverage reason, and Send with it too.
@@ -1269,7 +1300,9 @@ describe('asset detail screen', () => {
       expect(swap?.getAttribute('aria-label')).toBe(
         "Swap — doesn't cover Cosmos yet",
       );
-      expect(mounted.div.querySelector('a[href="/send?chain=cosmos"]')).not.toBeNull();
+      expect(mounted.div.querySelector('a[href="/send?chain=cosmos"]')).toBeNull();
+      expect(mounted.div.querySelector('a[href^="/pay/create"]')).toBeNull();
+      expect(mounted.div.textContent).toContain('Balance only');
       expect(mounted.div.querySelector('a[href="/receive?chain=cosmos"]')).not.toBeNull();
     } finally {
       await mounted.cleanup();

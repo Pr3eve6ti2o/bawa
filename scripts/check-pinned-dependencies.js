@@ -7,9 +7,9 @@
 // §2) and verifies the pins that have to agree across the repo:
 //
 //   1. `@trustwallet/wallet-core` is at its recorded pin in each
-//      package.json and lockfile: apps/web 4.10.0, tools/hdwallet-gen
-//      4.10.0 (the 2026-12-12 split closed 2026-12-13 when the web
-//      qualification batch adopted 4.10.0). The
+//      package.json and lockfile: apps/web 4.10.1, tools/hdwallet-gen
+//      4.10.1 (both bumped together 2026-12-16, iteration 29;
+//      the split closed 2026-12-13 at 4.10.0). The
 //      lockfile half overlaps
 //      scripts/check-lockfiles.mjs on purpose: that script runs BEFORE
 //      `npm ci` (pre-install gate); this one runs at publish time.
@@ -37,7 +37,7 @@
 //      modification that was actually made. patches/README.md carries
 //      the same note.
 //   6. The recorded engine split (C-M39): the web WASM engine is
-//      4.10.0 (check 1), tools/hdwallet-gen is 4.10.0, while the
+//      4.10.1 (check 1), tools/hdwallet-gen is 4.10.1, while the
 //      Android AAR engine is 4.8.4 — a
 //      split the owner decided (register M-04 gated), not drift.
 //      Three records must agree on the Android side, all at 4.8.4:
@@ -98,10 +98,10 @@ function readText(path) {
 
 function main() {
   // 1. wallet-core pins: package.json specs + lockfile resolutions,
-  // each tree at its recorded version (web 4.10.0, tools 4.10.0).
+  // each tree at its recorded version (web 4.10.1, tools 4.10.1).
   const PINS = [
-    { pkg: 'apps/web/package.json', lock: 'apps/web/package-lock.json', version: '4.10.0', integrity: WALLET_CORE_INTEGRITY },
-    { pkg: 'tools/hdwallet-gen/package.json', lock: 'tools/hdwallet-gen/package-lock.json', version: '4.10.0', integrity: WALLET_CORE_TOOLS_INTEGRITY },
+    { pkg: 'apps/web/package.json', lock: 'apps/web/package-lock.json', version: '4.10.1', integrity: WALLET_CORE_INTEGRITY },
+    { pkg: 'tools/hdwallet-gen/package.json', lock: 'tools/hdwallet-gen/package-lock.json', version: '4.10.1', integrity: WALLET_CORE_TOOLS_INTEGRITY },
   ];
   for (const pin of PINS) {
     const pkg = readJson(pin.pkg);
@@ -126,7 +126,7 @@ function main() {
   }
 
   // 2. WASM hash agreement: wasm-integrity.mjs vs ADR-0001. The ADR
-  // also records the tools 4.10.0 integrity for the split.
+  // also records the tools integrity for the split.
   const wasmIntegrity = readText('apps/web/scripts/wasm-integrity.mjs');
   const hashMatch = wasmIntegrity.match(/EXPECTED_WASM_SHA256\s*=\s*'([0-9a-f]{64})'/);
   if (!hashMatch) {

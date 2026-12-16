@@ -363,7 +363,7 @@ describe('chains registry', () => {
     expect(availableFor('receive')).toEqual([...SUPPORTED_CHAINS]);
   });
 
-  it('lists eighty-two chains for balance, thirty-four chains for history, and three for fee-quote', () => {
+  it('lists eighty-eight chains for balance, thirty-four chains for history, and three for fee-quote', () => {
     // Lane 80-APP (2026-11-24): the 44 newly-wired EVM chains use the
     // generic EVM adapter, so balance covers 66 chains — every chain
     // except the 21 derive-only chains (filecoin + the 20 non-EVM
@@ -445,6 +445,11 @@ describe('chains registry', () => {
       // balance via the Polkachu LCD (keyless, CORS *), probed live.
       'cosmos',
       'osmosis',
+      'xrp',
+      'stellar',
+      'near',
+      'tezos',
+      'algorand',
       'injective',
       'celestia',
       'dydx',
@@ -452,6 +457,7 @@ describe('chains registry', () => {
       'axelar',
       'noble',
       'juno',
+      'kaspa',
       'robinhood',
       'arc',
       'plasma',

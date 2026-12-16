@@ -23,12 +23,12 @@
 // stays pinned to its own version + integrity; a lone bump of either
 // fails until the pin is re-decided.
 export const WALLET_CORE_INTEGRITY =
-  'sha512-W4WYtm4UtZzktTWhHRUF/YbDQAXey05UNb9EO0p7GTSd880tc43X4A4WCUQWRJYf2VNi2l2SD68tGJXSSiHW0Q==';
+  'sha512-/7We2kd/Zv3OS7/ujlRy3aNx8yIzNJpi4d/UIEbzXDIEd/mnLEGtdJDI5UQautl6A5Vu+Y+dleeYytxilYAKgw==';
 export const WALLET_CORE_TOOLS_INTEGRITY =
-  'sha512-W4WYtm4UtZzktTWhHRUF/YbDQAXey05UNb9EO0p7GTSd880tc43X4A4WCUQWRJYf2VNi2l2SD68tGJXSSiHW0Q==';
+  'sha512-/7We2kd/Zv3OS7/ujlRy3aNx8yIzNJpi4d/UIEbzXDIEd/mnLEGtdJDI5UQautl6A5Vu+Y+dleeYytxilYAKgw==';
 export const WALLET_CORE_PINS = {
-  'apps/web/package-lock.json': { version: '4.10.0', integrity: WALLET_CORE_INTEGRITY },
-  'tools/hdwallet-gen/package-lock.json': { version: '4.10.0', integrity: WALLET_CORE_TOOLS_INTEGRITY },
+  'apps/web/package-lock.json': { version: '4.10.1', integrity: WALLET_CORE_INTEGRITY },
+  'tools/hdwallet-gen/package-lock.json': { version: '4.10.1', integrity: WALLET_CORE_TOOLS_INTEGRITY },
 };
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';

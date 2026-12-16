@@ -330,11 +330,32 @@ export async function showZeroBalances(page: Page): Promise<void> {
   // for the button instead of checking once on arrival.
   const showAll = page.getByRole('button', { name: 'Show all' }).first();
   try {
-    await showAll.waitFor({ state: 'visible', timeout: 60_000 });
-    await showAll.click();
+    // Iteration 29: race the empty-state button against asset
+    // rows already being visible. When zeros already show, Show
+    // all never appears and the old unconditional 60 s wait was
+    // pure dead time in every spec that called this twice.
+    await page.waitForFunction(
+      () => {
+        const buttons = [...document.querySelectorAll('button')];
+        const hasShowAll = buttons.some(
+          (button) => button.textContent?.trim() === 'Show all',
+        );
+        // Rows alone are not enough: they render while balances
+        // still load and while zeros are hidden. A settled zero
+        // row proves zeros are already showing.
+        const hasZeroRow = [
+          ...document.querySelectorAll('main li a[href^="/assets/"]'),
+        ].some((row) => /\b0 \S+/.test(row.textContent ?? ''));
+        return hasShowAll || hasZeroRow;
+      },
+      undefined,
+      { timeout: 60_000 },
+    );
+    if ((await showAll.count()) > 0 && (await showAll.isVisible())) {
+      await showAll.click();
+    }
   } catch {
-    // No Show all: zeros already show (or this screen has neither
-    // control) — the caller's own assertions decide.
+    // Neither appeared: the caller's own assertions decide.
   }
 }
 
@@ -401,8 +422,15 @@ export async function groupedMemberChains(page: Page): Promise<string[]> {
   const names: string[] = [];
   for (const href of hrefs) {
     await page.goto(href);
+    // Iteration 29: the grouped detail no longer renders the
+    // words "holdings across", so waiting for them burned the
+    // full 30 s timeout per group (the item14/item18 slowness:
+    // 3.1 + 2.1 minutes for two specs). Member names come from
+    // the chain registry and render with the list; wait for a
+    // member row instead.
     await page
-      .getByText(/holdings across/)
+      .locator('main li')
+      .first()
       .waitFor({ timeout: 30_000 })
       .catch(() => undefined);
     const mainText = await page.locator('main').innerText();

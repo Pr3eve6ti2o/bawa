@@ -1,8 +1,8 @@
 # Create the example web wallet
 
 > **Current state (2026-12-16):** the example web wallet is the fully
-> functional proof of this guide — 95 chains, 82 balance-verified, 34
-> history-verified, 33 payable, wallet-core 4.10.0 on web, private-key
+> functional proof of this guide — 95 chains, 88 balance-verified, 34
+> history-verified, 33 payable, wallet-core 4.10.1 on web, private-key
 > import enabled (EVM only), automatic payment pages with invoice, NFT
 > lookup wired on 40 chains. Build and verify it with the steps below;
 > the live site serves the latest published build. Dated build pins that
@@ -67,7 +67,7 @@ Listing 3: Building the wallet.
 npm run build
 ```
 
-Expected: the build passes (type check, then Vite build) and creates `dist/`. The build also copies the wallet-core WASM file and checks its SHA-256 against the pinned `@trustwallet/wallet-core` 4.10.0 release. The WASM hash check is a gate, not a nicety: a wrong WASM binary would derive wrong addresses, so the build refuses to complete with one.
+Expected: the build passes (type check, then Vite build) and creates `dist/`. The build also copies the wallet-core WASM file and checks its SHA-256 against the pinned `@trustwallet/wallet-core` 4.10.1 release. The WASM hash check is a gate, not a nicety: a wrong WASM binary would derive wrong addresses, so the build refuses to complete with one.
 
 ### Step 4: Run it
 

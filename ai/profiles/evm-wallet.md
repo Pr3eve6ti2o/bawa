@@ -3,7 +3,7 @@
 - Platform: cli
 - Status: DOCUMENTED_NOT_TESTED — Documented but not tested.
 - Chains: eth (m/44'/60'/0'/0/i)
-- Engine: trust-wallet-core 4.10.0 — IMPLEMENTED_AND_VERIFIED
+- Engine: trust-wallet-core 4.10.1 — IMPLEMENTED_AND_VERIFIED
 - UI: none / none — DOCUMENTED_NOT_TESTED
 - Verification: DOCUMENTED_NOT_TESTED
 
@@ -36,7 +36,7 @@ Operations map (from `registry/profiles.json`): create I&V · derive I&V · rest
 
 ## Security notes
 
-- Trust Wallet Core 4.10.0 is the verified tool pin in tools/hdwallet-gen. 4.9.2 is the guides' reference engine only, never the tool pin.
+- Trust Wallet Core 4.10.1 is the verified tool pin in tools/hdwallet-gen. 4.9.2 is the guides' reference engine only, never the tool pin.
 - ETH watch-only derivation from extended public keys is IMPLEMENTED_AND_VERIFIED through the repository tools. The engine status covers this derivation evidence only; it does not establish generic EVM-wallet operation or verification of every security boundary.
 - Key generation policy is BIP-39 with 24 words and an empty passphrase. ETH uses m/44'/60'/0'/0/i, with account 0 and receiving branch 0 fixed. This profile covers ETH only.
 - The end-to-end send/sign/broadcast/confirm flow remains DOCUMENTED_NOT_TESTED; transaction construction (plan-transfer) and local signing exist in apps/web, but broadcast is implemented in the web profile for EVM only (live Send since 2026-11-29, owner order).

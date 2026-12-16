@@ -27,6 +27,10 @@ import { createAptosAdapter } from './apt';
 import { createSuiAdapter } from './sui';
 import { createProvenanceAdapter } from './provenance';
 import { COSMOS_BALANCE_CHAINS, createCosmosAdapter } from './cosmos';
+import {
+  NATIVE_BALANCE_CHAINS,
+  createNativeBalanceAdapter,
+} from './native-balance';
 import { EVM_TX_CHAINS } from '../../engine/watch-only-families';
 
 /**
@@ -232,6 +236,17 @@ export function registerAllAdapters(): void {
   for (const spec of COSMOS_BALANCE_CHAINS) {
     if (!adapters.has(spec.chain)) {
       registerAdapter(createCosmosAdapter(spec));
+    }
+  }
+  // Iteration 29 (2026-12-16): native balance for XRP, Stellar,
+  // NEAR, Tezos, Algorand and Kaspa via keyless public providers
+  // probed live the same day (funded and unfunded accounts,
+  // CORS; see native-balance.ts and docs/BALANCE-PROVIDERS.md).
+  // Balance only: history, fee-quote and tx inputs stay
+  // unavailable, and none of the six became payable.
+  for (const spec of NATIVE_BALANCE_CHAINS) {
+    if (!adapters.has(spec.chain)) {
+      registerAdapter(createNativeBalanceAdapter(spec));
     }
   }
 }

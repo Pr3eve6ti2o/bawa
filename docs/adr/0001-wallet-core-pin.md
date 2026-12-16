@@ -110,3 +110,17 @@ deliberate nullable handling: 4.10.0 types return nullable
 wallet/key/signature values, unwrapped by `requireWalletCore`
 (`apps/web/src/wallet/core.ts`) which throws rather than
 substituting a default. Android AAR remains 4.8.4, untouched.
+
+## Bump to 4.10.1 (2026-12-16)
+
+Web and tools both pin `@trustwallet/wallet-core` 4.10.1
+(Dependabot PRs #29 and #25, qualified and landed together in
+launch-loop iteration 29: type check, full unit suite, E2E and
+live proof recorded in DECISIONS section 178). Tarball
+integrity `sha512-/7We2kd/Zv3OS7/ujlRy3aNx8yIzNJpi4d/UIEbzXDIEd/mnLEGtdJDI5UQautl6A5Vu+Y+dleeYytxilYAKgw==`.
+The published 4.10.1 tarball contains
+`dist/lib/wallet-core.wasm` (10,445,300 bytes) with SHA-256
+`9855895c45754407994116752f41dd9de4ee9635d5fb95cba3faac77ae419836`,
+recorded in `apps/web/scripts/wasm-integrity.mjs`
+(`EXPECTED_WALLET_CORE_VERSION = '4.10.1'`). Android AAR
+remains 4.8.4, untouched.

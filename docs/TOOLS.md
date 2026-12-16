@@ -29,7 +29,7 @@
 | Installed as | A global npm install — currently the nvm Node v24 prefix (`/home/boxd/.nvm/versions/node/v24.22.3/lib/node_modules/@mermaid-js/mermaid-cli`, reached via the `/home/boxd/.local/bin/mmdc` symlink). It renders diagrams only, so the v24 Node does not touch the wallet build or tests. It was a Node 22 prefix install until the toolchain replacement. |
 | Needs on PATH | Node 22 — `PATH=/home/boxd/node22/bin:$PATH` (the same PATH the wallet build and tests use; system Node is v24 and must not be used here either). |
 | Headless Chromium | Puppeteer's bundled Chromium, from the persistent cache at `/home/boxd/.cache/puppeteer/chrome/` — also outside `/tmp`, so it survives reboots. |
-| What it renders | The Mermaid blocks in `docs/HOW-IT-WORKS.md` (three `flowchart TB` diagrams) and any `.mmd` source under `docs/archive/lane-d-diagrams-2026-11-20/`. Rendered output is verification only and is **not** committed — the Markdown keeps the Mermaid as editable text, not images. |
+| What it renders | The Mermaid blocks in `docs/HOW-IT-WORKS.md` (three `flowchart TB` diagrams). Rendered output is verification only and is **not** committed — the Markdown keeps the Mermaid as editable text, not images. |
 
 The 2026-11-28 install under `/home/boxd/node22/bin/mmdc` is gone: the Node 22 toolchain was replaced afterwards, taking the global install with it. If this binary ever fails, reinstall with the command in [Install (or reinstall)](#install-or-reinstall) — it lands in whichever global prefix the current `npm` uses, so check `which mmdc` afterwards and update the Binary line above if it moved.
 
@@ -69,4 +69,4 @@ Last verified 2026-11-28: all three `HOW-IT-WORKS.md` diagrams rendered to valid
 
 ## Next step
 
-For the diagrams this tool renders, see [the how-it-works guide](HOW-IT-WORKS.md). For the diagram sources kept in the archive, see `docs/archive/lane-d-diagrams-2026-11-20/`.
+For the diagrams this tool renders, see [the how-it-works guide](HOW-IT-WORKS.md).

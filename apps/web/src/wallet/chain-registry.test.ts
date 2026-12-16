@@ -147,7 +147,7 @@ describe('chain registry — token discovery', () => {
     ]);
   });
 
-  it('lists all 82 chains for balance once their adapters land', () => {
+  it('lists all 88 chains for balance once their adapters land', () => {
     // Lane 80-APP (2026-11-24): 22 pre-existing chains + the 44 new EVM
     // chains wired to the generic EVM adapter; the 21 derive-only chains
     // (filecoin + 20 non-EVM, incl. the 3 Lane B chains) have no balance
@@ -161,10 +161,12 @@ describe('chain registry — token discovery', () => {
     // Iteration 28 (2026-12-16): the nine Cosmos SDK chains leave
     // derive-only (Polkachu LCD native balance, probed live;
     // balance only, history stays blocked), so 82 of 95.
+    // Iteration 29 (2026-12-16): XRP, Stellar, NEAR, Tezos,
+    // Algorand and Kaspa leave derive-only (keyless native
+    // balance, probed live; balance only), so 88 of 95.
     const DERIVE_ONLY = new Set([
-      'filecoin', 'stellar', 'polkadot', 'near', 'aptos',
-      'tezos', 'algorand', 'hedera', 'xrp',
-      'cardano', 'kaspa', 'starknet', 'hyperliquid',
+      'filecoin', 'polkadot', 'aptos', 'hedera',
+      'cardano', 'starknet', 'hyperliquid',
     ]);
     expect(availableFor('balance')).toEqual(
       SUPPORTED_CHAINS.filter((chain) => !DERIVE_ONLY.has(chain)),

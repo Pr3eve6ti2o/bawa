@@ -3,7 +3,7 @@
 // can fetch it. The file is a build artifact, never committed.
 //
 // T47: the copy is integrity-checked. The binary must hash to the published
-// @trustwallet/wallet-core@4.9.3 value in scripts/wasm-integrity.mjs; a
+// @trustwallet/wallet-core value pinned in scripts/wasm-integrity.mjs; a
 // mismatch fails the build instead of silently shipping a tampered engine.
 // DA-182: that hash pins the published tarball's bytes — it is not an
 // audit of the WASM binary itself, which is never committed and cannot
@@ -12,6 +12,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  EXPECTED_WALLET_CORE_VERSION,
   EXPECTED_WASM_SHA256,
   sha256Hex,
   verifyWasmHash,
@@ -29,8 +30,8 @@ const bytes = readFileSync(source);
 if (!verifyWasmHash(bytes)) {
   console.error(
     `wallet-core.wasm integrity check FAILED: sha256 ${sha256Hex(bytes)} ` +
-    `does not match the pinned 4.9.3 value ${EXPECTED_WASM_SHA256}. ` +
-    `Refusing to copy; reinstall @trustwallet/wallet-core@4.9.3 from the registry.`,
+    `does not match the pinned ${EXPECTED_WALLET_CORE_VERSION} value ${EXPECTED_WASM_SHA256}. ` +
+    `Refusing to copy; reinstall @trustwallet/wallet-core@${EXPECTED_WALLET_CORE_VERSION} from the registry.`,
   );
   process.exit(1);
 }

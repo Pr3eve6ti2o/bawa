@@ -7507,3 +7507,45 @@ licence names only.
   split, so keys are never kept in the repo; they stay in the
   workspace and reach builds through environment variables
   (`apps/web/.env.example` documents names only).
+
+## 178. Six more balances, Cosmos fallback, balance-only honesty, E2E settle fix, dependency bumps (2026-12-16)
+
+Launch-loop iteration 29. Balance-verified rises from 82 to
+88 of 95: XRP Ledger, Stellar, NEAR, Tezos, Algorand and
+Kaspa read native balances from keyless public providers
+probed live the same day (funded and unfunded accounts, CORS,
+second source where one exists; docs/BALANCE-PROVIDERS.md).
+Balance only: history, fee-quote and sending stay
+unavailable, none became payable, reserves stay part of the
+total with no spendable claim. The nine Cosmos chains gained
+fallback LCDs (PublicNode REST, official Noble API) probed
+the same way. The asset detail now says "Balance only" for
+balance-only chains and disables Send and Payment page with
+reasons instead of leading to screens that cannot complete.
+
+E2E item14/item18 slowness root-caused: the grouped-member
+helper waited 30 s per group for words the grouped detail no
+longer renders, and showZeroBalances waited a full 60 s when
+zeros already showed. Both helpers now wait on what the UI
+actually renders; the pair went from 5.3 minutes to about
+19 seconds locally, mocked.
+
+Current-doc path checker added (tools/check-doc-paths.py,
+wired into docs-checks): current instruction docs must not
+gain machine-absolute paths beyond the allowlisted
+environment notes or backticked repo paths that do not exist;
+it found and fixed stale citations on its first run. The
+Android UI-resources manifest now records per-URL probe
+status where not 200 (468 of 527 answered 200 on 2026-12-16,
+50 refused the probe with 403, 2 rate-limited, 7 dead);
+URLs stay listed as provenance.
+
+Dependencies: wallet-core 4.10.0 to 4.10.1 in web and tools
+together (WASM hash and integrity pins updated from the
+published tarball, ADR-0001 records both), tailwind-merge
+3.7.3, @radix-ui/react-slot 1.5.3, @ston-fi/omniston-sdk
+0.8.14, cryptography 51.0.1 with lock hashes, setup-node
+v7.2.0. Held: @noble/curves 2.x and setup-java 6.x majors.
+Velora re-probed live: the SDK prices route answers 200 with
+CORS and a real route. Android untouched; its registry
+drift remains the Android owner's.

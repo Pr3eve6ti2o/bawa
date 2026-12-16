@@ -18,6 +18,7 @@ import { devnetChainConfigOrUndefined } from '../wallet/devnet-endpoints';
 import { shortenAddress } from '../wallet/address-detection';
 import { CHAIN_DECIMALS, formatListAmountWithSymbol, formatNativeWithSymbol } from '../wallet/chain-amount-format';
 import { COMPARE_CHAINS } from '../wallet/swap-providers';
+import { isPayablePaymentChain } from '../wallet/payment-chains';
 import { TxRow, txRowKey } from './tx-row';
 import {
   PRICE_IDS,
@@ -883,6 +884,32 @@ export function AssetDetailScreen() {
         },
   )}`;
   const swapCovered = COMPARE_CHAINS.includes(chainId);
+  // Iteration 29: balance-only chains (native balance verified,
+  // history not connected, no send signing — the nine Cosmos
+  // chains and XRP/Stellar/NEAR/Tezos/Algorand/Kaspa) must say
+  // so on the detail, and their Send and Payment page actions
+  // are disabled with the reason instead of leading to screens
+  // that cannot complete. EVM chains keep Send (signing wired)
+  // even where history is not verified; BTC/TRX/TON/SOL send
+  // signing is wired too.
+  const sendWired =
+    config !== undefined
+    && (config.evmChainId !== null
+      || chainId === 'btc'
+      || chainId === 'trx'
+      || chainId === 'ton'
+      || chainId === 'sol');
+  const balanceOnly =
+    !isToken
+    && devnetEnabled !== true
+    && config !== undefined
+    && config.evmChainId === null
+    && config.capabilities.balance.status === 'verified'
+    && config.capabilities.history.status !== 'verified';
+  const paymentPayable = isPayablePaymentChain(
+    chainId,
+    devnetEnabled === true,
+  );
   // F5 (polish, D5): nothing to send — the viewed balance is exactly
   // zero. A dust balance is not disabled here: only the Send screen
   // knows the gas, so only it can say whether a dust send is
@@ -1142,6 +1169,12 @@ export function AssetDetailScreen() {
             May be out of date.
           </p>
         ) : null}
+        {balanceOnly ? (
+          <p className="text-sm text-panel-text-muted">
+            Balance only — sending, history and payment pages are
+            not connected for this chain yet.
+          </p>
+        ) : null}
         </div>
       </div>
 
@@ -1167,6 +1200,16 @@ export function AssetDetailScreen() {
             of watching it. */}
         {viewingWatchOnly ? (
           <Button type="button" size="sm" disabled aria-label="Send — unavailable for watch-only wallets">
+            Send
+          </Button>
+        ) : !sendWired && devnetEnabled !== true ? (
+          <Button
+            type="button"
+            size="sm"
+            disabled
+            title={`Sending ${config.displayName} is not connected yet`}
+            aria-label={`Send — sending ${config.displayName} is not connected yet`}
+          >
             Send
           </Button>
         ) : sendZeroReason !== undefined ? (
@@ -1197,16 +1240,29 @@ export function AssetDetailScreen() {
             Receive
           </Link>
         </Button>
-        <Button asChild variant="secondary" size="sm">
-          <Link
-            to={paymentHref}
-            onClick={() => {
-              recordLastUsedChain(chainId);
-            }}
+        {paymentPayable ? (
+          <Button asChild variant="secondary" size="sm">
+            <Link
+              to={paymentHref}
+              onClick={() => {
+                recordLastUsedChain(chainId);
+              }}
+            >
+              Payment page
+            </Link>
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled
+            title={`Payment pages cannot check ${config.displayName} yet`}
+            aria-label={`Payment page — cannot check ${config.displayName} yet`}
           >
             Payment page
-          </Link>
-        </Button>
+          </Button>
+        )}
         {viewingWatchOnly ? (
           <Button type="button" variant="secondary" size="sm" disabled aria-label="Swap — unavailable for watch-only wallets">
             Swap
