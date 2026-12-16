@@ -242,13 +242,32 @@ interface RelayQuoteDeps {
 }
 
 function asDecimalString(value: unknown): string | null {
-  if (typeof value === 'string' && /^-?\d+(\.\d+)?$/.test(value)) return value;
-  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  // Iter40: bound the total length like money.ts/decimal.ts
+  // (1,000 digits) — an unbounded provider string must fail
+  // fast, never freeze the swap screen in a BigInt conversion.
+  if (
+    typeof value === 'string' &&
+    value.length <= 1_000 &&
+    /^-?\d+(\.\d+)?$/.test(value)
+  ) {
+    return value;
+  }
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    const text = String(value);
+    return /^-?\d+(\.\d+)?$/.test(text) ? text : null;
+  }
   return null;
 }
 
 function asBaseUnits(value: unknown): string | null {
-  if (typeof value === 'string' && /^\d+$/.test(value)) return value;
+  // Iter40: 1,000-digit bound, as in asDecimalString above.
+  if (
+    typeof value === 'string' &&
+    value.length <= 1_000 &&
+    /^\d+$/.test(value)
+  ) {
+    return value;
+  }
   if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) {
     return String(value);
   }

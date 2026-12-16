@@ -258,3 +258,35 @@ describe('buildFeeBreakdown', () => {
     ).toEqual([{ label: 'Base fee', value: '5000 lamports (0.000005 SOL)' }]);
   });
 });
+
+describe('malformed energy figure (iter40)', () => {
+  it('omits the row instead of rendering NaN or Infinity', () => {
+    for (const energyUnits of ['abc', '1e6', '9'.repeat(1_001), '-5']) {
+      expect(
+        buildFeeBreakdown({
+          chain: 'trx',
+          isToken: true,
+          tier: null,
+          feeBaseUnits: '42000000',
+          energyUnits,
+          energyLive: false,
+        }),
+      ).toEqual([]);
+    }
+    expect(
+      buildFeeBreakdown({
+        chain: 'trx',
+        isToken: true,
+        tier: null,
+        feeBaseUnits: '42000000',
+        energyUnits: '12345678901234567890',
+        energyLive: true,
+      }),
+    ).toEqual([
+      {
+        label: 'Energy estimate',
+        value: '12,345,678,901,234,567,890 (live estimate)',
+      },
+    ]);
+  });
+});

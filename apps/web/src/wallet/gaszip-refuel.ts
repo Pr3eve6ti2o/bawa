@@ -258,7 +258,14 @@ function asDecimalNumber(value: unknown): number | null {
 }
 
 function asBaseUnits(value: unknown): string | null {
-  if (typeof value === 'string' && /^\d+$/.test(value)) return value;
+  // Iter40: 1,000-digit bound, as in the quote parsers.
+  if (
+    typeof value === 'string' &&
+    value.length <= 1_000 &&
+    /^\d+$/.test(value)
+  ) {
+    return value;
+  }
   if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) {
     return String(value);
   }

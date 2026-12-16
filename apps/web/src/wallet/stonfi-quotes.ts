@@ -384,7 +384,14 @@ interface StonfiQuoteDeps {
 }
 
 function asBaseUnits(value: unknown): string | null {
-  return typeof value === 'string' && /^\d+$/.test(value) ? value : null;
+  // Iter40: 1,000-digit bound, as in the other quote parsers —
+  // an unbounded provider string must fail fast, never freeze
+  // the swap screen in a BigInt conversion.
+  return typeof value === 'string' &&
+    value.length <= 1_000 &&
+    /^\d+$/.test(value)
+    ? value
+    : null;
 }
 
 /**

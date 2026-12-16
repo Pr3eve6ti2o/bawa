@@ -323,6 +323,9 @@ describe('stale data', () => {
       // still named 4.9.3 as matching tools and the web app.
       'wallet-core` to `4.9.3`, matching the repository tools',
       'Pin Trust Wallet Core to `4.9.3`, matching the repository tools',
+      // Iteration 40: docs/README-FULL dependency rules still
+      // named 4.10.0 as the pinned wallet-core.
+      '@trustwallet/wallet-core 4.10.0',
     ];
     for (const path of [
       'docs/02-chains/README.md',
@@ -330,6 +333,7 @@ describe('stale data', () => {
       'docs/CREATE-THIS-SPEC.md',
       'docs/WALLET-BUILD-SKILL.md',
       'docs/14-wallet-app-implementation/README.md',
+      'docs/README-FULL.md',
     ]) {
       const text = read(path);
       for (const phrase of stale) {

@@ -278,3 +278,39 @@ describe('probeRpcEndpoint (Lane F, FIX-ALL)', () => {
     }
   });
 });
+
+describe('garbage heights (iter40)', () => {
+  it('falls back to chain confirmed on a non-hex block height', async () => {
+    const fetchFn = stubFetch([
+      () => jsonRpc('0x1'),
+      () => jsonRpc('0x0'),
+      () => jsonRpc('garbage'),
+    ]);
+    const result = await probeRpcEndpoint(
+      'eth',
+      'https://ethereum-rpc.publicnode.com',
+      fetchFn,
+    );
+    expect(result.status).toBe('working');
+    if (result.status === 'working') {
+      expect(result.detail).toBe('chain 1 confirmed');
+    }
+  });
+
+  it('renders a huge hex height exactly, never Infinity', async () => {
+    const fetchFn = stubFetch([
+      () => jsonRpc('0x1'),
+      () => jsonRpc('0x0'),
+      () => jsonRpc('0xfffffffffffffffff'),
+    ]);
+    const result = await probeRpcEndpoint(
+      'eth',
+      'https://ethereum-rpc.publicnode.com',
+      fetchFn,
+    );
+    expect(result.status).toBe('working');
+    if (result.status === 'working') {
+      expect(result.detail).toBe('block 295,147,905,179,352,825,855');
+    }
+  });
+});

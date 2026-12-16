@@ -354,3 +354,29 @@ describe('exact USD micro-units (L-24/L-26)', () => {
     expect(microUnitsToUsd(-15000n)).toBe('-1.5000');
   });
 });
+
+describe('unbounded provider figures (iter40)', () => {
+  it('refuses a quote whose amount or USD figure exceeds 1,000 digits', async () => {
+    const huge = '9'.repeat(1_001);
+    const byAmount = JSON.parse(JSON.stringify(LIFI_OK_FIXTURE)) as {
+      estimate: Record<string, unknown>;
+    };
+    byAmount.estimate.toAmount = huge;
+    byAmount.estimate.toAmountMin = '1';
+    const amountResult = await fetchSwapQuote(INPUT, {
+      fetchFn: fetchJson(byAmount),
+    });
+    expect(amountResult.status).not.toBe('ok');
+    const byUsd = JSON.parse(JSON.stringify(LIFI_OK_FIXTURE)) as {
+      estimate: Record<string, unknown>;
+    };
+    byUsd.estimate.toAmountUSD = huge;
+    const usdResult = await fetchSwapQuote(INPUT, {
+      fetchFn: fetchJson(byUsd),
+    });
+    expect(usdResult.status).toBe('ok');
+    if (usdResult.status === 'ok') {
+      expect(usdResult.quote.toAmountUsd).toBeNull();
+    }
+  });
+});

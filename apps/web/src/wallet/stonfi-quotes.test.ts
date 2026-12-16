@@ -911,3 +911,12 @@ describe('buildStonfiTonOrderTx', () => {
     expect(fake.closed).toBe(true);
   });
 });
+
+describe('unbounded provider figures (iter40)', () => {
+  it('refuses an output beyond 1,000 digits', () => {
+    expect(
+      parseStonfiQuote(orderQuote({ outputUnits: '9'.repeat(1_001) })),
+    ).toBeNull();
+    expect(parseStonfiQuote(orderQuote())?.toAmountBaseUnits).toBe('972487');
+  });
+});

@@ -7949,3 +7949,41 @@ key-gated, AdaStat same-site CORS, pool.pm HTML no
 CORS; Koios and cexplorer inconclusive in sandbox
 egress, iteration 37 complete evidence stands);
 balance-verified stays 94 of 95.
+
+## 190. Bounded quote figures, exact prices and heights (2026-12-17)
+
+Iteration 40. Quote provider base-units and USD decimal
+strings were unbounded: asBaseUnits in the LI.FI, Velora,
+Relay, STON.fi and gas.zip parsers and asDecimalString in
+the first three accepted a digit string of any length,
+and downstream BigInt comparisons and micro-unit sums
+converted the whole string. money.ts, decimal.ts and
+tryBigInt bound integer strings at 1,000 digits because
+a crafted provider string must fail fast instead of
+freezing the swap screen; all siblings now refuse beyond
+1,000 digits, and a numeric USD value that would render
+exponential is refused too. validUsdPrice, the display
+boundary for dex, token and fallback prices, read
+provider strings through Number, so a hex string became
+a dollar price, a scientific string became a thousand
+dollars and a huge finite figure came back exponential;
+only a plain positive decimal within the same bound is
+a price now. The RPC probe rendered provider heights
+through Number and parseInt, so a garbage block height
+read as NaN, a huge one as Infinity and a negative or
+fractional Solana slot as a height; heights are now
+validated and rendered as exact grouped digits, with
+the chain-confirmed fallback kept. The TRON energy
+estimate rendered Number of the figure in the fee row
+read before signing, with the same NaN and Infinity
+shapes; it now renders exact grouped digits or omits
+the row, never a guessed number. Present-tense pin
+drift: docs/README-FULL.md dependency rules still named
+wallet-core 4.10.0 as the pin; it now names 4.11.1
+web/tools, dated records keep their text, and the
+stale-data guard covers the file. Cardano balance
+recheck: Koios answered 200 with an empty list but no
+CORS header, Blockfrost and CardanoScan stay key-gated
+with CORS, AdaStat same-site CORS, pool.pm HTML with
+no CORS, cexplorer inconclusive in sandbox egress;
+balance-verified stays 94 of 95.

@@ -198,10 +198,24 @@ export function buildFeeBreakdown(input: {
   if (input.chain === 'trx') {
     if (input.isToken) {
       if (input.energyUnits === undefined) return [];
+      // Iter40: Number() rendered a malformed figure as NaN
+      // and a huge one as Infinity in the fee row read before
+      // signing. Exact grouped digits for a plain digit
+      // string; a malformed figure omits the row, as when the
+      // figure is absent — never guessed.
+      if (
+        input.energyUnits.length > 1_000 ||
+        !/^\d+$/.test(input.energyUnits)
+      ) {
+        return [];
+      }
+      const grouped = BigInt(input.energyUnits)
+        .toString()
+        .replace(/\B(?=(\d{3})+(?!\d))/g, ',');
       return [
         {
           label: 'Energy estimate',
-          value: `${Number(input.energyUnits).toLocaleString('en-GB')} (${input.energyLive === true ? 'live estimate' : 'upper bound'})`,
+          value: `${grouped} (${input.energyLive === true ? 'live estimate' : 'upper bound'})`,
         },
       ];
     }

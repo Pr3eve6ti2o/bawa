@@ -182,11 +182,19 @@ async function probeEvm(
       id: 3,
     });
     const block = jsonRpcResult(blockBody);
-    if (typeof block === 'string') {
+    // Iter40: a garbage height rendered "block NaN" and a huge
+    // one Infinity through parseInt. Only a plain hex quantity
+    // within a sane length is a height; anything else falls
+    // through to the chain-confirmed detail below.
+    if (
+      typeof block === 'string' &&
+      block.length <= 66 &&
+      /^0x[0-9a-fA-F]+$/.test(block)
+    ) {
       return {
         status: 'working',
         latencyMs: Date.now() - startedMs,
-        detail: `block ${Number.parseInt(block, 16).toLocaleString('en-GB')}`,
+        detail: `block ${groupedHex(block)}`,
       };
     }
   } catch {
@@ -197,6 +205,18 @@ async function probeEvm(
     latencyMs: Date.now() - startedMs,
     detail: `chain ${evmChainId} confirmed`,
   };
+}
+
+/** Exact en-GB grouping for a decimal digit string (Iter40). */
+function groupedDigits(digits: string): string {
+  return BigInt(digits)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+/** Exact en-GB grouping for a 0x hex quantity (Iter40). */
+function groupedHex(hex: string): string {
+  return groupedDigits(BigInt(hex).toString());
 }
 
 async function probeSolana(
@@ -211,7 +231,15 @@ async function probeSolana(
     id: 1,
   });
   const slot = jsonRpcResult(body);
-  if (typeof slot !== 'number') throw new Error('Unexpected reply');
+  // Iter40: a negative, fractional or unsafe slot is not a
+  // height — refuse it like any other unexpected reply.
+  if (
+    typeof slot !== 'number' ||
+    !Number.isSafeInteger(slot) ||
+    slot < 0
+  ) {
+    throw new Error('Unexpected reply');
+  }
   return {
     status: 'working',
     latencyMs: Date.now() - startedMs,
@@ -225,11 +253,13 @@ async function probeTipHeight(
   startedMs: number,
 ): Promise<RpcProbeResult> {
   const text = (await getText(fetchFn, `${url}/blocks/tip/height`)).trim();
-  if (!/^\d+$/.test(text)) throw new Error('Unexpected reply');
+  if (text.length > 1_000 || !/^\d+$/.test(text)) {
+    throw new Error('Unexpected reply');
+  }
   return {
     status: 'working',
     latencyMs: Date.now() - startedMs,
-    detail: `block ${Number(text).toLocaleString('en-GB')}`,
+    detail: `block ${groupedDigits(text)}`,
   };
 }
 

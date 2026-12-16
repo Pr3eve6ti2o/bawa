@@ -411,11 +411,35 @@ export function sameTokenAddress(left: string, right: string): boolean {
   return left === right;
 }
 
-/** A provider USD price: a finite number > 0, string or numeric. */
+/** A provider USD price: a plain positive decimal, string or numeric. */
 export function validUsdPrice(value: unknown): string | null {
-  const price = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN;
-  if (!Number.isFinite(price) || price <= 0) return null;
-  return String(price);
+  // Iter40: Number() accepted hex (0x10 -> $16), scientific
+  // (1e3 -> $1,000) and whitespace-padded strings, and a huge
+  // finite figure came back exponential. Only a plain decimal
+  // string within the usual 1,000-digit bound is a price; a
+  // numeric value must render as one too.
+  if (typeof value === 'string') {
+    if (
+      value.length > 1_000 ||
+      !/^\d+(\.\d+)?$/.test(value) ||
+      !/[1-9]/.test(value)
+    ) {
+      return null;
+    }
+    // Normalise exactly, as String(Number(...)) did for plain
+    // decimals: 1.00 -> 1, 0.4010 -> 0.401, 007.50 -> 7.5.
+    const [whole = '0', fraction = ''] = value.split('.');
+    const cleanWhole = whole.replace(/^0+(?=\d)/, '');
+    const cleanFraction = fraction.replace(/0+$/, '');
+    return cleanFraction === ''
+      ? cleanWhole
+      : `${cleanWhole}.${cleanFraction}`;
+  }
+  if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+    const text = String(value);
+    return /^\d+(\.\d+)?$/.test(text) ? text : null;
+  }
+  return null;
 }
 
 /** A fresh quote for a just-fetched price: both timestamps are now. */
