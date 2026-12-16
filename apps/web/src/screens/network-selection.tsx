@@ -209,6 +209,11 @@ export function NetworkSelectionScreen() {
               : `${enabled.size}/${allChains.length} on.`
         }
       />
+      {saveNote !== '' && (
+        <p role="status" className="text-sm text-destructive">
+          {saveNote}
+        </p>
+      )}
       {isLocked && !devnetEnabled ? (
         // Launch-loop-again iter11: the enabled-chain set is wallet
         // metadata; locked shows no counts or on/off states.
@@ -344,11 +349,7 @@ export function NetworkSelectionScreen() {
       <span role="status" className="sr-only">
         {toggleNote}
       </span>
-      {saveNote !== '' && (
-        <p role="status" className="text-sm text-destructive">
-          {saveNote}
-        </p>
-      )}
+
 
       <DevnetSetting />
 
