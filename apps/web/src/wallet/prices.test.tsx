@@ -15,6 +15,7 @@ import {
   formatCompactUsd,
   formatUnitPriceUsd,
   isFreshQuote,
+  isValidUsdPriceString,
   loadCachedPrices,
   mergePreservingFreshEntries,
   parseCoinMarketStats,
@@ -2897,5 +2898,15 @@ describe('coin market stats (S2)', () => {
       'bitcoin',
     );
     expect(result).toEqual({ status: 'error', reason: 'rate-limited' });
+  });
+});
+
+describe('isValidUsdPriceString (Iter41)', () => {
+  it('bounds the length, keeps exponent form usable', () => {
+    expect(isValidUsdPriceString('100.50')).toBe(true);
+    expect(isValidUsdPriceString('1e-7')).toBe(true);
+    for (const bad of [' 100', '100 ', '0', '0.00', '1e309', '9'.repeat(1_001)]) {
+      expect(isValidUsdPriceString(bad)).toBe(false);
+    }
   });
 });

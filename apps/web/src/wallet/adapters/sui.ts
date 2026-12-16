@@ -109,7 +109,14 @@ function reasonForError(error: unknown): string {
 }
 
 function parseSignedAmount(value: unknown): bigint | null {
-  if (typeof value !== 'string' || !/^-?\d+$/.test(value)) return null;
+  // Iter41: 1,000-digit bound (plus sign), as in tryBigInt.
+  if (
+    typeof value !== 'string' ||
+    value.length > 1_001 ||
+    !/^-?\d+$/.test(value)
+  ) {
+    return null;
+  }
   try {
     return BigInt(value);
   } catch {

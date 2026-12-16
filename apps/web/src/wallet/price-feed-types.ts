@@ -161,17 +161,48 @@ export function priceFeedConfigFromEnv(): PriceFeedConfig {
  * string, or null when the value cannot be a real price. This is
  * the never-false-$0.00 gate for every streamed tick.
  */
+/**
+ * Expand a decimal string, exponent form included, to a plain
+ * decimal within 1,000 characters — or null. A tiny price
+ * such as 1e-7 is a real price (the cache round-trips it);
+ * it must reach quote.usdPrice in the plain form every
+ * downstream parser accepts, never exponential, and a
+ * crafted exponent must not expand without bound.
+ */
+function expandDecimalPrice(text: string): string | null {
+  const match = /^(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(text);
+  if (match === null) return null;
+  const whole = match[1] ?? '';
+  const fraction = match[2] ?? '';
+  const exponent = match[3] === undefined ? 0 : Number(match[3]);
+  if (!Number.isSafeInteger(exponent) || Math.abs(exponent) > 1_000) {
+    return null;
+  }
+  const digits = whole + fraction;
+  if (!/[1-9]/.test(digits)) return null;
+  const point = whole.length + exponent;
+  let expanded: string;
+  if (point <= 0) {
+    expanded = '0.' + '0'.repeat(-point) + digits;
+  } else if (point >= digits.length) {
+    expanded = digits + '0'.repeat(point - digits.length);
+  } else {
+    expanded = digits.slice(0, point) + '.' + digits.slice(point);
+  }
+  return expanded.length <= 1_000 ? expanded : null;
+}
+
 export function validTickPriceUsd(value: unknown): string | null {
+  // Iter41: whitespace-padded and unbounded strings were
+  // accepted verbatim into quote.usdPrice, and a numeric
+  // value could render exponential there. Only a bounded
+  // decimal is a tick price, normalised to plain form.
   if (typeof value === 'number') {
     if (!Number.isFinite(value) || value <= 0) return null;
-    return String(value);
+    return expandDecimalPrice(String(value));
   }
-  if (typeof value !== 'string') return null;
-  const trimmed = value.trim();
-  if (!/^\d+(\.\d+)?([eE][+-]?\d+)?$/.test(trimmed)) return null;
-  const numeric = Number(trimmed);
-  if (!Number.isFinite(numeric) || numeric <= 0) return null;
-  return trimmed;
+  if (typeof value !== 'string' || value.length > 1_000) return null;
+  return expandDecimalPrice(value);
 }
 
 export function makeTick(input: {
@@ -193,6 +224,11 @@ export function makeTick(input: {
   if (!Number.isFinite(input.receivedTsMs) || input.receivedTsMs <= 0) {
     return null;
   }
+  // Iter41: an exchange timestamp far in the future made
+  // every later real tick read as not newer, freezing the
+  // streamed price on one bad print. Allow a small clock
+  // skew ahead of receipt, refuse beyond it.
+  if (input.exchangeTsMs > input.receivedTsMs + 60_000) return null;
   if (!input.chain || !input.tokenId) return null;
   return {
     chain: input.chain,

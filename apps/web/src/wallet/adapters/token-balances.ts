@@ -392,9 +392,21 @@ async function ethGetCode(client: EvmRpcClient, address: string): Promise<string
 /** Raw eth_chainId, as a number, or null when unparsable. */
 async function ethChainId(client: EvmRpcClient): Promise<number | null> {
   const raw = await client.request({ method: 'eth_chainId', params: [] });
-  if (typeof raw !== 'string') return null;
+  // Iter41: parseInt stops at the first bad character, so a
+  // malformed identity answer such as "0x1junk" or "1junk"
+  // read as chain 1 and gated balance reads as if the
+  // endpoint had proved its chain. Only a plain bounded hex
+  // quantity naming a positive safe integer is an identity,
+  // as in the payment-confirmation and rpc-probe parsers.
+  if (
+    typeof raw !== 'string' ||
+    raw.length > 66 ||
+    !/^0x[0-9a-fA-F]+$/.test(raw)
+  ) {
+    return null;
+  }
   const value = Number.parseInt(raw, 16);
-  return Number.isSafeInteger(value) ? value : null;
+  return Number.isSafeInteger(value) && value > 0 ? value : null;
 }
 
 /** ERC-20 metadata via raw eth_call. All three reads must succeed. */

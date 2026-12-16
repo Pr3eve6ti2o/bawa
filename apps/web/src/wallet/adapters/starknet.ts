@@ -128,7 +128,11 @@ export function parseStarknetBalance(raw: unknown): string | null {
   if (!Array.isArray(result) || result.length !== 2) return null;
   const [low, high] = result as unknown[];
   const felt = (value: unknown): bigint | null =>
-    typeof value === 'string' && /^0x[0-9a-fA-F]+$/.test(value)
+    // Iter41: a felt is at most 64 hex digits; bound the
+    // string before converting, as in tryBigInt.
+    typeof value === 'string' &&
+    value.length <= 66 &&
+    /^0x[0-9a-fA-F]+$/.test(value)
       ? BigInt(value)
       : null;
   const lowValue = felt(low);
@@ -140,7 +144,14 @@ export function parseStarknetBalance(raw: unknown): string | null {
 
 /** Parse a 0x-hex felt to bigint, or null when it is not one. */
 function feltToBigInt(value: unknown): bigint | null {
-  if (typeof value !== 'string' || !/^0x[0-9a-fA-F]+$/.test(value)) return null;
+  // Iter41: felt width bound (see parseStarknetBalance).
+  if (
+    typeof value !== 'string' ||
+    value.length > 66 ||
+    !/^0x[0-9a-fA-F]+$/.test(value)
+  ) {
+    return null;
+  }
   try {
     return BigInt(value);
   } catch {

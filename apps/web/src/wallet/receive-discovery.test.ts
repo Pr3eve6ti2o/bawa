@@ -32,6 +32,11 @@ describe('sumBaseUnits', () => {
     expect(sumBaseUnits(['100', '-5'])).toBeNull();
     expect(sumBaseUnits(['100', ''])).toBeNull();
   });
+
+  it('refuses a value beyond the 1,000-digit bound (Iter41)', () => {
+    expect(sumBaseUnits(['9'.repeat(1_001)])).toBeNull();
+    expect(sumBaseUnits(['9'.repeat(1_000)])).toBe('9'.repeat(1_000));
+  });
 });
 
 describe('mergeHistories', () => {
@@ -191,6 +196,31 @@ describe('discovery persistence', () => {
     expect(readDiscoveredReceive(0, 0)).toEqual({
       eth: [{ index: 1, address: '0xone' }],
     });
+  });
+
+  it('drops non-canonical account keys instead of orphaning (Iter41)', () => {
+    localStorage.setItem(
+      'bawa-discovered-receive:v1',
+      JSON.stringify({
+        version: 2,
+        accounts: {
+          '0x0:0': { chains: { eth: [{ index: 1, address: '0xhex' }] } },
+          '00:0': { chains: { eth: [{ index: 1, address: '0xleading' }] } },
+          '0:0': { chains: { eth: [{ index: 1, address: '0xcanonical' }] } },
+        },
+      }),
+    );
+    expect(readDiscoveredReceive(0, 0)).toEqual({
+      eth: [{ index: 1, address: '0xcanonical' }],
+    });
+    // A later write does not resurrect the orphaned records.
+    writeDiscoveredReceive(1, 0, {
+      eth: [{ index: 1, address: '0xother' }],
+    });
+    const stored = JSON.parse(
+      localStorage.getItem('bawa-discovered-receive:v1') ?? '{}',
+    ) as { accounts?: Record<string, unknown> };
+    expect(Object.keys(stored.accounts ?? {}).sort()).toEqual(['0:0', '1:0']);
   });
 });
 

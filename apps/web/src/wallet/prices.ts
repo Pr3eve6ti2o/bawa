@@ -358,10 +358,14 @@ export function parseCoingeckoPriceEntry(
     : { status: 'expired', quote };
 }
 
-/** A USD price string is well-formed for caching: no surrounding space, decimal syntax, finite and positive. */
+/** A USD price string is well-formed for caching: decimal syntax within 1,000 characters, finite and positive. */
 export function isValidUsdPriceString(value: string): boolean {
+  // Iter41: bound the length — an unbounded string passed
+  // the cache gate and bloated local storage on every save.
+  // Exponent form stays usable: a tiny price such as 1e-7
+  // is a real quote and round-trips through the cache.
   return (
-    value.trim() === value &&
+    value.length <= 1_000 &&
     /^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value) &&
     Number.isFinite(Number(value)) &&
     Number(value) > 0

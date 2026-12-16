@@ -1114,6 +1114,14 @@ function cleanAccountName(value: unknown): string | null {
   return trimmed;
 }
 
+/** Canonical account-index key: "0", or digits with no leading zero. */
+function isCanonicalAccountKey(key: string): boolean {
+  // Iter41: Number(key) accepted "0x1", "1e2", " 1 ", "+1"
+  // and "01", so two stored keys could collide on one
+  // account and the later silently overwrote the earlier.
+  return /^(0|[1-9]\d{0,14})$/.test(key);
+}
+
 function cleanAccountNames(value: unknown): Record<number, string> {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
     return {};
@@ -1122,8 +1130,8 @@ function cleanAccountNames(value: unknown): Record<number, string> {
   for (const [key, entry] of Object.entries(
     value as Record<string, unknown>,
   )) {
+    if (!isCanonicalAccountKey(key)) continue;
     const account = Number(key);
-    if (!Number.isSafeInteger(account) || account < 0) continue;
     const cleaned = cleanAccountName(entry);
     if (cleaned === null) continue;
     out[account] = cleaned;
@@ -1168,8 +1176,7 @@ export function writeVaultAccountNames(
   names: Record<number, string>,
 ): void {
   for (const [key, entry] of Object.entries(names)) {
-    const account = Number(key);
-    if (!Number.isSafeInteger(account) || account < 0) {
+    if (!isCanonicalAccountKey(key)) {
       throw new RangeError('account names must use non-negative safe integers');
     }
     if (typeof entry !== 'string') {

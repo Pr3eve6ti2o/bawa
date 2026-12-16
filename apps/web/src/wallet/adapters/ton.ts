@@ -951,7 +951,10 @@ export function createTonAdapter(
         const destinations: (string | null)[] = [];
         for (const out of outRecords) {
           const value = typeof out['value'] === 'string' ? out['value'] : '0';
-          if (/^\d+$/.test(value)) total += BigInt(value);
+          // Iter41: 1,000-digit bound, as in tryBigInt.
+          if (value.length <= 1_000 && /^\d+$/.test(value)) {
+            total += BigInt(value);
+          }
           destinations.push(
             typeof out['destination'] === 'string' ? out['destination'] : null,
           );

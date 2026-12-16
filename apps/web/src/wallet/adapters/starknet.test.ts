@@ -494,3 +494,12 @@ describe('createStarknetAdapter', () => {
     await expect(adapter.broadcast({})).rejects.toThrow(BROADCAST_DISABLED_MESSAGE);
   });
 });
+
+describe('parseStarknetBalance — felt width bound (Iter41)', () => {
+  it('refuses a felt wider than 64 hex digits', () => {
+    expect(
+      parseStarknetBalance({ result: ['0x' + 'f'.repeat(65), '0x0'] }),
+    ).toBeNull();
+    expect(parseStarknetBalance({ result: ['0x1', '0x0'] })).toBe('1');
+  });
+});

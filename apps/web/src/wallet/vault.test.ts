@@ -1072,6 +1072,20 @@ describe('vault account names', () => {
     expect(readVaultAccountNames()).toEqual({ 1: 'Trading' });
   });
 
+  it('drops non-canonical account keys instead of colliding (Iter41)', () => {
+    localStorage.setItem(
+      VAULT_ACCOUNT_NAMES_KEY,
+      JSON.stringify({
+        version: 1,
+        names: { '0x1': 'Hex', '01': 'Leading', ' 1 ': 'Padded', 1: 'Trading' },
+      }),
+    );
+    expect(readVaultAccountNames()).toEqual({ 1: 'Trading' });
+    expect(() =>
+      writeVaultAccountNames({ '0x1': 'Hex' } as Record<number, string>),
+    ).toThrow(/non-negative safe integers/);
+  });
+
   it('shows the custom name, falling back to the default', () => {
     expect(displayAccountName(0, {})).toBe('Account 1');
     expect(displayAccountName(1, { 1: 'Trading' })).toBe('Trading');

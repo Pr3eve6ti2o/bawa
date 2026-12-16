@@ -9,7 +9,12 @@ import type { AdapterTx } from '../wallet/adapters/types';
  *  never reads "04/12/2026" on one screen and "4 Dec 2026" on
  *  another (Deep Audit 2, U-TRACKDATE). */
 export function formatDate(timestamp: number): string {
-  return new Date(timestamp).toLocaleDateString('en-GB', {
+  // Iter41: a non-finite provider timestamp rendered as
+  // "Invalid Date" in the row; name it unknown instead.
+  if (!Number.isFinite(timestamp)) return 'Unknown';
+  const date = new Date(timestamp);
+  if (Number.isNaN(date.getTime())) return 'Unknown';
+  return date.toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -21,7 +26,10 @@ export function formatDate(timestamp: number): string {
  *  same instant the same way (Deep Audit 4, C-N1): spelled-out month,
  *  no seconds, never numeric "05/12/2026, 22:20:47". */
 export function formatDateTime(timestamp: number): string {
-  return new Date(timestamp).toLocaleString('en-GB', {
+  if (!Number.isFinite(timestamp)) return 'Unknown';
+  const date = new Date(timestamp);
+  if (Number.isNaN(date.getTime())) return 'Unknown';
+  return date.toLocaleString('en-GB', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',

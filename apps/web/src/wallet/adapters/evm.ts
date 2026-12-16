@@ -1251,7 +1251,10 @@ export function createEvmAdapter(
       );
       if (!isRecord(body)) return null;
       if (body.status !== '1' || typeof body.result !== 'string') return null;
-      if (!/^\d+$/.test(body.result)) return null;
+      // Iter41: 1,000-digit bound, as in tryBigInt.
+      if (body.result.length > 1_000 || !/^\d+$/.test(body.result)) {
+        return null;
+      }
       return { value: BigInt(body.result), source: new URL(base).hostname };
     } catch {
       return null;

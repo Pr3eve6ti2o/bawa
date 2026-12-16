@@ -122,11 +122,23 @@ function isNonEmptyString(value: unknown): value is string {
 }
 
 function isDigitString(value: unknown): value is string {
-  return typeof value === 'string' && /^[0-9]+$/.test(value);
+  // Iter41: 1,000-digit bound, as in tryBigInt — a crafted
+  // provider string must fail fast, never freeze rendering
+  // in an unbounded BigInt conversion.
+  return (
+    typeof value === 'string' &&
+    value.length <= 1_000 &&
+    /^[0-9]+$/.test(value)
+  );
 }
 
 function isHexQuantity(value: unknown): value is string {
-  return typeof value === 'string' && /^0x[0-9a-fA-F]+$/.test(value);
+  // Iter41: same bound for hex quantities (see isDigitString).
+  return (
+    typeof value === 'string' &&
+    value.length <= 1_000 &&
+    /^0x[0-9a-fA-F]+$/.test(value)
+  );
 }
 
 /** Hex quantity (e.g. `0x61321`) to a decimal base-units string. */
@@ -137,13 +149,18 @@ function hexToDecimal(value: string): string {
 /** Hex seconds (e.g. `0x61321`) to epoch milliseconds, or null when absent/invalid. */
 function hexSecondsToMs(value: unknown): number | null {
   if (!isHexQuantity(value)) return null;
-  return Number(BigInt(value)) * 1000;
+  // Iter41: refuse a non-finite result (see secondsToMs).
+  const ms = Number(BigInt(value)) * 1000;
+  return Number.isFinite(ms) ? ms : null;
 }
 
 /** Numeric seconds (token transfers) to epoch milliseconds, or null when absent/invalid. */
 function secondsToMs(value: unknown): number | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null;
-  return value * 1000;
+  // Iter41: a huge finite seconds value overflowed to an
+  // Infinity timestamp, rendered as "Invalid Date".
+  const ms = value * 1000;
+  return Number.isFinite(ms) ? ms : null;
 }
 
 // ---------------------------------------------------------------------------

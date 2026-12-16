@@ -159,7 +159,12 @@ export function parseOkxTickers(
         priceUsd: row.last,
         quoteAsset: 'USDT',
         source: 'okx',
-        exchangeTsMs: typeof row.ts === 'string' ? Number(row.ts) : Number.NaN,
+        // Iter41: plain digits only — Number() also accepted
+        // hex and scientific timestamps.
+        exchangeTsMs:
+          typeof row.ts === 'string' && /^\d+$/.test(row.ts)
+            ? Number(row.ts)
+            : Number.NaN,
         receivedTsMs,
       });
       if (tick) ticks.push(tick);

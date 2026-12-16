@@ -7987,3 +7987,41 @@ CORS header, Blockfrost and CardanoScan stay key-gated
 with CORS, AdaStat same-site CORS, pool.pm HTML with
 no CORS, cexplorer inconclusive in sandbox egress;
 balance-verified stays 94 of 95.
+
+## 191. Chain identity shape, bounded adapter amounts, aligned price gates (2026-12-17)
+
+Iteration 41. The ERC-20 balance identity read used
+parseInt on the eth_chainId answer with no shape check, so
+a malformed answer prefix-matching the expected chain read
+as that chain; only a plain bounded hex quantity naming a
+positive safe integer is an identity now. Adapter provider
+amount strings were unbounded BigInt conversions (Ankr and
+NodeReal digit/hex guards, the EVM explorer balance, Sui
+signed amounts, Provenance coin amounts, TON out-message
+values, Starknet felts, the swap allowance read and
+sumBaseUnits) while quote parsers and tryBigInt already
+bound at 1,000 digits; every sibling now refuses beyond
+the bound, felts at their real 66-character width. The
+streamed-tick price gate accepted whitespace-padded and
+unbounded strings verbatim into quote.usdPrice, and a
+numeric tick price could render exponential there; only a
+bounded decimal is a tick price now, normalised to plain
+form with exponent form expanded (a tiny 1e-7 price is
+real and stays usable), and the cached-quote gate bounds
+its length so a crafted record cannot bloat local
+storage. Stored account keys were
+read through Number, so non-canonical keys could collide
+on one account name or orphan discovered receive
+addresses under a key the canonical lookup never finds;
+only canonical decimal keys are accounts now. Provider
+timestamps could overflow to Infinity and render as
+Invalid Date, a far-future tick froze the streamed price
+by making every later tick read as not newer, and the OKX
+timestamp was read through Number; conversions refuse
+non-finite results, ticks refuse exchange time beyond a
+small skew ahead of receipt, OKX takes plain digits, and
+the shared date formatter names a bad timestamp unknown.
+Cardano balance recheck: Blockfrost and CardanoScan
+key-gated with CORS, AdaStat same-site CORS, pool.pm HTML
+no CORS, Koios and cexplorer inconclusive in sandbox
+egress; balance-verified stays 94 of 95.

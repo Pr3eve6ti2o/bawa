@@ -264,7 +264,12 @@ export async function fetchErc20Allowance(
       reason: 'The allowance could not be checked — the network did not answer.',
     };
   }
-  if (typeof raw !== 'string' || !/^0x[0-9a-fA-F]+$/.test(raw)) {
+  // Iter41: 1,000-character bound, as in tryBigInt.
+  if (
+    typeof raw !== 'string' ||
+    raw.length > 1_000 ||
+    !/^0x[0-9a-fA-F]+$/.test(raw)
+  ) {
     return {
       status: 'unavailable',
       reason: 'The allowance could not be read for this token.',

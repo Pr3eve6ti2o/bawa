@@ -588,3 +588,52 @@ describe('hard rules by construction', () => {
     }
   });
 });
+
+describe('tick intake gates (Iter41)', () => {
+  it('refuses padded and unbounded prices, expands exponent form', () => {
+    for (const bad of [' 100 ', '9'.repeat(1_001), '0.00', '1e1001']) {
+      expect(validTickPriceUsd(bad)).toBeNull();
+    }
+    expect(validTickPriceUsd('100.50')).toBe('100.50');
+    expect(validTickPriceUsd(100.5)).toBe('100.5');
+    // A tiny price is real: exponent form expands to plain.
+    expect(validTickPriceUsd('1e-7')).toBe('0.0000001');
+    expect(validTickPriceUsd(0.0000001)).toBe('0.0000001');
+    expect(validTickPriceUsd('1.5e3')).toBe('1500');
+  });
+
+  it('refuses a far-future exchange timestamp, allows small skew', () => {
+    const base = {
+      chain: 'btc',
+      tokenId: 'bitcoin',
+      symbol: 'BTC',
+      quoteAsset: 'USDT',
+      source: 'binance' as const,
+      receivedTsMs: 1_000_000,
+    };
+    expect(
+      makeTick({ ...base, priceUsd: '100', exchangeTsMs: 1_000_000 + 3_600_000 }),
+    ).toBeNull();
+    expect(
+      makeTick({ ...base, priceUsd: '100', exchangeTsMs: 1_000_000 + 30_000 }),
+    ).not.toBeNull();
+  });
+
+  it('refuses a hex or scientific OKX timestamp', () => {
+    const requests = new Map([['BTC-USDT', [BTC]]]);
+    for (const ts of ['0x123', '1e12', ' 1000 ']) {
+      const ticks = parseOkxTickers(
+        { data: [{ instId: 'BTC-USDT', last: '100', ts }] },
+        requests,
+        1_000_000,
+      );
+      expect(ticks).toEqual([]);
+    }
+    const ticks = parseOkxTickers(
+      { data: [{ instId: 'BTC-USDT', last: '100', ts: '999000' }] },
+      requests,
+      1_000_000,
+    );
+    expect(ticks).toHaveLength(1);
+  });
+});

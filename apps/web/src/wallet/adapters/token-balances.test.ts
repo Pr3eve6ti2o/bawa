@@ -1706,3 +1706,23 @@ describe('fetchTokenBalances — Lane 3B Multicall3 batching (Rank 5)', () => {
     expect(call?.data?.toLowerCase()).toBe(expected.toLowerCase());
   });
 });
+
+describe('fetchTokenBalances — malformed chain identity (Iter41)', () => {
+  it('refuses a chain id answer that only prefix-matches the chain', async () => {
+    for (const chainId of ['0x1junk', '1junk', ' 0x1 ', '-1', '0x0']) {
+      const client = mockBatchClient({
+        chainId,
+        aggregate: tryAggregateResponse([2500000n]),
+      });
+      const results = await fetchTokenBalances(
+        {
+          chain: 'eth',
+          tokens: [{ contract: USDC, decimals: 6 }],
+          ownerAddress: OWNER,
+        },
+        { evmClient: client },
+      );
+      expect(results.map((r) => r.status)).toEqual(['error']);
+    }
+  });
+});

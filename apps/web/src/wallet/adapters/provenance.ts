@@ -123,7 +123,12 @@ export function provenanceTxToAdapterTxs(
     for (const coin of coins) {
       if (!isRecord(coin) || coin['denom'] !== HASH_DENOM) continue;
       const value = coin['amount'];
-      if (typeof value === 'string' && /^\d+$/.test(value)) {
+      // Iter41: 1,000-digit bound, as in tryBigInt.
+      if (
+        typeof value === 'string' &&
+        value.length <= 1_000 &&
+        /^\d+$/.test(value)
+      ) {
         amount = (amount ?? 0n) + BigInt(value);
       }
     }

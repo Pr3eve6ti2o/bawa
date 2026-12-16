@@ -98,13 +98,15 @@ function accountKey(account: number, index: number): string {
 }
 
 function isAccountKey(value: string): boolean {
+  // Iter41: Number(part) accepted "0x0", "1e2", " 1 " and
+  // "01", so a record could be kept under a key the
+  // canonical "account:index" lookup never finds and its
+  // discovered addresses were orphaned. Canonical decimal
+  // parts only, as written by accountKey above.
   const parts = value.split(':');
   return (
     parts.length === 2 &&
-    parts.every(
-      (part) =>
-        part !== '' && Number.isSafeInteger(Number(part)) && Number(part) >= 0,
-    )
+    parts.every((part) => /^(0|[1-9]\d{0,14})$/.test(part))
   );
 }
 
@@ -271,7 +273,8 @@ export function sumBaseUnits(values: string[]): string | null {
   try {
     let total = 0n;
     for (const value of values) {
-      if (!/^[0-9]+$/.test(value)) return null;
+      // Iter41: 1,000-digit bound, as in tryBigInt.
+      if (value.length > 1_000 || !/^[0-9]+$/.test(value)) return null;
       total += BigInt(value);
     }
     return total.toString();
