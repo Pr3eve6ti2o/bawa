@@ -36,7 +36,7 @@ Do not use this skill for other projects. Do not use it to re-decide anything th
 - The screen and the viewport under test (390, 412, 1280).
 - The wallet state under test (watch-only, with wallet, locked, unlocked, loading, empty, error).
 - The base commit on main the work starts from.
-- A fresh detached worktree on hard-stone for the work. If the owner order is missing, ask for it before building. If the viewport is missing, test all three. If the wallet state is missing, test every state. (Corrected 2026-12-11: mild-elm is stopped, out of credits on the Minute June account; hard-stone is the Bawa VM by owner order 2026-12-09, reached by `boxd machine exec hard-stone --region fra`, Node 22 at `/home/boxd/node22`.)
+- A fresh detached worktree for the work. If the owner order is missing, ask for it before building. If the viewport is missing, test all three. If the wallet state is missing, test every state. (Corrected 2026-12-11: mild-elm is stopped, out of credits on the Minute June account; hard-stone is the Bawa VM by owner order 2026-12-09, reached by `boxd machine exec hard-stone --region fra`, Node 22 at `/home/boxd/node22`.)
 
 ## Workflow 1: Build or change a wallet screen
 
@@ -88,7 +88,7 @@ Read the output like this: the first ls-remote must show main at the new merge h
 The republish sequence, complete and in the form the landed 2026-12-11 republish used (the full procedure with rollback is in `docs/BUILD-WITH-PROMPTS.md`):
 
 ```bash
-export PATH=/home/boxd/node22/bin:$PATH   # Node 22 on hard-stone
+export PATH=<node22-bin>:$PATH   # a Node 22 toolchain first on PATH
 npm ci && cd apps/web && npm ci
 # Load keys from the payer-keys file outside the repo; never print a value.
 set -a; . "$HOME/.bawa-payment-keys"; set +a

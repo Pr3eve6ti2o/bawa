@@ -307,7 +307,7 @@ exchange time instead of assuming it.
 | P3 | binance-connector-typescript, https://github.com/binance/binance-connector-typescript | Official Binance TS client with WebSocket module. Free, public streams keyless. Only if Binance alone suffices; otherwise CCXT/native. |
 | P4 | Coinbase `wss://advanced-trade-ws.coinbase.com`; Kraken `wss://ws.kraken.com/v2`; Bitstamp `wss://ws.bitstamp.net` | Free keyless single-venue streams. Coinbase disconnects if unsubscribed within 5 s, sequence numbers allow gap detection; Kraken sends a snapshot on subscribe (reconnect self-heals); Binance raw trades carry trade IDs, no snapshot. No commercial licence stated; multi-venue needs a normalisation layer. |
 | P5 | ccxws, https://github.com/altangent/ccxws | JS realtime public exchange WebSockets, auto + silent reconnect. Free. Older project: check last commit before depending on it. |
-| P6 | barter-data-rs, https://github.com/barter-rs/barter-data-rs | Rust normalised tick-by-tick public data (Binance, Bybit, Coinbase, Kraken, OKX). MIT, free. |
+| P6 | barter-data-rs (repository gone, HTTP 404 checked 2026-12-16; successor org repo https://github.com/barter-rs/barter-rs answers 200) | Rust normalised tick-by-tick public data (Binance, Bybit, Coinbase, Kraken, OKX). MIT, free. |
 | P7 | XChange-stream, https://github.com/matejsp/xchange-stream | Java/RxJava streaming market data. UNVERIFIED: URL is a search listing; original may live under another owner. Verify before use. |
 | P9 | Pool-streaming reference code: Raydium v4 gist https://gist.github.com/rubpy/6b474669a4ddb82277edaaf3f1748b59 ; pumpfun-rs https://github.com/nhuxhr/pumpfun-rs ; Chainstack pump-fun listener https://docs.chainstack.com/docs/solana-listening-to-pumpfun-migrations-to-raydium ; Helius WebSocket quickstart https://www.helius.dev/docs/rpc/websocket/quickstart | Memecoin pool decoding patterns (vault ratio, bonding-curve virtual reserves, migration watching). Free. pump-realtime-prices and pump-swap-rust-sdk are UNVERIFIED quality; the Chainstack repo is a trading bot — reuse listener/decoding only. Unsupported pool types here stay listed above, never guessed. |
 | P10+ | DexScreener limits, https://docs.dexscreener.com/api/reference | REST only, no official WebSocket. ~300 req/min pair endpoints, ~60 req/min token-profile/boost. Discovery + icon, cached. |
@@ -494,7 +494,7 @@ UNVERIFIED marks above stand unchanged.
   reuse listener/decoding only); pump-realtime-prices
   https://github.com/eduardo-yuschuk/pump-realtime-prices
   (UNVERIFIED quality); pump-swap-rust-sdk
-  https://github.com/jongan69/pump-swap-rust-sdk (UNVERIFIED
+  jongan69/pump-swap-rust-sdk (repository gone, HTTP 404 checked 2026-12-16; UNVERIFIED
   quality); solanatracker/examples
   https://github.com/solanatracker/examples (its price example
   uses the paid Datastream, P25). A third-party feed description
