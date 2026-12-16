@@ -146,8 +146,9 @@ export function verifyApiKeyAgainstSeed(
 
 // --- Generation records (localStorage, public metadata only) ---
 
-// In-memory fallback when localStorage is unavailable (private mode):
-// regeneration still works for the session, it just does not persist.
+// Iter27: no in-memory fallback for writes. A rotation that cannot
+// persist must refuse, not claim the old key is dead while a reload
+// resurrects it. memoryRecords stays empty and read-only legacy.
 const memoryRecords: Record<string, ApiKeyRecord> = {};
 
 function readAllRecords(): Record<string, ApiKeyRecord> {
@@ -164,17 +165,16 @@ function readAllRecords(): Record<string, ApiKeyRecord> {
   }
 }
 
-function writeAllRecords(records: Record<string, ApiKeyRecord>): void {
+function writeAllRecords(records: Record<string, ApiKeyRecord>): boolean {
   try {
-    globalThis.localStorage?.setItem(
+    if (globalThis.localStorage === undefined) return false;
+    globalThis.localStorage.setItem(
       API_KEY_RECORDS_KEY,
       JSON.stringify(records),
     );
+    return true;
   } catch {
-    // localStorage unavailable — keep the session copy only.
-    for (const [key, value] of Object.entries(records)) {
-      memoryRecords[key] = value;
-    }
+    return false;
   }
 }
 
@@ -195,10 +195,10 @@ export function readApiKeyRecord(fingerprint: string): ApiKeyRecord | null {
 export function writeApiKeyRecord(
   fingerprint: string,
   record: ApiKeyRecord,
-): void {
+): boolean {
   const records = readAllRecords();
   records[fingerprint] = record;
-  writeAllRecords(records);
+  return writeAllRecords(records);
 }
 
 /**
@@ -210,7 +210,11 @@ export function issueApiKeyForSeed(seed: Uint8Array): ApiKeyIssue {
   const existing = readApiKeyRecord(fingerprint);
   const record: ApiKeyRecord =
     existing ?? { generation: 0, createdAt: new Date().toISOString() };
-  if (existing === null) writeApiKeyRecord(fingerprint, record);
+  if (existing === null && !writeApiKeyRecord(fingerprint, record)) {
+    throw new Error(
+      'API key not saved — storage is full or blocked on this device.',
+    );
+  }
   return {
     ...record,
     key: deriveApiKey(seed, record.generation),
@@ -226,7 +230,11 @@ export function regenerateApiKeyForSeed(seed: Uint8Array): ApiKeyIssue {
     generation: (existing?.generation ?? 0) + 1,
     createdAt: new Date().toISOString(),
   };
-  writeApiKeyRecord(fingerprint, record);
+  if (!writeApiKeyRecord(fingerprint, record)) {
+    throw new Error(
+      'New key not saved — storage is full or blocked on this device. Your current key still works.',
+    );
+  }
   return {
     ...record,
     key: deriveApiKey(seed, record.generation),

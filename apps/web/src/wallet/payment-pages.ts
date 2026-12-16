@@ -1820,6 +1820,8 @@ export function invoiceNumberFor(id: string): string {
 
 export interface PaymentInvoice {
   number: string;
+  /** Iter27: a devnet invoice is marked everywhere it travels. */
+  devnet: boolean;
   merchantName: string | null;
   label: string;
   reference: string | null;
@@ -1865,6 +1867,7 @@ export function buildPaymentInvoice(args: {
   networkName?: string | null;
   address?: string | null;
   status: PaymentStatus;
+  devnet?: boolean;
   paidLate?: boolean;
   amountPaidText?: string | null;
   amountRemainingText?: string | null;
@@ -1875,6 +1878,7 @@ export function buildPaymentInvoice(args: {
 }): PaymentInvoice {
   return {
     number: invoiceNumberFor(args.id),
+    devnet: args.devnet ?? false,
     merchantName: args.merchantName ?? null,
     label: args.label,
     reference: args.reference ?? null,
@@ -1902,6 +1906,9 @@ export function buildPaymentInvoice(args: {
 /** The invoice as plain text, for copy/share/print. Honest footer included. */
 export function formatPaymentInvoiceText(invoice: PaymentInvoice): string {
   const lines: string[] = [`Invoice ${invoice.number}`];
+  if (invoice.devnet) {
+    lines.push('DEVNET — test payment request. Not real funds.');
+  }
   if (invoice.merchantName !== null) lines.push(`From: ${invoice.merchantName}`);
   lines.push(`Item: ${invoice.label}`);
   if (invoice.reference !== null) lines.push(`Reference: ${invoice.reference}`);

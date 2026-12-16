@@ -102,6 +102,11 @@ export function PrintInvoiceDocument({ invoice }: { invoice: PaymentInvoice }) {
             {invoice.merchantName ?? 'Bawa'}
           </p>
           <p className="mt-1 text-sm text-muted-foreground">Invoice</p>
+          {invoice.devnet && (
+            <p className="mt-1 text-sm font-bold text-ink">
+              DEVNET — test payment request. Not real funds.
+            </p>
+          )}
         </div>
         <dl className="text-right text-sm">
           <div>
@@ -231,6 +236,11 @@ export function InvoiceCard({ invoice }: { invoice: PaymentInvoice }) {
         <span>Invoice</span>
         <span className="font-mono text-sm font-normal">{invoice.number}</span>
       </h2>
+      {invoice.devnet && (
+        <p className="text-sm font-bold text-ink">
+          DEVNET — test payment request. Not real funds.
+        </p>
+      )}
       <dl className="space-y-1 text-sm">
         {invoice.merchantName !== null && (
           <InvoiceRow term="From">{invoice.merchantName}</InvoiceRow>

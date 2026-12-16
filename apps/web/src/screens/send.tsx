@@ -156,6 +156,7 @@ import { ChainLogo, TokenLogo } from './token-logo';
 import { TokenPickerRow } from './token-picker-row';
 import type { SendApprovalStage } from './send-approval';
 import type { ChainId } from '../engine/boundary';
+import { draftStampMatches } from './draft-stamp';
 
 // Chains with offline signing today (wallet/send.ts). Lane 80-APP
 // (2026-11-24): all sixty-five EVM-transaction chains join — the general
@@ -252,14 +253,26 @@ function signedTxResult(
 // dies with the tab, cleared while locked). They used to be
 // silently discarded.
 const SEND_DRAFT_KEY = 'bawa:send-draft';
-function readSendDraft(): { recipient: string; amount: string } {
+function readSendDraft(): {
+  recipient: string;
+  amount: string;
+  devnet?: unknown;
+  account?: unknown;
+} {
   try {
     const raw = sessionStorage.getItem(SEND_DRAFT_KEY);
     if (raw === null) return { recipient: '', amount: '' };
-    const parsed = JSON.parse(raw) as Partial<{ recipient: string; amount: string }>;
+    const parsed = JSON.parse(raw) as Partial<{
+      recipient: string;
+      amount: string;
+      devnet: unknown;
+      account: unknown;
+    }>;
     return {
       recipient: typeof parsed.recipient === 'string' ? parsed.recipient : '',
       amount: typeof parsed.amount === 'string' ? parsed.amount : '',
+      devnet: parsed.devnet,
+      account: parsed.account,
     };
   } catch {
     return { recipient: '', amount: '' };
@@ -393,9 +406,17 @@ export function SendScreen() {
   // it...", or the devnet variant) shows once, at entry, whichever
   // step that is.
   const [entryStep] = useState<Step>(initialStep);
-  const [recipient, setRecipient] = useState(() =>
-    vaultState === 'locked' ? '' : readSendDraft().recipient,
+  // Iter27: the draft is read once, with its mode/account stamp.
+  const [initialSendDraft] = useState(() =>
+    vaultState === 'locked'
+      ? { recipient: '', amount: '' }
+      : readSendDraft(),
   );
+  const sendAccountIndex = vaultAccount?.account ?? null;
+  const sendDraftCleared =
+    initialSendDraft.amount.trim() !== '' &&
+    !draftStampMatches(initialSendDraft, devnetEnabled, sendAccountIndex);
+  const [recipient, setRecipient] = useState(initialSendDraft.recipient);
   const [recipientError, setRecipientError] = useState<string | null>(null);
   // P2-A, M1: ENS resolution for the recipient field. `resolvedRecipient`
   // is the address a `.eth` name resolved to; the send always uses
@@ -489,8 +510,8 @@ export function SendScreen() {
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [feeTiersOpen]);
-  const [amount, setAmount] = useState(() =>
-    vaultState === 'locked' ? '' : readSendDraft().amount,
+  const [amount, setAmount] = useState(
+    sendDraftCleared ? '' : initialSendDraft.amount,
   );
   useEffect(() => {
     try {
@@ -499,13 +520,13 @@ export function SendScreen() {
       } else {
         sessionStorage.setItem(
           SEND_DRAFT_KEY,
-          JSON.stringify({ recipient, amount }),
+          JSON.stringify({ recipient, amount, devnet: devnetEnabled, account: sendAccountIndex }),
         );
       }
     } catch {
       // Draft retention is best-effort; storage may be unavailable.
     }
-  }, [recipient, amount, vaultState]);
+  }, [recipient, amount, vaultState, devnetEnabled, sendAccountIndex]);
   const [preview, setPreview] = useState<SendPreview | TokenSendPreview | null>(null);
   // A-7: the signing intent created when the send entered review,
   // from the exact details the review screen shows. Null outside a
@@ -527,7 +548,11 @@ export function SendScreen() {
   // with only the header pill changed. On a flip with work in
   // hand, clear the amount and any review state and say so in the
   // form; the recipient stays visible for re-checking.
-  const [modeChangeNote, setModeChangeNote] = useState('');
+  const [modeChangeNote, setModeChangeNote] = useState(
+    sendDraftCleared
+      ? 'Network mode or account changed while you were away. Amount cleared — check the recipient and the From account before sending.'
+      : '',
+  );
   const lastDevnetEnabled = useRef(devnetEnabled);
   useEffect(() => {
     if (lastDevnetEnabled.current === devnetEnabled) return;

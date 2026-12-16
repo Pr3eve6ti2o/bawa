@@ -2,7 +2,7 @@
 // S5 (UI/UX next-phase): API key derivation properties.
 // Test phrases only (public BIP-39 test vectors). No key value is ever
 // logged or printed — assertions compare equality/inequality and shape.
-import { describe, expect, it, beforeEach } from 'vitest';
+import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { mnemonicToSeedSync } from '@scure/bip39';
 import {
   API_KEY_PREFIX,
@@ -167,5 +167,29 @@ describe('bytesToBase64Url', () => {
     const bytes = new Uint8Array(32);
     for (let i = 0; i < 32; i++) bytes[i] = i * 8;
     expect(bytesToBase64Url(bytes)).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  });
+});
+
+describe('api-key storage failure (iter27)', () => {
+  beforeEach(() => {
+    globalThis.localStorage?.removeItem(API_KEY_RECORDS_KEY);
+  });
+  it('refuses rotation when the record cannot be stored', () => {
+    const seed = seedFor(PHRASE_A);
+    const issued = issueApiKeyForSeed(seed);
+    const spy = vi
+      .spyOn(Storage.prototype, 'setItem')
+      .mockImplementation(() => {
+        throw new Error('quota');
+      });
+    try {
+      expect(() => regenerateApiKeyForSeed(seed)).toThrow(
+        'Your current key still works',
+      );
+    } finally {
+      spy.mockRestore();
+    }
+    expect(verifyApiKey(issued.key, seed)).toBe(true);
+    expect(issueApiKeyForSeed(seed).key).toBe(issued.key);
   });
 });
