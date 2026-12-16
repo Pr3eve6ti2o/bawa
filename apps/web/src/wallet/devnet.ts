@@ -40,13 +40,15 @@ export function readDevnetEnabled(): boolean {
   }
 }
 
-export function writeDevnetEnabled(enabled: boolean): void {
+export function writeDevnetEnabled(enabled: boolean): boolean {
   try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(DEVNET_ENABLED_KEY, enabled ? '1' : '0');
-    }
+    if (typeof localStorage === 'undefined') return false;
+    localStorage.setItem(DEVNET_ENABLED_KEY, enabled ? '1' : '0');
+    return true;
   } catch {
-    // Storage may be unavailable or disabled; ignore write failures.
+    // Storage may be unavailable or full; the caller must not
+    // claim the mode changed (iter26).
+    return false;
   }
 }
 

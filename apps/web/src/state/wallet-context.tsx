@@ -4921,7 +4921,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const setAutoLockMinutes = useCallback((minutes: number) => {
     if (!(AUTO_LOCK_OPTIONS as readonly number[]).includes(minutes)) return;
-    writeAutoLockMinutes(minutes);
+    // Iter26: a setting that cannot be stored must not appear
+    // changed — reload and other tabs would disagree.
+    if (!writeAutoLockMinutes(minutes)) {
+      throw new Error(
+        'Not saved — storage is full or blocked on this device.',
+      );
+    }
     setAutoLockMinutesState(minutes);
   }, []);
 
@@ -4931,7 +4937,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // leaves the vault open in memory until the timer fires or the page
   // reloads; disabling while locked needs no password step any more.
   const setAutoLockEnabled = useCallback(async (enabled: boolean) => {
-    writeAutoLockEnabled(enabled);
+    if (!writeAutoLockEnabled(enabled)) {
+      throw new Error(
+        'Not saved — storage is full or blocked on this device.',
+      );
+    }
     setAutoLockEnabledState(enabled);
   }, []);
 
@@ -4941,7 +4951,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // Toggling off re-derives the mainnet addresses from the untouched
   // mainnet record.
   const setDevnetEnabled = useCallback(async (enabled: boolean) => {
-    writeDevnetEnabled(enabled);
+    if (!writeDevnetEnabled(enabled)) {
+      throw new Error(
+        'Not saved — storage is full or blocked on this device.',
+      );
+    }
     devnetEnabledRef.current = enabled;
     setDevnetEnabledState(enabled);
     await refreshVaultAccounts();

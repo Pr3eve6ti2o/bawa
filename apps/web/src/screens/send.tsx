@@ -544,6 +544,25 @@ export function SendScreen() {
         : 'Network mode changed to mainnet. Amount cleared — check the recipient before sending real funds.',
     );
   }, [devnetEnabled, recipient, amount, step]);
+  // Iter26: an account switch must never silently re-target a
+  // filled send — the From address changes while recipient and
+  // amount carry. Clear the amount and any review state and say
+  // so, mirroring the mode flip above.
+  const accountIndex = vaultAccount?.account ?? null;
+  const lastAccountIndex = useRef(accountIndex);
+  useEffect(() => {
+    if (lastAccountIndex.current === accountIndex) return;
+    lastAccountIndex.current = accountIndex;
+    if (recipient.trim() === '' && amount.trim() === '' && step !== 'review') return;
+    setAmount('');
+    setPreview(null);
+    setReviewIntent(null);
+    setTxSimulation(undefined);
+    if (step === 'review') setStep('details');
+    setModeChangeNote(
+      'Account changed. Amount cleared — check the recipient and the From account before sending.',
+    );
+  }, [accountIndex, recipient, amount, step]);
   const [signState, setSignState] = useState<SignState>({ status: 'idle' });
   const [approvalStage, setApprovalStage] = useState<SendApprovalStage>('review');
   // Lane G3 (SE07): leaving mid-send warns — the browser asks before

@@ -38,7 +38,7 @@ import { CHAIN_DECIMALS, decimalToBaseUnits, formatNativeAmount, formatNativeAmo
 import { detectAddressFormat } from './address-detection';
 import { isValidStarknetAddress } from '../engine/starknet-derive';
 import { isValidProvenanceAddress } from '../engine/provenance-address';
-import { isValidTestnetBtcAddress } from './devnet';
+import { isValidTestnetBtcAddress, isValidTestnetTonAddress } from './devnet';
 import { appBasePath } from './payment-links';
 import { DEFAULT_TOKENS, type TokenRecord } from './tokens';
 import { isPayablePaymentChain, paymentTokenWatch } from './payment-chains';
@@ -1233,6 +1233,12 @@ export function isValidMultiPaymentAddress(
   const value = address.trim();
   if (value === '') return false;
   if (devnet && chain === 'btc') return isValidTestnetBtcAddress(value);
+  // Iter26: devnet TON addresses carry the testnet flag (0Q/kQ
+  // forms), which detectAddressFormat does not know — without this
+  // branch every all-tokens devnet payment page failed creation
+  // with "Invalid payment address." Mainnet-form TON in devnet and
+  // testnet-form TON on mainnet both stay rejected.
+  if (devnet && chain === 'ton') return isValidTestnetTonAddress(value);
   // Aptos (payment-chain allowlist expansion, Lane B2, 2026-12-04):
   // a 0x + 1–64 hex value is an Aptos address. detectAddressFormat
   // reads a 0x + 64 hex value as a 32-byte private key — the safe

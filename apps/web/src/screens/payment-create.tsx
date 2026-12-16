@@ -168,6 +168,7 @@ const STEPS = [
 export function PaymentCreateScreen() {
   const {
     vaultState,
+    vaultAccount,
     devnetEnabled,
     customTokens,
     createFreshReceiveAddresses,
@@ -311,6 +312,24 @@ export function PaymentCreateScreen() {
   const [created, setCreated] = useState<{ params: PaymentPageMultiParams; link: string } | null>(
     null,
   );
+  // Iter26: an account switch (another tab, or the header picker)
+  // must never silently re-target a filled draft — creating would
+  // issue fresh addresses for the other account. Clear the amount
+  // and say so; a page already created keeps paying the account it
+  // was created for, and the note says that too.
+  const accountIndex = vaultAccount?.account ?? null;
+  const lastAccountIndex = useRef(accountIndex);
+  useEffect(() => {
+    if (lastAccountIndex.current === accountIndex) return;
+    lastAccountIndex.current = accountIndex;
+    if (amount.trim() === '' && created === null) return;
+    setAmount('');
+    setModeChangeNote(
+      created !== null
+        ? 'Account changed. This page still pays the account it was created for.'
+        : 'Account changed. Amount cleared — check the label before creating a payment page for this account.',
+    );
+  }, [accountIndex, amount, created]);
   // Deep Audit 5 (F3, D-N6): step 3's secondary sections — Embed,
   // Share with a bot, API key — start collapsed behind disclosures,
   // so the link + QR + Copy fit the first viewport. The merchant
@@ -1420,11 +1439,16 @@ Devnet: native coins + your Sepolia tokens only.
           >
             Embed &amp; share
           </h2>
-          {devnetEnabled && (
+          {created.params.net === 'devnet' && (
             <Alert>
               <AlertDescription>
                 Devnet test funds only — never share as a real payment.
               </AlertDescription>
+            </Alert>
+          )}
+          {modeChangeNote !== '' && (
+            <Alert>
+              <AlertDescription>{modeChangeNote}</AlertDescription>
             </Alert>
           )}
           <section aria-label="Payment link" className="space-y-3">
