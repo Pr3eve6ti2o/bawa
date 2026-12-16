@@ -1219,6 +1219,7 @@
   nav,
   footer,
   button,
+  a[href='#main-content'],
   [data-print-hide],
   [data-slot='toaster'] {
     display: none !important;
@@ -1241,4 +1242,14 @@
     animation: none !important;
     transition: none !important;
   }
+
+  /* Iter21: text that only makes sense on paper (for example where
+     a revealed phrase is print-hidden). */
+  .bawa-print-only {
+    display: block !important;
+  }
+}
+
+.bawa-print-only {
+  display: none;
 }

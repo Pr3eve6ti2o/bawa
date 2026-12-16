@@ -1099,6 +1099,7 @@ export function MultiPayerPage({
                   fgColor="#2B2B2B"
                   bgColor="#FFFDF7"
                   title={`Pay ${owedHumanAmount} ${selected.tokenSymbol} on ${selectedConfig.displayName} to ${selected.address}`}
+                  aria-label={`QR code to pay ${owedHumanAmount} ${selected.tokenSymbol} on ${selectedConfig.displayName}`}
                 />
               </QrFrame>
               </div>

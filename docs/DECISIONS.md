@@ -7221,3 +7221,41 @@ deepseek-v4.1-flash, text only; it agreed the ranking, its
 future-date claim was wrong (the date is 16 December 2026), and
 its auto-lock label point was not adopted (settled decision).
 Account 2 Home discoverability named, not changed.
+
+## §169 — Launch-loop-again iteration 21 fixes (2026-12-16)
+
+Iteration 20 fixes verified live (chunk-load recovery on other
+routes, Track hints, stats labels, relative manifest, locked
+forms, corrupt-vault copy, Security print hiding). New angles:
+service-worker update, offline every route, Home print, unknown
+route, auto-lock labels (settled), payer states, chunk failure
+on other routes, storage-corrupt variants (16 keys, no crash),
+locked/no-wallet/watch-only mutators, meta/share, accessible
+names (21 routes), dialog focus order, form autocomplete,
+password managers, clipboard and camera denial, malformed QR
+image upload, export/backup flows, cross-tab lock. New
+weaknesses fixed: (1) "Lock now" in one tab left other open tabs
+unlocked and able to send; a manual lock now broadcasts a
+storage signal and other tabs lock too, while auto-lock stays
+per-tab so an idle background tab cannot lock an active one.
+(2) A revealed recovery phrase or backup shares printed to the
+printer spool or a print-to-PDF file; both are print-hidden
+with a write-by-hand note. (3) The public payer page lives
+outside the app layout, so its document title was never set
+(generic, or the previous screen's); it now sets Pay or Invalid
+payment link. (4) Receive, payer and QR-card codes rendered
+directly had only an svg title (Receive's was the raw URI);
+they now carry human aria-labels, as do backup-share codes.
+(5) Adding a watch-only wallet had no next step; success now
+offers Go to wallet, and the extended-key path shows a notice.
+(6) Meta basics: canonical link, og:locale en_GB, manifest
+lang/dir, robots.txt. The og origin stays hardcoded because
+scrapers need an absolute image URL — named trade-off.
+(7) Print carried screen chrome links (skip link on every
+page, Home quick actions); both are print-hidden, and the Send
+clipboard-paste failure is now announced (role=status).
+External review: deepseek-v4.1-flash, text only; it ranked the
+phrase print path first and suggested the cross-tab check that
+found fix (1); its What's-new counts claim was wrong (figures
+are repo-lifetime, relabelled in iteration 20). Password-manager
+username and a service-worker update prompt named, not changed.

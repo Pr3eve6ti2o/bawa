@@ -2244,7 +2244,7 @@ export function DashboardScreen() {
       {/* Batch 5: exactly four actions — Send, Receive, Swap and
           Buy when a provider is usable, otherwise Track. The Copy
           tile is gone: the hero address row already copies. */}
-      <section aria-label="Quick actions">
+      <section aria-label="Quick actions" data-print-hide>
         <div className="grid grid-cols-4 gap-2">
         {/* P3-B (style B): the action tiles are flat — one icon + one
             word each, 1px hairline border, uniform 8px radius, flat

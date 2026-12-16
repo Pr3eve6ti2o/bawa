@@ -152,6 +152,16 @@ export function PaymentPageScreen() {
     return value === 'detected' || value === 'confirmed' ? value : null;
   }, [searchParams]);
 
+  // Iter21: /pay lives outside the app layout, so the per-route
+  // title effect never runs here — tabs, history and share sheets
+  // kept the generic (or previous screen's) title on the page a
+  // payer is asked to trust.
+  useEffect(() => {
+    document.title = parsed.ok
+      ? 'Pay — Bawa Web Wallet'
+      : 'Invalid payment link — Bawa Web Wallet';
+  }, [parsed.ok]);
+
   if (!parsed.ok) {
     return (
       <div className="min-h-dvh bg-paper text-ink">
@@ -709,6 +719,7 @@ function PayerPage({
                 fgColor="#2B2B2B"
                 bgColor="#FFFDF7"
                 title={`Pay ${owedHumanAmount} ${symbol} on ${config.displayName} to ${params.address}`}
+                aria-label={`QR code to pay ${owedHumanAmount} ${symbol} on ${config.displayName}`}
               />
               </QrFrame>
             </div>

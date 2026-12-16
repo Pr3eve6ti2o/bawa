@@ -3527,7 +3527,7 @@ export function SendScreen() {
               </div>
             )}
             {pasteNote !== null ? (
-              <p role="note" className="text-base text-ink">
+              <p role="status" className="text-base text-ink">
                 {pasteNote}
               </p>
             ) : (

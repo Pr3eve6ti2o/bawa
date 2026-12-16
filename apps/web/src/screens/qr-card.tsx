@@ -918,6 +918,7 @@ export function QrCard({
       fgColor={qrVisual.fg}
       bgColor={qrVisual.bg}
       title={qrValue}
+      aria-label={`QR code for receiving on ${networkName}`}
       imageSettings={
         template === 'a'
           ? discLogoSrc === undefined

@@ -747,6 +747,9 @@ export function ImportWalletScreen() {
         }
       } else {
         await addXpub(chain, publicKey, label.trim());
+        setNotice(
+          `Added. Watching this wallet on ${chainConfig(chain).displayName}.`,
+        );
         toast.success('Watch-only wallet added.');
       }
       setLabel('');
@@ -1403,6 +1406,18 @@ export function ImportWalletScreen() {
                 {notice}
               </p>
             )}
+            {notice &&
+              (notice.startsWith('Watching') ||
+                notice.startsWith('Added.')) && (
+                <p>
+                  <Link
+                    to="/"
+                    className="inline-flex min-h-11 items-center text-base font-semibold text-link underline"
+                  >
+                    Go to wallet
+                  </Link>
+                </p>
+              )}
             <Button type="submit" size="lg" className="w-full" disabled={isAdding}>
               {isAdding ? 'Adding…' : 'Add'}
             </Button>

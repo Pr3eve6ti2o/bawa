@@ -55,6 +55,10 @@ import {
   writeDevnetEnabled,
 } from '../wallet/devnet';
 import { isPassphraseUsed } from '../wallet/passphrase';
+import {
+  broadcastManualLock,
+  isLockSignalKey,
+} from '../wallet/lock-signal';
 import type { BalanceState } from '../wallet/balance-state';
 // W-03 (receive discovery): the rotated / scanned receive addresses
 // (index 1 and up) whose balances and history are aggregated with the
@@ -372,7 +376,10 @@ export interface WalletContextValue extends WalletState {
   removeXpub(chain: ChainId): void;
   refreshChain(chain: ChainId): Promise<void>;
   setSelectedChain(chain: ChainId): void;
-  lockVault(): void;
+  // Iter21: 'manual' (the Lock now button) broadcasts to other
+  // tabs; 'auto' (idle/hide timer) and 'remote' (heard from
+  // another tab) stay in this tab.
+  lockVault(source?: 'manual' | 'auto' | 'remote'): void;
   unlockVault(password: string, passphrase?: string): Promise<void>;
   autoLockEnabled: boolean;
   autoLockMinutes: number;
@@ -4641,10 +4648,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     await refreshVaultAccounts();
   }, [refreshVaultAccounts]);
 
-  const lockVault = useCallback(() => {
+  const lockVault = useCallback(
+    (source: 'manual' | 'auto' | 'remote' = 'manual') => {
     ++vaultDerivations.current;
     ++receiveDerivations.current;
     vault.lock();
+    // Iter21: a manual lock locks every open tab, not just this
+    // one. Auto-lock stays per-tab (see lock-signal.ts).
+    if (source === 'manual' && vault.vaultHasPassword()) {
+      broadcastManualLock(window.localStorage, Date.now(), Math.random());
+    }
     update(previous => ({
       ...previous,
       vaultState: computeVaultState(),
@@ -4664,7 +4677,21 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       watchTokenBalances: {},
       tokenBalancesSettled: false,
     }));
-  }, [update]);
+    },
+    [update],
+  );
+
+  // Iter21: hear a manual lock from another tab and lock here too.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (!isLockSignalKey(event.key)) return;
+      if (!vault.isLocked() && vault.vaultHasPassword()) {
+        lockVault('remote');
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [lockVault]);
 
   const setAutoLockMinutes = useCallback((minutes: number) => {
     if (!(AUTO_LOCK_OPTIONS as readonly number[]).includes(minutes)) return;
@@ -4712,12 +4739,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     if (autoLockMinutes === 0) {
       const handleVisibilityChange = () => {
         if (document.visibilityState === "hidden") {
-          lockVault();
+          lockVault('auto');
         }
       };
 
       const handlePageHide = () => {
-        lockVault();
+        lockVault('auto');
       };
 
       document.addEventListener("visibilitychange", handleVisibilityChange);
@@ -4730,7 +4757,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
 
     const armAutoLockTimer = () =>
-      window.setTimeout(lockVault, autoLockDurationMs(autoLockMinutes));
+      window.setTimeout(() => lockVault('auto'), autoLockDurationMs(autoLockMinutes));
 
     let autoLockTimerId = armAutoLockTimer();
 
