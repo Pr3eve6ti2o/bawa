@@ -65,15 +65,15 @@ The table distinguishes declared constraints, checked-in pins and observed runti
 
 | Component | Pin or recorded value | Where the pin lives / evidence | Status |
 |---|---|---|---|
-| Trust Wallet Core, generator | **4.9.3** (selected; was 4.9.1) | `tools/hdwallet-gen/package.json` and `tools/hdwallet-gen/package-lock.json` | verified (R08 qualification 2026-11-12; E02 application 2026-11-13) |
+| Trust Wallet Core, generator | **4.11.1** (web and tools; Android AAR 4.8.4) | `tools/hdwallet-gen/package.json` and `tools/hdwallet-gen/package-lock.json` | verified (landed 2026-12-16, launch-loop iteration 32, DECISIONS section 182; R08/E02 qualified the earlier 4.9.3 pin) |
 | Node.js requirement | `>=22 <23`; CI uses Node 22 | Recorded runtime policy; CI Node selection | verified |
 | Node.js on this VM | `v24.22.2` | VM observation; not the declared project range | observed — deviation |
 | Python requirement | `>=3.11`; CI uses 3.13 | Recorded runtime policy; CI Python selection | verified |
 | Python on this VM | `3.12.3` | VM observation | observed |
 | npm on this VM | `11.19.1` | VM observation; not a separate CI pin | observed |
 | npm in CI | Whatever ships with Node 22; no separate npm pin | CI Node installation | verified — unpinned separately |
-| `cryptography` | `==50.0.2` | `requirements.txt` | verified |
-| `bip-utils` | `==2.12.3` | `requirements.txt` | verified |
+| `cryptography` | `==51.0.1` | `requirements.txt` | verified |
+| `bip-utils` | `==2.14.1` | `requirements.txt` | verified |
 | `@ton/ton` cross-check | No numerical version asserted here; derivation cross-check only | M-39 T1 | verified — narrowly scoped |
 | Gradle | `8.7` (wrapper, `gradle-8.7-bin.zip`; 8.9 was the Android draft's version only) | `apps/android/gradle/wrapper/gradle-wrapper.properties` | verified — Phase 7 build evidence (`android-evidence.md`) |
 | JDK | **17 PROPOSED** | Proposal motivated by the Android Gradle Plugin 8.x requirement; starter compatibility still to be confirmed | PROPOSED |
@@ -120,11 +120,11 @@ The recorded H7 outcomes are **92/92**, **PASS** and **exact fixtures**. For set
 | Step | Expected result |
 |---|---|
 | Fresh clone and checkout | Checkout succeeds and `HEAD` resolves to the baseline identified by `51c7e39`. |
-| `npm ci` in `tools/hdwallet-gen` | Installation succeeds using the committed lockfile, retaining Trust Wallet Core 4.9.3 rather than resolving an upgrade. |
+| `npm ci` in `tools/hdwallet-gen` | Installation succeeds using the committed lockfile, retaining the lockfile pin rather than resolving an upgrade (4.9.3 at H7; 4.11.1 now). |
 | `npm run check` | The checked-in check script completes successfully. |
 | `npm test` | **92/92 passing**, matching H7. |
 | Create and activate the Python venv | An isolated environment is active under a Python version satisfying `>=3.11`. |
-| `python -m pip install -r requirements.txt` | Installation succeeds with `cryptography==50.0.2` and `bip-utils==2.12.3`. |
+| `python -m pip install -r requirements.txt` | Installation succeeds with the pinned requirements (cryptography 50.0.2 and bip-utils 2.12.3 at H7; 51.0.1 and 2.14.1 now). |
 | `python test/differential_test.py` | **PASS**, matching H7. |
 | `node scripts/validate-registry.mjs` from the repository root | Registry validation completes successfully, without validation failures. No validator count is asserted here. |
 | Fixture acceptance across the reproduction | Existing fixtures remain an **exact match**, as recorded at H7. |

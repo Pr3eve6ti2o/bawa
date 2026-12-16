@@ -7737,3 +7737,33 @@ of 95; only Cardano remains balance-blocked.
   Balance-verified stays 94 of 95. @noble/curves 2.x and
   setup-java 6.x majors stay held; Android CI registry
   drift remains diagnosed only.
+
+## 184. Capability detector pin rot; remaining present-tense drift (2026-12-16)
+
+- Launch-loop iteration 34. `ai/detect-capabilities.mjs`
+  hardcoded wallet-core 4.9.3 as the expected pin, so it
+  exited 1 with an engine mismatch on a healthy 4.11.1 tree
+  while registry maintenance tells maintainers to run it.
+  The detector now derives the expected tools pin from
+  `scripts/check-pinned-dependencies.js`, the pin source of
+  truth, instead of carrying a second copy that rots on the
+  next bump. A root stale-data test spawns the detector and
+  asserts the engine reports ok against the tools manifest.
+- Present-tense drift the iteration 33 sweep missed, because
+  it centred on docs/02-11 and source READMEs: ARCHITECTURE,
+  CONTRIBUTING, five ai/profiles, SECURITY-RELEASE-GATES,
+  docs/index, release-procedure and engine-reproducibility
+  still named wallet-core 4.9.3, cryptography 50.0.2 or
+  bip-utils 2.12.3 as current; FREE-PAID-GUIDE section 7
+  still carried the 2026-12-13 count of 73 balance-verified.
+  All now name the current split (web/tools 4.11.1, Android
+  AAR 4.8.4, cryptography 51.0.1, bip-utils 2.14.1, 94
+  balance-verified). Dated snapshots, resolved rows and
+  Android-tree comments keep naming the pin they ran on.
+  A stale-data test guards the present-tense file list.
+- Cardano recheck was partial this iteration: Blockfrost
+  and CardanoScan key-gated with CORS, AdaStat same-site
+  CORS, pool.pm HTML with no CORS; Koios and cexplorer were
+  inconclusive in sandbox egress and are not claimed.
+  Balance-verified stays 94 of 95. Held majors and Android
+  registry drift unchanged, diagnosed only.

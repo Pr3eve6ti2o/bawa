@@ -374,7 +374,7 @@ Next: what the live wallet actually uses.
 
 In this section you will find what the live wallet actually uses — checked against the code and the live site, not claimed.
 
-Checked against the code and the live site, blockers+reverify Batch 4, 2026-12-13 (counts 73 balance-verified / 34 history-verified / 33 payable):
+Checked against the code and the live site, launch-loop iteration 34, 2026-12-16 (counts 94 balance-verified / 34 history-verified / 33 payable; Cardano is the one balance-blocked chain):
 
 - **33 payable chains.** 31 via verified keyless indexers, 2 via keyed ones (BSC via NodeReal, Base via Ankr). Arc adds testnet history only (34 history-verified, never payable). The other 62 chains can receive; they cannot be checked on a payment page, so the merchant picker never offers them.
 - **No key is ever invented.** When `VITE_NODEREAL_API_KEY` or `VITE_ANKR_API_KEY` is empty, the adapter reports history `unavailable` with an honest "not set up yet" reason. The same holds for every Buy provider and for the Relay proxy. A missing key is a visible state, never a silent failure.

@@ -93,7 +93,7 @@ Every new dependency is a decision, recorded, not a silent addition. Before addi
 - [ ] **Owner confirmation.** Who owns the dependency going forward (a person, not a team), and who re-reviews it when it changes.
 - [ ] **One real use case.** The single concrete use in this repo that justifies the dependency. "Might need it later" is not a use case. A dependency with no consumer is not added.
 - [ ] **Licence check.** The licence is MIT, Apache-2.0, or ISC — or the dependency is patterns-only (study the idea, write fresh code) because its licence blocks adaptation. Per-file verification for mixed-licence sources (MetaMask, Aptos, Sui); the two-year FSL→MIT conversion checked for safe-transaction-service.
-- [ ] **Lockfile.** The lockfile diff is reviewed, never hand-edited. A version range is never used where an exact pin is the policy (notably `@trustwallet/wallet-core` 4.9.3 — see ADR-0001).
+- [ ] **Lockfile.** The lockfile diff is reviewed, never hand-edited. A version range is never used where an exact pin is the policy (notably `@trustwallet/wallet-core` 4.11.1 — see ADR-0001).
 - [ ] **Pin recorded.** The pin and its reason are recorded where the dependency is used (package.json comment, ADR, or `scripts/check-pinned-dependencies.js`).
 
 A dependency that fails any row is not added. The commonest failure is the missing use case: a library that would be nice to have, with no consumer in the tree. That library waits until a real use exists, because every dependency is supply-chain surface and maintenance burden from the day it lands.

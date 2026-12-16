@@ -2,7 +2,7 @@
 
 Load this file when adding a chain, provider or key, when touching derivation, devnet, watch-only, history or payments, or when a provider stops answering.
 
-## Current state (2026-12-16, iteration 33)
+## Current state (2026-12-16, iteration 34)
 
 - Counts: 95 supported, 73 expanded, 94 balance-verified (nine Cosmos SDK chains wired 2026-12-16 via Polkachu LCD with a PublicNode/official fallback, plus XRP, Stellar, NEAR, Tezos, Algorand, Kaspa, Filecoin, Polkadot, Hedera and Hyperliquid balance-only and Aptos and Starknet balance on their history adapters the same day; see docs/BALANCE-PROVIDERS.md for the chain-by-chain provider record and the one still-blocked chain, Cardano), 34 history-verified, 33 payable (Arc testnet history only), 69 offline-signing, 56 devnet, registry 95/191/56/23. `chains-expanded.ts` is production-unwired and kept as a test oracle.
 - Engine split: web wallet-core 4.11.1, tools 4.11.1, Android AAR 4.8.4 (DECISIONS §182). Validators anchor profiles to the web pin; fixtures must carry both pins.

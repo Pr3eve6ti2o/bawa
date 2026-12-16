@@ -92,16 +92,23 @@ function detectEngine() {
     new RegExp(`^[\\t ]*${name}[\\t ]*==[\\t ]*([^\\s#;=]+)`, 'mi')
   )?.[1] ?? null;
   // Phase 4, F-29: any declared version used to report 'ok'. The
-  // declared version must equal the pinned 4.9.3 (the pin lives in
-  // scripts/check-pinned-dependencies.js as WALLET_CORE); anything else
-  // is a mismatch, so the engine capability fails the core check.
-  const WALLET_CORE_PIN = '4.9.3';
-  const status = version === null ? 'missing' : version === WALLET_CORE_PIN ? 'ok' : 'mismatch';
+  // declared version must equal the recorded pin; anything else is a
+  // mismatch, so the engine capability fails the core check. The pin
+  // is derived from scripts/check-pinned-dependencies.js (the pin
+  // source of truth) rather than copied here: a second hardcoded copy
+  // rotted to 4.9.3 and failed this detector on a healthy 4.11.1 tree
+  // (launch-loop iteration 34).
+  const pinSource = readText(path.join(ROOT, 'scripts', 'check-pinned-dependencies.js')) ?? '';
+  const WALLET_CORE_PIN = pinSource.match(
+    /tools\/hdwallet-gen\/package\.json'[^}]*version:\s*'([0-9]+\.[0-9]+\.[0-9]+)'/
+  )?.[1] ?? null;
+  const status = version === null ? 'missing'
+    : WALLET_CORE_PIN !== null && version === WALLET_CORE_PIN ? 'ok' : 'mismatch';
   return {
     status,
     detail: version === null || version === WALLET_CORE_PIN
       ? `@trustwallet/wallet-core ${version ?? 'missing'} (tools/hdwallet-gen/package.json)`
-      : `@trustwallet/wallet-core ${version} (tools/hdwallet-gen/package.json) — expected the pinned ${WALLET_CORE_PIN}`,
+      : `@trustwallet/wallet-core ${version} (tools/hdwallet-gen/package.json) — expected the pinned ${WALLET_CORE_PIN ?? 'pin not found in scripts/check-pinned-dependencies.js'}`,
     version,
     pythonPins: { cryptography: pin('cryptography'), 'bip-utils': pin('bip-utils') }
   };

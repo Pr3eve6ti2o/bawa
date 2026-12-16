@@ -88,8 +88,8 @@ It does not consume `packages/contracts` and does not perform offline wallet gen
 
 ### `tools/`
 
-- `tools/hdwallet-gen` contains Node tools using `@trustwallet/wallet-core` 4.9.3: `derive.js`, `generate.js`, `compare.js`, `extended-key.js`, `derive-ton.js`, `derive-daemon.js` and `env-file.js`.
-- `tools/make_wallet.py` and `tools/decrypt_seed.py` provide Python wallet generation and recovery using `cryptography` 50.0.2 and `bip-utils` 2.12.3.
+- `tools/hdwallet-gen` contains Node tools using `@trustwallet/wallet-core` 4.11.1: `derive.js`, `generate.js`, `compare.js`, `extended-key.js`, `derive-ton.js`, `derive-daemon.js` and `env-file.js`.
+- `tools/make_wallet.py` and `tools/decrypt_seed.py` provide Python wallet generation and recovery using `cryptography` 51.0.1 and `bip-utils` 2.14.1.
 - `tools/bawa_cli.py` is the launcher, with 5 options and `--route`.
 
 Wallet generation and recovery here belong to the offline, TTY-gated side of the repository.

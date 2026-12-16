@@ -284,7 +284,7 @@ Numbered labels (Doc 01, Doc 02, and so on) follow the guide sequence in docs/01
 - Archive, web verification, `DOCUMENTED_NOT_TESTED`: archived web verification index — frozen 2026-11-20 evidence.
 - [Architecture](../ARCHITECTURE.md) — `DOCUMENTED_NOT_TESTED`: code map, invariants, and boundaries.
 - Architecture decisions — `DOCUMENTED_NOT_TESTED`: numbered decision records (ADRs).
-- [ADR-0001, Wallet Core pin](adr/0001-wallet-core-pin.md), engine pin 4.9.3.
+- [ADR-0001, Wallet Core pin](adr/0001-wallet-core-pin.md), engine pin 4.11.1 (web and tools; Android AAR 4.8.4).
 - [ADR-0002, AI Wallet Builder](adr/0002-ai-wallet-builder.md), Bawa as AI Wallet Builder (owner pivot 2026-11-10).
 - [ADR-0003, Mainnet-first](adr/0003-mainnet-first.md), mainnet-first direction (owner order 2026-11-14).
 - [ADR-0004, Monorepo by deployable](adr/0004-monorepo-by-deployable.md), single repository organised by deployable.

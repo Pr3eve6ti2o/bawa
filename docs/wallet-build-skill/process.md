@@ -2,12 +2,13 @@
 
 Load this file when verifying, merging, publishing, or handling keys, funds or mainnet. Also load it before starting any programme of work on the wallet.
 
-## Current state (2026-12-16, iteration 33; first written 2026-12-12, UI-upgrade batches 0-16)
+## Current state (2026-12-16, iteration 34; first written 2026-12-12, UI-upgrade batches 0-16)
 
 - Republish builds run the payer-key guard strict (`BAWA_REQUIRE_PAYER_KEYS=1`); keyless dev/CI builds warn only. Guard reports Buy/Relay/price-feed presence by name, never values.
 - Mocked E2E is part of the gate set: 37 passed at batch 10, manifest E2E-20. A UI batch that renames copy or controls repairs the E2E selectors in the same batch; live-network E2E stays opt-in.
 - CI jobs: node-tests, root-tests, python-tests, secret-scan, docs-checks, web, quality-gates, floor-guard, android, e2e (skipped unless triggered). A red job is reproduced locally from ci.yml before any fix; Android-job failures belong to the Android owner unless the cause is shared registry/engine data.
 - Secret scanner: a `seed:` key with a template literal flags as seed material. Rename the shape; never allowlist or weaken the scanner.
+- Capability detector (`ai/detect-capabilities.mjs`) derives the expected wallet-core pin from `scripts/check-pinned-dependencies.js`; never hardcode a second copy (iteration 34 rot).
 - Registry export stamp: regenerating `registry/chains.json`/`tokens.json` after a data-source change is required even when only the source-commit stamp moves, or the drift check fails.
 
 Older rules below that contradict this section are superseded; they stay as the dated record.

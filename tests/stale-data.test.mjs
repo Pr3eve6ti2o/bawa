@@ -198,4 +198,56 @@ describe('stale data', () => {
     );
   });
 
+  test('capability detector reports the engine ok on this tree', () => {
+    // Iteration 34: the detector hardcoded wallet-core 4.9.3 and
+    // exited 1 (engine mismatch) on a healthy 4.11.1 tree, while
+    // docs/registry-maintenance.md tells maintainers to run it.
+    const result = spawnSync(
+      process.execPath,
+      [join(repoRoot, 'ai/detect-capabilities.mjs')],
+      { cwd: repoRoot, encoding: 'utf8' },
+    );
+    const jsonEnd = result.stdout.indexOf('\n\n');
+    const report = JSON.parse(result.stdout.slice(0, jsonEnd === -1 ? undefined : jsonEnd));
+    const toolsPin = JSON.parse(read('tools/hdwallet-gen/package.json'))
+      .dependencies?.['@trustwallet/wallet-core'];
+    assert.equal(report.engine.version, toolsPin);
+    assert.equal(report.engine.status, 'ok', report.engine.detail);
+  });
+
+  test('present-tense pin claims name the current pins', () => {
+    // Iteration 34 grouped pass. Dated snapshots and resolved rows
+    // keep naming the pin they ran on; these files speak in the
+    // present tense, so a stale pin here misleads a new builder.
+    const stale = [
+      'wallet-core` 4.9.3',
+      '4.9.3 is the repository pin',
+      'engine pin 4.9.3',
+      'bip-utils==2.12.3',
+      'bip-utils` 2.12.3',
+      'cryptography` 50.0.2',
+      '73 balance-verified',
+    ];
+    const presentTense = [
+      'ARCHITECTURE.md',
+      'CONTRIBUTING.md',
+      'ai/profiles/web-wallet.md',
+      'ai/profiles/web-minimal-starter.md',
+      'ai/profiles/web-multichain-portfolio.md',
+      'ai/profiles/web-merchant-receive.md',
+      'ai/profiles/web-power-user.md',
+      'docs/SECURITY-RELEASE-GATES.md',
+      'docs/index.md',
+      'docs/release-procedure.md',
+      'docs/engine-reproducibility.md',
+      'docs/FREE-PAID-GUIDE.md',
+    ];
+    for (const path of presentTense) {
+      const text = read(path);
+      for (const phrase of stale) {
+        assert.ok(!text.includes(phrase), `${path} still says: ${phrase}`);
+      }
+    }
+  });
+
 });
