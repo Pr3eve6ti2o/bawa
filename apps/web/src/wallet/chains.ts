@@ -2649,9 +2649,9 @@ function readStoredOverrides(
 function writeStoredOverrides(
   overrides: Partial<Record<ChainId, string[]>>,
   storage?: RpcOverrideStorage,
-): void {
+): boolean {
   const store = storage ?? defaultStorage();
-  if (store === undefined) return;
+  if (store === undefined) return false;
   const entries = Object.entries(overrides).filter(
     ([, list]) => list !== undefined && list.length > 0,
   );
@@ -2661,10 +2661,12 @@ function writeStoredOverrides(
     } else {
       store.setItem(RPC_OVERRIDES_KEY, JSON.stringify(Object.fromEntries(entries)));
     }
+    return true;
   } catch {
-    // Storage full or unavailable: the in-memory list still applies for
-    // this session's resolve calls through the passed storage; a
-    // browser write failure never breaks a balance refresh.
+    // Iter24: storage full or unavailable — there is no in-memory
+    // fallback (resolveRpcEndpoints re-reads storage), so callers
+    // must not claim the change was added. Report the failure.
+    return false;
   }
 }
 
@@ -2742,7 +2744,13 @@ export function addCustomRpcEndpoint(
   }
   const overrides = readStoredOverrides(storage);
   overrides[chain] = [...current, canonical];
-  writeStoredOverrides(overrides, storage);
+  if (!writeStoredOverrides(overrides, storage)) {
+    return {
+      ok: false,
+      reason:
+        'Not saved — storage is full or blocked on this device. The endpoint was not added.',
+    };
+  }
   return { ok: true };
 }
 
@@ -2784,7 +2792,7 @@ function persistRpcEndpoints(
   } else {
     overrides[chain] = next;
   }
-  writeStoredOverrides(overrides, storage);
+  if (!writeStoredOverrides(overrides, storage)) return false;
   // Lane 1B: the EVM adapter pins the last endpoint that answered
   // (Lane 3B) and tries it first on every read, so a reorder that
   // leaves the old primary in the list would never take effect on

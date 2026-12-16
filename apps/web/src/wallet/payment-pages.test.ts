@@ -2,7 +2,7 @@
 // S6 (UI/UX next-phase): payment pages — link round-trip, validation,
 // status machine, records. Fixture addresses and amounts only; no key
 // value is ever logged or printed.
-import { describe, expect, it, beforeEach } from 'vitest';
+import { describe, expect, it, beforeEach, vi } from 'vitest';
 import {
   PAYMENT_PAGE_RECORDS_KEY,
   buildPaymentInvoice,
@@ -729,6 +729,19 @@ describe('merchant payment records', () => {
     const records = readPaymentPageRecords();
     expect(records).toHaveLength(1);
     expect(records[0]?.label).toBe('Updated label');
+  });
+
+  it('reports session-only when storage refuses the write (iter24)', () => {
+    const record = { ...btcParams(), id: 'quota', keyLast4: null };
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota'); });
+    try {
+      expect(savePaymentPageRecord(record)).toBe(false);
+    } finally {
+      spy.mockRestore();
+    }
+    // Session copy still readable; a successful save persists again.
+    expect(readPaymentPageRecords().map((entry) => entry.id)).toContain('quota');
+    expect(savePaymentPageRecord(record)).toBe(true);
   });
 
   it('reports active vs expired for the merchant list', () => {

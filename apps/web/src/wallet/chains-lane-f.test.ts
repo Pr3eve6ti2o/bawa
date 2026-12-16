@@ -150,3 +150,17 @@ describe('custom RPC allowlist (Lane F, FIX-ALL)', () => {
     ]);
   });
 });
+
+describe('RPC add under full storage (iter24)', () => {
+  it('reports not saved instead of claiming the endpoint was added', () => {
+    const storage: RpcOverrideStorage = {
+      getItem: () => null,
+      setItem: () => { throw new Error('quota'); },
+      removeItem: () => undefined,
+    };
+    const result = addCustomRpcEndpoint('eth', 'https://rpc.flashbots.net', storage);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.reason).toContain('Not saved');
+    expect(resolveRpcEndpoints('eth', storage)).not.toContain('https://rpc.flashbots.net');
+  });
+});

@@ -402,7 +402,9 @@ export function ReceiveScreen() {
   }
 
   function qrFileName(): string {
-    return `bawa-receive-${chain}${effectiveToken ? `-${effectiveToken.symbol.toLowerCase()}` : ''}.png`;
+    // Iter24: a devnet card must not share the mainnet filename —
+    // saved files would be indistinguishable.
+    return `bawa-receive-${chain}${devnetEnabled ? '-testnet' : ''}${effectiveToken ? `-${effectiveToken.symbol.toLowerCase()}` : ''}.png`;
   }
 
   const amountText =
