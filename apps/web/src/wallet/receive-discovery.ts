@@ -51,8 +51,13 @@ export type DiscoveredReceiveState = Partial<
 export const RECEIVE_DISCOVERY_KEY = 'bawa-discovered-receive:v1';
 
 function isStoredAddress(value: unknown): value is string {
-  return typeof value === 'string' && value.length > 0;
+  return typeof value === 'string' && value.length > 0 && value.length <= 512;
 }
+
+/** Iter45: caps aligned with the vault account-index cap. */
+const MAX_DISCOVERED_INDEX = 100_000;
+const MAX_DISCOVERED_PER_CHAIN = 1000;
+const MAX_DISCOVERED_ACCOUNTS = 256;
 
 /**
  * Validate one account's `chains` record into a DiscoveredReceiveState.
@@ -68,22 +73,30 @@ function parseChainsRecord(value: unknown): DiscoveredReceiveState {
   // state/wallet-context.tsx). Keys are written only by the context
   // from real ChainIds; an unknown key in storage is inert — no
   // chain lookup ever matches it — and is dropped on the next write.
-  for (const chain of Object.keys(value) as ChainId[]) {
+  // Iter45: chain keys, entries per chain and the index
+  // itself were unbounded, and dedupe was O(n^2) — a crafted
+  // record froze the read. Bound all three; dedupe by Set.
+  for (const chain of Object.keys(value).slice(0, 200) as ChainId[]) {
+    if (chain.length > 32) continue;
     const entries: unknown = value[chain];
     if (!Array.isArray(entries)) continue;
     const kept: DiscoveredReceiveAddress[] = [];
-    for (const entry of entries) {
+    const seen = new Set<number>();
+    for (const entry of (entries as unknown[]).slice(0, 10_000)) {
       if (!isRecord(entry)) continue;
       if (
         typeof entry.index !== 'number' ||
         !Number.isSafeInteger(entry.index) ||
-        entry.index < 1
+        entry.index < 1 ||
+        entry.index > MAX_DISCOVERED_INDEX
       ) {
         continue;
       }
       if (!isStoredAddress(entry.address)) continue;
-      if (kept.some((keptEntry) => keptEntry.index === entry.index)) continue;
+      if (seen.has(entry.index)) continue;
+      seen.add(entry.index);
       kept.push({ index: entry.index, address: entry.address });
+      if (kept.length >= MAX_DISCOVERED_PER_CHAIN) break;
     }
     if (kept.length > 0) {
       kept.sort((a, b) => a.index - b.index);
@@ -126,7 +139,11 @@ function readAllStoredAccounts(): Record<string, DiscoveredReceiveState> {
     if (!isRecord(parsed)) return {};
     if (parsed.version === 2 && isRecord(parsed.accounts)) {
       const out: Record<string, DiscoveredReceiveState> = {};
-      for (const key of Object.keys(parsed.accounts)) {
+      // Iter45: bound the account walk.
+      for (const key of Object.keys(parsed.accounts).slice(
+        0,
+        MAX_DISCOVERED_ACCOUNTS,
+      )) {
         if (!isAccountKey(key)) continue;
         const entry: unknown = parsed.accounts[key];
         // Each account entry is `{chains: {...}}`; a bare chains
@@ -142,9 +159,11 @@ function readAllStoredAccounts(): Record<string, DiscoveredReceiveState> {
       typeof parsed.account === 'number' &&
       Number.isSafeInteger(parsed.account) &&
       parsed.account >= 0 &&
+      parsed.account <= MAX_DISCOVERED_INDEX &&
       typeof parsed.index === 'number' &&
       Number.isSafeInteger(parsed.index) &&
-      parsed.index >= 0
+      parsed.index >= 0 &&
+      parsed.index <= MAX_DISCOVERED_INDEX
     ) {
       const state = parseChainsRecord(parsed.chains);
       if (Object.keys(state).length === 0) return {};

@@ -23,6 +23,7 @@ import {
   isDismissedLookalike,
   isDustAmount,
   isLookalike,
+  readDismissedLookalikes,
   looksLikeAddress,
   recogniseAddress,
   type KnownAddress,
@@ -468,5 +469,29 @@ describe('dismissal ("This is mine", Bawa extension)', () => {
     // contract drops out too (it is already a public label).
     expect(known).toHaveLength(1 + PUBLIC_LABELS.filter((l) => l.family === 'evm').length);
     expect(known[0]?.kind).toBe('mine');
+  });
+});
+
+describe('readDismissedLookalikes bounds (iter45)', () => {
+  it('drops unbounded entries and caps the set', () => {
+    const data = new Map<string, string>();
+    data.set(
+      'bawa:lookalike-dismissed:v1',
+      JSON.stringify([
+        '0x1111111111111111111111111111111111111111',
+        'x'.repeat(5000),
+        42,
+        ...Array.from({ length: 2000 }, (_, i) => 'addr-' + i),
+      ]),
+    );
+    const store = {
+      getItem: (key: string) => data.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        data.set(key, value);
+      },
+    };
+    const read = readDismissedLookalikes(store);
+    expect(read.size).toBe(1000);
+    expect(read.has('0x1111111111111111111111111111111111111111')).toBe(true);
   });
 });

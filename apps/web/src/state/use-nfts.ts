@@ -20,6 +20,8 @@ import {
   type NftLookupAddresses,
   type NftLookupResult,
 } from '../wallet/nfts/index';
+import { safeNftImageUrl } from '../wallet/nfts/image-url';
+import type { NftItem } from '../wallet/nfts/types';
 
 export const NFT_CACHE_KEY = 'bawa:nfts-cache:v1';
 export const NFT_CACHE_TTL_MS = 10 * 60 * 1000;
@@ -68,6 +70,84 @@ interface NftCacheEntry {
   result: NftLookupResult;
 }
 
+const NFT_STANDARDS: readonly string[] = [
+  'erc721', 'erc1155', 'ton', 'metaplex', 'fa2', 'hts',
+  'xls20', 'aptos', 'nep171',
+];
+
+function isBoundedString(value: unknown, max: number): value is string {
+  return typeof value === 'string' && value.length <= max;
+}
+
+function isNullableBoundedString(
+  value: unknown,
+  max: number,
+): value is string | null {
+  return value === null || isBoundedString(value, max);
+}
+
+function isPlausibleStamp(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    value > 0 &&
+    value <= Date.now() + 60_000
+  );
+}
+
+function isCachedNftItem(value: unknown): value is NftItem {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return false;
+  }
+  const item = value as Partial<NftItem>;
+  return (
+    isBoundedString(item.id, 256) &&
+    item.id !== '' &&
+    (item.provenance === 'onchain' || item.provenance === 'display') &&
+    isBoundedString(item.chain, 32) &&
+    isBoundedString(item.chainLabel, 64) &&
+    isBoundedString(item.networkId, 128) &&
+    typeof item.standard === 'string' &&
+    NFT_STANDARDS.includes(item.standard) &&
+    isNullableBoundedString(item.contractAddress, 256) &&
+    isNullableBoundedString(item.tokenId, 256) &&
+    typeof item.amount === 'string' &&
+    /^\d{1,100}$/.test(item.amount) &&
+    isBoundedString(item.name, 500) &&
+    isBoundedString(item.collectionName, 500) &&
+    isBoundedString(item.description, 2000) &&
+    isNullableBoundedString(item.imageUrl, 2048) &&
+    (item.imageFallbackUrl === undefined ||
+      isNullableBoundedString(item.imageFallbackUrl, 2048)) &&
+    Array.isArray(item.traits) &&
+    item.traits.length <= 64 &&
+    item.traits.every(
+      (trait) =>
+        trait !== null &&
+        typeof trait === 'object' &&
+        isBoundedString(trait.key, 200) &&
+        isBoundedString(trait.value, 500),
+    ) &&
+    isNullableBoundedString(item.explorerUrl, 2048) &&
+    typeof item.suspectedSpam === 'boolean' &&
+    (item.providerTrust === undefined ||
+      item.providerTrust === 'whitelist' ||
+      item.providerTrust === 'none' ||
+      item.providerTrust === 'graylist' ||
+      item.providerTrust === 'blacklist') &&
+    isBoundedString(item.source, 128) &&
+    isPlausibleStamp(item.fetchedAt)
+  );
+}
+
+function isBoundedStringList(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.length <= 200 &&
+    value.every((entry) => isBoundedString(entry, 200))
+  );
+}
+
 export function readNftCache(
   storage: Pick<Storage, 'getItem'> | null,
   key: string,
@@ -76,17 +156,46 @@ export function readNftCache(
   try {
     const raw = storage.getItem(NFT_CACHE_KEY);
     if (raw === null) return null;
+    // Iter45: writes cap at NFT_CACHE_MAX_BYTES; reads took
+    // any size, any fetchedAt (a future stamp stayed fresh
+    // for ever and suppressed revalidation) and unvalidated
+    // items whose imageUrl bypassed fetch-time safety
+    // processing. Drop the cache on any doubt.
+    if (raw.length > NFT_CACHE_MAX_BYTES) return null;
     const parsed = JSON.parse(raw) as Partial<NftCacheEntry>;
     if (
       parsed.key !== key ||
-      typeof parsed.fetchedAt !== 'number' ||
+      !isPlausibleStamp(parsed.fetchedAt) ||
       typeof parsed.result !== 'object' ||
       parsed.result === null ||
-      !Array.isArray(parsed.result.items)
+      !Array.isArray(parsed.result.items) ||
+      parsed.result.items.length > 2000 ||
+      !parsed.result.items.every(isCachedNftItem) ||
+      !isBoundedStringList(parsed.result.checkedChains) ||
+      !isBoundedStringList(parsed.result.uncheckedChains) ||
+      !isBoundedStringList(parsed.result.failedSources) ||
+      !isBoundedStringList(parsed.result.unavailableSources) ||
+      typeof parsed.result.truncated !== 'boolean' ||
+      !isPlausibleStamp(parsed.result.fetchedAt)
     ) {
       return null;
     }
-    return parsed as NftCacheEntry;
+    const entry = parsed as NftCacheEntry;
+    // Reprocess image URLs through the same safety gate the
+    // fetch path uses; a stored URL is never trusted as-is.
+    for (const item of entry.result.items) {
+      item.imageUrl = safeNftImageUrl(item.imageUrl);
+      if (item.imageFallbackUrl !== undefined) {
+        item.imageFallbackUrl = safeNftImageUrl(item.imageFallbackUrl);
+      }
+      if (
+        item.explorerUrl !== null &&
+        !item.explorerUrl.startsWith('https://')
+      ) {
+        item.explorerUrl = null;
+      }
+    }
+    return entry;
   } catch {
     return null;
   }

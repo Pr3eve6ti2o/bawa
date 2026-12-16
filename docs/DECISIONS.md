@@ -8133,3 +8133,41 @@ threshold, swap recipient) were restored unbounded — a
 200,000-character track hash live-verified whole — and
 now bound to their field sizes, empty otherwise. Cardano
 recheck as iteration 43; balance-verified stays 94 of 95.
+
+## 195. Stored lists, records, secrets and display caches (2026-12-17)
+
+Stored user lists were unbounded on read: address-book
+id and label (2,000 crafted entries with 2,000-char
+labels rendered a 4.1 MB page live), custom-token
+contract, name, symbol, coingeckoId and iconUrl with
+any finite addedAtMs, and dismissed lookalikes as an
+unbounded array of unbounded strings. Fields are
+bounded to real sizes, walks bounded, duplicates
+dropped first-wins and reads capped (address book at
+its 100 write cap). Payment-page records were trusted
+by type only — any chain string, unbounded amount and
+label, 1e308 times, unchecked optional fields, and the
+Recent list reopens the stored link as an href; a
+stored record must now pass the link builder's own
+validation and a stored link the link parser's, with
+reads capped at the 20 write cap. The STON.fi HTLC
+secret store cast parsed JSON to its file type and
+dereferenced entry.validUntil, so one null entry made
+every stored settlement secret read as absent and the
+next save overwrote the file; entries are validated
+per entry, only bad ones drop, and meta, IV,
+ciphertext and count are bounded. NFT and chart
+display caches accepted future stamps (fresh for
+ever, suppressing revalidation), unvalidated NFT
+items whose imageUrl bypassed fetch-time safety
+processing, and unbounded chart points; stamps must
+be positive within a minute of skew, shapes validated
+with the cache dropped on doubt, image URLs
+reprocessed through the safety gate, and counts
+bounded. Receive discovery had unbounded account and
+chain keys, unbounded entries per chain with an
+O(n^2) dedupe and any safe-integer index, and receive
+indices missed the iteration 44 account-index cap;
+all are bounded and dedupe is Set-based. Cardano
+recheck as iteration 44; balance-verified stays 94
+of 95.

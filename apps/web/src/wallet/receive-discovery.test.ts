@@ -292,3 +292,30 @@ describe('scanReceiveIndices (gap limit)', () => {
     ).rejects.toThrow(RangeError);
   });
 });
+
+describe('stored discovery bounds (iter45)', () => {
+  it('drops huge indices and caps entries per chain', () => {
+    const entries = [
+      { index: 1, address: 'addr-1' },
+      { index: 9007199254740991, address: 'addr-huge' },
+      { index: 2, address: 'x'.repeat(5000) },
+      ...Array.from({ length: 2000 }, (_, i) => ({
+        index: i + 3,
+        address: 'addr-' + (i + 3),
+      })),
+    ];
+    localStorage.setItem(
+      'bawa-discovered-receive:v1',
+      JSON.stringify({
+        version: 2,
+        accounts: { '0:0': { chains: { eth: entries } } },
+      }),
+    );
+    const read = readDiscoveredReceive(0, 0);
+    expect(read.eth).toHaveLength(1000);
+    expect(read.eth?.[0]).toEqual({ index: 1, address: 'addr-1' });
+    expect(
+      read.eth?.some((entry) => entry.index > 100000),
+    ).toBe(false);
+  });
+});

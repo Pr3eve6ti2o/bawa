@@ -201,3 +201,23 @@ describe('mergeAddressBookEntries (iter23 cross-tab race)', () => {
     expect(merged[0]?.label).toBe('Fresh label');
   });
 });
+
+describe('readAddressBook bounds (iter45)', () => {
+  it('drops unbounded labels, dedupes ids and caps at the write cap', () => {
+    const entries = [
+      { id: 'a', label: 'Alice', address: '0x1111111111111111111111111111111111111111', chain: 'eth' },
+      { id: 'a', label: 'Alice again', address: '0x2222222222222222222222222222222222222222', chain: 'eth' },
+      { id: 'b', label: 'x'.repeat(2000), address: '0x3333333333333333333333333333333333333333', chain: 'eth' },
+      ...Array.from({ length: 500 }, (_, i) => ({
+        id: 'id' + i,
+        label: 'Entry ' + i,
+        address: '0x4444444444444444444444444444444444444444',
+        chain: 'eth',
+      })),
+    ];
+    const read = readAddressBook(storeWith(entries));
+    expect(read).toHaveLength(100);
+    expect(read[0]?.label).toBe('Alice');
+    expect(read.some((entry) => entry.label.length > 120)).toBe(false);
+  });
+});

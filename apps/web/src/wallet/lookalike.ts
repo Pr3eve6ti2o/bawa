@@ -541,7 +541,18 @@ export function readDismissedLookalikes(store?: DismissedStore): Set<string> {
     if (raw === null || raw === undefined) return new Set();
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return new Set();
-    return new Set(parsed.filter((entry): entry is string => typeof entry === 'string'));
+    // Iter45: bound the walk and each entry — a dismissal is
+    // one address, never an unbounded string, and the set is
+    // rebuilt on every send-screen read.
+    const dismissed = new Set<string>();
+    for (const entry of (parsed as unknown[]).slice(0, 10_000)) {
+      if (typeof entry !== 'string' || entry === '' || entry.length > 256) {
+        continue;
+      }
+      dismissed.add(entry);
+      if (dismissed.size >= 1000) break;
+    }
+    return dismissed;
   } catch {
     return new Set();
   }

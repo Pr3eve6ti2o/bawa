@@ -1389,4 +1389,35 @@ describe('price chart', () => {
       await cleanup();
     }
   });
+
+  // Iter45: a future fetchedAtMs never expired (one-sided age
+  // check), so a crafted cache suppressed refresh for ever.
+  it('a future-stamped persisted chart is not served', async () => {
+    localStorage.setItem(
+      'bawa:chart-cache:v1:bitcoin:7d',
+      JSON.stringify({
+        status: 'ready',
+        source: 'CoinGecko',
+        points: [
+          { timeMs: 1000, price: 60000 },
+          { timeMs: 2000, price: 61000 },
+        ],
+        fetchedAtMs: Date.now() + 365 * 24 * 60 * 60 * 1000,
+      }),
+    );
+    const fetchStub = vi.fn(async () => ({
+      ok: false,
+      status: 429,
+      json: async () => ({}),
+      headers: { get: (): string | null => null },
+    }));
+    vi.stubGlobal('fetch', fetchStub);
+    const { div, cleanup } = await mountChart('bitcoin');
+    try {
+      await flush();
+      expect(div.querySelector('polyline')).toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
 });

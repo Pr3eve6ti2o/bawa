@@ -119,4 +119,43 @@ describe('NFT cache isolation', () => {
     storage.setItem(NFT_CACHE_KEY, 'not json');
     expect(readNftCache(storage, '0xaaa|')).toBeNull();
   });
+
+  it('future stamps and unvalidated items drop the cache (iter45)', () => {
+    const storage = memoryStorage();
+    const key = nftCacheKeyFor({ evmAddress: '0xaaa', tonAddress: null });
+    const future = Date.now() + 365 * 24 * 60 * 60 * 1000;
+    writeNftCache(
+      storage,
+      key,
+      result({ items: [realItem], fetchedAt: future }),
+    );
+    expect(readNftCache(storage, key)).toBeNull();
+    storage.setItem(
+      NFT_CACHE_KEY,
+      JSON.stringify({
+        key,
+        fetchedAt: Date.now(),
+        result: { items: [{ id: 'x' }], fetchedAt: Date.now() },
+      }),
+    );
+    expect(readNftCache(storage, key)).toBeNull();
+  });
+
+  it('stored image URLs are reprocessed through the safety gate (iter45)', () => {
+    const storage = memoryStorage();
+    const key = nftCacheKeyFor({ evmAddress: '0xaaa', tonAddress: null });
+    writeNftCache(
+      storage,
+      key,
+      result({
+        items: [
+          { ...realItem, imageUrl: 'https://evil.example.com/x.png' },
+        ],
+        checkedChains: ['Ethereum'],
+        fetchedAt: Date.now(),
+      }),
+    );
+    const read = readNftCache(storage, key);
+    expect(read?.result.items[0]?.imageUrl).toBeNull();
+  });
 });

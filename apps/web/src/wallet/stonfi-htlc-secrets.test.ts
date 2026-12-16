@@ -226,4 +226,33 @@ describe('DA-013 stonfi-htlc-secrets', () => {
     expect(await loadHtlcSecret('quote-corrupt')).toBeNull();
     expect(listStoredHtlcSecrets()).toHaveLength(1);
   });
+
+  it('one corrupt entry does not lose the others (iter45)', async () => {
+    await openTestVault();
+    await saveHtlcSecret(record());
+    const raw = localStorage.getItem(STONFI_HTLC_SECRETS_STORAGE_KEY);
+    const parsed = JSON.parse(raw as string) as Record<string, unknown>;
+    parsed['quote-null'] = null;
+    parsed['quote-huge'] = {
+      quoteId: 'quote-huge',
+      messageHash: 'aabb',
+      from: 'UQAz',
+      validUntil: 4102444800,
+      savedAtMs: Date.now(),
+      ivB64: 'AAAA',
+      ciphertextB64: 'x'.repeat(100000),
+    };
+    localStorage.setItem(
+      STONFI_HTLC_SECRETS_STORAGE_KEY,
+      JSON.stringify(parsed),
+    );
+    expect(await loadHtlcSecret('quote-test-1')).toBe(SECRET_HEX);
+    expect(listStoredHtlcSecrets()).toHaveLength(1);
+    // A later save must not destroy the surviving secret.
+    await saveHtlcSecret(
+      record({ quoteId: 'quote-test-2', secretHex: OTHER_SECRET_HEX }),
+    );
+    expect(await loadHtlcSecret('quote-test-1')).toBe(SECRET_HEX);
+    expect(await loadHtlcSecret('quote-test-2')).toBe(OTHER_SECRET_HEX);
+  });
 });

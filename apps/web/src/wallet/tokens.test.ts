@@ -1000,3 +1000,25 @@ describe('custom-tokens persistence', () => {
     expect(readCustomTokens(store)).toEqual([]);
   });
 });
+
+describe('readCustomTokens bounds (iter45)', () => {
+  it('drops unbounded fields and future stamps, dedupes and caps', () => {
+    const tokens = [
+      USDC,
+      { ...USDC, name: 'x'.repeat(500) },
+      { ...USDC, contract: '0x0000000000000000000000000000000000000002', addedAtMs: Date.now() + 365 * 24 * 60 * 60 * 1000 },
+      { ...USDC, contract: '0x0000000000000000000000000000000000000003', iconUrl: 'https://example.com/' + 'y'.repeat(3000) },
+      ...Array.from({ length: 1500 }, (_, i) => ({
+        ...USDC,
+        contract: '0x' + String(i + 16).padStart(40, '0'),
+      })),
+    ];
+    const store = memoryStore({
+      [CUSTOM_TOKENS_KEY]: JSON.stringify({ version: 1, tokens }),
+    });
+    const read = readCustomTokens(store);
+    expect(read).toHaveLength(1000);
+    expect(read[0]).toEqual(USDC);
+    expect(read.some((token) => token.name.length > 120)).toBe(false);
+  });
+});

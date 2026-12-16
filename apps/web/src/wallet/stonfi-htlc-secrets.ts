@@ -107,7 +107,49 @@ function readFile(): StoredHtlcSecretsFile {
     if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
       return {};
     }
-    const file = parsed as StoredHtlcSecretsFile;
+    // Iter45: validate per entry. The cast trusted every
+    // entry, and isExpired dereferenced entry.validUntil —
+    // one null entry threw, the catch returned {}, and the
+    // next save overwrote the file, destroying every other
+    // stored settlement secret. Drop only the bad entries;
+    // bound the meta and the ciphertext (decoded whole on
+    // load and on every password-change re-encryption) and
+    // cap the count.
+    const file: StoredHtlcSecretsFile = {};
+    for (const key of Object.keys(parsed).slice(0, 1000)) {
+      if (key === '' || key.length > 256) continue;
+      const entry: unknown = (parsed as Record<string, unknown>)[key];
+      if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) {
+        continue;
+      }
+      const candidate = entry as Partial<StoredHtlcSecretEntry>;
+      if (
+        typeof candidate.quoteId !== 'string' ||
+        candidate.quoteId === '' ||
+        candidate.quoteId.length > 256 ||
+        typeof candidate.messageHash !== 'string' ||
+        candidate.messageHash.length > 256 ||
+        typeof candidate.from !== 'string' ||
+        candidate.from.length > 256 ||
+        typeof candidate.validUntil !== 'number' ||
+        !Number.isSafeInteger(candidate.validUntil) ||
+        candidate.validUntil <= 0 ||
+        typeof candidate.savedAtMs !== 'number' ||
+        !Number.isFinite(candidate.savedAtMs) ||
+        candidate.savedAtMs <= 0 ||
+        candidate.savedAtMs > Date.now() + 24 * 60 * 60 * 1000 ||
+        typeof candidate.ivB64 !== 'string' ||
+        candidate.ivB64 === '' ||
+        candidate.ivB64.length > 128 ||
+        typeof candidate.ciphertextB64 !== 'string' ||
+        candidate.ciphertextB64 === '' ||
+        candidate.ciphertextB64.length > 1024
+      ) {
+        continue;
+      }
+      file[key] = candidate as StoredHtlcSecretEntry;
+      if (Object.keys(file).length >= 100) break;
+    }
     // 1A-F03: entries past their order's validUntil can never settle,
     // so they are pruned on read instead of lingering in localStorage
     // and surfacing in listStoredHtlcSecrets(). The pruned file is

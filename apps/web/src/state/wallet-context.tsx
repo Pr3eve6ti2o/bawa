@@ -1142,7 +1142,11 @@ export function readReceiveIndices(): ReceiveIndices {
       if (
         typeof value === 'number' &&
         Number.isSafeInteger(value) &&
-        value >= 0
+        value >= 0 &&
+        // Iter45: align with the iteration 44 vault
+        // account-index cap — a crafted index near 2^53
+        // drove derivation paths and labels.
+        value <= 100_000
       ) {
         out[chain] = value;
       }

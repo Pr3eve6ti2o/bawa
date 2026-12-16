@@ -845,7 +845,13 @@ function readAllRecords(): PaymentPageRecord[] {
     const raw = globalThis.localStorage?.getItem(PAYMENT_PAGE_RECORDS_KEY);
     if (raw !== null && raw !== undefined) {
       const parsed: unknown = JSON.parse(raw);
-      if (Array.isArray(parsed)) stored = parsed.filter(isPaymentPageRecord);
+      // Iter45: bound the walk like the write cap below — a
+      // crafted array was filtered whole on every read.
+      if (Array.isArray(parsed)) {
+        stored = (parsed as unknown[])
+          .slice(0, 10_000)
+          .filter(isPaymentPageRecord);
+      }
     }
   } catch {
     // Storage unreadable — the session copy below is all there is.
@@ -855,21 +861,66 @@ function readAllRecords(): PaymentPageRecord[] {
   const byId = new Map<string, PaymentPageRecord>();
   for (const record of stored) byId.set(record.id, record);
   for (const record of memoryRecords) byId.set(record.id, record);
-  return [...byId.values()].sort((a, b) => b.createdAtMs - a.createdAtMs);
+  // Iter45: reads cap at the write cap, newest first.
+  return [...byId.values()]
+    .sort((a, b) => b.createdAtMs - a.createdAtMs)
+    .slice(0, PAYMENT_PAGE_RECORDS_CAP);
 }
 
 function isPaymentPageRecord(value: unknown): value is PaymentPageRecord {
   if (value === null || typeof value !== 'object') return false;
   const record = value as Partial<PaymentPageRecord>;
-  return (
-    typeof record.id === 'string' &&
-    typeof record.chain === 'string' &&
-    typeof record.address === 'string' &&
-    typeof record.amount === 'string' &&
-    typeof record.label === 'string' &&
-    (typeof record.expiresAtMs === 'number' || record.expiresAtMs === null) &&
-    typeof record.createdAtMs === 'number'
-  );
+  if (
+    typeof record.id !== 'string' ||
+    typeof record.chain !== 'string' ||
+    typeof record.address !== 'string' ||
+    record.address.length > 512 ||
+    typeof record.amount !== 'string' ||
+    record.amount.length > 128 ||
+    typeof record.label !== 'string' ||
+    (typeof record.expiresAtMs !== 'number' && record.expiresAtMs !== null) ||
+    typeof record.createdAtMs !== 'number' ||
+    !Number.isSafeInteger(record.createdAtMs) ||
+    record.createdAtMs <= 0 ||
+    record.createdAtMs > Date.now() + 24 * 60 * 60 * 1000 ||
+    (record.tokenContract !== undefined &&
+      (typeof record.tokenContract !== "string" ||
+        record.tokenContract.length > 256)) ||
+    (record.tokenSymbol !== undefined &&
+      (typeof record.tokenSymbol !== "string" ||
+        record.tokenSymbol.length > 12)) ||
+    (record.keyLast4 !== null &&
+      record.keyLast4 !== undefined &&
+      (typeof record.keyLast4 !== 'string' || record.keyLast4.length > 16))
+  ) {
+    return false;
+  }
+  // Iter45: the record was trusted by type only — any chain
+  // string, unbounded amount/label, 1e308 times and unchecked
+  // optional fields, and the Recent list reopens the stored
+  // link as an href. Hold a stored record to the link
+  // builder's own rules, and a stored link to the link
+  // parser's, so nothing the builder would refuse can be
+  // read back as a merchant record.
+  try {
+    validatePaymentPageParams(record as PaymentPageParams);
+  } catch {
+    return false;
+  }
+  if (record.link !== undefined) {
+    if (typeof record.link !== 'string' || record.link.length > 4096) {
+      return false;
+    }
+    let url: URL;
+    try {
+      url = new URL(record.link);
+    } catch {
+      return false;
+    }
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return false;
+    if (!parsePaymentPageLinkKind(url.search).ok) return false;
+  }
+  return true;
 }
 
 function writeAllRecords(records: PaymentPageRecord[]): boolean {

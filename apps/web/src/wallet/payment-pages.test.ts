@@ -749,6 +749,34 @@ describe('merchant payment records', () => {
     expect(paymentPageExpiryState(record, NOW)).toBe('active');
     expect(paymentPageExpiryState(record, NOW + 31 * 60_000)).toBe('expired');
   });
+
+  it('drops crafted records the link builder would refuse (iter45)', () => {
+    const good = { ...btcParams(), id: 'good', keyLast4: '0001' };
+    const crafted = [
+      good,
+      { ...good, id: 'bad-chain', chain: 'zzz' },
+      { ...good, id: 'bad-amount', amount: '9'.repeat(5000) },
+      { ...good, id: 'bad-label', label: 'x'.repeat(5000) },
+      { ...good, id: 'bad-time', createdAtMs: 1e308 },
+      { ...good, id: 'bad-link', link: 'javascript:alert(1)' },
+      { ...good, id: 'bad-option', redirectUrl: 'javascript:alert(1)' },
+      ...Array.from({ length: 50 }, (_, i) => ({
+        ...good,
+        id: 'bulk-' + i,
+        createdAtMs: NOW - i - 1,
+      })),
+    ];
+    globalThis.localStorage?.setItem(
+      PAYMENT_PAGE_RECORDS_KEY,
+      JSON.stringify(crafted),
+    );
+    const records = readPaymentPageRecords();
+    expect(records).toHaveLength(20);
+    expect(records.map((record) => record.id)).toContain('good');
+    expect(
+      records.some((record) => record.id.startsWith('bad-')),
+    ).toBe(false);
+  });
 });
 
 const SOL_ADDRESS = 'DYw8jCTfwHNRJhhmFcbXvVDTqWMEVFBX6ZKUmG5CNSKK';

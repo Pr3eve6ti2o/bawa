@@ -1054,15 +1054,34 @@ function isValidTokenRecord(value: unknown): value is TokenRecord {
   if (typeof value.chain !== 'string' || !(SUPPORTED_CHAINS as readonly string[]).includes(value.chain)) {
     return false;
   }
-  if (typeof value.contract !== 'string' || value.contract === '') return false;
-  if (typeof value.name !== 'string' || value.name === '') return false;
-  if (typeof value.symbol !== 'string' || value.symbol === '') return false;
+  // Iter45: bound stored token fields to real sizes (the add
+  // flow only ever writes short values); an unbounded name or
+  // icon URL rendered whole in every token list.
+  if (typeof value.contract !== 'string' || value.contract === '' || value.contract.length > 256) return false;
+  if (typeof value.name !== 'string' || value.name === '' || value.name.length > 120) return false;
+  if (typeof value.symbol !== 'string' || value.symbol === '' || value.symbol.length > 32) return false;
   const decimals = value.decimals;
   if (typeof decimals !== 'number' || !Number.isSafeInteger(decimals) || decimals < 0 || decimals > 36) {
     return false;
   }
-  if (value.coingeckoId !== null && typeof value.coingeckoId !== 'string') return false;
-  if (typeof value.addedAtMs !== 'number' || !Number.isFinite(value.addedAtMs)) return false;
+  if (
+    value.coingeckoId !== null &&
+    (typeof value.coingeckoId !== 'string' ||
+      value.coingeckoId === '' ||
+      value.coingeckoId.length > 128)
+  ) {
+    return false;
+  }
+  // 0 is the built-in defaults' stamp; a stored custom token
+  // was added at a real time, never in the far future.
+  if (
+    typeof value.addedAtMs !== 'number' ||
+    !Number.isFinite(value.addedAtMs) ||
+    value.addedAtMs < 0 ||
+    value.addedAtMs > Date.now() + 24 * 60 * 60 * 1000
+  ) {
+    return false;
+  }
   // Lane A: the new optional fields, validated when present — a
   // record with a bogus source or a non-HTTPS icon URL is corrupt
   // and is dropped on read, like any other invalid record.
@@ -1076,7 +1095,9 @@ function isValidTokenRecord(value: unknown): value is TokenRecord {
   if (
     value.iconUrl !== undefined &&
     value.iconUrl !== null &&
-    (typeof value.iconUrl !== 'string' || !value.iconUrl.startsWith('https://'))
+    (typeof value.iconUrl !== 'string' ||
+      value.iconUrl.length > 2048 ||
+      !value.iconUrl.startsWith('https://'))
   ) {
     return false;
   }
@@ -1099,7 +1120,20 @@ export function readCustomTokens(store?: TokenStore): TokenRecord[] {
     if (!isRecord(parsed) || parsed.version !== 1 || !Array.isArray(parsed.tokens)) {
       return [];
     }
-    return (parsed.tokens as unknown[]).filter(isValidTokenRecord);
+    // Iter45: bound the walk, dedupe by chain:contract
+    // first-wins and cap the read — the stored list was
+    // returned whole however long it was.
+    const seen = new Set<string>();
+    const tokens: TokenRecord[] = [];
+    for (const value of (parsed.tokens as unknown[]).slice(0, 10_000)) {
+      if (!isValidTokenRecord(value)) continue;
+      const key = value.chain + ':' + value.contract.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      tokens.push(value);
+      if (tokens.length >= 1000) break;
+    }
+    return tokens;
   } catch {
     return [];
   }

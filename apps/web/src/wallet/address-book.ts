@@ -53,13 +53,19 @@ function defaultStore(): AddressBookStore | null {
 
 function isEntry(value: unknown): value is AddressBookEntry {
   if (!isRecord(value)) return false;
+  // Iter45: bound the stored fields like every other stored
+  // list — a crafted book rendered 2,000 entries with
+  // 2,000-char labels as a 4.1 MB page on the start bundle.
   if (
     typeof value.id !== 'string' ||
     value.id.length === 0 ||
+    value.id.length > 128 ||
     typeof value.label !== 'string' ||
     value.label.trim().length === 0 ||
+    value.label.trim().length > 120 ||
     typeof value.address !== 'string' ||
     value.address.trim().length === 0 ||
+    value.address.trim().length > 512 ||
     typeof value.chain !== 'string' ||
     !(SUPPORTED_CHAINS as readonly string[]).includes(value.chain)
   ) {
@@ -147,12 +153,23 @@ export function readAddressBook(store?: AddressBookStore): AddressBookEntry[] {
     if (!isRecord(parsed) || parsed.version !== 1 || !Array.isArray(parsed.entries)) {
       return [];
     }
-    return (parsed.entries as unknown[]).filter(isEntry).map((entry) => ({
-      id: entry.id,
-      label: entry.label.trim(),
-      address: entry.address.trim(),
-      chain: entry.chain,
-    }));
+    // Iter45: the write side caps at MAX_ADDRESS_BOOK_ENTRIES;
+    // the read side returned every stored entry. Bound the
+    // walk, dedupe by id first-wins, cap at the write cap.
+    const seen = new Set<string>();
+    const entries: AddressBookEntry[] = [];
+    for (const value of (parsed.entries as unknown[]).slice(0, 10_000)) {
+      if (!isEntry(value) || seen.has(value.id)) continue;
+      seen.add(value.id);
+      entries.push({
+        id: value.id,
+        label: value.label.trim(),
+        address: value.address.trim(),
+        chain: value.chain,
+      });
+      if (entries.length >= MAX_ADDRESS_BOOK_ENTRIES) break;
+    }
+    return entries;
   } catch {
     return [];
   }

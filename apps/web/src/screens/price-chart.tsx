@@ -162,7 +162,14 @@ function readPersistedChart(cacheKey: string): ChartReady | null {
         parsed.source !== 'DefiLlama') ||
       !Array.isArray(parsed.points) ||
       parsed.points.length < 2 ||
+      // Iter45: points were unbounded although plotting caps
+      // at MAX_PLOTTED_POINTS, and a future fetchedAtMs never
+      // expired (the age check was one-sided).
+      parsed.points.length > 10_000 ||
       typeof parsed.fetchedAtMs !== 'number' ||
+      !Number.isFinite(parsed.fetchedAtMs) ||
+      parsed.fetchedAtMs <= 0 ||
+      parsed.fetchedAtMs > Date.now() + 60_000 ||
       Date.now() - parsed.fetchedAtMs > CHART_CACHE_MAX_AGE_MS
     ) {
       return null;
@@ -171,6 +178,8 @@ function readPersistedChart(cacheKey: string): ChartReady | null {
       (point) =>
         typeof point?.timeMs === 'number' &&
         Number.isFinite(point.timeMs) &&
+        point.timeMs > 0 &&
+        point.timeMs <= Date.now() + 24 * 60 * 60 * 1000 &&
         typeof point?.price === 'number' &&
         Number.isFinite(point.price) &&
         point.price > 0,
