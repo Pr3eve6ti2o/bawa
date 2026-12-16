@@ -71,7 +71,7 @@ test('E2E-14 switching Ethereum to its backup refreshes the balance from the bac
   ).toContainText('0 ETH', { timeout: 60_000 });
   await gotoInApp(page, 'Networks');
   await expect(
-    page.getByRole('heading', { name: 'Networks' }),
+    page.getByRole('heading', { name: 'Networks', level: 1 }),
   ).toBeVisible();
   await openRpcEndpoints(page);
 
@@ -129,7 +129,7 @@ test('E2E-14 a one-tap custom RPC takes effect live', async ({ page }) => {
   ).toContainText('0 ETH', { timeout: 60_000 });
   await gotoInApp(page, 'Networks');
   await expect(
-    page.getByRole('heading', { name: 'Networks' }),
+    page.getByRole('heading', { name: 'Networks', level: 1 }),
   ).toBeVisible();
   await openRpcEndpoints(page);
 
@@ -195,7 +195,7 @@ test('E2E-14 Check probes the endpoints live and reports them working', async ({
   ).toContainText('0 ETH', { timeout: 60_000 });
   await gotoInApp(page, 'Networks');
   await expect(
-    page.getByRole('heading', { name: 'Networks' }),
+    page.getByRole('heading', { name: 'Networks', level: 1 }),
   ).toBeVisible();
   await openRpcEndpoints(page);
 

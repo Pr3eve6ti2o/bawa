@@ -42,9 +42,16 @@ test('E2E-13 shared/downloaded QR is a real PNG encoding the payment URI', async
   // so the accessible name IS the URI and no bg-paper coupling
   // survives a restyle. The svg's text content is the title alone
   // (its paths carry no text).
-  const qrCode = page.getByRole('img', { name: /^ethereum:0x/ }).first();
+  // Iteration 28: the QR svg accessible name is descriptive
+  // ("QR code for receiving ETH on Ethereum"); the payment URI is
+  // the svg <title> text.
+  const qrCode = page
+    .getByRole('img', { name: /^QR code for receiving/ })
+    .first();
   await expect(qrCode).toBeAttached({ timeout: 15_000 });
-  const expectedUri = ((await qrCode.textContent()) ?? '').trim();
+  const expectedUri = (
+    (await qrCode.locator('title').textContent()) ?? ''
+  ).trim();
   expect(expectedUri.startsWith('ethereum:0x')).toBe(true);
 
   // Share in headless Chromium has no navigator.share, so it falls
@@ -53,7 +60,9 @@ test('E2E-13 shared/downloaded QR is a real PNG encoding the payment URI', async
   await page.getByRole('button', { name: 'Share', exact: true }).click();
   const shared = await shareDownload;
   expect(shared.suggestedFilename()).toMatch(/\.png$/);
-  await expect(page.getByRole('status')).toContainText('downloaded');
+  await expect(
+    page.getByRole('status').filter({ hasText: 'downloaded' }),
+  ).toBeVisible();
   const sharedPath = `test-results/lane-b/${shared.suggestedFilename()}`;
   await shared.saveAs(sharedPath);
 

@@ -70,7 +70,7 @@ test('Security sections, Buy unconfigured, Receive plain QR, NFT display', async
   // with the Receive alternative, never a dead provider button.
   await page.goto('/buy');
   await unlockIfLocked(page);
-  await expect(page.getByText("Buy isn't set up")).toBeVisible({
+  await expect(page.getByText("Buy is not available in this build.")).toBeVisible({
     timeout: 30_000,
   });
   await expect(

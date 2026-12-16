@@ -58,10 +58,10 @@ test('E2E-02 vault locks on reload and re-opens with the password (no auto-unloc
   ).toHaveCount(0);
 
   // A full page reload LOCKS the vault: the Security screen shows its
-  // locked state ("Vault locked." + Unlock link) and the password
+  // locked state ("Locked. Unlock to change or remove the password.") and the password
   // re-opens it — no auto-unlock.
   await page.reload();
-  await expect(page.getByText('Vault locked.')).toBeVisible();
+  await expect(page.getByText('Locked. Unlock to change or remove the password.')).toBeVisible();
   await expect(page.getByText(/^0( \S+)?$/).first()).toHaveCount(0);
   await unlockIfLocked(page);
   await gotoInApp(page, 'Home');

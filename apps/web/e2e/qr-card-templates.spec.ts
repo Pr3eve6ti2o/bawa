@@ -31,9 +31,16 @@ test('E2E-18 plain QR card shares a PNG decoding to the payment URI', async ({
     assertValue: false,
   });
 
-  const qrCode = page.getByRole('img', { name: /^ethereum:0x/ }).first();
+  // Iteration 28: the QR svg accessible name is descriptive
+  // ("QR code for receiving ETH on Ethereum"); the payment URI is
+  // the svg <title> text.
+  const qrCode = page
+    .getByRole('img', { name: /^QR code for receiving/ })
+    .first();
   await expect(qrCode).toBeAttached({ timeout: 15_000 });
-  const expectedUri = ((await qrCode.textContent()) ?? '').trim();
+  const expectedUri = (
+    (await qrCode.locator('title').textContent()) ?? ''
+  ).trim();
   expect(expectedUri.startsWith('ethereum:0x')).toBe(true);
 
   // One plain card; the seven style variants and Manage tab are gone.
@@ -48,7 +55,9 @@ test('E2E-18 plain QR card shares a PNG decoding to the payment URI', async ({
   await page.getByRole('button', { name: 'Share', exact: true }).click();
   const shared = await shareDownload;
   expect(shared.suggestedFilename()).toMatch(/\.png$/);
-  await expect(page.getByRole('status')).toContainText('downloaded');
+  await expect(
+    page.getByRole('status').filter({ hasText: 'downloaded' }),
+  ).toBeVisible();
   const sharedPath = 'test-results/qr-cards/plain.png';
   await shared.saveAs(sharedPath);
 

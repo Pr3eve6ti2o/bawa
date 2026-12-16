@@ -97,6 +97,14 @@ test('E2E-06 add chain re-enables a disabled chain', async ({ page }) => {
   await createTestWallet(page);
   await page.goto('/networks');
   await expect(page.getByRole('heading', { name: 'Networks' })).toBeVisible();
+  // A full navigation re-locks the vault (memory-only key), and the
+  // locked Networks page renders no chain list — unlock first.
+  // Iteration 28: without this the Solana switch locator waited out
+  // the full 180 s test timeout, twice in CI with the retry.
+  await unlockIfLocked(page);
+  // The combined alphabetical list holds 95 chains; search first so
+  // the Solana row is rendered and actionable.
+  await page.getByLabel('Search chains', { exact: true }).fill('Solana');
 
   // F36: the Mainnet row is logo + name + Switch only — the
   // Enable/Disable buttons and the ACTIVE/DISABLED pill are gone.
