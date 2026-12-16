@@ -2272,11 +2272,11 @@ export function DashboardScreen() {
               <span className={`flex size-14 items-center justify-center rounded-flat-sm border border-ink max-desktop:size-10 ${unavailable ? 'bg-muted text-muted-foreground' : 'bg-sun text-ink'}`}>
                 {icon}
               </span>
-              <span className={`text-sm leading-5 font-medium ${unavailable ? 'text-muted-foreground' : 'text-ink'}`}>{label}</span>
+              <span className={`max-w-full truncate px-0.5 text-sm leading-5 font-medium ${unavailable ? 'text-muted-foreground' : 'text-ink'}`}>{label}</span>
             </>
           );
           const tileClassName =
-            'flex cursor-pointer flex-col items-center gap-2 rounded-flat-sm border border-ink bg-paper py-1 hover:bg-sun/50 active:bg-sun';
+            'flex min-w-0 cursor-pointer flex-col items-center gap-2 rounded-flat-sm border border-ink bg-paper py-1 hover:bg-sun/50 active:bg-sun';
           return unavailable ? (
             <button
               key={to}
