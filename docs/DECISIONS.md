@@ -7481,3 +7481,29 @@ answered keyless with CORS; CoinGecko's keyless tier answered
 unavailable rather than a price. Personal names are not added
 to this repository; documentation credits use project and
 licence names only.
+
+## 177. Templates branch, screenshots, skills and keys (2026-12-16)
+
+- **Templates branch.** Template material for both UIs is kept on
+  the `templates` branch: web (`templates/web/`, WALLET-UI-TEMPLATES
+  T1-T27) and Android (`templates/android/`, ui-resources manifest,
+  WALLET-UI-TEMPLATES-ANDROID, ANDROID-UI-RESOURCES), indexed by
+  `templates/README.md` on that branch. `main` keeps the guide text
+  and small pointers.
+- **Screenshots checked.** The 71 template screenshots (about
+  24 MB, all 1920x1080, all unique, every one referenced by name)
+  are useful pattern evidence but are third-party captures, not
+  product assets, so they live only on the `templates` branch and
+  were removed from `main`; template doc image links point to the
+  branch. Own-product `docs/preview/` screenshots stay on `main`.
+  E2E `test-results/` images are regenerated artifacts.
+- **Skills.** The wallet-builder skill
+  (`docs/WALLET-BUILD-SKILL.md`, `docs/wallet-build-skill/`) is the
+  only skill in the repository and stays on `main`. No general
+  skills are in the repo; they live in the workspace/VM only.
+- **Keys.** No key value is in the repository (pattern scan for
+  common key formats: 0 files). A key shipped in a public repo or
+  browser bundle can always be extracted, however encoded or
+  split, so keys are never kept in the repo; they stay in the
+  workspace and reach builds through environment variables
+  (`apps/web/.env.example` documents names only).

@@ -111,7 +111,7 @@ How to use this inventory: each row names one file, its owner, the date of the l
 | `docs/engine-reproducibility.md` | Pr3eve6ti2o | 2026-12-04 | Engine smoke suite 457 checks pass (2026-12-03, merged fix-audit-3 tip). |
 | `docs/accessibility-review.md` | Pr3eve6ti2o | 2026-12-02 | Accessibility review: Phase 9 WCAG 2.2 AA snapshot of the Phases 6–7 checkout. |
 | `docs/UI-UX-CATALOGUE.md` | Pr3eve6ti2o | 2026-12-03 | UI/UX catalogue: bounded choice catalogue for AI template selection (UI-TEMPLATE-REGISTRY.yaml). |
-| `docs/WALLET-UI-TEMPLATES.md` | Pr3eve6ti2o | 2026-12-07 | Wallet UI templates: a reference an AI builder can build wallet UI from — ten new screen templates, twenty verified repositories, shared design tokens (docs-rewrite); 71 screenshots linked from docs/wallet-ui-templates/screenshots/ (templates-screenshots). |
+| `docs/WALLET-UI-TEMPLATES.md` | Pr3eve6ti2o | 2026-12-07 | Wallet UI templates: a reference an AI builder can build wallet UI from — ten new screen templates, twenty verified repositories, shared design tokens (docs-rewrite); 71 screenshots on the templates branch, linked from this page (templates-screenshots). |
 | `docs/WALLET-UI-TEMPLATES-ANDROID.md` | Pr3eve6ti2o | 2026-12-07 | Android wallet UI templates: a reference an AI builder can build Android wallet UI from — nine Android screen templates (Welcome, Portfolio, Asset Detail, Receive/QR, Send, Activity, Networks/Wallets/Security) plus Material 3 platform patterns and research-only templates, grounded in the real Android app at main 6be33eb9 (templates-android). |
 | `docs/ANDROID-UI-RESOURCES.md` | Pr3eve6ti2o | 2026-12-14 | Android crypto wallet UI resources: design kits, code templates, design systems and icon sets with licence positions; machine-readable inventory in templates/android/ui-resources/manifest.json. |
 | `docs/WALLET-BUILD-SKILL.md` | Pr3eve6ti2o | 2026-12-10 | Wallet-build skill (router, 215 lines): what the skill is, the standing rules, the workflows and the reading-order map for the 7 reference files in docs/wallet-build-skill/. Mined from 719 recounted chat turns, MEMORY.md, DECISIONS.md, the guide docs and 538 inventoried programme reports, with a source per rule (wallet-build-skill). |
@@ -124,77 +124,6 @@ How to use this inventory: each row names one file, its owner, the date of the l
 | `docs/wallet-build-skill/process.md` | Pr3eve6ti2o | 2026-12-10 | Wallet-build skill reference: gates, live-preview verification, deep testing bar, fix review and decisions, branches, merges and publish, vault/secrets/signing, recovery, verification method, docs rules, audit toolchain, release gates, signing ceremony, fees and swap (300 lines, 252 rules, source-tagged). |
 | `docs/wallet-build-skill/chains-providers.md` | Pr3eve6ti2o | 2026-12-10 | Wallet-build skill reference: chains, registry, derivation, engine, WASM, providers, broadcast and tokens (171 lines, 132 rules, source-tagged). |
 | `docs/wallet-build-skill/status.md` | Pr3eve6ti2o | 2026-12-10 | Wallet-build skill reference: what is done and settled versus what is still open and needs the owner's word (130 lines, 109 rules, source-tagged). |
-| `docs/wallet-ui-templates/screenshots/1inch-store-strip-1920.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: 1inch store strip (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/bitget-store-strip-1920.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Bitget store strip (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/coinbase-home-portfolio.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Coinbase home portfolio (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/coinbase-receive-bitcoin-qr.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Coinbase Bitcoin receive QR (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/coinbase-store-strip-1920.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Coinbase Wallet store strip (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/coinbase-transactions-empty.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Coinbase transactions empty (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/coinbase-welcome-get-started.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Coinbase Wallet welcome (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/cryptowallet-portfolio-pos-tokens.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Portfolio PoS tokens concept (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/debank-portfolio-desktop.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: DeBank portfolio desktop (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/debank-whale-tracking-desktop.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: DeBank whale tracking desktop (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/defi-markets-dark-desktop.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: DeFi markets dark desktop (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/dribbble-crypto-wallet-app-grid.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Crypto wallet app grid (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/dribbble-nft-wallet-grid.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: NFT wallet grid (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/dribbble-staking-grid.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Staking grid (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/dribbble-swap-coin-grid.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Swap coin grid (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/dribbble-swap-component-dark.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Swap component dark (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/exodus-portfolio-dark-desktop.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Exodus portfolio dark desktop (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/exodus-store-strip-1920.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Exodus store strip (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/family-wallet-creation.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Family wallet creation (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/floow-send-receive-hero.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Send and receive hero (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/keplr-store-strip-1920.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Keplr store strip (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/ledger-store-strip-1920.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Ledger Live store strip (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/mahadi-send-home.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Send home (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/metamask-home-onboarding.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: MetaMask home onboarding concept (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/metamask-home-send-swap-password.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: MetaMask home send swap password concept (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/metamask-know-your-transaction.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: MetaMask Know Your Transaction (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/metamask-onboarding-create-import.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: MetaMask onboarding create or import concept (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/metamask-portfolio-desktop.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: MetaMask Portfolio desktop (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/metamask-send-error-state.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: MetaMask send error state (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/metamask-store-strip-1920.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: MetaMask store strip (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/mobbin-wallet-balance-grid.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Wallet balance grid (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/okx-create-wallet-backup.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: OKX create wallet backup (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/okx-store-strip-1920.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: OKX store strip (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/phantom-browse-discover.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Phantom Browse and Discover (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/phantom-home-dark.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Phantom dark home (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/phantom-home-portfolio.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Phantom home portfolio (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/phantom-import-accounts-dark.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Phantom import accounts dark (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/phantom-import-accounts.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Phantom import accounts (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/phantom-store-strip-1920.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Phantom store strip (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/pixlpin-buy-usdc-bank-transfer.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Buy USDC by bank transfer (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/pixlpin-send-asset-allowance.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Send asset with allowance (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/rabby-send-simulation.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Rabby send simulation (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/rabby-store-strip-1920.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Rabby store strip (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/rainbow-home-empty.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Rainbow empty home (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/rainbow-settings-theme.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Rainbow settings and theme (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/rainbow-stake.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Rainbow stake (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/rainbow-store-strip-1920.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Rainbow store strip (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/rainbow-token-detail-eth.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Rainbow token detail ETH (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/robertlicau-swap-portfolio-nfts.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Swap portfolio NFTs concept (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/safe-signin-workspace-desktop.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Safe sign-in desktop (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/seed-phrase-onboarding-kairos.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Seed phrase onboarding (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/solflare-onboarding-desktop.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Solflare entry desktop (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/solflare-welcome-recovery-desktop.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Solflare welcome and recovery desktop (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/swap-interface-light-mode.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Swap interface light mode (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/transaction-history.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Transaction history (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/trezor-dashboard-concept-desktop.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Trezor dashboard concept desktop (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/trust-create-or-import.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Trust Wallet create or import (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/trust-home-1920.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Trust Wallet home (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/trust-home-portfolio.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Trust Wallet home portfolio (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/trust-passcode-create.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Trust Wallet create passcode (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/trust-staking-earn.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Trust staking and earn (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/trust-store-strip-1920.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Trust Wallet store strip (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/trust-token-detail-annotated.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Trust token detail annotated (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/trust-token-price-convert.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Trust token price convert (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/uniswap-home-swap-token-search.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Uniswap home swap token search concept (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/uniswap-store-strip-1920.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Uniswap Wallet store strip (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/uniswap-swap-desktop.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Uniswap swap desktop (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/uniswap-swap-screen-annotated.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Uniswap swap screen annotated (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/wallet-register-login-verify.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Register login verify concept (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/zerion-loading-skeleton-desktop.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Zerion loading skeleton desktop (templates-screenshots). |
-| `docs/wallet-ui-templates/screenshots/zerion-markets-desktop.png` | Pr3eve6ti2o | 2026-12-07 | Template screenshot: Zerion markets desktop (templates-screenshots). |
 | the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-19 | UI/UX reference research: historical layout-page research (2026-11-18, panel-rebuild/ui-ux). |
 | `docs/EXTERNAL-TOOLS.md` | Pr3eve6ti2o | 2026-11-14 | External tools: recommended libraries, frameworks, SDKs and UI sources, verified first-hand. |
 | the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-02 | External-tools research notes (lane D4): verification method and raw evidence locations. |
