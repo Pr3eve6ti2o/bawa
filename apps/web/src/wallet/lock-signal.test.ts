@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   LOCK_SIGNAL_KEY,
   broadcastManualLock,
+  broadcastVaultChange,
   isLockSignalKey,
 } from './lock-signal';
 
@@ -28,6 +29,20 @@ describe('lock signal', () => {
       },
     };
     expect(() => broadcastManualLock(storage, 1, 1)).not.toThrow();
+  });
+
+  it('vault-change broadcast uses the same signal key (iter22)', () => {
+    const seen: Array<[string, string]> = [];
+    broadcastVaultChange(
+      {
+        setItem: (k: string, v: string) => {
+          seen.push([k, v]);
+        },
+      },
+      2000,
+      0.75,
+    );
+    expect(seen).toEqual([[LOCK_SIGNAL_KEY, '2000:0.75']]);
   });
 
   it('recognises only the signal key', () => {

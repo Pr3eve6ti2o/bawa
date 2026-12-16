@@ -162,6 +162,39 @@ export function PaymentPageScreen() {
       : 'Invalid payment link — Bawa Web Wallet';
   }, [parsed.ok]);
 
+  // Iter22: a payment link is a capability URL. The static shell's
+  // canonical and og:url point at the home page, which would tell
+  // crawlers and share scrapers this page is the home page, and
+  // nothing kept it out of an index. While the payer page is
+  // mounted: noindex, and the home canonical/og:url removed (and
+  // restored on unmount for SPA navigation back into the app). No
+  // amount, address or label ever goes into meta.
+  useEffect(() => {
+    const robots = document.createElement('meta');
+    robots.name = 'robots';
+    robots.content = 'noindex, nofollow';
+    document.head.appendChild(robots);
+    const canonical = document.querySelector<HTMLLinkElement>(
+      'link[rel="canonical"]',
+    );
+    const ogUrl = document.querySelector<HTMLMetaElement>(
+      'meta[property="og:url"]',
+    );
+    const canonicalHref = canonical?.getAttribute('href') ?? null;
+    const ogUrlContent = ogUrl?.getAttribute('content') ?? null;
+    canonical?.removeAttribute('href');
+    ogUrl?.removeAttribute('content');
+    return () => {
+      robots.remove();
+      if (canonical && canonicalHref !== null) {
+        canonical.setAttribute('href', canonicalHref);
+      }
+      if (ogUrl && ogUrlContent !== null) {
+        ogUrl.setAttribute('content', ogUrlContent);
+      }
+    };
+  }, []);
+
   if (!parsed.ok) {
     return (
       <div className="min-h-dvh bg-paper text-ink">

@@ -27,6 +27,21 @@ export function broadcastManualLock(
   }
 }
 
+// Iter22: deleting the wallet, changing/removing/setting its
+// password, or importing a replacement phrase in one tab must also
+// revoke every other tab's unlocked session — verified live, a
+// deleted wallet stayed sendable in a second tab. The same signal
+// key is reused: receivers lock, then refresh, which shows no-vault
+// after a delete, reopens only a genuinely passwordless vault, and
+// stays locked (new password required) after a password change.
+export function broadcastVaultChange(
+  storage: Pick<Storage, 'setItem'>,
+  now: number,
+  nonce: number,
+): void {
+  broadcastManualLock(storage, now, nonce);
+}
+
 export function isLockSignalKey(key: string | null): boolean {
   return key === LOCK_SIGNAL_KEY;
 }

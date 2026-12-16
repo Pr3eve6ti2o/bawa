@@ -8,6 +8,7 @@ import {
   QrScanner,
   decodeQrImageData,
   decodeQrImageFile,
+  scaledQrDimensions,
 } from './qr-scanner';
 
 // QR modules for the bare address 0x742d35Cc6634C0532925a3b844Bc454e4438f44e
@@ -208,6 +209,24 @@ describe('decoder load failure (1A-F49)', () => {
     );
     expect(container.textContent).not.toContain('No QR code found');
     expect(onScan).not.toHaveBeenCalled();
+  });
+});
+
+describe('scaledQrDimensions (iter22)', () => {
+  it('caps the longest edge and keeps the aspect ratio', () => {
+    expect(scaledQrDimensions(20000, 20000)).toEqual({
+      width: 2048,
+      height: 2048,
+    });
+    expect(scaledQrDimensions(8000, 4000)).toEqual({
+      width: 2048,
+      height: 1024,
+    });
+  });
+
+  it('leaves small images untouched', () => {
+    expect(scaledQrDimensions(800, 600)).toEqual({ width: 800, height: 600 });
+    expect(scaledQrDimensions(0, 0)).toEqual({ width: 0, height: 0 });
   });
 });
 

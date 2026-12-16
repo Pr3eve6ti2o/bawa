@@ -171,7 +171,9 @@ describe('vault', () => {
     // mechanism was the only writer. localStorage holds the envelope
     // only — no 'bawa-vault-key' entry exists after creation.
     expect(localStorage.getItem('bawa-vault-key')).toBeNull();
-    expect(localStorage.length).toBe(3);
+    // Envelope, backup, accounts — plus the non-secret cross-tab
+    // lock signal written by the setup deleteVault (iter22).
+    expect(localStorage.length).toBe(4);
   });
 
   it('refuses to create a second vault', async () => {

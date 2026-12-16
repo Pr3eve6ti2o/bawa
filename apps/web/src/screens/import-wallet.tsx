@@ -801,7 +801,8 @@ export function ImportWalletScreen() {
                       </ul>
                     </AlertDescription>
                   </Alert>
-                  <div className="space-y-2">
+                  {/* Iter22: a typed private key never prints. */}
+                  <div className="space-y-2" data-print-hide>
                     <Label htmlFor="private-key-input">EVM private key</Label>
                     <Input
                       id="private-key-input"
@@ -815,6 +816,9 @@ export function ImportWalletScreen() {
                       onChange={(event) => { setPkDraft(event.target.value); setPkError(null); }}
                     />
                   </div>
+                  <p className="bawa-print-only text-base">
+                    Private key hidden in print.
+                  </p>
                   <PasswordField
                     id="private-key-password"
                     label="Password for this key"
@@ -912,7 +916,8 @@ export function ImportWalletScreen() {
           <CardContent>
             <form className="space-y-4" noValidate onSubmit={(event) => void handlePhraseSubmit(event)}>
               <fieldset disabled={isRestoring} className="space-y-4">
-                <div className="space-y-2">
+                {/* Iter22: a typed recovery phrase never prints. */}
+                <div className="space-y-2" data-print-hide>
                   <Label htmlFor="recovery-phrase">Recovery phrase</Label>
                   <Input
                     id="recovery-phrase"
@@ -990,6 +995,9 @@ export function ImportWalletScreen() {
                     </p>
                   </Disclosure>
                 </div>
+                <p className="bawa-print-only text-base">
+                  Recovery phrase hidden in print.
+                </p>
                 {phraseError && (
                   <p id="recovery-phrase-error" role="alert" className="text-sm font-medium leading-5 text-error-text">
                     {phraseError}
