@@ -389,7 +389,23 @@ export async function fetchSwapQuote(
  */
 export function formatQuoteUsd(value: string | null | undefined): string | null {
   if (value === null || value === undefined) return null;
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed < 0) return null;
-  return `$${parsed.toFixed(2)}`;
+  // Iter39: read the figure as an exact decimal string, never
+  // through Number. Number('') is 0, so a blank provider figure
+  // rendered as a false $0.00; hex and scientific strings
+  // parsed as numbers; a positive sub-cent figure rounded to
+  // $0.00; and a huge figure rendered exponential ($1e+21).
+  // A genuine zero still shows $0.00.
+  const match = /^(\d+)(?:\.(\d+))?$/.exec(value.trim());
+  if (match === null) return null;
+  const whole = (match[1] as string).replace(/^0+(?=\d)/, '');
+  const fraction = match[2] ?? '';
+  const positive = whole !== '0' || /[1-9]/.test(fraction);
+  if (!positive) return '$0.00';
+  const centsText = (fraction + '00').slice(0, 2);
+  const roundUp = fraction.length > 2 && Number(fraction[2]) >= 5;
+  let cents = BigInt(whole) * 100n + BigInt(centsText) + (roundUp ? 1n : 0n);
+  if (cents === 0n) return '<$0.01';
+  const dollars = cents / 100n;
+  cents %= 100n;
+  return `$${dollars.toString()}.${cents.toString().padStart(2, '0')}`;
 }

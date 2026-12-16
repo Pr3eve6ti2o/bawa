@@ -1783,15 +1783,30 @@ export function convertPriceToBaseUnits(args: {
   optionDecimals: number;
 }): string | null {
   const { priceAmount, priceDecimals, optionDecimals } = args;
+  // Iter39: decimals arrive from link params and token records.
+  // A negative or fractional count throws in BigInt below and a
+  // huge count builds an enormous integer; the token bound
+  // elsewhere is 0-36. A finite USD price above about 1e300
+  // also overflows the 1e8 scaling to Infinity, and
+  // BigInt(Infinity) throws inside the payer page render — a
+  // broken price source must read Unavailable, never crash.
+  const usableDecimals = (value: number): boolean =>
+    Number.isSafeInteger(value) && value >= 0 && value <= 36;
+  if (!usableDecimals(priceDecimals) || !usableDecimals(optionDecimals)) {
+    return null;
+  }
   const priceUsd = Number(args.priceUsdPerWhole);
   const optionUsd = Number(args.optionUsdPerWhole);
   if (!Number.isFinite(priceUsd) || priceUsd <= 0) return null;
   if (!Number.isFinite(optionUsd) || optionUsd <= 0) return null;
   const priceBase = decimalToBaseUnits(priceAmount, priceDecimals);
   if (priceBase === null || priceBase === '0') return null;
-  const priceScaled = BigInt(Math.round(priceUsd * 100_000_000));
-  const optionScaled = BigInt(Math.round(optionUsd * 100_000_000));
-  if (priceScaled <= 0n || optionScaled <= 0n) return null;
+  const priceScaledNumber = Math.round(priceUsd * 100_000_000);
+  const optionScaledNumber = Math.round(optionUsd * 100_000_000);
+  if (!Number.isFinite(priceScaledNumber) || priceScaledNumber <= 0) return null;
+  if (!Number.isFinite(optionScaledNumber) || optionScaledNumber <= 0) return null;
+  const priceScaled = BigInt(priceScaledNumber);
+  const optionScaled = BigInt(optionScaledNumber);
   const numerator =
     BigInt(priceBase) * priceScaled * 10n ** BigInt(optionDecimals);
   const denominator = optionScaled * 10n ** BigInt(priceDecimals);
@@ -1963,6 +1978,11 @@ function parseDecimalScaled(value: string): bigint | null {
   const trimmed = value.trim();
   if (!/^\d+(\.\d+)?$/.test(trimmed)) return null;
   const [whole, fraction = ''] = trimmed.split('.') as [string, string];
+  // Iter39: bound the whole part like money.ts, decimal.ts and
+  // tryBigInt (1,000 digits). A crafted purchase link is parsed
+  // on page load, so an unbounded digit string must fail fast
+  // instead of freezing the merchant form.
+  if (whole.length > 1000) return null;
   if (fraction.length > DECIMAL_SCALE) return null;
   return BigInt(whole) * 10n ** BigInt(DECIMAL_SCALE) +
     BigInt(fraction.padEnd(DECIMAL_SCALE, '0') || '0');
@@ -2034,9 +2054,20 @@ export function parsePurchasePrefill(search: string): PurchasePrefill {
     let total = 0n;
     const names: string[] = [];
     let valid = true;
-    for (const entry of itemsRaw.split(';')) {
+    // Iter39: cap the entry count and each item name before
+    // parsing or joining — the label itself caps at
+    // PAYMENT_LABEL_MAX_LENGTH, so a longer name can never be
+    // shown and a thousand-entry list can never be a purchase.
+    const entries = itemsRaw.split(';');
+    if (entries.length > 100) valid = false;
+    for (const entry of valid ? entries : []) {
       const parts = entry.split(':').map((part) => part.trim());
-      if (parts.length < 2 || parts.length > 3 || parts[0] === '') {
+      if (
+        parts.length < 2 ||
+        parts.length > 3 ||
+        parts[0] === '' ||
+        (parts[0] as string).length > PAYMENT_LABEL_MAX_LENGTH
+      ) {
         valid = false;
         break;
       }

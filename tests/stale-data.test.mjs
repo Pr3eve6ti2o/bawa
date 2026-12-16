@@ -319,12 +319,17 @@ describe('stale data', () => {
       'Trust Wallet Core 4.9.3) and its Python tools',
       'the pin is 4.9.3',
       'engine version (4.9.3)',
+      // Iteration 39: docs/14 present-tense pin instructions
+      // still named 4.9.3 as matching tools and the web app.
+      'wallet-core` to `4.9.3`, matching the repository tools',
+      'Pin Trust Wallet Core to `4.9.3`, matching the repository tools',
     ];
     for (const path of [
       'docs/02-chains/README.md',
       'docs/FAQ.md',
       'docs/CREATE-THIS-SPEC.md',
       'docs/WALLET-BUILD-SKILL.md',
+      'docs/14-wallet-app-implementation/README.md',
     ]) {
       const text = read(path);
       for (const phrase of stale) {

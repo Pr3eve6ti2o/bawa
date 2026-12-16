@@ -318,6 +318,23 @@ describe('formatQuoteUsd', () => {
     expect(formatQuoteUsd(undefined)).toBeNull();
     expect(formatQuoteUsd('not-a-number')).toBeNull();
   });
+
+  it('never renders a false or exponential dollar figure (iter39)', () => {
+    expect(formatQuoteUsd('')).toBeNull();
+    expect(formatQuoteUsd('   ')).toBeNull();
+    expect(formatQuoteUsd('0x10')).toBeNull();
+    expect(formatQuoteUsd('1e3')).toBeNull();
+    expect(formatQuoteUsd('-5')).toBeNull();
+    expect(formatQuoteUsd('0')).toBe('$0.00');
+    expect(formatQuoteUsd('0.0000')).toBe('$0.00');
+    expect(formatQuoteUsd('0.0001')).toBe('<$0.01');
+    expect(formatQuoteUsd('0.0049')).toBe('<$0.01');
+    expect(formatQuoteUsd('0.005')).toBe('$0.01');
+    expect(formatQuoteUsd('167.745')).toBe('$167.75');
+    expect(formatQuoteUsd('1000000000000000000000.005')).toBe(
+      '$1000000000000000000000.01',
+    );
+  });
 });
 
 describe('exact USD micro-units (L-24/L-26)', () => {

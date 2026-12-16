@@ -419,6 +419,10 @@ export function parseStonfiQuote(quote: Quote): StonfiQuote | null {
       return null;
     }
     const tradeStartDeadlineMs = deadline * 1000;
+    // Iter39: a deadline so large the scaling overflows to
+    // Infinity never reads expired. Refuse a non-finite or
+    // unsafe millisecond value outright.
+    if (!Number.isSafeInteger(tradeStartDeadlineMs)) return null;
     // An order quote past its trade-start deadline is expired: the
     // resolver may still settle it at its discretion, but Bawa never
     // offers an expired quote — the stream may deliver a fresh one.
@@ -441,6 +445,16 @@ export function parseStonfiQuote(quote: Quote): StonfiQuote | null {
   }
   const minOutput = asBaseUnits(settlement.value.minOutputAmount);
   if (minOutput === null) return null;
+  // Iter39: the LI.FI (L-24) and Relay (L-26) parsers refuse a
+  // minimum above the quoted amount — the screen would show a
+  // guarantee the route cannot meet. A zero minimum on a
+  // positive quote is the same broken shape.
+  try {
+    const min = BigInt(minOutput);
+    if (min === 0n || min > BigInt(toAmount)) return null;
+  } catch {
+    return null;
+  }
   return {
     quoteId: quote.quoteId,
     settlement: 'swap',

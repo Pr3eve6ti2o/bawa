@@ -7902,3 +7902,50 @@ source, moved the android-registry sourceCommit stamp;
 registry/chains.json and registry/tokens.json were
 regenerated in a follow-up commit (stamp only, counts
 unchanged) after CI named the drift.
+
+## 189. Price-conversion crash, bounded prefill, exact USD (2026-12-17)
+
+Iteration 39. convertPriceToBaseUnits converted USD
+prices through Number and BigInt(Math.round(price *
+1e8)): a finite price above about 1e300 overflowed the
+scaling to Infinity and BigInt(Infinity) threw inside
+the payer page and create preview, so a broken price
+source could white-screen instead of reading
+Unavailable; decimals from link params and token
+records were unvalidated, so a negative or fractional
+count threw and a huge count built an enormous
+integer. Decimals are now integers 0-36 (the token
+bound elsewhere) and scaled values must be finite
+before BigInt. Purchase prefill parsing was unbounded:
+parseDecimalScaled BigInt-converted the whole part
+with no digit bound, the items list had no entry cap
+and item names no length cap before joining, and a
+crafted /pay/create link is parsed on page load.
+Whole digits now bound at 1,000 like money.ts,
+decimal.ts and tryBigInt, items cap at 100 entries
+and names at the 80-character label limit; invalid
+prefill falls back as before. formatQuoteUsd read
+provider USD through Number: a blank figure rendered
+a false $0.00, hex and scientific strings parsed as
+numbers, a positive sub-cent figure rounded to
+$0.00 and a huge figure rendered exponential. It now
+parses the exact decimal string, refuses
+non-decimals, shows a positive sub-cent figure as
+<$0.01, renders huge figures in exact cents, and
+keeps a genuine zero at $0.00. STON.fi sibling:
+parseStonfiQuote accepted a minimum above the quoted
+output and a zero minimum (LI.FI L-24 and Relay L-26
+refuse the first) and an order deadline so large
+that deadline * 1000 was Infinity and never read
+expired; all three now refuse. Present-tense pin
+drift: docs/14-wallet-app-implementation still told
+builders to pin Trust Wallet Core 4.9.3 matching
+tools and the web app in three places; all three now
+name 4.11.1 web/tools with the Android AAR 4.8.4
+separate, dated records keep their text, and the
+stale-data guard covers the file. Cardano balance
+recheck partial again (Blockfrost/CardanoScan
+key-gated, AdaStat same-site CORS, pool.pm HTML no
+CORS; Koios and cexplorer inconclusive in sandbox
+egress, iteration 37 complete evidence stands);
+balance-verified stays 94 of 95.

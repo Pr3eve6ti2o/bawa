@@ -419,6 +419,33 @@ describe('parseStonfiQuote', () => {
     ).toBeNull();
   });
 
+  it('rejects a minimum above the output, a zero minimum, an overflowing deadline (iter39)', () => {
+    expect(
+      parseStonfiQuote(
+        swapQuote({
+          settlementData: { $case: 'swap', value: { minOutputAmount: '960345' } },
+        }),
+      ),
+    ).toBeNull();
+    expect(
+      parseStonfiQuote(
+        swapQuote({
+          settlementData: { $case: 'swap', value: { minOutputAmount: '0' } },
+        }),
+      ),
+    ).toBeNull();
+    expect(
+      parseStonfiQuote(
+        orderQuote({
+          settlementData: {
+            $case: 'order',
+            value: { tradeStartDeadline: 1e308 },
+          },
+        }),
+      ),
+    ).toBeNull();
+  });
+
   it('keeps the quote when the settlement estimate is missing', () => {
     const quote = parseStonfiQuote(
       orderQuote({ estimatedSettlementDuration: undefined }),

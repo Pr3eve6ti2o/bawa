@@ -1352,6 +1352,24 @@ describe('convertPriceToBaseUnits', () => {
     expect(convertPriceToBaseUnits({ ...base, priceAmount: '0' })).toBeNull();
     expect(convertPriceToBaseUnits({ ...base, priceAmount: 'abc' })).toBeNull();
   });
+
+  it('returns null instead of throwing on huge prices and bad decimals (iter39)', () => {
+    const base = {
+      priceAmount: '25',
+      priceDecimals: 6,
+      priceUsdPerWhole: 1,
+      optionUsdPerWhole: 2500,
+      optionDecimals: 18,
+    };
+    // Finite, but the 1e8 scaling overflows to Infinity.
+    expect(convertPriceToBaseUnits({ ...base, priceUsdPerWhole: 1e301 })).toBeNull();
+    expect(convertPriceToBaseUnits({ ...base, optionUsdPerWhole: '1e301' })).toBeNull();
+    expect(convertPriceToBaseUnits({ ...base, optionDecimals: -1 })).toBeNull();
+    expect(convertPriceToBaseUnits({ ...base, optionDecimals: 6.5 })).toBeNull();
+    expect(convertPriceToBaseUnits({ ...base, optionDecimals: 100000 })).toBeNull();
+    expect(convertPriceToBaseUnits({ ...base, priceDecimals: -6 })).toBeNull();
+    expect(convertPriceToBaseUnits({ ...base, priceDecimals: 37 })).toBeNull();
+  });
 });
 
 describe('multi-token payment records', () => {
@@ -1539,6 +1557,21 @@ describe('Batch 4 merchant options, invoice and purchase auto-detect', () => {
     const invalid = parsePurchasePrefill('?item=X&price=abc&amount=-5&redirect=http://x.example/');
     expect(invalid.amount).toBeNull();
     expect(invalid.redirectUrl).toBeNull();
+  });
+
+  it('bounds crafted purchase prefill instead of parsing it whole (iter39)', () => {
+    const hugeWhole = parsePurchasePrefill('?amount=' + '9'.repeat(1001));
+    expect(hugeWhole.amount).toBeNull();
+    const atBound = parsePurchasePrefill('?amount=' + '9'.repeat(1000));
+    expect(atBound.amount).toBe('9'.repeat(1000));
+    const manyItems = parsePurchasePrefill(
+      '?items=' + Array.from({ length: 101 }, (_, i) => 'Item' + i + ':1').join(';'),
+    );
+    expect(manyItems.amount).toBeNull();
+    const longName = parsePurchasePrefill('?items=' + 'x'.repeat(81) + ':1');
+    expect(longName.amount).toBeNull();
+    const valid = parsePurchasePrefill('?items=Mug:0.01:2;Card:0.005');
+    expect(valid.amount).toBe('0.025');
   });
 
   it('marks a devnet invoice in the copied text (iter27)', () => {

@@ -40,7 +40,7 @@ Next: the project structure and key module.
 
 In this section you will learn the project structure and the key module: what each source directory owns, the fixture gate, creation and import, native-object ownership and disposal, and the open signing proof.
 
-Keep `@bawa/hdwallet-gen` private, pin `@trustwallet/wallet-core` to `4.9.3`, matching the repository tools and the web app (the Android Step 4 AAR build pins `4.8.4` per its build doc; see the 2026-11-28 status block in the Android guide), and require Node.js `>=22 <23` for the repository tools and Web app. Upgrading the pin to 4.9.2 is superseded: the pin moved to 4.9.3 (E02, 2026-11-13), which is newer than 4.9.2 (tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, published 2026-11-06); do not present 4.9.2 as the installed pin. The old Web draft's `>=20` declaration is gone with that draft (base commit `754721cd`); the current web app declares `>=22 <23`.
+Keep `@bawa/hdwallet-gen` private, pin `@trustwallet/wallet-core` to `4.11.1`, matching the repository tools and the web app (the Android Step 4 AAR build pins `4.8.4` per its build doc; see the 2026-11-28 status block in the Android guide), and require Node.js `>=22 <23` for the repository tools and Web app. Upgrading the pin to 4.9.2 is superseded: the pin moved to 4.9.3 (E02, 2026-11-13), which is newer than 4.9.2 (tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, published 2026-11-06); do not present 4.9.2 as the installed pin. The old Web draft's `>=20` declaration is gone with that draft (base commit `754721cd`); the current web app declares `>=22 <23`.
 
 Treat the paths below as a conceptual layout. Use mainnet configuration and endpoints for connected exercises; keep published vectors and mainnet-format export checks offline.
 
@@ -400,7 +400,7 @@ Keep offline tests separate from disposable local-node and testnet runs. Never u
 
  This layer has no runnable procedure in this guide yet.
 
-- **Differential tests.** Pin Trust Wallet Core to `4.9.3`, matching the repository tools and both platform drafts, and compare public derivation against independently pinned `bip_utils`. Supply `XPUB_BTC`, `XPUB_ETH` and `XPUB_TRX` through the root `.env` read by `compare.js`, or through the path selected by `BAWA_ENV_FILE` (`NOVA_ENV` is a deprecated alias for the same selection).
+- **Differential tests.** Pin Trust Wallet Core to `4.11.1`, matching the repository tools and the web app (the Android AAR pins `4.8.4`), and compare public derivation against independently pinned `bip_utils`. Supply `XPUB_BTC`, `XPUB_ETH` and `XPUB_TRX` through the root `.env` read by `compare.js`, or through the path selected by `BAWA_ENV_FILE` (`NOVA_ENV` is a deprecated alias for the same selection).
 
  Use `test/differential_test.py` to independently check these published index-zero fixtures:
 
@@ -467,7 +467,7 @@ Use this nine-step checklist as work to complete, not as evidence of completion.
 
 1. **Establish the security scope.** Keep the starter scoped to mainnet. Apply the MASVS requirements, maintain the threat model and commission the external penetration test.
 
-2. **Pin dependencies and commit lockfiles.** Pin Trust Wallet Core to `4.9.3`, matching the repository tools and both platform drafts, and independently pin `bip_utils` for comparison. Commit lockfiles before making any release claim.
+2. **Pin dependencies and commit lockfiles.** Pin Trust Wallet Core to `4.11.1`, matching the repository tools and the web app (the Android AAR pins `4.8.4`), and independently pin `bip_utils` for comparison. Commit lockfiles before making any release claim.
 
 3. **Prepare public test inputs.** Supply the xpub inputs for `compare.js` through the root `.env` or the path selected by `BAWA_ENV_FILE`. Use published fixtures, never customer wallet material.
 
