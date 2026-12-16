@@ -3,8 +3,8 @@
   "generator": "node apps/web/scripts/generate-android-registry.mjs",
   "registry": "chains",
   "version": 1,
-  "generatedAt": "2026-12-16T10:56:41.037Z",
-  "sourceCommit": "3cda7c2d930b7cc0e48b6c962d10b3c0e851d81d",
+  "generatedAt": "2026-12-16T13:11:09.626Z",
+  "sourceCommit": "ee8ee20e07cb542b9ecb69f65b9398c927ab9475",
   "sourceDirty": false,
   "chainCount": 95,
   "chains": [

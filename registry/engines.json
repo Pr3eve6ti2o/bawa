@@ -124,10 +124,10 @@
     },
     {
       "id": "trust-wallet-core-4-10-0",
-      "name": "Trust Wallet Core 4.10.0",
+      "name": "Trust Wallet Core 4.10.1",
       "status": "IMPLEMENTED_AND_VERIFIED",
       "source": "trustwallet/wallet-core",
-      "revision": "4.10.0",
+      "revision": "4.10.1",
       "licence": "Apache-2.0",
       "reviewed_at": "2026-12-13",
       "chains": [
