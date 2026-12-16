@@ -443,7 +443,7 @@ function promptFile(id) {
   return id === 'hd-wallet-cli' ? 'create-hd-wallet.md' : `create-${id}.md`;
 }
 
-function makeRepoFixture(t, { pin = '4.10.0', webPin = '4.10.0' } = {}) {
+function makeRepoFixture(t, { pin = '4.10.1', webPin = '4.10.1' } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bawa-t46-repo-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const registry = path.join(root, 'registry');
@@ -842,13 +842,13 @@ test('T46: coordinated wrong engine versions are rejected by the tool pin', asyn
   });
   const { errors } = await validateAll(fixture.registry, undefined, fixture.root);
   assert.ok(
-    errors.some((error) => error.includes("does not match the apps/web pin '4.10.0'")),
+    errors.some((error) => error.includes("does not match the apps/web pin '4.10.1'")),
     `Expected a pin-mismatch error; received:\n${errors.join('\n') || '(none)'}`,
   );
 });
 
 test('T46: a non-exact tool pin is rejected', async (t) => {
-  const fixture = makeRepoFixture(t, { pin: '^4.10.0' });
+  const fixture = makeRepoFixture(t, { pin: '^4.10.1' });
   const { errors } = await validateAll(fixture.registry, undefined, fixture.root);
   assert.ok(
     errors.some((error) => /exact X\.Y\.Z/i.test(error)),

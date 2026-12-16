@@ -26,9 +26,9 @@ function git(...args) {
 
 describe('stale data', () => {
   test('engine pin matches the declared pin in both lockfiles', () => {
-    // Web adopted 4.10.0 in enable-all Batch 2 (DECISIONS section
-    // 118); tools already pinned 4.10.0. Android AAR stays 4.8.4.
-    const pins = { 'tools/hdwallet-gen': '4.10.0', 'apps/web': '4.10.0' };
+    // Web adopted 4.10.1 in enable-all Batch 2 (DECISIONS section
+    // 118); tools already pinned 4.10.1. Android AAR stays 4.8.4.
+    const pins = { 'tools/hdwallet-gen': '4.10.1', 'apps/web': '4.10.1' };
     for (const [directory, pin] of Object.entries(pins)) {
       const packagePath = `${directory}/package.json`;
       const manifest = JSON.parse(read(packagePath));

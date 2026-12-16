@@ -14,7 +14,7 @@
 //   (out/m2-preflight-spec-MUSE-AUTHORED.md) authored first-hand by Muse
 //   (T35 worker) after Astra calls stalled. Implementation below is
 //   hand-applied first-hand by the T35 worker from those specs, the T33
-//   unsigned-transaction module, and wallet-core 4.10.0 proto facts
+//   unsigned-transaction module, and wallet-core 4.10.1 proto facts
 //   verified first-hand in Node 22.
 // - Corrections applied against the specs (see docs/mainnet/MAINNET-SIGNING.md):
 //   (a) TON namespace is TW.TheOpenNetwork.Proto, NOT TW.TON.Proto.
@@ -67,7 +67,7 @@ import {
   MainnetGuardError,
 } from '../mainnet-guards/mainnet-guards.mjs';
 
-export const WALLET_CORE_VERSION = '4.10.0';
+export const WALLET_CORE_VERSION = '4.10.1';
 export const STOP_MESSAGE = 'STOP BEFORE BROADCASTING: M-35 execution NOT authorised.';
 
 export class SigningError extends Error {
@@ -576,7 +576,7 @@ export function ed25519Verify(messageBytes, signatureBytes, publicKeyBytes) {
 }
 
 // ---------------------------------------------------------------------------
-// Wallet-core loading (4.10.0, the tools pin since DECISIONS section 100,
+// Wallet-core loading (4.10.1, the tools pin since DECISIONS section 100,
 // from tools/hdwallet-gen/node_modules; no new
 // dependency). TW.* is a package-level export, not on the wasm instance.
 // ---------------------------------------------------------------------------
@@ -591,7 +591,7 @@ export async function loadWalletCore() {
   try {
     pkg = createRequire(import.meta.url)(packagePath);
   } catch (error) {
-    throw new SigningError(`Wallet-core 4.10.0 not installed at ${packagePath}: ${error.code ?? 'load failed'}`);
+    throw new SigningError(`Wallet-core 4.10.1 not installed at ${packagePath}: ${error.code ?? 'load failed'}`);
   }
   if (!pkg || typeof pkg.initWasm !== 'function' || !pkg.TW) {
     throw new SigningError('Wallet-core package does not expose initWasm/TW as expected');
