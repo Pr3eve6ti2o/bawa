@@ -7103,3 +7103,33 @@ and ranked false success worst. Its chart concern was resolved by
 code inspection (label exists once loaded); WebKit still cannot
 launch on the test host (missing system libraries), named not
 changed.
+
+## §165 — Launch-loop-again iteration 17 fixes (2026-12-16)
+
+Iteration 16 fixes verified live (storage-full honesty, disarm
+announcements, offline banner, import tick), with 200% text only
+partly true. New weaknesses fixed: (1) Print invoice flooded with
+the full all-payable payment link (2,169 characters wrapped over
+the printed page); links over 300 characters now print a short
+note instead, the QR/address carries payment and the full link
+stays copyable on screen. (2) 200% text: bottom-nav labels
+collided with each other inside their grid cells, and loading
+skeleton bars (fixed rem widths) pushed Home to 489 px at 412 px
+while balances loaded; labels truncate within their cells and
+skeleton bars cap at container width. (3) Price-alert
+already-passed hint vanished on save, leaving a plain "Watching"
+note for an alert that fires only on crossing back; the note and
+the list row now keep the already-passed state. (4) Address-book
+label maxLength silently truncated a pasted long label; the
+80-character limit is named once reached. (5) Swap above the
+known balance showed a quote rate-limit/no-route message beside
+"Amount exceeds available balance", misdirecting from the real
+problem; quote-failure copy is suppressed while the amount
+exceeds the balance (checking-only quotes still work). (6)
+Watch-only Receive said only "Watch-only." beside the QR; it now
+states Bawa cannot spend from the address and to send only if the
+user controls it elsewhere. External review: deepseek-v4.1-flash,
+text only; it agreed the candidates were real, ranked the 200%
+nav collision worst and upgraded watch-only Receive to
+safety-adjacent. What's-new commit statistics and Account 2
+discoverability named, not changed (design calls).

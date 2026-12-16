@@ -127,7 +127,9 @@ describe('PrintInvoiceDocument', () => {
     );
     const text = div.textContent ?? '';
     expect(text).toContain('Manual test item');
-    expect(text).toContain(longLink);
+    // Iter17: the over-long link no longer floods the printout.
+    expect(text).not.toContain(longLink);
+    expect(text).toContain('Link too long to print');
     expect(text).toContain('Scan to pay the address above.');
     expect(div.querySelector('svg')).not.toBeNull();
   });

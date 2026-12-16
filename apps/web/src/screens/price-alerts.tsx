@@ -332,9 +332,16 @@ export function PriceAlertsScreen() {
             : entry,
         );
         const saved = persist(next);
+        // Iter17: the already-passed hint vanished on save, leaving
+        // a plain success note for an alert that will not fire until
+        // the price crosses back.
+        const alreadyPassed =
+          currentPrice !== undefined &&
+          ((direction === 'above' && currentPrice >= thresholdUsd) ||
+            (direction === 'below' && currentPrice < thresholdUsd));
         setNote(
           saved
-            ? `Alert updated — ${priceAlertTargetLabel(target)} ${direction === 'above' ? 'Above' : 'Below'} ${formatUsdAmount(thresholdUsd)}.`
+            ? `Alert updated — ${priceAlertTargetLabel(target)} ${direction === 'above' ? 'Above' : 'Below'} ${formatUsdAmount(thresholdUsd)}.${alreadyPassed ? ' Already passed — fires on next crossing back.' : ''}`
             : 'Alert not saved on this device — storage is full or blocked. Kept for this session only.',
         );
       } else {
@@ -350,9 +357,13 @@ export function PriceAlertsScreen() {
           lastNotifiedSide,
         };
         const saved = persist([...alerts, entry]);
+        const alreadyPassed =
+          currentPrice !== undefined &&
+          ((direction === 'above' && currentPrice >= thresholdUsd) ||
+            (direction === 'below' && currentPrice < thresholdUsd));
         setNote(
           saved
-            ? `Watching ${priceAlertTargetLabel(target)} ${direction} ${formatUsdAmount(thresholdUsd)}.`
+            ? `Watching ${priceAlertTargetLabel(target)} ${direction} ${formatUsdAmount(thresholdUsd)}.${alreadyPassed ? ' Already passed — fires on next crossing back.' : ''}`
             : 'Alert not saved on this device — storage is full or blocked. Kept for this session only.',
         );
       }
@@ -706,6 +717,13 @@ export function PriceAlertsScreen() {
                         {current !== undefined
                           ? ` · now ${formatUsdAmount(current)}`
                           : ' · price unavailable'}
+                        {current !== undefined &&
+                        ((entry.direction === 'above' &&
+                          current >= entry.thresholdUsd) ||
+                          (entry.direction === 'below' &&
+                            current < entry.thresholdUsd))
+                          ? ' · already passed'
+                          : ''}
                       </span>
                       {entry.lastFiredAtMs !== null && (
                         <span className="block text-sm text-muted-foreground tabular-nums">

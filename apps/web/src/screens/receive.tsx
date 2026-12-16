@@ -764,7 +764,8 @@ export function ReceiveScreen() {
           {isWatchOnly && (
             <Alert>
               <AlertDescription>
-                Watch-only.
+                Watch-only address — Bawa cannot spend from it. Only
+                send funds here if you control this address elsewhere.
               </AlertDescription>
             </Alert>
           )}

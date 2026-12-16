@@ -3601,6 +3601,11 @@ export function SwapScreen() {
     if (quoteState.status === 'loading' || quoteRefreshing) {
       return 'Finding best route…';
     }
+    // Iter17: above the known balance the exceeds warning is the
+    // message; a rate-limit/no-route line beside it misdirects.
+    if (amountExceedsBalance) {
+      return 'More than your balance — checking only.';
+    }
     if (quoteState.status === 'no-route') return 'No route for this pair';
     if (quoteState.status === 'unavailable') return 'Quote unavailable';
     return 'Your addresses go to LI.FI and Velora for quotes. STON.fi and Relay get none.';
@@ -4329,12 +4334,12 @@ export function SwapScreen() {
           <p className="text-sm text-muted-foreground">Loading…</p>
         </section>
       )}
-      {!isRefuelMode && quoteState.status === 'no-route' && (
+      {!isRefuelMode && quoteState.status === 'no-route' && !amountExceedsBalance && (
         <p role="alert" className="text-base text-ink">
           No route for this pair.
         </p>
       )}
-      {!isRefuelMode && quoteState.status === 'unavailable' && (
+      {!isRefuelMode && quoteState.status === 'unavailable' && !amountExceedsBalance && (
         <div role="alert" className="space-y-2 text-base">
           <p className="text-ink">{quoteState.reason}</p>
           {/* P0-6: a failed quote said why and offered no way back —

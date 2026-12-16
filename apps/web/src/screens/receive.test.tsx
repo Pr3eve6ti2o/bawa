@@ -491,7 +491,7 @@ describe('receive screen', () => {
     try {
       await reachDetails(mounted.div);
       expect(mounted.div.querySelector('[data-testid="qr-card"]')).not.toBeNull();
-      expect(mounted.div.textContent).toContain('Watch-only.');
+      expect(mounted.div.textContent).toContain('Watch-only address — Bawa cannot spend from it.');
       expect(mounted.div.textContent).not.toContain('Locked.');
       expect(mounted.div.textContent).not.toContain('No address for this chain.');
     } finally {
@@ -555,7 +555,7 @@ describe('receive screen', () => {
       expect(mounted.div.textContent).toContain('0xWatchOnlyEthAddress0000000000000000000');
       // Lane X (Lane D #61): "Watch-only: can receive, can't send."
       expect(mounted.div.textContent).toContain(
-        "Watch-only.",
+        "Watch-only address — Bawa cannot spend from it.",
       );
     } finally {
       await mounted.cleanup();
@@ -1218,7 +1218,7 @@ describe('receive screen', () => {
       await reachDetails(mounted.div);
       // Lane X (Lane D #61): "Watch-only: can receive, can't send."
       expect(mounted.div.textContent).toContain(
-        "Watch-only.",
+        "Watch-only address — Bawa cannot spend from it.",
       );
       expect(
         [...mounted.div.querySelectorAll('button')].some(
