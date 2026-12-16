@@ -7301,3 +7301,37 @@ BroadcastChannel (storage signal suffices), a meta referrer
 policy (RPC/API-key referrer restrictions; default sends
 origin only cross-origin), security.txt (no owner contact
 known), rel normalisation (noreferrer implies noopener).
+
+## §171 — Launch-loop-again iteration 23 fixes (2026-12-16)
+
+Iteration 22 fixes verified live (payer noindex with canonical
+dropped, sitemap, shares print-hidden; import-replace cross-tab
+lock now live-verified, closing the iteration 22 named leftover).
+New angles: error-boundary forcing, backup-share malformed
+checks, import-replace cross-tab, whole-blob storage races,
+Receive download, cross-tab settings, storage quota from
+another tab, print audit, meta, security headers, external
+links, backup roundtrip. New weaknesses fixed: (1) whole-blob
+writes lost data across tabs — an address-book entry or price
+alert saved in one tab was silently dropped when a stale tab
+saved its own; address book and alerts now merge stored plus
+session-only entries before writing and follow storage events
+(deletes in another tab stick; quota-refused session entries
+survive, including across the alerts 10 s tick), custom-token
+add/remove and account rename re-read storage first, and custom
+tokens, account names and watch-only wallets sync across tabs.
+(2) Devnet mode disagreed across tabs — one tab in devnet, the
+other still handing out a mainnet Receive address; receiving
+tabs now apply the mode change and re-derive. (3) Hide-balance
+did not sync across tabs; a shared hook now masks Home, Assets
+and activity rows in every tab. (4) A chain toggle under a full
+localStorage showed "On" silently and vanished on reload; the
+toggle and bulk actions now report "not saved on this device —
+storage is full or blocked. Kept for this session only." like
+address book and alerts. (5) Print output carried form controls
+(search boxes, inputs, selects, switches) and the payment-create
+masked API key; form controls no longer print and both
+payment-create API-key sections are print-hidden (a revealed key
+must never print). Checked honest, unchanged: backup-share
+malformed variants, Receive card download filename, quota
+address/alert copy, meta set, seeded malformed records.

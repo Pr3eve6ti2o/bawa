@@ -15,14 +15,16 @@
 // market data about the user's own holdings and never leave the
 // device. A token alert snapshots the token's symbol/name at creation,
 // so the alert still reads sensibly if the token is later removed.
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useWallet } from '../state/wallet-context';
 import { chainConfig, SUPPORTED_CHAINS, type ChainId } from '../wallet/chains';
 import { DEFAULT_TOKENS, tokenKey, type TokenRecord } from '../wallet/tokens';
 import {
   MAX_PRICE_ALERTS,
+  PRICE_ALERTS_KEY,
   formatUsdAmount,
+  mergePriceAlerts,
   newPriceAlertId,
   parsePriceAlertTargetParam,
   priceAlertConditionText,
@@ -134,7 +136,16 @@ export function PriceAlertsScreen() {
       // Batch 10 perf: no storage re-read / re-render while hidden;
       // the focus listener and next visible tick catch up.
       if (document.hidden) return;
-      setAlerts(readPriceAlerts());
+      // Iter23: keep session-only (quota-refused) alerts across
+      // the tick instead of wiping them within 10 s.
+      setAlerts((session) =>
+        mergePriceAlerts(
+          session.filter((alert) =>
+            sessionOnlyIds.current.has(alert.id),
+          ),
+          readPriceAlerts(),
+        ),
+      );
       setNowMs(Date.now());
     };
     window.addEventListener('focus', refresh);
@@ -212,10 +223,59 @@ export function PriceAlertsScreen() {
     };
   }
 
-  function persist(next: PriceAlert[]): boolean {
+  // Iter23: session-only ids after a quota refusal (see address
+  // book) — deleted-elsewhere alerts must not resurrect.
+  const sessionOnlyIds = useRef<ReadonlySet<string>>(new Set());
+  const mergedAlerts = () =>
+    mergePriceAlerts(
+      alerts.filter((alert) => sessionOnlyIds.current.has(alert.id)),
+      readPriceAlerts(),
+    );
+
+  // Iter23: apply the change to the merged stored+session list,
+  // never to this tab's possibly stale in-memory list alone.
+  function persist(
+    update: (current: PriceAlert[]) => PriceAlert[],
+  ): boolean {
+    const stored = readPriceAlerts();
+    const next = update(
+      mergePriceAlerts(
+        alerts.filter((alert) => sessionOnlyIds.current.has(alert.id)),
+        stored,
+      ),
+    );
     setAlerts(next);
-    return writePriceAlerts(next);
+    const saved = writePriceAlerts(next);
+    const storedIds = new Set(stored.map((alert) => alert.id));
+    sessionOnlyIds.current = saved
+      ? new Set()
+      : new Set(
+          next
+            .filter((alert) => !storedIds.has(alert.id))
+            .map((alert) => alert.id),
+        );
+    return saved;
   }
+
+  // Iter23: follow other tabs at once (the focus/10 s tick below
+  // already re-reads, but a stale tab could still overwrite a
+  // just-added alert before its next tick).
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === PRICE_ALERTS_KEY) {
+        setAlerts((session) =>
+          mergePriceAlerts(
+            session.filter((alert) =>
+              sessionOnlyIds.current.has(alert.id),
+            ),
+            readPriceAlerts(),
+          ),
+        );
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   function resetForm() {
     setThreshold('');
@@ -270,7 +330,10 @@ export function PriceAlertsScreen() {
       setNote(null);
       return;
     }
-    if (editingId === null && alerts.length >= MAX_PRICE_ALERTS) {
+    if (
+      editingId === null &&
+      mergedAlerts().length >= MAX_PRICE_ALERTS
+    ) {
       setError(
         `Limit ${MAX_PRICE_ALERTS} alerts. Remove one first.`,
       );
@@ -279,7 +342,7 @@ export function PriceAlertsScreen() {
       return;
     }
     const key = priceAlertKey(target, direction);
-    const duplicate = alerts.find(
+    const duplicate = mergedAlerts().find(
       (entry) => entry.id !== editingId && priceAlertKey(entry.target, entry.direction) === key,
     );
     if (duplicate !== undefined) {
@@ -313,7 +376,8 @@ export function PriceAlertsScreen() {
           ? null
           : priceSide(currentPrice, thresholdUsd);
       if (editingId !== null) {
-        const next = alerts.map((entry) =>
+        const saved = persist((current) =>
+          current.map((entry) =>
           entry.id === editingId
             ? {
                 ...entry,
@@ -330,8 +394,8 @@ export function PriceAlertsScreen() {
                 lastNotifiedSide,
               }
             : entry,
+          ),
         );
-        const saved = persist(next);
         // Iter17: the already-passed hint vanished on save, leaving
         // a plain success note for an alert that will not fire until
         // the price crosses back.
@@ -356,7 +420,7 @@ export function PriceAlertsScreen() {
           lastFiredPriceUsd: null,
           lastNotifiedSide,
         };
-        const saved = persist([...alerts, entry]);
+        const saved = persist((current) => [...current, entry]);
         const alreadyPassed =
           currentPrice !== undefined &&
           ((direction === 'above' && currentPrice >= thresholdUsd) ||
@@ -395,8 +459,8 @@ export function PriceAlertsScreen() {
 
   function handleToggle(entry: PriceAlert) {
     if (isLocked) return;
-    const saved = persist(
-      alerts.map((candidate) =>
+    const saved = persist((current) =>
+      current.map((candidate) =>
         candidate.id === entry.id
           ? { ...candidate, enabled: !candidate.enabled }
           : candidate,
@@ -418,8 +482,8 @@ export function PriceAlertsScreen() {
       setConfirmDeleteId(entry.id);
       return;
     }
-    const saved = persist(
-      alerts.filter((candidate) => candidate.id !== entry.id),
+    const saved = persist((current) =>
+      current.filter((candidate) => candidate.id !== entry.id),
     );
     setConfirmDeleteId(null);
     setArmNote('');

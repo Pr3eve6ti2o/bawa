@@ -880,7 +880,7 @@ Couldn't load your API key. You can still continue.
             </div>
           )}
           {keyFull !== null && (
-            <section aria-label="Your payment API key" className="space-y-3">
+            <section aria-label="Your payment API key" className="space-y-3" data-print-hide>
               <Label htmlFor="payment-api-key">API key</Label>
               <div className="flex items-center gap-2">
                 <Input
@@ -1501,7 +1501,7 @@ Devnet: native coins + your Sepolia tokens only.
             </div>
           </section>
           {keyMasked !== null && keyFull !== null && (
-            <section aria-label="Your payment API key" className="space-y-1">
+            <section aria-label="Your payment API key" className="space-y-1" data-print-hide>
               {/* Deep Audit 5 (F3, D-N6): same as Embed above. */}
               <button
                 type="button"

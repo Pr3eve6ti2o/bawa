@@ -37,6 +37,7 @@ import { NftPanel } from './nft-grid';
 import { Card } from '../ui/components/card';
 import { useLivePrices } from './use-live-prices';
 import { useLiveBalances } from './use-live-balances';
+import { useHideBalance } from './use-hide-balance';
 import { useHideZero } from './use-hide-zero';
 import { useHideSmall } from './use-hide-small';
 import { Input } from '../ui/components/input';
@@ -187,24 +188,10 @@ export function DashboardScreen() {
   // and the strip amounts. Local state only — it never hides a state
   // label such as "Unavailable". Persisted in localStorage (Rabby
   // persists it); a missing or unreadable store means visible.
-  const HIDE_BALANCE_KEY = 'bawa:hide-balance:v1';
-  const [hideBalance, setHideBalance] = useState(() => {
-    try {
-      return globalThis.localStorage?.getItem(HIDE_BALANCE_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
+  // Iter23: shared hook — syncs across tabs (see use-hide-balance).
+  const [hideBalance, setHideBalance] = useHideBalance();
   const toggleHideBalance = () => {
-    setHideBalance((current) => {
-      const next = !current;
-      try {
-        globalThis.localStorage?.setItem(HIDE_BALANCE_KEY, next ? '1' : '0');
-      } catch {
-        // Persistence is best-effort; the toggle still works in memory.
-      }
-      return next;
-    });
+    setHideBalance((current) => !current);
   };
 
   const {

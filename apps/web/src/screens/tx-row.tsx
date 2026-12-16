@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { useHideBalance } from './use-hide-balance';
 import type { ChainId } from '../engine/boundary';
 import { chainConfig } from '../wallet/chains';
 import { CHAIN_DECIMALS, formatListAmountWithSymbol } from '../wallet/chain-amount-format';
@@ -109,15 +110,9 @@ export function TxRow({
    */
   hideBalance?: boolean;
 }) {
-  const hideBalance =
-    hideBalanceProp ??
-    (() => {
-      try {
-        return globalThis.localStorage?.getItem('bawa:hide-balance:v1') === '1';
-      } catch {
-        return false;
-      }
-    })();
+  // Iter23: shared hook — follows the eye toggle across tabs.
+  const [storedHideBalance] = useHideBalance();
+  const hideBalance = hideBalanceProp ?? storedHideBalance;
   const symbol = chainConfig(chain).symbol;
   // Watch-only display programme: a token transfer's amount is in
   // the token's smallest units — format it with the token's decimals

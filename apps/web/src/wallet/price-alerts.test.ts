@@ -5,6 +5,7 @@ import {
   PRICE_ALERTS_KEY,
   evaluatePriceAlerts,
   formatUsdAmount,
+  mergePriceAlerts,
   newPriceAlertId,
   parsePriceAlertTargetParam,
   priceAlertConditionText,
@@ -380,5 +381,27 @@ describe('evaluatePriceAlerts', () => {
       NOW,
     );
     expect(fired.map((entry) => entry.alert.id)).toEqual(['b']);
+  });
+});
+
+describe('mergePriceAlerts (iter23 cross-tab race)', () => {
+  it('keeps an alert another tab added; stored firing state wins by id', () => {
+    const session = [
+      alert({ id: 'mine', thresholdUsd: 888888 }),
+      alert({ id: 'shared', thresholdUsd: 100, lastFiredAtMs: null }),
+    ];
+    const stored = [
+      alert({ id: 'theirs', thresholdUsd: 999999 }),
+      alert({ id: 'shared', thresholdUsd: 100, lastFiredAtMs: 123 }),
+    ];
+    const merged = mergePriceAlerts(session, stored);
+    expect(merged.map((row) => row.id)).toEqual([
+      'theirs',
+      'shared',
+      'mine',
+    ]);
+    expect(
+      merged.find((row) => row.id === 'shared')?.lastFiredAtMs,
+    ).toBe(123);
   });
 });

@@ -184,6 +184,22 @@ export function readPriceAlerts(store?: PriceAlertStore): PriceAlert[] {
   }
 }
 
+/** Iter23: merge this tab's session alerts with the stored list
+ * before a whole-blob write (see mergeAddressBookEntries — the
+ * same cross-tab loss, verified live for alerts too). Stored
+ * alerts win by id, so a firing recorded by the checker or
+ * another tab is never rolled back. */
+export function mergePriceAlerts(
+  session: readonly PriceAlert[],
+  stored: readonly PriceAlert[],
+): PriceAlert[] {
+  const storedIds = new Set(stored.map((alert) => alert.id));
+  return [
+    ...stored,
+    ...session.filter((alert) => !storedIds.has(alert.id)),
+  ];
+}
+
 export function writePriceAlerts(
   alerts: readonly PriceAlert[],
   store?: PriceAlertStore,

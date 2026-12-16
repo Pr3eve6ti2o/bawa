@@ -3,7 +3,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   ADDRESS_BOOK_KEY,
+  mergeAddressBookEntries,
   readAddressBook,
+  type AddressBookEntry,
 } from './address-book';
 
 function memoryStore() {
@@ -171,5 +173,31 @@ describe('readAddressBook format validation (1A-F06)', () => {
     ]);
     const kept = readAddressBook(store).map((entry) => entry.id);
     expect(kept).toEqual(['1', '3', '4', '6', '7', '8', '9', '11', '13']);
+  });
+});
+
+describe('mergeAddressBookEntries (iter23 cross-tab race)', () => {
+  const entry = (id: string, label: string): AddressBookEntry => ({
+    id,
+    label,
+    address: '0x1111111111111111111111111111111111111111',
+    chain: 'eth',
+  });
+
+  it('keeps an entry another tab saved and this tab session-only entry', () => {
+    const merged = mergeAddressBookEntries(
+      [entry('bob', 'Bob B')],
+      [entry('alice', 'Alice A')],
+    );
+    expect(merged.map((row) => row.id)).toEqual(['alice', 'bob']);
+  });
+
+  it('stored version wins by id', () => {
+    const merged = mergeAddressBookEntries(
+      [entry('a', 'Stale label')],
+      [entry('a', 'Fresh label')],
+    );
+    expect(merged).toHaveLength(1);
+    expect(merged[0]?.label).toBe('Fresh label');
   });
 });
