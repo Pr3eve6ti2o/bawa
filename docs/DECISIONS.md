@@ -7906,8 +7906,8 @@ unchanged) after CI named the drift.
 ## 189. Price-conversion crash, bounded prefill, exact USD (2026-12-17)
 
 Iteration 39. convertPriceToBaseUnits converted USD
-prices through Number and BigInt(Math.round(price *
-1e8)): a finite price above about 1e300 overflowed the
+prices through Number and BigInt of the price
+scaled by 1e8 and rounded: a finite price above about 1e300 overflowed the
 scaling to Infinity and BigInt(Infinity) threw inside
 the payer page and create preview, so a broken price
 source could white-screen instead of reading
