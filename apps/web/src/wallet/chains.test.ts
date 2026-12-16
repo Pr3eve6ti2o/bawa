@@ -363,7 +363,7 @@ describe('chains registry', () => {
     expect(availableFor('receive')).toEqual([...SUPPORTED_CHAINS]);
   });
 
-  it('lists ninety-two chains for balance, thirty-four chains for history, and three for fee-quote', () => {
+  it('lists ninety-four chains for balance, thirty-four chains for history, and three for fee-quote', () => {
     // Lane 80-APP (2026-11-24): the 44 newly-wired EVM chains use the
     // generic EVM adapter, so balance covers 66 chains — every chain
     // except the 21 derive-only chains (filecoin + the 20 non-EVM
@@ -457,6 +457,7 @@ describe('chains registry', () => {
       'aptos',
       'tezos',
       'algorand',
+      'hedera',
       'injective',
       'celestia',
       'dydx',
@@ -478,6 +479,10 @@ describe('chains registry', () => {
       // Batch 3 (2026-12-13): Provenance balance via the Polkachu
       // LCD (keyless, CORS *), probed live.
       'provenance',
+      // Iteration 31 (2026-12-16): Hedera and Hyperliquid
+      // balance-only via the native-balance adapter, probed
+      // live; Cardano stays derive-only.
+      'hyperliquid',
     ]);
     // Lane C, item 16 (2026-11-23): ltc/doge/sol history is verified —
     // adapters + live mainnet cross-check 2026-11-23 (second source).

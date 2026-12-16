@@ -132,7 +132,7 @@ until separately authorised (ADR-0003).
 - `../README.md` — the wallet core logic this directory serves.
 - `../chains.ts` — the chain registry, including the capability tables
  the adapters feed.
-- `../chains.test.ts` — the pinned capability lists (92 balance, 34
+- `../chains.test.ts` — the pinned capability lists (94 balance, 34
  history, 3 fee-quote).
 - `../../engine/confirmation-policy.md` — how Tron and TON transactions
  are confirmed once observed.

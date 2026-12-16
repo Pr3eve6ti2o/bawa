@@ -1,6 +1,6 @@
 # Bawa capability map
 
-> **Current state (2026-12-16):** 95 chains supported, 92 balance-verified,
+> **Current state (2026-12-16):** 95 chains supported, 94 balance-verified,
 > 34 history-verified, 33 payable, 69 offline-signing chains, EVM-only
 > broadcast, 56 devnet chains, registry export 95 chains / 191 RPC
 > endpoints / 56 testnets / 23 tokens, capability table 220/220 runtime

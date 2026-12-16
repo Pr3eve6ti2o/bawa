@@ -52,13 +52,18 @@ function row(page: Page, symbol: string) {
 
 test('E2E-11 Solana falls back to the backup RPC', async ({ page }) => {
   test.setTimeout(300_000);
-  await createTestWallet(page);
-
+  // Iteration 31: the network block is registered before wallet
+  // creation. Registering it after creation let a balance
+  // fetched during creation settle and cache, so the row could
+  // show a settled-looking zero with both RPCs down (the
+  // recurring E2E-11 flake) or pass the fallback test without
+  // ever touching the backup.
   const requestedHosts: string[] = [];
   page.on('request', (request) => {
     requestedHosts.push(new URL(request.url()).host);
   });
   await page.route(SOL_PRIMARY, (route) => route.abort());
+  await createTestWallet(page);
 
   await gotoInApp(page, 'Home');
 
@@ -77,10 +82,9 @@ test('E2E-11 Solana falls back to the backup RPC', async ({ page }) => {
 
 test('E2E-11 Solana fails honestly when both RPCs are down', async ({ page }) => {
   test.setTimeout(300_000);
-  await createTestWallet(page);
-
   await page.route(SOL_PRIMARY, (route) => route.abort());
   await page.route(SOL_BACKUP, (route) => route.abort());
+  await createTestWallet(page);
 
   await gotoInApp(page, 'Home');
 
@@ -112,13 +116,12 @@ test('E2E-11 Ethereum falls back to the backup RPC, and the RPC manager adds/rem
   // RPC-manager refresh) — the budget fits the waits, it is not
   // tolerance for a hang.
   test.setTimeout(420_000);
-  await createTestWallet(page);
-
   const requestedHosts: string[] = [];
   page.on('request', (request) => {
     requestedHosts.push(new URL(request.url()).host);
   });
   await page.route(ETH_PRIMARY, (route) => route.abort());
+  await createTestWallet(page);
 
   await gotoInApp(page, 'Home');
 

@@ -1,7 +1,8 @@
 /**
  * Native balance adapters for non-EVM chains (iteration 29,
  * 2026-12-16: XRP Ledger, Stellar, NEAR, Tezos, Algorand and
- * Kaspa; iteration 30, same day: Filecoin and Polkadot).
+ * Kaspa; iteration 30, same day: Filecoin and Polkadot;
+ * iteration 31, same day: Hedera and Hyperliquid).
  * Each provider was probed live the same day with an
  * Origin header for the live site: funded and unfunded accounts,
  * CORS on the response, and a second source agreeing where one
@@ -16,7 +17,9 @@
  * one genuine-zero shape per chain is explicit: XRP
  * actNotFound, Stellar Horizon 404 for a validated address,
  * NEAR UNKNOWN_ACCOUNT, Tezos "0", Algorand amount 0 and Kaspa
- * balance 0.
+ * balance 0. Hedera: an empty mirror-node account list for the
+ * derived public key (account not created yet). Hyperliquid:
+ * no HYPE entry in the spot balances list.
  */
 import {
   createDisabledBroadcast,
@@ -54,6 +57,8 @@ export const NATIVE_BALANCE_CHAINS: readonly NativeBalanceSpec[] = [
   { chain: 'kaspa', displayName: 'Kaspa', networkId: 'kaspa:mainnet', decimals: 8, source: 'kaspa-api' },
   { chain: 'filecoin', displayName: 'Filecoin', networkId: 'eip155:314', decimals: 18, source: 'glif' },
   { chain: 'polkadot', displayName: 'Polkadot', networkId: 'polkadot:91b171bb158e2d3848fa23a9f1c25182fb8e20313b2c1eb49219da7a70ce90c3', decimals: 10, source: 'polkadot-publicnode' },
+  { chain: 'hedera', displayName: 'Hedera', networkId: 'hedera:mainnet', decimals: 8, source: 'hedera-mirror' },
+  { chain: 'hyperliquid', displayName: 'Hyperliquid', networkId: 'hyperliquid:mainnet', decimals: 8, source: 'hyperliquid-spot' },
 ];
 
 const TIMEOUT_MS = 12_000;
@@ -86,6 +91,15 @@ export function isNativeBalanceAddress(chain: ChainId, address: string): boolean
         || /^f3[a-z2-7]{84}$/.test(value);
     case 'polkadot':
       return polkadotAccountId(value) !== null;
+    case 'hedera':
+      // Derived form is 0.0.<DER-encoded Ed25519 public key>;
+      // a plain account id and the base32 ECDSA alias form are
+      // read the same way by the mirror node.
+      return hederaPublicKey(value) !== null
+        || /^0\.0\.\d+$/.test(value)
+        || /^0\.0\.[A-Z2-7]{32}$/.test(value);
+    case 'hyperliquid':
+      return /^0x[0-9a-fA-F]{40}$/.test(value);
     default:
       return false;
   }
@@ -269,6 +283,86 @@ export function parsePolkadotBalance(raw: unknown): string | null {
   return (u128le(16) + u128le(32)).toString();
 }
 
+
+/**
+ * Hedera derived address to its DER-encoded Ed25519 public key:
+ * 0.0.302a300506032b6570032100<64 hex>. The mirror node rejects
+ * that form as an account id (400, probed live iteration 31),
+ * but its account.publickey query resolves it. Null for the
+ * account-id and alias forms, which are read directly.
+ */
+export function hederaPublicKey(address: string): string | null {
+  const match = /^0\.0\.(302a300506032b6570032100[0-9a-f]{64})$/
+    .exec(address.trim());
+  return match === null ? null : (match[1] as string);
+}
+
+function hederaTinybars(raw: unknown): bigint | null {
+  if (!isRecord(raw) || !isRecord(raw['balance'])) return null;
+  const balance = raw['balance']['balance'];
+  return typeof balance === 'number'
+    && Number.isSafeInteger(balance)
+    && balance >= 0
+    ? BigInt(balance)
+    : null;
+}
+
+/**
+ * Mirror-node account list for one public key: the total is the
+ * sum over the live accounts that key controls (a key can
+ * control more than one; probed live). An empty list is an
+ * account not created yet: a genuine zero. A next page is
+ * unreadable here, never a partial sum.
+ */
+export function parseHederaAccountsBalance(raw: unknown): string | null {
+  if (!isRecord(raw) || !Array.isArray(raw['accounts'])) return null;
+  const links = raw['links'];
+  if (isRecord(links) && links['next'] !== null
+    && links['next'] !== undefined) {
+    return null;
+  }
+  let total = 0n;
+  for (const entry of raw['accounts'] as unknown[]) {
+    if (!isRecord(entry)) return null;
+    if (entry['deleted'] === true) continue;
+    const value = hederaTinybars(entry);
+    if (value === null) return null;
+    total += value;
+  }
+  return total.toString();
+}
+
+/** Mirror-node single account (account id or alias form). */
+export function parseHederaAccountBalance(raw: unknown): string | null {
+  const value = hederaTinybars(raw);
+  return value === null ? null : value.toString();
+}
+
+/**
+ * Hyperliquid spot balances: the native figure for this chain
+ * is spot HYPE (token 150, probed live iteration 31), not the
+ * perp account value in USD and not HyperEVM native HYPE,
+ * which is a separate chain here. The total is a decimal
+ * string with up to 8 places (weiDecimals); convert with
+ * string maths only. No HYPE entry is a genuine zero.
+ */
+export function parseHyperliquidBalance(raw: unknown): string | null {
+  if (!isRecord(raw) || !Array.isArray(raw['balances'])) return null;
+  for (const entry of raw['balances'] as unknown[]) {
+    if (!isRecord(entry)) return null;
+    if (entry['coin'] !== 'HYPE' || entry['token'] !== 150) continue;
+    const total = entry['total'];
+    if (typeof total !== 'string') return null;
+    const match = /^(\d+)(?:\.(\d{1,8}))?$/.exec(total);
+    if (match === null) return null;
+    const whole = (match[1] as string).replace(/^0+(?=\d)/, '');
+    const fraction = ((match[2] ?? '') + '00000000').slice(0, 8);
+    const base = (whole === '0' ? '' : whole) + fraction;
+    return base.replace(/^0+(?=\d)/, '');
+  }
+  return '0';
+}
+
 interface Attempt {
   value: string | null;
   source: string;
@@ -373,6 +467,35 @@ async function readBalance(
       attempts.push(
         { source: 'polkadot-publicnode', url: 'https://polkadot-rpc.publicnode.com', init: postJson(body), parse: parsePolkadotBalance },
         { source: 'polkadot-io', url: 'https://rpc.polkadot.io', init: postJson(body), parse: parsePolkadotBalance },
+      );
+      break;
+    }
+    case 'hedera': {
+      const publicKey = hederaPublicKey(address);
+      if (publicKey !== null) {
+        const query = '/api/v1/accounts?account.publickey='
+          + publicKey + '&limit=100';
+        attempts.push(
+          { source: 'hedera-mirror', url: 'https://mainnet-public.mirrornode.hedera.com' + query, parse: parseHederaAccountsBalance },
+          { source: 'hedera-mirror-2', url: 'https://mainnet.mirrornode.hedera.com' + query, parse: parseHederaAccountsBalance },
+        );
+      } else {
+        // Account id or alias form. A 404 for a validated form
+        // is an account not created yet: a genuine zero.
+        attempts.push(
+          { source: 'hedera-mirror', url: 'https://mainnet-public.mirrornode.hedera.com/api/v1/accounts/' + encoded, parse: parseHederaAccountBalance, notFoundIsZero: true },
+          { source: 'hedera-mirror-2', url: 'https://mainnet.mirrornode.hedera.com/api/v1/accounts/' + encoded, parse: parseHederaAccountBalance, notFoundIsZero: true },
+        );
+      }
+      break;
+    }
+    case 'hyperliquid': {
+      const body = { type: 'spotClearinghouseState', user: address };
+      // Single source: the api-ui host is the same operator,
+      // probed agreeing live, but it is not an independent
+      // fallback and would widen the CSP for no resilience.
+      attempts.push(
+        { source: 'hyperliquid-spot', url: 'https://api.hyperliquid.xyz/info', init: postJson(body), parse: parseHyperliquidBalance },
       );
       break;
     }

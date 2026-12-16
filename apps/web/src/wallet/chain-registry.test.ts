@@ -147,7 +147,7 @@ describe('chain registry — token discovery', () => {
     ]);
   });
 
-  it('lists all 92 chains for balance once their adapters land', () => {
+  it('lists all 94 chains for balance once their adapters land', () => {
     // Lane 80-APP (2026-11-24): 22 pre-existing chains + the 44 new EVM
     // chains wired to the generic EVM adapter; the 21 derive-only chains
     // (filecoin + 20 non-EVM, incl. the 3 Lane B chains) have no balance
@@ -167,10 +167,14 @@ describe('chain registry — token discovery', () => {
     // Iteration 30 (2026-12-16): Filecoin and Polkadot leave
     // derive-only (keyless native balance, probed live; balance
     // only) and Aptos and Starknet gain verified balance on
-    // their existing adapters, so 92 of 95. Remaining
-    // derive-only: Hedera, Cardano, Hyperliquid.
+    // their existing adapters, so 92 of 95.
+    // Iteration 31 (2026-12-16): Hedera (mirror-node
+    // account.publickey query) and Hyperliquid (spot HYPE)
+    // leave derive-only, so 94 of 95. Remaining derive-only:
+    // Cardano (Koios sends no CORS; keyless alternatives
+    // rechecked the same day).
     const DERIVE_ONLY = new Set([
-      'hedera', 'cardano', 'hyperliquid',
+      'cardano',
     ]);
     expect(availableFor('balance')).toEqual(
       SUPPORTED_CHAINS.filter((chain) => !DERIVE_ONLY.has(chain)),

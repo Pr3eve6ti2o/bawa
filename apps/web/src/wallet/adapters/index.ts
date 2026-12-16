@@ -238,9 +238,9 @@ export function registerAllAdapters(): void {
       registerAdapter(createCosmosAdapter(spec));
     }
   }
-  // Iteration 29/30 (2026-12-16): native balance for XRP,
-  // Stellar, NEAR, Tezos, Algorand, Kaspa, Filecoin and
-  // Polkadot via keyless public providers
+  // Iteration 29/30/31 (2026-12-16): native balance for XRP,
+  // Stellar, NEAR, Tezos, Algorand, Kaspa, Filecoin, Polkadot,
+  // Hedera and Hyperliquid via keyless public providers
   // probed live the same day (funded and unfunded accounts,
   // CORS; see native-balance.ts and docs/BALANCE-PROVIDERS.md).
   // Balance only: history, fee-quote and tx inputs stay

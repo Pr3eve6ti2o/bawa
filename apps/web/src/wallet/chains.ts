@@ -2143,7 +2143,19 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor("m/44'/3030'/{account}'/0'/{index}"),
     rpcEndpoints: ['https://mainnet-public.mirrornode.hedera.com/api/v1/network/exchangerate', 'https://mainnet.mirrornode.hedera.com/api/v1/network/exchangerate'],
     evmChainId: null,
-    capabilities: capabilitiesForExpandedChain('hedera', false),
+    // Iteration 31 (2026-12-16, probed live): the derived
+    // 0.0.<DER public key> form is rejected as an account id by
+    // the mirror node, but its account.publickey query resolves
+    // it (empty list = not created yet, a genuine zero; a key
+    // can control several accounts, summed). Balance only.
+    capabilities: {
+      ...capabilitiesForExpandedChain('hedera', false),
+      balance: {
+        status: 'verified',
+        evidenceLevel: 'mainnet-confirmed',
+        evidence: 'Verified by apps/web/src/wallet/adapters/native-balance.test.ts + live mainnet cross-check 2026-12-16: mirror-node account.publickey query (tinybars, CORS *, empty list is a genuine zero, funded Ed25519 accounts agree on both mirror hosts).',
+      },
+    },
   },
   injective: {
     id: 'injective',
@@ -2516,7 +2528,18 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor(EVM_PATH),
     rpcEndpoints: ['https://api.hyperliquid.xyz'],
     evmChainId: null,
-    capabilities: capabilitiesForExpandedChain('hyperliquid', true, LANE_E_DERIVE_EVIDENCE),
+    // Iteration 31 (2026-12-16, probed live): the native figure
+    // is spot HYPE (token 150) from spotClearinghouseState, not
+    // the perp account value in USD and not HyperEVM native
+    // HYPE (a separate chain here). Balance only.
+    capabilities: {
+      ...capabilitiesForExpandedChain('hyperliquid', true, LANE_E_DERIVE_EVIDENCE),
+      balance: {
+        status: 'verified',
+        evidenceLevel: 'mainnet-confirmed',
+        evidence: 'Verified by apps/web/src/wallet/adapters/native-balance.test.ts + live mainnet cross-check 2026-12-16: spotClearinghouseState spot HYPE total (CORS *, unfunded answers an empty balances list, a genuine zero).',
+      },
+    },
   },
 };
 

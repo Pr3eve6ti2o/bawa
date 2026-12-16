@@ -299,9 +299,11 @@ describe('chains-expanded wiring (Lane 80-APP)', () => {
     // isEvmTxChain('filecoin') stays false above.
     expect(registered).toContain('filecoin');
     expect(registered).toContain('polkadot');
-    expect(registered).not.toContain('hedera');
+    // Iteration 31: Hedera and Hyperliquid register the
+    // native-balance adapter; Cardano stays unregistered.
+    expect(registered).toContain('hedera');
     expect(registered).not.toContain('cardano');
-    expect(registered).not.toContain('hyperliquid');
+    expect(registered).toContain('hyperliquid');
     // Send invariant (iteration 30): exactly the 69 signing
     // chains may offer Send; balance-only and history-only
     // chains never do.

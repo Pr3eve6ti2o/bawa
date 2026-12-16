@@ -15,6 +15,10 @@ import {
   parseAlgorandBalance,
   parseFilecoinBalance,
   parseFilfoxBalance,
+  hederaPublicKey,
+  parseHederaAccountBalance,
+  parseHederaAccountsBalance,
+  parseHyperliquidBalance,
   parseKaspaBalance,
   parsePolkadotBalance,
   polkadotAccountId,
@@ -36,6 +40,8 @@ const ADDRESSES: Record<string, string> = {
   kaspa: 'kaspa:qp6d97y4q2xgccmurv3rgf02lghkn4nle5fh92n6z03y2lqv6nnggllk05qnp',
   filecoin: 'f1fyjtz2oo52mpgplyeqtl2p7egqz2eog75ro5jty',
   polkadot: '16P6nQ6oigiaVm3GwvSLsNgDhmVpy23YRU5TiRPeQGShjRsi',
+  hedera: '0.0.302a300506032b657003210002914efcf5a8f49423ae9b86d14d4f696ce99f5d076185996caca98f132faf9a',
+  hyperliquid: '0x000000000000000000000000000000000000dEaD',
 };
 
 function specFor(chain: string): NativeBalanceSpec {
@@ -45,10 +51,10 @@ function specFor(chain: string): NativeBalanceSpec {
 }
 
 describe('native balance spec table', () => {
-  it('covers the eight chains with pinned decimals and network ids', () => {
+  it('covers the ten chains with pinned decimals and network ids', () => {
     expect(NATIVE_BALANCE_CHAINS.map((s) => s.chain)).toEqual([
       'xrp', 'stellar', 'near', 'tezos', 'algorand', 'kaspa',
-      'filecoin', 'polkadot',
+      'filecoin', 'polkadot', 'hedera', 'hyperliquid',
     ]);
     expect(specFor('xrp')).toMatchObject({ decimals: 6, networkId: 'xrpl:0' });
     expect(specFor('stellar')).toMatchObject({ decimals: 7 });
@@ -58,17 +64,25 @@ describe('native balance spec table', () => {
     expect(specFor('kaspa')).toMatchObject({ decimals: 8, networkId: 'kaspa:mainnet' });
     expect(specFor('filecoin')).toMatchObject({ decimals: 18, networkId: 'eip155:314' });
     expect(specFor('polkadot')).toMatchObject({ decimals: 10 });
+    expect(specFor('hedera')).toMatchObject({ decimals: 8, networkId: 'hedera:mainnet' });
+    expect(specFor('hyperliquid')).toMatchObject({ decimals: 8, networkId: 'hyperliquid:mainnet' });
   });
 
   it('address shape validation is per chain', () => {
     for (const spec of NATIVE_BALANCE_CHAINS) {
       expect(isNativeBalanceAddress(spec.chain, ADDRESSES[spec.chain] as string)).toBe(true);
-      expect(isNativeBalanceAddress(spec.chain, '0x000000000000000000000000000000000000dEaD')).toBe(false);
+      if (spec.chain !== 'hyperliquid') {
+        expect(isNativeBalanceAddress(spec.chain, '0x000000000000000000000000000000000000dEaD')).toBe(false);
+      }
     }
     expect(isNativeBalanceAddress('near', 'someone.near')).toBe(true);
     expect(isNativeBalanceAddress('kaspa', 'kaspa:qp6d97y4q2xgccmurv3rgf02lghkn4nle5fh92n6z03y2lqv6nnggllk05qnx')).toBe(false);
     expect(isNativeBalanceAddress('filecoin', 'f01000')).toBe(true);
     expect(isNativeBalanceAddress('polkadot', '16P6nQ6oigiaVm3GwvSLsNgDhmVpy23YRU5TiRPeQGShjRsj')).toBe(false);
+    expect(isNativeBalanceAddress('hedera', '0.0.98')).toBe(true);
+    expect(isNativeBalanceAddress('hedera', '0.0.4LQLCW4R3MNL7IZ3E77IYT4N4ULBECUU')).toBe(true);
+    expect(isNativeBalanceAddress('hedera', '0.0.302a3005')).toBe(false);
+    expect(isNativeBalanceAddress('hyperliquid', '0x1234')).toBe(false);
   });
 });
 
@@ -134,6 +148,56 @@ describe('native balance parsing', () => {
     expect(parsePolkadotBalance({ result: null })).toBe('0');
     expect(parsePolkadotBalance({ error: { message: 'no' } })).toBeNull();
     expect(parsePolkadotBalance({ result: '0x1234' })).toBeNull();
+  });
+});
+
+
+describe('hedera and hyperliquid parsing (iteration 31)', () => {
+  it('hedera public-key list sums live accounts, empty is zero', () => {
+    expect(hederaPublicKey(ADDRESSES['hedera'] as string)).toBe(
+      '302a300506032b657003210002914efcf5a8f49423ae9b86d14d4f696ce99f5d076185996caca98f132faf9a',
+    );
+    expect(hederaPublicKey('0.0.98')).toBeNull();
+    // Live shape: one key controlling two accounts is summed;
+    // a deleted account contributes nothing.
+    expect(parseHederaAccountsBalance({
+      accounts: [
+        { account: '0.0.3', deleted: false, balance: { balance: 20249200987888 } },
+        { account: '0.0.10445433', deleted: false, balance: { balance: 99886862 } },
+        { account: '0.0.9', deleted: true, balance: { balance: 5 } },
+      ],
+      links: { next: null },
+    })).toBe('20249300874750');
+    expect(parseHederaAccountsBalance({ accounts: [], links: { next: null } })).toBe('0');
+    expect(parseHederaAccountsBalance({
+      accounts: [{ balance: { balance: 1 } }],
+      links: { next: '/api/v1/accounts?limit=100' },
+    })).toBeNull();
+    expect(parseHederaAccountsBalance({ accounts: [{ balance: {} }] })).toBeNull();
+    expect(parseHederaAccountBalance({ balance: { balance: 353691173741569 } }))
+      .toBe('353691173741569');
+    expect(parseHederaAccountBalance({})).toBeNull();
+  });
+
+  it('hyperliquid spot HYPE total converts exactly, absent is zero', () => {
+    expect(parseHyperliquidBalance({
+      balances: [
+        { coin: 'USDC', token: 0, total: '1020.07983297' },
+        { coin: 'HYPE', token: 150, total: '1673.78676325' },
+      ],
+    })).toBe('167378676325');
+    expect(parseHyperliquidBalance({ balances: [] })).toBe('0');
+    expect(parseHyperliquidBalance({
+      balances: [{ coin: 'USDC', token: 0, total: '5.0' }],
+    })).toBe('0');
+    // A different token reusing the HYPE name is not native HYPE.
+    expect(parseHyperliquidBalance({
+      balances: [{ coin: 'HYPE', token: 999, total: '5.0' }],
+    })).toBe('0');
+    expect(parseHyperliquidBalance({
+      balances: [{ coin: 'HYPE', token: 150, total: '1.123456789' }],
+    })).toBeNull();
+    expect(parseHyperliquidBalance({})).toBeNull();
   });
 });
 

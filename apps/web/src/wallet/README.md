@@ -56,8 +56,8 @@ pinned: changing one is a deliberate, reviewed act, not a casual edit.
 
 The capability counts, pinned by `chains.test.ts`, are:
 
-- **Balance: 92 chains.** Every chain except Hedera, Cardano and
- Hyperliquid, which stay balance-blocked for the reasons in
+- **Balance: 94 chains.** Every chain except Cardano, which
+ stays balance-blocked for the reason in
  `docs/BALANCE-PROVIDERS.md`.
 - **History: 34 chains.** Bitcoin, Ethereum, Tron, Toncoin, Solana, BSC,
  Polygon, Arbitrum, Optimism, Base, Avalanche, Litecoin, Dogecoin,

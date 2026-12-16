@@ -7620,3 +7620,54 @@ CONSTRAINTS.md and the current docs, so nothing was
 restored into the tree; two stale pointers found by the
 audit were fixed instead (docs/index.md project
 structure, ai/detect-capabilities.mjs plan check).
+
+## 181. Two more balances, E2E-11 root cause, count drift (2026-12-16)
+
+Iteration 31 of the launch loop. Balance-verified is now 94
+of 95; only Cardano remains balance-blocked.
+
+- Hedera (HBAR) wired balance-only. The derived address
+  form is `0.0.` plus the DER-encoded Ed25519 public key;
+  the mirror node rejects that form as an account id (400,
+  probed live) but its `account.publickey` query resolves
+  the key on both mirror hosts with CORS `*`. An empty
+  account list is an account not created yet, a genuine
+  zero; a key can control several live accounts, so the
+  figure is their sum in tinybars. A plain account id and
+  the base32 ECDSA alias form are read directly, with a
+  404 as a genuine zero. A next page is unreadable, never
+  a partial sum.
+- Hyperliquid (HYPE) wired balance-only. The native figure
+  for this chain is spot HYPE (token 150) from
+  `spotClearinghouseState`; the perp account value is
+  denominated in USD and HyperEVM native HYPE is a
+  separate chain here, so neither is shown. No HYPE entry
+  is a genuine zero; the total already includes any held
+  amount and is converted with string maths at 8 decimals.
+  Single-source, stated plainly: the `api-ui` host is the
+  same operator and agrees live, but it is not an
+  independent fallback and would widen the CSP.
+- Cardano rechecked and still blocked: Koios answers 200
+  with no CORS header; Blockfrost and CardanoScan answer
+  CORS `*` but need a key; AdaStat answers 404 without
+  CORS; the Dandelion GraphQL host no longer resolves.
+- E2E-11 flake root-caused: the spec registered its RPC
+  network blocks after wallet creation, so a balance
+  fetched during creation could settle and cache and the
+  both-RPCs-down row showed a settled-looking 0 SOL. The
+  blocks now register before creation in all three tests.
+- Count and provider drift corrected together: the docs
+  index said 88 balance-verified, the registry
+  capabilities summary said balance on 82 while its
+  per-chain entries already summed to 92, the wallet-build
+  skill said iteration 28 with thirteen blocked chains and
+  157 registry entries, and BALANCE-PROVIDERS named
+  FastNear and TzKT where the code reads
+  `rpc.mainnet.near.org` and TzBeta primaries.
+- wallet-core 4.11.1 qualified in a scratch worktree, not
+  landed: TypeScript clean and the derivation and core
+  test files pass on 4.11.1, and the copy-wasm integrity
+  pin correctly refuses the new WASM. Landing still needs
+  the pin update, ADR, profiles and the pin sweep across
+  the files that name 4.10.1, as its own change.
+  @noble/curves 2.x and setup-java 6.x majors stay held.

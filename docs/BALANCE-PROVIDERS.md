@@ -1,6 +1,6 @@
 # Balance providers, chain by chain
 
-Current state (2026-12-16): 95 chains supported, 92 balance-verified,
+Current state (2026-12-16): 95 chains supported, 94 balance-verified,
 34 history-verified, 33 payable. This page records, for every chain
 that was balance-unsupported at the start of 2026-12-16, the
 provider that can answer a native balance, whether it is wired,
@@ -68,8 +68,8 @@ amount is claimed because sending is not connected.
 | --- | --- | --- | --- |
 | XRP Ledger (XRP) | XRPL cluster `account_info` | `actNotFound` error shape | 6 |
 | Stellar (XLM) | Horizon account read | 404 for an unfunded account | 7 |
-| NEAR (NEAR) | FastNear account read | Zero amount fields | 24 |
-| Tezos (XTZ) | TzKT account balance | `0` mutez | 6 |
+| NEAR (NEAR) | `rpc.mainnet.near.org` view_account, dRPC fallback | `UNKNOWN_ACCOUNT` error shape | 24 |
+| Tezos (XTZ) | TzBeta contract balance, TzKT fallback | `0` mutez | 6 |
 | Algorand (ALGO) | Algonode account read | Zero amount | 6 |
 | Kaspa (KAS) | Kaspa API address balance | Zero sompi | 8 |
 
@@ -108,18 +108,43 @@ Starknet were already history-verified and payable; their
 Send actions stay disabled because native sending is not
 connected for either chain.
 
-## Still balance-blocked: the remaining three
+## Wired 2026-12-16: two more balances (iteration 31)
 
-Each row names the best keyless provider found, the live
-probe result, and the specific blocker. None of these is
-wired yet; the registry keeps balance `NOT_SUPPORTED` for
-all three.
+Hedera and Hyperliquid joined as balance-only chains later
+the same day, each probed live with funded and unfunded
+accounts and CORS on the response; unreadable answers are
+errors, never zero.
+
+| Chain | Provider and route | Genuine zero | Decimals |
+| --- | --- | --- | --- |
+| Hedera (HBAR) | Mirror node `accounts?account.publickey=` for the derived key, second mirror host fallback | Empty account list (not created yet) | 8 |
+| Hyperliquid (HYPE) | `api.hyperliquid.xyz/info` spotClearinghouseState, spot HYPE token 150 | No HYPE entry in the spot balances list | 8 |
+
+Hedera's derived address form is `0.0.` plus the DER-encoded
+Ed25519 public key. The mirror node rejects that form as an
+account id (400, probed live), but its `account.publickey`
+query resolves the key: funded Ed25519 accounts agree on
+both mirror hosts, and a key can control more than one
+account, so the figure is the sum over its live accounts in
+tinybars. A plain account id and the base32 ECDSA alias form
+are read directly; a 404 there is an account not created
+yet. Hyperliquid's native figure is spot HYPE: the perp
+account value is denominated in USD and HyperEVM native
+HYPE is a separate chain here, so neither is shown for this
+chain. The spot total already includes any held amount.
+Hyperliquid is single-source, stated plainly: the `api-ui`
+host is the same operator and agrees live, but it is not an
+independent fallback.
+
+## Still balance-blocked: the remaining one
+
+The row names the best keyless provider found, the live
+probe result, and the specific blocker. It is not wired
+yet; the registry keeps balance `NOT_SUPPORTED` for it.
 
 | Chain | Provider and route | Probe 2026-12-16 | Blocker |
 | --- | --- | --- | --- |
-| Hedera (HBAR) | Mirror node `mainnet-public.mirrornode.hedera.com/api/v1/accounts/{id}` | 200, CORS `*`, balance in tinybars for `0.0.98`; the zero EVM address answers 404 | Derived wallet address form (account id versus alias/EVM address) must be pinned before wiring; a wrong form reads someone else's account |
-| Cardano (ADA) | Koios `api.koios.rest/api/v1/address_info` | 200 with an empty list for the probe address, but no CORS header (rechecked iteration 30) | Browser reads are blocked without CORS; needs a CORS-sending keyless provider or a key |
-| Hyperliquid (HYPE) | `api.hyperliquid.xyz/info` | 200, CORS `*`; an unfunded address answers empty spot balances and `0.0` perp account value, while the zero address holds real balances sent to it | Which figure is this chain's native balance — spot HYPE, HyperEVM native HYPE (a separate chain here), or perp account value in USD — is undecided; wiring the wrong one would mislead, so it stays blocked until that is settled |
+| Cardano (ADA) | Koios `api.koios.rest/api/v1/address_info` | 200 with an empty list for the probe address, but no CORS header (rechecked iterations 30 and 31); Blockfrost and CardanoScan answer CORS `*` but need a key (403/401), AdaStat answers 404 without CORS, and the Dandelion GraphQL host no longer resolves | Browser reads are blocked without CORS; needs a CORS-sending keyless provider or a key |
 
 ## How a chain graduates
 
