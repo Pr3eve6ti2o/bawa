@@ -417,8 +417,15 @@ function RecoveryPhrasePanel({
               Write in order, then hide.
             </p>
             {/* P3-A (style B): flat, numbered, mono tiles — the shared
-                phrase grid. */}
-            <RecoveryPhraseGrid words={words} />
+                phrase grid. Iter21: print-hidden — a revealed phrase
+                must not reach a printer spool or print-to-PDF file;
+                the guidance is to write it by hand. */}
+            <div data-print-hide>
+              <RecoveryPhraseGrid words={words} />
+            </div>
+            <p className="bawa-print-only text-base">
+              Phrase hidden in print — write it by hand.
+            </p>
             <div className="flex flex-wrap gap-3">
               <CopyButton
                 value={words.join(' ')}
@@ -692,7 +699,11 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
             </p>
           )}
           {shares !== null && (
-            <div className="space-y-3">
+            <>
+            <p className="bawa-print-only text-base">
+              Backup shares hidden in print — save them by hand.
+            </p>
+            <div className="space-y-3" data-print-hide>
               <p className="text-sm leading-5 text-muted-foreground">
                 Save now — won&apos;t show again. Clipboard clears in 60
                 seconds.
@@ -714,6 +725,7 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
                       fgColor="#2B2B2B"
                       bgColor="#FFFDF7"
                       title={`Backup share ${index + 1} of ${shares.length}`}
+                      aria-label={`QR code for backup share ${index + 1} of ${shares.length}`}
                     />
                     <label
                       className="sr-only"
@@ -744,6 +756,7 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
                 Hide shares
               </Button>
             </div>
+            </>
           )}
         </CardContent>
       </Card>

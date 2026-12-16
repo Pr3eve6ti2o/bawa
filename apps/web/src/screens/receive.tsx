@@ -699,6 +699,7 @@ export function ReceiveScreen() {
                   fgColor={QR_CARD_TEMPLATE_QR.c.fg}
                   bgColor={QR_CARD_TEMPLATE_QR.c.bg}
                   title={mainQr}
+                  aria-label={`QR code for receiving ${assetSymbol} on ${networkName}`}
                 />
                 </QrFrame>
               </div>
