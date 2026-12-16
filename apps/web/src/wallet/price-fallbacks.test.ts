@@ -1747,3 +1747,42 @@ describe('fetchDefiLlamaChartHistory', () => {
     expect(result).toEqual({ status: 'error', reason: 'rate-limited' });
   });
 });
+
+describe('chart parser bounds (iter42)', () => {
+  it('DefiLlama refuses coerced timestamp/price types', () => {
+    const nowSec = Math.floor(NOW_MS / 1000);
+    const result = parseDefiLlamaChart(
+      {
+        coins: {
+          'coingecko:usd-coin': {
+            prices: [
+              { timestamp: nowSec - 300, price: true },
+              { timestamp: String(nowSec), price: 1 },
+              { timestamp: nowSec, price: '0x1' },
+            ],
+          },
+        },
+      },
+      'usd-coin',
+      NOW_MS,
+      1,
+    );
+    expect(result).toEqual({ status: 'unavailable' });
+  });
+
+  it('DefiLlama refuses an oversized sample array', () => {
+    const nowSec = Math.floor(NOW_MS / 1000);
+    const prices = Array.from({ length: 10_001 }, () => ({
+      timestamp: nowSec,
+      price: 1,
+    }));
+    expect(
+      parseDefiLlamaChart(
+        { coins: { 'coingecko:usd-coin': { prices } } },
+        'usd-coin',
+        NOW_MS,
+        1,
+      ),
+    ).toEqual({ status: 'unavailable' });
+  });
+});

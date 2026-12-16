@@ -326,14 +326,18 @@ async function fetchJsonWithTimeoutOnce(
     });
     if (response.status === 429) {
       const retryAfter = response.headers?.get('Retry-After');
-      const seconds =
-        retryAfter != null && retryAfter.trim() !== ''
-          ? Number(retryAfter)
-          : NaN;
-      const retryAfterMs = seconds * 1000;
+      // Iter42: Number() honoured hex, scientific and
+      // padded Retry-After values and parsed unbounded
+      // digit strings whole, and the honoured value
+      // returned to callers was uncapped. Plain digits
+      // only, capped at the cooldown cap; the HTTP-date
+      // form stays unhonoured (backoff applies), as before.
+      const retryText = retryAfter?.trim() ?? '';
       const honoured =
-        Number.isFinite(retryAfterMs) && retryAfterMs >= 0
-          ? retryAfterMs
+        /^\d+$/.test(retryText)
+          ? retryText.length > 10
+            ? PRICE_HOST_COOLDOWN_CAP_MS
+            : Math.min(PRICE_HOST_COOLDOWN_CAP_MS, Number(retryText) * 1000)
           : null;
       if (host !== null) {
         const strikes = (priceHostCooldowns.get(host)?.strikes ?? 0) + 1;

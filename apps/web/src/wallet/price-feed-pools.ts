@@ -27,6 +27,7 @@ import {
 import {
   makeTick,
   POOL_LIQUIDITY_FLOOR_USD,
+  validTickPriceUsd,
   type PriceFeedPoolRequest,
   type PriceFeedRequest,
   type PriceTick,
@@ -102,17 +103,26 @@ export function raydiumV4PriceUsd(input: {
   tokenSide: 'base' | 'quote';
   otherSideUsdPrice: string;
 }): string | null {
-  const base = Number(input.baseVaultUiAmount);
-  const quote = Number(input.quoteVaultUiAmount);
-  const other = Number(input.otherSideUsdPrice);
-  if (![base, quote, other].every((n) => Number.isFinite(n) && n > 0)) {
+  // Iter42: Number() read hex, scientific and padded
+  // strings as vault balances and parsed unbounded strings
+  // whole; String(price) rendered exponential below 1e-6.
+  // Only a bounded plain decimal is a figure here (the
+  // tick gate, iter41), and the result returns in the
+  // plain form the display boundary accepts.
+  const baseText = validTickPriceUsd(input.baseVaultUiAmount);
+  const quoteText = validTickPriceUsd(input.quoteVaultUiAmount);
+  const otherText = validTickPriceUsd(input.otherSideUsdPrice);
+  if (baseText === null || quoteText === null || otherText === null) {
     return null;
   }
+  const base = Number(baseText);
+  const quote = Number(quoteText);
+  const other = Number(otherText);
   const price =
     input.tokenSide === 'base'
       ? (quote / base) * other
       : (base / quote) * other;
-  return Number.isFinite(price) && price > 0 ? String(price) : null;
+  return validTickPriceUsd(price);
 }
 
 /**
@@ -156,12 +166,15 @@ export function uniswapV3PriceUsd(input: {
   const token1PerToken0 = uniswapV3PriceToken1PerToken0(input);
   if (token1PerToken0 === null) return null;
   const ratio = Number(token1PerToken0);
-  const other = Number(input.otherSideUsdPrice);
+  // Iter42: plain bounded other-side price, plain result
+  // (see raydiumV4PriceUsd).
+  const otherText = validTickPriceUsd(input.otherSideUsdPrice);
   if (!Number.isFinite(ratio) || ratio <= 0) return null;
-  if (!Number.isFinite(other) || other <= 0) return null;
+  if (otherText === null) return null;
+  const other = Number(otherText);
   const price =
     input.tokenSide === 'token0' ? ratio * other : (1 / ratio) * other;
-  return Number.isFinite(price) && price > 0 ? String(price) : null;
+  return validTickPriceUsd(price);
 }
 
 /** sqrtPriceX96 is the third 32-byte word of a Swap log's data. */

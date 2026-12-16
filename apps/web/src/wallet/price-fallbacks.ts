@@ -1190,7 +1190,10 @@ export function parseCoinbaseCandles(
   nowMs: number,
   days = 7,
 ): PriceHistoryResult {
-  if (!Array.isArray(payload)) return { status: 'unavailable' };
+  // Iter42: bound the raw array (see parsePriceHistory).
+  if (!Array.isArray(payload) || payload.length > 10_000) {
+    return { status: 'unavailable' };
+  }
   const windowStartMs = nowMs - days * 86_400_000;
   const points: PriceHistoryPoint[] = [];
   for (const candle of payload) {
@@ -1311,15 +1314,23 @@ export function parseDefiLlamaChart(
   const coin = ownValue(coins, `coingecko:${coingeckoId}`);
   if (!isRecord(coin)) return { status: 'unavailable' };
   const prices = ownValue(coin, 'prices');
-  if (!Array.isArray(prices)) return { status: 'unavailable' };
+  // Iter42: bound the raw array (see parsePriceHistory).
+  if (!Array.isArray(prices) || prices.length > 10_000) {
+    return { status: 'unavailable' };
+  }
   const windowStartMs = nowMs - days * 86_400_000;
   const points: PriceHistoryPoint[] = [];
   for (const sample of prices) {
     if (!isRecord(sample)) continue;
-    const timeSeconds = Number(ownValue(sample, 'timestamp'));
-    const price = Number(ownValue(sample, 'price'));
+    // Iter42: Number() coerced true to a price of 1 and
+    // hex/padded strings to figures; the sibling chart
+    // parsers require typeof number, and so does this one.
+    const timeSeconds = ownValue(sample, 'timestamp');
+    const price = ownValue(sample, 'price');
     if (
+      typeof timeSeconds !== 'number' ||
       !Number.isFinite(timeSeconds) ||
+      typeof price !== 'number' ||
       !Number.isFinite(price) ||
       price <= 0
     ) {

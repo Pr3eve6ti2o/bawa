@@ -808,7 +808,15 @@ export type PriceHistoryResult =
 export function parsePriceHistory(payload: unknown): PriceHistoryResult {
   if (!isPlainObject(payload)) return { status: 'unavailable' };
   const raw = ownValue(payload, 'prices');
-  if (!Array.isArray(raw)) return { status: 'unavailable' };
+  // Iter42: a crafted payload of any length was iterated
+  // whole, and points at any time (far future, pre-epoch)
+  // plotted, unlike the windowed sibling parsers. Refuse
+  // beyond a generous bound — never truncate silently —
+  // and only plot real epoch times up to a small skew.
+  if (!Array.isArray(raw) || raw.length > 10_000) {
+    return { status: 'unavailable' };
+  }
+  const latestMs = Date.now() + 60_000;
   const points: PriceHistoryPoint[] = [];
   for (const pair of raw) {
     if (!Array.isArray(pair) || pair.length < 2) continue;
@@ -817,6 +825,8 @@ export function parsePriceHistory(payload: unknown): PriceHistoryResult {
     if (
       typeof timeMs !== 'number' ||
       !Number.isFinite(timeMs) ||
+      timeMs <= 0 ||
+      timeMs > latestMs ||
       typeof price !== 'number' ||
       !Number.isFinite(price) ||
       price <= 0

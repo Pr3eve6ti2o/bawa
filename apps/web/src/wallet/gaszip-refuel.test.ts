@@ -225,6 +225,17 @@ describe('fetchGasZipQuote', () => {
     expect(result.quote.expiresAtMs).toBe(1795697166000);
   });
 
+  it('refuses an expiry that overflows to Infinity (iter42)', async () => {
+    const result = await fetchGasZipQuote(INPUT, {
+      fetchFn: fetchJson({ ...QUOTE_FIXTURE, expires: 1e308 }),
+    });
+    expect(result.status).toBe('unavailable');
+    const negative = await fetchGasZipQuote(INPUT, {
+      fetchFn: fetchJson({ ...QUOTE_FIXTURE, expires: -5 }),
+    });
+    expect(negative.status).toBe('unavailable');
+  });
+
   it('never quotes without a deposit address — a missing one is unavailable', async () => {
     const { contractDepositTxn: _dropped, ...withoutDeposit } = QUOTE_FIXTURE;
     void _dropped;

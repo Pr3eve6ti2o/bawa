@@ -159,7 +159,8 @@ function parsePaymentOptions(
   if (supportContact !== null) options.supportContact = supportContact;
   const tol = query.get('tol');
   if (tol !== null) {
-    if (!/^\d+$/.test(tol)) {
+    // Iter42: bound before Number() (see parseQuantity).
+    if (tol.length > 15 || !/^\d+$/.test(tol)) {
       return { ok: false, reason: 'This payment link has an invalid tolerance.' };
     }
     options.toleranceBps = Number(tol);
@@ -532,7 +533,7 @@ export function parsePaymentPageLink(search: string): PaymentPageLinkResult {
   if (tokenContract !== undefined) {
     if (tokenContract.trim() === '') return fail('This payment link has an invalid token.');
     const dec = query.get('dec');
-    if (dec === null || !/^\d+$/.test(dec)) {
+    if (dec === null || dec.length > 15 || !/^\d+$/.test(dec)) {
       return fail('This payment link is missing the token decimals.');
     }
     tokenDecimals = Number(dec);
@@ -564,7 +565,7 @@ export function parsePaymentPageLink(search: string): PaymentPageLinkResult {
   const exp = query.get('exp');
   let expiresAtMs: number | null = null;
   if (exp !== null) {
-    if (!/^\d+$/.test(exp)) {
+    if (exp.length > 15 || !/^\d+$/.test(exp)) {
       return fail('This payment link has an invalid expiry.');
     }
     expiresAtMs = Number(exp) * 1000;
@@ -1415,7 +1416,7 @@ function decodeMultiOption(
   if (contract === '') {
     return { chain, tokenSymbol: symbol === '' ? undefined : symbol };
   }
-  if (dec === '' || !/^\d+$/.test(dec)) return null;
+  if (dec === '' || dec.length > 15 || !/^\d+$/.test(dec)) return null;
   const tokenDecimals = Number(dec);
   if (!Number.isSafeInteger(tokenDecimals) || tokenDecimals < 0 || tokenDecimals > 36) {
     return null;
@@ -1502,7 +1503,7 @@ export function parseMultiPaymentPageLink(search: string): MultiPaymentPageLinkR
   if (priceTokenContract !== undefined) {
     if (priceTokenContract.trim() === '') return fail('This payment link has an invalid pricing token.');
     const dec = query.get('pdec');
-    if (dec === null || !/^\d+$/.test(dec)) {
+    if (dec === null || dec.length > 15 || !/^\d+$/.test(dec)) {
       return fail('This payment link is missing the pricing token decimals.');
     }
     priceTokenDecimals = Number(dec);
@@ -1591,7 +1592,7 @@ export function parseMultiPaymentPageLink(search: string): MultiPaymentPageLinkR
   const exp = query.get('exp');
   let expiresAtMs: number | null = null;
   if (exp !== null) {
-    if (!/^\d+$/.test(exp)) {
+    if (exp.length > 15 || !/^\d+$/.test(exp)) {
       return fail('This payment link has an invalid expiry.');
     }
     expiresAtMs = Number(exp) * 1000;
@@ -2000,8 +2001,15 @@ function formatDecimalScaled(scaled: bigint): string {
 
 function parseQuantity(value: string | null): number | null {
   if (value === null) return 1;
-  if (!/^\d+$/.test(value.trim())) return null;
-  const qty = Number(value.trim());
+  const trimmed = value.trim();
+  // Iter42: dec, tol, exp and qty were digit strings of
+  // any length converted with Number() before the range
+  // check refused them, so a crafted link with a
+  // million-digit parameter was parsed whole on page
+  // load. Every sibling amount is bounded (iter38-41);
+  // these fail exactly as malformed input did before.
+  if (trimmed.length > 15 || !/^\d+$/.test(trimmed)) return null;
+  const qty = Number(trimmed);
   return qty >= 1 && qty <= 10_000 ? qty : null;
 }
 
@@ -2039,7 +2047,7 @@ export function parsePurchasePrefill(search: string): PurchasePrefill {
     out.supportContact = support.trim();
   }
   const tol = query.get('tol');
-  if (tol !== null && /^\d+$/.test(tol) && Number(tol) <= PAYMENT_TOLERANCE_MAX_BPS) {
+  if (tol !== null && tol.length <= 15 && /^\d+$/.test(tol) && Number(tol) <= PAYMENT_TOLERANCE_MAX_BPS) {
     out.toleranceBps = Number(tol);
   }
   const labelParam = query.get('label');

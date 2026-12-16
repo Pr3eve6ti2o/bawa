@@ -783,6 +783,10 @@ export function isTransientReason(reason: string | undefined): boolean {
 function parseRetryAfterMs(reason: string): number | null {
   const match = /retry-after[:\s]+(\d+)/i.exec(reason);
   if (match === null || match[1] === undefined) return null;
+  // Iter42: bound before Number() — an unbounded digit
+  // capture was parsed whole; anything that long is past
+  // the cap anyway.
+  if (match[1].length > 10) return 30_000;
   const seconds = Number(match[1]);
   if (!Number.isFinite(seconds) || seconds < 0) return null;
   return Math.min(30_000, seconds * 1000);

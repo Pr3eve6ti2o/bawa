@@ -468,6 +468,24 @@ describe('pool math', () => {
         otherSideUsdPrice: '1',
       }),
     ).toBeNull();
+    // Iter42: hex/scientific/padded figures are not vault
+    // balances, and a tiny price returns plain, not 2e-7.
+    expect(
+      raydiumV4PriceUsd({
+        baseVaultUiAmount: '0x10',
+        quoteVaultUiAmount: '2',
+        tokenSide: 'base',
+        otherSideUsdPrice: '1',
+      }),
+    ).toBeNull();
+    expect(
+      raydiumV4PriceUsd({
+        baseVaultUiAmount: '10000000',
+        quoteVaultUiAmount: '2',
+        tokenSide: 'base',
+        otherSideUsdPrice: '1',
+      }),
+    ).toBe('0.0000002');
   });
 
   it('Uniswap v3 slot0 fixture prices ETH at about $1,445.37', () => {

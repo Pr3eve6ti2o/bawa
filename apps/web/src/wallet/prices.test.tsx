@@ -2305,6 +2305,22 @@ describe('price history (Lane 4, UX-major data)', () => {
       }),
     ).toEqual({ status: 'unavailable' });
     expect(parsePriceHistory({ prices: [] })).toEqual({ status: 'unavailable' });
+    // Iter42: far-future and pre-epoch points do not plot,
+    // and an oversized array is refused, never truncated.
+    expect(
+      parsePriceHistory({
+        prices: [
+          [Date.now() + 86_400_000, 1],
+          [-1, 1],
+          [0, 1],
+        ],
+      }),
+    ).toEqual({ status: 'unavailable' });
+    expect(
+      parsePriceHistory({
+        prices: Array.from({ length: 10_001 }, () => [Date.now(), 1]),
+      }),
+    ).toEqual({ status: 'unavailable' });
     expect(parsePriceHistory(null)).toEqual({ status: 'unavailable' });
     expect(parsePriceHistory({})).toEqual({ status: 'unavailable' });
   });

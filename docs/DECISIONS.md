@@ -8025,3 +8025,39 @@ Cardano balance recheck: Blockfrost and CardanoScan
 key-gated with CORS, AdaStat same-site CORS, pool.pm HTML
 no CORS, Koios and cexplorer inconclusive in sandbox
 egress; balance-verified stays 94 of 95.
+
+## 192. Quote expiry, chart and pool bounds, Retry-After shape (2026-12-17)
+
+Iteration 42. The gas.zip quote expiry was multiplied by
+1,000 unchecked, so a huge finite expiry became Infinity
+and the quote never expired; negative speed and usd
+figures passed through, and the gas figure, deposit
+calldata, deposit value and quote-line count were
+unbounded. Expiry must convert to a finite positive
+millisecond time, negative figures are malformed, and
+every sibling is bounded generously. The chart parsers
+were inconsistent: CoinGecko points plotted at any time
+including far future and pre-epoch, DefiLlama read
+timestamp and price through Number so true became a
+price of 1, and all three iterated arrays of any length;
+points must be real epoch times, types must be numbers,
+and oversized arrays are refused, never truncated. The
+pool price helpers read vault figures through Number
+(hex, scientific and padded strings became balances) and
+returned exponential strings below 1e-6; only bounded
+plain decimals are figures there and results return in
+plain form. Retry-After was honoured through Number, so
+hex and scientific values counted as seconds and the
+honoured value returned to callers was uncapped; plain
+digits only, capped at the cooldown cap, the HTTP-date
+form staying unhonoured as before. Payment-link dec,
+tol, exp and qty parameters were digit strings of any
+length converted before the range check refused them,
+and stored recent chains were returned uncapped although
+the write path caps at five; parameters are bounded
+before conversion and recents are deduped and capped on
+read. Cardano balance recheck: Koios answered with no
+CORS header, Blockfrost and CardanoScan key-gated with
+CORS, AdaStat same-site CORS, pool.pm HTML no CORS,
+cexplorer inconclusive in sandbox egress;
+balance-verified stays 94 of 95.

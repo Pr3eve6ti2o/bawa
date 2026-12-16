@@ -1609,3 +1609,15 @@ describe('Batch 4 merchant options, invoice and purchase auto-detect', () => {
     expect(url).toContain('from=bawa');
   });
 });
+
+describe('payment-link numeric bounds (iter42)', () => {
+  it('oversized tol and qty parameters fail as malformed', () => {
+    const huge = '9'.repeat(100);
+    expect(parsePurchasePrefill(`?tol=${huge}`).toleranceBps).toBeNull();
+    expect(parsePurchasePrefill('?tol=250').toleranceBps).toBe(250);
+    expect(
+      parsePurchasePrefill(`?items=Widget:10:${huge}`).amount,
+    ).toBeNull();
+    expect(parsePurchasePrefill('?items=Widget:10:2').amount).toBe('20');
+  });
+});

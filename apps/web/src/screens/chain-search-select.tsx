@@ -78,10 +78,26 @@ export function readRecentChains(key: string = RECENT_CHAINS_KEY): ChainId[] {
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (entry): entry is ChainId =>
-        typeof entry === 'string' && VALID_CHAIN_IDS.has(entry as ChainId),
-    );
+    // Iter42: the write path caps at MAX_RECENT_CHAINS,
+    // but the read path returned every stored valid id,
+    // so a crafted stored list rendered an unbounded
+    // Recent row in every chain picker. Dedupe and cap
+    // on read, newest first as stored.
+    const seen = new Set<ChainId>();
+    const recent: ChainId[] = [];
+    for (const entry of parsed) {
+      if (
+        typeof entry !== 'string' ||
+        !VALID_CHAIN_IDS.has(entry as ChainId) ||
+        seen.has(entry as ChainId)
+      ) {
+        continue;
+      }
+      seen.add(entry as ChainId);
+      recent.push(entry as ChainId);
+      if (recent.length >= MAX_RECENT_CHAINS) break;
+    }
+    return recent;
   } catch {
     return [];
   }

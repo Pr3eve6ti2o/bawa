@@ -549,3 +549,18 @@ describe('ChainSearchSelect', () => {
     expect(texts.some((text) => text.includes('Arbitrum One'))).toBe(true);
   });
 });
+
+describe('readRecentChains bounds (iter42)', () => {
+  it('dedupes and caps a crafted stored list at MAX_RECENT_CHAINS', () => {
+    localStorage.setItem(
+      RECENT_CHAINS_KEY,
+      JSON.stringify([
+        'eth', 'eth', 'sol', 'btc', 'base', 'arb', 'op', 'matic', 'eth',
+      ]),
+    );
+    const recent = readRecentChains();
+    expect(recent).toHaveLength(MAX_RECENT_CHAINS);
+    expect(recent).toEqual(['eth', 'sol', 'btc', 'base', 'arb']);
+    localStorage.removeItem(RECENT_CHAINS_KEY);
+  });
+});

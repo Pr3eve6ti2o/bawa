@@ -249,8 +249,19 @@ function asNonNegativeInt(value: unknown): number | null {
 }
 
 function asDecimalNumber(value: unknown): number | null {
-  if (typeof value === 'number' && Number.isFinite(value)) return value;
-  if (typeof value === 'string' && /^-?\d+(\.\d+)?$/.test(value)) {
+  // Iter42: every figure this reads (price, limits, speed,
+  // usd, expiry) is non-negative by meaning, and a digit
+  // string of any length was parsed whole. Negative figures
+  // are malformed here, and the string form is bounded
+  // like the quote parsers (iter40).
+  if (typeof value === 'number' && Number.isFinite(value) && value >= 0) {
+    return value;
+  }
+  if (
+    typeof value === 'string' &&
+    value.length <= 1_000 &&
+    /^\d+(\.\d+)?$/.test(value)
+  ) {
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : null;
   }
@@ -416,7 +427,8 @@ function parseQuoteLine(raw: unknown): GasZipQuoteLine | null {
     expectedBaseUnits: expected,
     expectedNative,
     gasWei:
-      typeof gas === 'string' && /^\d+$/.test(gas)
+      // Iter42: bounded like every sibling amount (iter41).
+      typeof gas === 'string' && gas.length <= 1_000 && /^\d+$/.test(gas)
         ? gas
         : typeof gas === 'number' && Number.isSafeInteger(gas) && gas >= 0
           ? String(gas)
@@ -503,15 +515,25 @@ export async function fetchGasZipQuote(
   const depositValue = ownValue(deposit, 'value');
   const expires = asDecimalNumber(ownValue(raw, 'expires'));
   const lines = ownValue(raw, 'quotes');
+  // Iter42: expires was multiplied by 1000 unchecked, so a
+  // huge finite expiry became Infinity and the quote never
+  // expired. Calldata, value and the quote-line count are
+  // bounded generously so a crafted body fails fast.
+  const expiresAtMs = expires === null ? null : Math.round(expires * 1000);
   if (
     typeof depositTo !== 'string' ||
     !/^0x[0-9a-fA-F]{40}$/.test(depositTo) ||
     typeof depositData !== 'string' ||
+    depositData.length > 200_002 ||
     !/^0x[0-9a-fA-F]*$/.test(depositData) ||
     typeof depositValue !== 'string' ||
+    depositValue.length > 66 ||
     !/^0x[0-9a-fA-F]+$/.test(depositValue) ||
-    expires === null ||
-    !Array.isArray(lines)
+    expiresAtMs === null ||
+    !Number.isFinite(expiresAtMs) ||
+    expiresAtMs <= 0 ||
+    !Array.isArray(lines) ||
+    lines.length > 1_000
   ) {
     return { status: 'unavailable', reason: GASZIP_UNAVAILABLE_MESSAGE };
   }
@@ -527,7 +549,7 @@ export async function fetchGasZipQuote(
       depositTo,
       depositData,
       depositValueHex: depositValue,
-      expiresAtMs: Math.round(expires * 1000),
+      expiresAtMs,
       quotes: parsed,
       fetchedAtMs: Date.now(),
     },
