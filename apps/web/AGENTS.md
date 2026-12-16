@@ -12,7 +12,7 @@ than silently resolved.
 `apps/web` is the working example web wallet: a self-custodial,
 multi-chain HD wallet that runs in the browser. It supports 95 chains
 (see `src/wallet/chains.ts` for the registry), derives addresses from a
-BIP-39 seed phrase with Wallet Core 4.10.1, reads balances and history from
+BIP-39 seed phrase with Wallet Core 4.11.1, reads balances and history from
 public mainnet endpoints, and broadcasts EVM sends on mainnet behind the
 user's explicit Send tap. It is also the reference implementation the
 guide describes, so its code must stay readable as an example, not just

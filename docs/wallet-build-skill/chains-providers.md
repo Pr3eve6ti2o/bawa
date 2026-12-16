@@ -2,10 +2,10 @@
 
 Load this file when adding a chain, provider or key, when touching derivation, devnet, watch-only, history or payments, or when a provider stops answering.
 
-## Current state (2026-12-16, iteration 31)
+## Current state (2026-12-16, iteration 32)
 
 - Counts: 95 supported, 73 expanded, 94 balance-verified (nine Cosmos SDK chains wired 2026-12-16 via Polkachu LCD with a PublicNode/official fallback, plus XRP, Stellar, NEAR, Tezos, Algorand, Kaspa, Filecoin, Polkadot, Hedera and Hyperliquid balance-only and Aptos and Starknet balance on their history adapters the same day; see docs/BALANCE-PROVIDERS.md for the chain-by-chain provider record and the one still-blocked chain, Cardano), 34 history-verified, 33 payable (Arc testnet history only), 69 offline-signing, 56 devnet, registry 95/191/56/23. `chains-expanded.ts` is production-unwired and kept as a test oracle.
-- Engine split: web wallet-core 4.10.1, tools 4.10.1, Android AAR 4.8.4 (DECISIONS §100). Validators anchor profiles to the web pin; fixtures must carry both pins.
+- Engine split: web wallet-core 4.11.1, tools 4.11.1, Android AAR 4.8.4 (DECISIONS §100). Validators anchor profiles to the web pin; fixtures must carry both pins.
 - History blockers (five remain): Robinhood paid Etherscan tier, Plasma/Stable need a free key plus licence, Pharos no keyless endpoint, Hyperliquid ledger is not chain history. Arc (testnet, Blockscout v2), Sui (GraphQL), Velas (explorer API) and Provenance (Polkachu LCD) graduated 2026-12-13 (DECISIONS §121/§126/§127).
 - NFT lookup: 40 chains wired, 38 checked live (2026-12-14): Ankr 15 EVM with the existing key, 19 EVM keyless via Blockscout final hosts (incl. Hemi, Arbitrum Nova; Cronos blockscout.cronos.com, Ronin explorer.roninchain.com, ZetaChain zetascan.com, Flow evm.flow.com), TON via TonAPI, Tezos/XRP/Aptos/NEAR keyless; Hedera wired but unavailable for a fresh address; 55 named not checked including Solana (DAS key-gated) and Sui. Spam hides behind Show hidden; artwork only from pinned img-src origins (three additions probed live: cache.tonapi.io, ipfs.io, arweave.net); tokenURI is never fetched.
 - Buy shell: selected-chain destination, MoonPay pk_ only, blank-then-navigate pop-ups, Transak needs a backend, Relay placeholder hosts read unset. Provider key values are still the owner's to supply.
@@ -30,7 +30,7 @@ Older rules below that contradict this section are superseded; they stay as the 
 
 ## Engine pins
 
-- **Engine split.** Web pins Trust Wallet Core 4.10.1, tools pin 4.10.1, Android AAR 4.8.4 (DECISIONS §100). The web WASM engine is @trustwallet/wallet-core 4.10.1. (apps/web/package.json, verified first-hand)
+- **Engine split.** Web pins Trust Wallet Core 4.11.1, tools pin 4.11.1, Android AAR 4.8.4 (DECISIONS §100). The web WASM engine is @trustwallet/wallet-core 4.11.1. (apps/web/package.json, verified first-hand)
 - **Android pins Trust Wallet Core 4.8.4.** The Android AAR is wallet-core-4.8.4.aar. The pins differ by platform, so do not assume one pin covers both. At 4.8.4 Android has no TON signing (no TON.proto), while the web side signs TON. No test gates the Android AAR pin. (apps/android/core/libs/, audit-12h-3 REPORT C-M39)
 
 ## Payable, history and balance sets
@@ -178,4 +178,4 @@ Older rules below that contradict this section are superseded; they stay as the 
 - **The web starter derives in-browser from extended public keys only: not a signing capability, and must not be presented as signing coverage.** (docs/wallet-reference-map.md)
 - **A chain was added only on the bar of two independent keyless endpoints, both answering live.** (UI-UX-FIXES-PROGRAMME.md:64-66)
 - **RPC backup and failover: automatic failover plus manual custom RPC (https only, never keyed).** A backup can be promoted to primary for one chain or for all chains. (docs/HOW-IT-WORKS.md)
-- **Upstream additions: OKX JS Wallet SDK is a Solana adapter reference only (PR4), do not install the whole SDK; TON SDK / WalletKit: do not silently migrate the pinned V4R2 profile to V5R1; Phantom Connect SDK is recovery-path compatibility ONLY, never an on-device vault, never a dependency of the local build.** Trust Wallet Core 4.10.1 is the reference catalogue plus first engine (registry snapshot 168 rows, file SHA-256 recorded). A registry row is not app coverage. The 168-chain figure traces to upstream Trust Wallet Core (no 168-entry registry exists in this repo): reuse it, never present it as counted here. (docs/wallet-reference-map.md L388, README-MARKETING-PROGRAMME.md:220-224)
+- **Upstream additions: OKX JS Wallet SDK is a Solana adapter reference only (PR4), do not install the whole SDK; TON SDK / WalletKit: do not silently migrate the pinned V4R2 profile to V5R1; Phantom Connect SDK is recovery-path compatibility ONLY, never an on-device vault, never a dependency of the local build.** Trust Wallet Core 4.11.1 is the reference catalogue plus first engine (registry snapshot 168 rows, file SHA-256 recorded). A registry row is not app coverage. The 168-chain figure traces to upstream Trust Wallet Core (no 168-entry registry exists in this repo): reuse it, never present it as counted here. (docs/wallet-reference-map.md L388, README-MARKETING-PROGRAMME.md:220-224)

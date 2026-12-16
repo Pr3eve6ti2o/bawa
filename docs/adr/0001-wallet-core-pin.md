@@ -114,7 +114,7 @@ substituting a default. Android AAR remains 4.8.4, untouched.
 ## Bump to 4.10.1 (2026-12-16)
 
 Web and tools both pin `@trustwallet/wallet-core` 4.10.1
-(Dependabot PRs #29 and #25, qualified and landed together in
+(qualified and landed together in
 launch-loop iteration 29: type check, full unit suite, E2E and
 live proof recorded in DECISIONS section 178). Tarball
 integrity `sha512-/7We2kd/Zv3OS7/ujlRy3aNx8yIzNJpi4d/UIEbzXDIEd/mnLEGtdJDI5UQautl6A5Vu+Y+dleeYytxilYAKgw==`.
@@ -123,4 +123,20 @@ The published 4.10.1 tarball contains
 `9855895c45754407994116752f41dd9de4ee9635d5fb95cba3faac77ae419836`,
 recorded in `apps/web/scripts/wasm-integrity.mjs`
 (`EXPECTED_WALLET_CORE_VERSION = '4.10.1'`). Android AAR
+remains 4.8.4, untouched.
+
+## Bump to 4.11.1 (2026-12-16)
+
+Web and tools both pin `@trustwallet/wallet-core` 4.11.1
+(Dependabot PRs #29 and #25, qualified in a scratch worktree
+in launch-loop iteration 31 and landed in iteration 32:
+type check, full unit suite, E2E and live proof recorded in
+DECISIONS section 182). Tarball integrity
+`sha512-nAjrTZQASbS5EUyZ8cd9iedJUzHJ7LC46PhfYMiiKBk4d0fiXfCj5Wk0Pmqr+rwr6Bn89P65XoHlSzEn4S1heA==`,
+verified against the npm registry metadata and the downloaded
+tarball bytes. The published 4.11.1 tarball contains
+`dist/lib/wallet-core.wasm` (10,360,198 bytes) with SHA-256
+`4e2a2cc295d43a7b07c31f556e1de8be7c97e51856ba20fad39de4876eecce95`,
+recorded in `apps/web/scripts/wasm-integrity.mjs`
+(`EXPECTED_WALLET_CORE_VERSION = '4.11.1'`). Android AAR
 remains 4.8.4, untouched.

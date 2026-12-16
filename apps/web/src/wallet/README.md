@@ -82,7 +82,7 @@ share `evmChainFacts`.
 
 The seed phrase is the wallet. Everything else derives from it. `core.ts`
 derives addresses from a mnemonic (or from an xpub, for watch-only
-wallets) using Wallet Core 4.10.1, pinned exactly by ADR-0001. The
+wallets) using Wallet Core 4.11.1, pinned exactly by ADR-0001. The
 per-chain pubkey rule is the detail that has caused real bugs and is
 worth stating plainly: Bitcoin keys are used 33-byte compressed,
 Ethereum and Tron keys 65-byte uncompressed, TON keys as Ed25519. Forcing

@@ -157,7 +157,7 @@ rules stay as the record of what was decided then.
   tests must use controlled fixtures, never the ambient
   interpreter or PATH node: CI toolcache directories are
   group-writable and rightly refused by the trust check.
-- **Engine split:** web 4.10.1, tools 4.10.1, Android 4.8.4. Tests and
+- **Engine split:** web 4.11.1, tools 4.11.1, Android 4.8.4. Tests and
   fixtures must anchor to the right tree; a fixture without the web
   pin fails the registry validator by design.
 

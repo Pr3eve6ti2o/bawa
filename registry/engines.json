@@ -1,7 +1,7 @@
 {
   "registry": "engines",
   "version": 1,
-  "updated": "2026-12-13",
+  "updated": "2026-12-16",
   "entries": [
     {
       "id": "trust-wallet-core-4-8-4",
@@ -22,7 +22,7 @@
         "derive",
         "watch-only"
       ],
-      "notes": "Previously verified tool pin in tools/hdwallet-gen; npm test 92 checks pass at H7. Superseded as the active pin by 4.9.1 (proposed, T20 2026-11-12). Tooling baseline only — not proof of complete wallet readiness. Android AAR exists in-tree (apps/android/core/libs/wallet-core-4.8.4.aar, Step 4 f9f312b, 2026-11-28); no 4.9.x Android AAR exists."
+      "notes": "Previously verified tool pin in tools/hdwallet-gen; npm test 92 checks pass at H7. Superseded as the active pin by 4.9.1 (proposed, T20 2026-11-12). Tooling baseline only \u2014 not proof of complete wallet readiness. Android AAR exists in-tree (apps/android/core/libs/wallet-core-4.8.4.aar, Step 4 f9f312b, 2026-11-28); no 4.9.x Android AAR exists."
     },
     {
       "id": "trust-wallet-core-4-9-1",
@@ -43,7 +43,7 @@
         "derive",
         "watch-only"
       ],
-      "notes": "Qualified by T20 on 2026-11-12 (differential run vs 4.8.4: tools smoke 130 ok / 0 fail, 9+9 fixture addresses identical, TON fixture PASS, EIP-1559 chainId 1 local sign PASS with byte-identical signed bytes and independent sender recovery 12/12, web vitest 28/28, tsc + build exit 0). Superseded as the active pin by 4.9.3 (E02 2026-11-13). No Android AAR for any version. Correction (2026-11-30): an Android AAR does now exist — Trust Wallet Core 4.8.4, built from source (Step 4, f9f312b, 2026-11-28), in-tree at apps/android/core/libs/wallet-core-4.8.4.aar; no 4.9.x Android AAR exists."
+      "notes": "Qualified by T20 on 2026-11-12 (differential run vs 4.8.4: tools smoke 130 ok / 0 fail, 9+9 fixture addresses identical, TON fixture PASS, EIP-1559 chainId 1 local sign PASS with byte-identical signed bytes and independent sender recovery 12/12, web vitest 28/28, tsc + build exit 0). Superseded as the active pin by 4.9.3 (E02 2026-11-13). No Android AAR for any version. Correction (2026-11-30): an Android AAR does now exist \u2014 Trust Wallet Core 4.8.4, built from source (Step 4, f9f312b, 2026-11-28), in-tree at apps/android/core/libs/wallet-core-4.8.4.aar; no 4.9.x Android AAR exists."
     },
     {
       "id": "trust-wallet-core-4-9-3",
@@ -64,7 +64,7 @@
         "derive",
         "watch-only"
       ],
-      "notes": "Qualified by R08 on 2026-11-12 (differential run vs 4.9.1: tools smoke 213 ok / 0 fail, 9+9 fixture addresses identical, TON fixture PASS, EIP-1559 chainId 1 local sign PASS with byte-identical signed bytes and independent sender recovery 12/12, web vitest 40 test files: 457 passed (first-hand Vitest run 2026-11-20, exit 0), tsc + build exit 0). Applied by E02 on 2026-11-13 on owner approval (overriding the R08 HOLD). No Android AAR for any version. Correction (2026-11-30): an Android AAR does now exist — Trust Wallet Core 4.8.4, built from source (Step 4, f9f312b, 2026-11-28), in-tree at apps/android/core/libs/wallet-core-4.8.4.aar; no 4.9.x Android AAR exists."
+      "notes": "Qualified by R08 on 2026-11-12 (differential run vs 4.9.1: tools smoke 213 ok / 0 fail, 9+9 fixture addresses identical, TON fixture PASS, EIP-1559 chainId 1 local sign PASS with byte-identical signed bytes and independent sender recovery 12/12, web vitest 40 test files: 457 passed (first-hand Vitest run 2026-11-20, exit 0), tsc + build exit 0). Applied by E02 on 2026-11-13 on owner approval (overriding the R08 HOLD). No Android AAR for any version. Correction (2026-11-30): an Android AAR does now exist \u2014 Trust Wallet Core 4.8.4, built from source (Step 4, f9f312b, 2026-11-28), in-tree at apps/android/core/libs/wallet-core-4.8.4.aar; no 4.9.x Android AAR exists."
     },
     {
       "id": "trust-wallet-core-4-9-2",
@@ -86,7 +86,7 @@
         "watch-only",
         "sign"
       ],
-      "notes": "Guides' reference engine (docs/09, docs/11); signing demos D21/D31 recorded on 4.9.2. Prerelease per Doc 4 M-21. In-browser send/sign/broadcast never exercised; never present as tool results. Tag commit 17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3 (published 2026-11-06; shared with 4.9.1) — the revision field held this short commit hash before Phase 4; it now holds the version number like the other entries."
+      "notes": "Guides' reference engine (docs/09, docs/11); signing demos D21/D31 recorded on 4.9.2. Prerelease per Doc 4 M-21. In-browser send/sign/broadcast never exercised; never present as tool results. Tag commit 17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3 (published 2026-11-06; shared with 4.9.1) \u2014 the revision field held this short commit hash before Phase 4; it now holds the version number like the other entries."
     },
     {
       "id": "bip-utils-verification-layer",
@@ -120,16 +120,16 @@
       "operations": [
         "derive"
       ],
-      "notes": "Narrowly verified hands-on in M-39 (T1): local derivation from the published public key reproduces the fixture address exactly. Pinned 16.3.0 — re-verified first-hand by T24 on 2026-11-12 with @ton/ton 16.3.0 (npm): Wallet V4 R2, workchain 0, wallet ID 698983191 reproduces all three fixture address forms (raw, non-bounceable, bounceable); see docs/05-watch-only/ton-watch-only-testing.md section 6. An earlier cross-check used 15.4.0 (docs/mainnet/MAINNET-VECTORS.md:113). Derivation cross-check only — not a wallet, not a withdrawal route; @ton/ton is cross-check evidence, not a repo dependency. (Pinned 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F73.)"
+      "notes": "Narrowly verified hands-on in M-39 (T1): local derivation from the published public key reproduces the fixture address exactly. Pinned 16.3.0 \u2014 re-verified first-hand by T24 on 2026-11-12 with @ton/ton 16.3.0 (npm): Wallet V4 R2, workchain 0, wallet ID 698983191 reproduces all three fixture address forms (raw, non-bounceable, bounceable); see docs/05-watch-only/ton-watch-only-testing.md section 6. An earlier cross-check used 15.4.0 (docs/mainnet/MAINNET-VECTORS.md:113). Derivation cross-check only \u2014 not a wallet, not a withdrawal route; @ton/ton is cross-check evidence, not a repo dependency. (Pinned 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F73.)"
     },
     {
-      "id": "trust-wallet-core-4-10-0",
-      "name": "Trust Wallet Core 4.10.1",
+      "id": "trust-wallet-core-4-11-1",
+      "name": "Trust Wallet Core 4.11.1",
       "status": "IMPLEMENTED_AND_VERIFIED",
       "source": "trustwallet/wallet-core",
-      "revision": "4.10.1",
+      "revision": "4.11.1",
       "licence": "Apache-2.0",
-      "reviewed_at": "2026-12-13",
+      "reviewed_at": "2026-12-16",
       "chains": [
         "btc",
         "eth",
@@ -141,7 +141,7 @@
         "derive",
         "watch-only"
       ],
-      "notes": "Adopted for the web wallet 2026-12-13 (enable-all Batch 2) after the 2026-12-12 qualification found it runtime-compatible but not a drop-in: 4.10.0 types return nullable wallet/key values, so adoption added deliberate nullable handling (requireWalletCore) across core/send/stonfi-signing and their tests, plus the WASM hash pin 49740a844944c690eb963ffeb7f43fb6284df9b5eefd78530800f77fa8464e63 (10,420,776 bytes). Derivation and signing vectors pass unchanged. Tools already pinned 4.10.0; Android AAR remains 4.8.4 (untouched)."
+      "notes": "Adopted for web and tools 2026-12-16 (launch-loop iteration 32, DECISIONS section 182) after iteration 31 scratch qualification: TypeScript clean, full unit suite green, WASM 10,360,198 bytes SHA-256 4e2a2cc295d43a7b07c31f556e1de8be7c97e51856ba20fad39de4876eecce95, tarball integrity sha512-nAjrTZQASbS5EUyZ8cd9iedJUzHJ7LC46PhfYMiiKBk4d0fiXfCj5Wk0Pmqr+rwr6Bn89P65XoHlSzEn4S1heA==. Supersedes 4.10.1 (iteration 29) and 4.10.0 (adopted 2026-12-13 after the 2026-12-12 qualification found runtime-compatible but nullable types, handled by requireWalletCore). Android AAR remains 4.8.4, untouched."
     }
   ]
 }

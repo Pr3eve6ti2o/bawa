@@ -44,10 +44,10 @@ flowchart TB
     docs["docs/<br/>Guides 01–16 + mainnet docs + CREATE-THIS-SPEC"]
 
     subgraph secretBoundary["tools/ + apps/web vault — TRUST BOUNDARY<br/>Mnemonic, seed and private keys never enter apps/android or public network layers"]
-        web["apps/web<br/>React 19 + Vite; 95 chains wired<br/>In-browser generation: Trust Wallet Core 4.10.1<br/>Vault: PBKDF2 + AES-GCM-256 in localStorage; optional auto-lock<br/>Offline signing (BTC/ETH/TRX/TON/SOL + 61 EVM); broadcast EVM-only<br/>broadcastSigned submits for EVM behind the Send tap (2026-11-29)"]
+        web["apps/web<br/>React 19 + Vite; 95 chains wired<br/>In-browser generation: Trust Wallet Core 4.11.1<br/>Vault: PBKDF2 + AES-GCM-256 in localStorage; optional auto-lock<br/>Offline signing (BTC/ETH/TRX/TON/SOL + 61 EVM); broadcast EVM-only<br/>broadcastSigned submits for EVM behind the Send tap (2026-11-29)"]
 
         subgraph offlineTools["tools/ — offline, TTY-gated"]
-            hd["tools/hdwallet-gen<br/>Node; wallet-core 4.10.1<br/>derive.js, generate.js, compare.js,<br/>extended-key.js, derive-ton.js"]
+            hd["tools/hdwallet-gen<br/>Node; wallet-core 4.11.1<br/>derive.js, generate.js, compare.js,<br/>extended-key.js, derive-ton.js"]
             make["tools/make_wallet.py<br/>Python; bip-utils"]
             decrypt["tools/decrypt_seed.py<br/>Python; bip-utils"]
         end

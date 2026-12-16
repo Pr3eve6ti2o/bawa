@@ -7671,3 +7671,28 @@ of 95; only Cardano remains balance-blocked.
   the pin update, ADR, profiles and the pin sweep across
   the files that name 4.10.1, as its own change.
   @noble/curves 2.x and setup-java 6.x majors stay held.
+
+## 182. Wallet-core 4.11.1 landed; Cardano still blocked (2026-12-16)
+
+- The iteration 31 scratch qualification landed as its own
+  change: web and tools both pin `@trustwallet/wallet-core`
+  4.11.1 (Dependabot PRs #29 and #25). The tarball integrity
+  and WASM hash were taken from the published npm tarball
+  (registry metadata checked against the downloaded bytes),
+  never a local build: WASM 10,360,198 bytes, SHA-256
+  `4e2a2cc295d43a7b07c31f556e1de8be7c97e51856ba20fad39de4876eecce95`.
+  ADR-0001 amended; the pin sweep covered every file naming
+  the old pin as current (44 files), while historical
+  records keep naming 4.10.1 where that was the pin at the
+  time. The registry engines entry id had drifted
+  (`trust-wallet-core-4-10-0` naming revision 4.10.1) and
+  now reads `trust-wallet-core-4-11-1`. Android AAR stays
+  4.8.4, untouched; Android CI registry drift remains
+  diagnosed only.
+- Cardano balance rechecked and still blocked: Koios
+  answers 200 with no CORS header, Blockfrost and
+  CardanoScan send CORS `*` but need a key (403/401),
+  AdaStat answers 404 with a same-site CORS header, the
+  cexplorer API host no longer resolves, pool.pm serves
+  HTML with no CORS. Balance-verified stays 94 of 95.
+- @noble/curves 2.x and setup-java 6.x majors stay held.

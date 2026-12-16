@@ -656,9 +656,9 @@ describe('T47 security headers', () => {
 });
 
 describe('T47 wallet-core WASM integrity pin', () => {
-  it('pins the published 4.10.1 wasm hash', () => {
+  it('pins the published 4.11.1 wasm hash', () => {
     expect(EXPECTED_WASM_SHA256).toBe(
-      '9855895c45754407994116752f41dd9de4ee9635d5fb95cba3faac77ae419836',
+      '4e2a2cc295d43a7b07c31f556e1de8be7c97e51856ba20fad39de4876eecce95',
     );
   });
 
