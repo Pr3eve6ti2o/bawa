@@ -871,13 +871,19 @@ function isPaymentPageRecord(value: unknown): value is PaymentPageRecord {
   );
 }
 
-function writeAllRecords(records: PaymentPageRecord[]): void {
+function writeAllRecords(records: PaymentPageRecord[]): boolean {
   const capped = records.slice(0, PAYMENT_PAGE_RECORDS_CAP);
   try {
-    globalThis.localStorage?.setItem(PAYMENT_PAGE_RECORDS_KEY, JSON.stringify(capped));
+    if (globalThis.localStorage === undefined) throw new Error('no storage');
+    globalThis.localStorage.setItem(PAYMENT_PAGE_RECORDS_KEY, JSON.stringify(capped));
+    memoryRecords = [];
+    return true;
   } catch {
-    // Storage unavailable — keep the session copy only.
+    // Storage unavailable — keep the session copy only. Iter24:
+    // report it, so the UI never claims the device kept a record
+    // that a reload will lose.
     memoryRecords = capped;
+    return false;
   }
 }
 
@@ -896,11 +902,12 @@ export function clearPaymentPageRecords(): void {
   writeAllRecords([]);
 }
 
-/** Store a created page (newest first, capped). */
-export function savePaymentPageRecord(record: PaymentPageRecord): void {
+/** Store a created page (newest first, capped). False when the
+ * record is session-only (storage full or blocked). */
+export function savePaymentPageRecord(record: PaymentPageRecord): boolean {
   const records = readAllRecords().filter((entry) => entry.id !== record.id);
   records.unshift(record);
-  writeAllRecords(records);
+  return writeAllRecords(records);
 }
 
 /** 'active' until the expiry passes, then 'expired' — the merchant list's only live state (full payment status lives on the payer page). */

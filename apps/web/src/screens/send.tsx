@@ -521,6 +521,29 @@ export function SendScreen() {
   // for a review it was not run for.
   const txSimulationSeq = useRef(0);
   const [previewBusy, setPreviewBusy] = useState(false);
+  // Iter24: a network-mode flip (header pill, Networks switch, or
+  // another tab) must never silently re-target a filled send — a
+  // devnet draft carried into mainnet becomes a real-funds send
+  // with only the header pill changed. On a flip with work in
+  // hand, clear the amount and any review state and say so in the
+  // form; the recipient stays visible for re-checking.
+  const [modeChangeNote, setModeChangeNote] = useState('');
+  const lastDevnetEnabled = useRef(devnetEnabled);
+  useEffect(() => {
+    if (lastDevnetEnabled.current === devnetEnabled) return;
+    lastDevnetEnabled.current = devnetEnabled;
+    if (recipient.trim() === '' && amount.trim() === '' && step !== 'review') return;
+    setAmount('');
+    setPreview(null);
+    setReviewIntent(null);
+    setTxSimulation(undefined);
+    if (step === 'review') setStep('details');
+    setModeChangeNote(
+      devnetEnabled
+        ? 'Network mode changed to devnet test. Amount cleared — check the recipient before sending test tokens.'
+        : 'Network mode changed to mainnet. Amount cleared — check the recipient before sending real funds.',
+    );
+  }, [devnetEnabled, recipient, amount, step]);
   const [signState, setSignState] = useState<SignState>({ status: 'idle' });
   const [approvalStage, setApprovalStage] = useState<SendApprovalStage>('review');
   // Lane G3 (SE07): leaving mid-send warns — the browser asks before
@@ -2910,6 +2933,14 @@ export function SendScreen() {
             instead — up here it cost 94px and put Review below the
             fold. It stays here for a chain entry and for devnet,
             where the test-network warning must stay prominent. */}
+        {modeChangeNote !== '' && (
+          <p
+            role="alert"
+            className="rounded-flat-lg border border-ink bg-sun p-4 text-base text-ink"
+          >
+            {modeChangeNote}
+          </p>
+        )}
         {step === entryStep && devnetEnabled && (
         <p
           role="note"

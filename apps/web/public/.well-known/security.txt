@@ -1,0 +1,4 @@
+Contact: https://github.com/Pr3eve6ti2o/bawa/security/advisories/new
+Expires: 2027-12-16T00:00:00.000Z
+Policy: https://github.com/Pr3eve6ti2o/bawa/blob/main/SECURITY.md
+Preferred-Languages: en

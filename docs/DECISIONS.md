@@ -7335,3 +7335,33 @@ payment-create API-key sections are print-hidden (a revealed key
 must never print). Checked honest, unchanged: backup-share
 malformed variants, Receive card download filename, quota
 address/alert copy, meta set, seeded malformed records.
+
+## §172 — Launch-loop-again iteration 24 fixes (2026-12-16)
+
+Iteration 23 fixes verified live (address-book race keeps both
+entries in both tabs, hide-balance and devnet sync, Networks
+print has no visible controls). New angles: mid-send devnet
+flip, token/name/watch races, Receive download, security.txt,
+CSP headers, cross-tab all state, quota, print, meta,
+boundary-forcing malformed seeds. New weaknesses fixed:
+(1) a network-mode flip silently re-targeted a filled send — a
+devnet draft (recipient and amount) became a mainnet send when
+another tab or the header pill flipped mode, with only the pill
+changed; Send now clears the amount and any review state on a
+mode flip and says so in the form, both directions.
+(2) Adding an RPC endpoint under full storage claimed "Added"
+while nothing was stored (the write failure was swallowed and
+no in-memory fallback exists); the write result now propagates
+and the UI reports not saved. (3) A payment record created
+under full storage was session-only while the Recent list
+claimed the device keeps it; saving now reports persistence
+and the list labels session-only records. (4) The payment
+Recent list went stale across tabs; it now follows storage
+events. (5) A devnet Receive card downloaded under the mainnet
+filename; devnet filenames now carry -testnet. (6) security.txt
+was 404; added under .well-known with the GitHub private
+vulnerability reporting route from SECURITY.md as Contact
+(project-page subpath limit noted: the origin root cannot be
+served from this repo). Checked honest, unchanged: rename and
+watch-only races, RPC manager cross-tab view, malformed seeded
+lists, clipboard-denied copy, print sweep, meta/CSP set.

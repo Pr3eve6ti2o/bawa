@@ -91,6 +91,7 @@ import {
   parsePurchasePrefill,
   paymentPageExpiryState,
   clearPaymentPageRecords,
+  PAYMENT_PAGE_RECORDS_KEY,
   readPaymentPageRecords,
   removePaymentPageRecord,
   savePaymentPageRecord,
@@ -302,6 +303,19 @@ export function PaymentCreateScreen() {
   const [botOpen, setBotOpen] = useState(false);
   const [step3KeyOpen, setStep3KeyOpen] = useState(false);
   const [records, setRecords] = useState<PaymentPageRecord[]>(() => readPaymentPageRecords());
+  // Iter24: a record created or removed in another tab shows here
+  // without a remount; a session-only record (storage full) is
+  // labelled as such instead of claiming the device keeps it.
+  const [recordsSessionOnly, setRecordsSessionOnly] = useState(false);
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === PAYMENT_PAGE_RECORDS_KEY) {
+        setRecords(readPaymentPageRecords());
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
   // Launch-loop-again iter10: Escape closes the button disclosures
   // (Optional details, Embed, bot, key), like Swap/Send.
   useEffect(() => {
@@ -657,7 +671,7 @@ export function PaymentCreateScreen() {
         addresses,
       };
       const link = buildMultiPaymentPageLink(window.location.origin, params);
-      savePaymentPageRecord({
+      const persisted = savePaymentPageRecord({
         id: params.id,
         chain: effectivePriceChain,
         address: addressForMultiOption(params, { chain: effectivePriceChain }) ?? '',
@@ -676,6 +690,7 @@ export function PaymentCreateScreen() {
         keyLast4,
         link,
       });
+      setRecordsSessionOnly(!persisted);
       // Funds paid through this page must be visible: every chain
       // on the page is turned on when the page is created.
       pageChains.forEach((chain) => setChainEnabled?.(chain, true));
@@ -1368,7 +1383,7 @@ Devnet: native coins + your Sepolia tokens only.
             </Button>
           </div>
 
-          <RecentPaymentPages records={records} onChange={() => setRecords(readPaymentPageRecords())} />
+          <RecentPaymentPages records={records} sessionOnly={recordsSessionOnly} onChange={() => setRecords(readPaymentPageRecords())} />
         </div>
       )}
 
@@ -1529,7 +1544,7 @@ Devnet: native coins + your Sepolia tokens only.
               Create another
             </Button>
           </div>
-          <RecentPaymentPages records={records} onChange={() => setRecords(readPaymentPageRecords())} />
+          <RecentPaymentPages records={records} sessionOnly={recordsSessionOnly} onChange={() => setRecords(readPaymentPageRecords())} />
         </div>
       )}
     </div>
@@ -1538,9 +1553,11 @@ Devnet: native coins + your Sepolia tokens only.
 
 function RecentPaymentPages({
   records,
+  sessionOnly,
   onChange,
 }: {
   records: PaymentPageRecord[];
+  sessionOnly: boolean;
   onChange: () => void;
 }) {
   const [clearArmed, setClearArmed] = useState(false);
@@ -1610,9 +1627,9 @@ function RecentPaymentPages({
         </span>
       </div>
       <p className="text-sm text-muted-foreground">
-        Links created on this device. Removing one here does not
-        switch the link off — it still works. This device keeps the
-        newest 20 records and shows 5.
+        {sessionOnly
+          ? 'Not saved on this device — storage is full or blocked. These links are kept for this session only and will disappear on reload. Copy any link you need. Removing one here does not switch the link off — it still works.'
+          : 'Links created on this device. Removing one here does not switch the link off — it still works. This device keeps the newest 20 records and shows 5.'}
       </p>
       {records.length > recent.length && (
         <p className="text-sm text-muted-foreground">
