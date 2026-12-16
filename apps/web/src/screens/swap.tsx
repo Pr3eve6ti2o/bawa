@@ -3598,13 +3598,14 @@ export function SwapScreen() {
         ? `Minimum ${minimum} · quote stale · refresh`
         : `Minimum ${minimum} · quote ${swapQuoteAgeSec ?? 0}s old · addresses → LI.FI, Velora`;
     }
-    if (quoteState.status === 'loading' || quoteRefreshing) {
-      return 'Finding best route…';
-    }
     // Iter17: above the known balance the exceeds warning is the
-    // message; a rate-limit/no-route line beside it misdirects.
+    // message; route-loading/rate-limit/no-route lines beside it
+    // misdirect. A landed quote still shows its minimum above.
     if (amountExceedsBalance) {
       return 'More than your balance — checking only.';
+    }
+    if (quoteState.status === 'loading' || quoteRefreshing) {
+      return 'Finding best route…';
     }
     if (quoteState.status === 'no-route') return 'No route for this pair';
     if (quoteState.status === 'unavailable') return 'Quote unavailable';
