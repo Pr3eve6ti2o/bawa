@@ -815,12 +815,13 @@ export function ReceiveScreen() {
                   />
                 </div>
               )}
-              <div className="flex gap-2">
+              {/* Iter16: wrap at 200% text instead of overflowing. */}
+              <div className="flex flex-wrap gap-2">
                 <Button
                   type="button"
                   variant="secondary"
                   size="md"
-                  className="flex-1"
+                  className="min-w-0 flex-1 basis-40"
                   onClick={() => void downloadQr()}
                 >
                   Download card
@@ -829,7 +830,7 @@ export function ReceiveScreen() {
                   type="button"
                   variant="secondary"
                   size="md"
-                  className="flex-1"
+                  className="min-w-0 flex-1 basis-40"
                   onClick={() => void copyLink()}
                 >
                   Copy link
