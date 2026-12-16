@@ -260,7 +260,7 @@ export function AddressBookScreen() {
       <PageHeader title="Address book" />
       {isLocked && (
         <p className="text-sm text-muted-foreground">
-          Locked. <Link to="/lock" className="font-medium text-ink underline underline-offset-4">Unlock</Link> to
+          Locked. <Link to="/lock" className="-mx-1 inline-flex min-h-11 items-center px-1 font-medium text-ink underline underline-offset-4">Unlock</Link> to
           see or change your address book.
         </p>
       )}

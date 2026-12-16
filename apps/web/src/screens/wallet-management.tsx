@@ -1092,7 +1092,7 @@ export function WalletManagementScreen() {
                 {advancedOpen && isLocked ? (
                 <p className="pt-2 text-sm text-muted-foreground">
                   Locked —{' '}
-                  <Link to="/lock" className="font-medium text-link underline underline-offset-4">
+                  <Link to="/lock" className="-mx-1 inline-flex min-h-11 items-center px-1 font-medium text-link underline underline-offset-4">
                     Unlock
                   </Link>{' '}
                   to see addresses and public keys.
@@ -1155,7 +1155,7 @@ export function WalletManagementScreen() {
               {isLocked ? (
                 <p className="text-sm text-muted-foreground">
                   Locked —{' '}
-                  <Link to="/lock" className="font-medium text-link underline underline-offset-4">
+                  <Link to="/lock" className="-mx-1 inline-flex min-h-11 items-center px-1 font-medium text-link underline underline-offset-4">
                     Unlock
                   </Link>
                   .

@@ -2740,7 +2740,7 @@ export function SendScreen() {
             <Link
               to="/"
               aria-label="Back to Home"
-              className="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-4"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center font-medium text-ink underline underline-offset-4"
             >
               Home
             </Link>
@@ -2781,15 +2781,15 @@ export function SendScreen() {
             <Link
               to="/"
               aria-label="Back to Home"
-              className="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-4"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center font-medium text-ink underline underline-offset-4"
             >
               Home
             </Link>
           </p>
           <p className="flex flex-wrap gap-x-5 gap-y-1 text-base">
-            <Link to="/receive" className="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-4">Receive</Link>
-            <Link to="/track" className="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-4">Track</Link>
-            <Link to="/transactions" className="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-4">Activity</Link>
+            <Link to="/receive" className="inline-flex min-h-11 min-w-11 items-center justify-center font-medium text-ink underline underline-offset-4">Receive</Link>
+            <Link to="/track" className="inline-flex min-h-11 min-w-11 items-center justify-center font-medium text-ink underline underline-offset-4">Track</Link>
+            <Link to="/transactions" className="inline-flex min-h-11 min-w-11 items-center justify-center font-medium text-ink underline underline-offset-4">Activity</Link>
           </p>
         </div>
       );
@@ -2817,7 +2817,7 @@ export function SendScreen() {
         <p className="text-sm leading-5">
           <Link
             to="/"
-            className="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-4"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center font-medium text-ink underline underline-offset-4"
           >
             Back to Home
           </Link>

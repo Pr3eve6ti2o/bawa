@@ -2702,6 +2702,23 @@ export function validateRpcEndpoint(url: string): string | null {
   return null;
 }
 
+/**
+ * Canonical form for duplicate checks and storage: scheme and host
+ * lower-cased, default port dropped (both by URL), and a lone
+ * trailing slash removed. Iter19: "HTTPS://HOST" and "https://host/"
+ * used to be stored as new endpoints beside the built-in
+ * "https://host", wasting the per-chain slots.
+ */
+export function canonicalRpcEndpoint(url: string): string {
+  try {
+    const parsed = new URL(url.trim());
+    const path = parsed.pathname === '/' ? '' : parsed.pathname;
+    return `${parsed.protocol}//${parsed.host}${path}`;
+  } catch {
+    return url.trim();
+  }
+}
+
 export function addCustomRpcEndpoint(
   chain: ChainId,
   url: string,
@@ -2709,8 +2726,9 @@ export function addCustomRpcEndpoint(
 ): { ok: true } | { ok: false; reason: string } {
   const invalid = validateRpcEndpoint(url);
   if (invalid !== null) return { ok: false, reason: invalid };
+  const canonical = canonicalRpcEndpoint(url);
   const current = resolveRpcEndpoints(chain, storage);
-  if (current.includes(url)) {
+  if (current.some((entry) => canonicalRpcEndpoint(entry) === canonical)) {
     return {
       ok: false,
       reason: 'That RPC endpoint is already listed for this chain.',
@@ -2723,7 +2741,7 @@ export function addCustomRpcEndpoint(
     };
   }
   const overrides = readStoredOverrides(storage);
-  overrides[chain] = [...current, url];
+  overrides[chain] = [...current, canonical];
   writeStoredOverrides(overrides, storage);
   return { ok: true };
 }

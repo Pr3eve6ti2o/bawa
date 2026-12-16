@@ -1386,6 +1386,11 @@ export function ImportWalletScreen() {
                 autoComplete="off" disabled={isAdding}
                 maxLength={40}
               />
+              {label.length >= 40 && (
+                <p className="text-sm text-muted-foreground">
+                  Label is at the 40-character limit.
+                </p>
+              )}
             </div>
 
             {error && (
@@ -1503,7 +1508,7 @@ export function ImportWalletScreen() {
         </>
       )}
 
-      <Link to="/" aria-label="Back to wallet" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">
+      <Link to="/" aria-label="Back to wallet" className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm underline underline-offset-4">
         Back
       </Link>
       </div>

@@ -50,7 +50,7 @@ export function AutoLockSetting() {
   }
 
   const hint = !hasVault
-    ? null
+    ? 'Unavailable until a wallet is created or imported.'
     : !vaultHasPassword
       ? 'Set a password above to enable locking.'
       : isLocked || autoLockEnabled

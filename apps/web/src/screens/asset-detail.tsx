@@ -1028,6 +1028,20 @@ export function AssetDetailScreen() {
             dashboard hero's "Watching … — view-only, can't send."
             banner — the detail's Send/Swap are disabled in this view,
             and the banner says why before the user reaches them. */}
+        {/* Iter19: with no wallet at all this page is a price view,
+            not an empty wallet — say so above the zero hero, like
+            every other route's "No wallet yet" gate. */}
+        {noWallet && !viewingWatchOnly ? (
+          <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">
+            <span>No wallet yet — prices only. Nothing here is yours to send.</span>
+            <Link to="/create-wallet" className="-mx-1 inline-flex min-h-11 items-center px-1 font-medium text-link underline underline-offset-4">
+              Create a wallet
+            </Link>
+            <Link to="/import-wallet" className="-mx-1 inline-flex min-h-11 items-center px-1 font-medium text-link underline underline-offset-4">
+              Import a wallet
+            </Link>
+          </p>
+        ) : null}
         {viewingWatch && viewedWatchAddress !== undefined ? (
           <p className="flex items-center gap-2 text-sm font-medium text-ink">
             <span>{`Watching ${shortenAddress(viewedWatchAddress)} — view-only, can't send.`}</span>
