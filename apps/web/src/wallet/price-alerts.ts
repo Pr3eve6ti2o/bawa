@@ -187,15 +187,18 @@ export function readPriceAlerts(store?: PriceAlertStore): PriceAlert[] {
 export function writePriceAlerts(
   alerts: readonly PriceAlert[],
   store?: PriceAlertStore,
-): void {
+): boolean {
   const storage = store ?? defaultStore();
   try {
-    storage?.setItem(
+    if (storage === null) return false;
+    storage.setItem(
       PRICE_ALERTS_KEY,
       JSON.stringify({ version: 1, alerts: [...alerts] }),
     );
+    return true;
   } catch {
-    // Persistence is best-effort; the in-memory list still works.
+    // Iter16: report the failure (see writeAddressBook).
+    return false;
   }
 }
 

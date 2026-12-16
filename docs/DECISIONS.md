@@ -7067,3 +7067,39 @@ deepseek-v4.1-flash, text only; it agreed candidates 1–4 were
 real and ranked the double-arm worst. Its Cardano-row suggestion
 is model-only: unchecked chains have no balance row by design and
 the copy is honest, named not changed.
+
+## §164 — Launch-loop-again iteration 16 fixes (2026-12-16)
+
+Iteration 16 verified the iteration 15 fixes live and ran new
+angles: disarm announcements, keyboard-only flows, zoom and text
+scaling, clipboard failures, offline/online transitions,
+storage-full, multiple accounts, import edge cases, payment
+expiry states and chart interactions. Keyboard flows held (skip
+link first, focus visible, Receive combobox complete), clipboard
+failure was honest, unknown routes show Page not found, and the
+price chart already carries a role=img label with period movement
+plus keyboard point inspection. Weaknesses found: (1) storage-full
+false success — with localStorage writes throwing, saving an
+address-book entry still said "saved" and listed it, then it was
+gone after reload; writeAddressBook, writePriceAlerts and
+writeCustomTokens now report failure, address-book and price-alert
+notes say "not saved on this device … kept for this session only",
+and custom-token add/remove refuse honestly instead of claiming
+success. (2) Disarming was silent: Escape, Keep/Cancel and the 8 s
+timeout cleared the armed announcement with nothing said; every
+arm site now announces its cancellation (pill, address book,
+alerts, bulk, RPC, payment clear, asset remove, wallet
+delete/forget, Security delete). (3) 200% text scaling overflowed
+Home at 412 px (Activity tab right edge 501 px); the segmented
+control wraps and its segments can shrink. (4) Offline had no
+indication while Home read "$0.00 … No non-zero balances"; the app
+shell now shows an offline banner stating balances and prices may
+be out of date or unavailable. (5) The import word-count tick only
+counted: twelve nonsense words earned "12 words ✓"; the tick now
+requires BIP-39 wordlist and checksum validity, otherwise the
+count reads "not a valid phrase yet". External review:
+deepseek-v4.1-flash, text only; it agreed candidates 1–6 were real
+and ranked false success worst. Its chart concern was resolved by
+code inspection (label exists once loaded); WebKit still cannot
+launch on the test host (missing system libraries), named not
+changed.

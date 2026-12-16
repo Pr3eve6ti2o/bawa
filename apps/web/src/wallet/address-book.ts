@@ -161,15 +161,20 @@ export function readAddressBook(store?: AddressBookStore): AddressBookEntry[] {
 export function writeAddressBook(
   entries: readonly AddressBookEntry[],
   store?: AddressBookStore,
-): void {
+): boolean {
   const storage = store ?? defaultStore();
   try {
-    storage?.setItem(
+    if (storage === null) return false;
+    storage.setItem(
       ADDRESS_BOOK_KEY,
       JSON.stringify({ version: 1, entries: [...entries] }),
     );
+    return true;
   } catch {
-    // Persistence is best-effort; the in-memory list still works.
+    // Iter16: report the failure — the screen must not claim an
+    // entry saved when storage is full or blocked (private mode);
+    // it would vanish on reload behind a success message.
+    return false;
   }
 }
 

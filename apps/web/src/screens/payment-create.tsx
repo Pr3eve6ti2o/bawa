@@ -1539,14 +1539,20 @@ function RecentPaymentPages({
   onChange: () => void;
 }) {
   const [clearArmed, setClearArmed] = useState(false);
+  // Iter16: announce disarming too (see address book).
+  const [armNote, setArmNote] = useState('');
   // Launch-loop-again iter14: an armed two-tap confirm disarms on
   // Escape and after 8 s, like the devnet pill — a stray later tap
   // must never complete a destructive action armed minutes ago.
   useEffect(() => {
     if (!clearArmed) return undefined;
-    const timer = window.setTimeout(() => setClearArmed(false), 8000);
+    const disarm = () => {
+      setClearArmed(false);
+      setArmNote('Clear all cancelled.');
+    };
+    const timer = window.setTimeout(disarm, 8000);
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setClearArmed(false);
+      if (event.key === 'Escape') disarm();
     };
     document.addEventListener('keydown', onKey);
     return () => {
@@ -1568,9 +1574,10 @@ function RecentPaymentPages({
           id="payment-clear-all"
           className="min-h-11 text-sm font-semibold text-link underline"
           onClick={() => {
-            if (!clearArmed) { setClearArmed(true); return; }
+            if (!clearArmed) { setArmNote(''); setClearArmed(true); return; }
             clearPaymentPageRecords();
             setClearArmed(false);
+            setArmNote('');
             onChange();
           }}
         >
@@ -1582,6 +1589,7 @@ function RecentPaymentPages({
             className="min-h-11 text-sm font-semibold text-link underline"
             onClick={() => {
               setClearArmed(false);
+              setArmNote('Clear all cancelled.');
               // Iter15: Keep unmounts; return focus.
               document.getElementById('payment-clear-all')?.focus();
             }}
@@ -1593,7 +1601,7 @@ function RecentPaymentPages({
         <span role="status" className="sr-only">
           {clearArmed
             ? 'Clear all armed. Confirm clear, or Keep to cancel.'
-            : ''}
+            : armNote}
         </span>
       </div>
       <p className="text-sm text-muted-foreground">

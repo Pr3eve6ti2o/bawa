@@ -37,6 +37,7 @@ import { setPassphraseUsed } from '../wallet/passphrase';
 import {
   IMPORT_PHRASE_HINT,
   splitMnemonicAndPassphrase,
+  validateBip39Mnemonic,
 } from '../wallet/bip39-validation';
 import { chainConfig, profileFor, SUPPORTED_CHAINS } from '../wallet/chains';
 import { filterAllowedChains } from '../wallet/template';
@@ -955,8 +956,25 @@ export function ImportWalletScreen() {
                         // 25th word" below), so it reads "ready to
                         // restore" like the phrase lengths, not as an
                         // error.
+                        // Iter16: the tick means valid, not just
+                        // counted — twelve nonsense words used to
+                        // earn "12 words ✓". Wordlist + checksum
+                        // decide; 25 checks the first 24.
+                        const words = phrase
+                          .trim()
+                          .split(/\s+/)
+                          .map((word) => word.toLowerCase());
+                        const valid =
+                          count === 25
+                            ? validateBip39Mnemonic(words.slice(0, 24).join(' '))
+                            : [12, 15, 18, 21, 24].includes(count) &&
+                              validateBip39Mnemonic(words.join(' '));
                         return [12, 15, 18, 21, 24, 25].includes(count)
-                          ? count === 25 ? '25 words — 24 plus passphrase' : `${count} words ✓`
+                          ? valid
+                            ? count === 25
+                              ? '25 words — 24 plus passphrase ✓'
+                              : `${count} words ✓`
+                            : `${count} words entered — not a valid phrase yet. Check every word.`
                           : `${count} ${count === 1 ? 'word' : 'words'} — a phrase has 12, 15, 18, 21 or 24 words (25 with a passphrase).`;
                       })()}
                     </p>
