@@ -4085,7 +4085,7 @@ export function SwapScreen() {
           <span className="min-w-0 truncate font-mono text-sm text-muted-foreground">{recipient === '' ? '' : recipient.length > 14 ? `${recipient.slice(0, 8)}\u2026${recipient.slice(-6)}` : recipient}</span>
         </div>
         <div className="flex items-center gap-2">
-          <p className="min-w-0 flex-1 truncate px-1 text-[28px] font-semibold tabular-nums text-ink"><span className="sr-only">Amount you receive: </span>{!isRefuelMode && quoteState.status === 'ok' ? formatDisplayAmount(quoteState.quote.toAmountBaseUnits, toToken.decimals, toToken.symbol).replace(` ${toToken.symbol}`, '') : '0.0'}</p>
+          <p className="min-w-0 flex-1 truncate px-1 text-[28px] font-semibold tabular-nums text-ink"><span className="sr-only">Amount you receive: </span>{!isRefuelMode && quoteState.status === 'ok' ? formatDisplayAmount(quoteState.quote.toAmountBaseUnits, toToken.decimals, toToken.symbol).replace(` ${toToken.symbol}`, '') : '\u2014'}</p>
           <button type="button" aria-haspopup="dialog" aria-expanded={pickerSide === 'to'} aria-label={`${toToken.symbol} \u00b7 ${toConfig.displayName} \u2014 Choose To token`} onClick={() => setPickerSide('to')} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-ink bg-paper px-3 text-sm font-semibold text-ink">
             {toToken.kind === 'native' ? <ChainLogo chain={toChain} size={24} /> : <TokenLogo symbol={toToken.symbol} size={24} />}
             <span className="max-w-[144px] truncate">{toToken.symbol} · {toConfig.displayName}</span>

@@ -86,7 +86,7 @@ import {
 
 /**
  * Send flow (Fix Lane 3, Phase 4). Pure send-domain helpers on top of the
- * Phase 2 adapters and the Wallet Core 4.9.3 WASM engine. Mainnet
+ * Phase 2 adapters and the Wallet Core 4.11.1 WASM engine. Mainnet
  * broadcast (broadcastSigned, owner order 2026-11-29) submits through
  * the chain's mainnet adapter, behind the test-provenance guard and
  * the mainnet-network guard, and only after the send screen's explicit
@@ -4836,7 +4836,8 @@ export async function signJettonOffline(
 }
 
 // --- Solana signing (minimal wire format, Lane C) ------------------------
-// Wallet Core 4.9.3's Solana signer returns an `encoded` transaction
+// The old Wallet Core 4.9.3 Solana signer returned an `encoded`
+// transaction
 // that is not a valid Solana wire transaction (it does not parse with
 // @solana/web3.js, contains none of the transaction's fields, and its
 // signature does not verify against the correctly-built message) —

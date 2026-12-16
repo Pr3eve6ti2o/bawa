@@ -743,6 +743,10 @@ describe('SwapScreen', () => {
       // check; signs nothing."
       expect(mounted.div.textContent).not.toContain('Free to check');
       expect(mounted.div.textContent).not.toContain('You receive');
+      // Iteration 33: before a quote the receive amount is a dash,
+      // never a presented 0.0 output figure.
+      expect(mounted.div.textContent).toContain('Amount you receive: \u2014');
+      expect(mounted.div.textContent).not.toContain('Amount you receive: 0.0');
       // Batch C: the route visual is on the one page from the start,
       // naming no provider until a quote lands.
       const route = mounted.div.querySelector('[data-swap-route]');

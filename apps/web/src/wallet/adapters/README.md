@@ -11,19 +11,17 @@ or a list of transactions. It never sees a secret (see Boundaries below).
 - [Scope and size](#scope-and-size)
 - [The adapters](#the-adapters)
 - [How an adapter works](#how-an-adapter-works)
-- [History: 30 chains verified, 65 blocked](#history-30-chains-verified-65-blocked)
+- [History: 34 chains verified, 61 blocked](#history-34-chains-verified-61-blocked)
 - [Broadcast](#broadcast)
 - [Boundaries](#boundaries)
 - [Where to look next](#where-to-look-next)
 
 ## Scope and size
 
-Verified first-hand against the code at main `5937f5d4`: this directory
-holds **34 files**. The count was 32 when the earlier version of this file
-was written; three test files have been added since (the devnet test, the
-EVM verified-endpoints test, and the history-sources test), and the
-directory's own README is the 34th file. The files break down as 14
-adapter modules, `index.ts`, `types.ts`, 17 test files, and this README.
+Verified first-hand against the code at main `4717f986`
+(2026-12-16, iteration 33): this directory holds **44 files**: 19 adapter
+modules, `index.ts`, `types.ts`, 22 test files, and this README. Recount
+before quoting it; new balance and history adapters land here first.
 
 ## The adapters
 
@@ -43,6 +41,11 @@ adapter modules, `index.ts`, `types.ts`, 17 test files, and this README.
 | `nodereal.ts` | BSC (history) | History via the NodeReal MegaNode indexer, keyed; added 2026-12-04 |
 | `token-balances.ts` | Token balances | ERC-20 and equivalent token balances across the EVM chains |
 | `utxo-shared.ts` | UTXO chains (shared) | The shared UTXO logic used by the Bitcoin, Litecoin, and Dogecoin adapters |
+| `cosmos.ts` | Cosmos SDK chains | Native balances via Polkachu LCD with a PublicNode/official fallback (nine chains); balance only |
+| `native-balance.ts` | XRP, Stellar, NEAR, Tezos, Algorand, Kaspa, Filecoin, Polkadot, Hedera, Hyperliquid | Native balances from each chain's public source; balance only, no history or send |
+| `sui.ts` | Sui | Balance and history via Sui GraphQL |
+| `provenance.ts` | Provenance | Balance and history via Polkachu LCD |
+| `d2-history.ts` | D2 history shells | History adapters for Robinhood, Plasma, Stable, Pharos and Hyperliquid, gated off until the owner supplies free keys; no route is claimed live |
 | `index.ts` | — | Registers every adapter once, before render (called from `main.tsx`) |
 | `types.ts` | — | The shared adapter types and the single `fetchJson` call site |
 
@@ -74,10 +77,10 @@ TronGrid's `getnowblock` returning a block above zero is what proves the
 adapter is talking to mainnet. TronScan is used only as an explorer link,
 never as a provider.
 
-## History: 30 chains verified, 65 blocked
+## History: 34 chains verified, 61 blocked
 
-History is verified for 30 chains (the exact list is pinned in
-`../chains.test.ts`). Five of the 65 blocked chains are EVM chains with an
+History is verified for 34 chains (the exact list is pinned in
+`../chains.test.ts`). Five of the 61 blocked chains are EVM chains with an
 attempted-but-unwired indexer:
 
 | Chain | Why it is blocked |

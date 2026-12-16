@@ -4,8 +4,9 @@ This is the Web starter for Bawa AI Wallet Builder, built on the vendored
 token-ui foundation. It supports in-browser wallet generation and recovery,
 watch-only import, offline signing with broadcast for EVM chains via a
 single Send tap, and read-only balances and transaction history via chain
-adapters. Prices come from CoinGecko, with DexScreener and TonAPI as
-fallback for tokens CoinGecko does not list, so there is a portfolio fiat
+adapters. Prices come from CoinGecko, with DexScreener, TonAPI,
+DefiLlama, GeckoTerminal and Jupiter among the fallbacks for tokens
+CoinGecko does not list, so there is a portfolio fiat
 total. Secrets never leave the browser.
 
 It ships with 95 chains (22 enabled by default); the list is
@@ -54,7 +55,7 @@ local `file:` dependency.
 - Import a TON public address for watch-only access.
 - Derive the first five addresses per xpub-imported chain, at
  indices 0–4, in the browser. The engine is `@trustwallet/wallet-core`
- 4.9.3, loaded as WASM. Derivation uses
+ 4.11.1, loaded as WASM. Derivation uses
  `HDWallet.getPublicKeyFromExtended` and
  `CoinTypeExt.deriveAddressFromPublicKey`.
 - Display a derived address on the Receive screen with a QR code using
@@ -251,7 +252,7 @@ TON is derived at `m/44'/607'/0'` (V4 R2) — see the TON entry below.
  cached.
 - WASM integrity (T47): `scripts/copy-wasm.mjs` refuses to copy a
  wallet-core.wasm whose SHA-256 differs from the published
- @trustwallet/wallet-core@4.9.3 pin in `scripts/wasm-integrity.mjs`.
+ @trustwallet/wallet-core@4.11.1 pin in `scripts/wasm-integrity.mjs`.
  Bump the pin from the new published tarball only.
 
 ## File map

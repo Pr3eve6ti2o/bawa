@@ -13,7 +13,7 @@ How-to guide.
 > **Scope:** repo guide docs/11 against the pinned repo at 754721cd, with previously recorded live link checks retained as historical evidence
 > **Repository commit:** 754721cd
 > **Tool versions:** bip-utils 2.12.2, cryptography 50.0.2, Python 3.12.3, Node v24.22.2 (VM), outside the repo's declared >=22 <23 range 
-> **Pin note (2026-11-20):** The current `bip-utils` pin in `requirements.txt` is **2.12.3**. Mentions of **2.12.2** record the version the fixtures were verified against on **2026-11-08**.
+> **Pin note (2026-11-20, updated 2026-12-16 iteration 33):** The current `bip-utils` pin in `requirements.txt` is **2.14.1** (2.12.3 when this note was written). Mentions of **2.12.2** record the version the fixtures were verified against on **2026-11-08**.
 > **Actually run:** `python3 test/differential_test.py` (PASS, exit 0); the Core 4.9.2 tag and registry checks; live wallet creation under a real pty plus decrypt round trip byte-identical (V1, PASS, pushed head 082f7915); TRX address confirmed by Core 4.8.4 (V3) and re-confirmed on Core 4.9.2 (D31, 2026-11-08) 
 > **Not run:** no live testnet spend (2026-11-08 record). **Update 2026-11-28 (Lane A docs audit):** devnet TON test sends have since run on `panel-rebuild/devnet-temp`; the first live mainnet send has since succeeded (2026-11-29, OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250 — `docs/DECISIONS.md` §73). In-browser offline signing is now implemented (`apps/web/src/wallet/send.ts` signers for BTC/ETH/TRX/TON/SOL + generalised EVM signer for 61 EVM chains (60 with native send; Filecoin, `evmChainId` 314, has no native send), Core 4.9.3 WASM); mainnet broadcast is implemented for EVM chains via the single Send tap, and still unavailable for non-EVM chains.
 > **Completed:** The Wallet Core side of the differential comparison for the xpub mapping was captured (D31, 2026-11-08).
@@ -57,7 +57,7 @@ This chapter is for a reader who verifies Bawa — using Trust Wallet Core 4.11.
 ## Terminology
 
 - **Reference engine:** Trust Wallet Core 4.11.1 — the implementation Bawa trusts for keys, derivation, addresses and signing. It is the engine under test, not the verifier.
-- **Independent verifier:** bip_utils 2.12.3 — a separate implementation used to check the reference engine's outputs against the same published vectors. Agreement between two independent implementations is evidence; agreement with itself is not.
+- **Independent verifier:** bip_utils 2.14.1 — a separate implementation used to check the reference engine's outputs against the same published vectors. Agreement between two independent implementations is evidence; agreement with itself is not.
 - **Differential fixture:** a published test vector (mnemonic, seed, path, expected address or key) run through both implementations and compared. A fixture that only one side ran is not a differential check.
 - **Anchor:** a published, independently known value (an address, a key, a test-vector output) that a derivation must reproduce exactly.
 - **Negative fixture:** a published invalid input (a private key where a public key is required, a bad checksum, a wrong version) that the implementation must reject.
@@ -93,11 +93,11 @@ References:
 
 - Free: MIT licence, no fee, no paid tier, no key. Re-pin and re-verify whenever the pin moves.
 
-**bip_utils 2.12.3 — the independent verifier.** What it is: a Python library for BIP-32/39/44/49/84/86, SLIP-0010 and chain-specific schemes. How Bawa uses it: as the independent reference in the differential test harness only — it checks Wallet Core's derivation against published vectors and never runs as a second production engine. Pinned in `requirements.txt` (with `cryptography==50.0.2`, `mnemonic==0.21`, `pynacl==1.6.2`, `requests==2.34.2`). Direct link: <https://github.com/ebellocchia/bip_utils>.
+**bip_utils 2.14.1 — the independent verifier.** What it is: a Python library for BIP-32/39/44/49/84/86, SLIP-0010 and chain-specific schemes. How Bawa uses it: as the independent reference in the differential test harness only — it checks Wallet Core's derivation against published vectors and never runs as a second production engine. Pinned in `requirements.txt` (with `cryptography==50.0.2`, `mnemonic==0.21`, `pynacl==1.6.2`, `requests==2.34.2`). Direct link: <https://github.com/ebellocchia/bip_utils>.
 
 - Free: MIT licence, no fee, no paid tier.
 
-**@scure/bip39 2.4.0 — BIP-39 validation and test vectors only.** What it is: a small focused BIP-39 implementation. How the wallet uses it: validation, test vectors and docs examples only (`apps/web/src/wallet/bip39-validation.ts`); Trust Wallet Core 4.9.3 WASM remains the production mnemonic engine and is not replaced. Direct link: <https://github.com/paulmillr/scure-bip39>.
+**@scure/bip39 2.4.0 — BIP-39 validation and test vectors only.** What it is: a small focused BIP-39 implementation. How the wallet uses it: validation, test vectors and docs examples only (`apps/web/src/wallet/bip39-validation.ts`); Trust Wallet Core WASM (current pin 4.11.1) remains the production mnemonic engine and is not replaced. Direct link: <https://github.com/paulmillr/scure-bip39>.
 
 - Free: MIT licence, no fee, no paid tier.
 
@@ -214,7 +214,7 @@ Next: the differential fixtures.
 
 In this section you will learn the differential fixtures themselves — the Ripple fixture and shared settings, the provisional public nodes and TRX anchor, the agreed comparison paths, and the captured evidence with the pending Core run.
 
-Use Trust Wallet Core **4.9.3** as Bawa's reference engine, matching the repository pin qualified by R08 on 2026-11-12 and applied by E02 on 2026-11-13. The former reference engine, **4.9.2** (tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, published 2026-11-06, npm registry returned 200), is a GitHub prerelease. At commit `754721cd`, the tools still pinned **4.8.4**; the current revision installs **4.9.3**. Keep bip-utils in the test layer and identify the Core version for each verification run.
+Use Trust Wallet Core **4.11.1** as Bawa's reference engine (current repository pin, landed 2026-12-16, DECISIONS §182; R08 qualified 4.9.3 on 2026-11-12 and E02 applied it on 2026-11-13). The former reference engine, **4.9.2** (tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, published 2026-11-06, npm registry returned 200), is a GitHub prerelease. At commit `754721cd`, the tools still pinned **4.8.4**; the current revision installs **4.11.1**. Keep bip-utils in the test layer and identify the Core version for each verification run.
 
 The live EIP-1559 signing proof was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08) and re-run on 4.9.3 (D31); in-browser offline signing is implemented (`apps/web/src/wallet/send.ts` signers; devnet TON sends ran on `panel-rebuild/devnet-temp`); mainnet broadcast is implemented for EVM chains via the single Send tap (DECISIONS.md §73), the first live mainnet send succeeded 2026-11-29, and non-EVM chains still cannot broadcast.
 
@@ -337,15 +337,15 @@ Use the mnemonic `test test test test test test test test test test test junk`, 
 
 ### Published negative test vectors
 
-Use the BIP-84 account-0 zprv vector, BIP-32 test-vector-1 root xprv, BIP-32 test-vector-5 bad-checksum xprv and BIP-32 test-vector-5 version-mismatch xpub. At the repository's Trust Wallet Core 4.9.3 pin, use `derive.js` to verify explicit private extended-key rejection; `compare.js` also rejects private extended keys (exit 1 via `validateAccountKey`), so the first two vectors are rejected by both tools. Each tool's validator message distinguishes bad-checksum from wrong-version rejection for the test-vector-5 pair below.
+Use the BIP-84 account-0 zprv vector, BIP-32 test-vector-1 root xprv, BIP-32 test-vector-5 bad-checksum xprv and BIP-32 test-vector-5 version-mismatch xpub. At the repository's Trust Wallet Core 4.11.1 pin, use `derive.js` to verify explicit private extended-key rejection; `compare.js` also rejects private extended keys (exit 1 via `validateAccountKey`), so the first two vectors are rejected by both tools. Each tool's validator message distinguishes bad-checksum from wrong-version rejection for the test-vector-5 pair below.
 
 - **BIP-84 account-0 zprv (test vector, never for funds).** Use the abandon mnemonic above, an empty passphrase and the account path `m/84'/0'/0'`. Exercise rejection of private extended-key input with `zprvAdG4iTXWBoARxkkzNpNh8r6Qag3irQB8PzEMkAFeTRXxHpbF9z4QgEvBRmfvqWvGp42t42nvgGpNgYSJA9iefm1yYNZKEm7z6qUWCroSQnE`.
 
-  > Expected result with `derive.js` at the repository's Trust Wallet Core 4.9.3 pin: reject with exit 2 and `extended public key required (private extended keys are rejected)`. This expectation IS met by `compare.js`: given a private extended key it throws via `validateAccountKey` and exits 1 — it prints no addresses. (Correction 2026-12-01, Phase 4 Lane 4E.)
+  > Expected result with `derive.js` at the repository's Trust Wallet Core 4.11.1 pin: reject with exit 2 and `extended public key required (private extended keys are rejected)`. This expectation IS met by `compare.js`: given a private extended key it throws via `validateAccountKey` and exits 1 — it prints no addresses. (Correction 2026-12-01, Phase 4 Lane 4E.)
 
 - **BIP-32 test vector 1 root xprv (test vector, never for funds).** Retain its seed-based provenance: seed `000102030405060708090a0b0c0d0e0f`, root path `m`. Exercise rejection of private extended-key input with `xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHi`.
 
-  > Expected result with `derive.js` at the repository's Trust Wallet Core 4.9.3 pin: reject with exit 2 and `extended public key required (private extended keys are rejected)`. This expectation IS met by `compare.js`: given a private extended key it throws via `validateAccountKey` and exits 1 — it prints no addresses. (Correction 2026-12-01, Phase 4 Lane 4E.)
+  > Expected result with `derive.js` at the repository's Trust Wallet Core 4.11.1 pin: reject with exit 2 and `extended public key required (private extended keys are rejected)`. This expectation IS met by `compare.js`: given a private extended key it throws via `validateAccountKey` and exits 1 — it prints no addresses. (Correction 2026-12-01, Phase 4 Lane 4E.)
 
 - **BIP-32 test vector 5 invalid-checksum xprv (test vector, never for funds).** Exercise the bad-checksum defect with `xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHL`.
 
@@ -408,7 +408,7 @@ Report source checks as “source-verified against the Trust Wallet Core 4.9.2 t
 
 Do not expect Wallet Core to communicate with blockchain nodes, fetch balances or broadcast transactions. Keep those tasks in Bawa’s application and infrastructure code.
 
-Keep the independent verifier pinned to [bip-utils](https://pypi.org/project/bip-utils/) 2.12.3. Consult its documentation for coverage of its separate implementations of HD-wallet standards and chain-specific key and address schemes. Use it only for standards and paths supported by both implementations.
+Keep the independent verifier pinned to [bip-utils](https://pypi.org/project/bip-utils/) 2.14.1. Consult its documentation for coverage of its separate implementations of HD-wallet standards and chain-specific key and address schemes. Use it only for standards and paths supported by both implementations.
 
 Keep bip-utils in the test layer to challenge the reference engine on fixed fixtures. Do not import it into runtime wallet-generation code or make it a production alternative or fallback. Treat a disagreement as a failure to investigate, not a reason to switch engines. Retain one production engine to keep live wallet behaviour separate from the verification machinery.
 
@@ -444,7 +444,7 @@ Next: independent verification and chain fixtures.
 
 In this subsection you will learn the independent-verification and chain-fixture requirements: the standards coverage, the open release gates, and how to add one eligible chain fixture.
 
-`bip_utils` is pinned to **2.12.3** for verification tests. It provides a separate implementation against which to check the Trust Wallet Core generator. The runtime generation code does **not** import it.
+`bip_utils` is pinned to **2.14.1** for verification tests. It provides a separate implementation against which to check the Trust Wallet Core generator. The runtime generation code does **not** import it.
 
 The [bip_utils documentation](https://pypi.org/project/bip-utils/) lists implementations of BIP-39, BIP-32, BIP-44, BIP-49 and BIP-84, together with P2PKH, P2SH and P2WPKH address generation and Base58/Bech32 encoding. The BIP specifications define the standards; library documentation establishes which combinations an implementation supports. Neither a feature list nor a library version proves that a particular repository test has run.
 
@@ -612,7 +612,7 @@ Next: CI discipline and build verification.
 
 In this subsection you will learn the CI discipline — reproducible checks, build verification, one record per release gate, and how to record Bawa's differential check accurately.
 
-Use the repository pin, Trust Wallet Core **4.9.3**, in CI (upgraded 2026-11-13, E02). Trust Wallet Core **4.9.2** (tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, published 2026-11-06, npm registry response 200) is the version the D21 EIP-1559 demonstration ran on; it is a GitHub prerelease, not the pin, and it does not supersede `4.9.3`. The 4.9.3 qualification run is complete (Doc 4 section 21 M-21, R08; applied by E02).
+Use the repository pin, Trust Wallet Core **4.11.1**, in CI (first pinned 4.9.3 on 2026-11-13, E02; current pin landed 2026-12-16, DECISIONS §182). Trust Wallet Core **4.9.2** (tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, published 2026-11-06, npm registry response 200) is the version the D21 EIP-1559 demonstration ran on; it is a GitHub prerelease, not the pin, and it does not supersede the current pin. The 4.9.3 qualification run is complete (Doc 4 section 21 M-21, R08; applied by E02).
 
 The live EIP-1559 signing proof was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08) and re-run on 4.9.3 (D31); in-browser offline signing is implemented (`apps/web/src/wallet/send.ts` signers; devnet TON sends ran on `panel-rebuild/devnet-temp`); mainnet broadcast is implemented for EVM chains via the single Send tap (DECISIONS.md §73), the first live mainnet send succeeded 2026-11-29, and non-EVM chains still cannot broadcast. Do not carry that demonstration forward as proof of the in-browser flow.
 

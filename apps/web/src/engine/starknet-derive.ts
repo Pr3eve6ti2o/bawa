@@ -6,8 +6,8 @@
  * (no wallet-layer dependency), so it belongs in engine/
  * (the layer rule is engine -> engine).
  *
- * The wallet's bundled Wallet Core 4.9.3 has no Starknet coin, so the
- * address is derived here from the OKX js-wallet-sdk as reference
+ * Starknet derivation is done in-app rather than through a Wallet
+ * Core coin, so the address is derived here from the OKX js-wallet-sdk as reference
  * (bu-packages/coin-starknet + bu-packages/crypto-lib, MIT):
  *
  * 1. The Starknet private key is NOT derived from the mnemonic directly.

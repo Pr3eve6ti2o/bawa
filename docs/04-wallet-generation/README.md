@@ -103,7 +103,7 @@ npm --prefix tools/hdwallet-gen ls @trustwallet/wallet-core
 
 > **Expected result**
 >
-> The dependency listing shows `@trustwallet/wallet-core@4.9.3`.
+> The dependency listing shows `@trustwallet/wallet-core@4.11.1`.
 
 **Lockfile warning**
 
@@ -479,7 +479,7 @@ In this section you will find the sources for the testnet guides, the Wallet Cor
 - [Wasabi Testnet guide](https://docs.wasabiwallet.io/using-wasabi/Testnet.html).
 - [BitPay testnet wallet guide](https://support.bitpay.com/hc/en-us/articles/360015463612-How-to-Create-a-Testnet-Wallet) — returned `403` to an automated check on 8 November 2026; existence confirmed via the Zendesk public API. Keep this dated check note with the link.
 - [Trust Wallet Core HDWallet API](https://github.com/trustwallet/wallet-core/blob/master/src/HDWallet.h).
-- Derivation and oracle sources the wallet is built from (Lane C, 2026-11-24 — full entries in docs/11): Trust Wallet Core 4.9.3 WASM (the mnemonic, derivation and signing engine); `tools/hdwallet-gen` (the repo's offline generation and watch-only derivation tools on Core 4.9.3); bip_utils 2.12.3 (independent verification only, `requirements.txt`); @scure/bip39 2.4.0 (validation and test vectors only); bip39 3.1.2 (devDependency test oracle only).
+- Derivation and oracle sources the wallet is built from (Lane C, 2026-11-24 — full entries in docs/11): Trust Wallet Core WASM (the mnemonic, derivation and signing engine; current pin 4.11.1, Lane C entry written at 4.9.3); `tools/hdwallet-gen` (the repo's offline generation and watch-only derivation tools, current pin 4.11.1); bip_utils 2.14.1 (current pin; 2.12.3 at the Lane C entry) (independent verification only, `requirements.txt`); @scure/bip39 2.4.0 (validation and test vectors only); bip39 3.1.2 (devDependency test oracle only).
 
 
 Next: §14 covers the Phase 8 wallet templates.

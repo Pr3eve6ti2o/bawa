@@ -91,7 +91,7 @@
  * were already in this file and were NOT duplicated. Derivation paths
  * and address formats come from the SDK source (coin-cardano /
  * coin-kaspa / coin-starknet + crypto-lib): Cardano CIP-1852
- * m/1852'/1815'/{account}'/0/{index} via the Wallet Core 4.9.3 cardano
+ * m/1852'/1815'/{account}'/0/{index} via the Wallet Core 4.11.1 cardano
  * coin; Kaspa m/44'/111111'/{account}'/0/{index} (secp256k1 key via the
  * ethereum coin as curve carrier, CashAddr-encoded in-app); Starknet
  * m/44'/9004'/{account}'/0/{index} (double-derivation: the ETH key at
@@ -1870,7 +1870,7 @@ export const EXPANDED_CHAINS: ExpandedChainFacts[] = [
     iconPath: "blockchains/cardano/info/logo.png",
     iconUrl: "https://raw.githubusercontent.com/trustwallet/assets/e8f61783ac6451fa8b7b1b4f72bf4a9607f6872e/blockchains/cardano/info/logo.png",
     sources: ["trustwallet-core", "official-rpc"],
-    notes: "networkId cardano:mainnet (CAIP-2, x402/Cardano Foundation; CIP-34 alias cip34:1-764824073). CIP-1852 derivation via the Wallet Core 4.9.3 cardano coin; the pubkey must come from getPublicKeyEd25519Cardano — the plain Ed25519 route aborts the WASM instance. Derive-only: no balance/history/send adapter in this lane. Cardanoscan tx pattern not live-clicked (bot-gated 403 from this egress).",
+    notes: "networkId cardano:mainnet (CAIP-2, x402/Cardano Foundation; CIP-34 alias cip34:1-764824073). CIP-1852 derivation via the Wallet Core 4.11.1 cardano coin; the pubkey must come from getPublicKeyEd25519Cardano — the plain Ed25519 route aborts the WASM instance. Derive-only: no balance/history/send adapter in this lane. Cardanoscan tx pattern not live-clicked (bot-gated 403 from this egress).",
   },
   {
     key: "kaspa",

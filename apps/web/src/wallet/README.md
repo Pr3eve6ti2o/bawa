@@ -20,10 +20,10 @@ adapters in `src/wallet/adapters/` fetch what this directory asks for.
 
 ## Scope and size
 
-Verified first-hand against the code at main `5937f5d4`: this directory
-holds **178 files** in total, including tests. The count was 175 when the
-earlier version of this file was written; the difference is new code
-landed since — new adapters, new payment-page code, and new tests. The
+Verified first-hand against the code at main `4717f986`
+(2026-12-16, iteration 33): this directory holds **218 files** in total
+(recursive, including tests). The count grows as adapters, payment-page
+code and tests land; recount before quoting it. The
 directory is the largest in the web wallet, and its size is the reason
 this file exists: a reader needs a map before they can work in it.
 
@@ -37,7 +37,7 @@ this file exists: a reader needs a map before they can work in it.
 | `vault.ts` | The encrypted vault: PBKDF2 with 600,000 iterations, AES-256-GCM. Holds the seed phrase while unlocked, drops it on lock. |
 | `core.ts` | Key derivation: `deriveAddresses`, `deriveAddressesAt`, and `deriveFromXpub`. The per-chain pubkey rules live here (Bitcoin 33-byte compressed, Ethereum and Tron 65-byte uncompressed, TON Ed25519). |
 | `send.ts` | Offline signing for the 69 signing chains (`SIGNING_CHAINS`), plus `broadcastSigned` (EVM only — non-EVM broadcast throws) and `markBroadcastUnknown`. |
-| `chains.test.ts` | Pins the capability lists: 71 chains for balance, 30 for history, 3 for fee-quote, 4 for unsigned-plan and local-sign. |
+| `chains.test.ts` | Pins the capability lists: 94 chains for balance, 34 for history, 3 for fee-quote, 4 for unsigned-plan and local-sign. |
 | `prices.ts` | The price feed: CoinGecko by default, with the fallbacks from ADR-0007, and the 10-minute freshness rule. |
 | `passphrase.ts` | The BIP-39 passphrase session handling: the passphrase-used flag and the session passphrase. |
 | `format.ts` | Money and amount formatting: exact decimal handling, never floating-point. |
@@ -100,9 +100,9 @@ passphrase is in use.
 
 ## Sending and simulation
 
-`send.ts` builds and signs transactions offline for Bitcoin, Ethereum,
-Tron, and Toncoin, and verifies the signed result before anything is
-broadcast. EVM broadcast happens through `broadcastSigned`, behind the
+`send.ts` builds and signs transactions offline for the 69 signing
+chains (65 EVM-transaction chains plus Bitcoin, Tron, Toncoin and
+Solana), and verifies the signed result before anything is broadcast. EVM broadcast happens through `broadcastSigned`, behind the
 user's explicit Send tap, on mainnet only. Non-EVM broadcast throws: the
 wallet signs offline and stops, and the screens say so.
 
@@ -117,7 +117,7 @@ success it did not compute.
 
 The payment pages let a merchant accept payment in crypto: the merchant
 creates a payment link, the payer opens it, pays the stated amount to the
-stated address, and the page detects the payment and confirms it. 30
+stated address, and the page detects the payment and confirms it. 33
 chains are payable. Detection, confirmation, and the payer flow are
 verified for the payable set, including the Aptos and Starknet additions
 (2026-12-04) and the BSC and Base additions via their keyed indexers
@@ -153,12 +153,13 @@ Two boundaries govern this directory, and both are load-bearing:
 
 ## Where to look next
 
-- `adapters/README.md` — the chain adapters: 14 modules, what each one
- fetches, and the five EVM chains still blocked for history (65 chains in
- total are history-blocked).
+- `adapters/README.md` — the chain adapters: 19 adapter modules plus
+ `index.ts` and `types.ts`, what each one fetches, and the five EVM
+ chains still blocked for history (61 chains in total are
+ history-blocked).
 - `../engine/confirmation-policy.md` — how Tron and TON transactions
  are confirmed.
 - `../README.md` (apps/web) — the web starter guide.
-- `docs/adr/0001-wallet-core-pin.md` — the Wallet Core 4.9.3 pin.
+- `docs/adr/0001-wallet-core-pin.md` — the Wallet Core pin (web/tools 4.11.1, Android AAR 4.8.4).
 - `docs/adr/0007-price-feed-provider.md` — the price feed.
 - `docs/adr/0009-fetchjson-no-retry.md` — the single-attempt fetch rule.

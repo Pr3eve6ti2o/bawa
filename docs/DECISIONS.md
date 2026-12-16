@@ -7696,3 +7696,44 @@ of 95; only Cardano remains balance-blocked.
   cexplorer API host no longer resolves, pool.pm serves
   HTML with no CORS. Balance-verified stays 94 of 95.
 - @noble/curves 2.x and setup-java 6.x majors stay held.
+
+## 183. Swap pre-quote honesty; present-tense pin and count drift (2026-12-16)
+
+- Iteration 33 live check: with an over-balance amount entered,
+  Swap auto-quoted for checking only while "Amount you
+  receive" read 0.0 before any quote landed — a presented
+  output figure with no quote behind it, against the honest
+  loading rule. The receive amount now reads a dash until a
+  quote succeeds; the over-balance reason was already named
+  ("Amount exceeds available balance") and stays.
+- The iteration 32 pin sweep covered files naming 4.10.1 as
+  current and missed present-tense 4.9.3 claims: docs/02,
+  docs/03, docs/04, docs/10, docs/11, docs/IMPLEMENTATION.md,
+  apps/web/README.md, the wallet README and several code
+  comments still named 4.9.3 as the current, pinned or
+  declared engine. All now name the current split (web/tools
+  4.11.1, Android AAR 4.8.4); dated probe, fixture and
+  qualification records keep naming the version they ran on.
+  The same pass aligned bip-utils present-tense claims with
+  requirements.txt (2.14.1; 2.12.2 fixture mentions are dated
+  history) and stopped carrying the 4.9.3 CVE check forward
+  as proof for the newer pin.
+- Source-tree counts had drifted with the adapters: the
+  wallet README said 178 files, 71/30 capability pins, 30
+  payable and 14 adapter modules with 65 history-blocked;
+  the adapters README said 34 files and history 30/65 and
+  omitted the cosmos, native-balance, sui, provenance and
+  d2-history modules; the UI notice said 22 components and
+  omitted patterns. All recount at main 4717f986: 218 wallet
+  files, 94/34, 33 payable, 19 adapter modules plus index
+  and types, 44 adapter files, history 34 verified and 61
+  blocked, 23 UI components. Skill figures aligned too
+  (registry 158 entries, Vitest 217 files / 5,334 passed,
+  WASM 10,360,198 bytes at the 4.11.1 hash).
+- Cardano balance rechecked and still blocked on the same
+  evidence as section 182 (Koios 200 no CORS, Blockfrost and
+  CardanoScan CORS with a key gate, AdaStat same-site CORS,
+  cexplorer host unresolved, pool.pm HTML no CORS).
+  Balance-verified stays 94 of 95. @noble/curves 2.x and
+  setup-java 6.x majors stay held; Android CI registry
+  drift remains diagnosed only.

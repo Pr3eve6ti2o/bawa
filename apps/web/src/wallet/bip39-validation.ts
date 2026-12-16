@@ -12,7 +12,7 @@
  *   bip39SeedHex, generateBip39Mnemonic. No production screen calls
  *   them directly; production mnemonic handling — seed derivation,
  *   the vault — is Trust Wallet Core WASM (@trustwallet/wallet-core
- *   4.9.3), never this file.
+ *   4.11.1), never this file.
  *
  * Never log a mnemonic or seed.
  */

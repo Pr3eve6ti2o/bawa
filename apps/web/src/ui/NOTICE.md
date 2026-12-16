@@ -27,16 +27,16 @@ re-vendor them thinking they were merely forgotten.
 
 ## Current state
 
-Verified first-hand against the code at main `5937f5d4`: **22 components**
-remain in `src/ui/components/`, and the `hooks/` directory is gone (it was
-removed with the components that used it). The count was 21 at
-2026-11-28; the 22nd component was added since. The current components
-are:
+Verified first-hand against the code at main `4717f986`
+(2026-12-16, iteration 33): **23 components** remain in
+`src/ui/components/` (non-test `.tsx` files), and the `hooks/` directory
+is gone (it was removed with the components that used it). The current
+components are:
 
 address-identicon, alert, asset-row, badge, button, card, checkbox,
 copy-button, dialog, icons, inline-copy-button, input, label, loading,
-number-ticker, recovery-phrase-grid, skeleton, sonner, step-card, switch,
-tabs, toast.
+number-ticker, patterns, recovery-phrase-grid, skeleton, sonner,
+step-card, switch, tabs, toast.
 
 ## Rules for working with vendored components
 

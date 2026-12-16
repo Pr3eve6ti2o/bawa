@@ -89,7 +89,7 @@ See [Testing](TESTING.md).
 
 `@trustwallet/wallet-core` is the wallet-crypto engine. `bip-utils` is a pinned reference-test dependency only. `@hdwallet/core` is not used by the runtime.
 
-The wallet package pins `@trustwallet/wallet-core` to `4.9.3` and declares Node `>=22 <23`. Python requirements pin `cryptography==50.0.2` and `bip-utils==2.12.3`. The pins are exact because derivation behaviour must not drift with a dependency update: a new Wallet Core version could change a derivation path's output, and this implementation's whole purpose is that the output does not change.
+The wallet package pins `@trustwallet/wallet-core` to `4.11.1` (tools tree the same; Android AAR 4.8.4) and declares Node `>=22 <23`. Python requirements pin `cryptography==50.0.2` and `bip-utils==2.14.1`. The pins are exact because derivation behaviour must not drift with a dependency update: a new Wallet Core version could change a derivation path's output, and this implementation's whole purpose is that the output does not change.
 
 ## Production status
 

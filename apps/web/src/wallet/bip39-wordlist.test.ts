@@ -2,7 +2,7 @@
 /**
  * Data only — mnemonic-words is the BIP39 English wordlist as JSON, for
  * tests/tooling where a lightweight wordlist is needed without pulling in wallet-core.
- * wallet-core WASM (@trustwallet/wallet-core 4.9.3) owns production mnemonic handling.
+ * wallet-core WASM (@trustwallet/wallet-core 4.11.1) owns production mnemonic handling.
  */
 import { createHash } from 'node:crypto';
 

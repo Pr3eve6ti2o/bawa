@@ -301,7 +301,8 @@ export function loadCore(): Promise<WalletCore> {
     // F-40: In-flight loadCore() calls share one init attempt, and failures are surfaced without retrying within a call.
     // Rejected promises are evicted so a subsequent call starts a fresh attempt; success stays cached for the page lifetime.
     const promise = (async () => {
-      // No options: the wallet-core 4.9.3 Emscripten build rejects both
+      // No options: the wallet-core 4.9.3 Emscripten build rejected both
+      // (the form is kept on the current 4.11.1 pin),
       // locateFile and wasmBinary (not in INCOMING_MODULE_JS_API). It
       // resolves wallet-core.wasm relative to the page URL in the
       // browser, so the file is served from public/ (see

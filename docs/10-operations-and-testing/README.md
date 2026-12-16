@@ -96,7 +96,7 @@ Distinguish declared dependency values and compatibility ranges from the pins an
 
 | Component | Scope | Declared value | Required release-verification pin | Status |
 | --- | --- | --- | --- | --- |
-| Trust Wallet Core | `tools/hdwallet-gen` | `4.9.3` | `4.9.3`; reference engine: `4.9.2` (published 2026-11-06; tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`; npm registry returns 200) | Pinned; the live EIP-1559 proof was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08) and re-run on 4.9.3 (D31); in-browser offline signing is implemented (`apps/web/src/wallet/send.ts` signers; devnet TON sends ran on `panel-rebuild/devnet-temp`); mainnet broadcast is implemented for EVM chains via the single Send tap (DECISIONS.md §73), and non-EVM chains still cannot broadcast. |
+| Trust Wallet Core | `tools/hdwallet-gen` (web tree pins the same; Android AAR 4.8.4) | `4.11.1` | `4.11.1`; reference engine: `4.9.2` (published 2026-11-06; tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`; npm registry returns 200) | Pinned; the live EIP-1559 proof was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08) and re-run on 4.9.3 (D31); in-browser offline signing is implemented (`apps/web/src/wallet/send.ts` signers; devnet TON sends ran on `panel-rebuild/devnet-temp`); mainnet broadcast is implemented for EVM chains via the single Send tap (DECISIONS.md §73), and non-EVM chains still cannot broadcast. |
 | cryptography | Python | `==50.0.2` | `==50.0.2` | Pinned |
 | bip-utils | Python | `==2.14.1` | `==2.14.1` | Pinned |
 | Node | repo | `>=22 <23` | record the full tested version separately | Verified on Node v22.23.4 on the VM (D22, 2026-11-08; official tarball, SHA-256 verified): the full repository suite was re-run with no result changes. Separately, the operator's 2026-11-09 run on Node v24.22.2, outside the declared range, passed `npm run check`, `npm test` (28/28), differential testing and `py_compile`, all with exit 0. |
@@ -1029,7 +1029,7 @@ npm install
 
 Do not skip this second installation. The root `check` and `test` scripts delegate to `tools/hdwallet-gen`; success at the root does not, by itself, demonstrate that dependencies at that package boundary are installed.
 
-The tooling package declares `@trustwallet/wallet-core` at version `4.9.3` (upgraded 2026-11-13, E02); the release pin is 4.9.3 (see Version pins above).
+The tooling package declares `@trustwallet/wallet-core` at version `4.11.1` (first pinned 4.9.3 on 2026-11-13, E02; current pin landed 2026-12-16, DECISIONS §182); the release pin is 4.11.1 (see Version pins above).
 
 ```bash
 cd tools/hdwallet-gen
@@ -1121,7 +1121,7 @@ Next: lockfile discipline.
 
 In this section you will learn how to generate, review and test a lockfile, and why a pin is not a lockfile.
 
-**The lockfile release gate is met for the root and `tools/hdwallet-gen`.** A root `package-lock.json` exists, and `tools/hdwallet-gen/package-lock.json` pins @trustwallet/wallet-core to 4.9.3; no Android-app lockfile is evidenced. The 4.8.4 pin at e3b65fb832db287fdc8d54794980dd0b3456cc12 is the historical record — the current pin is 4.9.3.
+**The lockfile release gate is met for the root and `tools/hdwallet-gen`.** A root `package-lock.json` exists, and `tools/hdwallet-gen/package-lock.json` pins @trustwallet/wallet-core to 4.11.1; no Android-app lockfile is evidenced. The 4.8.4 pin at e3b65fb832db287fdc8d54794980dd0b3456cc12 is the historical record — the current pin is 4.9.3.
 
 A lockfile records the resolved dependency tree: exact package versions, including dependencies of dependencies, and integrity hashes. Version ranges in `package.json` alone can resolve differently on later installs. Without a lockfile, unchanged Bawa code can receive packages that were never part of the tested build.
 

@@ -2,10 +2,10 @@
 
 Load this file when adding a chain, provider or key, when touching derivation, devnet, watch-only, history or payments, or when a provider stops answering.
 
-## Current state (2026-12-16, iteration 32)
+## Current state (2026-12-16, iteration 33)
 
 - Counts: 95 supported, 73 expanded, 94 balance-verified (nine Cosmos SDK chains wired 2026-12-16 via Polkachu LCD with a PublicNode/official fallback, plus XRP, Stellar, NEAR, Tezos, Algorand, Kaspa, Filecoin, Polkadot, Hedera and Hyperliquid balance-only and Aptos and Starknet balance on their history adapters the same day; see docs/BALANCE-PROVIDERS.md for the chain-by-chain provider record and the one still-blocked chain, Cardano), 34 history-verified, 33 payable (Arc testnet history only), 69 offline-signing, 56 devnet, registry 95/191/56/23. `chains-expanded.ts` is production-unwired and kept as a test oracle.
-- Engine split: web wallet-core 4.11.1, tools 4.11.1, Android AAR 4.8.4 (DECISIONS §100). Validators anchor profiles to the web pin; fixtures must carry both pins.
+- Engine split: web wallet-core 4.11.1, tools 4.11.1, Android AAR 4.8.4 (DECISIONS §182). Validators anchor profiles to the web pin; fixtures must carry both pins.
 - History blockers (five remain): Robinhood paid Etherscan tier, Plasma/Stable need a free key plus licence, Pharos no keyless endpoint, Hyperliquid ledger is not chain history. Arc (testnet, Blockscout v2), Sui (GraphQL), Velas (explorer API) and Provenance (Polkachu LCD) graduated 2026-12-13 (DECISIONS §121/§126/§127).
 - NFT lookup: 40 chains wired, 38 checked live (2026-12-14): Ankr 15 EVM with the existing key, 19 EVM keyless via Blockscout final hosts (incl. Hemi, Arbitrum Nova; Cronos blockscout.cronos.com, Ronin explorer.roninchain.com, ZetaChain zetascan.com, Flow evm.flow.com), TON via TonAPI, Tezos/XRP/Aptos/NEAR keyless; Hedera wired but unavailable for a fresh address; 55 named not checked including Solana (DAS key-gated) and Sui. Spam hides behind Show hidden; artwork only from pinned img-src origins (three additions probed live: cache.tonapi.io, ipfs.io, arweave.net); tokenURI is never fetched.
 - Buy shell: selected-chain destination, MoonPay pk_ only, blank-then-navigate pop-ups, Transak needs a backend, Relay placeholder hosts read unset. Provider key values are still the owner's to supply.
@@ -30,7 +30,7 @@ Older rules below that contradict this section are superseded; they stay as the 
 
 ## Engine pins
 
-- **Engine split.** Web pins Trust Wallet Core 4.11.1, tools pin 4.11.1, Android AAR 4.8.4 (DECISIONS §100). The web WASM engine is @trustwallet/wallet-core 4.11.1. (apps/web/package.json, verified first-hand)
+- **Engine split.** Web pins Trust Wallet Core 4.11.1, tools pin 4.11.1, Android AAR 4.8.4 (DECISIONS §182). The web WASM engine is @trustwallet/wallet-core 4.11.1. (apps/web/package.json, verified first-hand)
 - **Android pins Trust Wallet Core 4.8.4.** The Android AAR is wallet-core-4.8.4.aar. The pins differ by platform, so do not assume one pin covers both. At 4.8.4 Android has no TON signing (no TON.proto), while the web side signs TON. No test gates the Android AAR pin. (apps/android/core/libs/, audit-12h-3 REPORT C-M39)
 
 ## Payable, history and balance sets
@@ -81,20 +81,20 @@ Older rules below that contradict this section are superseded; they stay as the 
 
 ## Engine, WASM and adopted libraries
 
-- **WASM verified: 10,422,325 bytes, SHA-256 13a18a380202879c6877bccd38621e1af58f65b923dbe4d438dbffdd32c77217.** Copied by scripts/copy-wasm.mjs; the pin is on the npm package, not master. The prebuild copy step is explicit: apps/web/.npmrc sets ignore-scripts=true, which kills prebuild hooks too, so build and dev run node scripts/copy-wasm.mjs explicitly. (docs/adr/0001-wallet-core-pin.md L20, docs/engine-reproducibility.md L9, docs/wallet-reference-map.md L64)
+- **WASM verified: 10,360,198 bytes, SHA-256 4e2a2cc295d43a7b07c31f556e1de8be7c97e51856ba20fad39de4876eecce95 (wallet-core 4.11.1 published tarball, re-verified iteration 33).** Copied by scripts/copy-wasm.mjs; the pin is on the npm package, not master. The prebuild copy step is explicit: apps/web/.npmrc sets ignore-scripts=true, which kills prebuild hooks too, so build and dev run node scripts/copy-wasm.mjs explicitly. (docs/adr/0001-wallet-core-pin.md L20, docs/engine-reproducibility.md L9, docs/wallet-reference-map.md L64)
 - **Upgrading Wallet Core is a deliberate act.** A new review, a new WASM size and hash verification, a new ADR or amendment. No upgrade by accident through a lockfile refresh. (docs/engine-reproducibility.md)
-- **CVE-2023-31290 does not affect the pinned 4.9.3: the vulnerable code path is absent.** Any future CVE is checked against the pinned version before it is dismissed. (docs/adr/0001-wallet-core-pin.md L62, docs/engine-reproducibility.md L9)
-- **Wallet Core 4.9.3 is the sole signing engine.** (docs/adr/0001-wallet-core-pin.md)
+- **CVE-2023-31290 was checked against the then-pinned 4.9.3: the vulnerable code path was absent.** Re-check it, and any future CVE, against the current pin (4.11.1) before dismissing it; do not carry the 4.9.3 check forward as proof for a newer pin. (docs/adr/0001-wallet-core-pin.md L62, docs/engine-reproducibility.md L9)
+- **Wallet Core 4.11.1 (web/tools; Android AAR 4.8.4) is the sole signing engine.** (docs/adr/0001-wallet-core-pin.md)
 - **Adopted libraries, exactly five pinned: @scure/bip39 2.4.0, bip39 3.1.2, mnemonic 0.21, decimal.js 10.6.0, mnemonic-words 2.0.0.** decimal.js and mnemonic-words are development dependencies, not runtime dependencies. The adopted set is closed. (docs/adr/0005-adopted-libraries.md L35, L74)
 - **Money arithmetic is exact BigInt decimal.ts (apps/web/src/wallet/decimal.ts), which replaced decimal.js (32,351 bytes) and dinero.js (~4 KB) in the bundle (Lane C, token-verify programme).** decimal.js remains only as the test oracle in decimal.test.ts. This supersedes the older "Money display is decimal.js only" line (DEVELOPMENT-TIMELINE, pre-Lane C). Never use floating-point arithmetic for money. (apps/web/src/wallet/decimal.ts, apps/web/src/wallet/money.ts, docs/adr/0005-adopted-libraries.md L72)
 - **dinero.js was removed 2026-11-24; do not reintroduce it without a new decision.** (DEVELOPMENT-TIMELINE.md, docs/adr/0005-adopted-libraries.md)
 - **web3.js: DO NOT USE.** Sunset, archived 2025-03-04/05. Migration pointer is ethers.js or viem. (EXTERNAL-TOOLS-RESEARCH-NOTES.md:60-62)
 - **@hdwallet/core is research-only, not production-ready, and not used by the runtime.** (docs/IMPLEMENTATION.md:102-106)
 - **OneKey O-SSL licence gate: study and reference only by default.** Read LICENSE.md and confirm permitted reuse before copying any OneKey code. (docs/wallet-reference-map.md L192)
-- **Kudelski audit caveat: one published review only (2023-09-15, v2.0), PDF NOT vendored.** It is not an audit of the 4.9.3 WASM binary. Do not cite it as covering the shipped artifact, and check 4.9.3 security advisories before production. (docs/wallet-reference-map.md L77)
+- **Kudelski audit caveat: one published review only (2023-09-15, v2.0), PDF NOT vendored.** It is not an audit of the shipped WASM binary (current pin 4.11.1). Do not cite it as covering the shipped artifact, and check security advisories for the current pin before production. (docs/wallet-reference-map.md L77)
 - **One engine: initWasm() singleton; a rejection does not poison the cache; every chain goes through it.** (docs/wallet-reference-map.md)
 - **Wallet Core API sequence: HDWallet.create, wallet.mnemonic(), HDWallet.createWithMnemonic, getAddressForCoin / getKeyForCoin / getKey.** (docs/wallet-reference-map.md)
-- **Compare APIs and protobuf schemas with the vendored 4.9.3 before adopting anything from master.** (docs/wallet-reference-map.md)
+- **Compare APIs and protobuf schemas with the vendored pin (4.11.1) before adopting anything from master.** (docs/wallet-reference-map.md)
 - **Base units are integers written as canonical decimal strings: 0 or `[1-9][0-9]*`, with no signs, fractions, exponents or whitespace, parsed with BigInt.** Base units: satoshis (BTC), wei (ETH), SUN (TRON), nanoTON (TON). "1e8" or " 100 " are rejected rather than coerced. (docs/mainnet/MAINNET-UNSIGNED-TX.md L93)
 
 ## Derivation policy, profiles and capabilities
@@ -110,7 +110,7 @@ Older rules below that contradict this section are superseded; they stay as the 
 - **Export after the last hardened step.** A root or master public-node export exposes every account reachable through non-hardened derivation. (docs/05-watch-only)
 - **Per-chain public-key form: BTC 33-byte compressed, ETH and TRX 65-byte uncompressed, TON Ed25519.** Never call deriveAddressFromPublicKey for TRON with a private-key-derived compressed public key. (implementation-report.md:449-457, rebuild-evidence.md:221-224)
 - **TON xpub derivation is rejected.** Fully hardened Ed25519 cannot derive children from an xpub. (rebuild-evidence.md:124-126)
-- **A TRX 33-byte compressed public key aborts the 4.9.3 WASM; 65-byte uncompressed works.** The repo decompresses in JS first (tools/hdwallet-gen/derive.js). Re-test the workaround in any new code path. (docs/wallet-reference-map.md L142)
+- **A TRX 33-byte compressed public key aborts the WASM (first proven on 4.9.3, still proven by core.test.ts on the current 4.11.1 pin); 65-byte uncompressed works.** The repo decompresses in JS first (tools/hdwallet-gen/derive.js). Re-test the workaround in any new code path. (docs/wallet-reference-map.md L142)
 - **A TON address depends on the wallet contract state init (version plus parameters), not just the public-key hash.** (docs/FAQ.md:118-124)
 - **Derivation paths come from registry.json, never hardcoded from memory.** (docs/wallet-reference-map.md L130)
 - **Derivation is checked against published vectors, not the wallet's own claims.** (verify-b-derive.md:8-12)

@@ -74,7 +74,7 @@ In this section you will find the full decision table: job, recommended project,
 | Read the wallet standards | BIPs/SLIPs | Normative derivation rules | Never replace the standards with a blog post | Free |
 | BIP-39 implementation | paulmillr/scure-bip39 | Small, focused BIP-39 | Do not assume BIP-39 defines chain-specific paths | Open source |
 | BIP-32 implementation | paulmillr/scure-bip32 | Focused HD derivation | Not a blockchain SDK | Open source |
-| Broad multi-chain wallet crypto | trustwallet/wallet-core | Keys, derivation, addresses, signing primitives across many chains | Not an RPC/indexing layer | Open source; Bawa pins 4.9.3 in its reference runtime |
+| Broad multi-chain wallet crypto | trustwallet/wallet-core | Keys, derivation, addresses, signing primitives across many chains | Not an RPC/indexing layer | Open source; Bawa pins 4.11.1 (web/tools; Android AAR 4.8.4) in its reference runtime |
 | Bitcoin app library | bitcoinjs/bitcoinjs-lib | Bitcoin transaction/address tooling | Not a universal wallet SDK | Open source |
 | Bitcoin full node | bitcoin/bitcoin | Full chain validation, node/wallet | Heavy for a simple personal tracker | Open source; storage/bandwidth required |
 | Bitcoin indexed API | Blockstream/esplora | Address/UTXO/transaction history | Bitcoin/Liquid-centric | Open source; can self-host |
@@ -197,7 +197,7 @@ One owner per job; do not treat any tool as a complete wallet backend. These bou
 | Balances/history; submission through an RPC | RPC/indexer | Application service/data boundary; calls must receive no secret material | No key custody or signing role here; check the provider's supported operations; do not assume an indexer supports broadcasting |
 | Application records | Application DB | Application storage boundary; calls must receive no secret material | Not a signing engine or an authority on chain state in this design |
 
-**Adopted in the web wallet (2026-11-19):** `@scure/bip39` 2.4.0 (MIT) is installed in `apps/web` for validation, test vectors and docs examples only — see `apps/web/src/wallet/bip39-validation.ts`; Trust Wallet Core 4.9.3 WASM remains the production mnemonic engine and is not replaced. `bip39` 3.1.2 (ISC, bitcoinjs) is a devDependency test oracle only (`apps/web/src/wallet/bip39-oracle.test.ts`), never imported by runtime code. `mnemonic-words` 2.0.0 (MIT) supplies the BIP39 English wordlist as JSON data only (`apps/web/src/wallet/bip39-wordlist.test.ts`). Derivation cross-checks against the published go-ethereum-hdwallet and hd-wallet-derive vectors live in `tests/mainnet-derivation-vectors.test.mjs`; only the vectors were adopted, not the tools' code (PHP/Go, GPL-3.0 for hd-wallet-derive).
+**Adopted in the web wallet (2026-11-19):** `@scure/bip39` 2.4.0 (MIT) is installed in `apps/web` for validation, test vectors and docs examples only — see `apps/web/src/wallet/bip39-validation.ts`; Trust Wallet Core WASM (current pin 4.11.1) remains the production mnemonic engine and is not replaced. `bip39` 3.1.2 (ISC, bitcoinjs) is a devDependency test oracle only (`apps/web/src/wallet/bip39-oracle.test.ts`), never imported by runtime code. `mnemonic-words` 2.0.0 (MIT) supplies the BIP39 English wordlist as JSON data only (`apps/web/src/wallet/bip39-wordlist.test.ts`). Derivation cross-checks against the published go-ethereum-hdwallet and hd-wallet-derive vectors live in `tests/mainnet-derivation-vectors.test.mjs`; only the vectors were adopted, not the tools' code (PHP/Go, GPL-3.0 for hd-wallet-derive).
 
 **Evidence limit:** Bawa documents no Assets metadata schema or API, no RPC/indexer provider with supported operations and guarantees, and no application database model. Check the Assets documentation, choose a network provider and confirm its capabilities and guarantees, and define your application's record model. RPC/indexer services and the application database are application infrastructure, not Bawa code. The table assigns responsibilities; it does not verify service capabilities.
 
@@ -205,13 +205,13 @@ Lane C note, 2026-11-24: the RPC/indexer half of this gap is now closed for the 
 
 Authority stays with the scheme: BIPs 32, 39, 43, 44, 49, 84 and SLIPs 0010, 0044, 0132 are the sources of truth. Agreement between libraries is a check, not a replacement for the standard. Bawa does not document verification coverage beyond the bip_utils list; review the relevant standards and tests before relying on additional coverage.
 
-**Invocation and code audit:** `tools/hdwallet-gen/package.json` lists `@trustwallet/wallet-core` 4.9.3; `requirements.txt` lists `bip_utils` 2.12.3. This section is a decision table, not a runnable recipe. Check each tool's own documentation and the relevant Bawa call site before using it. Three review checks:
+**Invocation and code audit:** `tools/hdwallet-gen/package.json` lists `@trustwallet/wallet-core` 4.11.1; `requirements.txt` lists `bip_utils` 2.14.1. This section is a decision table, not a runnable recipe. Check each tool's own documentation and the relevant Bawa call site before using it. Three review checks:
 
 1. Trace each proposed invocation to a table row, including the data crossing its boundary — an identified owner, call site, and data category, or a clear record of what still needs tracing; do not mark isolation as verified without code evidence.
 2. Review boundary enforcement at the call sites — evidence that metadata, network, and application-record calls receive no secret material under this policy, or a recorded violation or unresolved review item; do not assume the boundary is enforced.
 3. Review verification and signing examples — cited published vectors or clearly marked placeholders; bip_utils confined to independent checking; signing examples limited to testnet or conceptual use, never real funds; only claim a successful comparison when both the vector and the observed result are recorded.
 
-**Version pins:** Core 4.9.3 (source: `tools/hdwallet-gen/package.json`) and bip-utils 2.12.3 (source: `requirements.txt`). (Correction 2026-12-01, Phase 4 Lane 4E: the rewritten root README has no §5 and no version-pins table — the earlier cross-reference to it is removed.)
+**Version pins:** Core 4.11.1 (source: `tools/hdwallet-gen/package.json`; web tree pins the same, Android AAR 4.8.4) and bip-utils 2.14.1 (source: `requirements.txt`). (Correction 2026-12-01, Phase 4 Lane 4E: the rewritten root README has no §5 and no version-pins table — the earlier cross-reference to it is removed.)
 
 **Lockfile — RESOLVED 2026-11-26 (docs-currency re-check 2026-11-28, token-gaps `734cfef`):** the root lockfile now exists (`package-lock.json`), so `npm ci` runs against the repository root (0 vulnerabilities, verified 2026-11-28); the former "missing root lockfile" release blocker (README §18) is closed. `tools/hdwallet-gen/package-lock.json` is committed at `e3b65fb832db287fdc8d54794980dd0b3456cc12` (Core 4.8.4 exact, verified 2026-11-08); the current 4.9.3 pin is in the live tree, not on a branch — the root lockfile pins @trustwallet/wallet-core to 4.9.3 (`package-lock.json:39`; the same pin is in `apps/web/package.json:17` and `tools/hdwallet-gen/package.json:17`); `npm ci` runs inside `tools/hdwallet-gen` (verified exit 0, D22). Exact commands: run `npm install` from a clean tree, commit `package.json` and `package-lock.json` together, then use `npm ci` for every later install. `npm ci` requires an existing lockfile, exits with an error on mismatch, deletes `node_modules` first, and never writes to `package.json` or the lockfile.
 
@@ -261,7 +261,7 @@ In this section you will find only the repositories and services the wallet code
 
 ### Wallet-provider repositories
 
-**Trust Wallet Core** — `trustwallet/wallet-core`, MIT. Keys, derivation, addresses and signing for all 95 chains; pinned 4.9.3. See docs/11.
+**Trust Wallet Core** — `trustwallet/wallet-core`, MIT. Keys, derivation, addresses and signing for all 95 chains; pinned 4.11.1 (web/tools; Android AAR 4.8.4). See docs/11.
 
 **Trust Wallet Assets** — `trustwallet/assets`, MIT. Token metadata and logos; pinned commit `e8f61783ac6451fa8b7b1b4f72bf4a9607f6872e`. See docs/12.
 
