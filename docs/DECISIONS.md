@@ -7808,3 +7808,22 @@ of 95; only Cardano remains balance-blocked.
   AdaStat 404 same-site CORS, pool.pm HTML no CORS.
   Balance-verified stays 94 of 95. Held majors and
   Android registry drift unchanged, diagnosed only.
+
+## 186. Fetch deadlines cover the body; history count drift (2026-12-16)
+
+Iteration 35 bounded the any-chain lookup because the abort
+timer stopped at headers. Iteration 36 fixed the root cause
+in the three helpers that still cleared the timer when
+fetch() resolved: adapters/types fetchWithTimeout (fetchJson
+and its in-flight coalescing, pending-broadcast reconcile,
+devnet BTC broadcast), token-verification and token-search.
+A stalled body now aborts at the deadline and is named a
+timeout, not malformed JSON; a coalescing or session-cache
+entry can no longer be poisoned for the page load. Token
+lists get a 20 s body window after the 10 s header budget
+(lists run to megabytes on slow links); search/detail
+payloads get 10 s each. Sibling helpers already covered the
+body (price-helpers, rpc-probe, AbortSignal.timeout quote
+legs). Present-tense history count in the power-user prompt
+and profile updated 28 to 34 chains, stale-data guard
+extended to both files.

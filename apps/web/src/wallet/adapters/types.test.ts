@@ -120,6 +120,43 @@ describe('fetchJson', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  // Iteration 36: the deadline covers the body read. Headers
+  // land, the body stalls, the abort fires at timeoutMs —
+  // named a timeout, and the coalescing entry is released so
+  // the next same-URL GET is a fresh request, not the dead
+  // promise held for the session.
+  it('times out a stalled body and releases the coalescing entry', async () => {
+    let calls = 0;
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) => {
+      calls += 1;
+      if (calls > 1) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => ({ a: 2 }),
+        } as unknown as Response);
+      }
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () =>
+              reject(new DOMException('aborted', 'AbortError')),
+            );
+          }),
+      } as unknown as Response);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(
+      fetchJson('https://example.invalid/stall', undefined, 5),
+    ).rejects.toThrow('Network error: request timed out');
+    await expect(
+      fetchJson('https://example.invalid/stall', undefined, 5),
+    ).resolves.toEqual({ a: 2 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('throws Network error on a rejected fetch', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('boom'); }));
     await expect(fetchJson('https://example.invalid/x')).rejects.toThrow(

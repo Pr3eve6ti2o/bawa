@@ -45,11 +45,16 @@ import {
 const TOKEN_SEARCH_TIMEOUT_MS = 10_000;
 
 /**
- * Fetch with a timeout that always settles: the AbortSignal cancels a
- * real fetch, and the race rejects even if the transport ignores the
- * signal (a hung lookup must never hang Add Token — Lane B L16).
+ * Fetch and read the JSON body under deadlines that always
+ * settle: the AbortSignal cancels a real fetch, and the race
+ * rejects even if the transport ignores the signal (a hung
+ * lookup must never hang Add Token — Lane B L16). Iteration
+ * 36: the deadline used to stop at headers, so a stalled
+ * body never settled underneath Add Token's 45 s UI race.
+ * Headers and body each get the 10 s budget; search/detail
+ * payloads are small, unlike token lists.
  */
-async function fetchWithTimeout(
+async function fetchJsonWithTimeout(
   fetchFn: typeof fetch,
   url: string,
   init: RequestInit,
@@ -58,24 +63,34 @@ async function fetchWithTimeout(
   // The label names the feed that actually stalled; the wording keeps
   // 'timed out', which searchFailureMessage maps to the D-F7 message.
   source: 'CoinGecko' | 'DexScreener' = 'CoinGecko',
-): Promise<Response> {
-  return new Promise<Response>((resolve, reject) => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => {
-      controller.abort();
-      reject(new Error(`${source} search timed out — try again in a moment.`));
-    }, TOKEN_SEARCH_TIMEOUT_MS);
-    fetchFn(url, { ...init, signal: controller.signal }).then(
-      (response) => {
-        clearTimeout(timer);
-        resolve(response);
-      },
-      (error: unknown) => {
-        clearTimeout(timer);
-        reject(error);
-      },
-    );
-  });
+): Promise<{ response: Response; payload: unknown }> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = (): Promise<never> =>
+    new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        reject(
+          new Error(`${source} search timed out — try again in a moment.`),
+        );
+      }, TOKEN_SEARCH_TIMEOUT_MS);
+    });
+  try {
+    const response = await Promise.race([
+      fetchFn(url, { ...init, signal: controller.signal }),
+      deadline(),
+    ]);
+    clearTimeout(timer);
+    // Callers name HTTP errors from the status alone; only a
+    // successful body is read, and a parse failure propagates
+    // as the callers' existing error, never a false not-found.
+    const payload: unknown = response.ok
+      ? await Promise.race([response.json(), deadline()])
+      : null;
+    return { response, payload };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export interface TokenSearchCandidate {
@@ -131,7 +146,7 @@ export async function searchTokensByNameOrTicker(
   if (needle === '') return { status: 'not-found' };
   let searchJson: unknown;
   try {
-    const response = await fetchWithTimeout(
+    const { response, payload } = await fetchJsonWithTimeout(
       fetchFn,
       `https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(needle)}`,
       { headers: { Accept: 'application/json' } },
@@ -145,7 +160,7 @@ export async function searchTokensByNameOrTicker(
             : `CoinGecko search failed: HTTP ${response.status}`,
       };
     }
-    searchJson = await response.json();
+    searchJson = payload;
   } catch (error: unknown) {
     return {
       status: 'error',
@@ -197,7 +212,7 @@ export async function searchTokensByNameOrTicker(
     const id = coin['id'];
     let detail: unknown;
     try {
-      const response = await fetchWithTimeout(
+      const { response, payload } = await fetchJsonWithTimeout(
         fetchFn,
         `https://api.coingecko.com/api/v3/coins/${encodeURIComponent(id)}?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false`,
         { headers: { Accept: 'application/json' } },
@@ -207,7 +222,7 @@ export async function searchTokensByNameOrTicker(
         if (response.status === 429) detailRateLimited = true;
         continue;
       }
-      detail = await response.json();
+      detail = payload;
     } catch (error: unknown) {
       detailFailed = true;
       if (
@@ -319,7 +334,7 @@ export async function searchTokensByContractAddress(
   if (needle === '') return { status: 'not-found' };
   let searchJson: unknown;
   try {
-    const response = await fetchWithTimeout(
+    const { response, payload } = await fetchJsonWithTimeout(
       fetchFn,
       `${DEXSCREENER_BASE_URL}/latest/dex/search?q=${encodeURIComponent(needle)}`,
       { headers: { Accept: 'application/json' } },
@@ -334,7 +349,7 @@ export async function searchTokensByContractAddress(
             : `DexScreener search failed: HTTP ${response.status}`,
       };
     }
-    searchJson = await response.json();
+    searchJson = payload;
   } catch (error: unknown) {
     return {
       status: 'error',

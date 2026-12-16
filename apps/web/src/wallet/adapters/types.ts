@@ -464,7 +464,13 @@ async function fetchJsonOnce(
   const response = await fetchWithTimeout(url, init, timeoutMs);
   try {
     return (await response.json()) as unknown;
-  } catch {
+  } catch (error: unknown) {
+    // Iteration 36: the abort deadline now covers the body
+    // read, so a body that stalls past timeoutMs aborts here.
+    // That is a timeout, not malformed JSON.
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error('Network error: request timed out');
+    }
     throw new Error('Invalid response: expected JSON');
   }
 }
@@ -491,11 +497,22 @@ export async function fetchWithTimeout(
   }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  // Iteration 36: the deadline covers headers AND body. The
+  // timer used to clear as soon as fetch() resolved, so a
+  // response whose body then stalled never settled — and
+  // fetchJson's in-flight coalescing held that URL's promise
+  // for the rest of the session. The timer now stays armed
+  // until it fires; aborting after a fully-read body is a
+  // no-op, and unref keeps a settled call from holding a
+  // Node process (tests) open for the remaining window.
+  (timeout as { unref?: () => void }).unref?.();
+  let bodyPending = false;
   try {
     let response: Response;
     try {
       response = await fetch(url, { ...init, signal: controller.signal });
     } catch (error: unknown) {
+      clearTimeout(timeout);
       if (error instanceof Error && error.name === 'AbortError') {
         throw new Error('Network error: request timed out');
       }
@@ -519,9 +536,10 @@ export async function fetchWithTimeout(
       throw new Error(`HTTP ${response.status}`);
     }
     if (host !== null) hostCooldowns.delete(host);
+    bodyPending = true;
     return response;
   } finally {
-    clearTimeout(timeout);
+    if (!bodyPending) clearTimeout(timeout);
   }
 }
 

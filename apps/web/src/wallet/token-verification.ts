@@ -283,42 +283,61 @@ type FetchFn = typeof fetch;
 const TOKEN_VERIFICATION_TIMEOUT_MS = 10_000;
 
 /**
- * Fetch with a timeout that always settles: the AbortSignal cancels a
- * real fetch, and the race rejects even if the transport ignores the
- * signal (a hung list lookup must never hang Add Token — Lane B L2).
+ * Fetch and read the body under deadlines that always settle:
+ * the AbortSignal cancels a real fetch, and the race rejects
+ * even if the transport ignores the signal (a hung list lookup
+ * must never hang Add Token — Lane B L2). Iteration 36: the
+ * deadline used to stop at headers, so a stalled body never
+ * settled and the session cache held that list's promise for
+ * the page load. Headers keep the 10 s budget; the body gets
+ * its own window after headers, because token lists run to
+ * megabytes on slow links and a single 10 s total would fail
+ * legitimate downloads closed.
  */
-async function fetchWithTimeout(
+const TOKEN_LIST_BODY_TIMEOUT_MS = 20_000;
+
+async function fetchWithTimeout<T>(
   url: string,
   fetchFn: FetchFn,
   init: RequestInit,
-): Promise<Response> {
-  return new Promise<Response>((resolve, reject) => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => {
-      controller.abort();
-      reject(new Error('Token list request timed out.'));
-    }, TOKEN_VERIFICATION_TIMEOUT_MS);
-    fetchFn(url, { ...init, signal: controller.signal }).then(
-      (response) => {
-        clearTimeout(timer);
-        resolve(response);
-      },
-      (error: unknown) => {
-        clearTimeout(timer);
-        reject(error);
-      },
-    );
-  });
+  read: (response: Response) => Promise<T>,
+): Promise<T> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = (ms: number): Promise<never> =>
+    new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        reject(new Error('Token list request timed out.'));
+      }, ms);
+    });
+  try {
+    const response = await Promise.race([
+      fetchFn(url, { ...init, signal: controller.signal }),
+      deadline(TOKEN_VERIFICATION_TIMEOUT_MS),
+    ]);
+    clearTimeout(timer);
+    return await Promise.race([
+      read(response),
+      deadline(TOKEN_LIST_BODY_TIMEOUT_MS),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** Fetch JSON, or null on any failure (fail-closed, never throws). */
 async function fetchJson(url: string, fetchFn: FetchFn): Promise<unknown> {
   try {
-    const response = await fetchWithTimeout(url, fetchFn, {
-      headers: { Accept: 'application/json' },
-    });
-    if (!response.ok) return null;
-    return await response.json();
+    return await fetchWithTimeout(
+      url,
+      fetchFn,
+      { headers: { Accept: 'application/json' } },
+      async (response) => {
+        if (!response.ok) return null;
+        return (await response.json()) as unknown;
+      },
+    );
   } catch {
     return null;
   }
@@ -327,11 +346,15 @@ async function fetchJson(url: string, fetchFn: FetchFn): Promise<unknown> {
 /** Fetch text, or null on any failure (fail-closed, never throws). */
 async function fetchText(url: string, fetchFn: FetchFn): Promise<string | null> {
   try {
-    const response = await fetchWithTimeout(url, fetchFn, {
-      headers: { Accept: 'text/csv' },
-    });
-    if (!response.ok) return null;
-    return await response.text();
+    return await fetchWithTimeout(
+      url,
+      fetchFn,
+      { headers: { Accept: 'text/csv' } },
+      async (response) => {
+        if (!response.ok) return null;
+        return await response.text();
+      },
+    );
   } catch {
     return null;
   }

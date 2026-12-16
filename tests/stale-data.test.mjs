@@ -273,14 +273,31 @@ describe('stale data', () => {
       '174 RPCs, 4 testnets).',
       'history verified on 28 chains',
       'balances verified on 66 chains',
+      // Iteration 36: the power-user prompt/profile carried
+      // the same 28-chain history count in the present tense.
+      'History is verified for 28 chains',
+      'where verified (28 chains;',
     ];
-    for (const path of ['ai/profiles/web-wallet.md', 'ai/request-routing.md']) {
+    for (const path of [
+      'ai/profiles/web-wallet.md',
+      'ai/request-routing.md',
+      'ai/prompts/create-web-power-user.md',
+      'ai/profiles/web-power-user.md',
+    ]) {
       const text = read(path);
       for (const phrase of stale) {
         assert.ok(!text.includes(phrase), `${path} still says: ${phrase}`);
       }
-      assert.ok(text.includes('191 RPCs'), `${path} must name 191 RPCs`);
-      assert.ok(text.includes('56 testnets'), `${path} must name 56 testnets`);
+      if (
+        path === 'ai/profiles/web-wallet.md' ||
+        path === 'ai/request-routing.md'
+      ) {
+        assert.ok(text.includes('191 RPCs'), `${path} must name 191 RPCs`);
+        assert.ok(
+          text.includes('56 testnets'),
+          `${path} must name 56 testnets`,
+        );
+      }
     }
   });
 

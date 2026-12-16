@@ -405,6 +405,30 @@ describe('searchTokensByNameOrTicker', () => {
     }
   });
 
+  // Iteration 36: headers land but the search body stalls —
+  // the body deadline errors instead of hanging under Add
+  // Token's UI race.
+  it('times out a stalled search body instead of hanging', async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchFn = vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: () => new Promise(() => {}),
+        headers: { get: (_name: string): string | null => null },
+      })) as unknown as typeof fetch;
+      const resultPromise = searchTokensByNameOrTicker('usdc', fetchFn);
+      await vi.advanceTimersByTimeAsync(10_000);
+      const result = await resultPromise;
+      expect(result.status).toBe('error');
+      if (result.status === 'error') {
+        expect(result.reason).toContain('timed out');
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   // Lane B L16: the detail fetch has the same 10 s timeout — a hung
   // detail is an error, never a false "no token found".
   it('times out a hung detail fetch and reports an error', async () => {

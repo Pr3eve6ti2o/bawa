@@ -274,6 +274,38 @@ describe('isBannedToken', () => {
     ).resolves.toBe(true);
   });
 
+  // Iteration 36: headers land but the list body stalls —
+  // the body deadline fails closed as unknown instead of
+  // holding the session cache promise for the page load, and
+  // the next add re-fetches.
+  it('times out a stalled banned-list body and re-fetches after', async () => {
+    vi.useFakeTimers();
+    try {
+      const stalling = (async () => ({
+        ok: true,
+        status: 200,
+        text: () => new Promise<string>(() => {}),
+        json: async () => ({}),
+        headers: { get: (_name: string): string | null => null },
+      })) as unknown as typeof fetch;
+      const resultPromise = checkBannedToken({
+        chain: 'sol',
+        contract: BONK_MINT,
+        fetchFn: stalling,
+      });
+      await vi.advanceTimersByTimeAsync(20_000);
+      await expect(resultPromise).resolves.toBe('unknown');
+    } finally {
+      vi.useRealTimers();
+    }
+    const fetchFn = stubFetch([
+      { match: 'banned-tokens.csv', status: 200, body: JUPITER_BANNED_CSV },
+    ]);
+    await expect(
+      checkBannedToken({ chain: 'sol', contract: BONK_MINT, fetchFn }),
+    ).resolves.toBe('not-banned');
+  });
+
   // Lane B L2: the failed fetch is not cached — the next add
   // re-fetches the list instead of staying failed-closed.
   it('re-fetches the banned list on the next add after a failed fetch', async () => {
