@@ -1,8 +1,8 @@
-# Wallet Inventory — what the Bawa web wallet is and does today
+# Wallet Inventory — counted snapshot of the Bawa web wallet
 
-**Verified against:** `main` at `5937f5d4` (2026-12-07), `apps/web/src/`, and the live build served at `https://pr3eve6ti2o.github.io/bawa/`.
+**Snapshot:** read from the code on 2026-12-07. Counts and screens have moved since; the current counts are in the root README and [CAPABILITY-MAP.md](CAPABILITY-MAP.md), and this file is kept as the dated, file-traced inventory it was verified as — not as today's state.
 **Method:** every claim below was read from the code at that commit. No feature, screen, or flow is listed from memory or from an older doc.
-**Status of the live page check:** the live URL was fetched and returned HTTP 200, but the fetch extracted no readable text (the app is a single-page app whose content renders in the browser), so the live page could not be used as evidence. The code is the ground truth here.
+
 
 ## Table of contents
 

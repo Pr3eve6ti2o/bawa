@@ -924,6 +924,21 @@ describe('multi-token payment links', () => {
     expect(isValidMultiPaymentAddress(STARKNET_ADDRESS, 'sol', false)).toBe(false);
   });
 
+  it('accepts a testnet TON address only for TON in devnet (iter26)', () => {
+    const testnetTon = '0QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACkT';
+    expect(isValidMultiPaymentAddress(testnetTon, 'ton', true)).toBe(true);
+    expect(isValidMultiPaymentAddress(testnetTon, 'ton', false)).toBe(false);
+    expect(isValidMultiPaymentAddress(testnetTon, 'eth', true)).toBe(false);
+    // Bad checksum and mainnet form stay rejected in devnet.
+    expect(
+      isValidMultiPaymentAddress(
+        '0QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACkU',
+        'ton',
+        true,
+      ),
+    ).toBe(false);
+  });
+
   it('rejects a missing address group, a zero price, and a pricing token outside the options', () => {
     expect(() =>
       validateMultiPaymentPageParams(multiParams({ addresses: { evm: ETH_ADDRESS } })),

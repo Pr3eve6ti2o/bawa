@@ -128,7 +128,14 @@ export function AutoLockSetting() {
             value={autoLockMinutes}
             disabled={controlsDisabled}
             onChange={(event) => {
-              void setAutoLockMinutes(Number(event.target.value));
+              try {
+                setAutoLockMinutes(Number(event.target.value));
+                setActionError(null);
+              } catch (error) {
+                setActionError(
+                  error instanceof Error ? error.message : String(error),
+                );
+              }
             }}
           >
             {AUTO_LOCK_OPTIONS.map((minutes) => (

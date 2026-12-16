@@ -1174,7 +1174,7 @@ export function SwapScreen() {
     setStonfiBroadcastState({ status: 'idle' });
     setStonfiDisclosureState({ status: 'idle' });
     setExecState({ status: 'idle' });
-  }, [fromChain, toChain, fromToken, toToken, amount, recipient, slippagePct, devnetEnabled]);
+  }, [fromChain, toChain, fromToken, toToken, amount, recipient, slippagePct, devnetEnabled, vaultAccount?.account]);
 
   // Iter25: a network-mode flip must never leave a mainnet quote
   // standing under a "Devnet test" header (or a devnet-era amount
@@ -1194,6 +1194,22 @@ export function SwapScreen() {
         : 'Network mode changed to mainnet. Amount cleared — check the pair and recipient before swapping real funds.',
     );
   }, [devnetEnabled, amount]);
+
+  // Iter26: an account switch must never leave a quote requested
+  // from the previous account standing under the new one. The
+  // quote-clear effect above now keys on the account too; this
+  // clears the amount and says so, mirroring the mode flip.
+  const accountIndex = vaultAccount?.account ?? null;
+  const lastAccountIndex = useRef(accountIndex);
+  useEffect(() => {
+    if (lastAccountIndex.current === accountIndex) return;
+    lastAccountIndex.current = accountIndex;
+    if (amount.trim() === '') return;
+    setAmount('');
+    setModeChangeNote(
+      'Account changed. Amount and quote cleared — check the pair and recipient before swapping.',
+    );
+  }, [accountIndex, amount]);
 
   // DA-013: when the current quote already has a settlement secret saved
   // (signed before a parameter change or unmount wiped the panel), say

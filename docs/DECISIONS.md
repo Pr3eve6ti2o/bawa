@@ -7392,3 +7392,23 @@ meta referrer no-referrer. Checked honest, unchanged:
 custom-token race keeps both tokens, quota custom-token add,
 address-book delete not resurrected by a stale tab, deep
 malformed seeds, print sweep, cross-tab quota chain toggle.
+
+## §174 — Draft invalidation, storage-truthful settings, docs currency (2026-12-16)
+
+Filled Send, Swap and payment-create drafts are bound to the
+network mode and account they were filled under: changing either
+clears the amount (and any swap quote or send review) and says so
+in the form, instead of silently re-targeting the draft. A created
+payment page keeps the network and account it was created for,
+and its labelling follows the page, not the current mode. Devnet
+payment pages accept the testnet address forms of all four devnet
+chains. Settings that must persist — auto-lock and network mode —
+refuse the change with a plain not-saved message when storage is
+full or blocked, so the screen, other tabs and a reload agree.
+Documentation was brought current the same day: stale current-
+state figures in the README, docs index, capability map, wallet
+inventory, example-wallet guide and value proposition were
+updated or labelled as dated snapshots, internal programme detail
+was removed from those heads, and the changelog gained a current-
+state summary. Personal names are not added to this repository;
+documentation credits use project and licence names only.

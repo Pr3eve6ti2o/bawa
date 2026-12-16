@@ -58,27 +58,29 @@ export function readAutoLockMinutes(): number {
   }
 }
 
-export function writeAutoLockEnabled(enabled: boolean): void {
+export function writeAutoLockEnabled(enabled: boolean): boolean {
   try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(AUTO_LOCK_ENABLED_KEY, enabled ? '1' : '0');
-    }
+    if (typeof localStorage === 'undefined') return false;
+    localStorage.setItem(AUTO_LOCK_ENABLED_KEY, enabled ? '1' : '0');
+    return true;
   } catch {
-    // Storage may be unavailable or disabled; ignore write failures.
+    // Storage may be unavailable or full; the caller must not
+    // claim the setting changed (iter26).
+    return false;
   }
 }
 
-export function writeAutoLockMinutes(minutes: number): void {
+export function writeAutoLockMinutes(minutes: number): boolean {
   if (!AUTO_LOCK_OPTIONS.some((option) => option === minutes)) {
-    return;
+    return false;
   }
 
   try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(AUTO_LOCK_MINUTES_KEY, String(minutes));
-    }
+    if (typeof localStorage === 'undefined') return false;
+    localStorage.setItem(AUTO_LOCK_MINUTES_KEY, String(minutes));
+    return true;
   } catch {
-    // Storage may be unavailable or disabled; ignore write failures.
+    return false;
   }
 }
 
