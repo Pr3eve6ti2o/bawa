@@ -194,6 +194,8 @@ export async function fetchBlockscoutNfts(options: {
   const perChain = await Promise.all(
     entries.map(async ([chain, info]) => {
       const items: NftItem[] = [];
+      const seenIds = new Set<string>();
+      const seenPageParams = new Set<string>();
       let pageParams: Record<string, string> | undefined;
       for (let page = 0; page < BLOCKSCOUT_NFT_MAX_PAGES; page += 1) {
         if (options.signal?.aborted) {
@@ -233,10 +235,27 @@ export async function fetchBlockscoutNfts(options: {
         if (parsed === null) {
           return { info, items, ok: false, truncated: false, aborted: false };
         }
-        items.push(...parsed.items);
+        for (const item of parsed.items) {
+          if (seenIds.has(item.id)) continue;
+          seenIds.add(item.id);
+          items.push(item);
+        }
         if (parsed.nextPageParams === null) {
           return { info, items, ok: true, truncated: false, aborted: false };
         }
+        // Iteration 38: repeated page params (including an
+        // A-B-A loop) stop the walk for this chain instead
+        // of pushing duplicate pages until the cap;
+        // truncated stays true.
+        const pageKey = JSON.stringify(
+          Object.entries(parsed.nextPageParams).sort(([a], [b]) =>
+            a < b ? -1 : a > b ? 1 : 0,
+          ),
+        );
+        if (seenPageParams.has(pageKey)) {
+          return { info, items, ok: true, truncated: true, aborted: false };
+        }
+        seenPageParams.add(pageKey);
         pageParams = parsed.nextPageParams;
       }
       return { info, items, ok: true, truncated: true, aborted: false };

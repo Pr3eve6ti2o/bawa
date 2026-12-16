@@ -679,6 +679,84 @@ describe('getPaymentHistory / getPaymentTokenHistory — deep scan (B2)', () => 
     }
   });
 
+  it('errors honestly on a repeated cursor instead of reading as unpaid (iteration 38)', async () => {
+    const previous = getAdapter('base');
+    const getHistoryPage = vi.fn(async () => ({
+      status: 'ok',
+      data: { txs: [tx('0xaa01', 'out', '1')], nextCursor: 'same' },
+      source: 'stub',
+      fetchedAt: 1,
+    }));
+    registerAdapter({ chain: 'base', getHistoryPage } as unknown as ChainAdapter);
+    try {
+      const result = await getPaymentHistory('base', ADDRESS, '500');
+      expect(result.status).toBe('error');
+      expect(getHistoryPage).toHaveBeenCalledTimes(2);
+    } finally {
+      if (previous) registerAdapter(previous);
+    }
+  });
+
+  it('errors on an A-B-A cursor loop in the token walk (iteration 38)', async () => {
+    const previous = getAdapter('base');
+    const cursors = ['a', 'b', 'a'];
+    let calls = 0;
+    const getTokenHistoryPage = vi.fn(async () => {
+      const nextCursor = cursors[calls] ?? null;
+      calls += 1;
+      return {
+        status: 'ok',
+        data: { txs: [tx('0xcc0' + calls, 'out', '1')], nextCursor },
+        source: 'stub',
+        fetchedAt: 1,
+      };
+    });
+    registerAdapter({ chain: 'base', getTokenHistoryPage } as unknown as ChainAdapter);
+    try {
+      const result = await getPaymentTokenHistory('base', CONTRACT, ADDRESS, '500');
+      expect(result.status).toBe('error');
+      expect(getTokenHistoryPage).toHaveBeenCalledTimes(3);
+    } finally {
+      if (previous) registerAdapter(previous);
+    }
+  });
+
+  it('clamps a non-finite or huge maxPages to a finite walk (iteration 38)', async () => {
+    const previous = getAdapter('base');
+    let calls = 0;
+    const getHistoryPage = vi.fn(async () => {
+      calls += 1;
+      return {
+        status: 'ok',
+        data: { txs: [tx('0xaa' + calls, 'out', '1')], nextCursor: 'page-' + calls },
+        source: 'stub',
+        fetchedAt: 1,
+      };
+    });
+    registerAdapter({ chain: 'base', getHistoryPage } as unknown as ChainAdapter);
+    try {
+      // Infinity and NaN fall back to the default 5-page walk;
+      // neither is unbounded nor an empty ok without a read.
+      const inf = await getPaymentHistory('base', ADDRESS, '500', {
+        maxPages: Number.POSITIVE_INFINITY,
+      });
+      expect(inf.status).toBe('ok');
+      expect(getHistoryPage).toHaveBeenCalledTimes(5);
+      const nan = await getPaymentHistory('base', ADDRESS, '500', {
+        maxPages: Number.NaN,
+      });
+      expect(nan.status).toBe('ok');
+      expect(getHistoryPage).toHaveBeenCalledTimes(10);
+      const huge = await getPaymentHistory('base', ADDRESS, '500', {
+        maxPages: 100000,
+      });
+      expect(huge.status).toBe('ok');
+      expect(getHistoryPage).toHaveBeenCalledTimes(30);
+    } finally {
+      if (previous) registerAdapter(previous);
+    }
+  });
+
   it('reports unavailable when no adapter exists for the chain', async () => {
     const result = await getPaymentHistory('zilliqa' as never, ADDRESS, '500');
     expect(result.status).toBe('unavailable');

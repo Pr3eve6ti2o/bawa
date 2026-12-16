@@ -1226,6 +1226,30 @@ function paymentWalkCovered(
   return false;
 }
 
+// Iteration 38: the deep-scan page budget is finite by
+// construction. opts.maxPages used to pass through only
+// Math.max(1, Math.trunc(...)): Infinity made the walk
+// unbounded and NaN returned an empty ok result without
+// reading a page. Non-finite values fall back to the
+// default, and no caller can raise the ceiling past four
+// times the default walk.
+const PAYMENT_HISTORY_PAGE_CEILING = PAYMENT_HISTORY_MAX_PAGES * 4;
+
+function paymentHistoryMaxPages(requested: number | undefined): number {
+  if (requested === undefined || !Number.isFinite(requested)) {
+    return PAYMENT_HISTORY_MAX_PAGES;
+  }
+  return Math.max(
+    1,
+    Math.min(PAYMENT_HISTORY_PAGE_CEILING, Math.trunc(requested)),
+  );
+}
+
+const PAYMENT_PAGING_ERROR: TrackerActivityResult = {
+  status: 'error',
+  reason: 'Payment history paging did not finish. Retry may help.',
+};
+
 export async function getPaymentHistory(
   chain: ChainId,
   address: string,
@@ -1236,10 +1260,7 @@ export async function getPaymentHistory(
   if (!adapter) {
     return { status: 'unavailable', reason: 'History is not available for this chain yet.' };
   }
-  const maxPages = Math.max(
-    1,
-    Math.trunc(opts?.maxPages ?? PAYMENT_HISTORY_MAX_PAGES),
-  );
+  const maxPages = paymentHistoryMaxPages(opts?.maxPages);
   if (adapter.getHistoryPage === undefined) {
     // No paginating source on this chain: one window of
     // PAYMENT_HISTORY_PAGE_SIZE rows, same shape as the shallow poll
@@ -1247,6 +1268,7 @@ export async function getPaymentHistory(
     return adapter.getHistory(address, PAYMENT_HISTORY_PAGE_SIZE);
   }
   const seen = new Set<string>();
+  const seenCursors = new Set<string>();
   const rows: AdapterTx[] = [];
   let cursor: string | undefined;
   for (let page = 0; page < maxPages; page += 1) {
@@ -1263,6 +1285,15 @@ export async function getPaymentHistory(
     }
     if (paymentWalkCovered(rows, expectedBaseUnits)) break;
     if (result.data.nextCursor === null) break;
+    // Iteration 38: a repeated cursor (including an A-B-A
+    // loop) means the source is broken; burning the page
+    // budget on duplicate pages and returning ok rows
+    // would read as unpaid. Error honestly, the same
+    // shape iteration 37 gave Starknet history.
+    if (page + 1 < maxPages && seenCursors.has(result.data.nextCursor)) {
+      return PAYMENT_PAGING_ERROR;
+    }
+    seenCursors.add(result.data.nextCursor);
     cursor = result.data.nextCursor;
   }
   rows.sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0));
@@ -1280,10 +1311,7 @@ export async function getPaymentTokenHistory(
   if (!adapter) {
     return { status: 'unavailable', reason: 'History is not available for this chain yet.' };
   }
-  const maxPages = Math.max(
-    1,
-    Math.trunc(opts?.maxPages ?? PAYMENT_HISTORY_MAX_PAGES),
-  );
+  const maxPages = paymentHistoryMaxPages(opts?.maxPages);
   if (adapter.getTokenHistoryPage === undefined) {
     if (adapter.getTokenHistory === undefined) {
       return { status: 'unavailable', reason: 'Token history is not available for this chain yet.' };
@@ -1291,6 +1319,7 @@ export async function getPaymentTokenHistory(
     return adapter.getTokenHistory(contract, address, PAYMENT_HISTORY_PAGE_SIZE);
   }
   const seen = new Set<string>();
+  const seenCursors = new Set<string>();
   const rows: AdapterTx[] = [];
   let cursor: string | undefined;
   for (let page = 0; page < maxPages; page += 1) {
@@ -1308,6 +1337,15 @@ export async function getPaymentTokenHistory(
     }
     if (paymentWalkCovered(rows, expectedBaseUnits)) break;
     if (result.data.nextCursor === null) break;
+    // Iteration 38: a repeated cursor (including an A-B-A
+    // loop) means the source is broken; burning the page
+    // budget on duplicate pages and returning ok rows
+    // would read as unpaid. Error honestly, the same
+    // shape iteration 37 gave Starknet history.
+    if (page + 1 < maxPages && seenCursors.has(result.data.nextCursor)) {
+      return PAYMENT_PAGING_ERROR;
+    }
+    seenCursors.add(result.data.nextCursor);
     cursor = result.data.nextCursor;
   }
   rows.sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0));

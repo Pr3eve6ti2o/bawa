@@ -668,6 +668,36 @@ describe('zero amounts (iter37)', () => {
   });
 });
 
+describe('link amount exactness (iter38)', () => {
+  it('keeps a positive amount Number() would underflow to zero', () => {
+    const tiny = '0.' + '0'.repeat(400) + '1';
+    const link = buildBawaSendLink('https://pr3eve6ti2o.github.io', {
+      chain: 'eth',
+      to: '0x0000000000000000000000000000000000000001',
+      amount: tiny,
+    });
+    expect(link).toContain('amount=' + tiny);
+    const search = link.slice(link.indexOf('?'));
+    expect(parseBawaSendLink(search)?.amount).toBe(tiny);
+  });
+
+  it('omits an amount beyond the length bound instead of passing Infinity', () => {
+    const huge = '9'.repeat(1_001);
+    const link = buildBawaSendLink('https://pr3eve6ti2o.github.io', {
+      chain: 'eth',
+      to: '0x0000000000000000000000000000000000000001',
+      amount: huge,
+    });
+    expect(link).not.toContain('amount=');
+    expect(
+      parseBawaSendLink(
+        '?chain=eth&to=0x0000000000000000000000000000000000000001&amount=' +
+          huge,
+      ),
+    ).toBeNull();
+  });
+});
+
 describe('Bawa web send link', () => {
   it('builds a /send link carrying chain, address, amount and token', () => {
     expect(

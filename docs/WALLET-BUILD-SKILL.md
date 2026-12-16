@@ -252,7 +252,7 @@ rules stay as the record of what was decided then.
 
 - The live site is <https://pr3eve6ti2o.github.io/bawa/> — carry the live root URL into the browser task; verify the live root serves the new bundle and the old bundle count is zero after a republish.
 - The repo is <https://github.com/Pr3eve6ti2o/bawa> — carry the repo URL; verify the remote main hash with ls-remote after a push.
-- Trust Wallet Core on GitHub holds the WASM engine and the chain asset logos — carry the engine version (4.9.3) and the WASM hash; verify the pin, not the master branch.
+- Trust Wallet Core on GitHub holds the WASM engine and the chain asset logos — carry the engine version (4.11.1 web/tools, Android AAR 4.8.4) and the WASM hash; verify the pin, not the master branch.
 - CoinGecko is the price feed — carry the /simple/price batched call and the 10-minute freshness rule; verify a quote is fresh before citing it as a price.
 - DefiLlama holds yields, protocols, chains and stablecoins — carry the harvest figures (9,197 of 9,197 protocols); verify against the harvest record, not a fresh scrape.
 - Phantom, OKX, Bitget and Rabby wallets are layout references — carry the named layout pattern, not the brand; verify the pattern against the live wallet, never copy branding, text or code. Android takes inspiration from Phantom, OKX and Bitget but stays simple and professional like theirs.

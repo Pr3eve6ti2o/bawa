@@ -7857,3 +7857,44 @@ blocked (Koios no CORS, Blockfrost/CardanoScan
 key-gated, AdaStat same-site CORS, cexplorer host does
 not resolve, pool.pm HTML no CORS); balance-verified
 stays 94 of 95.
+
+## 188. Repeated cursors, exact amounts, pin drift (2026-12-17)
+
+Iteration 38. The payment deep-scan walk
+(getPaymentHistory / getPaymentTokenHistory) was capped
+at five pages by default, but opts.maxPages passed
+through only Math.max(1, Math.trunc(...)): Infinity made
+the walk unbounded, NaN returned an empty ok result
+without reading a page, and a repeated nextCursor burned
+the page budget on duplicate pages before returning ok
+rows silently truncated, so a payment page could read as
+unpaid when the source was broken. The budget is now
+finite by construction (non-finite falls back to the
+default, ceiling four times the default) and a repeated
+cursor, including an A-B-A loop, errors honestly, the
+same shape iteration 37 gave Starknet history; reaching
+the page cap itself still returns the rows found, as
+designed. The Ankr and Blockscout NFT page walks had the
+same repeated-token shape: duplicate items were pushed
+until the cap and then marked truncated. Both now stop
+on a repeated token, dedupe by id in the fetcher, and
+keep truncated true. Amount parsing siblings: tryBigInt
+converted an unbounded digit string while money.ts and
+decimal.ts bound integer strings at 1,000 digits, so it
+now refuses beyond 1,000 digits; isValidLinkAmount read
+positivity through Number(), underflowing a positive
+amount with hundreds of fractional digits to zero and
+overflowing a hundreds-digit integer to Infinity, so
+positivity is now read off the digit string within the
+same length bound. Present-tense pin drift: the FAQ
+tools answer and docs/WALLET-BUILD-SKILL.md still named
+Trust Wallet Core 4.9.3 as the current pin; both now
+name 4.11.1 web/tools with the Android AAR 4.8.4 stated
+separately, and the stale-data guard covers both files.
+The dated EXTERNAL-TOOLS record keeps its text and
+correction note. Cardano balance recheck partial this
+iteration (Blockfrost/CardanoScan key-gated, AdaStat
+same-site CORS, pool.pm HTML no CORS; Koios and
+cexplorer inconclusive in sandbox egress, iteration 37
+complete evidence stands); balance-verified stays 94 of
+95.

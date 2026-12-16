@@ -5,6 +5,7 @@ import {
   formatNativeAmount,
   formatNativeWithSymbol,
   normaliseDecimalAmountText,
+  tryBigInt,
 } from './chain-amount-format';
 
 describe('formatNativeAmount', () => {
@@ -132,5 +133,21 @@ describe('normaliseDecimalAmountText', () => {
     expect(normaliseDecimalAmountText('1,000.50')).toBe('1000.50');
     expect(normaliseDecimalAmountText('+5')).toBe('5');
     expect(normaliseDecimalAmountText('0,5')).toBe('0,5');
+  });
+});
+
+describe('tryBigInt', () => {
+  it('parses ordinary integer strings and refuses malformed ones', () => {
+    expect(tryBigInt('0')).toBe(0n);
+    expect(tryBigInt('123456789')).toBe(123456789n);
+    expect(tryBigInt('')).toBeNull();
+    expect(tryBigInt('-1')).toBeNull();
+    expect(tryBigInt('1.5')).toBeNull();
+  });
+
+  it('refuses digit strings beyond the 1,000-digit bound (iteration 38)', () => {
+    expect(tryBigInt('9'.repeat(1_000))).not.toBeNull();
+    expect(tryBigInt('9'.repeat(1_001))).toBeNull();
+    expect(tryBigInt('9'.repeat(100_000))).toBeNull();
   });
 });

@@ -314,11 +314,17 @@ describe('stale data', () => {
       'Cardano and Kaspa are in the app as derive-only',
       'balance and send still have no adapter',
       'Wallet Core 4.9.3, receive works',
+      // Iteration 38: the FAQ tools answer and the build
+      // skill still named 4.9.3 as the current pin.
+      'Trust Wallet Core 4.9.3) and its Python tools',
+      'the pin is 4.9.3',
+      'engine version (4.9.3)',
     ];
     for (const path of [
       'docs/02-chains/README.md',
       'docs/FAQ.md',
       'docs/CREATE-THIS-SPEC.md',
+      'docs/WALLET-BUILD-SKILL.md',
     ]) {
       const text = read(path);
       for (const phrase of stale) {

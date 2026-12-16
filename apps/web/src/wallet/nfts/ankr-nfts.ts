@@ -199,6 +199,8 @@ export async function fetchAnkrNfts(options: {
 }): Promise<AnkrNftFetchResult> {
   const now = options.now ?? Date.now;
   const items: NftItem[] = [];
+  const seenIds = new Set<string>();
+  const seenTokens = new Set<string>();
   let pageToken: string | undefined;
   for (let page = 0; page < ANKR_NFT_MAX_PAGES; page += 1) {
     if (options.signal?.aborted) {
@@ -231,10 +233,22 @@ export async function fetchAnkrNfts(options: {
     if (parsed === null) {
       return { status: 'error', reason: 'Ankr returned malformed NFT data.' };
     }
-    items.push(...parsed.items);
+    for (const item of parsed.items) {
+      if (seenIds.has(item.id)) continue;
+      seenIds.add(item.id);
+      items.push(item);
+    }
     if (parsed.nextPageToken === null) {
       return { status: 'ok', items, truncated: false };
     }
+    // Iteration 38: a repeated page token (including an
+    // A-B-A loop) is a broken source; stop instead of
+    // pushing duplicate pages until the cap. Truncated
+    // stays true: more may exist beyond the break.
+    if (seenTokens.has(parsed.nextPageToken)) {
+      return { status: 'ok', items, truncated: true };
+    }
+    seenTokens.add(parsed.nextPageToken);
     pageToken = parsed.nextPageToken;
   }
   return { status: 'ok', items, truncated: true };

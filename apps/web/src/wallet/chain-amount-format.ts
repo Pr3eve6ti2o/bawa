@@ -215,7 +215,12 @@ export function formatListAmountWithSymbol(
  * BigInt() call (C-L06).
  */
 export function tryBigInt(value: string): bigint | null {
-  if (!/^\d+$/.test(value)) return null;
+  // Iteration 38: bound the digit count like money.ts and
+  // decimal.ts (1,000 digits). Callers read adapter
+  // balances, fees and token parts, so a crafted provider
+  // string must fail fast instead of building an unbounded
+  // BigInt (a 100k-digit conversion costs seconds).
+  if (value.length > 1_000 || !/^\d+$/.test(value)) return null;
   try {
     return BigInt(value);
   } catch {

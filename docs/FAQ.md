@@ -180,7 +180,7 @@ Keep the tracker watch-only and use a dedicated signer or hardware wallet for si
 
 ### Which tools does Bawa use?
 
-Use Bawa's Node tools in `tools/hdwallet-gen` (Trust Wallet Core 4.9.3) and its Python tools `tools/make_wallet.py` and `tools/decrypt_seed.py`. Trust Wallet Core 4.9.3 is now the version pinned by the tools (E02, 2026-11-13; 4.9.1 was the former pin, T20, 2026-11-12); 4.9.2 is the guides' reference engine, not the pin. Do not attribute authorship of the guide's procedures to any other model or tool. The pin history matters because 4.9.2 appears in the guides as a reference engine, and a reader who mistakes the reference for the pin would build against an unqualified version. The tools use 4.9.3; the guides reference 4.9.2; the pin is 4.9.3.
+Use Bawa's Node tools in `tools/hdwallet-gen` (Trust Wallet Core 4.11.1) and its Python tools `tools/make_wallet.py` and `tools/decrypt_seed.py`. Trust Wallet Core 4.11.1 is the current web and tools pin (adopted 2026-12-16, launch loop iteration 34; 4.9.3 was the former pin and 4.9.2 the guides' reference engine). The Android AAR is 4.8.4. Do not attribute authorship of the guide's procedures to any other model or tool. The pin history matters because older versions appear in the guides and dated records, and a reader who mistakes a reference for the pin would build against an unqualified version.
 
 ### Free or paid security, what am I actually buying?
 

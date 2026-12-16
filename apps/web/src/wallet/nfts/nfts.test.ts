@@ -329,6 +329,35 @@ describe('Ankr fetch', () => {
     if (result.status === 'ok') expect(result.truncated).toBe(true);
   });
 
+  it('stops on a repeated page token and dedupes items (iteration 38)', async () => {
+    const page = {
+      result: {
+        assets: [
+          {
+            blockchain: 'eth',
+            name: 'Bored Ape #1',
+            tokenId: '1',
+            contractType: 'ERC721',
+            contractAddress: BAYC,
+          },
+        ],
+        nextPageToken: 'same',
+      },
+    };
+    const { transport, urls } = fakeTransport([page]);
+    const result = await fetchAnkrNfts({
+      apiKey: 'test-key',
+      address: '0xabc',
+      transport,
+    });
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.truncated).toBe(true);
+      expect(result.items).toHaveLength(1);
+    }
+    expect(urls).toHaveLength(2);
+  });
+
   it('maps 429 to a rate-limit reason and never leaks the key', async () => {
     const { transport } = fakeTransport([new Error('HTTP 429')]);
     const result = await fetchAnkrNfts({

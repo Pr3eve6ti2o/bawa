@@ -233,8 +233,16 @@ function isValidPaymentToken(chain: ChainId, token: string): boolean {
 
 function isValidLinkAmount(amount: string): boolean {
   // A positive decimal in user units: no exponent, no sign, no zero.
-  if (!/^\d+(\.\d+)?$/.test(amount)) return false;
-  return Number(amount) > 0;
+  // Iteration 38: positivity is read off the digit string
+  // itself, bounded like the other amount parsers.
+  // Number(amount) underflowed a positive amount with
+  // hundreds of fractional digits to 0 (refusing the whole
+  // link) and overflowed a hundreds-digit integer to
+  // Infinity (passing it).
+  if (amount.length > 1_000 || !/^\d+(\.\d+)?$/.test(amount)) {
+    return false;
+  }
+  return /[1-9]/.test(amount);
 }
 
 function evmChainForId(chainId: number): ChainId | null {

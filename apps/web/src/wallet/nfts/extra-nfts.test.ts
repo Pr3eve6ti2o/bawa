@@ -5,8 +5,10 @@ import { describe, expect, it } from 'vitest';
 import {
   BLOCKSCOUT_NFT_CHAINS,
   blockscoutNftsUrl,
+  fetchBlockscoutNfts,
   parseBlockscoutNftPage,
 } from './blockscout-nfts';
+import type { FetchTransport } from '../adapters/types';
 import {
   parseAptosNfts,
   parseHederaNfts,
@@ -63,6 +65,38 @@ describe('Blockscout NFT source', () => {
         0,
       ),
     ).toBeNull();
+  });
+});
+
+describe('Blockscout NFT fetch paging', () => {
+  it('stops each chain on repeated page params and dedupes (iteration 38)', async () => {
+    let calls = 0;
+    const transport: FetchTransport = {
+      request: async () => {
+        calls += 1;
+        return {
+          items: [
+            {
+              id: '42',
+              token_type: 'ERC-721',
+              metadata: { name: 'Fixture' },
+              token: { address_hash: CONTRACT, name: 'Fixtures' },
+            },
+          ],
+          next_page_params: { token_id: '42' },
+        };
+      },
+    };
+    const result = await fetchBlockscoutNfts({
+      address: '0xabc',
+      transport,
+    });
+    const chains = Object.keys(BLOCKSCOUT_NFT_CHAINS).length;
+    // Two pages per chain: the second repeats the params.
+    expect(calls).toBe(chains * 2);
+    expect(result.truncated).toBe(true);
+    expect(result.items).toHaveLength(chains);
+    expect(result.failedChains).toEqual([]);
   });
 });
 
