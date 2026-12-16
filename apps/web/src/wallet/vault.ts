@@ -113,6 +113,7 @@ export {
 } from './vault-crypto';
 import { invalidatePartialSigners } from './core';
 import { accountName } from './account-names';
+import { broadcastVaultChange } from './lock-signal';
 
 export const VAULT_STORAGE_KEY = 'bawa-vault';
 export const VAULT_BACKUP_STORAGE_KEY = 'bawa-vault-backup';
@@ -612,6 +613,7 @@ export async function replaceVault(
   clearVaultAccounts();
   clearVaultAccountNames();
   clearBackupDone();
+  clearWalletScopedStorage();
   invalidatePartialSigners();
   writeEnvelope(envelope);
   writeVaultBackup();
@@ -619,6 +621,8 @@ export async function replaceVault(
   setUnlockedKey(key);
   unlockedMnemonic = mnemonic;
   unlockedPassphrase = passphrase;
+  // Iter22: other tabs still hold the replaced wallet unlocked.
+  broadcastVaultChangeToTabs();
 }
 
 /**
@@ -869,6 +873,10 @@ export async function changePassword(newPassword: string): Promise<void> {
   }
   // DA-011: the vault session changed (new key) — old signers are revoked.
   invalidatePartialSigners();
+  // Iter22: a password change/set/remove revokes other tabs'
+  // unlocked sessions; they must unlock with the new password (or
+  // reopen prompt-free only if the password was removed).
+  broadcastVaultChangeToTabs();
 }
 
 /**
@@ -913,6 +921,47 @@ export async function restoreVaultFromBackup(password: string): Promise<void> {
  * wallet context's resetReceiveRotation, called by the screen that
  * deletes the vault.)
  */
+// Iter22: wallet-scoped records that must not outlive the vault.
+// Verified live: after Delete wallet, derived addresses, the API-key
+// record, the passphrase-used flag and balance/history caches (with
+// addresses and values) stayed in localStorage. Watch-only wallets
+// are a separate wallet type and deliberately survive. Keys are
+// literals here because their owners (wallet context, dashboard,
+// api-key) would create an import cycle.
+const WALLET_SCOPED_STORAGE_KEYS = [
+  'bawa-vault-addresses:v1',
+  'bawa-vault-addresses-devnet:v1',
+  'bawa-vault-passphrase-used',
+  'bawa-discovered-receive:v1',
+  'bawa-receive-index:v1',
+  'bawa-api-key:v1',
+  'bawa:balances-cache:v1',
+  'bawa:history-cache:v1',
+  'bawa:token-balances-cache:v1',
+  'bawa:hero-total-cache:v1',
+] as const;
+
+function clearWalletScopedStorage(): void {
+  try {
+    const storage = getStorage();
+    for (const key of WALLET_SCOPED_STORAGE_KEYS) {
+      storage.removeItem(key);
+    }
+  } catch {
+    // Best-effort cleanup; the vault envelope removal is the delete.
+  }
+}
+
+function broadcastVaultChangeToTabs(): void {
+  try {
+    if (typeof window !== 'undefined') {
+      broadcastVaultChange(window.localStorage, Date.now(), Math.random());
+    }
+  } catch {
+    // Other tabs simply do not hear about it; this tab is correct.
+  }
+}
+
 export function deleteVault(): void {
   getStorage().removeItem(VAULT_STORAGE_KEY);
   // DA-013: a deleted vault takes its stored HTLC secrets with it.
@@ -927,11 +976,14 @@ export function deleteVault(): void {
   // S3-A: a deleted vault voids its backup-completion record, so a
   // fresh vault never inherits a previous wallet's "Backed up".
   clearBackupDone();
+  clearWalletScopedStorage();
   setUnlockedKey(null);
   unlockedMnemonic = null;
   unlockedPassphrase = null;
   // DA-011: a deleted vault must not leave a working signer behind.
   invalidatePartialSigners();
+  // Iter22: revoke unlocked sessions in other tabs.
+  broadcastVaultChangeToTabs();
 }
 
 // --- Lane C, items 6/7/17: vault accounts ---------------------------------

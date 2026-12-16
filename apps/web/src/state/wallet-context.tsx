@@ -29,6 +29,7 @@ import {
 } from '../wallet/adapters/nodereal';
 import {
   DEFAULT_ENABLED_CHAINS,
+  ENABLED_CHAINS_KEY,
   DEFAULT_TOKENS,
   addCustomTokenToList,
   removeCustomTokenFromList,
@@ -43,6 +44,8 @@ import {
 import { filterAllowedChains, templateDefaultChains } from '../wallet/template';
 import * as vault from '../wallet/vault';
 import {
+  AUTO_LOCK_ENABLED_KEY,
+  AUTO_LOCK_MINUTES_KEY,
   AUTO_LOCK_OPTIONS,
   autoLockDurationMs,
   readAutoLockEnabled,
@@ -3884,9 +3887,18 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // Networks screen only lists allowed chains, and this is the backstop
   // for any other caller (a toggle for an excluded chain is a no-op).
   const setChainEnabled = useCallback((chain: ChainId, enabled: boolean) => {
+    // Iter22: re-read the stored list before writing. Writing the
+    // whole list from this tab's in-memory state lost a chain
+    // another tab had just enabled (verified live: Abstract on in
+    // tab A, ApeChain on in stale tab B, Abstract gone).
+    const stored = readEnabledChains(
+      undefined,
+      templateDefaultChains() ?? DEFAULT_ENABLED_CHAINS,
+    );
+    const base = stored.length > 0 ? stored : current.current.enabledChains;
     const next = enabled
-      ? [...current.current.enabledChains, chain]
-      : current.current.enabledChains.filter((candidate) => candidate !== chain);
+      ? [...base, chain]
+      : base.filter((candidate) => candidate !== chain);
     const ordered = filterAllowedChains(
       SUPPORTED_CHAINS.filter((candidate) => next.includes(candidate)),
       { emptyMeansUnchanged: false },
@@ -4682,16 +4694,75 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   );
 
   // Iter21: hear a manual lock from another tab and lock here too.
+  // Iter22: the same signal now also fires on delete / password
+  // change / import-replace, so lock even when the vault is gone or
+  // passwordless now, then refresh — no-vault after a delete,
+  // prompt-free reopen only for a genuinely passwordless vault,
+  // locked (new password) after a password change. Also sync the
+  // enabled-chains list, the auto-lock setting and the selected
+  // account, which all went stale across tabs (verified live).
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (!isLockSignalKey(event.key)) return;
-      if (!vault.isLocked() && vault.vaultHasPassword()) {
-        lockVault('remote');
+      if (isLockSignalKey(event.key)) {
+        if (!vault.isLocked()) {
+          lockVault('remote');
+        }
+        void refreshVaultAccounts().catch(() => undefined);
+        return;
+      }
+      if (event.key === ENABLED_CHAINS_KEY) {
+        const read = readEnabledChains(
+          undefined,
+          templateDefaultChains() ?? DEFAULT_ENABLED_CHAINS,
+        );
+        const clamped = filterAllowedChains(read, {
+          emptyMeansUnchanged: false,
+        });
+        if (clamped.length > 0) {
+          update(previous => ({ ...previous, enabledChains: clamped }));
+        }
+        return;
+      }
+      if (event.key === AUTO_LOCK_ENABLED_KEY) {
+        setAutoLockEnabledState(readAutoLockEnabled());
+        return;
+      }
+      if (event.key === AUTO_LOCK_MINUTES_KEY) {
+        setAutoLockMinutesState(readAutoLockMinutes());
+        return;
+      }
+      if (event.key === VAULT_ADDRESSES_KEY && !vault.isLocked()) {
+        try {
+          const parsed: unknown = JSON.parse(event.newValue ?? 'null');
+          if (
+            parsed !== null &&
+            typeof parsed === 'object' &&
+            'account' in parsed &&
+            'index' in parsed
+          ) {
+            const account = (parsed as { account: unknown }).account;
+            const index = (parsed as { index: unknown }).index;
+            const currentSelection = current.current.vaultAccount;
+            if (
+              Number.isSafeInteger(account) &&
+              Number.isSafeInteger(index) &&
+              (account !== currentSelection.account ||
+                index !== currentSelection.index)
+            ) {
+              void setVaultAccount(
+                account as number,
+                index as number,
+              ).catch(() => undefined);
+            }
+          }
+        } catch {
+          // A corrupt record syncs nothing; this tab stays as it is.
+        }
       }
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
-  }, [lockVault]);
+  }, [lockVault, refreshVaultAccounts, setVaultAccount, update]);
 
   const setAutoLockMinutes = useCallback((minutes: number) => {
     if (!(AUTO_LOCK_OPTIONS as readonly number[]).includes(minutes)) return;

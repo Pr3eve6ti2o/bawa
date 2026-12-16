@@ -35,4 +35,35 @@ describe('backup-state', () => {
     expect(readBackupDone()).toBe(false);
     localStorage.clear();
   });
+
+  it('deleting the vault clears wallet-scoped leftovers (iter22)', async () => {
+    localStorage.clear();
+    deleteVault();
+    await createVault(
+      'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
+      'correct horse battery staple',
+      ['bawa-evm-bip44-v1'],
+    );
+    const leftovers = [
+      'bawa-vault-addresses:v1',
+      'bawa-vault-addresses-devnet:v1',
+      'bawa-vault-passphrase-used',
+      'bawa-discovered-receive:v1',
+      'bawa-receive-index:v1',
+      'bawa-api-key:v1',
+      'bawa:balances-cache:v1',
+      'bawa:history-cache:v1',
+      'bawa:token-balances-cache:v1',
+      'bawa:hero-total-cache:v1',
+    ];
+    for (const key of leftovers) localStorage.setItem(key, 'x');
+    localStorage.setItem('bawa-watch-only-xpubs', 'keep');
+    deleteVault();
+    for (const key of leftovers) {
+      expect(localStorage.getItem(key)).toBeNull();
+    }
+    // Watch-only wallets are a separate wallet type and survive.
+    expect(localStorage.getItem('bawa-watch-only-xpubs')).toBe('keep');
+    localStorage.clear();
+  });
 });

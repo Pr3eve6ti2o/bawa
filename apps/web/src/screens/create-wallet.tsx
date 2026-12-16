@@ -411,7 +411,15 @@ export function CreateWalletScreen() {
               </Alert>
               {phraseVisible ? (
                 <>
-                  <RecoveryPhraseGrid words={words} />
+                  {/* Iter22: print-hidden like the Backup reveal —
+                      a revealed phrase must not reach a printer
+                      spool or print-to-PDF file. */}
+                  <div data-print-hide>
+                    <RecoveryPhraseGrid words={words} />
+                  </div>
+                  <p className="bawa-print-only text-base">
+                    Phrase hidden in print — write it by hand.
+                  </p>
                   <div className="space-y-2">
                     <CopyButton
                       value={mnemonic}
@@ -476,7 +484,12 @@ export function CreateWalletScreen() {
             </CardHeader>
             <CardContent>
               <form className="space-y-4" noValidate onSubmit={(event) => void handleConfirm(event)}>
-                <fieldset disabled={isBusy} className="space-y-4">
+                {/* Iter22: typed confirm words are phrase words —
+                    never printed. */}
+                <p className="bawa-print-only text-base">
+                  Confirm words hidden in print.
+                </p>
+                <fieldset disabled={isBusy} className="space-y-4" data-print-hide>
                   {confirmPositions.map((position) => (
                     <div key={position} className="space-y-2">
                       <Label htmlFor={`confirm-word-${position}`}>

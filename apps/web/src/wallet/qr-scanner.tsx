@@ -58,6 +58,28 @@ export async function decodeQrImageData(
  * camera — desktops, and the headless check. Returns null when the file
  * cannot be read, is not an image, or holds no QR code.
  */
+// Iter22: an uploaded image is decoded at a capped size. A
+// 20000x20000 PNG (a 389 KB file) used to allocate a native-size
+// canvas and feed 400M pixels to jsQR — still no result after 12 s
+// live. QR codes survive downscaling easily; 2048 px on the longest
+// edge is generous for a screenshot or photo of a code.
+export const QR_UPLOAD_MAX_BYTES = 20 * 1024 * 1024;
+export const QR_DECODE_MAX_EDGE = 2048;
+
+export function scaledQrDimensions(
+  width: number,
+  height: number,
+  maxEdge: number = QR_DECODE_MAX_EDGE,
+): { width: number; height: number } {
+  const longest = Math.max(width, height);
+  if (longest <= maxEdge || longest === 0) return { width, height };
+  const scale = maxEdge / longest;
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+  };
+}
+
 export async function decodeQrImageFile(file: File): Promise<string | null> {
   // 1A-F49: load the decoder first, outside the image-read try/catch,
   // so a chunk-load failure throws QrDecoderLoadError instead of being
@@ -68,12 +90,13 @@ export async function decodeQrImageFile(file: File): Promise<string | null> {
     if (typeof createImageBitmap === 'function') {
       const bitmap = await createImageBitmap(file);
       try {
+        const scaled = scaledQrDimensions(bitmap.width, bitmap.height);
         const canvas = document.createElement('canvas');
-        canvas.width = bitmap.width;
-        canvas.height = bitmap.height;
+        canvas.width = scaled.width;
+        canvas.height = scaled.height;
         const ctx = canvas.getContext('2d');
         if (!ctx) return null;
-        ctx.drawImage(bitmap, 0, 0);
+        ctx.drawImage(bitmap, 0, 0, scaled.width, scaled.height);
         const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
         return decodeQrImageData(image.data, image.width, image.height);
       } finally {
@@ -89,12 +112,16 @@ export async function decodeQrImageFile(file: File): Promise<string | null> {
         element.onerror = () => reject(new Error('unreadable image'));
         element.src = url;
       });
+      const scaled = scaledQrDimensions(
+        image.naturalWidth,
+        image.naturalHeight,
+      );
       const canvas = document.createElement('canvas');
-      canvas.width = image.naturalWidth;
-      canvas.height = image.naturalHeight;
+      canvas.width = scaled.width;
+      canvas.height = scaled.height;
       const ctx = canvas.getContext('2d');
       if (!ctx) return null;
-      ctx.drawImage(image, 0, 0);
+      ctx.drawImage(image, 0, 0, scaled.width, scaled.height);
       const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
       return decodeQrImageData(pixels.data, pixels.width, pixels.height);
     } finally {
@@ -298,6 +325,13 @@ export function QrScanner({ onScan, onCancel }: QrScannerProps) {
   async function handleUpload(file: File | undefined): Promise<void> {
     if (!file || scannedRef.current) return;
     setUploadMessage(null);
+    // Iter22: distinct copy for an oversized file, not "no QR code".
+    if (file.size > QR_UPLOAD_MAX_BYTES) {
+      setUploadMessage(
+        'That image is too large to scan. Use a smaller image.',
+      );
+      return;
+    }
     let value: string | null;
     try {
       value = await decodeQrImageFile(file);

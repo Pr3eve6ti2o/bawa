@@ -7259,3 +7259,45 @@ phrase print path first and suggested the cross-tab check that
 found fix (1); its What's-new counts claim was wrong (figures
 are repo-lifetime, relabelled in iteration 20). Password-manager
 username and a service-worker update prompt named, not changed.
+
+## §170 — Launch-loop-again iteration 22 fixes (2026-12-16)
+
+Iteration 21 fixes verified live (cross-tab manual lock, backup
+shares and Security print hiding, Receive QR aria-label,
+watch-only Go to wallet, payer title, canonical/og:locale/
+robots). New angles: error-boundary forcing, 50 MB and
+huge-dimension QR upload, cross-tab switch/delete/import/
+password change/auto-lock, multi-tab storage races, print
+secrets on every page, payer title/meta/noindex, QR labels,
+watch-only flows, share/meta, robots/sitemap, security
+headers/CSP, mixed content, external-link rel, download
+filenames, backup shares. New weaknesses fixed: (1) print
+secrets were incomplete — the create-wallet revealed phrase
+printed all 24 words and a typed import phrase printed; create
+phrase, confirm words, import phrase and private key are now
+print-hidden with notes. (2) Deleting the wallet, changing its
+password or importing a replacement in one tab left other tabs
+unlocked and sendable; those actions now broadcast the lock
+signal and receivers lock then refresh (no-vault after delete,
+new password after a change, prompt-free only if the password
+was removed). (3) Cross-tab state went stale: account switch,
+auto-lock setting and the enabled-chains list now sync via
+storage events, and a chain toggle re-reads the stored list
+before writing (a stale tab's toggle used to drop a chain
+another tab had enabled). (4) QR image upload decoded at native
+size — a 20000x20000 PNG gave no result after 12 s; uploads are
+downscaled to a 2048 px longest edge and files over 20 MB get
+distinct too-large copy. (5) Delete wallet left derived
+addresses, the API-key record, the passphrase-used flag and
+balance/history caches in localStorage; wallet-scoped records
+are cleared on delete and import-replace (watch-only wallets
+survive as a separate type). (6) The payer page canonicalised
+to the home page with no noindex; while mounted it sets
+robots noindex and drops the home canonical/og:url, and a
+sitemap.xml (home only) plus a robots Sitemap line were added.
+External review: deepseek-v4.1-flash, text only; it agreed the
+list was real and ranked print/cross-tab first. Not adopted:
+BroadcastChannel (storage signal suffices), a meta referrer
+policy (RPC/API-key referrer restrictions; default sends
+origin only cross-origin), security.txt (no owner contact
+known), rel normalisation (noreferrer implies noopener).
