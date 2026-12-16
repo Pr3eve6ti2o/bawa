@@ -2194,7 +2194,21 @@ export function DashboardScreen() {
               className="mt-2 border-t border-border pt-2 desktop:mt-0 desktop:flex desktop:w-[19rem] desktop:shrink-0 desktop:flex-col desktop:justify-center desktop:gap-2 desktop:border-l desktop:border-t-0 desktop:pl-6 desktop:pt-0"
             >
               <p className="text-xs font-semibold text-panel-text-muted">Portfolio details{viewedHeroLoading ? ' \u00b7 Updating\u2026' : ''}</p>
-              <dl className="mt-1 grid grid-cols-3 gap-2 desktop:mt-0 desktop:flex desktop:flex-col desktop:gap-2">
+              {/* Iter19: a first settle can hold zero stats beside a
+                  funded total while Updating; dashes, never false
+                  zeros, until the stats themselves settle. */}
+              {(() => {
+                const statsPending =
+                  viewedHeroLoading &&
+                  heroStatsToShow.chains === 0 &&
+                  heroStatsToShow.tokens === 0 &&
+                  heroStatsToShow.largest === null &&
+                  displayTotal.minorUnits > 0;
+                return statsPending ? (
+                  <p className="mt-1 text-sm text-panel-text-muted">Counting holdings…</p>
+                ) : null;
+              })()}
+              <dl className={`mt-1 grid grid-cols-3 gap-2 desktop:mt-0 desktop:flex desktop:flex-col desktop:gap-2 ${viewedHeroLoading && heroStatsToShow.chains === 0 && heroStatsToShow.tokens === 0 && heroStatsToShow.largest === null && displayTotal.minorUnits > 0 ? 'hidden' : ''}`}>
                 <div className="desktop:flex desktop:items-baseline desktop:justify-between desktop:gap-3">
                   <dt className="text-xs text-panel-text-muted desktop:text-sm">Chains with funds</dt>
                   <dd className="text-sm font-semibold tabular-nums text-ink">{heroStatsToShow.chains}</dd>

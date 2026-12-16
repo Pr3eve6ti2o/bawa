@@ -121,6 +121,9 @@ export function NetworkSelectionScreen() {
   const [rpcOpen, setRpcOpen] = useState(false);
   const [pricesOpen, setPricesOpen] = useState(false);
   const [bulkArmed, setBulkArmed] = useState<'on' | 'off' | null>(null);
+  // Iter19: announce chain toggles to assistive tech; the count
+  // and aria-checked changed silently before.
+  const [toggleNote, setToggleNote] = useState('');
   // Iter16: announce disarming too (see address book).
   const [bulkArmNote, setBulkArmNote] = useState('');
   // Launch-loop-again iter14: an armed two-tap confirm disarms on
@@ -166,7 +169,14 @@ export function NetworkSelectionScreen() {
       key={chain}
       chain={chain}
       isEnabled={enabled.has(chain)}
-      onToggle={setChainEnabled}
+      onToggle={(nextChain, nextEnabled) => {
+        setChainEnabled(nextChain, nextEnabled);
+        const nextCount =
+          enabled.size + (nextEnabled ? 1 : -1);
+        setToggleNote(
+          `${CHAINS[nextChain].displayName} ${nextEnabled ? 'on' : 'off'}. ${nextCount} of ${allChains.length} chains on.`,
+        );
+      }}
       disabled={isLocked}
     />
   );
@@ -312,6 +322,10 @@ export function NetworkSelectionScreen() {
       {/* Lane G: test networks sit below Mainnet, not above it — a
           stray tap at the top of the page used to flip the wallet
           into devnet. */}
+      <span role="status" className="sr-only">
+        {toggleNote}
+      </span>
+
       <DevnetSetting />
 
       {/* P1 item 7 (F36): the RPC manager and the Prices card live
@@ -326,7 +340,21 @@ export function NetworkSelectionScreen() {
         <summary className="flex min-h-11 cursor-pointer items-center px-4 py-3 text-base font-semibold text-ink">RPC endpoints</summary>
         {rpcOpen ? (
           <div className="px-4 pb-4">
-            <RpcEndpointManager />
+            {/* Iter19: the RPC manager mutates endpoint routing, so
+                it follows the locked read-only rule like the chain
+                list and devnet switch; before, anyone holding the
+                locked device could repoint endpoints. */}
+            {isLocked ? (
+              <p className="text-sm text-muted-foreground">
+                Locked.{' '}
+                <Link to="/lock" className="-mx-2 inline-flex min-h-11 items-center px-2 font-medium text-link underline underline-offset-4">
+                  Unlock
+                </Link>{' '}
+                to see or change RPC endpoints.
+              </p>
+            ) : (
+              <RpcEndpointManager />
+            )}
           </div>
         ) : null}
       </details>

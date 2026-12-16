@@ -7158,3 +7158,33 @@ detail severe and agreed the rest; its future-date claim was
 wrong (the date is 16 December 2026) and its "+3 amount" point
 is deliberate parser behaviour, both rejected. What's-new
 statistics and Account 2 discoverability named, not changed.
+
+## §167 — Launch-loop-again iteration 19 fixes (2026-12-16)
+
+Iteration 18 fixes verified live (locked asset detail, Networks
+Unlock target, space-insensitive search, delete-while-locked
+copy). NFT dialog root-caused: caption click and keyboard Enter
+both open it, arrows step, Escape closes with focus return; the
+iteration 18 no-dialog was a probe artefact. New weaknesses
+fixed: (1) Locked Networks still opened the full RPC manager —
+Add, Use, Remove, switch-all and reset were live on a locked
+device while chains and devnet were read-only; the manager now
+shows locked copy until unlock. (2) RPC duplicates: an uppercase
+host or trailing slash was stored as a new endpoint beside the
+built-in one, wasting per-chain slots; endpoints are now
+canonicalised before duplicate checks and storage. (3) No-wallet
+asset detail showed a zero hero and live actions with no
+"No wallet yet" context; it now says prices only, with create
+and import links. (4) Inline Unlock links on Alerts, Address
+book and Wallets were 46x17 px, Send "Home" 38 px wide and
+Import "Back" 33 px wide; all are now at least 44 px targets.
+(5) Portfolio details could hold false-zero stats beside a
+funded total while Updating; it now says counting holdings
+until the stats settle. (6) Payment and watch-only label limits
+now show a hint at the limit, auto-lock says unavailable with
+no wallet in visible copy, and chain toggles announce to
+assistive tech. External review: deepseek-v4.1-flash, text only;
+it ranked the locked RPC manager severe and agreed the rest;
+its visible amount-sort control was not adopted (clicking the
+amount is the owner-ordered pattern). What's-new statistics and
+Account 2 discoverability named, not changed.

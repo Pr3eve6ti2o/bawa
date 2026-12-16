@@ -1089,6 +1089,11 @@ Couldn't load your API key. You can still continue.
                     {labelError}
                   </p>
                 )}
+                {label.length >= PAYMENT_LABEL_MAX_LENGTH && (
+                  <p className="text-sm text-muted-foreground">
+                    {`Label is at the ${PAYMENT_LABEL_MAX_LENGTH}-character limit.`}
+                  </p>
+                )}
               </div>
               </div>
               {amountBaseUnits !== null && amountBaseUnits !== '0' && (

@@ -24,6 +24,37 @@ function memoryStorage(initial: Record<string, string> = {}): RpcOverrideStorage
   };
 }
 
+describe('RPC canonical duplicates (iter19)', () => {
+  it('treats uppercase host and trailing slash as already listed', () => {
+    const storage = memoryStorage();
+    expect(
+      addCustomRpcEndpoint(
+        'eth',
+        'HTTPS://ETHEREUM-RPC.PUBLICNODE.COM',
+        storage,
+      ).ok,
+    ).toBe(false);
+    expect(
+      addCustomRpcEndpoint(
+        'eth',
+        'https://ethereum-rpc.publicnode.com/',
+        storage,
+      ).ok,
+    ).toBe(false);
+    expect(resolveRpcEndpoints('eth', storage)).toHaveLength(2);
+  });
+
+  it('stores a custom endpoint in canonical form', () => {
+    const storage = memoryStorage();
+    expect(
+      addCustomRpcEndpoint('eth', 'https://RPC.Flashbots.net/', storage).ok,
+    ).toBe(true);
+    expect(resolveRpcEndpoints('eth', storage)).toContain(
+      'https://rpc.flashbots.net',
+    );
+  });
+});
+
 describe('RPC make-primary (Lane F, FIX-ALL)', () => {
   it('moves any listed endpoint to the front, including a custom one added third', () => {
     const storage = memoryStorage();
