@@ -145,13 +145,18 @@ The workflow's limits are stated in its own last paragraph on purpose: the build
 ## Capability section (generated from `chains.ts`)
 
 <!-- BEGIN GENERATED: capabilities from apps/web/src/wallet/chains.ts.
-     Generated from chains.ts at ee8ee20e07cb542b9ecb69f65b9398c927ab9475 — this short line is the
+     Generated from chains.ts at 9e7f0fe554e2c2f935bbf20f5a43e5ffb465b974 — this short line is the
      drift-check marker (CI greps the first line containing the word
      for generated output and extracts the hash after "from chains.ts
      at"); keep it the only such line, and put re-verification history
      below it, never on it, so the extraction stays unambiguous.
      Regenerate when chains.ts changes; the CI drift check fails otherwise.
      Re-verification history:
+     Re-checked 2026-12-16 (iteration 30): the chains.ts change
+     since the previous marker wired balance for Filecoin and
+     Polkadot and verified Aptos and Starknet balance — none
+     is in the 22-chain curated table below, so every row
+     stands. Marker moved to that commit.
      Re-checked 2026-12-16 (iteration 29): the chains.ts change
      since the previous marker wired balance for six expanded
      chains (XRP, Stellar, NEAR, Tezos, Algorand, Kaspa) — none
