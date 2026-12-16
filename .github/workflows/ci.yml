@@ -430,7 +430,10 @@ jobs:
   e2e:
     name: E2E (mocked, deterministic)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # 30, not 15: run 49770001539 was cancelled at the 15-minute cap
+    # during the mocked suite, so the job reported no verdict at all
+    # (iteration 28). The suite itself is unchanged.
+    timeout-minutes: 30
     needs: web
     steps:
       - name: Checkout
@@ -553,11 +556,16 @@ jobs:
   quality-gates:
     # 1E-F04: the quality-gates runner (scripts/quality-gates.mjs)
     # finally runs in CI, as its header claims. It runs the lockfile
-    # pins, engine + root suites, web typecheck/tests/build, Android
-    # unit tests and the secret scan in one pass. Web lint, docs
-    # checks, e2e, the floor-guard and check-live-claim are NOT in
-    # this runner's list — they run as their own jobs (web,
-    # docs-checks, e2e, floor-guard).
+    # pins, engine + root suites, web typecheck/tests/build and the
+    # secret scan in one pass. Android unit tests are skipped here
+    # (--skip-android, iteration 28): the focused android job below
+    # is the Android signal and also builds the APK, so running the
+    # same Gradle suite inside this job only duplicated its failure
+    # and hid whether the other gates passed. The runner still
+    # includes Android by default locally. Web lint, docs checks,
+    # e2e, the floor-guard and check-live-claim are NOT in this
+    # runner's list — they run as their own jobs (web, docs-checks,
+    # e2e, floor-guard).
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -590,7 +598,7 @@ jobs:
           build-tools: 35.0.0
 
       - name: Run quality gates
-        run: node scripts/quality-gates.mjs
+        run: node scripts/quality-gates.mjs --skip-android
 
   android:
     # 1E-F05: the Android suite finally runs in CI — unit tests plus

@@ -26,6 +26,7 @@ import { createStarknetAdapter } from './starknet';
 import { createAptosAdapter } from './apt';
 import { createSuiAdapter } from './sui';
 import { createProvenanceAdapter } from './provenance';
+import { COSMOS_BALANCE_CHAINS, createCosmosAdapter } from './cosmos';
 import { EVM_TX_CHAINS } from '../../engine/watch-only-families';
 
 /**
@@ -222,6 +223,16 @@ export function registerAllAdapters(): void {
   // live 2026-12-13. Native HASH only; see provenance.ts.
   if (!adapters.has('provenance')) {
     registerAdapter(createProvenanceAdapter());
+  }
+  // Iteration 28 (2026-12-16): native balance for the nine
+  // Cosmos SDK chains that were derive-only, via public Polkachu
+  // LCD endpoints probed live the same day (node_info network id,
+  // bank balances, CORS *; see cosmos.ts). Balance only:
+  // history, fee-quote and tx inputs stay unavailable.
+  for (const spec of COSMOS_BALANCE_CHAINS) {
+    if (!adapters.has(spec.chain)) {
+      registerAdapter(createCosmosAdapter(spec));
+    }
   }
 }
 

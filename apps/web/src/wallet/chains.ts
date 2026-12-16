@@ -1906,7 +1906,18 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor("m/44'/118'/{account}'/0/{index}"),
     rpcEndpoints: ['https://cosmos-rpc.publicnode.com/status', 'https://cosmos-rpc.polkachu.com/status'],
     evmChainId: null,
-    capabilities: capabilitiesForExpandedChain('cosmos', true),
+    // Iteration 28 (2026-12-16, probed live): the public Polkachu
+    // LCD answers native balance keyless with CORS *; balance
+    // verified via the Cosmos adapter (cosmos.ts). History
+    // stays blocked — not wired, never faked.
+    capabilities: {
+      ...capabilitiesForExpandedChain('cosmos', true),
+      balance: {
+        status: 'verified',
+        evidenceLevel: 'mainnet-confirmed',
+        evidence: 'Verified by apps/web/src/wallet/adapters/cosmos.test.ts + live mainnet cross-check 2026-12-16: cosmos-api.polkachu.com LCD bank balances (uatom), CORS *, node_info network id matches, empty list for an unfunded address.',
+      },
+    },
   },
   osmosis: {
     id: 'osmosis',
@@ -1919,7 +1930,18 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor("m/44'/118'/{account}'/0/{index}"),
     rpcEndpoints: ['https://osmosis-rpc.publicnode.com/status', 'https://rpc.osmosis.zone/status'],
     evmChainId: null,
-    capabilities: capabilitiesForExpandedChain('osmosis', true),
+    // Iteration 28 (2026-12-16, probed live): the public Polkachu
+    // LCD answers native balance keyless with CORS *; balance
+    // verified via the Cosmos adapter (cosmos.ts). History
+    // stays blocked — not wired, never faked.
+    capabilities: {
+      ...capabilitiesForExpandedChain('osmosis', true),
+      balance: {
+        status: 'verified',
+        evidenceLevel: 'mainnet-confirmed',
+        evidence: 'Verified by apps/web/src/wallet/adapters/cosmos.test.ts + live mainnet cross-check 2026-12-16: osmosis-api.polkachu.com LCD bank balances (uosmo), CORS *, node_info network id matches, empty list for an unfunded address.',
+      },
+    },
   },
   xrp: {
     id: 'xrp',
@@ -2047,7 +2069,18 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor(EVM_PATH),
     rpcEndpoints: ['https://injective-rpc.publicnode.com/status', 'https://injective-rpc.polkachu.com/status'],
     evmChainId: null,
-    capabilities: capabilitiesForExpandedChain('injective', true),
+    // Iteration 28 (2026-12-16, probed live): the public Polkachu
+    // LCD answers native balance keyless with CORS *; balance
+    // verified via the Cosmos adapter (cosmos.ts). History
+    // stays blocked — not wired, never faked.
+    capabilities: {
+      ...capabilitiesForExpandedChain('injective', true),
+      balance: {
+        status: 'verified',
+        evidenceLevel: 'mainnet-confirmed',
+        evidence: 'Verified by apps/web/src/wallet/adapters/cosmos.test.ts + live mainnet cross-check 2026-12-16: injective-api.polkachu.com LCD bank balances (inj), CORS *, node_info network id matches, empty list for an unfunded address.',
+      },
+    },
   },
   celestia: {
     id: 'celestia',
@@ -2060,7 +2093,18 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor("m/44'/118'/{account}'/0/{index}"),
     rpcEndpoints: ['https://celestia-rpc.publicnode.com/status', 'https://celestia-rpc.polkachu.com/status'],
     evmChainId: null,
-    capabilities: capabilitiesForExpandedChain('celestia', true),
+    // Iteration 28 (2026-12-16, probed live): the public Polkachu
+    // LCD answers native balance keyless with CORS *; balance
+    // verified via the Cosmos adapter (cosmos.ts). History
+    // stays blocked — not wired, never faked.
+    capabilities: {
+      ...capabilitiesForExpandedChain('celestia', true),
+      balance: {
+        status: 'verified',
+        evidenceLevel: 'mainnet-confirmed',
+        evidence: 'Verified by apps/web/src/wallet/adapters/cosmos.test.ts + live mainnet cross-check 2026-12-16: celestia-api.polkachu.com LCD bank balances (utia), CORS *, node_info network id matches, empty list for an unfunded address.',
+      },
+    },
   },
   dydx: {
     id: 'dydx',
@@ -2073,7 +2117,18 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor("m/44'/118'/{account}'/0/{index}"),
     rpcEndpoints: ['https://dydx-rpc.publicnode.com/status', 'https://dydx-rpc.polkachu.com/status'],
     evmChainId: null,
-    capabilities: capabilitiesForExpandedChain('dydx', true),
+    // Iteration 28 (2026-12-16, probed live): the public Polkachu
+    // LCD answers native balance keyless with CORS *; balance
+    // verified via the Cosmos adapter (cosmos.ts). History
+    // stays blocked — not wired, never faked.
+    capabilities: {
+      ...capabilitiesForExpandedChain('dydx', true),
+      balance: {
+        status: 'verified',
+        evidenceLevel: 'mainnet-confirmed',
+        evidence: 'Verified by apps/web/src/wallet/adapters/cosmos.test.ts + live mainnet cross-check 2026-12-16: dydx-api.polkachu.com LCD bank balances (adydx), CORS *, node_info network id matches, empty list for an unfunded address.',
+      },
+    },
   },
   seicosmos: {
     id: 'seicosmos',
@@ -2086,7 +2141,18 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor("m/44'/118'/{account}'/0/{index}"),
     rpcEndpoints: ['https://sei-rpc.publicnode.com/status', 'https://sei-rpc.polkachu.com/status'],
     evmChainId: null,
-    capabilities: capabilitiesForExpandedChain('seicosmos', true),
+    // Iteration 28 (2026-12-16, probed live): the public Polkachu
+    // LCD answers native balance keyless with CORS *; balance
+    // verified via the Cosmos adapter (cosmos.ts). History
+    // stays blocked — not wired, never faked.
+    capabilities: {
+      ...capabilitiesForExpandedChain('seicosmos', true),
+      balance: {
+        status: 'verified',
+        evidenceLevel: 'mainnet-confirmed',
+        evidence: 'Verified by apps/web/src/wallet/adapters/cosmos.test.ts + live mainnet cross-check 2026-12-16: sei-api.polkachu.com LCD bank balances (usei), CORS *, node_info network id matches, empty list for an unfunded address.',
+      },
+    },
   },
   axelar: {
     id: 'axelar',
@@ -2099,7 +2165,18 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor("m/44'/118'/{account}'/0/{index}"),
     rpcEndpoints: ['https://axelar-rpc.publicnode.com/status', 'https://axelar-rpc.polkachu.com/status'],
     evmChainId: null,
-    capabilities: capabilitiesForExpandedChain('axelar', true),
+    // Iteration 28 (2026-12-16, probed live): the public Polkachu
+    // LCD answers native balance keyless with CORS *; balance
+    // verified via the Cosmos adapter (cosmos.ts). History
+    // stays blocked — not wired, never faked.
+    capabilities: {
+      ...capabilitiesForExpandedChain('axelar', true),
+      balance: {
+        status: 'verified',
+        evidenceLevel: 'mainnet-confirmed',
+        evidence: 'Verified by apps/web/src/wallet/adapters/cosmos.test.ts + live mainnet cross-check 2026-12-16: axelar-api.polkachu.com LCD bank balances (uaxl), CORS *, node_info network id matches, empty list for an unfunded address.',
+      },
+    },
   },
   noble: {
     id: 'noble',
@@ -2112,7 +2189,18 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor("m/44'/118'/{account}'/0/{index}"),
     rpcEndpoints: ['https://noble-rpc.polkachu.com/status', 'https://rpc-noble.keplr.app/status'],
     evmChainId: null,
-    capabilities: capabilitiesForExpandedChain('noble', true),
+    // Iteration 28 (2026-12-16, probed live): the public Polkachu
+    // LCD answers native balance keyless with CORS *; balance
+    // verified via the Cosmos adapter (cosmos.ts). History
+    // stays blocked — not wired, never faked.
+    capabilities: {
+      ...capabilitiesForExpandedChain('noble', true),
+      balance: {
+        status: 'verified',
+        evidenceLevel: 'mainnet-confirmed',
+        evidence: 'Verified by apps/web/src/wallet/adapters/cosmos.test.ts + live mainnet cross-check 2026-12-16: noble-api.polkachu.com LCD bank balances (uusdc), CORS *, node_info network id matches, empty list for an unfunded address.',
+      },
+    },
   },
   juno: {
     id: 'juno',
@@ -2125,7 +2213,18 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor("m/44'/118'/{account}'/0/{index}"),
     rpcEndpoints: ['https://juno-rpc.publicnode.com/status', 'https://juno-rpc.polkachu.com/status'],
     evmChainId: null,
-    capabilities: capabilitiesForExpandedChain('juno', true),
+    // Iteration 28 (2026-12-16, probed live): the public Polkachu
+    // LCD answers native balance keyless with CORS *; balance
+    // verified via the Cosmos adapter (cosmos.ts). History
+    // stays blocked — not wired, never faked.
+    capabilities: {
+      ...capabilitiesForExpandedChain('juno', true),
+      balance: {
+        status: 'verified',
+        evidenceLevel: 'mainnet-confirmed',
+        evidence: 'Verified by apps/web/src/wallet/adapters/cosmos.test.ts + live mainnet cross-check 2026-12-16: juno-api.polkachu.com LCD bank balances (ujuno), CORS *, node_info network id matches, empty list for an unfunded address.',
+      },
+    },
   },
   cardano: {
     id: 'cardano',

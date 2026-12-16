@@ -7431,3 +7431,53 @@ text, so the artefact that travels cannot pass as a real payment
 request. The canonical spec head was brought current the same
 day. Personal names are not added to this repository;
 documentation credits use project and licence names only.
+
+## §176 — Cosmos LCD balances, CI gate dedupe, audit hygiene (2026-12-16)
+
+Native balance is wired for the nine Cosmos SDK chains that were
+derive-only (Cosmos Hub, Osmosis, Injective, Celestia, dYdX,
+Sei, Axelar, Noble, Juno) through public Polkachu LCD endpoints,
+probed live the same day: node_info network ids match the
+registry, bank balances answer keyless with CORS, an unfunded
+address answers an empty list, and denom supply pins decimals.
+Balance-verified rises from 73 to 82 of 95. Balance only:
+history, fee-quote and transaction inputs stay unavailable for
+those chains and none became payable. The thirteen chains still
+balance-blocked are recorded chain by chain in
+docs/BALANCE-PROVIDERS.md with the provider probed, the result
+and the specific blocker; Aptos in particular stays blocked
+because its indexer rate-limited the live cross-check, and
+Hyperliquid stays blocked because its spot-state answer for an
+unfunded address did not behave like a per-address balance.
+
+CI: the quality-gates job now runs the runner with
+--skip-android. The focused android job is the Android signal
+and also builds the APK; running the same Gradle suite inside
+quality-gates duplicated its failure (bundled Android registry
+drift, another owner's work, untouched here) and hid whether
+the other gates passed. The runner still includes Android by
+default locally. The mocked E2E job timeout rises from 15 to
+30 minutes after a run was cancelled at the cap with no
+verdict; the suite itself is unchanged.
+
+Audit hygiene the same day: six referenced GitHub repositories
+were confirmed gone (HTTP 404) and are now named as gone in the
+docs that cited them, with a live successor named where one
+exists; instruction docs no longer name one maintainer
+machine's absolute paths as prerequisites, while dated
+historical records keep theirs as provenance. Dependabot
+review: nine open pull requests on a stale base — patch and
+minor bumps (tailwind-merge, radix slot, omniston-sdk,
+cryptography, setup-node) are low risk once rebased onto green
+main; wallet-core 4.10.1 needs the usual qualification batch
+before either pin moves; noble/curves 1.9 to 2.5 and
+setup-java 4 to 6 are major bumps and stay held for a
+deliberate review. No dependency was changed in this batch.
+External price and swap sources were re-probed live: CoinLore,
+DexScreener, DefiLlama coins, GeckoTerminal, Jupiter price v3,
+Coinbase, LI.FI, gas.zip, TonAPI, Blockscout and mempool.space
+answered keyless with CORS; CoinGecko's keyless tier answered
+429 with a retry-after, which the price legs already treat as
+unavailable rather than a price. Personal names are not added
+to this repository; documentation credits use project and
+licence names only.

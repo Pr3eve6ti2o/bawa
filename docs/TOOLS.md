@@ -4,7 +4,7 @@
 >
 > **What you will be able to do after reading this page:** find the `mmdc` binary, reinstall it if it is gone, and verify a diagram renders end to end — without installing anything under `/tmp`.
 >
-> **Prerequisites:** access to the development VM (`mild-elm`), and the Node 22 toolchain on PATH (`/home/boxd/node22/bin`). The wallet build and tests use Node 22; the system Node is v24 and must not be used here either.
+> **Prerequisites:** a Node 22 toolchain on PATH. The wallet build and tests use Node 22; do not use a system Node 24 for them. Paths below that name a maintainer-local install are examples from one development machine, not repository paths.
 
 ## Contents
 

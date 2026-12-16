@@ -143,7 +143,7 @@ Android is another builder's workstream, but the guide covers building it: the s
 
 ### Prompt A2 — Scaffold explicitly
 
-- **Input:** the decision list; Node 22; JDK 17 and the Android SDK. On hard-stone the SDK is at `/home/boxd/Android/Sdk`, so `export ANDROID_HOME=/home/boxd/Android/Sdk` before any Gradle run — without it the build fails in under a second with "SDK location not found" and the project has no `local.properties` to fall back on. On a fresh machine, install JDK 17 and the Android command-line tools first and set `ANDROID_HOME` to the SDK root the same way; do not guess a path that does not exist.
+- **Input:** the decision list; Node 22; JDK 17 and the Android SDK. Set `ANDROID_HOME` to your Android SDK location (for example `export ANDROID_HOME=$HOME/Android/Sdk`) before any Gradle run — without it the build fails in under a second with "SDK location not found" and the project has no `local.properties` to fall back on. On a fresh machine, install JDK 17 and the Android command-line tools first and set `ANDROID_HOME` to the SDK root the same way; do not guess a path that does not exist.
 - **Prompt:** "Generate the Android starter explicitly with node scripts/generate-project.mjs android-wallet. The one-prompt planner rejects Android create (create: NOT_SUPPORTED) because the app cannot create a wallet on-device — do not fight the rejection; create with the repo tools and import only the extended public key. Set ANDROID_HOME before Gradle (on hard-stone: /home/boxd/Android/Sdk); without it the build fails with SDK location not found."
 - **Expected output:** a generated Android project that builds.
 - **Gate:** `./gradlew assembleDebug` succeeds; the create rejection is recorded, not worked around silently.
@@ -183,7 +183,7 @@ These are the first four decisions an Android builder hits. Options and a recomm
 Republish after every merged wallet fix; docs-only merges need no republish. This is the form the landed republish of 2026-12-11 actually used, recorded so an agent can ship from the guide.
 
 1. Fetch first; merge to main only from a fresh base. Verify the merge with a fresh `ls-remote`. Delete the branch (local and remote) only after the live verification in step 8 passes — never before it — and verify the branch ref is gone with a fresh `ls-remote`.
-2. Node 22 first (`PATH=/home/boxd/node22/bin:$PATH` on hard-stone). Run `npm ci` at the repo root and in `apps/web`.
+2. Node 22 first (put a Node 22 toolchain on `PATH`; the web suite has pre-existing failures on Node 24). Run `npm ci` at the repo root and in `apps/web`.
 3. Load the build keys from the payer-keys file held outside the repo. The loader pattern, with no key values ever printed or committed:
 
    ```sh

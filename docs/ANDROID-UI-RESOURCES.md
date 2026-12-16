@@ -184,7 +184,7 @@ Finished interfaces to study, grouped in the source list as multi-chain, Bitcoin
 | [Mixin Network Android](https://github.com/MixinNetwork/android-app)  | messenger + wallet | GPL-3.0 |
 | [WALLETH](https://github.com/walleth/walleth)  | native Android Ethereum wallet | GPL-3.0 |
 | [BitPay app (ex-Copay)](https://github.com/bitpay/bitpay-app)  |  | MIT |
-| [Blockchain.com wallet v3 Android](https://www.github.com/blockchain/My-Wallet-V3-Android)  |  | Check source licence before reuse |
+| Blockchain.com wallet v3 Android (repository gone, HTTP 404 checked 2026-12-16)  |  | Check source licence before reuse |
 | [OpenWallet (Coinomi fork)](https://github.com/openwalletGH/openwallet-android)  |  | No licence shown — do not reuse |
 | [Status legacy app](https://github.com/status-im/status-legacy)  |  | MPL-2.0 |
 | [MEWconnect Android](https://github.com/MyEtherWallet/MEWconnect-Android)  |  | MIT |
@@ -193,7 +193,7 @@ Finished interfaces to study, grouped in the source list as multi-chain, Bitcoin
 | [Mycelium](https://github.com/mycelium-com/wallet-android)  |  | No licence shown — do not reuse |
 | [Bitkit Android](https://github.com/synonymdev/bitkit-android) [github.com](https://github.com/synonymdev/bitkit-react-native) | self-custodial BTC + Lightning Older RN version [ARCHIVED]: | MIT |
 | [Zeus](https://github.com/ZeusLN/zeus)  | mobile wallet for your own LN node | No licence shown — do not reuse |
-| [Breez](https://github.com/breez/breezmobile)  | Lightning | Check source licence before reuse |
+| Breez (breez/breezmobile repository gone, HTTP 404 checked 2026-12-16)  | Lightning | Check source licence before reuse |
 | [Phoenix (ACINQ)](https://github.com/ACINQ/phoenix)  |  | Check source licence before reuse |
 | [Muun](https://github.com/muun)  |  | MIT |
 | [Ibis Wallet](https://github.com/aeonBTC/IbisWallet)  | customisable BTC wallet | MIT |
@@ -220,7 +220,7 @@ Finished interfaces to study, grouped in the source list as multi-chain, Bitcoin
 | [Polkadot Android community prototype](https://github.com/paritytech/polkadot-android-community)  |  | GPL-3.0 |
 | [Cosmostation Android (Cosmos)](https://github.com/cosmostation/cosmostation-android)  |  | MIT |
 | [Yoroi (Cardano)](https://github.com/Emurgo/yoroi)  |  | Apache-2.0 |
-| [Tonkeeper (TON)](https://github.com/tonkeeper/wallet) [github.com](https://github.com/tonkeeper/android) | RN monorepo; native Kotlin repo | GPLv3 |
+| Tonkeeper (TON) (tonkeeper/wallet repository gone, HTTP 404 checked 2026-12-16) [github.com](https://github.com/tonkeeper/android) | RN monorepo; native Kotlin repo | GPLv3 |
 | [TkTonWallet (TON)](https://github.com/kazei92/TkTonWallet)  |  | GPL-3.0 |
 | [TON Wallet Challenge entry](https://github.com/asnov/TONWallet)  |  | MIT |
 | [Concordium Android wallet](https://github.com/Concordium/cryptox-android)  |  | Apache-2.0 |

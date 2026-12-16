@@ -1,7 +1,7 @@
 # Create the example web wallet
 
 > **Current state (2026-12-16):** the example web wallet is the fully
-> functional proof of this guide — 95 chains, 73 balance-verified, 34
+> functional proof of this guide — 95 chains, 82 balance-verified, 34
 > history-verified, 33 payable, wallet-core 4.10.0 on web, private-key
 > import enabled (EVM only), automatic payment pages with invoice, NFT
 > lookup wired on 40 chains. Build and verify it with the steps below;
