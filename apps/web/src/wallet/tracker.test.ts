@@ -1339,4 +1339,57 @@ describe('tracker — any-chain lookup (Lane P2-B)', () => {
       note: 'Some networks could not be reached; Retry may help.',
     });
   });
+
+  // Iteration 35: one stalled explorer stranded the detail
+  // screen on Loading past 42 s live — the fan-out verdict
+  // waited for the slowest candidate with no deadline. A
+  // stalled candidate now counts as unreachable and the
+  // bounded verdict lands with the note naming it.
+  it('bounds the EVM fan-out when every explorer stalls', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => {})),
+    );
+    const result = await lookupTransactionAnyChain(
+      `0x${'0'.repeat(64)}`,
+      { deadlineMs: 50 },
+    );
+    expect(result).toMatchObject({
+      status: 'error',
+      reason: 'Network error: request timed out',
+    });
+  });
+
+  it('a stalled explorer does not hide a not-found verdict', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: unknown) => {
+        if (String(url).includes('eth.blockscout.com')) {
+          return new Promise(() => {});
+        }
+        return { ok: false, status: 404, json: async () => ({}) };
+      }),
+    );
+    const result = await lookupTransactionAnyChain(
+      `0x${'0'.repeat(64)}`,
+      { deadlineMs: 50 },
+    );
+    expect(result).toMatchObject({
+      status: 'not-found',
+      note: 'Some networks could not be reached; Retry may help.',
+    });
+  });
+
+  it('bounds the sequential UTXO candidates by one deadline', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => {})),
+    );
+    const startedAt = Date.now();
+    const result = await lookupTransactionAnyChain('0'.repeat(64), {
+      deadlineMs: 50,
+    });
+    expect(result).toMatchObject({ status: 'error' });
+    expect(Date.now() - startedAt).toBeLessThan(5_000);
+  });
 });

@@ -250,4 +250,38 @@ describe('stale data', () => {
     }
   });
 
+  test('present-tense registry counts match the registry export', () => {
+    // Iteration 35: ai/profiles/web-wallet.md and
+    // ai/request-routing.md still carried the pre-expansion
+    // registry counts (174 RPCs, 4 testnets, 66 balance /
+    // 28 history verified) in the present tense, while the
+    // export had moved to 191 / 56 / 94 / 34. The Android
+    // bundled-copy figures (87 chains, 174 RPCs) are scoped
+    // as bundled-copy figures and stay.
+    const chains = JSON.parse(read('registry/chains.json'));
+    const tokens = JSON.parse(read('registry/tokens.json'));
+    const rpcs = chains.chains.reduce(
+      (sum, chain) => sum + (chain.rpcEndpoints?.length ?? 0),
+      0,
+    );
+    assert.equal(chains.chainCount, 95);
+    assert.equal(rpcs, 191);
+    assert.equal(chains.testnets.length, 56);
+    assert.equal(tokens.tokenCount, 23);
+    const stale = [
+      '95 chains, 174 RPCs;',
+      '174 RPCs, 4 testnets).',
+      'history verified on 28 chains',
+      'balances verified on 66 chains',
+    ];
+    for (const path of ['ai/profiles/web-wallet.md', 'ai/request-routing.md']) {
+      const text = read(path);
+      for (const phrase of stale) {
+        assert.ok(!text.includes(phrase), `${path} still says: ${phrase}`);
+      }
+      assert.ok(text.includes('191 RPCs'), `${path} must name 191 RPCs`);
+      assert.ok(text.includes('56 testnets'), `${path} must name 56 testnets`);
+    }
+  });
+
 });

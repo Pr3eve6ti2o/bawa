@@ -73,7 +73,13 @@ function directionLabel(direction: 'in' | 'out' | 'self'): string {
   return 'Self transfer';
 }
 
-function CheckedAt({ check }: { check: HistoryCheck | null }) {
+function CheckedAt({
+  check,
+  lookupPending = false,
+}: {
+  check: HistoryCheck | null;
+  lookupPending?: boolean;
+}) {
   if (check === null) {
     return <span>Loading…</span>;
   }
@@ -85,7 +91,10 @@ function CheckedAt({ check }: { check: HistoryCheck | null }) {
     check.checkedAt.toDateString() === new Date().toDateString();
   return (
     <span>
-      Checked{' '}
+      {/* Iteration 35: the stamp names the history check only.
+          While the explorer lookup is still running it must not
+          read as a finished verdict next to Loading. */}
+      {lookupPending ? 'History checked ' : 'Checked '}
       <time dateTime={check.checkedAt.toISOString()}>
         {check.checkedAt.toLocaleString('en-GB', {
           ...(sameDay
@@ -468,6 +477,16 @@ export function TransactionDetailScreen() {
   })();
   const explorerUrls = id === undefined ? [] : explorerUrlsFor(id, devnetEnabled === true);
 
+  // Iteration 35: a malformed hash needs no network and cannot
+  // be in loaded history, so its verdict renders immediately
+  // instead of after the forced history refresh (named only at
+  // about 17 s live). A Solana signature still waits for the
+  // history check: it can be a real row in loaded history.
+  const shownLookup: TrackerLookupOutcome | null =
+    id !== undefined && hashShape(id) === null
+      ? { status: 'malformed' }
+      : lookup;
+
   return (
     // Desktop layout (desktop-layout-v2): the detail lays out in two
     // columns at lg (the wrapper below), so the outer cap no longer
@@ -584,20 +603,20 @@ export function TransactionDetailScreen() {
             )}
           </dl>
         </div>
-      ) : lookup !== null && lookup.status === 'found' ? (
+      ) : shownLookup !== null && shownLookup.status === 'found' ? (
         // P0-6: a real hash resolves here now, via the same public-
         // indexer lookup Track uses — the transaction is shown with
         // its on-chain status instead of the "unknown" dead end.
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">
             {devnetEnabled === true
-              ? `Found on ${chainConfig(lookup.chain).displayName} test network — not in your history.`
-              : `Found on ${chainConfig(lookup.chain).displayName} — not in your history.`}
+              ? `Found on ${chainConfig(shownLookup.chain).displayName} test network — not in your history.`
+              : `Found on ${chainConfig(shownLookup.chain).displayName} — not in your history.`}
           </p>
           <TransactionDetails
-            data={lookup.data}
-            chain={lookup.chain}
-            checkedAt={new Date(lookup.data.fetchedAt).toLocaleTimeString('en-GB')}
+            data={shownLookup.data}
+            chain={shownLookup.chain}
+            checkedAt={new Date(shownLookup.data.fetchedAt).toLocaleTimeString('en-GB')}
           />
         </div>
       ) : (
@@ -612,26 +631,26 @@ export function TransactionDetailScreen() {
                 <code className="text-sm">{id ?? 'No hash'}</code>
               </dd>
             </dl>
-            {lookup !== null && lookup.status === 'loading' && (
+            {shownLookup !== null && shownLookup.status === 'loading' && (
               <div className="mt-4">
                 <BawaLoading label="Loading…" />
               </div>
             )}
-            {lookup !== null && lookup.status === 'error' && (
+            {shownLookup !== null && shownLookup.status === 'error' && (
               <p role="alert" className="mt-4 text-base text-ink">
-                {`Unavailable: ${humanReasonMessage(lookup.reason, 'track')}`}
+                {`Unavailable: ${humanReasonMessage(shownLookup.reason, 'track')}`}
               </p>
             )}
-            {lookup !== null && lookup.status === 'unsupported' && (
+            {shownLookup !== null && shownLookup.status === 'unsupported' && (
               <p className="mt-4 text-sm text-muted-foreground">
-                {humanReasonMessage(lookup.reason, 'track')}
+                {humanReasonMessage(shownLookup.reason, 'track')}
               </p>
             )}
-            {lookup !== null && lookup.status === 'not-found' && (
+            {shownLookup !== null && shownLookup.status === 'not-found' && (
               <>
-                {lookup.note !== undefined && (
+                {shownLookup.note !== undefined && (
                   <p className="mt-4 text-sm text-muted-foreground">
-                    {lookup.note}
+                    {shownLookup.note}
                   </p>
                 )}
                 {id !== undefined && hashShape(id) === 'utxo' && (
@@ -641,7 +660,7 @@ export function TransactionDetailScreen() {
                 )}
               </>
             )}
-            {lookup !== null && lookup.status === 'malformed' && (
+            {shownLookup !== null && shownLookup.status === 'malformed' && (
               <p className="mt-4 text-sm text-muted-foreground">
                 Not a transaction hash. Check it.
               </p>
@@ -649,7 +668,12 @@ export function TransactionDetailScreen() {
           </div>
           <div>
             <p className="mt-3 text-sm text-muted-foreground lg:mt-0">
-              <CheckedAt check={check} />
+              {shownLookup?.status !== 'malformed' && (
+              <CheckedAt
+                check={check}
+                lookupPending={shownLookup?.status === 'loading'}
+              />
+            )}
             </p>
             {/* P0-6: the dead end is gone. Look it up on Track (the
                 hash rides along, with the chain its shape names), check
@@ -658,7 +682,7 @@ export function TransactionDetailScreen() {
                 unsupported one (Solana), where no lookup exists yet
                 to retry. The explorer links stay for unsupported:
                 they are the way forward there. */}
-            {lookup !== null && lookup.status !== 'loading' && (
+            {shownLookup !== null && shownLookup.status !== 'loading' && (
               <div className="mt-5 flex flex-wrap items-center gap-3">
                 <Link
                   to={trackHref}
@@ -666,7 +690,7 @@ export function TransactionDetailScreen() {
                 >
                   Track
                 </Link>
-                {lookup.status !== 'malformed' &&
+                {shownLookup.status !== 'malformed' &&
                   explorerUrls.length > 0 &&
                   explorerUrls.length <= 5 &&
                   explorerUrls.map((explorer) => (
@@ -680,7 +704,7 @@ export function TransactionDetailScreen() {
                       {explorer.label}
                     </a>
                   ))}
-                {lookup.status !== 'malformed' && explorerUrls.length > 5 && (
+                {shownLookup.status !== 'malformed' && explorerUrls.length > 5 && (
                   // 1B-F11: a 0x hash could belong to any of the 21 EVM
                   // chains with an explorer, so the links collapse
                   // behind a disclosure instead of flooding the panel
@@ -704,8 +728,8 @@ export function TransactionDetailScreen() {
                     </div>
                   </details>
                 )}
-                {lookup.status !== 'malformed' &&
-                  lookup.status !== 'unsupported' && (
+                {shownLookup.status !== 'malformed' &&
+                  shownLookup.status !== 'unsupported' && (
                     <Button type="button" variant="secondary" onClick={handleRetry}>
                       Retry
                     </Button>

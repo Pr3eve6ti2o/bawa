@@ -7767,3 +7767,44 @@ of 95; only Cardano remains balance-blocked.
   inconclusive in sandbox egress and are not claimed.
   Balance-verified stays 94 of 95. Held majors and Android
   registry drift unchanged, diagnosed only.
+
+## 185. Bounded any-chain lookup; registry count drift (2026-12-16)
+
+- Launch-loop iteration 35. A valid-shape unknown EVM hash
+  on the transaction detail screen still showed Loading
+  after 42 s live: `lookupTransactionAnyChain` fanned out
+  with `Promise.all` over every Blockscout-v2 candidate and
+  the verdict waited for the slowest, with no deadline —
+  one stalled explorer (the fetchJson abort timer stops at
+  headers, so a stalled body never settles) stranded the
+  screen. Each candidate now gets a 12 s deadline and a
+  stalled candidate counts as unreachable, so the existing
+  not-found-with-note / error verdict lands bounded; the
+  sequential UTXO candidates share one overall deadline.
+  Deadline injectable for tests; three tracker tests cover
+  all-stalled, one-stalled and sequential bounding.
+- A malformed hash waited for the full forced history
+  refresh before being named (about 17 s live), although
+  its shape needs no network and it cannot be in loaded
+  history. The malformed verdict now renders immediately
+  with no Checked stamp; a Solana signature still waits
+  for the history check because it can be a real row.
+  While the explorer lookup runs, the stamp reads
+  "History checked" so it cannot pass as a finished
+  verdict beside Loading.
+- Present-tense registry counts in
+  `ai/profiles/web-wallet.md` and `ai/request-routing.md`
+  still named the pre-expansion export (174 RPCs,
+  4 testnets, 66 balance / 28 history verified). Both now
+  name the current export (95 chains, 191 RPCs,
+  56 testnets, 23 tokens, 94 balance-verified,
+  34 history-verified, 33 payable); the Android
+  bundled-copy figures stay scoped as bundled-copy
+  figures. A stale-data test compares the named counts
+  against the registry export itself.
+- Cardano recheck complete this iteration: Koios 200
+  with no CORS header, cexplorer host does not resolve,
+  Blockfrost 403 and CardanoScan 401 key-gated with CORS,
+  AdaStat 404 same-site CORS, pool.pm HTML no CORS.
+  Balance-verified stays 94 of 95. Held majors and
+  Android registry drift unchanged, diagnosed only.

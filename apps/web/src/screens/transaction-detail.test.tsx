@@ -298,7 +298,14 @@ describe('transaction detail screen', () => {
       // Lane X (Lane D #108): "Not in loaded history — status unknown."
       expect(mounted.div.textContent).toContain('Not in loaded history.');
       expect(mounted.div.textContent).toContain('0xmissing');
-      expect(mounted.div.textContent).toContain('Checked');
+      // Iteration 35: 0xmissing is malformed — named at once,
+      // with no Checked stamp and no Loading wait on the
+      // forced history refresh.
+      expect(mounted.div.textContent).toContain(
+        'Not a transaction hash. Check it.',
+      );
+      expect(mounted.div.textContent).not.toContain('Checked');
+      expect(mounted.div.textContent).not.toContain('Loading');
     } finally {
       await mounted.cleanup();
     }
@@ -336,7 +343,11 @@ describe('transaction detail screen', () => {
     try {
       // Lane X (Lane D #107): "Couldn't refresh — showing loaded history."
       expect(mounted.div.textContent).toContain("Partial — loaded history only.");
-      expect(mounted.div.textContent).toContain('Checked');
+      // Iteration 35: malformed verdict, no Checked stamp.
+      expect(mounted.div.textContent).toContain(
+        'Not a transaction hash. Check it.',
+      );
+      expect(mounted.div.textContent).not.toContain('Checked');
     } finally {
       await mounted.cleanup();
     }

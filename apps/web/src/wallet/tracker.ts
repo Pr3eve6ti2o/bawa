@@ -1013,10 +1013,40 @@ export function hashShape(id: string): 'evm' | 'utxo' | 'sol' | null {
  * it too), so it is named honestly instead of resolved. In devnet
  * mode only the chains with a devnet indexer are tried.
  */
+// Iteration 35: the fan-out verdict waits for the slowest
+// candidate, and one stalled explorer (headers or body — the
+// fetchJson abort timer stops at headers) stranded the detail
+// screen on Loading past 42 s live. Each candidate now gets a
+// deadline; a stalled candidate counts as an error, so the
+// existing not-found-with-note / error verdict lands bounded
+// instead of never. The deadline is injectable for tests.
+export const ANY_CHAIN_LOOKUP_DEADLINE_MS = 12_000;
+
+function withLookupDeadline(
+  pending: Promise<TrackerLookupResult>,
+  deadlineMs: number,
+): Promise<TrackerLookupResult> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const stalled = new Promise<TrackerLookupResult>((resolve) => {
+    timer = setTimeout(
+      () =>
+        resolve({
+          status: 'error',
+          reason: 'Network error: request timed out',
+        }),
+      deadlineMs,
+    );
+  });
+  return Promise.race([pending, stalled]).finally(() => {
+    if (timer !== undefined) clearTimeout(timer);
+  });
+}
+
 export async function lookupTransactionAnyChain(
   hash: string,
-  opts?: { devnet?: boolean },
+  opts?: { devnet?: boolean; deadlineMs?: number },
 ): Promise<AnyChainLookupResult> {
+  const deadlineMs = opts?.deadlineMs ?? ANY_CHAIN_LOOKUP_DEADLINE_MS;
   const devnet = opts?.devnet === true;
   const shape = hashShape(hash);
   if (shape === null) {
@@ -1040,7 +1070,9 @@ export async function lookupTransactionAnyChain(
       ...candidates.filter((chain) => chain !== 'eth'),
     ];
     const results = await Promise.all(
-      ordered.map((chain) => lookupTransaction(chain, hash, opts)),
+      ordered.map((chain) =>
+        withLookupDeadline(lookupTransaction(chain, hash, opts), deadlineMs),
+      ),
     );
     const paired = ordered.map((chain, index) => ({
       chain,
@@ -1076,8 +1108,20 @@ export async function lookupTransactionAnyChain(
   let sawError = false;
   let firstError: string | null = null;
   let sawNotFound = false;
+  const startedAt = Date.now();
   for (const chain of candidates) {
-    const result = await lookupTransaction(chain, hash, opts);
+    // Sequential candidates share one overall deadline, so four
+    // stalled explorers cannot stack four waits end to end.
+    const remainingMs = deadlineMs - (Date.now() - startedAt);
+    if (remainingMs <= 0) {
+      sawError = true;
+      firstError ??= 'Network error: request timed out';
+      break;
+    }
+    const result = await withLookupDeadline(
+      lookupTransaction(chain, hash, opts),
+      remainingMs,
+    );
     if (result.status === 'ok') {
       return { status: 'ok', data: result.data, chain };
     }

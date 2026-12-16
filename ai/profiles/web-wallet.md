@@ -18,7 +18,7 @@ Operations map (from `registry/profiles.json`): create I&V · derive I&V · rest
 - 23 screens with honest loading/empty/stale/locked/gate-failed/error states (the 14-screen contract in docs/14 §5.1; swap, backup-shares, address-book and track-transaction are additional routes, and lock is an app state — 28 routes counted in src/app/app.tsx at main `4f9b33d9`, 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F51)
 - receive-QR display
 - import of extended public keys only
-- read-only mainnet balances and transaction history via per-chain adapters (95 chains, 174 RPCs; 5 curated chains history-blocked — bsc, base, opbnb, metis, fantom — balance-only; history verified on 28 chains overall, 17 of the 22 curated; balances verified on 66 chains; Gnosis fixed 2026-11-28 via gnosisscan.io keyless)
+- read-only mainnet balances and transaction history via per-chain adapters (95 chains, 191 RPCs, 56 testnets, 23 tokens in the registry export; balances verified on 94 chains, history verified on 34, 33 payable; Cardano is the one balance-blocked chain; the Android bundled registry copy is a separate, stale 87-chain / 174-RPC snapshot)
 - offline send: transaction construction (plan-transfer) and local signing via wallet-core AnySigner for BTC/ETH/TRX/TON, with post-sign verification for BTC/ETH/TRX
 - mainnet broadcast for EVM chains (live Send since 2026-11-29, owner order; broadcastSigned submits through the EVM adapter and reports 'unsupported' for the other chains)
 - swap execution (§74, 2026-11-30): LI.FI + Velora quotes, exact-amount ERC-20 approval, offline signing, EVM broadcast → submitted → confirmed with explorer link
