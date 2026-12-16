@@ -19,6 +19,7 @@ import { shortenAddress } from '../wallet/address-detection';
 import { CHAIN_DECIMALS, formatListAmountWithSymbol, formatNativeWithSymbol } from '../wallet/chain-amount-format';
 import { COMPARE_CHAINS } from '../wallet/swap-providers';
 import { isPayablePaymentChain } from '../wallet/payment-chains';
+import { SIGNING_CHAINS } from '../engine/watch-only-families';
 import { TxRow, txRowKey } from './tx-row';
 import {
   PRICE_IDS,
@@ -886,24 +887,25 @@ export function AssetDetailScreen() {
   const swapCovered = COMPARE_CHAINS.includes(chainId);
   // Iteration 29: balance-only chains (native balance verified,
   // history not connected, no send signing — the nine Cosmos
-  // chains and XRP/Stellar/NEAR/Tezos/Algorand/Kaspa) must say
+  // chains and XRP/Stellar/NEAR/Tezos/Algorand/Kaspa/
+  // Filecoin/Polkadot) must say
   // so on the detail, and their Send and Payment page actions
   // are disabled with the reason instead of leading to screens
   // that cannot complete. EVM chains keep Send (signing wired)
   // even where history is not verified; BTC/TRX/TON/SOL send
   // signing is wired too.
+  // Iteration 30: send wiring follows the signing chains, not
+  // evmChainId alone — Filecoin carries FEVM chain id 314 but
+  // its f1 address has no native send, so its Send action must
+  // be disabled with the reason like the other balance-only
+  // chains (it previously led to a screen that cannot send).
   const sendWired =
-    config !== undefined
-    && (config.evmChainId !== null
-      || chainId === 'btc'
-      || chainId === 'trx'
-      || chainId === 'ton'
-      || chainId === 'sol');
+    config !== undefined && SIGNING_CHAINS.includes(chainId);
   const balanceOnly =
     !isToken
     && devnetEnabled !== true
     && config !== undefined
-    && config.evmChainId === null
+    && !sendWired
     && config.capabilities.balance.status === 'verified'
     && config.capabilities.history.status !== 'verified';
   const paymentPayable = isPayablePaymentChain(

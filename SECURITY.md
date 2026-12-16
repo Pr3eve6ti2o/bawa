@@ -36,7 +36,15 @@ Never publish any of the following, in an issue, a pull request, a screenshot, a
 - recovery data keys;
 - production.env files;
 - wallet backup artifacts;
-- credentials or API secrets.
+- credentials or API secrets, including bot tokens and database or cache connection strings.
+
+Never run untrusted wallet code — a downloaded wallet, bot or
+trading tool from an unknown repository can be a stealer that
+reads recovery material from the machine it runs on. Research
+on flagged third-party repositories is kept out of this tree
+for the same reason it is done at all: names and incident
+detail belong in the audit record, not in a public wallet
+repository (docs/DECISIONS.md section 180).
 
 The reason is the same for every item: each one recreates access to a wallet or to a service account, and anything published on GitHub is public forever — deleting the post does not delete the copies. Test-only keys are the single exception: fresh, disposable, never funded with real mainnet funds. A fixture that holds real funds, or that reuses a production key, is a live secret, not a test case. See [CONSTRAINTS.md](CONSTRAINTS.md) for the enforced no-secrets floor and [AGENTS.md](AGENTS.md) for the test-key rules.
 

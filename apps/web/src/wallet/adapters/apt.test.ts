@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createAptosAdapter, normaliseAptosAddress } from './apt';
+import { createAptosAdapter, normaliseAptosAddress, parseFullnodeBalance } from './apt';
 import { BROADCAST_DISABLED_MESSAGE, type FetchTransport } from './types';
 
 const OWNER = '0x704370ac6f54975f14c54e36a68dbb2899fa7061b3436fe508267334c84611c0';
@@ -38,9 +38,17 @@ const GAS_FEE_ROW = {
 function aptTransport(handlers: {
   activities?: unknown;
   balances?: unknown;
+  fullnode?: unknown;
 }): FetchTransport {
   return {
-    request: vi.fn(async (_url: string, init?: RequestInit) => {
+    request: vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes('/balance/')) {
+        if (handlers.fullnode instanceof Error) throw handlers.fullnode;
+        // Default: fullnode down, so balance tests exercise the
+        // indexer fallback unless they opt in.
+        if (handlers.fullnode === undefined) throw new Error('HTTP 503');
+        return handlers.fullnode;
+      }
       const body =
         typeof init?.body === 'string' ? JSON.parse(init.body) : {};
       const query = typeof body.query === 'string' ? body.query : '';
@@ -200,6 +208,22 @@ describe('aptos adapter — history', () => {
 });
 
 describe('aptos adapter — balance', () => {
+  it('fullnode REST is primary: bare octas, genuine zero, unsafe is null', async () => {
+    expect(parseFullnodeBalance(11120868786)).toBe('11120868786');
+    expect(parseFullnodeBalance(0)).toBe('0');
+    expect(parseFullnodeBalance(1.5)).toBeNull();
+    expect(parseFullnodeBalance('123')).toBe('123');
+    const adapter = createAptosAdapter({
+      transport: aptTransport({ fullnode: 697600000 }),
+    });
+    const result = await adapter.getBalance(OWNER);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.data.valueBaseUnits).toBe('697600000');
+      expect(result.data.source).toBe('aptos-fullnode');
+    }
+  });
+
   it('returns the APT balance in octas with decimals 8', async () => {
     const adapter = createAptosAdapter({
       transport: aptTransport({

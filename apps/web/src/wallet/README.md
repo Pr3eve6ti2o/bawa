@@ -56,15 +56,16 @@ pinned: changing one is a deliberate, reviewed act, not a casual edit.
 
 The capability counts, pinned by `chains.test.ts`, are:
 
-- **Balance: 71 chains.** Every chain except the 24 derive-only chains,
- which have no adapter.
-- **History: 30 chains.** Bitcoin, Ethereum, Tron, Toncoin, Solana, BSC,
+- **Balance: 92 chains.** Every chain except Hedera, Cardano and
+ Hyperliquid, which stay balance-blocked for the reasons in
+ `docs/BALANCE-PROVIDERS.md`.
+- **History: 34 chains.** Bitcoin, Ethereum, Tron, Toncoin, Solana, BSC,
  Polygon, Arbitrum, Optimism, Base, Avalanche, Litecoin, Dogecoin,
  Gnosis, Celo, Linea, Mantle, Scroll, Aurora, Manta, Ronin, Fuse,
- Syscoin, Songbird, PulseChain, Ethereum Classic, Flare, ZetaChain,
- Aptos, and Starknet. Five EVM chains stay blocked with an attempted-but-
- unwired indexer (opBNB, Metis, Fantom, Mode, Hemi); 65 chains in total
- are history-blocked.
+ Velas, Syscoin, Songbird, PulseChain, Ethereum Classic, Flare,
+ ZetaChain, Aptos, Starknet, Arc, Sui and Provenance. Five EVM chains
+ stay blocked with an attempted-but-unwired indexer (opBNB, Metis,
+ Fantom, Mode, Hemi); 61 chains in total are history-blocked.
 - **Fee-quote: 3 chains** — Bitcoin, Ethereum, Tron. TON's fee-quote
  stays blocked: it needs the unsigned message, and no fee is invented.
 - **Unsigned-plan and local-sign: 4 chains** — Bitcoin, Ethereum, Tron,
@@ -81,7 +82,7 @@ share `evmChainFacts`.
 
 The seed phrase is the wallet. Everything else derives from it. `core.ts`
 derives addresses from a mnemonic (or from an xpub, for watch-only
-wallets) using Wallet Core 4.9.3, pinned exactly by ADR-0001. The
+wallets) using Wallet Core 4.10.1, pinned exactly by ADR-0001. The
 per-chain pubkey rule is the detail that has caused real bugs and is
 worth stating plainly: Bitcoin keys are used 33-byte compressed,
 Ethereum and Tron keys 65-byte uncompressed, TON keys as Ed25519. Forcing

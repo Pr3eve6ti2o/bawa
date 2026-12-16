@@ -71,6 +71,8 @@ const INDEXER_URL = 'https://api.mainnet.aptoslabs.com/v1/graphql';
 const APT_ASSET = '0x1::aptos_coin::AptosCoin';
 const APT_DECIMALS = 8;
 const SOURCE = 'aptos-indexer';
+const FULLNODE_URL = 'https://fullnode.mainnet.aptoslabs.com/v1';
+const FULLNODE_SOURCE = 'aptos-fullnode';
 const GRAPHQL_TIMEOUT_MS = 10_000;
 const MAX_HISTORY_LIMIT = 10;
 
@@ -85,6 +87,7 @@ const INDEXER_TIMEOUT_REASON =
 
 export interface AptosAdapterOverrides {
   indexerUrl?: string;
+  fullnodeUrl?: string;
   transport?: FetchTransport;
 }
 
@@ -185,6 +188,20 @@ function parseActivities(raw: unknown): AdapterTx[] | null {
   return txs;
 }
 
+/**
+ * Fullnode REST balance: a bare JSON number of octas. Beyond the
+ * safe-integer range JSON parsing has already lost precision, so
+ * that is unreadable (the indexer fallback, whose amount can be
+ * a digit string, decides) — never a rounded balance.
+ */
+export function parseFullnodeBalance(raw: unknown): string | null {
+  if (typeof raw === 'number') {
+    return Number.isSafeInteger(raw) && raw >= 0 ? String(raw) : null;
+  }
+  if (typeof raw === 'string' && /^\d+$/.test(raw)) return raw;
+  return null;
+}
+
 function parseBalance(raw: unknown): string | null {
   if (!isRecord(raw)) return null;
   const data = raw['data'];
@@ -208,6 +225,7 @@ export function createAptosAdapter(
   overrides: AptosAdapterOverrides = {},
 ): ChainAdapter {
   const indexerUrl = overrides.indexerUrl ?? INDEXER_URL;
+  const fullnodeUrl = overrides.fullnodeUrl ?? FULLNODE_URL;
   const transport = overrides.transport ?? httpFetchTransport;
 
   const postGraphql = async (query: string): Promise<unknown> => {
@@ -238,17 +256,44 @@ export function createAptosAdapter(
     if (owner === null) {
       return { status: 'error', reason: 'Invalid Aptos address' };
     }
-    let raw: unknown;
+    // Iteration 30 (2026-12-16, probed live): the fullnode REST
+    // balance endpoint answers keyless with CORS, a genuine 0
+    // for an unfunded address, and figures identical to the
+    // indexer for the three largest holders. It is the primary
+    // source now; the indexer GraphQL read (rate-limited
+    // anonymously) is the fallback, and both failing is an
+    // error, never a zero.
+    let value: string | null = null;
+    let source = FULLNODE_SOURCE;
+    let fullnodeError: unknown = null;
     try {
-      raw = await postGraphql(balanceQuery(owner));
+      const raw = await transport.request(
+        fullnodeUrl + '/accounts/' + owner + '/balance/' + APT_ASSET,
+        undefined,
+        GRAPHQL_TIMEOUT_MS,
+      );
+      value = parseFullnodeBalance(raw);
+      if (value === null) {
+        fullnodeError = new Error('Invalid fullnode balance response');
+      }
     } catch (error: unknown) {
-      return { status: 'error', reason: reasonForIndexerError(error) };
+      fullnodeError = error;
     }
-    const value = parseBalance(raw);
+    if (value === null) {
+      try {
+        const raw = await postGraphql(balanceQuery(owner));
+        value = parseBalance(raw);
+        source = SOURCE;
+      } catch (error: unknown) {
+        return { status: 'error', reason: reasonForIndexerError(error) };
+      }
+    }
     if (value === null) {
       return {
         status: 'error',
-        reason: 'Invalid response: expected a fungible-asset balance',
+        reason: fullnodeError !== null
+          ? toAdapterError(fullnodeError).reason
+          : 'Invalid response: expected a fungible-asset balance',
       };
     }
     const now = Date.now();
@@ -260,10 +305,10 @@ export function createAptosAdapter(
         networkId: NETWORK_ID,
         valueBaseUnits: value,
         decimals: APT_DECIMALS,
-        source: SOURCE,
+        source,
         fetchedAt: now,
       },
-      source: SOURCE,
+      source,
       fetchedAt: now,
     };
   };

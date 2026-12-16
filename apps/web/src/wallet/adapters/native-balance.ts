@@ -1,7 +1,8 @@
 /**
- * Native balance adapters for six non-EVM chains (iteration 29,
- * 2026-12-16): XRP Ledger, Stellar, NEAR, Tezos, Algorand and
- * Kaspa. Each provider was probed live the same day with an
+ * Native balance adapters for non-EVM chains (iteration 29,
+ * 2026-12-16: XRP Ledger, Stellar, NEAR, Tezos, Algorand and
+ * Kaspa; iteration 30, same day: Filecoin and Polkadot).
+ * Each provider was probed live the same day with an
  * Origin header for the live site: funded and unfunded accounts,
  * CORS on the response, and a second source agreeing where one
  * exists. All are keyless. See docs/BALANCE-PROVIDERS.md for the
@@ -32,6 +33,8 @@ import {
 } from './types';
 import { isRecord } from '../guards';
 import { isValidKaspaAddress } from '../../engine/kaspa-address';
+import { decodeBase58 } from '../../engine/address-codecs';
+import { blake2b } from '@noble/hashes/blake2b';
 import type { ChainId } from '../../engine/boundary';
 
 export interface NativeBalanceSpec {
@@ -49,6 +52,8 @@ export const NATIVE_BALANCE_CHAINS: readonly NativeBalanceSpec[] = [
   { chain: 'tezos', displayName: 'Tezos', networkId: 'tezos:NetXdQprcVkpaWU', decimals: 6, source: 'tzbeta' },
   { chain: 'algorand', displayName: 'Algorand', networkId: 'algorand:wGHE2Pwdvd7S12BL5FaOP20EGYesN73ktiC1qzkkit8=', decimals: 6, source: 'algonode' },
   { chain: 'kaspa', displayName: 'Kaspa', networkId: 'kaspa:mainnet', decimals: 8, source: 'kaspa-api' },
+  { chain: 'filecoin', displayName: 'Filecoin', networkId: 'eip155:314', decimals: 18, source: 'glif' },
+  { chain: 'polkadot', displayName: 'Polkadot', networkId: 'polkadot:91b171bb158e2d3848fa23a9f1c25182fb8e20313b2c1eb49219da7a70ce90c3', decimals: 10, source: 'polkadot-publicnode' },
 ];
 
 const TIMEOUT_MS = 12_000;
@@ -73,6 +78,14 @@ export function isNativeBalanceAddress(chain: ChainId, address: string): boolean
       return /^[A-Z2-7]{58}$/.test(value);
     case 'kaspa':
       return isValidKaspaAddress(value);
+    case 'filecoin':
+      // Derived form is f1 (secp256k1 robust); f0 ID, f2 actor and
+      // f3 BLS robust forms are read the same way by WalletBalance.
+      return /^f0\d+$/.test(value)
+        || /^f[12][a-z2-7]{39}$/.test(value)
+        || /^f3[a-z2-7]{84}$/.test(value);
+    case 'polkadot':
+      return polkadotAccountId(value) !== null;
     default:
       return false;
   }
@@ -161,6 +174,101 @@ export function parseKaspaBalance(raw: unknown): string | null {
     : null;
 }
 
+/**
+ * Filecoin WalletBalance: attoFIL digit string; an unfunded f1
+ * answers "0" (probed live), a malformed address is an RPC error,
+ * never a zero. Filfox fallback: the same figure as `balance`.
+ */
+export function parseFilecoinBalance(raw: unknown): string | null {
+  if (!isRecord(raw)) return null;
+  if (raw['error'] !== undefined) return null;
+  const result = raw['result'];
+  return typeof result === 'string' && DIGITS.test(result) ? result : null;
+}
+
+export function parseFilfoxBalance(raw: unknown): string | null {
+  if (!isRecord(raw)) return null;
+  const balance = raw['balance'];
+  if (typeof balance === 'string' && DIGITS.test(balance)) return balance;
+  // An address Filfox has never seen answers with no balance
+  // field; that alone is not proof of zero, so it is unreadable
+  // here and the Glif answer (or an error) decides.
+  return null;
+}
+
+/**
+ * Polkadot SS58 (format 0) to the 32-byte account id, checksum
+ * verified: blake2b-512("SS58PRE" + prefix + account), first two
+ * bytes. Null for any other shape or a bad checksum.
+ */
+export function polkadotAccountId(address: string): Uint8Array | null {
+  const decoded = decodeBase58(address.trim());
+  if (decoded === null || decoded.length !== 35) return null;
+  if (decoded[0] !== 0) return null;
+  const account = decoded.subarray(1, 33);
+  const checksum = decoded.subarray(33, 35);
+  const preimage = new Uint8Array([
+    ...new TextEncoder().encode('SS58PRE'),
+    0,
+    ...account,
+  ]);
+  const expected = blake2b(preimage, { dkLen: 64 }).subarray(0, 2);
+  if (checksum[0] !== expected[0] || checksum[1] !== expected[1]) {
+    return null;
+  }
+  return account;
+}
+
+function bytesToHex(bytes: Uint8Array): string {
+  return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * System.Account storage key: twox128("System") +
+ * twox128("Account") (pinned prefix, verified live against
+ * state_getKeysPaged) + blake2b-128(account) + account
+ * (Blake2_128Concat).
+ */
+export function polkadotAccountStorageKey(address: string): string | null {
+  const account = polkadotAccountId(address);
+  if (account === null) return null;
+  const hash = blake2b(account, { dkLen: 16 });
+  return '0x26aa394eea5630e07c48ae0c9558cef7b99d880ec681799c0cf30e8886371da9'
+    + bytesToHex(hash)
+    + bytesToHex(account);
+}
+
+/**
+ * AccountInfo SCALE: nonce/consumers/providers/sufficients
+ * (4 x u32), then AccountData free/reserved/frozen (3 x u128)
+ * and flags. The balance total is free + reserved; frozen is a
+ * subset of free, never added again. A null result is an
+ * account that does not exist: a genuine zero.
+ */
+export function parsePolkadotBalance(raw: unknown): string | null {
+  if (!isRecord(raw)) return null;
+  if (raw['error'] !== undefined) return null;
+  const result = raw['result'];
+  if (result === null) return '0';
+  if (typeof result !== 'string' || !/^0x[0-9a-fA-F]+$/.test(result)) {
+    return null;
+  }
+  const hex = result.slice(2);
+  if (hex.length < 128 || hex.length % 2 !== 0) return null;
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i++) {
+    bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  const u128le = (offset: number): bigint => {
+    let value = 0n;
+    for (let i = 15; i >= 0; i--) {
+      value = (value << 8n) | BigInt(bytes[offset + i] as number);
+    }
+    return value;
+  };
+  return (u128le(16) + u128le(32)).toString();
+}
+
 interface Attempt {
   value: string | null;
   source: string;
@@ -241,6 +349,33 @@ async function readBalance(
         { source: 'kaspa-api', url: 'https://api.kaspa.org/addresses/' + encoded + '/balance', parse: parseKaspaBalance },
       );
       break;
+    case 'filecoin': {
+      const body = {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'Filecoin.WalletBalance',
+        params: [address],
+      };
+      attempts.push(
+        { source: 'glif', url: 'https://api.node.glif.io/rpc/v1', init: postJson(body), parse: parseFilecoinBalance },
+        { source: 'filfox', url: 'https://filfox.info/api/v1/address/' + encoded, parse: parseFilfoxBalance },
+      );
+      break;
+    }
+    case 'polkadot': {
+      const key = polkadotAccountStorageKey(address);
+      const body = {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'state_getStorage',
+        params: [key, null],
+      };
+      attempts.push(
+        { source: 'polkadot-publicnode', url: 'https://polkadot-rpc.publicnode.com', init: postJson(body), parse: parsePolkadotBalance },
+        { source: 'polkadot-io', url: 'https://rpc.polkadot.io', init: postJson(body), parse: parsePolkadotBalance },
+      );
+      break;
+    }
     default:
       break;
   }
@@ -269,7 +404,7 @@ export interface NativeBalanceOverrides {
   transport?: FetchTransport;
 }
 
-/** Builds the balance-only ChainAdapter for one of the six. */
+/** Builds the balance-only ChainAdapter for one native-balance chain. */
 export function createNativeBalanceAdapter(
   spec: NativeBalanceSpec,
   overrides: NativeBalanceOverrides = {},

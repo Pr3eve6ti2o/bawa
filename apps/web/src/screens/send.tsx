@@ -36,7 +36,7 @@ import {
   readDismissedLookalikes,
   recogniseAddress,
 } from '../wallet/lookalike';
-import { EVM_TX_CHAINS, isEvmTxChain } from '../engine/watch-only-families';
+import { SIGNING_CHAINS, isEvmTxChain } from '../engine/watch-only-families';
 import {
   DEVNET_BROADCAST_CHAINS,
   DEVNET_CHAIN_CONFIGS,
@@ -175,13 +175,8 @@ import { draftStampMatches } from './draft-stamp';
 // cannot send tokens at all. Filecoin, the non-EVM expanded chains,
 // LTC and DOGE have no native send: the screen says so honestly
 // instead of offering one.
-const SIGNING_CHAINS: readonly ChainId[] = [
-  ...EVM_TX_CHAINS,
-  'btc',
-  'trx',
-  'ton',
-  'sol',
-];
+// SIGNING_CHAINS lives in engine/watch-only-families.ts so the
+// asset detail and this screen gate Send on the same set.
 
 type Step = 'chain' | 'token' | 'details' | 'review' | 'result';
 

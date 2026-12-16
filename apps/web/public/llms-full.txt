@@ -374,14 +374,14 @@ Counts are tracked files (`git ls-files`).
 ```text
 bawa/
   README.md, WALLET_BUILDER.md, ARCHITECTURE.md, CONSTRAINTS.md,
-  DEVNET-ISSUES.md, PERF.md,
-  NOV18-TRUTH-REPRODUCIBILITY-EVIDENCE.md,
-  NOV18-WALLET-GENERATION-SDK-PICK.md, NOV18-WALLET-PANEL-RESEARCH.md
+  PERF.md
     Root docs: the front door, the builder entry point, the code map and
     invariants, the test/quality floor, repo instructions, naming
-    decisions, security posture, history, contribution guide; plus the
-    devnet issues log and performance records, and
-    the dated 2026-11-18 research reports.
+    decisions, security posture, history, contribution guide and
+    performance records. The devnet issues log and the dated
+    2026-11-18 research reports were removed in the 2026-12-14
+    cleanup and remain recoverable from git history (see
+    docs/DECISIONS.md section 180).
   apps/
     web/            (521 files) The wallet web app: React 19 + TypeScript
                     + Vite + vitest. Entry `src/main.tsx`; `src/app`

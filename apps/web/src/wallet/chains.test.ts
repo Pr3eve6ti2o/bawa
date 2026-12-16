@@ -363,7 +363,7 @@ describe('chains registry', () => {
     expect(availableFor('receive')).toEqual([...SUPPORTED_CHAINS]);
   });
 
-  it('lists eighty-eight chains for balance, thirty-four chains for history, and three for fee-quote', () => {
+  it('lists ninety-two chains for balance, thirty-four chains for history, and three for fee-quote', () => {
     // Lane 80-APP (2026-11-24): the 44 newly-wired EVM chains use the
     // generic EVM adapter, so balance covers 66 chains — every chain
     // except the 21 derive-only chains (filecoin + the 20 non-EVM
@@ -400,6 +400,9 @@ describe('chains registry', () => {
       'zksync',
       'cronos',
       'kava',
+      // Iteration 30 (2026-12-16): Filecoin native balance via
+      // Glif WalletBalance (attoFIL), probed live; balance only.
+      'filecoin',
       'zora',
       'mode',
       'fraxtal',
@@ -447,7 +450,11 @@ describe('chains registry', () => {
       'osmosis',
       'xrp',
       'stellar',
+      // Iteration 30: Polkadot System.Account storage balance
+      // and Aptos fullnode REST balance, probed live.
+      'polkadot',
       'near',
+      'aptos',
       'tezos',
       'algorand',
       'injective',
@@ -458,6 +465,8 @@ describe('chains registry', () => {
       'noble',
       'juno',
       'kaspa',
+      // Iteration 30: Starknet STRK balanceOf via starknet_call.
+      'starknet',
       'robinhood',
       'arc',
       'plasma',

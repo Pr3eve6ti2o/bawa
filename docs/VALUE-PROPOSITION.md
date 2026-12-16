@@ -1,6 +1,6 @@
 # Bawa — value proposition
 
-**Version:** v2, 2026-12-16. Current counts: 95 chains supported, 22 enabled by default, 88 balance-verified, 34 history-verified, 33 payable.
+**Version:** v2, 2026-12-16. Current counts: 95 chains supported, 22 enabled by default, 92 balance-verified, 34 history-verified, 33 payable.
 **Status:** positioning wording consistent with the root README. Every
 claim below is checked against the current build; the evidence pointer
 after each claim is where to re-check it.

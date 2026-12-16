@@ -88,6 +88,19 @@ import { withRetry } from '../retry';
 const NETWORK_ID = 'starknet:SN_MAIN';
 const PRIMARY_URL = 'https://starkscan.co/rpc/v0_10/SN_MAIN';
 const PRIMARY_SOURCE = 'starkscan-rpc';
+/**
+ * Iteration 30 (2026-12-16, probed live): STRK balanceOf over
+ * starknet_call. PublicNode answers keyless with CORS * and
+ * agrees with Starkscan on totalSupply, decimals (18) and a
+ * funded balance; an unfunded account answers [0x0, 0x0], a
+ * genuine zero. dRPC does not serve starknet_call.
+ */
+const BALANCE_URL = 'https://starknet-rpc.publicnode.com';
+const BALANCE_SOURCE = 'starknet-publicnode';
+/** balanceOf selector (starknet_keccak of "balanceOf"). */
+const BALANCE_OF_SELECTOR =
+  '0x2e4263afad30923c891518314c3c95dbe830a16874e8abc5777a9a20b54c76e';
+const STRK_DECIMALS = 18;
 /** Chain id the identity check pins (starknet_chainId, probed live). */
 const MAINNET_CHAIN_ID = '0x534e5f4d41494e';
 /** ERC-20 Transfer selector (keccak of "Transfer(address,address,uint256)"). */
@@ -101,6 +114,23 @@ const HISTORY_BLOCK_WINDOW = 100;
 /** Events per getEvents page (the probe's proven chunk). */
 const HISTORY_CHUNK_SIZE = 10;
 const EXPLORER_BASE = 'https://starkscan.co';
+
+/** u256 [low, high] felts to a base-unit digit string. */
+export function parseStarknetBalance(raw: unknown): string | null {
+  if (!isRecord(raw) || raw['error'] !== undefined) return null;
+  const result = raw['result'];
+  if (!Array.isArray(result) || result.length !== 2) return null;
+  const [low, high] = result as unknown[];
+  const felt = (value: unknown): bigint | null =>
+    typeof value === 'string' && /^0x[0-9a-fA-F]+$/.test(value)
+      ? BigInt(value)
+      : null;
+  const lowValue = felt(low);
+  const highValue = felt(high);
+  if (lowValue === null || highValue === null) return null;
+  if (lowValue >= (1n << 128n) || highValue >= (1n << 128n)) return null;
+  return (lowValue + (highValue << 128n)).toString();
+}
 
 /** Parse a 0x-hex felt to bigint, or null when it is not one. */
 function feltToBigInt(value: unknown): bigint | null {
@@ -437,9 +467,52 @@ export function createStarknetAdapter(
   };
 
   const getBalance = async (
-    _address: string,
+    address: string,
   ): Promise<AdapterResult<AdapterBalance>> => {
-    return unavailableResult('Balance is not connected for Starknet yet.');
+    const blocked = await checkAddress(address);
+    if (blocked) return blocked;
+    const params = [
+      {
+        contract_address: STRK_CONTRACT,
+        entry_point_selector: BALANCE_OF_SELECTOR,
+        calldata: [address],
+      },
+      'latest',
+    ];
+    const attempts = [
+      { url: BALANCE_URL, source: BALANCE_SOURCE },
+      { url: PRIMARY_URL, source: PRIMARY_SOURCE },
+    ];
+    let lastError: unknown = new Error('No Starknet balance source answered.');
+    for (const attempt of attempts) {
+      try {
+        const raw = await post(attempt.url, 'starknet_call', params);
+        const value = parseStarknetBalance(raw);
+        if (value !== null) {
+          const now = Date.now();
+          return {
+            status: 'ok',
+            data: {
+              chain: 'starknet',
+              address,
+              networkId: NETWORK_ID,
+              valueBaseUnits: value,
+              decimals: STRK_DECIMALS,
+              source: attempt.source,
+              fetchedAt: now,
+            },
+            source: attempt.source,
+            fetchedAt: now,
+          };
+        }
+        lastError = new Error(
+          rpcErrorMessage(raw) ?? 'Invalid Starknet balance response',
+        );
+      } catch (error: unknown) {
+        lastError = error;
+      }
+    }
+    return { status: 'error', reason: toAdapterError(lastError).reason };
   };
 
   const getHistory = async (

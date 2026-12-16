@@ -1326,7 +1326,20 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor("m/44'/461'/{account}'/0/{index}"),
     rpcEndpoints: ['https://api.node.glif.io/', 'https://rpc.ankr.com/filecoin'],
     evmChainId: 314,
-    capabilities: capabilitiesForExpandedChain('filecoin', true),
+    // Iteration 30 (2026-12-16, probed live): native balance via
+    // Glif Filecoin.WalletBalance (attoFIL; unfunded f1 answers
+    // "0", CORS *), agreeing exactly with Filfox on funded
+    // accounts. Balance only: the f1 address is not an EVM
+    // account, so history, sending and payment pages stay
+    // blocked, never faked.
+    capabilities: {
+      ...capabilitiesForExpandedChain('filecoin', true),
+      balance: {
+        status: 'verified',
+        evidenceLevel: 'mainnet-confirmed',
+        evidence: 'Verified by apps/web/src/wallet/adapters/native-balance.test.ts + live mainnet cross-check 2026-12-16: Glif WalletBalance (attoFIL, genuine "0" unfunded, CORS *) agreeing with Filfox on funded accounts.',
+      },
+    },
   },
   zora: {
     id: 'zora',
@@ -2002,7 +2015,19 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor("m/44'/354'/{account}'/0'/{index}'"),
     rpcEndpoints: ['https://polkadot-rpc.publicnode.com', 'https://rpc.polkadot.io'],
     evmChainId: null,
-    capabilities: capabilitiesForExpandedChain('polkadot', false),
+    // Iteration 30 (2026-12-16, probed live): native balance via
+    // System.Account storage read (state_getStorage, CORS *;
+    // free + reserved planck, null storage is a genuine zero).
+    // Balance only: history, sending and payment pages stay
+    // blocked, never faked.
+    capabilities: {
+      ...capabilitiesForExpandedChain('polkadot', false),
+      balance: {
+        status: 'verified',
+        evidenceLevel: 'mainnet-confirmed',
+        evidence: 'Verified by apps/web/src/wallet/adapters/native-balance.test.ts + live mainnet cross-check 2026-12-16: PublicNode state_getStorage System.Account (free + reserved planck, null is genuine zero, CORS *).',
+      },
+    },
   },
   near: {
     id: 'near',
@@ -2040,11 +2065,18 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     rpcEndpoints: ['https://fullnode.mainnet.aptoslabs.com/v1/', 'https://api.mainnet.aptoslabs.com/v1/'],
     evmChainId: null,
     // Payment-chain allowlist expansion, Lane B2 (2026-12-04):
-    // history is verified via the Aptos indexer adapter (apt.ts);
-    // balance stays blocked — the indexer balance read is not yet
-    // verified live, and only history gates the payment allowlist.
+    // history is verified via the Aptos indexer adapter (apt.ts).
+    // Iteration 30 (2026-12-16, probed live): balance verified
+    // via the fullnode REST balance endpoint (octas, genuine 0
+    // unfunded, CORS), identical to the indexer for the three
+    // largest holders; the indexer read is the fallback.
     capabilities: {
       ...capabilitiesForExpandedChain('aptos', false),
+      balance: {
+        status: 'verified',
+        evidenceLevel: 'mainnet-confirmed',
+        evidence: 'Verified by apps/web/src/wallet/adapters/apt.test.ts + live mainnet cross-check 2026-12-16: fullnode REST balance (octas, genuine 0 unfunded, CORS) identical to indexer for largest holders.',
+      },
       history: {
         status: 'verified',
         evidenceLevel: 'mainnet-confirmed',
@@ -2329,13 +2361,24 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor("m/44'/9004'/{account}'/0/{index}"),
     rpcEndpoints: ['https://starknet-mainnet.drpc.org', 'https://starknet.drpc.org'],
     evmChainId: null,
-    capabilities: capabilitiesForExpandedChain(
-      'starknet',
-      false,
-      STARKNET_DERIVE_EVIDENCE,
-      true,
-      HISTORY_EVIDENCE_2026_12_04_STARKNET,
-    ),
+    // Iteration 30 (2026-12-16, probed live): balance verified
+    // via STRK balanceOf starknet_call (PublicNode primary,
+    // Starkscan fallback, both CORS * and agreeing; [0x0, 0x0]
+    // is a genuine zero).
+    capabilities: {
+      ...capabilitiesForExpandedChain(
+        'starknet',
+        false,
+        STARKNET_DERIVE_EVIDENCE,
+        true,
+        HISTORY_EVIDENCE_2026_12_04_STARKNET,
+      ),
+      balance: {
+        status: 'verified',
+        evidenceLevel: 'mainnet-confirmed',
+        evidence: 'Verified by apps/web/src/wallet/adapters/starknet.test.ts + live mainnet cross-check 2026-12-16: STRK balanceOf starknet_call (PublicNode + Starkscan agreeing, CORS *, genuine zero unfunded).',
+      },
+    },
   },
   robinhood: {
     id: 'robinhood',

@@ -26,7 +26,7 @@
 // EVM exactly 42).
 import type { ChainId } from './boundary';
 
-/** The sixty-four 0x EVM chains: one 0x address is the same address on all of them. Filecoin is not here — its wallet address is f1…, not 0x. Ronin is not here either — its wallet address is ronin:…, so the same value string cannot be stored for it and for a bare-0x chain (wallet-context stores one value per family chain); see EVM_TX_CHAINS. Hyperliquid L1 is not here either (Lane E redo2, 2026-12-09): it shares the 0x address but has no EVM chain id and no EVM send, so it is derive-only like Sui and Provenance. */
+/** The sixty-five 0x EVM chains: one 0x address is the same address on all of them. Filecoin is not here — its wallet address is f1…, not 0x. Ronin is not here either — its wallet address is ronin:…, so the same value string cannot be stored for it and for a bare-0x chain (wallet-context stores one value per family chain); see EVM_TX_CHAINS. Hyperliquid L1 is not here either (Lane E redo2, 2026-12-09): it shares the 0x address but has no EVM chain id and no EVM send, so it is derive-only like Sui and Provenance. */
 export const EVM_WATCH_CHAINS: readonly ChainId[] = [
   'eth',
   'bsc',
@@ -106,6 +106,15 @@ export const EVM_TX_CHAINS: readonly ChainId[] = [
   ...EVM_WATCH_CHAINS,
   'ronin',
 ] as const;
+
+/** The sixty-nine chains with offline native signing (65 EVM-transaction plus BTC, TRX, TON, SOL). Send actions gate on this set, never on evmChainId alone: Filecoin carries FEVM chain id 314 but has no native send. */
+export const SIGNING_CHAINS: readonly ChainId[] = [
+  ...EVM_TX_CHAINS,
+  'btc',
+  'trx',
+  'ton',
+  'sol',
+];
 
 const EVM_CHAIN_SET: ReadonlySet<ChainId> = new Set(EVM_WATCH_CHAINS);
 const EVM_TX_CHAIN_SET: ReadonlySet<ChainId> = new Set(EVM_TX_CHAINS);

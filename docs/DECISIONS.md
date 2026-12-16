@@ -7549,3 +7549,74 @@ v7.2.0. Held: @noble/curves 2.x and setup-java 6.x majors.
 Velora re-probed live: the SDK prices route answers 200 with
 CORS and a real route. Android untouched; its registry
 drift remains the Android owner's.
+
+## 179. Four more balances: Filecoin, Polkadot, Aptos, Starknet (2026-12-16)
+
+Launch-loop iteration 30. Balance-verified rises from 88 to
+92 of 95. Filecoin (Glif WalletBalance attoFIL, Filfox
+fallback) and Polkadot (System.Account storage read,
+free + reserved planck, SS58 checksum verified) are
+balance-only; Aptos (fullnode REST octas, indexer fallback)
+and Starknet (STRK balanceOf u256 via starknet_call) gain
+verified balance on their existing history adapters. Every
+provider was probed live the same day, funded and unfunded,
+with CORS; unreadable answers are errors, never zero, and
+unsafe-integer amounts fall back or fail rather than round.
+History and payable counts do not move (34 and 33).
+
+The asset detail's Send gating now follows the signing
+chains instead of evmChainId alone: Filecoin carries FEVM
+chain id 314 but its f1 address has no native send, and its
+Send action previously led to a screen that cannot send.
+It is now disabled with the reason, like the other
+balance-only chains; Filecoin is the only chain whose
+gating changed. CSP connect-src gains the Filfox and
+Starknet PublicNode origins (271 pinned provider origins
+plus 70 temporary devnet origins).
+
+Remaining balance-blocked: Hedera (derived address form),
+Cardano (Koios sends no CORS, rechecked), Hyperliquid
+(spot HYPE versus HyperEVM native versus perp USD value
+undecided; an unfunded address does answer empty/0.0, so
+the blocker is semantics, not reachability). Android
+untouched; its registry drift remains the Android owner's.
+
+## 180. Removed-cleanup audit: nothing needed was lost (2026-12-16)
+
+Owner asked whether the 2026-12-14 cleanups deleted
+important or useful data. All 136 deleted files were
+audited content-level (commits 93f8e87b: 116 files,
+fc99163d: 16, 23086923: 4; 5.53 MB total). Verdicts:
+77 disposable run evidence (screenshots, logs, JSON
+captures, diagrams, probe scripts, a commit message),
+43 programme and research records superseded by this
+file and the current docs, and 16 important or useful
+records named below. History was never rewritten, so
+every file is recoverable with git show at the parent
+of its removal commit; the 16 were also banked outside
+the repo by the audit. No seed phrase, private key or
+credential value was in the removed set (the devnet
+record lists disposable testnet addresses only).
+
+The 16, with recovery points: docs/GAP-ANALYSIS.md,
+docs/AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md,
+DEVNET-ISSUES.md, NOV18-WALLET-GENERATION-SDK-PICK.md,
+docs/REVERIFY-CHECKLIST.md, docs/DEVELOPMENT-TIMELINE.md,
+docs/archive/archival-tags.md,
+docs/archive/mainnet-gap-assessment.md and
+docs/archive/handoff-2026-11-10.md at 93f8e87b^;
+NAMING-MAP.md, docs/RENAME-MAP.md, docs/launch-checklist.md,
+docs/M9-NOT-BUILT.md, docs/VELORADEX-QUOTE.md and
+docs/BUNDLE-SONDA.md at fc99163d^; and the flagged-repo
+security research at 23086923^:docs/SECURITY-RESEARCH.md,
+kept out of the tree because it names third-party
+repositories and a leaked-credential incident in detail.
+Its lessons (never run untrusted wallet code, never
+commit a bot token or connection string) already stand
+in SECURITY.md and the secret-scan gate. The gap
+analysis items that still matter (devnet exception E1
+expiry 2027-02-20, verification gaps) already stand in
+CONSTRAINTS.md and the current docs, so nothing was
+restored into the tree; two stale pointers found by the
+audit were fixed instead (docs/index.md project
+structure, ai/detect-capabilities.mjs plan check).

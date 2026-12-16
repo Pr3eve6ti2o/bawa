@@ -11,6 +11,7 @@ import {
   STARKNET_STRK_CONTRACT,
   STARKNET_TRANSFER_SELECTOR,
   createStarknetAdapter,
+  parseStarknetBalance,
 } from './starknet';
 import { BROADCAST_DISABLED_MESSAGE, type FetchTransport } from './types';
 
@@ -50,6 +51,7 @@ interface StubHandlers {
   eventsIn?: unknown;
   blockTimestamp?: unknown;
   eventsError?: unknown;
+  balanceCall?: unknown;
 }
 
 function starknetTransport(handlers: StubHandlers = {}): {
@@ -59,7 +61,10 @@ function starknetTransport(handlers: StubHandlers = {}): {
   const calls: Array<{ method: string; params: unknown[] }> = [];
   const transport: FetchTransport = {
     request: vi.fn(async (url: string, init?: RequestInit) => {
-      expect(url).toBe(STARKNET_HISTORY_RPC_URL);
+      expect([
+        STARKNET_HISTORY_RPC_URL,
+        'https://starknet-rpc.publicnode.com',
+      ]).toContain(url);
       const body = JSON.parse(String(init?.body ?? '{}')) as {
         method?: string;
         params?: unknown[];
@@ -124,6 +129,12 @@ function starknetTransport(handlers: StubHandlers = {}): {
             result: { block_number: BLOCK, timestamp: BLOCK_TIMESTAMP_S, transactions: [] },
           }
         );
+      }
+      if (method === 'starknet_call') {
+        if (handlers.balanceCall instanceof Error) throw handlers.balanceCall;
+        return handlers.balanceCall ?? {
+          jsonrpc: '2.0', id: 1, result: ['0x0', '0x0'],
+        };
       }
       throw new Error(`unexpected method ${method}`);
     }),
@@ -397,12 +408,29 @@ describe('createStarknetAdapter', () => {
     }
   });
 
-  it('leaves balance, fee-quote and tx-inputs unavailable (never faked)', async () => {
+  it('reads STRK balance via balanceOf u256; zero is genuine', async () => {
+    expect(parseStarknetBalance({ result: ['0xdcfa9f289981a814980', '0x0'] }))
+      .toBe('65221486302186411477376');
+    expect(parseStarknetBalance({ result: ['0x0', '0x1'] }))
+      .toBe('340282366920938463463374607431768211456');
+    expect(parseStarknetBalance({ error: { message: 'no' } })).toBeNull();
+    expect(parseStarknetBalance({ result: ['0x0'] })).toBeNull();
+    const { transport } = starknetTransport({
+      balanceCall: { jsonrpc: '2.0', id: 1, result: ['0x5f5e100', '0x0'] },
+    });
+    const adapter = createStarknetAdapter({ transport });
+    const result = await adapter.getBalance(X);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.data.valueBaseUnits).toBe('100000000');
+      expect(result.data.decimals).toBe(18);
+      expect(result.data.source).toBe('starknet-publicnode');
+    }
+  });
+
+  it('leaves fee-quote and tx-inputs unavailable (never faked)', async () => {
     const { transport } = starknetTransport();
     const adapter = createStarknetAdapter({ transport });
-    expect(await adapter.getBalance(X)).toEqual(
-      expect.objectContaining({ status: 'unavailable' }),
-    );
     expect(await adapter.estimateFee()).toEqual(
       expect.objectContaining({ status: 'unavailable' }),
     );

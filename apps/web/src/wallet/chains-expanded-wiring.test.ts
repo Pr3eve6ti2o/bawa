@@ -10,6 +10,7 @@ import {
 import { validateWatchOnlyImport } from '../engine/boundary';
 import {
   EVM_TX_CHAINS,
+  SIGNING_CHAINS,
   EVM_WATCH_CHAINS,
   isEvmChain,
   isEvmTxChain,
@@ -293,7 +294,21 @@ describe('chains-expanded wiring (Lane 80-APP)', () => {
     for (const chain of EVM_TX_CHAINS) {
       expect(registered, chain).toContain(chain);
     }
-    expect(registered).not.toContain('filecoin');
+    // Iteration 30: Filecoin registers the native-balance
+    // adapter (Glif WalletBalance), never the EVM adapter —
+    // isEvmTxChain('filecoin') stays false above.
+    expect(registered).toContain('filecoin');
+    expect(registered).toContain('polkadot');
+    expect(registered).not.toContain('hedera');
+    expect(registered).not.toContain('cardano');
+    expect(registered).not.toContain('hyperliquid');
+    // Send invariant (iteration 30): exactly the 69 signing
+    // chains may offer Send; balance-only and history-only
+    // chains never do.
+    expect(SIGNING_CHAINS).toHaveLength(69);
+    for (const chain of ['filecoin', 'polkadot', 'aptos', 'starknet', 'cosmos', 'hedera', 'cardano', 'hyperliquid'] as const) {
+      expect(SIGNING_CHAINS, chain).not.toContain(chain);
+    }
     // Iteration 28: Cosmos Hub registers the LCD balance adapter.
     expect(registered).toContain('cosmos');
   });

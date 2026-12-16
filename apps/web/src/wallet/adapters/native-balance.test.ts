@@ -13,7 +13,12 @@ import {
   createNativeBalanceAdapter,
   isNativeBalanceAddress,
   parseAlgorandBalance,
+  parseFilecoinBalance,
+  parseFilfoxBalance,
   parseKaspaBalance,
+  parsePolkadotBalance,
+  polkadotAccountId,
+  polkadotAccountStorageKey,
   parseNearBalance,
   parseStellarBalance,
   parseTezosBalance,
@@ -29,6 +34,8 @@ const ADDRESSES: Record<string, string> = {
   tezos: 'tz1burnburnburnburnburnburnburjAYjjX',
   algorand: 'B3BRYCF3FQDPOQZUF3OUKE6X54UM3ZF3OSIX7XHZQ5DKI5TXBUHGFVIW6E',
   kaspa: 'kaspa:qp6d97y4q2xgccmurv3rgf02lghkn4nle5fh92n6z03y2lqv6nnggllk05qnp',
+  filecoin: 'f1fyjtz2oo52mpgplyeqtl2p7egqz2eog75ro5jty',
+  polkadot: '16P6nQ6oigiaVm3GwvSLsNgDhmVpy23YRU5TiRPeQGShjRsi',
 };
 
 function specFor(chain: string): NativeBalanceSpec {
@@ -38,9 +45,10 @@ function specFor(chain: string): NativeBalanceSpec {
 }
 
 describe('native balance spec table', () => {
-  it('covers the six chains with pinned decimals and network ids', () => {
+  it('covers the eight chains with pinned decimals and network ids', () => {
     expect(NATIVE_BALANCE_CHAINS.map((s) => s.chain)).toEqual([
       'xrp', 'stellar', 'near', 'tezos', 'algorand', 'kaspa',
+      'filecoin', 'polkadot',
     ]);
     expect(specFor('xrp')).toMatchObject({ decimals: 6, networkId: 'xrpl:0' });
     expect(specFor('stellar')).toMatchObject({ decimals: 7 });
@@ -48,6 +56,8 @@ describe('native balance spec table', () => {
     expect(specFor('tezos')).toMatchObject({ decimals: 6 });
     expect(specFor('algorand')).toMatchObject({ decimals: 6 });
     expect(specFor('kaspa')).toMatchObject({ decimals: 8, networkId: 'kaspa:mainnet' });
+    expect(specFor('filecoin')).toMatchObject({ decimals: 18, networkId: 'eip155:314' });
+    expect(specFor('polkadot')).toMatchObject({ decimals: 10 });
   });
 
   it('address shape validation is per chain', () => {
@@ -57,6 +67,8 @@ describe('native balance spec table', () => {
     }
     expect(isNativeBalanceAddress('near', 'someone.near')).toBe(true);
     expect(isNativeBalanceAddress('kaspa', 'kaspa:qp6d97y4q2xgccmurv3rgf02lghkn4nle5fh92n6z03y2lqv6nnggllk05qnx')).toBe(false);
+    expect(isNativeBalanceAddress('filecoin', 'f01000')).toBe(true);
+    expect(isNativeBalanceAddress('polkadot', '16P6nQ6oigiaVm3GwvSLsNgDhmVpy23YRU5TiRPeQGShjRsj')).toBe(false);
   });
 });
 
@@ -97,6 +109,31 @@ describe('native balance parsing', () => {
     expect(parseKaspaBalance({ balance: 1123198328703218 })).toBe('1123198328703218');
     expect(parseKaspaBalance({ balance: 0 })).toBe('0');
     expect(parseKaspaBalance({})).toBeNull();
+  });
+
+  it('filecoin attoFIL string, genuine zero, rpc error is null', () => {
+    expect(parseFilecoinBalance({ result: '20000000000000000' })).toBe('20000000000000000');
+    expect(parseFilecoinBalance({ result: '0' })).toBe('0');
+    expect(parseFilecoinBalance({ error: { code: -32700, message: 'bad address' } })).toBeNull();
+    expect(parseFilecoinBalance({ result: 5 })).toBeNull();
+    expect(parseFilfoxBalance({ balance: '1030000000001' })).toBe('1030000000001');
+    expect(parseFilfoxBalance({ address: 'f1fyjtz2oo52mpgplyeqtl2p7egqz2eog75ro5jty' })).toBeNull();
+  });
+
+  it('polkadot SS58 checksum, storage key and AccountInfo total', () => {
+    const address = '16P6nQ6oigiaVm3GwvSLsNgDhmVpy23YRU5TiRPeQGShjRsi';
+    expect(polkadotAccountId(address)).not.toBeNull();
+    expect(polkadotAccountStorageKey(address)).toBe(
+      '0x26aa394eea5630e07c48ae0c9558cef7b99d880ec681799c0cf30e8886371da9000c143d12a73a70464df3694fdcc75aee080855f606cce66bdfffb8a73c54a440fa4a4ea1f9a487b7e2dadedaac205b',
+    );
+    // Live AccountInfo fixture: free 25602365886 + reserved
+    // 200410000000 planck; frozen is a subset of free.
+    expect(parsePolkadotBalance({
+      result: '0x01000000010000000100000000000000be1905f605000000000000000000000080ea5da92e000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+    })).toBe('226012365886');
+    expect(parsePolkadotBalance({ result: null })).toBe('0');
+    expect(parsePolkadotBalance({ error: { message: 'no' } })).toBeNull();
+    expect(parsePolkadotBalance({ result: '0x1234' })).toBeNull();
   });
 });
 

@@ -125,7 +125,7 @@ function detectFiles() {
   // ai/profiles/*.md were OPEN proposed allocations, superseded.
   return {
     entryPoints: check(["AGENTS.md", "WALLET_BUILDER.md"]),
-    plan: check(["docs/AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md"]),
+    plan: check(["WALLET_BUILDER.md", "docs/BUILD-WITH-PROMPTS.md"]),
     profiles: check(["registry/profiles.json"]),
     registries: check([
       "registry/engines.json",
