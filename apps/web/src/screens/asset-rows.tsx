@@ -2402,6 +2402,12 @@ export function AssetRows({
   // keep substring so contract fragments still find their row.
   const matchesQuery = (model: { searchText?: string; title: string; subtitle: string }) => {
     const text = (model.searchText ?? `${model.title} ${model.subtitle}`).toLowerCase();
+    // Iter18: "bit coin" must find Bitcoin here too — when the query
+    // carries spaces or hyphens, also compare with them removed.
+    if (/[\s-]/.test(normalizedQuery)) {
+      const compact = (value: string) => value.replace(/[\s-]+/g, '');
+      if (compact(text).includes(compact(normalizedQuery))) return true;
+    }
     if (normalizedQuery.length >= 6) return text.includes(normalizedQuery);
     return text.split(/[^a-z0-9]+/).some((word) => word.startsWith(normalizedQuery));
   };

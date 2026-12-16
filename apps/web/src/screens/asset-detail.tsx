@@ -1083,19 +1083,21 @@ export function AssetDetailScreen() {
           </>
         ) : (
           <>
-            <p className="text-base font-semibold text-panel-text">Unavailable</p>
+            <p className="text-base font-semibold text-panel-text">{vaultState === 'locked' ? 'Locked' : 'Unavailable'}</p>
             <p className="text-sm text-panel-text-muted">
-              {effectiveBalance.status === 'error'
-                ? 'Could not load.'
-                : 'No source for this network.'}
+              {vaultState === 'locked'
+                ? 'Your address and balance are hidden until you unlock.'
+                : effectiveBalance.status === 'error'
+                  ? 'Could not load.'
+                  : 'No source for this network.'}
               {/* Watch-only display programme (audit F8): a
                   'no-address' reason is false when the address is
                   imported — the Details card below shows it — so it
                   never reads as "No address is available" here. It
                   is a load failure; Retry is the action. */}
-              {effectiveBalance.reason === 'no-address' && hasWallet
+              {vaultState !== 'locked' && effectiveBalance.reason === 'no-address' && hasWallet
                 ? ' Address imported — load failure.'
-                : effectiveBalance.reason
+                : vaultState !== 'locked' && effectiveBalance.reason
                   ? ` ${humanReasonMessage(effectiveBalance.reason, 'balance')}`
                   : ''}
             </p>
@@ -1296,7 +1298,7 @@ export function AssetDetailScreen() {
                       <CopyButton value={firstAddress} label="Copy address" />
                     </>
                   ) : (
-                    <span className="font-semibold">Not imported</span>
+                    <span className="font-semibold">{vaultState === 'locked' ? 'Locked' : 'Not imported'}</span>
                   )}
                 </dd>
               </div>
@@ -1651,10 +1653,12 @@ No address yet.
         ) : (
           <div className="space-y-2 rounded-flat-lg border border-ink bg-paper p-4">
             <p className="text-base">
-              {chainHistory.status === 'error'
-                ? 'Could not load.'
-                : 'History unavailable for this chain.'}
-              {chainHistory.reason ? ` ${humanReasonMessage(chainHistory.reason, 'history')}` : ''}
+              {vaultState === 'locked'
+                ? 'History is hidden while the wallet is locked.'
+                : chainHistory.status === 'error'
+                  ? 'Could not load.'
+                  : 'History unavailable for this chain.'}
+              {vaultState !== 'locked' && chainHistory.reason ? ` ${humanReasonMessage(chainHistory.reason, 'history')}` : ''}
             </p>
             <LockedOrRetry
               lockedMessage="Locked. Unlock to see activity."
@@ -1712,7 +1716,7 @@ No address yet.
           // P0-6: the addresses wait was a wordless bordered box. The
           // labelled Skeleton names it inside the box.
           <Skeleton className="h-20 w-full" label="Loading addresses…" />
-        ) : state === 'empty' ? (
+        ) : state === 'empty' && vaultState !== 'locked' ? (
           <div className="space-y-2 rounded-flat-lg border border-ink bg-paper p-4">
             <p>No wallet for this chain</p>
             <Button asChild variant="secondary" size="md">
@@ -1805,7 +1809,9 @@ No address yet.
                   ? `${xpub.slice(0, 12)}…${xpub.slice(-8)}`
                   : hasVaultAddress && firstVaultAddress !== undefined
                     ? `${firstVaultAddress.slice(0, 12)}…${firstVaultAddress.slice(-8)}`
-                    : 'Not imported'}
+                    : vaultState === 'locked'
+                      ? 'Locked'
+                      : 'Not imported'}
               </dd>
             </div>
             <div>
