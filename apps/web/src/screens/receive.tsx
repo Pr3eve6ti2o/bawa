@@ -290,12 +290,19 @@ export function ReceiveScreen() {
     }
   }
 
+  // Iter37: zero is not a request — payment-create, Send, Swap and
+  // alerts all reject it, and a share link carrying amount=0 is
+  // refused whole by parseBawaSendLink, losing the recipient.
+  const receiveBaseUnits =
+    amount.trim() === '' ? null : decimalToBaseUnits(amount, assetDecimals);
   const amountError =
     amount.trim() === ''
       ? null
-      : decimalToBaseUnits(amount, assetDecimals) === null
+      : receiveBaseUnits === null
         ? 'Enter a valid amount.'
-        : null;
+        : receiveBaseUnits === '0'
+          ? 'The amount must be more than zero.'
+          : null;
 
   const paymentUri = (() => {
     if (!address || !chain || amountError) return null;

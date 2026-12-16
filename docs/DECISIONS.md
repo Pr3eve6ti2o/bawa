@@ -7827,3 +7827,33 @@ body (price-helpers, rpc-probe, AbortSignal.timeout quote
 legs). Present-tense history count in the power-user prompt
 and profile updated 28 to 34 chains, stale-data guard
 extended to both files.
+
+## 187. Bounded waits, zero-amount links, capability drift (2026-12-16)
+
+Iteration 37. The CoinGecko id lookup in token-balances
+raced only the fetch headers; a stalled response body
+left response.json() unbounded and the session-cache
+promise stuck for the page load — the race now covers
+headers and body, the same shape iteration 36 fixed in
+the other helpers. Starknet history pagination had no
+page cap or repeated-token check, so a buggy endpoint
+returning the same continuation token, or endless
+duplicate pages, paged forever; it now caps at 40 pages
+per direction (limit clamps to 100, chunk 10) and
+errors honestly instead of silently truncating.
+Receive accepted a zero amount, building a zero-value
+payment QR and a share link carrying amount=0 that
+parseBawaSendLink refuses whole, losing the recipient;
+zero is now rejected in Receive, refused by
+buildPaymentUri on every scheme, and omitted by
+buildBawaSendLink so the link still parses.
+Present-tense docs updated: Starknet and Kaspa balance
+adapters landed 2026-12-16, payable set is 33 chains,
+Cardano is the only derive-only chain, web wallet-core
+pin 4.11.1; the dated EXTERNAL-TOOLS verification keeps
+its record with a correction note. Stale-data guard
+extended. Cardano balance recheck complete, still
+blocked (Koios no CORS, Blockfrost/CardanoScan
+key-gated, AdaStat same-site CORS, cexplorer host does
+not resolve, pool.pm HTML no CORS); balance-verified
+stays 94 of 95.

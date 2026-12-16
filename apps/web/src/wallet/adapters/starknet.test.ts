@@ -7,6 +7,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   STARKNET_HISTORY_BLOCK_WINDOW,
+  STARKNET_HISTORY_MAX_PAGES,
   STARKNET_HISTORY_RPC_URL,
   STARKNET_STRK_CONTRACT,
   STARKNET_TRANSFER_SELECTOR,
@@ -52,6 +53,7 @@ interface StubHandlers {
   blockTimestamp?: unknown;
   eventsError?: unknown;
   balanceCall?: unknown;
+  eventsPage?: (query: Record<string, unknown>) => unknown;
 }
 
 function starknetTransport(handlers: StubHandlers = {}): {
@@ -84,6 +86,7 @@ function starknetTransport(handlers: StubHandlers = {}): {
       if (method === 'starknet_getEvents') {
         if (handlers.eventsError instanceof Error) throw handlers.eventsError;
         const query = (params[0] ?? {}) as Record<string, unknown>;
+        if (handlers.eventsPage) return handlers.eventsPage(query);
         const keys = (query['keys'] ?? []) as unknown[];
         const continuation = query['continuation_token'];
         // Nested-list keys (spec form): from=X is [[selector], [X]]
@@ -324,6 +327,57 @@ describe('createStarknetAdapter', () => {
     expect(getEvents).toHaveLength(3);
     const second = getEvents[1]?.params[0] as Record<string, unknown>;
     expect(second['continuation_token']).toBe('18967395-78');
+  });
+
+  // Iter37: a repeated continuation token must settle as an honest
+  // error, never page forever.
+  it('errors instead of looping on a repeated continuation token', async () => {
+    const { transport, calls } = starknetTransport({
+      eventsOut: {
+        jsonrpc: '2.0',
+        id: 1,
+        result: {
+          events: [transferEvent()],
+          continuation_token: 'loop-1',
+        },
+      },
+      eventsOutPage2: {
+        jsonrpc: '2.0',
+        id: 1,
+        result: {
+          events: [transferEvent({ transaction_hash: TX_IN, event_index: 7 })],
+          continuation_token: 'loop-1',
+        },
+      },
+    });
+    const adapter = createStarknetAdapter({ transport });
+    const result = await adapter.getTokenHistory?.(ETH_CONTRACT, X, 10);
+    expect(result?.status).toBe('error');
+    const getEvents = calls.filter((call) => call.method === 'starknet_getEvents');
+    expect(getEvents).toHaveLength(2);
+  });
+
+  // Iter37: endless duplicate pages hit the page cap and settle.
+  it('errors at the page cap on endless duplicate pages', async () => {
+    let page = 0;
+    const { transport, calls } = starknetTransport({
+      eventsPage: () => {
+        page += 1;
+        return {
+          jsonrpc: '2.0',
+          id: 1,
+          result: {
+            events: [transferEvent()],
+            continuation_token: 'page-' + page,
+          },
+        };
+      },
+    });
+    const adapter = createStarknetAdapter({ transport });
+    const result = await adapter.getTokenHistory?.(ETH_CONTRACT, X, 10);
+    expect(result?.status).toBe('error');
+    const getEvents = calls.filter((call) => call.method === 'starknet_getEvents');
+    expect(getEvents).toHaveLength(STARKNET_HISTORY_MAX_PAGES);
   });
 
   it('parses the u256 high limb and fetches one timestamp per block (cached)', async () => {

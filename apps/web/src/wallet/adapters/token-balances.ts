@@ -1620,7 +1620,9 @@ async function resolveTokenCoingeckoIdUncached(input: {
   const url = `${PRICE_PROVIDER_BASE_URL}/coins/${input.platform}/contract/${input.contract}`;
   // 10 s timeout, same as prices.ts fetchJsonWithTimeout (Lane B L9):
   // one timer both aborts the fetch and rejects the race, so the call
-  // settles even if the transport ignores the abort signal.
+  // settles even if the transport ignores the abort signal. Iter37:
+  // the race covers the body read too — headers alone settling left
+  // response.json() unbounded and the session-cache promise stuck.
   const controller = new AbortController();
   let timeoutTimer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_resolve, reject) => {
@@ -1629,15 +1631,12 @@ async function resolveTokenCoingeckoIdUncached(input: {
       reject(new Error('CoinGecko contract lookup timed out.'));
     }, 10_000);
   });
-  try {
-    const response = await Promise.race([
-      fetchFn(url, {
-        method: 'GET',
-        headers: { Accept: 'application/json' },
-        signal: controller.signal,
-      }),
-      timeout,
-    ]);
+  const operation = (async (): Promise<CoingeckoIdResult> => {
+    const response = await fetchFn(url, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      signal: controller.signal,
+    });
     if (!response.ok) return null;
     const payload: unknown = await response.json();
     if (isRecord(payload) && typeof payload['id'] === 'string') {
@@ -1648,6 +1647,9 @@ async function resolveTokenCoingeckoIdUncached(input: {
       };
     }
     return null;
+  })();
+  try {
+    return await Promise.race([operation, timeout]);
   } catch {
     return null;
   } finally {

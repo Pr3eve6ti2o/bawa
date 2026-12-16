@@ -219,7 +219,7 @@ every chain that address belongs to, with balances from all of them.
 TON is not generation-only in the web wallet — it has a full adapter
 (balance and history). Solana is a wired chain in Bawa (adapter,
 balance, offline signing for native SOL and SPL tokens); Cardano is
-derive-only (CIP-1852 derivation via Wallet Core 4.9.3, receive works,
+derive-only (CIP-1852 derivation via Wallet Core 4.11.1, receive works,
 no balance/history/send adapter). Their notes below describe Bawa
 capabilities as well as comparisons with other wallets.
 

@@ -476,9 +476,10 @@ history, or fee behaviour for an expanded chain without its own adapter
 evidence.
 
 **Contrast — supported is not capable.** A chain can be one of the 95
-supported chains and still do almost nothing: Cardano and Kaspa are
+supported chains and still do almost nothing: Cardano is
 supported but derive-only (§2.5) — receive works, balance, history and
-send have no adapter and are honestly unavailable. Listing a chain in
+send have no adapter and are honestly unavailable. Kaspa is
+balance-only since 2026-12-16. Listing a chain in
 `SUPPORTED_CHAINS` is a wiring claim; `availableFor` is the capability
 claim. Never read one as the other.
 
@@ -598,19 +599,22 @@ for them beyond reference material.
 - The Cardano passphrase caveat, why a passphrase does not protect Cardano, and the test that pins it.
 - How each chain's address is derived, and why no OKX library is bundled.
 
-**Status: IMPLEMENTED.** Cardano and Kaspa are in the app as derive-only
-chains. Starknet was derive-only until 2026-12-04, when its history went live
-via the Starkscan keyless JSON-RPC (`starknet_getEvents`,
-`HISTORY_EVIDENCE_2026_12_04_STARKNET` in `chains.ts`) — it is now in the
-30-chain payable set, though balance and send still have no adapter. Registration: `SUPPORTED_CHAINS` in
+**Status: IMPLEMENTED.** Cardano is in the app as the only derive-only
+chain. Kaspa is balance-only since 2026-12-16. Starknet was derive-only
+until 2026-12-04, when its history went live via the Starkscan keyless
+JSON-RPC (`starknet_getEvents`, `HISTORY_EVIDENCE_2026_12_04_STARKNET`
+in `chains.ts`) — it is now in the 33-chain payable set, gained a
+balance adapter on 2026-12-16, and send still has no adapter.
+(Updated 2026-12-16, launch loop iteration 37.) Registration: `SUPPORTED_CHAINS` in
 `apps/web/src/wallet/chains.ts` ends with `cardano`, `kaspa`,
 `starknet`; full fact records in `apps/web/src/wallet/
 chains-expanded.ts` (cardano `:1836`, kaspa `:1863`, starknet
 `:1890`). Derive-only means receive works (an address is derived
-and shown); for Cardano and Kaspa, balance, history and send have no adapter and are
-honestly unavailable, never faked (`availableFor` returns them for
-derive/receive only). For Starknet, history is verified (see above) while
-balance and send have no adapter.
+and shown); for Cardano, balance, history and send have no adapter and are
+honestly unavailable, never faked (`availableFor` returns it for
+derive/receive only). Kaspa balance is verified; its history and send
+have no adapter. For Starknet, history and balance are verified (see
+above) while send has no adapter.
 
 - **Cardano (CIP-1852).** Path `m/1852'/1815'/{account}'/0/{index}`
  (payment; staking `m/1852'/1815'/0'/2/0`), via Wallet Core 4.11.1's
@@ -628,7 +632,9 @@ balance and send have no adapter.
 - **Kaspa.** Address via the in-app CashAddr encoder (lazy-loaded
  `apps/web/src/engine/kaspa-address.ts`); derivation verified
  against the SDK's test vectors. Coin type 111111
- (`m/44'/111111'/0'`). CAIP-2 `kaspa:mainnet`. Icon from CoinGecko.
+ (`m/44'/111111'/0'`). CAIP-2 `kaspa:mainnet`. Balance verified
+ since 2026-12-16; history and send have no adapter. Icon from
+ CoinGecko.
 - **Starknet.** Address via hand-rolled Stark-curve Pedersen +
  hand-rolled BIP32 (lazy-loaded
  `apps/web/src/engine/starknet-derive.ts`); derivation verified
@@ -636,8 +642,8 @@ balance and send have no adapter.
  (`m/44'/9004'/0'`). CAIP-2 `starknet:SN_MAIN`. Receive works
  (counterfactual Argent proxy account), and history is verified
  since 2026-12-04 via the Starkscan keyless JSON-RPC (see the
- status note above); balance and send still have no adapter.
- Icon from CoinGecko.
+ status note above); balance is verified since 2026-12-16 and
+ send still has no adapter. Icon from CoinGecko.
 - **Reference, not bundle:** no `@okxweb3/crypto-lib` is bundled;
  `@noble/hashes` 1.8.0 is the only new direct dependency. The
  derivation/address logic was studied from the OKX `js-wallet-sdk`

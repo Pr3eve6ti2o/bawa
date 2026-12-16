@@ -245,7 +245,11 @@ function evmChainForId(chainId: number): ChainId | null {
 }
 
 function validAmount(amount: string, decimals: number): boolean {
-  return decimalToBaseUnits(amount, decimals) !== null;
+  // Iter37: zero is not a payment amount (parseBawaSendLink already
+  // refuses it); a zero-value URI or transfer request is refused
+  // here too, at every layer that builds one.
+  const baseUnits = decimalToBaseUnits(amount, decimals);
+  return baseUnits !== null && baseUnits !== '0';
 }
 
 export function buildPaymentUri(request: PaymentRequest): PaymentUriResult {
@@ -292,7 +296,7 @@ export function buildPaymentUri(request: PaymentRequest): PaymentUriResult {
         return { ok: false, reason: 'An amount is required for a token payment.' };
       }
       const baseUnits = decimalToBaseUnits(amount, tokenDecimals);
-      if (baseUnits === null) {
+      if (baseUnits === null || baseUnits === '0') {
         return { ok: false, reason: `Invalid amount for ${chain}: ${amount}` };
       }
       return {
@@ -346,7 +350,7 @@ export function buildPaymentUri(request: PaymentRequest): PaymentUriResult {
       params.set('jetton', tokenContract);
       if (amount !== undefined) {
         const baseUnits = decimalToBaseUnits(amount, tokenDecimals);
-        if (baseUnits === null) {
+        if (baseUnits === null || baseUnits === '0') {
           return { ok: false, reason: `Invalid amount for ton: ${amount}` };
         }
         params.set('amount', baseUnits);
@@ -355,7 +359,7 @@ export function buildPaymentUri(request: PaymentRequest): PaymentUriResult {
     }
     if (amount !== undefined) {
       const nanotons = decimalToBaseUnits(amount, 9);
-      if (nanotons === null) {
+      if (nanotons === null || nanotons === '0') {
         return { ok: false, reason: `Invalid amount for ton: ${amount}` };
       }
       return { ok: true, uri: `ton://transfer/${address}?amount=${nanotons}` };
@@ -606,7 +610,12 @@ export function buildBawaSendLink(origin: string, params: BawaSendLinkParams): s
   const query = new URLSearchParams();
   query.set('chain', params.chain);
   query.set('to', params.to);
-  if (params.amount !== undefined) query.set('amount', params.amount);
+  // Iter37: never emit an amount the parser refuses (zero, signed,
+  // exponent) — dropping it keeps the recipient prefill instead of
+  // losing the whole link to a null parse.
+  if (params.amount !== undefined && isValidLinkAmount(params.amount)) {
+    query.set('amount', params.amount);
+  }
   if (params.token !== undefined) query.set('token', params.token);
   return `${origin.replace(/\/$/, '')}${appBasePath()}/send?${query.toString()}`;
 }

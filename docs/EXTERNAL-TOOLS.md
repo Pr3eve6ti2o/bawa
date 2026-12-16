@@ -23,6 +23,10 @@ never a guess. Full method, searches, rejections and unverified candidates:
  machine-readable SPDX licence — read the row's note before reusing code.
 - The Bawa repo already pins `@trustwallet/wallet-core` 4.9.3; the
  verification below confirms 4.9.3 is the current release (11 Nov 2026).
+ (Correction 2026-12-16, launch loop iteration 37: the verification
+ in this document is the dated 2026-11-13/14 record and stays as
+ written; the current Bawa web/tools pin is wallet-core 4.11.1 and
+ the Android AAR is 4.8.4 — current pins live in the README.)
 
 ## Who this document is for
 

@@ -113,6 +113,12 @@ const STRK_CONTRACT =
 const HISTORY_BLOCK_WINDOW = 100;
 /** Events per getEvents page (the probe's proven chunk). */
 const HISTORY_CHUNK_SIZE = 10;
+/** Iter37: page cap per direction. Limit clamps to 100 and a page
+ * carries 10 events, so 40 pages scans 400 events — generous slack
+ * for rejected or duplicate rows, while a repeated continuation
+ * token or endless duplicate pages settle as an honest error
+ * instead of paging forever. */
+const HISTORY_MAX_PAGES = 40;
 const EXPLORER_BASE = 'https://starkscan.co';
 
 /** u256 [low, high] felts to a base-unit digit string. */
@@ -402,7 +408,16 @@ export function createStarknetAdapter(
     // One direction query: pages until `limit` events or no more pages.
     const queryDirection = async (keys: unknown[]): Promise<AdapterResult<AdapterTx[]> | null> => {
       let continuation: string | undefined;
+      const seenTokens = new Set<string>();
+      let pages = 0;
       for (;;) {
+        if (pages >= HISTORY_MAX_PAGES) {
+          return {
+            status: 'error',
+            reason: 'Starknet history paging did not finish. Retry may help.',
+          };
+        }
+        pages += 1;
         const params: Record<string, unknown> = {
           from_block: { block_number: fromBlock },
           to_block: { block_number: toBlock },
@@ -440,6 +455,13 @@ export function createStarknetAdapter(
         const next =
           result !== null && isRecord(result) ? result['continuation_token'] : undefined;
         if (typeof next !== 'string' || next === '') return null;
+        if (seenTokens.has(next)) {
+          return {
+            status: 'error',
+            reason: 'Starknet history paging did not finish. Retry may help.',
+          };
+        }
+        seenTokens.add(next);
         continuation = next;
       }
     };
@@ -570,3 +592,4 @@ export const STARKNET_HISTORY_RPC_URL = PRIMARY_URL;
 export const STARKNET_STRK_CONTRACT = STRK_CONTRACT;
 export const STARKNET_TRANSFER_SELECTOR = TRANSFER_SELECTOR;
 export const STARKNET_HISTORY_BLOCK_WINDOW = HISTORY_BLOCK_WINDOW;
+export const STARKNET_HISTORY_MAX_PAGES = HISTORY_MAX_PAGES;

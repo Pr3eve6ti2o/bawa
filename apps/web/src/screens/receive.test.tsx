@@ -625,6 +625,29 @@ describe('receive screen', () => {
     }
   });
 
+  it('rejects a zero amount like payment-create does', async () => {
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      await reachDetails(mounted.div);
+      const input = mounted.div.querySelector('#receive-amount') as HTMLInputElement;
+      expect(input).not.toBeNull();
+      await act(async () => {
+        const setter = Object.getOwnPropertyDescriptor(
+          window.HTMLInputElement.prototype,
+          'value',
+        )?.set;
+        setter?.call(input, '0');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      expect(mounted.div.textContent).toContain(
+        'The amount must be more than zero.',
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('shows the full token list with short contracts and no Verified mark', async () => {
     setWallet();
     const mounted = await mountScreen();

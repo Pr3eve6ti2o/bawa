@@ -301,4 +301,30 @@ describe('stale data', () => {
     }
   });
 
+  test('present-tense Starknet/Kaspa capability and payable count are current', () => {
+    // Iteration 37: docs/02-chains, the FAQ and the spec status
+    // section still called Kaspa derive-only, Starknet
+    // balance-adapter-less and the payable set 30 chains, after
+    // both balance adapters landed on 2026-12-16 (33 payable,
+    // Cardano the only derive-only chain, web pin 4.11.1).
+    const stale = [
+      '30-chain payable set',
+      'one of the 30 chains on which Bawa can construct a payment',
+      'Kaspa is likewise derive-only',
+      'Cardano and Kaspa are in the app as derive-only',
+      'balance and send still have no adapter',
+      'Wallet Core 4.9.3, receive works',
+    ];
+    for (const path of [
+      'docs/02-chains/README.md',
+      'docs/FAQ.md',
+      'docs/CREATE-THIS-SPEC.md',
+    ]) {
+      const text = read(path);
+      for (const phrase of stale) {
+        assert.ok(!text.includes(phrase), path + ' still says: ' + phrase);
+      }
+    }
+  });
+
 });

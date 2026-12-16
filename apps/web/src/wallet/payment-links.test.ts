@@ -628,6 +628,46 @@ describe('parsePaymentUri — round-trips and rejection', () => {
   });
 });
 
+describe('zero amounts (iter37)', () => {
+  it('refuses a zero payment URI on every scheme', () => {
+    expect(
+      buildPaymentUri({
+        chain: 'eth',
+        address: '0x0000000000000000000000000000000000000001',
+        amount: '0',
+      }).ok,
+    ).toBe(false);
+    expect(
+      buildPaymentUri({
+        chain: 'btc',
+        address: 'bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el',
+        amount: '0.00',
+      }).ok,
+    ).toBe(false);
+    expect(
+      buildPaymentUri({
+        chain: 'sol',
+        address: '11111111111111111111111111111111',
+        amount: '0',
+      }).ok,
+    ).toBe(false);
+  });
+
+  it('omits a zero amount from the send link so it still parses', () => {
+    const link = buildBawaSendLink('https://pr3eve6ti2o.github.io', {
+      chain: 'eth',
+      to: '0x0000000000000000000000000000000000000001',
+      amount: '0',
+    });
+    expect(link).not.toContain('amount=');
+    const search = link.slice(link.indexOf('?'));
+    expect(parseBawaSendLink(search)).toEqual({
+      chain: 'eth',
+      to: '0x0000000000000000000000000000000000000001',
+    });
+  });
+});
+
 describe('Bawa web send link', () => {
   it('builds a /send link carrying chain, address, amount and token', () => {
     expect(

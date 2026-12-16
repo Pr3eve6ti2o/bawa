@@ -648,6 +648,41 @@ describe('resolveTokenCoingeckoId', () => {
     }
   });
 
+  // Iter37: headers land but the body stalls — the deadline race
+  // must cover response.json(), settle null, and release the
+  // session-cache entry so the next preview retries.
+  it('returns null when the body stalls and releases the cache', async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchFn = vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: () => new Promise<never>(() => {}),
+      }));
+      const resultPromise = resolveTokenCoingeckoId({
+        platform: 'ethereum',
+        contract: USDC,
+        fetchFn: fetchFn as unknown as typeof fetch,
+      });
+      await vi.advanceTimersByTimeAsync(10_000);
+      await expect(resultPromise).resolves.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+    const good = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ id: 'usd-coin' }),
+    }));
+    const second = await resolveTokenCoingeckoId({
+      platform: 'ethereum',
+      contract: USDC,
+      fetchFn: good as unknown as typeof fetch,
+    });
+    expect(second).toEqual({ id: 'usd-coin', image: null });
+    expect(good).toHaveBeenCalledTimes(1);
+  });
+
   // Deep Audit 2 (D-F18): a resolved id is cached for the page load —
   // the (platform, contract) -> id mapping is immutable, so a later
   // preview keeps the id (and the 'coingecko' verification source +
