@@ -580,9 +580,17 @@ export function TrackTransactionScreen() {
             aria-label={
               hash.trim() === '' ? 'Look up — paste a transaction hash first' : undefined
             }
+            aria-describedby={hash.trim() === '' ? 'track-hash-hint' : undefined}
           >
             Look up
           </Button>
+          {/* Iter20: the disabled reason was aria-only; a first-time
+              user saw a grey button with no hint. Say it visibly. */}
+          {hash.trim() === '' && (
+            <p id='track-hash-hint' className='text-sm text-muted-foreground'>
+              Paste a transaction hash first.
+            </p>
+          )}
         </form>
 
         {lookup.kind === 'loading' && (
@@ -727,11 +735,17 @@ export function TrackTransactionScreen() {
             type='submit'
             disabled={!address.trim() || activity.kind === 'loading'}
             aria-label={!address.trim() ? 'Show activity — enter an address first' : undefined}
+            aria-describedby={!address.trim() ? 'track-address-hint' : undefined}
           >
             Show activity
           </Button>
-          {/* P0-6: a disabled button with no reason reads as broken.
-              Say what unblocks it. */}
+          {/* P0-6 + iter20: a disabled button with no visible reason
+              reads as broken. Say what unblocks it, visibly. */}
+          {!address.trim() && (
+            <p id='track-address-hint' className='text-sm text-muted-foreground'>
+              Enter an address first.
+            </p>
+          )}
         </form>
 
         {activity.kind === 'loading' && (

@@ -149,4 +149,20 @@ describe("ErrorBoundary", () => {
       message: "Something went wrong while displaying this page. Your keys and funds are unaffected, and nothing was sent.",
     });
   });
+
+  it("chunk-load failure gets load copy, not wallet-crash copy (iter20)", () => {
+    act(() => {
+      root.render(
+        <ErrorBoundary fallbackTitle="Unable to show your wallet">
+          <ThrowingChild message="Failed to fetch dynamically imported module: https://example.test/assets/networks-abc.js" />
+        </ErrorBoundary>,
+      );
+    });
+    expect(container.querySelector("h2")?.textContent).toBe(
+      "This page could not load",
+    );
+    expect(container.textContent).toContain("You may be offline");
+    expect(container.textContent).not.toContain("Unable to show your wallet");
+    expect(container.querySelector("button")?.textContent).toBe("Retry");
+  });
 });

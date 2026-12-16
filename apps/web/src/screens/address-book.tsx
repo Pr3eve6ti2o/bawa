@@ -265,6 +265,9 @@ export function AddressBookScreen() {
         </p>
       )}
 
+      {/* Iter20: locked shows the locked copy and the locked list
+          only, like Networks — not the full form disabled. */}
+      {!isLocked && (
       <Card className="max-desktop:p-3">
         {editingId !== null && (
           <CardHeader>
@@ -381,6 +384,7 @@ export function AddressBookScreen() {
           </form>
         </CardContent>
       </Card>
+      )}
 
       <div className="space-y-3 max-desktop:space-y-2">
         <h2 className="font-semibold">
