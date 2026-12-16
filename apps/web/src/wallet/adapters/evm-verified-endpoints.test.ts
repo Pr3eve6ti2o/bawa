@@ -179,3 +179,17 @@ describe('verified EVM endpoints — balance reads', () => {
     expect(modB.readVerifiedChainEndpoints()[KEY]).toBeUndefined();
   });
 });
+
+describe('verified endpoints stored shape (iter44)', () => {
+  it('drops far-future stamps and negative chain ids', () => {
+    window.localStorage.setItem(
+      VERIFIED_KEY,
+      JSON.stringify({
+        good: { chainId: 56, verifiedAtMs: Date.now() },
+        future: { chainId: 56, verifiedAtMs: Date.now() + 10 ** 12 },
+        negative: { chainId: -1, verifiedAtMs: Date.now() },
+      }),
+    );
+    expect(Object.keys(readVerifiedChainEndpoints())).toEqual(['good']);
+  });
+});

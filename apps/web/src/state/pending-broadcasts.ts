@@ -29,6 +29,7 @@
 // reconcile functions, so a devnet broadcast is never reconciled
 // against mainnet observations or vice versa.
 import type { ChainId } from '@bawa/contracts';
+import { SUPPORTED_CHAINS } from '../wallet/chains';
 import type { ConfirmationState } from '../engine/confirmation-policy';
 
 export interface PendingBroadcast {
@@ -84,23 +85,46 @@ function readStored(store: BroadcastStore): PendingBroadcast[] {
     if (raw === null) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (entry): entry is PendingBroadcast =>
-        typeof entry === 'object' &&
-        entry !== null &&
-        typeof (entry as PendingBroadcast).txHash === 'string' &&
-        (entry as PendingBroadcast).txHash !== '' &&
-        typeof (entry as PendingBroadcast).chain === 'string' &&
-        typeof (entry as PendingBroadcast).recordedAt === 'number' &&
-        // L-39: a stored record must carry the status enum and, when
-        // present, an integer nonce. A hand-edited or older record with
-        // a wrong status ('confirmed', a typo) or a fractional nonce
-        // is dropped instead of being reconciled as a live broadcast.
-        (entry as PendingBroadcast).status === 'unknown' &&
-        ((entry as PendingBroadcast).nonce === undefined ||
-          (Number.isSafeInteger((entry as PendingBroadcast).nonce) &&
-            ((entry as PendingBroadcast).nonce as number) >= 0)),
-    );
+    // Iter44: stored records were trusted by type only — any
+    // chain string, an unbounded hash, a negative or far-future
+    // recordedAt, an unchecked confirmationState and an
+    // unbounded array (writes cap at MAX_ENTRIES) all read
+    // back, so crafted records meant thousands of sequential
+    // reconcile lookups and bogus chains pending for ever.
+    // Bound every field and cap the read at the write cap.
+    if (parsed.length > 10_000) return [];
+    return parsed
+      .filter(
+        (entry): entry is PendingBroadcast =>
+          typeof entry === 'object' &&
+          entry !== null &&
+          typeof (entry as PendingBroadcast).txHash === 'string' &&
+          (entry as PendingBroadcast).txHash !== '' &&
+          (entry as PendingBroadcast).txHash.length <= 256 &&
+          typeof (entry as PendingBroadcast).chain === 'string' &&
+          (SUPPORTED_CHAINS as readonly string[]).includes(
+            (entry as PendingBroadcast).chain,
+          ) &&
+          typeof (entry as PendingBroadcast).recordedAt === 'number' &&
+          Number.isFinite((entry as PendingBroadcast).recordedAt) &&
+          (entry as PendingBroadcast).recordedAt > 0 &&
+          (entry as PendingBroadcast).recordedAt <= Date.now() + 60_000 &&
+          ((entry as PendingBroadcast).confirmationState === undefined ||
+            (entry as PendingBroadcast).confirmationState === 'seen' ||
+            (entry as PendingBroadcast).confirmationState === 'included' ||
+            (entry as PendingBroadcast).confirmationState === 'confirmed' ||
+            (entry as PendingBroadcast).confirmationState === 'reorged' ||
+            (entry as PendingBroadcast).confirmationState === 'unknown') &&
+          // L-39: a stored record must carry the status enum and, when
+          // present, an integer nonce. A hand-edited or older record with
+          // a wrong status ('confirmed', a typo) or a fractional nonce
+          // is dropped instead of being reconciled as a live broadcast.
+          (entry as PendingBroadcast).status === 'unknown' &&
+          ((entry as PendingBroadcast).nonce === undefined ||
+            (Number.isSafeInteger((entry as PendingBroadcast).nonce) &&
+              ((entry as PendingBroadcast).nonce as number) >= 0)),
+      )
+      .slice(-MAX_ENTRIES);
   } catch {
     return [];
   }

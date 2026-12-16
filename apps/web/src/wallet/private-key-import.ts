@@ -371,9 +371,15 @@ function isSealedPrivateKey(value: unknown): value is SealedPrivateKey {
     kdf.name === 'PBKDF2' &&
     kdf.hash === 'SHA-256' &&
     typeof kdf.iterations === 'number' &&
+    // Iter44: same envelope bounds as the vault — salt, IV
+    // and ciphertext were unbounded base64 decoded whole on
+    // every open attempt.
     typeof kdf.saltB64 === 'string' &&
+    kdf.saltB64.length <= 128 &&
     typeof row.ivB64 === 'string' &&
+    row.ivB64.length <= 128 &&
     typeof row.ciphertextB64 === 'string' &&
+    row.ciphertextB64.length <= 8192 &&
     typeof row.hasPassword === 'boolean'
   );
 }
@@ -385,7 +391,21 @@ export function listImportedPrivateKeys(): SealedPrivateKey[] {
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(isSealedPrivateKey);
+    // Iter44: the stored list was unbounded and duplicate
+    // addresses could read back although storing refuses a
+    // duplicate. Refuse an absurd array, dedupe by address
+    // (first wins) and cap the list.
+    if (parsed.length > 10_000) return [];
+    const seen = new Set<string>();
+    return parsed
+      .filter(isSealedPrivateKey)
+      .filter((row) => {
+        const key = row.address.toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .slice(0, 100);
   } catch {
     return [];
   }

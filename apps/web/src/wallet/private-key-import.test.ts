@@ -288,3 +288,38 @@ describe('sealed-envelope storage (disposable vector)', () => {
     expect(listImportedPrivateKeys()).toEqual([]);
   });
 });
+
+describe('imported keys stored shape (iter44)', () => {
+  it('drops oversized envelopes and duplicate addresses', () => {
+    const map = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => map.get(k) ?? null,
+      setItem: (k: string, v: string) => { map.set(k, v); },
+      removeItem: (k: string) => { map.delete(k); },
+      clear: () => { map.clear(); },
+    });
+    const row = {
+      version: 1,
+      kind: 'private-key-import',
+      family: 'evm',
+      address: TEST_KEY_ADDRESS,
+      kdf: {
+        name: 'PBKDF2', hash: 'SHA-256', iterations: 600000,
+        saltB64: 'AAAAAAAAAAAAAAAAAAAAAA==',
+      },
+      ivB64: 'AAAAAAAAAAAAAAAA',
+      ciphertextB64: 'AAAA',
+      hasPassword: true,
+    };
+    localStorage.setItem(
+      'bawa-imported-keys:v1',
+      JSON.stringify([
+        row,
+        row,
+        { ...row, address: '0x000000000000000000000000000000000000dEaD',
+          ciphertextB64: 'A'.repeat(9000) },
+      ]),
+    );
+    expect(listImportedPrivateKeys()).toHaveLength(1);
+  });
+});

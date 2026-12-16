@@ -158,3 +158,27 @@ describe('pending-broadcasts storage probe (Lane B C4)', () => {
     }
   });
 });
+
+describe('pending-broadcasts stored shape (iter44)', () => {
+  it('drops bogus chain, future stamp, bad state and caps the read', () => {
+    const good = {
+      txHash: '0xgood', chain: 'eth', recordedAt: Date.now(),
+      status: 'unknown', confirmationState: 'included',
+    };
+    const rows = [
+      good,
+      { ...good, txHash: '0xbad-chain', chain: 'zzz' },
+      { ...good, txHash: '0xfuture', recordedAt: Date.now() + 10 ** 12 },
+      { ...good, txHash: '0xbad-state', confirmationState: 'bogus' },
+      { ...good, txHash: 'x'.repeat(300) },
+      ...Array.from({ length: 60 }, (_, i) => ({
+        ...good, txHash: '0x' + i,
+      })),
+    ];
+    localStorage.setItem('bawa-pending-broadcasts', JSON.stringify(rows));
+    const listed = listPendingBroadcasts();
+    expect(listed).toHaveLength(50);
+    expect(listed.some((row) => row.chain === ('zzz' as never))).toBe(false);
+    expect(listed.some((row) => row.txHash === '0xfuture')).toBe(false);
+  });
+});

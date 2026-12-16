@@ -227,9 +227,15 @@ export function TrackTransactionScreen() {
   // Launch-loop-again iter10: the typed hash survives in-app
   // navigation (sessionStorage, cleared while locked); a URL hash wins.
   const [hash, setHash] = useState(() => {
+    // Iter44: URL and session drafts were restored unbounded
+    // (a 200,000-character hash live-verified whole). Bound
+    // to a real hash field size, empty otherwise.
     const fromUrl = searchParams.get('hash');
-    if (fromUrl) return fromUrl;
-    try { return sessionStorage.getItem('bawa:track-draft-hash') ?? ''; } catch { return ''; }
+    if (fromUrl && fromUrl.length <= 512) return fromUrl;
+    try {
+      const draft = sessionStorage.getItem('bawa:track-draft-hash') ?? '';
+      return draft.length <= 512 ? draft : '';
+    } catch { return ''; }
   });
   useEffect(() => {
     try {
@@ -244,10 +250,14 @@ export function TrackTransactionScreen() {
   // lookup (Bitcoin) that ignored the watched wallet entirely.
   const [address, setAddress] = useState(() => {
     const fromUrl = searchParams.get('address');
-    if (fromUrl) return fromUrl;
+    if (fromUrl && fromUrl.length <= 512) return fromUrl;
     // Launch-loop-again iter12: the typed address survives in-app
     // navigation like the hash draft (session, cleared while locked).
-    try { return sessionStorage.getItem('bawa:track-draft-address') ?? ''; } catch { return ''; }
+    // Iter44: bounded like the hash draft above.
+    try {
+      const draft = sessionStorage.getItem('bawa:track-draft-address') ?? '';
+      return draft.length <= 512 ? draft : '';
+    } catch { return ''; }
   });
   useEffect(() => {
     try {

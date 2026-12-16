@@ -86,7 +86,11 @@ export function PriceAlertsScreen() {
   // Launch-loop-again iter10: the typed threshold survives in-app
   // navigation (sessionStorage, cleared while locked).
   const [threshold, setThreshold] = useState(() => {
-    try { return sessionStorage.getItem('bawa:alert-draft-threshold') ?? ''; } catch { return ''; }
+    // Iter44: bound the restored draft to a real price field.
+    try {
+      const draft = sessionStorage.getItem('bawa:alert-draft-threshold') ?? '';
+      return draft.length <= 64 ? draft : '';
+    } catch { return ''; }
   });
   useEffect(() => {
     try {

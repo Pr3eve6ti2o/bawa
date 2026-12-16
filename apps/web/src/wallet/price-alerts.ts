@@ -108,13 +108,19 @@ function isTarget(value: unknown): value is PriceAlertTarget {
     return isChain(value.chain);
   }
   if (value.kind === 'token') {
+    // Iter44: contract, symbol and name were unbounded stored
+    // strings rendered in the alerts list. Bound them to real
+    // field sizes (symbol as validateTokenMetadata does).
     return (
       isChain(value.chain) &&
       typeof value.contract === 'string' &&
       value.contract.trim().length > 0 &&
+      value.contract.trim().length <= 256 &&
       typeof value.symbol === 'string' &&
       value.symbol.trim().length > 0 &&
-      typeof value.name === 'string'
+      value.symbol.trim().length <= 11 &&
+      typeof value.name === 'string' &&
+      value.name.length <= 128
     );
   }
   return false;
@@ -122,20 +128,31 @@ function isTarget(value: unknown): value is PriceAlertTarget {
 
 function isAlert(value: unknown): value is PriceAlert {
   if (!isRecord(value)) return false;
+  // Iter44: id was unbounded, thresholdUsd any finite positive
+  // number (1e308 renders absurdly and can never fire), and
+  // the time fields any finite number, negative or far-future
+  // included. Bound them; times allow a day of clock skew.
+  const skewLimit = Date.now() + 24 * 60 * 60 * 1000;
   return (
     typeof value.id === 'string' &&
     value.id.length > 0 &&
+    value.id.length <= 128 &&
     isTarget(value.target) &&
     (value.direction === 'above' || value.direction === 'below') &&
     typeof value.thresholdUsd === 'number' &&
     Number.isFinite(value.thresholdUsd) &&
     value.thresholdUsd > 0 &&
+    value.thresholdUsd <= 1_000_000_000_000 &&
     typeof value.enabled === 'boolean' &&
     typeof value.createdAtMs === 'number' &&
     Number.isFinite(value.createdAtMs) &&
+    value.createdAtMs > 0 &&
+    value.createdAtMs <= skewLimit &&
     (value.lastFiredAtMs === null ||
       (typeof value.lastFiredAtMs === 'number' &&
-        Number.isFinite(value.lastFiredAtMs))) &&
+        Number.isFinite(value.lastFiredAtMs) &&
+        value.lastFiredAtMs > 0 &&
+        value.lastFiredAtMs <= skewLimit)) &&
     (value.lastFiredPriceUsd === null ||
       (typeof value.lastFiredPriceUsd === 'number' &&
         Number.isFinite(value.lastFiredPriceUsd) &&
@@ -178,7 +195,21 @@ export function readPriceAlerts(store?: PriceAlertStore): PriceAlert[] {
     if (!isRecord(parsed) || parsed.version !== 1 || !Array.isArray(parsed.alerts)) {
       return [];
     }
-    return (parsed.alerts as unknown[]).filter(isAlert).map(cleanAlert);
+    // Iter44: the stored array was unbounded with duplicate
+    // ids possible, although the UI caps at MAX_PRICE_ALERTS.
+    // Refuse an absurd array, dedupe by id (first wins, the
+    // stored-wins merge rule) and cap at the UI limit.
+    if ((parsed.alerts as unknown[]).length > 10_000) return [];
+    const seen = new Set<string>();
+    return (parsed.alerts as unknown[])
+      .filter(isAlert)
+      .filter((alert) => {
+        if (seen.has(alert.id)) return false;
+        seen.add(alert.id);
+        return true;
+      })
+      .slice(0, MAX_PRICE_ALERTS)
+      .map(cleanAlert);
   } catch {
     return [];
   }

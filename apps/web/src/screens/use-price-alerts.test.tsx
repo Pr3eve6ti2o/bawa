@@ -38,7 +38,7 @@ function globalRecord(): Record<string, unknown> {
   return globalThis as unknown as Record<string, unknown>;
 }
 
-const NOW = 1_800_000_000_000;
+const NOW = 1_700_000_000_000;
 
 function freshEntry(price: string, chain: 'eth' | 'base' = 'eth'): PriceEntry {
   return {

@@ -547,7 +547,10 @@ function readPinnedUrl(chain: ChainId): string | null {
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed)) return null;
     const url = parsed[chain];
-    return typeof url === 'string' && url !== '' ? url : null;
+    // Iter44: the pinned URL was any unbounded string.
+    return typeof url === 'string' && url !== '' && url.length <= 2048
+      ? url
+      : null;
   } catch {
     return null;
   }
@@ -647,11 +650,36 @@ export function readVerifiedChainEndpoints(): Record<string, VerifiedChainEndpoi
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed)) return {};
     const out: Record<string, VerifiedChainEndpointEntry> = {};
-    for (const [key, entry] of Object.entries(parsed)) {
+    // Iter44: verifiedAtMs was only finite-checked and
+    // freshness is now - verifiedAtMs <= TTL, so a far-future
+    // stamp stayed verified until that date plus a day,
+    // skipping eth_chainId re-verification indefinitely.
+    // chainId could be negative and entries/keys were
+    // unbounded on read (the cap existed only on write).
+    const entries = Object.entries(parsed);
+    if (entries.length > 10_000) return {};
+    for (const [key, entry] of entries) {
+      if (key.length > 2048) continue;
       if (!isRecord(entry)) continue;
-      if (typeof entry.chainId !== 'number' || !Number.isSafeInteger(entry.chainId)) continue;
-      if (typeof entry.verifiedAtMs !== 'number' || !Number.isFinite(entry.verifiedAtMs)) continue;
+      if (
+        typeof entry.chainId !== 'number' ||
+        !Number.isSafeInteger(entry.chainId) ||
+        entry.chainId <= 0
+      ) {
+        continue;
+      }
+      if (
+        typeof entry.verifiedAtMs !== 'number' ||
+        !Number.isFinite(entry.verifiedAtMs) ||
+        entry.verifiedAtMs <= 0 ||
+        entry.verifiedAtMs > Date.now() + 60_000
+      ) {
+        continue;
+      }
       out[key] = { chainId: entry.chainId, verifiedAtMs: entry.verifiedAtMs };
+      if (Object.keys(out).length >= VERIFIED_CHAIN_ENDPOINTS_MAX_ENTRIES) {
+        break;
+      }
     }
     return out;
   } catch {

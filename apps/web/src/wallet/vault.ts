@@ -283,10 +283,25 @@ function validateV1Envelope(parsed: unknown): VaultEnvelope {
     // value (e.g. 'SHA-1') must be corruption, not a silent downgrade.
     envelope.kdf?.hash !== PBKDF2_HASH ||
     typeof envelope.kdf?.saltB64 !== 'string' ||
+    // Iter44: salt, IV, ciphertext and profileIds were
+    // unbounded, and unlock base64-decodes the whole string
+    // before decrypt can fail, so a crafted multi-MB
+    // ciphertext was allocated and decoded on every unlock
+    // attempt. Real sizes: 16-byte salt, 12-byte IV, a
+    // mnemonic ciphertext well under a kilobyte, and at most
+    // one profile id per supported chain. Bounds carry
+    // generous headroom; beyond them is corruption, as a
+    // malformed envelope already was.
+    envelope.kdf.saltB64.length > 128 ||
     typeof envelope.ivB64 !== 'string' ||
+    envelope.ivB64.length > 128 ||
     typeof envelope.ciphertextB64 !== 'string' ||
+    envelope.ciphertextB64.length > 8192 ||
     !Array.isArray(envelope.profileIds) ||
-    !envelope.profileIds.every((id) => typeof id === 'string')
+    envelope.profileIds.length > 256 ||
+    !envelope.profileIds.every(
+      (id) => typeof id === 'string' && id.length <= 128,
+    )
   ) {
     throw corruptError();
   }
@@ -994,13 +1009,22 @@ export function deleteVault(): void {
 // accounts from it the user has created.
 export const VAULT_ACCOUNTS_KEY = 'bawa-vault-accounts:v1';
 const MAX_VAULT_ACCOUNTS = 200;
+// Iter44: a stored account index was any non-negative safe
+// integer, so a crafted index near 2^53 drove derivation
+// paths and Account labels. Accounts are created
+// sequentially (at most MAX_VAULT_ACCOUNTS at once), so this
+// bound is far beyond any real wallet.
+const MAX_VAULT_ACCOUNT_INDEX = 100_000;
 export const MAX_CREATE_AT_ONCE = 50;
 
 function cleanAccounts(value: unknown): number[] {
   if (!Array.isArray(value)) return [];
+  if (value.length > 10_000) return [];
   const cleaned = value.filter(
     (entry): entry is number =>
-      Number.isSafeInteger(entry) && (entry as number) >= 0,
+      Number.isSafeInteger(entry) &&
+      (entry as number) >= 0 &&
+      (entry as number) <= MAX_VAULT_ACCOUNT_INDEX,
   );
   return [...new Set(cleaned)].sort((a, b) => a - b);
 }
@@ -1127,11 +1151,15 @@ function cleanAccountNames(value: unknown): Record<number, string> {
     return {};
   }
   const out: Record<number, string> = {};
-  for (const [key, entry] of Object.entries(
-    value as Record<string, unknown>,
-  )) {
+  // Iter44: the names map was unbounded in entries and its
+  // keys could name accounts far beyond any real index.
+  const entries = Object.entries(value as Record<string, unknown>);
+  if (entries.length > 10_000) return {};
+  for (const [key, entry] of entries) {
     if (!isCanonicalAccountKey(key)) continue;
     const account = Number(key);
+    if (account > MAX_VAULT_ACCOUNT_INDEX) continue;
+    if (Object.keys(out).length >= 256) break;
     const cleaned = cleanAccountName(entry);
     if (cleaned === null) continue;
     out[account] = cleaned;

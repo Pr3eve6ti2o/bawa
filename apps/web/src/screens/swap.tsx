@@ -925,7 +925,11 @@ export function SwapScreen() {
   // in-app navigation (sessionStorage, cleared while locked). It
   // used to reset silently to the wallet's own address.
   const [recipient, setRecipient] = useState(() => {
-    try { return sessionStorage.getItem('bawa:swap-draft-recipient') ?? ''; } catch { return ''; }
+    // Iter44: bound the restored draft to a real address field.
+    try {
+      const draft = sessionStorage.getItem('bawa:swap-draft-recipient') ?? '';
+      return draft.length <= 512 ? draft : '';
+    } catch { return ''; }
   });
   // S3: whether the user has typed in the recipient field. The
   // "Recipient address is required." error reads as a fault on a

@@ -1201,3 +1201,36 @@ describe('decryptWithKey error mapping (1A-F07)', () => {
     ).rejects.toThrow(VAULT_WRONG_PASSWORD);
   });
 });
+
+describe('vault stored shape (iter44)', () => {
+  it('rejects an oversized envelope as corruption', () => {
+    const envelope = {
+      version: 1,
+      kdf: {
+        name: 'PBKDF2', hash: 'SHA-256', iterations: 600000,
+        saltB64: 'AAAAAAAAAAAAAAAAAAAAAA==',
+      },
+      ivB64: 'AAAAAAAAAAAAAAAA',
+      ciphertextB64: 'A'.repeat(9000),
+      profileIds: ['evm'],
+      hasPassword: true,
+    };
+    expect(() => migrateEnvelope(envelope)).toThrow();
+  });
+
+  it('drops absurd account indices and names', () => {
+    localStorage.setItem(
+      'bawa-vault-accounts:v1',
+      JSON.stringify({ version: 1, accounts: [0, 1, 9007199254740991] }),
+    );
+    expect(readVaultAccounts()).toEqual([0, 1]);
+    localStorage.setItem(
+      'bawa-vault-account-names:v1',
+      JSON.stringify({
+        version: 1,
+        names: { 0: 'Main', 9007199254740991: 'Bogus' },
+      }),
+    );
+    expect(readVaultAccountNames()).toEqual({ 0: 'Main' });
+  });
+});

@@ -31,7 +31,7 @@ function memoryStore(initial: Record<string, string> = {}) {
   };
 }
 
-const NOW = 1_800_000_000_000;
+const NOW = 1_700_000_000_000;
 
 function alert(
   overrides: Partial<PriceAlert> & {
@@ -403,5 +403,26 @@ describe('mergePriceAlerts (iter23 cross-tab race)', () => {
     expect(
       merged.find((row) => row.id === 'shared')?.lastFiredAtMs,
     ).toBe(123);
+  });
+});
+
+describe('readPriceAlerts stored shape (iter44)', () => {
+  it('drops absurd thresholds and times, dedupes and caps', () => {
+    const rows = [
+      alert({ id: 'keep' }),
+      alert({ id: 'keep', thresholdUsd: 200 }),
+      alert({ id: 'huge', thresholdUsd: 1e308 }),
+      alert({ id: 'future', createdAtMs: Date.now() + 10 ** 12 }),
+      alert({ id: 'x'.repeat(200) }),
+      ...Array.from({ length: 60 }, (_, i) => alert({ id: 'a' + i })),
+    ];
+    const store = memoryStore({
+      [PRICE_ALERTS_KEY]: JSON.stringify({ version: 1, alerts: rows }),
+    });
+    const read = readPriceAlerts(store);
+    expect(read).toHaveLength(MAX_PRICE_ALERTS);
+    expect(read.filter((row) => row.id === 'keep')).toHaveLength(1);
+    expect(read.some((row) => row.id === 'huge')).toBe(false);
+    expect(read.some((row) => row.id === 'future')).toBe(false);
   });
 });

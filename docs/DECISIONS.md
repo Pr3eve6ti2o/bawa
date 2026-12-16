@@ -8098,3 +8098,38 @@ Blockfrost and CardanoScan key-gated with CORS, AdaStat
 same-site CORS, pool.pm HTML no CORS, cexplorer
 inconclusive in sandbox egress; balance-verified stays
 94 of 95.
+
+## 194. Stored-state shape, bounded envelopes and drafts (2026-12-17)
+
+Pending-broadcast records were trusted by type only: any
+chain string, an unbounded hash, a negative or far-future
+recordedAt, an unchecked confirmationState and an
+unbounded array read back although writes cap at 50, so
+crafted records meant thousands of sequential reconcile
+lookups and bogus chains pending for ever. Chain must be
+supported, the hash bounded, recordedAt positive within a
+minute of skew, confirmationState in its enum, and reads
+cap at the write cap. Stored price alerts had unbounded
+id, contract, symbol and name, any finite threshold and
+any finite times, with an unbounded array and duplicate
+ids although the UI caps at 50; fields are bounded,
+threshold and times sane, ids deduped first-wins and the
+read capped. Vault and sealed imported-key envelopes
+accepted unbounded base64 salt, IV and ciphertext and
+unbounded profileIds, decoded whole before decrypt could
+fail on every unlock attempt; sizes are bounded with
+headroom and malformed stays corruption, and the imported
+list dedupes by address and caps. Persisted verified
+endpoints accepted a far-future verifiedAtMs, which the
+24-hour freshness check read as verified until that date
+plus a day, skipping eth_chainId re-verification; stamps
+must be positive within a minute of skew, chainId
+positive, entries and keys bounded, and the pinned URL
+bounded. Vault account indices were any safe integer and
+the names map unbounded; indices cap far beyond any real
+wallet and names cap. Remaining session drafts (track
+hash and address, also from URL parameters, alert
+threshold, swap recipient) were restored unbounded — a
+200,000-character track hash live-verified whole — and
+now bound to their field sizes, empty otherwise. Cardano
+recheck as iteration 43; balance-verified stays 94 of 95.
