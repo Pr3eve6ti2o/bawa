@@ -160,7 +160,9 @@
               "DefiLlama",
               "DexScreener",
               "TonAPI",
-              "Coinbase"
+              "Coinbase",
+              "GeckoTerminal",
+              "Jupiter"
             ],
             "type": "string"
           },

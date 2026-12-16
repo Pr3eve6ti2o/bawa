@@ -81,6 +81,7 @@ export function ApiKeySection() {
   }, [advancedOpen]);
   const [regenOpen, setRegenOpen] = useState(false);
   const [regenError, setRegenError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [retryNonce, setRetryNonce] = useState(0);
@@ -118,8 +119,11 @@ export function ApiKeySection() {
         setXpub(accountXpub);
         setXpubFailed(accountXpub === null);
         setStatus('ready');
-      } catch {
+      } catch (cause) {
         if (cancelled) return;
+        setLoadError(
+          cause instanceof Error ? cause.message : null,
+        );
         setStatus('error');
       }
     })();
@@ -181,7 +185,7 @@ export function ApiKeySection() {
 
         {status === 'error' && (
           <ErrorState
-            title="Could not load API key."
+            title={loadError ?? 'Could not load API key.'}
             onRetry={() => setRetryNonce((nonce) => nonce + 1)}
             retryLabel="Retry"
           />

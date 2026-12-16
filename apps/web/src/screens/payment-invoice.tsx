@@ -96,7 +96,7 @@ export function PrintInvoiceDocument({ invoice }: { invoice: PaymentInvoice }) {
       aria-label={`Invoice ${invoice.number} (print)`}
       className="bawa-print-invoice mx-auto max-w-[170mm] bg-white font-sans"
     >
-      <header className="flex items-start justify-between gap-8 border-b-2 border-ink pb-4">
+      <div className="flex items-start justify-between gap-8 border-b-2 border-ink pb-4">
         <div>
           <p className="text-xl font-bold text-ink">
             {invoice.merchantName ?? 'Bawa'}
@@ -128,9 +128,16 @@ export function PrintInvoiceDocument({ invoice }: { invoice: PaymentInvoice }) {
             </dd>
           </div>
         </dl>
-      </header>
+      </div>
 
       <dl className="mt-2">
+        {invoice.devnet && (
+          <PrintRow term="Network type">
+            <span className="font-bold">
+              DEVNET — test payment request. Not real funds.
+            </span>
+          </PrintRow>
+        )}
         <PrintRow term="Item">{invoice.label}</PrintRow>
         {invoice.reference !== null && (
           <PrintRow term="Reference">{invoice.reference}</PrintRow>
@@ -210,13 +217,13 @@ export function PrintInvoiceDocument({ invoice }: { invoice: PaymentInvoice }) {
         </figure>
       )}
 
-      <footer className="mt-8 border-t border-ink/20 pt-3 text-sm text-muted-foreground">
+      <div className="mt-8 border-t border-ink/20 pt-3 text-sm text-muted-foreground">
         <p>Paid directly to the merchant wallet. Bawa never holds funds.</p>
         <p className="mt-1">
           Printed {printedText}. Status is as shown above; a payment is
           final only once confirmed on-chain.
         </p>
-      </footer>
+      </div>
     </article>
   );
 }

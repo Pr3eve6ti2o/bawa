@@ -3,8 +3,8 @@
   "generator": "node apps/web/scripts/generate-android-registry.mjs",
   "registry": "chains",
   "version": 1,
-  "generatedAt": "2026-12-13T01:46:24.166Z",
-  "sourceCommit": "67495f3278274c70cdc16fa4221001a11b1ae2b1",
+  "generatedAt": "2026-12-16T09:35:04.988Z",
+  "sourceCommit": "d03eaabe4d64fdba8858eee5d5fed917a87bcbac",
   "sourceDirty": false,
   "chainCount": 95,
   "chains": [
@@ -89,7 +89,8 @@
       "priceSources": [
         "CoinGecko",
         "CoinLore",
-        "DexScreener"
+        "DexScreener",
+        "GeckoTerminal"
       ],
       "priceFallbackIds": {
         "coinloreId": "80",
@@ -225,7 +226,9 @@
       "priceSources": [
         "CoinGecko",
         "CoinLore",
-        "DexScreener"
+        "DexScreener",
+        "Jupiter",
+        "GeckoTerminal"
       ],
       "priceFallbackIds": {
         "coinloreId": "48543",
@@ -272,7 +275,8 @@
       "priceSources": [
         "CoinGecko",
         "CoinLore",
-        "DexScreener"
+        "DexScreener",
+        "GeckoTerminal"
       ],
       "priceFallbackIds": {
         "coinloreId": "2710",
@@ -318,7 +322,8 @@
       "priceSources": [
         "CoinGecko",
         "DexScreener",
-        "DefiLlama"
+        "DefiLlama",
+        "GeckoTerminal"
       ],
       "priceFallbackIds": {
         "coinloreId": null,
@@ -364,7 +369,8 @@
       "priceSources": [
         "CoinGecko",
         "CoinLore",
-        "DexScreener"
+        "DexScreener",
+        "GeckoTerminal"
       ],
       "priceFallbackIds": {
         "coinloreId": "80",
@@ -410,7 +416,8 @@
       "priceSources": [
         "CoinGecko",
         "CoinLore",
-        "DexScreener"
+        "DexScreener",
+        "GeckoTerminal"
       ],
       "priceFallbackIds": {
         "coinloreId": "80",
@@ -456,7 +463,8 @@
       "priceSources": [
         "CoinGecko",
         "CoinLore",
-        "DexScreener"
+        "DexScreener",
+        "GeckoTerminal"
       ],
       "priceFallbackIds": {
         "coinloreId": "80",
@@ -502,7 +510,8 @@
       "priceSources": [
         "CoinGecko",
         "CoinLore",
-        "DexScreener"
+        "DexScreener",
+        "GeckoTerminal"
       ],
       "priceFallbackIds": {
         "coinloreId": "44883",
@@ -684,7 +693,8 @@
       "priceSources": [
         "CoinGecko",
         "CoinLore",
-        "DexScreener"
+        "DexScreener",
+        "GeckoTerminal"
       ],
       "priceFallbackIds": {
         "coinloreId": "44425",
@@ -775,7 +785,8 @@
       "priceSources": [
         "CoinGecko",
         "CoinLore",
-        "DexScreener"
+        "DexScreener",
+        "GeckoTerminal"
       ],
       "priceFallbackIds": {
         "coinloreId": "121595",
@@ -821,7 +832,8 @@
       "priceSources": [
         "CoinGecko",
         "CoinLore",
-        "DexScreener"
+        "DexScreener",
+        "GeckoTerminal"
       ],
       "priceFallbackIds": {
         "coinloreId": "80",
@@ -1004,7 +1016,8 @@
       "priceSources": [
         "CoinGecko",
         "CoinLore",
-        "DexScreener"
+        "DexScreener",
+        "GeckoTerminal"
       ],
       "priceFallbackIds": {
         "coinloreId": "148191",
@@ -1097,7 +1110,8 @@
         "CoinGecko",
         "CoinLore",
         "DexScreener",
-        "Coinbase"
+        "Coinbase",
+        "GeckoTerminal"
       ],
       "priceFallbackIds": {
         "coinloreId": "33819",
@@ -1546,8 +1560,8 @@
         "https://pacific-rpc.manta.network/http",
         "https://manta-pacific.drpc.org"
       ],
-      "explorerUrl": "https://pacific-explorer.manta.network",
-      "explorerTxUrlPattern": "https://pacific-explorer.manta.network/tx/{hash}",
+      "explorerUrl": "https://manta-pacific.edge.calderaexplorer.xyz",
+      "explorerTxUrlPattern": "https://manta-pacific.edge.calderaexplorer.xyz/tx/{hash}",
       "coingeckoId": "ethereum",
       "priceSources": [
         "CoinGecko",
@@ -3994,8 +4008,8 @@
         "https://rpc.mainnet.arc.io",
         "https://rpc.drpc.mainnet.arc.io"
       ],
-      "explorerUrl": "https://explorer.arc.io",
-      "explorerTxUrlPattern": "https://explorer.arc.io/tx/{hash}",
+      "explorerUrl": "https://explorer.testnet.arc.io",
+      "explorerTxUrlPattern": "https://explorer.testnet.arc.io/tx/{hash}",
       "coingeckoId": "usd-coin",
       "priceSources": [
         "CoinGecko",
@@ -4204,7 +4218,7 @@
       "addressFormat": null,
       "derivationPath": "m/44'/505'/0'/0/0",
       "derivationTemplate": "m/44'/505'/{account}'/0/{index}",
-      "decimals": 6,
+      "decimals": 9,
       "rpcEndpoints": [
         "https://rpc.provenance.io",
         "https://provenance-rpc.kleomedes.network"
