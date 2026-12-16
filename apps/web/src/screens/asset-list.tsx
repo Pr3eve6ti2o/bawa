@@ -159,8 +159,8 @@ export function AssetListScreen() {
   // Live balances (watch-only display programme): the 45 s poll that
   // keeps the rows fresh and auto-retries failed fetches.
   useLiveBalances();
-  const [hideZero, setHideZero] = useHideZero();
-  const [hideSmall, setHideSmall] = useHideSmall();
+  const [hideZero, setHideZero, hideZeroError] = useHideZero();
+  const [hideSmall, setHideSmall, hideSmallError] = useHideSmall();
   const [addTokenOpen, setAddTokenOpen] = useState(false);
   // §5.6 (U2a): which asset view is showing — Tokens (the list) or
   // NFTs (Batch 6 + §123: real holdings, or labelled display items).
@@ -358,6 +358,11 @@ export function AssetListScreen() {
       {/* §5.6 (U2a): Tokens and NFTs, same row, same level — tapping
           one switches the view. The NFT panel mounts only on its
           tab, so the lookup never runs on page load. */}
+      {(hideZeroError !== '' || hideSmallError !== '') && (
+        <p role="alert" className="text-base text-destructive">
+          {hideZeroError !== '' ? hideZeroError : hideSmallError}
+        </p>
+      )}
       <TokensNftsSwitch value={assetTab} onChange={setAssetTab} disabled={isLocked} />
 
       {assetTab === 'tokens' ? (

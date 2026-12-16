@@ -872,6 +872,7 @@ export function MultiPayerPage({
         ? `${selectedDisplayAmount} ${selected.tokenSymbol}`
         : `${params.priceAmount} ${priceSymbol}`,
     fiatText: devnet ? null : priceFiatText,
+    devnet,
     networkName: selectedConfig?.displayName ?? null,
     address: selected?.address ?? null,
     status: status.status,

@@ -7412,3 +7412,22 @@ updated or labelled as dated snapshots, internal programme detail
 was removed from those heads, and the changelog gained a current-
 state summary. Personal names are not added to this repository;
 documentation credits use project and licence names only.
+
+## §175 — Draft stamps, storage-truthful preferences, devnet invoices (2026-12-16)
+
+Amount drafts (Send, Swap, payment create) are stamped with the
+network mode and account they were typed under. Returning to a
+draft after the mode or account changed elsewhere clears the
+amount and says so in the form; the recipient or label stays for
+re-checking. Preferences and records that must persist — hide
+balance, hide zero, hide small, the account list and the payment
+API key record — refuse the change with a plain not-saved message
+when storage is full or blocked, instead of claiming success in
+one tab while other tabs and a reload disagree; API key rotation
+in particular never claims the old key is dead before the new
+record is stored. A devnet invoice is marked as a test payment
+request in the invoice card, the printed document and the copied
+text, so the artefact that travels cannot pass as a real payment
+request. The canonical spec head was brought current the same
+day. Personal names are not added to this repository;
+documentation credits use project and licence names only.

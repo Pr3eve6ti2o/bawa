@@ -109,6 +109,7 @@ import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
 import { SegmentedControl } from '../ui/components/patterns';
 import { InvoiceCard } from './payment-invoice';
+import { draftStampMatches } from './draft-stamp';
 
 /** Selection key for one allowed token: chain + contract, or chain + 'native'. */
 function tokenOptionKey(chain: ChainId, contract?: string): string {
@@ -255,7 +256,14 @@ export function PaymentCreateScreen() {
   const [payDraft] = useState(() => {
     try { return JSON.parse(sessionStorage.getItem('bawa:pay-draft') ?? '{}'); } catch { return {}; }
   });
-  const [amount, setAmount] = useState(() => purchase.amount ?? payDraft.amount ?? '');
+  const payDraftCleared =
+    purchase.amount === null &&
+    typeof payDraft.amount === 'string' &&
+    payDraft.amount.trim() !== '' &&
+    !draftStampMatches(payDraft, devnetEnabled, vaultAccount?.account ?? null);
+  const [amount, setAmount] = useState(
+    () => purchase.amount ?? (payDraftCleared ? '' : payDraft.amount ?? ''),
+  );
   const [label, setLabel] = useState(() => purchase.label ?? payDraft.label ?? '');
   const [reference, setReference] = useState(() => purchase.reference ?? payDraft.reference ?? '');
   // Launch-loop-again iter13: merchant/return/support/tolerance
@@ -272,27 +280,15 @@ export function PaymentCreateScreen() {
       if (amount === '' && label === '' && reference === '' && merchantName === '' && redirectUrl === '' && supportContact === '' && toleranceBps === 0) {
         sessionStorage.removeItem('bawa:pay-draft');
       } else {
-        sessionStorage.setItem('bawa:pay-draft', JSON.stringify({ amount, label, reference, merchantName, redirectUrl, supportContact, toleranceBps }));
+        sessionStorage.setItem('bawa:pay-draft', JSON.stringify({ amount, label, reference, merchantName, redirectUrl, supportContact, toleranceBps, devnet: devnetEnabled, account: vaultAccount?.account ?? null }));
       }
     } catch { /* storage unavailable */ }
-  }, [amount, label, reference, merchantName, redirectUrl, supportContact, toleranceBps]);
-  // Iter25: a network-mode flip must never silently promote a
-  // devnet draft into a real mainnet payment page (or the reverse).
-  // Clear the amount and say so, both directions; the label stays
-  // for re-checking. Mirrors Send iter24.
-  const [modeChangeNote, setModeChangeNote] = useState('');
-  const lastDevnetEnabled = useRef(devnetEnabled);
-  useEffect(() => {
-    if (lastDevnetEnabled.current === devnetEnabled) return;
-    lastDevnetEnabled.current = devnetEnabled;
-    if (amount.trim() === '') return;
-    setAmount('');
-    setModeChangeNote(
-      devnetEnabled
-        ? 'Network mode changed to devnet test. Amount cleared — this page would ask for test funds only.'
-        : 'Network mode changed to mainnet. Amount cleared — check the label before creating a real payment page.',
-    );
-  }, [devnetEnabled, amount]);
+  }, [amount, label, reference, merchantName, redirectUrl, supportContact, toleranceBps, devnetEnabled, vaultAccount?.account]);
+  const [modeChangeNote, setModeChangeNote] = useState(
+    payDraftCleared
+      ? 'Network mode or account changed while you were away. Amount cleared — check the label before creating a payment page.'
+      : '',
+  );
   const [optionsOpen, setOptionsOpen] = useState(
     () =>
       purchase.reference !== null ||
@@ -312,6 +308,27 @@ export function PaymentCreateScreen() {
   const [created, setCreated] = useState<{ params: PaymentPageMultiParams; link: string } | null>(
     null,
   );
+  // Iter25/27: a network-mode flip must never silently promote a
+  // devnet draft into a real mainnet payment page (or the reverse).
+  // Clear the amount and say so, both directions; the label stays
+  // for re-checking. Over a created page the note says the page is
+  // unchanged — it keeps the network it was created for.
+  const lastDevnetEnabled = useRef(devnetEnabled);
+  useEffect(() => {
+    if (lastDevnetEnabled.current === devnetEnabled) return;
+    lastDevnetEnabled.current = devnetEnabled;
+    if (amount.trim() === '' && created === null) return;
+    setAmount('');
+    setModeChangeNote(
+      created !== null
+        ? created.params.net === 'devnet'
+          ? 'Network mode changed. The page above is unchanged — it still asks for devnet test funds only. Amount cleared for the next page.'
+          : 'Network mode changed. The page above is unchanged — it still asks for real funds. Amount cleared for the next page.'
+        : devnetEnabled
+          ? 'Network mode changed to devnet test. Amount cleared — this page would ask for test funds only.'
+          : 'Network mode changed to mainnet. Amount cleared — check the label before creating a real payment page.',
+    );
+  }, [devnetEnabled, amount, created]);
   // Iter26: an account switch (another tab, or the header picker)
   // must never silently re-target a filled draft — creating would
   // issue fresh addresses for the other account. Clear the amount
@@ -326,7 +343,7 @@ export function PaymentCreateScreen() {
     setAmount('');
     setModeChangeNote(
       created !== null
-        ? 'Account changed. This page still pays the account it was created for.'
+        ? 'Account changed. This page still pays the account it was created for. Amount cleared for the next page.'
         : 'Account changed. Amount cleared — check the label before creating a payment page for this account.',
     );
   }, [accountIndex, amount, created]);
@@ -1508,6 +1525,7 @@ Devnet: native coins + your Sepolia tokens only.
                   chain: created.params.priceChain,
                 }) ?? null,
               status: 'pending',
+              devnet: created.params.net === 'devnet',
               createdAtMs: created.params.createdAtMs,
               paymentLink: created.link,
             })}

@@ -189,7 +189,7 @@ export function DashboardScreen() {
   // label such as "Unavailable". Persisted in localStorage (Rabby
   // persists it); a missing or unreadable store means visible.
   // Iter23: shared hook — syncs across tabs (see use-hide-balance).
-  const [hideBalance, setHideBalance] = useHideBalance();
+  const [hideBalance, setHideBalance, hideBalanceError] = useHideBalance();
   const toggleHideBalance = () => {
     setHideBalance((current) => !current);
   };
@@ -1893,6 +1893,11 @@ export function DashboardScreen() {
             </button>
           </div>
         </div>
+        {hideBalanceError !== '' && (
+          <p role="alert" className="text-base text-destructive">
+            {hideBalanceError}
+          </p>
+        )}
         {/* Hero wallet switcher (Phantom's account switcher pattern) —
             a borderless button, not a bordered native select: the
             select read as an empty text input at 80% of the card.

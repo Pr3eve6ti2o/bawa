@@ -4285,7 +4285,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     const added = merged.filter(
       (account) => !current.current.vaultAccounts.includes(account),
     );
-    vault.writeVaultAccounts(merged);
+    try {
+      vault.writeVaultAccounts(merged);
+    } catch {
+      // Iter27: never show the raw storage exception (it names the
+      // internal key); the accounts were not saved.
+      throw new Error(
+        'Accounts not saved — storage is full or blocked on this device.',
+      );
+    }
     update(previous => ({ ...previous, vaultAccounts: merged }));
     return added;
   }, [update]);
@@ -4344,8 +4352,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       current.current.vaultAccountNames,
       account,
     );
-    vault.writeVaultAccounts(remaining);
-    vault.writeVaultAccountNames(names);
+    try {
+      vault.writeVaultAccounts(remaining);
+      vault.writeVaultAccountNames(names);
+    } catch {
+      throw new Error(
+        'Account not deleted — storage is full or blocked on this device.',
+      );
+    }
     update(previous => ({
       ...previous,
       vaultAccounts: remaining,

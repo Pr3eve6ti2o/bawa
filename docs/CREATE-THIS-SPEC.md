@@ -1,45 +1,29 @@
 # CREATE-THIS-SPEC — the single "create this" specification for Bawa
 
-**Status:** canonical guide entry point. Written 2026-11-25 (Lane G,
-"install all usable" programme, branch `usable-lane-g-guide`, base
-`token-gaps 7fea3e4`). Rewritten 2026-12-07 (Lane W2, Docs Rewrite +
-Unslop programme, base main `5937f5d4`, the Receive-fit merge).
+**Status:** canonical guide entry point.
 **Read this first, with `WALLET_BUILDER.md` and `AGENTS.md`.** If this
 spec and an older guide section disagree, this spec wins for the items
 it covers, and the older section is listed as fixed or stale in the
 trace table (§17).
 
-**Current state at the rewrite base (main `5937f5d4`, Receive-fit,
-2026-12-07, parent-verified first-hand):** 14/14 gates PASS — vitest
-187 files / 4,822 passed + 5 skipped / 0 failed; build
-5,073,206 bytes total JS against the 6,000,000-byte budget
-(§0.2); live site serves entry `index-BXoaQnSf.js`. Chain counts at
-this base: 95 chains supported, 30 chains payable (§2, §2.7,
-§32.2). Nothing in this rewrite changes those numbers — it adds
-depth and clarity to the guide that records them.
-
-**Current state (2026-12-12, UI-upgrade programme batches 0-16,
-DECISIONS §98-§115):** batches 0-16 merged and live (no commit or
-bundle pin here by design; dated pins live in DECISIONS). Counts are
-95 supported, 73 expanded, 73 balance-verified, 34
-history-verified, 33 payable (Sui joined payable 2026-12-13, DECISIONS §121; Arc history joined 2026-12-13 as testnet-only, DECISIONS §126; Velas history and Provenance balance+history joined 2026-12-13, DECISIONS §127), 69 offline-signing, 56 devnet,
-registry 95/191/56/23. What changed: shared UI primitives; payer-key
-build guard (strict on republish); price-feed CEX streaming
-default-on with no memecoin leg; Buy shell fixes and its own `/buy`
-route; Security/API grouped remake; Receive plain QR card; creation
-stepper and private-key-import refusal; home one-chip status, day
-change, four actions, search, hide-small and modal More sheet; NFT
-real path wired for 40 chains, checked 38 live on 2026-12-14 (36 on a later same-day check; the count varies when sources do not answer) with 55 named not checked (Hedera unavailable for a fresh address) and a
-labelled Preview; Send/Swap/Activity/Track/Alerts and
-Networks/Wallets density cuts with green on-switches and route
-aliases; accessibility (44 px, 14 px, focus traps, route titles),
-latin fonts and hidden-tab polling guards; mocked E2E 37 passed
-(E2E-20), Vitest 200 files / 5,146 passed / 5 skipped. Engine split:
-web wallet-core 4.10.0 (adopted 2026-12-13, DECISIONS §118), tools 4.10.0, Android AAR 4.8.4. History
-blockers for the 8 D2 chains are recorded in §105; history stays 30.
-Sections below that describe the pre-upgrade screens (Receive tabs
-and card styles, Buy on Receive, Updating/Price-expired copy) are
-superseded by this banner and DECISIONS §98-§115.
+**Current state (2026-12-16):** 95 chains supported (22 enabled by
+default, the rest reachable via Networks and Add Token), 73
+balance-verified, 34 history-verified, 33 payable, 69
+offline-signing chains with EVM-only broadcast, 56 devnet chains,
+registry export 95 chains / 191 RPC endpoints / 56 testnets / 23
+tokens. NFT lookup is wired on 40 chains (39 checked in the
+2026-12-15 live check; the count drops when a source does not
+answer). The web wallet has one combined alphabetical chain list
+everywhere, automatic payment pages with invoice and per-phrase
+API key, one-page Swap, optional auto-lock in Security (off by
+default), private-key import with send wired, price-feed streaming
+default-on with keyless legs, and wallet-core 4.10.0 on web. The
+Android starter is watch-only with wallet-core AAR 4.8.4 and a
+bundled registry copy still at 87 chains; the registry export is
+the current source. Buy stays hidden until a provider is
+configured; funded swap/Send/Buy verification still needs funds or
+provider keys. Dated records below are preserved as written and
+are superseded by this paragraph where they disagree.
 
 **Free or Paid — read this first if you have no money, or if you have money.**
 [Free or Paid](FREE-PAID-GUIDE.md) is the guide's Free/Paid companion to this

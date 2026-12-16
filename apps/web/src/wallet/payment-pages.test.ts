@@ -1541,6 +1541,28 @@ describe('Batch 4 merchant options, invoice and purchase auto-detect', () => {
     expect(invalid.redirectUrl).toBeNull();
   });
 
+  it('marks a devnet invoice in the copied text (iter27)', () => {
+    const invoice = buildPaymentInvoice({
+      id: 'pay-devnet',
+      label: 'Test item',
+      amountDueText: '9 ETH',
+      networkName: 'Ethereum',
+      status: 'pending',
+      devnet: true,
+    });
+    expect(invoice.devnet).toBe(true);
+    expect(formatPaymentInvoiceText(invoice)).toContain(
+      'DEVNET — test payment request. Not real funds.',
+    );
+    const mainnet = buildPaymentInvoice({
+      id: 'pay-mainnet',
+      label: 'Real item',
+      amountDueText: '9 ETH',
+      status: 'pending',
+    });
+    expect(formatPaymentInvoiceText(mainnet)).not.toContain('DEVNET');
+  });
+
   it('appends unverified facts to the merchant return URL', () => {
     const url = buildReturnUrl('https://shop.example/thanks?from=bawa', {
       id: 'pay-1',

@@ -212,6 +212,7 @@ import { lookupTransaction } from '../wallet/tracker';
 import { getAdapterForMode } from '../wallet/adapters';
 import { getSessionPassphrase, withMnemonicAsync } from '../wallet/vault';
 import type { ChainId } from '../engine/boundary';
+import { draftStampMatches } from './draft-stamp';
 
 /** Native coin of a chain, as a swap choice. */
 function nativeChoice(chain: ChainId): SwapTokenChoice {
@@ -773,11 +774,27 @@ function isUnknownBroadcastOutcome(reason: string): boolean {
 // navigation away and back (sessionStorage only, dies with the
 // tab, cleared while locked). It used to be silently discarded.
 const SWAP_DRAFT_KEY = 'bawa:swap-draft-amount';
-function readSwapDraftAmount(): string {
+function readSwapDraft(
+  devnet: boolean,
+  account: number | null,
+): { amount: string; cleared: boolean } {
   try {
-    return sessionStorage.getItem(SWAP_DRAFT_KEY) ?? '';
+    const raw = sessionStorage.getItem(SWAP_DRAFT_KEY);
+    if (raw === null || raw === '') return { amount: '', cleared: false };
+    try {
+      const parsed = JSON.parse(raw) as Partial<{ amount: string }>;
+      if (typeof parsed.amount === 'string') {
+        const cleared =
+          parsed.amount.trim() !== '' &&
+          !draftStampMatches(parsed, devnet, account);
+        return { amount: cleared ? '' : parsed.amount, cleared };
+      }
+    } catch {
+      // Legacy plain-string draft: unstamped, so cleared (safe side).
+    }
+    return { amount: '', cleared: raw.trim() !== '' };
   } catch {
-    return '';
+    return { amount: '', cleared: false };
   }
 }
 
@@ -842,20 +859,30 @@ export function SwapScreen() {
   const [toToken, setToToken] = useState<SwapTokenChoice>(() =>
     nativeChoice(initialToChain),
   );
-  const [amount, setAmount] = useState(() =>
-    vaultState === 'locked' ? '' : readSwapDraftAmount(),
+  const [initialSwapDraft] = useState(() =>
+    vaultState === 'locked'
+      ? { amount: '', cleared: false }
+      : readSwapDraft(devnetEnabled, vaultAccount?.account ?? null),
   );
+  const [amount, setAmount] = useState(initialSwapDraft.amount);
   useEffect(() => {
     try {
       if (vaultState === 'locked' || amount === '') {
         sessionStorage.removeItem(SWAP_DRAFT_KEY);
       } else {
-        sessionStorage.setItem(SWAP_DRAFT_KEY, amount);
+        sessionStorage.setItem(
+          SWAP_DRAFT_KEY,
+          JSON.stringify({
+            amount,
+            devnet: devnetEnabled,
+            account: vaultAccount?.account ?? null,
+          }),
+        );
       }
     } catch {
       // Draft retention is best-effort; storage may be unavailable.
     }
-  }, [amount, vaultState]);
+  }, [amount, vaultState, devnetEnabled, vaultAccount?.account]);
   // Lane 3A: slippage tolerance for LI.FI + Velora quotes, in
   // percent. Default 1% — the old hardcoded value for both
   // providers. STON.fi orders keep their own 1% limit (see the
@@ -1181,7 +1208,11 @@ export function SwapScreen() {
   // under Mainnet). The quote-clear effect above now keys on
   // devnetEnabled too; this clears the amount and says so, both
   // directions, mirroring Send iter24.
-  const [modeChangeNote, setModeChangeNote] = useState('');
+  const [modeChangeNote, setModeChangeNote] = useState(
+    initialSwapDraft.cleared
+      ? 'Network mode or account changed while you were away. Amount and quote cleared — check the pair and recipient before swapping.'
+      : '',
+  );
   const lastDevnetEnabled = useRef(devnetEnabled);
   useEffect(() => {
     if (lastDevnetEnabled.current === devnetEnabled) return;
