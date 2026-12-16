@@ -1018,6 +1018,11 @@ export const secretAllowlist = [
   {
     file: 'apps/web/src/wallet/bip39-validation.test.ts',
     pattern: 2,
+    line: ').toEqual({ mnemonic: MNEMONIC_12, passphrase: \'MyPassPhrase\' });',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-validation.test.ts',
+    pattern: 2,
     line: 'mnemonic: BAD_CHECKSUM_MNEMONIC,',
   },
   {

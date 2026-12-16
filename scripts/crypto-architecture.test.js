@@ -225,18 +225,27 @@ test('the mnemonic is yielded only to signing and derivation callers', () => {
 
 test('vault creation has two entry points', () => {
   // A vault is created only when the user creates or imports a wallet.
-  // A third createVault caller (e.g. an auto-created vault on first run)
-  // fails.
-  const callers = [];
+  // A third createVault/replaceVault reference (e.g. an auto-created
+  // vault on first run) fails. References count, not only direct
+  // calls: import-wallet assigns createVault/replaceVault to a local
+  // saveVault (encrypt-before-replace) and calls that.
+  const createCallers = [];
+  const replaceCallers = [];
   for (const file of ALL_FILES) {
     if (rel(file) === join('wallet', 'vault.ts')) continue; // the definition
     const code = stripCommentsAndStrings(readFileSync(file, 'utf8'));
-    if (/\bcreateVault\s*\(/.test(code)) callers.push(rel(file));
+    if (/\bcreateVault\b/.test(code)) createCallers.push(rel(file));
+    if (/\breplaceVault\b/.test(code)) replaceCallers.push(rel(file));
   }
   assert.deepEqual(
-    callers.sort(),
+    createCallers.sort(),
     ['screens/create-wallet.tsx', 'screens/import-wallet.tsx'].sort(),
-    `createVault caller: ${callers.join(', ')}`,
+    `createVault caller: ${createCallers.join(', ')}`,
+  );
+  assert.deepEqual(
+    replaceCallers.sort(),
+    ['screens/import-wallet.tsx'],
+    `replaceVault caller: ${replaceCallers.join(', ')}`,
   );
 });
 
