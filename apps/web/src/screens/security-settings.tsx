@@ -408,9 +408,14 @@ export function SecuritySettingsScreen() {
         </SettingsSection>
       )}
 
-      {hasVault && <ApiKeySection />}
+      {hasVault && (
+        <div data-print-hide>
+          <ApiKeySection />
+        </div>
+      )}
 
       {hasVault && (
+        <div data-print-hide>
         <SettingsSection title="Danger zone" tone="danger">
           <div className="space-y-3 py-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
@@ -507,6 +512,7 @@ export function SecuritySettingsScreen() {
             )}
           </div>
         </SettingsSection>
+        </div>
       )}
 
       <SettingsSection title="Preferences">

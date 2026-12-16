@@ -7188,3 +7188,36 @@ it ranked the locked RPC manager severe and agreed the rest;
 its visible amount-sort control was not adopted (clicking the
 amount is the owner-ordered pattern). What's-new statistics and
 Account 2 discoverability named, not changed.
+
+## §168 — Launch-loop-again iteration 20 fixes (2026-12-16)
+
+Iteration 19 fixes verified live (locked RPC gate, no-wallet
+asset context, chain-toggle announcements, locked targets).
+New angles: Track disabled reasons, What's-new stats, Account 2,
+payer states, locked/no-wallet/watch-only mutators on every
+route, auto-lock timing, corrupt storage, malformed deep links,
+XSS-ish labels, QR, print, favicon/manifest/meta, 404 and
+service-worker stale behaviour. New weaknesses fixed: (1) An
+offline first visit to an unvisited lazy route (or a stale tab
+after a republish) crashed the whole app to "Unable to show your
+wallet", and Retry crashed again even back online because the
+rejected lazy promise is cached; chunk-load failures now show
+"This page could not load" with offline/reconnect copy and a
+Retry that reloads for a fresh shell. (2) Track Look up and
+Show activity disabled reasons were aria-only; both now show a
+visible hint. (3) A damaged stored vault answered unlock with
+"Please try again later."; it now names the damage and the
+recovery-phrase restore path. (4) What's-new "Lines" and
+"Files" overclaimed plain readings (they are lines changed and
+per-day file changes); relabelled. (5) Locked Alerts and
+Address book showed the full form disabled, unlike Networks;
+they now show locked copy and the locked list only. (6) The
+web-app manifest hardcoded the /bawa/ base in start_url, scope
+and icons, breaking self-hosting under another path; URLs are
+now relative. (7) Printing Security printed the masked API-key
+row and Danger zone; both are print-hidden, and QR codes carry
+an aria-label beside their title. External review:
+deepseek-v4.1-flash, text only; it agreed the ranking, its
+future-date claim was wrong (the date is 16 December 2026), and
+its auto-lock label point was not adopted (settled decision).
+Account 2 Home discoverability named, not changed.

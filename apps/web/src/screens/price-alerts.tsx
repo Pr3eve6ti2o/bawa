@@ -464,6 +464,9 @@ export function PriceAlertsScreen() {
           the primary action, so it comes first now; Notifications
           moves below it. The chips land ~150 px higher, clear of
           the nav with margin to spare. */}
+      {/* Iter20: locked shows the locked copy and the locked list
+          only, like Networks — not the full form disabled. */}
+      {!isLocked && (
       <Card>
         {editingId !== null && (
           <CardHeader>
@@ -653,6 +656,7 @@ export function PriceAlertsScreen() {
           </form>
         </CardContent>
       </Card>
+      )}
 
       {/* Text diet: one line, no card. Blocked/unsupported keep the
           honesty clause — alerts still show here. */}

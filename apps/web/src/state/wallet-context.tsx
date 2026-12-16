@@ -697,6 +697,17 @@ export function humanReasonMessage(
     return 'Incorrect password.';
   }
 
+  // Iter20: a damaged stored vault used to fall through to the
+  // generic "Please try again later.", which reads as a transient
+  // fault and invites repeated password attempts. Name the damage
+  // and the real recovery path instead.
+  if (
+    normalized === 'vault is corrupted.' ||
+    normalized === 'vault backup is corrupted.'
+  ) {
+    return 'This wallet’s stored data is damaged and cannot be unlocked. Restore it with your recovery phrase.';
+  }
+
   // Tracker sentences the detail/track screens render verbatim
   // (L-43 follow-up): these are written in tracker.ts for the user —
   // not provider text. Exact match only.

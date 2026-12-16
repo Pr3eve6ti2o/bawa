@@ -124,8 +124,8 @@ describe("development activity timeline screen", () => {
       const text = section?.textContent ?? "";
       expect(text).toContain("Days");
       expect(text).toContain("Commits");
-      expect(text).toContain("Lines");
-      expect(text).toContain("Files");
+      expect(text).toContain("Lines changed");
+      expect(text).toContain("File changes");
     } finally {
       await mounted.cleanup();
     }

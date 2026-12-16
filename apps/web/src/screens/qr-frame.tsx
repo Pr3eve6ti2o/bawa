@@ -72,6 +72,7 @@ export function SafeQrCode({
         fgColor={fgColor}
         bgColor={bgColor}
         title={title}
+        aria-label={title}
       />
     </QrBoundary>
   );

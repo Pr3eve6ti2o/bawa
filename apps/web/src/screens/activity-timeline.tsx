@@ -473,7 +473,7 @@ export function ActivityTimelineScreen() {
             </div>
             <div className="min-w-0">
               <dt className="text-sm text-muted-foreground">
-                Lines
+                Lines changed
               </dt>
               <dd className="font-display text-2xl font-bold tabular-nums text-ink">
                 {formatCount(totals.lines)}
@@ -481,7 +481,7 @@ export function ActivityTimelineScreen() {
             </div>
             <div className="min-w-0">
               <dt className="text-sm text-muted-foreground">
-                Files
+                File changes
               </dt>
               <dd className="font-display text-2xl font-bold tabular-nums text-ink">
                 {formatCount(totals.filesChanged)}

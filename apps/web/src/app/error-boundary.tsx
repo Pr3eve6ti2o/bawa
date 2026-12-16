@@ -16,7 +16,31 @@ interface ErrorBoundaryProps {
 
 interface ErrorBoundaryState {
   hasError: boolean;
+  chunkError: boolean;
 }
+
+// Launch-loop-again iter20: a lazy route chunk that fails to load
+// (offline first visit to an unvisited route — the service worker
+// precaches only the boot path — or a stale tab whose chunk was
+// replaced by a republish) rejects the React.lazy promise, and
+// React caches that rejection: the old Retry reset remounted the
+// same poisoned lazy and crashed again even back online. Chunk
+// failures therefore get their own copy and a Retry that reloads
+// the page, which fetches a fresh shell and fresh chunks.
+export function isChunkLoadError(error: unknown): boolean {
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === "string"
+        ? error
+        : "";
+  return /failed to fetch dynamically imported module|importing a module script failed|chunkloaderror|loading chunk|dynamically imported module/i.test(
+    message,
+  );
+}
+
+const CHUNK_ERROR_MESSAGE =
+  "This page could not load. You may be offline, or a newer version of Bawa is available. Your keys and funds are unaffected, and nothing was sent. Reconnect, then retry.";
 
 const SAFE_ERROR_MESSAGE = "Something went wrong while displaying this page. Your keys and funds are unaffected, and nothing was sent.";
 
@@ -26,10 +50,10 @@ export class ErrorBoundary extends Component<
   ErrorBoundaryProps,
   ErrorBoundaryState
 > {
-  override state: ErrorBoundaryState = { hasError: false };
+  override state: ErrorBoundaryState = { hasError: false, chunkError: false };
 
-  static getDerivedStateFromError(_error: unknown): ErrorBoundaryState {
-    return { hasError: true };
+  static getDerivedStateFromError(error: unknown): ErrorBoundaryState {
+    return { hasError: true, chunkError: isChunkLoadError(error) };
   }
 
   override componentDidCatch(_error: Error): void {
@@ -38,7 +62,11 @@ export class ErrorBoundary extends Component<
   }
 
   private readonly resetError = (): void => {
-    this.setState({ hasError: false });
+    if (this.state.chunkError) {
+      window.location.reload();
+      return;
+    }
+    this.setState({ hasError: false, chunkError: false });
   };
 
   override render(): ReactNode {
@@ -78,9 +106,13 @@ export class ErrorBoundary extends Component<
               className="font-display"
               style={{ fontSize: "2.25rem", lineHeight: 1.15 }}
             >
-              {this.props.fallbackTitle ?? "Something went wrong"}
+              {this.state.chunkError
+                ? "This page could not load"
+                : (this.props.fallbackTitle ?? "Something went wrong")}
             </CardTitle>
-            <p style={{ lineHeight: 1.5 }}>{SAFE_ERROR_MESSAGE}</p>
+            <p style={{ lineHeight: 1.5 }}>
+              {this.state.chunkError ? CHUNK_ERROR_MESSAGE : SAFE_ERROR_MESSAGE}
+            </p>
           </CardHeader>
           <CardContent style={{ display: "grid", gap: "1.25rem" }}>
             <Button type="button" onClick={this.resetError}>

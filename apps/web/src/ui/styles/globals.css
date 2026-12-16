@@ -1219,6 +1219,7 @@
   nav,
   footer,
   button,
+  [data-print-hide],
   [data-slot='toaster'] {
     display: none !important;
   }

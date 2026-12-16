@@ -170,6 +170,13 @@ describe('wallet context — reason messages (Lane G)', () => {
       'The network is busy or unreachable. Please try again in a moment.',
     );
     expect(humanReasonMessage('boom', 'balance')).toBe('Please try again later.');
+    // Iter20: damaged stored vault names the damage, not a transient fault.
+    expect(humanReasonMessage('Vault is corrupted.', 'general')).toContain(
+      'stored data is damaged',
+    );
+    expect(humanReasonMessage('Vault backup is corrupted.', 'general')).toContain(
+      'recovery phrase',
+    );
     expect(humanReasonMessage(undefined, 'balance')).toBe('');
     expect(humanReasonMessage('no-adapter', 'balance')).not.toContain('no-adapter');
   });
