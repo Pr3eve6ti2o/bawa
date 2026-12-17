@@ -783,6 +783,10 @@ function CoverageLine({ result }: { result: NftLookupResult }): ReactNode {
 }
 
 function lastCheckedLabel(fetchedAt: number): string {
+  // Iter59: a malformed stamp rendered "Invalid Date".
+  if (!Number.isFinite(fetchedAt) || Number.isNaN(new Date(fetchedAt).getTime())) {
+    return 'at an unknown time';
+  }
   return new Date(fetchedAt).toLocaleTimeString('en-GB', {
     hour: '2-digit',
     minute: '2-digit',

@@ -110,7 +110,29 @@ export function formatPaymentRate(
 ): string {
   const rate = Number(priceUsdPerWhole) / Number(optionUsdPerWhole);
   if (!Number.isFinite(rate) || rate <= 0) return '';
-  const text = rate.toPrecision(6).replace(/\.?0+$/, '');
+  // Iter59: the trailing-zero trim ate whole rates (100000 read
+  // as "1", 120000 as "12") and left exponent form for large
+  // and tiny rates ("1.00000e+6", "1.23000e-7"). Expand any
+  // exponent to plain decimal, trim zeros only after a decimal
+  // point, and group thousands like every other figure.
+  let text = rate.toPrecision(6);
+  const exponentMatch = /^([0-9]+(?:\.[0-9]+)?)e([+-]?[0-9]+)$/.exec(text);
+  if (exponentMatch !== null) {
+    const mantissa = exponentMatch[1] as string;
+    const exponent = Number(exponentMatch[2]);
+    const digits = mantissa.replace('.', '');
+    const point = (mantissa.split('.')[0] as string).length + exponent;
+    text =
+      point <= 0
+        ? `0.${'0'.repeat(-point)}${digits}`
+        : point >= digits.length
+          ? digits + '0'.repeat(point - digits.length)
+          : `${digits.slice(0, point)}.${digits.slice(point)}`;
+  }
+  if (text.includes('.')) text = text.replace(/0+$/, '').replace(/\.$/, '');
+  const [whole = '0', fraction] = text.split('.');
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  text = fraction === undefined ? grouped : `${grouped}.${fraction}`;
   return `1 ${priceSymbol} ≈ ${text} ${optionSymbol}`;
 }
 

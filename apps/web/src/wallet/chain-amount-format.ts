@@ -159,8 +159,25 @@ export function formatNativeAmountCapped(
   const full = formatNativeAmount(valueBaseUnits, decimals);
   const dot = full.indexOf('.');
   if (dot === -1) return full;
-  const capped = full.slice(0, dot + 1 + maxFractionDigits);
+  const cap = Math.max(0, Math.floor(maxFractionDigits));
+  const capped = full.slice(0, dot + 1 + cap);
   const trimmed = capped.replace(/0+$/, '').replace(/\.$/, '');
+  // Iter59: dust under the cap read as zero ("0.0000001"
+  // capped to "0"), so a nonzero minimum or converted amount
+  // displayed as nothing. Keep the first significant digits,
+  // as the list amount already does; truncation still never
+  // rounds up.
+  if (trimmed === '0' && /[1-9]/.test(full)) {
+    const integerPart = full.slice(0, dot);
+    const fraction = full.slice(dot + 1);
+    const firstSignificant = fraction.search(/[1-9]/);
+    if (firstSignificant !== -1) {
+      const significant = fraction
+        .slice(firstSignificant, firstSignificant + 2)
+        .replace(/0+$/, '');
+      return `${integerPart}.${fraction.slice(0, firstSignificant)}${significant}`;
+    }
+  }
   return trimmed;
 }
 

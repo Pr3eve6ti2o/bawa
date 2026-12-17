@@ -435,5 +435,10 @@ export function formatQuoteUsd(value: string | null | undefined): string | null 
   if (cents === 0n) return '<$0.01';
   const dollars = cents / 100n;
   cents %= 100n;
-  return `$${dollars.toString()}.${cents.toString().padStart(2, '0')}`;
+  // Iter59: group thousands like every other dollar figure
+  // ("$1234567.89" read ungrouped beside grouped totals).
+  const groupedDollars = dollars
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return `$${groupedDollars}.${cents.toString().padStart(2, '0')}`;
 }

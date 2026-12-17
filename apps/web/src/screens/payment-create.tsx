@@ -1768,7 +1768,10 @@ function RecentPaymentPages({
                   ? 'Expired'
                   : record.expiresAtMs === null
                     ? 'Active · No expiry'
-                    : `Active until ${new Date(record.expiresAtMs).toLocaleString('en-GB')}`}
+                    : Number.isFinite(record.expiresAtMs) &&
+                        !Number.isNaN(new Date(record.expiresAtMs).getTime())
+                      ? `Active until ${new Date(record.expiresAtMs).toLocaleString('en-GB')}`
+                      : 'Active · Expiry unknown'}
               </p>
               <div className="flex items-center gap-2">
                 <a

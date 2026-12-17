@@ -3,6 +3,7 @@ import {
   decimalToBaseUnits,
   formatListAmountWithSymbol,
   formatNativeAmount,
+  formatNativeAmountCapped,
   formatNativeWithSymbol,
   normaliseDecimalAmountText,
   tryBigInt,
@@ -52,6 +53,19 @@ describe('formatNativeAmount', () => {
 
   it('appends the symbol', () => {
     expect(formatNativeWithSymbol('150000000', 8, 'BTC')).toBe('1.5 BTC');
+  });
+});
+
+describe('formatNativeAmountCapped (iter59)', () => {
+  it('never reads nonzero dust as zero', () => {
+    expect(formatNativeAmountCapped('100', 9, 6)).toBe('0.0000001');
+    expect(formatNativeAmountCapped('123', 9, 6)).toBe('0.00000012');
+    expect(formatNativeAmountCapped('0', 9, 6)).toBe('0');
+  });
+
+  it('trims trailing zeros and truncates, never rounds up', () => {
+    expect(formatNativeAmountCapped('11000001', 7, 6)).toBe('1.1');
+    expect(formatNativeAmountCapped('1999999', 6, 6)).toBe('1.999999');
   });
 });
 

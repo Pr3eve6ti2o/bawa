@@ -83,7 +83,15 @@ function formatCount(value: number): string {
 // Axis labels only: compact, so "77,658" fits the 40 px HTML axis
 // column at text size. Exact counts are in the log below.
 function formatCompact(value: number): string {
-  if (value < 1000) return String(value);
+  if (!Number.isFinite(value) || value < 1000) {
+    return Number.isFinite(value) ? String(value) : '0';
+  }
+  // Iter59: a million read "1000k"; promote to millions once
+  // the rounded thousands reach 1000.
+  if (value >= 999_950) {
+    const millions = Math.round((value / 1_000_000) * 10) / 10;
+    return `${millions}M`;
+  }
   const thousands = value / 1000;
   const rounded =
     thousands >= 100 ? Math.round(thousands) : Math.round(thousands * 10) / 10;

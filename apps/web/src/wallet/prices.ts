@@ -796,7 +796,15 @@ export function formatChangePct(pct: number): string {
   // Round half away from zero, so -2.345% and +2.345% round symmetrically
   // (Math.round rounds -2.345 to -2.34 but +2.345 to +2.35).
   const rounded = (Math.sign(pct) * Math.round(Math.abs(pct) * 100)) / 100;
-  const text = Math.abs(rounded).toFixed(2);
+  // Iter59: toFixed turns exponential at 1e21 ("+1e+21%") and
+  // never groups; a huge provider movement reads in full.
+  const text =
+    Math.abs(rounded) >= 10_000
+      ? Math.abs(rounded).toLocaleString('en-GB', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })
+      : Math.abs(rounded).toFixed(2);
   if (rounded > 0) return `+${text}%`;
   if (rounded < 0) return `-${text}%`;
   return '0.00%';
@@ -1230,13 +1238,50 @@ export function formatCompactUsd(value: number): string {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
-  if (abs >= 1e12) return `${sign}$${oneDecimal(abs / 1e12)}T`;
-  if (abs >= 1e9) return `${sign}$${oneDecimal(abs / 1e9)}B`;
-  if (abs >= 1e6) return `${sign}$${oneDecimal(abs / 1e6)}M`;
-  if (abs >= 1e3) return `${sign}$${oneDecimal(abs / 1e3)}K`;
+  // Iter59: rounding at a unit boundary promoted nothing, so
+  // 999950 read "$1000K" and 999950000 read "$1000M"; when the
+  // rounded figure reaches 1000 of its unit, move up a unit.
+  const units: ReadonlyArray<readonly [number, string]> = [
+    [1e12, 'T'],
+    [1e9, 'B'],
+    [1e6, 'M'],
+    [1e3, 'K'],
+  ];
+  for (let index = 0; index < units.length; index += 1) {
+    const [threshold, suffix] = units[index] as readonly [number, string];
+    if (abs < threshold) continue;
+    const rounded = Math.round((abs / threshold) * 10) / 10;
+    if (rounded >= 1000 && index > 0) {
+      const [higher, higherSuffix] = units[index - 1] as readonly [
+        number,
+        string,
+      ];
+      return `${sign}$${oneDecimal(abs / higher)}${higherSuffix}`;
+    }
+    return `${sign}$${oneDecimal(abs / threshold)}${suffix}`;
+  }
   if (abs >= 1) return `${sign}$${grouped(abs)}`;
   if (abs === 0) return '$0.00';
-  return `${sign}$${Number(abs.toPrecision(4))}`;
+  // Iter59: below a dollar the precision text could turn
+  // exponential ("$1.234e-7") or round up to a bare "$1";
+  // expand the exponent and keep cents at a whole dollar.
+  let text = abs.toPrecision(4);
+  const exponentMatch = /^([0-9]+(?:\.[0-9]+)?)e([+-]?[0-9]+)$/.exec(text);
+  if (exponentMatch !== null) {
+    const mantissa = exponentMatch[1] as string;
+    const exponent = Number(exponentMatch[2]);
+    const digits = mantissa.replace('.', '');
+    const point = (mantissa.split('.')[0] as string).length + exponent;
+    text =
+      point <= 0
+        ? `0.${'0'.repeat(-point)}${digits}`
+        : point >= digits.length
+          ? digits + '0'.repeat(point - digits.length)
+          : `${digits.slice(0, point)}.${digits.slice(point)}`;
+  }
+  if (text.includes('.')) text = text.replace(/0+$/, '').replace(/\.$/, '');
+  if (Number(text) >= 1) return `${sign}$1.00`;
+  return `${sign}$${text}`;
 }
 
 export function unitPriceForChain(

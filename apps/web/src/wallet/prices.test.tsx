@@ -999,6 +999,11 @@ describe('formatCompactUsd', () => {
 
   it('keeps the sign for negative values and throws for non-finite input', () => {
     expect(formatCompactUsd(-2500)).toBe('-$2.5K');
+    // Iter59: boundary promotion and plain sub-dollar text.
+    expect(formatCompactUsd(999950)).toBe('$1M');
+    expect(formatCompactUsd(999950000)).toBe('$1B');
+    expect(formatCompactUsd(0.0000001234)).toBe('$0.0000001234');
+    expect(formatCompactUsd(0.99999)).toBe('$1.00');
     expect(() => formatCompactUsd(Number.NaN)).toThrow();
     expect(() => formatCompactUsd(Number.POSITIVE_INFINITY)).toThrow();
   });
@@ -2271,6 +2276,9 @@ describe('24h change (Lane 4, UX-major data)', () => {
     // Iter58: non-finite is unknown, never +NaN% / +Infinity%.
     expect(formatChangePct(Number.NaN)).toBe('—');
     expect(formatChangePct(Number.POSITIVE_INFINITY)).toBe('—');
+    // Iter59: huge movements group, never exponential.
+    expect(formatChangePct(1e21)).not.toContain('e+');
+    expect(formatChangePct(1234567.891)).toBe('+1,234,567.89%');
   });
 });
 

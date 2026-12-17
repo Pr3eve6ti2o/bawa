@@ -61,6 +61,10 @@ type AssetChoice =
   | { kind: 'token'; chain: ChainId; contract: string };
 
 function formatFiredAt(ms: number): string {
+  // Iter59: a malformed stored stamp rendered "Invalid Date".
+  if (!Number.isFinite(ms) || Number.isNaN(new Date(ms).getTime())) {
+    return 'on an unknown date';
+  }
   return new Date(ms).toLocaleString('en-GB', {
     day: 'numeric',
     month: 'short',

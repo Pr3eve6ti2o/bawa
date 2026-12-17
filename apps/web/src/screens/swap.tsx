@@ -104,6 +104,7 @@ import {
   CHAIN_DECIMALS,
   decimalToBaseUnits,
   formatNativeAmount,
+  formatNativeAmountCapped,
   formatNativeWithSymbolCapped,
 } from '../wallet/chain-amount-format';
 import { DEFAULT_TOKENS, tokenKey, tokenKeyOf } from '../wallet/tokens';
@@ -530,10 +531,10 @@ function formatDisplayAmount(
   decimals: number,
   symbol: string,
 ): string {
-  const amount = formatNativeAmount(baseUnits, decimals);
-  const dot = amount.indexOf('.');
-  const trimmed = dot === -1 ? amount : amount.slice(0, dot + 7);
-  return `${trimmed} ${symbol}`;
+  // Iter59: the raw slice kept trailing zeros ("1000.000000")
+  // and read dust as "0.000000"; the capped formatter trims
+  // and keeps a nonzero dust minimum visible.
+  return `${formatNativeAmountCapped(baseUnits, decimals, 6)} ${symbol}`;
 }
 /** C-3: a bridge ETA in seconds reads as "About 900 seconds" for a
     15-minute bridge. Minutes once it reaches a minute, rounded to the

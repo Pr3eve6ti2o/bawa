@@ -924,7 +924,9 @@ function RpcEndpointManager() {
                 <span className="block text-sm text-muted-foreground">
                   {balance?.source !== undefined &&
                     `Balance: ${balance.source}` +
-                      (balance.fetchedAtMs !== undefined
+                      (balance.fetchedAtMs !== undefined &&
+                      Number.isFinite(balance.fetchedAtMs) &&
+                      !Number.isNaN(new Date(balance.fetchedAtMs).getTime())
                         ? ` · ${new Date(balance.fetchedAtMs).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
                         : '') +
                       ' · '}

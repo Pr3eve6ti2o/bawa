@@ -51,6 +51,10 @@ interface RowTx extends AdapterTx {
 }
 
 function formatLastOk(lastOkAt: number): string {
+  // Iter59: a malformed stored stamp rendered "Invalid Date".
+  if (!Number.isFinite(lastOkAt) || Number.isNaN(new Date(lastOkAt).getTime())) {
+    return 'an unknown time';
+  }
   return new Date(lastOkAt).toLocaleString('en-GB', {
     day: 'numeric',
     month: 'short',

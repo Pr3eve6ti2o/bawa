@@ -8644,3 +8644,36 @@ minutes, hours and days. formatChangePct rendered
 non-finite input as "+NaN%" or "+Infinity%"; it returns a
 neutral dash. Amounts, signing and payment detection are
 unchanged.
+
+## 210. Rates, compact figures and dust that read as zero (2026-12-17)
+
+Numeric display text contradicted the value it showed. The
+multi-token payment rate trimmed trailing zeros from the
+whole precision text, so a rate of 100000 read as "1" and
+120000 as "12", while large and tiny rates stayed in
+exponent form; the rate now expands to plain decimal,
+trims zeros only after a decimal point and groups
+thousands. Compact USD figures promoted nothing at a unit
+boundary, so 999950 read "$1000K" and 999950000 read
+"$1000M", a sub-cent figure could read "$1.234e-7" and a
+near-dollar figure a bare "$1"; rounding that reaches
+1000 of a unit moves up a unit, sub-dollar text is plain
+decimal, and the activity axis count promotes from
+"1000k" to millions. Dust amounts capped at six fraction
+digits read as zero, so a nonzero swap minimum or
+converted payment amount displayed as nothing; the capped
+formatter keeps the first significant digits, as the list
+amount already did, and truncation still never rounds up.
+"Last checked" rendered a non-finite stamp as "Checked
+NaN hours ago" and grew unbounded in hours; unknown reads
+as not checked and days take over past 48 hours, and the
+price-chart window no longer reads "1 days" or a
+non-positive span. Confirmations rendered a malformed
+provider count as-is ("NaN confirmations", "1.5
+confirmations"); a count is a non-negative whole number.
+Quote USD figures were ungrouped beside grouped totals
+and a huge percent movement turned exponential; both
+group thousands. Several stored-timestamp labels rendered
+"Invalid Date" with no validity guard; they now omit or
+name the time unknown. Amounts, signing and payment
+detection are unchanged.

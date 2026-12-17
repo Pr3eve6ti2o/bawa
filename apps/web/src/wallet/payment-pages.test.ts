@@ -1046,6 +1046,9 @@ describe('formatAmountNumberForDisplay (S6-08)', () => {
     // a legitimate 8-decimal BTC amount — which is why callers only
     // ever pass it converted amounts, never exact ones.
     expect(formatAmountNumberForDisplay('86321', 8)).toBe('≈ 0.000863');
+    // Iter59: converted dust never reads as zero.
+    expect(formatAmountNumberForDisplay('100', 9)).toBe('0.0000001');
+    expect(formatAmountNumberForDisplay('123', 9)).toBe('≈ 0.00000012');
   });
 });
 
@@ -1060,6 +1063,11 @@ describe('formatLastChecked (S6-04)', () => {
     expect(formatLastChecked(now - 2 * 60_000, now)).toBe('Checked 2 minutes ago');
     expect(formatLastChecked(now - 60 * 60_000, now)).toBe('Checked 1 hour ago');
     expect(formatLastChecked(now - 3 * 60 * 60_000, now)).toBe('Checked 3 hours ago');
+    // Iter59: non-finite is unknown; days past 48 hours.
+    expect(formatLastChecked(Number.NaN, now)).toBe('Not checked yet');
+    expect(formatLastChecked(now - 30 * 24 * 60 * 60_000, now)).toBe(
+      'Checked 30 days ago',
+    );
   });
 });
 
@@ -1088,6 +1096,10 @@ describe('formatConfirmations (S6-04)', () => {
     expect(formatConfirmations('btc', 6)).toBe('6 of 6 confirmations');
     expect(formatConfirmations('ltc', 3)).toBe('3 of 6 confirmations');
     expect(formatConfirmations('doge', 1)).toBe('1 confirmation');
+    // Iter59: malformed counts never render as-is.
+    expect(formatConfirmations('eth', Number.NaN)).toBe('0 confirmations');
+    expect(formatConfirmations('eth', 1.9)).toBe('1 confirmation');
+    expect(formatConfirmations('btc', -2)).toBe('0 of 6 confirmations');
   });
 });
 

@@ -1020,7 +1020,16 @@ export function paymentPageExpiryState(
  * not what time the clock showed.
  */
 export function formatLastChecked(lastCheckedMs: number | null, nowMs: number): string {
-  if (lastCheckedMs === null) return 'Not checked yet';
+  // Iter59: a non-finite stamp read "Checked NaN hours ago",
+  // and hours grew unbounded ("Checked 720 hours ago" for a
+  // month); unknown reads as not checked, days past 48 hours.
+  if (
+    lastCheckedMs === null ||
+    !Number.isFinite(lastCheckedMs) ||
+    !Number.isFinite(nowMs)
+  ) {
+    return 'Not checked yet';
+  }
   const seconds = Math.floor((nowMs - lastCheckedMs) / 1000);
   if (seconds < 5) return 'Checked just now';
   if (seconds < 60) return `Checked ${seconds} seconds ago`;
@@ -1029,7 +1038,11 @@ export function formatLastChecked(lastCheckedMs: number | null, nowMs: number): 
     return minutes === 1 ? 'Checked 1 minute ago' : `Checked ${minutes} minutes ago`;
   }
   const hours = Math.floor(minutes / 60);
-  return hours === 1 ? 'Checked 1 hour ago' : `Checked ${hours} hours ago`;
+  if (hours < 48) {
+    return hours === 1 ? 'Checked 1 hour ago' : `Checked ${hours} hours ago`;
+  }
+  const days = Math.floor(hours / 24);
+  return days === 1 ? 'Checked 1 day ago' : `Checked ${days} days ago`;
 }
 
 /**
@@ -1039,12 +1052,18 @@ export function formatLastChecked(lastCheckedMs: number | null, nowMs: number): 
  * bare count with no stated requirement.
  */
 export function formatConfirmations(chain: PaymentPageParams['chain'], confirmations: number): string {
+  // Iter59: a malformed provider count rendered as-is ("NaN
+  // confirmations", "1.5 confirmations", "-1 confirmations");
+  // a count is a non-negative whole number, unknown is 0.
+  const count = Number.isFinite(confirmations)
+    ? Math.max(0, Math.floor(confirmations))
+    : 0;
   if (chain === 'btc' || chain === 'ltc') {
-    return `${confirmations.toLocaleString('en-GB')} of ${BTC_CONFIRMATIONS_REQUIRED} confirmations`;
+    return `${count.toLocaleString('en-GB')} of ${BTC_CONFIRMATIONS_REQUIRED} confirmations`;
   }
-  return confirmations === 1
+  return count === 1
     ? '1 confirmation'
-    : `${confirmations.toLocaleString('en-GB')} confirmations`;
+    : `${count.toLocaleString('en-GB')} confirmations`;
 }
 
 /** Expiry countdown: "29:51", or "N h MM min" past an hour. */
@@ -2018,7 +2037,10 @@ export function buildPaymentInvoice(args: {
     amountPaidText: args.amountPaidText ?? null,
     amountRemainingText: args.amountRemainingText ?? null,
     createdText:
-      args.createdAtMs === undefined || args.createdAtMs === null
+      args.createdAtMs === undefined ||
+      args.createdAtMs === null ||
+      !Number.isFinite(args.createdAtMs) ||
+      Number.isNaN(new Date(args.createdAtMs).getTime())
         ? null
         : new Date(args.createdAtMs).toLocaleDateString('en-GB', {
             day: 'numeric',

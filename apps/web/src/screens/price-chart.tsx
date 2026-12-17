@@ -280,11 +280,12 @@ function windowText(
     const spanDays = Math.round(
       (lastPoint.timeMs - first.timeMs) / 86_400_000,
     );
-    if (spanDays < 360) {
-      return {
-        title: `${spanDays} days`,
-        summary: `${spanDays} days`,
-      };
+    // Iter59: a one-day span read "1 days" and a malformed
+    // span could read "0 days" or negative; only a real span
+    // under a year names itself, singular kept.
+    if (spanDays >= 1 && spanDays < 360) {
+      const label = spanDays === 1 ? '1 day' : `${spanDays} days`;
+      return { title: label, summary: label };
     }
   }
   return { title: interval.title, summary: interval.summary };

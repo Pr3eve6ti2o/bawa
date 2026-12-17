@@ -25,6 +25,7 @@ import {
 } from '../wallet/payment-confirmation';
 import { buildMultiPaymentPageLink, type PaymentPageMultiParams } from '../wallet/payment-pages';
 import { encodeBtcBech32 } from '../wallet/devnet';
+import { formatPaymentRate } from './payment-page-multi';
 
 vi.mock('../state/ensure-adapters', () => ({
   ensureAdapters: vi.fn(async () => ({})),
@@ -630,5 +631,28 @@ describe('multi-token payer page', () => {
     } finally {
       await cleanup();
     }
+  });
+});
+
+describe('formatPaymentRate (iter59)', () => {
+  it('keeps whole rates whole and groups thousands', () => {
+    expect(formatPaymentRate('100000', '1', 'BTC', 'USDC')).toBe(
+      '1 BTC \u2248 100,000 USDC',
+    );
+    expect(formatPaymentRate('120000', '1', 'BTC', 'USDC')).toBe(
+      '1 BTC \u2248 120,000 USDC',
+    );
+    expect(formatPaymentRate('1000000', '1', 'BTC', 'USDC')).toBe(
+      '1 BTC \u2248 1,000,000 USDC',
+    );
+  });
+
+  it('expands tiny rates to plain decimal', () => {
+    expect(formatPaymentRate('0.000000123', '1', 'SHIB', 'USDC')).toBe(
+      '1 SHIB \u2248 0.000000123 USDC',
+    );
+    expect(formatPaymentRate('1', '3', 'ETH', 'USDC')).toBe(
+      '1 ETH \u2248 0.333333 USDC',
+    );
   });
 });

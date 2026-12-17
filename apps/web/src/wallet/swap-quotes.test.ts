@@ -331,8 +331,10 @@ describe('formatQuoteUsd', () => {
     expect(formatQuoteUsd('0.0049')).toBe('<$0.01');
     expect(formatQuoteUsd('0.005')).toBe('$0.01');
     expect(formatQuoteUsd('167.745')).toBe('$167.75');
+    // Iter59: thousands group like every other dollar figure.
+    expect(formatQuoteUsd('1234567.89')).toBe('$1,234,567.89');
     expect(formatQuoteUsd('1000000000000000000000.005')).toBe(
-      '$1000000000000000000000.01',
+      '$1,000,000,000,000,000,000,000.01',
     );
   });
 });
