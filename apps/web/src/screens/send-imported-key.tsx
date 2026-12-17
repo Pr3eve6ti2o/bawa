@@ -640,6 +640,8 @@ export function SendImportedKeyScreen() {
                       rel="noreferrer"
                     >
                       View on the explorer
+                    {/* Iter65: a new-tab link did not say so. */}
+                    <span className="sr-only"> (opens in a new tab)</span>
                     </a>
                   </p>
                 ) : null}

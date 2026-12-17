@@ -1552,6 +1552,8 @@ Devnet: native coins + your Sepolia tokens only.
                 className="inline-flex min-h-11 items-center text-base font-semibold text-link underline"
               >
                 Open payment page
+              {/* Iter65: a new-tab link did not say so. */}
+              <span className="sr-only"> (opens in a new tab)</span>
               </a>
             </p>
           </section>
@@ -1801,6 +1803,7 @@ function RecentPaymentPages({
                   href={link}
                   target="_blank"
                   rel="noreferrer"
+                  aria-label={`Open ${record.label} payment page (opens in a new tab)`}
                   className="inline-flex min-h-11 items-center text-base font-semibold text-link underline"
                 >
                   Open

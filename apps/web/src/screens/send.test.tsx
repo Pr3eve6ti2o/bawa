@@ -837,7 +837,7 @@ describe('send screen', () => {
       // target at mobile widths.
       const unclearLink = [...mounted.div.querySelectorAll('a')].find(
         (a) =>
-          a.textContent === 'Check this transaction on the explorer',
+          a.textContent === 'Check this transaction on the explorer (opens in a new tab)',
       );
       expect(unclearLink?.classList.contains('min-h-11')).toBe(true);
       // No retry: the transaction may have landed.
@@ -874,7 +874,7 @@ describe('send screen', () => {
       // target at mobile widths.
       const guidedLink = [...mounted.div.querySelectorAll('a')].find(
         (a) =>
-          a.textContent === 'Check this transaction on the explorer',
+          a.textContent === 'Check this transaction on the explorer (opens in a new tab)',
       );
       expect(guidedLink?.classList.contains('min-h-11')).toBe(true);
       // No retry button: there is nothing to send with.

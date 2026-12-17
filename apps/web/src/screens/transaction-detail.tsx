@@ -601,6 +601,8 @@ export function TransactionDetailScreen() {
                   className="inline-flex min-h-11 items-center font-medium text-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
                 >
                   View on explorer
+                {/* Iter65: a new-tab link did not say so. */}
+                <span className="sr-only"> (opens in a new tab)</span>
                 </a>
               </DetailRow>
             )}
@@ -705,6 +707,7 @@ export function TransactionDetailScreen() {
                       className="inline-flex min-h-11 items-center text-base font-medium text-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
                     >
                       {explorer.label}
+                    <span className="sr-only"> (opens in a new tab)</span>
                     </a>
                   ))}
                 {shownLookup.status !== 'malformed' && explorerUrls.length > 5 && (
@@ -726,6 +729,7 @@ export function TransactionDetailScreen() {
                           className="inline-flex min-h-11 items-center text-base font-medium text-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
                         >
                           {explorer.label}
+                        <span className="sr-only"> (opens in a new tab)</span>
                         </a>
                       ))}
                     </div>

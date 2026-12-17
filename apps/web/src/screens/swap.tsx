@@ -4434,6 +4434,8 @@ export function SwapScreen() {
                   className="inline-flex min-h-11 items-center text-base font-medium text-link underline underline-offset-4"
                 >
                   View on explorer
+                {/* Iter65: a new-tab link did not say so. */}
+                <span className="sr-only"> (opens in a new tab)</span>
                 </a>
               )}
               <p className="text-sm text-muted-foreground">
@@ -4814,6 +4816,7 @@ export function SwapScreen() {
                         className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4"
                       >
                         View on Explorer
+                      <span className="sr-only"> (opens in a new tab)</span>
                       </a>
                     </>
                   )}
@@ -4865,6 +4868,7 @@ export function SwapScreen() {
                   className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4"
                 >
                   View on Explorer
+                <span className="sr-only"> (opens in a new tab)</span>
                 </a>
               )}
             </>
@@ -4885,6 +4889,7 @@ export function SwapScreen() {
                   className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4"
                 >
                   View on Explorer
+                <span className="sr-only"> (opens in a new tab)</span>
                 </a>
               )}
               <Button
@@ -4916,6 +4921,7 @@ export function SwapScreen() {
                   className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4"
                 >
                   View on Explorer
+                <span className="sr-only"> (opens in a new tab)</span>
                 </a>
               )}
             </>
@@ -4939,6 +4945,7 @@ export function SwapScreen() {
                     className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4"
                   >
                     View on Explorer
+                  <span className="sr-only"> (opens in a new tab)</span>
                   </a>
                 )}
             </>
@@ -5247,6 +5254,7 @@ export function SwapScreen() {
                               className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4"
                             >
                               View on Explorer
+                            <span className="sr-only"> (opens in a new tab)</span>
                             </a>
                             {/* 1A-F18: disclosure step — the settlement
                                 is claimed by revealing the secret. The

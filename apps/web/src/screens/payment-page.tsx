@@ -850,6 +850,8 @@ function PayerPage({
                       className="underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
                     >
                       explorer
+                    {/* Iter65: a new-tab link did not say so. */}
+                    <span className="sr-only"> (opens in a new tab)</span>
                     </a>
                   ) : (
                     'explorer'
@@ -909,7 +911,9 @@ function PayerPage({
                       rel="noreferrer"
                       className="inline-flex min-h-11 items-center underline"
                     >
+                      <span className="sr-only">View transaction on explorer: </span>
                       {truncateHash(completingTx.hash)}
+                    <span className="sr-only"> (opens in a new tab)</span>
                     </a>
                   ) : (
                     truncateHash(completingTx.hash)

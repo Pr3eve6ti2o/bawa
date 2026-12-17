@@ -287,9 +287,12 @@ export function InvoiceCard({ invoice }: { invoice: PaymentInvoice }) {
                 rel="noreferrer"
                 className="break-all font-mono underline"
               >
+                <span className="sr-only">View transaction on explorer: </span>
                 {invoice.txHash.length > 20
                   ? `${invoice.txHash.slice(0, 10)}…${invoice.txHash.slice(-8)}`
                   : invoice.txHash}
+              {/* Iter65: a new-tab link did not say so. */}
+              <span className="sr-only"> (opens in a new tab)</span>
               </a>
             ) : (
               <span className="break-all font-mono">{invoice.txHash}</span>
@@ -341,6 +344,13 @@ export function SupportLine({ supportContact }: { supportContact?: string }) {
       ) : (
         <a href={href} className="break-all font-semibold text-link underline">
           {value}
+          {/* Iter65: this link leaves the payment page (or
+              opens the email app) without saying so. */}
+          <span className="sr-only">
+            {href.startsWith('mailto:')
+              ? ' (opens your email app)'
+              : ' (leaves this payment page)'}
+          </span>
         </a>
       )}
     </p>

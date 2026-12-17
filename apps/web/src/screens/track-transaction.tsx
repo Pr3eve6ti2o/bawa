@@ -231,6 +231,8 @@ export function TransactionDetails({ data, chain, checkedAt }: {
           className='inline-flex min-h-11 items-center text-base underline underline-offset-4'
         >
           View on explorer
+        {/* Iter65: a new-tab link did not say so. */}
+        <span className="sr-only"> (opens in a new tab)</span>
         </a>
       </CardContent>
     </Card>
@@ -672,6 +674,7 @@ export function TrackTransactionScreen() {
                     className='inline-flex min-h-11 items-center underline underline-offset-4'
                   >
                     View on explorer
+                  <span className="sr-only"> (opens in a new tab)</span>
                   </a>
                 )}
               </span>
@@ -699,6 +702,7 @@ export function TrackTransactionScreen() {
                     className='inline-flex min-h-11 items-center underline underline-offset-4'
                   >
                     View on explorer
+                  <span className="sr-only"> (opens in a new tab)</span>
                   </a>
                 )}
               </span>

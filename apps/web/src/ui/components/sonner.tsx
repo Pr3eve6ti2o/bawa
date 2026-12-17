@@ -86,6 +86,8 @@ function Toaster({ className }: { className?: string }) {
               className="mt-2 inline-block break-all font-medium text-link underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
             >
               {item.action.label}
+            {/* Iter65: a new-tab link did not say so. */}
+            <span className="sr-only"> (opens in a new tab)</span>
             </a>
           )}
         </div>

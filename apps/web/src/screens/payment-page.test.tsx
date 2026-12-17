@@ -490,7 +490,7 @@ describe('payer page', () => {
         `a[href="https://explorer.solana.com/address/${SOL_ADDRESS}"]`,
       );
       expect(explorerLink).not.toBeNull();
-      expect(explorerLink?.textContent).toBe('explorer');
+      expect(explorerLink?.textContent).toBe('explorer (opens in a new tab)');
     } finally {
       await cleanup();
     }

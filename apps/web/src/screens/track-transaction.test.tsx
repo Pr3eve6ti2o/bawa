@@ -534,7 +534,7 @@ describe('TrackTransactionScreen', () => {
     expect(div.textContent).toContain('50 BTC');
     // Lane G3 (F6): the result's explorer link is a 44px hit area.
     const explorer = [...div.querySelectorAll('a')].find(
-      (candidate) => candidate.textContent === 'View on explorer',
+      (candidate) => candidate.textContent === 'View on explorer (opens in a new tab)',
     );
     expect(explorer?.className).toContain('min-h-11');
   });

@@ -4099,6 +4099,8 @@ export function SendScreen() {
                 className="inline-block min-h-11 break-all py-2.5 font-medium text-link underline underline-offset-4"
               >
                 View on explorer
+              {/* Iter65: a new-tab link did not say so. */}
+              <span className="sr-only"> (opens in a new tab)</span>
               </a>
             </div>
           )}
@@ -4122,6 +4124,7 @@ export function SendScreen() {
                   className="inline-block min-h-11 break-all py-2.5 font-medium text-link underline underline-offset-4"
                 >
                   View on explorer
+                <span className="sr-only"> (opens in a new tab)</span>
                 </a>
               ) : (
                 <p className="text-muted-foreground">
@@ -4158,6 +4161,7 @@ export function SendScreen() {
                   className="inline-flex min-h-11 items-center break-all font-medium text-link underline underline-offset-4"
                 >
                   Check this transaction on the explorer
+                <span className="sr-only"> (opens in a new tab)</span>
                 </a>
               </p>
             )}
@@ -4177,6 +4181,7 @@ export function SendScreen() {
                     className="inline-flex min-h-11 items-center break-all font-medium text-link underline underline-offset-4"
                   >
                     Check this transaction on the explorer
+                  <span className="sr-only"> (opens in a new tab)</span>
                   </a>
                 </p>
               )}

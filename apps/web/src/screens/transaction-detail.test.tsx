@@ -616,10 +616,10 @@ describe('transaction detail screen', () => {
       );
       expect(links.map((a) => a.textContent)).toEqual(
         expect.arrayContaining([
-          'Ethereum',
-          'Arbitrum One',
-          'OP Mainnet',
-          'Base',
+          'Ethereum (opens in a new tab)',
+          'Arbitrum One (opens in a new tab)',
+          'OP Mainnet (opens in a new tab)',
+          'Base (opens in a new tab)',
         ]),
       );
       expect(

@@ -8809,3 +8809,27 @@ The allocation breakdown's hidden-chain count was
 aria-only beside a visible "All chains"; the toggle
 names the count. Amounts, signing and payment detection
 are unchanged.
+
+## 216. A link leaves Bawa without saying so (2026-12-17)
+
+Earlier iterations fixed shown state, labels, values,
+dates and silent caps, but every new-tab link still
+moved the user to another tab or site with no warning
+in its accessible name: 28 target=_blank links and zero
+"new tab" announcements, where other state in the same
+app is named in accessible names (sort toggles, armed
+removes, copy labels naming their object). Each new-tab
+link now carries an sr-only "(opens in a new tab)"
+suffix with visible text unchanged: track, payment page
+and multi-token payment page, send, transaction detail
+(including the per-chain explorer list), payment create,
+send from imported key, NFT history, asset detail, swap
+and the toast action link. Bare names name their object
+too: recent payment links' "Open" names the record, as
+its Copy and Remove neighbours already did, and
+completing-transaction and invoice hash links say "View
+transaction on explorer" before the hash. The merchant
+support contact link is worse than new-tab: an https
+support link replaces the payment page in the same tab
+and a mailto opens the email app; each says so.
+Amounts, signing and payment detection are unchanged.

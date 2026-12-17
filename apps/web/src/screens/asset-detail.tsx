@@ -1444,6 +1444,8 @@ export function AssetDetailScreen() {
                           className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4"
                         >
                           {`View on ${tokenExplorer.label}`}
+                        {/* Iter65: a new-tab link did not say so. */}
+                        <span className="sr-only"> (opens in a new tab)</span>
                         </a>
                       </dd>
                     </div>

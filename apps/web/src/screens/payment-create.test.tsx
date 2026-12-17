@@ -340,7 +340,7 @@ describe('payment create wizard', () => {
       expect(document.body.textContent).toContain('S6 test payment');
       // Both "Open" links are 44px targets (Lane 6A: prose-link pattern).
       const openPageLink = Array.from(document.querySelectorAll('a')).find(
-        (link) => link.textContent === 'Open payment page',
+        (link) => link.textContent === 'Open payment page (opens in a new tab)',
       );
       expect(openPageLink?.classList.contains('min-h-11')).toBe(true);
       const recentOpenLink = Array.from(document.querySelectorAll('a')).find(

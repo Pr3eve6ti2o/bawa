@@ -570,6 +570,8 @@ export function NftDetail({
                     rel="noopener noreferrer"
                   >
                     View history on explorer
+                  {/* Iter65: a new-tab link did not say so. */}
+                  <span className="sr-only"> (opens in a new tab)</span>
                   </a>
                 </Button>
               ) : null}
