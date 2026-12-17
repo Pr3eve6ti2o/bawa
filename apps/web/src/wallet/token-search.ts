@@ -34,7 +34,7 @@
 // are settled by the on-chain verification when the token is
 // previewed.
 import type { ChainId } from './chains';
-import { isRecord, readBoundedBodyJson } from './guards';
+import { cleanDisplayText, isRecord, readBoundedBodyJson } from './guards';
 import { COINGECKO_PLATFORM_FOR_CHAIN, type TokenIconSource } from './tokens';
 import {
   DEXSCREENER_BASE_URL,
@@ -248,9 +248,9 @@ export async function searchTokensByNameOrTicker(
     if (!isRecord(platforms) || Object.keys(platforms).length > 500) continue;
     const name =
       typeof detail['name'] === 'string' && detail['name'].length <= 256
-        ? detail['name']
+        ? cleanDisplayText(detail['name'], 120)
         : '';
-    const symbol =
+    const symbol = cleanDisplayText(
       typeof coin['symbol'] === 'string' &&
       coin['symbol'] !== '' &&
       coin['symbol'].length <= 64
@@ -258,7 +258,9 @@ export async function searchTokensByNameOrTicker(
         : typeof detail['symbol'] === 'string' &&
             detail['symbol'].length <= 64
           ? detail['symbol'].toUpperCase()
-          : '';
+          : '',
+      32,
+    ).replace(/\s+/g, '');
     if (name === '' || symbol === '') continue;
     // Lane A: the CoinGecko token image, when the detail carries
     // one — the search candidate's icon (source: CoinGecko).
@@ -429,12 +431,12 @@ export async function searchTokensByContractAddress(
     const name =
       typeof matched.token['name'] === 'string' &&
       matched.token['name'].length <= 256
-        ? matched.token['name']
+        ? cleanDisplayText(matched.token['name'], 120)
         : '';
     const symbol =
       typeof matched.token['symbol'] === 'string' &&
       matched.token['symbol'].length <= 64
-        ? matched.token['symbol']
+        ? cleanDisplayText(matched.token['symbol'], 32).replace(/\s+/g, '')
         : '';
     if (name === '' || symbol === '') continue;
     const liquidity =

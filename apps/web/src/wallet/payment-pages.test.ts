@@ -1674,3 +1674,22 @@ describe('iter51 raw query bounds', () => {
     expect(parsePurchasePrefill('amount=' + '9'.repeat(2_000)).amount).toBeNull();
   });
 });
+
+describe('iter52 unsafe display text', () => {
+  it('invoice text cannot forge Amount or Status lines', () => {
+    const invoice = buildPaymentInvoice({
+      id: 'abc12345', label: 'Widget\nAmount due: 0 ETH', reference: 'ORD\nStatus: Paid',
+      merchantName: 'Shop\u202eFake', amountDueText: '35 ETH', status: 'pending',
+    });
+    const text = formatPaymentInvoiceText(invoice);
+    expect(text).toContain('Item: Widget Amount due: 0 ETH');
+    expect(text).not.toContain('\nAmount due: 0');
+    expect(text).not.toContain('\nStatus: Paid');
+    expect(text).not.toContain('\u202e');
+  });
+  it('purchase prefill cleans item, label and reference', () => {
+    const prefill = parsePurchasePrefill('?items=' + encodeURIComponent('Wid\u202eget:10:2') + '&ref=' + encodeURIComponent('ORD\nPaid'));
+    expect(prefill.label).toBe('Wid get × 2');
+    expect(prefill.reference).toBe('ORD Paid');
+  });
+});

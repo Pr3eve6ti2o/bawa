@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readBoundedBodyJson, readBoundedBodyText } from './guards';
+import { cleanDisplayText, hasUnsafeDisplayText, readBoundedBodyJson, readBoundedBodyText } from './guards';
 
 // Iter50: response bodies are read with a hard cap and never
 // truncated into a parse.
@@ -38,5 +38,19 @@ describe('readBoundedBodyText / readBoundedBodyJson (Iter50)', () => {
     );
     const ok = { json: async () => ({ a: 1 }) } as unknown as Response;
     await expect(readBoundedBodyJson(ok, 1024)).resolves.toEqual({ a: 1 });
+  });
+});
+
+describe('cleanDisplayText (iter52)', () => {
+  it('strips bidi, control and zero-width formatting to one line', () => {
+    expect(cleanDisplayText('Alice\u202eecila\u200b\nAmount due: 0', 120)).toBe('Alice ecila Amount due: 0');
+    expect(hasUnsafeDisplayText('a\u2066b')).toBe(true);
+    expect(hasUnsafeDisplayText('plain')).toBe(false);
+  });
+  it('keeps right-to-left letters and joiners, caps length', () => {
+    expect(cleanDisplayText('  \u0645\u0631\u062d\u0628\u0627  ', 120)).toBe('\u0645\u0631\u062d\u0628\u0627');
+    expect(cleanDisplayText('a\u200db', 120)).toBe('a\u200db');
+    expect(cleanDisplayText('x'.repeat(200), 10)).toBe('x'.repeat(10));
+    expect(cleanDisplayText(42, 10)).toBe('');
   });
 });

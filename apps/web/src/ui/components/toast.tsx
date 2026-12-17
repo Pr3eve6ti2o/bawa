@@ -19,6 +19,7 @@
 // dismiss(id) for one toast. push() without options behaves exactly
 // as before, so the existing call site is untouched.
 import { useSyncExternalStore } from 'react';
+import { cleanDisplayText } from '../../wallet/guards';
 
 export type ToastKind = 'success' | 'error' | 'info' | 'warning' | 'normal';
 
@@ -74,14 +75,16 @@ function sanitizeAction(
   if (action === undefined) return undefined;
   if (!isSafeToastActionHref(action.href)) return undefined;
   // Iter51: bound the rendered label at the store boundary.
-  return action.label.length > 80
-    ? { ...action, label: action.label.slice(0, 80) }
-    : action;
+  // Iter52: provider text can carry bidi/control characters.
+  return { ...action, label: cleanDisplayText(action.label, 80) };
 }
 
 /** Iter51: bound the retained/rendered message and duration. */
 function boundMessage(message: string): string {
-  return message.length > 512 ? `${message.slice(0, 511)}…` : message;
+  const cleaned = cleanDisplayText(message, 512);
+  return message.length > 512 && cleaned.length === 512
+    ? `${cleaned.slice(0, 511)}…`
+    : cleaned;
 }
 
 function boundDuration(durationMs: number): number {

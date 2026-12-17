@@ -93,6 +93,36 @@ export async function readBoundedBodyJson(
   return JSON.parse(await readBoundedBodyText(response, maxBytes)) as unknown;
 }
 
+// Iter52: display text from links, providers and stored records
+// was length-bounded but kept control, bidi-override/isolate and
+// zero-width characters, so a label could visually reorder into
+// a different claim or forge extra lines in plain-text output
+// (the NFT metadata cleaner already strips this class). Strip
+// the formatting controls, collapse whitespace to one line and
+// cap. Right-to-left letters and the joiners U+200C/U+200D
+// (meaningful in several scripts and emoji) are kept.
+// eslint-disable-next-line no-control-regex
+const UNSAFE_DISPLAY_CHARS = /[\u0000-\u001f\u007f-\u009f\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g;
+
+/** True when the text carries control/bidi/zero-width formatting. */
+export function hasUnsafeDisplayText(value: string): boolean {
+  UNSAFE_DISPLAY_CHARS.lastIndex = 0;
+  return UNSAFE_DISPLAY_CHARS.test(value);
+}
+
+/** Clean untrusted display text to one safe line, capped. */
+export function cleanDisplayText(value: unknown, maxLength: number): string {
+  if (typeof value !== 'string') return '';
+  const bounded = value.length > 8192 ? value.slice(0, 8192) : value;
+  const cleaned = bounded
+    .replace(UNSAFE_DISPLAY_CHARS, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return cleaned.length > maxLength
+    ? cleaned.slice(0, maxLength).trimEnd()
+    : cleaned;
+}
+
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
   try {

@@ -17,7 +17,7 @@
  */
 import { getAddress, hexToBytes, isAddress, sha256 } from 'viem';
 import { BASE58_ALPHABET, decodeBase58 } from '../engine/address-codecs';
-import { isRecord } from './guards';
+import { cleanDisplayText, hasUnsafeDisplayText, isRecord } from './guards';
 import type { ChainId } from '../engine/boundary';
 import { SUPPORTED_CHAINS } from './chains';
 import { EVM_TX_CHAINS } from '../engine/watch-only-families';
@@ -877,7 +877,9 @@ export function validateTokenMetadata(
   symbol: string,
   decimals: number,
 ): string | null {
-  if (typeof name !== 'string' || name.trim() === '') {
+  // Iter52: a name of only bidi/control characters is empty,
+  // and a symbol carrying them can reorder beside a balance.
+  if (typeof name !== 'string' || cleanDisplayText(name, 120) === '') {
     return 'Could not read this token — its name is empty';
   }
   if (
@@ -887,8 +889,7 @@ export function validateTokenMetadata(
     // Printable only: no control characters and no whitespace. Real
     // symbols are not ASCII-only — TON USDT is 'USD₮' on TonAPI — so
     // non-ASCII printable characters are accepted.
-    // eslint-disable-next-line no-control-regex
-    /[\u0000-\u001F\u007F]/.test(symbol) ||
+    hasUnsafeDisplayText(symbol) ||
     /\s/.test(symbol)
   ) {
     return 'Could not read this token — its symbol is invalid';
@@ -1144,7 +1145,12 @@ export function readCustomTokens(store?: TokenStore): TokenRecord[] {
       const key = value.chain + ':' + value.contract.toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);
-      tokens.push(value);
+      // Iter52: stored name/symbol render beside balances;
+      // clean formatting controls, drop what cleans to empty.
+      const name = cleanDisplayText(value.name, 120);
+      const symbol = cleanDisplayText(value.symbol, 32).replace(/\s+/g, '');
+      if (name === '' || symbol === '' || /\s/.test(symbol)) continue;
+      tokens.push({ ...value, name, symbol });
       if (tokens.length >= 1000) break;
     }
     return tokens;

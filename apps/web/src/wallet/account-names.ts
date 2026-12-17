@@ -8,6 +8,8 @@
  * pure (no storage, no secrets), so they live here; vault.ts imports
  * accountName back for renameAccountName.
  */
+import { cleanDisplayText } from './guards';
+
 
 /** "Account 1" for index 0, "Account 2" for index 1, and so on. */
 export function accountName(account: number): string {
@@ -26,7 +28,6 @@ export function displayAccountName(
   names: Readonly<Record<number, string>>,
 ): string {
   const custom = names[account];
-  return custom !== undefined && custom.trim() !== ''
-    ? custom
-    : accountName(account);
+  const cleaned = custom === undefined ? '' : cleanDisplayText(custom, 40);
+  return cleaned !== '' ? cleaned : accountName(account);
 }

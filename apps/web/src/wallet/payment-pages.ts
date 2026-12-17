@@ -43,6 +43,7 @@ import { appBasePath } from './payment-links';
 import { DEFAULT_TOKENS, type TokenRecord } from './tokens';
 import { isPayablePaymentChain, paymentTokenWatch } from './payment-chains';
 import type { PaymentPolicyVerdict } from './payment-confirmation';
+import { cleanDisplayText } from './guards';
 
 /**
  * Batch 4 (enable-all, payment/invoice remake): the merchant options
@@ -130,8 +131,9 @@ export function validatePaymentOptions(options: PaymentPageOptions): void {
 
 /** Append the merchant options to a link query (only when set). */
 function appendPaymentOptions(query: URLSearchParams, options: PaymentPageOptions): void {
-  if (options.reference !== undefined) query.set('ref', options.reference);
-  if (options.merchantName !== undefined) query.set('name', options.merchantName);
+  // Iter52: never emit control/bidi text into a shared link.
+  if (options.reference !== undefined) query.set('ref', cleanDisplayText(options.reference, PAYMENT_REFERENCE_MAX_LENGTH));
+  if (options.merchantName !== undefined) query.set('name', cleanDisplayText(options.merchantName, PAYMENT_MERCHANT_NAME_MAX_LENGTH));
   if (options.redirectUrl !== undefined) query.set('redir', options.redirectUrl);
   if (options.supportContact !== undefined) query.set('support', options.supportContact);
   if (options.toleranceBps !== undefined && options.toleranceBps > 0) {
@@ -160,9 +162,9 @@ function parsePaymentOptions(
     return { ok: false, reason: 'This payment link has invalid payment options.' };
   }
   const reference = query.get('ref');
-  if (reference !== null) options.reference = reference;
+  if (reference !== null) options.reference = cleanDisplayText(reference, PAYMENT_REFERENCE_MAX_LENGTH);
   const merchantName = query.get('name');
-  if (merchantName !== null) options.merchantName = merchantName;
+  if (merchantName !== null) options.merchantName = cleanDisplayText(merchantName, PAYMENT_MERCHANT_NAME_MAX_LENGTH);
   const redirectUrl = query.get('redir');
   if (redirectUrl !== null) options.redirectUrl = redirectUrl;
   const supportContact = query.get('support');
@@ -483,9 +485,9 @@ export function buildPaymentPageLink(origin: string, params: PaymentPageParams):
   if (params.tokenContract !== undefined) {
     query.set('token', params.tokenContract);
     query.set('dec', String(params.tokenDecimals ?? paymentDecimals(params)));
-    if (params.tokenSymbol !== undefined) query.set('sym', params.tokenSymbol);
+    if (params.tokenSymbol !== undefined) query.set('sym', cleanDisplayText(params.tokenSymbol, 12));
   }
-  query.set('label', params.label);
+  query.set('label', cleanDisplayText(params.label, PAYMENT_LABEL_MAX_LENGTH));
   appendPaymentOptions(query, params);
   if (params.expiresAtMs !== null) {
     query.set('exp', String(Math.floor(params.expiresAtMs / 1000)));
@@ -567,7 +569,7 @@ export function parsePaymentPageLink(search: string): PaymentPageLinkResult {
   const label = query.get('label');
   if (
     label === null ||
-    label.trim() === '' ||
+    cleanDisplayText(label, PAYMENT_LABEL_MAX_LENGTH) === '' ||
     label.length > PAYMENT_LABEL_MAX_LENGTH
   ) {
     return fail('This payment link has no label.');
@@ -602,8 +604,8 @@ export function parsePaymentPageLink(search: string): PaymentPageLinkResult {
       amount: amount.trim(),
       tokenContract,
       tokenDecimals,
-      tokenSymbol,
-      label,
+      tokenSymbol: tokenSymbol === undefined ? undefined : cleanDisplayText(tokenSymbol, 12),
+      label: cleanDisplayText(label, PAYMENT_LABEL_MAX_LENGTH),
       ...parsedOptions.options,
       expiresAtMs,
       createdAtMs: Date.now(),
@@ -1515,7 +1517,7 @@ export function buildMultiPaymentPageLink(
   if (params.priceTokenContract !== undefined) {
     query.set('ptoken', params.priceTokenContract);
     query.set('pdec', String(params.priceTokenDecimals ?? multiPriceDecimals(params)));
-    if (params.priceTokenSymbol !== undefined) query.set('psym', params.priceTokenSymbol);
+    if (params.priceTokenSymbol !== undefined) query.set('psym', cleanDisplayText(params.priceTokenSymbol, 12));
   }
   if (params.mode === 'all') {
     query.set('all', '1');
@@ -1526,7 +1528,7 @@ export function buildMultiPaymentPageLink(
   for (const [group, address] of Object.entries(params.addresses)) {
     query.set(group === 'evm' ? 'aevm' : `a_${group}`, address);
   }
-  query.set('label', params.label);
+  query.set('label', cleanDisplayText(params.label, PAYMENT_LABEL_MAX_LENGTH));
   appendPaymentOptions(query, params);
   if (params.expiresAtMs !== null) {
     query.set('exp', String(Math.floor(params.expiresAtMs / 1000)));
@@ -1659,7 +1661,7 @@ export function parseMultiPaymentPageLink(search: string): MultiPaymentPageLinkR
   }
 
   const label = query.get('label');
-  if (label === null || label.trim() === '' || label.length > PAYMENT_LABEL_MAX_LENGTH) {
+  if (label === null || cleanDisplayText(label, PAYMENT_LABEL_MAX_LENGTH) === '' || label.length > PAYMENT_LABEL_MAX_LENGTH) {
     return fail('This payment link has no label.');
   }
   // Batch 1: no exp parameter means no expiry (new links).
@@ -1687,7 +1689,7 @@ export function parseMultiPaymentPageLink(search: string): MultiPaymentPageLinkR
     ok: true,
     params: {
       id: id.trim(),
-      label,
+      label: cleanDisplayText(label, PAYMENT_LABEL_MAX_LENGTH),
       ...parsedOptions.options,
       expiresAtMs,
       createdAtMs: Date.now(),
@@ -1696,7 +1698,7 @@ export function parseMultiPaymentPageLink(search: string): MultiPaymentPageLinkR
       priceChain,
       priceTokenContract,
       priceTokenDecimals,
-      priceTokenSymbol,
+      priceTokenSymbol: priceTokenSymbol === undefined ? undefined : cleanDisplayText(priceTokenSymbol, 12),
       mode: all ? 'all' : 'specific',
       chains,
       options,
@@ -1974,9 +1976,11 @@ export function buildPaymentInvoice(args: {
   return {
     number: invoiceNumberFor(args.id),
     devnet: args.devnet ?? false,
-    merchantName: args.merchantName ?? null,
-    label: args.label,
-    reference: args.reference ?? null,
+    // Iter52: invoice fields are plain text; a newline in a
+    // label or reference must not forge Amount/Status lines.
+    merchantName: args.merchantName === undefined ? null : cleanDisplayText(args.merchantName, PAYMENT_MERCHANT_NAME_MAX_LENGTH),
+    label: cleanDisplayText(args.label, PAYMENT_LABEL_MAX_LENGTH),
+    reference: args.reference === undefined ? null : cleanDisplayText(args.reference, PAYMENT_REFERENCE_MAX_LENGTH),
     amountDueText: args.amountDueText,
     fiatText: args.fiatText ?? null,
     networkName: args.networkName ?? null,
@@ -2120,12 +2124,12 @@ export function parsePurchasePrefill(search: string): PurchasePrefill {
   const reference = query.get('ref') ?? query.get('reference') ?? query.get('order');
   if (reference !== null && reference.trim() !== '' &&
       reference.length <= PAYMENT_REFERENCE_MAX_LENGTH) {
-    out.reference = reference.trim();
+    out.reference = cleanDisplayText(reference, PAYMENT_REFERENCE_MAX_LENGTH) || null;
   }
   const merchantName = query.get('name');
   if (merchantName !== null && merchantName.trim() !== '' &&
       merchantName.length <= PAYMENT_MERCHANT_NAME_MAX_LENGTH) {
-    out.merchantName = merchantName.trim();
+    out.merchantName = cleanDisplayText(merchantName, PAYMENT_MERCHANT_NAME_MAX_LENGTH) || null;
   }
   const redirectUrl = query.get('redirect') ?? query.get('redir');
   if (redirectUrl !== null && redirectUrl.length <= PAYMENT_REDIRECT_MAX_LENGTH &&
@@ -2144,7 +2148,7 @@ export function parsePurchasePrefill(search: string): PurchasePrefill {
   const labelParam = query.get('label');
   if (labelParam !== null && labelParam.trim() !== '' &&
       labelParam.length <= PAYMENT_LABEL_MAX_LENGTH) {
-    out.label = labelParam.trim();
+    out.label = cleanDisplayText(labelParam, PAYMENT_LABEL_MAX_LENGTH) || null;
   }
 
   // items=Name:price:qty;Name:price — summed exactly, label from names.
@@ -2177,7 +2181,9 @@ export function parsePurchasePrefill(search: string): PurchasePrefill {
         break;
       }
       total += price * BigInt(qty);
-      names.push(qty > 1 ? `${parts[0]} × ${qty}` : (parts[0] as string));
+      const itemName = cleanDisplayText(parts[0], PAYMENT_LABEL_MAX_LENGTH);
+      if (itemName === '') { valid = false; break; }
+      names.push(qty > 1 ? `${itemName} × ${qty}` : itemName);
     }
     if (valid && total > 0n) {
       out.amount = formatDecimalScaled(total);
@@ -2202,8 +2208,9 @@ export function parsePurchasePrefill(search: string): PurchasePrefill {
       out.amount = formatDecimalScaled(price * BigInt(qty));
       out.source = 'item';
       if (out.label === null) {
-        const text = qty > 1 ? `${item.trim()} × ${qty}` : item.trim();
-        out.label = text.length <= PAYMENT_LABEL_MAX_LENGTH ? text : item.trim().slice(0, PAYMENT_LABEL_MAX_LENGTH);
+        const itemName = cleanDisplayText(item, PAYMENT_LABEL_MAX_LENGTH);
+        const text = qty > 1 ? `${itemName} × ${qty}` : itemName;
+        out.label = text.length <= PAYMENT_LABEL_MAX_LENGTH ? text : itemName.slice(0, PAYMENT_LABEL_MAX_LENGTH);
       }
       return out;
     }

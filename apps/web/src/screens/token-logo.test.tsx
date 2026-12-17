@@ -8,6 +8,7 @@ import {
   ChainLogo,
   TokenLogo,
   chainLogoFor,
+  isRenderableIconUrl,
   qrCardHeaderLogoFor,
   tokenLogoFor,
 } from './token-logo';
@@ -506,5 +507,16 @@ describe('qrCardHeaderLogoFor (Lane 4, honest remains, 2026-11-28)', () => {
       addedAtMs: 1,
     };
     expect(qrCardHeaderLogoFor(copycat, 'bsc')).toBeUndefined();
+  });
+});
+
+describe('isRenderableIconUrl (iter52)', () => {
+  it('refuses protocol-relative, data, credential and port icons', () => {
+    expect(isRenderableIconUrl('//evil.example/icon.png')).toBe(false);
+    expect(isRenderableIconUrl('data:image/svg+xml,<svg/>')).toBe(false);
+    expect(isRenderableIconUrl('https://user:pass@assets.coingecko.com/a.png')).toBe(false);
+    expect(isRenderableIconUrl('https://assets.coingecko.com:8443/a.png')).toBe(false);
+    expect(isRenderableIconUrl('https://assets.coingecko.com/a.png')).toBe(true);
+    expect(isRenderableIconUrl('/bawa/assets/eth.webp')).toBe(true);
   });
 });

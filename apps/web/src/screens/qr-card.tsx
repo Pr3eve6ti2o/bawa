@@ -410,6 +410,7 @@ function LogoImage({
         width={px}
         height={px}
         decoding="async"
+        referrerPolicy="no-referrer"
         className={`${sizeClass} shrink-0 rounded-full ${overlap ? '-ml-2 border-2 border-paper' : ''}`}
         onError={() => setFailed(true)}
       />

@@ -40,7 +40,7 @@
 // market has already moved away from.
 
 import type { ChainId } from '../engine/boundary';
-import { isRecord } from './guards';
+import { cleanDisplayText, isRecord } from './guards';
 import { SUPPORTED_CHAINS, chainConfig } from './chains';
 import { isFreshQuote, type PriceEntry } from './prices';
 import { tokenKey } from './tokens';
@@ -173,8 +173,8 @@ function cleanAlert(value: PriceAlert): PriceAlert {
             kind: 'token',
             chain: value.target.chain,
             contract: value.target.contract.trim(),
-            symbol: value.target.symbol.trim(),
-            name: value.target.name,
+            symbol: cleanDisplayText(value.target.symbol, 11).replace(/\s+/g, ''),
+            name: cleanDisplayText(value.target.name, 128),
           },
     direction: value.direction,
     thresholdUsd: value.thresholdUsd,

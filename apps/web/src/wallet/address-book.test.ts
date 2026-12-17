@@ -229,3 +229,15 @@ describe('stored raw-size cap (Iter50)', () => {
     expect(readAddressBook(store)).toEqual([]);
   });
 });
+
+describe('iter52 unsafe labels', () => {
+  it('cleans a crafted stored label and drops empty-after-clean', () => {
+    const store = storeWith([
+      { id: '1', label: 'Alice\u202eecila\u200b\nAmount due: 0', address: ETH, chain: 'eth' },
+      { id: '2', label: '\u202e\u200b', address: ETH, chain: 'eth' },
+    ]);
+    const entries = readAddressBook(store);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]?.label).toBe('Alice ecila Amount due: 0');
+  });
+});

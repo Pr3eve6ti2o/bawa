@@ -17,7 +17,7 @@
 // user's to fix (edit/delete on the screen).
 
 import type { ChainId } from '../engine/boundary';
-import { isRecord } from './guards';
+import { cleanDisplayText, isRecord } from './guards';
 import { isValidKaspaAddress } from '../engine/kaspa-address';
 import { isValidProvenanceAddress } from '../engine/provenance-address';
 import { isValidStarknetAddress } from '../engine/starknet-derive';
@@ -61,7 +61,7 @@ function isEntry(value: unknown): value is AddressBookEntry {
     value.id.length === 0 ||
     value.id.length > 128 ||
     typeof value.label !== 'string' ||
-    value.label.trim().length === 0 ||
+    cleanDisplayText(value.label, 120).length === 0 ||
     value.label.trim().length > 120 ||
     typeof value.address !== 'string' ||
     value.address.trim().length === 0 ||
@@ -165,7 +165,7 @@ export function readAddressBook(store?: AddressBookStore): AddressBookEntry[] {
       seen.add(value.id);
       entries.push({
         id: value.id,
-        label: value.label.trim(),
+        label: cleanDisplayText(value.label, 120),
         address: value.address.trim(),
         chain: value.chain,
       });
@@ -202,7 +202,7 @@ export function writeAddressBook(
     if (storage === null) return false;
     storage.setItem(
       ADDRESS_BOOK_KEY,
-      JSON.stringify({ version: 1, entries: [...entries] }),
+      JSON.stringify({ version: 1, entries: entries.map((entry) => ({ ...entry, label: cleanDisplayText(entry.label, 120) })).filter((entry) => entry.label !== '') }),
     );
     return true;
   } catch {

@@ -286,3 +286,19 @@ describe('iter51 toast bounds', () => {
     }
   });
 });
+
+describe('iter52 toast display text', () => {
+  it('strips bidi and newlines from message and action label', async () => {
+    const { div, cleanup } = await mountToaster();
+    try {
+      await act(async () => {
+        toast('Sent\u202e\nFake', { durationMs: 0, action: { label: 'View\u200b tx', href: 'https://example.com' } });
+      });
+      expect(div.textContent).not.toContain('\u202e');
+      expect(div.textContent).toContain('Sent Fake');
+    } finally {
+      await cleanup();
+      toast.dismiss();
+    }
+  });
+});

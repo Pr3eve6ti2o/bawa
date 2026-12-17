@@ -1056,3 +1056,18 @@ describe('stored raw-size caps (Iter50)', () => {
     expect(readCustomTokens(tokens)).toEqual([]);
   });
 });
+
+describe('iter52 unsafe token text', () => {
+  it('rejects bidi symbols and empty-after-clean names', () => {
+    expect(validateTokenMetadata('USD Coin', 'US\u202eDC', 6)).not.toBeNull();
+    expect(validateTokenMetadata('\u202e\u200b', 'USDC', 6)).not.toBeNull();
+    expect(validateTokenMetadata('USD Coin', 'USDC', 6)).toBeNull();
+  });
+  it('cleans stored token name and symbol on read', () => {
+    const store = memoryStore({ [CUSTOM_TOKENS_KEY]: JSON.stringify({ version: 1, tokens: [{ chain: 'eth', contract: '0x1111111111111111111111111111111111111111', name: 'Fake\u202eCoin\nX', symbol: 'FK\u200bC', decimals: 18, coingeckoId: null, addedAtMs: 1 }] }) });
+    const tokens = readCustomTokens(store);
+    expect(tokens).toHaveLength(1);
+    expect(tokens[0]?.name).toBe('Fake Coin X');
+    expect(tokens[0]?.symbol).toBe('FK C'.replace(' ', ''));
+  });
+});

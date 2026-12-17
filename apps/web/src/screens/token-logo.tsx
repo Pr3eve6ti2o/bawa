@@ -407,10 +407,21 @@ export const PINNED_ICON_HOSTS: ReadonlySet<string> = new Set([
 ]);
 
 export function isRenderableIconUrl(url: string): boolean {
-  if (url.startsWith('/') || url.startsWith('data:')) return true;
+  // Iter52: mirror the NFT image check. A protocol-relative
+  // //host, a data: URL, credentials or a non-default port
+  // must not pass as a pinned icon; only a same-site path or
+  // an https URL on a pinned host renders.
+  if (url.length > 2048 || /[\s\\]/.test(url)) return false;
+  if (url.startsWith('/') && !url.startsWith('//')) return true;
   try {
     const parsed = new URL(url);
-    return parsed.protocol === 'https:' && PINNED_ICON_HOSTS.has(parsed.hostname.toLowerCase());
+    return (
+      parsed.protocol === 'https:' &&
+      parsed.username === '' &&
+      parsed.password === '' &&
+      (parsed.port === '' || parsed.port === '443') &&
+      PINNED_ICON_HOSTS.has(parsed.hostname.toLowerCase())
+    );
   } catch {
     return false;
   }
@@ -476,6 +487,7 @@ export function ChainLogo({ chain, size = 40 }: { chain: ChainId; size?: number 
         height={size}
         decoding="async"
         loading="lazy"
+        referrerPolicy="no-referrer"
         className="size-10 shrink-0 rounded-full"
         style={style}
         onError={() => setFailed(true)}
@@ -591,6 +603,7 @@ export function TokenLogo({ symbol, size = 40, iconUrl, allowSymbolLogo = true }
         height={size}
         decoding="async"
         loading="lazy"
+        referrerPolicy="no-referrer"
         className="size-10 shrink-0 rounded-full"
         style={style}
         onError={() => setIconFailed(true)}
@@ -607,6 +620,7 @@ export function TokenLogo({ symbol, size = 40, iconUrl, allowSymbolLogo = true }
         height={size}
         decoding="async"
         loading="lazy"
+        referrerPolicy="no-referrer"
         className="size-10 shrink-0 rounded-full"
         style={style}
         onError={() => setLogoFailed(true)}

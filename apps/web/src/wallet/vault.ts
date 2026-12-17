@@ -114,6 +114,7 @@ export {
 import { invalidatePartialSigners } from './core';
 import { accountName } from './account-names';
 import { broadcastVaultChange } from './lock-signal';
+import { cleanDisplayText } from './guards';
 
 export const VAULT_STORAGE_KEY = 'bawa-vault';
 export const VAULT_BACKUP_STORAGE_KEY = 'bawa-vault-backup';
@@ -1138,11 +1139,11 @@ export const MAX_ACCOUNT_NAME_LENGTH = 40;
 
 function cleanAccountName(value: unknown): string | null {
   if (typeof value !== 'string') return null;
-  const trimmed = value.trim();
-  if (trimmed === '' || trimmed.length > MAX_ACCOUNT_NAME_LENGTH) {
-    return null;
-  }
-  return trimmed;
+  if (value.trim().length > MAX_ACCOUNT_NAME_LENGTH) return null;
+  // Iter52: account names sit beside addresses in pickers;
+  // strip bidi/control formatting like other display text.
+  const cleaned = cleanDisplayText(value, MAX_ACCOUNT_NAME_LENGTH);
+  return cleaned === '' ? null : cleaned;
 }
 
 /** Canonical account-index key: "0", or digits with no leading zero. */

@@ -8400,3 +8400,33 @@ target parameter caps at 512 (contract 256), the lock
 return-to writer only stores what its reader accepts
 (2048, clearing stale values), and Track only links
 real-sized hashes, encoded.
+
+## 202. Unsafe display text (2026-12-17)
+
+Launch-loop iteration 52. NFT metadata already stripped
+control, bidi-override/isolate and zero-width characters,
+because a bidi override can visually reorder a name into a
+different claim; other display strings were only
+length-bounded. A shared cleanDisplayText helper in
+wallet/guards now strips control, DEL, bidi
+overrides/isolates, zero-width space/marks and BOM,
+collapses whitespace to one line and caps length, keeping
+right-to-left letters and the U+200C/U+200D joiners that
+several scripts and emoji need. It applies to payment
+label, merchant name, reference, token symbol and
+purchase-prefill item names at build, parse and prefill,
+and to the invoice fields, so a newline in a label or
+reference cannot forge Amount due or Status lines in the
+copyable plain-text invoice. Token name and symbol are
+cleaned or rejected at on-chain metadata validation,
+stored-record read and remote search (CoinGecko and
+DexScreener), with symbols space-compacted. Address-book
+labels and account names are cleaned on read, write and
+display, verified live against a crafted stored label
+carrying U+202E and U+200B. Price-alert token snapshots
+and toast message/action label are cleaned at their store
+boundaries. Token, chain and QR logo images now mirror
+the NFT image check: protocol-relative, data:, credential
+and non-default-port icon URLs no longer render, and logo
+images carry referrerPolicy no-referrer like NFT artwork.
+Amounts, addresses and payment detection are unchanged.
