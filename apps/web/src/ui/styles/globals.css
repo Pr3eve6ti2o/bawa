@@ -569,8 +569,15 @@
     scroll-padding-bottom: 6rem;
   }
 
+  /* Iter72: summary (36 disclosure toggles), label and select
+     kept touch-action auto, so a double-tap on them zoomed the
+     page instead of toggling twice — the button rule never
+     reached them. */
   button,
   a,
+  summary,
+  label,
+  select,
   [role="button"] {
     touch-action: manipulation;
   }

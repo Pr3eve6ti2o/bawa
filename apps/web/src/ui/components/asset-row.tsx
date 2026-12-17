@@ -1,5 +1,6 @@
 import { cn } from '../lib/utils'
 import { InlineCopyButton } from './inline-copy-button'
+import { copyFullValue } from './patterns'
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 
 interface AssetRowProps extends React.ComponentProps<'div'> {
@@ -93,7 +94,7 @@ function AssetRow({
           </div>
           {' '}
           {subline !== undefined && (
-            <div dir="auto" title={contractCopyValue ?? subline} className="flex min-w-0 items-center gap-1 text-sm text-ink">
+            <div dir="auto" title={contractCopyValue ?? subline} onCopy={contractCopyValue !== undefined ? copyFullValue(contractCopyValue) : undefined} className="flex min-w-0 items-center gap-1 text-sm text-ink">
               <span className="min-w-0 truncate">{subline}</span>
               {contractCopyValue !== undefined ? (
                 <InlineCopyButton value={contractCopyValue} label={`Copy ${ticker ?? symbol} contract address`} />

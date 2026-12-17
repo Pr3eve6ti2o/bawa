@@ -66,7 +66,7 @@ import { InlineCopyButton } from '../ui/components/inline-copy-button';
 import { Badge } from '../ui/components/badge';
 import { Button } from '../ui/components/button';
 import { NumberTicker } from '../ui/components/number-ticker';
-import { EmptyState } from '../ui/components/patterns';
+import { EmptyState, copyFullValue } from '../ui/components/patterns';
 import type { ChainId } from '../engine/boundary';
 import { ChainLogo, TokenLogo } from './token-logo';
 
@@ -1036,7 +1036,7 @@ function RowSubtitle({ model }: { model: AssetRowModel }) {
   }
   return (
     <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-      <span dir="auto" title={model.contractCopyValue} className="min-w-0 truncate">
+      <span dir="auto" title={model.contractCopyValue} onCopy={copyFullValue(model.contractCopyValue)} className="min-w-0 truncate">
         {model.subtitle}
       </span>
       <InlineCopyButton value={model.contractCopyValue} label="Copy contract address" />

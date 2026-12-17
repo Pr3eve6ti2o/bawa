@@ -208,7 +208,11 @@ export function ApiKeySection() {
                 <code
                   data-api-key-value
                   translate="no"
-                  className={`min-w-0 flex-1 rounded-flat-sm border border-border bg-paper px-3 py-2.5 font-mono text-sm leading-5 tabular-nums text-ink ${
+                  // Iter72: selection-copy of the masked form read
+                  // as the key, and of the revealed form bypassed
+                  // the sensitive Copy button's clipboard clear.
+                  // The Copy button is the only copy path.
+                  className={`min-w-0 flex-1 select-none rounded-flat-sm border border-border bg-paper px-3 py-2.5 font-mono text-sm leading-5 tabular-nums text-ink ${
                     revealed ? 'break-all' : 'truncate'
                   }`}
                 >

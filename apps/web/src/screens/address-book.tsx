@@ -18,7 +18,7 @@ import { CopyButton } from '../ui/components/copy-button';
 import { AddressIdenticon } from '../ui/components/address-identicon';
 import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
-import { EmptyState, PageHeader, middleTruncate } from '../ui/components/patterns';
+import { EmptyState, PageHeader, copyFullValue, middleTruncate } from '../ui/components/patterns';
 import { ChainSearchSelect, readLastUsedChain } from './chain-search-select';
 import { ChainLogo } from './token-logo';
 import { chainConfig, SUPPORTED_CHAINS, type ChainId } from '../wallet/chains';
@@ -513,9 +513,16 @@ export function AddressBookScreen() {
                           <AddressIdenticon address={entry.address} size={24} />
                           <code
                             className="min-w-0 flex-1 truncate text-sm"
-                            aria-label={`Address: ${entry.address}`}
+                            title={entry.address}
+                            onCopy={copyFullValue(entry.address)}
                           >
-                            {middleTruncate(entry.address, 12, 8)}
+                            <span aria-hidden="true">{middleTruncate(entry.address, 12, 8)}</span>
+                            {/* Iter72: aria-label on <code> is not
+                                reliably announced (the AddressField
+                                note); the full value is sr-only
+                                text, and selection-copy carries it
+                                whole instead of the shortened form. */}
+                            <span className="sr-only">{`Address: ${entry.address}`}</span>
                           </code>
                         </span>
                         <span className="flex flex-wrap gap-2">

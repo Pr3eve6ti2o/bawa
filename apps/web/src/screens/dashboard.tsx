@@ -42,7 +42,7 @@ import { useHideBalance } from './use-hide-balance';
 import { useHideZero } from './use-hide-zero';
 import { useHideSmall } from './use-hide-small';
 import { Input } from '../ui/components/input';
-import { StatusChip } from '../ui/components/patterns';
+import { StatusChip, copyFullValue } from '../ui/components/patterns';
 // 1B-F07: the strict dollar parse lives in the ui NumberTicker now.
 import { parseDollarAmount } from '../ui/components/number-ticker';
 import {
@@ -2181,8 +2181,16 @@ export function DashboardScreen() {
         )}
         {heroAddress !== undefined && (
           <div className="flex flex-wrap items-center gap-2 pt-1 max-desktop:pt-0">
-            <span className="font-mono text-sm break-all text-ink" title={heroAddress}>
-              {shortenAddress(heroAddress)}
+            <span
+              className="font-mono text-sm break-all text-ink"
+              title={heroAddress}
+              onCopy={copyFullValue(heroAddress)}
+            >
+              <span aria-hidden="true">{shortenAddress(heroAddress)}</span>
+              {/* Iter72: the full address is real text, not only a
+                  hover title — find-in-page and screen readers get
+                  the whole value, as on Receive. */}
+              <span className="sr-only">{heroAddress}</span>
             </span>
             {heroAddressIsWatchOnly ? (
               <Badge size="sm" className="whitespace-nowrap">Watch-only</Badge>

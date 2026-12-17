@@ -42,6 +42,17 @@ async function mount(words: readonly string[]) {
 }
 
 describe('RecoveryPhraseGrid', () => {
+  it('is not selectable text, so select-all cannot copy the phrase (iter72)', async () => {
+    const mounted = await mount(WORDS);
+    try {
+      const list = mounted.div.querySelector('ol');
+      expect(list?.className).toContain('select-none');
+      expect(list?.getAttribute('translate')).toBe('no');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('renders 24 flat numbered mono tiles, in order', async () => {
     const mounted = await mount(WORDS);
     try {

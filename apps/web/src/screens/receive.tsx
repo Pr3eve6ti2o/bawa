@@ -74,6 +74,7 @@ import {
   EmptyState,
   PageHeader,
   SegmentedControl,
+  copyFullValue,
   middleTruncate,
 } from '../ui/components/patterns';
 
@@ -747,6 +748,7 @@ export function ReceiveScreen() {
               className="flex max-w-full items-center gap-2 font-mono text-sm"
               title={address}
               aria-label={`Receiving address: ${address}`}
+              onCopy={copyFullValue(address)}
             >
               <AddressIdenticon address={address} size={24} />
               <span className="truncate">{middleTruncate(address, 12, 10)}</span>

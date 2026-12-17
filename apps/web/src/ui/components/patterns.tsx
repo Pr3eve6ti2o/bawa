@@ -280,6 +280,21 @@ export function SegmentedControl<T extends string>({
   );
 }
 
+/**
+ * Iter72: a shortened value must never be what selection-copy
+ * puts on the clipboard. Selecting the hero address copied
+ * "0x2F2A…dCad" — ellipsis and all — while the full value sat in
+ * a hover-only title touch users never see. Any element showing
+ * a shortened form of a copyable value carries this handler, so
+ * copy puts the whole value on the clipboard instead.
+ */
+export function copyFullValue(value: string) {
+  return (event: React.ClipboardEvent) => {
+    event.preventDefault();
+    event.clipboardData.setData("text/plain", value);
+  };
+}
+
 export function middleTruncate(value: string, head = 10, tail = 8): string {
   if (value.length <= head + tail + 1) return value;
   return `${value.slice(0, head)}…${value.slice(-tail)}`;
@@ -300,6 +315,7 @@ export function AddressField({
     <div className={cn("flex min-w-0 items-center gap-2", className)}>
       <code
         title={value}
+        onCopy={copyFullValue(value)}
         className="min-w-0 flex-1 truncate rounded-flat-sm border border-border bg-paper px-3 py-2.5 font-mono text-sm leading-5 text-ink"
       >
         {/* Batch 10 a11y: aria-label on <code> is not reliably

@@ -15,6 +15,7 @@ import {
   SettingsRow,
   SettingsSection,
   StatusChip,
+  copyFullValue,
   middleTruncate,
 } from "./patterns";
 
@@ -88,6 +89,31 @@ describe("shared UI patterns", () => {
     // Batch 10: full value is sr-only text, not aria-label on <code>.
     expect(div.querySelector("code")?.textContent).toContain(value);
     expect(div.textContent).toContain("Copy");
+  });
+
+  it("selection-copy of a shortened value carries the whole value (iter72)", async () => {
+    const value = "0x1234567890abcdef1234567890abcdef12345678";
+    const setData = vi.fn();
+    const event = {
+      preventDefault: vi.fn(),
+      clipboardData: { setData },
+    } as unknown as React.ClipboardEvent;
+    copyFullValue(value)(event);
+    expect(event.preventDefault).toHaveBeenCalledTimes(1);
+    expect(setData).toHaveBeenCalledWith("text/plain", value);
+    // The AddressField wires the same handler: a copy event on the
+    // code element puts the full value, not the shortened form.
+    const div = await mount(<AddressField value={value} />);
+    const code = div.querySelector("code");
+    const copyEvent = new Event("copy", { bubbles: true, cancelable: true });
+    Object.defineProperty(copyEvent, "clipboardData", {
+      value: { setData },
+    });
+    setData.mockClear();
+    await act(async () => {
+      code?.dispatchEvent(copyEvent);
+    });
+    expect(setData).toHaveBeenCalledWith("text/plain", value);
   });
 
   it("password field toggles visibility and wires errors", async () => {

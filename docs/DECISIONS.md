@@ -9063,3 +9063,60 @@ no CORS header, Blockfrost and CardanoScan stay
 key-gated, AdaStat same-site, cexplorer disconnected,
 pool.pm HTML with no CORS. Balance-verified stays 94
 of 95.
+
+## 223. The pointer decides what you copy (2026-12-17)
+
+Iterations 57–71 fixed shown state, labels, values,
+caps, links, deploys, browser rewriting, operating
+system modes, outside input, device survival and the
+keyboard. Selection, dragging and the double-tap were
+never asked about.
+
+- Shortened values copied shortened: selecting the
+  home hero address and copying put the shortened
+  form, ellipsis and all, on the clipboard, while the
+  full value sat in a hover-only title that touch
+  never shows. The same shape sat on Receive, in the
+  address book, on contract sublines and in the
+  shared address field. A shared copy handler now
+  puts the whole value on the clipboard wherever a
+  shortened form is shown.
+- The home hero address was not page text: the full
+  value existed only in that title, so find-in-page
+  for your own address found nothing and a screen
+  reader got the shortened form. It is real
+  screen-reader-only text now, as on Receive; the
+  address book entry likewise, replacing an
+  aria-label on a code element.
+- The recovery phrase was selectable: select-all on
+  the create screen copied the whole phrase to the
+  clipboard, where clipboard history and sync keep
+  it, on the screen that says never paste these
+  words. The phrase grid is not selectable text;
+  writing the words down is the only copy path.
+- The API key was selectable: copying the masked
+  form read as copying the key, and copying the
+  revealed form bypassed the sensitive Copy button
+  and its clipboard clear. The key display is not
+  selectable; the Copy button is the only copy path.
+- Logos and artwork dragged: token and chain logos,
+  NFT artwork and the QR-card mark were draggable
+  images, so a desktop drag started a ghost image
+  instead of a scroll or a selection. They no longer
+  drag.
+- Double-tap zoom on disclosures: the touch-action
+  rule covered buttons and links only, so a
+  double-tap on a summary toggle, a label or a
+  select zoomed the page instead of toggling twice.
+  They join the rule.
+- Scroll chaining: the dialog and the desktop
+  sidebar scroller let wheel and touch scrolling
+  chain to the page behind at their ends, unlike the
+  sheet, listbox and token picker. Both contain
+  their overscroll now.
+
+Cardano balance recheck unchanged: Koios answers
+with no CORS header, Blockfrost and CardanoScan stay
+key-gated, AdaStat same-site, cexplorer disconnected,
+pool.pm HTML with no CORS. Balance-verified stays 94
+of 95.

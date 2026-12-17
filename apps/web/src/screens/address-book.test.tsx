@@ -210,7 +210,10 @@ describe('AddressBookScreen', () => {
       });
       expect(mounted.div.textContent).toContain('Maya saved.');
       expect(mounted.div.textContent).toContain('Maya');
-      expect(mounted.div.querySelector('[aria-label^="Address: "]')?.getAttribute('aria-label')).toContain(MAYA.address);
+      // Iter72: the full address is sr-only text and a title, not
+      // an aria-label on <code> (not reliably announced).
+      expect(mounted.div.textContent).toContain(`Address: ${MAYA.address}`);
+      expect(mounted.div.querySelector('code')?.getAttribute('title')).toBe(MAYA.address);
       // Lane G6 (F2): the status note wraps whole words — the sibling
       // alerts note split "told" mid-word at 390px under break-all.
       const note = mounted.div.querySelector(

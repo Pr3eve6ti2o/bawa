@@ -491,6 +491,7 @@ export function ChainLogo({ chain, size = 40 }: { chain: ChainId; size?: number 
         width={size}
         height={size}
         decoding="async"
+        draggable={false}
         loading="lazy"
         referrerPolicy="no-referrer"
         className="size-10 shrink-0 rounded-full"
@@ -613,6 +614,7 @@ export function TokenLogo({ symbol, size = 40, iconUrl, allowSymbolLogo = true }
         width={size}
         height={size}
         decoding="async"
+        draggable={false}
         loading="lazy"
         referrerPolicy="no-referrer"
         className="size-10 shrink-0 rounded-full"
@@ -630,6 +632,7 @@ export function TokenLogo({ symbol, size = 40, iconUrl, allowSymbolLogo = true }
         width={size}
         height={size}
         decoding="async"
+        draggable={false}
         loading="lazy"
         referrerPolicy="no-referrer"
         className="size-10 shrink-0 rounded-full"

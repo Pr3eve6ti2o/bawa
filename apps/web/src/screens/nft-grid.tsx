@@ -181,6 +181,7 @@ function NftArtwork({
       src={src}
       alt={item.name}
       loading="lazy"
+      draggable={false}
       decoding="async"
       referrerPolicy="no-referrer"
       onLoad={() => setLoaded(true)}

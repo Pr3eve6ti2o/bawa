@@ -16,7 +16,12 @@ export function RecoveryPhraseGrid({ words }: { words: readonly string[] }) {
       // writing down the translated words could not restore.
       translate="no"
       aria-label="Recovery phrase"
-      className="grid grid-cols-2 gap-2 sm:grid-cols-3"
+      // Iter72: select-all on this screen copied the whole phrase
+      // to the clipboard, where clipboard history and sync keep
+      // it — the screen itself says never paste these words. The
+      // words stay readable and announced; they are not selectable
+      // text. Writing them down is the only copy path.
+      className="grid select-none grid-cols-2 gap-2 sm:grid-cols-3"
     >
       {words.map((word, index) => (
         <li
