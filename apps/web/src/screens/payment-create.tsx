@@ -203,16 +203,23 @@ export function PaymentCreateScreen() {
   const prefill = useMemo(() => {
     const chainParam = searchParams.get('chain');
     const tokenParam = searchParams.get('token');
-    if (chainParam === null || !(payableChains as readonly string[]).includes(chainParam)) {
+    // Iter48: bound URL parameters before scans/case folds.
+    if (
+      chainParam === null ||
+      chainParam.length > 32 ||
+      !(payableChains as readonly string[]).includes(chainParam)
+    ) {
       return null;
     }
     const chain = chainParam as ChainId;
     if (tokenParam === null) return { chain, token: null as TokenRecord | null };
+    if (tokenParam.length > 256) return null;
+    const tokenNeedle = tokenParam.toLowerCase();
     const token = allTokens.find(
       (candidate) =>
         candidate.chain === chain &&
-        (tokenSlug(candidate) === tokenParam.toLowerCase() ||
-          candidate.contract.toLowerCase() === tokenParam.toLowerCase()),
+        (tokenSlug(candidate) === tokenNeedle ||
+          candidate.contract.toLowerCase() === tokenNeedle),
     );
     return token === undefined ? null : { chain, token };
   }, [searchParams, payableChains, allTokens]);
@@ -254,7 +261,11 @@ export function PaymentCreateScreen() {
   // in-app navigation (sessionStorage, cleared while locked); a
   // purchase prefill still wins over the draft.
   const [payDraft] = useState(() => {
-    try { return JSON.parse(sessionStorage.getItem('bawa:pay-draft') ?? '{}'); } catch { return {}; }
+    // Iter48: bound the raw draft before parsing it.
+    try {
+      const raw = sessionStorage.getItem('bawa:pay-draft') ?? '{}';
+      return raw.length <= 8_192 ? JSON.parse(raw) : {};
+    } catch { return {}; }
   });
   const payDraftCleared =
     purchase.amount === null &&

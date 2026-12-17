@@ -377,3 +377,21 @@ describe('fetchRelayQuote', () => {
     expect(result.status).toBe('unavailable');
   });
 });
+
+describe('unbounded quote fields (iter48)', () => {
+  it('rejects an oversized request id or step list', async () => {
+    const byId = await fetchRelayQuote(INPUT, {
+      fetchFn: fetchJson({ ...QUOTE_V3_FIXTURE, requestId: 'x'.repeat(257) }),
+      proxyUrl: 'https://proxy.example.com/relay',
+    });
+    expect(byId.status).toBe('unavailable');
+    const bySteps = await fetchRelayQuote(INPUT, {
+      fetchFn: fetchJson({
+        ...QUOTE_V3_FIXTURE,
+        steps: Array.from({ length: 101 }, () => ({})),
+      }),
+      proxyUrl: 'https://proxy.example.com/relay',
+    });
+    expect(bySteps.status).toBe('unavailable');
+  });
+});

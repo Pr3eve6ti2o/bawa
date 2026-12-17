@@ -276,7 +276,12 @@ export function AssetDetailScreen() {
   const hasVaultAddress = vaultList.length > 0;
   const firstVaultAddress = vaultList[0];
   const firstWatchAddress = addresses[chainId]?.[0]?.address;
-  const walletParam = searchParams.get('wallet');
+  const walletParamRaw = searchParams.get('wallet');
+  // Iter48: bound the wallet parameter before slicing/scanning.
+  const walletParam =
+    walletParamRaw !== null && walletParamRaw.length <= 512
+      ? walletParamRaw
+      : null;
   const selectedWatchAddress =
     walletParam !== null && walletParam.startsWith('watch:')
       ? (firstWatchAddress !== undefined &&
@@ -2001,9 +2006,13 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
   const [amountSort, setAmountSort] = useState(false);
 
   const canonical = canonicalTokenSymbol(symbol);
-  const watchAddress = searchParams.get('wallet')?.startsWith('watch:')
-    ? searchParams.get('wallet')!.slice('watch:'.length)
-    : undefined;
+  const walletParam = searchParams.get('wallet');
+  const watchAddress =
+    walletParam !== null &&
+    walletParam.length <= 512 &&
+    walletParam.startsWith('watch:')
+      ? walletParam.slice('watch:'.length)
+      : undefined;
 
   // Deep-testing fixes (D-02): the chains the list shows (same rule
   // as AssetRows): balance-capable chains, filtered by the Networks

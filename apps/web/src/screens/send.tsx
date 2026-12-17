@@ -256,7 +256,8 @@ function readSendDraft(): {
 } {
   try {
     const raw = sessionStorage.getItem(SEND_DRAFT_KEY);
-    if (raw === null) return { recipient: '', amount: '' };
+    // Iter48: bound the raw draft before parsing it.
+    if (raw === null || raw.length > 4_096) return { recipient: '', amount: '' };
     const parsed = JSON.parse(raw) as Partial<{
       recipient: string;
       amount: string;
@@ -350,18 +351,24 @@ export function SendScreen() {
   const assetChainParam = searchParams.get('chain');
   const assetChain: ChainId | null =
     assetChainParam !== null &&
+    assetChainParam.length <= 32 &&
     (offeredChains as readonly string[]).includes(assetChainParam)
       ? (assetChainParam as ChainId)
       : null;
   const assetTokenParam = searchParams.get('token');
+  // Iter48: bound URL parameters before scans/case folds.
+  const assetTokenNeedle =
+    assetTokenParam !== null && assetTokenParam.length <= 256
+      ? assetTokenParam.toLowerCase()
+      : null;
   const assetToken: TokenRecord | null =
-    assetChain === null || assetTokenParam === null
+    assetChain === null || assetTokenNeedle === null
       ? null
       : (allTokens.find(
           (token) =>
             token.chain === assetChain &&
-            (tokenSlug(token) === assetTokenParam.toLowerCase() ||
-              token.contract.toLowerCase() === assetTokenParam.toLowerCase()),
+            (tokenSlug(token) === assetTokenNeedle ||
+              token.contract.toLowerCase() === assetTokenNeedle),
         ) ?? null);
   // The asset prefill came from this screen's own URL. A manual
   // chain/token change abandons it: the params leave the URL, or a

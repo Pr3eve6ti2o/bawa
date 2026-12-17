@@ -367,7 +367,7 @@ async function fetchText(url: string, fetchFn: FetchFn): Promise<string | null> 
 
 let jupiterValidatedCache: Promise<Map<string, string | null>> | null = null;
 let jupiterBannedCache: Promise<Set<string> | null> | null = null;
-let oneInchCache = new Map<number, Promise<Record<string, unknown>>>();
+let oneInchCache = new Map<number, Promise<Map<string, string | null>>>();
 let uniswapCache: Promise<unknown> | null = null;
 let pancakeswapCache: Promise<unknown> | null = null;
 let bitgetCache = new Map<string, Promise<boolean>>();
@@ -399,17 +399,31 @@ async function jupiterValidatedTokens(fetchFn: FetchFn): Promise<Map<string, str
     jupiterValidatedCache = (async () => {
       const text = await fetchText(JUPITER_VALIDATED_CSV_URL, fetchFn);
       const byMint = new Map<string, string | null>();
+      // Iter48: reject an oversized list whole (never
+      // truncate a security list) and bound retained fields.
+      if (text !== null && text.length > 5_000_000) {
+        jupiterValidatedCache = null;
+        return byMint;
+      }
       if (text === null) {
         // A failed fetch is not cached (Lane B L2): the next add
         // re-fetches instead of trusting an empty list for the session.
         jupiterValidatedCache = null;
         return byMint;
       }
-      for (const line of text.split('\n')) {
-        const cells = line.split(',');
+      const lines = text.split('\n');
+      if (lines.length > 50_000) {
+        jupiterValidatedCache = null;
+        return new Map();
+      }
+      for (const line of lines) {
+        if (line.length > 4_096) continue;
+        const cells = line.split(',').slice(0, 16);
         const mint = cells.find((cell) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(cell.trim()));
         if (mint === undefined) continue;
-        const logoUri = cells.find((cell) => /^https?:\/\//.test(cell.trim()));
+        const logoUri = cells.find(
+          (cell) => cell.length <= 2_048 && /^https?:\/\//.test(cell.trim()),
+        );
         byMint.set(
           mint.trim(),
           logoUri !== undefined && logoUri.trim() !== '' ? logoUri.trim() : null,
@@ -429,15 +443,29 @@ async function jupiterBannedTokens(fetchFn: FetchFn): Promise<Set<string> | null
     jupiterBannedCache = (async () => {
       const text = await fetchText(JUPITER_BANNED_CSV_URL, fetchFn);
       const banned = new Set<string>();
+      // Iter48: an oversized banned list fails closed whole;
+      // truncating it could omit a banned mint.
+      if (text !== null && text.length > 5_000_000) {
+        jupiterBannedCache = null;
+        return null;
+      }
       if (text === null) {
         // Unfetched, not empty — and the failure is not cached
         // (Lane B L2): the next add re-fetches the list.
         jupiterBannedCache = null;
         return null;
       }
-      for (const line of text.split('\n')) {
+      const lines = text.split('\n');
+      if (lines.length > 50_000) {
+        jupiterBannedCache = null;
+        return null;
+      }
+      for (const line of lines) {
         const mint = line.split(',')[0]?.trim();
-        if (mint !== undefined && mint !== '' && mint !== 'Mint') banned.add(mint);
+        if (
+          mint !== undefined &&
+          /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)
+        ) banned.add(mint);
       }
       return banned;
     })();
@@ -491,11 +519,13 @@ export async function isBannedToken(input: {
   return (await checkBannedToken(input)) !== 'not-banned';
 }
 
-/** 1inch token map for one EVM chain id (address-keyed, lowercase). */
+/** 1inch token map for one EVM chain id (address-keyed, lowercase).
+ * Iter48: only the bounded logo shape is retained for the
+ * session, never the whole provider payload. */
 async function oneInchTokens(
   evmChainId: number,
   fetchFn: FetchFn,
-): Promise<Record<string, unknown>> {
+): Promise<Map<string, string | null>> {
   const cached = oneInchCache.get(evmChainId);
   if (cached !== undefined) return cached;
   const pending = (async () => {
@@ -503,12 +533,25 @@ async function oneInchTokens(
       `https://tokens.1inch.io/v1.2/${evmChainId}`,
       fetchFn,
     );
-    if (!isRecord(payload)) {
-      // A failed fetch is not cached (Lane B L2).
+    if (!isRecord(payload) || Object.keys(payload).length > 50_000) {
+      // A failed or oversized fetch is not cached (Lane B L2).
       oneInchCache.delete(evmChainId);
-      return {};
+      return new Map<string, string | null>();
     }
-    return payload;
+    const byAddress = new Map<string, string | null>();
+    for (const [address, entry] of Object.entries(payload)) {
+      if (address.length > 256 || !isRecord(entry)) continue;
+      const logoUri = entry['logoURI'];
+      byAddress.set(
+        address.toLowerCase(),
+        typeof logoUri === 'string' &&
+          logoUri !== '' &&
+          logoUri.length <= 2_048
+          ? logoUri
+          : null,
+      );
+    }
+    return byAddress;
   })();
   oneInchCache.set(evmChainId, pending);
   return pending;
@@ -555,15 +598,27 @@ function findInTokenList(
   contract: string,
 ): { logoUri: string | null } | null {
   if (!isRecord(payload) || !Array.isArray(payload['tokens'])) return null;
+  // Iter48: reject an oversized list whole rather than
+  // walking it on every check; real lists are ~2,178/995.
+  if (payload['tokens'].length > 20_000 || contract.length > 256) return null;
   const wanted = contract.toLowerCase();
   for (const entry of payload['tokens']) {
     if (!isRecord(entry)) continue;
     if (entry['chainId'] !== evmChainId) continue;
     const address = entry['address'];
-    if (typeof address !== 'string' || address.toLowerCase() !== wanted) continue;
+    if (
+      typeof address !== 'string' ||
+      address.length > 256 ||
+      address.toLowerCase() !== wanted
+    ) continue;
     const logoUri = entry['logoURI'];
     return {
-      logoUri: typeof logoUri === 'string' && logoUri !== '' ? logoUri : null,
+      logoUri:
+        typeof logoUri === 'string' &&
+        logoUri !== '' &&
+        logoUri.length <= 2_048
+          ? logoUri
+          : null,
     };
   }
   return null;
@@ -645,8 +700,11 @@ function bitgetEntryMatches(
   const entryContract = entry['contract'];
   return (
     typeof entryChain === 'string' &&
+    entryChain.length <= 64 &&
     entryChain.toLowerCase() === bitgetChain.toLowerCase() &&
     typeof entryContract === 'string' &&
+    entryContract.length <= 256 &&
+    contract.length <= 256 &&
     entryContract.toLowerCase() === contract.toLowerCase()
   );
 }
@@ -671,6 +729,7 @@ async function bitgetTokenInfoMatches(
   if (!isRecord(payload) || payload['status'] !== 0) return false;
   const data = payload['data'];
   if (!isRecord(data) || !Array.isArray(data['list'])) return false;
+  if (data['list'].length > 1_000) return false;
   for (const entry of data['list']) {
     if (!bitgetEntryMatches(entry, bitgetChain, contract)) continue;
     const symbol = entry['symbol'];
@@ -678,8 +737,10 @@ async function bitgetTokenInfoMatches(
     return (
       typeof symbol === 'string' &&
       symbol !== '' &&
+      symbol.length <= 64 &&
       typeof name === 'string' &&
-      name !== ''
+      name !== '' &&
+      name.length <= 256
     );
   }
   return false;
@@ -703,7 +764,7 @@ async function bitgetSecurityClean(
   );
   if (!isRecord(payload) || payload['status'] !== 0) return false;
   const data = payload['data'];
-  if (!Array.isArray(data)) return false;
+  if (!Array.isArray(data) || data.length > 1_000) return false;
   for (const entry of data) {
     if (!bitgetEntryMatches(entry, bitgetChain, contract)) continue;
     return entry['highRisk'] === false;
@@ -807,14 +868,13 @@ export async function resolveTokenListVerification(input: {
     if (ONE_INCH_CHAIN_IDS.has(evmChainId)) {
       legs.push(
         oneInchTokens(evmChainId, fetchFn).then((tokens) => {
-          const entry = tokens[contract.toLowerCase()];
-          if (!isRecord(entry)) return null;
-          const logoUri = entry['logoURI'];
+          if (contract.length > 256) return null;
+          const logoUri = tokens.get(contract.toLowerCase());
+          if (logoUri === undefined) return null;
           return {
             verified: true,
             source: 'one-inch' as const,
-            logoUri:
-              typeof logoUri === 'string' && logoUri !== '' ? logoUri : null,
+            logoUri,
           };
         }),
       );
@@ -900,7 +960,11 @@ export async function resolveTokenIcon(input: {
   // an image on a host outside the CSP img-src pins could never
   // load and shadowed the list logo below. Same allowlist rule as
   // the list logoURI.
-  if (typeof input.coingeckoImage === 'string' && input.coingeckoImage !== '') {
+  if (
+    typeof input.coingeckoImage === 'string' &&
+    input.coingeckoImage !== '' &&
+    input.coingeckoImage.length <= 2_048
+  ) {
     try {
       const host = new URL(input.coingeckoImage).hostname;
       if (ALLOWED_TOKEN_ICON_HOSTS.has(host)) {
@@ -910,7 +974,11 @@ export async function resolveTokenIcon(input: {
       // A malformed image URL is skipped, never used.
     }
   }
-  if (typeof input.listLogoUri === 'string' && input.listLogoUri !== '') {
+  if (
+    typeof input.listLogoUri === 'string' &&
+    input.listLogoUri !== '' &&
+    input.listLogoUri.length <= 2_048
+  ) {
     try {
       const host = new URL(input.listLogoUri).hostname;
       if (ALLOWED_TOKEN_ICON_HOSTS.has(host)) {

@@ -140,7 +140,10 @@ export function parseDexScreenerResponse(
   options: DexPriceOptions = {},
 ): PriceMap {
   const entries: PriceMap = {};
-  if (!Array.isArray(payload)) {
+  // Iter48: the payload was walked once per request with no
+  // row cap (quadratic on a crafted body). Reject an
+  // oversized payload whole as a provider error.
+  if (!Array.isArray(payload) || payload.length > 5_000) {
     for (const request of requests) {
       entries[request.key] = { status: 'error', reason: 'provider' };
     }
@@ -166,6 +169,7 @@ export function parseDexScreenerResponse(
           const baseAddress = ownValue(baseToken, 'address');
           if (
             typeof baseAddress === 'string' &&
+            baseAddress.length <= 256 &&
             sameTokenAddress(baseAddress, request.contract)
           ) {
             if (!dexPairQualifies(value, nowMs, minLiquidityUsd, minPairAgeMs)) {
@@ -187,7 +191,7 @@ export function parseDexScreenerResponse(
         const quoteToken = ownValue(value, 'quoteToken');
         if (!isRecord(quoteToken)) continue;
         const quoteAddress = ownValue(quoteToken, 'address');
-        if (typeof quoteAddress !== 'string') continue;
+        if (typeof quoteAddress !== 'string' || quoteAddress.length > 256) continue;
         if (!sameTokenAddress(quoteAddress, request.contract)) continue;
         if (!dexPairQualifies(value, nowMs, minLiquidityUsd, minPairAgeMs)) {
           sawThinPair = true;

@@ -435,3 +435,20 @@ describe('gasZipDepositGasLimit (Lane 3)', () => {
     });
   });
 });
+
+describe('oversized chain list (iter48)', () => {
+  it('rejects a chain list beyond the real size whole', async () => {
+    const entry = CHAINS_FIXTURE.chains[0];
+    const result = await fetchGasZipChains({
+      fetchFn: fetchJson({ chains: Array.from({ length: 1_001 }, () => entry) }),
+    });
+    expect(result.status).toBe('unavailable');
+  });
+
+  it('bounds a gas estimate before BigInt work', () => {
+    expect(gasZipDepositGasLimit('9'.repeat(1_001))).toEqual({
+      gasLimitBaseUnits: '300000',
+      estimated: false,
+    });
+  });
+});

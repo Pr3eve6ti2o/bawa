@@ -780,7 +780,10 @@ function readSwapDraft(
 ): { amount: string; cleared: boolean } {
   try {
     const raw = sessionStorage.getItem(SWAP_DRAFT_KEY);
+    // Iter48: bound the raw draft before parsing it; an
+    // oversized draft reads as cleared, never restored.
     if (raw === null || raw === '') return { amount: '', cleared: false };
+    if (raw.length > 1_024) return { amount: '', cleared: true };
     try {
       const parsed = JSON.parse(raw) as Partial<{ amount: string }>;
       if (typeof parsed.amount === 'string' && parsed.amount.length <= 100) {
@@ -829,6 +832,7 @@ export function SwapScreen() {
   const assetFromParam = searchParams.get('from');
   const assetFromChain: ChainId | null =
     assetFromParam !== null &&
+    assetFromParam.length <= 32 &&
     (COMPARE_CHAINS as readonly string[]).includes(assetFromParam)
       ? (assetFromParam as ChainId)
       : null;
@@ -843,7 +847,12 @@ export function SwapScreen() {
   const [toChain, setToChain] = useState<ChainId>(initialToChain);
   const [fromToken, setFromToken] = useState<SwapTokenChoice>(() => {
     const assetTokenParam = searchParams.get('token');
-    if (assetFromChain === null || assetTokenParam === null) {
+    // Iter48: bound the token parameter before case folding.
+    if (
+      assetFromChain === null ||
+      assetTokenParam === null ||
+      assetTokenParam.length > 256
+    ) {
       return nativeChoice(initialFromChain);
     }
     const needle = assetTokenParam.toLowerCase();

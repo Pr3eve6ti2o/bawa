@@ -1051,3 +1051,26 @@ describe('TRUST_WALLET_ASSETS_PIN', () => {
     expect(TRUST_WALLET_ASSETS_PIN).toBe(EXPANDED_PIN);
   });
 });
+
+describe('oversized security lists (iter48)', () => {
+  it('fails closed whole on an oversized banned list, never truncates', async () => {
+    const huge = 'Mint,Reasons\n' + (BANNED_MINT + ',x\n').repeat(60_000);
+    const fetchFn = stubFetch([
+      { match: 'banned-tokens.csv', status: 200, body: huge },
+    ]);
+    await expect(
+      checkBannedToken({ chain: 'sol', contract: BONK_MINT, fetchFn }),
+    ).resolves.toBe('unknown');
+  });
+
+  it('bounds a list logo URI before use', async () => {
+    await expect(
+      resolveTokenIcon({
+        chain: 'eth',
+        contract: PEPE,
+        listLogoUri: 'https://tokens.1inch.io/' + 'x'.repeat(3_000),
+        fetchFn: stubFetch([]),
+      }),
+    ).resolves.toEqual({ iconUrl: null, iconSource: null });
+  });
+});

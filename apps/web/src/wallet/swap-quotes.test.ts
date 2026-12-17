@@ -380,3 +380,17 @@ describe('unbounded provider figures (iter40)', () => {
     }
   });
 });
+
+describe('unbounded quote fields (iter48)', () => {
+  it('bounds USD conversion and formatting inputs', () => {
+    expect(usdToMicroUnits('9'.repeat(1_001))).toBeNull();
+    expect(formatQuoteUsd('9'.repeat(1_001))).toBeNull();
+  });
+
+  it('rejects an oversized tool name', async () => {
+    const body = JSON.parse(JSON.stringify(LIFI_OK_FIXTURE)) as Record<string, unknown>;
+    body.tool = 'x'.repeat(129);
+    const result = await fetchSwapQuote(INPUT, { fetchFn: fetchJson(body) });
+    expect(result.status).toBe('unavailable');
+  });
+});

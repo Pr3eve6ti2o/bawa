@@ -8235,3 +8235,40 @@ Blockfrost and CardanoScan key-gated, AdaStat
 same-site CORS, pool.pm HTML no CORS, cexplorer
 disconnected in sandbox egress; balance-verified stays
 94 of 95.
+
+## 198. Token lists, quote fields, drafts and parameters (2026-12-17)
+
+Launch-loop iteration 48. Token search walked and sorted
+whole CoinGecko/DexScreener arrays with unbounded id,
+name, symbol, contract and icon fields and any-integer
+decimals; walks and fields are bounded, decimals cap at
+36, liquidity must be finite. Token verification split
+Jupiter CSVs whole, retained unbounded logos and banned
+mints in session caches, walked Uniswap/PancakeSwap lists
+whole on every check, retained the whole 1inch payload
+for the session and walked Bitget lists whole; oversized
+security lists are rejected whole and fail closed (never
+truncated, which could omit a banned mint), only bounded
+logo shapes are retained. Remaining quote parsers: the
+gas.zip chain list mapped unbounded entries with unbounded
+name/symbol/decimals and regex-replaced unbounded error
+strings, Relay walked fee keys whole summing BigInts with
+unbounded request id, steps and error regexes, and LI.FI
+walked cost lists whole with an unbounded tool name and
+calldata; all bounded to generous real sizes. Session
+drafts (address book, pay, send, swap) and the price-chart
+cache JSON-parsed raw storage whole before field bounds
+applied; raw size is bounded before parsing. Token, wallet,
+from and chain URL parameters were lowercased and scanned
+whole; they are bounded to real slug/address sizes before
+any scan or case fold, never truncated into a false match.
+DexScreener price parsing walked the pairs payload once
+per request with unbounded address case folds, and
+clear-signing regex-tested unbounded calldata and padded
+to unbounded decimals; pairs cap with headroom, addresses
+and calldata/decimals are bounded and oversized calldata
+is rejected whole. Cardano recheck: Koios 200 empty list
+with no CORS header, Blockfrost and CardanoScan key-gated,
+AdaStat same-site CORS, pool.pm HTML no CORS, cexplorer
+disconnected in sandbox egress; balance-verified stays
+94 of 95.

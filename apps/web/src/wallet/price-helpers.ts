@@ -409,6 +409,8 @@ async function fetchJsonWithTimeoutOnce(
  * two different base58 strings could falsely equate them.
  */
 export function sameTokenAddress(left: string, right: string): boolean {
+  // Iter48: never case-fold an unbounded provider address.
+  if (left.length > 512 || right.length > 512) return false;
   if (left.startsWith('0x') && right.startsWith('0x')) {
     return left.toLowerCase() === right.toLowerCase();
   }

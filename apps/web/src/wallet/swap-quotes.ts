@@ -197,8 +197,10 @@ function asHexQuantity(value: unknown): string | null {
 }
 
 function isHexData(value: unknown): value is string {
+  // Iter48: bound calldata before the regex and retention.
   return (
     typeof value === 'string' &&
+    value.length <= 200_002 &&
     /^0x([0-9a-fA-F]{2})*$/.test(value)
   );
 }
@@ -260,6 +262,7 @@ function parseExecutionRequest(raw: unknown): SwapExecutionRequest | null {
  * 0.30000000000000004 — so every figure is rounded once to the
  * 4-decimal display precision and summed as BigInt below. */
 export function usdToMicroUnits(value: string): bigint | null {
+  if (value.length > 1_000) return null;
   const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(value);
   if (match === null) return null;
   const sign = match[1] === '-' ? -1n : 1n;
@@ -283,7 +286,7 @@ export function microUnitsToUsd(total: bigint): string {
 
 /** Sum the amountUSD fields of a LI.FI cost list, or null when none. Exact (L-24): integer micro-units, never floats. */
 function sumUsdCosts(costs: unknown): string | null {
-  if (!Array.isArray(costs)) return null;
+  if (!Array.isArray(costs) || costs.length > 100) return null;
   let total = 0n;
   let seen = false;
   for (const cost of costs) {
@@ -305,7 +308,7 @@ function parseQuote(raw: unknown): SwapQuote | null {
   const tool = ownValue(raw, 'tool');
   const toAmount = asBaseUnits(ownValue(estimate, 'toAmount'));
   const toAmountMin = asBaseUnits(ownValue(estimate, 'toAmountMin'));
-  if (typeof tool !== 'string' || tool.length === 0) return null;
+  if (typeof tool !== 'string' || tool.length === 0 || tool.length > 128) return null;
   if (toAmount === null || toAmountMin === null) return null;
   // L-24: a minimum above the quoted amount is an inconsistent
   // quote — the screen would show a guarantee the route cannot meet.
@@ -320,7 +323,10 @@ function parseQuote(raw: unknown): SwapQuote | null {
     feeUsd: sumUsdCosts(ownValue(estimate, 'feeCosts')),
     gasUsd: sumUsdCosts(ownValue(estimate, 'gasCosts')),
     executionDurationSeconds:
-      typeof duration === 'number' && Number.isFinite(duration) && duration >= 0
+      typeof duration === 'number' &&
+      Number.isFinite(duration) &&
+      duration >= 0 &&
+      duration <= 604_800
         ? Math.round(duration)
         : null,
     fetchedAtMs: Date.now(),
@@ -389,7 +395,7 @@ export async function fetchSwapQuote(
       isRecord(raw) && typeof ownValue(raw, 'message') === 'string'
         ? (ownValue(raw, 'message') as string)
         : '';
-    if (/no route/i.test(message)) return { status: 'no-route' };
+    if (message.length <= 512 && /no route/i.test(message)) return { status: 'no-route' };
     return { status: 'unavailable', reason: UNAVAILABLE_MESSAGE };
   }
   const quote = parseQuote(raw);
@@ -414,6 +420,7 @@ export function formatQuoteUsd(value: string | null | undefined): string | null 
   // parsed as numbers; a positive sub-cent figure rounded to
   // $0.00; and a huge figure rendered exponential ($1e+21).
   // A genuine zero still shows $0.00.
+  if (value.length > 1_000) return null;
   const match = /^(\d+)(?:\.(\d+))?$/.exec(value.trim());
   if (match === null) return null;
   const whole = (match[1] as string).replace(/^0+(?=\d)/, '');

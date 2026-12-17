@@ -154,6 +154,9 @@ function readPersistedChart(cacheKey: string): ChartReady | null {
       CHART_CACHE_PREFIX + cacheKey,
     );
     if (raw === null || raw === undefined) return null;
+    // Iter48: bound the raw cache before parsing it; the
+    // point cap below cannot limit parse cost on its own.
+    if (raw.length > 1_000_000) return null;
     const parsed = JSON.parse(raw) as Partial<ChartReady>;
     if (
       parsed.status !== 'ready' ||

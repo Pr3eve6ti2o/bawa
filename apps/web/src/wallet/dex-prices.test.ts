@@ -532,3 +532,14 @@ describe('fetchTonJettonPrices', () => {
     expect(entries[tokenKey('ton', master)]?.status).toBe('fresh');
   });
 });
+
+describe('oversized pair payload (iter48)', () => {
+  it('rejects a payload beyond the pair cap as a provider error', () => {
+    const entries = parseDexScreenerResponse(
+      Array.from({ length: 5_001 }, () => antsPair()),
+      [{ key: ANTS_KEY, chain: 'bsc', contract: ANTS }],
+      NOW_MS,
+    );
+    expect(entries[ANTS_KEY]?.status).toBe('error');
+  });
+});

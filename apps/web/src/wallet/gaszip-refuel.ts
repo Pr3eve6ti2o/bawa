@@ -151,7 +151,11 @@ export function buildGasZipDepositTx(
 export function gasZipDepositGasLimit(
   estimatedBaseUnits: string | null,
 ): { gasLimitBaseUnits: string; estimated: boolean } {
-  if (estimatedBaseUnits !== null && /^[0-9]+$/.test(estimatedBaseUnits)) {
+  if (
+    estimatedBaseUnits !== null &&
+    estimatedBaseUnits.length <= 1_000 &&
+    /^[0-9]+$/.test(estimatedBaseUnits)
+  ) {
     const estimated = BigInt(estimatedBaseUnits);
     if (estimated > 0n) {
       return {
@@ -290,9 +294,10 @@ function parseChain(raw: unknown): GasZipChain | null {
   const symbol = ownValue(raw, 'symbol');
   const decimals = asNonNegativeInt(ownValue(raw, 'decimals'));
   if (chainId === null) return null;
-  if (typeof name !== 'string' || name.length === 0) return null;
-  if (typeof symbol !== 'string' || symbol.length === 0) return null;
-  if (decimals === null) return null;
+  // Iter48: bound chain fields to real shapes.
+  if (typeof name !== 'string' || name.length === 0 || name.length > 128) return null;
+  if (typeof symbol !== 'string' || symbol.length === 0 || symbol.length > 32) return null;
+  if (decimals === null || decimals > 36) return null;
   return {
     chainId,
     name,
@@ -340,7 +345,8 @@ export async function fetchGasZipChains(
     return { status: 'unavailable', reason: GASZIP_UNAVAILABLE_MESSAGE };
   }
   const entries = ownValue(raw, 'chains');
-  if (!Array.isArray(entries)) {
+  // Iter48: 186 real entries; reject an oversized list whole.
+  if (!Array.isArray(entries) || entries.length > 1_000) {
     return { status: 'unavailable', reason: GASZIP_UNAVAILABLE_MESSAGE };
   }
   const chains = entries
@@ -566,11 +572,11 @@ export async function fetchGasZipQuote(
 function perChainErrorMessage(raw: unknown): string | null {
   if (!isRecord(raw)) return null;
   const quotes = ownValue(raw, 'quotes');
-  if (!Array.isArray(quotes)) return null;
+  if (!Array.isArray(quotes) || quotes.length > 1_000) return null;
   for (const line of quotes) {
     if (!isRecord(line)) continue;
     const error = ownValue(line, 'error');
-    if (typeof error === 'string' && error.length > 0) {
+    if (typeof error === 'string' && error.length > 0 && error.length <= 512) {
       return cleanProviderErrorMessage(error);
     }
   }
@@ -582,6 +588,8 @@ function perChainErrorMessage(raw: unknown): string | null {
     misspelling. Nothing else is rewritten — the meaning stays the
     provider's. */
 export function cleanProviderErrorMessage(error: string): string {
+  // Iter48: never regex-replace an unbounded provider string.
+  if (error.length > 512) return 'Refuel quote failed.';
   return error
     .replace(/^Quote:\s*/i, '')
     .replace(/Insufficent/g, 'Insufficient')

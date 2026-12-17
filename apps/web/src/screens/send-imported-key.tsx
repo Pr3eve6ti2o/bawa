@@ -71,11 +71,16 @@ export function SendImportedKeyScreen() {
   const { devnetEnabled } = useWallet();
   const [searchParams] = useSearchParams();
   const [keys] = useState<SealedPrivateKey[]>(() => listImportedPrivateKeys());
-  const requestedFrom = searchParams.get('from');
+  const requestedFromRaw = searchParams.get('from');
+  // Iter48: bound the from parameter before case folding.
+  const requestedFrom =
+    requestedFromRaw !== null && requestedFromRaw.length <= 256
+      ? requestedFromRaw.toLowerCase()
+      : null;
   const [fromAddress, setFromAddress] = useState<string>(
     () =>
       keys.find(
-        (row) => row.address.toLowerCase() === requestedFrom?.toLowerCase(),
+        (row) => row.address.toLowerCase() === requestedFrom,
       )?.address ??
       keys[0]?.address ??
       '',

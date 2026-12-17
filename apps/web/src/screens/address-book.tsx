@@ -48,8 +48,11 @@ export function AddressBookScreen() {
   const [label, setLabel] = useState(() => {
     // Iter43: a crafted draft could put a number or object
     // into string state and break trim/rendering later.
+    // Iter48: bound the raw draft before parsing it.
     try {
-      const value: unknown = JSON.parse(sessionStorage.getItem('bawa:address-book-draft') ?? '{}').label;
+      const raw = sessionStorage.getItem('bawa:address-book-draft') ?? '{}';
+      if (raw.length > 4_096) return '';
+      const value: unknown = JSON.parse(raw).label;
       return typeof value === 'string' && value.length <= 80 ? value : '';
     } catch { return ''; }
   });
@@ -57,7 +60,9 @@ export function AddressBookScreen() {
   const [chain, setChain] = useState<ChainId>(() => readLastUsedChain(SUPPORTED_CHAINS) ?? 'eth');
   const [address, setAddress] = useState(() => {
     try {
-      const value: unknown = JSON.parse(sessionStorage.getItem('bawa:address-book-draft') ?? '{}').address;
+      const raw = sessionStorage.getItem('bawa:address-book-draft') ?? '{}';
+      if (raw.length > 4_096) return '';
+      const value: unknown = JSON.parse(raw).address;
       return typeof value === 'string' && value.length <= 256 ? value : '';
     } catch { return ''; }
   });

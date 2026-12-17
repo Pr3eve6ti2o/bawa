@@ -277,6 +277,8 @@ function asBaseUnits(value: unknown): string | null {
 /** Sum the `usd` fields of a Relay fees object, or null when none. Exact (L-26): integer micro-units via swap-quotes, never floats. */
 function sumFeeUsd(fees: unknown): string | null {
   if (!isRecord(fees)) return null;
+  // Iter48: bound the fee-key walk before any BigInt work.
+  if (Object.keys(fees).length > 100) return null;
   let total = 0n;
   let seen = false;
   for (const key of Object.keys(fees)) {
@@ -297,8 +299,12 @@ function parseQuote(raw: unknown): RelayQuote | null {
   const requestId = ownValue(raw, 'requestId');
   const steps = ownValue(raw, 'steps');
   const details = ownValue(raw, 'details');
-  if (typeof requestId !== 'string' || requestId.length === 0) return null;
-  if (!Array.isArray(steps) || steps.length === 0) return null;
+  if (
+    typeof requestId !== 'string' ||
+    requestId.length === 0 ||
+    requestId.length > 256
+  ) return null;
+  if (!Array.isArray(steps) || steps.length === 0 || steps.length > 100) return null;
   if (!isRecord(details)) return null;
   const currencyOut = ownValue(details, 'currencyOut');
   if (!isRecord(currencyOut)) return null;
@@ -324,7 +330,8 @@ function parseQuote(raw: unknown): RelayQuote | null {
     executionDurationSeconds:
       typeof timeEstimate === 'number' &&
       Number.isFinite(timeEstimate) &&
-      timeEstimate >= 0
+      timeEstimate >= 0 &&
+      timeEstimate <= 604_800
         ? Math.round(timeEstimate)
         : null,
     stepCount: steps.length,
@@ -404,8 +411,12 @@ export async function fetchRelayQuote(
       const code = ownValue(raw, 'errorCode');
       const message = ownValue(raw, 'message');
       if (
-        (typeof code === 'string' && /NO_ROUTE|QUOTE/i.test(code)) ||
-        (typeof message === 'string' && /no route/i.test(message))
+        (typeof code === 'string' &&
+          code.length <= 512 &&
+          /NO_ROUTE|QUOTE/i.test(code)) ||
+        (typeof message === 'string' &&
+          message.length <= 512 &&
+          /no route/i.test(message))
       ) {
         return { status: 'no-route' };
       }

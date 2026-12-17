@@ -104,18 +104,24 @@ export function ReceiveScreen() {
   const assetChainParam = searchParams.get('chain');
   const assetChain: ChainId | null =
     assetChainParam !== null &&
+    assetChainParam.length <= 32 &&
     (entryReceiveChains as readonly string[]).includes(assetChainParam)
       ? (assetChainParam as ChainId)
       : null;
   const assetTokenParam = searchParams.get('token');
+  // Iter48: bound URL parameters before scans/case folds.
+  const assetTokenNeedle =
+    assetTokenParam !== null && assetTokenParam.length <= 256
+      ? assetTokenParam.toLowerCase()
+      : null;
   const assetToken: TokenRecord | null =
-    assetChain === null || assetTokenParam === null
+    assetChain === null || assetTokenNeedle === null
       ? null
       : (allTokens.find(
           (token) =>
             token.chain === assetChain &&
-            (tokenSlug(token) === assetTokenParam.toLowerCase() ||
-              token.contract.toLowerCase() === assetTokenParam.toLowerCase()),
+            (tokenSlug(token) === assetTokenNeedle ||
+              token.contract.toLowerCase() === assetTokenNeedle),
         ) ?? null);
   const assetPrefillRef = useRef(assetChain !== null);
   const [selectedToken, setSelectedToken] = useState<TokenRecord | null>(assetToken);

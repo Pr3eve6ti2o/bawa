@@ -192,3 +192,17 @@ describe('clear signing', () => {
     expect(formatBaseUnits('42', 0)).toBe('42');
   });
 });
+
+describe('unbounded clear-signing inputs (iter48)', () => {
+  it('rejects oversized calldata whole and bounds formatting', () => {
+    expect(
+      resolveContractCall({
+        chainId: 1,
+        contract: USDC,
+        data: '0x' + 'ab'.repeat(100_001),
+      }),
+    ).toBeNull();
+    expect(formatBaseUnits('1500000', 10_000)).toBe('1500000');
+    expect(formatBaseUnits('9'.repeat(1_001), 6)).toBe('9'.repeat(1_001));
+  });
+});

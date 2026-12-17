@@ -143,7 +143,9 @@ export async function searchTokensByNameOrTicker(
   fetchFn: typeof fetch,
 ): Promise<TokenSearchResult> {
   const needle = query.trim();
-  if (needle === '') return { status: 'not-found' };
+  // Iter48: bound the query and every provider field below
+  // to real token shapes before walks, sorts or rendering.
+  if (needle === '' || needle.length > 256) return { status: 'not-found' };
   let searchJson: unknown;
   try {
     const { response, payload } = await fetchJsonWithTimeout(
@@ -168,7 +170,7 @@ export async function searchTokensByNameOrTicker(
     };
   }
   const coins = isRecord(searchJson) && Array.isArray(searchJson['coins'])
-    ? searchJson['coins']
+    ? searchJson['coins'].slice(0, 1_000)
     : [];
   if (coins.length === 0) return { status: 'not-found' };
 
@@ -180,12 +182,14 @@ export async function searchTokensByNameOrTicker(
     if (!isRecord(coin)) return 2;
     if (
       typeof coin['symbol'] === 'string' &&
+      coin['symbol'].length <= 64 &&
       coin['symbol'].toLowerCase() === lowerNeedle
     ) {
       return 0;
     }
     if (
       typeof coin['name'] === 'string' &&
+      coin['name'].length <= 256 &&
       coin['name'].toLowerCase() === lowerNeedle
     ) {
       return 1;
@@ -210,6 +214,7 @@ export async function searchTokensByNameOrTicker(
   for (const coin of ordered.slice(0, MAX_DETAIL_FETCHES)) {
     if (!isRecord(coin) || typeof coin['id'] !== 'string') continue;
     const id = coin['id'];
+    if (id === '' || id.length > 128) continue;
     let detail: unknown;
     try {
       const { response, payload } = await fetchJsonWithTimeout(
@@ -235,12 +240,18 @@ export async function searchTokensByNameOrTicker(
     }
     if (!isRecord(detail)) continue;
     const platforms = detail['detail_platforms'];
-    if (!isRecord(platforms)) continue;
-    const name = typeof detail['name'] === 'string' ? detail['name'] : '';
+    if (!isRecord(platforms) || Object.keys(platforms).length > 500) continue;
+    const name =
+      typeof detail['name'] === 'string' && detail['name'].length <= 256
+        ? detail['name']
+        : '';
     const symbol =
-      typeof coin['symbol'] === 'string' && coin['symbol'] !== ''
+      typeof coin['symbol'] === 'string' &&
+      coin['symbol'] !== '' &&
+      coin['symbol'].length <= 64
         ? coin['symbol'].toUpperCase()
-        : typeof detail['symbol'] === 'string'
+        : typeof detail['symbol'] === 'string' &&
+            detail['symbol'].length <= 64
           ? detail['symbol'].toUpperCase()
           : '';
     if (name === '' || symbol === '') continue;
@@ -248,7 +259,9 @@ export async function searchTokensByNameOrTicker(
     // one — the search candidate's icon (source: CoinGecko).
     const image = isRecord(detail['image']) ? detail['image']['small'] : undefined;
     const iconUrl =
-      typeof image === 'string' && image !== '' ? image : null;
+      typeof image === 'string' && image !== '' && image.length <= 2_048
+        ? image
+        : null;
     for (const [platform, info] of Object.entries(platforms)) {
       const chain = CHAIN_FOR_PLATFORM[platform];
       if (chain === undefined) continue;
@@ -256,8 +269,17 @@ export async function searchTokensByNameOrTicker(
       const contract = info['contract_address'];
       const decimals = info['decimal_place'];
       // Decimals unknown -> skip the platform; never invent them.
-      if (typeof contract !== 'string' || contract === '') continue;
-      if (typeof decimals !== 'number' || !Number.isInteger(decimals)) continue;
+      if (
+        typeof contract !== 'string' ||
+        contract === '' ||
+        contract.length > 256
+      ) continue;
+      if (
+        typeof decimals !== 'number' ||
+        !Number.isInteger(decimals) ||
+        decimals < 0 ||
+        decimals > 36
+      ) continue;
       const key = `${chain}:${contract.toLowerCase()}`;
       if (seen.has(key)) continue;
       seen.add(key);
@@ -331,7 +353,7 @@ export async function searchTokensByContractAddress(
   fetchFn: typeof fetch,
 ): Promise<TokenSearchResult> {
   const needle = address.trim();
-  if (needle === '') return { status: 'not-found' };
+  if (needle === '' || needle.length > 256) return { status: 'not-found' };
   let searchJson: unknown;
   try {
     const { response, payload } = await fetchJsonWithTimeout(
@@ -359,7 +381,7 @@ export async function searchTokensByContractAddress(
   }
   const pairs =
     isRecord(searchJson) && Array.isArray(searchJson['pairs'])
-      ? searchJson['pairs']
+      ? searchJson['pairs'].slice(0, 1_000)
       : [];
   const lowerNeedle = needle.toLowerCase();
   const byChain = new Map<
@@ -377,11 +399,15 @@ export async function searchTokensByContractAddress(
       ? pair['quoteToken']
       : null;
     const baseAddress =
-      baseToken !== null && typeof baseToken['address'] === 'string'
+      baseToken !== null &&
+      typeof baseToken['address'] === 'string' &&
+      baseToken['address'].length <= 256
         ? baseToken['address']
         : '';
     const quoteAddress =
-      quoteToken !== null && typeof quoteToken['address'] === 'string'
+      quoteToken !== null &&
+      typeof quoteToken['address'] === 'string' &&
+      quoteToken['address'].length <= 256
         ? quoteToken['address']
         : '';
     // The queried address is one side of the pair — the other side
@@ -396,15 +422,21 @@ export async function searchTokensByContractAddress(
           : null;
     if (matched === null || matched.token === null) continue;
     const name =
-      typeof matched.token['name'] === 'string' ? matched.token['name'] : '';
+      typeof matched.token['name'] === 'string' &&
+      matched.token['name'].length <= 256
+        ? matched.token['name']
+        : '';
     const symbol =
-      typeof matched.token['symbol'] === 'string'
+      typeof matched.token['symbol'] === 'string' &&
+      matched.token['symbol'].length <= 64
         ? matched.token['symbol']
         : '';
     if (name === '' || symbol === '') continue;
     const liquidity =
       isRecord(pair['liquidity']) &&
-      typeof pair['liquidity']['usd'] === 'number'
+      typeof pair['liquidity']['usd'] === 'number' &&
+      Number.isFinite(pair['liquidity']['usd']) &&
+      pair['liquidity']['usd'] >= 0
         ? pair['liquidity']['usd']
         : 0;
     const key = `${chain}:${lowerNeedle}`;

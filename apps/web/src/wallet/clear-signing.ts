@@ -117,6 +117,8 @@ const ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/;
 function parseSignature(
   signature: string,
 ): { name: string; types: readonly string[] } | null {
+  // Iter48: bound the signature before splitting it.
+  if (signature.length > 1_024) return null;
   const open = signature.indexOf('(');
   const close = signature.lastIndexOf(')');
   if (open < 1 || close !== signature.length - 1) return null;
@@ -162,7 +164,9 @@ export function decodeCalldata(
   if (parsed === null) return null;
   const selector = selectorOf(signature);
   if (selector === null) return null;
-  if (!HEX_DATA_PATTERN.test(data) || data.length < 10) return null;
+  // Iter48: reject oversized calldata whole, never a prefix.
+  if (data.length < 10 || data.length > 200_002) return null;
+  if (!HEX_DATA_PATTERN.test(data)) return null;
   if (data.slice(0, 10).toLowerCase() !== selector) return null;
   const body = data.slice(10);
   // Exact length: trailing words are not part of the signature, so
@@ -185,7 +189,14 @@ export function decodeCalldata(
 
 /** Insert a decimal point into base units ("1500000", 6 -> "1.5"). */
 export function formatBaseUnits(amount: string, decimals: number): string {
-  if (!/^[0-9]+$/.test(amount) || decimals < 0) return amount;
+  // Iter48: bound amount/decimals before regex or padding.
+  if (
+    amount.length > 1_000 ||
+    !Number.isInteger(decimals) ||
+    decimals < 0 ||
+    decimals > 255 ||
+    !/^[0-9]+$/.test(amount)
+  ) return amount;
   if (decimals === 0) return amount;
   const padded = amount.padStart(decimals + 1, '0');
   const whole = padded.slice(0, padded.length - decimals);
@@ -200,7 +211,7 @@ function formatValue(
 ): string {
   // Display type address over a uint256 ABI word (1inch packs
   // addresses as uint256): render the low 20 bytes as the address.
-  if (param.t === 'address' && /^[0-9]+$/.test(raw)) {
+  if (param.t === 'address' && raw.length <= 1_000 && /^[0-9]+$/.test(raw)) {
     return `0x${BigInt(raw).toString(16).padStart(64, '0').slice(24)}`;
   }
   if (param.m === true && token !== undefined) {
@@ -222,8 +233,9 @@ export function resolveContractCall(
     !Number.isInteger(input.chainId) ||
     input.chainId <= 0 ||
     !ADDRESS_PATTERN.test(input.contract) ||
-    !HEX_DATA_PATTERN.test(input.data) ||
-    input.data.length < 10
+    input.data.length < 10 ||
+    input.data.length > 200_002 ||
+    !HEX_DATA_PATTERN.test(input.data)
   ) {
     return null;
   }

@@ -670,3 +670,37 @@ describe('searchTokensByContractAddress', () => {
     expect(failed.status).toBe('error');
   });
 });
+
+describe('unbounded provider fields (iter48)', () => {
+  it('skips a coin whose decimals or contract are out of shape', async () => {
+    const result = await searchTokensByNameOrTicker(
+      'TEST',
+      searchFetch({
+        search: { coins: [{ id: 'test', name: 'Test', symbol: 'TEST' }] },
+        coins: {
+          test: {
+            name: 'Test',
+            symbol: 'test',
+            detail_platforms: {
+              ethereum: {
+                contract_address: '0x1111111111111111111111111111111111111111',
+                decimal_place: 999,
+              },
+            },
+          },
+        },
+      }),
+    );
+    expect(result).toEqual({ status: 'not-found' });
+  });
+
+  it('bounds the query before any fetch', async () => {
+    const result = await searchTokensByContractAddress(
+      'x'.repeat(257),
+      vi.fn(async () => {
+        throw new Error('must not fetch');
+      }) as unknown as typeof fetch,
+    );
+    expect(result).toEqual({ status: 'not-found' });
+  });
+});
