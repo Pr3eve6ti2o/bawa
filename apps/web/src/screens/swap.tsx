@@ -87,6 +87,7 @@
 // signatures or address derivation), so the keccak-vs-sha3 trap
 // does not apply here; derivation stays with Wallet Core.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { amountPasteHandler } from './amount-paste';
 import { Link, useSearchParams } from 'react-router';
 import { Badge } from '../ui/components/badge';
 import { Button } from '../ui/components/button';
@@ -4055,6 +4056,7 @@ export function SwapScreen() {
               inputMode="decimal"
               value={customSlippage}
               onChange={(event) => handleCustomSlippage(event.target.value)}
+              onPaste={amountPasteHandler(handleCustomSlippage)}
               placeholder="e.g. 2.5"
               autoComplete="off"
               aria-invalid={customSlippageError !== null}
@@ -4118,6 +4120,7 @@ export function SwapScreen() {
             inputMode="decimal"
             value={amount}
             onChange={(event) => setAmount(event.target.value)}
+            onPaste={amountPasteHandler(setAmount)}
             placeholder="0.0"
             autoComplete="off"
             spellCheck={false}

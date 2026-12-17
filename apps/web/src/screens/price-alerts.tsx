@@ -16,6 +16,7 @@
 // device. A token alert snapshots the token's symbol/name at creation,
 // so the alert still reads sensibly if the token is later removed.
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { amountPasteHandler } from './amount-paste';
 import { Link, useSearchParams } from 'react-router';
 import { useWallet } from '../state/wallet-context';
 import { chainConfig, SUPPORTED_CHAINS, type ChainId } from '../wallet/chains';
@@ -679,6 +680,10 @@ export function PriceAlertsScreen() {
                 placeholder="100"
                 value={threshold}
                 disabled={isLocked}
+                onPaste={amountPasteHandler((value) => {
+                  setThreshold(value);
+                  setNote(null);
+                })}
                 onChange={(event) => {
                   setThreshold(event.target.value);
                   setNote(null);

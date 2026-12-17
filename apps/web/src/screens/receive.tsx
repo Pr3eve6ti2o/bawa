@@ -13,6 +13,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { QRCodeSVG } from 'qrcode.react';
+import { amountPasteHandler } from './amount-paste';
 import { humanReasonMessage, useWallet } from '../state/wallet-context';
 import {
   availableFor,
@@ -830,6 +831,7 @@ export function ReceiveScreen() {
                   inputMode="decimal"
                   value={amount}
                   onChange={(event) => setAmount(event.target.value)}
+                  onPaste={amountPasteHandler(setAmount)}
                   placeholder={`0.0 ${assetSymbol}`}
                 />
                 {amountError ? (

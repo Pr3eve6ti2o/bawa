@@ -56,6 +56,10 @@ import {
 import { loadAssetDetail } from './asset-detail-preload';
 import { loadAssetList } from './asset-list-preload';
 import { RouteSkeleton, routeKeyForPathname } from './route-skeleton';
+import {
+  extractSharedPayload,
+  savePendingInput,
+} from '../screens/pending-input';
 
 // Lane G (Phase 11): the /assets loader cannot live in
 // screens/route-preload.ts (it would close the asset-rows cycle), so
@@ -486,6 +490,65 @@ function AppLayout() {
       window.removeEventListener('appinstalled', onAppInstalled);
     };
   }, []);
+  // Iter69: a file or text dropped anywhere on Bawa must never
+  // navigate the browser away to that file (losing the unlocked
+  // session and any half-filled form). A dropped image is decoded
+  // as a QR code and a dropped address, payment URI or link is
+  // handed to Send like a scan. Native text drops into a field
+  // (the phrase box, an address field) still work.
+  useEffect(() => {
+    const onDragOver = (event: DragEvent) => {
+      const types = event.dataTransfer?.types ?? [];
+      if (types.includes('Files') || types.includes('text/plain')) {
+        event.preventDefault();
+      }
+    };
+    const onDrop = (event: DragEvent) => {
+      const transfer = event.dataTransfer;
+      if (transfer === null) return;
+      const target = event.target as HTMLElement | null;
+      const editable =
+        target !== null &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable);
+      if (editable && transfer.files.length === 0) return;
+      event.preventDefault();
+      const file = [...transfer.files].find((candidate) =>
+        candidate.type.startsWith('image/'),
+      );
+      if (file !== undefined) {
+        void import('../wallet/qr-scanner')
+          .then(({ decodeQrImageFile }) => decodeQrImageFile(file))
+          .then((value) => {
+            if (value !== null && savePendingInput(value)) {
+              navigate('/send');
+            } else {
+              savePendingInput('bawa:no-qr-found');
+              navigate('/send');
+            }
+          })
+          .catch(() => {
+            savePendingInput('bawa:no-qr-found');
+            navigate('/send');
+          });
+        return;
+      }
+      const payload = extractSharedPayload({
+        text: transfer.getData('text/plain'),
+      });
+      if (payload !== null && savePendingInput(payload)) {
+        navigate('/send');
+      }
+    };
+    window.addEventListener('dragover', onDragOver);
+    window.addEventListener('drop', onDrop);
+    return () => {
+      window.removeEventListener('dragover', onDragOver);
+      window.removeEventListener('drop', onDrop);
+    };
+  }, [navigate]);
+
   // Lock-with-return-to (Rabby `/unlock?from=`, MetaMask `state.from`).
   // The key is duplicated in lock.tsx; keep the two in sync.
   // Use sessionStorage, not localStorage, so the target dies with the tab.

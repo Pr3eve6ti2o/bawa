@@ -8925,3 +8925,37 @@ More menu only while the browser offers it, never
 where no prompt exists, and the manifest declares
 Receive, Send and Assets shortcuts. Amounts, signing
 and payment detection are unchanged.
+
+## 220. Input from outside, and time while away (2026-12-17)
+
+Earlier iterations fixed shown state, labels, values,
+caps, links, the service-worker lifecycle, browser
+rewriting and the operating system modes, but Bawa
+only accepted input from outside through narrow
+doors. Dropping a QR image file anywhere on the page
+opened that file and replaced the wallet, losing the
+unlocked session; a drop is now always kept inside
+Bawa (native text drops into fields still work), a
+dropped image is decoded as a QR code, and a dropped
+or shared address, payment URI or Bawa link is
+handed to Send through session storage and treated
+exactly like a scan, outside-input warning included.
+The manifest declares a share target, a stable id
+and the finance category, so an installed Bawa
+appears in the share sheet, and Send cleans the
+shared parameters from the address bar once taken.
+Pasting an amount with its currency ("$25",
+"25 USD") was rejected by every amount input; paste
+is now normalised once for all of them, typing
+unchanged. Pasting a payment URI or Bawa link into
+the recipient field failed although scanning the
+same payload worked; recipient paste now follows the
+scan path, and a bare address copied with internal
+line breaks or zero-width characters is cleaned.
+Auto-lock was a bare timer, which hidden tabs and a
+sleeping device delay; it now keeps a deadline and
+locks at once when the tab returns after it. The
+screen could sleep while the recovery phrase was
+revealed for copying or a send was signing or
+broadcasting; a wake lock is held only for those
+states and a refusal never breaks the flow.

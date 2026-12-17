@@ -12,6 +12,15 @@
 // broadcastSignedDevnet instead of mainnet.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
+import { amountPasteHandler } from './amount-paste';
+import {
+  clearPendingInput,
+  extractSharedPayload,
+  PENDING_INPUT_EVENT,
+  readPendingInput,
+  savePendingInput,
+} from './pending-input';
+import { useWakeLock } from './use-wake-lock';
 import { AddressIdenticon } from '../ui/components/address-identicon';
 import { Button } from '../ui/components/button';
 import { ScanIcon } from '../ui/components/icons';
@@ -303,7 +312,7 @@ export function SendScreen() {
   // do the same). In production the provider always supplies them.
   const discoveredReceiveAddresses = discoveredReceiveAddressesRaw ?? {};
   const receiveIndexForAddress = receiveIndexForAddressRaw ?? ((): number | null => 0);
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   // Older mocked contexts may not provide the account fields; default
   // them so the screen still renders (wallet-management.tsx does the
@@ -622,6 +631,13 @@ export function SendScreen() {
   );
   const [devnetBroadcast, setDevnetBroadcast] = useState<DevnetBroadcastState>({ status: 'idle' });
   const [mainnetBroadcast, setMainnetBroadcast] = useState<MainnetBroadcastState>({ status: 'idle' });
+  // Iter69: keep the screen awake while signing or
+  // broadcasting, so sleep cannot throttle the wait.
+  useWakeLock(
+    signState.status === 'signing' ||
+      devnetBroadcast.status === 'broadcasting' ||
+      mainnetBroadcast.status === 'broadcasting',
+  );
   // Lane P2-B (M4): the transaction's lifecycle toast. The handle lives
   // in a ref because the toast — and its confirmation poll — outlive
   // this screen: the user can navigate away while the transaction
@@ -1459,6 +1475,31 @@ export function SendScreen() {
   // the OS long-press menu). A pasted value is complete, so it is
   // validated at once; a denied clipboard says so instead of failing
   // silently.
+  // Iter69: a pasted payment URI or Bawa link follows the scan
+  // path (chain, recipient and amount prefilled), and a bare
+  // address copied with internal line breaks or zero-width
+  // characters is cleaned before validation. Scanning the same
+  // payload already worked; pasting it read "Invalid address."
+  async function processRecipientPaste(raw: string): Promise<void> {
+    const cleaned = raw.replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+    if (/^[a-z][a-z0-9+.-]*:/i.test(cleaned) && !isEnsName(cleaned)) {
+      await handleScan(cleaned);
+      return;
+    }
+    const pasted = cleaned.replace(/\s+/g, '');
+    setRecipient(pasted);
+    const result = await validateRecipient(chain, pasted, { devnet: devnetEnabled });
+    setRecipientError(result.ok ? null : result.reason);
+    // P2-A, M1: a pasted ENS name validates to its address — the
+    // send uses the resolved address, and the display effect shows
+    // the name + shortened address instead of re-resolving.
+    if (result.ok && result.resolvedAddress !== undefined) {
+      setResolvedRecipient(result.resolvedAddress);
+      setEnsStatus('resolved');
+      setEnsName(pasted);
+    }
+  }
+
   async function handlePaste(): Promise<void> {
     setPasteNote(null);
     try {
@@ -1477,18 +1518,7 @@ export function SendScreen() {
         setPasteNote('The clipboard is empty.');
         return;
       }
-      const pasted = text.trim();
-      setRecipient(pasted);
-      const result = await validateRecipient(chain, pasted, { devnet: devnetEnabled });
-      setRecipientError(result.ok ? null : result.reason);
-      // P2-A, M1: a pasted ENS name validates to its address — the
-      // send uses the resolved address, and the display effect shows
-      // the name + shortened address instead of re-resolving.
-      if (result.ok && result.resolvedAddress !== undefined) {
-        setResolvedRecipient(result.resolvedAddress);
-        setEnsStatus('resolved');
-        setEnsName(pasted);
-      }
+      await processRecipientPaste(text);
     } catch {
       setPasteNote('Clipboard unavailable — paste the address yourself.');
     }
@@ -1573,6 +1603,48 @@ export function SendScreen() {
     // the scan already happened on the details step.
     setStep('details');
   }
+
+  // Iter69: a dropped QR image/address or text shared into the
+  // installed app arrives through session storage and is treated
+  // exactly like a scan. It waits while the vault is locked, the
+  // same way a send link does, and is consumed once.
+  const handleScanRef = useRef(handleScan);
+  handleScanRef.current = handleScan;
+  useEffect(() => {
+    const consume = () => {
+      if (vaultState !== 'unlocked') return;
+      const payload = readPendingInput();
+      if (payload === null) return;
+      clearPendingInput();
+      if (payload === 'bawa:no-qr-found') {
+        setPrefillNote('No QR code found in that image. Try another image.');
+        setStep('details');
+        return;
+      }
+      void handleScanRef.current(payload);
+    };
+    consume();
+    window.addEventListener(PENDING_INPUT_EVENT, consume);
+    return () => window.removeEventListener(PENDING_INPUT_EVENT, consume);
+  }, [vaultState]);
+
+  // Iter69: the manifest share target lands here with
+  // share_title/share_text/share_url. Take the payload, then
+  // clean the parameters from the address bar so a reload does
+  // not apply it twice and the shared address does not linger.
+  useEffect(() => {
+    const title = searchParams.get('share_title');
+    const text = searchParams.get('share_text');
+    const url = searchParams.get('share_url');
+    if (title === null && text === null && url === null) return;
+    const payload = extractSharedPayload({ title, text, url });
+    const next = new URLSearchParams(searchParams);
+    next.delete('share_title');
+    next.delete('share_text');
+    next.delete('share_url');
+    setSearchParams(next, { replace: true });
+    if (payload !== null) savePendingInput(payload);
+  }, [searchParams, setSearchParams]);
 
   // A-7: build the signing intent from the reviewed details — the
   // chain, the recipient, the amount in base units from the preview
@@ -3446,6 +3518,25 @@ export function SendScreen() {
                 type="text"
                 value={recipient}
                 onChange={(event) => handleRecipientChange(event.target.value)}
+                onPaste={(event) => {
+                  const text = event.clipboardData.getData('text');
+                  if (text.length > 4_096) {
+                    event.preventDefault();
+                    setPasteNote('That paste is too long to be an address.');
+                    return;
+                  }
+                  // Only intercept a complete payload; a partial
+                  // paste into existing text stays native.
+                  if (
+                    recipient !== '' &&
+                    !/^[a-z][a-z0-9+.-]*:/i.test(text.trim())
+                  ) {
+                    return;
+                  }
+                  event.preventDefault();
+                  setPasteNote(null);
+                  void processRecipientPaste(text);
+                }}
                 onBlur={() => void handleRecipientBlur()}
                 placeholder={
                   // DECISIONS section 88: short enough to fit the
@@ -3699,6 +3790,7 @@ export function SendScreen() {
                 inputMode="decimal"
                 value={amount}
                 onChange={(event) => setAmount(event.target.value)}
+                onPaste={amountPasteHandler(setAmount)}
                 placeholder="0.0"
                 autoComplete="off"
                 spellCheck={false}

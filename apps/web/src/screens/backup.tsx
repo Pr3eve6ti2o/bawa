@@ -9,6 +9,7 @@
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { QRCodeSVG } from 'qrcode.react';
+import { useWakeLock } from './use-wake-lock';
 import { useWallet } from '../state/wallet-context';
 import {
   exportUnlockedKeyBytes,
@@ -123,6 +124,10 @@ function RecoveryPhrasePanel({
   const storedCount = BACKUP_PROFILES.filter((profileId) =>
     profiles.includes(profileId),
   ).length;
+
+  // Iter69: keep the screen awake while the phrase is revealed
+  // for copying.
+  useWakeLock(stage === 'revealed');
 
   // The phrase lives in panel state only while revealed; clear it on unmount.
   useEffect(() => () => {

@@ -3,6 +3,8 @@
   "short_name": "Bawa",
   "description": "Self-custodial multi-chain wallet. One recovery phrase for 95 chains.",
   "lang": "en-GB",
+  "id": "./",
+  "categories": ["finance"],
   "dir": "ltr",
   "start_url": "./",
   "scope": "./",
@@ -29,6 +31,15 @@
       "purpose": "maskable"
     }
   ],
+  "share_target": {
+    "action": "./send",
+    "method": "GET",
+    "params": {
+      "title": "share_title",
+      "text": "share_text",
+      "url": "share_url"
+    }
+  },
   "shortcuts": [
     {
       "name": "Receive",

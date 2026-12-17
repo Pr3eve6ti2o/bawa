@@ -43,6 +43,7 @@
 // mainnet contracts that do not exist on Sepolia, so listing them
 // would offer a page that can never be paid.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { amountPasteHandler } from './amount-paste';
 import { Link, useSearchParams } from 'react-router';
 import {
   QrFrame,
@@ -1175,6 +1176,7 @@ Couldn't load your API key. You can still continue.
                   inputMode="decimal"
                   value={amount}
                   onChange={(event) => { setAmount(event.target.value); setCreateError(null); }}
+                  onPaste={amountPasteHandler((value) => { setAmount(value); setCreateError(null); })}
                   placeholder="0.00"
                   height="md"
                   aria-invalid={amountError !== null}

@@ -593,6 +593,30 @@ describe.sequential('App', () => {
   });
   });
 
+  it('keeps a dropped address inside Bawa and hands it to Send (iter69)', async () => {
+    await withRenderedApp('/', async () => {
+      sessionStorage.removeItem('bawa-pending-input:v1');
+      const drop = new Event('drop', { bubbles: true, cancelable: true });
+      Object.assign(drop, {
+        dataTransfer: {
+          types: ['text/plain'],
+          files: [],
+          getData: () =>
+            'my address is 0x0000000000000000000000000000000000000000 thanks',
+        },
+      });
+      await act(async () => {
+        window.dispatchEvent(drop);
+      });
+      // The browser must not navigate away to the dropped content.
+      expect(drop.defaultPrevented).toBe(true);
+      expect(sessionStorage.getItem('bawa-pending-input:v1')).toBe(
+        '0x0000000000000000000000000000000000000000',
+      );
+      expect(window.location.pathname).toBe('/send');
+    });
+  });
+
   it('titles each route distinctly (Batch 10)', () => {
     expect(routeTitle('/')).toBe('Home — Bawa Web Wallet');
     expect(routeTitle('/security')).toBe('Security & backup — Bawa Web Wallet');

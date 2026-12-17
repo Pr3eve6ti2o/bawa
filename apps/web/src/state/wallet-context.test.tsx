@@ -862,6 +862,38 @@ describe('wallet context — auto-lock real-time timer', () => {
   );
 });
 
+describe('wallet context — auto-lock deadline on return (iter69)', () => {
+  it('locks at once when the tab returns after the deadline, even if the timer was throttled', async () => {
+    vi.useFakeTimers();
+    try {
+      await createVault(VECTOR_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
+      const mounted = await mountProvider();
+      try {
+        await act(async () => {
+          await exposed!.refreshVaultAccounts();
+        });
+        expect(exposed!.vaultState).toBe('unlocked');
+        await act(async () => {
+          exposed!.setAutoLockMinutes(1);
+          await exposed!.setAutoLockEnabled(true);
+        });
+        // Hidden-tab throttling / device sleep: wall-clock time
+        // passes without the timer firing.
+        vi.setSystemTime(Date.now() + 61_000);
+        expect(exposed!.vaultState).toBe('unlocked');
+        await act(async () => {
+          window.dispatchEvent(new Event('focus'));
+        });
+        expect(exposed!.vaultState).toBe('locked');
+      } finally {
+        await mounted.cleanup();
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('wallet context — passwordless vault', () => {
   let cleanup: Awaited<ReturnType<typeof mountProvider>>['cleanup'] | undefined;
 

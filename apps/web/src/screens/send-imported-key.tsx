@@ -13,6 +13,7 @@
 // send, exactly like the phrase wallet.
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { amountPasteHandler } from './amount-paste';
 import { EVM_TX_CHAINS } from '../engine/watch-only-families';
 import type { ChainId } from '../engine/boundary';
 import {
@@ -485,6 +486,7 @@ export function SendImportedKeyScreen() {
                 value={amount}
                 inputMode="decimal"
                 onChange={(event) => { setAmount(event.target.value); setError(null); }}
+                onPaste={amountPasteHandler((value) => { setAmount(value); setError(null); })}
                 placeholder="0.0"
               />
             </div>

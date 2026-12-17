@@ -5088,24 +5088,43 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       };
     }
 
+    // Iter69: a bare timer is delayed by hidden-tab throttling
+    // and by device sleep, so the chosen minutes could pass with
+    // the vault still open on return. Keep a deadline, reset it
+    // on activity, and lock at once when the tab comes back
+    // after it.
+    let deadlineMs = Date.now() + autoLockDurationMs(autoLockMinutes);
     const armAutoLockTimer = () =>
       window.setTimeout(() => lockVault('auto'), autoLockDurationMs(autoLockMinutes));
 
     let autoLockTimerId = armAutoLockTimer();
 
     const handleActivity = () => {
+      deadlineMs = Date.now() + autoLockDurationMs(autoLockMinutes);
       window.clearTimeout(autoLockTimerId);
       autoLockTimerId = armAutoLockTimer();
+    };
+    const checkDeadline = () => {
+      if (Date.now() >= deadlineMs) lockVault('auto');
+    };
+    const handleVisibilityReturn = () => {
+      if (document.visibilityState === "visible") checkDeadline();
     };
 
     window.addEventListener("pointerdown", handleActivity, { passive: true });
     window.addEventListener("keydown", handleActivity, { passive: true });
     window.addEventListener("wheel", handleActivity, { passive: true });
+    document.addEventListener("visibilitychange", handleVisibilityReturn);
+    window.addEventListener("focus", checkDeadline);
+    window.addEventListener("pageshow", checkDeadline);
 
     return () => {
       window.removeEventListener("pointerdown", handleActivity);
       window.removeEventListener("keydown", handleActivity);
       window.removeEventListener("wheel", handleActivity);
+      document.removeEventListener("visibilitychange", handleVisibilityReturn);
+      window.removeEventListener("focus", checkDeadline);
+      window.removeEventListener("pageshow", checkDeadline);
       window.clearTimeout(autoLockTimerId);
     };
   }, [state.vaultState, state.vaultHasPassword, autoLockEnabled, autoLockMinutes, lockVault]);

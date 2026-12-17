@@ -13,6 +13,7 @@ import { profileFor, SUPPORTED_CHAINS } from '../wallet/chains';
 import { Alert, AlertDescription } from '../ui/components/alert';
 import { Button } from '../ui/components/button';
 import { WalletReadyActions } from './wallet-ready-actions';
+import { useWakeLock } from './use-wake-lock';
 import { useBeforeUnloadGuard } from './use-beforeunload-guard';
 import { CopyButton } from '../ui/components/copy-button';
 import { RecoveryPhraseGrid } from '../ui/components/recovery-phrase-grid';
@@ -122,6 +123,9 @@ export function CreateWalletScreen() {
   const [riskChecks, setRiskChecks] = useState<boolean[]>([false, false, false]);
   const [riskAcknowledged, setRiskAcknowledged] = useState(false);
   const [phraseVisible, setPhraseVisible] = useState(false);
+  // Iter69: keep the screen awake while the phrase is shown
+  // for copying onto paper.
+  useWakeLock(phraseVisible);
   const [phraseSeen, setPhraseSeen] = useState(false);
   const allRisksChecked = riskChecks.every(Boolean);
 
