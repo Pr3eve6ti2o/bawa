@@ -26,7 +26,7 @@
  */
 import { hexToBytes, isAddress, sha256 } from 'viem';
 import { decodeBase58, encodeBase58 } from '../../engine/address-codecs';
-import { isRecord } from '../guards';
+import { isRecord, readBoundedBodyJson } from '../guards';
 import { CHAINS, resolveRpcEndpoints } from '../chains';
 import type { ChainId } from '../../engine/boundary';
 import { PRICE_PROVIDER_BASE_URL } from '../prices';
@@ -1650,12 +1650,23 @@ async function resolveTokenCoingeckoIdUncached(input: {
       signal: controller.signal,
     });
     if (!response.ok) return null;
-    const payload: unknown = await response.json();
-    if (isRecord(payload) && typeof payload['id'] === 'string') {
+    // Iter50: one coin's contract reply is small; cap the
+    // body, and bound the id/image retained in the session
+    // cache (both were any unbounded string).
+    const payload: unknown = await readBoundedBodyJson(response, 1_000_000);
+    if (
+      isRecord(payload) &&
+      typeof payload['id'] === 'string' &&
+      payload['id'] !== '' &&
+      payload['id'].length <= 256
+    ) {
       const image = isRecord(payload['image']) ? payload['image']['small'] : undefined;
       return {
         id: payload['id'],
-        image: typeof image === 'string' && image !== '' ? image : null,
+        image:
+          typeof image === 'string' && image !== '' && image.length <= 2_048
+            ? image
+            : null,
       };
     }
     return null;

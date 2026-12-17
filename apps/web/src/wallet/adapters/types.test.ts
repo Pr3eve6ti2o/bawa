@@ -318,3 +318,19 @@ describe('tryEndpoints — RPC failover (UI/UX fixes, item 19)', () => {
     );
   });
 });
+
+describe('fetchJson body cap (Iter50)', () => {
+  it('rejects an oversized body as an invalid response', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(JSON.stringify({ blob: 'x'.repeat(10_100_000) }), {
+          status: 200,
+        }),
+      ),
+    );
+    await expect(
+      fetchJson('https://example.invalid/huge'),
+    ).rejects.toThrow('Invalid response: expected JSON');
+  });
+});

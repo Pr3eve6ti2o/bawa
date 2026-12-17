@@ -148,7 +148,9 @@ export function readAddressBook(store?: AddressBookStore): AddressBookEntry[] {
   const storage = store ?? defaultStore();
   try {
     const raw = storage?.getItem(ADDRESS_BOOK_KEY);
-    if (raw === null || raw === undefined) return [];
+    if (raw === null || raw === undefined || raw.length > 262_144) {
+      return [];
+    }
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed) || parsed.version !== 1 || !Array.isArray(parsed.entries)) {
       return [];

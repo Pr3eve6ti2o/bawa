@@ -140,7 +140,7 @@ export function readDisplayPrefs(
   if (storage === null) return DEFAULT_DISPLAY_PREFS;
   try {
     const raw = storage.getItem(NFT_DISPLAY_PREFS_KEY);
-    if (raw === null) return DEFAULT_DISPLAY_PREFS;
+    if (raw === null || raw.length > 1_000_000) return DEFAULT_DISPLAY_PREFS;
     const parsed = JSON.parse(raw) as Partial<NftDisplayPrefs>;
     const watch =
       parsed.watch !== undefined &&

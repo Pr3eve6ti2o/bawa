@@ -36,7 +36,7 @@
 // guessed number. A failed fetch surfaces as `unavailable` with a
 // human sentence; the raw provider error is never rendered.
 import { chainConfig } from './chains';
-import { isRecord, ownValue } from './guards';
+import { isRecord, ownValue, readBoundedBodyJson } from './guards';
 import type { ChainId } from '../engine/boundary';
 
 /** LI.FI public routing API base. Keyless; see the module note. */
@@ -383,7 +383,9 @@ export async function fetchSwapQuote(
   }
   let raw: unknown = null;
   try {
-    raw = (await response.json()) as unknown;
+    // Iter50: cap the quote body before parsing; oversized
+    // reads as unavailable below, never truncated.
+    raw = await readBoundedBodyJson(response, 4_000_000);
   } catch {
     raw = null;
   }

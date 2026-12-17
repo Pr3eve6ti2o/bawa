@@ -34,6 +34,65 @@ export function ownValue(object: Record<string, unknown>, key: string): unknown 
  * or Date is a record but not a plain object. Guard inspection can
  * throw (unusual objects/proxies), so the check is wrapped.
  */
+/**
+ * Iter50: read a response body with a hard size cap, cancelling
+ * the stream past the cap, so a hostile or broken endpoint
+ * cannot park an unbounded body in memory before any field
+ * bound applies. Oversized throws; the body is never truncated
+ * into a parse (a truncated security list could omit a banned
+ * mint, a truncated quote could misprice). Real browsers always
+ * expose a readable body stream; the text()/json() fallbacks
+ * cover test doubles and non-streaming transports, where the
+ * cap is checked on what was read or retained.
+ */
+export async function readBoundedBodyText(
+  response: Response,
+  maxBytes: number,
+): Promise<string> {
+  const reader = response.body?.getReader();
+  if (reader === undefined) {
+    const text = await response.text();
+    if (text.length > maxBytes) throw new Error('Reply too large');
+    return text;
+  }
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => undefined);
+      throw new Error('Reply too large');
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+/** Bounded-body JSON: see readBoundedBodyText. */
+export async function readBoundedBodyJson(
+  response: Response,
+  maxBytes: number,
+): Promise<unknown> {
+  if (response.body?.getReader !== undefined) {
+    return JSON.parse(await readBoundedBodyText(response, maxBytes)) as unknown;
+  }
+  if (typeof response.json === 'function') {
+    const value: unknown = await response.json();
+    const serialised = JSON.stringify(value) ?? '';
+    if (serialised.length > maxBytes) throw new Error('Reply too large');
+    return value;
+  }
+  return JSON.parse(await readBoundedBodyText(response, maxBytes)) as unknown;
+}
+
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
   try {

@@ -59,7 +59,7 @@
 // bridges anything; broadcast stays DISABLED on mainnet until the
 // owner's separate go-ahead.
 import { chainConfig } from './chains';
-import { isRecord, ownValue } from './guards';
+import { isRecord, ownValue, readBoundedBodyJson } from './guards';
 import { microUnitsToUsd, usdToMicroUnits } from './swap-quotes';
 import type { ChainId } from '../engine/boundary';
 import type { SwapTokenChoice } from './swap-quotes';
@@ -396,7 +396,9 @@ export async function fetchRelayQuote(
   }
   let raw: unknown = null;
   try {
-    raw = (await response.json()) as unknown;
+    // Iter50: cap the quote body before parsing; oversized
+    // reads as unavailable below, never truncated.
+    raw = await readBoundedBodyJson(response, 4_000_000);
   } catch {
     raw = null;
   }

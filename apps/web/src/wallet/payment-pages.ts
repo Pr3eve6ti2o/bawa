@@ -843,7 +843,7 @@ function readAllRecords(): PaymentPageRecord[] {
   let stored: PaymentPageRecord[] = [];
   try {
     const raw = globalThis.localStorage?.getItem(PAYMENT_PAGE_RECORDS_KEY);
-    if (raw !== null && raw !== undefined) {
+    if (raw !== null && raw !== undefined && raw.length <= 2_000_000) {
       const parsed: unknown = JSON.parse(raw);
       // Iter45: bound the walk like the write cap below — a
       // crafted array was filtered whole on every read.

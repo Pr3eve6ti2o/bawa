@@ -187,7 +187,9 @@ function isValidApiKeyRecord(value: unknown): value is ApiKeyRecord {
 function readAllRecords(): Record<string, ApiKeyRecord> {
   try {
     const raw = globalThis.localStorage?.getItem(API_KEY_RECORDS_KEY);
-    if (raw === null || raw === undefined) return { ...memoryRecords };
+    if (raw === null || raw === undefined || raw.length > 262_144) {
+      return { ...memoryRecords };
+    }
     const parsed: unknown = JSON.parse(raw);
     if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
       return { ...memoryRecords };

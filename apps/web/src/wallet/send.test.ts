@@ -7121,3 +7121,25 @@ describe('W-03 follow-up: swap/refuel call signers spend from a chosen receive i
   });
 });
 
+describe('signed Tron JSON raw-size cap (Iter50)', () => {
+  it('fails verification on an oversized signed transaction', () => {
+    const huge = 'x'.repeat(1_100_000);
+    expect(
+      verifyTrxSignedTx(huge, {
+        from: 'TFrom',
+        to: 'TTo',
+        amountBaseUnits: '1',
+        txId: 'abc',
+      }).ok,
+    ).toBe(false);
+    expect(
+      verifyTrc20SignedTx(huge, {
+        from: 'TFrom',
+        to: 'TTo',
+        amountBaseUnits: '1',
+        tokenContract: 'TContract',
+        txId: 'abc',
+      }).ok,
+    ).toBe(false);
+  });
+});

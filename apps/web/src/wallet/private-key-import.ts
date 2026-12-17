@@ -388,7 +388,7 @@ function isSealedPrivateKey(value: unknown): value is SealedPrivateKey {
 export function listImportedPrivateKeys(): SealedPrivateKey[] {
   try {
     const raw = globalThis.localStorage?.getItem(IMPORTED_KEYS_STORAGE_KEY);
-    if (!raw) return [];
+    if (!raw || raw.length > 524_288) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     // Iter44: the stored list was unbounded and duplicate

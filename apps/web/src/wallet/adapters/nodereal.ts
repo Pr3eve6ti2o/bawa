@@ -430,6 +430,8 @@ export function encodeNodeRealPageCursor(
 export function decodeNodeRealPageCursor(
   cursor: string,
 ): { inKey: string | null; outKey: string | null } | null {
+  // Iter50: a page cursor is two short keys; bound the parse.
+  if (cursor.length > 8_192) return null;
   let parsed: unknown;
   try {
     parsed = JSON.parse(cursor) as unknown;

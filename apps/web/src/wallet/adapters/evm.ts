@@ -543,7 +543,7 @@ function readPinnedUrl(chain: ChainId): string | null {
   try {
     if (typeof window === 'undefined') return null;
     const raw = window.localStorage.getItem(PINNED_ENDPOINT_KEY);
-    if (raw === null) return null;
+    if (raw === null || raw.length > 1_000_000) return null;
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed)) return null;
     const url = parsed[chain];
@@ -578,7 +578,7 @@ function writePinnedUrl(chain: ChainId, url: string): void {
     if (typeof window === 'undefined') return;
     const raw = window.localStorage.getItem(PINNED_ENDPOINT_KEY);
     let parsed: Record<string, string> = {};
-    if (raw !== null) {
+    if (raw !== null && raw.length <= 1_000_000) {
       parsed = sanitisePinnedMap(JSON.parse(raw) as unknown);
     }
     parsed[chain] = url;
@@ -661,7 +661,7 @@ export function readVerifiedChainEndpoints(): Record<string, VerifiedChainEndpoi
   try {
     if (typeof window === 'undefined') return {};
     const raw = window.localStorage.getItem(VERIFIED_CHAIN_ENDPOINTS_KEY);
-    if (raw === null) return {};
+    if (raw === null || raw.length > 1_000_000) return {};
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed)) return {};
     const out: Record<string, VerifiedChainEndpointEntry> = {};
@@ -771,7 +771,7 @@ export function clearPinnedEndpoint(chain: ChainId): void {
   try {
     if (typeof window !== 'undefined') {
       const raw = window.localStorage.getItem(PINNED_ENDPOINT_KEY);
-      if (raw !== null) {
+      if (raw !== null && raw.length <= 1_000_000) {
         const value = sanitisePinnedMap(JSON.parse(raw) as unknown);
         delete value[chain];
         window.localStorage.setItem(

@@ -45,7 +45,7 @@
  */
 
 import type { ChainId } from '../engine/boundary';
-import { isRecord } from './guards';
+import { isRecord, readBoundedBodyText } from './guards';
 import { base64ToHex } from './adapters/ton';
 import { fetchWithTimeout } from './adapters/types';
 import type {
@@ -864,6 +864,9 @@ export function createDevnetBtcBroadcast(): (
   return async (signedTx: unknown): Promise<BroadcastResult> => {
     if (
       typeof signedTx !== 'string' ||
+      // Iter50: bound before the regex scan; a real signed
+      // BTC transaction is far below this.
+      signedTx.length > 2_000_000 ||
       !/^(0x)?[0-9a-fA-F]+$/.test(signedTx) ||
       signedTx.replace(/^0x/, '').length % 2 !== 0
     ) {
@@ -879,7 +882,10 @@ export function createDevnetBtcBroadcast(): (
       },
       10_000,
     );
-    const txid = (await response.text()).trim().toLowerCase();
+    // Iter50: a txid is 64 hex chars; cap the body read.
+    const txid = (await readBoundedBodyText(response, 65_536))
+      .trim()
+      .toLowerCase();
     if (!/^[0-9a-f]{64}$/.test(txid)) {
       throw new Error('Invalid response: expected a transaction id');
     }
@@ -921,7 +927,7 @@ export function createDevnetTrxBroadcast(
   baseUrl: string,
 ): (signedTx: unknown) => Promise<BroadcastResult> {
   return async (signedTx: unknown): Promise<BroadcastResult> => {
-    if (typeof signedTx !== 'string') {
+    if (typeof signedTx !== 'string' || signedTx.length > 1_000_000) {
       throw new Error('Invalid signed TRX transaction: expected JSON.');
     }
     let body: unknown;

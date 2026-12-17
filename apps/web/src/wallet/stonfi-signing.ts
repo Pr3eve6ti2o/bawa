@@ -54,7 +54,7 @@ import { loadCore } from '../engine/boundary';
 import { deriveAddressesAt, requireWalletCore } from './core';
 import { pathFor } from './chains';
 import { bytesToHex } from 'viem';
-import { isRecord, ownValue } from './guards';
+import { isRecord, ownValue, readBoundedBodyJson } from './guards';
 import {
   assertIntentMatchesTransaction,
   type SigningIntent,
@@ -531,7 +531,9 @@ export async function broadcastStonfiOrderTon(
   }
   let raw: unknown = null;
   try {
-    raw = (await response.json()) as unknown;
+    // Iter50: a broadcast reply is small; cap the body.
+    // Oversized keeps the unknown-outcome handling below.
+    raw = await readBoundedBodyJson(response, 1_000_000);
   } catch {
     raw = null;
   }

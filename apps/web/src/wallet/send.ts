@@ -78,7 +78,7 @@ import {
   SOL_TOKEN_ACCOUNT_SIZE,
 } from './adapters/sol';
 import { tokenStandardFor, tronAddressToHex, type TokenRecord } from './tokens';
-import { isRecord, ownValue } from './guards';
+import { isRecord, ownValue, readBoundedBodyJson } from './guards';
 import {
   BURN_ADDRESS_REASON,
   isZeroOrBurnAddress,
@@ -2589,6 +2589,11 @@ export function verifyTrxSignedTx(
   intent: { from: string; to: string; amountBaseUnits: string; txId: string },
 ): { ok: true } | { ok: false; reason: string } {
   try {
+    // Iter50: bound before parsing; oversized fails
+    // verification like any malformed signed transaction.
+    if (signedTxJson.length > 1_000_000) {
+      return { ok: false, reason: 'Signed TRX transaction failed post-sign verification.' };
+    }
     const parsed: unknown = JSON.parse(signedTxJson);
     if (!isRecord(parsed)) {
       return { ok: false, reason: 'Signed TRX transaction failed post-sign verification.' };
@@ -2646,6 +2651,9 @@ export function verifyTrc20SignedTx(
   intent: { from: string; to: string; amountBaseUnits: string; tokenContract: string; txId: string },
 ): { ok: true } | { ok: false; reason: string } {
   try {
+    if (signedTxJson.length > 1_000_000) {
+      return { ok: false, reason: 'Signed TRC-20 transaction failed post-sign verification.' };
+    }
     const parsed: unknown = JSON.parse(signedTxJson);
     if (!isRecord(parsed)) {
       return { ok: false, reason: 'Signed TRC-20 transaction failed post-sign verification.' };
@@ -3325,7 +3333,8 @@ export async function estimateTrc20TransferEnergy(input: {
       signal: controller.signal,
     });
     if (!response.ok) return null;
-    const raw: unknown = await response.json();
+    // Iter50: a simulation reply is small; cap the body.
+    const raw: unknown = await readBoundedBodyJson(response, 1_000_000);
     if (!isRecord(raw)) return null;
     // result.result is true even when the call reverts — the
     // transaction receipt is the honest signal: any FAILED entry

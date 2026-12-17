@@ -55,7 +55,7 @@
 // Mainnet broadcast for the deposit follows the same owner
 // authorisation as the Send screen's one-tap send.
 import { chainConfig, SUPPORTED_CHAINS } from './chains';
-import { isRecord, ownValue } from './guards';
+import { isRecord, ownValue, readBoundedBodyJson } from './guards';
 import type { ChainId } from '../engine/boundary';
 
 /** gas.zip public API base. Keyless; see the module note. */
@@ -331,7 +331,8 @@ export async function fetchGasZipChains(
   }
   let raw: unknown = null;
   try {
-    raw = (await response.json()) as unknown;
+    // Iter50: 186 real chain entries; cap the body read.
+    raw = await readBoundedBodyJson(response, 2_000_000);
   } catch {
     raw = null;
   }
@@ -491,7 +492,8 @@ export async function fetchGasZipQuote(
   }
   let raw: unknown = null;
   try {
-    raw = (await response.json()) as unknown;
+    // Iter50: cap the quote body before parsing.
+    raw = await readBoundedBodyJson(response, 2_000_000);
   } catch {
     raw = null;
   }

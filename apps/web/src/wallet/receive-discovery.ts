@@ -134,7 +134,7 @@ function readAllStoredAccounts(): Record<string, DiscoveredReceiveState> {
   try {
     if (typeof window === 'undefined') return {};
     const raw = window.localStorage.getItem(RECEIVE_DISCOVERY_KEY);
-    if (raw === null) return {};
+    if (raw === null || raw.length > 4_000_000) return {};
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed)) return {};
     if (parsed.version === 2 && isRecord(parsed.accounts)) {

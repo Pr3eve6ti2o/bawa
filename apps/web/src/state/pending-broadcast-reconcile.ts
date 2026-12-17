@@ -52,7 +52,7 @@ import {
   transition,
 } from '../engine/confirmation-policy';
 import type { Evaluation } from '../engine/confirmation-policy';
-import { isRecord } from '../wallet/guards';
+import { isRecord, readBoundedBodyText } from '../wallet/guards';
 import { fetchJson, fetchWithTimeout } from '../wallet/adapters/types';
 import { lookupTransaction } from '../wallet/tracker';
 import type { TrackedTx } from '../wallet/tracker';
@@ -102,7 +102,9 @@ async function fetchCanonicalBlockHash(
       `${base}/block-height/${height}`,
     );
     if (!response.ok) return null;
-    const text = (await response.text()).trim();
+    // Iter50: a block hash is 64 hex chars; never read an
+    // unbounded body to find it.
+    const text = (await readBoundedBodyText(response, 65_536)).trim();
     return /^[0-9a-fA-F]{64}$/.test(text) ? text.toLowerCase() : null;
   } catch {
     return null;

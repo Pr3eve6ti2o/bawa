@@ -1074,3 +1074,15 @@ describe('oversized security lists (iter48)', () => {
     ).resolves.toEqual({ iconUrl: null, iconSource: null });
   });
 });
+
+describe('oversized list bodies (Iter50)', () => {
+  it('fails closed on a banned-list body over the read cap', async () => {
+    const huge = 'Mint,Reasons\n' + 'x'.repeat(5_100_000);
+    const fetchFn = stubFetch([
+      { match: 'banned-tokens.csv', status: 200, body: huge },
+    ]);
+    await expect(
+      checkBannedToken({ chain: 'sol', contract: BONK_MINT, fetchFn }),
+    ).resolves.toBe('unknown');
+  });
+});

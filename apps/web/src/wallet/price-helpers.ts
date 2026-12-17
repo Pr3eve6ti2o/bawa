@@ -26,7 +26,7 @@
  * prices.ts any more — the old cycle between them is broken.
  */
 import type { ChainId } from '../engine/boundary';
-import { isRecord, ownValue } from './guards';
+import { isRecord, ownValue, readBoundedBodyJson } from './guards';
 import type { PriceEntry, PriceQuote, PriceSource } from './prices';
 
 // --- Shared leaf values (moved from prices.ts, Fix Lane C, L-3) ---
@@ -378,7 +378,9 @@ async function fetchJsonWithTimeoutOnce(
       };
     }
     try {
-      const payload = await response.json();
+      // Iter50: price payloads are small maps; never read an
+      // unbounded body before the field bounds apply.
+      const payload = await readBoundedBodyJson(response, 2_000_000);
       if (host !== null) priceHostCooldowns.delete(host);
       return { status: 'ok', payload };
     } catch (error: unknown) {

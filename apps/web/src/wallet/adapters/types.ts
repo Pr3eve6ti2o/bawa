@@ -1,5 +1,6 @@
 import type { ChainId } from '../../engine/boundary';
 import { BawaError, WalletErrorCodes } from '../errors';
+import { readBoundedBodyJson } from '../guards';
 
 /**
  * Shared adapter contract (Fix Lane 2, Phase 2). Adapters are read-only
@@ -463,7 +464,14 @@ async function fetchJsonOnce(
 ): Promise<unknown> {
   const response = await fetchWithTimeout(url, init, timeoutMs);
   try {
-    return (await response.json()) as unknown;
+    // Iter50: the default transport for nearly every adapter
+    // read the body whole; a hostile or broken endpoint
+    // (including a user-added RPC) could stream an unbounded
+    // body into memory before any field bound applied.
+    // History pages are the largest legitimate replies, so
+    // the cap carries generous headroom over them; oversized
+    // fails as the existing invalid-response error below.
+    return await readBoundedBodyJson(response, 10_000_000);
   } catch (error: unknown) {
     // Iteration 36: the abort deadline now covers the body
     // read, so a body that stalls past timeoutMs aborts here.

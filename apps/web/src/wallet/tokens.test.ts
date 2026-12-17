@@ -1043,3 +1043,16 @@ describe('enabled chains walk (Iter46)', () => {
     expect(readEnabledChains(ok)).toEqual(['btc', 'eth']);
   });
 });
+
+describe('stored raw-size caps (Iter50)', () => {
+  it('reads oversized enabled-chains and custom-token records as corrupt', () => {
+    const chains = memoryStore({
+      [ENABLED_CHAINS_KEY]: 'x'.repeat(70_000),
+    });
+    expect(readEnabledChains(chains)).toEqual([...DEFAULT_ENABLED_CHAINS]);
+    const tokens = memoryStore({
+      [CUSTOM_TOKENS_KEY]: 'x'.repeat(2_100_000),
+    });
+    expect(readCustomTokens(tokens)).toEqual([]);
+  });
+});

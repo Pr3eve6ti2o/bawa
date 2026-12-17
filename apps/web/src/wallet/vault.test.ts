@@ -1234,3 +1234,12 @@ describe('vault stored shape (iter44)', () => {
     expect(readVaultAccountNames()).toEqual({ 0: 'Main' });
   });
 });
+
+describe('stored raw-size caps (Iter50)', () => {
+  it('reads oversized account and name records as absent', () => {
+    localStorage.setItem('bawa-vault-accounts:v1', 'x'.repeat(70_000));
+    expect(readVaultAccounts()).toEqual([]);
+    localStorage.setItem('bawa-vault-account-names:v1', 'x'.repeat(70_000));
+    expect(readVaultAccountNames()).toEqual({});
+  });
+});

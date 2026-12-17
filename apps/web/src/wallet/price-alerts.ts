@@ -190,7 +190,9 @@ export function readPriceAlerts(store?: PriceAlertStore): PriceAlert[] {
   const storage = store ?? defaultStore();
   try {
     const raw = storage?.getItem(PRICE_ALERTS_KEY);
-    if (raw === null || raw === undefined) return [];
+    if (raw === null || raw === undefined || raw.length > 262_144) {
+      return [];
+    }
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed) || parsed.version !== 1 || !Array.isArray(parsed.alerts)) {
       return [];

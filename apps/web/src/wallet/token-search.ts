@@ -34,7 +34,7 @@
 // are settled by the on-chain verification when the token is
 // previewed.
 import type { ChainId } from './chains';
-import { isRecord } from './guards';
+import { isRecord, readBoundedBodyJson } from './guards';
 import { COINGECKO_PLATFORM_FOR_CHAIN, type TokenIconSource } from './tokens';
 import {
   DEXSCREENER_BASE_URL,
@@ -84,8 +84,13 @@ async function fetchJsonWithTimeout(
     // Callers name HTTP errors from the status alone; only a
     // successful body is read, and a parse failure propagates
     // as the callers' existing error, never a false not-found.
+    // Iter50: search/detail payloads are small; cap the body
+    // read inside the same deadline race.
     const payload: unknown = response.ok
-      ? await Promise.race([response.json(), deadline()])
+      ? await Promise.race([
+          readBoundedBodyJson(response, 2_000_000),
+          deadline(),
+        ])
       : null;
     return { response, payload };
   } finally {

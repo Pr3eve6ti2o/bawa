@@ -657,3 +657,15 @@ describe('Iter43 history shape bounds', () => {
     ).toBeNull();
   });
 });
+
+describe('page cursor raw-size cap (Iter50)', () => {
+  it('refuses an oversized cursor without parsing it', () => {
+    expect(decodeNodeRealPageCursor('x'.repeat(9_000))).toBeNull();
+    const ok = encodeNodeRealPageCursor('a', 'b');
+    expect(ok).not.toBeNull();
+    expect(decodeNodeRealPageCursor(ok as string)).toEqual({
+      inKey: 'a',
+      outKey: 'b',
+    });
+  });
+});

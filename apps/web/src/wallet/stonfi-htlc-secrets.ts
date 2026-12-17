@@ -99,7 +99,7 @@ function readFile(): StoredHtlcSecretsFile {
   } catch {
     return {};
   }
-  if (raw === null) {
+  if (raw === null || raw.length > 2_000_000) {
     return {};
   }
   try {

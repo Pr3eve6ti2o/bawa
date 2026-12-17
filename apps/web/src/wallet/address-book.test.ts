@@ -221,3 +221,11 @@ describe('readAddressBook bounds (iter45)', () => {
     expect(read.some((entry) => entry.label.length > 120)).toBe(false);
   });
 });
+
+describe('stored raw-size cap (Iter50)', () => {
+  it('reads an oversized address-book record as empty', () => {
+    const store = memoryStore();
+    store.setItem(ADDRESS_BOOK_KEY, 'x'.repeat(300_000));
+    expect(readAddressBook(store)).toEqual([]);
+  });
+});

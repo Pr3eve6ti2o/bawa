@@ -8322,3 +8322,45 @@ Koios 200 empty list with no CORS header, Blockfrost and
 CardanoScan key-gated, AdaStat same-site CORS, pool.pm
 HTML no CORS, cexplorer disconnected in sandbox egress;
 balance-verified stays 94 of 95.
+
+## 200. Response-body and raw stored-string bounds (2026-12-17)
+
+Launch-loop iteration 50. Iterations 44-49 bounded parsed
+fields, walks, drafts and parameters, but the layer before
+parsing was open: response bodies were read whole and raw
+stored strings were JSON-parsed whole before any entry bound
+applied. One shared streaming reader in wallet/guards now
+caps every body read and cancels past the cap; oversized
+bodies fail through each caller's existing invalid,
+unavailable, unknown or null shape and are never truncated
+into a parse, because a truncated security list could omit
+a banned mint and a truncated quote could misprice. Caps:
+central adapter fetchJson 10 MB (history pages are the
+largest legitimate replies), price and token-search
+fetchers 2 MB, the CoinGecko contract lookup 1 MB with its
+retained id and image bounded, token-verification lists
+16 MB JSON and 5 MB CSV aligned with the iteration 48
+post-parse limits (Bitget 1 MB, fail-closed as unfetched),
+LI.FI and Relay quotes 4 MB, gas.zip 2 MB, STON.fi
+broadcast and the Tron simulation 1 MB, and the plain-text
+block-hash and devnet txid reads 64 KB. The Velora SDK
+fetcher and STON.fi Omniston client own their transports
+and stay out of scope. Raw stored strings are likewise
+capped before parsing, sized with headroom over each
+writer's maximum: watch-only xpub map, vault addresses,
+receive indices, balance, history (8M chars, the largest
+legitimate record at 95 chains by 100 stored txs) and
+token-balance caches, both cross-tab storage payloads,
+pinned and verified endpoint maps, pending broadcasts,
+enabled chains, custom tokens, address book, price alerts,
+payment-page records, imported keys, NFT display prefs,
+the vault and backup envelopes (oversized is corruption,
+the existing error; KDF, cipher and unlock rules
+unchanged), vault accounts and names, API-key records,
+receive discovery and the STON.fi HTLC secrets file.
+Oversized small records read as corrupt or absent, exactly
+as malformed ones already did. The Tron signed-transaction
+JSON handed to the post-sign verifiers, the devnet Tron
+broadcast JSON and the NodeReal page cursor are bounded
+before parsing, and the devnet BTC signed hex before its
+regex scan.

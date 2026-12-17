@@ -531,7 +531,9 @@ const WalletContext = createContext<WalletContextValue | undefined>(undefined);
 
 function readStored(): Record<string, unknown> {
   try {
-    const value: unknown = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}');
+    const stored = window.localStorage.getItem(STORAGE_KEY) ?? '{}';
+    if (stored.length > 262_144) return {};
+    const value: unknown = JSON.parse(stored);
     return isRecord(value) ? value : {};
   } catch {
     return {};
@@ -1075,7 +1077,7 @@ function readPersistedVaultAddresses(
   try {
     if (typeof window === 'undefined') return null;
     const raw = window.localStorage.getItem(key);
-    if (raw === null) return null;
+    if (raw === null || raw.length > 524_288) return null;
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed) || parsed.version !== 1) return null;
     const account = parsed.account;
@@ -1134,7 +1136,7 @@ export function readReceiveIndices(): ReceiveIndices {
   try {
     if (typeof window === 'undefined') return {};
     const raw = window.localStorage.getItem(RECEIVE_INDEX_KEY);
-    if (raw === null) return {};
+    if (raw === null || raw.length > 65_536) return {};
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed) || parsed.version !== 1) return {};
     const out: ReceiveIndices = {};
@@ -1212,7 +1214,7 @@ function readCachedBalances(): Partial<Record<ChainId, CachedBalance>> {
   try {
     if (typeof window === 'undefined') return {};
     const raw = window.localStorage.getItem(BALANCE_CACHE_KEY);
-    if (raw === null) return {};
+    if (raw === null || raw.length > 262_144) return {};
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed) || parsed.version !== 1 || !isRecord(parsed.balances)) return {};
     const out: Partial<Record<ChainId, CachedBalance>> = {};
@@ -1350,7 +1352,8 @@ function readCachedHistory(): Partial<Record<ChainId, CachedHistory>> {
   try {
     if (typeof window === 'undefined') return {};
     const raw = window.localStorage.getItem(HISTORY_CACHE_KEY);
-    if (raw === null) return {};
+    // Largest legitimate record: 95 chains x 100 stored txs.
+    if (raw === null || raw.length > 8_000_000) return {};
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed) || parsed.version !== 1 || !isRecord(parsed.history)) return {};
     const out: Partial<Record<ChainId, CachedHistory>> = {};
@@ -1427,7 +1430,7 @@ function readCachedTokenBalances(): Partial<Record<string, CachedTokenBalance>> 
   try {
     if (typeof window === 'undefined') return {};
     const raw = window.localStorage.getItem(TOKEN_BALANCE_CACHE_KEY);
-    if (raw === null) return {};
+    if (raw === null || raw.length > 1_000_000) return {};
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed) || parsed.version !== 1 || !isRecord(parsed.tokenBalances)) return {};
     const out: Partial<Record<string, CachedTokenBalance>> = {};
@@ -4891,6 +4894,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         // ponging. Shape-checked; derivation failures are caught
         // by refreshChain like any stored wallet.
         try {
+          if ((event.newValue ?? '').length > 262_144) return;
           const parsed: unknown = JSON.parse(event.newValue ?? '{}');
           if (!isRecord(parsed)) return;
           const next = { ...current.current.xpubs };
@@ -4951,6 +4955,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       }
       if (event.key === VAULT_ADDRESSES_KEY && !vault.isLocked()) {
         try {
+          if ((event.newValue ?? '').length > 524_288) return;
           const parsed: unknown = JSON.parse(event.newValue ?? 'null');
           if (
             parsed !== null &&

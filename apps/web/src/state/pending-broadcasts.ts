@@ -82,7 +82,8 @@ function readStored(store: BroadcastStore): PendingBroadcast[] {
   if (!useLocalStorage) return [...store.memory];
   try {
     const raw = window.localStorage.getItem(store.key);
-    if (raw === null) return [];
+    // Iter50: writes cap at MAX_ENTRIES; bound the raw read.
+    if (raw === null || raw.length > 262_144) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     // Iter44: stored records were trusted by type only — any

@@ -94,7 +94,11 @@
  */
 import { CHAINS } from './chains';
 import type { ChainId } from '../engine/boundary';
-import { isRecord } from './guards';
+import {
+  isRecord,
+  readBoundedBodyJson,
+  readBoundedBodyText,
+} from './guards';
 import type { TokenIconSource, VerifiedSource } from './tokens';
 
 /**
@@ -335,7 +339,12 @@ async function fetchJson(url: string, fetchFn: FetchFn): Promise<unknown> {
       { headers: { Accept: 'application/json' } },
       async (response) => {
         if (!response.ok) return null;
-        return (await response.json()) as unknown;
+        // Iter50: cap the body before parsing, aligned with
+        // the iter48 post-parse limits (a 50k-entry 1inch map
+        // is the largest legitimate list). Oversized throws
+        // into the catch below and reads as an unfetched
+        // list, fail-closed, never truncated.
+        return await readBoundedBodyJson(response, 16_000_000);
       },
     );
   } catch {
@@ -352,7 +361,12 @@ async function fetchText(url: string, fetchFn: FetchFn): Promise<string | null> 
       { headers: { Accept: 'text/csv' } },
       async (response) => {
         if (!response.ok) return null;
-        return await response.text();
+        // Iter50: the CSV lists reject over 5M chars after
+        // the read (iter48); cap the read itself at the same
+        // size so the whole body never lands in memory. A
+        // truncated banned list could omit a banned mint, so
+        // oversized fails closed whole, as unfetched does.
+        return await readBoundedBodyText(response, 5_000_000);
       },
     );
   } catch {
@@ -683,7 +697,8 @@ async function bitgetSignedPost(
       signal: AbortSignal.timeout(TOKEN_VERIFICATION_TIMEOUT_MS),
     });
     if (!response.ok) return null;
-    return await response.json();
+    // Iter50: one token's info/audit reply is small.
+    return await readBoundedBodyJson(response, 1_000_000);
   } catch {
     return null;
   }

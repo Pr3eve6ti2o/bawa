@@ -365,6 +365,10 @@ function readEnvelope(): VaultEnvelope | null {
   if (raw === null) {
     return null;
   }
+  // Validated envelope fields total well under 64 KB.
+  if (raw.length > 262_144) {
+    throw corruptError();
+  }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
@@ -908,6 +912,9 @@ export async function restoreVaultFromBackup(password: string): Promise<void> {
   if (backupText === null) {
     throw createWalletError(WalletErrorCodes.VAULT_BACKUP_MISSING);
   }
+  if (backupText.length > 262_144) {
+    throw corruptError();
+  }
   let parsed: unknown;
   try {
     parsed = JSON.parse(backupText);
@@ -1039,7 +1046,7 @@ function cleanAccounts(value: unknown): number[] {
 export function readVaultAccounts(): number[] {
   try {
     const raw = localStorage.getItem(VAULT_ACCOUNTS_KEY);
-    if (raw === null) return [];
+    if (raw === null || raw.length > 65_536) return [];
     const parsed: unknown = JSON.parse(raw);
     if (
       parsed === null ||
@@ -1176,7 +1183,7 @@ function cleanAccountNames(value: unknown): Record<number, string> {
 export function readVaultAccountNames(): Record<number, string> {
   try {
     const raw = localStorage.getItem(VAULT_ACCOUNT_NAMES_KEY);
-    if (raw === null) return {};
+    if (raw === null || raw.length > 65_536) return {};
     const parsed: unknown = JSON.parse(raw);
     if (
       parsed === null ||

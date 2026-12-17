@@ -996,7 +996,9 @@ export function readEnabledChains(
   const fallback = [...fallbackChains];
   try {
     const raw = storage?.getItem(ENABLED_CHAINS_KEY);
-    if (raw === null || raw === undefined) return fallback;
+    if (raw === null || raw === undefined || raw.length > 65_536) {
+      return fallback;
+    }
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed) || parsed.version !== 1 || !Array.isArray(parsed.chains)) {
       return fallback;
@@ -1125,7 +1127,9 @@ export function readCustomTokens(store?: TokenStore): TokenRecord[] {
   const storage = store ?? defaultStore();
   try {
     const raw = storage?.getItem(CUSTOM_TOKENS_KEY);
-    if (raw === null || raw === undefined) return [];
+    if (raw === null || raw === undefined || raw.length > 2_000_000) {
+      return [];
+    }
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed) || parsed.version !== 1 || !Array.isArray(parsed.tokens)) {
       return [];
