@@ -12,6 +12,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '../ui/components/button';
 import { isDoubleTap } from '../ui/components/double-tap';
+import { useArmedDisarm } from '../ui/components/use-armed-disarm';
 import { EmptyState, PageHeader, StatusChip } from '../ui/components/patterns';
 import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
@@ -145,22 +146,10 @@ export function NetworkSelectionScreen() {
   // Launch-loop-again iter14: an armed two-tap confirm disarms on
   // Escape and after 8 s, like the devnet pill — a stray later tap
   // must never complete a destructive action armed minutes ago.
-  useEffect(() => {
-    if (bulkArmed === null) return undefined;
-    const disarm = () => {
-      setBulkArmed(null);
-      setBulkArmNote('Bulk change cancelled.');
-    };
-    const timer = window.setTimeout(disarm, 8000);
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') disarm();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [bulkArmed]);
+  useArmedDisarm(bulkArmed, () => {
+    setBulkArmed(null);
+    setBulkArmNote('Bulk change cancelled.');
+  });
   const needle = query.trim();
   // One combined alphabetical list of every network (owner order
   // 2026-12-15) — no family sections, no More chains fold. Search
@@ -524,23 +513,11 @@ function RpcEndpointManager() {
   // Launch-loop-again iter14: an armed two-tap confirm disarms on
   // Escape and after 8 s, like the devnet pill — a stray later tap
   // must never complete a destructive action armed minutes ago.
-  useEffect(() => {
-    if (!resetArmed && !switchArmed) return undefined;
-    const disarm = () => {
-      setResetArmed(false);
-      setSwitchArmed(false);
-      setRpcArmNote('RPC change cancelled.');
-    };
-    const timer = window.setTimeout(disarm, 8000);
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') disarm();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [resetArmed, switchArmed]);
+  useArmedDisarm(resetArmed || switchArmed, () => {
+    setResetArmed(false);
+    setSwitchArmed(false);
+    setRpcArmNote('RPC change cancelled.');
+  });
   // L-6: progress + cancel for the all-chains run (see checkAll).
   const [checkAllDone, setCheckAllDone] = useState(0);
   const [checkingAll, setCheckingAll] = useState(false);

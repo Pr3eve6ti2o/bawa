@@ -784,7 +784,22 @@ export function MultiPayerPage({
       // skipping hidden ticks loses nothing.
       if (!document.hidden) setNowMs(Date.now());
     }, 1000);
-    return () => clearInterval(id);
+    // Iter78: expiry is wall-clock. On return from a hidden
+    // tab or sleep, refresh at once so a link that expired
+    // while away reads expired immediately, not whenever
+    // the throttled interval next fires.
+    const onReturn = () => {
+      if (!document.hidden) setNowMs(Date.now());
+    };
+    document.addEventListener('visibilitychange', onReturn);
+    window.addEventListener('focus', onReturn);
+    window.addEventListener('pageshow', onReturn);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', onReturn);
+      window.removeEventListener('focus', onReturn);
+      window.removeEventListener('pageshow', onReturn);
+    };
   }, []);
 
   function handleCheckAgain() {

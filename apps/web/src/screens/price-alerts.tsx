@@ -43,6 +43,7 @@ import {
 import { canonicalDecimalAmountText } from '../wallet/chain-amount-format';
 import { Button } from '../ui/components/button';
 import { isDoubleTap } from '../ui/components/double-tap';
+import { useArmedDisarm } from '../ui/components/use-armed-disarm';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/components/card';
 import { formatLastChecked } from '../wallet/payment-pages';
 import { Input } from '../ui/components/input';
@@ -122,22 +123,10 @@ export function PriceAlertsScreen() {
   // Launch-loop-again iter14: an armed two-tap confirm disarms on
   // Escape and after 8 s, like the devnet pill — a stray later tap
   // must never complete a destructive action armed minutes ago.
-  useEffect(() => {
-    if (confirmDeleteId === null) return undefined;
-    const disarm = () => {
-      setConfirmDeleteId(null);
-      setArmNote('Remove cancelled.');
-    };
-    const timer = window.setTimeout(disarm, 8000);
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') disarm();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [confirmDeleteId]);
+  useArmedDisarm(confirmDeleteId, () => {
+    setConfirmDeleteId(null);
+    setArmNote('Remove cancelled.');
+  });
   const [notificationPermission, setNotificationPermission] =
     useState<NotificationPermissionState>(() => getNotificationPermission());
   // S8-02c: the "checked" label is a duration (S6-04's

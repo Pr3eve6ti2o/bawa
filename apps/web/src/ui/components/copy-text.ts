@@ -27,9 +27,49 @@
 
 let sensitiveClearGeneration = 0;
 let sensitiveClearTimer: number | null = null;
+let sensitiveClearDeadlineMs = 0;
+let sensitiveClearValue: string | null = null;
+let sensitiveClearListening = false;
+
+function onSensitiveClearReturn(): void {
+  // Iter78: a bare timer is delayed by hidden-tab
+  // throttling and by device sleep, so the promised 60 s
+  // clear could leave the secret on the clipboard long
+  // after the minute (verified live with the wall clock
+  // jumped two minutes: still there on return). The
+  // deadline rules on return, like auto-lock (iter69).
+  if (
+    sensitiveClearValue === null ||
+    Date.now() < sensitiveClearDeadlineMs
+  ) {
+    return;
+  }
+  const value = sensitiveClearValue;
+  const generation = sensitiveClearGeneration;
+  sensitiveClearValue = null;
+  stopSensitiveClearListening();
+  if (sensitiveClearTimer !== null) {
+    window.clearTimeout(sensitiveClearTimer);
+    sensitiveClearTimer = null;
+  }
+  void clearSensitiveClipboard(value, generation);
+}
+
+function stopSensitiveClearListening(): void {
+  if (!sensitiveClearListening) return;
+  sensitiveClearListening = false;
+  document.removeEventListener(
+    'visibilitychange',
+    onSensitiveClearReturn,
+  );
+  window.removeEventListener('focus', onSensitiveClearReturn);
+  window.removeEventListener('pageshow', onSensitiveClearReturn);
+}
 
 function cancelPendingSensitiveClear(): void {
   sensitiveClearGeneration += 1;
+  sensitiveClearValue = null;
+  stopSensitiveClearListening();
   if (sensitiveClearTimer !== null) {
     window.clearTimeout(sensitiveClearTimer);
     sensitiveClearTimer = null;
@@ -109,10 +149,23 @@ async function clearSensitiveClipboard(
 function scheduleSensitiveClear(valueToClear: string, clearAfterMs: number): void {
   cancelPendingSensitiveClear();
   const generation = sensitiveClearGeneration;
+  sensitiveClearValue = valueToClear;
+  sensitiveClearDeadlineMs = Date.now() + clearAfterMs;
   sensitiveClearTimer = window.setTimeout(() => {
     sensitiveClearTimer = null;
+    sensitiveClearValue = null;
+    stopSensitiveClearListening();
     void clearSensitiveClipboard(valueToClear, generation);
   }, clearAfterMs);
+  if (typeof document !== 'undefined' && !sensitiveClearListening) {
+    sensitiveClearListening = true;
+    document.addEventListener(
+      'visibilitychange',
+      onSensitiveClearReturn,
+    );
+    window.addEventListener('focus', onSensitiveClearReturn);
+    window.addEventListener('pageshow', onSensitiveClearReturn);
+  }
 }
 
 export async function copyTextToClipboard(

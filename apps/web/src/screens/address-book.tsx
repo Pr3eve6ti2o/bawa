@@ -14,6 +14,7 @@ import { Link } from 'react-router';
 import { useWallet } from '../state/wallet-context';
 import { Button } from '../ui/components/button';
 import { isDoubleTap } from '../ui/components/double-tap';
+import { useArmedDisarm } from '../ui/components/use-armed-disarm';
 import { cleanDisplayText } from '../ui/components/display-text';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/components/card';
 import { CopyButton } from '../ui/components/copy-button';
@@ -86,22 +87,10 @@ export function AddressBookScreen() {
   // Launch-loop-again iter14: an armed two-tap confirm disarms on
   // Escape and after 8 s, like the devnet pill — a stray later tap
   // must never complete a destructive action armed minutes ago.
-  useEffect(() => {
-    if (confirmDeleteId === null) return undefined;
-    const disarm = () => {
-      setConfirmDeleteId(null);
-      setArmNote('Remove cancelled.');
-    };
-    const timer = window.setTimeout(disarm, 8000);
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') disarm();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [confirmDeleteId]);
+  useArmedDisarm(confirmDeleteId, () => {
+    setConfirmDeleteId(null);
+    setArmNote('Remove cancelled.');
+  });
   // Repo-survey follow-through Lane 3: search — a book of up to 100
   // entries is not scannable by eye. Matches the label or the
   // address, case-insensitively; an address fragment works too, so

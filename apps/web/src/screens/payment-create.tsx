@@ -45,6 +45,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { amountPasteHandler } from './amount-paste';
 import { isDoubleTap } from '../ui/components/double-tap';
+import { useArmedDisarm } from '../ui/components/use-armed-disarm';
 import { cleanDisplayText } from '../ui/components/display-text';
 import { Link, useSearchParams } from 'react-router';
 import {
@@ -1709,22 +1710,10 @@ function RecentPaymentPages({
   // Launch-loop-again iter14: an armed two-tap confirm disarms on
   // Escape and after 8 s, like the devnet pill — a stray later tap
   // must never complete a destructive action armed minutes ago.
-  useEffect(() => {
-    if (!clearArmed) return undefined;
-    const disarm = () => {
-      setClearArmed(false);
-      setArmNote('Clear all cancelled.');
-    };
-    const timer = window.setTimeout(disarm, 8000);
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') disarm();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [clearArmed]);
+  useArmedDisarm(clearArmed, () => {
+    setClearArmed(false);
+    setArmNote('Clear all cancelled.');
+  });
   const recent = records.slice(0, 5);
   if (recent.length === 0) return null;
   const now = Date.now();

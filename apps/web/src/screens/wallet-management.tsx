@@ -31,6 +31,7 @@ import { fiatValueForBalance, type PriceEntry } from "../wallet/prices";
 import { useLivePrices } from "./use-live-prices";
 import { isComposingKey } from "../ui/components/keyboard";
 import { isDoubleTap } from "../ui/components/double-tap";
+import { useArmedDisarm } from "../ui/components/use-armed-disarm";
 import { cleanDisplayText } from "../ui/components/display-text";
 import { AddressIdenticon } from "../ui/components/address-identicon";
 import { ChainLogo } from "./token-logo";
@@ -490,32 +491,21 @@ export function WalletManagementScreen() {
   // screen (bulk create, account delete, forget wallet/all) disarms
   // on Escape and after 8 s, like the devnet pill — the create arm
   // used to survive its disclosure collapsing and reopening.
-  useEffect(() => {
-    if (
-      confirmCreateCount === null &&
+  useArmedDisarm(
+    confirmCreateCount === null &&
       armedDeleteAccount === null &&
       !forgetAllArmed &&
       forgetWalletArmed === null
-    ) {
-      return undefined;
-    }
-    const disarm = () => {
+      ? null
+      : `${confirmCreateCount}/${armedDeleteAccount}/${forgetAllArmed}/${forgetWalletArmed}`,
+    () => {
       setConfirmCreateCount(null);
       setArmedDeleteAccount(null);
       setForgetAllArmed(false);
       setForgetWalletArmed(null);
       setArmNote('Confirmation cancelled.');
-    };
-    const timer = window.setTimeout(disarm, 8000);
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") disarm();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [confirmCreateCount, armedDeleteAccount, forgetAllArmed, forgetWalletArmed]);
+    },
+  );
 
   function startRename(account: number) {
     // Launch-loop-again iter10: rename/delete are wallet mutations;

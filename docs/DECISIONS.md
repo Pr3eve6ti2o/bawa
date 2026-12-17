@@ -9415,3 +9415,63 @@ with no CORS header, Blockfrost and CardanoScan
 stay key-gated, AdaStat same-site, cexplorer
 disconnected, pool.pm HTML with no CORS.
 Balance-verified stays 94 of 95.
+
+## 229. The stated seconds (2026-12-18)
+
+Iteration 78 asked whether the durations Bawa
+states survive the tab being hidden or the device
+sleeping. Iteration 69 gave auto-lock a deadline
+for exactly that reason, but the other stated
+seconds stayed bare timers: the 8 s armed disarm,
+the 60 s sensitive clipboard clear, the 10 s
+return-to-merchant countdown and the payment
+expiry tick.
+
+- An armed two-tap confirm stayed armed past its
+  8 s. Arm Remove in the address book, switch away
+  or sleep, come back minutes later, and the
+  button still read "Tap again to remove": the
+  first tap on return completed the destructive
+  action instead of re-arming it (verified live
+  with the wall clock jumped two minutes). Every
+  armed site shared the bare timer - address book,
+  price alerts, asset remove, bulk and RPC network
+  changes, clear payment links, wallet management
+  (account delete, forget wallet, forget all) and
+  the devnet pill. One shared hook now keeps a
+  deadline and disarms at once on return after it;
+  Escape still disarms, and arming a different
+  target restarts the 8 s.
+- The sensitive clipboard clear had the same
+  flaw: copy the recovery phrase, sleep or hide
+  the tab past the minute, and the secret was
+  still on the clipboard on return. The clear now
+  keeps its deadline and runs at once on return
+  after it, through the same fallback as before.
+- The return-to-merchant countdown decremented
+  once per timer tick, so throttling and sleep
+  stretched the stated 10 seconds and the number
+  was wrong on return. It now counts visible
+  seconds from a deadline: hiding the tab pauses
+  what is left, returning resumes it, and the
+  number shown is the seconds the payer has.
+- The payment expiry countdown skipped hidden
+  ticks and refreshed only on the next interval
+  tick, which throttling can delay. Expiry is
+  wall-clock, so both payment pages now refresh
+  at once on return: a link that expired while
+  away reads expired immediately.
+
+Checked and already sound, not candidates: every
+route at 320, 280, landscape 844x390, split
+412x412 and 206 px zoom-equivalent widths showed
+no horizontal overflow and no off-screen control;
+auto-lock already rules by deadline (iteration
+69); the payment poll budget already derives
+from Date.now.
+
+Cardano balance recheck unchanged: Koios answers
+with no CORS header, Blockfrost and CardanoScan
+stay key-gated, AdaStat same-site, cexplorer
+disconnected, pool.pm HTML with no CORS.
+Balance-verified stays 94 of 95.

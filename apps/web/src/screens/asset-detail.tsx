@@ -50,6 +50,7 @@ import { Alert, AlertDescription } from '../ui/components/alert';
 import { Badge } from '../ui/components/badge';
 import { Button } from '../ui/components/button';
 import { isDoubleTap } from '../ui/components/double-tap';
+import { useArmedDisarm } from '../ui/components/use-armed-disarm';
 import { BawaIcon } from '../ui/components/icons';
 import { Card, CardContent } from '../ui/components/card';
 import { CopyButton } from '../ui/components/copy-button';
@@ -331,22 +332,10 @@ export function AssetDetailScreen() {
   // Launch-loop-again iter14: an armed two-tap confirm disarms on
   // Escape and after 8 s, like the devnet pill — a stray later tap
   // must never complete a destructive action armed minutes ago.
-  useEffect(() => {
-    if (!confirmRemove) return undefined;
-    const disarm = () => {
-      setConfirmRemove(false);
-      setArmNote('Remove token cancelled.');
-    };
-    const timer = window.setTimeout(disarm, 8000);
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') disarm();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [confirmRemove]);
+  useArmedDisarm(confirmRemove, () => {
+    setConfirmRemove(false);
+    setArmNote('Remove token cancelled.');
+  });
   const [removeStatus, setRemoveStatus] = useState('');
 
   // The registry is the source of truth for "known chain": chainConfig

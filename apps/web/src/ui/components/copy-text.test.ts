@@ -142,4 +142,28 @@ describe('copyTextToClipboard sensitive clear (iter77)', () => {
     expect(copied).toEqual(['seed words here', ' ']);
     expect(document.querySelector('textarea')).toBeNull();
   });
+
+  it('clears on return when the wall clock passed the deadline', async () => {
+    // Iter78: hidden-tab throttling and sleep delay the
+    // bare timer; the secret must still go on return.
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText,
+        readText: async () => {
+          throw new Error('denied');
+        },
+      },
+      configurable: true,
+    });
+    expect(
+      await copyTextToClipboard('seed words here', {
+        sensitiveClearMs: 1000,
+      }),
+    ).toBe(true);
+    vi.setSystemTime(Date.now() + 120_000);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(writeText).toHaveBeenCalledWith('');
+  });
 });

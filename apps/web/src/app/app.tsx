@@ -4,6 +4,7 @@ import { BawaLoading } from '../ui/components/loading';
 import { Button } from '../ui/components/button';
 import { isComposingKey } from '../ui/components/keyboard';
 import { isDoubleTap } from '../ui/components/double-tap';
+import { useArmedDisarm } from '../ui/components/use-armed-disarm';
 import { useOverlayBackToClose } from '../ui/components/overlay-history';
 import {
   Card,
@@ -277,28 +278,13 @@ export function NetworkModePill() {
   const [armed, setArmed] = useState(false);
   // Iter16: announce disarming too (see address book).
   const [armNote, setArmNote] = useState('');
-  useEffect(() => {
-    if (!armed) return undefined;
-    // Launch-loop-again iter15: 8 s, the same arm timeout as
-    // every other two-tap confirm (was 4 s here only).
-    const timer = window.setTimeout(() => {
-      setArmed(false);
-      setArmNote('Switch to devnet cancelled.');
-    }, 8000);
-    // Launch-loop-again iter13: Escape cancels the armed state,
-    // like every other armed/open control in the app.
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setArmed(false);
-        setArmNote('Switch to devnet cancelled.');
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [armed]);
+  // Iter15: 8 s, the same arm timeout as every other two-tap
+  // confirm (was 4 s here only); iter78: the deadline rules
+  // on return from sleep or a hidden tab (useArmedDisarm).
+  useArmedDisarm(armed, () => {
+    setArmed(false);
+    setArmNote('Switch to devnet cancelled.');
+  });
 
   async function handleToggle(event: { detail: number }) {
     // Iter75: the two taps exist so one accidental gesture

@@ -14,7 +14,7 @@
 // dates and the full transaction hash once confirmed. Status text
 // is the honest paymentStatusText: never "Paid" before on-chain
 // confirmation. No animation, no app chrome, no buttons.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { SafeQrCode, fitsQrPayload } from './qr-frame';
 import {
@@ -381,15 +381,48 @@ export function ReturnToMerchant({
       ? null
       : buildReturnUrl(redirectUrl, { id, reference, txHash, status: 'paid' });
 
+  // Iter78: the countdown decremented once per timer tick,
+  // so hidden-tab throttling and sleep stretched the stated
+  // 10 seconds and the text was wrong on return. Count
+  // visible seconds from a deadline instead: hiding the tab
+  // pauses what is left (the payer may be checking their
+  // wallet app), returning resumes it, and the number on
+  // screen is always the seconds the payer actually has.
+  const remainingMsRef = useRef(10_000);
   useEffect(() => {
     if (target === null || cancelled) return undefined;
-    if (secondsLeft <= 0) {
-      window.location.assign(target);
-      return undefined;
-    }
-    const timer = setTimeout(() => setSecondsLeft((value) => value - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [target, cancelled, secondsLeft]);
+    let deadlineMs = Date.now() + remainingMsRef.current;
+    let timer: number | undefined;
+    const tick = () => {
+      const leftMs = deadlineMs - Date.now();
+      remainingMsRef.current = Math.max(0, leftMs);
+      setSecondsLeft(Math.ceil(Math.max(0, leftMs) / 1000));
+      if (leftMs <= 0) {
+        window.location.assign(target);
+        return;
+      }
+      timer = window.setTimeout(tick, Math.min(1000, leftMs));
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        remainingMsRef.current = Math.max(
+          0,
+          deadlineMs - Date.now(),
+        );
+        if (timer !== undefined) window.clearTimeout(timer);
+        timer = undefined;
+      } else if (timer === undefined) {
+        deadlineMs = Date.now() + remainingMsRef.current;
+        tick();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    if (document.visibilityState !== 'hidden') tick();
+    return () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [target, cancelled]);
 
   if (target === null) return null;
   return (
