@@ -49,8 +49,24 @@ export async function decodeQrImageData(
   width: number,
   height: number,
 ): Promise<string | null> {
+  // Iter51: validate the frame before jsQR walks it, and cap
+  // the payload handed on (a payment payload is far below
+  // 8192; an overlong decode reads as no code, never a
+  // truncated recipient).
+  if (
+    !Number.isInteger(width) ||
+    !Number.isInteger(height) ||
+    width <= 0 ||
+    height <= 0 ||
+    width > 8_192 ||
+    height > 8_192 ||
+    data.length < width * height * 4
+  ) {
+    return null;
+  }
   const jsQR = await loadJsQR();
-  return jsQR(data, width, height)?.data ?? null;
+  const payload = jsQR(data, width, height)?.data ?? null;
+  return payload !== null && payload.length > 8_192 ? null : payload;
 }
 
 /**
@@ -71,9 +87,14 @@ export function scaledQrDimensions(
   height: number,
   maxEdge: number = QR_DECODE_MAX_EDGE,
 ): { width: number; height: number } {
+  // Iter51: non-finite or non-positive sizes have no decode.
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+    return { width: 0, height: 0 };
+  }
+  const edge = Number.isFinite(maxEdge) && maxEdge > 0 ? maxEdge : QR_DECODE_MAX_EDGE;
   const longest = Math.max(width, height);
-  if (longest <= maxEdge || longest === 0) return { width, height };
-  const scale = maxEdge / longest;
+  if (longest <= edge) return { width, height };
+  const scale = edge / longest;
   return {
     width: Math.max(1, Math.round(width * scale)),
     height: Math.max(1, Math.round(height * scale)),
@@ -81,6 +102,9 @@ export function scaledQrDimensions(
 }
 
 export async function decodeQrImageFile(file: File): Promise<string | null> {
+  // Iter51: enforce the upload cap in the decoder itself,
+  // not only in the component caller.
+  if (file.size > QR_UPLOAD_MAX_BYTES) return null;
   // 1A-F49: load the decoder first, outside the image-read try/catch,
   // so a chunk-load failure throws QrDecoderLoadError instead of being
   // misread as "no QR code found in that image" (the image may hold a
@@ -276,8 +300,12 @@ export function QrScanner({ onScan, onCancel }: QrScannerProps) {
         lastRun = now;
         const canvas = canvasRef.current;
         if (!video.videoWidth || !video.videoHeight || !canvas) return;
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
+        // Iter51: decode at the upload path's capped edge; a
+        // native 4K frame fed to jsQR 10x a second is the
+        // jank the upload cap already avoided.
+        const scaled = scaledQrDimensions(video.videoWidth, video.videoHeight);
+        canvas.width = scaled.width;
+        canvas.height = scaled.height;
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);

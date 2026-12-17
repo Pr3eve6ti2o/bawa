@@ -607,3 +607,20 @@ describe('QrScanner camera start (Lane 7)', () => {
     expect(stop).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('iter51 qr bounds', () => {
+  it('rejects invalid scaled dimensions', () => {
+    expect(scaledQrDimensions(Number.NaN, 100)).toEqual({ width: 0, height: 0 });
+    expect(scaledQrDimensions(3840, 2160)).toEqual({ width: 2048, height: 1152 });
+    expect(scaledQrDimensions(100, 100, Number.NaN)).toEqual({ width: 100, height: 100 });
+  });
+  it('rejects invalid frames before decoding', async () => {
+    await expect(decodeQrImageData(new Uint8ClampedArray(4), 0, 1)).resolves.toBeNull();
+    await expect(decodeQrImageData(new Uint8ClampedArray(4), 100, 100)).resolves.toBeNull();
+    await expect(decodeQrImageData(new Uint8ClampedArray(4), 1.5, 1)).resolves.toBeNull();
+  });
+  it('enforces the upload cap inside the file decoder', async () => {
+    const file = { size: 21 * 1024 * 1024 } as File;
+    await expect(decodeQrImageFile(file)).resolves.toBeNull();
+  });
+});

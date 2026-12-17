@@ -149,6 +149,16 @@ function parsePaymentOptions(
   query: URLSearchParams,
 ): { ok: true; options: PaymentPageOptions } | { ok: false; reason: string } {
   const options: PaymentPageOptions = {};
+  // Iter51: bound each option before validation trims or
+  // regex-scans it; the caps are validatePaymentOptions' own.
+  const overlong =
+    (query.get('ref')?.length ?? 0) > PAYMENT_REFERENCE_MAX_LENGTH ||
+    (query.get('name')?.length ?? 0) > PAYMENT_MERCHANT_NAME_MAX_LENGTH ||
+    (query.get('redir')?.length ?? 0) > PAYMENT_REDIRECT_MAX_LENGTH ||
+    (query.get('support')?.length ?? 0) > PAYMENT_SUPPORT_MAX_LENGTH;
+  if (overlong) {
+    return { ok: false, reason: 'This payment link has invalid payment options.' };
+  }
   const reference = query.get('ref');
   if (reference !== null) options.reference = reference;
   const merchantName = query.get('name');
@@ -493,6 +503,9 @@ export function buildPaymentPageLink(origin: string, params: PaymentPageParams):
  */
 export function parsePaymentPageLink(search: string): PaymentPageLinkResult {
   const fail = (reason: string): PaymentPageLinkResult => ({ ok: false, reason });
+  // Iter51: bound the raw query before parsing it whole on
+  // page load; a builder-made link is far below this.
+  if (search.length > 65_536) return fail('This payment link is too long.');
   const query = new URLSearchParams(search.startsWith('?') ? search : `?${search}`);
 
   const chain = query.get('chain');
@@ -500,7 +513,7 @@ export function parsePaymentPageLink(search: string): PaymentPageLinkResult {
     return fail('This payment link names an unknown network.');
   }
   const address = query.get('to');
-  if (address === null || address.trim() === '') {
+  if (address === null || address.length > 512 || address.trim() === '') {
     return fail('This payment link has no payment address.');
   }
   const format = detectAddressFormat(address.trim());
@@ -531,7 +544,7 @@ export function parsePaymentPageLink(search: string): PaymentPageLinkResult {
   let tokenDecimals: number | undefined;
   let tokenSymbol: string | undefined;
   if (tokenContract !== undefined) {
-    if (tokenContract.trim() === '') return fail('This payment link has an invalid token.');
+    if (tokenContract.length > 512 || tokenContract.trim() === '') return fail('This payment link has an invalid token.');
     const dec = query.get('dec');
     if (dec === null || dec.length > 15 || !/^\d+$/.test(dec)) {
       return fail('This payment link is missing the token decimals.');
@@ -1460,10 +1473,14 @@ function encodeMultiOption(option: PaymentPageMultiOption): string {
 function decodeMultiOption(
   raw: string,
 ): PaymentPageMultiOption | null {
+  // Iter51: bound the encoded option and its retained fields;
+  // the symbol cap matches validateMultiPaymentPageParams.
+  if (raw.length > 1_024) return null;
   const parts = raw.split('|');
   if (parts.length !== 4) return null;
   const [chain, symbol, contract, dec] = parts as [string, string, string, string];
   if (!isSupportedChain(chain)) return null;
+  if (symbol.length > 12 || contract.length > 512) return null;
   if (contract === '') {
     return { chain, tokenSymbol: symbol === '' ? undefined : symbol };
   }
@@ -1528,6 +1545,9 @@ export function buildMultiPaymentPageLink(
  */
 export function parseMultiPaymentPageLink(search: string): MultiPaymentPageLinkResult {
   const fail = (reason: string): MultiPaymentPageLinkResult => ({ ok: false, reason });
+  // Iter51: bound the raw query before parsing it whole; an
+  // all-chains builder link with every address is far below.
+  if (search.length > 65_536) return fail('This payment link is too long.');
   const query = new URLSearchParams(search.startsWith('?') ? search : `?${search}`);
 
   if (query.get('mode') !== 'multi') {
@@ -1552,7 +1572,7 @@ export function parseMultiPaymentPageLink(search: string): MultiPaymentPageLinkR
   let priceTokenDecimals: number | undefined;
   let priceTokenSymbol: string | undefined;
   if (priceTokenContract !== undefined) {
-    if (priceTokenContract.trim() === '') return fail('This payment link has an invalid pricing token.');
+    if (priceTokenContract.length > 512 || priceTokenContract.trim() === '') return fail('This payment link has an invalid pricing token.');
     const dec = query.get('pdec');
     if (dec === null || dec.length > 15 || !/^\d+$/.test(dec)) {
       return fail('This payment link is missing the pricing token decimals.');
@@ -1579,16 +1599,21 @@ export function parseMultiPaymentPageLink(search: string): MultiPaymentPageLinkR
   let chains: ChainId[];
   let options: PaymentPageMultiOption[] = [];
   if (all) {
-    if (chainsRaw === null || chainsRaw.trim() === '') {
+    if (chainsRaw === null || chainsRaw.length > 4_096 || chainsRaw.trim() === '') {
       return fail('This payment link names no networks.');
     }
     const listed = chainsRaw.split(',').map((entry) => entry.trim()).filter((entry) => entry !== '');
-    if (listed.length === 0 || listed.some((entry) => !isSupportedChain(entry))) {
+    // Iter51: at most the 95 real chains, de-duplicated, so a
+    // crafted list cannot loop the address checks per repeat.
+    if (listed.length === 0 || listed.length > 95 || listed.some((entry) => !isSupportedChain(entry))) {
       return fail('This payment link names an unknown network.');
     }
-    chains = listed as ChainId[];
+    chains = [...new Set(listed)] as ChainId[];
   } else {
     const rawOptions = query.getAll('opt');
+    if (rawOptions.length > 512) {
+      return fail('This payment link names too many payment tokens.');
+    }
     if (rawOptions.length === 0) {
       return fail('This payment link names no payment tokens.');
     }
@@ -1691,6 +1716,9 @@ export type PaymentPageLinkKindResult =
  * links (already shared) keep working exactly as before.
  */
 export function parsePaymentPageLinkKind(search: string): PaymentPageLinkKindResult {
+  // Iter51: bound before the dispatch parse (the chosen
+  // parser bounds again for direct callers).
+  if (search.length > 65_536) return { ok: false, reason: 'This payment link is too long.' };
   const query = new URLSearchParams(search.startsWith('?') ? search : `?${search}`);
   if (query.get('mode') === 'multi') {
     const multi = parseMultiPaymentPageLink(search);
@@ -2027,6 +2055,9 @@ export interface PurchasePrefill {
 const DECIMAL_SCALE = 18;
 
 function parseDecimalScaled(value: string): bigint | null {
+  // Iter51: bound before trim/regex; the whole part caps at
+  // 1000 digits below, so this loses no legitimate price.
+  if (value.length > 1_100) return null;
   const trimmed = value.trim();
   if (!/^\d+(\.\d+)?$/.test(trimmed)) return null;
   const [whole, fraction = ''] = trimmed.split('.') as [string, string];
@@ -2065,6 +2096,15 @@ function parseQuantity(value: string | null): number | null {
 }
 
 export function parsePurchasePrefill(search: string): PurchasePrefill {
+  // Iter51: bound the raw query before parsing it whole; an
+  // oversized prefill reads as no prefill, never truncated.
+  if (search.length > 32_768) {
+    return {
+      amount: null, label: null, reference: null, merchantName: null,
+      redirectUrl: null, supportContact: null, toleranceBps: null,
+      autoCreate: false, source: null,
+    };
+  }
   const query = new URLSearchParams(search.startsWith('?') ? search : `?${search}`);
   const out: PurchasePrefill = {
     amount: null,
@@ -2109,7 +2149,7 @@ export function parsePurchasePrefill(search: string): PurchasePrefill {
 
   // items=Name:price:qty;Name:price — summed exactly, label from names.
   const itemsRaw = query.get('items');
-  if (itemsRaw !== null && itemsRaw.trim() !== '') {
+  if (itemsRaw !== null && itemsRaw.length <= 16_384 && itemsRaw.trim() !== '') {
     let total = 0n;
     const names: string[] = [];
     let valid = true;
@@ -2155,7 +2195,7 @@ export function parsePurchasePrefill(search: string): PurchasePrefill {
   // item + price + qty — one line item.
   const item = query.get('item');
   const priceRaw = query.get('price');
-  if (item !== null && item.trim() !== '' && priceRaw !== null) {
+  if (item !== null && item.length <= 256 && item.trim() !== '' && priceRaw !== null) {
     const price = parseDecimalScaled(priceRaw);
     const qty = parseQuantity(query.get('qty') ?? query.get('quantity'));
     if (price !== null && price > 0n && qty !== null) {

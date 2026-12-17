@@ -294,9 +294,12 @@ export function TrackTransactionScreen() {
   // offers the chain explorer for the pasted hash — a wrong-chain
   // hash is exactly when checking the explorer helps.
   const explorerBase = chainConfig(chain).historyExplorerBase;
+  // Iter51: only a real-sized hash becomes a link, encoded.
   const explorerUrl =
-    explorerBase !== undefined && hash.trim() !== ''
-      ? `${explorerBase}/tx/${hash.trim()}`
+    explorerBase !== undefined &&
+    hash.trim() !== '' &&
+    hash.trim().length <= 512
+      ? `${explorerBase}/tx/${encodeURIComponent(hash.trim())}`
       : null;
 
   useEffect(() => () => {

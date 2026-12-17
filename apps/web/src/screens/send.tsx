@@ -1466,6 +1466,12 @@ export function SendScreen() {
         return;
       }
       const text = await navigator.clipboard.readText();
+      // Iter51: an overlong clipboard is not an address;
+      // refuse it instead of retaining/validating it whole.
+      if (text.length > 4_096) {
+        setPasteNote('That clipboard text is too long to be an address.');
+        return;
+      }
       if (text.trim() === '') {
         setPasteNote('The clipboard is empty.');
         return;
@@ -1503,6 +1509,12 @@ export function SendScreen() {
 
   async function handleScan(value: string): Promise<void> {
     setShowScanner(false);
+    // Iter51: bound the scanned payload before parsing it
+    // (the scanner caps too; this is the screen boundary).
+    if (value.length > 8_192) {
+      setPrefillNote('That QR code is too long to be a payment request.');
+      return;
+    }
     // A scanned payment URI (BIP-21, EIP-681, Solana Pay, TON) or a
     // Bawa web link prefills the whole payment — chain, recipient,
     // amount and token — instead of being treated as a bare address.

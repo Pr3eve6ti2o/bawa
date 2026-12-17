@@ -112,7 +112,9 @@ const BIP21: Record<string, { chain: ChainId; decimals: number }> = {
 
 /** Exact decimal math: base units back to a decimal string, no floats. */
 function baseUnitsToDecimal(value: string, decimals: number): string | null {
-  if (!/^\d+$/.test(value)) return null;
+  // Iter51: bound the digit string before regex/slicing; a
+  // uint256 is 78 digits, so 128 is generous headroom.
+  if (value.length > 128 || !/^\d+$/.test(value)) return null;
   const padded = value.padStart(decimals + 1, '0');
   const whole = padded.slice(0, padded.length - decimals);
   const fraction = padded.slice(padded.length - decimals).replace(/0+$/, '');
@@ -264,16 +266,19 @@ export function buildPaymentUri(request: PaymentRequest): PaymentUriResult {
   const { chain, address, amount, tokenContract, tokenDecimals, label, message, devnet } = request;
   if (address.trim() === '') return { ok: false, reason: 'Missing recipient address.' };
   if (!isValidPaymentAddress(chain, address, devnet === true)) {
-    return { ok: false, reason: `Invalid ${chain} address: ${address}` };
+    return { ok: false, reason: `Invalid ${chain} address: ${address.slice(0, 80)}` };
   }
   if (tokenContract !== undefined && !isValidPaymentToken(chain, tokenContract)) {
-    return { ok: false, reason: `Invalid token contract for ${chain}: ${tokenContract}` };
+    return { ok: false, reason: `Invalid token contract for ${chain}: ${tokenContract.slice(0, 80)}` };
   }
 
   // BIP-21 (BTC, LTC, DOGE): amount stays a decimal string in the URI.
   if (chain === 'btc' || chain === 'ltc' || chain === 'doge') {
     if (amount !== undefined && !validAmount(amount, 8)) {
-      return { ok: false, reason: `Invalid amount for ${chain}: ${amount}` };
+      return { ok: false, reason: `Invalid amount for ${chain}: ${amount.slice(0, 80)}` };
+    }
+    if ((label !== undefined && label.length > 500) || (message !== undefined && message.length > 500)) {
+      return { ok: false, reason: 'The payment label or message is too long.' };
     }
     const scheme = chain === 'btc' ? 'bitcoin' : chain === 'ltc' ? 'litecoin' : 'dogecoin';
     const params = new URLSearchParams();
@@ -305,7 +310,7 @@ export function buildPaymentUri(request: PaymentRequest): PaymentUriResult {
       }
       const baseUnits = decimalToBaseUnits(amount, tokenDecimals);
       if (baseUnits === null || baseUnits === '0') {
-        return { ok: false, reason: `Invalid amount for ${chain}: ${amount}` };
+        return { ok: false, reason: `Invalid amount for ${chain}: ${amount.slice(0, 80)}` };
       }
       return {
         ok: true,
@@ -313,7 +318,7 @@ export function buildPaymentUri(request: PaymentRequest): PaymentUriResult {
       };
     }
     if (amount !== undefined && !validAmount(amount, 18)) {
-      return { ok: false, reason: `Invalid amount for ${chain}: ${amount}` };
+      return { ok: false, reason: `Invalid amount for ${chain}: ${amount.slice(0, 80)}` };
     }
     const query = amount === undefined ? '' : `?value=${decimalToBaseUnits(amount, 18)}`;
     return { ok: true, uri: `ethereum:${address}@${chainId}${query}` };
@@ -330,7 +335,7 @@ export function buildPaymentUri(request: PaymentRequest): PaymentUriResult {
         return { ok: false, reason: 'Token decimals are required for a token payment.' };
       }
       if (amount !== undefined && !validAmount(amount, tokenDecimals)) {
-        return { ok: false, reason: `Invalid amount for sol: ${amount}` };
+        return { ok: false, reason: `Invalid amount for sol: ${amount.slice(0, 80)}` };
       }
       const params = new URLSearchParams();
       if (amount !== undefined) params.set('amount', amount);
@@ -338,7 +343,7 @@ export function buildPaymentUri(request: PaymentRequest): PaymentUriResult {
       return { ok: true, uri: `solana:${address}?${params.toString()}` };
     }
     if (amount !== undefined && !validAmount(amount, 9)) {
-      return { ok: false, reason: `Invalid amount for sol: ${amount}` };
+      return { ok: false, reason: `Invalid amount for sol: ${amount.slice(0, 80)}` };
     }
     const query = amount === undefined ? '' : `?amount=${amount}`;
     return { ok: true, uri: `solana:${address}${query}` };
@@ -359,7 +364,7 @@ export function buildPaymentUri(request: PaymentRequest): PaymentUriResult {
       if (amount !== undefined) {
         const baseUnits = decimalToBaseUnits(amount, tokenDecimals);
         if (baseUnits === null || baseUnits === '0') {
-          return { ok: false, reason: `Invalid amount for ton: ${amount}` };
+          return { ok: false, reason: `Invalid amount for ton: ${amount.slice(0, 80)}` };
         }
         params.set('amount', baseUnits);
       }
@@ -368,7 +373,7 @@ export function buildPaymentUri(request: PaymentRequest): PaymentUriResult {
     if (amount !== undefined) {
       const nanotons = decimalToBaseUnits(amount, 9);
       if (nanotons === null || nanotons === '0') {
-        return { ok: false, reason: `Invalid amount for ton: ${amount}` };
+        return { ok: false, reason: `Invalid amount for ton: ${amount.slice(0, 80)}` };
       }
       return { ok: true, uri: `ton://transfer/${address}?amount=${nanotons}` };
     }
@@ -392,6 +397,10 @@ export function parsePaymentUri(
   tokens = DEFAULT_TOKENS,
 ): ParsePaymentUriResult {
   const fail = (reason: string): ParsePaymentUriResult => ({ ok: false, reason });
+  // Iter51: bound the raw URI before trim/lowercase/regex/
+  // split/query parsing. 8192 is far above QR capacity and
+  // any real payment URI; oversized fails, never truncates.
+  if (uri.length > 8_192) return fail('This payment link is too long.');
   const trimmed = uri.trim();
 
   // TON deep link: ton://transfer/<address>?amount=<nanotons>
@@ -399,10 +408,13 @@ export function parsePaymentUri(
   if (trimmed.toLowerCase().startsWith('ton://transfer/')) {
     const rest = trimmed.slice('ton://transfer/'.length);
     const [address, queryString] = rest.split('?');
-    if (!address) return fail('Missing TON address.');
+    if (!address || address.length > 512) return fail('Missing TON address.');
     const params = new URLSearchParams(queryString ?? '');
     const amountRaw = params.get('amount');
     const jetton = params.get('jetton');
+    if (jetton !== null && jetton.length > 512) {
+      return fail('Unknown Jetton master in the payment link.');
+    }
     if (jetton !== null) {
       const token = tokens.find(
         (candidate) =>
@@ -452,7 +464,7 @@ export function parsePaymentUri(
   if (scheme in BIP21) {
     const { chain, decimals } = BIP21[scheme]!;
     const [address, queryString] = rest.split('?');
-    if (!address) return fail('Missing address.');
+    if (!address || address.length > 512) return fail('Missing address.');
     const params = new URLSearchParams(queryString ?? '');
     const amount = params.get('amount') ?? undefined;
     if (amount !== undefined && !validAmount(amount, decimals)) {
@@ -466,9 +478,12 @@ export function parsePaymentUri(
   // in decimal token units and the recipient is the native SOL account.
   if (scheme === 'solana') {
     const [address, queryString] = rest.split('?');
-    if (!address) return fail('Missing Solana address.');
+    if (!address || address.length > 512) return fail('Missing Solana address.');
     const params = new URLSearchParams(queryString ?? '');
     const splToken = params.get('spl-token');
+    if (splToken !== null && splToken.length > 512) {
+      return fail('Unknown SPL token mint in the payment link.');
+    }
     if (splToken !== null) {
       const token = tokens.find(
         (candidate) =>
@@ -530,7 +545,7 @@ export function parsePaymentUri(
     // (Lane B L17). The split always yields at least one element; the
     // ?? '' only satisfies noUncheckedIndexedAccess.
     const chainIdText = chainIdPart ?? '';
-    if (chainIdText !== '' && !/^\d+$/.test(chainIdText)) {
+    if (chainIdText.length > 15 || (chainIdText !== '' && !/^\d+$/.test(chainIdText))) {
       return fail('Invalid EIP-681 chain id.');
     }
     const chainId = chainIdText === '' ? 1 : Number(chainIdText);
@@ -540,15 +555,15 @@ export function parsePaymentUri(
     const chain = evmChainForId(chainId);
     if (chain === null) return fail(`Unsupported EIP-681 chain id ${chainId}.`);
     const target = targetPart.replace(/^pay-/, '');
-    if (target === '') return fail('Missing EIP-681 target.');
+    if (target === '' || target.length > 512) return fail('Missing EIP-681 target.');
     if (functionName !== undefined && functionName !== '') {
       // Only the transfer function is accepted (erc681.org audit pattern).
       if (functionName !== 'transfer') {
-        return fail(`Unsupported EIP-681 function ${functionName}.`);
+        return fail(`Unsupported EIP-681 function ${functionName.slice(0, 80)}.`);
       }
       const recipient = params.get('address');
       const uint256 = params.get('uint256');
-      if (recipient === null || uint256 === null) {
+      if (recipient === null || recipient.length > 512 || uint256 === null) {
         return fail('An ERC-20 transfer needs address and uint256.');
       }
       const token = tokens.find(
@@ -579,7 +594,7 @@ export function parsePaymentUri(
     return { ok: true, request: { chain, address: target, amount } };
   }
 
-  return fail(`Unsupported payment URI scheme ${scheme}.`);
+  return fail(`Unsupported payment URI scheme ${scheme.slice(0, 80)}.`);
 }
 
 export interface BawaSendLinkParams {
@@ -631,10 +646,19 @@ export function buildBawaSendLink(origin: string, params: BawaSendLinkParams): s
 export function parseBawaSendLink(
   search: string,
 ): BawaSendLinkParams | null {
+  // Iter51: bound the raw query before parsing it whole.
+  if (search.length > 4_096) return null;
   const params = new URLSearchParams(search.startsWith('?') ? search : `?${search}`);
   const chain = params.get('chain');
   const to = params.get('to');
-  if (chain === null || !isSupportedChain(chain) || to === null || to === '') {
+  if (
+    chain === null ||
+    chain.length > 32 ||
+    !isSupportedChain(chain) ||
+    to === null ||
+    to === '' ||
+    to.length > 512
+  ) {
     return null;
   }
   // The recipient, amount and token are validated here, not just
@@ -653,7 +677,7 @@ export function parseBawaSendLink(
   const amount = params.get('amount') ?? undefined;
   if (amount !== undefined && !isValidLinkAmount(amount)) return null;
   const token = params.get('token') ?? undefined;
-  if (token !== undefined && !isValidPaymentToken(chain, token)) return null;
+  if (token !== undefined && (token.length > 512 || !isValidPaymentToken(chain, token))) return null;
   return { chain, to, amount, token };
 }
 
@@ -676,6 +700,8 @@ export function parseBawaSendLink(
 const PENDING_SEND_LINK_KEY = 'bawa-pending-send-link';
 
 export function savePendingSendLink(search: string): void {
+  // Iter51: never store a link the parser would refuse whole.
+  if (search.length > 4_096) return;
   try {
     sessionStorage.setItem(PENDING_SEND_LINK_KEY, search.replace(/^\?/, ''));
   } catch {
@@ -685,7 +711,8 @@ export function savePendingSendLink(search: string): void {
 
 export function readPendingSendLinkSearch(): string | null {
   try {
-    return sessionStorage.getItem(PENDING_SEND_LINK_KEY);
+    const stored = sessionStorage.getItem(PENDING_SEND_LINK_KEY);
+    return stored !== null && stored.length > 4_096 ? null : stored;
   } catch {
     return null;
   }

@@ -1405,3 +1405,14 @@ describe.sequential('ImportWalletScreen watch-only address fan-out (Lane B)', ()
     }
   });
 });
+
+describe('iter51 paste bounds', () => {
+  it('does not apply an overlong phrase paste', () => {
+    expect(normalisePhrasePaste('word '.repeat(2_000))).toBe('');
+    expect(normalisePhrasePaste('  abandon   ability ')).toBe('abandon ability');
+  });
+  it('only completes word-sized prefixes', () => {
+    const long = 'abandon ' + 'x'.repeat(500);
+    expect(expandUniquePrefix(long)).toBe(long);
+  });
+});

@@ -8364,3 +8364,39 @@ JSON handed to the post-sign verifiers, the devnet Tron
 broadcast JSON and the NodeReal page cursor are bounded
 before parsing, and the devnet BTC signed hex before its
 regex scan.
+
+## 201. Raw entry-string bounds (2026-12-17)
+
+Launch-loop iteration 51. Iterations 44-50 bounded parsed
+fields, walks, drafts, parameters, stored records and
+response bodies; the raw entry strings reaching the parsers
+first were still unbounded in places. Payment URIs cap at
+8192 chars before trim/lowercase/regex/split/query parsing
+(recipients and token targets at 512, base-unit digit
+strings at 128, reason interpolation sliced, BIP-21
+label/message at 500), Bawa send links at 4096 with the
+pending-link save/read capped the same, and payment-page,
+multi-token and purchase-prefill queries at 65536/65536/
+32768 before URLSearchParams parsing, with the multi
+chains list at most the 95 real chains de-duplicated, opt
+entries at 512, option symbols at 12 and contracts at 512,
+and the purchase items/decimal strings bounded before
+split/regex. Oversized input fails through each parser's
+existing invalid or null shape and is never truncated into
+a payment. The QR camera loop now decodes at the upload
+path's 2048-pixel edge instead of native frame size, the
+file decoder enforces its own 20 MB cap, frame dimensions
+and pixel-buffer length are validated before jsQR, and a
+decoded payload over 8192 reads as no code. The toast store
+bounds message (512), action label (80) and href (2048)
+and clamps duration to a finite range, keeping 0 as
+stay-until-dismissed. Clipboard and scan values over
+4096/8192 are refused with a note instead of being retained
+as the recipient, an overlong recovery-phrase paste is not
+applied at all (never truncated into a different phrase),
+prefix completion only runs on word-sized tails, and the
+watch-only field refuses pastes over 2048. The price-alert
+target parameter caps at 512 (contract 256), the lock
+return-to writer only stores what its reader accepts
+(2048, clearing stale values), and Track only links
+real-sized hashes, encoded.

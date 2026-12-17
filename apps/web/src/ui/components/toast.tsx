@@ -57,6 +57,8 @@ const MAX_TOASTS = 5;
  * caller is dropped with the action, never rendered.
  */
 export function isSafeToastActionHref(href: string): boolean {
+  // Iter51: bound the href before URL-parsing or rendering it.
+  if (href.length > 2_048) return false;
   if (href.startsWith('/') && !href.startsWith('//')) return true;
   try {
     const url = new URL(href);
@@ -70,7 +72,22 @@ function sanitizeAction(
   action: ToastAction | undefined,
 ): ToastAction | undefined {
   if (action === undefined) return undefined;
-  return isSafeToastActionHref(action.href) ? action : undefined;
+  if (!isSafeToastActionHref(action.href)) return undefined;
+  // Iter51: bound the rendered label at the store boundary.
+  return action.label.length > 80
+    ? { ...action, label: action.label.slice(0, 80) }
+    : action;
+}
+
+/** Iter51: bound the retained/rendered message and duration. */
+function boundMessage(message: string): string {
+  return message.length > 512 ? `${message.slice(0, 511)}…` : message;
+}
+
+function boundDuration(durationMs: number): number {
+  if (durationMs === 0) return 0;
+  if (!Number.isFinite(durationMs) || durationMs < 0) return TOAST_DURATION_MS;
+  return Math.min(durationMs, 600_000);
 }
 
 let nextId = 1;
@@ -110,7 +127,8 @@ function scheduleDismiss(id: number, durationMs: number): void {
   );
 }
 
-function push(kind: ToastKind, message: string, options?: ToastOptions): number {
+function push(kind: ToastKind, rawMessage: string, options?: ToastOptions): number {
+  const message = boundMessage(rawMessage);
   const action = sanitizeAction(options?.action);
   // DA-129: identical toasts coalesce — a retry storm re-fires the
   // same toast (and restarts its timer) instead of stacking it.
@@ -125,7 +143,7 @@ function push(kind: ToastKind, message: string, options?: ToastOptions): number 
     return existing.id;
   }
   const id = nextId++;
-  const durationMs = options?.durationMs ?? TOAST_DURATION_MS;
+  const durationMs = boundDuration(options?.durationMs ?? TOAST_DURATION_MS);
   items = [
     ...items,
     {
@@ -161,12 +179,12 @@ function update(
 ): void {
   const existing = items.find((item) => item.id === id);
   if (existing === undefined) return;
-  const durationMs = patch.durationMs ?? existing.durationMs;
+  const durationMs = boundDuration(patch.durationMs ?? existing.durationMs);
   items = items.map((item) =>
     item.id === id
       ? {
           ...item,
-          message: patch.message ?? item.message,
+          message: patch.message === undefined ? item.message : boundMessage(patch.message),
           kind: patch.kind ?? item.kind,
           action:
             patch.action === undefined

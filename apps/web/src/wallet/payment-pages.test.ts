@@ -1649,3 +1649,28 @@ describe('payment-link numeric bounds (iter42)', () => {
     expect(parsePurchasePrefill('?items=Widget:10:2').amount).toBe('20');
   });
 });
+
+describe('iter51 raw query bounds', () => {
+  it('refuses overlong payment and purchase queries whole', () => {
+    expect(parsePaymentPageLinkKind('x=' + 'a'.repeat(70_000)).ok).toBe(false);
+    expect(parsePaymentPageLink('x=' + 'a'.repeat(70_000)).ok).toBe(false);
+    const prefill = parsePurchasePrefill('amount=5&x=' + 'a'.repeat(40_000));
+    expect(prefill.amount).toBeNull();
+    expect(prefill.autoCreate).toBe(false);
+  });
+  it('bounds the multi chains list and de-duplicates it', () => {
+    const base =
+      'mode=multi&price=1&pchain=eth&all=1&label=Test&id=abc' +
+      '&aevm=0x742d35Cc6634C0532925a3b844Bc454e4438f44e&chains=';
+    expect(parseMultiPaymentPageLink(base + Array(96).fill('eth').join(',')).ok).toBe(false);
+    const deduped = parseMultiPaymentPageLink(base + 'eth,eth');
+    expect(deduped.ok).toBe(true);
+    if (deduped.ok) expect(deduped.params.chains).toEqual(['eth']);
+  });
+  it('bounds purchase items before splitting', () => {
+    const prefill = parsePurchasePrefill('items=' + 'A:1;'.repeat(6_000));
+    expect(prefill.amount).toBeNull();
+    expect(parsePurchasePrefill('item=' + 'a'.repeat(300) + '&price=5').amount).toBeNull();
+    expect(parsePurchasePrefill('amount=' + '9'.repeat(2_000)).amount).toBeNull();
+  });
+});

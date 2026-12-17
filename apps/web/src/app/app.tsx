@@ -424,10 +424,14 @@ function AppLayout() {
     if (location.pathname === '/lock') return;
 
     try {
-      sessionStorage.setItem(
-        'bawa-lock-return-to',
-        `${location.pathname}${location.search}`,
-      );
+      // Iter51: only store what the lock reader accepts
+      // (2048); an overlong target clears any stale one.
+      const target = `${location.pathname}${location.search}`;
+      if (target.length <= 2_048) {
+        sessionStorage.setItem('bawa-lock-return-to', target);
+      } else {
+        sessionStorage.removeItem('bawa-lock-return-to');
+      }
     } catch {
       // Private mode: the lock screen falls back to `/`.
     }

@@ -73,6 +73,9 @@ import { wordlist } from '@scure/bip39/wordlists/english.js';
 // when nothing expands.
 export function expandUniquePrefix(value: string): string {
   const start = value.lastIndexOf(' ') + 1;
+  // Iter51: only a word-sized last token can complete; never
+  // slice/lowercase an unbounded paste tail.
+  if (value.length - start > 8) return value;
   const prefix = value.slice(start).toLowerCase();
 
   if (!prefix || wordlist.includes(prefix)) return value;
@@ -308,6 +311,11 @@ function DerivedAddressesList({
 // whitespace only — the words themselves are never altered, and the
 // same validation runs on submit.
 export function normalisePhrasePaste(value: string): string {
+  // Iter51: bound the paste work. An overlong paste is not
+  // applied at all (empty), never truncated into a phrase
+  // that could silently differ from what was copied; the
+  // paste handler names it.
+  if (value.length > 4_096) return '';
   return value.replace(/\s+/g, ' ').trim();
 }
 
@@ -665,6 +673,12 @@ export function ImportWalletScreen() {
   // chain by hand — an explicit pick wins, and the "Detected:" line
   // below says so instead of silently re-routing the address.
   function handleWatchOnlyInput(value: string): void {
+    // Iter51: bound the retained paste (detection was already
+    // bounded); an overlong value is refused, not retained.
+    if (value.length > 2_048) {
+      setError('That paste is too long to be a wallet address or public key.');
+      return;
+    }
     setXpub(value);
     setError(null);
     setNotice(null);
@@ -938,6 +952,10 @@ export function ImportWalletScreen() {
                       const pasted = event.clipboardData.getData('text');
                       if (pasted === '') return;
                       event.preventDefault();
+                      if (pasted.length > 4_096) {
+                        setPhraseError('That paste is too long to be a recovery phrase.');
+                        return;
+                      }
                       setPhrase(normalisePhrasePaste(pasted));
                       setPhraseError(null);
                     }}

@@ -293,7 +293,8 @@ export type ParsedAlertTarget =
 export function parsePriceAlertTargetParam(
   raw: string | null,
 ): ParsedAlertTarget | null {
-  if (raw === null || raw === '') return null;
+  // Iter51: bound the parameter before regex/retention.
+  if (raw === null || raw === '' || raw.length > 512) return null;
   const native = raw.match(/^native:([a-z0-9]+)$/);
   if (native !== null) {
     const chain = native[1];
@@ -308,6 +309,7 @@ export function parsePriceAlertTargetParam(
     if (
       chain !== undefined &&
       contract !== undefined &&
+      contract.length <= 256 &&
       contract.trim() !== '' &&
       isChain(chain)
     ) {

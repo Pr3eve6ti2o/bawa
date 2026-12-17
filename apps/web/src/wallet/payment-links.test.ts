@@ -1800,3 +1800,31 @@ describe('buildPaymentUri — devnet (S6-06)', () => {
     expect(result.ok).toBe(false);
   });
 });
+
+describe('iter51 raw entry bounds', () => {
+  it('refuses an overlong payment URI whole', () => {
+    const uri = 'bitcoin:' + 'a'.repeat(9_000);
+    expect(parsePaymentUri(uri).ok).toBe(false);
+  });
+  it('refuses an overlong recipient and base-unit amount', () => {
+    expect(parsePaymentUri('bitcoin:' + 'a'.repeat(600)).ok).toBe(false);
+    const target = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
+    expect(parsePaymentUri(`ethereum:${target}@1?value=${'9'.repeat(200)}`).ok).toBe(false);
+    expect(parsePaymentUri(`ethereum:${target}@${'1'.repeat(40)}`).ok).toBe(false);
+  });
+  it('bounds failure reasons and BIP-21 label/message', () => {
+    const bad = buildPaymentUri({ chain: 'btc', address: 'x'.repeat(5_000) });
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(bad.reason.length).toBeLessThan(200);
+  });
+  it('refuses an overlong send link and pending link', () => {
+    const to = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
+    expect(parseBawaSendLink(`chain=eth&to=${to}&x=${'a'.repeat(5_000)}`)).toBeNull();
+    expect(parseBawaSendLink(`chain=eth&to=${'a'.repeat(600)}`)).toBeNull();
+    sessionStorage.clear();
+    savePendingSendLink('x'.repeat(5_000));
+    expect(readPendingSendLinkSearch()).toBeNull();
+    sessionStorage.setItem('bawa-pending-send-link', 'x'.repeat(5_000));
+    expect(readPendingSendLinkSearch()).toBeNull();
+  });
+});

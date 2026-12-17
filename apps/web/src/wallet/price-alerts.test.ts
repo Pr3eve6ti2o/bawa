@@ -426,3 +426,11 @@ describe('readPriceAlerts stored shape (iter44)', () => {
     expect(read.some((row) => row.id === 'future')).toBe(false);
   });
 });
+
+describe('iter51 alert target bounds', () => {
+  it('refuses overlong target parameters', () => {
+    expect(parsePriceAlertTargetParam('native:' + 'a'.repeat(600))).toBeNull();
+    expect(parsePriceAlertTargetParam('token:eth:' + 'a'.repeat(300))).toBeNull();
+    expect(parsePriceAlertTargetParam('native:eth')).toEqual({ kind: 'native', chain: 'eth' });
+  });
+});

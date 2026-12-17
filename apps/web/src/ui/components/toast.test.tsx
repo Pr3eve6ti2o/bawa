@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import { Toaster } from './sonner';
-import { toast } from './toast';
+import { isSafeToastActionHref, toast } from './toast';
 
 const testGlobal = globalThis as typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;
@@ -261,6 +261,28 @@ describe('toast store (Lane P2-B)', () => {
       expect(mounted.div.textContent).not.toContain('Back');
     } finally {
       await mounted.cleanup();
+    }
+  });
+});
+
+describe('iter51 toast bounds', () => {
+  it('refuses overlong action hrefs', () => {
+    expect(isSafeToastActionHref('https://example.com/' + 'a'.repeat(3_000))).toBe(false);
+    expect(isSafeToastActionHref('https://example.com/tx/1')).toBe(true);
+  });
+  it('bounds the rendered message and label', async () => {
+    const { div, cleanup } = await mountToaster();
+    try {
+      await act(async () => {
+        toast('x'.repeat(2_000), {
+          durationMs: 0,
+          action: { label: 'y'.repeat(500), href: 'https://example.com' },
+        });
+      });
+      expect(div.textContent?.length ?? 0).toBeLessThan(700);
+    } finally {
+      await cleanup();
+      toast.dismiss();
     }
   });
 });
