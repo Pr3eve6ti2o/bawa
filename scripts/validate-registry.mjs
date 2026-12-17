@@ -19,6 +19,41 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join, resolve, sep } from "node:path";
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 
+// Iteration 54: mirror wallet/identity contractIdentity — the
+// registry tokenKey is chain + contract identity, not a blanket
+// lowercase. Hex contracts fold, TON raw/friendly forms
+// canonicalise to workchain:hash (CRC verified), and base58
+// contracts (Solana mints, TRON) stay exact.
+export function contractIdentity(chain, contract) {
+  const trimmed = contract.trim();
+  if (chain === "ton") return tonIdentity(trimmed) ?? trimmed;
+  if (/^0x[0-9a-fA-F]+$/.test(trimmed)) return trimmed.toLowerCase();
+  return trimmed;
+}
+
+function tonIdentity(value) {
+  const raw = /^(-1|0):([0-9a-fA-F]{64})$/.exec(value);
+  if (raw !== null) return `${raw[1]}:${raw[2].toLowerCase()}`;
+  if (value.length !== 48 || !/^[A-Za-z0-9_-]+$/.test(value)) return null;
+  const bytes = Buffer.from(value, "base64url");
+  if (bytes.length !== 36) return null;
+  const flag = bytes[0];
+  if (flag !== 0x11 && flag !== 0x51 && flag !== 0x91 && flag !== 0xd1) {
+    return null;
+  }
+  const workchain = bytes[1] === 0xff ? -1 : bytes[1] === 0x00 ? 0 : null;
+  if (workchain === null) return null;
+  let crc = 0;
+  for (const byte of bytes.subarray(0, 34)) {
+    crc ^= byte << 8;
+    for (let bit = 0; bit < 8; bit += 1) {
+      crc = crc & 0x8000 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+    }
+  }
+  if (crc !== ((bytes[34] << 8) | bytes[35])) return null;
+  return `${workchain}:${bytes.subarray(2, 34).toString("hex")}`;
+}
+
 export function loadJson(path) {
   try {
     return JSON.parse(readFileSync(path, "utf8"));
@@ -1237,10 +1272,10 @@ export function validateChainsAndTokens(files) {
           typeof token.contract === "string" &&
           typeof token.tokenKey === "string" &&
           token.tokenKey !==
-            `${token.chain}:${token.contract.toLowerCase()}`
+            `${token.chain}:${contractIdentity(token.chain, token.contract)}`
         ) {
           errors.push(
-            `ERROR ${label}.tokenKey: expected ${JSON.stringify(`${token.chain}:${token.contract.toLowerCase()}`)} (got ${JSON.stringify(token.tokenKey)})`,
+            `ERROR ${label}.tokenKey: expected ${JSON.stringify(`${token.chain}:${contractIdentity(token.chain, token.contract)}`)} (got ${JSON.stringify(token.tokenKey)})`,
           );
         }
         if (typeof token.tokenKey === "string") {

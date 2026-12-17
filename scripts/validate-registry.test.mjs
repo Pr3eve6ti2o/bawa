@@ -82,7 +82,7 @@ function files(overrides = {}) {
         token({
           chain: 'sol',
           contract: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
-          tokenKey: 'sol:epjfwdd5aufqssqem2qn1xzybapc8g4weggkzwytdt1v',
+          tokenKey: 'sol:EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
           coingeckoId: 'usd-coin',
         }),
       ],
@@ -322,7 +322,7 @@ test('non-EVM contracts are accepted (base58 mint, TON address)', () => {
   const tonToken = token({
     chain: 'sol',
     contract: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
-    tokenKey: 'sol:epjfwdd5aufqssqem2qn1xzybapc8g4weggkzwytdt1v',
+    tokenKey: 'sol:EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
   });
   assert.deepEqual(
     validateChainsAndTokens(files({ tokens: { tokens: [tonToken] } })),
