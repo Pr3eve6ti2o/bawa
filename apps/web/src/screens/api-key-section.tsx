@@ -51,7 +51,9 @@ function truncateXpub(xpub: string): string {
 
 function formatCreatedAt(iso: string): string {
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
+  // Iter62: a malformed stored stamp printed raw where
+  // every other date names itself unknown.
+  if (Number.isNaN(date.getTime())) return 'an unknown date';
   return date.toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'short',

@@ -210,6 +210,10 @@ describe('formatUsdAmount', () => {
 
   it('formats sub-dollar prices with two decimals down to a cent', () => {
     expect(formatUsdAmount(0.5)).toBe('$0.50');
+    // Iter62: a typed sub-cent-step threshold keeps its
+    // decimals instead of rounding to the nearest cent.
+    expect(formatUsdAmount(0.014)).toBe('$0.014');
+    expect(formatUsdAmount(1.234)).toBe('$1.234');
     expect(formatUsdAmount(0.0001)).toBe('$0.0001');
     expect(formatUsdAmount(0.005)).toBe('$0.005');
   });

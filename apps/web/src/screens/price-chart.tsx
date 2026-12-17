@@ -301,7 +301,13 @@ function formatPointTime(timeMs: number): string {
   const month = date.toLocaleString('en-GB', { month: 'short' });
   const hours = String(date.getHours()).padStart(2, '0');
   const minutes = String(date.getMinutes()).padStart(2, '0');
-  return `${date.getDate()} ${month}, ${hours}:${minutes}`;
+  // Iter62: a point from another year names it, instead of
+  // reading as this year's date.
+  const year =
+    date.getFullYear() === new Date().getFullYear()
+      ? ''
+      : ` ${date.getFullYear()}`;
+  return `${date.getDate()} ${month}${year}, ${hours}:${minutes}`;
 }
 
 function formatAxisLabel(timeMs: number, intervalId: ChartIntervalId): string {
@@ -313,7 +319,12 @@ function formatAxisLabel(timeMs: number, intervalId: ChartIntervalId): string {
     return `${hours}:${minutes}`;
   }
   const month = date.toLocaleString('en-GB', { month: 'short' });
-  return `${date.getDate()} ${month}`;
+  // Iter62: an axis end from another year names it.
+  const year =
+    date.getFullYear() === new Date().getFullYear()
+      ? ''
+      : ` ${date.getFullYear()}`;
+  return `${date.getDate()} ${month}${year}`;
 }
 
 function formatUpdatedTime(fetchedAtMs: number): string {

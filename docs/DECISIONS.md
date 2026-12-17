@@ -8739,3 +8739,23 @@ itself unknown. The asset-detail total divided minor
 units as a float; it uses the exact money formatter
 behind a safe-integer guard. Amounts, signing and
 payment detection are unchanged.
+## 213. Text contradicting its sign, count, date or unit (2026-12-17)
+
+A tiny 24h movement named with its sign ("+<0.01%")
+still showed a flat glyph and colour; direction
+follows the sign. The created payment summary in
+all-payable mode read "on 1 networks", the return
+countdown "1 seconds" (and briefly "0 seconds"), and
+a custom account count armed as "create 1 accounts";
+the noun follows the count and zero returns now. A
+malformed API-key created stamp printed raw; it names
+itself unknown. Price-alert fired, history
+last-checked and price-chart point and axis dates
+omitted the year, so another year's date read as this
+year's; the year shows when it is not current. RPC
+latency read as raw milliseconds up to the 10 s probe
+timeout; milliseconds under a second, seconds above,
+never negative. A typed $0.014 price-alert threshold
+rounded to $0.01; thresholds keep up to eight
+decimals. Amounts, signing and payment detection are
+unchanged.

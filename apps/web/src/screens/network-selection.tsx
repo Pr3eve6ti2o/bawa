@@ -109,6 +109,16 @@ function NetworkChainRow({
 // they live behind disclosures. Owner order 2026-12-15 combined the
 // family sections into one list of every network. The order on this
 // screen is: chains, devnet, RPC, prices.
+// Iter62: latency read as raw milliseconds up to the 10 s
+// probe timeout ("8123 ms"), and a clock-skew negative
+// would print as-is. Milliseconds under a second, seconds
+// above, never negative.
+function formatProbeLatency(latencyMs: number): string {
+  if (!Number.isFinite(latencyMs) || latencyMs < 0) return 'time unknown';
+  if (latencyMs < 1000) return `${Math.round(latencyMs)} ms`;
+  return `${(latencyMs / 1000).toFixed(1)} s`;
+}
+
 export function NetworkSelectionScreen() {
   // Launch-loop-again iter9: while locked the chain list is
   // read-only, like every other wallet mutation.
@@ -906,7 +916,7 @@ function RpcEndpointManager() {
                         {probe !== undefined && (
                           <span className="text-sm text-muted-foreground">
                             {probe.status === 'working'
-                              ? `Working · ${probe.detail} · ${probe.latencyMs} ms`
+                              ? `Working · ${probe.detail} · ${formatProbeLatency(probe.latencyMs)}`
                               : probe.status === 'unchecked'
                                 ? `No direct check · ${probe.reason}`
                                 : `Not answering · ${probe.reason}`}

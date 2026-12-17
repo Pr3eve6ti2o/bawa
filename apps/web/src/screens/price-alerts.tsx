@@ -65,9 +65,15 @@ function formatFiredAt(ms: number): string {
   if (!Number.isFinite(ms) || Number.isNaN(new Date(ms).getTime())) {
     return 'on an unknown date';
   }
-  return new Date(ms).toLocaleString('en-GB', {
+  const date = new Date(ms);
+  // Iter62: without the year, last year's firing read as
+  // this year's; the year shows when it is not current.
+  return date.toLocaleString('en-GB', {
     day: 'numeric',
     month: 'short',
+    ...(date.getFullYear() === new Date().getFullYear()
+      ? {}
+      : { year: 'numeric' as const }),
     hour: '2-digit',
     minute: '2-digit',
   });

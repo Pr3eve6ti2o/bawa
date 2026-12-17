@@ -120,9 +120,10 @@ function change24hForEntry(
     // (the price layer keeps the last-known 24h when a fallback quote
     // arrives without one) reads stale, like an expired quote's.
     stale: !isFreshQuote(entry.quote, nowMs) || entry.quote.change24hStale === true,
-    // Iter58: direction follows the rounded 0.00% shown.
-    direction:
-      Math.round(Math.abs(pct) * 100) === 0 ? 'flat' : pct > 0 ? 'up' : 'down',
+    // Iter62: the text now names a tiny movement with its
+    // sign ("+<0.01%"), so glyph and colour follow the sign
+    // too instead of reading flat beside a signed figure.
+    direction: pct === 0 ? 'flat' : pct > 0 ? 'up' : 'down',
   };
 }
 

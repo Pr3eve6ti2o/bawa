@@ -409,11 +409,14 @@ export function evaluatePriceAlerts(
 export function formatUsdAmount(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return '$0';
   if (value >= 0.01) {
+    // Iter62: two decimals rounded a typed $0.014 threshold
+    // to $0.01, contradicting the exact-as-typed promise
+    // above; keep up to eight decimals, at least two.
     return (
       '$' +
       value.toLocaleString('en-GB', {
         minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
+        maximumFractionDigits: 8,
       })
     );
   }

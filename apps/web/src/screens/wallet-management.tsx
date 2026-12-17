@@ -878,7 +878,7 @@ export function WalletManagementScreen() {
                         ? "Creating…"
                         : confirmCreateCount !== null &&
                             confirmCreateCount === parseWholeNumber(countInput)
-                          ? `Tap again to create ${confirmCreateCount} accounts`
+                          ? `Tap again to create ${confirmCreateCount} account${confirmCreateCount === 1 ? '' : 's'}`
                           : "Create accounts"}
                     </Button>
                   </div>

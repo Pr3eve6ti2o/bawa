@@ -55,9 +55,15 @@ function formatLastOk(lastOkAt: number): string {
   if (!Number.isFinite(lastOkAt) || Number.isNaN(new Date(lastOkAt).getTime())) {
     return 'an unknown time';
   }
-  return new Date(lastOkAt).toLocaleString('en-GB', {
+  const date = new Date(lastOkAt);
+  // Iter62: without the year, last year's check read as
+  // this year's; the year shows when it is not current.
+  return date.toLocaleString('en-GB', {
     day: 'numeric',
     month: 'short',
+    ...(date.getFullYear() === new Date().getFullYear()
+      ? {}
+      : { year: 'numeric' as const }),
     hour: '2-digit',
     minute: '2-digit',
   });

@@ -396,7 +396,9 @@ export function ReturnToMerchant({
       </div>
       {!cancelled && (
         <p className="text-sm text-muted-foreground" aria-live="polite">
-          Returning in {secondsLeft} seconds. The merchant verifies payment on-chain.
+          {secondsLeft <= 0
+            ? 'Returning now. The merchant verifies payment on-chain.'
+            : `Returning in ${secondsLeft} second${secondsLeft === 1 ? '' : 's'}. The merchant verifies payment on-chain.`}
         </p>
       )}
     </div>

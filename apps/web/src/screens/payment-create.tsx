@@ -1540,7 +1540,7 @@ Devnet: native coins + your Sepolia tokens only.
             </p>
             <p className="text-muted-foreground">
               {created.params.mode === 'all'
-                ? `All payable tokens on ${created.params.chains.length} networks`
+                ? `All payable tokens on ${created.params.chains.length} network${created.params.chains.length === 1 ? '' : 's'}`
                 : `${created.params.options.length} token${created.params.options.length === 1 ? '' : 's'} on ${created.params.chains.length} network${created.params.chains.length === 1 ? '' : 's'}`}{' '}
               · No expiry
             </p>
