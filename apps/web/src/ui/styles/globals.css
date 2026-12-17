@@ -51,6 +51,9 @@
  * token value changes with this comment.
  */
 :root {
+  /* Iter67: light-only design; keep browser-rendered controls,
+     scrollbars and canvas light on a dark OS. */
+  color-scheme: light;
   /* Bawa design tokens — formalised after instalanding.ai's Linework
      system (dot-grid paper, architectural line drawing, 66 tokens):
      Linework's structure is paper / ink / accent / mono annotation;

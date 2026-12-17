@@ -788,6 +788,7 @@ export function WalletManagementScreen() {
                   <div className="flex flex-wrap items-center gap-3">
                     <Input
                       id="create-accounts-count"
+                      onWheel={(event) => event.currentTarget.blur()}
                       type="number"
                       inputMode="numeric"
                       min={1}
@@ -1147,6 +1148,7 @@ export function WalletManagementScreen() {
                     <Label htmlFor="vault-account">Account</Label>
                     <Input
                       id="vault-account"
+                      onWheel={(event) => event.currentTarget.blur()}
                       type="number"
                       inputMode="numeric"
                       min={0}
@@ -1163,6 +1165,7 @@ export function WalletManagementScreen() {
                     </Label>
                     <Input
                       id="vault-index"
+                      onWheel={(event) => event.currentTarget.blur()}
                       type="number"
                       inputMode="numeric"
                       min={0}
@@ -1288,6 +1291,7 @@ export function WalletManagementScreen() {
                     <Input
                       id="export-chain-search"
                       type="search"
+                      enterKeyHint="search"
                       placeholder="Name, symbol or chain ID"
                       value={exportQuery}
                       onChange={(event) => setExportQuery(event.target.value)}

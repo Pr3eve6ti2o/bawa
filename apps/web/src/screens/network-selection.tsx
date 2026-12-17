@@ -257,6 +257,7 @@ export function NetworkSelectionScreen() {
             <Input
               id="network-search"
               type="search"
+              enterKeyHint="search"
               aria-label="Search chains"
               placeholder="Search chains"
               value={query}

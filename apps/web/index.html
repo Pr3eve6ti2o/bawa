@@ -40,6 +40,18 @@
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#FFFDF7" />
+    <!-- Iter67: the design is light-only. Declare it so a dark-OS
+         browser does not render form controls, scrollbars and the
+         canvas dark (or auto-dark invert the page), stop iOS
+         linkifying digit strings as telephone numbers, and let an
+         iOS home-screen install open standalone like the manifest
+         already promises other platforms. -->
+    <meta name="color-scheme" content="light" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Bawa" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="referrer" content="no-referrer" />
     <base href="/" />
     <meta name="description" content="Bawa Web Wallet — a self-custodial multi-chain wallet. One recovery phrase for 95 chains. Your keys never leave this device." />

@@ -47,6 +47,8 @@ describe('RecoveryPhraseGrid', () => {
     try {
       const list = mounted.div.querySelector('ol[aria-label="Recovery phrase"]');
       expect(list).not.toBeNull();
+      // Iter67: auto-translate must never rewrite phrase words.
+      expect(list?.getAttribute('translate')).toBe('no');
       // Three columns at desktop, not four: in the backup reveal's
       // half-width column a fourth column squeezes 8-letter words to
       // an ellipsis — a recovery word must never be visually cut.

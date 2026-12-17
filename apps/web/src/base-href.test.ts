@@ -250,3 +250,21 @@ describe('vite config service worker version', () => {
     expect(changed).not.toBe(first);
   });
 });
+
+describe('web document head browser hints (iter67)', () => {
+  it('declares light colour scheme and no telephone linkifying', () => {
+    expect(head).toMatch(/<meta name="color-scheme" content="light" \/>/);
+    expect(head).toMatch(
+      /<meta name="format-detection" content="telephone=no" \/>/,
+    );
+  });
+
+  it('lets an iOS home-screen install open standalone', () => {
+    expect(head).toMatch(
+      /<meta name="apple-mobile-web-app-capable" content="yes" \/>/,
+    );
+    expect(head).toMatch(
+      /<meta name="apple-mobile-web-app-title" content="Bawa" \/>/,
+    );
+  });
+});

@@ -471,6 +471,7 @@ export function AddressBookScreen() {
             <div role="search" aria-label="Search saved addresses">
               <Input
                 type="search"
+                enterKeyHint="search"
                 aria-label="Search saved addresses"
                 placeholder="Search name or address"
                 value={query}

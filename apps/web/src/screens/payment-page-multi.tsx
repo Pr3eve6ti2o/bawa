@@ -971,7 +971,8 @@ export function MultiPayerPage({
               </label>
               <Input
                 id="pay-token-filter"
-                type="text"
+                type="search"
+                enterKeyHint="search"
                 value={tokenFilter}
                 onChange={(event) => setTokenFilter(event.target.value)}
                 placeholder="Find a token — e.g. USDC"

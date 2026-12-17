@@ -737,6 +737,7 @@ export function TransactionHistoryScreen() {
             <Input
               id="history-search"
               type="search"
+              enterKeyHint="search"
               placeholder="Search loaded activity…"
               disabled={vaultState === 'locked' && !isWatchOnly}
               value={query}

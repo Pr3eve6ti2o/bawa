@@ -11,6 +11,10 @@
 export function RecoveryPhraseGrid({ words }: { words: readonly string[] }) {
   return (
     <ol
+      // Iter67: phrase words are English dictionary words, so
+      // browser auto-translate would rewrite them and a user
+      // writing down the translated words could not restore.
+      translate="no"
       aria-label="Recovery phrase"
       className="grid grid-cols-2 gap-2 sm:grid-cols-3"
     >

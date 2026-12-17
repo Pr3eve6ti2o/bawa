@@ -207,6 +207,7 @@ export function ApiKeySection() {
               <div className="flex items-center gap-2">
                 <code
                   data-api-key-value
+                  translate="no"
                   className={`min-w-0 flex-1 rounded-flat-sm border border-border bg-paper px-3 py-2.5 font-mono text-sm leading-5 tabular-nums text-ink ${
                     revealed ? 'break-all' : 'truncate'
                   }`}

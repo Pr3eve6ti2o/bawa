@@ -1290,6 +1290,8 @@ export function AddTokenDialog({
             <Label htmlFor="add-chain-search" className="sr-only">Find a chain</Label>
             <Input
               id="add-chain-search"
+              type="search"
+              enterKeyHint="search"
               value={chainQuery}
               onChange={(event) => setChainQuery(event.target.value)}
               placeholder="e.g. Arbitrum"
@@ -1353,6 +1355,8 @@ export function AddTokenDialog({
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Input
                   id="add-token-search"
+                  type="search"
+                  enterKeyHint="search"
                   value={searchQuery}
                   onChange={(event) => {
                     setSearchQuery(event.target.value);

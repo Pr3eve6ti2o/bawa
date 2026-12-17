@@ -8860,3 +8860,33 @@ instead of silently running old code. The manifest
 and PWA icons are precached, and the offline page
 retries by itself when the connection returns.
 Amounts, signing and payment detection are unchanged.
+
+## 218. The browser rewrites what Bawa shows (2026-12-17)
+
+Earlier iterations fixed shown state, labels, values,
+caps, links and the service-worker lifecycle, but the
+page never told the browser which parts it must not
+translate, linkify, recolour or re-keyboard. The
+recovery-phrase grid shows English dictionary words,
+so browser auto-translate would rewrite them and a
+user writing down the translated words could not
+restore; the grid, the backup-share boxes and the
+revealed API key now carry translate="no". The design
+is light-only, but nothing declared it, so a dark-OS
+browser rendered form controls, scrollbars and the
+canvas dark and could auto-dark invert the page;
+color-scheme light is declared in the document, the
+stylesheet and the offline page. iOS linkified long
+digit strings as telephone numbers, so
+format-detection telephone=no is set, and an iOS
+home-screen install opened in Safari chrome instead
+of standalone, so the apple/mobile web-app metas are
+present. Five token/chain filter inputs were plain
+text while eight searches were type="search", and no
+search input set enterKeyHint, so the phone keyboard
+showed return instead of search; all thirteen are
+search inputs with the search hint. The three
+number inputs changed value on mouse-wheel while
+focused, so scrolling could silently change the
+account about to be applied; they blur on wheel.
+Amounts, signing and payment detection are unchanged.

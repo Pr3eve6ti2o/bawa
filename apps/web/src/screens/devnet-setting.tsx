@@ -79,6 +79,7 @@ export function DevnetTestNetworkGrid() {
         <Input
           id="devnet-search"
           type="search"
+          enterKeyHint="search"
           aria-label="Search test networks"
           placeholder="Search test networks"
           value={query}

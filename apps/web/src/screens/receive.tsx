@@ -622,7 +622,8 @@ export function ReceiveScreen() {
             </Label>
             <Input
               id="receive-token-filter"
-              type="text"
+              type="search"
+              enterKeyHint="search"
               value={tokenFilter}
               onChange={(event) => setTokenFilter(event.target.value)}
               placeholder="Search"

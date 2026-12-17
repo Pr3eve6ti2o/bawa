@@ -54,6 +54,10 @@ describe('globals.css', () => {
     );
   });
 
+  it('declares the light-only colour scheme (iter67)', () => {
+    expect(css).toMatch(/color-scheme:\s*light\s*;/);
+  });
+
   it('contains no .dark selector or prefers-color-scheme', () => {
     expect(css).not.toMatch(/\.dark(?![\w-])|prefers-color-scheme/i);
   });

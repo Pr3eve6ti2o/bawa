@@ -736,6 +736,7 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
                     <textarea
                       id={`backup-share-${index}`}
                       readOnly
+                      translate="no"
                       autoComplete="off"
                       spellCheck={false}
                       autoCapitalize="off"

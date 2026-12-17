@@ -300,6 +300,7 @@ export function AssetListScreen() {
                 <div className="min-w-64 flex-1">
           <Input
             type="search"
+            enterKeyHint="search"
             aria-label={
               assetTab === 'nfts' ? 'Search NFTs' : 'Search your assets'
             }

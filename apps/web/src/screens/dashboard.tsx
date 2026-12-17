@@ -2371,6 +2371,7 @@ export function DashboardScreen() {
               <div className="mt-3" role="search">
                 <Input
                   type="search"
+                  enterKeyHint="search"
                   aria-label="Search your assets"
                   placeholder="Search"
                   value={assetQuery}
