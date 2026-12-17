@@ -11,6 +11,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import { BawaIcon } from '../ui/components/icons';
+import { useOverlayBackToClose } from '../ui/components/overlay-history';
 import { humanReasonMessage, useWallet, type BalanceState } from '../state/wallet-context';
 import { isTemplateActionEnabled } from '../wallet/template';
 import { anyBuyProviderUsable } from '../wallet/buy-providers';
@@ -1745,6 +1746,9 @@ export function DashboardScreen() {
     setSwitcherOpen(false);
     switcherButtonRef.current?.focus();
   };
+  // Iter74: Back closes the wallet switcher instead of leaving
+  // Home (see overlay-history).
+  useOverlayBackToClose(switcherOpen && !isLocked, closeSwitcher);
   const selectHeroWallet = (value: string) => {
     setHeroWallet(value);
     closeSwitcher();

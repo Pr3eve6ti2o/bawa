@@ -100,6 +100,7 @@ import {
   isTrapFocusable,
 } from '../ui/components/dialog';
 import { Label } from '../ui/components/label';
+import { useOverlayBackToClose } from '../ui/components/overlay-history';
 import {
   humanReasonMessage,
   useWallet,
@@ -1042,6 +1043,9 @@ export function SwapScreen() {
   // Tab is trapped, Escape closes, body scroll locks, and focus
   // returns to the trigger that opened it. (Iter8 added Escape;
   // this completes the pattern.)
+  // Iter74: Back closes the token picker instead of leaving Swap
+  // and its typed amount (see overlay-history).
+  useOverlayBackToClose(pickerSide !== null, () => setPickerSide(null));
   useEffect(() => {
     if (pickerSide === null) return undefined;
     const side = pickerSide;

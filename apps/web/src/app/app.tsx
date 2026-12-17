@@ -3,6 +3,7 @@ import { BawaIcon, type BawaIconName } from '../ui/components/icons';
 import { BawaLoading } from '../ui/components/loading';
 import { Button } from '../ui/components/button';
 import { isComposingKey } from '../ui/components/keyboard';
+import { useOverlayBackToClose } from '../ui/components/overlay-history';
 import {
   Card,
   CardContent,
@@ -619,6 +620,14 @@ function AppLayout() {
   // anywhere (it used to work only when focus was already inside,
   // which it never was on open), and focus returns to the More
   // button on close.
+  // Iter74: Back closes the More sheet instead of popping the
+  // route underneath it; focus returns to the More button, as on
+  // Escape (see overlay-history).
+  useOverlayBackToClose(moreOpen, () => {
+    setMoreOpen(false);
+    moreButtonRef.current?.focus();
+  });
+
   useEffect(() => {
     if (!moreOpen) return;
     const sheet = moreSheetRef.current;

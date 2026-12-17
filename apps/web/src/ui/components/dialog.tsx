@@ -2,6 +2,7 @@ import * as React from "react"
 import { createPortal } from "react-dom"
 
 import { cn } from "../lib/utils"
+import { useOverlayBackToClose } from "./overlay-history"
 import { BawaIcon } from "./icons"
 
 // Minimal dialog (merge lane, bundle-size gate, 2026-11-24): replaces
@@ -195,6 +196,9 @@ function DialogContent({
 }) {
   const ctx = useDialogContext()
   const contentRef = React.useRef<HTMLDivElement | null>(null)
+  // Iter74: Back closes the dialog instead of leaving the route
+  // underneath it (see overlay-history).
+  useOverlayBackToClose(ctx?.open ?? false, () => ctx?.setOpen(false))
 
   React.useEffect(() => {
     if (!ctx?.open) return

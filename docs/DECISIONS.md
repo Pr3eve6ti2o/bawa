@@ -9166,3 +9166,53 @@ with no CORS header, Blockfrost and CardanoScan stay
 key-gated, AdaStat same-site, cexplorer disconnected,
 pool.pm HTML with no CORS. Balance-verified stays 94
 of 95.
+
+## 225. The Back button decides what closes (2026-12-17)
+
+Iteration 74 asked what the browser's own Back
+button does. Escape, backdrop taps and Close buttons
+already closed every modal surface, and titles,
+scroll restoration and cross-tab locking were sound,
+but Back had never been asked: it popped the route
+underneath the overlay instead of closing it.
+
+- The More sheet opened on Receive and Back landed
+  on Home with the sheet gone. Back now closes the
+  sheet and stays on Receive, with focus back on the
+  More button as on Escape.
+- A Dialog (Add token, API key, NFT detail) and Back
+  left the page under it. Back now closes the dialog
+  in place; focus return is unchanged.
+- The wallet switcher on Home and Back left Home for
+  the previous route. Back now closes the switcher.
+- The swap token picker and Back left Swap entirely,
+  typed amount and all. Back now closes the picker
+  and keeps the form.
+- One shared hook owns the mechanism: an open modal
+  holds one same-URL history entry, Back pops it and
+  closes the overlay, and closing through the UI
+  consumes the entry so no dead Back stop remains.
+  Stacked overlays close one per Back press.
+  Navigating away through a link inside an overlay
+  leaves its entry below the new route, so Back
+  lands once on the page the overlay was opened
+  from; Forward after a Back-close is a same-page
+  stop and never reopens anything.
+- Not modal, deliberately left alone: the chain
+  combobox list (it closes on blur, and a history
+  entry per focus would race link clicks), native
+  disclosures, and the inline QR scanner panel.
+
+Checked and already sound, not candidates: per-route
+tab titles including the payment page and the
+not-found page, scroll restoration on Back, a
+same-route nav click adding no history entry,
+upper-case and trailing-slash routes resolving,
+cross-tab Lock now, and a second tab starting
+locked.
+
+Cardano balance recheck unchanged: Koios answers
+with no CORS header, Blockfrost and CardanoScan stay
+key-gated, AdaStat same-site, cexplorer disconnected,
+pool.pm HTML with no CORS. Balance-verified stays 94
+of 95.
