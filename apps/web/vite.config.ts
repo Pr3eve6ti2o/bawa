@@ -267,14 +267,25 @@ export default defineConfig({
         // Iter66: the WASM cache name is a hash of the wasm
         // bytes, so a shell-only deploy keeps the 10.36 MB
         // runtime cache instead of deleting it on activate.
-        const wasmVersion = createHash('sha256')
-          .update(
-            readFileSync(
-              fileURLToPath(
-                new URL('./public/wallet-core.wasm', import.meta.url),
-              ),
-            ),
+        // Hash the pinned package bytes, not public/: the public
+        // copy is a gitignored build artifact that does not exist
+        // yet when CI runs vitest before copy-wasm (the first
+        // version of this read public/ and failed CI with
+        // ENOENT). The package file exists after npm ci, and
+        // copy-wasm integrity-checks it against the same pin.
+        const wasmPath = [
+          './node_modules/@trustwallet/wallet-core/dist/lib/wallet-core.wasm',
+          './public/wallet-core.wasm',
+        ]
+          .map((rel) => fileURLToPath(new URL(rel, import.meta.url)))
+          .find((candidate) => existsSync(candidate))
+        if (wasmPath === undefined) {
+          throw new Error(
+            'bawa-sw: wallet-core.wasm not found — run npm ci (and copy-wasm) before building',
           )
+        }
+        const wasmVersion = createHash('sha256')
+          .update(readFileSync(wasmPath))
           .digest('hex')
           .slice(0, 12)
         const source = template

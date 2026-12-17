@@ -221,7 +221,12 @@ describe('vite config service worker version', () => {
     expect(version).not.toBe('bawa-sw-v1');
     expect(version).toMatch(/^bawa-sw-[0-9a-f]{12}$/);
     expect(source).not.toContain('__BAWA_SW_VERSION__');
+    expect(source).not.toContain('__BAWA_WASM_VERSION__');
     expect(source).not.toContain('__BAWA_PRECACHE_URLS__');
+    // Iter66: the WASM cache version is a hash of the wasm bytes,
+    // stable across shell-only changes.
+    const wasm = /const WASM_VERSION = ["']([^"']+)["'];/.exec(source);
+    expect(wasm?.[1]).toMatch(/^[0-9a-f]{12}$/);
   });
 
   it('is stable for the same shell and changes when the shell changes', () => {
