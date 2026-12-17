@@ -3,8 +3,8 @@
   "generator": "node apps/web/scripts/generate-android-registry.mjs",
   "registry": "chains",
   "version": 1,
-  "generatedAt": "2026-12-17T01:30:33.993Z",
-  "sourceCommit": "dfa6d05311637ddebd21e300ac719f2aae2e5c51",
+  "generatedAt": "2026-12-17T02:00:54.396Z",
+  "sourceCommit": "242226b5df323719b6fd6152a7efb8933e1d793a",
   "sourceDirty": false,
   "chainCount": 95,
   "chains": [
@@ -26,7 +26,7 @@
         "kind": "chain",
         "label": "Bitcoin",
         "patterns": [
-          "^bc1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{11,}$",
+          "^bc1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{11,60}$",
           "^1[1-9A-HJ-NP-Za-km-z]{25,34}$"
         ],
         "description": "Bitcoin address."
@@ -540,7 +540,7 @@
         "kind": "chain",
         "label": "Litecoin",
         "patterns": [
-          "^ltc1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{11,}$",
+          "^ltc1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{11,60}$",
           "^L[1-9A-HJ-NP-Za-km-z]{25,34}$",
           "^M[1-9A-HJ-NP-Za-km-z]{25,34}$"
         ],
@@ -3477,7 +3477,7 @@
         "kind": "chain",
         "label": "Hedera",
         "patterns": [
-          "^0\\.0\\.\\d+$"
+          "^0\\.0\\.\\d{1,19}$"
         ],
         "description": "Hedera address."
       },
