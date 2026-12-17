@@ -145,13 +145,18 @@ The workflow's limits are stated in its own last paragraph on purpose: the build
 ## Capability section (generated from `chains.ts`)
 
 <!-- BEGIN GENERATED: capabilities from apps/web/src/wallet/chains.ts.
-     Generated from chains.ts at 27769ade1040bf8928286ad0b49a849f15f13d9b — this short line is the
+     Generated from chains.ts at d32b1f1b4e2e54b6f11697c753f5aa839dea142c — this short line is the
      drift-check marker (CI greps the first line containing the word
      for generated output and extracts the hash after "from chains.ts
      at"); keep it the only such line, and put re-verification history
      below it, never on it, so the extraction stays unambiguous.
      Regenerate when chains.ts changes; the CI drift check fails otherwise.
      Re-verification history:
+     Re-checked 2026-12-17 (iteration 47): the chains.ts
+     change since the previous marker bounded the stored
+     RPC override read (raw size, walk, duplicates) — no
+     capability status changed, so every row stands.
+     Marker moved to that commit.
      Re-checked 2026-12-16 (iteration 31): the chains.ts change
      since the previous marker wired balance for Hedera and
      Hyperliquid — neither is in the 22-chain curated table
