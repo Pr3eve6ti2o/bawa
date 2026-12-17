@@ -3,6 +3,7 @@ import { BawaIcon, type BawaIconName } from '../ui/components/icons';
 import { BawaLoading } from '../ui/components/loading';
 import { Button } from '../ui/components/button';
 import { isComposingKey } from '../ui/components/keyboard';
+import { isDoubleTap } from '../ui/components/double-tap';
 import { useOverlayBackToClose } from '../ui/components/overlay-history';
 import {
   Card,
@@ -299,7 +300,11 @@ export function NetworkModePill() {
     };
   }, [armed]);
 
-  async function handleToggle() {
+  async function handleToggle(event: { detail: number }) {
+    // Iter75: the two taps exist so one accidental gesture
+    // cannot flip the wallet to testnet — a double-tap is one
+    // gesture, so its second tap only leaves the pill armed.
+    if (!devnetEnabled && armed && isDoubleTap(event)) return;
     if (!devnetEnabled && !armed) {
       setArmNote('');
       setArmed(true);
@@ -337,8 +342,8 @@ export function NetworkModePill() {
               : 'Mainnet. Tap twice to switch to devnet test mode.')
         }
         disabled={disabled}
-        onClick={() => {
-          void handleToggle();
+        onClick={(event) => {
+          void handleToggle(event);
         }}
         // Deep Audit 2 (E-F6): disabled:opacity-60 dropped the
         // Mainnet label to 3.52:1 (ink at 60% over sun) — below the

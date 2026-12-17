@@ -44,6 +44,7 @@
 // would offer a page that can never be paid.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { amountPasteHandler } from './amount-paste';
+import { isDoubleTap } from '../ui/components/double-tap';
 import { Link, useSearchParams } from 'react-router';
 import {
   QrFrame,
@@ -1732,7 +1733,10 @@ function RecentPaymentPages({
           type="button"
           id="payment-clear-all"
           className="min-h-11 text-sm font-semibold text-link underline"
-          onClick={() => {
+          onClick={(event) => {
+            // Iter75: a double-tap must not confirm the clear
+            // its first tap armed (see double-tap).
+            if (clearArmed && isDoubleTap(event)) return;
             if (!clearArmed) { setArmNote(''); setClearArmed(true); return; }
             clearPaymentPageRecords();
             setClearArmed(false);

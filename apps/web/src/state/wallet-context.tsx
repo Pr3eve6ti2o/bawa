@@ -3985,6 +3985,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       templateDefaultChains() ?? DEFAULT_ENABLED_CHAINS,
     );
     const base = stored.length > 0 ? stored : current.current.enabledChains;
+    // Iter75: at least one chain stays on. Disabling the last
+    // enabled chain emptied the stored list, which read back
+    // as corrupt and resurrected the defaults on reload; bulk
+    // turn-off walked into the same empty list mid-walk and
+    // silently did nothing. Networks explains this to the
+    // user; this is the backstop for any other caller.
+    if (!enabled && base.length === 1 && base[0] === chain) {
+      return false;
+    }
     const next = enabled
       ? [...base, chain]
       : base.filter((candidate) => candidate !== chain);

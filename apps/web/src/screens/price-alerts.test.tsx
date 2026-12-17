@@ -317,6 +317,13 @@ describe('PriceAlertsScreen', () => {
       await createEthAlert(mounted.div, '3000');
       expect(mounted.div.textContent).toContain('already watch');
       expect(readPriceAlerts()).toHaveLength(1);
+      // Iter75: a different price is refused by the
+      // one-per-asset-and-direction limit, and says so.
+      await createEthAlert(mounted.div, '3500');
+      expect(mounted.div.textContent).toContain(
+        'One above alert per asset',
+      );
+      expect(readPriceAlerts()).toHaveLength(1);
     } finally {
       await mounted.cleanup();
     }

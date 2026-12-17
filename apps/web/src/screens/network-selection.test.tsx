@@ -484,6 +484,55 @@ describe('NetworkSelectionScreen', () => {
     }
   });
 
+  it('bulk turn off covering every enabled chain keeps one on (iter75)', async () => {
+    const wallet = setWallet(['btc', 'eth'], {
+      setChainEnabled: vi.fn(() => true),
+    });
+    const mounted = await mountScreen();
+    try {
+      const off = [...mounted.div.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Turn shown off',
+      );
+      await act(async () => {
+        off!.click();
+      });
+      const confirm = [...mounted.div.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Confirm turn off',
+      );
+      await act(async () => {
+        confirm!.click();
+      });
+      // Ethereum stays on; everything else shown turns off.
+      expect(wallet.setChainEnabled).not.toHaveBeenCalledWith('eth', false);
+      expect(wallet.setChainEnabled).toHaveBeenCalledWith('btc', false);
+      expect(mounted.div.textContent).toContain(
+        'Ethereum stays on — at least one chain stays on.',
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('the last enabled chain cannot be toggled off (iter75)', async () => {
+    const wallet = setWallet(['eth']);
+    const mounted = await mountScreen();
+    try {
+      const toggle = chainList(mounted).querySelector(
+        '[role="switch"][aria-label="Ethereum"]',
+      ) as HTMLElement | null;
+      expect(toggle).not.toBeNull();
+      await act(async () => {
+        toggle!.click();
+      });
+      expect(wallet.setChainEnabled).not.toHaveBeenCalled();
+      expect(mounted.div.textContent).toContain(
+        'At least one chain stays on.',
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('states devnet test mode and lists the test networks when devnet is on', async () => {
     setWallet([...SUPPORTED_CHAINS], { devnetEnabled: true });
     const mounted = await mountScreen();

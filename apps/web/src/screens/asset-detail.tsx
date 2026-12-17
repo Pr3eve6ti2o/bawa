@@ -49,6 +49,7 @@ import { watchOnlyOnlyFundedChains } from './asset-rows';
 import { Alert, AlertDescription } from '../ui/components/alert';
 import { Badge } from '../ui/components/badge';
 import { Button } from '../ui/components/button';
+import { isDoubleTap } from '../ui/components/double-tap';
 import { BawaIcon } from '../ui/components/icons';
 import { Card, CardContent } from '../ui/components/card';
 import { CopyButton } from '../ui/components/copy-button';
@@ -987,8 +988,11 @@ export function AssetDetailScreen() {
     });
   }
 
-  function handleRemoveToken() {
+  function handleRemoveToken(event: { detail: number }) {
     if (tokenRecord === undefined) return;
+    // Iter75: a double-tap must not confirm the remove its
+    // first tap armed (see double-tap).
+    if (confirmRemove && isDoubleTap(event)) return;
     if (!confirmRemove) {
       setArmNote('');
       setConfirmRemove(true);

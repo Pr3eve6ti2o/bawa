@@ -9216,3 +9216,69 @@ with no CORS header, Blockfrost and CardanoScan stay
 key-gated, AdaStat same-site, cexplorer disconnected,
 pool.pm HTML with no CORS. Balance-verified stays 94
 of 95.
+
+## 226. The second tap, and the last chain (2026-12-17)
+
+Iteration 75 asked what happens when the same thing
+is done twice in one gesture, and when the last
+thing is turned off. Refresh, landscape, modal
+resizing, exact duplicates and armed-confirm
+disarming were sound, but a double-tap and the
+empty set were not.
+
+- Bulk "Turn shown off" covering every enabled
+  chain silently did nothing: 22/95 on stayed 22/95
+  with no message. The walk emptied the stored list
+  mid-way, the empty list read back as corrupt, and
+  the whole set resurrected. Bulk off now keeps one
+  chain on (Ethereum when shown and on, else the
+  first shown enabled chain) and says which stayed
+  on. Bulk off on a searched subset already worked
+  and still turns every shown chain off.
+- The last enabled chain could be turned off
+  (0/95, stored list empty), and the 22 defaults
+  resurrected on reload with no explanation. The
+  reader already documented that an empty list can
+  never be produced by the UI; now Networks refuses
+  with "At least one chain stays on." and
+  setChainEnabled is the backstop for other callers.
+- One double-tap defeated the two-tap confirms: the
+  first tap arms and relabels the button, the second
+  tap of the same gesture confirmed before the label
+  could be read (verified live on address book and
+  price alert Remove). The confirming tap is now
+  ignored when it is the second tap of a double-tap
+  gesture (click detail above 1, which touch
+  double-taps and mouse double-clicks report;
+  keyboard activation reports 0) on every
+  same-button armed confirm: address book, price
+  alerts, asset remove token, Networks bulk and RPC
+  switch/reset, wallet delete account, forget
+  wallet, forget all and bulk create, payment Clear
+  all, and the devnet pill, whose two taps exist so
+  one accidental gesture cannot flip the wallet to
+  testnet. Deliberate separate taps confirm as
+  before. Security delete wallet and import replace
+  reveal a separate confirm control, so one gesture
+  cannot reach it; left alone.
+- Double-tapping Create accounts created two single
+  accounts, because the creating guard ends inside
+  the gesture. The second tap of the gesture now
+  does nothing there either.
+- A second price alert at a different price was
+  refused as if that price were already watched.
+  One alert per asset and direction is the design;
+  the message now states that limit.
+
+Checked and already sound, not candidates: refresh
+on deep routes locks by design and unlock returns
+to the route, drafts clear on lock deliberately,
+double-tap on navigation lands once, landscape
+844x390 and modal resizing across widths, exact
+duplicate address and alert guards.
+
+Cardano balance recheck unchanged: Koios answers
+with no CORS header, Blockfrost and CardanoScan stay
+key-gated, AdaStat same-site, cexplorer disconnected,
+pool.pm HTML with no CORS. Balance-verified stays 94
+of 95.

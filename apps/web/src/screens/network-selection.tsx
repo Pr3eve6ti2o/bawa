@@ -11,6 +11,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '../ui/components/button';
+import { isDoubleTap } from '../ui/components/double-tap';
 import { EmptyState, PageHeader, StatusChip } from '../ui/components/patterns';
 import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
@@ -185,6 +186,17 @@ export function NetworkSelectionScreen() {
       chain={chain}
       isEnabled={enabled.has(chain)}
       onToggle={(nextChain, nextEnabled) => {
+        // Iter75: the last enabled chain cannot be turned off.
+        // It could before: the stored list emptied, read back
+        // as corrupt, and the 22 defaults resurrected on reload
+        // with no explanation (verified live).
+        if (!nextEnabled && enabled.size <= 1) {
+          setSaveNote('At least one chain stays on.');
+          setToggleNote(
+            `${CHAINS[nextChain].displayName} stays on. At least one chain stays on.`,
+          );
+          return;
+        }
         const saved = setChainEnabled(nextChain, nextEnabled);
         const nextCount =
           enabled.size + (nextEnabled ? 1 : -1);
@@ -274,8 +286,11 @@ export function NetworkSelectionScreen() {
               id="networks-bulk-on"
               className="min-h-11 rounded-flat-sm border border-border bg-paper px-3 text-sm font-semibold text-ink"
               disabled={isLocked}
-              onClick={() => {
+              onClick={(event) => {
                 if (bulkArmed !== 'on') { setBulkArmNote(''); setBulkArmed('on'); return; }
+                // Iter75: a double-tap must not confirm the bulk
+                // change its first tap armed (see double-tap).
+                if (isDoubleTap(event)) return;
                 const bulkSaved = visible.map((chain) => setChainEnabled(chain, true));
                 setSaveNote(
                   bulkSaved.every(Boolean)
@@ -293,13 +308,34 @@ export function NetworkSelectionScreen() {
               id="networks-bulk-off"
               className="min-h-11 rounded-flat-sm border border-border bg-paper px-3 text-sm font-semibold text-ink"
               disabled={isLocked}
-              onClick={() => {
+              onClick={(event) => {
                 if (bulkArmed !== 'off') { setBulkArmNote(''); setBulkArmed('off'); return; }
-                const bulkSaved = visible.map((chain) => setChainEnabled(chain, false));
+                if (isDoubleTap(event)) return;
+                // Iter75: turning off every enabled chain used to
+                // do nothing at all — the stored list emptied
+                // mid-walk, read back as corrupt, and the whole
+                // set resurrected (verified live: 22/95 stayed
+                // 22/95, no message). At least one chain stays
+                // on, so bulk off keeps one and says which.
+                const enabledShown = visible.filter((chain) =>
+                  enabled.has(chain),
+                );
+                const keep: ChainId | null =
+                  enabledShown.length > 0 &&
+                  enabledShown.length === enabled.size
+                    ? enabledShown.includes('eth')
+                      ? 'eth'
+                      : (enabledShown[0] as ChainId)
+                    : null;
+                const bulkSaved = visible
+                  .filter((chain) => chain !== keep)
+                  .map((chain) => setChainEnabled(chain, false));
                 setSaveNote(
-                  bulkSaved.every(Boolean)
-                    ? ''
-                    : 'Changes not saved on this device — storage is full or blocked. Kept for this session only.',
+                  !bulkSaved.every(Boolean)
+                    ? 'Changes not saved on this device — storage is full or blocked. Kept for this session only.'
+                    : keep !== null
+                      ? `${CHAINS[keep].displayName} stays on — at least one chain stays on.`
+                      : '',
                 );
                 setBulkArmed(null);
                 setBulkArmNote('');
@@ -715,7 +751,8 @@ function RpcEndpointManager() {
             type="button"
             className="min-h-11 rounded-flat-sm border border-border bg-paper px-3 py-2 text-sm font-semibold text-ink"
             id="rpc-switch-all"
-            onClick={() => {
+            onClick={(event) => {
+              if (switchArmed && isDoubleTap(event)) return;
               if (!switchArmed) {
                 // Iter15: one arm at a time — arming this disarms
                 // reset, so no timer extension and never two live
@@ -763,7 +800,8 @@ function RpcEndpointManager() {
             id="rpc-reset-all"
             aria-label={resetArmed ? 'Tap again to reset all RPC endpoints to defaults' : 'Reset all RPC endpoints to defaults'}
             className={`min-h-11 rounded-flat-sm border px-3 py-2 text-sm font-semibold ${resetArmed ? 'border-link bg-paper text-link' : 'border-border bg-paper text-ink'}`}
-            onClick={() => {
+            onClick={(event) => {
+              if (resetArmed && isDoubleTap(event)) return;
               if (!resetArmed) {
                 // Iter15: one arm at a time (see switch-all).
                 setSwitchArmed(false);

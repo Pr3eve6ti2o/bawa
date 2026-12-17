@@ -13,6 +13,7 @@ import { useMemo, useRef, useState, type FormEvent, useEffect } from 'react';
 import { Link } from 'react-router';
 import { useWallet } from '../state/wallet-context';
 import { Button } from '../ui/components/button';
+import { isDoubleTap } from '../ui/components/double-tap';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/components/card';
 import { CopyButton } from '../ui/components/copy-button';
 import { AddressIdenticon } from '../ui/components/address-identicon';
@@ -298,8 +299,14 @@ export function AddressBookScreen() {
     setConfirmDeleteId(null);
   }
 
-  function handleDelete(entry: AddressBookEntry) {
+  function handleDelete(
+    entry: AddressBookEntry,
+    event: { detail: number },
+  ) {
     if (isLocked) return;
+    // Iter75: the second tap of one double-tap gesture must not
+    // confirm the remove it just armed (see double-tap).
+    if (confirmDeleteId === entry.id && isDoubleTap(event)) return;
     if (confirmDeleteId !== entry.id) {
       setArmNote('');
       setConfirmDeleteId(entry.id);
@@ -535,7 +542,7 @@ export function AddressBookScreen() {
                             disabled={isLocked}
                             variant={confirmDeleteId === entry.id ? 'destructive' : 'secondary'}
                             aria-label={confirmDeleteId === entry.id ? `Tap again to remove ${entry.label}` : `Remove ${entry.label}`}
-                            onClick={() => handleDelete(entry)}
+                            onClick={(event) => handleDelete(entry, event)}
                           >
                             {confirmDeleteId === entry.id ? 'Tap again to remove' : 'Remove'}
                           </Button>

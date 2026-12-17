@@ -344,6 +344,31 @@ describe('AddressBookScreen', () => {
     }
   });
 
+  it('a double-tap does not confirm the remove it armed (iter75)', async () => {
+    writeAddressBook([MAYA]);
+    const mounted = await mountScreen();
+    try {
+      await act(async () => {
+        findButton(mounted.div, 'Remove').click();
+      });
+      expect(mounted.div.textContent).toContain('Tap again to remove');
+      // The second tap of one double-tap gesture (detail 2).
+      await act(async () => {
+        findButton(mounted.div, 'Tap again to remove').dispatchEvent(
+          new MouseEvent('click', { bubbles: true, detail: 2 }),
+        );
+      });
+      expect(readAddressBook()).toEqual([MAYA]);
+      // A deliberate separate tap still removes.
+      await act(async () => {
+        findButton(mounted.div, 'Tap again to remove').click();
+      });
+      expect(readAddressBook()).toEqual([]);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('edits a saved entry in place', async () => {
     writeAddressBook([MAYA]);
     const mounted = await mountScreen();

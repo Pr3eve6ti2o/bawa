@@ -30,6 +30,7 @@ import { watchOnlyValueKind } from "../engine/watch-only-families";
 import { fiatValueForBalance, type PriceEntry } from "../wallet/prices";
 import { useLivePrices } from "./use-live-prices";
 import { isComposingKey } from "../ui/components/keyboard";
+import { isDoubleTap } from "../ui/components/double-tap";
 import { AddressIdenticon } from "../ui/components/address-identicon";
 import { ChainLogo } from "./token-logo";
 import { Button } from "../ui/components/button";
@@ -416,7 +417,15 @@ export function WalletManagementScreen() {
   // Polish F2 (S3 W5): bulk create (more than one account) takes two
   // taps — the first arms the count, the second creates. An invalid
   // count errors at once, never arms.
-  function requestCreateAccounts(count: number) {
+  function requestCreateAccounts(
+    count: number,
+    event: { detail: number },
+  ) {
+    // Iter75: one double-tap created two single accounts (the
+    // isCreating guard ends inside the gesture) and could
+    // confirm a bulk create its first tap armed. The second
+    // tap of a double-tap gesture does nothing here.
+    if (isDoubleTap(event)) return;
     if (isCreating || !createVaultAccounts) return;
     if (
       !Number.isInteger(count) ||
@@ -535,8 +544,14 @@ export function WalletManagementScreen() {
     setRenameError(null);
   }
 
-  async function deleteAccount(account: number) {
+  async function deleteAccount(
+    account: number,
+    event: { detail: number },
+  ) {
     if (isLocked || deletingAccount !== null || !deleteVaultAccount) return;
+    // Iter75: a double-tap must not confirm the delete its
+    // first tap armed (see double-tap).
+    if (armedDeleteAccount === account && isDoubleTap(event)) return;
     if (armedDeleteAccount !== account) {
       setDeleteStatus(null);
       setDeleteError(null);
@@ -820,7 +835,7 @@ export function WalletManagementScreen() {
                       // 44 px like the "10" and "50" buttons.
                       className="min-w-11"
                       aria-label="1 — create 1 account"
-                      onClick={() => requestCreateAccounts(1)}
+                      onClick={(event) => requestCreateAccounts(1, event)}
                       disabled={isLocked || isCreating || !createVaultAccounts}
                     >
                       1
@@ -841,7 +856,7 @@ export function WalletManagementScreen() {
                           ? 'Tap again to create 10'
                           : '10 — create 10 accounts'
                       }
-                      onClick={() => requestCreateAccounts(10)}
+                      onClick={(event) => requestCreateAccounts(10, event)}
                       disabled={isLocked || isCreating || !createVaultAccounts}
                     >
                       {confirmCreateCount === 10
@@ -861,7 +876,7 @@ export function WalletManagementScreen() {
                           ? 'Tap again to create 50'
                           : '50 — create 50 accounts'
                       }
-                      onClick={() => requestCreateAccounts(50)}
+                      onClick={(event) => requestCreateAccounts(50, event)}
                       disabled={isLocked || isCreating || !createVaultAccounts}
                     >
                       {confirmCreateCount === 50
@@ -871,8 +886,11 @@ export function WalletManagementScreen() {
                     <Button
                       type="button"
                       id="wallet-create-custom"
-                      onClick={() =>
-                        requestCreateAccounts(parseWholeNumber(countInput))
+                      onClick={(event) =>
+                        requestCreateAccounts(
+                          parseWholeNumber(countInput),
+                          event,
+                        )
                       }
                       disabled={isLocked || isCreating || !createVaultAccounts}
                     >
@@ -1037,7 +1055,7 @@ export function WalletManagementScreen() {
                                   id={`wallet-delete-account-${account}`}
                                   variant={isDeleteArmed ? "destructive" : "secondary"}
                                   aria-label={isDeleteArmed ? `Tap again to delete ${displayName}` : `Delete ${displayName}`}
-                                  onClick={() => void deleteAccount(account)}
+                                  onClick={(event) => void deleteAccount(account, event)}
                                   disabled={
                                     isLocked ||
                                     deletingAccount !== null ||
@@ -1552,7 +1570,13 @@ export function WalletManagementScreen() {
                         type="button"
                         id={`wallet-forget-${value}`}
                         variant={forgetWalletArmed === value ? "destructive" : "secondary"}
-                        onClick={() => {
+                        onClick={(event) => {
+                          if (
+                            forgetWalletArmed === value &&
+                            isDoubleTap(event)
+                          ) {
+                            return;
+                          }
                           if (forgetWalletArmed !== value) {
                             // Iter15: one arm at a time (see create).
                             setConfirmCreateCount(null);
@@ -1610,7 +1634,8 @@ export function WalletManagementScreen() {
           type="button"
           id="wallet-forget-all"
           variant={forgetAllArmed ? "destructive" : "secondary"}
-          onClick={() => {
+          onClick={(event) => {
+            if (forgetAllArmed && isDoubleTap(event)) return;
             if (!forgetAllArmed) {
               // Iter15: one arm at a time (see create).
               setConfirmCreateCount(null);

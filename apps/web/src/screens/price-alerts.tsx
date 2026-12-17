@@ -42,6 +42,7 @@ import {
 } from '../wallet/price-alerts';
 import { canonicalDecimalAmountText } from '../wallet/chain-amount-format';
 import { Button } from '../ui/components/button';
+import { isDoubleTap } from '../ui/components/double-tap';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/components/card';
 import { formatLastChecked } from '../wallet/payment-pages';
 import { Input } from '../ui/components/input';
@@ -362,7 +363,7 @@ export function PriceAlertsScreen() {
     );
     if (duplicate !== undefined) {
       setError(
-        `You already watch ${priceAlertTargetLabel(duplicate.target)} ${duplicate.direction === 'above' ? 'above' : 'below'} ${formatUsdAmount(duplicate.thresholdUsd)}. Edit that alert instead.`,
+        `One ${duplicate.direction} alert per asset — you already watch ${priceAlertTargetLabel(duplicate.target)} ${duplicate.direction} ${formatUsdAmount(duplicate.thresholdUsd)}. Edit that alert instead.`,
       );
       setErrorField('asset');
       setNote(null);
@@ -490,8 +491,11 @@ export function PriceAlertsScreen() {
     );
   }
 
-  function handleDelete(entry: PriceAlert) {
+  function handleDelete(entry: PriceAlert, event: { detail: number }) {
     if (isLocked) return;
+    // Iter75: see address book — a double-tap must not confirm
+    // the remove its first tap armed.
+    if (confirmDeleteId === entry.id && isDoubleTap(event)) return;
     if (confirmDeleteId !== entry.id) {
       setArmNote('');
       setConfirmDeleteId(entry.id);
@@ -853,7 +857,7 @@ export function PriceAlertsScreen() {
                           : `Remove ${priceAlertTargetLabel(entry.target)} alert`
                       }
                       disabled={isLocked}
-                      onClick={() => handleDelete(entry)}
+                      onClick={(event) => handleDelete(entry, event)}
                     >
                       {confirming ? 'Confirm remove' : 'Remove'}
                     </Button>
