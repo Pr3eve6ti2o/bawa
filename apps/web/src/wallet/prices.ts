@@ -587,7 +587,9 @@ export function loadCachedPrices(nowMs: number, store?: PriceCacheStore): PriceM
     }
 
     let hasUsableRecord = false;
-    for (const value of cache.quotes as unknown[]) {
+    // Iter46: bound the walk — a crafted quotes array was
+    // walked whole on every cold start.
+    for (const value of (cache.quotes as unknown[]).slice(0, 1_000)) {
       if (
         typeof value !== 'object' ||
         value === null ||
@@ -613,8 +615,15 @@ export function loadCachedPrices(nowMs: number, store?: PriceCacheStore): PriceM
         !isValidUsdPriceString(usdPrice) ||
         typeof providerUpdatedAtMs !== 'number' ||
         !Number.isFinite(providerUpdatedAtMs) ||
+        // Iter46: stamps were any finite number, so a
+        // far-future stamp parked a shown quote for ever.
+        // A day of skew still loads as expired, as before.
+        providerUpdatedAtMs <= 0 ||
+        providerUpdatedAtMs > nowMs + 24 * 60 * 60 * 1000 ||
         typeof fetchedAtMs !== 'number' ||
-        !Number.isFinite(fetchedAtMs)
+        !Number.isFinite(fetchedAtMs) ||
+        fetchedAtMs <= 0 ||
+        fetchedAtMs > nowMs + 24 * 60 * 60 * 1000
       ) {
         continue;
       }
@@ -637,7 +646,9 @@ export function loadCachedPrices(nowMs: number, store?: PriceCacheStore): PriceM
           : 'CoinGecko';
       const providerAssetIdValue = record['providerAssetId'];
       const providerAssetId =
-        typeof providerAssetIdValue === 'string' && providerAssetIdValue !== ''
+        typeof providerAssetIdValue === 'string' &&
+        providerAssetIdValue !== '' &&
+        providerAssetIdValue.length <= 128
           ? providerAssetIdValue
           : PRICE_IDS[chainId];
       // P0-A: restore the cached 24 h movement when the record
@@ -656,8 +667,12 @@ export function loadCachedPrices(nowMs: number, store?: PriceCacheStore): PriceM
         providerUpdatedAtMs,
         fetchedAtMs,
         source,
+        // Iter46: any finite movement rendered (1e20% live
+        // in a crafted cache); bound to a sane range.
         ...(typeof change24hPctValue === 'number' &&
-        Number.isFinite(change24hPctValue)
+        Number.isFinite(change24hPctValue) &&
+        change24hPctValue >= -100 &&
+        change24hPctValue <= 1_000_000
           ? { change24hPct: change24hPctValue }
           : {}),
         ...(change24hStaleValue === true

@@ -1116,3 +1116,35 @@ describe('useTokenPrices', () => {
     }
   });
 });
+
+describe('token price cache bounds (Iter46)', () => {
+  it('drops absurd movement and future stamps', () => {
+    const key = tokenKey('eth', '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48');
+    const store = {
+      data: JSON.stringify({
+        version: 2,
+        quotes: [
+          {
+            tokenKey: key,
+            chain: 'eth',
+            contract: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+            providerAssetId: 'usd-coin',
+            source: 'CoinGecko',
+            usdPrice: '1',
+            providerUpdatedAtMs: NOW_MS,
+            fetchedAtMs: NOW_MS,
+            change24hPct: -500,
+          },
+        ],
+      }),
+      getItem: () => store.data,
+      setItem: () => {},
+    };
+    const loaded = loadCachedTokenPrices(NOW_MS, [key], store as never);
+    const entry = loaded?.[key];
+    expect(entry?.status).toBe('fresh');
+    if (entry?.status === 'fresh') {
+      expect(entry.quote).not.toHaveProperty('change24hPct');
+    }
+  });
+});

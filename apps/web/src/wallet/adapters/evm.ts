@@ -556,15 +556,30 @@ function readPinnedUrl(chain: ChainId): string | null {
   }
 }
 
+// Iter46: write/clear re-persisted the whole stored map
+// unchecked, so crafted keys and values survived every pin
+// update for ever. Rebuild from chain-shaped keys with
+// bounded URL values only.
+function sanitisePinnedMap(value: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!isRecord(value)) return out;
+  for (const [key, url] of Object.entries(value).slice(0, 10_000)) {
+    if (!/^[a-z0-9-]{1,32}$/.test(key)) continue;
+    if (typeof url !== 'string' || url === '' || url.length > 2048) continue;
+    out[key] = url;
+    if (Object.keys(out).length >= 256) break;
+  }
+  return out;
+}
+
 /** Remember the endpoint URL that answered for a chain (best-effort). */
 function writePinnedUrl(chain: ChainId, url: string): void {
   try {
     if (typeof window === 'undefined') return;
     const raw = window.localStorage.getItem(PINNED_ENDPOINT_KEY);
-    let parsed: Record<string, unknown> = {};
+    let parsed: Record<string, string> = {};
     if (raw !== null) {
-      const value: unknown = JSON.parse(raw);
-      if (isRecord(value)) parsed = value;
+      parsed = sanitisePinnedMap(JSON.parse(raw) as unknown);
     }
     parsed[chain] = url;
     window.localStorage.setItem(PINNED_ENDPOINT_KEY, JSON.stringify(parsed));
@@ -757,14 +772,12 @@ export function clearPinnedEndpoint(chain: ChainId): void {
     if (typeof window !== 'undefined') {
       const raw = window.localStorage.getItem(PINNED_ENDPOINT_KEY);
       if (raw !== null) {
-        const value: unknown = JSON.parse(raw);
-        if (isRecord(value)) {
-          delete value[chain];
-          window.localStorage.setItem(
-            PINNED_ENDPOINT_KEY,
-            JSON.stringify(value),
-          );
-        }
+        const value = sanitisePinnedMap(JSON.parse(raw) as unknown);
+        delete value[chain];
+        window.localStorage.setItem(
+          PINNED_ENDPOINT_KEY,
+          JSON.stringify(value),
+        );
       }
     }
   } catch {

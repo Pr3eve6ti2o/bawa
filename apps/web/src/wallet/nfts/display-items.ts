@@ -118,6 +118,22 @@ export function sortDisplayItems(items: readonly NftItem[]): NftItem[] {
   return out;
 }
 
+const MAX_REMOVED_IDS = 1_000;
+
+function sanitiseRemovedIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const id of value.slice(0, 10_000)) {
+    if (typeof id !== 'string' || id === '' || id.length > 512) continue;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push(id);
+    if (out.length >= MAX_REMOVED_IDS) break;
+  }
+  return out;
+}
+
 export function readDisplayPrefs(
   storage: Pick<Storage, 'getItem'> | null,
 ): NftDisplayPrefs {
@@ -133,11 +149,10 @@ export function readDisplayPrefs(
         : null;
     return {
       watch: watch ?? DEFAULT_DISPLAY_WATCH,
-      removedIds: Array.isArray(parsed.removedIds)
-        ? parsed.removedIds.filter(
-            (id): id is string => typeof id === 'string',
-          )
-        : [],
+      // Iter46: removedIds was unbounded in count, length and
+      // duplicates; the grid Sets it, renders its count and
+      // re-persists it whole on every toggle.
+      removedIds: sanitiseRemovedIds(parsed.removedIds),
       hidden: parsed.hidden === true,
     };
   } catch {
@@ -151,7 +166,10 @@ export function writeDisplayPrefs(
 ): void {
   if (storage === null) return;
   try {
-    storage.setItem(NFT_DISPLAY_PREFS_KEY, JSON.stringify(prefs));
+    storage.setItem(
+      NFT_DISPLAY_PREFS_KEY,
+      JSON.stringify({ ...prefs, removedIds: sanitiseRemovedIds(prefs.removedIds) }),
+    );
   } catch {
     // Quota or private mode: prefs are best-effort only.
   }

@@ -1080,7 +1080,8 @@ function readPersistedVaultAddresses(
     if (!isRecord(parsed) || parsed.version !== 1) return null;
     const account = parsed.account;
     const index = parsed.index;
-    if (typeof account !== 'number' || !Number.isSafeInteger(account) || account < 0) return null;
+    // Iter46: align with the iteration 44 vault account cap.
+    if (typeof account !== 'number' || !Number.isSafeInteger(account) || account < 0 || account > 100_000) return null;
     if (typeof index !== 'number' || !Number.isSafeInteger(index) || index < 0 || index >= 0x80000000) return null;
     if (!isRecord(parsed.addresses)) return null;
     const addresses = perChain<string[]>(() => []);
@@ -4903,18 +4904,27 @@ export function WalletProvider({ children }: { children: ReactNode }) {
                 label?: unknown;
                 derivedCount?: unknown;
               };
+              // Iter46: cross-tab sync trusted more than boot —
+              // any xpub/label string entered state and persisted
+              // (401k chars live). Bound like the boot reader:
+              // trimmed xpub, label over the cap dropped to ''.
               if (
                 typeof xpub === 'string' &&
-                xpub !== '' &&
+                xpub.trim() !== '' &&
+                xpub.trim().length <= 512 &&
                 typeof label === 'string' &&
                 Number.isSafeInteger(derivedCount) &&
                 (derivedCount as number) >= 1 &&
                 (derivedCount as number) <= 20
               ) {
+                const trimmedLabel = label.trim();
                 wallet = {
                   chain,
-                  xpub,
-                  label,
+                  xpub: xpub.trim(),
+                  label:
+                    trimmedLabel.length > LABEL_MAX_LENGTH
+                      ? ''
+                      : trimmedLabel,
                   derivedCount: derivedCount as number,
                 };
               }
@@ -4951,9 +4961,17 @@ export function WalletProvider({ children }: { children: ReactNode }) {
             const account = (parsed as { account: unknown }).account;
             const index = (parsed as { index: unknown }).index;
             const currentSelection = current.current.vaultAccount;
+            // Iter46: any safe integer (even negative) reached
+            // setVaultAccount from another tab; bound account
+            // like the vault record and index like the
+            // persisted-address reader.
             if (
               Number.isSafeInteger(account) &&
+              (account as number) >= 0 &&
+              (account as number) <= 100_000 &&
               Number.isSafeInteger(index) &&
+              (index as number) >= 0 &&
+              (index as number) < 0x80000000 &&
               (account !== currentSelection.account ||
                 index !== currentSelection.index)
             ) {

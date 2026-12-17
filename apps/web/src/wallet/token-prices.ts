@@ -477,7 +477,8 @@ export function loadCachedTokenPrices(
     if (parsed.version !== 2 || !Array.isArray(parsed.quotes)) return null;
     const entries = tokenPriceEntries(keys);
     let hasUsableRecord = false;
-    for (const value of parsed.quotes as unknown[]) {
+    // Iter46: bound the walk like the native price cache.
+    for (const value of (parsed.quotes as unknown[]).slice(0, 10_000)) {
       if (!isPlainObject(value)) continue;
       const {
         tokenKey: key,
@@ -499,14 +500,22 @@ export function loadCachedTokenPrices(
         // must not mint a price row for a chain Bawa does not know.
         !(SUPPORTED_CHAINS as readonly string[]).includes(chain) ||
         typeof contract !== 'string' ||
+        contract === '' ||
+        contract.length > 256 ||
         typeof providerAssetId !== 'string' ||
+        providerAssetId === '' ||
+        providerAssetId.length > 128 ||
         (source !== 'CoinGecko' && source !== 'DexScreener' && source !== 'TonAPI' && source !== 'DefiLlama') ||
         typeof usdPrice !== 'string' ||
         !isValidUsdPriceString(usdPrice) ||
         typeof providerUpdatedAtMs !== 'number' ||
         !Number.isFinite(providerUpdatedAtMs) ||
+        providerUpdatedAtMs <= 0 ||
+        providerUpdatedAtMs > nowMs + 24 * 60 * 60 * 1000 ||
         typeof fetchedAtMs !== 'number' ||
-        !Number.isFinite(fetchedAtMs)
+        !Number.isFinite(fetchedAtMs) ||
+        fetchedAtMs <= 0 ||
+        fetchedAtMs > nowMs + 24 * 60 * 60 * 1000
       ) {
         continue;
       }
@@ -521,7 +530,9 @@ export function loadCachedTokenPrices(
         // P0-A: restore the cached 24 h movement when the record
         // carries a finite one (see saveCachedTokenPrices).
         ...(typeof value['change24hPct'] === 'number' &&
-        Number.isFinite(value['change24hPct'])
+        Number.isFinite(value['change24hPct']) &&
+        (value['change24hPct'] as number) >= -100 &&
+        (value['change24hPct'] as number) <= 1_000_000
           ? { change24hPct: value['change24hPct'] as number }
           : {}),
       };

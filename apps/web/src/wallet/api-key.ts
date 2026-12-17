@@ -151,6 +151,39 @@ export function verifyApiKeyAgainstSeed(
 // resurrects it. memoryRecords stays empty and read-only legacy.
 const memoryRecords: Record<string, ApiKeyRecord> = {};
 
+// Iter46: records were trusted by type only — generation any
+// non-negative integer, createdAt any string, and the map
+// unbounded in keys with every write re-persisting the whole
+// crafted map. Only well-formed records survive a read: a
+// SHA-256 hex fingerprint key, a sane generation, and a
+// bounded parseable creation date.
+const MAX_API_KEY_GENERATION = 1_000_000;
+const MAX_API_KEY_RECORDS = 256;
+
+function isValidApiKeyRecord(value: unknown): value is ApiKeyRecord {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  if (
+    typeof record.generation !== 'number' ||
+    !Number.isSafeInteger(record.generation) ||
+    record.generation < 0 ||
+    record.generation > MAX_API_KEY_GENERATION
+  ) {
+    return false;
+  }
+  if (typeof record.createdAt !== 'string' || record.createdAt.length > 64) {
+    return false;
+  }
+  const createdMs = Date.parse(record.createdAt);
+  return (
+    Number.isFinite(createdMs) &&
+    createdMs > 0 &&
+    createdMs <= Date.now() + 24 * 60 * 60 * 1000
+  );
+}
+
 function readAllRecords(): Record<string, ApiKeyRecord> {
   try {
     const raw = globalThis.localStorage?.getItem(API_KEY_RECORDS_KEY);
@@ -159,7 +192,19 @@ function readAllRecords(): Record<string, ApiKeyRecord> {
     if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
       return { ...memoryRecords };
     }
-    return { ...(parsed as Record<string, ApiKeyRecord>), ...memoryRecords };
+    const out: Record<string, ApiKeyRecord> = {};
+    for (const [fingerprint, record] of Object.entries(
+      parsed as Record<string, unknown>,
+    ).slice(0, 10_000)) {
+      if (!/^[0-9a-f]{64}$/.test(fingerprint)) continue;
+      if (!isValidApiKeyRecord(record)) continue;
+      out[fingerprint] = {
+        generation: record.generation,
+        createdAt: record.createdAt,
+      };
+      if (Object.keys(out).length >= MAX_API_KEY_RECORDS) break;
+    }
+    return { ...out, ...memoryRecords };
   } catch {
     return { ...memoryRecords };
   }
@@ -180,16 +225,7 @@ function writeAllRecords(records: Record<string, ApiKeyRecord>): boolean {
 
 export function readApiKeyRecord(fingerprint: string): ApiKeyRecord | null {
   const record = readAllRecords()[fingerprint];
-  if (
-    record === undefined ||
-    typeof record.generation !== 'number' ||
-    !Number.isInteger(record.generation) ||
-    record.generation < 0 ||
-    typeof record.createdAt !== 'string'
-  ) {
-    return null;
-  }
-  return record;
+  return record === undefined ? null : record;
 }
 
 export function writeApiKeyRecord(

@@ -8171,3 +8171,31 @@ indices missed the iteration 44 account-index cap;
 all are bounded and dedupe is Set-based. Cardano
 recheck as iteration 44; balance-verified stays 94
 of 95.
+
+## 196. Cross-tab sync, key records and price caches (2026-12-17)
+
+Launch-loop iteration 46. Cross-tab storage sync trusted
+more than boot: a watch-only record from another tab
+entered state with any xpub and label string and
+persisted (401,352 chars live), and any safe-integer
+account or index reached setVaultAccount; xpub and label
+are bounded like the boot reader, account caps at
+100,000 and index below 2^31. API-key generation records
+were trusted by type only, with any generation, any
+createdAt string and an unbounded map re-persisted whole
+on every write; only fingerprint-keyed records with a
+sane generation and a bounded parseable date survive.
+NFT display removedIds were unbounded in count, length
+and duplicates; bounded, deduped and capped at 1,000 on
+read and write. Native and token price caches walked
+unbounded quote arrays, accepted any finite 24h movement
+and stamp and unbounded provider ids and contracts;
+walks bounded, movement bounded to -100 to 1,000,000
+percent, stamps positive within a day of skew, ids
+and contracts bounded. The enabled-chains read walked a
+crafted 300,000-entry list on boot and every sync; the
+walk is bounded with a Set. EVM pinned-endpoint write
+and clear re-persisted the whole stored map unchecked;
+the map is rebuilt from chain-shaped keys with bounded
+URL values. Cardano recheck as iteration 44;
+balance-verified stays 94 of 95.

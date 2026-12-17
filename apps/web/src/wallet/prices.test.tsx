@@ -2926,3 +2926,42 @@ describe('isValidUsdPriceString (Iter41)', () => {
     }
   });
 });
+
+describe('price cache bounds (Iter46)', () => {
+  it('drops absurd movement and future stamps, bounds provider id', () => {
+    const now = Date.UTC(2026, 10, 22, 12, 0, 0);
+    const store = {
+      data: JSON.stringify({
+        version: 1,
+        quotes: [
+          {
+            chain: 'btc',
+            usdPrice: '60000',
+            providerUpdatedAtMs: now,
+            fetchedAtMs: now,
+            providerAssetId: 'x'.repeat(500),
+            change24hPct: 1e20,
+          },
+          {
+            chain: 'eth',
+            usdPrice: '3000',
+            providerUpdatedAtMs: now + 10 ** 12,
+            fetchedAtMs: now + 10 ** 12,
+          },
+        ],
+      }),
+      getItem(key: string): string | null {
+        return key === PRICE_CACHE_KEY ? this.data : null;
+      },
+      setItem(): void {},
+    };
+    const loaded = loadCachedPrices(now, store as never);
+    const btc = loaded?.btc;
+    expect(btc?.status).toBe('fresh');
+    if (btc?.status === 'fresh') {
+      expect(btc.quote).not.toHaveProperty('change24hPct');
+      expect(btc.quote.providerAssetId).toBe(PRICE_IDS.btc);
+    }
+    expect(loaded?.eth?.status).toBe('unavailable');
+  });
+});

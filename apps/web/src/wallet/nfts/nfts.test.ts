@@ -565,3 +565,32 @@ describe('lookupNfts Solana DAS wiring (2026-12-13)', () => {
     expect(result.items[0]?.chain).toBe('sol');
   });
 });
+
+describe('display prefs removedIds (Iter46)', () => {
+  it('bounds, dedupes and caps stored removed ids', () => {
+    const store = {
+      value: '',
+      getItem: () =>
+        JSON.stringify({
+          watch: DEFAULT_DISPLAY_WATCH,
+          removedIds: [
+            'display:a',
+            'display:a',
+            'x'.repeat(600),
+            ...Array.from({ length: 5000 }, (_, i) => 'display:' + i),
+          ],
+          hidden: false,
+        }),
+      setItem: (_key: string, value: string) => {
+        store.value = value;
+      },
+    };
+    const prefs = readDisplayPrefs(store);
+    expect(prefs.removedIds).toHaveLength(1000);
+    expect(prefs.removedIds[0]).toBe('display:a');
+    expect(prefs.removedIds.some((id) => id.length > 512)).toBe(false);
+    writeDisplayPrefs(store, { ...prefs, removedIds: prefs.removedIds });
+    const written = JSON.parse(store.value) as { removedIds: string[] };
+    expect(written.removedIds).toHaveLength(1000);
+  });
+});

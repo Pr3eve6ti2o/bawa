@@ -1001,16 +1001,26 @@ export function readEnabledChains(
     if (!isRecord(parsed) || parsed.version !== 1 || !Array.isArray(parsed.chains)) {
       return fallback;
     }
-    const chains = (parsed.chains as unknown[]).filter(
-      (chain): chain is ChainId =>
-        typeof chain === 'string' && (SUPPORTED_CHAINS as readonly string[]).includes(chain),
-    );
+    // Iter46: the stored array was walked whole (300,000
+    // crafted entries on boot and every cross-tab sync) with
+    // an includes scan per entry. Bound the walk; a real list
+    // holds at most the 95 registry chains.
+    const stored = new Set<string>();
+    for (const chain of (parsed.chains as unknown[]).slice(0, 1_000)) {
+      if (
+        typeof chain === 'string' &&
+        (SUPPORTED_CHAINS as readonly string[]).includes(chain)
+      ) {
+        stored.add(chain);
+      }
+    }
+    const chains = [...stored] as ChainId[];
     // Preserve registry order; an empty stored list means "none enabled"
     // only when it was explicitly stored that way — but an empty list
     // can never be produced by the UI (the last chain cannot be
     // disabled), so treat it as corrupt and fall back to the curated default.
     if (chains.length === 0) return fallback;
-    return SUPPORTED_CHAINS.filter((chain) => chains.includes(chain));
+    return SUPPORTED_CHAINS.filter((chain) => stored.has(chain));
   } catch {
     return fallback;
   }

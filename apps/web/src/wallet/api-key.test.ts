@@ -193,3 +193,27 @@ describe('api-key storage failure (iter27)', () => {
     expect(issueApiKeyForSeed(seed).key).toBe(issued.key);
   });
 });
+
+describe('stored records (Iter46)', () => {
+  it('drops crafted generation, date and fingerprint records', () => {
+    const seed = mnemonicToSeedSync(PHRASE_A);
+    const fingerprint = apiKeyFingerprint(seed);
+    const good = { generation: 2, createdAt: '2026-01-01T00:00:00.000Z' };
+    localStorage.setItem(
+      API_KEY_RECORDS_KEY,
+      JSON.stringify({
+        [fingerprint]: { generation: 10 ** 12, createdAt: 'x'.repeat(5000) },
+        bogus: good,
+        ['a'.repeat(64)]: good,
+      }),
+    );
+    const issued = issueApiKeyForSeed(seed);
+    expect(issued.generation).toBe(0);
+    const stored = JSON.parse(
+      localStorage.getItem(API_KEY_RECORDS_KEY) ?? '{}',
+    ) as Record<string, unknown>;
+    expect(Object.keys(stored).sort()).toEqual(
+      [fingerprint, 'a'.repeat(64)].sort(),
+    );
+  });
+});

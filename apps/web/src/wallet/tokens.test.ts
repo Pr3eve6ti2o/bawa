@@ -1022,3 +1022,24 @@ describe('readCustomTokens bounds (iter45)', () => {
     expect(read.some((token) => token.name.length > 120)).toBe(false);
   });
 });
+
+describe('enabled chains walk (Iter46)', () => {
+  it('bounds a crafted stored list and keeps registry order', () => {
+    const store = memoryStore({
+      [ENABLED_CHAINS_KEY]: JSON.stringify({
+        version: 1,
+        chains: [...Array.from({ length: 5000 }, () => 'zzz'), 'eth', 'btc'],
+      }),
+    });
+    // The valid entries sit past the bounded walk, so the
+    // curated fallback stands instead of a whole-array scan.
+    expect(readEnabledChains(store)).toEqual([...DEFAULT_ENABLED_CHAINS]);
+    const ok = memoryStore({
+      [ENABLED_CHAINS_KEY]: JSON.stringify({
+        version: 1,
+        chains: ['eth', 'btc', 'eth'],
+      }),
+    });
+    expect(readEnabledChains(ok)).toEqual(['btc', 'eth']);
+  });
+});
