@@ -198,3 +198,52 @@ describe('extra NFT parsers', () => {
     ).toBeNull();
   });
 });
+
+describe('extra NFT parser bounds (iter47)', () => {
+  it('refuses oversized provider arrays and unbounded fields', () => {
+    const row = {
+      token: { contract: { address: 'KT1abc' }, tokenId: '1', metadata: {} },
+      balance: '1',
+    };
+    expect(parseTezosNfts(Array.from({ length: 1001 }, () => row), 0)).toBeNull();
+    expect(
+      parseTezosNfts(
+        [{ ...row, token: { ...row.token, tokenId: 'x'.repeat(200) } }],
+        0,
+      ),
+    ).toEqual([]);
+    expect(
+      parseHederaNfts(
+        { nfts: [{ token_id: '0.0.1', serial_number: -1.5 }] },
+        0,
+      ),
+    ).toEqual([]);
+    expect(
+      parseNearContracts({
+        nfts: [{ contract_id: 'x.near' }, { contract_id: 'x.near' }],
+      }),
+    ).toEqual(['x.near']);
+    expect(
+      parseNearTokens('x.near', { result: { result: [256, 65] } }, 0),
+    ).toBeNull();
+    const info = { label: 'Ethereum', origin: 'https://eth.blockscout.com' };
+    expect(
+      parseBlockscoutNftPage(
+        'eth',
+        info,
+        { items: Array.from({ length: 1001 }, () => ({})) },
+        0,
+      ),
+    ).toBeNull();
+    const page = parseBlockscoutNftPage(
+      'eth',
+      info,
+      {
+        items: [],
+        next_page_params: { a: 'x'.repeat(600), b: 'ok', c: 1.5 },
+      },
+      0,
+    );
+    expect(page?.nextPageParams).toEqual({ b: 'ok' });
+  });
+});

@@ -164,3 +164,30 @@ describe('RPC add under full storage (iter24)', () => {
     expect(resolveRpcEndpoints('eth', storage)).not.toContain('https://rpc.flashbots.net');
   });
 });
+
+describe('RPC override read bounds (iter47)', () => {
+  it('dedupes, caps and refuses an oversized stored map', () => {
+    const storage = memoryStorage({
+      [RPC_OVERRIDES_KEY]: JSON.stringify({
+        eth: [
+          'https://ok.invalid',
+          'https://ok.invalid/',
+          'https://two.invalid',
+          'https://three.invalid',
+          'https://four.invalid',
+        ],
+      }),
+    });
+    expect(resolveRpcEndpoints('eth', storage)).toEqual([
+      'https://ok.invalid',
+      'https://two.invalid',
+      'https://three.invalid',
+    ]);
+    const huge = memoryStorage({
+      [RPC_OVERRIDES_KEY]: JSON.stringify({
+        eth: Array.from({ length: 5000 }, () => 'https://ok.invalid'),
+      }),
+    });
+    expect(resolveRpcEndpoints('eth', huge)).not.toEqual(['https://ok.invalid']);
+  });
+});

@@ -8199,3 +8199,39 @@ and clear re-persisted the whole stored map unchecked;
 the map is rebuilt from chain-shaped keys with bounded
 URL values. Cardano recheck as iteration 44;
 balance-verified stays 94 of 95.
+
+## 197. NFT pages, small readers and feed frames (2026-12-17)
+
+Launch-loop iteration 47. NFT sources capped pages but
+not rows per page: extra-chain parsers (Tezos, Hedera,
+XRP, Aptos, NEAR) and main page parsers (Blockscout,
+Ankr, TON, Solana DAS) walked provider arrays of any
+length into state, cache and grid, with unbounded
+contract, token-id, issuer and amount fields entering
+ids, names and explorer URLs, numeric ids rendering
+negative, fractional or exponential, pagination fields
+sent back unbounded, TON previews, Solana files and
+traits walked whole, metadata text regex-cleaned whole
+before its cap, and the NEAR byte array converted and
+parsed whole with out-of-range bytes wrapping. Rows
+beyond 1,000 refuse the page as a named failure, fields
+and walks are bounded, and bytes are validated. The RPC
+override read walked and URL-validated the whole stored
+list per chain on every resolve although writes cap at
+three; raw size and walk are bounded, duplicates drop.
+Recent-chain lists, last-used chain, hero-total cache
+and the stored Activity wallet id trusted size, the
+last blocking empty-vault auto-select for ever; all
+are bounded to real shapes. Track auto-run used the
+raw address parameter unbounded although the field caps
+at 512, and lock return-to scanned and navigated an
+unbounded path; both are bounded. Price-feed frames
+were JSON-parsed at any size, OKX rows walked whole
+per frame, and Bybit merged state retained every key
+and value for the socket lifetime; frames and rows are
+bounded and only the used field is retained. Cardano
+recheck: Koios 200 empty list with no CORS header,
+Blockfrost and CardanoScan key-gated, AdaStat
+same-site CORS, pool.pm HTML no CORS, cexplorer
+disconnected in sandbox egress; balance-verified stays
+94 of 95.

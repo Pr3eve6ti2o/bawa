@@ -594,3 +594,31 @@ describe('display prefs removedIds (Iter46)', () => {
     expect(written.removedIds).toHaveLength(1000);
   });
 });
+
+describe('NFT page parser bounds (iter47)', () => {
+  it('refuses oversized pages and bounds pagination fields', () => {
+    expect(
+      parseAnkrNftPage(
+        { result: { assets: Array.from({ length: 1001 }, () => ({})) } },
+        0,
+      ),
+    ).toBeNull();
+    const ankr = parseAnkrNftPage(
+      { result: { assets: [], nextPageToken: 'x'.repeat(3000) } },
+      0,
+    );
+    expect(ankr?.nextPageToken).toBeNull();
+    expect(
+      parseTonNftPage(
+        { nft_items: Array.from({ length: 1001 }, () => ({})) },
+        0,
+      ),
+    ).toBeNull();
+    expect(sanitizeNftText('x'.repeat(100000), 120)).toHaveLength(120);
+    expect(
+      sanitizeNftTraits(
+        Array.from({ length: 5000 }, () => ({ trait_type: '', value: '' })),
+      ),
+    ).toEqual([]);
+  });
+});

@@ -59,7 +59,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function parseJson(data: unknown): unknown {
-  if (typeof data !== 'string') return null;
+  // Iter47: socket frames were JSON-parsed at any size.
+  if (typeof data !== 'string' || data.length > 262_144) return null;
   try {
     return JSON.parse(data) as unknown;
   } catch {
@@ -113,14 +114,17 @@ export function parseBybitTicker(
   receivedTsMs: number,
 ): PriceTick[] {
   if (!isRecord(frame) || typeof frame.topic !== 'string') return [];
-  if (!frame.topic.startsWith('tickers.')) return [];
+  if (!frame.topic.startsWith('tickers.') || frame.topic.length > 80) return [];
   const symbol = frame.topic.slice('tickers.'.length);
   const requests = requestsBySymbol.get(symbol);
   if (!requests || !isRecord(frame.data)) return [];
-  const merged =
-    frame.type === 'snapshot'
-      ? { ...frame.data }
-      : { ...(state.get(symbol) ?? {}), ...frame.data };
+  // Iter47: merged state retained every key and value a
+  // frame sent for the socket lifetime. Only the used field
+  // is kept across snapshot/delta frames.
+  const lastPrice =
+    frame.data.lastPrice ?? state.get(symbol)?.lastPrice;
+  const merged: Record<string, unknown> =
+    lastPrice === undefined ? {} : { lastPrice };
   state.set(symbol, merged);
   const ticks: PriceTick[] = [];
   for (const request of requests) {
@@ -145,7 +149,8 @@ export function parseOkxTickers(
   requestsBySymbol: Map<string, PriceFeedRequest[]>,
   receivedTsMs: number,
 ): PriceTick[] {
-  if (!isRecord(frame) || !Array.isArray(frame.data)) return [];
+  // Iter47: the data array was walked whole per frame.
+  if (!isRecord(frame) || !Array.isArray(frame.data) || frame.data.length > 1_000) return [];
   const ticks: PriceTick[] = [];
   for (const row of frame.data) {
     if (!isRecord(row) || typeof row.instId !== 'string') continue;
@@ -162,7 +167,7 @@ export function parseOkxTickers(
         // Iter41: plain digits only — Number() also accepted
         // hex and scientific timestamps.
         exchangeTsMs:
-          typeof row.ts === 'string' && /^\d+$/.test(row.ts)
+          typeof row.ts === 'string' && row.ts.length <= 16 && /^\d+$/.test(row.ts)
             ? Number(row.ts)
             : Number.NaN,
         receivedTsMs,

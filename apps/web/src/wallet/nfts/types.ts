@@ -98,7 +98,11 @@ const UNSAFE_TEXT_CHARS =
     whitespace, cap length. Returns '' for non-strings. */
 export function sanitizeNftText(value: unknown, maxLength: number): string {
   if (typeof value !== 'string') return '';
-  const cleaned = value.replace(UNSAFE_TEXT_CHARS, ' ').replace(/\s+/g, ' ').trim();
+  // Iter47: metadata text was regex-cleaned whole before the
+  // length cap, so a provider string of any size was scanned
+  // on every parse. Pre-bound generously above the cap.
+  const bounded = value.length > 4096 ? value.slice(0, 4096) : value;
+  const cleaned = bounded.replace(UNSAFE_TEXT_CHARS, ' ').replace(/\s+/g, ' ').trim();
   return cleaned.length > maxLength ? cleaned.slice(0, maxLength).trimEnd() : cleaned;
 }
 
@@ -106,7 +110,9 @@ export function sanitizeNftText(value: unknown, maxLength: number): string {
 export function sanitizeNftTraits(value: unknown): NftTrait[] {
   if (!Array.isArray(value)) return [];
   const traits: NftTrait[] = [];
-  for (const entry of value) {
+  // Iter47: the walk was unbounded when every entry was
+  // invalid (the cap only counted kept traits).
+  for (const entry of value.slice(0, 256)) {
     if (traits.length >= NFT_TEXT_CAPS.traits) break;
     if (typeof entry !== 'object' || entry === null) continue;
     const record = entry as Record<string, unknown>;

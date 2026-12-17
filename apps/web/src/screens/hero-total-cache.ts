@@ -84,16 +84,22 @@ export function heroTotalFingerprint(
 function isCachedHeroTotal(value: unknown): value is CachedHeroTotal {
   if (typeof value !== 'object' || value === null) return false;
   const record = value as Record<string, unknown>;
+  // Iter47: text and fingerprint were unbounded strings and
+  // minorUnits any finite number; equality/reformat checks
+  // limited use, not parse or scan cost.
   return (
     record.version === 1 &&
     typeof record.text === 'string' &&
+    record.text.length <= 64 &&
     typeof record.minorUnits === 'number' &&
-    Number.isFinite(record.minorUnits) &&
+    Number.isSafeInteger(record.minorUnits) &&
     record.minorUnits >= 0 &&
     typeof record.partial === 'boolean' &&
     typeof record.fetchedAtMs === 'number' &&
     Number.isFinite(record.fetchedAtMs) &&
-    typeof record.fingerprint === 'string'
+    record.fetchedAtMs > 0 &&
+    typeof record.fingerprint === 'string' &&
+    record.fingerprint.length <= 32_768
   );
 }
 
@@ -105,7 +111,7 @@ export function readCachedHeroTotal(
     if (fingerprint === '') return null;
     if (typeof window === 'undefined') return null;
     const raw = window.localStorage.getItem(HERO_TOTAL_CACHE_KEY);
-    if (raw === null) return null;
+    if (raw === null || raw.length > 65_536) return null;
     const parsed: unknown = JSON.parse(raw);
     if (!isCachedHeroTotal(parsed)) return null;
     if (parsed.fingerprint !== fingerprint) return null;

@@ -51,8 +51,11 @@ function safeReturnTo(candidate: unknown): string | null {
     candidate = `${candidate.pathname}${search}${hash}`;
   }
 
+  // Iter47: the path was scanned, parsed and navigated at
+  // any length from URL, router state or session storage.
   if (
     typeof candidate !== "string" ||
+    candidate.length > 2_048 ||
     !candidate.startsWith("/") ||
     candidate.startsWith("//") ||
     hasUnsafeRedirectChar(candidate)

@@ -655,3 +655,30 @@ describe('tick intake gates (Iter41)', () => {
     expect(ticks).toHaveLength(1);
   });
 });
+
+describe('price-feed frame bounds (iter47)', () => {
+  it('refuses oversized OKX frames and retains only Bybit lastPrice', () => {
+    const requests = new Map([['BTC-USDT', [BTC]]]);
+    expect(
+      parseOkxTickers(
+        { data: Array.from({ length: 1001 }, () => ({})) },
+        requests,
+        1_000_000,
+      ),
+    ).toEqual([]);
+    const bybitRequests = new Map([['BTCUSDT', [BTC]]]);
+    const state = new Map<string, Record<string, unknown>>();
+    parseBybitTicker(
+      {
+        topic: 'tickers.BTCUSDT',
+        type: 'snapshot',
+        ts: 999000,
+        data: { lastPrice: '100', junk: 'x'.repeat(100000) },
+      },
+      bybitRequests,
+      state,
+      1_000_000,
+    );
+    expect(state.get('BTCUSDT')).toEqual({ lastPrice: '100' });
+  });
+});

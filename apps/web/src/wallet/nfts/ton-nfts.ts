@@ -39,13 +39,16 @@ export function parseTonNftPage(
   body: unknown,
   fetchedAt: number,
 ): { items: NftItem[]; rawCount: number } | null {
-  if (!isRecord(body) || !Array.isArray(body.nft_items)) return null;
+  // Iter47: rows per page were unbounded (see Blockscout).
+  if (!isRecord(body) || !Array.isArray(body.nft_items) || body.nft_items.length > 1_000) return null;
   const items: NftItem[] = [];
   for (const entry of body.nft_items) {
     if (!isRecord(entry)) continue;
     const address =
-      typeof entry.address === 'string' && entry.address !== ''
-        ? entry.address.slice(0, 120)
+      typeof entry.address === 'string' &&
+      entry.address !== '' &&
+      entry.address.length <= 120
+        ? entry.address
         : null;
     if (address === null) continue;
     const metadata = isRecord(entry.metadata) ? entry.metadata : {};
@@ -56,7 +59,9 @@ export function parseTonNftPage(
     );
     const rawName = sanitizeNftText(metadata.name, NFT_TEXT_CAPS.name);
     const index =
-      typeof entry.index === 'number' && Number.isFinite(entry.index)
+      typeof entry.index === 'number' &&
+      Number.isSafeInteger(entry.index) &&
+      entry.index >= 0
         ? String(entry.index)
         : null;
     const name =
@@ -77,7 +82,8 @@ export function parseTonNftPage(
     // of dropping straight to the placeholder.
     const candidates: string[] = [];
     if (Array.isArray(entry.previews)) {
-      const previews = entry.previews.filter(isRecord);
+      // Iter47: previews were walked whole per item.
+      const previews = entry.previews.slice(0, 32).filter(isRecord);
       const ordered = [
         previews.find((preview) => preview.resolution === '500x500'),
         previews.find((preview) => preview.resolution === '100x100'),

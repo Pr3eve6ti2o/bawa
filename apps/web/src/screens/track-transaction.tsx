@@ -323,8 +323,13 @@ export function TrackTransactionScreen() {
   // address (the ref), not on every context update.
   useEffect(() => {
     const paramAddress = searchParams.get('address');
+    // Iter47: the field is bounded to 512 but the auto-run
+    // used the raw parameter unbounded, so an overlong link
+    // ran a lookup the empty field never showed.
     const target =
-      paramAddress !== null && paramAddress.trim() !== ''
+      paramAddress !== null &&
+      paramAddress.trim() !== '' &&
+      paramAddress.trim().length <= 512
         ? {
             address: paramAddress.trim(),
             chain: searchParams.get('chain'),
@@ -346,7 +351,11 @@ export function TrackTransactionScreen() {
           : target.chain !== null && target.chain !== undefined
             ? (SUPPORTED_CHAINS.find((id) => id === target.chain) ?? chain)
             : chain;
-    if (paramAddress === null && !addressTouched && address.trim() === '') {
+    if (
+      (paramAddress === null || paramAddress.trim().length > 512) &&
+      !addressTouched &&
+      address.trim() === ''
+    ) {
       setAddress(target.address);
     }
     if (targetChain !== chain) setChain(targetChain);

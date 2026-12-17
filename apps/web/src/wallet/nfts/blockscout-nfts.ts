@@ -93,7 +93,9 @@ export function parseBlockscoutNftPage(
   body: unknown,
   fetchedAt: number,
 ): { items: NftItem[]; nextPageParams: Record<string, string> | null } | null {
-  if (!isRecord(body) || !Array.isArray(body.items)) return null;
+  // Iter47: pages were capped but rows per page were not, so
+  // one page could return unbounded items into state/cache.
+  if (!isRecord(body) || !Array.isArray(body.items) || body.items.length > 1_000) return null;
   const items: NftItem[] = [];
   for (const row of body.items) {
     if (!isRecord(row) || !isRecord(row.token)) continue;
@@ -105,7 +107,9 @@ export function parseBlockscoutNftPage(
     const tokenId =
       typeof row.id === 'string' && row.id !== ''
         ? row.id.slice(0, 78)
-        : typeof row.id === 'number' && Number.isFinite(row.id)
+        : typeof row.id === 'number' &&
+            Number.isSafeInteger(row.id) &&
+            row.id >= 0
           ? String(row.id)
           : null;
     if (contract === null || tokenId === null) continue;
@@ -129,7 +133,9 @@ export function parseBlockscoutNftPage(
     const tokenType =
       typeof row.token_type === 'string' ? row.token_type : '';
     const value =
-      typeof row.value === 'string' && /^[0-9]+$/.test(row.value)
+      typeof row.value === 'string' &&
+      row.value.length <= 78 &&
+      /^[0-9]+$/.test(row.value)
         ? row.value
         : '1';
     items.push({
@@ -160,9 +166,18 @@ export function parseBlockscoutNftPage(
   }
   let nextPageParams: Record<string, string> | null = null;
   if (isRecord(body.next_page_params)) {
+    // Iter47: pagination keys/values were unbounded and are
+    // sent back as request parameters on the next page.
     const params: Record<string, string> = {};
-    for (const [key, value] of Object.entries(body.next_page_params)) {
-      if (typeof value === 'string' || typeof value === 'number') {
+    for (const [key, value] of Object.entries(body.next_page_params).slice(0, 16)) {
+      if (key.length > 64) continue;
+      if (typeof value === 'string' && value.length <= 512) {
+        params[key] = value;
+      } else if (
+        typeof value === 'number' &&
+        Number.isSafeInteger(value) &&
+        value >= 0
+      ) {
         params[key] = String(value);
       }
     }

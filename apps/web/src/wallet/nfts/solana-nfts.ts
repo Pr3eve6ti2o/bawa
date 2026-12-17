@@ -210,7 +210,8 @@ function imageUrlOf(asset: Record<string, unknown>): string | null {
   const fromLinks = safeNftImageUrl(links.image);
   if (fromLinks !== null) return fromLinks;
   if (Array.isArray(content.files)) {
-    for (const file of content.files) {
+    // Iter47: files were walked whole per asset.
+    for (const file of content.files.slice(0, 32)) {
       if (!isRecord(file)) continue;
       // cdn_uri first (provider thumbnail), then the raw uri. Both
       // still have to land on a pinned host to render.
@@ -234,12 +235,13 @@ export function parseSolanaDasPage(
 ): { items: NftItem[]; rawCount: number; total: number | null } | null {
   if (!isRecord(body) || !isRecord(body.result)) return null;
   const assets = body.result.items;
-  if (!Array.isArray(assets)) return null;
+  // Iter47: rows per page were unbounded (see Blockscout).
+  if (!Array.isArray(assets) || assets.length > 1_000) return null;
   const total =
     typeof body.result.total === 'number' &&
-    Number.isFinite(body.result.total) &&
+    Number.isSafeInteger(body.result.total) &&
     body.result.total >= 0
-      ? Math.floor(body.result.total)
+      ? body.result.total
       : null;
   const items: NftItem[] = [];
   for (const asset of assets) {

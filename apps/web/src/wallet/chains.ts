@@ -2852,7 +2852,10 @@ function readStoredOverrides(
   } catch {
     return {};
   }
-  if (raw === null || raw === '') return {};
+  // Iter47: the stored map was parsed and every list walked
+  // and URL-validated on every resolve, although writes cap
+  // at MAX_RPC_ENDPOINTS_PER_CHAIN per chain.
+  if (raw === null || raw === '' || raw.length > 65_536) return {};
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
@@ -2866,12 +2869,20 @@ function readStoredOverrides(
   for (const chain of SUPPORTED_CHAINS) {
     const list = (parsed as Record<string, unknown>)[chain];
     if (!Array.isArray(list)) continue;
-    const urls = list.filter(
-      (entry): entry is string =>
-        typeof entry === 'string' && validateRpcEndpoint(entry) === null,
-    );
+    const urls: string[] = [];
+    const seen = new Set<string>();
+    for (const entry of list.slice(0, 100)) {
+      if (typeof entry !== 'string' || validateRpcEndpoint(entry) !== null) {
+        continue;
+      }
+      const canonical = canonicalRpcEndpoint(entry);
+      if (seen.has(canonical)) continue;
+      seen.add(canonical);
+      urls.push(entry);
+      if (urls.length >= MAX_RPC_ENDPOINTS_PER_CHAIN) break;
+    }
     if (urls.length > 0) {
-      out[chain] = urls.slice(0, MAX_RPC_ENDPOINTS_PER_CHAIN);
+      out[chain] = urls;
     }
   }
   return out;

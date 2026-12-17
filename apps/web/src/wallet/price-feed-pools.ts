@@ -284,7 +284,8 @@ export function connectRaydiumV4Pool(input: {
     ]);
   };
   socket.onmessage = (event) => {
-    if (closed || typeof event.data !== 'string') return;
+    // Iter47: socket frames were JSON-parsed at any size.
+    if (closed || typeof event.data !== 'string' || event.data.length > 262_144) return;
     let frame: unknown;
     try {
       frame = JSON.parse(event.data) as unknown;
@@ -433,7 +434,7 @@ export function connectUniswapV3Pool(input: {
     ]);
   };
   socket.onmessage = (event) => {
-    if (closed || typeof event.data !== 'string') return;
+    if (closed || typeof event.data !== 'string' || event.data.length > 262_144) return;
     let frame: unknown;
     try {
       frame = JSON.parse(event.data) as unknown;

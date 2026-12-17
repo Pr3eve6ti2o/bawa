@@ -98,7 +98,8 @@ export function parseAnkrNftPage(
 ): { items: NftItem[]; nextPageToken: string | null } | null {
   if (!isRecord(body) || !isRecord(body.result)) return null;
   const assets = body.result.assets;
-  if (!Array.isArray(assets)) return null;
+  // Iter47: rows per page were unbounded (see Blockscout).
+  if (!Array.isArray(assets) || assets.length > 1_000) return null;
   const items: NftItem[] = [];
   for (const asset of assets) {
     if (!isRecord(asset)) continue;
@@ -116,7 +117,9 @@ export function parseAnkrNftPage(
     const tokenId =
       typeof asset.tokenId === 'string' && asset.tokenId !== ''
         ? asset.tokenId.slice(0, 78)
-        : typeof asset.tokenId === 'number' && Number.isFinite(asset.tokenId)
+        : typeof asset.tokenId === 'number' &&
+            Number.isSafeInteger(asset.tokenId) &&
+            asset.tokenId >= 0
           ? String(asset.tokenId)
           : null;
     if (tokenId === null) continue;
@@ -127,9 +130,13 @@ export function parseAnkrNftPage(
     const standard = contractType.includes('1155') ? 'erc1155' : 'erc721';
     const quantity = asset.quantity ?? asset.balance ?? asset.amount;
     const amount =
-      typeof quantity === 'string' && /^[0-9]+$/.test(quantity)
+      typeof quantity === 'string' &&
+      quantity.length <= 78 &&
+      /^[0-9]+$/.test(quantity)
         ? quantity
-        : typeof quantity === 'number' && Number.isInteger(quantity) && quantity > 0
+        : typeof quantity === 'number' &&
+            Number.isSafeInteger(quantity) &&
+            quantity > 0
           ? String(quantity)
           : '1';
     const collectionName = sanitizeNftText(
@@ -177,7 +184,12 @@ export function parseAnkrNftPage(
   const token = body.result.nextPageToken;
   return {
     items,
-    nextPageToken: typeof token === 'string' && token !== '' ? token : null,
+    // Iter47: the page token was unbounded and is sent back
+    // in the next request body.
+    nextPageToken:
+      typeof token === 'string' && token !== '' && token.length <= 2_048
+        ? token
+        : null,
   };
 }
 

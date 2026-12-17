@@ -75,7 +75,9 @@ const VALID_CHAIN_IDS = new Set<ChainId>(SUPPORTED_CHAINS);
 export function readRecentChains(key: string = RECENT_CHAINS_KEY): ChainId[] {
   try {
     const raw = globalThis.localStorage?.getItem(key);
-    if (!raw) return [];
+    // Iter47: a crafted list was parsed and walked whole in
+    // every picker although writes cap at MAX_RECENT_CHAINS.
+    if (!raw || raw.length > 4_096) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     // Iter42: the write path caps at MAX_RECENT_CHAINS,
@@ -85,7 +87,7 @@ export function readRecentChains(key: string = RECENT_CHAINS_KEY): ChainId[] {
     // on read, newest first as stored.
     const seen = new Set<ChainId>();
     const recent: ChainId[] = [];
-    for (const entry of parsed) {
+    for (const entry of parsed.slice(0, 1_000)) {
       if (
         typeof entry !== 'string' ||
         !VALID_CHAIN_IDS.has(entry as ChainId) ||
@@ -117,7 +119,7 @@ function storeRecentChains(recent: ChainId[], key: string = RECENT_CHAINS_KEY): 
 export function readLastUsedChain(chains?: readonly ChainId[]): ChainId | null {
   try {
     const raw = globalThis.localStorage?.getItem(LAST_USED_CHAIN_KEY);
-    if (!raw) return null;
+    if (!raw || raw.length > 64) return null;
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== 'string' || !VALID_CHAIN_IDS.has(parsed as ChainId)) {
       return null;

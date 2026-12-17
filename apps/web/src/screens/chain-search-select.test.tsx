@@ -564,3 +564,14 @@ describe('readRecentChains bounds (iter42)', () => {
     localStorage.removeItem(RECENT_CHAINS_KEY);
   });
 });
+
+describe('recent chain raw bounds (iter47)', () => {
+  it('refuses an oversized stored list without walking it', () => {
+    localStorage.setItem(
+      RECENT_CHAINS_KEY,
+      JSON.stringify(Array.from({ length: 5000 }, () => 'nope')),
+    );
+    expect(readRecentChains()).toEqual([]);
+    localStorage.removeItem(RECENT_CHAINS_KEY);
+  });
+});

@@ -159,3 +159,20 @@ describe('hero total cache (Lane 3A, Rank 6)', () => {
     expect(zero.stale).toBe(true);
   });
 });
+
+describe('hero cache bounds (iter47)', () => {
+  it('refuses an oversized stored record', () => {
+    localStorage.setItem(
+      HERO_TOTAL_CACHE_KEY,
+      JSON.stringify({
+        version: 1,
+        text: '$0.08',
+        minorUnits: 8,
+        partial: false,
+        fetchedAtMs: Date.now(),
+        fingerprint: 'x'.repeat(100000),
+      }),
+    );
+    expect(readCachedHeroTotal('x'.repeat(100000))).toBeNull();
+  });
+});

@@ -22,7 +22,20 @@ const ACTIVITY_POLL_INTERVAL_MS = 45_000;
 
 function readStoredActivityWallet(): string | null {
   try {
-    return window.localStorage.getItem(ACTIVITY_WALLET_KEY);
+    const stored = window.localStorage.getItem(ACTIVITY_WALLET_KEY);
+    // Iter47: any stored string counted as a choice, so a
+    // crafted unbounded id blocked the empty-vault
+    // auto-select for ever. Only real id shapes count.
+    if (stored === 'vault') return stored;
+    if (
+      stored !== null &&
+      stored.startsWith('watch:') &&
+      stored.length > 'watch:'.length &&
+      stored.length <= 512
+    ) {
+      return stored;
+    }
+    return null;
   } catch {
     // Best-effort only.
     return null;

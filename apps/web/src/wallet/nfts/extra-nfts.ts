@@ -31,6 +31,28 @@ export const EXTRA_NFT_TIMEOUT_MS = 12_000;
 export const EXTRA_NFT_MAX_ITEMS = 200;
 export const NEAR_NFT_MAX_CONTRACTS = 10;
 
+// Iter47: provider arrays and id fields were unbounded
+// although requests ask for at most 200/100 rows. A page far
+// beyond the request size is a malformed source (null, a
+// named failure), never a silently truncated holding list.
+const MAX_EXTRA_NFT_ROWS = 1_000;
+const MAX_NFT_ID_LENGTH = 128;
+const MAX_NFT_AMOUNT_DIGITS = 78;
+
+function boundedId(value: unknown): string | null {
+  return typeof value === 'string' && value !== '' && value.length <= MAX_NFT_ID_LENGTH
+    ? value
+    : null;
+}
+
+function boundedAmount(value: unknown): string {
+  return typeof value === 'string' &&
+    value.length <= MAX_NFT_AMOUNT_DIGITS &&
+    /^[0-9]+$/.test(value)
+    ? value
+    : '1';
+}
+
 export type ExtraNftFetchResult =
   | { status: 'ok'; items: NftItem[]; truncated: boolean }
   | { status: 'unavailable'; reason: string }
@@ -86,16 +108,15 @@ async function requestJson(
 
 /** Tezos FA2 balances from TzKT. */
 export function parseTezosNfts(body: unknown, fetchedAt: number): NftItem[] | null {
-  if (!Array.isArray(body)) return null;
+  if (!Array.isArray(body) || body.length > MAX_EXTRA_NFT_ROWS) return null;
   const items: NftItem[] = [];
   for (const row of body) {
     if (!isRecord(row) || !isRecord(row.token)) continue;
-    const contract = isRecord(row.token.contract)
-      ? row.token.contract.address
-      : null;
-    const tokenId =
-      typeof row.token.tokenId === 'string' ? row.token.tokenId : null;
-    if (typeof contract !== 'string' || tokenId === null) continue;
+    const contract = boundedId(
+      isRecord(row.token.contract) ? row.token.contract.address : null,
+    );
+    const tokenId = boundedId(row.token.tokenId);
+    if (contract === null || tokenId === null) continue;
     const metadata = isRecord(row.token.metadata) ? row.token.metadata : {};
     const collectionName = sanitizeNftText(
       isRecord(row.token.contract) ? row.token.contract.alias : '',
@@ -112,10 +133,7 @@ export function parseTezosNfts(body: unknown, fetchedAt: number): NftItem[] | nu
           standard: 'fa2',
           contractAddress: contract,
           tokenId,
-          amount:
-            typeof row.balance === 'string' && /^[0-9]+$/.test(row.balance)
-              ? row.balance
-              : '1',
+          amount: boundedAmount(row.balance),
           name,
           collectionName,
           description: sanitizeNftText(
@@ -154,17 +172,17 @@ export async function fetchTezosNfts(options: {
 
 /** Hedera mirror node account NFTs. */
 export function parseHederaNfts(body: unknown, fetchedAt: number): NftItem[] | null {
-  if (!isRecord(body) || !Array.isArray(body.nfts)) return null;
+  if (!isRecord(body) || !Array.isArray(body.nfts) || body.nfts.length > MAX_EXTRA_NFT_ROWS) return null;
   const items: NftItem[] = [];
   for (const row of body.nfts) {
     if (!isRecord(row)) continue;
-    const tokenId = typeof row.token_id === 'string' ? row.token_id : null;
+    const tokenId = boundedId(row.token_id);
     const serial =
-      typeof row.serial_number === 'number'
+      typeof row.serial_number === 'number' &&
+      Number.isSafeInteger(row.serial_number) &&
+      row.serial_number >= 0
         ? String(row.serial_number)
-        : typeof row.serial_number === 'string'
-          ? row.serial_number
-          : null;
+        : boundedId(row.serial_number);
     if (tokenId === null || serial === null) continue;
     items.push(
       baseItem(
@@ -227,14 +245,18 @@ export function parseXrpNfts(body: unknown, fetchedAt: number): NftItem[] | null
   // the Hemi Blockscout 404 rule.
   if (body.result.error === 'actNotFound') return [];
   if (body.result.status !== 'success') return null;
-  if (!Array.isArray(body.result.account_nfts)) return null;
+  if (!Array.isArray(body.result.account_nfts) || body.result.account_nfts.length > MAX_EXTRA_NFT_ROWS) return null;
   const items: NftItem[] = [];
   for (const row of body.result.account_nfts) {
     if (!isRecord(row)) continue;
-    const nftId = typeof row.NFTokenID === 'string' ? row.NFTokenID : null;
+    const nftId = boundedId(row.NFTokenID);
     if (nftId === null) continue;
     const taxon =
-      typeof row.NFTokenTaxon === 'number' ? String(row.NFTokenTaxon) : '';
+      typeof row.NFTokenTaxon === 'number' &&
+      Number.isSafeInteger(row.NFTokenTaxon) &&
+      row.NFTokenTaxon >= 0
+        ? String(row.NFTokenTaxon)
+        : '';
     items.push(
       baseItem(
         {
@@ -242,8 +264,7 @@ export function parseXrpNfts(body: unknown, fetchedAt: number): NftItem[] | null
           chain: 'xrp',
           chainLabel: 'XRP Ledger',
           standard: 'xls20',
-          contractAddress:
-            typeof row.Issuer === 'string' ? row.Issuer : null,
+          contractAddress: boundedId(row.Issuer),
           tokenId: nftId,
           name: taxon !== '' ? `NFT taxon ${taxon}` : 'XRP NFT',
           explorerUrl: `https://xrpscan.com/nft/${encodeURIComponent(nftId)}`,
@@ -283,12 +304,11 @@ export async function fetchXrpNfts(options: {
 export function parseAptosNfts(body: unknown, fetchedAt: number): NftItem[] | null {
   if (!isRecord(body) || !isRecord(body.data)) return null;
   const rows = body.data.current_token_ownerships_v2;
-  if (!Array.isArray(rows)) return null;
+  if (!Array.isArray(rows) || rows.length > MAX_EXTRA_NFT_ROWS) return null;
   const items: NftItem[] = [];
   for (const row of rows) {
     if (!isRecord(row)) continue;
-    const tokenDataId =
-      typeof row.token_data_id === 'string' ? row.token_data_id : null;
+    const tokenDataId = boundedId(row.token_data_id);
     if (tokenDataId === null) continue;
     const data = isRecord(row.current_token_data) ? row.current_token_data : {};
     const collection = isRecord(data.current_collection)
@@ -308,10 +328,7 @@ export function parseAptosNfts(body: unknown, fetchedAt: number): NftItem[] | nu
           standard: 'aptos',
           contractAddress: tokenDataId,
           tokenId: tokenDataId,
-          amount:
-            typeof row.amount === 'string' && /^[0-9]+$/.test(row.amount)
-              ? row.amount
-              : '1',
+          amount: boundedAmount(row.amount),
           name: rawName !== '' ? rawName : 'Aptos NFT',
           collectionName,
           imageUrl: safeNftImageUrl(data.token_uri),
@@ -356,11 +373,12 @@ export async function fetchAptosNfts(options: {
 
 /** NEAR: FastNear contract list, then per-contract token query. */
 export function parseNearContracts(body: unknown): string[] | null {
-  if (!isRecord(body) || !Array.isArray(body.nfts)) return null;
+  if (!isRecord(body) || !Array.isArray(body.nfts) || body.nfts.length > MAX_EXTRA_NFT_ROWS) return null;
   const contracts: string[] = [];
   for (const row of body.nfts) {
-    if (isRecord(row) && typeof row.contract_id === 'string') {
-      contracts.push(row.contract_id);
+    const contract = isRecord(row) ? boundedId(row.contract_id) : null;
+    if (contract !== null && !contracts.includes(contract)) {
+      contracts.push(contract);
     }
   }
   return contracts;
@@ -374,7 +392,15 @@ export function parseNearTokens(
   if (!isRecord(body) || !isRecord(body.result)) return null;
   if (typeof body.result.error === 'string') return null;
   const bytes = body.result.result;
-  if (!Array.isArray(bytes)) return null;
+  // Iter47: the byte array was converted and JSON-parsed
+  // whole, and Uint8Array silently wrapped out-of-range
+  // values. Bound the size and validate every byte.
+  if (!Array.isArray(bytes) || bytes.length > 2_000_000) return null;
+  for (const byte of bytes) {
+    if (!Number.isInteger(byte) || (byte as number) < 0 || (byte as number) > 255) {
+      return null;
+    }
+  }
   let decoded: unknown;
   try {
     decoded = JSON.parse(
@@ -383,11 +409,11 @@ export function parseNearTokens(
   } catch {
     return null;
   }
-  if (!Array.isArray(decoded)) return null;
+  if (!Array.isArray(decoded) || decoded.length > MAX_EXTRA_NFT_ROWS) return null;
   const items: NftItem[] = [];
   for (const row of decoded) {
     if (!isRecord(row)) continue;
-    const tokenId = typeof row.token_id === 'string' ? row.token_id : null;
+    const tokenId = boundedId(row.token_id);
     if (tokenId === null) continue;
     const metadata = isRecord(row.metadata) ? row.metadata : {};
     const rawName = sanitizeNftText(metadata.title, NFT_TEXT_CAPS.name);
