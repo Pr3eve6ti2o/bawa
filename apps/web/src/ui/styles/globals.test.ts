@@ -65,6 +65,17 @@ describe('globals.css', () => {
     expect(css).not.toMatch(/\.dark(?![\w-])|prefers-color-scheme/i);
   });
 
+  it('keeps paper free of screen controls (iter73)', () => {
+    const print = css.slice(css.indexOf('@media print'));
+    expect(print).toMatch(/\[role='dialog'\]/);
+    expect(print).toMatch(/\.bawa-shell-frame/);
+    expect(print).toMatch(/#root label/);
+    expect(print).toMatch(/summary::after/);
+    expect(print).toMatch(/details:not\(\[open\]\)::details-content/);
+    expect(print).toMatch(/\.bawa-print-full/);
+    expect(print).toMatch(/a\[target='_blank'\]::after/);
+  });
+
   it('contains no gradients, shadows, or rgb/rgba/hsl colour functions', () => {
     expect(css).not.toMatch(
       /gradient|box-shadow|text-shadow|rgba?\s*\(|hsl\s*\(/i,

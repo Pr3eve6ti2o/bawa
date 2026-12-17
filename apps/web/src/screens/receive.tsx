@@ -616,7 +616,7 @@ export function ReceiveScreen() {
           className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-base font-semibold text-ink [&::-webkit-details-marker]:hidden"
         >
           <span>{assetSymbol}</span>
-          <span aria-hidden="true" className={tokenPickerOpen ? 'rotate-180 transition-transform' : 'transition-transform'}>{'\u25be'}</span>
+          <span aria-hidden="true" className={(tokenPickerOpen ? 'rotate-180 transition-transform' : 'transition-transform') + ' print:hidden'}>{'\u25be'}</span>
         </summary>
         <div hidden={!tokenPickerOpen} inert={!tokenPickerOpen} className="space-y-2 pb-4">
           <div className="space-y-1">
@@ -751,9 +751,9 @@ export function ReceiveScreen() {
               onCopy={copyFullValue(address)}
             >
               <AddressIdenticon address={address} size={24} />
-              <span className="truncate">{middleTruncate(address, 12, 10)}</span>
+              <span className="truncate print:hidden">{middleTruncate(address, 12, 10)}</span>
             </p>
-            <p className="sr-only">{address}</p>
+            <p className="sr-only bawa-print-full font-mono text-sm">{address}</p>
           </div>
 
           <div className="flex gap-2">
@@ -820,7 +820,7 @@ export function ReceiveScreen() {
           <details className="rounded-flat-sm border border-border bg-paper px-4">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-base font-semibold text-ink [&::-webkit-details-marker]:hidden">
               <span>Advanced</span>
-              <span aria-hidden="true">{'\u25be'}</span>
+              <span aria-hidden="true" className="print:hidden">{'\u25be'}</span>
             </summary>
             <div className="space-y-3 pb-4">
               <div className="space-y-1">

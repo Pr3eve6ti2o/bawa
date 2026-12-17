@@ -1269,6 +1269,95 @@
   .bawa-print-only {
     display: block !important;
   }
+
+  /* Iter73: paper decides what survives. The desktop sidebar
+     printed as an empty 224px column with the wordmark, squeezing
+     every page; the phone frame and full-height shell added a
+     blank second page to a one-page home. Overlays (dialog, More
+     sheet, menus, chain listbox, backdrops) printed over the page
+     behind them. Form labels and legends printed orphaned with
+     their inputs hidden. Disclosure chevrons printed, while the
+     closed disclosure body stayed hidden, so paper showed a
+     heading with nothing under it. Full addresses that are
+     screen-reader-only text stayed clipped, so paper showed the
+     shortened form only (on a payment page, no address text at
+     all). External links vanished with every other link, taking
+     the explorer URL with them. */
+  [role='dialog'],
+  [role='menu'],
+  [role='listbox'],
+  [data-slot='dialog-overlay'] {
+    display: none !important;
+  }
+
+  .bawa-shell {
+    min-height: 0 !important;
+    padding: 0 !important;
+  }
+
+  .bawa-shell-frame {
+    max-width: none !important;
+    min-height: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  #root label,
+  #root legend {
+    display: none !important;
+  }
+
+  summary::after {
+    display: none !important;
+  }
+
+  details:not([open])::details-content {
+    content-visibility: visible;
+    display: block;
+  }
+
+  .bawa-print-full {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    clip: auto !important;
+    clip-path: none !important;
+    overflow: visible !important;
+    white-space: normal !important;
+    word-break: break-all;
+  }
+
+  #root main a[target='_blank'] {
+    display: inline !important;
+  }
+
+  #root main a[target='_blank']::after {
+    content: ' (' attr(href) ')';
+    font-size: 0.75em;
+    word-break: break-all;
+  }
+
+  div[aria-busy='true'] {
+    display: none !important;
+  }
+
+  li,
+  tr {
+    break-inside: avoid;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+
+  img,
+  svg,
+  canvas {
+    max-width: 100%;
+  }
 }
 
 .bawa-print-only {

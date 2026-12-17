@@ -779,7 +779,7 @@ function PayerPage({
                   </span>
                 </button>
                 {!addressExpanded ? (
-                  <span className="sr-only">{params.address}</span>
+                  <span className="sr-only bawa-print-full font-mono text-sm">{params.address}</span>
                 ) : null}
                 <CopyButton value={params.address} label="Copy address" />
               </div>

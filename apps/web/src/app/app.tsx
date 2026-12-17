@@ -833,7 +833,7 @@ function AppLayout() {
         : displayAccountName(vaultAccount.account, vaultAccountNames ?? {});
 
   return (
-    <div className="min-h-dvh bg-paper sm:py-6 desktop:py-0">
+    <div className="bawa-shell min-h-dvh bg-paper sm:py-6 desktop:py-0">
       {/* UX-major Lane 2: skip link (WCAG 2.4.1) — first focusable
           element, visible on focus, jumps to #main-content below. The
           focus classes are minimal on purpose: the global :focus-visible
@@ -856,13 +856,14 @@ function AppLayout() {
           caps for readability (see <main>); it just grows with the
           window now. At 1440px and below nothing changes: the cap never
           bound there. */}
-      <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-paper text-ink sm:max-w-[640px] sm:min-h-[720px] sm:rounded-flat-lg sm:border sm:border-ink desktop:max-w-none desktop:flex-row desktop:rounded-none desktop:border-0 desktop:min-h-dvh">
+      <div className="bawa-shell-frame mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-paper text-ink sm:max-w-[640px] sm:min-h-[720px] sm:rounded-flat-lg sm:border sm:border-ink desktop:max-w-none desktop:flex-row desktop:rounded-none desktop:border-0 desktop:min-h-dvh">
         {!isFocusedFlow && (
           <aside
             // DA-151: the sidebar width as data, not only as a class —
             // app.test.tsx asserts this attribute instead of pinning
             // the desktop:w-[224px]/desktop:w-[72px] class strings,
             // so a restyle that keeps the widths passes.
+            data-print-hide
             data-sidebar-width={sidebarCollapsed ? '72' : '224'}
             className={
               // The shell owns the sidebar width (and its transition);
@@ -1139,6 +1140,7 @@ function AppLayout() {
                     padding and dialog semantics are kept. */}
                 <div
                   aria-hidden="true"
+                  data-print-hide
                   className="bawa-backdrop-in fixed inset-0 z-40 cursor-default bg-ink/40"
                   onClick={() => {
                     setMoreOpen(false);

@@ -2186,11 +2186,11 @@ export function DashboardScreen() {
               title={heroAddress}
               onCopy={copyFullValue(heroAddress)}
             >
-              <span aria-hidden="true">{shortenAddress(heroAddress)}</span>
+              <span aria-hidden="true" className="print:hidden">{shortenAddress(heroAddress)}</span>
               {/* Iter72: the full address is real text, not only a
                   hover title — find-in-page and screen readers get
                   the whole value, as on Receive. */}
-              <span className="sr-only">{heroAddress}</span>
+              <span className="sr-only bawa-print-full">{heroAddress}</span>
             </span>
             {heroAddressIsWatchOnly ? (
               <Badge size="sm" className="whitespace-nowrap">Watch-only</Badge>
@@ -2235,7 +2235,7 @@ export function DashboardScreen() {
               aria-label="Portfolio details"
               className="mt-2 border-t border-border pt-2 desktop:mt-0 desktop:flex desktop:w-[19rem] desktop:shrink-0 desktop:flex-col desktop:justify-center desktop:gap-2 desktop:border-l desktop:border-t-0 desktop:pl-6 desktop:pt-0"
             >
-              <p className="text-xs font-semibold text-panel-text-muted">Portfolio details{viewedHeroLoading ? ' \u00b7 Updating\u2026' : ''}</p>
+              <p className="text-xs font-semibold text-panel-text-muted">Portfolio details{viewedHeroLoading ? <span data-print-hide>{' \u00b7 Updating\u2026'}</span> : ''}</p>
               {/* Iter19: a first settle can hold zero stats beside a
                   funded total while Updating; dashes, never false
                   zeros, until the stats themselves settle. */}

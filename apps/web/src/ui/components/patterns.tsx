@@ -321,8 +321,8 @@ export function AddressField({
         {/* Batch 10 a11y: aria-label on <code> is not reliably
             announced; the full value is real (sr-only) text and the
             truncated form is visual only. */}
-        <span aria-hidden="true">{middleTruncate(value)}</span>
-        <span className="sr-only">{`${label}: ${value}`}</span>
+        <span aria-hidden="true" className="print:hidden">{middleTruncate(value)}</span>
+        <span className="sr-only bawa-print-full">{`${label}: ${value}`}</span>
       </code>
       <CopyButton value={value} label={copyLabel ?? `Copy ${label.toLowerCase()}`} />
     </div>

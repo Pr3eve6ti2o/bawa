@@ -516,13 +516,13 @@ export function AddressBookScreen() {
                             title={entry.address}
                             onCopy={copyFullValue(entry.address)}
                           >
-                            <span aria-hidden="true">{middleTruncate(entry.address, 12, 8)}</span>
+                            <span aria-hidden="true" className="print:hidden">{middleTruncate(entry.address, 12, 8)}</span>
                             {/* Iter72: aria-label on <code> is not
                                 reliably announced (the AddressField
                                 note); the full value is sr-only
                                 text, and selection-copy carries it
                                 whole instead of the shortened form. */}
-                            <span className="sr-only">{`Address: ${entry.address}`}</span>
+                            <span className="sr-only bawa-print-full">{`Address: ${entry.address}`}</span>
                           </code>
                         </span>
                         <span className="flex flex-wrap gap-2">

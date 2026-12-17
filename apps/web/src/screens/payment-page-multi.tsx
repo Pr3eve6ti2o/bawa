@@ -1149,7 +1149,7 @@ export function MultiPayerPage({
                     </span>
                   </button>
                   {!addressExpanded ? (
-                    <span className="sr-only">{selected.address}</span>
+                    <span className="sr-only bawa-print-full font-mono text-sm">{selected.address}</span>
                   ) : null}
                   <CopyButton value={selected.address} label="Copy address" />
                 </div>

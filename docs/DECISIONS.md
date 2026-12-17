@@ -9120,3 +9120,49 @@ with no CORS header, Blockfrost and CardanoScan stay
 key-gated, AdaStat same-site, cexplorer disconnected,
 pool.pm HTML with no CORS. Balance-verified stays 94
 of 95.
+
+## 224. Paper decides what survives (2026-12-17)
+
+Iteration 73 asked what printing or saving a PDF
+keeps. Earlier print work hid navigation, buttons,
+inputs and links, kept secrets off paper and gave
+the invoice its own document, but the rest of the
+page was never read as paper.
+
+- Full addresses stayed clipped: the whole value is
+  screen-reader-only text (iteration 72), so paper
+  showed the shortened form only on Home, Receive,
+  the address book and the shared address field, and
+  on a payment page no address text at all, because
+  the shortened form is a button. The full value
+  prints now and the shortened form does not.
+- The desktop sidebar printed as an empty column
+  with the wordmark, squeezing every page, and the
+  phone frame and full-height shell added a blank
+  second page to a one-page home. The sidebar is
+  print-hidden and the shell resets on paper.
+- Overlays printed over the page behind them: a
+  dialog, the More sheet, menus, the chain listbox
+  and their backdrops are screen controls and stay
+  off paper.
+- A closed disclosure printed its heading and
+  chevron with nothing under it. Closed disclosures
+  expand on paper where the browser supports it,
+  and chevrons do not print. Bodies that are only
+  rendered when open, such as the key export, still
+  cannot print while closed.
+- Form labels and legends printed orphaned with
+  their inputs hidden, and a transient Updating
+  note and loading skeletons printed as if they
+  were content. They stay off paper.
+- External links vanished with every other link,
+  taking the explorer address with them. A link
+  that leaves Bawa prints with its address beside
+  it; rows and headings no longer split across
+  pages, and artwork fits the page width.
+
+Cardano balance recheck unchanged: Koios answers
+with no CORS header, Blockfrost and CardanoScan stay
+key-gated, AdaStat same-site, cexplorer disconnected,
+pool.pm HTML with no CORS. Balance-verified stays 94
+of 95.
