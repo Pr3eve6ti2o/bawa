@@ -8739,6 +8739,7 @@ itself unknown. The asset-detail total divided minor
 units as a float; it uses the exact money formatter
 behind a safe-integer guard. Amounts, signing and
 payment detection are unchanged.
+
 ## 213. Text contradicting its sign, count, date or unit (2026-12-17)
 
 A tiny 24h movement named with its sign ("+<0.01%")
