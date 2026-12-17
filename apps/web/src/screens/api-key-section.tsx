@@ -60,7 +60,8 @@ function formatCreatedAt(iso: string): string {
 }
 
 export function ApiKeySection() {
-  const { vaultState, exportAccountExtendedPublicKey } = useWallet();
+  const { vaultState, vaultAccount, exportAccountExtendedPublicKey } =
+    useWallet();
   const [status, setStatus] = useState<'loading' | 'ready' | 'locked' | 'error'>(
     'loading',
   );
@@ -130,7 +131,10 @@ export function ApiKeySection() {
     return () => {
       cancelled = true;
     };
-  }, [vaultState, exportAccountExtendedPublicKey, retryNonce]);
+    // Iter57: the xpub is per-account and the export callback is
+    // stable, so an account switch must re-run this load or the
+    // previous account's xpub stays copyable as current.
+  }, [vaultState, vaultAccount?.account, exportAccountExtendedPublicKey, retryNonce]);
 
   async function handleRegenerate() {
     if (isRegenerating) return;

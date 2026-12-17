@@ -168,6 +168,17 @@ function WatchOnlyBalance({
   );
 }
 
+// Iter57: the one whole-number grammar for the count and
+// account/index fields — digits only, never Number()'s exponent
+// or hex spellings, never empty-as-zero. -1 fails every range
+// check the callers already run.
+function parseWholeNumber(value: string): number {
+  const trimmed = value.trim();
+  if (!/^\d+$/.test(trimmed)) return -1;
+  const parsed = Number(trimmed);
+  return Number.isSafeInteger(parsed) ? parsed : -1;
+}
+
 export function WalletManagementScreen() {
   const {
     xpubs,
@@ -259,6 +270,15 @@ export function WalletManagementScreen() {
         )
   ).map((id) => ({ id, name: chainConfig(id).displayName }));
   const [loadingKey, setLoadingKey] = useState<string | null>(null);
+  // Iter57: a shown key belongs to the account it was shown for.
+  // Switching, deleting the current account or applying another
+  // account used to leave the previous account's key beside the
+  // new account's derivation path, copyable as if it were current;
+  // locking left it rendered too. Clear on either change.
+  useEffect(() => {
+    setShownKeys({});
+    setCopiedChain(null);
+  }, [vaultAccount.account, isLocked]);
   const [exportError, setExportError] = useState<string | null>(null);
   const [copiedChain, setCopiedChain] = useState<string | null>(null);
   // Lane 5: forgetting every stored key at once is destructive, so
@@ -328,9 +348,12 @@ export function WalletManagementScreen() {
   async function applyVaultAccount() {
     if (isDeriving) return;
     const parse = (value: string): number | null => {
-      if (value.trim() === '') return 0;
-      const parsed = Number(value);
-      return Number.isInteger(parsed) && parsed >= 0 ? parsed : null;
+      // Iter57: digits only. Number() also read 1e2 as 100 and
+      // 0x10 as 16, and an emptied field silently applied 0.
+      const trimmed = value.trim();
+      if (!/^\d+$/.test(trimmed)) return null;
+      const parsed = Number(trimmed);
+      return Number.isSafeInteger(parsed) ? parsed : null;
     };
     const account = parse(accountInput);
     const index = parse(indexInput);
@@ -766,6 +789,7 @@ export function WalletManagementScreen() {
                     <Input
                       id="create-accounts-count"
                       type="number"
+                      inputMode="numeric"
                       min={1}
                       max={MAX_CREATE_AT_ONCE}
                       step={1}
@@ -846,14 +870,14 @@ export function WalletManagementScreen() {
                       type="button"
                       id="wallet-create-custom"
                       onClick={() =>
-                        requestCreateAccounts(Number(countInput))
+                        requestCreateAccounts(parseWholeNumber(countInput))
                       }
                       disabled={isLocked || isCreating || !createVaultAccounts}
                     >
                       {isCreating
                         ? "Creating…"
                         : confirmCreateCount !== null &&
-                            confirmCreateCount === Number(countInput)
+                            confirmCreateCount === parseWholeNumber(countInput)
                           ? `Tap again to create ${confirmCreateCount} accounts`
                           : "Create accounts"}
                     </Button>
@@ -1117,6 +1141,7 @@ export function WalletManagementScreen() {
                     <Input
                       id="vault-account"
                       type="number"
+                      inputMode="numeric"
                       min={0}
                       step={1}
                       value={accountInput}
@@ -1132,6 +1157,7 @@ export function WalletManagementScreen() {
                     <Input
                       id="vault-index"
                       type="number"
+                      inputMode="numeric"
                       min={0}
                       step={1}
                       value={indexInput}

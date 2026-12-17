@@ -1049,8 +1049,10 @@ export function formatConfirmations(chain: PaymentPageParams['chain'], confirmat
 
 /** Expiry countdown: "29:51", or "N h MM min" past an hour. */
 export function formatPaymentCountdown(ms: number): string {
-  if (ms <= 0) return '0:00';
-  const totalSeconds = Math.floor(ms / 1000);
+  // Iter57: ceil, so the last payable second never reads
+  // "Expires in 0:00"; a non-finite value is 0:00, never NaN:NaN.
+  if (!Number.isFinite(ms) || ms <= 0) return '0:00';
+  const totalSeconds = Math.ceil(ms / 1000);
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;

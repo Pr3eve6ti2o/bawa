@@ -2765,9 +2765,22 @@ export function AssetRows({
               breakdown is one tap away and the first asset row
               peeks above the nav in every state (retry line,
               price-failure banner). Desktop still shows 5. */}
+          {/* Iter57: while balances are hidden the share bar, the
+              exact percentage and the descending order all reveal
+              relative holdings (the day-change percentage is
+              already hidden). Mask the share and list chains
+              alphabetically; names stay. */}
           {(showAllAllocationChains
-            ? watchAllocation.chains
-            : watchAllocation.chains.slice(0, 5)
+            ? hideBalance
+              ? [...watchAllocation.chains].sort((a, b) =>
+                  a.label.localeCompare(b.label, 'en-GB'),
+                )
+              : watchAllocation.chains
+            : hideBalance
+              ? [...watchAllocation.chains]
+                  .sort((a, b) => a.label.localeCompare(b.label, 'en-GB'))
+                  .slice(0, 5)
+              : watchAllocation.chains.slice(0, 5)
           ).map((entry, index) => (
             <li key={entry.chain} className={`flex items-center gap-2 text-sm${!showAllAllocationChains && index >= 2 ? ' max-desktop:hidden' : ''}`}>
               {/* F5 (polish, L3): the label takes its natural width —
@@ -2787,11 +2800,11 @@ export function AssetRows({
                   // as a bare dot after the chain name — punctuation,
                   // not a bar. A nonzero share gets at least 4px of
                   // fill so it always reads as a bar.
-                  style={{ width: `${entry.sharePct}%`, minWidth: entry.sharePct > 0 ? '4px' : undefined }}
+                  style={hideBalance ? { width: '0%' } : { width: `${entry.sharePct}%`, minWidth: entry.sharePct > 0 ? '4px' : undefined }}
                 />
               </span>
               <span className="w-14 shrink-0 text-right text-panel-text-muted">
-                {`${entry.sharePct.toFixed(1)}%`}
+                {hideBalance ? '••••••' : `${entry.sharePct.toFixed(1)}%`}
               </span>
             </li>
           ))}

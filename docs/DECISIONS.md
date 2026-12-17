@@ -8567,3 +8567,43 @@ copy names Copied and Copy failed in its accessible name as
 well as visibly, and the extended-key and signed-transaction
 payload copies reset after two seconds like every other copy
 button. Amounts, signing and payment detection are unchanged.
+
+## 208. Stale shown state and display consistency (2026-12-17)
+
+Shown state outlived the account, lock or toggle it belonged
+to. Extended public keys shown on Wallets were keyed by chain
+only, so switching account, deleting the current account or
+applying another account left the previous account's key
+beside the new account's derivation path, copyable as if
+current; the Security Ethereum xpub loaded in an effect that
+an account switch never re-ran, with the same result. Shown
+keys now clear on account change or lock, and the Security
+xpub reloads on account change. The payment-create API key
+cleared its value on lock but kept its revealed flag, so the
+full key rendered revealed after unlock with no tap; revealed
+now resets wherever the key clears or reloads, matching
+Security. Hide-balance masked amounts and hid the day-change
+percentage, but the Assets allocation-by-chain bar, its exact
+percentage and its descending order still revealed relative
+holdings; while hidden the share is masked and chains list
+alphabetically. The backup reveal and send-from-imported-key
+passwords were raw masked inputs with no Show toggle, unlike
+lock, create, import and security; both use the shared
+PasswordField with the same ids, labels and autocomplete.
+Whole-number fields (create-accounts count, vault account and
+index) parsed with Number(), so 1e1 created ten accounts,
+0x10 applied account 16 and an emptied account field silently
+applied zero; one digits-only grammar refuses those, and the
+fields carry a numeric input mode. The payment countdown
+floored, reading "Expires in 0:00" through the last payable
+second and NaN:NaN for a non-finite value; it ceils and
+guards. The gas.zip speed figure was non-negative but
+unbounded while sibling quote parsers cap duration at
+604800 seconds; it is capped the same way, and duration text
+guards malformed values. The Receive QR filename embedded a
+custom token symbol raw, so a symbol carrying slashes or
+colons put separators in a download or share name; the
+filename segment is reduced to a safe charset or dropped.
+The offline page declared lang="en" against the en-GB app
+and manifest; it is en-GB. Amounts, signing and payment
+detection are unchanged.

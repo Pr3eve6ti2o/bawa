@@ -225,6 +225,19 @@ describe('fetchGasZipQuote', () => {
     expect(result.quote.expiresAtMs).toBe(1795697166000);
   });
 
+  it('drops an unbounded speed figure (iter57)', async () => {
+    const fixture = JSON.parse(JSON.stringify(QUOTE_FIXTURE)) as {
+      quotes: Array<Record<string, unknown>>;
+    };
+    fixture.quotes[0]!.speed = 999_999_999;
+    const result = await fetchGasZipQuote(INPUT, {
+      fetchFn: fetchJson(fixture),
+    });
+    expect(result.status).toBe('ok');
+    if (result.status !== 'ok') return;
+    expect(result.quote.quotes[0]?.speedSeconds).toBeNull();
+  });
+
   it('refuses an expiry that overflows to Infinity (iter42)', async () => {
     const result = await fetchGasZipQuote(INPUT, {
       fetchFn: fetchJson({ ...QUOTE_FIXTURE, expires: 1e308 }),

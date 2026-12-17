@@ -440,7 +440,10 @@ function parseQuoteLine(raw: unknown): GasZipQuoteLine | null {
         : typeof gas === 'number' && Number.isSafeInteger(gas) && gas >= 0
           ? String(gas)
           : null,
-    speedSeconds: speed === null ? null : Math.round(speed),
+    // Iter57: capped like the sibling quote parsers (604800 s);
+    // an unbounded speed rendered millions of minutes.
+    speedSeconds:
+      speed === null || speed > 604_800 ? null : Math.round(speed),
     usd: asDecimalNumber(ownValue(raw, 'usd')),
   };
 }

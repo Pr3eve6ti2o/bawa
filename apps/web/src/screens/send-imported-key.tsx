@@ -25,7 +25,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '../ui/components/card'
 import { CopyButton } from '../ui/components/copy-button';
 import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
-import { EmptyState, PageHeader } from '../ui/components/patterns';
+import {
+  EmptyState,
+  PageHeader,
+  PasswordField,
+} from '../ui/components/patterns';
 import { getAdapterForMode } from '../wallet/adapters';
 import { fetchTokenBalance } from '../wallet/adapters/token-balances';
 import { chainConfig } from '../wallet/chains';
@@ -560,19 +564,19 @@ export function SendImportedKeyScreen() {
               transaction is then sent to the network. This cannot be
               undone.
             </p>
-            <div className="space-y-2">
-              <Label htmlFor="pk-password">
-                Password set at import
-                {sealed.hasPassword ? '' : ' (none was set — leave empty)'}
-              </Label>
-              <Input
-                id="pk-password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(event) => { setPassword(event.target.value); setError(null); }}
-              />
-            </div>
+            {/* Iter57: shared PasswordField for the Show/Hide
+                toggle every other password field already has. */}
+            <PasswordField
+              id="pk-password"
+              label={
+                sealed.hasPassword
+                  ? 'Password set at import'
+                  : 'Password set at import (none was set — leave empty)'
+              }
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => { setPassword(event.target.value); setError(null); }}
+            />
             {error !== null ? (
               <p role="alert" className="text-sm text-destructive">
                 {error}

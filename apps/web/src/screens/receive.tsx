@@ -419,7 +419,17 @@ export function ReceiveScreen() {
   function qrFileName(): string {
     // Iter24: a devnet card must not share the mainnet filename —
     // saved files would be indistinguishable.
-    return `bawa-receive-${chain}${devnetEnabled ? '-testnet' : ''}${effectiveToken ? `-${effectiveToken.symbol.toLowerCase()}` : ''}.png`;
+    // Iter57: a custom symbol may carry slashes or colons
+    // (printable, no whitespace) — the filename segment is
+    // reduced to a safe charset, or dropped when nothing safe
+    // remains, so a download/share name never carries separators.
+    const symbolSegment = effectiveToken
+      ? effectiveToken.symbol
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+      : '';
+    return `bawa-receive-${chain}${devnetEnabled ? '-testnet' : ''}${symbolSegment ? `-${symbolSegment}` : ''}.png`;
   }
 
   const amountText =

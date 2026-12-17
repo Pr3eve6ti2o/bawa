@@ -539,6 +539,8 @@ function formatDisplayAmount(
     15-minute bridge. Minutes once it reaches a minute, rounded to the
     nearest — seconds below that, with the singular kept. */
 function formatDurationSeconds(seconds: number): string {
+  // Iter57: a malformed duration never renders as text.
+  if (!Number.isFinite(seconds) || seconds <= 0) return '—';
   if (seconds < 60) {
     return `About ${seconds} second${seconds === 1 ? '' : 's'}`;
   }

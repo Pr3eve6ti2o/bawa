@@ -433,6 +433,10 @@ export function PaymentCreateScreen() {
       setKeyFull(null);
       setKeyCreatedAt(null);
       setKeyError(false);
+      // Iter57: revealed used to survive the lock, so the full
+      // key rendered revealed after unlock with no tap. The
+      // security section already resets it; match it.
+      setRevealed(false);
       return;
     }
     let cancelled = false;
@@ -843,6 +847,7 @@ export function PaymentCreateScreen() {
     // guard: the effect only runs on vaultState, so force it with a
     // fresh derive here instead.
     if (vaultState !== 'unlocked') return;
+    setRevealed(false);
     setKeyLoading(true);
     setKeyError(false);
     void (async () => {

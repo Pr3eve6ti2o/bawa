@@ -36,8 +36,8 @@ import {
 } from '../ui/components/card';
 import { CopyButton } from '../ui/components/copy-button';
 import { RecoveryPhraseGrid } from '../ui/components/recovery-phrase-grid';
-import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
+import { PasswordField } from '../ui/components/patterns';
 
 // S3-A (P1 item 8): one Backup screen. Mnemonic backup and Backup
 // shares were two routes; they are two tabs here — "Recovery phrase"
@@ -356,19 +356,19 @@ function RecoveryPhrasePanel({
 
         {stage === 'password' && (
           <form onSubmit={handleVerifyPassword} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="reveal-password">Password</Label>
-              <Input
-                id="reveal-password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(event) => { setPassword(event.target.value); setPasswordError(null); }}
-                disabled={isVerifying}
-                aria-invalid={passwordError !== null}
-                aria-describedby={passwordError ? 'reveal-error' : undefined}
-              />
-            </div>
+            {/* Iter57: the shared PasswordField, so this password
+                gets the same Show/Hide toggle as lock, create,
+                import and security — it was a raw masked input. */}
+            <PasswordField
+              id="reveal-password"
+              label="Password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => { setPassword(event.target.value); setPasswordError(null); }}
+              disabled={isVerifying}
+              aria-invalid={passwordError !== null}
+              aria-describedby={passwordError ? 'reveal-error' : undefined}
+            />
 
             {passwordError && (
               <p

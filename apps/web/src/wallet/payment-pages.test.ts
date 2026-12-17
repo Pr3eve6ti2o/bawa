@@ -1069,6 +1069,15 @@ describe('formatPaymentCountdown', () => {
     expect(formatPaymentCountdown(29 * 60_000 + 51_000)).toBe('29:51');
     expect(formatPaymentCountdown(2 * 3_600_000 + 5 * 60_000)).toBe('2 h 05 min');
   });
+
+  it('never reads 0:00 while still payable, and never NaN (iter57)', () => {
+    expect(formatPaymentCountdown(1)).toBe('0:01');
+    expect(formatPaymentCountdown(900)).toBe('0:01');
+    expect(formatPaymentCountdown(59_100)).toBe('1:00');
+    expect(formatPaymentCountdown(Number.NaN)).toBe('0:00');
+    expect(formatPaymentCountdown(Number.POSITIVE_INFINITY)).toBe('0:00');
+    expect(formatPaymentCountdown(-5)).toBe('0:00');
+  });
 });
 
 describe('formatConfirmations (S6-04)', () => {
