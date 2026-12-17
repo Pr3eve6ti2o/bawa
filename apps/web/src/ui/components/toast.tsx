@@ -19,7 +19,7 @@
 // dismiss(id) for one toast. push() without options behaves exactly
 // as before, so the existing call site is untouched.
 import { useSyncExternalStore } from 'react';
-import { cleanDisplayText } from '../../wallet/guards';
+import { cleanDisplayText } from './display-text';
 
 export type ToastKind = 'success' | 'error' | 'info' | 'warning' | 'normal';
 
