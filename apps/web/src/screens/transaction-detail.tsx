@@ -29,7 +29,7 @@ import {
 import type { ChainId } from '../engine/boundary';
 import type { AdapterTx } from '../wallet/adapters/types';
 import type { WatchOnlyWallet } from '@bawa/contracts';
-import { TransactionDetails } from './track-transaction';
+import { checkedAtLabel, TransactionDetails } from './track-transaction';
 import { formatDateTime } from './tx-row';
 import { PageHeader } from '../ui/components/patterns';
 import { sameHash } from '../wallet/identity';
@@ -616,7 +616,7 @@ export function TransactionDetailScreen() {
           <TransactionDetails
             data={shownLookup.data}
             chain={shownLookup.chain}
-            checkedAt={new Date(shownLookup.data.fetchedAt).toLocaleTimeString('en-GB')}
+            checkedAt={checkedAtLabel(shownLookup.data.fetchedAt)}
           />
         </div>
       ) : (

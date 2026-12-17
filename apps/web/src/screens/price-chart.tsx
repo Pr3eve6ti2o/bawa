@@ -293,6 +293,11 @@ function windowText(
 
 function formatPointTime(timeMs: number): string {
   const date = new Date(timeMs);
+  // Iter60: a malformed point stamp read "NaN Invalid Date,
+  // NaN:NaN"; name the time unknown instead.
+  if (!Number.isFinite(timeMs) || Number.isNaN(date.getTime())) {
+    return 'unknown time';
+  }
   const month = date.toLocaleString('en-GB', { month: 'short' });
   const hours = String(date.getHours()).padStart(2, '0');
   const minutes = String(date.getMinutes()).padStart(2, '0');
@@ -301,6 +306,7 @@ function formatPointTime(timeMs: number): string {
 
 function formatAxisLabel(timeMs: number, intervalId: ChartIntervalId): string {
   const date = new Date(timeMs);
+  if (!Number.isFinite(timeMs) || Number.isNaN(date.getTime())) return '—';
   if (intervalId === '24h') {
     const hours = String(date.getHours()).padStart(2, '0');
     const minutes = String(date.getMinutes()).padStart(2, '0');
@@ -311,7 +317,13 @@ function formatAxisLabel(timeMs: number, intervalId: ChartIntervalId): string {
 }
 
 function formatUpdatedTime(fetchedAtMs: number): string {
-  return new Date(fetchedAtMs).toLocaleTimeString('en-GB', {
+  // Iter60: a malformed persisted stamp read "Updated Invalid
+  // Date"; name the time unknown instead.
+  const date = new Date(fetchedAtMs);
+  if (!Number.isFinite(fetchedAtMs) || Number.isNaN(date.getTime())) {
+    return 'at an unknown time';
+  }
+  return date.toLocaleTimeString('en-GB', {
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,

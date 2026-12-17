@@ -149,6 +149,36 @@ function dateLabel(value: number | string | null, short = false): string {
     : formatDateTime(date.getTime());
 }
 
+// Iter60: a count is a non-negative whole number, singular at
+// one. The raw interpolation read "1 confirmations", and a
+// malformed provider count (NaN, 1.5, -1) printed as-is; the
+// block height had the same raw form here and on both payment
+// pages. Malformed reads unknown, never a guessed count.
+function wholeCount(value: number): number | null {
+  return Number.isFinite(value) && value >= 0 ? Math.floor(value) : null;
+}
+
+function confirmationsLabel(value: number): string {
+  const count = wholeCount(value);
+  if (count === null) return 'confirmations unknown';
+  return count === 1
+    ? '1 confirmation'
+    : `${count.toLocaleString('en-GB')} confirmations`;
+}
+
+function blockHeightLabel(value: number | null): string {
+  if (value === null) return 'Not in a block yet';
+  const count = wholeCount(value);
+  return count === null ? 'Unknown' : count.toLocaleString('en-GB');
+}
+
+export function checkedAtLabel(fetchedAt: number): string {
+  const date = new Date(fetchedAt);
+  return Number.isFinite(fetchedAt) && !Number.isNaN(date.getTime())
+    ? date.toLocaleTimeString('en-GB')
+    : 'an unknown time';
+}
+
 // P0-6: exported so the transaction-detail route can render the same
 // lookup result Track shows (one home for the lookup-result UI).
 export function TransactionDetails({ data, chain, checkedAt }: {
@@ -160,7 +190,7 @@ export function TransactionDetails({ data, chain, checkedAt }: {
   // other list-style amount (A-N3); the exact fee is the row's title,
   // one hover/tap away. The Amount keeps its exact figure.
   const rows: [string, string, string?][] = [
-    ['Block', data.blockHeight?.toLocaleString('en-GB') ?? 'Not in a block yet'],
+    ['Block', blockHeightLabel(data.blockHeight)],
     ['From', data.from ?? 'Unknown'],
     ['To', data.to ?? 'Unknown'],
     ['Amount', amountLabel(data.amountBaseUnits, chain)],
@@ -175,7 +205,7 @@ export function TransactionDetails({ data, chain, checkedAt }: {
           {data.statusLabel}{' — '}
           {data.confirmations === null
             ? 'confirmations unknown'
-            : `${data.confirmations.toLocaleString('en-GB')} confirmations`}
+            : confirmationsLabel(data.confirmations)}
           <span className='font-normal text-muted-foreground'>
             {' '}(not a finality guarantee)
           </span>
@@ -622,7 +652,7 @@ export function TrackTransactionScreen() {
           <TransactionDetails
             data={lookup.result.data}
             chain={chain}
-            checkedAt={new Date(lookup.result.data.fetchedAt).toLocaleTimeString('en-GB')}
+            checkedAt={checkedAtLabel(lookup.result.data.fetchedAt)}
           />
         )}
         {lookup.kind === 'result' && lookup.result.status === 'not-found' && (

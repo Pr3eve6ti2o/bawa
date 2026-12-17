@@ -592,6 +592,55 @@ function rateText(
   return `1 ${fromSymbol} ≈ ${formatNativeAmount(scaled.toString(), 6)} ${toSymbol}`;
 }
 
+// Iter60: a quote clock time, or an honest unknown. The raw
+// form rendered "Invalid Date" for a malformed stamp at four
+// sites (refuel, LI.FI, STON.fi deadline and signed-order
+// validity).
+function formatQuoteClock(ms: number): string {
+  const date = new Date(ms);
+  return Number.isFinite(ms) && !Number.isNaN(date.getTime())
+    ? date.toLocaleTimeString('en-GB')
+    : 'an unknown time';
+}
+
+// Iter60: the slippage setting displayed raw, so a typed
+// 0.30000000000000004 read back at full float length in three
+// places. Four decimal places is past the basis-point
+// precision the setting is used at; trailing zeros trim.
+function formatSlippagePct(pct: number): string {
+  if (!Number.isFinite(pct)) return '—';
+  return pct
+    .toFixed(4)
+    .replace(/0+$/, '')
+    .replace(/\.$/, '');
+}
+
+// Iter60: Number(value) accepted hex ("0x2" = 2%),
+// scientific and signed forms in a plain percent field. A
+// percent is a plain decimal; anything else is invalid and
+// the last valid setting stays in effect.
+function parseCustomSlippage(value: string): number | null {
+  const trimmed = value.trim();
+  if (!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(trimmed)) return null;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) && parsed >= 0.1 && parsed <= 5
+    ? parsed
+    : null;
+}
+
+// Iter60: refuel USD figures used toFixed(2) raw — ungrouped
+// beside grouped totals, exponential at 1e21, and "$Infinity"
+// when amount times price overflowed. Grouped, and omitted
+// when the figure is not a finite non-negative number.
+function formatRefuelUsd(value: number | null | undefined): string | null {
+  if (value === null || value === undefined) return null;
+  if (!Number.isFinite(value) || value < 0) return null;
+  return `$${value.toLocaleString('en-GB', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
 type QuoteState =
   | { status: 'idle' }
   | { status: 'loading' }
@@ -923,12 +972,9 @@ export function SwapScreen() {
   const customSlippageError =
     customSlippage.trim() === ''
       ? null
-      : (() => {
-          const parsed = Number(customSlippage);
-          return Number.isFinite(parsed) && parsed >= 0.1 && parsed <= 5
-            ? null
-            : 'Slippage must be between 0.1% and 5%. Your last valid setting still applies.';
-        })();
+      : parseCustomSlippage(customSlippage) !== null
+        ? null
+        : 'Slippage must be between 0.1% and 5%. Your last valid setting still applies.';
 
   function handleSlippagePreset(pct: number): void {
     setSlippagePct(pct);
@@ -937,13 +983,8 @@ export function SwapScreen() {
 
   function handleCustomSlippage(value: string): void {
     setCustomSlippage(value);
-    const parsed = Number(value);
-    if (
-      value.trim() !== '' &&
-      Number.isFinite(parsed) &&
-      parsed >= 0.1 &&
-      parsed <= 5
-    ) {
+    const parsed = parseCustomSlippage(value);
+    if (parsed !== null) {
       setSlippagePct(parsed);
     }
   }
@@ -1921,7 +1962,8 @@ export function SwapScreen() {
   const refuelEstimatedUsd =
     refuelAmount.trim() === '' ||
     refuelDepositPriceUsd === null ||
-    Number.isNaN(Number(refuelAmount))
+    refuelAmountBaseUnits === null ||
+    !Number.isFinite(Number(refuelAmount) * refuelDepositPriceUsd)
       ? null
       : Number(refuelAmount) * refuelDepositPriceUsd;
   const refuelLimitCheck = gasZipLimitCheck(refuelEstimatedUsd);
@@ -3953,7 +3995,7 @@ export function SwapScreen() {
             onClick={() => setSlippageOpen(!slippageOpen)}
             className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-ink bg-paper px-3 text-sm font-semibold text-ink"
           >
-            <span>Slippage · {slippagePct}%</span>
+            <span>Slippage · {formatSlippagePct(slippagePct)}%</span>
             <span aria-hidden="true">{slippageOpen ? '\u25be' : '\u25b8'}</span>
           </button>
         )}
@@ -4189,8 +4231,8 @@ export function SwapScreen() {
         <p className="text-sm text-muted-foreground">
           Limit ${GASZIP_MIN_USD_PER_CHAIN.toFixed(2)}–$
           {GASZIP_MAX_USD_PER_CHAIN.toFixed(2)} per destination chain.
-          {refuelEstimatedUsd !== null &&
-            ` About $${refuelEstimatedUsd.toFixed(2)}.`}
+          {formatRefuelUsd(refuelEstimatedUsd) !== null &&
+            ` About ${formatRefuelUsd(refuelEstimatedUsd)}.`}
         </p>
       )}
       {isRefuelCandidate &&
@@ -4263,9 +4305,9 @@ export function SwapScreen() {
                 CHAIN_DECIMALS[toChain],
                 toConfig.symbol,
               )}
-              {refuelQuoteState.quote.quotes[0]?.usd !== null &&
-                refuelQuoteState.quote.quotes[0]?.usd !== undefined &&
-                ` ($${refuelQuoteState.quote.quotes[0].usd.toFixed(2)})`}
+              {formatRefuelUsd(refuelQuoteState.quote.quotes[0]?.usd) !==
+                null &&
+                ` (${formatRefuelUsd(refuelQuoteState.quote.quotes[0]?.usd)})`}
             </span>
           </div>
           <QuoteRow label="Arrives in">
@@ -4281,9 +4323,7 @@ export function SwapScreen() {
           </QuoteRow>
           <p className="text-sm text-muted-foreground">
             gas.zip ·{' '}
-            {new Date(
-              refuelQuoteState.quote.fetchedAtMs,
-            ).toLocaleTimeString('en-GB')}
+            {formatQuoteClock(refuelQuoteState.quote.fetchedAtMs)}
             {' · '}stale ~1 min.
           </p>
           {isGasZipQuoteStale(refuelQuoteState.quote) && (
@@ -4330,8 +4370,8 @@ export function SwapScreen() {
                   CHAIN_DECIMALS[fromChain],
                   fromConfig.symbol,
                 )}
-                {refuelReadyMaxFeeUsd !== null &&
-                  ` (about $${refuelReadyMaxFeeUsd.toFixed(2)})`}
+                {formatRefuelUsd(refuelReadyMaxFeeUsd) !== null &&
+                  ` (about ${formatRefuelUsd(refuelReadyMaxFeeUsd)})`}
                 {refuelExecuteState.gasEstimated
                   ? ''
                   : ' — upper bound, gas estimate unavailable'}
@@ -4551,7 +4591,7 @@ export function SwapScreen() {
                   ? formatDurationSeconds(quoteState.quote.executionDurationSeconds)
                   : '—'}
               </QuoteRow>
-              <QuoteRow label="Slippage">{slippagePct}%</QuoteRow>
+              <QuoteRow label="Slippage">{formatSlippagePct(slippagePct)}%</QuoteRow>
             </div>
           </details>
           {/* Lane 3A: this card is LI.FI's quote — when Velora quotes
@@ -4573,7 +4613,7 @@ export function SwapScreen() {
             )}
           <p className="text-sm text-muted-foreground">
             LI.FI ·{' '}
-            {new Date(quoteState.quote.fetchedAtMs).toLocaleTimeString('en-GB')}
+            {formatQuoteClock(quoteState.quote.fetchedAtMs)}
             {' · '}stale ~1 min.
           </p>
           {isSwapQuoteStale(quoteState.quote, quoteNowMs) && (
@@ -4693,7 +4733,7 @@ export function SwapScreen() {
                   : 'Filled from live network fees when you swap.'}
               </QuoteRow>
               <QuoteRow label="Slippage tolerance">
-                {slippagePct}%
+                {formatSlippagePct(slippagePct)}%
               </QuoteRow>
               {execState.allowance.kind === 'checking' && (
                 <p aria-live="polite">Loading allowance…</p>
@@ -5130,9 +5170,9 @@ export function SwapScreen() {
                 {stonfiState.quote.tradeStartDeadlineMs !== null && (
                   <p>
                     Until{' '}
-                    {new Date(
+                    {formatQuoteClock(
                       stonfiState.quote.tradeStartDeadlineMs,
-                    ).toLocaleTimeString('en-GB')}{' '}
+                    )}{' '}
                     — refresh before acting.
                   </p>
                 )}
@@ -5163,9 +5203,9 @@ export function SwapScreen() {
                           {stonfiSignState.from} ({stonfiSignState.messageCount}{' '}
                           message{stonfiSignState.messageCount === 1 ? '' : 's'},
                           valid until{' '}
-                          {new Date(
+                          {formatQuoteClock(
                             stonfiSignState.validUntil * 1000,
-                          ).toLocaleTimeString('en-GB')}
+                          )}
                           .
                         </p>
                         <p className="break-all">

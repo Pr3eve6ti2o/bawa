@@ -255,7 +255,7 @@ export function NetworkSelectionScreen() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm text-muted-foreground">
-              {`${visible.filter((chain) => enabled.has(chain)).length} of ${visible.length} shown are on`}
+              {`${visible.filter((chain) => enabled.has(chain)).length} of ${visible.length} shown ${visible.length === 1 ? 'is' : 'are'} on`}
             </span>
             <button
               type="button"

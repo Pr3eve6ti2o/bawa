@@ -313,3 +313,23 @@ describe('iter53 toast href integrity', () => {
     expect(isSafeToastActionHref('javascript:alert(1)')).toBe(false);
   });
 });
+
+describe('iter60 toast truncation', () => {
+  it('never splits a surrogate pair and keeps the ellipsis', async () => {
+    const { div, cleanup } = await mountToaster();
+    try {
+      await act(async () => {
+        toast('x'.repeat(510) + '\u{1F600}' + 'y'.repeat(50), {
+          durationMs: 0,
+        });
+      });
+      const text = div.textContent ?? '';
+      expect(text).not.toContain('\uFFFD');
+      expect(text).toContain('…');
+      expect(text).not.toContain('yyyy');
+    } finally {
+      await cleanup();
+      toast.dismiss();
+    }
+  });
+});

@@ -290,8 +290,12 @@ export function maxSendReserveWei(tier: Pick<FeeTier, 'l1FeeWei'>): bigint {
  * survives. Zero stays "0".
  */
 export function formatGwei(wei: string | bigint, maxDecimals = 2): string {
-  const value = typeof wei === 'string' ? BigInt(wei) : wei;
-  if (value === 0n) return '0';
+  const raw = typeof wei === 'string' ? BigInt(wei) : wei;
+  if (raw === 0n) return '0';
+  // Iter60: a negative value rendered "-1.-5000" — the sign
+  // belongs to the whole figure, not to each part.
+  const sign = raw < 0n ? '-' : '';
+  const value = raw < 0n ? -raw : raw;
   let decimals = maxDecimals;
   if (maxDecimals > 0 && value < 10_000_000n) {
     decimals = Math.max(decimals, 4);
@@ -301,7 +305,7 @@ export function formatGwei(wei: string | bigint, maxDecimals = 2): string {
     decimals += 1;
     out = formatGweiAt(value, decimals);
   }
-  return out;
+  return `${sign}${out}`;
 }
 
 function formatGweiAt(value: bigint, maxDecimals: number): string {

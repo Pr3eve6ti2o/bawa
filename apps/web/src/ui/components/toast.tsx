@@ -89,10 +89,19 @@ function sanitizeAction(
 
 /** Iter51: bound the retained/rendered message and duration. */
 function boundMessage(message: string): string {
-  const cleaned = cleanDisplayText(message, 512);
-  return message.length > 512 && cleaned.length === 512
-    ? `${cleaned.slice(0, 511)}…`
-    : cleaned;
+  // Iter60: slicing the capped text to 511 split a surrogate
+  // pair at the boundary (a replacement glyph), and when the
+  // cleaner had already shortened the text below 512 the
+  // truncation lost its ellipsis and read as the whole
+  // message. Compare against the uncapped cleaned text and
+  // never end on half a pair.
+  const full = cleanDisplayText(message, 8192);
+  if (full.length <= 512) return full;
+  const sliced = full.slice(0, 511);
+  const last = sliced.charCodeAt(sliced.length - 1);
+  const whole =
+    last >= 0xd800 && last <= 0xdbff ? sliced.slice(0, -1) : sliced;
+  return `${whole.trimEnd()}…`;
 }
 
 function boundDuration(durationMs: number): number {

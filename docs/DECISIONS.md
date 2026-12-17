@@ -8677,3 +8677,35 @@ group thousands. Several stored-timestamp labels rendered
 "Invalid Date" with no validity guard; they now omit or
 name the time unknown. Amounts, signing and payment
 detection are unchanged.
+
+## 211. Labels that contradicted their count, value or time (2026-12-17)
+
+Missed siblings of the numeric-display fixes. Networks read
+"1 of 1 shown are on" for a single searched chain, and the
+activity settled lines read "1/1 chains"; the verb and noun
+now follow the count. Track printed "1 confirmations" and
+passed a malformed provider count or block height through
+as-is, as did both payment pages for the block; a count is
+a non-negative whole number, singular at one, and a
+malformed block reads unknown. Checked and quote times
+rendered "Invalid Date" on Swap, Track, transaction detail
+and the price chart, and a non-finite provider stamp read
+"Updated Invalid Date" while a far-future stamp read "just
+now"; they name the time unknown or show the clock time.
+The hero day change turned exponential for a huge provider
+movement and now groups thousands; the largest-chain share
+read "0.0%" for a nonzero share under 0.05% and over 100%
+when the largest chain exceeded the displayed total, so a
+tiny share reads "<0.1%" and an impossible share is
+omitted. Toast truncation split a surrogate pair at the
+cap and could drop its ellipsis; the simulation reason cap
+had the same split. Custom slippage accepted hex and
+scientific forms through Number() and displayed a typed
+float at full length; it parses as a plain decimal and
+displays trimmed. Refuel USD figures were ungrouped,
+exponential at very large values and could read
+"$Infinity"; they group and are omitted when not finite,
+and a negative gwei figure no longer renders "-1.-5000".
+A positive supply under 0.0005 read "0"; supply keeps its
+first significant digits. Amounts, signing and payment
+detection are unchanged.

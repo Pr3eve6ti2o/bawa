@@ -13,6 +13,7 @@ import {
   fiatValueForBalance,
   formatChangePct,
   formatCompactUsd,
+  formatSupplyAmount,
   formatUnitPriceUsd,
   isFreshQuote,
   isValidUsdPriceString,
@@ -1245,6 +1246,31 @@ describe('quoteFreshnessLabel', () => {
   it('labels a provider timestamp 30 seconds in the future as just updated', () => {
     const quote = { ...freshQuote(), providerUpdatedAtMs: NOW_MS + 30_000 };
     expect(quoteFreshnessLabel(quote, NOW_MS)).toBe('Updated just now');
+  });
+
+  it('iter60: a non-finite stamp names the time unknown, never Invalid Date', () => {
+    const quote = { ...freshQuote(), providerUpdatedAtMs: Number.NaN };
+    expect(quoteFreshnessLabel(quote, NOW_MS)).toBe(
+      'Updated at an unknown time',
+    );
+    const future = { ...freshQuote(), providerUpdatedAtMs: NOW_MS + 3_600_000 };
+    expect(quoteFreshnessLabel(future, NOW_MS)).not.toBe('Updated just now');
+  });
+});
+
+describe('iter60 formatSupplyAmount', () => {
+  it('keeps significant digits below one instead of reading zero', () => {
+    expect(formatSupplyAmount(0.000123)).toBe('0.000123');
+    expect(formatSupplyAmount(0.0009)).toBe('0.0009');
+    expect(formatSupplyAmount(0.5)).toBe('0.5');
+    expect(formatSupplyAmount(1e-13)).toBe('<0.000000000001');
+  });
+  it('groups whole supplies and refuses non-positive figures', () => {
+    expect(formatSupplyAmount(50_000_000_000)).toBe('50,000,000,000');
+    expect(formatSupplyAmount(1234.5678)).toBe('1,234.568');
+    expect(formatSupplyAmount(0)).toBeNull();
+    expect(formatSupplyAmount(Number.NaN)).toBeNull();
+    expect(formatSupplyAmount(-5)).toBeNull();
   });
 });
 

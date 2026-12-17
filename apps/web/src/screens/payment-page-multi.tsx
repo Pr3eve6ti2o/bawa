@@ -1326,7 +1326,7 @@ export function MultiPayerPage({
                   <div className="flex items-baseline justify-between gap-4">
                     <dt className="text-muted-foreground">Block</dt>
                     <dd className="text-ink">
-                      {enriched.blockHeight.toLocaleString('en-GB')}
+                      {Number.isFinite(enriched.blockHeight) && enriched.blockHeight >= 0 ? Math.floor(enriched.blockHeight).toLocaleString('en-GB') : 'Unknown'}
                     </dd>
                   </div>
                 )}

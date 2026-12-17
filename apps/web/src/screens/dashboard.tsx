@@ -1012,6 +1012,26 @@ export function DashboardScreen() {
       : lastHeroStatsRef.current?.wallet === heroWallet
         ? lastHeroStatsRef.current.stats
         : null;
+  // Iter60: the largest-chain share read "0.0%" for a nonzero
+  // share under 0.05%, and over 100% when the largest chain
+  // exceeded the displayed total (a different side, or a
+  // partial total) — a share of the shown total cannot exceed
+  // the whole, so that case omits the percent rather than
+  // printing an impossible share.
+  const largestSharePct =
+    heroStatsToShow?.largest != null && displayTotal.minorUnits > 0
+      ? (heroStatsToShow.largest.minorUnits / displayTotal.minorUnits) * 100
+      : null;
+  const largestShareSuffix =
+    !viewedHeroLoading &&
+    largestSharePct !== null &&
+    Number.isFinite(largestSharePct) &&
+    largestSharePct >= 0 &&
+    largestSharePct <= 100
+      ? largestSharePct > 0 && largestSharePct < 0.05
+        ? ' \u00b7 <0.1%'
+        : ` \u00b7 ${largestSharePct.toFixed(1)}%`
+      : '';
   // Batch 5: day change for the hero — the fiat-weighted 24h move of
   // the priced holdings in the viewed wallet. Only fresh quotes that
   // carry a 24h change count; an unpriced or stale-change holding is
@@ -1031,7 +1051,7 @@ export function DashboardScreen() {
         const entry = pricesState.entries[chain];
         if (entry?.status !== 'fresh') continue;
         const pct = entry.quote.change24hPct;
-        if (typeof pct !== 'number' || entry.quote.change24hStale === true) continue;
+        if (typeof pct !== 'number' || !Number.isFinite(pct) || entry.quote.change24hStale === true) continue;
         const balance = (map as Record<ChainId, BalanceState>)[chain];
         if (balance === undefined) continue;
         const fiat = fiatValueForBalance(chain, balance, entry, nowMs);
@@ -1050,7 +1070,7 @@ export function DashboardScreen() {
         const entry = tokenPricesState.entries[key];
         if (entry?.status !== 'fresh') continue;
         const pct = entry.quote.change24hPct;
-        if (typeof pct !== 'number' || entry.quote.change24hStale === true) continue;
+        if (typeof pct !== 'number' || !Number.isFinite(pct) || entry.quote.change24hStale === true) continue;
         const balance = (map ?? {})[key];
         if (balance === undefined) continue;
         const fiat = fiatValueForTokenBalance(balance, token.decimals, entry, nowMs);
@@ -2067,7 +2087,7 @@ export function DashboardScreen() {
                     data-day-change="true"
                     className={`text-sm font-semibold tabular-nums ${Math.abs(dayChangePct) < 0.05 ? 'text-muted-foreground' : dayChangePct > 0 ? 'text-success-text' : 'text-error-text'}`}
                   >
-                    {`${Math.abs(dayChangePct) < 0.05 ? '' : dayChangePct > 0 ? '▲ ' : '▼ '}${Math.abs(dayChangePct).toFixed(1)}% today`}
+                    {`${Math.abs(dayChangePct) < 0.05 ? '' : dayChangePct > 0 ? '▲ ' : '▼ '}${Math.abs(dayChangePct).toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% today`}
                   </span>
                 ) : null}
                 {heroStatus !== null ? (
@@ -2217,7 +2237,7 @@ export function DashboardScreen() {
                       ? '\u2014'
                       : hideBalance
                         ? `${chainConfig(heroStatsToShow.largest.chain).displayName} \u00b7 \u2022\u2022\u2022\u2022\u2022\u2022`
-                        : `${chainConfig(heroStatsToShow.largest.chain).displayName} \u00b7 ${sumFiatUSD([heroStatsToShow.largest.minorUnits])}` + (!viewedHeroLoading && displayTotal.minorUnits > 0 ? ` \u00b7 ${((heroStatsToShow.largest.minorUnits / displayTotal.minorUnits) * 100).toFixed(1)}%` : '')}
+                        : `${chainConfig(heroStatsToShow.largest.chain).displayName} \u00b7 ${sumFiatUSD([heroStatsToShow.largest.minorUnits])}` + largestShareSuffix}
                   </dd>
                 </div>
               </dl>

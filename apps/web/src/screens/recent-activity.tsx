@@ -248,7 +248,7 @@ export function RecentActivity({
                     appear only while zero rows existed. */}
                 {loading && unavailableChains.length === 0 ? (
                   <p className="text-sm text-panel-text-muted">
-                    {`${settledCount}/${chains.length} chains…`}
+                    {`${settledCount}/${chains.length} chain${chains.length === 1 ? '' : 's'}…`}
                   </p>
                 ) : null}
               </>
@@ -262,7 +262,7 @@ export function RecentActivity({
                 <>
                   <EmptyState title="No activity yet" />
                   <p className="text-sm text-panel-text-muted">
-                    {`${settledCount}/${chains.length} chains…`}
+                    {`${settledCount}/${chains.length} chain${chains.length === 1 ? '' : 's'}…`}
                   </p>
                 </>
               ) : (
@@ -275,7 +275,7 @@ export function RecentActivity({
                 // (Skeleton children), not as a detached line below it.
                 <Skeleton className="h-20 w-full" label="Loading…">
                   <p className="text-sm text-panel-text-muted">
-                    {`${settledCount}/${chains.length} chains…`}
+                    {`${settledCount}/${chains.length} chain${chains.length === 1 ? '' : 's'}…`}
                   </p>
                 </Skeleton>
               )

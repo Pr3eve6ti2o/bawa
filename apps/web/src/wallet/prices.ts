@@ -1545,9 +1545,45 @@ export function portfolioTotal(
   };
 }
 
+/**
+ * Iter60: a supply figure with its significant digits kept.
+ * The default locale form caps at three fraction digits, so
+ * a positive supply under 0.0005 read "0" and 0.0009 read
+ * "0.001" — a real supply shown as nothing, or rounded up
+ * past itself. Whole supplies group thousands as before;
+ * sub-unit supplies keep their first significant digits.
+ * Null for a figure that is not a positive finite number.
+ */
+export function formatSupplyAmount(value: number): string | null {
+  if (!Number.isFinite(value) || value <= 0) return null;
+  if (value >= 1) {
+    return value.toLocaleString('en-GB', { maximumFractionDigits: 3 });
+  }
+  if (value < 0.000000000001) return '<0.000000000001';
+  const decimals = Math.min(
+    12,
+    Math.max(3, -Math.floor(Math.log10(value)) + 2),
+  );
+  return value
+    .toFixed(decimals)
+    .replace(/0+$/, '')
+    .replace(/\.$/, '');
+}
+
 export function quoteFreshnessLabel(quote: PriceQuote, nowMs: number): string {
   const ageMs = nowMs - quote.providerUpdatedAtMs;
-  if (ageMs < 60_000) {
+  // Iter60: a non-finite provider stamp made ageMs NaN, fell
+  // through both branches and read "Updated Invalid Date"; a
+  // stamp far in the future read "just now" however wrong the
+  // clock was. Unknown and future stamps name the clock time.
+  if (
+    !Number.isFinite(quote.providerUpdatedAtMs) ||
+    !Number.isFinite(nowMs) ||
+    Number.isNaN(new Date(quote.providerUpdatedAtMs).getTime())
+  ) {
+    return 'Updated at an unknown time';
+  }
+  if (ageMs >= -60_000 && ageMs < 60_000) {
     return 'Updated just now';
   }
   if (ageMs < 3_600_000) {

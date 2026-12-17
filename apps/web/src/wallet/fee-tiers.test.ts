@@ -316,3 +316,11 @@ describe('formatGwei', () => {
     expect(formatGwei('0')).toBe('0');
   });
 });
+
+describe('iter60 formatGwei sign', () => {
+  it('puts the sign on the whole figure', () => {
+    expect(formatGwei('-1500000000')).toBe('-1.5');
+    expect(formatGwei(-1n)).toBe('-0.000000001');
+    expect(formatGwei('-50000000000')).toBe('-50');
+  });
+});

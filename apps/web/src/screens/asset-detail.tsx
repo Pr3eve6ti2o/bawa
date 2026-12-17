@@ -26,6 +26,7 @@ import {
   fetchCoinMarketStats,
   fiatValueForBalance,
   formatChangePct,
+  formatSupplyAmount,
   formatUnitPriceUsd,
   unitPriceForChain,
   usePrices,
@@ -1511,16 +1512,18 @@ export function AssetDetailScreen() {
                 <div className="flex items-center justify-between gap-3">
 <dt className="text-muted-foreground">Supply</dt>
                   <dd className="font-semibold">
-                    {marketStats.stats.circulatingSupply !== undefined
-                      ? `${marketStats.stats.circulatingSupply.toLocaleString('en-GB')} ${displaySymbol}`
+                    {marketStats.stats.circulatingSupply !== undefined &&
+                    formatSupplyAmount(marketStats.stats.circulatingSupply) !== null
+                      ? `${formatSupplyAmount(marketStats.stats.circulatingSupply)} ${displaySymbol}`
                       : 'Not available'}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <dt className="text-muted-foreground">Total supply</dt>
                   <dd className="font-semibold">
-                    {marketStats.stats.totalSupply !== undefined
-                      ? `${marketStats.stats.totalSupply.toLocaleString('en-GB')} ${displaySymbol}`
+                    {marketStats.stats.totalSupply !== undefined &&
+                    formatSupplyAmount(marketStats.stats.totalSupply) !== null
+                      ? `${formatSupplyAmount(marketStats.stats.totalSupply)} ${displaySymbol}`
                       : 'Not available'}
                   </dd>
                 </div>

@@ -267,7 +267,13 @@ function cleanReason(raw: string): string {
   const newline = raw.indexOf('\n');
   const firstLine = newline === -1 ? raw : raw.slice(0, newline);
   const trimmed = firstLine.trim().replace(/^["']|["']$/g, '');
-  return trimmed.length > 300 ? `${trimmed.slice(0, 300)}…` : trimmed;
+  // Iter60: the cap never ends on half a surrogate pair.
+  if (trimmed.length <= 300) return trimmed;
+  const sliced = trimmed.slice(0, 300);
+  const last = sliced.charCodeAt(sliced.length - 1);
+  const whole =
+    last >= 0xd800 && last <= 0xdbff ? sliced.slice(0, -1) : sliced;
+  return `${whole}…`;
 }
 
 function reasonFromMessage(message: string): string | undefined {

@@ -795,7 +795,7 @@ export function TransactionHistoryScreen() {
             // detached line below it.
             <Skeleton className="h-24 w-full" label="Loading…">
               <p className="text-sm text-panel-text-muted">
-                {`${settledCount}/${shownChains.length} chains…`}
+                {`${settledCount}/${shownChains.length} chain${shownChains.length === 1 ? '' : 's'}…`}
               </p>
             </Skeleton>
           ) : allRows.length === 0 ? (
@@ -924,7 +924,7 @@ export function TransactionHistoryScreen() {
               an honest "still checking" line (item 7 (b)). */}
           {allRows.length > 0 && anyLoading && failedChains.length === 0 && (
             <p className="text-sm text-panel-text-muted">
-              {`${settledCount}/${shownChains.length} chains…`}
+              {`${settledCount}/${shownChains.length} chain${shownChains.length === 1 ? '' : 's'}…`}
             </p>
           )}
 
