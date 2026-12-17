@@ -76,6 +76,7 @@ import {
   type TokenRecord,
 } from '../wallet/tokens';
 import { contractIdentity, sameContract } from '../wallet/identity';
+import { normalizeSearchText, searchTextMatches } from '../wallet/search';
 import { deriveApiKeyForVault, maskApiKey } from '../wallet/api-key';
 import {
   PAYMENT_LABEL_MAX_LENGTH,
@@ -473,20 +474,20 @@ export function PaymentCreateScreen() {
     return onChain.filter((candidate) => !isDefaultToken(candidate));
   }
 
-  const filter = tokenFilter.trim().toLowerCase();
+  const filter = normalizeSearchText(tokenFilter);
   function chainMatchesFilter(chain: ChainId): boolean {
     if (filter === '') return true;
     const config = chainConfig(chain);
     return (
-      config.displayName.toLowerCase().includes(filter) ||
-      config.symbol.toLowerCase().includes(filter)
+      searchTextMatches(config.displayName, tokenFilter) ||
+      searchTextMatches(config.symbol, tokenFilter)
     );
   }
   function tokenMatchesFilter(token: TokenRecord): boolean {
     if (filter === '') return true;
     return (
-      token.symbol.toLowerCase().includes(filter) ||
-      token.name.toLowerCase().includes(filter)
+      searchTextMatches(token.symbol, tokenFilter) ||
+      searchTextMatches(token.name, tokenFilter)
     );
   }
 
@@ -1111,6 +1112,7 @@ Couldn't load your API key. You can still continue.
                     .sort((a, b) =>
                       chainConfig(a).displayName.localeCompare(
                         chainConfig(b).displayName,
+                        'en-GB',
                       ),
                     )
                     .map((chain) => (
@@ -1338,7 +1340,7 @@ Couldn't load your API key. You can still continue.
 Devnet: native coins + your Sepolia tokens only.
                 </p>
               )}
-              {[...payableChains].sort((a, b) => chainConfig(a).displayName.localeCompare(chainConfig(b).displayName)).map((chain) => {
+              {[...payableChains].sort((a, b) => chainConfig(a).displayName.localeCompare(chainConfig(b).displayName, 'en-GB')).map((chain) => {
                 const config = chainConfig(chain);
                 const tokens = tokensForChain(chain).filter(tokenMatchesFilter);
                 const nativeMatches = chainMatchesFilter(chain);

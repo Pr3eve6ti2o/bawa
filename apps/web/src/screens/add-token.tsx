@@ -340,7 +340,7 @@ export function AddTokenDialog({
   // Owner order 2026-12-15: one combined alphabetical list — no
   // family tabs or family headings in any chain picker.
   const addChainList = [...filteredAddChains].sort((a, b) =>
-    chainConfig(a).displayName.localeCompare(chainConfig(b).displayName),
+    chainConfig(a).displayName.localeCompare(chainConfig(b).displayName, 'en-GB'),
   );
 
   const switchMode = (next: 'token' | 'chain') => {

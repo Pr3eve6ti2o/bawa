@@ -58,6 +58,7 @@ import {
   type NftDisplayPrefs,
 } from '../wallet/nfts/display-items';
 import type { NftItem, NftLookupResult } from '../wallet/nfts/types';
+import { normalizeSearchText, searchTextMatches } from '../wallet/search';
 
 export const NFT_GRID_INITIAL_CAP = 24;
 
@@ -620,13 +621,12 @@ export function filterNftItems(
   items: readonly NftItem[],
   query: string,
 ): readonly NftItem[] {
-  const needle = query.trim().toLowerCase();
-  if (needle === '') return items;
+  if (normalizeSearchText(query) === '') return items;
   return items.filter((item) =>
-    [item.name, item.collectionName, item.chainLabel]
-      .join(' ')
-      .toLowerCase()
-      .includes(needle),
+    searchTextMatches(
+      [item.name, item.collectionName, item.chainLabel].join(' '),
+      query,
+    ),
   );
 }
 
@@ -774,7 +774,7 @@ function CoverageLine({ result }: { result: NftLookupResult }): ReactNode {
 }
 
 function lastCheckedLabel(fetchedAt: number): string {
-  return new Date(fetchedAt).toLocaleTimeString([], {
+  return new Date(fetchedAt).toLocaleTimeString('en-GB', {
     hour: '2-digit',
     minute: '2-digit',
   });

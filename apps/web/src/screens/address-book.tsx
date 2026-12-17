@@ -25,6 +25,7 @@ import { chainConfig, SUPPORTED_CHAINS, type ChainId } from '../wallet/chains';
 import { validateRecipient } from '../wallet/send';
 import { isEvmTxChain } from '../engine/watch-only-families';
 import { sameAddress } from '../wallet/identity';
+import { identifierSearchMatches, normalizeSearchText, searchTextMatches } from '../wallet/search';
 import {
   ADDRESS_BOOK_KEY,
   MAX_ADDRESS_BOOK_ENTRIES,
@@ -111,12 +112,14 @@ export function AddressBookScreen() {
     } catch { /* storage unavailable */ }
   }, [label, address]);
   const visibleEntries = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    if (needle === '') return entries;
+    if (normalizeSearchText(query) === '') return entries;
+    // Iter55: the label matches as text, the address as an
+    // identifier — a case-variant Solana fragment no longer
+    // finds a different saved address.
     return entries.filter(
       (entry) =>
-        entry.label.toLowerCase().includes(needle) ||
-        entry.address.toLowerCase().includes(needle),
+        searchTextMatches(entry.label, query) ||
+        identifierSearchMatches(entry.address, query),
     );
   }, [entries, query]);
 

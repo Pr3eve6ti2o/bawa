@@ -6,6 +6,7 @@ import { availableFor, chainConfig } from '../wallet/chains';
 import { isHistoryNotConnectedReason } from '../wallet/adapters/evm';
 import { isEvmChain } from '../engine/watch-only-families';
 import { watchIdentity } from '../wallet/identity';
+import { identifierSearchMatches, normalizeSearchText, searchTextMatches } from '../wallet/search';
 import type { ChainId } from '../engine/boundary';
 import type { DerivedAddress, WatchOnlyWallet } from '@bawa/contracts';
 import type { AdapterTx } from '../wallet/adapters/types';
@@ -446,23 +447,29 @@ export function TransactionHistoryScreen() {
     direction === 'all'
       ? allRows
       : allRows.filter((tx) => tx.direction === direction);
-  const needle = query.trim().toLowerCase();
+  const needle = normalizeSearchText(query);
   const rows =
     needle === ''
       ? directionRows
-      : directionRows.filter((tx) =>
-          [
-            tx.hash,
-            tx.counterparty ?? '',
-            chainConfig(tx.chain).displayName,
-            chainConfig(tx.chain).symbol,
-            tx.token?.symbol ?? '',
-            tx.amountBaseUnits,
-            tx.status,
-          ]
-            .join(' ')
-            .toLowerCase()
-            .includes(needle),
+      : directionRows.filter(
+          (tx) =>
+            // Iter55: hash and counterparty match as identifiers
+            // (a case-variant signature finds nothing), the rest
+            // as normalised text.
+            identifierSearchMatches(tx.hash, query) ||
+            (tx.counterparty !== undefined &&
+              tx.counterparty !== null &&
+              identifierSearchMatches(tx.counterparty, query)) ||
+            searchTextMatches(
+              [
+                chainConfig(tx.chain).displayName,
+                chainConfig(tx.chain).symbol,
+                tx.token?.symbol ?? '',
+                tx.amountBaseUnits,
+                tx.status,
+              ].join(' '),
+              query,
+            ),
         );
 
   const anyLoading = shownChains.some(

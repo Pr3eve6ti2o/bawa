@@ -17,6 +17,7 @@ import type { ChainId } from '../engine/boundary';
 import { isEvmChain, isEvmTxChain } from '../engine/watch-only-families';
 import { clearPinnedEndpoint } from './adapters/evm';
 import { formatChainId } from './caip';
+import { compactSearchText, normalizeSearchText } from './search';
 
 export type { ChainId };
 
@@ -2756,23 +2757,27 @@ export function filterChains(
   chains: readonly ChainId[],
   query: string,
 ): ChainId[] {
-  const needle = query.trim().toLowerCase();
+  const needle = normalizeSearchText(query);
   if (needle === '') return [...chains];
   // Iter18: "bit coin" must find Bitcoin — compare with spaces and
   // hyphens removed on both sides as well as the plain substring.
-  const compact = (value: string) => value.replace(/[\s-]+/g, '');
-  const compactNeedle = compact(needle);
+  // Iter55: the shared search normalisation also folds accents
+  // and the tugrik sign, and compact removes dot/underscore/slash
+  // punctuation too.
+  const compactNeedle = compactSearchText(query);
   return chains.filter((chain) => {
     const config = chainConfig(chain);
     const fields = [
-      config.displayName.toLowerCase(),
-      config.symbol.toLowerCase(),
-      chain.toLowerCase(),
+      config.displayName,
+      config.symbol,
+      chain,
       ...(CHAIN_SEARCH_ALIASES[chain] ?? []),
     ];
     return fields.some(
       (field) =>
-        field.includes(needle) || compact(field).includes(compactNeedle),
+        normalizeSearchText(field).includes(needle) ||
+        (compactNeedle !== '' &&
+          compactSearchText(field).includes(compactNeedle)),
     );
   });
 }

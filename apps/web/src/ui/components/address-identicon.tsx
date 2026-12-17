@@ -31,6 +31,8 @@
 // a muted address box, or plain paper. Decorative: aria-hidden,
 // the adjacent address text carries the information for assistive
 // technology.
+import { watchIdentity } from './identity-shape';
+
 export interface IdenticonCell {
   x: number;
   y: number;
@@ -75,20 +77,17 @@ function mulberry32(seed: number): () => number {
  */
 /**
  * Canonicalise the spelling before hashing, so the same address
- * renders the same picture however it is spelled: EVM hex is
- * case-insensitive (checksummed vs lower-case), and bech32/bech32m
- * is case-insensitive too (all-lower or all-upper). Anything else —
- * base58 included, which IS case-sensitive — hashes as written, so
- * two distinct base58 addresses never collapse onto one picture.
+ * renders the same picture however it is spelled (iter55): the
+ * shape-based watch identity folds hex and single-case bech32
+ * (every HRP, kaspa: included) and canonicalises TON raw and
+ * friendly forms, while base58/base64 addresses hash exactly as
+ * written, so two distinct case-sensitive addresses never
+ * collapse onto one picture. Before this only 0x 40-hex and
+ * bc/tb/ltc bech32 folded, so a Cosmos, Cardano, Kaspa,
+ * bare-hex or TON address in two spellings showed two pictures.
  */
 function canonicaliseForIdenticon(address: string): string {
-  if (/^0x[0-9a-fA-F]{40}$/.test(address)) return address.toLowerCase();
-  if (
-    /^(bc1|tb1|ltc1)[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{6,90}$/i.test(address)
-  ) {
-    return address.toLowerCase();
-  }
-  return address;
+  return watchIdentity(address);
 }
 
 export function identiconSpec(address: string): IdenticonSpec {

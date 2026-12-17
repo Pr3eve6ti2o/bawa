@@ -14,6 +14,7 @@ import {
   DEVNET_CHAINS,
   DEVNET_CHAIN_CONFIGS,
 } from '../wallet/devnet-endpoints';
+import { normalizeSearchText, searchTextMatches } from '../wallet/search';
 
 // TEMPORARY devnet mode (owner order 2026-11-22): a switch on the
 // Networks screen that moves the wallet onto the test networks.
@@ -47,15 +48,14 @@ export function DevnetTestNetworkGrid() {
     [],
   );
   const visibleChains = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    if (needle === '') return sorted;
+    if (normalizeSearchText(query) === '') return sorted;
     return sorted.filter((chain) => {
       const config = DEVNET_CHAIN_CONFIGS[chain];
       return (
-        config.devnetName.toLowerCase().includes(needle) ||
-        config.displayName.toLowerCase().includes(needle) ||
-        config.symbol.toLowerCase().includes(needle) ||
-        chain.toLowerCase().includes(needle)
+        searchTextMatches(config.devnetName, query) ||
+        searchTextMatches(config.displayName, query) ||
+        searchTextMatches(config.symbol, query) ||
+        searchTextMatches(chain, query)
       );
     });
   }, [query, sorted]);

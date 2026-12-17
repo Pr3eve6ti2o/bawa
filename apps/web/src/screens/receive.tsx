@@ -47,6 +47,7 @@ import {
   type TokenRecord,
 } from '../wallet/tokens';
 import { sameContract } from '../wallet/identity';
+import { searchTextMatches } from '../wallet/search';
 import { AddTokenDialog } from './add-token';
 import {
   ChainSearchSelect,
@@ -555,8 +556,8 @@ export function ReceiveScreen() {
 
   const nativeMatchesFilter =
     filter === '' ||
-    config.displayName.toLowerCase().includes(filter.toLowerCase()) ||
-    config.symbol.toLowerCase().includes(filter.toLowerCase());
+    searchTextMatches(config.displayName, filter) ||
+    searchTextMatches(config.symbol, filter);
   const orderedAssets = orderAssetsByBalance([
     ...(nativeMatchesFilter
       ? [

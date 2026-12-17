@@ -30,6 +30,7 @@ import { Link } from 'react-router';
 import { QRCodeSVG } from 'qrcode.react';
 import { QrFrame } from './qr-frame';
 import { CHAINS, chainConfig } from '../wallet/chains';
+import { normalizeSearchText, searchTextMatches } from '../wallet/search';
 import { paymentTokenWatch } from '../wallet/payment-chains';
 import { CHAIN_DECIMALS, formatNativeAmount } from '../wallet/chain-amount-format';
 import { fiatMinorUnitsForUsdPrice, formatFiatUSD } from '../wallet/money';
@@ -861,7 +862,7 @@ export function MultiPayerPage({
   }
 
   const groupedChains = [...new Set(options.map((option) => option.chain))];
-  const filter = tokenFilter.trim().toLowerCase();
+  const filter = normalizeSearchText(tokenFilter);
   const invoice = buildPaymentInvoice({
     id: params.id,
     label: params.label,
@@ -962,9 +963,9 @@ export function MultiPayerPage({
               const chainOptions = options.filter((option) => option.chain === chain);
               const matchesFilter =
                 filter === '' ||
-                config.displayName.toLowerCase().includes(filter) ||
+                searchTextMatches(config.displayName, tokenFilter) ||
                 chainOptions.some((option) =>
-                  option.tokenSymbol.toLowerCase().includes(filter),
+                  searchTextMatches(option.tokenSymbol, tokenFilter),
                 );
               if (!matchesFilter) return null;
               const expanded =

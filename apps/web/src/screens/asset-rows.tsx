@@ -46,6 +46,12 @@ import {
 } from '../wallet/tokens';
 import { watchIdentity } from '../wallet/identity';
 import {
+  identifierSearchMatches,
+  identifierSearchPrefixMatches,
+  normalizeSearchText,
+  searchTextMatches,
+} from '../wallet/search';
+import {
   canonicalTokenSymbol,
   compareSummedAmounts,
   formatSummedAmount,
@@ -174,6 +180,9 @@ type AssetRowModel =
           symbol, chain id and (for tokens) the whole contract
           address — so search matches more than the two lines shown. */
       searchText?: string;
+      /** Iter55: identifiers (contract, watch address) searched
+          by identity spelling, never lowercased with the text. */
+      searchIds?: readonly string[];
       link: string;
       isToken: boolean;
       /** §5.8 (U2a): the chain this row is on — the grouping key
@@ -205,6 +214,9 @@ type AssetRowModel =
       subtitle: string;
       /** Lane 4 (UX-major, data): full search text (see above). */
       searchText?: string;
+      /** Iter55: identifiers (contract, watch address) searched
+          by identity spelling, never lowercased with the text. */
+      searchIds?: readonly string[];
       symbol: string;
       statusText: string;
       price: PriceCell;
@@ -238,6 +250,9 @@ type AssetRowModel =
       subtitle: string;
       /** Lane 4 (UX-major, data): full search text (see above). */
       searchText?: string;
+      /** Iter55: identifiers (contract, watch address) searched
+          by identity spelling, never lowercased with the text. */
+      searchIds?: readonly string[];
       symbol: string;
       balanceStatus: 'zero' | 'available';
       amount: string;
@@ -613,8 +628,9 @@ function getNativeRowModel(
       : config.symbol;
   const searchText =
     watch !== undefined
-      ? `${config.displayName} ${config.symbol} ${chain} watch-only ${watch.address}`
+      ? `${config.displayName} ${config.symbol} ${chain} watch-only`
       : `${config.displayName} ${config.symbol} ${chain}`;
+  const searchIds = watch !== undefined ? [watch.address] : [];
 
   if (balance.status === 'loading') {
     return {
@@ -625,6 +641,7 @@ function getNativeRowModel(
       // Lane 4 (UX-major, data): a row still loading is searchable
       // too — the chain id is in the search text from the start.
       searchText,
+      searchIds,
       link,
       isToken: false,
       chain,
@@ -644,6 +661,7 @@ function getNativeRowModel(
       // Lane 4 (UX-major, data): search matches the chain id too —
       // typing "btc" finds Bitcoin even though the id is not shown.
       searchText,
+      searchIds,
       symbol: config.symbol,
       statusText:
         balance.status === 'unavailable'
@@ -707,6 +725,7 @@ function getNativeRowModel(
     title: config.displayName,
     subtitle,
     searchText,
+    searchIds,
     symbol: config.symbol,
     balanceStatus: balance.status,
     // P0-A (double-zero): the amount is always the figure — "0 BTC"
@@ -813,7 +832,8 @@ function getTokenRowModel(
       subtitle,
       // Lane 4 (UX-major, data): a token still loading is searchable
       // by its whole contract address too, not only once loaded.
-      searchText: `${token.name} ${token.symbol} ${chainName} ${token.chain} ${token.contract}`,
+      searchText: `${token.name} ${token.symbol} ${chainName} ${token.chain}`,
+      searchIds: [token.contract],
       link,
       isToken: true,
       chain: token.chain,
@@ -835,7 +855,8 @@ function getTokenRowModel(
       // Lane 4 (UX-major, data): search matches the whole contract
       // address, not just the shortened form in the subtitle — a
       // pasted contract finds its token.
-      searchText: `${token.name} ${token.symbol} ${chainName} ${token.chain} ${token.contract}`,
+      searchText: `${token.name} ${token.symbol} ${chainName} ${token.chain}`,
+      searchIds: [token.contract],
       symbol: token.symbol,
       statusText:
         balance.status === 'unavailable'
@@ -895,7 +916,8 @@ function getTokenRowModel(
     key: watch !== undefined ? `watch:${key}` : key,
     title: token.name,
     subtitle,
-    searchText: `${token.name} ${token.symbol} ${chainName} ${token.chain} ${token.contract}`,
+    searchText: `${token.name} ${token.symbol} ${chainName} ${token.chain}`,
+    searchIds: [token.contract],
     symbol: token.symbol,
     balanceStatus: balance.status,
     // P0-A (double-zero): the amount is always the figure — "0 USDC"
@@ -1716,6 +1738,7 @@ function buildGroup(canonical: string, members: AssetRowModel[]): AssetRowModel 
   const searchText = members
     .map((member) => member.searchText ?? `${member.title} ${member.subtitle}`)
     .join(' ');
+  const searchIds = members.flatMap((member) => member.searchIds ?? []);
   const link =
     watchAddress !== undefined
       ? `/assets/token/${encodeURIComponent(canonical.toLowerCase())}?wallet=watch:${encodeURIComponent(watchIdentity(watchAddress))}`
@@ -1781,6 +1804,7 @@ function buildGroup(canonical: string, members: AssetRowModel[]): AssetRowModel 
     title,
     subtitle,
     searchText,
+    searchIds,
     link,
     isToken: tokenMembers.length > 0,
     chain: displayMember.chain,
@@ -2375,7 +2399,7 @@ export function AssetRows({
   // all-zero group whole and a search matches a group by any member's
   // name, symbol, chain or contract.
   const groupedModels = groupAssetModels(filteredModels);
-  const normalizedQuery = query?.trim().toLowerCase() ?? '';
+  const normalizedQuery = normalizeSearchText(query ?? '');
   const isSmallBalance = (model: AssetRowModel) =>
     model.kind === 'ready' &&
     model.valueMinorUnits !== undefined &&
@@ -2398,16 +2422,30 @@ export function AssetRows({
   // only. Substring over grouped search text matched "ADA" inside a
   // Tether member contract and returned only USDT. Longer queries
   // keep substring so contract fragments still find their row.
-  const matchesQuery = (model: { searchText?: string; title: string; subtitle: string }) => {
-    const text = (model.searchText ?? `${model.title} ${model.subtitle}`).toLowerCase();
-    // Iter18: "bit coin" must find Bitcoin here too — when the query
-    // carries spaces or hyphens, also compare with them removed.
-    if (/[\s-]/.test(normalizedQuery)) {
-      const compact = (value: string) => value.replace(/[\s-]+/g, '');
-      if (compact(text).includes(compact(normalizedQuery))) return true;
-    }
-    if (normalizedQuery.length >= 6) return text.includes(normalizedQuery);
-    return text.split(/[^a-z0-9]+/).some((word) => word.startsWith(normalizedQuery));
+  const matchesQuery = (model: {
+    searchText?: string;
+    searchIds?: readonly string[];
+    title: string;
+    subtitle: string;
+  }) => {
+    const text = model.searchText ?? `${model.title} ${model.subtitle}`;
+    const rawQuery = (query ?? '').trim();
+    // Iter55: identifiers match by identity spelling — a
+    // case-variant Solana mint fragment finds nothing, an EVM
+    // contract fragment still folds case. Short queries match
+    // identifier prefixes only, never inside a contract.
+    const idMatches = (model.searchIds ?? []).some((id) =>
+      rawQuery.length >= 6
+        ? identifierSearchMatches(id, rawQuery)
+        : identifierSearchPrefixMatches(id, rawQuery),
+    );
+    if (idMatches) return true;
+    // Iter18: "bit coin" must find Bitcoin here too — the shared
+    // search text match compares compact forms as well.
+    if (normalizedQuery.length >= 6) return searchTextMatches(text, rawQuery);
+    return normalizeSearchText(text)
+      .split(/[^a-z0-9]+/)
+      .some((word) => word.startsWith(normalizedQuery));
   };
   let visible = groupedModels;
   if (normalizedQuery !== '') {

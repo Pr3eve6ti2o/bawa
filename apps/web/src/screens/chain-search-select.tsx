@@ -257,7 +257,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
   const sortedChains = useMemo(
     () =>
       [...filtered].sort((a, b) =>
-        chainConfig(a).displayName.localeCompare(chainConfig(b).displayName),
+        chainConfig(a).displayName.localeCompare(chainConfig(b).displayName, 'en-GB'),
       ),
     [filtered],
   );
@@ -316,7 +316,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
   function firstPickable(nextFiltered: ChainId[]): ChainPickerValue | null {
     if (allowAll) return 'all';
     const ordered = [...nextFiltered].sort((a, b) =>
-      chainConfig(a).displayName.localeCompare(chainConfig(b).displayName),
+      chainConfig(a).displayName.localeCompare(chainConfig(b).displayName, 'en-GB'),
     );
     return ordered.find((chain) => isDisabled?.(chain) == null) ?? null;
   }

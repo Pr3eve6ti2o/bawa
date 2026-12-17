@@ -81,6 +81,27 @@ describe('identiconSpec', () => {
     expect(identiconSpec(lower)).toEqual(identiconSpec(lower.toUpperCase()));
   });
 
+  // Iter55: every bech32 HRP, kaspa:, bare-hex and TON spelling
+  // of one address renders one picture.
+  it('renders the same picture for cosmos, kaspa and bare-hex spellings', () => {
+    const cosmos = 'cosmos1hsk6jryyqjfhp5dhc55tc9jtckygx0eph6dd02';
+    expect(identiconSpec(cosmos)).toEqual(
+      identiconSpec(cosmos.toUpperCase()),
+    );
+    const kaspa = 'kaspa:qpm2qsznhks23z7629mms6s4ygg7vj7v9nhf26kdk';
+    expect(identiconSpec(kaspa)).toEqual(
+      identiconSpec(kaspa.toUpperCase()),
+    );
+    const bare = 'AB'.repeat(32);
+    expect(identiconSpec(bare)).toEqual(identiconSpec(bare.toLowerCase()));
+  });
+
+  it('renders the same picture for TON raw and friendly forms', () => {
+    const friendly = 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c';
+    const raw = `0:${'0'.repeat(64)}`;
+    expect(identiconSpec(friendly)).toEqual(identiconSpec(raw));
+  });
+
   it('does not collapse distinct case-sensitive base58 addresses', () => {
     const upper = 'DYw8jCTfwHNRJhhmFcbXvVDTqWMEVFBX6ZKUmG5CNSKK';
     expect(identiconSpec(upper)).not.toEqual(

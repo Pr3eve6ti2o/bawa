@@ -22,6 +22,7 @@ import type { ChainId } from '../engine/boundary';
 import { SUPPORTED_CHAINS } from './chains';
 import { EVM_TX_CHAINS } from '../engine/watch-only-families';
 import { contractIdentity, sameContract } from './identity';
+import { normalizeSearchText } from './search';
 
 export interface TokenRecord {
   chain: ChainId;
@@ -524,14 +525,16 @@ export function resolveTokenByTickerOrName(
   query: string,
   tokens: readonly TokenRecord[],
 ): TokenRecord[] {
-  const needle = query.trim().toLowerCase();
+  // Iter55: normalised search text, so USDT finds a USD₮ symbol
+  // and an accented name matches without the exact composed form.
+  const needle = normalizeSearchText(query);
   if (needle === '') return [];
   const exactSymbol: TokenRecord[] = [];
   const exactName: TokenRecord[] = [];
   const partial: TokenRecord[] = [];
   for (const token of tokens) {
-    const symbol = token.symbol.toLowerCase();
-    const name = token.name.toLowerCase();
+    const symbol = normalizeSearchText(token.symbol);
+    const name = normalizeSearchText(token.name);
     if (symbol === needle) exactSymbol.push(token);
     else if (name === needle) exactName.push(token);
     else if (symbol.includes(needle) || name.includes(needle)) partial.push(token);

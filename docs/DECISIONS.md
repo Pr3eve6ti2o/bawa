@@ -8500,3 +8500,35 @@ switch claimed Refreshed without ever asking the new host
 including on the iteration start commit). An endpoint
 add, switch or removal now refreshes with an explicit brake
 bypass; every other forced refresh stays braked.
+
+## 206. Search, ordering and visual identity (2026-12-17)
+
+Iteration 54 fixed identity comparisons, but search still
+lowercased whole records, identifiers included: a lowercased
+fragment of a Solana mint matched the saved token live on the
+start bundle, although a case-variant mint is a different
+asset. A shared search module (wallet/search) now splits the
+rules. Display text is normalised the way people type — NFKD
+with combining marks stripped, the tugrik sign folded to T as
+token grouping already does, sharp s to ss — with a compact
+form that also removes spacing punctuation, so USDT finds a
+tugrik symbol and "bit coin" still finds Bitcoin. Identifiers
+follow identity spelling: hex and single-case bech32 fold,
+TON raw and friendly forms match across spellings, and
+base58 or base64 identifiers stay exact. Asset rows carry
+their contract and watch address as search identifiers apart
+from the display text (short queries match identifier
+prefixes only, never inside a contract); address-book and
+activity search apply the same split to address, hash and
+counterparty; chain, token, NFT, payment, swap, receive and
+devnet filters use the normalised text rule. Chain ordering
+pins en-GB in the shared picker, Add Token and payment-create
+lists, as Networks and devnet already did, so alphabetical
+order no longer depends on the device locale or disagrees
+between screens; the NFT last-checked time pins en-GB like
+every other time in the app. The address identicon hashes
+the shape-based watch identity (the shape rules moved to a
+ui leaf, wallet/identity re-exports them), so Cosmos,
+Cardano, Kaspa, bare-hex and TON spellings of one address
+render one picture while Solana case variants stay distinct.
+Amounts, signing and payment detection are unchanged.

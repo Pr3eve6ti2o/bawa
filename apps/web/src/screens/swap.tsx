@@ -108,6 +108,7 @@ import {
 } from '../wallet/chain-amount-format';
 import { DEFAULT_TOKENS, tokenKey, tokenKeyOf } from '../wallet/tokens';
 import { sameContract } from '../wallet/identity';
+import { normalizeSearchText, searchTextMatches } from '../wallet/search';
 import {
   isFreshQuote,
   usePrices,
@@ -271,10 +272,10 @@ function TokenChips({
   // list only grows. The parent keys this component by chain, so the
   // query clears when the chain changes.
   const [query, setQuery] = useState('');
-  const needle = query.trim().toLowerCase();
-  const visible = choices.filter((choice) =>
-    choice.symbol.toLowerCase().includes(needle),
-  );
+  const visible =
+    normalizeSearchText(query) === ''
+      ? choices
+      : choices.filter((choice) => searchTextMatches(choice.symbol, query));
   return (
     <div className="space-y-2">
       <Input
