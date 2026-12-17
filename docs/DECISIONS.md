@@ -8442,7 +8442,7 @@ wallet/guards) requires https, a host, no embedded
 credentials and no whitespace, backslash or control
 characters. The payment support contact can no longer be a
 credential URL that the old email regex accepted (verified
-live: https://shop.example@evil.example/help was accepted
+live: `https://shop.example@evil.example/help` was accepted
 as support while the same value as the return URL was
 rejected) or a mailto header injection; the support line
 revalidates at render and encodes the email. The return
