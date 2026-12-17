@@ -329,6 +329,8 @@ describe("development activity timeline screen", () => {
 describe("development activity timeline helpers", () => {
   it("formats days in en-GB, independent of timezone", () => {
     expect(formatDayLong("2026-12-01")).toBe("1 December 2026");
+    expect(formatDayLong("")).toBe("an unknown day");
+    expect(formatDayLong("not-a-day")).toBe("an unknown day");
     expect(formatDayLong("2026-10-05")).toBe("5 October 2026");
     expect(formatMonthLong("2026-11-17")).toBe("November 2026");
   });

@@ -34,6 +34,7 @@ import {
   type FiatValueResult,
 } from '../wallet/prices';
 import { fiatValueForTokenBalance, useTokenPrices } from '../wallet/token-prices';
+import { formatFiatUSD } from '../wallet/money';
 import {
   DEFAULT_TOKENS,
   isDefaultToken,
@@ -2449,8 +2450,12 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
                 never present as the final total. */}
             {pricedTotal.anyUnsettled
               ? 'Loading…'
-              : pricedTotal.minorUnits !== null
-                ? `$${(pricedTotal.minorUnits / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+              : pricedTotal.minorUnits !== null &&
+                  Number.isSafeInteger(pricedTotal.minorUnits) &&
+                  pricedTotal.minorUnits >= 0
+                ? // Iter61: exact minor units through the money
+                  // formatter, never a float division beside it.
+                  formatFiatUSD(pricedTotal.minorUnits)
                 : pricedTotal.allZero
                   ? '$0.00'
                   : anyMemberBalanceLoading || pricesLoading

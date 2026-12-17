@@ -145,8 +145,12 @@ export function CopyButton({
   }
 
   // DA-124: a sensitive copy says how long it lingers.
+  // Iter61: a malformed clearAfterMs rendered "clears in
+  // NaN s" or a negative; only a real delay names seconds.
   const copiedLabel = sensitive
-    ? `Copied — clears in ${Math.round(clearAfterMs / 1000)} s`
+    ? Number.isFinite(clearAfterMs) && clearAfterMs > 0
+      ? `Copied — clears in ${Math.max(1, Math.round(clearAfterMs / 1000))} s`
+      : 'Copied — clears automatically'
     : 'Copied';
 
   return (

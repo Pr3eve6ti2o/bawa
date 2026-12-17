@@ -1031,6 +1031,9 @@ export function formatLastChecked(lastCheckedMs: number | null, nowMs: number): 
     return 'Not checked yet';
   }
   const seconds = Math.floor((nowMs - lastCheckedMs) / 1000);
+  // Iter61: a stamp well in the future read "Checked just
+  // now" however wrong the clock was; name it unknown.
+  if (seconds < -60) return 'Checked at an unknown time';
   if (seconds < 5) return 'Checked just now';
   if (seconds < 60) return `Checked ${seconds} seconds ago`;
   const minutes = Math.floor(seconds / 60);
@@ -1042,6 +1045,12 @@ export function formatLastChecked(lastCheckedMs: number | null, nowMs: number): 
     return hours === 1 ? 'Checked 1 hour ago' : `Checked ${hours} hours ago`;
   }
   const days = Math.floor(hours / 24);
+  // Iter61: days grew unbounded ("Checked 400 days ago");
+  // years take over past a year, singular kept.
+  if (days >= 365) {
+    const years = Math.floor(days / 365);
+    return years === 1 ? 'Checked 1 year ago' : `Checked ${years} years ago`;
+  }
   return days === 1 ? 'Checked 1 day ago' : `Checked ${days} days ago`;
 }
 
@@ -1075,6 +1084,13 @@ export function formatPaymentCountdown(ms: number): string {
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
+  // Iter61: hours grew unbounded for a far-future expiry
+  // ("49 h 00 min", "10000 h 00 min"); days take over
+  // past 48 hours.
+  if (hours >= 48) {
+    const days = Math.floor(hours / 24);
+    return `${days.toLocaleString('en-GB')} d ${String(hours % 24).padStart(2, '0')} h`;
+  }
   if (hours > 0) return `${hours} h ${String(minutes).padStart(2, '0')} min`;
   return `${minutes}:${String(seconds).padStart(2, '0')}`;
 }

@@ -64,38 +64,71 @@ function parseDay(date: string): Date {
   return new Date(`${date}T12:00:00`);
 }
 
+// Iter61: an invalid or empty day (callers pass "" as a
+// fallback) made Intl throw RangeError and took the
+// screen down; an unknown day names itself instead.
+function formatDayWith(
+  formatter: Intl.DateTimeFormat,
+  date: string,
+  unknown: string,
+): string {
+  const parsed = parseDay(date);
+  return Number.isNaN(parsed.getTime()) ? unknown : formatter.format(parsed);
+}
+
 export function formatDayLong(date: string): string {
-  return longDate.format(parseDay(date));
+  return formatDayWith(longDate, date, "an unknown day");
 }
 
 export function formatDayShort(date: string): string {
-  return shortDate.format(parseDay(date));
+  return formatDayWith(shortDate, date, "unknown");
 }
 
 export function formatMonthLong(date: string): string {
-  return longMonth.format(parseDay(date));
+  return formatDayWith(longMonth, date, "an unknown month");
 }
 
 function formatCount(value: number): string {
-  return value.toLocaleString("en-GB");
+  // Iter61: a count is a non-negative whole number; a
+  // malformed figure read "NaN", "-1" or "1.5" commits.
+  const count = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+  return count.toLocaleString("en-GB");
 }
 
 // Axis labels only: compact, so "77,658" fits the 40 px HTML axis
 // column at text size. Exact counts are in the log below.
 function formatCompact(value: number): string {
-  if (!Number.isFinite(value) || value < 1000) {
-    return Number.isFinite(value) ? String(value) : '0';
-  }
+  // Iter61: a negative or fractional axis count passed
+  // through raw ("-5", "1.5"); a count is whole and
+  // non-negative, as formatCount already names it.
+  const count = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+  if (count < 1000) return String(count);
   // Iter59: a million read "1000k"; promote to millions once
-  // the rounded thousands reach 1000.
-  if (value >= 999_950) {
-    const millions = Math.round((value / 1_000_000) * 10) / 10;
-    return `${millions}M`;
+  // the rounded thousands reach 1000. Iter61: the same at
+  // the next unit — a billion read "1000M" — and a scaled
+  // figure past four digits groups.
+  const units: ReadonlyArray<readonly [number, string]> = [
+    [1_000_000_000, "B"],
+    [1_000_000, "M"],
+    [1000, "k"],
+  ];
+  for (let index = 0; index < units.length; index += 1) {
+    const [threshold, suffix] = units[index] as readonly [number, string];
+    if (count < threshold) continue;
+    const scaled = count / threshold;
+    const rounded =
+      scaled >= 100 ? Math.round(scaled) : Math.round(scaled * 10) / 10;
+    if (rounded >= 1000 && index > 0) {
+      const [higher, higherSuffix] = units[index - 1] as readonly [
+        number,
+        string,
+      ];
+      const promoted = Math.round((count / higher) * 10) / 10;
+      return `${promoted.toLocaleString("en-GB")}${higherSuffix}`;
+    }
+    return `${rounded.toLocaleString("en-GB")}${suffix}`;
   }
-  const thousands = value / 1000;
-  const rounded =
-    thousands >= 100 ? Math.round(thousands) : Math.round(thousands * 10) / 10;
-  return `${rounded}k`;
+  return String(count);
 }
 
 export type TimelineMilestone = {
@@ -348,7 +381,7 @@ function MonthGroupList({ groups }: { groups: TimelineMonthGroup[] }) {
                 {group.label}
               </h3>
               <p className="text-sm text-muted-foreground">
-                {`${formatCount(group.days.length)} ${group.days.length === 1 ? "day" : "days"} · ${formatCount(group.commits)} commits`}
+                {`${formatCount(group.days.length)} ${group.days.length === 1 ? "day" : "days"} · ${formatCount(group.commits)} ${group.commits === 1 ? "commit" : "commits"}`}
               </p>
             </div>
             <ul className="divide-y divide-border">
@@ -374,7 +407,7 @@ function MonthGroupList({ groups }: { groups: TimelineMonthGroup[] }) {
                         // truncate with "…" and were unreadable
                         // anywhere — the full label rides on
                         // title now.
-                        aria-label={`${entry.label}, ${formatCount(entry.commits)} commits`}
+                        aria-label={`${entry.label}, ${formatCount(entry.commits)} ${entry.commits === 1 ? "commit" : "commits"}`}
                         className="min-w-0 rounded-flat-sm border border-ink bg-paper px-2 py-1 text-sm font-semibold text-ink"
                       >
                         {entry.label}{" "}
@@ -443,14 +476,14 @@ export function ActivityTimelineScreen() {
       ? "No development activity to chart."
       : `Commits and lines changed per day from ${formatDayLong(days[0]?.date ?? "")} ` +
         `to ${formatDayLong(days[days.length - 1]?.date ?? "")}. ` +
-        `Busiest day: ${busiest !== undefined ? `${formatDayLong(busiest.day.date)}, ${formatCount(busiest.day.commits)} commits` : "unknown"}. ` +
+        `Busiest day: ${busiest !== undefined ? `${formatDayLong(busiest.day.date)}, ${formatCount(busiest.day.commits)} ${busiest.day.commits === 1 ? "commit" : "commits"}` : "unknown"}. ` +
         `Square-root scale; exact counts in the log below.`;
   const churnLabel =
     days.length === 0
       ? "No development activity to chart."
       : `Lines changed per day from ${formatDayLong(days[0]?.date ?? "")} ` +
         `to ${formatDayLong(days[days.length - 1]?.date ?? "")}. ` +
-        `Biggest change: ${biggest !== undefined ? `${formatDayLong(biggest.day.date)}, ${formatCount(biggest.day.insertions + biggest.day.deletions)} lines` : "unknown"}.`;
+        `Biggest change: ${biggest !== undefined ? `${formatDayLong(biggest.day.date)}, ${formatCount(biggest.day.insertions + biggest.day.deletions)} ${biggest.day.insertions + biggest.day.deletions === 1 ? "line" : "lines"}` : "unknown"}.`;
 
   return (
     <div className="min-w-0 space-y-6">
@@ -538,7 +571,7 @@ export function ActivityTimelineScreen() {
                     strokeWidth="1"
                   >
                     <title>
-                      {`${formatDayLong(days[index]?.date ?? "")}: ${formatCount(days[index]?.commits ?? 0)} commits`}
+                      {`${formatDayLong(days[index]?.date ?? "")}: ${formatCount(days[index]?.commits ?? 0)} ${(days[index]?.commits ?? 0) === 1 ? "commit" : "commits"}`}
                     </title>
                   </rect>
                 ))}
@@ -576,7 +609,7 @@ export function ActivityTimelineScreen() {
                     strokeWidth="1"
                   >
                     <title>
-                      {`${formatDayLong(days[index]?.date ?? "")}: ${formatCount((days[index]?.insertions ?? 0) + (days[index]?.deletions ?? 0))} lines changed`}
+                      {`${formatDayLong(days[index]?.date ?? "")}: ${formatCount((days[index]?.insertions ?? 0) + (days[index]?.deletions ?? 0))} ${((days[index]?.insertions ?? 0) + (days[index]?.deletions ?? 0)) === 1 ? "line" : "lines"} changed`}
                     </title>
                   </rect>
                 ))}

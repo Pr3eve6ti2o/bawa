@@ -526,7 +526,7 @@ export function PaymentCreateScreen() {
   const pageChains: ChainId[] = mode === 'all' ? payableChains : selectedChains;
   const selectedSummary =
     mode === 'all'
-      ? `All payable tokens on ${payableChains.length} networks`
+      ? `All payable tokens on ${payableChains.length} network${payableChains.length === 1 ? '' : 's'}`
       : selected.length === 0
         ? 'No tokens selected yet'
         : `${selected.length} token${selected.length === 1 ? '' : 's'} on ${selectedChains.length} network${selectedChains.length === 1 ? '' : 's'}`;

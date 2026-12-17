@@ -608,7 +608,11 @@ function formatQuoteClock(ms: number): string {
 // places. Four decimal places is past the basis-point
 // precision the setting is used at; trailing zeros trim.
 function formatSlippagePct(pct: number): string {
-  if (!Number.isFinite(pct)) return '—';
+  // Iter61: a malformed stored value rendered "-0" (tiny
+  // negative) or "1e+21" (huge); the setting only ever
+  // holds a plain percent, anything else is unknown.
+  if (!Number.isFinite(pct) || pct < 0 || pct > 100) return '—';
+  if (pct > 0 && pct < 0.00005) return '<0.0001';
   return pct
     .toFixed(4)
     .replace(/0+$/, '')

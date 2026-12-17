@@ -1059,6 +1059,15 @@ describe('formatLastChecked (S6-04)', () => {
     expect(formatLastChecked(now, now)).toBe('Checked just now');
     expect(formatLastChecked(now - 4_000, now)).toBe('Checked just now');
     expect(formatLastChecked(now - 30_000, now)).toBe('Checked 30 seconds ago');
+    expect(formatLastChecked(now + 30 * 60_000, now)).toBe(
+      'Checked at an unknown time',
+    );
+    expect(formatLastChecked(now - 400 * 24 * 60 * 60_000, now)).toBe(
+      'Checked 1 year ago',
+    );
+    expect(formatLastChecked(now - 800 * 24 * 60 * 60_000, now)).toBe(
+      'Checked 2 years ago',
+    );
     expect(formatLastChecked(now - 60_000, now)).toBe('Checked 1 minute ago');
     expect(formatLastChecked(now - 2 * 60_000, now)).toBe('Checked 2 minutes ago');
     expect(formatLastChecked(now - 60 * 60_000, now)).toBe('Checked 1 hour ago');
@@ -1085,6 +1094,8 @@ describe('formatPaymentCountdown', () => {
     expect(formatPaymentCountdown(Number.NaN)).toBe('0:00');
     expect(formatPaymentCountdown(Number.POSITIVE_INFINITY)).toBe('0:00');
     expect(formatPaymentCountdown(-5)).toBe('0:00');
+    expect(formatPaymentCountdown(49 * 3_600_000)).toBe('2 d 01 h');
+    expect(formatPaymentCountdown(10_000 * 3_600_000)).toBe('416 d 16 h');
   });
 });
 

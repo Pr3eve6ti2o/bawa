@@ -2496,7 +2496,7 @@ export function AssetRows({
         <button
           type="button"
           aria-expanded={showDust}
-          aria-label={showDust ? 'Hide holdings under $0.01' : `Show ${dustModels.length} holdings under $0.01`}
+          aria-label={showDust ? 'Hide holdings under $0.01' : `Show ${dustModels.length} holding${dustModels.length === 1 ? '' : 's'} under $0.01`}
           onClick={() => setShowDust((current) => !current)}
           className="inline-flex min-h-11 items-center px-4 text-sm font-semibold text-ink underline underline-offset-4"
         >

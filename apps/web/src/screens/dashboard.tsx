@@ -2087,7 +2087,7 @@ export function DashboardScreen() {
                     data-day-change="true"
                     className={`text-sm font-semibold tabular-nums ${Math.abs(dayChangePct) < 0.05 ? 'text-muted-foreground' : dayChangePct > 0 ? 'text-success-text' : 'text-error-text'}`}
                   >
-                    {`${Math.abs(dayChangePct) < 0.05 ? '' : dayChangePct > 0 ? '▲ ' : '▼ '}${Math.abs(dayChangePct).toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% today`}
+                    {`${Math.abs(dayChangePct) < 0.05 ? '' : dayChangePct > 0 ? '▲ ' : '▼ '}${dayChangePct !== 0 && Math.abs(dayChangePct) < 0.05 ? '<0.1' : Math.abs(dayChangePct).toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% today`}
                   </span>
                 ) : null}
                 {heroStatus !== null ? (

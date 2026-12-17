@@ -8709,3 +8709,33 @@ and a negative gwei figure no longer renders "-1.-5000".
 A positive supply under 0.0005 read "0"; supply keeps its
 first significant digits. Amounts, signing and payment
 detection are unchanged.
+
+## 212. Values that read as zero, backwards or unbounded (2026-12-17)
+
+A provider stamp up to an hour in the future read
+"Updated 1 min ago"; only a real past age names minutes
+ago, a future stamp shows its clock time. A nonzero
+percent movement under half a hundredth read "0.00%"
+and lost its direction, and the hero day change read
+"0.0% today"; they read "+<0.01%"/"-<0.01%" and
+"<0.1% today". A positive unit price under about
+5e-19 rounded to "$0.00" at the 18-decimal cap; it
+names itself as under the smallest shown unit.
+Compact USD read "$1000T" and ungrouped
+"$1000000000T"; a quadrillion unit promotes and the
+scaled figure groups, as does the activity axis,
+whose counts are whole and non-negative. The payment
+countdown read "10000 h 00 min" and last-checked
+"Checked 400 days ago" (a future stamp read "just
+now"); days and years take over, singulars kept, and
+a future check names the time unknown. Count labels
+read "Show 1 holdings", "1 commits", "1 lines" and
+"on 1 networks"; the noun follows the count.
+Malformed slippage and sensitive-copy labels rendered
+"-0", "1e+21" and "clears in NaN s"; they name the
+value unknown or clear automatically. An invalid
+activity day threw RangeError from Intl; it names
+itself unknown. The asset-detail total divided minor
+units as a float; it uses the exact money formatter
+behind a safe-integer guard. Amounts, signing and
+payment detection are unchanged.

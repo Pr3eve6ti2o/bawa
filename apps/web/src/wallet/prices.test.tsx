@@ -973,6 +973,9 @@ describe('formatUnitPriceUsd', () => {
     expect(formatUnitPriceUsd('0.00000045')).toBe('$0.00000045');
     expect(formatUnitPriceUsd('0.000001')).toBe('$0.000001');
     expect(formatUnitPriceUsd('0.00000004')).toBe('$0.00000004');
+    expect(formatUnitPriceUsd('0.0000000000000000001')).toBe(
+      '<$0.000000000000000001',
+    );
   });
 
   it('throws for zero, negative, and invalid input', () => {
@@ -1005,6 +1008,8 @@ describe('formatCompactUsd', () => {
     expect(formatCompactUsd(999950000)).toBe('$1B');
     expect(formatCompactUsd(0.0000001234)).toBe('$0.0000001234');
     expect(formatCompactUsd(0.99999)).toBe('$1.00');
+    expect(formatCompactUsd(999_950_000_000_000)).toBe('$1Q');
+    expect(formatCompactUsd(1e21)).toBe('$1,000,000Q');
     expect(() => formatCompactUsd(Number.NaN)).toThrow();
     expect(() => formatCompactUsd(Number.POSITIVE_INFINITY)).toThrow();
   });
@@ -1255,6 +1260,13 @@ describe('quoteFreshnessLabel', () => {
     );
     const future = { ...freshQuote(), providerUpdatedAtMs: NOW_MS + 3_600_000 };
     expect(quoteFreshnessLabel(future, NOW_MS)).not.toBe('Updated just now');
+    const nearFuture = {
+      ...freshQuote(),
+      providerUpdatedAtMs: NOW_MS + 30 * 60_000,
+    };
+    expect(quoteFreshnessLabel(nearFuture, NOW_MS)).not.toBe(
+      'Updated 1 min ago',
+    );
   });
 });
 
@@ -2294,7 +2306,8 @@ describe('24h change (Lane 4, UX-major data)', () => {
     expect(formatChangePct(2.3456)).toBe('+2.35%');
     expect(formatChangePct(-1.2)).toBe('-1.20%');
     expect(formatChangePct(0)).toBe('0.00%');
-    expect(formatChangePct(-0.001)).toBe('0.00%');
+    expect(formatChangePct(-0.001)).toBe('-<0.01%');
+    expect(formatChangePct(0.001)).toBe('+<0.01%');
     // Lane B C6: exact halves round symmetrically (0.125 is exactly
     // representable, so this pins the tie-break, not float noise).
     expect(formatChangePct(0.125)).toBe('+0.13%');

@@ -796,6 +796,10 @@ export function formatChangePct(pct: number): string {
   // Round half away from zero, so -2.345% and +2.345% round symmetrically
   // (Math.round rounds -2.345 to -2.34 but +2.345 to +2.35).
   const rounded = (Math.sign(pct) * Math.round(Math.abs(pct) * 100)) / 100;
+  // Iter61: a nonzero movement under half a hundredth
+  // rounded to "0.00%" and lost its direction, like the
+  // tiny share that read "0.0%" before iter60.
+  if (rounded === 0 && pct !== 0) return pct > 0 ? '+<0.01%' : '-<0.01%';
   // Iter59: toFixed turns exponential at 1e21 ("+1e+21%") and
   // never groups; a huge provider movement reads in full.
   const text =
@@ -1209,6 +1213,12 @@ export function formatUnitPriceUsd(usdPrice: string): string {
     price.exp >= 0 ? 2 : Math.min(18, Math.max(4, 1 - price.exp));
   const fixed = toFixedHalfUp(price, places);
   const [whole = '0', fraction = ''] = fixed.split('.');
+  // Iter61: places caps at 18, so a positive price under
+  // about 5e-19 rounded to "$0.00" — a real price shown
+  // as nothing. Name it as under the smallest shown unit.
+  if (whole === '0' && !/[1-9]/.test(fraction)) {
+    return `<$0.${'0'.repeat(Math.max(0, places - 1))}1`;
+  }
   const groupedWhole = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const trimmedFraction = fraction.replace(/0+$/, '').padEnd(2, '0');
 
@@ -1231,8 +1241,15 @@ export function formatCompactUsd(value: number): string {
   }
   const abs = Math.abs(value);
   const sign = value < 0 ? '-' : '';
-  const oneDecimal = (scaled: number): string =>
-    scaled.toFixed(1).replace(/\.0$/, '');
+  const oneDecimal = (scaled: number): string => {
+    // Iter61: at the top unit the scaled figure itself
+    // reached four digits and read ungrouped
+    // ("$1000000000T" at 1e21); group its integer part.
+    const text = scaled.toFixed(1).replace(/\.0$/, '');
+    const [whole = '0', fraction] = text.split('.');
+    const groupedWhole = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return fraction === undefined ? groupedWhole : `${groupedWhole}.${fraction}`;
+  };
   const grouped = (amount: number): string =>
     amount.toLocaleString('en-GB', {
       minimumFractionDigits: 2,
@@ -1242,6 +1259,9 @@ export function formatCompactUsd(value: number): string {
   // 999950 read "$1000K" and 999950000 read "$1000M"; when the
   // rounded figure reaches 1000 of its unit, move up a unit.
   const units: ReadonlyArray<readonly [number, string]> = [
+    // Iter61: without a unit above trillions, 999.95T
+    // read "$1000T" instead of promoting.
+    [1e15, 'Q'],
     [1e12, 'T'],
     [1e9, 'B'],
     [1e6, 'M'],
@@ -1586,8 +1606,13 @@ export function quoteFreshnessLabel(quote: PriceQuote, nowMs: number): string {
   if (ageMs >= -60_000 && ageMs < 60_000) {
     return 'Updated just now';
   }
-  if (ageMs < 3_600_000) {
-    return `Updated ${Math.max(1, Math.floor(ageMs / 60_000))} min ago`;
+  // Iter61: a stamp up to an hour in the future also fell
+  // into this branch and Math.max(1, negative) read
+  // "Updated 1 min ago" — the opposite direction. Only a
+  // real past age names minutes ago; a future stamp shows
+  // its clock time below.
+  if (ageMs >= 60_000 && ageMs < 3_600_000) {
+    return `Updated ${Math.floor(ageMs / 60_000)} min ago`;
   }
   const time = new Date(quote.providerUpdatedAtMs).toLocaleTimeString('en-GB', {
     hour: '2-digit',
