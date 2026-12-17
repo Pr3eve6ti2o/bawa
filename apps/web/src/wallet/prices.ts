@@ -1614,7 +1614,15 @@ export function quoteFreshnessLabel(quote: PriceQuote, nowMs: number): string {
   if (ageMs >= 60_000 && ageMs < 3_600_000) {
     return `Updated ${Math.floor(ageMs / 60_000)} min ago`;
   }
-  const time = new Date(quote.providerUpdatedAtMs).toLocaleTimeString('en-GB', {
+  // Iter63: the clock time alone read as today however old
+  // the quote was; another day names its date, as the
+  // transaction detail's CheckedAt already does.
+  const stamp = new Date(quote.providerUpdatedAtMs);
+  const sameDay = stamp.toDateString() === new Date(nowMs).toDateString();
+  const time = stamp.toLocaleString('en-GB', {
+    ...(sameDay
+      ? {}
+      : { day: 'numeric', month: 'short', year: 'numeric' }),
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,

@@ -1248,6 +1248,16 @@ describe('quoteFreshnessLabel', () => {
     expect(quoteFreshnessLabel(quote, NOW_MS)).toBe(`Updated ${time}`);
   });
 
+  it('iter63: a quote from another day names its date', () => {
+    const providerUpdatedAtMs = NOW_MS - 26 * 3_600_000;
+    const quote = { ...freshQuote(), providerUpdatedAtMs };
+    const stamp = new Date(providerUpdatedAtMs).toLocaleString('en-GB', {
+      day: 'numeric', month: 'short', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', hour12: false,
+    });
+    expect(quoteFreshnessLabel(quote, NOW_MS)).toBe(`Updated ${stamp}`);
+  });
+
   it('labels a provider timestamp 30 seconds in the future as just updated', () => {
     const quote = { ...freshQuote(), providerUpdatedAtMs: NOW_MS + 30_000 };
     expect(quoteFreshnessLabel(quote, NOW_MS)).toBe('Updated just now');

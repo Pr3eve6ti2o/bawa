@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { chainConfig, SUPPORTED_CHAINS } from '../wallet/chains';
 import { CHAIN_DECIMALS, formatNativeWithSymbol } from '../wallet/chain-amount-format';
-import { formatDate, formatDateTime, TxRow, txRowKey } from './tx-row';
+import { formatClockTime, formatDate, formatDateTime, TxRow, txRowKey } from './tx-row';
 import {
   hashShape,
   lookupTransaction,
@@ -173,10 +173,10 @@ function blockHeightLabel(value: number | null): string {
 }
 
 export function checkedAtLabel(fetchedAt: number): string {
-  const date = new Date(fetchedAt);
-  return Number.isFinite(fetchedAt) && !Number.isNaN(date.getTime())
-    ? date.toLocaleTimeString('en-GB')
-    : 'an unknown time';
+  // Iter63: the time alone, with seconds ("08:18:24"), said
+  // nothing about which day was checked; the date shows when
+  // it is not today and seconds drop, as elsewhere.
+  return formatClockTime(fetchedAt) ?? 'an unknown time';
 }
 
 // P0-6: exported so the transaction-detail route can render the same

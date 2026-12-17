@@ -60,6 +60,7 @@ import {
 } from '../wallet/nfts/display-items';
 import type { NftItem, NftLookupResult } from '../wallet/nfts/types';
 import { normalizeSearchText, searchTextMatches } from '../wallet/search';
+import { formatClockTime } from './tx-row';
 
 export const NFT_GRID_INITIAL_CAP = 24;
 
@@ -784,13 +785,9 @@ function CoverageLine({ result }: { result: NftLookupResult }): ReactNode {
 
 function lastCheckedLabel(fetchedAt: number): string {
   // Iter59: a malformed stamp rendered "Invalid Date".
-  if (!Number.isFinite(fetchedAt) || Number.isNaN(new Date(fetchedAt).getTime())) {
-    return 'at an unknown time';
-  }
-  return new Date(fetchedAt).toLocaleTimeString('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  // Iter63: a check from another day named only its clock
+  // time and read as today; the date shows when not today.
+  return formatClockTime(fetchedAt) ?? 'at an unknown time';
 }
 
 function browserStorage(): Storage | null {

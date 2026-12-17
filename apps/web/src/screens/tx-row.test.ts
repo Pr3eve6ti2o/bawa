@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { txRowKey } from './tx-row';
+import { formatClockTime, txRowKey } from './tx-row';
 import type { AdapterTx } from '../wallet/adapters/types';
 
 const tx = (overrides: Partial<AdapterTx>): AdapterTx => ({
@@ -13,6 +13,27 @@ const tx = (overrides: Partial<AdapterTx>): AdapterTx => ({
   status: 'confirmed',
   explorerUrl: null,
   ...overrides,
+});
+
+describe('formatClockTime (iter63)', () => {
+  const nowMs = new Date(2026, 11, 17, 12, 0).getTime();
+
+  it('names only the time on the same day', () => {
+    const stamp = new Date(2026, 11, 17, 8, 18).getTime();
+    expect(formatClockTime(stamp, nowMs)).toBe('08:18');
+  });
+
+  it('names the date on another day, past or future', () => {
+    const yesterday = new Date(2026, 11, 16, 8, 18).getTime();
+    expect(formatClockTime(yesterday, nowMs)).toBe('16 Dec 2026, 08:18');
+    const tomorrow = new Date(2026, 11, 18, 8, 18).getTime();
+    expect(formatClockTime(tomorrow, nowMs)).toBe('18 Dec 2026, 08:18');
+  });
+
+  it('is null for a malformed stamp', () => {
+    expect(formatClockTime(Number.NaN, nowMs)).toBeNull();
+    expect(formatClockTime(Number.POSITIVE_INFINITY, nowMs)).toBeNull();
+  });
 });
 
 describe('txRowKey (R17)', () => {

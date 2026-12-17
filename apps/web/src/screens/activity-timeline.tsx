@@ -329,11 +329,15 @@ export function timelineChartGeometry(
   // ticks centre on their bars. A single day anchors in the middle.
   // The tick carries its date, so the render keys on the date — two
   // days a year apart share the short label ("1 Nov") and a label key
-  // would collide (1B-F13).
+  // would collide (1B-F13). Iter63: that shared label also read as
+  // the same day on the axis; when the span crosses a year each
+  // tick names its year, and a single-year span stays short.
   const tickIndices =
     days.length === 0
       ? []
       : [...new Set([0, Math.floor(days.length / 3), Math.floor((days.length * 2) / 3), days.length - 1])];
+  const multiYear =
+    new Set(days.map((day) => day.date.slice(0, 4))).size > 1;
   return {
     commitBars: days.map((day, index) =>
       bar(index, day.commits, commitMax),
@@ -346,7 +350,11 @@ export function timelineChartGeometry(
     xTicks: tickIndices.map((index, position) => ({
       x:
         Math.round((slot * index + slot / 2) * 10) / 10,
-      label: formatDayShort(days[index]?.date ?? ""),
+      label:
+        formatDayShort(days[index]?.date ?? "") +
+        (multiYear && /^\d{4}-/.test(days[index]?.date ?? "")
+          ? ` ${(days[index]?.date ?? "").slice(0, 4)}`
+          : ""),
       date: days[index]?.date ?? "",
       anchor:
         tickIndices.length <= 1

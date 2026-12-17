@@ -39,6 +39,32 @@ export function formatDateTime(timestamp: number): string {
 }
 
 /**
+ * Iter63: a clock time on its own ("08:18") reads as today
+ * however old the stamp is — a check, quote or deadline from
+ * another day named only its time, where the transaction
+ * detail's CheckedAt already names the date when it is not
+ * today. Same day: the time alone. Another day: the shared
+ * date + time. Null for a malformed stamp, so each caller
+ * keeps its own unknown wording.
+ */
+export function formatClockTime(
+  timestamp: number,
+  nowMs: number = Date.now(),
+): string | null {
+  if (!Number.isFinite(timestamp)) return null;
+  const date = new Date(timestamp);
+  if (Number.isNaN(date.getTime())) return null;
+  const sameDay = date.toDateString() === new Date(nowMs).toDateString();
+  return date.toLocaleString('en-GB', {
+    ...(sameDay
+      ? {}
+      : { day: 'numeric', month: 'short', year: 'numeric' }),
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+/**
  * Lane 2: shorten a hash or address for the row. Short values (the
  * test hashes, a short counterparty) render whole; a real 66-char
  * hash renders as its recognisable head + tail ("0x3f9a21c4…8d2e91").

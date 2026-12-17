@@ -111,6 +111,7 @@ import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
 import { SegmentedControl } from '../ui/components/patterns';
 import { InvoiceCard } from './payment-invoice';
+import { formatDateTime } from './tx-row';
 import { draftStampMatches } from './draft-stamp';
 
 /** Selection key for one allowed token: chain + contract, or chain + 'native'. */
@@ -1770,7 +1771,7 @@ function RecentPaymentPages({
                     ? 'Active · No expiry'
                     : Number.isFinite(record.expiresAtMs) &&
                         !Number.isNaN(new Date(record.expiresAtMs).getTime())
-                      ? `Active until ${new Date(record.expiresAtMs).toLocaleString('en-GB')}`
+                      ? `Active until ${formatDateTime(record.expiresAtMs)}`
                       : 'Active · Expiry unknown'}
               </p>
               <div className="flex items-center gap-2">

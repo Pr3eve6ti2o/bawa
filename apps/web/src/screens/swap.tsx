@@ -124,6 +124,7 @@ import {
   SWAP_RECENT_CHAINS_KEY,
 } from './chain-search-select';
 import { ChainLogo, TokenLogo } from './token-logo';
+import { formatClockTime } from './tx-row';
 import { BALANCE_POLL_INTERVAL_MS } from './use-live-balances';
 import {
   LIFI_SLIPPAGE,
@@ -597,10 +598,10 @@ function rateText(
 // sites (refuel, LI.FI, STON.fi deadline and signed-order
 // validity).
 function formatQuoteClock(ms: number): string {
-  const date = new Date(ms);
-  return Number.isFinite(ms) && !Number.isNaN(date.getTime())
-    ? date.toLocaleTimeString('en-GB')
-    : 'an unknown time';
+  // Iter63: the time alone, with seconds, read as today — a
+  // STON.fi deadline or signed-order validity tomorrow named
+  // only its clock time. The date shows when not today.
+  return formatClockTime(ms) ?? 'an unknown time';
 }
 
 // Iter60: the slippage setting displayed raw, so a typed

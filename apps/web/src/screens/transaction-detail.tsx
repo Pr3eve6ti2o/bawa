@@ -63,7 +63,10 @@ function formatTransactionDate(
   // Deep Audit 4 (C-N1): the formatting itself lives in the shared
   // formatDateTime (tx-row) now, so the Activity detail "Date" and
   // the Track result detail "Time" can never drift apart again.
-  return Number.isNaN(date.getTime())
+  // Iter63: a zero, empty or negative stamp (Number("") is 0)
+  // rendered as a 1970-or-earlier date; no transaction
+  // happened then, so it names itself unknown.
+  return Number.isNaN(date.getTime()) || date.getTime() <= 0
     ? 'Unknown'
     : formatDateTime(date.getTime());
 }

@@ -8760,3 +8760,24 @@ never negative. A typed $0.014 price-alert threshold
 rounded to $0.01; thresholds keep up to eight
 decimals. Amounts, signing and payment detection are
 unchanged.
+
+## 214. A clock time without its day (2026-12-17)
+
+Earlier iterations fixed yearless dates and malformed
+stamps, but a clock time on its own ("08:18") still read
+as today however old the stamp was; only the transaction
+detail's CheckedAt named the date when it was not today.
+The NFT last-checked, price-chart updated, track
+checked-at, Networks balance-source, swap quote-clock
+(fetched-at, STON.fi deadline and signed-order validity,
+so a deadline tomorrow read as today) and quote-freshness
+labels now share that rule: the time alone on the same
+day, the shared date and time on another day, and the
+seconds drop where they showed. The payment list expiry
+read "Active until 17/12/2026, 16:21:33"; it uses the
+shared date-time format. Activity axis ticks a year apart
+shared one short label ("1 Nov" at both ends); a span
+crossing a year names each tick's year. A zero, empty or
+negative transaction timestamp rendered as a 1970 date;
+it names itself unknown. Amounts, signing and payment
+detection are unchanged.

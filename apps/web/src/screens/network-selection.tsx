@@ -40,6 +40,7 @@ import type { ChainId } from '../engine/boundary';
 import { probeRpcEndpoint, type RpcProbeResult } from '../wallet/rpc-probe';
 import { loadCachedPrices, type PriceSource } from '../wallet/prices';
 import { DevnetSetting, DevnetTestNetworkGrid } from './devnet-setting';
+import { formatClockTime } from './tx-row';
 import { DEVNET_CHAINS } from '../wallet/devnet-endpoints';
 
 // One chain row in the Mainnet list: logo + name + toggle only. The
@@ -934,10 +935,12 @@ function RpcEndpointManager() {
                 <span className="block text-sm text-muted-foreground">
                   {balance?.source !== undefined &&
                     `Balance: ${balance.source}` +
+                      // Iter63: a balance fetched on another
+                      // day named only its clock time and
+                      // read as today; the date shows then.
                       (balance.fetchedAtMs !== undefined &&
-                      Number.isFinite(balance.fetchedAtMs) &&
-                      !Number.isNaN(new Date(balance.fetchedAtMs).getTime())
-                        ? ` · ${new Date(balance.fetchedAtMs).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
+                      formatClockTime(balance.fetchedAtMs) !== null
+                        ? ` · ${formatClockTime(balance.fetchedAtMs)}`
                         : '') +
                       ' · '}
                   {historySource === null

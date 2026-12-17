@@ -11,6 +11,7 @@ import {
 } from '../wallet/prices';
 import { Button } from '../ui/components/button';
 import { Skeleton } from '../ui/components/skeleton';
+import { formatClockTime } from './tx-row';
 
 /**
  * S2 (UI/UX next-phase): the live price chart for one asset.
@@ -329,16 +330,10 @@ function formatAxisLabel(timeMs: number, intervalId: ChartIntervalId): string {
 
 function formatUpdatedTime(fetchedAtMs: number): string {
   // Iter60: a malformed persisted stamp read "Updated Invalid
-  // Date"; name the time unknown instead.
-  const date = new Date(fetchedAtMs);
-  if (!Number.isFinite(fetchedAtMs) || Number.isNaN(date.getTime())) {
-    return 'at an unknown time';
-  }
-  return date.toLocaleTimeString('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
+  // Date"; name the time unknown instead. Iter63: a persisted
+  // stamp from another day named only its clock time and read
+  // as today; the date shows when it is not today.
+  return formatClockTime(fetchedAtMs) ?? 'at an unknown time';
 }
 
 export function PriceChart({

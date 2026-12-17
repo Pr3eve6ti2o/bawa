@@ -432,9 +432,10 @@ describe("development activity timeline helpers", () => {
     ];
     const geometry = timelineChartGeometry(days);
     expect(geometry.xTicks).toHaveLength(2);
-    expect(geometry.xTicks[0]?.label).toBe(
-      geometry.xTicks[1]?.label,
-    );
+    // Iter63: ticks a year apart name their year instead of
+    // sharing one short label that reads as the same day.
+    expect(geometry.xTicks[0]?.label).toBe("1 Nov 2025");
+    expect(geometry.xTicks[1]?.label).toBe("1 Nov 2026");
     expect(geometry.xTicks[0]?.date).toBe("2025-11-01");
     expect(geometry.xTicks[1]?.date).toBe("2026-11-01");
     // Anchors keep the HTML tick row inside the plot: first tick
@@ -470,8 +471,12 @@ describe("development activity timeline helpers", () => {
     }
     expect(geometry.xTicks[0]?.anchor).toBe("start");
     expect(geometry.xTicks[geometry.xTicks.length - 1]?.anchor).toBe("end");
+    const lastDate = days[days.length - 1]?.date ?? "";
+    const multiYear =
+      new Set(days.map((day) => day.date.slice(0, 4))).size > 1;
     expect(geometry.xTicks[geometry.xTicks.length - 1]?.label).toBe(
-      formatDayShort(days[days.length - 1]?.date ?? ""),
+      formatDayShort(lastDate) +
+        (multiYear ? ` ${lastDate.slice(0, 4)}` : ""),
     );
   });
 });
