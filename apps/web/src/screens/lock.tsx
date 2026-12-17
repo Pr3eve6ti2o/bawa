@@ -10,6 +10,7 @@ import { Input } from "../ui/components/input";
 import { Label } from "../ui/components/label";
 import { BawaIcon } from "../ui/components/icons";
 import { useCapsLockWarning } from "../ui/components/patterns";
+import { useHideOnLeave } from "../ui/components/use-hide-on-leave";
 import {
   humanReasonMessage,
   useWallet,
@@ -160,6 +161,9 @@ export function LockScreen() {
   // so a mistyped password can be checked before submitting (the
   // API key section already has this pattern).
   const [showPassword, setShowPassword] = useState(false);
+  // Iter79: leaving re-masks a shown password (see
+  // use-hide-on-leave); the typed value stays.
+  useHideOnLeave(showPassword, () => setShowPassword(false));
   const caps = useCapsLockWarning();
   const [error, setError] = useState<string | null>(null);
   const [isUnlocking, setIsUnlocking] = useState(false);

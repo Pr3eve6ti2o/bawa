@@ -8,6 +8,7 @@ import { supersedePendingSensitiveClear } from "./copy-text";
 import { Input } from "./input";
 import { Label } from "./label";
 import { capsLockState } from "./keyboard";
+import { useHideOnLeave } from "./use-hide-on-leave";
 
 /**
  * Shared screen patterns for the UI upgrade.
@@ -368,6 +369,9 @@ export function PasswordField({
   hint?: string;
 }) {
   const [visible, setVisible] = React.useState(false);
+  // Iter79: leaving re-masks a shown password; the typed
+  // value stays, only the showing ends.
+  useHideOnLeave(visible, () => setVisible(false));
   const caps = useCapsLockWarning();
   // Batch 10 a11y: merge a caller-supplied aria-describedby instead
   // of overwriting it, and never reference the hint id while an

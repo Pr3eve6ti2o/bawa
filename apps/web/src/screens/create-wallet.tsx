@@ -14,6 +14,7 @@ import { Alert, AlertDescription } from '../ui/components/alert';
 import { Button } from '../ui/components/button';
 import { WalletReadyActions } from './wallet-ready-actions';
 import { useWakeLock } from './use-wake-lock';
+import { useHideOnLeave } from '../ui/components/use-hide-on-leave';
 import { useBeforeUnloadGuard } from './use-beforeunload-guard';
 import { CopyButton } from '../ui/components/copy-button';
 import { RecoveryPhraseGrid } from '../ui/components/recovery-phrase-grid';
@@ -126,6 +127,9 @@ export function CreateWalletScreen() {
   // Iter69: keep the screen awake while the phrase is shown
   // for copying onto paper.
   useWakeLock(phraseVisible);
+  // Iter79: leaving ends the reveal (see backup.tsx); the
+  // phrase can be shown again with the same Reveal tap.
+  useHideOnLeave(phraseVisible, () => setPhraseVisible(false));
   const [phraseSeen, setPhraseSeen] = useState(false);
   const allRisksChecked = riskChecks.every(Boolean);
 

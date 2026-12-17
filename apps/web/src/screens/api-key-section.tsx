@@ -17,6 +17,7 @@ import { Link } from 'react-router';
 import { useWallet } from '../state/wallet-context';
 import { Button } from '../ui/components/button';
 import { CopyButton } from '../ui/components/copy-button';
+import { useHideOnLeave } from '../ui/components/use-hide-on-leave';
 import {
   Dialog,
   DialogContent,
@@ -71,6 +72,8 @@ export function ApiKeySection() {
   const [xpub, setXpub] = useState<string | null>(null);
   const [xpubFailed, setXpubFailed] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  // Iter79: leaving re-masks the key (see use-hide-on-leave).
+  useHideOnLeave(revealed, () => setRevealed(false));
   const [advancedOpen, setAdvancedOpen] = useState(false);
   // Launch-loop-again iter10: Escape closes the Advanced
   // disclosure, like the Swap/Send disclosures.

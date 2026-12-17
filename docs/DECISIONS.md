@@ -9475,3 +9475,56 @@ with no CORS header, Blockfrost and CardanoScan
 stay key-gated, AdaStat same-site, cexplorer
 disconnected, pool.pm HTML with no CORS.
 Balance-verified stays 94 of 95.
+
+## 230. The unattended reveal (2026-12-18)
+
+Iteration 79 asked what ends a revealed secret.
+Hide, unmount and lock did; leaving did not.
+Switch tab or app, alt-tab away, come back
+minutes later, and the secret was still on
+screen - with the iteration 69 wake lock keeping
+an unattended revealed phrase lit. Auto-lock is
+optional and default off, so it is no backstop;
+its Immediately setting already treats hidden as
+leaving.
+
+- The revealed recovery phrase in Backup stayed
+  revealed after leaving and returning (verified
+  live): no password asked again, and the app
+  switcher snapshot holds the words. The
+  create-wallet phrase had the same flaw, at the
+  first phrase a new user ever sees.
+- The API key stayed revealed after leaving in
+  both places it can be shown, Security and
+  payment-create. A shown password stayed shown
+  too: the shared PasswordField behind create,
+  import, change/remove password and backup
+  verify, and the lock screen's own toggle.
+- Backup shares are the opposite case: shown
+  once and never again, so auto-hiding them on
+  leave would destroy the only copy mid-copy.
+  But nothing warned before a reload or tab
+  close while they were on screen either - the
+  beforeunload guard covered vault creation and
+  Send, not shares. One stray reload and the set
+  was gone with no prompt.
+
+One shared hook now hides a revealed secret on
+the leaving signals - tab hidden, window blur,
+page hide - applied to the phrase in Backup and
+create-wallet, the API key in both places, and
+shown passwords in PasswordField and the lock
+screen. Re-revealing asks exactly what it asked
+before, password included for the Backup phrase;
+a shown password's typed value stays, only the
+showing ends. Shares keep showing across a tab
+switch and gain the beforeunload guard while on
+screen. Typed secrets (import phrase, private
+key, share-check boxes) stay typed: clearing
+user input would lose work.
+
+Cardano balance recheck unchanged: Koios 200
+with no CORS header, Blockfrost and CardanoScan
+key-gated, AdaStat same-site, cexplorer
+disconnected, pool.pm HTML no CORS.
+Balance-verified stays 94 of 95.

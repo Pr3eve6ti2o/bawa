@@ -10,6 +10,8 @@ import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { QRCodeSVG } from 'qrcode.react';
 import { useWakeLock } from './use-wake-lock';
+import { useHideOnLeave } from '../ui/components/use-hide-on-leave';
+import { useBeforeUnloadGuard } from './use-beforeunload-guard';
 import { useWallet } from '../state/wallet-context';
 import {
   exportUnlockedKeyBytes,
@@ -128,6 +130,13 @@ function RecoveryPhrasePanel({
   // Iter69: keep the screen awake while the phrase is revealed
   // for copying.
   useWakeLock(stage === 'revealed');
+  // Iter79: leaving ends the reveal - switch tab or app and
+  // the phrase hides; showing it again asks the password
+  // again, exactly as the first reveal did.
+  useHideOnLeave(stage === 'revealed', () => {
+    setWords(null);
+    setStage('idle');
+  });
 
   // The phrase lives in panel state only while revealed; clear it on unmount.
   useEffect(() => () => {
@@ -469,6 +478,11 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
   const { vaultState } = useWallet();
   const [scheme, setScheme] = useState({ total: 3, threshold: 2 });
   const [shares, setShares] = useState<string[] | null>(null);
+  // Iter79: shares show once and never again, so they are
+  // not auto-hidden on leave like the phrase - that would
+  // destroy the only copy mid-copy. A reload or tab close
+  // while they are on screen warns first instead.
+  useBeforeUnloadGuard(shares !== null);
   const [createError, setCreateError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [checkThreshold, setCheckThreshold] = useState(2);

@@ -46,6 +46,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { amountPasteHandler } from './amount-paste';
 import { isDoubleTap } from '../ui/components/double-tap';
 import { useArmedDisarm } from '../ui/components/use-armed-disarm';
+import { useHideOnLeave } from '../ui/components/use-hide-on-leave';
 import { cleanDisplayText } from '../ui/components/display-text';
 import { Link, useSearchParams } from 'react-router';
 import {
@@ -345,6 +346,8 @@ export function PaymentCreateScreen() {
   const [keyError, setKeyError] = useState(false);
   const [keyLoading, setKeyLoading] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  // Iter79: leaving re-masks the key (see use-hide-on-leave).
+  useHideOnLeave(revealed, () => setRevealed(false));
   const [isCreating, setIsCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [created, setCreated] = useState<{ params: PaymentPageMultiParams; link: string } | null>(
