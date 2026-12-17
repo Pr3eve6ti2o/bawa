@@ -8272,3 +8272,53 @@ with no CORS header, Blockfrost and CardanoScan key-gated,
 AdaStat same-site CORS, pool.pm HTML no CORS, cexplorer
 disconnected in sandbox egress; balance-verified stays
 94 of 95.
+
+## 199. Quote execution, probe, simulation, tracker and paste bounds (2026-12-17)
+
+Launch-loop iteration 49. Velora error messages were
+regex-scanned whole, gas/value quantities regex-tested and
+BigInt-converted whole, execution calldata regex-tested and
+retained whole, and the raw price route retained unbounded
+for the build call; STON.fi quote ids were retained
+unbounded and settlement estimates could be any finite
+number. All are bounded, the route by serialised size.
+Swap execution normalisation regex-tested and retained
+provider calldata whole, value/gas fields were unbounded
+decimal strings, an ERC-20 approve amount above uint256
+encoded into an over-long ABI word, and allowance
+comparison BigInt-converted both sides whole; calldata and
+amounts are bounded and over-uint256 approvals refused.
+The RPC endpoint probe read reply bodies whole, interpolated
+unbounded error messages and answered chain ids into the
+reason shown, and accepted NaN, Infinity, negative and
+fractional Tron/TON/Dogecoin heights; bodies are read with
+a cap, reasons are bounded, only a canonical chain id is
+echoed, and heights must be safe non-negative integers.
+Send simulations regex-tested and BigInt-converted amounts
+whole, lowercased calldata and revert data whole before
+length checks, regex-scanned and split error messages
+whole, retained raw revert data whole, walked Solana logs
+whole with a regex per unbounded line, and JSON-stringified
+the error object whole before slicing; all are bounded
+before scanning or converting. Tracker parsers walked
+BTC/LTC inputs and outputs, Tron contracts, TON messages
+and Dogecoin inputs/outputs whole, with unbounded hash,
+address, amount, fee and status fields reaching state and
+explorer URLs; walks cap with headroom, fields are bounded
+and oversized pages reject whole rather than truncating a
+sum. Pasted and stored text: backup-share decode
+regex-tested and base64-decoded an unbounded share before
+its length check and walked an unbounded share list; ENS
+names were regex-tested and lowercased whole with an
+unbounded resolution cache; address detection split and
+regex-scanned a whole paste (bech32 and Hedera patterns
+themselves unbounded) and namesake search case-folded
+unbounded token fields per entry; the lookalike dismissed
+list JSON-parsed raw storage whole and the dust check
+raised 10 to an unbounded decimals power. Raw size, counts
+and fields are bounded before parsing, scanning or
+converting, and the ENS cache is capped. Cardano recheck:
+Koios 200 empty list with no CORS header, Blockfrost and
+CardanoScan key-gated, AdaStat same-site CORS, pool.pm
+HTML no CORS, cexplorer disconnected in sandbox egress;
+balance-verified stays 94 of 95.

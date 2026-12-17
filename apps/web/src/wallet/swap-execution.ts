@@ -72,13 +72,25 @@ function isEvmAddress(value: unknown): value is string {
 }
 
 function isHexData(value: unknown): value is string {
+  // Iter49: bound calldata before the regex and retention
+  // (100 KB, as in the quote parsers).
   return (
-    typeof value === 'string' && /^0x([0-9a-fA-F]{2})*$/.test(value)
+    typeof value === 'string' &&
+    value.length <= 200_002 &&
+    /^0x([0-9a-fA-F]{2})*$/.test(value)
   );
 }
 
 function asDecimalString(value: unknown): string | null {
-  if (typeof value === 'string' && /^\d+$/.test(value)) return value;
+  // Iter49: 1,000-digit bound before the regex, retention
+  // and the gas-limit BigInt band check below.
+  if (
+    typeof value === 'string' &&
+    value.length <= 1_000 &&
+    /^\d+$/.test(value)
+  ) {
+    return value;
+  }
   if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) {
     return String(value);
   }
@@ -207,7 +219,14 @@ export function buildErc20ApproveData(
   if (!isEvmAddress(spender)) {
     throw new Error('Invalid ERC-20 approval spender.');
   }
-  if (!/^\d+$/.test(amountBaseUnits)) {
+  // Iter49: bound before the regex, and refuse an amount
+  // above uint256 — it would encode into an over-long ABI
+  // word instead of the exact approval the user reviewed.
+  if (
+    amountBaseUnits.length > 1_000 ||
+    !/^\d+$/.test(amountBaseUnits) ||
+    BigInt(amountBaseUnits) > 2n ** 256n - 1n
+  ) {
     throw new Error('Invalid ERC-20 approval amount.');
   }
   return `${APPROVE_SELECTOR}${paddedAddress(spender)}${paddedAmount(amountBaseUnits)}`;
@@ -290,6 +309,15 @@ export function allowanceCovers(
   allowanceBaseUnits: string,
   amountBaseUnits: string,
 ): boolean {
+  // Iter49: never BigInt-convert an unbounded amount.
+  if (
+    allowanceBaseUnits.length > 1_000 ||
+    amountBaseUnits.length > 1_000 ||
+    !/^\d+$/.test(allowanceBaseUnits) ||
+    !/^\d+$/.test(amountBaseUnits)
+  ) {
+    return false;
+  }
   try {
     return BigInt(allowanceBaseUnits) >= BigInt(amountBaseUnits);
   } catch {

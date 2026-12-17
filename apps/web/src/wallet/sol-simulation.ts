@@ -109,6 +109,8 @@ const REVERT_FALLBACK_REASON = 'The transaction would fail on-chain.';
 
 /** True when the value is a 32-byte base58 Solana address. */
 function isSolanaAddress(value: string): boolean {
+  // Iter49: bound before the base58 decode walk.
+  if (value.length < 32 || value.length > 44) return false;
   const decoded = decodeBase58(value);
   return decoded !== null && decoded.length === 32;
 }
@@ -192,7 +194,7 @@ async function solanaRpc(
     if (isRecord(raw) && isRecord(raw['error'])) {
       lastError = new Error(
         typeof raw['error']['message'] === 'string'
-          ? raw['error']['message']
+          ? raw['error']['message'].slice(0, 512)
           : 'RPC error',
       );
       continue;
@@ -227,7 +229,8 @@ async function withDeadline<T>(promise: Promise<T>, timeoutMs: number): Promise<
  */
 function parseBaseUnitsValue(value: unknown): string | null {
   if (typeof value === 'string') {
-    return /^[0-9]+$/.test(value) ? value : null;
+    // Iter49: 1,000-digit bound before the regex and BigInt.
+    return value.length <= 1_000 && /^[0-9]+$/.test(value) ? value : null;
   }
   if (typeof value === 'number') {
     return Number.isSafeInteger(value) && value >= 0 ? String(value) : null;
@@ -254,7 +257,10 @@ function parseTokenAmountFromAccount(value: unknown): string | null {
   if (tokenAmount === undefined || typeof tokenAmount['amount'] !== 'string') {
     return null;
   }
-  return /^[0-9]+$/.test(tokenAmount['amount']) ? tokenAmount['amount'] : null;
+  return tokenAmount['amount'].length <= 1_000 &&
+    /^[0-9]+$/.test(tokenAmount['amount'])
+    ? tokenAmount['amount']
+    : null;
 }
 
 function unavailable(reason: string): TxSimulationResult {
@@ -271,7 +277,16 @@ function rpcResult(raw: unknown): Record<string, unknown> | null {
 function rawRevertDataOf(err: unknown): string | undefined {
   if (err === null || err === undefined) return undefined;
   try {
-    const text = JSON.stringify(err);
+    // Iter49: bound the stringify walk itself — node count,
+    // array length and string length — not only the slice.
+    let nodes = 0;
+    const text = JSON.stringify(err, (_key, value: unknown) => {
+      nodes += 1;
+      if (nodes > 1_000) return undefined;
+      if (typeof value === 'string') return value.slice(0, 500);
+      if (Array.isArray(value)) return value.slice(0, 32);
+      return value;
+    });
     if (text === undefined) return undefined;
     return text.length > MAX_RAW_REVERT_DATA_LENGTH
       ? text.slice(0, MAX_RAW_REVERT_DATA_LENGTH)
@@ -289,8 +304,13 @@ function rawRevertDataOf(err: unknown): string | undefined {
 function revertReason(logs: unknown, err: unknown): TxSimulationResult {
   let reason: string | null = null;
   if (Array.isArray(logs)) {
-    for (const line of logs) {
-      if (typeof line === 'string' && /failed|error/i.test(line)) {
+    // Iter49: cap the log walk and each line before the regex.
+    for (const line of logs.slice(0, 1_000)) {
+      if (
+        typeof line === 'string' &&
+        line.length <= 4_096 &&
+        /failed|error/i.test(line)
+      ) {
         reason = line;
         break;
       }
@@ -336,7 +356,7 @@ export async function simulateSolanaSend(
     typeof input.timeoutMs === 'number' &&
     Number.isFinite(input.timeoutMs) &&
     input.timeoutMs > 0
-      ? input.timeoutMs
+      ? Math.min(input.timeoutMs, 60_000)
       : SOL_SIMULATION_TIMEOUT_MS;
   try {
     return await withDeadline(runSolanaSimulation(input, timeoutMs), timeoutMs);
@@ -355,7 +375,11 @@ async function runSolanaSimulation(
   if (!isSolanaAddress(input.from) || !isSolanaAddress(input.to)) {
     return unavailable('Invalid Solana sender or recipient address.');
   }
-  if (!/^[0-9]+$/.test(input.amountBaseUnits) || BigInt(input.amountBaseUnits) <= 0n) {
+  if (
+    input.amountBaseUnits.length > 1_000 ||
+    !/^[0-9]+$/.test(input.amountBaseUnits) ||
+    BigInt(input.amountBaseUnits) <= 0n
+  ) {
     return unavailable('Amount must be a positive integer in base units.');
   }
   if (input.kind === 'token') {
@@ -549,7 +573,11 @@ async function runSolanaSimulation(
   }
 
   const accounts = simValue['accounts'];
-  if (!Array.isArray(accounts) || accounts.length <= recipientAccountIndex) {
+  if (
+    !Array.isArray(accounts) ||
+    accounts.length <= recipientAccountIndex ||
+    accounts.length > 1_000
+  ) {
     return unavailable(
       'The simulation succeeded but the resulting balance could not be read.',
     );

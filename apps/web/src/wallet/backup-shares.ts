@@ -104,6 +104,9 @@ function validateScheme(total: number, threshold: number): void {
 
 /** Encodes one raw share as its user-facing string. */
 export function encodeShare(share: Uint8Array): string {
+  if (share.length !== SHARE_BYTES) {
+    throw new BackupSharesError('That share has the wrong length.');
+  }
   return BACKUP_SHARE_PREFIX + toBase64(share);
 }
 
@@ -112,6 +115,13 @@ export function encodeShare(share: Uint8Array): string {
  * user-facing message for a missing prefix, bad base64, or wrong length.
  */
 export function decodeShare(text: string): Uint8Array {
+  // Iter49: a real share is the prefix plus 44 base64
+  // chars; bound the paste before trim, regex or atob.
+  if (text.length > 256) {
+    throw new BackupSharesError(
+      'That share has the wrong length. Copy the whole share, from "bawa-share-v1:" to the end.',
+    );
+  }
   const trimmed = text.trim();
   if (!trimmed.startsWith(BACKUP_SHARE_PREFIX)) {
     throw new BackupSharesError(
@@ -119,13 +129,14 @@ export function decodeShare(text: string): Uint8Array {
     );
   }
   const encoded = trimmed.slice(BACKUP_SHARE_PREFIX.length);
-  if (
-    encoded.length === 0 ||
-    encoded.length % 4 !== 0 ||
-    !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)
-  ) {
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
     throw new BackupSharesError(
       'That share is not valid base64. Copy the whole share, from "bawa-share-v1:" to the end.',
+    );
+  }
+  if (encoded.length !== 44) {
+    throw new BackupSharesError(
+      'That share has the wrong length. Copy the whole share, from "bawa-share-v1:" to the end.',
     );
   }
   let bytes: Uint8Array;
@@ -172,8 +183,14 @@ export async function createBackupShares(
 export async function reconstructKeyBytes(
   shareTexts: string[],
 ): Promise<Uint8Array> {
+  // Iter49: cap the share list (schemes offer at most 5,
+  // the format at most 255) and never trim an unbounded
+  // paste whole — decodeShare bounds each share.
+  if (shareTexts.length > 255) {
+    throw new BackupSharesError('Enter at most 255 shares.');
+  }
   const texts = shareTexts
-    .map((text) => text.trim())
+    .map((text) => (text.length <= 256 ? text.trim() : text))
     .filter((text) => text.length > 0);
   if (texts.length < 2) {
     throw new BackupSharesError('Enter at least two shares.');
@@ -227,13 +244,20 @@ export async function checkBackupShares(
   shareTexts: string[],
   threshold: number,
 ): Promise<BackupShareCheck> {
-  if (!Number.isSafeInteger(threshold) || threshold < 2) {
+  if (
+    !Number.isSafeInteger(threshold) ||
+    threshold < 2 ||
+    threshold > 255
+  ) {
     throw new BackupSharesError(
       'The number of shares needed must be at least 2.',
     );
   }
+  if (shareTexts.length > 255) {
+    return { ok: false, reason: 'Enter at most 255 shares.' };
+  }
   const texts = shareTexts
-    .map((text) => text.trim())
+    .map((text) => (text.length <= 256 ? text.trim() : text))
     .filter((text) => text.length > 0);
   if (texts.length < threshold) {
     return {

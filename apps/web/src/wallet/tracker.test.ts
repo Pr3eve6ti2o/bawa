@@ -1471,3 +1471,96 @@ describe('tracker — any-chain lookup (Lane P2-B)', () => {
     expect(Date.now() - startedAt).toBeLessThan(5_000);
   });
 });
+
+describe('unbounded tracker fields (iter49)', () => {
+  it('rejects oversized BTC walks and hashes whole', () => {
+    expect(
+      parseBtcTx(
+        {
+          ...BTC_TX,
+          vout: Array.from({ length: 100_001 }, () => ({
+            scriptpubkey_address: null,
+            value: 1,
+          })),
+        },
+        976624,
+      ),
+    ).toBeNull();
+    expect(parseBtcTx({ ...BTC_TX, txid: 'x'.repeat(257) }, 976624)).toBeNull();
+  });
+
+  it('rejects oversized ETH amounts and bounds addresses', () => {
+    expect(
+      parseEthTx({ ...ETH_TX, value: '9'.repeat(1_001) }),
+    ).toBeNull();
+    const parsed = parseEthTx({
+      ...ETH_TX,
+      from: { hash: 'x'.repeat(257) },
+      timestamp: 'x'.repeat(65),
+    });
+    expect(parsed?.from).toBeNull();
+    expect(parsed?.timestamp).toBeNull();
+  });
+
+  it('rejects oversized Tron contracts and status labels', () => {
+    expect(
+      parseTrxTx({
+        ...TRX_TX,
+        raw_data: {
+          ...TRX_TX.raw_data,
+          contract: Array.from({ length: 1_001 }, () => TRX_TX.raw_data.contract[0]),
+        },
+      }),
+    ).toBeNull();
+    expect(
+      parseTrxTx({ ...TRX_TX, ret: [{ contractRet: 'x'.repeat(65) }] }),
+    ).toBeNull();
+  });
+
+  it('bounds TON value, fee and addresses', () => {
+    expect(
+      parseTonTxEntry({
+        ...TON_ENTRY,
+        in_msg: { ...TON_ENTRY.in_msg, value: '9'.repeat(1_001) },
+      }),
+    ).toBeNull();
+    const parsed = parseTonTxEntry({ ...TON_ENTRY, fee: 'not-a-number' });
+    expect(parsed?.feeBaseUnits).toBeNull();
+  });
+
+  it('rejects oversized Dogecoin walks', () => {
+    const hash = 'a'.repeat(64);
+    expect(
+      parseDogeTx(
+        {
+          status: 'success',
+          data: {
+            txid: hash,
+            block_no: 1,
+            confirmations: 1,
+            time: 1,
+            inputs: [],
+            outputs: Array.from({ length: 100_001 }, () => ({
+              address: 'D'.repeat(34),
+              value: '1',
+            })),
+          },
+        },
+        hash,
+      ),
+    ).toBeNull();
+    expect(
+      parseBlockcypherDogeTx(
+        {
+          hash,
+          inputs: [],
+          outputs: Array.from({ length: 100_001 }, () => ({
+            addresses: ['D'.repeat(34)],
+            value: 1,
+          })),
+        },
+        hash,
+      ),
+    ).toBeNull();
+  });
+});

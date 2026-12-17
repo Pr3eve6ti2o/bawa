@@ -314,3 +314,80 @@ describe('garbage heights (iter40)', () => {
     }
   });
 });
+
+describe('untrusted endpoint replies (iter49)', () => {
+  it('fails an oversized reply body instead of parsing it whole', async () => {
+    const fetchFn = async (): Promise<Response> =>
+      new Response('x'.repeat(1_000_001), { status: 200 });
+    const result = await probeRpcEndpoint(
+      'eth',
+      'https://example.invalid',
+      fetchFn,
+    );
+    expect(result.status).toBe('failed');
+    if (result.status === 'failed') {
+      expect(result.reason).toBe('Reply too large');
+    }
+  });
+
+  it('bounds the reason and never echoes a non-canonical chain id', async () => {
+    const wrong = stubFetch([() => jsonRpc('x'.repeat(5_000))]);
+    const result = await probeRpcEndpoint(
+      'eth',
+      'https://example.invalid',
+      wrong,
+    );
+    expect(result.status).toBe('failed');
+    if (result.status === 'failed') {
+      expect(result.reason).toBe(
+        'Answered as an unexpected chain id, expected 1',
+      );
+    }
+    const noisy = stubFetch([
+      () => ({
+        jsonrpc: '2.0',
+        error: { code: -32000, message: 'e'.repeat(5_000) },
+        id: 1,
+      }),
+    ]);
+    const failed = await probeRpcEndpoint(
+      'eth',
+      'https://example.invalid',
+      noisy,
+    );
+    expect(failed.status).toBe('failed');
+    if (failed.status === 'failed') {
+      expect(failed.reason.length).toBeLessThanOrEqual(512);
+    }
+  });
+
+  it('refuses NaN, negative and fractional heights', async () => {
+    const tron = stubFetch([
+      () => ({ block_header: { raw_data: { number: -1.5 } } }),
+    ]);
+    expect(
+      (await probeRpcEndpoint('trx', 'https://api.trongrid.io', tron))
+        .status,
+    ).toBe('failed');
+    const ton = stubFetch([() => jsonRpc({ last: { seqno: Number.NaN } })]);
+    expect(
+      (
+        await probeRpcEndpoint(
+          'ton',
+          'https://toncenter.com/api/v2/jsonRPC',
+          ton,
+        )
+      ).status,
+    ).toBe('failed');
+    const doge = stubFetch([() => ({ height: Number.POSITIVE_INFINITY })]);
+    expect(
+      (
+        await probeRpcEndpoint(
+          'doge',
+          'https://api.blockcypher.com/v1/doge/main',
+          doge,
+        )
+      ).status,
+    ).toBe('failed');
+  });
+});

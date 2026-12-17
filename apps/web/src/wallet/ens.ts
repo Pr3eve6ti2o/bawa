@@ -45,13 +45,19 @@ export type EnsDeps = {
  * fails validation as an invalid address instead of being guessed at.
  */
 export function isEnsName(value: string): boolean {
+  // Iter49: bound before trim or regex — a DNS name is at
+  // most 253 chars, each label at most 63.
+  if (value.length > 253) return false;
   const trimmed = value.trim();
   if (trimmed.length === 0 || trimmed.startsWith('0x')) return false;
   if (/\s/.test(trimmed)) return false;
-  return /^[a-z0-9-]+(\.[a-z0-9-]+)*\.eth$/i.test(trimmed);
+  return /^[a-z0-9-]{1,63}(\.[a-z0-9-]{1,63})*\.eth$/i.test(trimmed);
 }
 
 const cache = new Map<string, Promise<EnsResolution>>();
+// Iter49: successful resolutions are cached per session,
+// but the cache itself is capped; the oldest entry drops.
+const ENS_CACHE_MAX = 1_000;
 
 function createEnsClient(): EnsClient {
   return createPublicClient({
@@ -73,6 +79,7 @@ export async function resolveEnsName(
   name: string,
   deps: EnsDeps = {},
 ): Promise<EnsResolution> {
+  if (!isEnsName(name)) return { ok: false };
   const normalized = name.trim().toLowerCase();
   const cached = cache.get(normalized);
   if (cached !== undefined) return cached;
@@ -80,11 +87,17 @@ export async function resolveEnsName(
     try {
       const client = deps.client ?? createEnsClient();
       const address = await client.getEnsAddress({ name: normalized });
-      return address === null ? { ok: false } : { ok: true, address };
+      return address !== null && /^0x[0-9a-fA-F]{40}$/.test(address)
+        ? { ok: true, address }
+        : { ok: false };
     } catch {
       return { ok: false };
     }
   })();
+  if (cache.size >= ENS_CACHE_MAX) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+  }
   cache.set(normalized, promise);
   const result = await promise;
   // A failed resolution stays out of the cache (see the header): only a

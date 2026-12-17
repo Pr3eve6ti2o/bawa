@@ -96,3 +96,33 @@ describe('resolveEnsName', () => {
     expect(client.getEnsAddress).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('unbounded ENS names and cache (iter49)', () => {
+  it('rejects oversized names and labels without resolving', async () => {
+    expect(isEnsName(`${'a'.repeat(64)}.eth`)).toBe(false);
+    expect(isEnsName(`${'a'.repeat(250)}.eth`)).toBe(false);
+    const client = {
+      getEnsAddress: vi.fn(
+        async () => '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045' as const,
+      ),
+    };
+    await expect(
+      resolveEnsName(`${'a'.repeat(64)}.eth`, { client }),
+    ).resolves.toEqual({ ok: false });
+    expect(client.getEnsAddress).not.toHaveBeenCalled();
+  });
+
+  it('caps the resolution cache, evicting the oldest', async () => {
+    const client = {
+      getEnsAddress: vi.fn(
+        async () => '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045' as const,
+      ),
+    };
+    for (let i = 0; i < 1_005; i += 1) {
+      await resolveEnsName(`cache-cap-${i}.eth`, { client });
+    }
+    const calls = client.getEnsAddress.mock.calls.length;
+    await resolveEnsName('cache-cap-0.eth', { client });
+    expect(client.getEnsAddress.mock.calls.length).toBe(calls + 1);
+  });
+});

@@ -360,3 +360,71 @@ describe('Velora timeouts are cleared on success (L-25)', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+describe('unbounded provider fields (iter49)', () => {
+  const input = {
+    fromChain: 'eth' as const,
+    toChain: 'eth' as const,
+    fromToken: NATIVE_ETH,
+    toToken: ETH_USDC,
+    fromAmountBaseUnits: '100000000000000000',
+    fromAddress: FROM,
+  };
+
+  it('refuses a quote whose retained route is oversized', async () => {
+    const result = await fetchVeloraQuote(input, {
+      fetcher: fetcherReturning({
+        priceRoute: { ...RATE_FIXTURE, bestRoute: ['x'.repeat(1_000_001)] },
+      }),
+    });
+    expect(result.status).toBe('unavailable');
+  });
+
+  it('does not scan an unbounded error message for no-route', async () => {
+    const result = await fetchVeloraQuote(input, {
+      fetcher: fetcherThrowing(new Error('x'.repeat(5_000) + ' no route')),
+    });
+    expect(result.status).toBe('unavailable');
+  });
+
+  it('refuses oversized execution calldata and quantities', async () => {
+    const quote: VeloraQuote = {
+      toAmountBaseUnits: '166126609',
+      toAmountMinBaseUnits: '164465342',
+      toAmountUsd: '166.08',
+      gasUsd: '0.5123',
+      tokenTransferProxy: '0x6a000f20005980200259b80c5102003040001068',
+      priceRoute: RATE_FIXTURE as unknown as VeloraQuote['priceRoute'],
+      fetchedAtMs: Date.now(),
+    };
+    const buildInput = {
+      fromChain: 'eth' as const,
+      quote,
+      fromToken: NATIVE_ETH,
+      toToken: ETH_USDC,
+      fromAmountBaseUnits: '100000000000000000',
+      fromAddress: FROM,
+      toAddress: FROM,
+    };
+    const bigData = await buildVeloraSwapTx(buildInput, {
+      fetcher: fetcherReturning({
+        ...TX_FIXTURE,
+        data: '0x' + 'ab'.repeat(100_001),
+      }),
+    });
+    expect(bigData.status).toBe('unavailable');
+    const bigValue = await buildVeloraSwapTx(buildInput, {
+      fetcher: fetcherReturning({ ...TX_FIXTURE, value: '9'.repeat(1_001) }),
+    });
+    expect(bigValue.status).toBe('unavailable');
+    // An oversized gas estimate is dropped to null (the
+    // screen fills it from live fees), never converted whole.
+    const bigGas = await buildVeloraSwapTx(buildInput, {
+      fetcher: fetcherReturning({ ...TX_FIXTURE, gas: '9'.repeat(1_001) }),
+    });
+    expect(bigGas.status).toBe('ok');
+    if (bigGas.status === 'ok') {
+      expect(bigGas.execution.gasLimitBaseUnits).toBeNull();
+    }
+  });
+});

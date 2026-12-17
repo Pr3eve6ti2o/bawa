@@ -495,3 +495,39 @@ describe('readDismissedLookalikes bounds (iter45)', () => {
     expect(read.has('0x1111111111111111111111111111111111111111')).toBe(true);
   });
 });
+
+describe('unbounded lookalike inputs (iter49)', () => {
+  it('does not walk or fold an unbounded address', () => {
+    const sim = compareAddresses('x'.repeat(600), COLD_WALLET, 'evm');
+    expect(sim.samePrefix).toBe(0);
+    expect(diffSpans('x'.repeat(600), COLD_WALLET, sim, 'evm')).toEqual([
+      { text: 'x'.repeat(512), same: false },
+    ]);
+    expect(groupAddress('x'.repeat(600), 'evm')).toBe('x'.repeat(512));
+  });
+
+  it('bounds dust amount and decimals', () => {
+    expect(isDustAmount('9'.repeat(1_001), 18)).toBe(false);
+    expect(isDustAmount('1', 1_000_000)).toBe(false);
+    expect(isDustAmount('1', 18)).toBe(true);
+  });
+
+  it('bounds the raw dismissed list before parsing', () => {
+    const store = {
+      getItem: () => 'x'.repeat(300_001),
+      setItem: () => undefined,
+    };
+    expect(readDismissedLookalikes(store).size).toBe(0);
+  });
+
+  it('caps known-address walks and labels', () => {
+    const known = buildKnownAddresses(
+      Array.from({ length: 10_001 }, (_, i) => `0x${String(i).padStart(40, '0')}`),
+      [{ address: COLD_WALLET, label: 'y'.repeat(300) }],
+      [],
+      'evm',
+    );
+    const contact = known.find((entry) => entry.kind === 'contact');
+    expect(contact?.label).toHaveLength(256);
+  });
+});

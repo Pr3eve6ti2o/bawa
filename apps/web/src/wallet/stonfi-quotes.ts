@@ -403,7 +403,12 @@ function asBaseUnits(value: unknown): string | null {
  * be a good one. Never a partial quote.
  */
 export function parseStonfiQuote(quote: Quote): StonfiQuote | null {
-  if (typeof quote.quoteId !== 'string' || quote.quoteId.length === 0) {
+  // Iter49: bound the retained quote id to a real id size.
+  if (
+    typeof quote.quoteId !== 'string' ||
+    quote.quoteId.length === 0 ||
+    quote.quoteId.length > 256
+  ) {
     return null;
   }
   const toAmount = asBaseUnits(quote.outputUnits);
@@ -416,7 +421,10 @@ export function parseStonfiQuote(quote: Quote): StonfiQuote | null {
   const estimated =
     typeof quote.estimatedSettlementDuration === 'number' &&
     Number.isFinite(quote.estimatedSettlementDuration) &&
-    quote.estimatedSettlementDuration >= 0
+    quote.estimatedSettlementDuration >= 0 &&
+    // Iter49: a settlement estimate beyond a week is not a
+    // real duration; show none rather than an absurd figure.
+    quote.estimatedSettlementDuration <= 604_800
       ? Math.round(quote.estimatedSettlementDuration)
       : null;
   const settlement = quote.settlementData;

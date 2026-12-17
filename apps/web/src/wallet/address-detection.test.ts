@@ -543,3 +543,32 @@ describe('shortenAddress', () => {
     expect(shortenAddress('short')).toBe('short');
   });
 });
+
+describe('unbounded pastes (iter49)', () => {
+  it('returns null for an oversized paste and oversized patterns', () => {
+    expect(detectAddressFormat('x'.repeat(513))).toBeNull();
+    expect(detectAddressFormat(`bc1q${'q'.repeat(100)}`)).toBeNull();
+    expect(detectAddressFormat(`0.0.${'1'.repeat(20)}`)).toBeNull();
+    expect(onEth('x'.repeat(513))).toBeNull();
+  });
+
+  it('bounds namesake fields before case folding', () => {
+    const fake = {
+      chain: 'eth' as const,
+      contract: '0x1111111111111111111111111111111111111111',
+      name: 'x'.repeat(257),
+      symbol: 'USDC',
+      verifiedSource: null,
+      coingeckoId: null,
+    };
+    const verified = {
+      chain: 'eth' as const,
+      contract: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+      name: 'USD Coin',
+      symbol: 'USDC',
+      verifiedSource: 'coingecko' as const,
+      coingeckoId: 'usd-coin',
+    };
+    expect(findVerifiedNamesake(fake, [verified])).toBeNull();
+  });
+});

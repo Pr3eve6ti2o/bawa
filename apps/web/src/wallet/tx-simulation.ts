@@ -122,6 +122,8 @@ const PANIC_REASONS: Record<string, string> = {
 /** Decimal base units, or null when the value is not a number. Accepts
  * a decimal string or a `0x` hex quantity. */
 function normalizeDecimalAmount(value: string): string | null {
+  // Iter49: 1,000-character bound before trim, regex or BigInt.
+  if (value.length > 1_000) return null;
   const trimmed = value.trim();
   if (!/^0x[0-9a-fA-F]+$/.test(trimmed) && !/^[0-9]+$/.test(trimmed)) return null;
   try {
@@ -151,6 +153,9 @@ function decodeTransferCalldata(data: string): {
   recipient: string;
   amountBaseUnits: string;
 } | null {
+  // Iter49: a transfer call is exactly 136 hex chars (138
+  // with 0x); never lowercase an unbounded calldata whole.
+  if (data.length > 138) return null;
   const clean = data.toLowerCase().replace(/^0x/, '');
   if (!clean.startsWith(ERC20_TRANSFER_SELECTOR)) return null;
   if (clean.length !== 8 + 64 + 64) return null;
@@ -172,6 +177,9 @@ function decodeTransferCalldata(data: string): {
 /** Decode ABI-encoded `Error(string)` revert data, or null when the
  * data is not a well-formed `Error(string)` payload. */
 function decodeErrorString(data: string): string | null {
+  // Iter49: the decoded reason caps at 10,000 bytes, so a
+  // longer payload can never decode; bound before folding.
+  if (data.length > 25_000) return null;
   const clean = data.toLowerCase().replace(/^0x/, '');
   if (!clean.startsWith(ERROR_STRING_SELECTOR)) return null;
   const body = clean.slice(8);
@@ -195,6 +203,7 @@ function decodeErrorString(data: string): string | null {
 /** Decode ABI-encoded `Panic(uint256)` revert data into plain
  * language, or null when the data is not a well-formed panic. */
 function decodePanic(data: string): string | null {
+  if (data.length > 74) return null;
   const clean = data.toLowerCase().replace(/^0x/, '');
   if (!clean.startsWith(PANIC_SELECTOR)) return null;
   const code = wordAt(clean.slice(8), 0);
@@ -216,16 +225,17 @@ interface CollectedError {
 function readErrorFields(value: unknown, out: CollectedError, depth: number): void {
   if (depth > 3) return;
   if (typeof value === 'string') {
-    if (out.message === '') out.message = value;
+    // Iter49: retain only a bounded head for scanning.
+    if (out.message === '') out.message = value.slice(0, 8_192);
     return;
   }
   if (typeof value !== 'object' || value === null) return;
   const record = value as Record<string, unknown>;
   if (out.message === '' && typeof record['message'] === 'string') {
-    out.message = record['message'];
+    out.message = record['message'].slice(0, 8_192);
   }
   if (out.data === undefined && typeof record['data'] === 'string') {
-    out.data = record['data'];
+    out.data = record['data'].slice(0, 25_000);
   }
   if (out.code === undefined && typeof record['code'] === 'number') {
     out.code = record['code'];
@@ -253,7 +263,9 @@ function isRevertSignal(info: CollectedError, revertData: string | undefined): b
 
 /** First line of a reason, trimmed, quotes stripped, length-capped. */
 function cleanReason(raw: string): string {
-  const firstLine = raw.split('\n')[0] ?? '';
+  // Iter49: first line by index, never split the whole string.
+  const newline = raw.indexOf('\n');
+  const firstLine = newline === -1 ? raw : raw.slice(0, newline);
   const trimmed = firstLine.trim().replace(/^["']|["']$/g, '');
   return trimmed.length > 300 ? `${trimmed.slice(0, 300)}…` : trimmed;
 }
@@ -303,6 +315,7 @@ function classifyError(error: unknown, chain: ChainId): TxSimulationResult {
  * data — non-standard tokens such as USDT return nothing), or
  * `unparseable` (a return the simulation cannot read). */
 function checkTokenReturn(raw: string): 'true' | 'false' | 'empty' | 'unparseable' {
+  if (raw.length > 66) return 'unparseable';
   const clean = raw.toLowerCase().replace(/^0x/, '');
   if (clean === '') return 'empty';
   if (clean.length !== 64 || !/^[0-9a-f]{64}$/.test(clean)) return 'unparseable';
@@ -323,7 +336,10 @@ export async function simulateEvmSendCall(
   input: EvmSendCallInput,
 ): Promise<TxSimulationResult> {
   const { chain } = input;
-  const data = input.data.toLowerCase();
+  // Iter49: only a native send or an exact transfer call is
+  // supported; never lowercase unbounded calldata whole.
+  const data =
+    input.data.length <= 138 ? input.data.toLowerCase() : 'oversized';
   const isNative = data === '' || data === '0x';
   const transfer = isNative ? null : decodeTransferCalldata(data);
   if (!isNative && transfer === null) {

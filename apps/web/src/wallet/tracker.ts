@@ -132,13 +132,29 @@ export type TrackerLookupResult =
 
 
 function messageOf(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  if (isRecord(error) && typeof error.message === 'string') return error.message;
-  return typeof error === 'string' ? error : 'Unknown error.';
+  // Iter49: bound provider error text before it is shown.
+  if (error instanceof Error) return error.message.slice(0, 512);
+  if (isRecord(error) && typeof error.message === 'string') {
+    return error.message.slice(0, 512);
+  }
+  return typeof error === 'string' ? error.slice(0, 512) : 'Unknown error.';
 }
 
-function stringOrNull(value: unknown): string | null {
-  return typeof value === 'string' && value.length > 0 ? value : null;
+// Iter49: hash and address fields are bounded to real
+// shapes before they reach state or an explorer URL, and
+// transaction walks are capped with headroom above real
+// transactions; an oversized page rejects whole rather
+// than truncating a sum.
+function stringOrNull(value: unknown, maxLength = 256): string | null {
+  return typeof value === 'string' &&
+    value.length > 0 &&
+    value.length <= maxLength
+    ? value
+    : null;
+}
+
+function boundedAddress(value: unknown): string | null {
+  return stringOrNull(value, 256);
 }
 
 function isNonNegativeInteger(value: unknown): value is number {
@@ -161,6 +177,7 @@ export function parseBtcTx(raw: unknown, tipHeight: number | null, devnet = fals
   if (
     !isRecord(raw) || !isRecord(raw.status) ||
     !Array.isArray(raw.vin) || !Array.isArray(raw.vout) ||
+    raw.vin.length > 100_000 || raw.vout.length > 100_000 ||
     (tipHeight !== null && !isNonNegativeInteger(tipHeight))
   ) return null;
 
@@ -189,6 +206,7 @@ export function parseBtcTx(raw: unknown, tipHeight: number | null, devnet = fals
     ) return null;
     blockHeight = status.block_height;
     timestamp = status.block_time * 1000;
+    if (!Number.isSafeInteger(timestamp)) return null;
   }
 
   const firstInput = raw.vin[0];
@@ -286,13 +304,14 @@ export function parseEthTx(
   // 1A-F10: like the BTC/TRX/TON/DOGE parsers, require integer
   // strings — a malformed Blockscout response must not pass a
   // non-numeric amountBaseUnits into the detail screen.
-  if (!/^[0-9]+$/.test(value)) return null;
-  const feeValue = isRecord(raw.fee) ? stringOrNull(raw.fee.value) : null;
+  if (value.length > 1_000 || !/^[0-9]+$/.test(value)) return null;
+  const feeValue = isRecord(raw.fee) ? stringOrNull(raw.fee.value, 1_000) : null;
   if (feeValue !== null && !/^[0-9]+$/.test(feeValue)) return null;
 
-  const parsedTime = typeof raw.timestamp === 'string'
-    ? Date.parse(raw.timestamp)
-    : NaN;
+  const parsedTime =
+    typeof raw.timestamp === 'string' && raw.timestamp.length <= 64
+      ? Date.parse(raw.timestamp)
+      : NaN;
   const status: TxStatus = raw.status === 'error'
     ? 'failed'
     : blockNumber === null ? 'pending' : 'confirmed';
@@ -355,6 +374,7 @@ export function parseEthTx(
  * which re-parses the signed JSON the same way.
  */
 export function decodeTrc20TransferData(data: string): { to: string; amount: string } | null {
+  if (data.length > 200_002) return null;
   const clean = data.startsWith('0x') ? data.slice(2) : data;
   if (!clean.startsWith('a9059cbb') || clean.length < 8 + 64 + 64) return null;
   const toWord = clean.slice(8, 72);
@@ -380,9 +400,13 @@ export function parseTrxTx(raw: unknown, devnet = false): TrackedTx | null {
   try {
     if (
       !isRecord(raw) || typeof raw.txID !== 'string' || !raw.txID ||
+      raw.txID.length > 128 ||
       !isRecord(raw.raw_data) || !Array.isArray(raw.raw_data.contract) ||
-      !Array.isArray(raw.ret) || !isRecord(raw.ret[0]) ||
-      typeof raw.ret[0].contractRet !== 'string'
+      raw.raw_data.contract.length > 1_000 ||
+      !Array.isArray(raw.ret) || raw.ret.length > 1_000 ||
+      !isRecord(raw.ret[0]) ||
+      typeof raw.ret[0].contractRet !== 'string' ||
+      raw.ret[0].contractRet.length > 64
     ) return null;
 
     const contracts: unknown[] = raw.raw_data.contract;
@@ -399,7 +423,11 @@ export function parseTrxTx(raw: unknown, devnet = false): TrackedTx | null {
     const amount = transfer === undefined ? undefined : value.amount;
     if (
       amount !== undefined &&
-      !(typeof amount === 'string' && /^\d+$/.test(amount)) &&
+      !(
+        typeof amount === 'string' &&
+        amount.length <= 1_000 &&
+        /^\d+$/.test(amount)
+      ) &&
       !(typeof amount === 'number' && Number.isSafeInteger(amount) && amount >= 0)
     ) return null;
 
@@ -417,18 +445,20 @@ export function parseTrxTx(raw: unknown, devnet = false): TrackedTx | null {
       chain: 'trx',
       networkId: devnet ? 'tron:nile' : 'tron:0x2b6653dc',
       hash: raw.txID,
-      from: typeof value.owner_address === 'string' ? value.owner_address : null,
+      from: boundedAddress(value.owner_address),
       to:
         trc20 !== null
           ? trc20.to
-          : typeof value.to_address === 'string'
-            ? value.to_address
-            : null,
+          : boundedAddress(value.to_address),
       amountBaseUnits:
         trc20 !== null ? trc20.amount : amount === undefined ? '0' : String(amount),
       feeBaseUnits: null,
-      timestamp: typeof raw.raw_data.timestamp === 'number' &&
-        Number.isFinite(raw.raw_data.timestamp) ? raw.raw_data.timestamp : null,
+      timestamp:
+        typeof raw.raw_data.timestamp === 'number' &&
+        Number.isSafeInteger(raw.raw_data.timestamp) &&
+        raw.raw_data.timestamp >= 0
+          ? raw.raw_data.timestamp
+          : null,
       status: contractRet === 'SUCCESS' ? 'confirmed' : 'failed',
       statusLabel: contractRet,
       // 1C-F01: the inclusion block number rides on the record at the
@@ -471,7 +501,8 @@ export function parseTonTxEntry(raw: unknown, devnet = false): TrackedTx | null 
     const hash = trackerTonHex(raw.transaction_id.hash);
     if (
       !hash ||
-      (raw.out_msgs !== undefined && !Array.isArray(raw.out_msgs)) ||
+      (raw.out_msgs !== undefined &&
+        (!Array.isArray(raw.out_msgs) || raw.out_msgs.length > 1_000)) ||
       (raw.in_msg != null && !isRecord(raw.in_msg))
     ) return null;
 
@@ -480,8 +511,9 @@ export function parseTonTxEntry(raw: unknown, devnet = false): TrackedTx | null 
     const message = outgoing ? messages[0] : raw.in_msg;
     if (
       !isRecord(message) || typeof message.value !== 'string' ||
+      message.value.length > 1_000 ||
       !/^\d+$/.test(message.value) ||
-      (outgoing && typeof message.destination !== 'string')
+      (outgoing && boundedAddress(message.destination) === null)
     ) return null;
 
     const source = isRecord(raw.in_msg) ? raw.in_msg.source : null;
@@ -489,12 +521,22 @@ export function parseTonTxEntry(raw: unknown, devnet = false): TrackedTx | null 
       chain: 'ton',
       networkId: devnet ? 'ton:-3' : 'ton:-239',
       hash,
-      from: typeof source === 'string' ? source : null,
-      to: outgoing && typeof message.destination === 'string' ? message.destination : null,
+      from: boundedAddress(source),
+      to: outgoing ? boundedAddress(message.destination) : null,
       amountBaseUnits: message.value,
-      feeBaseUnits: typeof raw.fee === 'string' ? raw.fee : null,
-      timestamp: typeof raw.utime === 'number' && Number.isFinite(raw.utime * 1000)
-        ? raw.utime * 1000 : null,
+      feeBaseUnits:
+        typeof raw.fee === 'string' &&
+        raw.fee.length <= 1_000 &&
+        /^\d+$/.test(raw.fee)
+          ? raw.fee
+          : null,
+      timestamp:
+        typeof raw.utime === 'number' &&
+        Number.isSafeInteger(raw.utime) &&
+        raw.utime >= 0 &&
+        Number.isSafeInteger(raw.utime * 1000)
+          ? raw.utime * 1000
+          : null,
       status: 'confirmed',
       statusLabel: 'confirmed',
       blockHeight: null,
@@ -535,24 +577,39 @@ export function parseDogeTx(raw: unknown, requestedHash: string): TrackedTx | nu
     const data = raw.data;
     if (!isRecord(data)) return null;
     const hash = stringOrNull(data.txid);
-    if (hash === null || hash.toLowerCase() !== requestedHash.toLowerCase()) return null;
+    if (
+      hash === null ||
+      requestedHash.length > 256 ||
+      hash.toLowerCase() !== requestedHash.toLowerCase()
+    ) return null;
     const blockHeight = isNonNegativeInteger(data.block_no) ? data.block_no : null;
     const confirmations = isNonNegativeInteger(data.confirmations) ? data.confirmations : null;
-    const time = typeof data.time === 'number' && Number.isFinite(data.time) ? data.time : null;
-    if (!Array.isArray(data.inputs) || !Array.isArray(data.outputs)) return null;
+    const time =
+      typeof data.time === 'number' &&
+      Number.isSafeInteger(data.time) &&
+      data.time >= 0 &&
+      Number.isSafeInteger(data.time * 1000)
+        ? data.time
+        : null;
+    if (
+      !Array.isArray(data.inputs) || data.inputs.length > 100_000 ||
+      !Array.isArray(data.outputs) || data.outputs.length > 100_000
+    ) return null;
     const inputs = data.inputs as unknown[];
     const outputs = data.outputs as unknown[];
     const firstInput = inputs[0];
-    const sender =
-      isRecord(firstInput) && typeof firstInput.address === 'string'
-        ? firstInput.address
-        : null;
+    const sender = isRecord(firstInput)
+      ? boundedAddress(firstInput.address)
+      : null;
     let amount = 0n;
     let recipient: string | null = null;
     for (const output of outputs) {
       if (!isRecord(output)) return null;
-      const address = typeof output.address === 'string' ? output.address : null;
-      const value = typeof output.value === 'string' ? output.value : null;
+      const address = boundedAddress(output.address);
+      const value =
+        typeof output.value === 'string' && output.value.length <= 1_000
+          ? output.value
+          : null;
       if (address === null || value === null) return null;
       const koinu = sochainConfirmedToKoinu(value);
       if (koinu === null) return null;
@@ -576,8 +633,8 @@ export function parseDogeTx(raw: unknown, requestedHash: string): TrackedTx | nu
       from: sender,
       to:
         recipient ??
-        (isRecord(firstOutput) && typeof firstOutput.address === 'string'
-          ? firstOutput.address
+        (isRecord(firstOutput)
+          ? boundedAddress(firstOutput.address)
           : null),
       amountBaseUnits: amount.toString(),
       feeBaseUnits: null,
@@ -607,21 +664,33 @@ export function parseBlockcypherDogeTx(raw: unknown, requestedHash: string): Tra
   try {
     if (!isRecord(raw)) return null;
     const hash = stringOrNull(raw.hash);
-    if (hash === null || hash.toLowerCase() !== requestedHash.toLowerCase()) return null;
-    if (!Array.isArray(raw.inputs) || !Array.isArray(raw.outputs)) return null;
+    if (
+      hash === null ||
+      requestedHash.length > 256 ||
+      hash.toLowerCase() !== requestedHash.toLowerCase()
+    ) return null;
+    if (
+      !Array.isArray(raw.inputs) || raw.inputs.length > 100_000 ||
+      !Array.isArray(raw.outputs) || raw.outputs.length > 100_000
+    ) return null;
     const inputs = raw.inputs as unknown[];
     const outputs = raw.outputs as unknown[];
     const firstInput = inputs[0];
     const sender =
-      isRecord(firstInput) && Array.isArray(firstInput.addresses) && typeof firstInput.addresses[0] === 'string'
-        ? (firstInput.addresses[0] as string)
+      isRecord(firstInput) &&
+      Array.isArray(firstInput.addresses) &&
+      firstInput.addresses.length <= 1_000
+        ? boundedAddress(firstInput.addresses[0])
         : null;
     let amount = 0n;
     let recipient: string | null = null;
     for (const output of outputs) {
       if (!isRecord(output)) return null;
-      const addresses = Array.isArray(output.addresses) ? output.addresses : [];
-      const address = typeof addresses[0] === 'string' ? (addresses[0] as string) : null;
+      const addresses =
+        Array.isArray(output.addresses) && output.addresses.length <= 1_000
+          ? output.addresses
+          : [];
+      const address = boundedAddress(addresses[0]);
       if (address === null) return null;
       if (typeof output.value !== 'number' || !Number.isSafeInteger(output.value) || output.value < 0) return null;
       const isChange = sender !== null && address === sender;
@@ -630,7 +699,10 @@ export function parseBlockcypherDogeTx(raw: unknown, requestedHash: string): Tra
         if (recipient === null) recipient = address;
       }
     }
-    const confirmed = typeof raw.confirmed === 'string' ? raw.confirmed : null;
+    const confirmed =
+      typeof raw.confirmed === 'string' && raw.confirmed.length <= 64
+        ? raw.confirmed
+        : null;
     const timestamp = confirmed === null ? NaN : Date.parse(confirmed);
     const blockHeight = isNonNegativeInteger(raw.block_height) ? raw.block_height : null;
     // 1C-F01: BlockCypher reports the inclusion block hash; stored
@@ -643,8 +715,10 @@ export function parseBlockcypherDogeTx(raw: unknown, requestedHash: string): Tra
         : null;
     const firstOutput = outputs[0];
     const firstOutputAddress =
-      isRecord(firstOutput) && Array.isArray(firstOutput.addresses) && typeof firstOutput.addresses[0] === 'string'
-        ? (firstOutput.addresses[0] as string)
+      isRecord(firstOutput) &&
+      Array.isArray(firstOutput.addresses) &&
+      firstOutput.addresses.length <= 1_000
+        ? boundedAddress(firstOutput.addresses[0])
         : null;
     return {
       hash,

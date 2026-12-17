@@ -295,3 +295,58 @@ describe('simulateEvmSendCall', () => {
     });
   });
 });
+
+describe('unbounded simulation inputs (iter49)', () => {
+  it('refuses an oversized amount without calling the network', async () => {
+    const client = mockClient(async () => '0x');
+    const result = await simulateEvmSendCall({
+      chain: 'eth',
+      from: FROM,
+      to: RECIPIENT,
+      data: '0x',
+      value: '9'.repeat(1_001),
+      evmClient: client,
+    });
+    expect(result.status).toBe('unavailable');
+  });
+
+  it('refuses oversized calldata as an unsupported call', async () => {
+    const client = mockClient(async () => '0x');
+    const result = await simulateEvmSendCall({
+      chain: 'eth',
+      from: FROM,
+      to: TOKEN,
+      data: '0x' + 'ab'.repeat(100_000),
+      value: '0',
+      evmClient: client,
+    });
+    expect(result).toEqual({
+      status: 'unavailable',
+      chain: 'eth',
+      reason: 'The simulation cannot check this call type.',
+    });
+  });
+
+  it('bounds retained revert data and message scanning', async () => {
+    const error = Object.assign(
+      new Error('execution reverted: ' + 'x'.repeat(20_000)),
+      { data: '0x08c379a0' + 'ab'.repeat(20_000), code: 3 },
+    );
+    const client = mockClient(async () => {
+      throw error;
+    });
+    const result = await simulateEvmSendCall({
+      chain: 'eth',
+      from: FROM,
+      to: RECIPIENT,
+      data: '0x',
+      value: '1',
+      evmClient: client,
+    });
+    expect(result.status).toBe('revert');
+    if (result.status === 'revert') {
+      expect(result.reason.length).toBeLessThanOrEqual(301);
+      expect((result.rawRevertData ?? '').length).toBeLessThanOrEqual(25_000);
+    }
+  });
+});

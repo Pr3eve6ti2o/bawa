@@ -439,3 +439,45 @@ describe('simulateSolanaSend — unavailable', () => {
     expect(transport.request).not.toHaveBeenCalled();
   });
 });
+
+describe('unbounded simulation inputs (iter49)', () => {
+  it('refuses an oversized amount without touching the network', async () => {
+    const transport = mockTransport({ balance: 1000000 });
+    const result = await simulateSolanaSend({
+      from: FROM,
+      to: TO,
+      amountBaseUnits: '9'.repeat(1_001),
+      kind: 'native',
+      transport,
+    });
+    expect(result.status).toBe('unavailable');
+    expect(transport.request).not.toHaveBeenCalled();
+  });
+
+  it('caps the log walk and bounds raw revert data', async () => {
+    const transport = mockTransport({
+      balance: 100,
+      simulate: {
+        err: { InstructionError: [0, { Custom: 'x'.repeat(5_000) }] },
+        logs: [
+          ...Array.from({ length: 1_001 }, () => 'Program log: ok'),
+          'Program failed: too late to be read',
+        ],
+        accounts: null,
+        unitsConsumed: 0,
+      },
+    });
+    const result = await simulateSolanaSend({
+      from: FROM,
+      to: TO,
+      amountBaseUnits: '500000',
+      kind: 'native',
+      transport,
+    });
+    expect(result.status).toBe('revert');
+    if (result.status === 'revert') {
+      expect(result.reason).toBe('The transaction would fail on-chain.');
+      expect((result.rawRevertData ?? '').length).toBeLessThanOrEqual(500);
+    }
+  });
+});

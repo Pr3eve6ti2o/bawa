@@ -47,6 +47,56 @@ export type RpcProbeResult =
 
 const PROBE_TIMEOUT_MS = 10_000;
 
+// Iter49: a user-added endpoint is untrusted — its reply
+// body is read with a cap, never whole, and reason text
+// shown on screen is bounded.
+const PROBE_MAX_BODY_BYTES = 1_000_000;
+const PROBE_MAX_REASON_CHARS = 512;
+
+async function readBoundedText(response: Response): Promise<string> {
+  const reader = response.body?.getReader();
+  if (reader === undefined) {
+    const text = await response.text();
+    if (text.length > PROBE_MAX_BODY_BYTES) {
+      throw new Error('Reply too large');
+    }
+    return text;
+  }
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > PROBE_MAX_BODY_BYTES) {
+      await reader.cancel().catch(() => undefined);
+      throw new Error('Reply too large');
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+function boundedReason(message: string): string {
+  return message.length > PROBE_MAX_REASON_CHARS
+    ? message.slice(0, PROBE_MAX_REASON_CHARS)
+    : message;
+}
+
+function isSafeHeight(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isSafeInteger(value) &&
+    value >= 0
+  );
+}
+
 type FetchFn = (
   input: string,
   init?: RequestInit,
@@ -70,7 +120,7 @@ async function postJson(
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`);
     }
-    return (await response.json()) as unknown;
+    return JSON.parse(await readBoundedText(response)) as unknown;
   } catch (error: unknown) {
     if (error instanceof Error && error.name === 'AbortError') {
       throw new Error('Timed out after 10 s');
@@ -90,7 +140,7 @@ async function getText(fetchFn: FetchFn, url: string): Promise<string> {
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`);
     }
-    return await response.text();
+    return await readBoundedText(response);
   } catch (error: unknown) {
     if (error instanceof Error && error.name === 'AbortError') {
       throw new Error('Timed out after 10 s');
@@ -106,7 +156,7 @@ function jsonRpcResult(body: unknown): unknown {
   if (isRecord(body.error)) {
     const message =
       typeof body.error.message === 'string'
-        ? body.error.message
+        ? boundedReason(body.error.message)
         : 'RPC error';
     throw new Error(message);
   }
@@ -136,10 +186,18 @@ async function probeEvm(
   });
   const got = jsonRpcResult(chainIdBody);
   if (got !== expected) {
+    // Iter49: only a canonical hex quantity is echoed; any
+    // other answer is named, never interpolated whole.
+    const answered =
+      typeof got === 'string' &&
+      got.length <= 66 &&
+      /^0x[0-9a-fA-F]+$/.test(got)
+        ? `chain ${got}`
+        : 'an unexpected chain id';
     return {
       status: 'failed',
       latencyMs: Date.now() - startedMs,
-      reason: `Answered as chain ${String(got)}, expected ${evmChainId}`,
+      reason: `Answered as ${answered}, expected ${evmChainId}`,
     };
   }
   // Bug Hunt 2 (2026-12-08): chain identity alone does not prove the
@@ -167,7 +225,7 @@ async function probeEvm(
       latencyMs: Date.now() - startedMs,
       reason:
         error instanceof Error
-          ? `eth_getBalance refused: ${error.message}`
+          ? boundedReason(`eth_getBalance refused: ${error.message}`)
           : 'eth_getBalance refused',
     };
   }
@@ -273,7 +331,9 @@ async function probeTron(
   const header = body.block_header;
   const rawData = isRecord(header) ? header.raw_data : undefined;
   const number = isRecord(rawData) ? rawData.number : undefined;
-  if (typeof number !== 'number') throw new Error('Unexpected reply');
+  // Iter49: NaN, Infinity, negative and fractional heights
+  // are not heights.
+  if (!isSafeHeight(number)) throw new Error('Unexpected reply');
   return {
     status: 'working',
     latencyMs: Date.now() - startedMs,
@@ -296,7 +356,7 @@ async function probeTon(
   if (!isRecord(result)) throw new Error('Unexpected reply');
   const last = result.last;
   const seqno = isRecord(last) ? last.seqno : undefined;
-  if (typeof seqno !== 'number') throw new Error('Unexpected reply');
+  if (!isSafeHeight(seqno)) throw new Error('Unexpected reply');
   return {
     status: 'working',
     latencyMs: Date.now() - startedMs,
@@ -348,7 +408,7 @@ export async function probeRpcEndpoint(
       if (url.includes('blockcypher.com')) {
         const text = await getText(fetchFn, url);
         const parsed: unknown = JSON.parse(text);
-        if (!isRecord(parsed) || typeof parsed.height !== 'number') {
+        if (!isRecord(parsed) || !isSafeHeight(parsed.height)) {
           throw new Error('Unexpected reply');
         }
         return {
@@ -374,7 +434,10 @@ export async function probeRpcEndpoint(
     return {
       status: 'failed',
       latencyMs: Date.now() - startedMs,
-      reason: error instanceof Error ? error.message : 'Request failed',
+      reason:
+        error instanceof Error
+          ? boundedReason(error.message)
+          : 'Request failed',
     };
   }
 }

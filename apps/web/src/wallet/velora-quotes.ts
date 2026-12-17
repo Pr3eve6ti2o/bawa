@@ -187,6 +187,14 @@ function parseVeloraQuote(
   // transaction enforces (buildVeloraSwapTx passes
   // VELORA_SLIPPAGE_BPS to buildTx), floored, in exact BigInt —
   // never a float, never a second slippage constant.
+  // Iter49: the raw route is retained for the build call;
+  // cap its serialised size so a provider cannot park an
+  // unbounded object in swap state for the quote lifetime.
+  try {
+    if (JSON.stringify(raw).length > 1_000_000) return null;
+  } catch {
+    return null;
+  }
   let toAmountMin: string;
   try {
     toAmountMin = (
@@ -214,7 +222,11 @@ const UNAVAILABLE_MESSAGE =
 
 function mapVeloraError(error: unknown): VeloraQuoteResult {
   const message = error instanceof Error ? error.message : '';
-  if (/no route|no-route|no quotes|price route not found/i.test(message)) {
+  // Iter49: never regex-scan an unbounded provider message.
+  if (
+    message.length <= 4_096 &&
+    /no route|no-route|no quotes|price route not found/i.test(message)
+  ) {
     return { status: 'no-route' };
   }
   // The SDK throws its FetcherError (an instanceof check the SDK
@@ -231,7 +243,11 @@ function mapVeloraError(error: unknown): VeloraQuoteResult {
       const data = ownValue(response, 'data');
       if (isRecord(data)) {
         const dataMessage = ownValue(data, 'message');
-        if (typeof dataMessage === 'string' && /no route/i.test(dataMessage)) {
+        if (
+          typeof dataMessage === 'string' &&
+          dataMessage.length <= 4_096 &&
+          /no route/i.test(dataMessage)
+        ) {
           return { status: 'no-route' };
         }
       }
@@ -354,11 +370,23 @@ interface VeloraBuildTxDeps {
 }
 
 function asGasQuantity(value: unknown): string | null {
-  if (typeof value === 'string' && /^\d+$/.test(value)) return value;
+  // Iter49: 1,000-character bound before regex or BigInt,
+  // as in asBaseUnits above.
+  if (
+    typeof value === 'string' &&
+    value.length <= 1_000 &&
+    /^\d+$/.test(value)
+  ) {
+    return value;
+  }
   if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) {
     return String(value);
   }
-  if (typeof value === 'string' && /^0x[0-9a-fA-F]+$/.test(value)) {
+  if (
+    typeof value === 'string' &&
+    value.length <= 1_000 &&
+    /^0x[0-9a-fA-F]+$/.test(value)
+  ) {
     try {
       return BigInt(value).toString();
     } catch {
@@ -375,6 +403,9 @@ function parseVeloraExecution(raw: unknown): VeloraExecutionRequest | null {
   if (!isEvmAddress(to)) return null;
   if (
     typeof data !== 'string' ||
+    // Iter49: bound calldata before the regex and retention
+    // (100 KB, as in the LI.FI parser).
+    data.length > 200_002 ||
     !/^0x([0-9a-fA-F]{2})*$/.test(data)
   ) {
     return null;

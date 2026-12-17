@@ -306,3 +306,21 @@ describe('backup shares', () => {
     expect(await fresh.verifyReconstructedKey(key as Uint8Array)).toBe(true);
   });
 });
+
+describe('unbounded share pastes (iter49)', () => {
+  it('rejects an oversized share before decoding it', () => {
+    expect(() =>
+      decodeShare(`${BACKUP_SHARE_PREFIX}${'A'.repeat(300)}`),
+    ).toThrow('wrong length');
+    expect(() => encodeShare(new Uint8Array(64))).toThrow('wrong length');
+  });
+
+  it('caps the share list', async () => {
+    await expect(
+      reconstructKeyBytes(Array.from({ length: 256 }, () => 'x')),
+    ).rejects.toThrow('at most 255');
+    await expect(
+      checkBackupShares(Array.from({ length: 256 }, () => 'x'), 2),
+    ).resolves.toEqual({ ok: false, reason: 'Enter at most 255 shares.' });
+  });
+});

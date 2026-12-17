@@ -129,6 +129,15 @@ export function compareAddresses(
   known: string,
   family: LookalikeFamily,
 ): Similarity {
+  // Iter49: never case-fold or walk an unbounded address.
+  if (candidate.length > 512 || known.length > 512) {
+    return {
+      samePrefix: 0,
+      sameSuffix: 0,
+      differing: candidate.length,
+      length: candidate.length,
+    };
+  }
   const a = addressBody(candidate, family).toLowerCase();
   const b = addressBody(known, family).toLowerCase();
   const max = Math.min(a.length, b.length);
@@ -185,6 +194,9 @@ export function diffSpans(
   sim: Similarity,
   family: LookalikeFamily,
 ): AddressSpan[] {
+  if (address.length > 512 || other.length > 512) {
+    return [{ text: address.slice(0, 512), same: false }];
+  }
   const fixed = fixedPrefixLength(address, family);
   const body = addressBody(address, family);
   const otherBody = addressBody(other, family);
@@ -217,6 +229,7 @@ export function diffSpans(
  * part of the first group.
  */
 export function groupAddress(address: string, family: LookalikeFamily): string {
+  if (address.length > 512) return address.slice(0, 512);
   const value = address.trim();
   const fixed = fixedPrefixLength(value, family);
   const start = fixed >= 2 ? fixed : 0;
@@ -231,6 +244,8 @@ export function groupAddress(address: string, family: LookalikeFamily): string {
  *  case-insensitive (EIP-55 checksum case carries no meaning); every
  *  other family compares exactly, as Kenning does. */
 export function isSameKnownAddress(a: string, b: string, family: LookalikeFamily): boolean {
+  if (a === b) return true;
+  if (a.length > 512 || b.length > 512) return false;
   if (family === 'evm') return a.trim().toLowerCase() === b.trim().toLowerCase();
   return a.trim() === b.trim();
 }
@@ -258,7 +273,7 @@ export function looksLikeAddress(value: string, family: LookalikeFamily): boolea
     case 'ton':
       return /^[A-Za-z0-9_-]{48}$/.test(v);
     default:
-      return v.length >= 26 && /^[A-Za-z0-9]+$/.test(v);
+      return v.length >= 26 && v.length <= 256 && /^[A-Za-z0-9]+$/.test(v);
   }
 }
 
@@ -377,7 +392,8 @@ export function recogniseAddress(
   known: readonly KnownAddress[],
   family: LookalikeFamily,
 ): Recognition {
-  const address = candidate.trim();
+  const address =
+    candidate.length <= 512 ? candidate.trim() : candidate.slice(0, 512);
   const base: Recognition = {
     address,
     state: 'new',
@@ -389,6 +405,7 @@ export function recogniseAddress(
 
   // 1. Exact match: the best-precedence kind wins (book over public).
   const exact = known
+    .slice(0, 10_000)
     .filter((entry) => isSameKnownAddress(address, entry.address, family))
     .sort((a, b) => KIND_PRECEDENCE[a.kind] - KIND_PRECEDENCE[b.kind])[0];
   if (exact !== undefined) {
@@ -412,7 +429,7 @@ export function recogniseAddress(
 
   // 2. Lookalike: best match by total shared characters, then prefix.
   const matches: LookalikeMatch[] = [];
-  for (const entry of known) {
+  for (const entry of known.slice(0, 10_000)) {
     const similarity = compareAddresses(address, entry.address, family);
     if (isLookalike(similarity, entry.kind === 'public')) {
       matches.push({
@@ -463,6 +480,16 @@ export interface PoisoningDust {
 }
 
 export function isDustAmount(amountBaseUnits: string, decimals: number): boolean {
+  // Iter49: bound the amount before BigInt and decimals
+  // before the power — an unbounded exponent freezes.
+  if (
+    amountBaseUnits.length > 1_000 ||
+    !Number.isSafeInteger(decimals) ||
+    decimals < 0 ||
+    decimals > 36
+  ) {
+    return false;
+  }
   let amount: bigint;
   try {
     amount = BigInt(amountBaseUnits);
@@ -488,8 +515,8 @@ export function findPoisoningDust(
   family: LookalikeFamily,
 ): PoisoningDust {
   const result: PoisoningDust = {};
-  if (ownAddress === '') return result;
-  for (const tx of txs) {
+  if (ownAddress === '' || ownAddress.length > 512) return result;
+  for (const tx of txs.slice(0, 10_000)) {
     if (tx.direction !== 'in' || tx.counterparty === null) continue;
     if (!isDustAmount(tx.amountBaseUnits, decimals)) continue;
     if (isSameKnownAddress(tx.counterparty, candidate, family)) {
@@ -497,7 +524,7 @@ export function findPoisoningDust(
       continue;
     }
     if (result.fromLookalike !== undefined) continue;
-    const resembles = known.some(
+    const resembles = known.slice(0, 10_000).some(
       (entry) =>
         entry.kind !== 'public' &&
         !isSameKnownAddress(tx.counterparty as string, entry.address, family) &&
@@ -538,7 +565,11 @@ export function readDismissedLookalikes(store?: DismissedStore): Set<string> {
   const storage = store ?? defaultStore();
   try {
     const raw = storage?.getItem(DISMISSED_LOOKALIKES_KEY);
-    if (raw === null || raw === undefined) return new Set();
+    // Iter49: bound the raw stored string before parsing
+    // (1,000 entries of at most 256 chars, with quotes).
+    if (raw === null || raw === undefined || raw.length > 300_000) {
+      return new Set();
+    }
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return new Set();
     // Iter45: bound the walk and each entry — a dismissal is
@@ -571,6 +602,7 @@ export function dismissLookalike(
   family: LookalikeFamily,
   store?: DismissedStore,
 ): void {
+  if (address.length > 256) return;
   const storage = store ?? defaultStore();
   const dismissed = readDismissedLookalikes(storage ?? undefined);
   dismissed.add(normaliseDismissed(address, family));
@@ -605,17 +637,25 @@ export function buildKnownAddresses(
   const seen = new Set<string>();
   const key = (address: string): string =>
     family === 'evm' ? address.trim().toLowerCase() : address.trim();
-  for (const address of ownAddresses) {
+  // Iter49: cap each walk and each address before folding.
+  for (const address of ownAddresses.slice(0, 10_000)) {
+    if (address.length > 256) continue;
     if (key(address) === '' || seen.has(key(address))) continue;
     seen.add(key(address));
     known.push({ address: address.trim(), kind: 'mine', label: 'My wallet' });
   }
-  for (const entry of bookEntries) {
+  for (const entry of bookEntries.slice(0, 10_000)) {
+    if (entry.address.length > 256) continue;
     if (key(entry.address) === '' || seen.has(key(entry.address))) continue;
     seen.add(key(entry.address));
-    known.push({ address: entry.address.trim(), kind: 'contact', label: entry.label });
+    known.push({
+      address: entry.address.trim(),
+      kind: 'contact',
+      label: entry.label.slice(0, 256),
+    });
   }
-  for (const address of historyCounterparties) {
+  for (const address of historyCounterparties.slice(0, 10_000)) {
+    if (address.length > 256) continue;
     if (key(address) === '' || seen.has(key(address))) continue;
     seen.add(key(address));
     known.push({ address: address.trim(), kind: 'history' });
@@ -624,7 +664,8 @@ export function buildKnownAddresses(
   // user saying "this is mine", so it must beat a public label for
   // the same address — otherwise the 'mine' entry is never created
   // and the warning returns.
-  for (const address of dismissed) {
+  for (const address of [...dismissed].slice(0, 10_000)) {
+    if (address.length > 256) continue;
     if (key(address) === '' || seen.has(key(address))) continue;
     seen.add(key(address));
     known.push({ address: address.trim(), kind: 'mine', label: 'My wallet' });

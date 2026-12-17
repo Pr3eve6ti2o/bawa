@@ -169,9 +169,9 @@ type ChainPattern = readonly [
   validate?: (value: string) => boolean,
 ];
 const CHAIN_PATTERNS: ReadonlyArray<ChainPattern> = [
-  [/^bc1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{11,}$/, 'btc', 'Bitcoin'],
+  [/^bc1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{11,60}$/, 'btc', 'Bitcoin'],
   [/^1[1-9A-HJ-NP-Za-km-z]{25,34}$/, 'btc', 'Bitcoin'],
-  [/^ltc1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{11,}$/, 'ltc', 'Litecoin'],
+  [/^ltc1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{11,60}$/, 'ltc', 'Litecoin'],
   [/^L[1-9A-HJ-NP-Za-km-z]{25,34}$/, 'ltc', 'Litecoin'],
   // LTC P2SH (1A-F15): without this an M... address is not even
   // detected as Litecoin.
@@ -194,7 +194,7 @@ const CHAIN_PATTERNS: ReadonlyArray<ChainPattern> = [
   [/^ronin:[0-9a-fA-F]{40}$/, 'ronin', 'Ronin'],
   [/^G[A-Z0-9]{55}$/, 'stellar', 'Stellar'],
   [/^tz1[1-9A-HJ-NP-Za-km-z]{33}$/, 'tezos', 'Tezos', isTezosAddress],
-  [/^0\.0\.\d+$/, 'hedera', 'Hedera'],
+  [/^0\.0\.\d{1,19}$/, 'hedera', 'Hedera'],
   // Polkadot SS58 starts with '1' like Bitcoin P2PKH, but is 48
   // chars — Bitcoin tops out at 35. Length disambiguates.
   [/^1[1-9A-HJ-NP-Za-km-z]{47}$/, 'polkadot', 'Polkadot'],
@@ -204,6 +204,10 @@ const CHAIN_PATTERNS: ReadonlyArray<ChainPattern> = [
 /** Shape of one pasted value, or null when it matches no known form.
     A null is not an error — the validator still decides. */
 export function detectAddressFormat(value: string): AddressFormat | null {
+  // Iter49: bound the paste before trim, split or regex —
+  // the longest real shape here (a 24-word phrase) is far
+  // below 512 chars.
+  if (value.length > 512) return null;
   const input = value.trim();
   if (input === '') return null;
   // A recovery phrase: 12/15/18/21/24 lowercase words. Checked first —
@@ -286,8 +290,9 @@ function tonCanonicalKey(value: string): string | null {
  * applying to case-sensitive base58 addresses.
  */
 function isBech32Spelling(value: string): boolean {
+  if (value.length > 128) return false;
   if (
-    !/^(bc1|tb1|ltc1)[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{11,}$/.test(
+    !/^(bc1|tb1|ltc1)[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{11,60}$/.test(
       value.toLowerCase(),
     )
   ) {
@@ -302,6 +307,8 @@ function isBech32Spelling(value: string): boolean {
     upper/lowercase bech32 (bc1q…). Exported for the review screen's
     self-send note. */
 export function isSameAddress(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (a.length > 512 || b.length > 512) return false;
   const left = a.trim();
   const right = b.trim();
   if (left === right) return true;
@@ -354,6 +361,7 @@ export const BURN_ADDRESS_REASON =
  * address, so nothing is blocked for them here.
  */
 export function isZeroOrBurnAddress(chain: ChainId, value: string): boolean {
+  if (value.length > 512) return false;
   const trimmed = value.trim();
   if (trimmed === '') return false;
   if (isEvmTxChain(chain)) {
@@ -404,6 +412,7 @@ export function describeRecipientDetection(input: {
   tokenContract?: string;
   tokenSymbol?: string;
 }): RecipientDetection | null {
+  if (input.value.length > 512) return null;
   const value = input.value.trim();
   if (value === '') return null;
   const format = detectAddressFormat(value);
@@ -487,9 +496,26 @@ export function findVerifiedNamesake(
   ) {
     return null;
   }
+  // Iter49: bound token fields and the registry walk
+  // before any case fold.
+  if (
+    token.symbol.length > 64 ||
+    token.name.length > 256 ||
+    token.contract.length > 256
+  ) {
+    return null;
+  }
   const symbol = token.symbol.toLowerCase();
   const name = token.name.toLowerCase();
-  for (const entry of registry) {
+  const tokenContract = token.contract.toLowerCase();
+  for (const entry of registry.slice(0, 10_000)) {
+    if (
+      entry.symbol.length > 64 ||
+      entry.name.length > 256 ||
+      entry.contract.length > 256
+    ) {
+      continue;
+    }
     if (entry.chain !== token.chain) continue;
     const entryVerified =
       (entry.verifiedSource !== undefined && entry.verifiedSource !== null) ||
@@ -497,7 +523,7 @@ export function findVerifiedNamesake(
     if (!entryVerified) {
       continue;
     }
-    if (entry.contract.toLowerCase() === token.contract.toLowerCase()) {
+    if (entry.contract.toLowerCase() === tokenContract) {
       continue;
     }
     if (

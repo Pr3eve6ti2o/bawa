@@ -920,3 +920,19 @@ describe('unbounded provider figures (iter40)', () => {
     expect(parseStonfiQuote(orderQuote())?.toAmountBaseUnits).toBe('972487');
   });
 });
+
+describe('unbounded quote id and estimate (iter49)', () => {
+  it('refuses an oversized quote id', () => {
+    expect(
+      parseStonfiQuote(orderQuote({ quoteId: 'q'.repeat(257) })),
+    ).toBeNull();
+  });
+
+  it('drops an absurd settlement estimate, keeps the quote', () => {
+    const quote = parseStonfiQuote(
+      orderQuote({ estimatedSettlementDuration: 1e12 }),
+    );
+    expect(quote).not.toBeNull();
+    expect(quote?.estimatedSettlementDurationSeconds).toBeNull();
+  });
+});
