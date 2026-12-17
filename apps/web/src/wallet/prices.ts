@@ -789,6 +789,10 @@ export async function fetchPrices(
  * decides whether a movement exists at all; this formats a known one.
  */
 export function formatChangePct(pct: number): string {
+  // Iter58: a non-finite movement is unknown, never
+  // "+NaN%" or "+Infinity%" (one caller checks only
+  // undefined, so the guard lives in the formatter).
+  if (!Number.isFinite(pct)) return '—';
   // Round half away from zero, so -2.345% and +2.345% round symmetrically
   // (Math.round rounds -2.345 to -2.34 but +2.345 to +2.35).
   const rounded = (Math.sign(pct) * Math.round(Math.abs(pct) * 100)) / 100;

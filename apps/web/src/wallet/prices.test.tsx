@@ -2268,6 +2268,9 @@ describe('24h change (Lane 4, UX-major data)', () => {
     // representable, so this pins the tie-break, not float noise).
     expect(formatChangePct(0.125)).toBe('+0.13%');
     expect(formatChangePct(-0.125)).toBe('-0.13%');
+    // Iter58: non-finite is unknown, never +NaN% / +Infinity%.
+    expect(formatChangePct(Number.NaN)).toBe('—');
+    expect(formatChangePct(Number.POSITIVE_INFINITY)).toBe('—');
   });
 });
 

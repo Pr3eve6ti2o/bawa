@@ -2065,9 +2065,9 @@ export function DashboardScreen() {
                 {dayChangePct !== null && !hideBalance ? (
                   <span
                     data-day-change="true"
-                    className={`text-sm font-semibold tabular-nums ${dayChangePct >= 0 ? 'text-success-text' : 'text-error-text'}`}
+                    className={`text-sm font-semibold tabular-nums ${Math.abs(dayChangePct) < 0.05 ? 'text-muted-foreground' : dayChangePct > 0 ? 'text-success-text' : 'text-error-text'}`}
                   >
-                    {`${dayChangePct >= 0 ? '▲' : '▼'} ${Math.abs(dayChangePct).toFixed(1)}% today`}
+                    {`${Math.abs(dayChangePct) < 0.05 ? '' : dayChangePct > 0 ? '▲ ' : '▼ '}${Math.abs(dayChangePct).toFixed(1)}% today`}
                   </span>
                 ) : null}
                 {heroStatus !== null ? (

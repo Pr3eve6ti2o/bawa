@@ -120,7 +120,9 @@ function change24hForEntry(
     // (the price layer keeps the last-known 24h when a fallback quote
     // arrives without one) reads stale, like an expired quote's.
     stale: !isFreshQuote(entry.quote, nowMs) || entry.quote.change24hStale === true,
-    direction: pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat',
+    // Iter58: direction follows the rounded 0.00% shown.
+    direction:
+      Math.round(Math.abs(pct) * 100) === 0 ? 'flat' : pct > 0 ? 'up' : 'down',
   };
 }
 
@@ -2804,7 +2806,11 @@ export function AssetRows({
                 />
               </span>
               <span className="w-14 shrink-0 text-right text-panel-text-muted">
-                {hideBalance ? '••••••' : `${entry.sharePct.toFixed(1)}%`}
+                {hideBalance
+                  ? '••••••'
+                  : entry.sharePct > 0 && entry.sharePct < 0.05
+                    ? '<0.1%'
+                    : `${entry.sharePct.toFixed(1)}%`}
               </span>
             </li>
           ))}

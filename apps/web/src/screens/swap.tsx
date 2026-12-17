@@ -541,11 +541,23 @@ function formatDisplayAmount(
 function formatDurationSeconds(seconds: number): string {
   // Iter57: a malformed duration never renders as text.
   if (!Number.isFinite(seconds) || seconds <= 0) return '—';
-  if (seconds < 60) {
-    return `About ${seconds} second${seconds === 1 ? '' : 's'}`;
+  // Iter58: whole units only, and hours/days once minutes
+  // stop reading naturally (a day was "About 1440 minutes",
+  // the parser cap about 10080).
+  const wholeSeconds = Math.max(1, Math.round(seconds));
+  if (wholeSeconds < 60) {
+    return `About ${wholeSeconds} second${wholeSeconds === 1 ? '' : 's'}`;
   }
-  const minutes = Math.round(seconds / 60);
-  return `About ${minutes} minute${minutes === 1 ? '' : 's'}`;
+  const minutes = Math.round(wholeSeconds / 60);
+  if (minutes < 60) {
+    return `About ${minutes} minute${minutes === 1 ? '' : 's'}`;
+  }
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) {
+    return `About ${hours} hour${hours === 1 ? '' : 's'}`;
+  }
+  const days = Math.round(hours / 24);
+  return `About ${days} day${days === 1 ? '' : 's'}`;
 }
 
 /** Display rate from a quote: "1 ETH ≈ 22,095.176693 POL". Display only.

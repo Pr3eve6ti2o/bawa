@@ -26,13 +26,14 @@ import {
 import { isSafeHttpsUrl } from '../wallet/guards';
 import { Button } from '../ui/components/button';
 import { CopyButton } from '../ui/components/copy-button';
+import { firstDisplayCharacters } from '../ui/components/display-text';
 
 /** Merchant name with initial avatar, or the plain Bawa mark. */
 export function MerchantHeader({ merchantName }: { merchantName?: string }) {
   if (merchantName === undefined || merchantName.trim() === '') {
     return <p className="text-sm font-semibold text-ink">Bawa</p>;
   }
-  const initial = merchantName.trim().charAt(0).toUpperCase();
+  const initial = firstDisplayCharacters(merchantName.trim(), 1).toUpperCase();
   return (
     <p className="flex items-center gap-2 text-base font-semibold text-ink">
       <span

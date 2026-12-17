@@ -93,7 +93,11 @@ export async function readBoundedBodyJson(
   return JSON.parse(await readBoundedBodyText(response, maxBytes)) as unknown;
 }
 
-export { cleanDisplayText, hasUnsafeDisplayText } from '../ui/components/display-text';
+export {
+  cleanDisplayText,
+  firstDisplayCharacters,
+  hasUnsafeDisplayText,
+} from '../ui/components/display-text';
 export { hasUnsafeUrlChars, isSafeHttpsUrl } from '../ui/components/safe-url';
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {

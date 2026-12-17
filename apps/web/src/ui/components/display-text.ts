@@ -32,10 +32,42 @@ export function hasUnsafeDisplayText(value: string): boolean {
   return false;
 }
 
+/**
+ * Iter58: the first display characters of a label, whole.
+ * charAt/slice split astral-plane letters and emoji into a
+ * lone surrogate (a replacement glyph) and drop combining
+ * marks from their base letter. A character here is one
+ * code point plus any following combining marks or
+ * variation selectors.
+ */
+export function firstDisplayCharacters(value: string, count: number): string {
+  let out = '';
+  let taken = 0;
+  for (const char of value) {
+    const code = char.codePointAt(0) as number;
+    const joinsPrevious =
+      taken > 0 &&
+      (/\p{M}/u.test(char) || (code >= 0xfe00 && code <= 0xfe0f));
+    if (!joinsPrevious) {
+      if (taken >= count) break;
+      taken += 1;
+    }
+    out += char;
+  }
+  return out;
+}
+
+function sliceWithoutSplittingPair(value: string, maxLength: number): string {
+  const sliced = value.slice(0, maxLength);
+  const last = sliced.charCodeAt(sliced.length - 1);
+  return last >= 0xd800 && last <= 0xdbff ? sliced.slice(0, -1) : sliced;
+}
+
 /** Clean untrusted display text to one safe line, capped. */
 export function cleanDisplayText(value: unknown, maxLength: number): string {
   if (typeof value !== 'string') return '';
-  const bounded = value.length > 8192 ? value.slice(0, 8192) : value;
+  const bounded =
+    value.length > 8192 ? sliceWithoutSplittingPair(value, 8192) : value;
   let stripped = '';
   for (const char of bounded) {
     stripped += isUnsafeDisplayCodePoint(char.codePointAt(0) as number)
@@ -43,7 +75,8 @@ export function cleanDisplayText(value: unknown, maxLength: number): string {
       : char;
   }
   const cleaned = stripped.replace(/\s+/g, ' ').trim();
+  // Iter58: the cap never ends on half a surrogate pair.
   return cleaned.length > maxLength
-    ? cleaned.slice(0, maxLength).trimEnd()
+    ? sliceWithoutSplittingPair(cleaned, maxLength).trimEnd()
     : cleaned;
 }

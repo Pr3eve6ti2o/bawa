@@ -9,6 +9,7 @@
 // A logo that fails to load falls back to the link mark.
 
 import { useState } from 'react';
+import { firstDisplayCharacters } from '../ui/components/display-text';
 import bitcoinLogo from '../assets/chains/bitcoin.webp';
 import ethereumLogo from '../assets/chains/ethereum.webp';
 import tronLogo from '../assets/chains/tron.webp';
@@ -475,8 +476,12 @@ export function qrCardHeaderLogoFor(token: TokenRecord | null, chain: ChainId): 
  * when a logo fails to load or for a chain added later without one.)
  */
 export function ChainLogo({ chain, size = 40 }: { chain: ChainId; size?: number }) {
-  const [failed, setFailed] = useState(false);
+  // Iter58: failure is keyed by source — a boolean outlived
+  // the chain in the same picker position, so one failed
+  // logo forced the initials fallback for every later chain.
+  const [failedFor, setFailedFor] = useState<string | null>(null);
   const logo = chainLogoFor(chain);
+  const failed = logo !== undefined && failedFor === logo;
   const style = size === 40 ? undefined : { width: size, height: size };
   if (logo !== undefined && !failed) {
     return (
@@ -490,7 +495,7 @@ export function ChainLogo({ chain, size = 40 }: { chain: ChainId; size?: number 
         referrerPolicy="no-referrer"
         className="size-10 shrink-0 rounded-full"
         style={style}
-        onError={() => setFailed(true)}
+        onError={() => setFailedFor(logo)}
       />
     );
   }
@@ -518,9 +523,12 @@ export function fallbackInitials(label: string): string {
   const cleaned = label.replace(/\s+logo( unavailable)?$/i, '').trim();
   const words = cleaned.split(/[\s-]+/).filter(Boolean);
   if (words.length >= 2) {
-    return ((words[0] ?? "").charAt(0) + (words[1] ?? "").charAt(0)).toUpperCase();
+    return (
+      firstDisplayCharacters(words[0] ?? '', 1) +
+      firstDisplayCharacters(words[1] ?? '', 1)
+    ).toUpperCase();
   }
-  return cleaned.slice(0, 2).toUpperCase() || '?';
+  return firstDisplayCharacters(cleaned, 2).toUpperCase() || '?';
 }
 
 export function FallbackMark({
@@ -589,9 +597,12 @@ type TokenLogoProps = {
  * allowSymbolLogo is set, and to the link mark otherwise.
  */
 export function TokenLogo({ symbol, size = 40, iconUrl, allowSymbolLogo = true }: TokenLogoProps) {
-  const [iconFailed, setIconFailed] = useState(false);
-  const [logoFailed, setLogoFailed] = useState(false);
+  // Iter58: failures keyed by source, as ChainLogo above.
+  const [iconFailedFor, setIconFailedFor] = useState<string | null>(null);
+  const [logoFailedFor, setLogoFailedFor] = useState<string | null>(null);
   const logo = tokenLogoFor(symbol);
+  const iconFailed = iconUrl != null && iconFailedFor === iconUrl;
+  const logoFailed = logo !== undefined && logoFailedFor === logo;
   const style = size === 40 ? undefined : { width: size, height: size };
 
   if (iconUrl !== null && iconUrl !== undefined && isRenderableIconUrl(iconUrl) && !iconFailed) {
@@ -606,7 +617,7 @@ export function TokenLogo({ symbol, size = 40, iconUrl, allowSymbolLogo = true }
         referrerPolicy="no-referrer"
         className="size-10 shrink-0 rounded-full"
         style={style}
-        onError={() => setIconFailed(true)}
+        onError={() => setIconFailedFor(iconUrl)}
       />
     );
   }
@@ -623,7 +634,7 @@ export function TokenLogo({ symbol, size = 40, iconUrl, allowSymbolLogo = true }
         referrerPolicy="no-referrer"
         className="size-10 shrink-0 rounded-full"
         style={style}
-        onError={() => setLogoFailed(true)}
+        onError={() => setLogoFailedFor(logo)}
       />
     );
   }
@@ -638,7 +649,7 @@ export function TokenLogo({ symbol, size = 40, iconUrl, allowSymbolLogo = true }
     <FallbackMark
       label={`${symbol} logo unavailable`}
       size={size}
-      initials={symbol.trim().slice(0, 2).toUpperCase() || '?'}
+      initials={firstDisplayCharacters(symbol.trim(), 2).toUpperCase() || '?'}
     />
   );
 }

@@ -378,6 +378,20 @@ export function AssetDetailScreen() {
   const isCustomToken =
     tokenRecord !== undefined && !isDefaultToken(tokenRecord);
 
+  // Iter58: the route boundary is keyed by pattern, not
+  // pathname, so /assets/eth to /assets/sol (or token A to
+  // token B, or a wallet switch) keeps this screen's state.
+  // An armed remove, its notes and the copy status belonged
+  // to the previous asset — one tap could remove a token
+  // that was never armed, and "Address copied." sat beside
+  // a different address. Clear them on identity change.
+  useEffect(() => {
+    setConfirmRemove(false);
+    setArmNote('');
+    setRemoveStatus('');
+    setCopyStatus('');
+  }, [chainId, tokenParam, viewedAddress]);
+
   // F5 (polish, D1): the token history follows the wallet being
   // viewed — the vault address when the vault is viewed, the watched
   // address when the watch is viewed. Before this it was always the
@@ -1171,7 +1185,7 @@ export function AssetDetailScreen() {
             direction to assistive tech. */}
         {change24hPct !== undefined ? (
           <p className="text-base text-ink">
-            <span className={change24hPct > 0 ? 'text-success' : change24hPct < 0 ? 'text-error' : undefined}>
+            <span className={Math.round(Math.abs(change24hPct) * 100) === 0 ? undefined : change24hPct > 0 ? 'text-success' : 'text-error'}>
               {`24h ${formatChangePct(change24hPct)}`}
             </span>
             {change24hStale ? ' · Partial' : ''}

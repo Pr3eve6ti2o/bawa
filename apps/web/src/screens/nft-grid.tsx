@@ -37,6 +37,7 @@
 // items only, never display items) is the history route.
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '../ui/components/button';
+import { firstDisplayCharacters } from '../ui/components/display-text';
 import {
   Dialog,
   DialogContent,
@@ -89,7 +90,7 @@ function placeholderInitials(item: NftItem): string {
   const words = source.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word));
   const initials = words
     .slice(0, 2)
-    .map((word) => word.charAt(0).toUpperCase())
+    .map((word) => firstDisplayCharacters(word, 1).toUpperCase())
     .join('');
   return initials === '' ? '?' : initials;
 }

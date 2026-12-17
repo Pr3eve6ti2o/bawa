@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanDisplayText, hasUnsafeDisplayText, readBoundedBodyJson, readBoundedBodyText } from './guards';
+import { cleanDisplayText, firstDisplayCharacters, hasUnsafeDisplayText, readBoundedBodyJson, readBoundedBodyText } from './guards';
 
 // Iter50: response bodies are read with a hard cap and never
 // truncated into a parse.
@@ -52,5 +52,17 @@ describe('cleanDisplayText (iter52)', () => {
     expect(cleanDisplayText('a\u200db', 120)).toBe('a\u200db');
     expect(cleanDisplayText('x'.repeat(200), 10)).toBe('x'.repeat(10));
     expect(cleanDisplayText(42, 10)).toBe('');
+    // Iter58: the cap never ends on half a surrogate pair.
+    expect(cleanDisplayText('ab\u{1F600}cd', 3)).toBe('ab');
+    expect(cleanDisplayText('ab\u{1F600}cd', 4)).toBe('ab\u{1F600}');
+  });
+});
+
+describe('firstDisplayCharacters (iter58)', () => {
+  it('keeps astral characters and combining marks whole', () => {
+    expect(firstDisplayCharacters('\u{1F600} Shop', 1)).toBe('\u{1F600}');
+    expect(firstDisplayCharacters('e\u0301clair', 1)).toBe('e\u0301');
+    expect(firstDisplayCharacters('\u{10400}bc', 2)).toBe('\u{10400}b');
+    expect(firstDisplayCharacters('', 1)).toBe('');
   });
 });

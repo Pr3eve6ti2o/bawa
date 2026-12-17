@@ -8607,3 +8607,40 @@ filename segment is reduced to a safe charset or dropped.
 The offline page declared lang="en" against the en-GB app
 and manifest; it is en-GB. Amounts, signing and payment
 detection are unchanged.
+
+## 209. Stale marks, unicode initials and rounded percents (2026-12-17)
+
+Shown state and display text still outlived or split what
+they belonged to. ChainLogo, TokenLogo and the QR card mark
+kept a boolean logo-failure flag that never reset when the
+chain, symbol or image source changed in the same picker
+position, so one failed logo forced the initials fallback
+for every later selection; failure is now keyed by source,
+as the NFT artwork already was. The asset-detail route
+boundary is keyed by pattern, not pathname, so moving from
+one chain or token to another (or switching wallet) kept an
+armed "Tap again to remove" — one tap could remove a token
+that was never armed — and kept "Address copied." beside a
+different address; armed state, notes and copy status now
+clear on identity change. Merchant, NFT and token initials
+used charAt/slice, splitting astral-plane letters and emoji
+into a lone surrogate and dropping combining marks, and
+cleanDisplayText capped with slice, which could end a
+label, merchant name, reference or toast on half a
+surrogate pair; initials are code-point-aware with their
+combining marks and the cap never splits a pair. Percent
+direction contradicted the rounded value: the hero showed
+a red down arrow with "0.0% today" for -0.04%, 24h lines
+coloured 0.00% by the unrounded sign, and a nonzero
+allocation share under 0.05% read "0.0%" beside a visible
+bar; direction and colour follow the rounded value and a
+nonzero share under 0.1% reads "<0.1%". The QR download
+revoked its blob URL in the same tick as the anchor click,
+which can cancel the download before it starts on some
+browsers; revocation is delayed. Swap duration text was
+fractional ("About 1.5 seconds") and unbounded in minutes
+("About 1440 minutes" for a day); it uses whole seconds,
+minutes, hours and days. formatChangePct rendered
+non-finite input as "+NaN%" or "+Infinity%"; it returns a
+neutral dash. Amounts, signing and payment detection are
+unchanged.

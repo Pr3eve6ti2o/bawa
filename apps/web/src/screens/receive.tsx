@@ -486,7 +486,10 @@ export function ReceiveScreen() {
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
-    URL.revokeObjectURL(url);
+    // Iter58: revoking in the same tick can cancel the
+    // download before it starts (notably iOS Safari);
+    // keep the object URL alive briefly, then release it.
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
 
   async function downloadQr() {

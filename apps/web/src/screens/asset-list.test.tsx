@@ -1276,7 +1276,8 @@ describe('asset list screen', () => {
       addresses: {
         eth: [{ address: '0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe' }],
         // F5 (polish, L3): a second watched chain with a tiny balance
-        // — its share rounds to 0.0%, the case that used to render a
+        // — its share rounds to 0.0% (shown as <0.1% since
+        // iter58), the case that used to render a
         // nearly full-length bar.
         btc: [{ address: '0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe' }],
       },
@@ -1295,7 +1296,7 @@ describe('asset list screen', () => {
       expect(mounted.div.textContent).toContain('Watch-only');
       expect(mounted.div.textContent).toContain('Ethereum');
       expect(mounted.div.textContent).toContain('$1,774.93');
-      // F5 (polish, L3): a 0.0% chain renders an (almost) empty
+      // F5 (polish, L3): a <0.1% chain renders an (almost) empty
       // track — the old 2% floor plus the sun track made it read as
       // nearly full-length. The fill is the exact share (a fraction
       // of a percent here), never the floor, and the track is the
@@ -1305,10 +1306,10 @@ describe('asset list screen', () => {
         '[aria-label="Allocation by chain"]',
       );
       const items = [...(allocation?.querySelectorAll('li') ?? [])];
-      // The pct is the row's w-14 span — "0.0%" as a substring would
+      // The pct is the row's w-14 span — the share text as a substring would
       // also match the "100.0%" row.
       const zero = items.filter(
-        (li) => li.querySelector('span.w-14')?.textContent === '0.0%',
+        (li) => li.querySelector('span.w-14')?.textContent === '<0.1%',
       );
       expect(zero.length).toBe(1);
       for (const li of zero) {

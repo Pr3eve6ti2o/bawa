@@ -392,7 +392,10 @@ function LogoImage({
   /** xl is the 40 px minimal mark; lg the 56 px header mark; md the 32 px token mark; sm the 20 px chain mark riding on it. */
   size?: 'xl' | 'lg' | 'md' | 'sm';
 }): React.ReactElement {
-  const [failed, setFailed] = useState(false);
+  // Iter58: failure keyed by source — switching chain or
+  // token in the same card position retries the new mark.
+  const [failedFor, setFailedFor] = useState<string | null>(null);
+  const failed = src !== undefined && failedFor === src;
   const sizeClass =
     size === 'xl'
       ? 'size-10'
@@ -412,7 +415,7 @@ function LogoImage({
         decoding="async"
         referrerPolicy="no-referrer"
         className={`${sizeClass} shrink-0 rounded-full ${overlap ? '-ml-2 border-2 border-paper' : ''}`}
-        onError={() => setFailed(true)}
+        onError={() => setFailedFor(src)}
       />
     );
   }
