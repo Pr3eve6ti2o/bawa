@@ -14,6 +14,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { QRCodeSVG } from 'qrcode.react';
 import { amountPasteHandler } from './amount-paste';
+import { copyTextToClipboard } from '../ui/components/copy-text';
 import { humanReasonMessage, useWallet } from '../state/wallet-context';
 import {
   availableFor,
@@ -363,10 +364,10 @@ export function ReceiveScreen() {
 
   async function copyText(value: string, okMessage: string): Promise<void> {
     setCopyStatus('');
-    try {
-      await navigator.clipboard.writeText(value);
+    // Iter70: shared helper with an execCommand fallback.
+    if (await copyTextToClipboard(value)) {
       setCopyStatus(okMessage);
-    } catch {
+    } else {
       setCopyStatus('Unable to copy. Please copy it manually.');
     }
   }

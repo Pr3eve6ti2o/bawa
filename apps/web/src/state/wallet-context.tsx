@@ -63,7 +63,9 @@ import { isPassphraseUsed } from '../wallet/passphrase';
 import {
   broadcastManualLock,
   isLockSignalKey,
+  readLockSignalTimestamp,
 } from '../wallet/lock-signal';
+import { requestStoragePersistenceOnce } from '../wallet/storage-persistence';
 import type { BalanceState } from '../wallet/balance-state';
 // W-03 (receive discovery): the rotated / scanned receive addresses
 // (index 1 and up) whose balances and history are aggregated with the
@@ -4787,11 +4789,20 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  // Iter70: when this tab's session began (mount or last
+  // unlock), for the back-forward-cache lock recheck below.
+  const sessionStartedAtRef = useRef(Date.now());
+
   const unlockVault = useCallback(async (password: string, passphrase = '') => {
     if (isPassphraseUsed() && !passphrase) {
       throw new Error('This wallet uses a passphrase. Enter it to unlock.');
     }
     await vault.unlock(password, passphrase);
+    sessionStartedAtRef.current = Date.now();
+    // Iter70: ask the browser not to evict Bawa storage, once
+    // per profile (see storage-persistence.ts). Never blocks
+    // or fails the unlock.
+    void requestStoragePersistenceOnce().catch(() => undefined);
     await refreshVaultAccounts();
   }, [refreshVaultAccounts]);
 
@@ -5059,6 +5070,29 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // last unlock or activity, in the live session only.
   // A vault with no password never arms the timer: there is nothing to
   // lock, and locking it would be undone at once by the prompt-free open.
+  // Iter70: a page restored from the back-forward cache
+  // received no storage events while frozen, so a manual lock,
+  // delete or vault replacement in another tab (iter21/22)
+  // never reached it — Back restored the unlocked in-memory
+  // session. Re-read the lock signal on a persisted pageshow
+  // and apply it exactly as the storage-event path does.
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      const signalAt = readLockSignalTimestamp(window.localStorage);
+      if (signalAt === null || signalAt <= sessionStartedAtRef.current) {
+        return;
+      }
+      sessionStartedAtRef.current = Date.now();
+      if (!vault.isLocked()) {
+        lockVault('remote');
+      }
+      void refreshVaultAccounts().catch(() => undefined);
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, [lockVault, refreshVaultAccounts]);
+
   useEffect(() => {
     if (
       state.vaultState !== "unlocked" ||

@@ -45,3 +45,22 @@ export function broadcastVaultChange(
 export function isLockSignalKey(key: string | null): boolean {
   return key === LOCK_SIGNAL_KEY;
 }
+
+/**
+ * Iter70: read the last lock-signal timestamp, or null. A page
+ * restored from the back-forward cache received no storage
+ * events while frozen, so it re-reads the signal on pageshow
+ * and compares it with its own unlock time.
+ */
+export function readLockSignalTimestamp(
+  storage: Pick<Storage, 'getItem'>,
+): number | null {
+  try {
+    const raw = storage.getItem(LOCK_SIGNAL_KEY);
+    if (!raw) return null;
+    const timestamp = Number(raw.split(':')[0]);
+    return Number.isFinite(timestamp) && timestamp > 0 ? timestamp : null;
+  } catch {
+    return null;
+  }
+}

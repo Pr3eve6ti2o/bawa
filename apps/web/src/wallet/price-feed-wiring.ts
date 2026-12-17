@@ -283,6 +283,29 @@ function acquireStream(
   };
 }
 
+/** Iter70: pure data-saver verdict for tests. */
+export function dataSaverFrom(
+  saveData: boolean | undefined,
+  reducedData: boolean,
+): boolean {
+  return saveData === true || reducedData;
+}
+
+export function dataSaverActive(): boolean {
+  try {
+    const connection = (
+      navigator as Navigator & { connection?: { saveData?: boolean } }
+    ).connection;
+    const reduced =
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-reduced-data: reduce)').matches
+        : false;
+    return dataSaverFrom(connection?.saveData, reduced);
+  } catch {
+    return false;
+  }
+}
+
 /** Test-only: is a shared stream currently open? */
 export function sharedStreamOpenForTests(): boolean {
   return shared.close !== null;
@@ -297,7 +320,34 @@ export function useStreamedNativePrices(
   providerIds: Record<ChainId, string>,
 ): PricesState {
   const config = useMemo(priceFeedConfigFromEnv, []);
-  const enabled = config.mode !== 'off';
+  // Iter70: a user who told the browser to save data (Data
+  // Saver / Lite mode, or prefers-reduced-data) still held open
+  // streaming sockets. Gate the stream; REST prices continue.
+  const [dataSaver, setDataSaver] = useState(dataSaverActive);
+  useEffect(() => {
+    const connection = (
+      navigator as Navigator & {
+        connection?: {
+          saveData?: boolean;
+          addEventListener?: (type: string, fn: () => void) => void;
+          removeEventListener?: (type: string, fn: () => void) => void;
+        };
+      }
+    ).connection;
+    const reduced =
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-reduced-data: reduce)')
+        : null;
+    const update = () => setDataSaver(dataSaverActive());
+    connection?.addEventListener?.('change', update);
+    reduced?.addEventListener?.('change', update);
+    update();
+    return () => {
+      connection?.removeEventListener?.('change', update);
+      reduced?.removeEventListener?.('change', update);
+    };
+  }, []);
+  const enabled = config.mode !== 'off' && !dataSaver;
   const [overlay, setOverlay] = useState<StreamedOverlay>({});
   const stateRef = useRef(state);
   stateRef.current = state;

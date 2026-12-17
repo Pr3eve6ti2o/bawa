@@ -219,6 +219,35 @@ export function QrScanner({ onScan, onCancel }: QrScannerProps) {
   const [scanned, setScanned] = useState(false);
   const [cameraMessage, setCameraMessage] = useState<string | null>(null);
   const [uploadMessage, setUploadMessage] = useState<string | null>(null);
+  // Iter70: torch where the camera track supports it (poor
+  // light), and a short vibration on decode — the user watches
+  // the code, not the screen.
+  const [torchAvailable, setTorchAvailable] = useState(false);
+  const [torchOn, setTorchOn] = useState(false);
+  const videoTrackRef = useRef<MediaStreamTrack | null>(null);
+
+  function vibrateOnScan(): void {
+    try {
+      navigator.vibrate?.(60);
+    } catch {
+      // Haptics are a courtesy, never a failure.
+    }
+  }
+
+  async function toggleTorch(): Promise<void> {
+    const track = videoTrackRef.current;
+    if (!track) return;
+    const next = !torchOn;
+    try {
+      await track.applyConstraints({
+        advanced: [{ torch: next } as MediaTrackConstraintSet],
+      });
+      setTorchOn(next);
+    } catch {
+      setTorchAvailable(false);
+      setTorchOn(false);
+    }
+  }
 
   // Stop the camera stream (L-19): a successful scan must release
   // the camera at once instead of leaving it on until the panel
@@ -275,6 +304,16 @@ export function QrScanner({ onScan, onCancel }: QrScannerProps) {
         return;
       }
       streamRef.current = stream;
+      const videoTrack = stream.getVideoTracks?.()[0] ?? null;
+      videoTrackRef.current = videoTrack;
+      try {
+        const capabilities = videoTrack?.getCapabilities?.() as
+          | (MediaTrackCapabilities & { torch?: boolean })
+          | undefined;
+        if (capabilities?.torch) setTorchAvailable(true);
+      } catch {
+        // No capability report: no torch button.
+      }
       video.srcObject = stream;
       try {
         await video.play();
@@ -327,6 +366,7 @@ export function QrScanner({ onScan, onCancel }: QrScannerProps) {
             // loop stops on its own via scannedRef, but the stream
             // would otherwise stay live until the panel unmounts.
             stopCameraStream();
+            vibrateOnScan();
             callbacksRef.current.onScan(code);
           },
           (error) => {
@@ -383,6 +423,7 @@ export function QrScanner({ onScan, onCancel }: QrScannerProps) {
       // the panel stays open with the result, and the stream would
       // otherwise stay live behind it.
       stopCameraStream();
+      vibrateOnScan();
       callbacksRef.current.onScan(value);
     } else {
       setUploadMessage('No QR code found in that image. Try another image.');
@@ -496,6 +537,16 @@ export function QrScanner({ onScan, onCancel }: QrScannerProps) {
         <Button type="button" variant="secondary" onClick={onCancel}>
           Cancel
         </Button>
+        {torchAvailable && (
+          <Button
+            type="button"
+            variant="secondary"
+            aria-pressed={torchOn}
+            onClick={() => void toggleTorch()}
+          >
+            {torchOn ? 'Torch off' : 'Torch on'}
+          </Button>
+        )}
         <Button type="button" variant="secondary" asChild>
           {uploadControl}
         </Button>

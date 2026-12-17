@@ -21,6 +21,7 @@
 // newer copy through any CopyButton supersedes the pending clear.
 import { useEffect, useRef, useState } from 'react';
 import { Button } from './button';
+import { copyTextToClipboard } from './copy-text';
 
 /** DA-124: how long a copied recovery phrase stays on the clipboard. */
 export const SEED_CLIPBOARD_CLEAR_MS = 60_000;
@@ -129,8 +130,9 @@ export function CopyButton({
   // module-level and must fire after this button unmounts.
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(value);
+    // Iter70: shared helper with an execCommand fallback where
+    // the async clipboard rejects.
+    if (await copyTextToClipboard(value)) {
       setStatus('copied');
       if (sensitive) {
         scheduleSensitiveClear(value, clearAfterMs);
@@ -139,7 +141,7 @@ export function CopyButton({
         // secret: the pending clear is superseded.
         cancelPendingSensitiveClear();
       }
-    } catch {
+    } else {
       setStatus('failed');
     }
   }

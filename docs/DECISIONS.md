@@ -8959,3 +8959,49 @@ screen could sleep while the recovery phrase was
 revealed for copying or a send was signing or
 broadcasting; a wake lock is held only for those
 states and a refusal never breaks the flow.
+
+## 221. The device decides whether Bawa survives (2026-12-17)
+
+Launch loop iteration 70. Iterations 57-69 fixed shown
+state, labels, values, caps, links, deploys, browser
+rewriting, operating system modes and outside input, but
+the browser and device still quietly decided whether
+Bawa's data survives, whether a lock holds, whether copy
+works, whether the keyboard covers the action, whether
+data is spent and whether the camera can see.
+
+- Storage eviction: the vault lives in localStorage and
+  nothing requested persistent storage; the live baseline
+  was `persisted()` false, so the browser could clear the
+  vault under storage pressure and only the recovery
+  phrase would restore it. Bawa now requests persistence
+  once per profile after unlock (never prompting on every
+  unlock) and Security settings shows an honest device
+  storage line with a manual Protect storage button. It
+  never claims protection the browser did not grant.
+- Back-forward cache lock: a manual lock, delete or vault
+  replacement in another tab broadcasts by storage event,
+  which a frozen bfcache page never receives; Back
+  restored the unlocked in-memory session. A persisted
+  pageshow now re-reads the lock signal and applies it
+  when it is newer than this tab's session.
+- Copy fallback: the copy buttons and Receive used only
+  the async clipboard, so a rejection left "Copy failed"
+  for an address that may not select in full. One shared
+  helper falls back to a temporary textarea copy.
+- Keyboard viewport: `interactive-widget=resizes-content`
+  so the Android keyboard shrinks the layout instead of
+  overlaying fixed bottom navigation and form actions.
+- Data saver: the default-on price stream ignored Data
+  Saver and `prefers-reduced-data`. The stream now gates
+  on either, reacting to connection changes; REST prices
+  continue.
+- Scanner: a torch toggle where the camera track reports
+  the capability, and a short vibration on decode, since
+  the user watches the code and not the screen.
+
+Cardano balance recheck unchanged: Koios answers with
+no CORS header, Blockfrost and CardanoScan stay
+key-gated, AdaStat same-site, cexplorer disconnected,
+pool.pm HTML with no CORS. Balance-verified stays 94
+of 95.

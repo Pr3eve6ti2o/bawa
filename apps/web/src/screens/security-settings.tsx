@@ -18,6 +18,11 @@ import {
   verifyVaultPassword,
 } from "../wallet/vault";
 import { AutoLockSetting } from "./auto-lock-setting";
+import {
+  readStoragePersistence,
+  requestStoragePersistence,
+  type StoragePersistenceStatus,
+} from "../wallet/storage-persistence";
 import { ApiKeySection } from "./api-key-section";
 
 // Keep in sync with apps/web/package.json ("version"); a test reads
@@ -102,6 +107,55 @@ function LinkRow({ to, title }: { to: string; title: string }) {
         ›
       </span>
     </Link>
+  );
+}
+
+// Iter70: honest device-storage state. Browsers may evict
+// site storage under pressure; persistent storage, where the
+// browser grants it, stops that. Never claim protection the
+// browser did not grant, and keep the recovery phrase as the
+// restore either way.
+function DeviceStorageSection() {
+  const [status, setStatus] = useState<StoragePersistenceStatus | null>(null);
+  const [asked, setAsked] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    void readStoragePersistence().then((value) => {
+      if (!cancelled) setStatus(value);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  async function protect() {
+    setAsked(true);
+    setStatus(await requestStoragePersistence());
+  }
+  return (
+    <SettingsSection title="Device storage">
+      <div className="space-y-3 py-2">
+        <p role="status" className="text-sm leading-5 text-muted-foreground">
+          {status === null
+            ? "Checking whether this browser protects Bawa storage…"
+            : status === "protected"
+              ? "Protected. This browser will not clear Bawa storage to free space. Your recovery phrase is still the only restore if this device is lost."
+              : status === "not-protected"
+                ? "Not protected. This browser may clear Bawa storage to free space, and only your recovery phrase can restore the wallet. Installing Bawa usually helps."
+                : "This browser does not report whether Bawa storage is protected. Keep your recovery phrase written down; it is the restore if storage is cleared."}
+        </p>
+        {status === "not-protected" && (
+          <Button type="button" variant="secondary" flat onClick={() => void protect()}>
+            Protect storage
+          </Button>
+        )}
+        {asked && status === "not-protected" && (
+          <p className="text-sm leading-5 text-muted-foreground">
+            The browser did not grant protection. Installing Bawa
+            usually helps; your recovery phrase remains the restore.
+          </p>
+        )}
+      </div>
+    </SettingsSection>
   );
 }
 
@@ -407,6 +461,8 @@ export function SecuritySettingsScreen() {
           <LinkRow to="/backup-shares" title="Backup shares" />
         </SettingsSection>
       )}
+
+      {hasVault && <DeviceStorageSection />}
 
       {hasVault && (
         <div data-print-hide>

@@ -6,6 +6,7 @@
 // copy-button.tsx) is the big button for detail screens; this one is
 // the inline affordance, with the same 2 s confirmation flip.
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { copyTextToClipboard } from './copy-text';
 
 export function InlineCopyButton({
   value,
@@ -48,12 +49,8 @@ export function InlineCopyButton({
     // The row is a link: copying must not navigate away from it.
     event.preventDefault();
     event.stopPropagation();
-    try {
-      await navigator.clipboard.writeText(value);
-      setStatus('copied');
-    } catch {
-      setStatus('failed');
-    }
+    // Iter70: shared helper with an execCommand fallback.
+    setStatus((await copyTextToClipboard(value)) ? 'copied' : 'failed');
   }
 
   return (

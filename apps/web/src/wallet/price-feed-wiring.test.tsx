@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PRICE_IDS, idlePriceEntries, type PricesState } from './prices';
 import {
   applyTicksToOverlay,
+  dataSaverFrom,
   overlayStreamedState,
   pruneOverlay,
   sharedStreamOpenForTests,
@@ -292,3 +293,13 @@ describe('useStreamedNativePrices hook', () => {
   });
 });
 
+
+describe('dataSaverFrom (iter70)', () => {
+  it('gates the stream on save-data or reduced-data only', () => {
+    expect(dataSaverFrom(true, false)).toBe(true);
+    expect(dataSaverFrom(false, true)).toBe(true);
+    expect(dataSaverFrom(undefined, true)).toBe(true);
+    expect(dataSaverFrom(false, false)).toBe(false);
+    expect(dataSaverFrom(undefined, false)).toBe(false);
+  });
+});

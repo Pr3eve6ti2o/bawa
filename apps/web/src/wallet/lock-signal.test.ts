@@ -4,6 +4,7 @@ import {
   broadcastManualLock,
   broadcastVaultChange,
   isLockSignalKey,
+  readLockSignalTimestamp,
 } from './lock-signal';
 
 describe('lock signal', () => {
@@ -49,5 +50,25 @@ describe('lock signal', () => {
     expect(isLockSignalKey(LOCK_SIGNAL_KEY)).toBe(true);
     expect(isLockSignalKey('bawa-vault')).toBe(false);
     expect(isLockSignalKey(null)).toBe(false);
+  });
+});
+
+describe('readLockSignalTimestamp (iter70)', () => {
+  it('parses the broadcast timestamp and rejects junk', () => {
+    const withValue = (value: string | null) => ({
+      getItem: () => value,
+    });
+    expect(readLockSignalTimestamp(withValue('1234567:0.5'))).toBe(1234567);
+    expect(readLockSignalTimestamp(withValue(null))).toBeNull();
+    expect(readLockSignalTimestamp(withValue(''))).toBeNull();
+    expect(readLockSignalTimestamp(withValue('junk:0.5'))).toBeNull();
+    expect(readLockSignalTimestamp(withValue('-5:0.5'))).toBeNull();
+    expect(
+      readLockSignalTimestamp({
+        getItem: () => {
+          throw new Error('blocked');
+        },
+      }),
+    ).toBeNull();
   });
 });

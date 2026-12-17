@@ -38,7 +38,11 @@
         document.documentElement.style.display = 'none';
       }
     </script>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- Iter70: interactive-widget=resizes-content makes the
+         layout viewport shrink for the on-screen keyboard on
+         Android Chrome instead of the keyboard overlaying fixed
+         bottom navigation and form actions. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="theme-color" content="#FFFDF7" />
     <!-- Iter67: the design is light-only. Declare it so a dark-OS
          browser does not render form controls, scrollbars and the
