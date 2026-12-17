@@ -4,8 +4,10 @@ import { copyTextToClipboard } from './copy-text';
 
 afterEach(() => {
   vi.restoreAllMocks();
-  // @ts-expect-error test cleanup of the stubbed clipboard
-  delete navigator.clipboard;
+  Object.defineProperty(navigator, 'clipboard', {
+    value: undefined,
+    configurable: true,
+  });
 });
 
 describe('copyTextToClipboard (iter70)', () => {
