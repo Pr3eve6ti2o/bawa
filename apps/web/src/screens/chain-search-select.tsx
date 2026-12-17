@@ -36,6 +36,7 @@ import { filterAllowedChains } from '../wallet/template';
 import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
 import { BawaIcon } from '../ui/components/icons';
+import { isComposingKey } from '../ui/components/keyboard';
 import { ChainLogo } from './token-logo';
 
 /** Re-exported from wallet/chains (Lane 5) so existing importers keep working. */
@@ -336,6 +337,9 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
+    // Iter71: Enter/Escape/arrows during IME composition belong
+    // to the composition, not the picker.
+    if (isComposingKey(event)) return;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       if (!open) {
@@ -432,6 +436,11 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
               id={listboxId}
               role="listbox"
               aria-label="Chains"
+              // Iter71: a scrollable listbox becomes a tab stop in
+              // Chromium/Firefox, but arrows there only scroll and
+              // Enter cannot select. Selection stays in the
+              // combobox input, whose arrows scroll the active row.
+              tabIndex={-1}
               // Square corners on purpose: the list floats over the form
               // below it, and any radius lets the fields beneath show
               // through the corners (the wobbly radius left the xpub

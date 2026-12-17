@@ -13,6 +13,7 @@
 // screen, which reviews, then signs offline.
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router';
+import { isComposingKey } from '../ui/components/keyboard';
 import type { WatchOnlyWallet } from '@bawa/contracts';
 import { validateWatchOnlyImport, type ChainId } from '../engine/boundary';
 import { detectAddressFormat } from '../wallet/address-detection';
@@ -962,6 +963,7 @@ export function ImportWalletScreen() {
                     aria-invalid={phraseError !== null}
                     aria-describedby={phraseError ? 'recovery-phrase-error' : undefined}
                     onKeyDown={(event) => {
+                      if (isComposingKey(event)) return;
                       if (event.key !== 'Tab' || event.shiftKey) return;
                       const expanded = expandUniquePrefix(phrase);
                       if (expanded !== phrase) {

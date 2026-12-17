@@ -9,6 +9,7 @@ import {
 import { Input } from "../ui/components/input";
 import { Label } from "../ui/components/label";
 import { BawaIcon } from "../ui/components/icons";
+import { useCapsLockWarning } from "../ui/components/patterns";
 import {
   humanReasonMessage,
   useWallet,
@@ -159,6 +160,7 @@ export function LockScreen() {
   // so a mistyped password can be checked before submitting (the
   // API key section already has this pattern).
   const [showPassword, setShowPassword] = useState(false);
+  const caps = useCapsLockWarning();
   const [error, setError] = useState<string | null>(null);
   const [isUnlocking, setIsUnlocking] = useState(false);
 
@@ -326,7 +328,17 @@ export function LockScreen() {
                         setError(null);
                       }}
                       aria-invalid={error !== null}
-                      aria-describedby={error !== null ? "lock-error" : undefined}
+                      aria-describedby={
+                        [
+                          caps.capsLock ? "lock-caps-lock" : null,
+                          error !== null ? "lock-error" : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" ") || undefined
+                      }
+                      onKeyDown={caps.onKeyEvent}
+                      onKeyUp={caps.onKeyEvent}
+                      onBlur={caps.onBlur}
                       disabled={isUnlocking}
                       required
                       autoFocus
@@ -359,6 +371,15 @@ export function LockScreen() {
                   </div>
                 </div>
 
+                {caps.capsLock && (
+                  <p
+                    id="lock-caps-lock"
+                    role="status"
+                    style={{ margin: 0, fontSize: "0.875rem", fontWeight: 500 }}
+                  >
+                    Caps Lock is on.
+                  </p>
+                )}
                 {error !== null && <UnlockError message={error} />}
 
                 <Button

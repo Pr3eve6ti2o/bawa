@@ -95,6 +95,10 @@ import { PageHeader } from '../ui/components/patterns';
 import { CopyButton } from '../ui/components/copy-button';
 import { BawaIcon } from '../ui/components/icons';
 import { Input } from '../ui/components/input';
+import {
+  FOCUSABLE_SELECTOR,
+  isTrapFocusable,
+} from '../ui/components/dialog';
 import { Label } from '../ui/components/label';
 import {
   humanReasonMessage,
@@ -1024,16 +1028,59 @@ export function SwapScreen() {
   // truncated row until Edit. Closed sheets are hidden + inert so
   // nothing invisible stays focusable.
   const [pickerSide, setPickerSide] = useState<'from' | 'to' | null>(null);
-  // Launch-loop-again iter8: Escape closes the token picker, as
-  // it does the Receive chain listbox and the hero menu. It used
-  // to stay open, which reads as a keyboard trap.
+  const pickerRef = useRef<HTMLDivElement | null>(null);
+  const pickerTriggerRefs = useRef<{
+    from: HTMLButtonElement | null;
+    to: HTMLButtonElement | null;
+  }>({ from: null, to: null });
+  // Iter71: the picker declared role=dialog aria-modal=true but
+  // was a modal in name only — opening it left focus on the
+  // trigger, Tab walked the swap form behind it before reaching
+  // the picker, Escape closed it while focus sat behind it with
+  // no return, and body scroll stayed live. It now behaves like
+  // the Dialog component and the More sheet: focus moves in,
+  // Tab is trapped, Escape closes, body scroll locks, and focus
+  // returns to the trigger that opened it. (Iter8 added Escape;
+  // this completes the pattern.)
   useEffect(() => {
     if (pickerSide === null) return undefined;
+    const side = pickerSide;
+    const dialog = pickerRef.current;
+    if (dialog === null) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    dialog.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setPickerSide(null);
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        setPickerSide(null);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusable = Array.from(
+        dialog.querySelectorAll(FOCUSABLE_SELECTOR),
+      ).filter((el) => isTrapFocusable(el as HTMLElement)) as HTMLElement[];
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (first === undefined || last === undefined) return;
+      if (document.activeElement === dialog) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown, true);
+      document.body.style.overflow = previousOverflow;
+      pickerTriggerRefs.current[side]?.focus();
+    };
   }, [pickerSide]);
   // Launch-loop-again iter9: Escape closes the slippage
   // disclosure too, like every picker and sheet.
@@ -4131,7 +4178,7 @@ export function SwapScreen() {
             className={`h-full min-w-0 flex-1 rounded-flat-lg border ${amountError !== null ? 'border-error' : 'border-transparent'} bg-transparent px-1 text-[28px] font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-muted-foreground selection:bg-sun selection:text-ink focus:ring-2 focus:ring-ink`}
           />
           <Button type="button" variant="secondary" size="sm" disabled={!maxInfo.enabled} aria-label={maxInfo.enabled ? 'Max \u2014 use the full balance' : `Max unavailable \u2014 ${maxInfo.reason}`} onClick={handleMax}>Max</Button>
-          <button type="button" aria-haspopup="dialog" aria-expanded={pickerSide === 'from'} aria-label={`${fromToken.symbol} \u00b7 ${fromConfig.displayName} \u2014 Choose From token`} onClick={() => setPickerSide('from')} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-ink bg-paper px-3 text-sm font-semibold text-ink">
+          <button type="button" aria-haspopup="dialog" aria-expanded={pickerSide === 'from'} aria-label={`${fromToken.symbol} \u00b7 ${fromConfig.displayName} \u2014 Choose From token`} ref={(element) => { pickerTriggerRefs.current.from = element; }} onClick={() => setPickerSide('from')} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-ink bg-paper px-3 text-sm font-semibold text-ink">
             {fromToken.kind === 'native' ? <ChainLogo chain={fromChain} size={24} /> : <TokenLogo symbol={fromToken.symbol} size={24} />}
             {/* px cap, not rem: at 200% text a 9rem cap doubles
                 and pushes the pill off a 412 px screen. */}
@@ -4170,7 +4217,7 @@ export function SwapScreen() {
         </div>
         <div className="flex items-center gap-2">
           <p className="min-w-0 flex-1 truncate px-1 text-[28px] font-semibold tabular-nums text-ink"><span className="sr-only">Amount you receive: </span>{!isRefuelMode && quoteState.status === 'ok' ? formatDisplayAmount(quoteState.quote.toAmountBaseUnits, toToken.decimals, toToken.symbol).replace(` ${toToken.symbol}`, '') : '\u2014'}</p>
-          <button type="button" aria-haspopup="dialog" aria-expanded={pickerSide === 'to'} aria-label={`${toToken.symbol} \u00b7 ${toConfig.displayName} \u2014 Choose To token`} onClick={() => setPickerSide('to')} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-ink bg-paper px-3 text-sm font-semibold text-ink">
+          <button type="button" aria-haspopup="dialog" aria-expanded={pickerSide === 'to'} aria-label={`${toToken.symbol} \u00b7 ${toConfig.displayName} \u2014 Choose To token`} ref={(element) => { pickerTriggerRefs.current.to = element; }} onClick={() => setPickerSide('to')} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-ink bg-paper px-3 text-sm font-semibold text-ink">
             {toToken.kind === 'native' ? <ChainLogo chain={toChain} size={24} /> : <TokenLogo symbol={toToken.symbol} size={24} />}
             <span className="max-w-[144px] truncate">{toToken.symbol} · {toConfig.displayName}</span>
             <span aria-hidden="true">▾</span>
@@ -4209,8 +4256,8 @@ export function SwapScreen() {
         {toAddressDefault === '' && (<p className="text-sm text-muted-foreground">{`This wallet has no ${toConfig.displayName} address yet.`}</p>)}
       </div>
 
-      <div hidden={pickerSide === null} inert={pickerSide === null} className={pickerSide === null ? undefined : 'fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-3 desktop:items-center'}>
-        <div role="dialog" aria-modal="true" aria-label={pickerSide === 'to' ? 'Choose To token' : 'Choose From token'} className="max-h-[85dvh] w-full max-w-[480px] space-y-3 overflow-y-auto overscroll-contain rounded-flat-lg border border-ink bg-paper p-4">
+      <div hidden={pickerSide === null} inert={pickerSide === null} onClick={(event) => { if (event.target === event.currentTarget) setPickerSide(null); }} className={pickerSide === null ? undefined : 'fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-3 desktop:items-center'}>
+        <div ref={pickerRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={pickerSide === 'to' ? 'Choose To token' : 'Choose From token'} className="max-h-[85dvh] w-full max-w-[480px] space-y-3 overflow-y-auto overscroll-contain rounded-flat-lg border border-ink bg-paper p-4">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-base font-semibold">{pickerSide === 'to' ? 'To token' : 'From token'}</h2>
             <button type="button" onClick={() => setPickerSide(null)} className="inline-flex min-h-11 cursor-pointer items-center px-2 text-sm font-semibold text-link underline underline-offset-4">Close</button>

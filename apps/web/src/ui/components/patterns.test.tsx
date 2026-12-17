@@ -144,6 +144,49 @@ describe("shared UI patterns", () => {
     );
   });
 
+  it("segmented control is one tab stop (iter71)", async () => {
+    const div = await mount(
+      <SegmentedControl
+        ariaLabel="Asset view"
+        value="nfts"
+        onChange={() => {}}
+        options={[
+          { value: "tokens", label: "Tokens" },
+          { value: "nfts", label: "NFTs" },
+          { value: "activity", label: "Activity" },
+        ]}
+      />,
+    );
+    const buttons = div.querySelectorAll("button");
+    expect(buttons[0]?.tabIndex).toBe(-1);
+    expect(buttons[1]?.tabIndex).toBe(0);
+    expect(buttons[2]?.tabIndex).toBe(-1);
+  });
+
+  it("password field warns when Caps Lock is on (iter71)", async () => {
+    const div = await mount(
+      <PasswordField id="vault-password" label="Vault password" />,
+    );
+    const input = div.querySelector("input");
+    const key = (caps: boolean) => {
+      const event = new KeyboardEvent("keydown", {
+        key: "A",
+        bubbles: true,
+      });
+      Object.defineProperty(event, "getModifierState", {
+        value: (name: string) => caps && name === "CapsLock",
+      });
+      return event;
+    };
+    await act(async () => input?.dispatchEvent(key(true)));
+    expect(div.textContent).toContain("Caps Lock is on.");
+    expect(input?.getAttribute("aria-describedby")).toContain(
+      "vault-password-caps-lock",
+    );
+    await act(async () => input?.dispatchEvent(key(false)));
+    expect(div.textContent).not.toContain("Caps Lock is on.");
+  });
+
   it("empty and error states expose one clear action", async () => {
     const retry = vi.fn();
     const div = await mount(

@@ -29,6 +29,7 @@ import {
 import { watchOnlyValueKind } from "../engine/watch-only-families";
 import { fiatValueForBalance, type PriceEntry } from "../wallet/prices";
 import { useLivePrices } from "./use-live-prices";
+import { isComposingKey } from "../ui/components/keyboard";
 import { AddressIdenticon } from "../ui/components/address-identicon";
 import { ChainLogo } from "./token-logo";
 import { Button } from "../ui/components/button";
@@ -956,6 +957,7 @@ export function WalletManagementScreen() {
                                 setRenameInput(event.target.value)
                               }
                               onKeyDown={(event) => {
+                                if (isComposingKey(event)) return;
                                 if (event.key === "Enter") saveRename();
                                 if (event.key === "Escape") {
                                   setRenamingAccount(null);

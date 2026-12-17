@@ -22,6 +22,7 @@ import {
 import { detectAddressFormat } from '../wallet/address-detection';
 import { Button } from '../ui/components/button';
 import { Input } from '../ui/components/input';
+import { isComposingKey } from '../ui/components/keyboard';
 import { Label } from '../ui/components/label';
 import { ChainSearchSelect, readLastUsedChain } from './chain-search-select';
 import { Card, CardContent } from '../ui/components/card';
@@ -777,7 +778,7 @@ export function TrackTransactionScreen() {
                 setActivity({ kind: 'idle' });
               }}
               onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.shiftKey) {
+                if (event.key === 'Enter' && !event.shiftKey && !isComposingKey(event)) {
                   event.preventDefault();
                   event.currentTarget.form?.requestSubmit();
                 }

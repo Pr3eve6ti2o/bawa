@@ -1949,7 +1949,23 @@ export function DashboardScreen() {
             aria-label={`${heroButtonLabel} \u2014 Choose wallet`}
             onClick={() => setSwitcherOpen((open) => !open)}
             onKeyDown={(event) => {
-              if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+              if (
+                (event.key === 'Enter' || event.key === ' ') &&
+                !switcherOpen
+              ) {
+                // Iter71: Enter/Space opened the menu with focus
+                // still on the trigger (only arrows moved in), so
+                // Tab landed on the Close button, then one item,
+                // then closed the menu before Add/Manage. Open
+                // like ArrowDown: focus the first item. The click
+                // the key press also fires is prevented so it
+                // cannot toggle the menu straight back shut.
+                event.preventDefault();
+                setSwitcherOpen(true);
+                requestAnimationFrame(() => {
+                  switcherItemRefs.current.filter(Boolean)[0]?.focus();
+                });
+              } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                 // Batch 10 a11y: opening with an arrow moves focus
                 // into the menu (first item, or last for ArrowUp);
                 // it used to open with focus still on the button, so
@@ -1993,6 +2009,11 @@ export function DashboardScreen() {
                   <button
                     type="button"
                     aria-label="Close wallet menu"
+                    // Iter71: not a menu item; Escape, the backdrop
+                    // and choosing an item close the menu, so it
+                    // leaves the tab order instead of taking the
+                    // first Tab inside the menu.
+                    tabIndex={-1}
                     onClick={() => closeSwitcher()}
                     className="flex size-11 items-center justify-center rounded-flat-sm text-ink hover:bg-sun"
                   >

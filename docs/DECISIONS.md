@@ -9005,3 +9005,61 @@ no CORS header, Blockfrost and CardanoScan stay
 key-gated, AdaStat same-site, cexplorer disconnected,
 pool.pm HTML with no CORS. Balance-verified stays 94
 of 95.
+
+## 222. The keyboard decides whether Bawa can be operated (2026-12-17)
+
+Launch loop iteration 71. Iterations 57-70 fixed shown
+state, labels, values, caps, links, deploys, browser
+rewriting, operating system modes, outside input and
+device survival, but focus after navigation, a
+hand-rolled modal, a menu opened with Enter, Caps
+Lock, IME composition and tab-stop patterns were
+never asked about.
+
+- Swap token picker: it declared `role=dialog` and
+  `aria-modal=true` but was a modal in name only.
+  Opening it left focus on the trigger, Tab walked
+  the swap form behind it before reaching the picker,
+  Escape closed it while focus sat behind it with no
+  return, body scroll stayed live and the backdrop
+  did not close it. It now focuses in, traps Tab,
+  locks body scroll, closes on Escape and backdrop,
+  and returns focus to the trigger, like the Dialog
+  component and the More sheet.
+- Route change: focus stayed on the navigation link
+  that was activated, so the next Tab went to the
+  next nav item instead of the new page. Forward
+  navigation now moves focus to main, as the skip
+  link does; first load and back/forward are
+  unchanged.
+- Wallet menu: Enter or Space opened it with focus
+  still on the trigger, Tab landed on a Close button
+  that is not a menu item, then one item, then
+  closed the menu before Add wallet and Manage
+  wallets. Enter and Space now focus the first item
+  like ArrowDown, and Close leaves the tab order.
+- Caps Lock: no password field read
+  `getModifierState`, so unlocking or setting a
+  password with Caps Lock on read as a wrong
+  password. The shared password field and the lock
+  screen now show a polite "Caps Lock is on." hint.
+- IME composition: no handler read `isComposing`, so
+  an Enter that only confirms a candidate also
+  picked a chain, ran a search, submitted an address
+  or saved a rename, and an Escape that only cancels
+  a composition also closed the dialog or sheet
+  around the field. Composing keys now belong to the
+  composition.
+- Chain listbox: the scrollable list became a tab
+  stop where arrows only scroll and Enter cannot
+  select. It leaves the tab order; selection stays
+  in the combobox input.
+- Segmented control: it implemented arrows but every
+  segment was a tab stop. It is now one tab stop,
+  like the chart interval group.
+
+Cardano balance recheck unchanged: Koios answers with
+no CORS header, Blockfrost and CardanoScan stay
+key-gated, AdaStat same-site, cexplorer disconnected,
+pool.pm HTML with no CORS. Balance-verified stays 94
+of 95.

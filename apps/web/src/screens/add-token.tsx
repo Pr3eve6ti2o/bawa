@@ -126,6 +126,7 @@ import {
   DialogTitle,
 } from '../ui/components/dialog';
 import { Input } from '../ui/components/input';
+import { isComposingKey } from '../ui/components/keyboard';
 import { Label } from '../ui/components/label';
 import { TokenLogo } from './token-logo';
 
@@ -1382,7 +1383,7 @@ export function AddTokenDialog({
                     // of searching. Enter now runs the search, like
                     // the Search button. (Typing alone never searched:
                     // the search runs on the button or Enter only.)
-                    if (event.key === 'Enter') {
+                    if (event.key === 'Enter' && !isComposingKey(event)) {
                       event.preventDefault();
                       void onSearch();
                     }

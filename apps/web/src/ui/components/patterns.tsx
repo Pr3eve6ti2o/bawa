@@ -6,6 +6,7 @@ import { Card } from "./card";
 import { CopyButton } from "./copy-button";
 import { Input } from "./input";
 import { Label } from "./label";
+import { capsLockState } from "./keyboard";
 
 /**
  * Shared screen patterns for the UI upgrade.
@@ -199,6 +200,17 @@ export function SegmentedControl<T extends string>({
   className?: string;
 }) {
   const refs = React.useRef<Array<HTMLButtonElement | null>>([]);
+  // Iter71: the arrow-key pattern implies one tab stop. Every
+  // segment used to be tabbable, so Tokens/NFTs/Activity each
+  // took a Tab unlike the chart interval group, which roves.
+  // The selected option (or the first enabled one) is the stop.
+  const selectedIndex = options.findIndex(
+    (option) => option.value === value && !option.disabled,
+  );
+  const tabbableIndex =
+    selectedIndex >= 0
+      ? selectedIndex
+      : options.findIndex((option) => !option.disabled);
 
   function onKeyDown(event: React.KeyboardEvent, index: number) {
     // Batch 10 a11y: Home/End jump to the first/last enabled option,
@@ -251,6 +263,7 @@ export function SegmentedControl<T extends string>({
             }}
             type="button"
             aria-pressed={selected}
+            tabIndex={index === tabbableIndex ? 0 : -1}
             disabled={option.disabled}
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => onKeyDown(event, index)}
@@ -300,6 +313,26 @@ export function AddressField({
   );
 }
 
+/**
+ * Iter71: Caps Lock warning state for a password field. No
+ * field read getModifierState, so unlocking or setting a
+ * password with Caps Lock on read as a wrong password, or set
+ * one the user cannot reproduce. The hint clears on blur and
+ * as soon as a key event reports Caps Lock off.
+ */
+export function useCapsLockWarning() {
+  const [capsLock, setCapsLock] = React.useState(false);
+  const onKeyEvent = React.useCallback(
+    (event: React.KeyboardEvent<HTMLInputElement>) => {
+      const state = capsLockState(event);
+      if (state !== null) setCapsLock(state);
+    },
+    [],
+  );
+  const onBlur = React.useCallback(() => setCapsLock(false), []);
+  return { capsLock, onKeyEvent, onBlur };
+}
+
 export function PasswordField({
   id,
   label,
@@ -314,11 +347,13 @@ export function PasswordField({
   hint?: string;
 }) {
   const [visible, setVisible] = React.useState(false);
+  const caps = useCapsLockWarning();
   // Batch 10 a11y: merge a caller-supplied aria-describedby instead
   // of overwriting it, and never reference the hint id while an
   // error replaces the hint (dangling IDREF).
   const describedBy = [
     props["aria-describedby"],
+    caps.capsLock ? `${id}-caps-lock` : null,
     hint && !error ? `${id}-hint` : null,
     error ? `${id}-error` : null,
   ]
@@ -333,6 +368,18 @@ export function PasswordField({
           {...props}
           id={id}
           type={visible ? "text" : "password"}
+          onKeyDown={(event) => {
+            caps.onKeyEvent(event);
+            props.onKeyDown?.(event);
+          }}
+          onKeyUp={(event) => {
+            caps.onKeyEvent(event);
+            props.onKeyUp?.(event);
+          }}
+          onBlur={(event) => {
+            caps.onBlur();
+            props.onBlur?.(event);
+          }}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy || undefined}
         />
@@ -345,6 +392,15 @@ export function PasswordField({
           {visible ? "Hide" : "Show"}
         </Button>
       </div>
+      {caps.capsLock ? (
+        <p
+          id={`${id}-caps-lock`}
+          role="status"
+          className="text-sm font-medium leading-5 text-ink"
+        >
+          Caps Lock is on.
+        </p>
+      ) : null}
       {hint && !error ? (
         <p id={`${id}-hint`} className="text-sm leading-5 text-muted-foreground">
           {hint}

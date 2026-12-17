@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactElement
 import { BawaIcon, type BawaIconName } from '../ui/components/icons';
 import { BawaLoading } from '../ui/components/loading';
 import { Button } from '../ui/components/button';
+import { isComposingKey } from '../ui/components/keyboard';
 import {
   Card,
   CardContent,
@@ -470,6 +471,21 @@ function AppLayout() {
   );
   const navigate = useNavigate();
   const prevVaultState = useRef(vaultState);
+  const firstRouteRef = useRef(true);
+
+  // Iter71: a key that only confirms or cancels an IME
+  // composition belongs to the composition. Stopping it in the
+  // capture phase at the window keeps every document-level
+  // Escape handler (dialogs, sheets, disclosures, armed
+  // confirms) from also acting on it. Input-level handlers
+  // guard themselves too, for components mounted alone.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (isComposingKey(event)) event.stopPropagation();
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, []);
 
   // Iter68: hold the install prompt until the user asks for it in
   // the More menu; clear it once the app is installed. The prompt
@@ -581,6 +597,21 @@ function AppLayout() {
   useEffect(() => {
     document.title = routeTitle(pathname);
     if (navigationType !== 'POP') window.scrollTo(0, 0);
+    // Iter71: a route change stranded keyboard focus on the
+    // navigation link that was activated, so the next Tab went
+    // to the next nav item instead of the new page, and a
+    // screen reader got only the title change. Forward
+    // navigation now moves focus to main, as the skip link
+    // does. First load keeps the skip link first, and
+    // back/forward keeps the browser's own focus restoration.
+    if (firstRouteRef.current) {
+      firstRouteRef.current = false;
+      return;
+    }
+    if (navigationType === 'POP') return;
+    document
+      .getElementById('main-content')
+      ?.focus({ preventScroll: true });
   }, [pathname, navigationType]);
 
   // Batch 10 a11y: the More sheet is a modal dialog — focus moves

@@ -392,6 +392,36 @@ describe('ChainSearchSelect', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
+  it('IME composition keys do not pick or close, and the listbox is not a tab stop (iter71)', () => {
+    const onChange = vi.fn();
+    renderSelect('btc', onChange);
+    openList();
+    const listbox = container.querySelector('[role="listbox"]');
+    expect(listbox).not.toBeNull();
+    expect((listbox as HTMLElement).tabIndex).toBe(-1);
+    act(() => {
+      input().dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Enter',
+          bubbles: true,
+          isComposing: true,
+        }),
+      );
+    });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(container.querySelector('[role="listbox"]')).not.toBeNull();
+    act(() => {
+      input().dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Escape',
+          bubbles: true,
+          isComposing: true,
+        }),
+      );
+    });
+    expect(container.querySelector('[role="listbox"]')).not.toBeNull();
+  });
+
   it('Enter picks the first match when nothing is active (1B-F39)', () => {
     const onChange = vi.fn();
     act(() => {
