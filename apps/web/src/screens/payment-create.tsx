@@ -45,6 +45,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { amountPasteHandler } from './amount-paste';
 import { isDoubleTap } from '../ui/components/double-tap';
+import { cleanDisplayText } from '../ui/components/display-text';
 import { Link, useSearchParams } from 'react-router';
 import {
   QrFrame,
@@ -659,8 +660,12 @@ export function PaymentCreateScreen() {
         : amountBaseUnits === '0'
           ? 'The amount must be more than zero.'
           : null;
+  // Iter76: a label of only zero-width characters passed the
+  // required check, then cleaned to empty in the payment link.
+  // Judge the cleaned label, the one the payer will see.
+  const cleanedLabel = cleanDisplayText(label, PAYMENT_LABEL_MAX_LENGTH);
   const labelError =
-    label.trim() === ''
+    cleanedLabel === ''
       ? // The label is required (it names the invoice) — once an
         // amount is in, say so instead of leaving Create silently
         // disabled beside an optional-looking field.
@@ -693,7 +698,7 @@ export function PaymentCreateScreen() {
     (mode === 'all' || selected.length > 0) &&
     amountError === null &&
     amount.trim() !== '' &&
-    label.trim() !== '' &&
+    cleanedLabel !== '' &&
     labelError === null &&
     redirectError === null &&
     supportError === null &&
@@ -748,7 +753,7 @@ export function PaymentCreateScreen() {
       const paymentId = newPaymentId();
       const params: PaymentPageMultiParams = {
         id: paymentId,
-        label: label.trim(),
+        label: cleanedLabel,
         // Automatic order id: the merchant never has to invent a
         // reference. A supplied reference wins; otherwise one is
         // generated from the payment id itself.

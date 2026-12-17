@@ -108,6 +108,7 @@ import {
 import { chainConfig } from '../wallet/chains';
 import {
   CHAIN_DECIMALS,
+  canonicalDecimalAmountText,
   decimalToBaseUnits,
   formatNativeAmount,
   formatNativeAmountCapped,
@@ -633,8 +634,13 @@ function formatSlippagePct(pct: number): string {
 // the last valid setting stays in effect.
 function parseCustomSlippage(value: string): number | null {
   const trimmed = value.trim();
-  if (!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(trimmed)) return null;
-  const parsed = Number(trimmed);
+  // Iter76: the same decimal comma a decimal keyboard offers
+  // (2,5) and folded local digits read as the percent typed;
+  // a leading sign stays refused (iter60).
+  if (trimmed.startsWith('+') || trimmed.startsWith('-')) return null;
+  const canonical = canonicalDecimalAmountText(trimmed);
+  if (canonical === null) return null;
+  const parsed = Number(canonical);
   return Number.isFinite(parsed) && parsed >= 0.1 && parsed <= 5
     ? parsed
     : null;

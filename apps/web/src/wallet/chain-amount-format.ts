@@ -245,22 +245,63 @@ export function tryBigInt(value: string): bigint | null {
   }
 }
 /**
+ * Iter76: fold the digits a local keyboard or a copied bank
+ * figure may carry — Arabic-Indic, Extended Arabic-Indic,
+ * Devanagari, Bengali and fullwidth digits, with the Arabic
+ * decimal separator and thousands separator — to the ASCII
+ * digits the amount grammar reads. The value is unchanged;
+ * only the script it was typed in is.
+ */
+export function foldAmountDigits(value: string): string {
+  let out = '';
+  for (const char of value) {
+    const code = char.codePointAt(0) as number;
+    const zero =
+      code >= 0x660 && code <= 0x669
+        ? 0x660
+        : code >= 0x6f0 && code <= 0x6f9
+          ? 0x6f0
+          : code >= 0x966 && code <= 0x96f
+            ? 0x966
+            : code >= 0x9e6 && code <= 0x9ef
+              ? 0x9e6
+              : code >= 0xff10 && code <= 0xff19
+                ? 0xff10
+                : null;
+    if (zero !== null) out += String(code - zero);
+    else if (code === 0x66b) out += '.';
+    else if (code === 0x66c) out += ',';
+    else out += char;
+  }
+  return out;
+}
+
+/**
  * Canonical decimal text for a typed or pasted amount, or null.
  * One grammar everywhere amounts are typed (Send, Swap, Payment,
  * Receive, price alerts): plain decimals, .5 and 5., a leading +,
  * and thousands grouping with commas or spaces exactly as the app
  * itself displays grouped amounts (1,000 / 1 000 / 1,000.5, NBSP
- * and thin-space variants). Ambiguous comma-decimals (0,5,
- * 1.000,5, 1,23) are refused, never guessed — stripping the comma
- * would silently turn 0,5 into 5.
+ * and thin-space variants). Iter76: a decimal comma with one or
+ * two fractional digits (0,5 / 1,50 / ,5) reads as the decimal
+ * point, exactly as a paste of the same text already did
+ * (iter69) — a decimal keyboard in much of the world offers a
+ * comma, not a point, and typing must mean what pasting means.
+ * Three digits after the comma stays thousands grouping
+ * (1,000), and mixed forms (1.000,5, 12,34,567) are still
+ * refused, never guessed — stripping the comma would silently
+ * turn 0,5 into 5.
  */
 export function canonicalDecimalAmountText(amount: string): string | null {
-  const trimmed = amount.trim().replace(/^\+/, '');
+  const trimmed = foldAmountDigits(amount.trim()).replace(/^\+/, '');
   if (/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(trimmed)) return trimmed;
+  if (/^\d+,\d{1,2}$/.test(trimmed)) return trimmed.replace(',', '.');
+  if (/^,\d{1,2}$/.test(trimmed)) return '0.' + trimmed.slice(1);
   const grouped =
     /^\d{1,3}(?:,\d{3})+(?:\.\d*)?$/.test(trimmed) ||
     /^\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:\.\d*)?$/.test(trimmed);
   if (!grouped) return null;
+  if (/^0[, \u00a0\u202f]/.test(trimmed)) return null;
   return trimmed.replace(/[, \u00a0\u202f]/g, '');
 }
 

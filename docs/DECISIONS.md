@@ -9282,3 +9282,66 @@ with no CORS header, Blockfrost and CardanoScan stay
 key-gated, AdaStat same-site, cexplorer disconnected,
 pool.pm HTML with no CORS. Balance-verified stays 94
 of 95.
+
+## 227. The local keyboard, and the invisible name (2026-12-17)
+
+Iteration 76 asked what a first-time user outside
+the en-GB keyboard layout meets, and what a name
+with nothing visible in it does. Cross-tab sync
+(address book, Networks, lock, devnet), search
+with accents or spaces, long labels and odd routes
+were sound, but the decimal key and the blank
+label were not.
+
+- A typed decimal comma was refused everywhere a
+  decimal keyboard is offered (Send, Swap,
+  Receive, payment amount, price alert, custom
+  slippage), although pasting the same text
+  converted it (iteration 69). In much of the
+  world the decimal key is a comma. The canonical
+  amount grammar now reads a decimal comma with
+  one or two fractional digits (0,5 / 1,50 / ,5)
+  exactly as paste did; three digits after the
+  comma stays thousands grouping (1,000), mixed
+  forms (1.000,5, 12,34,567) stay refused, and a
+  zero group never groups (0,555 is refused rather
+  than read as 555). Typing and pasting the same
+  amount now mean the same amount.
+- Amounts in Arabic-Indic, Extended Arabic-Indic,
+  Devanagari, Bengali or fullwidth digits, with
+  the Arabic decimal separator, were refused typed
+  and pasted. They now fold to ASCII digits in the
+  canonical grammar and in paste normalisation;
+  the value is unchanged, only the script.
+- A label of only zero-width characters saved as a
+  blank address-book entry, and a bidi override in
+  a label could reorder the name shown in the Send
+  picker. The typed label now goes through the
+  same display cleaner that guards stored and
+  provider text (iteration 52), so an invisible
+  label is refused with "Add a label." Account
+  rename and the payment label are cleaned the
+  same way: an invisible rename clears the custom
+  name, and an invisible payment label no longer
+  passes the required check only to clean to empty
+  in the payment link.
+- Two saved addresses may share a label, but the
+  save said nothing. It now notes that another
+  saved address uses the label and to check the
+  address before sending; the picker already shows
+  the address beside the label.
+
+Checked and already sound, not candidates: a
+second tab syncs address book, Networks, lock and
+devnet changes; chain search ignores accents,
+case and stray spaces; an 80-character label is
+capped with a note and does not overflow at
+412px; unknown and odd routes land on Page not
+found or the locked screen; duplicate addresses
+are refused by identity.
+
+Cardano balance recheck unchanged: Koios answers
+with no CORS header, Blockfrost and CardanoScan
+stay key-gated, AdaStat same-site, cexplorer
+disconnected, pool.pm HTML with no CORS.
+Balance-verified stays 94 of 95.

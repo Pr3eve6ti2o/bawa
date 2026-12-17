@@ -14,6 +14,7 @@ import { Link } from 'react-router';
 import { useWallet } from '../state/wallet-context';
 import { Button } from '../ui/components/button';
 import { isDoubleTap } from '../ui/components/double-tap';
+import { cleanDisplayText } from '../ui/components/display-text';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/components/card';
 import { CopyButton } from '../ui/components/copy-button';
 import { AddressIdenticon } from '../ui/components/address-identicon';
@@ -192,7 +193,12 @@ export function AddressBookScreen() {
     event.preventDefault();
     if (isLocked) return;
     if (isSaving) return;
-    const cleanLabel = label.trim();
+    // Iter76: a label of only zero-width characters saved as a
+    // blank entry, and bidi overrides could reorder the name
+    // in the Send picker. The same display cleaner that guards
+    // stored and provider text (iter52) now guards the typed
+    // label, so what is saved is what is shown.
+    const cleanLabel = cleanDisplayText(label, 80);
     const cleanAddress = address.trim();
     if (cleanLabel.length === 0) {
       setError('Add a label.');
@@ -251,6 +257,18 @@ export function AddressBookScreen() {
         setErrorField('address');
         return;
       }
+      // Iter76: two entries may share a label (Alice at two
+      // addresses), but the save now says so — the Send picker
+      // shows the address beside the label, and the user should
+      // know to check it.
+      const duplicateLabel = mergedEntries().some(
+        (entry) =>
+          entry.id !== editingId &&
+          entry.label.toLowerCase() === cleanLabel.toLowerCase(),
+      );
+      const duplicateLabelNote = duplicateLabel
+        ? ' Another saved address uses this label — check the address before sending.'
+        : '';
       if (editingId !== null) {
         const saved = persist((current) =>
           current.map((entry) =>
@@ -261,7 +279,7 @@ export function AddressBookScreen() {
         );
         setNote(
           saved
-            ? cleanLabel + ' saved.'
+            ? cleanLabel + ' saved.' + duplicateLabelNote
             : cleanLabel +
                 ' not saved on this device — storage is full or blocked. Kept for this session only.',
         );
@@ -278,8 +296,8 @@ export function AddressBookScreen() {
             ? cleanLabel +
                 ' not saved on this device — storage is full or blocked. Kept for this session only.'
             : result.resolvedAddress !== undefined
-              ? cleanLabel + ' saved as ' + addressToSave + '.'
-              : cleanLabel + ' saved.',
+              ? cleanLabel + ' saved as ' + addressToSave + '.' + duplicateLabelNote
+              : cleanLabel + ' saved.' + duplicateLabelNote,
         );
       }
       resetForm();

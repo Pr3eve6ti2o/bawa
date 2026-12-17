@@ -31,6 +31,7 @@ import { fiatValueForBalance, type PriceEntry } from "../wallet/prices";
 import { useLivePrices } from "./use-live-prices";
 import { isComposingKey } from "../ui/components/keyboard";
 import { isDoubleTap } from "../ui/components/double-tap";
+import { cleanDisplayText } from "../ui/components/display-text";
 import { AddressIdenticon } from "../ui/components/address-identicon";
 import { ChainLogo } from "./token-logo";
 import { Button } from "../ui/components/button";
@@ -527,7 +528,11 @@ export function WalletManagementScreen() {
   function saveRename() {
     if (isLocked || renamingAccount === null || !renameVaultAccount) return;
     const account = renamingAccount;
-    const trimmed = renameInput.trim();
+    // Iter76: a rename of only zero-width or bidi characters
+    // silently fell back to the default name on display. Clean
+    // it the same way display does, so an invisible rename
+    // clears the custom name instead of storing a blank one.
+    const trimmed = cleanDisplayText(renameInput, MAX_ACCOUNT_NAME_LENGTH);
     if (trimmed.length > MAX_ACCOUNT_NAME_LENGTH) {
       setRenameError(
         `Keep the name to ${MAX_ACCOUNT_NAME_LENGTH} characters or fewer.`,

@@ -16,6 +16,11 @@ describe('normaliseAmountPaste (iter69)', () => {
     expect(normaliseAmountPaste('1,50')).toBe('1.50');
   });
 
+  it('folds local-script digits in a paste (iter76)', () => {
+    expect(normaliseAmountPaste('\u0660\u066b\u0665')).toBe('0.5');
+    expect(normaliseAmountPaste('\uff12\uff15')).toBe('25');
+  });
+
   it('leaves plain amounts and non-amounts to the browser', () => {
     expect(normaliseAmountPaste('25')).toBeNull();
     expect(normaliseAmountPaste('1,000.50')).toBeNull();

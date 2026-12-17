@@ -5,6 +5,8 @@
 // here, for every decimal input; typing is unchanged, and a paste
 // that is already a plain amount is left to the browser.
 
+import { foldAmountDigits } from '../wallet/chain-amount-format';
+
 const CURRENCY_CODES =
   'USD|EUR|GBP|INR|JPY|AUD|CAD|CHF|CNY|AED|SGD|HKD|NZD|ZAR|NGN|KES|PKR|BDT|LKR|NPR';
 const LEADING_CURRENCY = new RegExp(
@@ -24,7 +26,10 @@ const PLAIN_AMOUNT = /^(\d[\d,]*(\.\d*)?|\.\d+)$/;
  */
 export function normaliseAmountPaste(pasted: string): string | null {
   if (pasted.length > 128) return null;
-  let value = pasted.trim();
+  // Iter76: a pasted figure in Arabic-Indic, Devanagari or
+  // fullwidth digits folds to ASCII digits first, so the
+  // currency and decimal-comma rules below see one grammar.
+  let value = foldAmountDigits(pasted.trim());
   value = value.replace(LEADING_CURRENCY, '');
   value = value.replace(TRAILING_CURRENCY, '');
   // Grouped thousands copied with spaces: "1 000.50".
