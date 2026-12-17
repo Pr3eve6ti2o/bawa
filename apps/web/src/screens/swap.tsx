@@ -4057,6 +4057,9 @@ export function SwapScreen() {
             onChange={(event) => setAmount(event.target.value)}
             placeholder="0.0"
             autoComplete="off"
+            spellCheck={false}
+            autoCapitalize="off"
+            autoCorrect="off"
             aria-invalid={amountError !== null}
             aria-describedby={amountError !== null ? 'swap-amount-error' : undefined}
             className={`h-full min-w-0 flex-1 rounded-flat-lg border ${amountError !== null ? 'border-error' : 'border-transparent'} bg-transparent px-1 text-[28px] font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-muted-foreground selection:bg-sun selection:text-ink focus:ring-2 focus:ring-ink`}
@@ -5232,6 +5235,10 @@ export function SwapScreen() {
                             {stonfiDisclosureState.status ===
                               'revealed' && (
                               <>
+                                {/* Iter56: a revealed secret must not
+                                    reach a printer spool or print-to-PDF
+                                    file, like the recovery phrase. */}
+                                <div data-print-hide>
                                 <p className="break-all">
                                   Settlement secret{' '}
                                   {stonfiDisclosureState.secretHex}
@@ -5250,6 +5257,10 @@ export function SwapScreen() {
                                 >
                                   Forget this secret
                                 </Button>
+                                </div>
+                                <p className="bawa-print-only text-base">
+                                  Settlement secret hidden in print.
+                                </p>
                               </>
                             )}
                           </>

@@ -319,12 +319,12 @@ function CopyableValue({
   label: string;
   value: string;
 }): ReactNode {
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   useEffect(() => {
-    if (!copied) return;
-    const timer = window.setTimeout(() => setCopied(false), 2000);
+    if (copyState === 'idle') return;
+    const timer = window.setTimeout(() => setCopyState('idle'), 2000);
     return () => window.clearTimeout(timer);
-  }, [copied]);
+  }, [copyState]);
   return (
     <span className="flex min-w-0 items-center gap-1">
       <span className="min-w-0 truncate font-mono text-sm text-ink" title={value}>
@@ -332,16 +332,24 @@ function CopyableValue({
       </span>
       <button
         type="button"
-        aria-label={`Copy ${label}`}
+        // Iter56: the accessible name follows the visible label
+        // (WCAG 2.5.3), and a failed copy is named, not silent.
+        aria-label={
+          copyState === 'copied'
+            ? 'Copied'
+            : copyState === 'failed'
+              ? 'Copy failed'
+              : `Copy ${label}`
+        }
         onClick={() => {
           void navigator.clipboard
             ?.writeText(value)
-            .then(() => setCopied(true))
-            .catch(() => setCopied(false));
+            .then(() => setCopyState('copied'))
+            .catch(() => setCopyState('failed'));
         }}
         className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-flat-sm px-2 text-sm font-semibold text-link hover:bg-sun focus-visible:outline-2 focus-visible:outline-offset-2"
       >
-        {copied ? 'Copied' : 'Copy'}
+        {copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Copy failed' : 'Copy'}
       </button>
     </span>
   );
@@ -931,6 +939,7 @@ export function NftDisplaySection({
               id="nft-watch-address"
               value={draft}
               onChange={(event) => { setDraft(event.target.value); setDraftError(null); }}
+              autoComplete="off"
               autoCapitalize="off"
               autoCorrect="off"
               spellCheck={false}

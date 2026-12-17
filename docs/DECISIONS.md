@@ -8532,3 +8532,38 @@ ui leaf, wallet/identity re-exports them), so Cosmos,
 Cardano, Kaspa, bare-hex and TON spellings of one address
 render one picture while Solana case variants stay distinct.
 Amounts, signing and payment detection are unchanged.
+
+## 207. Secret, copy and entry integrity (2026-12-17)
+
+The surfaces where a secret or a case-sensitive value is
+copied, printed or typed disagreed with each other. The
+sensitive CopyButton promised "Copied — clears in 60 s" for
+the recovery phrase, backup shares, API key and settlement
+secret, but unmounting the button or changing its value
+cancelled the clear, so the secret lingered exactly when the
+user navigated away or hid the phrase; the pending clear now
+lives at module level, still wiping only when the clipboard
+still holds the copied value (best-effort when unreadable),
+and any newer CopyButton copy supersedes it. The derived API
+key copy was sensitive in Security settings but plain in both
+payment-create places; both are sensitive now. A revealed
+STON.fi settlement secret printed as plain text while a
+revealed phrase, backup shares and the API key sections are
+print-hidden; the revealed secret block is print-hidden with
+a paper note. Raw entry fields bypassed the shared Input
+safe defaults (autocomplete, spellcheck, autocapitalise and
+autocorrect off): the Send recipient and amount, Swap amount,
+custom RPC URL, NFT watch address, backup share check and
+read-only share textareas and the website snippet textarea
+now carry the same four attributes, so a mobile keyboard
+cannot autocapitalise or autocorrect a typed case-sensitive
+address or backup share. Price-alert USD formatting was the
+sole en-US formatter in an en-GB app and Solana transaction
+account ordering sorted base58 pubkeys with an en
+localeCompare collation; the formatter pins en-GB and pubkey
+ordering is a plain code-unit comparison, deterministic on
+every device. Copy confirmations now agree: the NFT detail
+copy names Copied and Copy failed in its accessible name as
+well as visibly, and the extended-key and signed-transaction
+payload copies reset after two seconds like every other copy
+button. Amounts, signing and payment detection are unchanged.

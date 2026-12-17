@@ -2390,6 +2390,8 @@ export function SendScreen() {
     try {
       await navigator.clipboard.writeText(signState.payload);
       setCopied(true);
+      // Iter56: reset after 2 s, like every other copy button.
+      window.setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);
     }
@@ -3452,6 +3454,9 @@ export function SendScreen() {
                   isEvmTxChain(chain) ? 'Address or .eth name' : 'Enter address'
                 }
                 autoComplete="off"
+                spellCheck={false}
+                autoCapitalize="off"
+                autoCorrect="off"
                 aria-invalid={recipientError !== null}
                 aria-describedby={recipientError !== null ? 'send-recipient-error' : undefined}
                 className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground selection:bg-sun selection:text-ink"
@@ -3696,6 +3701,9 @@ export function SendScreen() {
                 onChange={(event) => setAmount(event.target.value)}
                 placeholder="0.0"
                 autoComplete="off"
+                spellCheck={false}
+                autoCapitalize="off"
+                autoCorrect="off"
                 aria-invalid={amountError !== null}
                 aria-describedby={amountError !== null ? 'send-amount-error' : undefined}
                 className="h-full min-w-0 flex-1 bg-transparent text-xl font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-muted-foreground selection:bg-sun selection:text-ink"

@@ -310,6 +310,11 @@ export function WalletManagementScreen() {
     try {
       await navigator.clipboard.writeText(key);
       setCopiedChain(chain);
+      // Iter56: the confirmation resets after 2 s, like every
+      // other copy button — it used to read Copied for good.
+      window.setTimeout(() => {
+        setCopiedChain((current) => (current === chain ? null : current));
+      }, 2000);
     } catch {
       setExportError("Unable to copy. Please copy it manually.");
     }

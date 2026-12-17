@@ -1006,7 +1006,7 @@ Couldn't load your API key. You can still continue.
                     <BawaIcon name="eye" className="size-5" aria-hidden="true" />
                   )}
                 </button>
-                <CopyButton value={keyFull} label="Copy API key" />
+                <CopyButton value={keyFull} label="Copy API key" sensitive />
               </div>
               <p>
                 <Link to="/security" className="inline-flex min-h-11 items-center text-base font-semibold text-link underline">
@@ -1587,6 +1587,10 @@ Devnet: native coins + your Sepolia tokens only.
                 <textarea
                   id="payment-website-snippet"
                   readOnly
+                  autoComplete="off"
+                  spellCheck={false}
+                  autoCapitalize="off"
+                  autoCorrect="off"
                   rows={3}
                   value={websiteSnippet}
                   className="w-full rounded-flat-sm border border-ink bg-paper px-3 py-2 font-mono text-base text-ink"
@@ -1631,7 +1635,7 @@ Devnet: native coins + your Sepolia tokens only.
               <div id="pay-step3-key-body" hidden={!step3KeyOpen} className="space-y-1 pt-1">
                 <p className="text-base text-ink">
                   <code className="font-mono text-sm">{keyMasked}</code>{' '}
-                  <CopyButton value={keyFull} label="Copy API key" />
+                  <CopyButton value={keyFull} label="Copy API key" sensitive />
                 </p>
                 <p className="text-sm text-muted-foreground">
                   Keep private — it cannot move funds.

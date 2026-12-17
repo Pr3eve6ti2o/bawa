@@ -255,7 +255,7 @@ describe('CopyButton DA-124 sensitive copies', () => {
     }
   });
 
-  it('cancels the clear on unmount', async () => {
+  it('still clears after unmount (iter56)', async () => {
     const { writeText } = mockClipboard({});
     const mounted = await mount('seed words here', 'Copy all 24 words', {
       sensitive: true,
@@ -269,7 +269,36 @@ describe('CopyButton DA-124 sensitive copies', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(5000);
     });
-    expect(writeText).toHaveBeenCalledTimes(1);
-    expect(writeText).not.toHaveBeenCalledWith('');
+    expect(writeText).toHaveBeenCalledWith('');
+    expect(writeText).toHaveBeenCalledTimes(2);
+  });
+
+  it('a newer non-sensitive copy supersedes the pending clear (iter56)', async () => {
+    const { writeText } = mockClipboard({});
+    const sensitive = await mount('seed words here', 'Copy all 24 words', {
+      sensitive: true,
+      clearAfterMs: 1000,
+    });
+    try {
+      await act(async () => {
+        sensitive.div.querySelector('button')?.click();
+      });
+      const plain = await mount('0xTestAddress', 'Copy address');
+      try {
+        await act(async () => {
+          plain.div.querySelector('button')?.click();
+        });
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(5000);
+        });
+        expect(writeText).toHaveBeenCalledWith('seed words here');
+        expect(writeText).toHaveBeenCalledWith('0xTestAddress');
+        expect(writeText).not.toHaveBeenCalledWith('');
+      } finally {
+        await plain.cleanup();
+      }
+    } finally {
+      await sensitive.cleanup();
+    }
   });
 });

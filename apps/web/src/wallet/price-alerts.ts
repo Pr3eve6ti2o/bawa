@@ -411,7 +411,7 @@ export function formatUsdAmount(value: number): string {
   if (value >= 0.01) {
     return (
       '$' +
-      value.toLocaleString('en-US', {
+      value.toLocaleString('en-GB', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       })

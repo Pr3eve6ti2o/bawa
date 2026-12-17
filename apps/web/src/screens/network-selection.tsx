@@ -665,6 +665,9 @@ function RpcEndpointManager() {
               type="text"
               inputMode="url"
               autoComplete="off"
+              spellCheck={false}
+              autoCapitalize="off"
+              autoCorrect="off"
               placeholder="https://your-rpc.example"
               value={customUrl}
               onChange={(event) => { setCustomUrl(event.target.value); setMessage(null); }}

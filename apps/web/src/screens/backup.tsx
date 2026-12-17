@@ -736,6 +736,10 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
                     <textarea
                       id={`backup-share-${index}`}
                       readOnly
+                      autoComplete="off"
+                      spellCheck={false}
+                      autoCapitalize="off"
+                      autoCorrect="off"
                       rows={3}
                       value={share}
                       className="w-full rounded-flat-sm border border-ink bg-paper px-3 py-2 font-mono text-sm break-all"
@@ -801,6 +805,10 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
                 </div>
                 <textarea
                   id={`check-share-${index}`}
+                  autoComplete="off"
+                  spellCheck={false}
+                  autoCapitalize="off"
+                  autoCorrect="off"
                   rows={3}
                   value={value}
                   onChange={(event) =>

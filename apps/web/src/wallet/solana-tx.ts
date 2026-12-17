@@ -238,15 +238,12 @@ function solCompileMessage(
   metas.sort((a, b) => {
     if (a.isSigner !== b.isSigner) return a.isSigner ? -1 : 1;
     if (a.isWritable !== b.isWritable) return a.isWritable ? -1 : 1;
-    // Otherwise, sort by pubkey, stringwise.
-    return a.pubkey.toBase58().localeCompare(b.pubkey.toBase58(), 'en', {
-      localeMatcher: 'best fit',
-      usage: 'sort',
-      sensitivity: 'variant',
-      ignorePunctuation: false,
-      numeric: false,
-      caseFirst: 'lower',
-    });
+    // Otherwise, sort by pubkey, stringwise. Iter56: plain
+    // code-unit comparison, not an 'en' localeCompare collation —
+    // account ordering must not depend on the device ICU data.
+    const aKey = a.pubkey.toBase58();
+    const bKey = b.pubkey.toBase58();
+    return aKey < bKey ? -1 : aKey > bKey ? 1 : 0;
   });
   // Move the fee payer to the front.
   const feePayerIndex = metas.findIndex((meta) =>
