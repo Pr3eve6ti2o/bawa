@@ -814,6 +814,13 @@ export function TrackTransactionScreen() {
         )}
         {activity.kind === 'result' && activity.result.status === 'ok' && activity.result.data.length > 0 && (
           <>
+            {/* Iter64: the 10-row cap cut silently; 25
+                transactions read as 10. */}
+            {activity.result.data.length > 10 ? (
+              <p className='text-sm text-muted-foreground'>
+                Showing 10 of {activity.result.data.length}
+              </p>
+            ) : null}
             <ul className='space-y-2'>
               {activity.result.data.slice(0, 10).map((tx) => (
                 <TxRow key={txRowKey(tx)} tx={tx} chain={chain} />

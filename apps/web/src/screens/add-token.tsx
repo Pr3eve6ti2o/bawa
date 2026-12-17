@@ -194,7 +194,12 @@ const CONTRACT_ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
 
 /** One ticker/name resolution: local registry first, then CoinGecko. */
 type QueryResolution =
-  | { kind: 'found'; candidates: TokenSearchCandidate[] }
+  | {
+      kind: 'found';
+      candidates: TokenSearchCandidate[];
+      /** Iter64: capped contract lookup; see token-search. */
+      truncated?: boolean;
+    }
   | { kind: 'not-found' }
   | { kind: 'error'; reason: string };
 
@@ -424,7 +429,11 @@ export function AddTokenDialog({
       globalThis.fetch,
     );
     if (remote.status === 'found') {
-      return { kind: 'found', candidates: remote.candidates };
+      return {
+        kind: 'found',
+        candidates: remote.candidates,
+        truncated: remote.truncated,
+      };
     }
     if (remote.status === 'not-found') return { kind: 'not-found' };
     return { kind: 'error', reason: remote.reason };
@@ -1214,7 +1223,11 @@ export function AddTokenDialog({
         setSearchCandidates(resolved.candidates);
         setPickedCandidate(null);
         setStatus(
-          `"${raw}" is on ${resolved.candidates.length} chains — pick one, then Add.`,
+          // Iter64: a capped lookup read as the whole
+          // total ("is on 10 chains" for 14).
+          resolved.truncated
+            ? `"${raw}" is on ${resolved.candidates.length}+ chains — showing the first ${resolved.candidates.length}. Pick one, then Add.`
+            : `"${raw}" is on ${resolved.candidates.length} chains — pick one, then Add.`,
         );
         inputRef.current?.focus();
         return;

@@ -81,7 +81,9 @@ import { deriveApiKeyForVault, maskApiKey } from '../wallet/api-key';
 import {
   PAYMENT_LABEL_MAX_LENGTH,
   PAYMENT_MERCHANT_NAME_MAX_LENGTH,
+  PAYMENT_REDIRECT_MAX_LENGTH,
   PAYMENT_REFERENCE_MAX_LENGTH,
+  PAYMENT_SUPPORT_MAX_LENGTH,
   PAYMENT_TOLERANCE_OPTIONS_BPS,
   addressForMultiOption,
   buildPaymentInvoice,
@@ -666,16 +668,24 @@ export function PaymentCreateScreen() {
       : label.length > PAYMENT_LABEL_MAX_LENGTH
         ? `Keep the label under ${PAYMENT_LABEL_MAX_LENGTH} characters.`
         : null;
+  // Iter64: an over-long return URL or support contact
+  // showed no error and left Create enabled; the builder
+  // then threw a generic invalid-options error after fresh
+  // addresses were derived. Name the length up front.
   const redirectError =
-    redirectUrl.trim() === '' || /^https:\/\/[^\s]+$/.test(redirectUrl.trim())
-      ? null
-      : 'Return URL must start with https://';
+    redirectUrl.trim().length > PAYMENT_REDIRECT_MAX_LENGTH
+      ? `Keep the return URL under ${PAYMENT_REDIRECT_MAX_LENGTH} characters.`
+      : redirectUrl.trim() === '' || /^https:\/\/[^\s]+$/.test(redirectUrl.trim())
+        ? null
+        : 'Return URL must start with https://';
   const supportError =
-    supportContact.trim() === '' ||
-    /^https:\/\/[^\s]+$/.test(supportContact.trim()) ||
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportContact.trim())
-      ? null
-      : 'Support must be an https:// link or an email.';
+    supportContact.trim().length > PAYMENT_SUPPORT_MAX_LENGTH
+      ? `Keep the support contact under ${PAYMENT_SUPPORT_MAX_LENGTH} characters.`
+      : supportContact.trim() === '' ||
+          /^https:\/\/[^\s]+$/.test(supportContact.trim()) ||
+          /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportContact.trim())
+        ? null
+        : 'Support must be an https:// link or an email.';
   const canCreate =
     vaultState === 'unlocked' &&
     (mode === 'all' || selected.length > 0) &&
@@ -1256,6 +1266,13 @@ Couldn't load your API key. You can still continue.
                   placeholder="Left blank, an order id is made for you"
                   height="md"
                 />
+                {/* Iter64: maxLength truncated a paste
+                    silently, unlike the label field. */}
+                {reference.length >= PAYMENT_REFERENCE_MAX_LENGTH && (
+                  <p className="text-sm text-muted-foreground">
+                    {`Reference is at the ${PAYMENT_REFERENCE_MAX_LENGTH}-character limit.`}
+                  </p>
+                )}
               </div>
               <div className="space-y-1">
                 <Label htmlFor="payment-merchant-name">Merchant name (optional)</Label>
@@ -1268,6 +1285,11 @@ Couldn't load your API key. You can still continue.
                   placeholder="Shown on the payment page and invoice"
                   height="md"
                 />
+                {merchantName.length >= PAYMENT_MERCHANT_NAME_MAX_LENGTH && (
+                  <p className="text-sm text-muted-foreground">
+                    {`Merchant name is at the ${PAYMENT_MERCHANT_NAME_MAX_LENGTH}-character limit.`}
+                  </p>
+                )}
               </div>
               <div className="space-y-1">
                 <Label htmlFor="payment-redirect">Return URL after payment (optional)</Label>

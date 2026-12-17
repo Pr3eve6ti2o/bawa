@@ -122,7 +122,13 @@ export interface TokenSearchCandidate {
 }
 
 type TokenSearchResult =
-  | { status: 'found'; candidates: TokenSearchCandidate[] }
+  | {
+      status: 'found';
+      candidates: TokenSearchCandidate[];
+      /** Iter64: the contract lookup caps its chains; the
+          count must not read as the whole total. */
+      truncated?: boolean;
+    }
   | { status: 'not-found' }
   | { status: 'error'; reason: string };
 
@@ -469,5 +475,9 @@ export async function searchTokensByContractAddress(
     .sort((a, b) => b.liquidity - a.liquidity)
     .slice(0, MAX_CONTRACT_CHAINS)
     .map((entry) => entry.candidate);
-  return { status: 'found', candidates };
+  return {
+    status: 'found',
+    candidates,
+    truncated: byChain.size > MAX_CONTRACT_CHAINS,
+  };
 }

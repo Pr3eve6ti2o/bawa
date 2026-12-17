@@ -553,6 +553,7 @@ describe('searchTokensByContractAddress', () => {
     );
     expect(result).toEqual({
       status: 'found',
+      truncated: false,
       candidates: [
         {
           chain: 'bsc',
@@ -631,6 +632,35 @@ describe('searchTokensByContractAddress', () => {
       ]);
       expect(result.candidates.every((c) => c.verified === false)).toBe(true);
       expect(result.candidates.every((c) => c.decimals === null)).toBe(true);
+    }
+  });
+
+  it('flags a contract on more chains than the cap as truncated (iter64)', async () => {
+    const contract = '0x1111111111111111111111111111111111111111';
+    const token = { address: contract, name: 'Test Token', symbol: 'TEST' };
+    const other = {
+      address: '0x2222222222222222222222222222222222222222',
+      name: 'Other',
+      symbol: 'OTH',
+    };
+    const chainIds = [
+      'ethereum', 'bsc', 'polygon', 'arbitrum', 'optimism',
+      'base', 'avalanche', 'celo', 'linea', 'mantle', 'scroll',
+    ];
+    const pairs = chainIds.map((chainId, index) => ({
+      chainId,
+      baseToken: token,
+      quoteToken: other,
+      liquidity: { usd: 1000 + index },
+    }));
+    const result = await searchTokensByContractAddress(
+      contract,
+      dexFetch({ pairs }),
+    );
+    expect(result.status).toBe('found');
+    if (result.status === 'found') {
+      expect(result.candidates).toHaveLength(10);
+      expect(result.truncated).toBe(true);
     }
   });
 

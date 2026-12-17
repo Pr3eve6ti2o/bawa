@@ -490,15 +490,30 @@ export function NftDetail({
                       key={`${trait.key}:${trait.value}`}
                       className="min-w-0 rounded-flat-sm border border-border bg-sun/40 p-2.5"
                     >
-                      <dt className="truncate text-sm font-semibold text-muted-foreground">
+                      {/* Iter64: truncated trait text was
+                          unreachable in full anywhere. */}
+                      <dt
+                        title={trait.key}
+                        className="truncate text-sm font-semibold text-muted-foreground"
+                      >
                         {trait.key}
                       </dt>
-                      <dd className="truncate text-sm font-medium text-ink">
+                      <dd
+                        title={trait.value}
+                        className="truncate text-sm font-medium text-ink"
+                      >
                         {trait.value}
                       </dd>
                     </div>
                   ))}
                 </dl>
+                {/* Iter64: the 12-trait cap cut silently; a
+                    20-trait item read as having 12. */}
+                {item.traits.length > 12 ? (
+                  <p className="text-sm text-muted-foreground">
+                    +{item.traits.length - 12} more properties
+                  </p>
+                ) : null}
               </section>
             ) : null}
 

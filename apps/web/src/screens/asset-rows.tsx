@@ -2825,7 +2825,10 @@ export function AssetRows({
               onClick={() => setShowAllAllocationChains((current) => !current)}
               className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4"
             >
-              {showAllAllocationChains ? 'Fewer' : 'All chains'}
+              {/* Iter64: the hidden count was aria-only. */}
+              {showAllAllocationChains
+                ? 'Fewer'
+                : `All ${watchAllocation.chains.length} chains`}
             </button>
           </p>
         ) : null}

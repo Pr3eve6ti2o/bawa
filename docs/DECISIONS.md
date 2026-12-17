@@ -8781,3 +8781,31 @@ crossing a year names each tick's year. A zero, empty or
 negative transaction timestamp rendered as a 1970 date;
 it names itself unknown. Amounts, signing and payment
 detection are unchanged.
+
+## 215. A silent cap reads as complete (2026-12-17)
+
+Earlier iterations fixed shown state, labels, values and
+dates, but several caps still cut without saying so, where
+other caps in the same app already name themselves (the
+payment preview "+N more", recent payment links "5 of
+N"). NFT properties capped at 12 traits with no note, so
+a 20-trait item read as having 12, and a truncated trait
+key or value was unreachable in full anywhere; the cap
+names the rest and the title carries the whole text. The
+track activity list capped at 10 rows silently; it says
+"Showing 10 of N". The payment reference and merchant
+name and the account rename truncated a paste at their
+maxLength silently, unlike the payment label, which
+names its limit; each names its limit at the cap. An
+over-long payment return URL or support contact showed
+no error and left Create enabled, then the builder threw
+a generic invalid-options error after fresh addresses
+were derived; the length is named inline before creation
+and Create is blocked. The add-token contract lookup
+caps its candidates at 10 chains and then said the
+contract "is on 10 chains" even when it is on more; a
+capped lookup says "10+ chains — showing the first 10".
+The allocation breakdown's hidden-chain count was
+aria-only beside a visible "All chains"; the toggle
+names the count. Amounts, signing and payment detection
+are unchanged.

@@ -963,6 +963,13 @@ export function WalletManagementScreen() {
                               }}
                               autoFocus
                             />
+                            {/* Iter64: maxLength truncated a
+                                paste silently. */}
+                            {renameInput.length >= MAX_ACCOUNT_NAME_LENGTH && (
+                              <span className="text-sm text-muted-foreground">
+                                {`Name is at the ${MAX_ACCOUNT_NAME_LENGTH}-character limit.`}
+                              </span>
+                            )}
                             <Button type="button" onClick={saveRename}>
                               Save name
                             </Button>
