@@ -302,3 +302,14 @@ describe('iter52 toast display text', () => {
     }
   });
 });
+
+describe('iter53 toast href integrity', () => {
+  it('refuses backslash protocol-relative, http and credential hrefs', () => {
+    expect(isSafeToastActionHref('/\\evil.example')).toBe(false);
+    expect(isSafeToastActionHref('//evil.example')).toBe(false);
+    expect(isSafeToastActionHref('/transactions')).toBe(true);
+    expect(isSafeToastActionHref('http://example.com/tx/1')).toBe(false);
+    expect(isSafeToastActionHref('https://trusted.example@evil.example/')).toBe(false);
+    expect(isSafeToastActionHref('javascript:alert(1)')).toBe(false);
+  });
+});

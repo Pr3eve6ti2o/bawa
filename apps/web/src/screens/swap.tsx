@@ -3380,7 +3380,7 @@ export function SwapScreen() {
           txHash: signed.txHash,
           explorerUrl:
             fromConfig.historyExplorerBase !== undefined
-              ? `${fromConfig.historyExplorerBase}/tx/${signed.txHash}`
+              ? `${fromConfig.historyExplorerBase}/tx/${encodeURIComponent(signed.txHash)}`
               : null,
         });
         return;

@@ -351,7 +351,7 @@ function blockscoutV2Tx(
     status: failed ? 'failed' : 'confirmed',
     explorerUrl:
       opts.explorerBase !== undefined
-        ? `${opts.explorerBase}/tx/${hash}`
+        ? `${opts.explorerBase}/tx/${encodeURIComponent(hash)}`
         : null,
     ...(token !== undefined ? { token } : {}),
   };
@@ -1632,7 +1632,7 @@ export function createEvmAdapter(
           status: failed ? 'failed' : 'confirmed',
           explorerUrl:
             historyExplorerBase !== undefined
-              ? `${historyExplorerBase}/tx/${hash}`
+              ? `${historyExplorerBase}/tx/${encodeURIComponent(hash)}`
               : null,
           // A tokentx entry names its token; the amount is in that
           // token's smallest units, so the row carries the token with it.
@@ -2039,7 +2039,7 @@ export function createEvmAdapter(
         txHash,
         explorerUrl:
           historyExplorerBase !== undefined
-            ? `${historyExplorerBase}/tx/${txHash}`
+            ? `${historyExplorerBase}/tx/${encodeURIComponent(txHash)}`
             : null,
       };
     });

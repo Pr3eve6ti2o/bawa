@@ -159,3 +159,21 @@ describe('NFT cache isolation', () => {
     expect(read?.result.items[0]?.imageUrl).toBeNull();
   });
 });
+
+describe('iter53 cached explorer URL integrity', () => {
+  it('drops a credential-spoofed cached explorerUrl', () => {
+    const store = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => { store.set(k, v); },
+    };
+    const key = 'wallet-a';
+    writeNftCache(storage, key, result({
+      items: [{ ...realItem, explorerUrl: 'https://etherscan.io@evil.example/token/x' }],
+      checkedChains: ['Ethereum'],
+      fetchedAt: Date.now(),
+    }));
+    const read = readNftCache(storage, key);
+    expect(read?.result.items[0]?.explorerUrl).toBeNull();
+  });
+});

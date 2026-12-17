@@ -178,17 +178,17 @@ function explorerUrlsFor(
 ): ReadonlyArray<{ label: string; url: string }> {
   if (/^[0-9a-fA-F]{64}$/.test(id)) {
     return [
-      { label: 'Bitcoin', url: `https://mempool.space/tx/${id}` },
-      { label: 'Litecoin', url: `https://litecoinspace.org/tx/${id}` },
-      { label: 'Dogecoin', url: `https://dogechain.info/tx/${id}` },
-      { label: 'TRON', url: `https://tronscan.org/#/transaction/${id}` },
-      { label: 'TON', url: `https://tonviewer.com/transaction/${id}` },
+      { label: 'Bitcoin', url: `https://mempool.space/tx/${encodeURIComponent(id)}` },
+      { label: 'Litecoin', url: `https://litecoinspace.org/tx/${encodeURIComponent(id)}` },
+      { label: 'Dogecoin', url: `https://dogechain.info/tx/${encodeURIComponent(id)}` },
+      { label: 'TRON', url: `https://tronscan.org/#/transaction/${encodeURIComponent(id)}` },
+      { label: 'TON', url: `https://tonviewer.com/transaction/${encodeURIComponent(id)}` },
     ];
   }
   if (/^0x[0-9a-fA-F]{64}$/.test(id)) {
     if (devnet) {
       return [
-        { label: 'Sepolia', url: `https://eth-sepolia.blockscout.com/tx/${id}` },
+        { label: 'Sepolia', url: `https://eth-sepolia.blockscout.com/tx/${encodeURIComponent(id)}` },
       ];
     }
     return SUPPORTED_CHAINS.filter(
@@ -197,13 +197,13 @@ function explorerUrlsFor(
       const config = chainConfig(chain);
       return {
         label: config.displayName,
-        url: `${config.historyExplorerBase as string}/tx/${id}`,
+        url: `${config.historyExplorerBase as string}/tx/${encodeURIComponent(id)}`,
       };
     });
   }
   if (/^[1-9A-HJ-NP-Za-km-z]{87,88}$/.test(id)) {
     return [
-      { label: 'Solana', url: `https://solscan.io/tx/${id}` },
+      { label: 'Solana', url: `https://solscan.io/tx/${encodeURIComponent(id)}` },
     ];
   }
   return [];

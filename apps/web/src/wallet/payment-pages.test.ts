@@ -29,7 +29,9 @@ import {
   validateMultiPaymentPageParams,
   derivePaymentStatus,
   formatPaymentAmount,
+  explorerAddressUrl,
   incomingTxMergeKey,
+  isSupportContact,
   newPaymentId,
   parsePaymentPageLink,
   paymentDecimals,
@@ -1691,5 +1693,27 @@ describe('iter52 unsafe display text', () => {
     const prefill = parsePurchasePrefill('?items=' + encodeURIComponent('Wid\u202eget:10:2') + '&ref=' + encodeURIComponent('ORD\nPaid'));
     expect(prefill.label).toBe('Wid get × 2');
     expect(prefill.reference).toBe('ORD Paid');
+  });
+});
+
+describe('iter53 outbound URL integrity', () => {
+  it('support contact cannot be a credential URL or mailto injection', () => {
+    expect(isSupportContact('help@shop.example')).toBe(true);
+    expect(isSupportContact('https://shop.example/help')).toBe(true);
+    expect(isSupportContact('https://shop.example@evil.example/help')).toBe(false);
+    expect(isSupportContact('help@shop.example?subject=Refund&body=x')).toBe(false);
+    expect(isSupportContact('javascript:alert(1)')).toBe(false);
+  });
+  it('return URL refuses non-https and credential targets', () => {
+    const facts = { id: 'pay-1', status: 'paid' };
+    expect(() => buildReturnUrl('javascript:alert(1)', facts)).toThrow();
+    expect(() => buildReturnUrl('http://shop.example/thanks', facts)).toThrow();
+    expect(() => buildReturnUrl('https://shop.example@evil.example/', facts)).toThrow();
+  });
+  it('explorer address URLs encode the address segment', () => {
+    expect(explorerAddressUrl('sol', 'a/b?c#d')).toBe(
+      'https://explorer.solana.com/address/a%2Fb%3Fc%23d',
+    );
+    expect(explorerAddressUrl('trx', 'T123')).toBe('https://tronscan.org/#/address/T123');
   });
 });

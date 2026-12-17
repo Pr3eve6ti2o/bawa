@@ -250,7 +250,7 @@ function parseMempoolHistory(
       counterparty,
       timestamp: Number.isFinite(blockTime) ? blockTime * 1000 : null,
       status: confirmed ? 'confirmed' : 'pending',
-      explorerUrl: `${explorerBaseUrl}/tx/${txid}`,
+      explorerUrl: `${explorerBaseUrl}/tx/${encodeURIComponent(txid)}`,
     });
   }
   return txs;

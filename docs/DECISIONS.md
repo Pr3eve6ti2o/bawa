@@ -8430,3 +8430,31 @@ the NFT image check: protocol-relative, data:, credential
 and non-default-port icon URLs no longer render, and logo
 images carry referrerPolicy no-referrer like NFT artwork.
 Amounts, addresses and payment detection are unchanged.
+
+## 203. Outbound URL integrity (2026-12-17)
+
+Launch-loop iteration 53. Iterations 44-52 bounded entry
+strings, stored records, response bodies and display text;
+the URLs handed to the browser as href, popup navigation or
+auto-redirect were checked unevenly. A shared safe-https
+check (ui/components/safe-url, re-exported from
+wallet/guards) requires https, a host, no embedded
+credentials and no whitespace, backslash or control
+characters. The payment support contact can no longer be a
+credential URL that the old email regex accepted (verified
+live: https://shop.example@evil.example/help was accepted
+as support while the same value as the return URL was
+rejected) or a mailto header injection; the support line
+revalidates at render and encodes the email. The return
+URL builder refuses non-https or credential targets even
+if a caller bypasses link parsing. Toast action hrefs
+reject backslash protocol-relative, http and credential
+URLs. A cached NFT explorer URL and a stored payment-page
+record link are held to the same check on read (http only
+for a localhost development record). Explorer, history and
+token URLs encode each interpolated hash, contract,
+address and token segment instead of interpolating provider
+or stored strings into a path whole. The buy popup opens
+only pinned provider https hosts (Banxa single-label
+subdomain). Amounts, addresses and payment detection are
+unchanged.

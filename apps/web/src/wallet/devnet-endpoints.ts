@@ -847,7 +847,7 @@ export function devnetExplorerTxUrl(
   chain: DevnetChainId,
   txHash: string,
 ): string {
-  return `${DEVNET_CHAIN_CONFIGS[chain].explorerTxUrl}${txHash}`;
+  return `${DEVNET_CHAIN_CONFIGS[chain].explorerTxUrl}${encodeURIComponent(txHash)}`;
 }
 
 

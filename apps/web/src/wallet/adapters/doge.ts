@@ -135,7 +135,7 @@ function sochainTxs(raw: unknown): AdapterTx[] | null {
       counterparty: null,
       timestamp: time * 1000,
       status: 'confirmed',
-      explorerUrl: `https://dogechain.info/tx/${hash}`,
+      explorerUrl: `https://dogechain.info/tx/${encodeURIComponent(hash)}`,
     });
   }
   return txs;
@@ -241,7 +241,7 @@ export function createDogeAdapter(
     // Primary: SoChain confirmed balance (decimal DOGE string).
     try {
       const raw = await readJson(
-        `${sochainBaseUrl}/balance/DOGE/${address}`,
+        `${sochainBaseUrl}/balance/DOGE/${encodeURIComponent(address)}`,
         'doge.getBalance',
       );
       if (isRecord(raw) && raw['status'] === 'success') {
@@ -297,11 +297,11 @@ export function createDogeAdapter(
     try {
       const [rawIn, rawOut] = await Promise.all([
         readJson(
-          `${sochainBaseUrl}/transactions/DOGE/${address}?direction=in`,
+          `${sochainBaseUrl}/transactions/DOGE/${encodeURIComponent(address)}?direction=in`,
           'doge.getHistory',
         ),
         readJson(
-          `${sochainBaseUrl}/transactions/DOGE/${address}?direction=out`,
+          `${sochainBaseUrl}/transactions/DOGE/${encodeURIComponent(address)}?direction=out`,
           'doge.getHistory',
         ),
       ]);

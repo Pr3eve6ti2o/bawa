@@ -372,7 +372,7 @@ function solTx(
   // ?cluster=devnet; a mainnet signature needs no suffix.
   const explorerSuffix =
     networkId === NETWORK_ID ? '' : '?cluster=devnet';
-  const explorerUrl = `${explorerBaseUrl}/tx/${signature}${explorerSuffix}`;
+  const explorerUrl = `${explorerBaseUrl}/tx/${encodeURIComponent(signature)}${explorerSuffix}`;
   if (!isRecord(raw) || isRecord(raw['error'])) return null;
   const result = isRecord(raw['result']) ? raw['result'] : null;
   if (result === null) return null;

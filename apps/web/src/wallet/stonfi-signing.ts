@@ -567,7 +567,7 @@ export async function broadcastStonfiOrderTon(
   return {
     status: 'submitted',
     messageHash: hash,
-    explorerUrl: `https://tonviewer.com/transaction/${hash}`,
+    explorerUrl: `https://tonviewer.com/transaction/${encodeURIComponent(hash)}`,
   };
 }
 

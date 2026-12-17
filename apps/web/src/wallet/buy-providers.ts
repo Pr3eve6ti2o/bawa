@@ -697,7 +697,44 @@ type BuyOpenOutcome = 'opened' | 'blocked';
  * is built by the caller before this runs, so the blank window
  * never lingers waiting for a build that might fail.
  */
+const BUY_PROVIDER_HOSTS: ReadonlySet<string> = new Set([
+  'app.ramp.network',
+  'buy.moonpay.com',
+  'buy.onramper.com',
+  'exchange.mercuryo.io',
+]);
+
+/**
+ * Iter53: only a pinned provider https URL may be opened in
+ * the wallet's name. Every builder already pins its host;
+ * this stops a future or mistaken caller opening a
+ * javascript:, data:, http or credential URL, or an
+ * unrelated host, through the same popup path. Banxa is the
+ * one subdomain provider: a single DNS label under banxa.com.
+ */
+export function isBuyProviderUrl(url: string): boolean {
+  if (url.length > 4096) return false;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  if (
+    parsed.protocol !== 'https:' ||
+    parsed.username !== '' ||
+    parsed.password !== '' ||
+    (parsed.port !== '' && parsed.port !== '443')
+  ) {
+    return false;
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (BUY_PROVIDER_HOSTS.has(host)) return true;
+  return /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.banxa\.com$/.test(host);
+}
+
 export function openBuyProviderUrl(url: string): BuyOpenOutcome {
+  if (!isBuyProviderUrl(url)) return 'blocked';
   const popup = window.open('about:blank', '_blank', 'width=430,height=600');
   if (popup === null) return 'blocked';
   try {

@@ -20,8 +20,10 @@ import { SafeQrCode, fitsQrPayload } from './qr-frame';
 import {
   buildReturnUrl,
   formatPaymentInvoiceText,
+  isSupportContact,
   type PaymentInvoice,
 } from '../wallet/payment-pages';
+import { isSafeHttpsUrl } from '../wallet/guards';
 import { Button } from '../ui/components/button';
 import { CopyButton } from '../ui/components/copy-button';
 
@@ -322,15 +324,24 @@ export function InvoiceCard({ invoice }: { invoice: PaymentInvoice }) {
 export function SupportLine({ supportContact }: { supportContact?: string }) {
   if (supportContact === undefined || supportContact.trim() === '') return null;
   const value = supportContact.trim();
-  const href = value.includes('@') && !value.startsWith('https://')
-    ? `mailto:${value}`
-    : value;
+  // Iter53: revalidate at render. An https support URL must
+  // carry no credentials; an email is encoded so it cannot
+  // inject mailto headers; anything else is plain text.
+  const href = isSafeHttpsUrl(value, 200)
+    ? value
+    : isSupportContact(value) && !value.includes('://')
+      ? 'mailto:' + encodeURIComponent(value)
+      : null;
   return (
     <p className="text-base leading-6 text-ink">
       Need help? Contact the merchant:{' '}
-      <a href={href} className="break-all font-semibold text-link underline">
-        {value}
-      </a>
+      {href === null ? (
+        <span className="break-all font-semibold">{value}</span>
+      ) : (
+        <a href={href} className="break-all font-semibold text-link underline">
+          {value}
+        </a>
+      )}
     </p>
   );
 }

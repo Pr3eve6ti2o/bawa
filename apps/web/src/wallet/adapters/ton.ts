@@ -1037,7 +1037,7 @@ export function createTonAdapter(
         counterparty: rendered.counterparty,
         timestamp: Number.isFinite(p.utime) ? p.utime * 1000 : null,
         status: 'confirmed',
-        explorerUrl: `${explorerBaseUrl}/transaction/${p.hash}`,
+        explorerUrl: `${explorerBaseUrl}/transaction/${encodeURIComponent(p.hash)}`,
       });
     }
     return { status: 'ok', data: txs, source: result.source, fetchedAt: Date.now() };

@@ -174,7 +174,7 @@ export function createLtcAdapter(
     if (identity) return identity;
     try {
       const { raw, endpoint } = await readJsonFrom(
-        (base) => `${base}/address/${address}`,
+        (base) => `${base}/address/${encodeURIComponent(address)}`,
         'ltc.getBalance',
       );
       const parsed = parseChainStatsBalance(raw);
@@ -223,7 +223,7 @@ export function createLtcAdapter(
       'Invalid Litecoin address',
       requireMainnet,
       readJsonFrom,
-      (base) => `${base}/address/${address}/txs`,
+      (base) => `${base}/address/${encodeURIComponent(address)}/txs`,
       'ltc.getHistory',
       BASE_URL,
     );
@@ -330,7 +330,7 @@ export function createLtcAdapter(
       'Invalid Litecoin address',
       requireMainnet,
       readJsonFrom,
-      (base) => `${base}/address/${address}/utxo`,
+      (base) => `${base}/address/${encodeURIComponent(address)}/utxo`,
       'ltc.getTxInputs',
       BASE_URL,
     );

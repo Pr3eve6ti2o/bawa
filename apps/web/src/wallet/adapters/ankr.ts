@@ -285,7 +285,7 @@ export function parseTransactionsByAddress(
         fromSelf && toSelf ? null : fromSelf ? toValue : from,
       explorerUrl:
         options.explorerBase !== undefined
-          ? `${options.explorerBase}/tx/${hash}`
+          ? `${options.explorerBase}/tx/${encodeURIComponent(hash)}`
           : null,
     });
   }
@@ -425,7 +425,7 @@ export function parseTokenTransfers(
         fromSelf && toSelf ? null : fromSelf ? toAddress : fromAddress,
       explorerUrl:
         options.explorerBase !== undefined
-          ? `${options.explorerBase}/tx/${transactionHash}`
+          ? `${options.explorerBase}/tx/${encodeURIComponent(transactionHash)}`
           : null,
       ...(token !== undefined ? { token } : {}),
     });

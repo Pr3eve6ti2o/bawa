@@ -781,17 +781,17 @@ export function AssetDetailScreen() {
       ? chainId === 'sol'
         ? {
             label: 'Solscan',
-            url: `https://solscan.io/token/${tokenRecord.contract}`,
+            url: `https://solscan.io/token/${encodeURIComponent(tokenRecord.contract)}`,
           }
         : chainId === 'trx'
           ? {
               label: 'Tronscan',
-              url: `https://tronscan.org/#/token/${tokenRecord.contract}`,
+              url: `https://tronscan.org/#/token/${encodeURIComponent(tokenRecord.contract)}`,
             }
           : config.historyExplorerBase !== undefined
             ? {
                 label: `${config.displayName} explorer`,
-                url: `${config.historyExplorerBase}/token/${tokenRecord.contract}`,
+                url: `${config.historyExplorerBase}/token/${encodeURIComponent(tokenRecord.contract)}`,
               }
             : null
       : null;

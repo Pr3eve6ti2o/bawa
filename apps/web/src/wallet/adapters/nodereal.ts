@@ -311,7 +311,7 @@ export function parseAssetTransfers(
           fromSelf && toSelf ? null : fromSelf ? toValue : from,
         explorerUrl:
           options.explorerBase !== undefined
-            ? `${options.explorerBase}/tx/${hash}`
+            ? `${options.explorerBase}/tx/${encodeURIComponent(hash)}`
             : null,
         ...(token !== undefined ? { token } : {}),
       },

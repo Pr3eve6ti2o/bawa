@@ -1716,8 +1716,8 @@ function buildGroup(canonical: string, members: AssetRowModel[]): AssetRowModel 
     .join(' ');
   const link =
     watchAddress !== undefined
-      ? `/assets/token/${canonical.toLowerCase()}?wallet=watch:${watchAddress.toLowerCase()}`
-      : `/assets/token/${canonical.toLowerCase()}`;
+      ? `/assets/token/${encodeURIComponent(canonical.toLowerCase())}?wallet=watch:${encodeURIComponent(watchAddress.toLowerCase())}`
+      : `/assets/token/${encodeURIComponent(canonical.toLowerCase())}`;
   // The primary member — whose price the group shows. A ready member
   // on Ethereum first; then the largest priced holding; then the
   // first ready member. A group with no ready member has no primary:

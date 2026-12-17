@@ -20,6 +20,7 @@ import {
   mercuryoWidgetId,
   moonpayPublishableKey,
   onramperApiKey,
+  isBuyProviderUrl,
   openBuyProviderUrl,
   preferredBuyDestination,
   rampAssetFor,
@@ -493,5 +494,17 @@ describe('honest states', () => {
     expect(byId.get('transak')).toContain('backend');
     expect(byId.get('mercuryo')).toContain('widget ID');
     expect(byId.get('coinbase')).toContain('onboarding and API keys');
+  });
+});
+
+describe('iter53 buy popup host allowlist', () => {
+  it('only pinned provider https URLs may open', () => {
+    expect(isBuyProviderUrl('https://app.ramp.network/?hostApiKey=k')).toBe(true);
+    expect(isBuyProviderUrl('https://partner.banxa.com/')).toBe(true);
+    expect(isBuyProviderUrl('https://evil.example/')).toBe(false);
+    expect(isBuyProviderUrl('https://app.ramp.network@evil.example/')).toBe(false);
+    expect(isBuyProviderUrl('https://a.b.banxa.com/')).toBe(false);
+    expect(isBuyProviderUrl('javascript:alert(1)')).toBe(false);
+    expect(openBuyProviderUrl('https://evil.example/')).toBe('blocked');
   });
 });

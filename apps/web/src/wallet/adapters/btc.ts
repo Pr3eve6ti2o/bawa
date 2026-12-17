@@ -176,7 +176,7 @@ export function createBtcAdapter(
       'Invalid Bitcoin address',
       requireNetwork,
       readJsonFrom,
-      (base) => `${base}/address/${address}`,
+      (base) => `${base}/address/${encodeURIComponent(address)}`,
       'btc.getBalance',
       BASE_URL,
     );
@@ -205,7 +205,7 @@ export function createBtcAdapter(
       'Invalid Bitcoin address',
       requireNetwork,
       readJsonFrom,
-      (base) => `${base}/address/${address}/txs`,
+      (base) => `${base}/address/${encodeURIComponent(address)}/txs`,
       'btc.getHistory',
       BASE_URL,
     );
@@ -355,7 +355,7 @@ export function createBtcAdapter(
       'Invalid Bitcoin address',
       requireNetwork,
       readJsonFrom,
-      (base) => `${base}/address/${address}/utxo`,
+      (base) => `${base}/address/${encodeURIComponent(address)}/utxo`,
       'btc.getTxInputs',
       BASE_URL,
     );

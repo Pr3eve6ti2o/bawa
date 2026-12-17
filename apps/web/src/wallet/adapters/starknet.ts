@@ -354,7 +354,7 @@ export function createStarknetAdapter(
       counterparty: isOut && isIn ? null : padFelt(isOut ? to : from),
       timestamp: null,
       status: 'confirmed',
-      explorerUrl: `${EXPLORER_BASE}/tx/${hash}`,
+      explorerUrl: `${EXPLORER_BASE}/tx/${encodeURIComponent(hash)}`,
     };
     if (withToken) {
       const known = DEFAULT_TOKENS.find(

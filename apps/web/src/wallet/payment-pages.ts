@@ -43,7 +43,7 @@ import { appBasePath } from './payment-links';
 import { DEFAULT_TOKENS, type TokenRecord } from './tokens';
 import { isPayablePaymentChain, paymentTokenWatch } from './payment-chains';
 import type { PaymentPolicyVerdict } from './payment-confirmation';
-import { cleanDisplayText } from './guards';
+import { cleanDisplayText, hasUnsafeUrlChars, isSafeHttpsUrl } from './guards';
 
 /**
  * Batch 4 (enable-all, payment/invoice remake): the merchant options
@@ -76,17 +76,24 @@ export const PAYMENT_TOLERANCE_MAX_BPS = 500;
 export const PAYMENT_TOLERANCE_OPTIONS_BPS: readonly number[] = [0, 50, 100, 200];
 
 function isHttpsUrl(value: string): boolean {
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' && url.username === '' && url.password === '';
-  } catch {
-    return false;
-  }
+  return isSafeHttpsUrl(value, PAYMENT_REDIRECT_MAX_LENGTH);
 }
 
-function isSupportContact(value: string): boolean {
-  if (isHttpsUrl(value)) return true;
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+/**
+ * Iter53: a support contact is an https URL with no
+ * credentials or a plain email. The old email regex also
+ * matched a credential URL (https://shop.example@evil.example
+ * is non-space text, an @, then a dotted host), and the payer
+ * page rendered it as a direct href to evil.example; it also
+ * accepted mailto header injection (?subject=, &body=). A
+ * value carrying a scheme must pass the https check, and the
+ * email arm rejects header separators and URL punctuation.
+ */
+export function isSupportContact(value: string): boolean {
+  if (value.includes('://')) return isHttpsUrl(value);
+  return /^[^\s@?&=<>()[\]\\,;:'"/]+@[^\s@?&=<>()[\]\\,;:'"/]+\.[^\s@?&=<>()[\]\\,;:'"/]+$/.test(
+    value,
+  );
 }
 
 /** Validate merchant options before a link is built; throws on the first failure. */
@@ -195,6 +202,9 @@ export function buildReturnUrl(
   redirectUrl: string,
   facts: { id: string; reference?: string; txHash?: string | null; status: string },
 ): string {
+  // Iter53: never navigate to a non-https or credential
+  // return URL, even if a caller bypasses link parsing.
+  if (!isHttpsUrl(redirectUrl)) throw new Error('Invalid return URL.');
   const url = new URL(redirectUrl);
   url.searchParams.set('bawa_id', facts.id);
   url.searchParams.set('bawa_status', facts.status);
@@ -932,7 +942,23 @@ function isPaymentPageRecord(value: unknown): value is PaymentPageRecord {
     } catch {
       return false;
     }
-    if (url.protocol !== 'https:' && url.protocol !== 'http:') return false;
+    // Iter53: the Recent list reopens this stored link as an
+    // href, so it must be https with no credentials or unsafe
+    // characters (http only for a localhost development
+    // record), never a credential-spoofed or downgraded host.
+    const localhostHttp =
+      url.protocol === 'http:' &&
+      (url.hostname === 'localhost' ||
+        url.hostname === '127.0.0.1' ||
+        url.hostname === '[::1]');
+    if (
+      hasUnsafeUrlChars(record.link) ||
+      url.username !== '' ||
+      url.password !== '' ||
+      (url.protocol !== 'https:' && !localhostHttp)
+    ) {
+      return false;
+    }
     if (!parsePaymentPageLinkKind(url.search).ok) return false;
   }
   return true;
@@ -1061,11 +1087,11 @@ export function explorerAddressUrl(
 ): string | null {
   switch (chain) {
     case 'sol':
-      return `https://explorer.solana.com/address/${address}`;
+      return 'https://explorer.solana.com/address/' + encodeURIComponent(address);
     case 'ton':
-      return `https://tonviewer.com/${address}`;
+      return 'https://tonviewer.com/' + encodeURIComponent(address);
     case 'trx':
-      return `https://tronscan.org/#/address/${address}`;
+      return 'https://tronscan.org/#/address/' + encodeURIComponent(address);
     default:
       return null;
   }

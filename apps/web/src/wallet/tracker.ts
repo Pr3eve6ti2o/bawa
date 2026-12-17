@@ -273,7 +273,7 @@ export function parseBtcTx(raw: unknown, tipHeight: number | null, devnet = fals
     amountBaseUnits: amount.toString(),
     feeBaseUnits: raw.fee.toString(),
     timestamp,
-    explorerUrl: `${explorerBase}/tx/${hash}`,
+    explorerUrl: `${explorerBase}/tx/${encodeURIComponent(hash)}`,
     source,
     fetchedAt: Date.now(),
   };
@@ -357,7 +357,7 @@ export function parseEthTx(
     amountBaseUnits: value,
     feeBaseUnits: feeValue,
     timestamp: Number.isFinite(parsedTime) ? parsedTime : null,
-    explorerUrl: `${explorerBase}/tx/${hash}`,
+    explorerUrl: `${explorerBase}/tx/${encodeURIComponent(hash)}`,
     source: 'blockscout',
     fetchedAt: Date.now(),
   };
@@ -476,8 +476,8 @@ export function parseTrxTx(raw: unknown, devnet = false): TrackedTx | null {
       confirmations: null,
       source: 'trongrid',
       explorerUrl: devnet
-        ? `https://nile.tronscan.org/#/transaction/${raw.txID}`
-        : `https://tronscan.org/#/transaction/${raw.txID}`,
+        ? `https://nile.tronscan.org/#/transaction/${encodeURIComponent(raw.txID)}`
+        : `https://tronscan.org/#/transaction/${encodeURIComponent(raw.txID)}`,
       fetchedAt: Date.now(),
     };
   } catch {
@@ -545,8 +545,8 @@ export function parseTonTxEntry(raw: unknown, devnet = false): TrackedTx | null 
       confirmations: null,
       source: 'toncenter',
       explorerUrl: devnet
-        ? `https://testnet.tonviewer.com/transaction/${hash}`
-        : `https://tonviewer.com/transaction/${hash}`,
+        ? `https://testnet.tonviewer.com/transaction/${encodeURIComponent(hash)}`
+        : `https://tonviewer.com/transaction/${encodeURIComponent(hash)}`,
       fetchedAt: Date.now(),
     };
   } catch {
@@ -639,7 +639,7 @@ export function parseDogeTx(raw: unknown, requestedHash: string): TrackedTx | nu
       amountBaseUnits: amount.toString(),
       feeBaseUnits: null,
       timestamp: time === null ? null : time * 1000,
-      explorerUrl: `https://dogechain.info/tx/${hash}`,
+      explorerUrl: `https://dogechain.info/tx/${encodeURIComponent(hash)}`,
       source: 'sochain',
       fetchedAt: Date.now(),
     };
@@ -738,7 +738,7 @@ export function parseBlockcypherDogeTx(raw: unknown, requestedHash: string): Tra
           ? String(raw.fees)
           : null,
       timestamp: Number.isFinite(timestamp) ? timestamp : null,
-      explorerUrl: `https://dogechain.info/tx/${hash}`,
+      explorerUrl: `https://dogechain.info/tx/${encodeURIComponent(hash)}`,
       source: 'blockcypher',
       fetchedAt: Date.now(),
     };
@@ -917,7 +917,7 @@ export async function lookupTransaction(
       };
     }
     try {
-      const raw: unknown = await fetchJson(`https://litecoinspace.org/api/tx/${hash}`);
+      const raw: unknown = await fetchJson(`https://litecoinspace.org/api/tx/${encodeURIComponent(hash)}`);
       let tipHeight: number | null = null;
       try {
         const tip: unknown = await fetchJson('https://litecoinspace.org/api/blocks/tip/height');
@@ -958,14 +958,14 @@ export async function lookupTransaction(
       };
     }
     try {
-      const raw: unknown = await fetchJson(`https://sochain.com/api/v3/tx/DOGE/${hash}`);
+      const raw: unknown = await fetchJson(`https://sochain.com/api/v3/tx/DOGE/${encodeURIComponent(hash)}`);
       const data = parseDogeTx(raw, hash);
       if (data !== null) return { status: 'ok', data };
     } catch {
       // SoChain unreachable or 404: fall through to BlockCypher.
     }
     try {
-      const raw: unknown = await fetchJson(`https://api.blockcypher.com/v1/doge/main/txs/${hash}`);
+      const raw: unknown = await fetchJson(`https://api.blockcypher.com/v1/doge/main/txs/${encodeURIComponent(hash)}`);
       const data = parseBlockcypherDogeTx(raw, hash);
       return data === null
         ? { status: 'error', reason: 'Unexpected transaction response shape.' }
@@ -992,7 +992,7 @@ export async function lookupTransaction(
     let data: TrackedTx | null;
     if (chain === 'btc') {
       const base = devnet ? 'https://mempool.space/testnet4/api' : 'https://mempool.space/api';
-      const raw: unknown = await fetchJson(`${base}/tx/${hash}`);
+      const raw: unknown = await fetchJson(`${base}/tx/${encodeURIComponent(hash)}`);
       let tipHeight: number | null = null;
       try {
         const tip: unknown = await fetchJson(
@@ -1027,8 +1027,8 @@ export async function lookupTransaction(
       const apiBase = devnet ? explorerBase : (config.historyApiBase ?? explorerBase);
       const raw: unknown = await fetchJson(
         devnet
-          ? `https://eth-sepolia.blockscout.com/api/v2/transactions/${hash}`
-          : `${apiBase}/api/v2/transactions/${hash}`,
+          ? `https://eth-sepolia.blockscout.com/api/v2/transactions/${encodeURIComponent(hash)}`
+          : `${apiBase}/api/v2/transactions/${encodeURIComponent(hash)}`,
       );
       if (isRecord(raw) && raw.message === 'Not found') {
         return { status: 'not-found' };

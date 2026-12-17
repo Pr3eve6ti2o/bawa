@@ -153,7 +153,7 @@ export function parseBlockscoutNftPage(
       description,
       imageUrl,
       traits: sanitizeNftTraits(metadata.attributes),
-      explorerUrl: `${info.origin}/token/${contract}/instance/${encodeURIComponent(tokenId)}`,
+      explorerUrl: `${info.origin}/token/${encodeURIComponent(contract)}/instance/${encodeURIComponent(tokenId)}`,
       suspectedSpam: isSuspectedSpamNft({
         name,
         collectionName,

@@ -170,7 +170,7 @@ export function parseAnkrNftPage(
       description,
       imageUrl,
       traits: sanitizeNftTraits(asset.traits),
-      explorerUrl: `${mapped.info.explorerBase}/token/${contract}?a=${encodeURIComponent(tokenId)}`,
+      explorerUrl: `${mapped.info.explorerBase}/token/${encodeURIComponent(contract)}?a=${encodeURIComponent(tokenId)}`,
       suspectedSpam: isSuspectedSpamNft({
         name,
         collectionName,

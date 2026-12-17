@@ -4143,7 +4143,7 @@ export function SendScreen() {
             config.historyExplorerBase !== undefined && (
               <p className="text-base">
                 <a
-                  href={`${config.historyExplorerBase}/tx/${signState.txHash}`}
+                  href={`${config.historyExplorerBase}/tx/${encodeURIComponent(signState.txHash)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex min-h-11 items-center break-all font-medium text-link underline underline-offset-4"
@@ -4162,7 +4162,7 @@ export function SendScreen() {
               {config.historyExplorerBase !== undefined && (
                 <p>
                   <a
-                    href={`${config.historyExplorerBase}/tx/${signState.txHash}`}
+                    href={`${config.historyExplorerBase}/tx/${encodeURIComponent(signState.txHash)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex min-h-11 items-center break-all font-medium text-link underline underline-offset-4"

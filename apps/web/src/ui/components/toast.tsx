@@ -20,6 +20,7 @@
 // as before, so the existing call site is untouched.
 import { useSyncExternalStore } from 'react';
 import { cleanDisplayText } from './display-text';
+import { hasUnsafeUrlChars, isSafeHttpsUrl } from './safe-url';
 
 export type ToastKind = 'success' | 'error' | 'info' | 'warning' | 'normal';
 
@@ -59,14 +60,21 @@ const MAX_TOASTS = 5;
  */
 export function isSafeToastActionHref(href: string): boolean {
   // Iter51: bound the href before URL-parsing or rendering it.
-  if (href.length > 2_048) return false;
-  if (href.startsWith('/') && !href.startsWith('//')) return true;
-  try {
-    const url = new URL(href);
-    return url.protocol === 'http:' || url.protocol === 'https:';
-  } catch {
-    return false;
+  // Iter53: a single-slash check alone is not same-site — a
+  // backslash resolves as a slash, so /\evil.example is
+  // protocol-relative. Reject unsafe characters, resolve
+  // relative hrefs against a dummy origin, and require
+  // absolute hrefs to be https with no credentials (the only
+  // caller passes an explorer URL).
+  if (href.length > 2_048 || hasUnsafeUrlChars(href)) return false;
+  if (href.startsWith('/')) {
+    try {
+      return new URL(href, 'https://bawa.invalid').origin === 'https://bawa.invalid';
+    } catch {
+      return false;
+    }
   }
+  return isSafeHttpsUrl(href);
 }
 
 function sanitizeAction(

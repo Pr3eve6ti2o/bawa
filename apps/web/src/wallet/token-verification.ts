@@ -264,7 +264,7 @@ export const ALLOWED_TOKEN_ICON_HOSTS: ReadonlySet<string> = new Set([
 export function trustWalletIconUrl(chain: ChainId, contract: string): string | null {
   const dir = TRUST_WALLET_ASSET_DIR_FOR_CHAIN[chain];
   if (dir === undefined) return null;
-  return `https://raw.githubusercontent.com/trustwallet/assets/${TRUST_WALLET_ASSETS_PIN}/blockchains/${dir}/assets/${contract}/logo.png`;
+  return `https://raw.githubusercontent.com/trustwallet/assets/${TRUST_WALLET_ASSETS_PIN}/blockchains/${dir}/assets/${encodeURIComponent(contract)}/logo.png`;
 }
 
 interface ListVerificationResult {

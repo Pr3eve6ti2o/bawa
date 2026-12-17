@@ -21,6 +21,7 @@ import {
   type NftLookupResult,
 } from '../wallet/nfts/index';
 import { safeNftImageUrl } from '../wallet/nfts/image-url';
+import { isSafeHttpsUrl } from '../wallet/guards';
 import type { NftItem } from '../wallet/nfts/types';
 
 export const NFT_CACHE_KEY = 'bawa:nfts-cache:v1';
@@ -188,10 +189,10 @@ export function readNftCache(
       if (item.imageFallbackUrl !== undefined) {
         item.imageFallbackUrl = safeNftImageUrl(item.imageFallbackUrl);
       }
-      if (
-        item.explorerUrl !== null &&
-        !item.explorerUrl.startsWith('https://')
-      ) {
+      // Iter53: prefix-only https let a crafted cache keep a
+      // credential-spoofed explorer href; parse and require
+      // https with no credentials or unsafe characters.
+      if (item.explorerUrl !== null && !isSafeHttpsUrl(item.explorerUrl)) {
         item.explorerUrl = null;
       }
     }

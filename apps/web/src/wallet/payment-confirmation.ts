@@ -231,7 +231,7 @@ async function fetchBtcChainView(
   fetchJsonImpl: (url: string, init?: RequestInit) => Promise<unknown>,
 ): Promise<PaymentChainView> {
   try {
-    const raw = await fetchJsonImpl(`${MEMPOOL_SPACE_API}/tx/${hash}`);
+    const raw = await fetchJsonImpl(`${MEMPOOL_SPACE_API}/tx/${encodeURIComponent(hash)}`);
     if (!isRecord(raw) || !isRecord(raw.status)) {
       return { status: 'error', reason: 'Unexpected transaction response shape.' };
     }

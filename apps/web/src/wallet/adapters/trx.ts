@@ -366,7 +366,7 @@ export function createTronAdapter(
         counterparty: fromSelf && toSelf ? null : fromSelf ? to || null : owner || null,
         timestamp: Number.isFinite(timestamp) ? timestamp : null,
         status: entry['confirmed'] === true ? 'confirmed' : 'pending',
-        explorerUrl: `${explorerBaseUrl}/#/transaction/${hash}`,
+        explorerUrl: `${explorerBaseUrl}/#/transaction/${encodeURIComponent(hash)}`,
       });
     }
     return txs;
@@ -614,7 +614,7 @@ export function createTronAdapter(
         counterparty: fromSelf && toSelf ? null : fromSelf ? to || null : owner || null,
         timestamp: Number.isFinite(blockTimestamp) ? blockTimestamp : null,
         status: 'confirmed',
-        explorerUrl: `${explorerBaseUrl}/#/transaction/${txID}`,
+        explorerUrl: `${explorerBaseUrl}/#/transaction/${encodeURIComponent(txID)}`,
       });
     }
     return { status: 'ok', data: txs, source: endpointHost(endpoint), fetchedAt: Date.now() };

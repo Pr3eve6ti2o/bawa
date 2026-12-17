@@ -143,7 +143,7 @@ export function parseTezosNfts(body: unknown, fetchedAt: number): NftItem[] | nu
           imageUrl: safeNftImageUrl(
             metadata.displayUri ?? metadata.thumbnailUri,
           ),
-          explorerUrl: `https://tzkt.io/${contract}/tokens/${encodeURIComponent(tokenId)}`,
+          explorerUrl: `https://tzkt.io/${encodeURIComponent(contract)}/tokens/${encodeURIComponent(tokenId)}`,
           source: 'tzkt',
         },
         fetchedAt,
@@ -194,7 +194,7 @@ export function parseHederaNfts(body: unknown, fetchedAt: number): NftItem[] | n
           contractAddress: tokenId,
           tokenId: serial,
           name: `NFT ${tokenId} #${serial}`,
-          explorerUrl: `https://hashscan.io/mainnet/token/${tokenId}/${encodeURIComponent(serial)}`,
+          explorerUrl: `https://hashscan.io/mainnet/token/${encodeURIComponent(tokenId)}/${encodeURIComponent(serial)}`,
           source: 'hedera-mirror',
         },
         fetchedAt,
