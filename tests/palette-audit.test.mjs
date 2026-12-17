@@ -32,11 +32,13 @@ const REAL_COLOR_MIXES = [
   'color-mix(in oklab, var(--ring) 50%, transparent)',
 ];
 
-test('1E-F28: the allow-set is 21 hex literals + 1 functional form', () => {
+test('1E-F28: the allow-set is 25 hex literals + 1 functional form', () => {
   // 22 -> 21 in 7ffd85a8 (gated UI decisions), which removed the
   // #FFE9E4 QR Poster subtitle literal; this pin was not moved with
-  // it and failed in CI (run 48851317367).
-  assert.equal(allowed.size, 21);
+  // it and failed in CI (run 48851317367). 21 -> 25 in iteration 68
+  // (DECISIONS section 219): the four prefers-contrast text literals,
+  // used only inside that media query.
+  assert.equal(allowed.size, 25);
   assert.equal(allowedFunctional.size, 1);
   assert.ok(allowedFunctional.has('rgb(from red r g b)'));
 });

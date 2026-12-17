@@ -157,8 +157,7 @@ describe('vault', () => {
       expect(hasVault()).toBe(true);
       expect(persistCalls).toBe(1);
     } finally {
-      // @ts-expect-error removing the stub restores jsdom's shape
-      delete window.navigator.storage;
+      delete (window.navigator as { storage?: unknown }).storage;
     }
   });
 
