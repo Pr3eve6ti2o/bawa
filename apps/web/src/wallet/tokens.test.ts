@@ -17,6 +17,7 @@ import {
   resolveTokensByContract,
   shortContract,
   tokenKey,
+  tokenSlug,
   verificationSourceOf,
   tokenKeyOf,
   tokenStandardFor,
@@ -188,7 +189,7 @@ describe('DEFAULT_TOKENS — UI/UX fixes, item 18', () => {
     expect(DEFAULT_TOKENS).toHaveLength(23);
     for (const expected of EXPECTED_NEW) {
       const found = DEFAULT_TOKENS.find(
-        (token) => tokenKeyOf(token) === `${expected.chain}:${expected.contract.toLowerCase()}`,
+        (token) => tokenKeyOf(token) === tokenKey(expected.chain, expected.contract),
       );
       expect(found).toMatchObject({
         chain: expected.chain,
@@ -747,12 +748,12 @@ describe('tokenKey', () => {
     );
   });
 
-  it('lowercases TRON contracts in the key but keeps the record as-is', () => {
+  it('keeps TRON contracts exact in the key (iteration 54)', () => {
     expect(tokenKey('trx', 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t')).toBe(
-      'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t',
+      'trx:TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t',
     );
-    // The key is a lookup normalisation; the record keeps the base58
-    // address exactly as verified.
+    // Base58 is case-sensitive; the record keeps the address
+    // exactly as verified.
     expect(
       DEFAULT_TOKENS.find((t) => t.chain === 'trx')?.contract,
     ).toBe('TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t');
@@ -1069,5 +1070,47 @@ describe('iter52 unsafe token text', () => {
     expect(tokens).toHaveLength(1);
     expect(tokens[0]?.name).toBe('Fake Coin X');
     expect(tokens[0]?.symbol).toBe('FK C'.replace(' ', ''));
+  });
+});
+
+describe('iter54 identity spelling', () => {
+  const mint = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+  const variant = 'epjfwdd5aufqssqem2qn1xzybapc8g4weggkzwytdt1v';
+  it('keys case-variant Solana mints as distinct tokens', () => {
+    expect(tokenKey('sol', mint)).not.toBe(tokenKey('sol', variant));
+    expect(tokenKey('eth', '0xABABABABABABABABABABABABABABABABABABABAB')).toBe(
+      tokenKey('eth', '0xabababababababababababababababababababab'),
+    );
+  });
+  it('keeps both case-variant mints on stored read', () => {
+    const mk = (contract: string, symbol: string) => ({
+      chain: 'sol', contract, symbol, name: symbol, decimals: 6,
+      coingeckoId: null, addedAtMs: Date.now(),
+    });
+    const store = memoryStore({
+      [CUSTOM_TOKENS_KEY]: JSON.stringify({
+        version: 1,
+        tokens: [mk(mint, 'CASEA'), mk(variant, 'CASEB')],
+      }),
+    });
+    expect(readCustomTokens(store).map((token) => token.symbol)).toEqual([
+      'CASEA',
+      'CASEB',
+    ]);
+  });
+  it('slugs a user-added Solana token with its case intact', () => {
+    const record: TokenRecord = {
+      chain: 'sol', contract: variant, symbol: 'CASEB', name: 'Case Beta',
+      decimals: 6, coingeckoId: null, addedAtMs: 1,
+    };
+    expect(tokenSlug(record)).toBe(variant);
+  });
+  it('resolves by contract exactly on Solana, folded on EVM', () => {
+    const record: TokenRecord = {
+      chain: 'sol', contract: mint, symbol: 'CASEA', name: 'Case Alpha',
+      decimals: 6, coingeckoId: null, addedAtMs: 1,
+    };
+    expect(resolveTokensByContract(variant, [record])).toEqual([]);
+    expect(resolveTokensByContract(mint, [record])).toHaveLength(1);
   });
 });

@@ -100,6 +100,7 @@ import {
   readBoundedBodyText,
 } from './guards';
 import type { TokenIconSource, VerifiedSource } from './tokens';
+import { contractIdentity } from './identity';
 
 /**
  * Trust Wallet Assets commit pin — the SAME pin as
@@ -800,7 +801,7 @@ async function bitgetTokenVerified(
 ): Promise<boolean> {
   const bitgetChain = BITGET_CHAIN_FOR_CHAIN[chain];
   if (bitgetChain === undefined) return false;
-  const key = `${chain}:${contract.toLowerCase()}`;
+  const key = `${chain}:${contractIdentity(chain, contract)}`;
   const cached = bitgetCache.get(key);
   if (cached !== undefined) return cached;
   const pending = (async () => {

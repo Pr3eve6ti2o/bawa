@@ -24,6 +24,7 @@ import { ChainLogo } from './token-logo';
 import { chainConfig, SUPPORTED_CHAINS, type ChainId } from '../wallet/chains';
 import { validateRecipient } from '../wallet/send';
 import { isEvmTxChain } from '../engine/watch-only-families';
+import { sameAddress } from '../wallet/identity';
 import {
   ADDRESS_BOOK_KEY,
   MAX_ADDRESS_BOOK_ENTRIES,
@@ -229,17 +230,15 @@ export function AddressBookScreen() {
       const addressToSave = result.resolvedAddress ?? cleanAddress;
       // L-2: the same chain + address must not be saved twice — the
       // Send picker would show the same address twice with no way to
-      // tell them apart. EVM addresses compare case-insensitively
-      // (0x casing is not significant); other chains compare exactly.
-      // The entry being edited is excluded, so saving its own
-      // unchanged address is not a duplicate.
+      // tell them apart. Iteration 54: identity is spelling-aware
+      // (hex/bech32/TON forms fold, base58 stays exact), not
+      // EVM-only. The entry being edited is excluded, so saving
+      // its own unchanged address is not a duplicate.
       const duplicate = mergedEntries().find(
         (entry) =>
           entry.id !== editingId &&
           entry.chain === chain &&
-          (isEvmTxChain(chain)
-            ? entry.address.toLowerCase() === addressToSave.toLowerCase()
-            : entry.address === addressToSave),
+          sameAddress(chain, entry.address, addressToSave),
       );
       if (duplicate !== undefined) {
         setError(

@@ -41,6 +41,7 @@ import {
   tokenSlug,
   type TokenRecord,
 } from '../wallet/tokens';
+import { sameContract, watchIdentity } from '../wallet/identity';
 import { canonicalTokenSymbol, compareSummedAmounts, formatSummedAmount } from './token-groups';
 import { watchOnlyOnlyFundedChains } from './asset-rows';
 import { Alert, AlertDescription } from '../ui/components/alert';
@@ -285,7 +286,7 @@ export function AssetDetailScreen() {
   const selectedWatchAddress =
     walletParam !== null && walletParam.startsWith('watch:')
       ? (firstWatchAddress !== undefined &&
-          firstWatchAddress.toLowerCase() === walletParam.slice('watch:'.length)
+          watchIdentity(firstWatchAddress) === walletParam.slice('watch:'.length)
           ? firstWatchAddress
           : undefined)
       : undefined;
@@ -300,7 +301,7 @@ export function AssetDetailScreen() {
     : undefined;
   const viewedAddress = viewingWatch ? viewedWatchAddress : firstVaultAddress;
   const viewedWalletValue = viewingWatch
-    ? `watch:${(viewedWatchAddress ?? '').toLowerCase()}`
+    ? `watch:${watchIdentity(viewedWatchAddress ?? '')}`
     : 'vault';
   // The watched view's native history needs a direct fetch only when
   // a vault exists — then the context's history is the vault's. With
@@ -314,7 +315,7 @@ export function AssetDetailScreen() {
   const showWalletSelector =
     hasVaultAddress &&
     firstWatchAddress !== undefined &&
-    firstWatchAddress.toLowerCase() !== (firstVaultAddress ?? '').toLowerCase();
+    watchIdentity(firstWatchAddress) !== watchIdentity(firstVaultAddress ?? '');
 
   const [copyStatus, setCopyStatus] = useState('');
   const navigate = useNavigate();
@@ -358,12 +359,17 @@ export function AssetDetailScreen() {
   })();
 
   // Token route (/assets/:chain/:token): the slug is the lowercased
-  // symbol for a default token, the lowercased contract for a
-  // user-added one (see tokenSlug). An unknown slug is "Unknown token".
+  // symbol for a default token, the contract identity for a
+  // user-added one (see tokenSlug; iteration 54 keeps Solana/TON
+  // case). A raw contract in the route also resolves. An unknown
+  // slug is "Unknown token".
   const tokenRecord: TokenRecord | undefined = useMemo(() => {
     if (tokenParam === undefined || config === undefined) return undefined;
     return [...DEFAULT_TOKENS, ...(customTokens ?? [])].find(
-      (candidate) => candidate.chain === chainId && tokenSlug(candidate) === tokenParam,
+      (candidate) =>
+        candidate.chain === chainId &&
+        (tokenSlug(candidate) === tokenParam ||
+          sameContract(candidate.chain, candidate.contract, tokenParam)),
     );
   }, [tokenParam, config, customTokens, chainId]);
   const isToken = tokenRecord !== undefined;
@@ -1051,7 +1057,7 @@ export function AssetDetailScreen() {
             >
               <option value="vault">{`My wallet — Account ${(vaultAccount?.account ?? 0) + 1}`}</option>
               {firstWatchAddress !== undefined ? (
-                <option value={`watch:${firstWatchAddress.toLowerCase()}`}>
+                <option value={`watch:${watchIdentity(firstWatchAddress)}`}>
                   {`${shortenAddress(firstWatchAddress)} — Watch-only`}
                 </option>
               ) : null}

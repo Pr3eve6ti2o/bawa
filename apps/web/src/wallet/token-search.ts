@@ -36,6 +36,7 @@
 import type { ChainId } from './chains';
 import { cleanDisplayText, isRecord, readBoundedBodyJson } from './guards';
 import { COINGECKO_PLATFORM_FOR_CHAIN, type TokenIconSource } from './tokens';
+import { contractIdentity } from './identity';
 import {
   DEXSCREENER_BASE_URL,
   DEXSCREENER_CHAIN_FOR_CHAIN,
@@ -287,7 +288,7 @@ export async function searchTokensByNameOrTicker(
         decimals < 0 ||
         decimals > 36
       ) continue;
-      const key = `${chain}:${contract.toLowerCase()}`;
+      const key = `${chain}:${contractIdentity(chain, contract)}`;
       if (seen.has(key)) continue;
       seen.add(key);
       // Lane 1: CoinGecko-confirmed contract — verified (see header).

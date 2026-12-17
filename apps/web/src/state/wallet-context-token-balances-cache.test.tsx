@@ -19,7 +19,7 @@ import {
 } from '../wallet/adapters/token-balances';
 
 // Lane W (§75 still-open (4)): token balances are cached like chain
-// balances (last-good `bawa:token-balances-cache:v1`, 10-minute TTL),
+// balances (last-good `bawa:token-balances-cache:v2`, 10-minute TTL),
 // so a repeat open renders the token rows from cache first (marked
 // stale) instead of loading skeletons. The capability registry is
 // mocked to verified so the vault path is exercised. Only
@@ -85,7 +85,7 @@ const TEST_PROFILES = [
   'bawa-trx-bip44-v1',
   'bawa-ton-v4r2-v1',
 ];
-const TOKEN_BALANCE_CACHE_KEY = 'bawa:token-balances-cache:v1';
+const TOKEN_BALANCE_CACHE_KEY = 'bawa:token-balances-cache:v2';
 const USDC_KEY = tokenKey('eth', '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48');
 const OTHER_ADDRESS = '0x0000000000000000000000000000000000000001';
 

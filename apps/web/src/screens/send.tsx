@@ -84,6 +84,7 @@ import {
   tokenStandardFor,
   type TokenRecord,
 } from '../wallet/tokens';
+import { sameContract } from '../wallet/identity';
 import {
   validateRecipient,
   previewSendAmount,
@@ -359,7 +360,7 @@ export function SendScreen() {
   // Iter48: bound URL parameters before scans/case folds.
   const assetTokenNeedle =
     assetTokenParam !== null && assetTokenParam.length <= 256
-      ? assetTokenParam.toLowerCase()
+      ? assetTokenParam
       : null;
   const assetToken: TokenRecord | null =
     assetChain === null || assetTokenNeedle === null
@@ -367,8 +368,8 @@ export function SendScreen() {
       : (allTokens.find(
           (token) =>
             token.chain === assetChain &&
-            (tokenSlug(token) === assetTokenNeedle ||
-              token.contract.toLowerCase() === assetTokenNeedle),
+            (tokenSlug(token) === assetTokenNeedle.toLowerCase() ||
+              sameContract(token.chain, token.contract, assetTokenNeedle)),
         ) ?? null);
   // The asset prefill came from this screen's own URL. A manual
   // chain/token change abandons it: the params leave the URL, or a
@@ -1206,7 +1207,7 @@ export function SendScreen() {
         : allTokens.find(
             (token) =>
               token.chain === prefill.chain &&
-              token.contract.toLowerCase() === prefill.tokenContract!.toLowerCase(),
+              sameContract(token.chain, token.contract, prefill.tokenContract!),
           ) ?? null;
     setChain(prefill.chain);
     recordLastUsedChain(prefill.chain);
@@ -1346,7 +1347,7 @@ export function SendScreen() {
         : (allTokens.find(
             (token) =>
               token.chain === link.chain &&
-              token.contract.toLowerCase() === link.token!.toLowerCase(),
+              sameContract(token.chain, token.contract, link.token!),
           ) ?? null);
     const symbol = tokenForLink?.symbol ?? chainConfig(link.chain).symbol;
     const amountText =
@@ -3184,14 +3185,14 @@ export function SendScreen() {
                   ? selectedToken === null
                   : selectedToken !== null &&
                     selectedToken.chain === token.chain &&
-                    selectedToken.contract.toLowerCase() === token.contract.toLowerCase();
+                    sameContract(token.chain, selectedToken.contract, token.contract);
               const label =
                 token === null
                   ? `${config.displayName} · ${config.symbol}`
                   : `${token.name} · ${token.symbol}`;
               return (
                 <TokenPickerRow
-                  key={token === null ? `native:${chain}` : `${token.chain}:${token.contract.toLowerCase()}`}
+                  key={token === null ? `native:${chain}` : tokenKeyOf(token)}
                   selected={selected}
                   onSelect={() => selectToken(token)}
                   balanceText={rowBalanceText(token)}

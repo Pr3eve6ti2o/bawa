@@ -95,12 +95,12 @@ describe('TOKEN_PRICE_IDS', () => {
   it('covers exactly the 23 default tokens', () => {
     expect(Object.keys(TOKEN_PRICE_IDS).sort()).toEqual([...TOKEN_KEYS].sort());
     expect(TOKEN_PRICE_IDS['eth:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48']).toBe('usd-coin');
-    expect(TOKEN_PRICE_IDS['trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t']).toBe('tether');
+    expect(TOKEN_PRICE_IDS['trx:TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t']).toBe('tether');
   });
 
   it('shares one CoinGecko id for the two USDT deployments', () => {
     expect(TOKEN_PRICE_IDS['eth:0xdac17f958d2ee523a2206206994597c13d831ec7']).toBe(
-      TOKEN_PRICE_IDS['trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t'],
+      TOKEN_PRICE_IDS['trx:TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'],
     );
   });
 });
@@ -1122,7 +1122,7 @@ describe('token price cache bounds (Iter46)', () => {
     const key = tokenKey('eth', '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48');
     const store = {
       data: JSON.stringify({
-        version: 2,
+        version: 3,
         quotes: [
           {
             tokenKey: key,

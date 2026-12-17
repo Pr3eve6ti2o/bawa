@@ -24,6 +24,7 @@ import { isValidStarknetAddress } from '../engine/starknet-derive';
 import { isEvmChain } from '../engine/watch-only-families';
 import { detectAddressFormat } from './address-detection';
 import { SUPPORTED_CHAINS } from './chains';
+import { addressIdentity } from './identity';
 
 export const ADDRESS_BOOK_KEY = 'bawa:address-book:v1';
 
@@ -158,11 +159,20 @@ export function readAddressBook(store?: AddressBookStore): AddressBookEntry[] {
     // Iter45: the write side caps at MAX_ADDRESS_BOOK_ENTRIES;
     // the read side returned every stored entry. Bound the
     // walk, dedupe by id first-wins, cap at the write cap.
+    // Iteration 54: also dedupe by chain + address identity —
+    // the same Aptos/bech32/TON address stored in two spellings
+    // rendered as two saved entries (verified live), while
+    // Solana case variants are distinct and both stay.
     const seen = new Set<string>();
+    const seenIdentities = new Set<string>();
     const entries: AddressBookEntry[] = [];
     for (const value of (parsed.entries as unknown[]).slice(0, 10_000)) {
       if (!isEntry(value) || seen.has(value.id)) continue;
+      const identity =
+        value.chain + ':' + addressIdentity(value.chain, value.address);
+      if (seenIdentities.has(identity)) continue;
       seen.add(value.id);
+      seenIdentities.add(identity);
       entries.push({
         id: value.id,
         label: cleanDisplayText(value.label, 120),

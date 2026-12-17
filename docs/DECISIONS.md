@@ -8458,3 +8458,32 @@ or stored strings into a path whole. The buy popup opens
 only pinned provider https hosts (Banxa single-label
 subdomain). Amounts, addresses and payment detection are
 unchanged.
+
+## 204. Identity spelling (2026-12-17)
+
+Launch-loop iteration 54. Iterations 44-53 bounded strings,
+records, bodies and display text and fixed outbound URLs, but
+identity comparisons still case-folded values whose case is
+significant and compared exactly values with several legitimate
+spellings. A shared identity module (wallet/identity) now owns
+the rule: 0x-hex contracts and addresses and single-case
+bech32 fold case, TON raw and friendly forms canonicalise to
+workchain and hash (flag dropped, CRC verified), and base58 or
+base64 identities stay exact. The token identity key, stored
+custom-token dedupe, receive slug, balance, price and
+price-alert keys no longer merge two Solana mints or TON
+Jetton masters differing only by letter case (verified live:
+the second stored mint was dropped on read). Payment URI and
+payment-page token lookups, token selection, search, quote and
+price comparisons and the verified-namesake skip use the same
+contract identity, and the provider price lookup tries the
+exact key before the identity key. Address-book duplicate
+detection and stored read dedupe by address identity, so the
+same Aptos, bech32 or TON address in two spellings is one
+entry while Solana case variants stay distinct (verified
+live). Transaction-hash matching folds only hex-shaped hashes,
+never base58 signatures. Watch-only wallet totals, selection,
+links, activity grouping and the hero-cache fingerprint key by
+shape-based watch identity instead of blanket lowercase; old
+lowercased Solana watch links fall back honestly. Amounts,
+signing and payment detection are unchanged.

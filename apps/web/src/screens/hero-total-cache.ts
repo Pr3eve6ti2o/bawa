@@ -18,6 +18,7 @@
 // a different vault account or a changed address set never shows a
 // stale figure as its own.
 import { sumFiatUSD } from '../wallet/money';
+import { watchIdentity } from '../wallet/identity';
 // 1B-F07: the strict dollar parse lives in the ui NumberTicker now.
 import { parseDollarAmount } from '../ui/components/number-ticker';
 
@@ -61,7 +62,7 @@ export function heroTotalFingerprint(
   const collect = (list: readonly string[] | undefined): void => {
     for (const address of list ?? []) {
       if (typeof address === 'string' && address !== '') {
-        seen.add(address.toLowerCase());
+        seen.add(watchIdentity(address));
       }
     }
   };

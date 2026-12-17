@@ -44,6 +44,7 @@ import {
   tokenSlug,
   type TokenRecord,
 } from '../wallet/tokens';
+import { watchIdentity } from '../wallet/identity';
 import {
   canonicalTokenSymbol,
   compareSummedAmounts,
@@ -598,7 +599,7 @@ function getNativeRowModel(
   // target (and the never-a-link rule) predates the detail's wallet
   // selector; the section header still links to /wallets.
   const link = watch !== undefined
-    ? `/assets/${chain}?wallet=watch:${watch.address.toLowerCase()}`
+    ? `/assets/${chain}?wallet=watch:${watchIdentity(watch.address)}`
     : `/assets/${chain}`;
   // P0-A: the 24 h movement for this row, computed once — the ready
   // detail line and the price cells share it.
@@ -765,7 +766,7 @@ function getTokenRowModel(
   // F5 (polish, D1): a watch token row links to its token detail
   // with ?wallet=watch:<address> — see the native model above.
   const link = watch !== undefined
-    ? `/assets/${token.chain}/${tokenSlug(token)}?wallet=watch:${watch.address.toLowerCase()}`
+    ? `/assets/${token.chain}/${tokenSlug(token)}?wallet=watch:${watchIdentity(watch.address)}`
     : `/assets/${token.chain}/${tokenSlug(token)}`;
   // §5.2 (U2a): the row reads token → chain beside it → contract
   // below it. The symbol and chain live on the title line now
@@ -1578,10 +1579,11 @@ export function watchWalletChains(
   addresses: Partial<Record<ChainId, Array<{ address: string }>>> | undefined,
   address: string,
 ): ChainId[] {
-  const wanted = address.toLowerCase();
+  const wanted = watchIdentity(address);
   const chains: ChainId[] = [];
   for (const chain of Object.keys(addresses ?? {}) as ChainId[]) {
-    if (addresses?.[chain]?.[0]?.address?.toLowerCase() === wanted) {
+    const candidate = addresses?.[chain]?.[0]?.address;
+    if (candidate !== undefined && watchIdentity(candidate) === wanted) {
       chains.push(chain);
     }
   }
@@ -1716,7 +1718,7 @@ function buildGroup(canonical: string, members: AssetRowModel[]): AssetRowModel 
     .join(' ');
   const link =
     watchAddress !== undefined
-      ? `/assets/token/${encodeURIComponent(canonical.toLowerCase())}?wallet=watch:${encodeURIComponent(watchAddress.toLowerCase())}`
+      ? `/assets/token/${encodeURIComponent(canonical.toLowerCase())}?wallet=watch:${encodeURIComponent(watchIdentity(watchAddress))}`
       : `/assets/token/${encodeURIComponent(canonical.toLowerCase())}`;
   // The primary member — whose price the group shows. A ready member
   // on Ethereum first; then the largest priced holding; then the
@@ -2175,7 +2177,7 @@ export function AssetRows({
   const visibleWatchedChains =
     typeof walletFilter === 'object'
       ? watchedChains.filter(
-          (entry) => entry.address.toLowerCase() === walletFilter.address.toLowerCase(),
+          (entry) => watchIdentity(entry.address) === watchIdentity(walletFilter.address),
         )
       : watchedChains;
 

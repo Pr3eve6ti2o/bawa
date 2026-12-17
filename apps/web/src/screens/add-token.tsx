@@ -91,6 +91,7 @@ import {
   type TokenRecord,
   type VerifiedSource,
 } from '../wallet/tokens';
+import { sameContract } from '../wallet/identity';
 import { formatListAmountWithSymbol } from '../wallet/chain-amount-format';
 import { isZeroOrBurnAddress } from '../wallet/address-detection';
 import { formatChangePct, formatUnitPriceUsd, type PriceEntry } from '../wallet/prices';
@@ -830,7 +831,7 @@ export function AddTokenDialog({
       const pickedId =
         picked !== null &&
         picked.chain === chainId &&
-        picked.contract.toLowerCase() === normalized.toLowerCase() &&
+        sameContract(chainId, picked.contract, normalized) &&
         picked.coingeckoId !== ''
           ? picked.coingeckoId
           : null;
@@ -1012,7 +1013,7 @@ export function AddTokenDialog({
     // carries its chain, and the form no longer has a chain to drift.
     if (
       preview !== null &&
-      preview.record.contract.toLowerCase() === raw.toLowerCase()
+      sameContract(preview.record.chain, preview.record.contract, raw)
     ) {
       confirmAdd(preview);
       return;
@@ -1138,7 +1139,7 @@ export function AddTokenDialog({
     // press that follows it.
     const picked =
       pickedCandidate !== null &&
-      pickedCandidate.contract.toLowerCase() === normalized.toLowerCase()
+      sameContract(pickedCandidate.chain, pickedCandidate.contract, normalized)
         ? pickedCandidate
         : null;
     if (kind === 'evm') {

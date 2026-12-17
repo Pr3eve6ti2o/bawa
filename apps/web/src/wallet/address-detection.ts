@@ -59,6 +59,7 @@ import { blake2b } from '@noble/hashes/blake2b';
 import { sha256 } from '@noble/hashes/sha256';
 import { isEvmTxChain } from '../engine/watch-only-families';
 import type { TokenRecord } from './tokens';
+import { sameContract } from './identity';
 
 /** The EVM chains sharing one 0x address string — the fifty-nine
     0x EVM chains (watch-only-families). Ronin is the sixty-fifth EVM
@@ -507,7 +508,6 @@ export function findVerifiedNamesake(
   }
   const symbol = token.symbol.toLowerCase();
   const name = token.name.toLowerCase();
-  const tokenContract = token.contract.toLowerCase();
   for (const entry of registry.slice(0, 10_000)) {
     if (
       entry.symbol.length > 64 ||
@@ -523,7 +523,7 @@ export function findVerifiedNamesake(
     if (!entryVerified) {
       continue;
     }
-    if (entry.contract.toLowerCase() === tokenContract) {
+    if (sameContract(token.chain, entry.contract, token.contract)) {
       continue;
     }
     if (

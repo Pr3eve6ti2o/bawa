@@ -104,6 +104,7 @@ import type {
   TonTransaction,
 } from '@ston-fi/omniston-sdk';
 import { bytesToHex, hexToBytes, keccak256 } from 'viem';
+import { sameContract } from './identity';
 
 /** Omniston production WebSocket (trading / RFQ, JSON-RPC). */
 const STONFI_OMNISTON_WS_URL = 'wss://omni-ws.ston.fi';
@@ -211,11 +212,11 @@ export function stonfiAssetFor(
   if (token.kind === 'native') {
     return assets.find((asset) => asset.kind === 'native') ?? null;
   }
-  const contract = token.contract.toLowerCase();
   return (
     assets.find(
       (asset) =>
-        asset.contract !== null && asset.contract.toLowerCase() === contract,
+        asset.contract !== null &&
+        sameContract(chain, asset.contract, token.contract),
     ) ?? null
   );
 }

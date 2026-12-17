@@ -32,6 +32,7 @@ import type { WatchOnlyWallet } from '@bawa/contracts';
 import { TransactionDetails } from './track-transaction';
 import { formatDateTime } from './tx-row';
 import { PageHeader } from '../ui/components/patterns';
+import { sameHash } from '../wallet/identity';
 
 const STATUS_CLASSES = {
   pending: 'text-warning-text',
@@ -395,7 +396,6 @@ export function TransactionDetailScreen() {
           ? ensureDevnetAdapters()
           : ensureAdapters());
         if (cancelled) return;
-        const lower = id.toLowerCase();
         const settled = await Promise.all(
           watchedHistoryTargets.map(async (target) => {
             try {
@@ -407,7 +407,7 @@ export function TransactionDetailScreen() {
               );
               if (result.status !== 'ok') return null;
               const tx = result.data.find(
-                (candidate) => candidate.hash.toLowerCase() === lower,
+                (candidate) => sameHash(candidate.hash, id),
               );
               return tx ? { tx, chain: target.chain } : null;
             } catch {

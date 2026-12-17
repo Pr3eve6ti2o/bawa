@@ -961,6 +961,7 @@ const WALLET_SCOPED_STORAGE_KEYS = [
   'bawa:balances-cache:v1',
   'bawa:history-cache:v1',
   'bawa:token-balances-cache:v1',
+  'bawa:token-balances-cache:v2',
   'bawa:hero-total-cache:v1',
 ] as const;
 

@@ -75,6 +75,7 @@ import {
   tokenSlug,
   type TokenRecord,
 } from '../wallet/tokens';
+import { contractIdentity, sameContract } from '../wallet/identity';
 import { deriveApiKeyForVault, maskApiKey } from '../wallet/api-key';
 import {
   PAYMENT_LABEL_MAX_LENGTH,
@@ -113,7 +114,7 @@ import { draftStampMatches } from './draft-stamp';
 
 /** Selection key for one allowed token: chain + contract, or chain + 'native'. */
 function tokenOptionKey(chain: ChainId, contract?: string): string {
-  return `${chain}:${contract?.toLowerCase() ?? 'native'}`;
+  return `${chain}:${contract === undefined ? 'native' : contractIdentity(chain, contract)}`;
 }
 
 /**
@@ -214,12 +215,12 @@ export function PaymentCreateScreen() {
     const chain = chainParam as ChainId;
     if (tokenParam === null) return { chain, token: null as TokenRecord | null };
     if (tokenParam.length > 256) return null;
-    const tokenNeedle = tokenParam.toLowerCase();
+    const tokenNeedle = tokenParam;
     const token = allTokens.find(
       (candidate) =>
         candidate.chain === chain &&
-        (tokenSlug(candidate) === tokenNeedle ||
-          candidate.contract.toLowerCase() === tokenNeedle),
+        (tokenSlug(candidate) === tokenNeedle.toLowerCase() ||
+          sameContract(candidate.chain, candidate.contract, tokenNeedle)),
     );
     return token === undefined ? null : { chain, token };
   }, [searchParams, payableChains, allTokens]);
@@ -1123,15 +1124,15 @@ Couldn't load your API key. You can still continue.
                 <Label htmlFor="payment-price-token">Token</Label>
                 <select
                   id="payment-price-token"
-                  value={effectivePriceToken?.contract.toLowerCase() ?? ''}
+                  value={effectivePriceToken === null || effectivePriceToken === undefined ? '' : contractIdentity(effectivePriceToken.chain, effectivePriceToken.contract)}
                   onChange={(event) => {
                     const value = event.target.value;
                     if (value === '') {
                       setPriceToken(null);
                       return;
                     }
-                    const token = pricingTokens.find(
-                      (candidate) => candidate.contract.toLowerCase() === value,
+                    const token = pricingTokens.find((candidate) =>
+                      sameContract(candidate.chain, candidate.contract, value),
                     );
                     setPriceToken(token ?? null);
                   }}
@@ -1141,7 +1142,7 @@ Couldn't load your API key. You can still continue.
 {chainConfig(effectivePriceChain).symbol} · Native
                   </option>
                   {pricingTokens.map((candidate) => (
-                    <option key={candidate.contract.toLowerCase()} value={candidate.contract.toLowerCase()}>
+                    <option key={contractIdentity(candidate.chain, candidate.contract)} value={contractIdentity(candidate.chain, candidate.contract)}>
                       {candidate.name} · {candidate.symbol}
                     </option>
                   ))}

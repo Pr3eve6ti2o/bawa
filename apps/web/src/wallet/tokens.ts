@@ -21,6 +21,7 @@ import { cleanDisplayText, hasUnsafeDisplayText, isRecord } from './guards';
 import type { ChainId } from '../engine/boundary';
 import { SUPPORTED_CHAINS } from './chains';
 import { EVM_TX_CHAINS } from '../engine/watch-only-families';
+import { contractIdentity, sameContract } from './identity';
 
 export interface TokenRecord {
   chain: ChainId;
@@ -432,14 +433,17 @@ export const DEFAULT_TOKENS: TokenRecord[] = [
   },
 ];
 
-/** Identity key: `${chain}:${contract}` — contract lowercased, TRON included. */
+/**
+ * Identity key: chain + contractIdentity (iteration 54). The old
+ * key lowercased every contract, arguing only the TRON
+ * base58check case — but a Solana mint has no checksum and a TON
+ * Jetton master is case-sensitive base64url, so two distinct
+ * tokens differing only by letter case collided and one was
+ * dropped on read (verified live). Hex contracts still fold;
+ * TON raw/friendly forms canonicalise; the rest stay exact.
+ */
 export function tokenKey(chain: ChainId, contract: string): string {
-  // TRON base58 is case-sensitive, so two distinct addresses could in
-  // principle differ only by case — but a case-variant of a valid
-  // base58check address fails its checksum (1-in-2^32 to pass), so
-  // lowercasing is safe for a lookup key and makes duplicate detection
-  // case-insensitive. The record's contract keeps its original case.
-  return `${chain}:${contract.toLowerCase()}`;
+  return `${chain}:${contractIdentity(chain, contract)}`;
 }
 
 export function tokenKeyOf(record: TokenRecord): string {
@@ -549,14 +553,14 @@ export function resolveTokensByContract(
   contract: string,
   tokens: readonly TokenRecord[],
 ): TokenRecord[] {
-  const needle = contract.trim().toLowerCase();
+  const needle = contract.trim();
   if (needle === '') return [];
   // One record per chain: the same token can appear twice in the
   // list (a default and a user-added copy of it) — a duplicate is
   // not a second chain, and the dialog must not offer it as one.
   const seen = new Set<ChainId>();
   return tokens.filter((token) => {
-    if (token.contract.toLowerCase() !== needle) return false;
+    if (!sameContract(token.chain, token.contract, needle)) return false;
     if (seen.has(token.chain)) return false;
     seen.add(token.chain);
     return true;
@@ -684,12 +688,14 @@ export function detectTokenAddressKind(raw: string): TokenAddressKind {
  * URL slug for a token's detail route (/assets/:chain/:slug). Defaults
  * are identified by symbol (stable, readable); user-added tokens by
  * contract (unique). The detail screen resolves by slug + chain, so a
- * lowercase contract in the URL still finds the record.
+ * contract identity in the URL still finds the record (iteration
+ * 54: a user-added Solana/TON slug keeps its case, so two tokens
+ * differing only by case get different routes).
  */
 export function tokenSlug(record: TokenRecord): string {
   return isDefaultToken(record)
     ? record.symbol.toLowerCase()
-    : record.contract.toLowerCase();
+    : contractIdentity(record.chain, record.contract);
 }
 
 /** Chains that can hold an ERC-20 token by contract address — the sixty-five EVM-transaction chains (Lane 80-APP: the 44 new adapter chains join the 16 existing; Lane E redo2, 2026-12-09: +5; Filecoin's f1 address cannot hold an ERC-20). */
@@ -1142,7 +1148,7 @@ export function readCustomTokens(store?: TokenStore): TokenRecord[] {
     const tokens: TokenRecord[] = [];
     for (const value of (parsed.tokens as unknown[]).slice(0, 10_000)) {
       if (!isValidTokenRecord(value)) continue;
-      const key = value.chain + ':' + value.contract.toLowerCase();
+      const key = tokenKey(value.chain, value.contract);
       if (seen.has(key)) continue;
       seen.add(key);
       // Iter52: stored name/symbol render beside balances;

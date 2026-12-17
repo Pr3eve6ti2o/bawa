@@ -26,6 +26,7 @@ import { fiatValueForTokenBalance, type TokenPriceMap } from '../wallet/token-pr
 import { sumFiatUSD } from '../wallet/money';
 import { shortenAddress } from '../wallet/address-detection';
 import { tokenKey, type TokenRecord } from '../wallet/tokens';
+import { watchIdentity } from '../wallet/identity';
 import { Button } from '../ui/components/button';
 import { Badge } from '../ui/components/badge';
 import { NumberTicker } from '../ui/components/number-ticker';
@@ -400,7 +401,7 @@ export function DashboardScreen() {
     for (const chain of Object.keys(watch)) {
       const first = watch[chain as ChainId]?.[0]?.address;
       if (typeof first !== 'string' || first === '') continue;
-      const key = first.toLowerCase();
+      const key = watchIdentity(first);
       if (seen.has(key)) continue;
       const label = xpubs?.[chain as ChainId]?.label?.trim() ?? '';
       seen.set(key, { address: first, label });
@@ -415,7 +416,7 @@ export function DashboardScreen() {
   const selectedWatchAddress =
     heroWallet.startsWith('watch:')
       ? (watchedWallets.find(
-          (wallet) => `watch:${wallet.address.toLowerCase()}` === heroWallet,
+          (wallet) => `watch:${watchIdentity(wallet.address)}` === heroWallet,
         )?.address ?? undefined)
       : undefined;
   const viewingWatchOnly =
@@ -435,7 +436,7 @@ export function DashboardScreen() {
     for (const chain of Object.keys(watch)) {
       const first = watch[chain as ChainId]?.[0]?.address;
       if (typeof first !== 'string' || first === '') continue;
-      const key = first.toLowerCase();
+      const key = watchIdentity(first);
       const list = byAddress.get(key) ?? [];
       list.push(chain as ChainId);
       byAddress.set(key, list);
@@ -445,7 +446,7 @@ export function DashboardScreen() {
   const selectedWatchChains: readonly ChainId[] =
     selectedWatchAddress === undefined
       ? []
-      : (watchedWalletChains.get(selectedWatchAddress.toLowerCase()) ?? []);
+      : (watchedWalletChains.get(watchIdentity(selectedWatchAddress)) ?? []);
   // The selected watched wallet's chains that can actually hold a
   // balance — the same fetchable filter the aggregate watched side
   // already uses, so a per-wallet total never goes Partial for a
@@ -654,7 +655,7 @@ export function DashboardScreen() {
     const totals = new Map<string, HeroTotal>();
     if (devnetEnabled) return totals;
     for (const wallet of watchedWallets) {
-      const key = wallet.address.toLowerCase();
+      const key = watchIdentity(wallet.address);
       const chains = (watchedWalletChains.get(key) ?? []).filter((chain) =>
         (hasVault ? watchHeroChains : watchOnlyOnlyHeroChains).includes(chain),
       );
@@ -699,7 +700,7 @@ export function DashboardScreen() {
         minorUnits: 0,
       })
     : selectedWatchAddress !== undefined
-      ? (watchedWalletTotals.get(selectedWatchAddress.toLowerCase()) ??
+      ? (watchedWalletTotals.get(watchIdentity(selectedWatchAddress)) ??
         watchPart ?? {
           status: 'unavailable',
           text: 'Unavailable',
@@ -819,7 +820,7 @@ export function DashboardScreen() {
           progressiveWatchPart?.minorUnits ??
           null)
         : (watchedWalletTotals
-            .get(selectedWatchAddress.toLowerCase())
+            .get(watchIdentity(selectedWatchAddress))
             ?.minorUnits ??
           watchPart?.minorUnits ??
           null)
@@ -1660,7 +1661,7 @@ export function DashboardScreen() {
     (hasWatchAddresses && watchSideLoading) ||
     (!hasVault && vaultSideLoading);
   const watchedWalletLoading = (address: string): boolean => {
-    const chains = (watchedWalletChains.get(address.toLowerCase()) ?? []).filter(
+    const chains = (watchedWalletChains.get(watchIdentity(address)) ?? []).filter(
       (chain) =>
         (hasVault ? watchHeroChains : watchOnlyOnlyHeroChains).includes(chain),
     );
@@ -1692,9 +1693,9 @@ export function DashboardScreen() {
       });
     }
     for (const wallet of watchedWallets) {
-      const total = watchedWalletTotals.get(wallet.address.toLowerCase());
+      const total = watchedWalletTotals.get(watchIdentity(wallet.address));
       options.push({
-        value: multiple ? `watch:${wallet.address.toLowerCase()}` : 'all',
+        value: multiple ? `watch:${watchIdentity(wallet.address)}` : 'all',
         label: wallet.label !== '' ? wallet.label : shortenAddress(wallet.address),
         detail: 'Watch-only',
         totalText: menuTotalText(watchedWalletLoading(wallet.address), total),
@@ -1709,7 +1710,7 @@ export function DashboardScreen() {
     if (heroWallet === 'vault') return vaultLabel;
     if (selectedWatchAddress !== undefined) {
       const wallet = watchedWallets.find(
-        (candidate) => candidate.address.toLowerCase() === selectedWatchAddress.toLowerCase(),
+        (candidate) => watchIdentity(candidate.address) === watchIdentity(selectedWatchAddress),
       );
       return wallet !== undefined
         ? (wallet.label !== '' ? wallet.label : shortenAddress(wallet.address))

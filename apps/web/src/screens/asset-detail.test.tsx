@@ -1836,7 +1836,7 @@ describe('asset detail screen', () => {
       ...baseWallet,
       customTokens: [],
       tokenBalances: {
-        'sol:epjfwdd5aufqssqem2qn1xzybapc8g4weggkzwytdt1v': {
+        'sol:EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v': {
           status: 'zero',
           value: '0',
         },
@@ -1857,7 +1857,7 @@ describe('asset detail screen', () => {
       ...baseWallet,
       customTokens: [],
       tokenBalances: {
-        'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': {
+        'trx:TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t': {
           status: 'zero',
           value: '0',
         },
@@ -1887,7 +1887,7 @@ describe('asset detail screen', () => {
       ...baseWallet,
       customTokens: [tonToken],
       tokenBalances: {
-        'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': {
+        'ton:0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe': {
           status: 'zero',
           value: '0',
         },
@@ -1927,11 +1927,11 @@ describe('asset detail screen', () => {
           status: 'available',
           value: '1000000',
         },
-        'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': {
+        'trx:TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t': {
           status: 'available',
           value: '2000000',
         },
-        'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': {
+        'ton:0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe': {
           status: 'available',
           value: '500000',
         },
@@ -2040,11 +2040,11 @@ describe('asset detail screen', () => {
           status: 'available',
           value: '1000000',
         },
-        'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': {
+        'trx:TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t': {
           status: 'available',
           value: '2000000',
         },
-        'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': {
+        'ton:0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe': {
           status: 'available',
           value: '500000',
         },
@@ -2098,11 +2098,11 @@ describe('asset detail screen', () => {
           status: 'available',
           value: '1000000',
         },
-        'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': {
+        'trx:TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t': {
           status: 'available',
           value: '2000000',
         },
-        'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': {
+        'ton:0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe': {
           status: 'available',
           value: '500000',
         },
@@ -2165,15 +2165,15 @@ describe('asset detail screen', () => {
           status: 'available',
           value: '1000000',
         },
-        'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': {
+        'trx:TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t': {
           status: 'zero',
           value: '0',
         },
-        'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': {
+        'ton:0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe': {
           status: 'available',
           value: '500000',
         },
-        'sol:es9vmfrzacermjfrf4h2fyd4kconky11mcce8benwnyb': {
+        'sol:Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB': {
           status: 'zero',
           value: '0',
         },
@@ -2219,15 +2219,15 @@ describe('asset detail screen', () => {
           status: 'available',
           value: '1000000',
         },
-        'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': {
+        'trx:TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t': {
           status: 'available',
           value: '2000000',
         },
-        'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': {
+        'ton:0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe': {
           status: 'available',
           value: '500000',
         },
-        'sol:es9vmfrzacermjfrf4h2fyd4kconky11mcce8benwnyb': {
+        'sol:Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB': {
           status: 'available',
           value: '1000000',
         },
@@ -2270,15 +2270,15 @@ describe('asset detail screen', () => {
           status: 'available',
           value: '1000000',
         },
-        'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': {
+        'trx:TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t': {
           status: 'available',
           value: '2000000',
         },
-        'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': {
+        'ton:0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe': {
           status: 'available',
           value: '500000',
         },
-        'sol:es9vmfrzacermjfrf4h2fyd4kconky11mcce8benwnyb': {
+        'sol:Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB': {
           status: 'available',
           value: '1000000',
         },
@@ -2372,15 +2372,15 @@ describe('asset detail screen', () => {
           status: 'available',
           value: '1000000',
         },
-        'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': {
+        'trx:TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t': {
           status: 'available',
           value: '2000000',
         },
-        'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': {
+        'ton:0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe': {
           status: 'available',
           value: '500000',
         },
-        'sol:es9vmfrzacermjfrf4h2fyd4kconky11mcce8benwnyb': {
+        'sol:Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB': {
           status: 'available',
           value: '1000000',
         },
@@ -2445,15 +2445,15 @@ describe('asset detail screen', () => {
           status: 'available',
           value: '1000000',
         },
-        'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': {
+        'trx:TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t': {
           status: 'available',
           value: '2000000',
         },
-        'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': {
+        'ton:0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe': {
           status: 'available',
           value: '500000',
         },
-        'sol:es9vmfrzacermjfrf4h2fyd4kconky11mcce8benwnyb': {
+        'sol:Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB': {
           status: 'available',
           value: '1000000',
         },
@@ -2516,15 +2516,15 @@ describe('asset detail screen', () => {
           status: 'zero',
           value: '0',
         },
-        'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': {
+        'trx:TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t': {
           status: 'zero',
           value: '0',
         },
-        'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': {
+        'ton:0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe': {
           status: 'zero',
           value: '0',
         },
-        'sol:es9vmfrzacermjfrf4h2fyd4kconky11mcce8benwnyb': {
+        'sol:Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB': {
           status: 'zero',
           value: '0',
         },

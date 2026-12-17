@@ -46,6 +46,7 @@ import {
   tokenSlug,
   type TokenRecord,
 } from '../wallet/tokens';
+import { sameContract } from '../wallet/identity';
 import { AddTokenDialog } from './add-token';
 import {
   ChainSearchSelect,
@@ -112,7 +113,7 @@ export function ReceiveScreen() {
   // Iter48: bound URL parameters before scans/case folds.
   const assetTokenNeedle =
     assetTokenParam !== null && assetTokenParam.length <= 256
-      ? assetTokenParam.toLowerCase()
+      ? assetTokenParam
       : null;
   const assetToken: TokenRecord | null =
     assetChain === null || assetTokenNeedle === null
@@ -120,8 +121,8 @@ export function ReceiveScreen() {
       : (allTokens.find(
           (token) =>
             token.chain === assetChain &&
-            (tokenSlug(token) === assetTokenNeedle ||
-              token.contract.toLowerCase() === assetTokenNeedle),
+            (tokenSlug(token) === assetTokenNeedle.toLowerCase() ||
+              sameContract(token.chain, token.contract, assetTokenNeedle)),
         ) ?? null);
   const assetPrefillRef = useRef(assetChain !== null);
   const [selectedToken, setSelectedToken] = useState<TokenRecord | null>(assetToken);
@@ -183,15 +184,15 @@ export function ReceiveScreen() {
   const matchedKeys = new Set(
     filter === ''
       ? []
-      : resolveTokenByTickerOrName(filter, chainTokens).map(
-          (token) => `${token.chain}:${token.contract.toLowerCase()}`,
-        ),
+        : resolveTokenByTickerOrName(filter, chainTokens).map((token) =>
+            tokenKeyOf(token),
+          ),
   );
   const filteredTokens =
     filter === ''
       ? chainTokens
       : chainTokens.filter((token) =>
-          matchedKeys.has(`${token.chain}:${token.contract.toLowerCase()}`),
+          matchedKeys.has(tokenKeyOf(token)),
         );
 
   const effectiveToken =
@@ -649,11 +650,14 @@ export function ReceiveScreen() {
                 const selected =
                   effectiveToken !== null &&
                   effectiveToken.chain === token.chain &&
-                  effectiveToken.contract.toLowerCase() ===
-                    token.contract.toLowerCase();
+                  sameContract(
+                    token.chain,
+                    effectiveToken.contract,
+                    token.contract,
+                  );
                 return (
                   <TokenPickerRow
-                    key={`${token.chain}:${token.contract.toLowerCase()}`}
+                    key={tokenKeyOf(token)}
                     selected={selected}
                     ariaLabel={`Receive ${token.symbol} (${token.name})`}
                     onSelect={() => selectToken(token)}

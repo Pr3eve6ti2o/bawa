@@ -44,6 +44,7 @@ import { DEFAULT_TOKENS, type TokenRecord } from './tokens';
 import { isPayablePaymentChain, paymentTokenWatch } from './payment-chains';
 import type { PaymentPolicyVerdict } from './payment-confirmation';
 import { cleanDisplayText, hasUnsafeUrlChars, isSafeHttpsUrl } from './guards';
+import { sameContract } from './identity';
 
 /**
  * Batch 4 (enable-all, payment/invoice remake): the merchant options
@@ -1287,7 +1288,7 @@ export function isSamePaymentToken(
   if (aChain !== bChain) return false;
   if (aContract === undefined && bContract === undefined) return true;
   if (aContract === undefined || bContract === undefined) return false;
-  return aContract.toLowerCase() === bContract.toLowerCase();
+  return sameContract(aChain, aContract, bContract);
 }
 
 /** Decimals the price is denominated in: the pricing token's, else the pricing chain's native decimals. */
@@ -1832,7 +1833,7 @@ export function resolveMultiOptions(
         : defaults.find(
             (candidate) =>
               candidate.chain === chain &&
-              candidate.contract.toLowerCase() === tokenContract.toLowerCase(),
+              sameContract(chain, candidate.contract, tokenContract),
           );
     const decimals =
       tokenContract === undefined

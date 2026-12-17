@@ -20,6 +20,7 @@ import { Link, useSearchParams } from 'react-router';
 import { useWallet } from '../state/wallet-context';
 import { chainConfig, SUPPORTED_CHAINS, type ChainId } from '../wallet/chains';
 import { DEFAULT_TOKENS, tokenKey, type TokenRecord } from '../wallet/tokens';
+import { sameContract } from '../wallet/identity';
 import {
   MAX_PRICE_ALERTS,
   PRICE_ALERTS_KEY,
@@ -175,8 +176,7 @@ export function PriceAlertsScreen() {
       const known = [...DEFAULT_TOKENS, ...(customTokens ?? [])].some(
         (candidate) =>
           candidate.chain === parsed.chain &&
-          candidate.contract.toLowerCase() ===
-            parsed.contract.toLowerCase(),
+          sameContract(candidate.chain, candidate.contract, parsed.contract),
       );
       if (!known) {
         // Phase 4 (3B F25): the linked token is no longer saved —
@@ -215,7 +215,7 @@ export function PriceAlertsScreen() {
       return { kind: 'native', chain: choice.chain };
     }
     const record = tokensOnChain.find(
-      (candidate) => candidate.contract.toLowerCase() === choice.contract.toLowerCase(),
+      (candidate) => sameContract(candidate.chain, candidate.contract, choice.contract),
     );
     if (record === undefined) return null;
     return {
@@ -594,16 +594,22 @@ export function PriceAlertsScreen() {
                     type="button"
                     variant={
                       assetChoice.kind === 'token' &&
-                      assetChoice.contract.toLowerCase() ===
-                        token.contract.toLowerCase()
+                      sameContract(
+                        token.chain,
+                        assetChoice.contract,
+                        token.contract,
+                      )
                         ? 'primary'
                         : 'secondary'
                     }
                     size="sm"
                     aria-pressed={
                       assetChoice.kind === 'token' &&
-                      assetChoice.contract.toLowerCase() ===
-                        token.contract.toLowerCase()
+                      sameContract(
+                        token.chain,
+                        assetChoice.contract,
+                        token.contract,
+                      )
                     }
                     disabled={isLocked}
                     onClick={() => {

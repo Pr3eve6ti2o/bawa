@@ -185,7 +185,9 @@ const HISTORY_FAILURE_COOLDOWN_MS = 5 * 60 * 1000;
 // address (the vault's, else the watched main address when there is no
 // vault — A-F13, mirroring the native cache); never seeded in devnet
 // mode (token reads are mainnet reads — see refreshTokenBalances).
-const TOKEN_BALANCE_CACHE_KEY = 'bawa:token-balances-cache:v1';
+// Iteration 54: token identity keys changed (case-exact Solana/TON),
+// so the v1 cache is abandoned rather than misread.
+const TOKEN_BALANCE_CACHE_KEY = 'bawa:token-balances-cache:v2';
 const TOKEN_BALANCE_CACHE_MAX_AGE_MS = 10 * 60 * 1000;
 
 /**

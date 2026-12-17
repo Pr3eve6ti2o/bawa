@@ -1032,8 +1032,8 @@ describe('dashboard screen', () => {
       'eth:0x1f9840a85d5af5bf1d1762f925bdaddc4201f984': { status: 'zero', value: '0' },
       'eth:0x2260fac5e5542a773aa44fbcfedf7c193bc2c599': { status: 'zero', value: '0' },
       'eth:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2': { status: 'zero', value: '0' },
-      'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': { status: 'zero', value: '0' },
-      'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': { status: 'zero', value: '0' },
+      'trx:TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t': { status: 'zero', value: '0' },
+      'ton:0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe': { status: 'zero', value: '0' },
     };
     setWallet(
       balancesFor({
@@ -1302,11 +1302,11 @@ describe('dashboard screen', () => {
           // too — a group with any member still loading renders
           // skeleton bars with no title text at all, so the name
           // assertion below needs a settled group.
-          'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': {
+          'trx:TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t': {
             status: 'zero',
             value: '0',
           },
-          'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': {
+          'ton:0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe': {
             status: 'zero',
             value: '0',
           },
@@ -1486,8 +1486,8 @@ describe('dashboard screen', () => {
           'eth:0x1f9840a85d5af5bf1d1762f925bdaddc4201f984': { status: 'zero', value: '0' },
           'eth:0x2260fac5e5542a773aa44fbcfedf7c193bc2c599': { status: 'zero', value: '0' },
           'eth:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2': { status: 'zero', value: '0' },
-          'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': { status: 'zero', value: '0' },
-          'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': { status: 'zero', value: '0' },
+          'trx:TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t': { status: 'zero', value: '0' },
+          'ton:0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe': { status: 'zero', value: '0' },
         },
       },
     );
@@ -1793,7 +1793,7 @@ describe('dashboard screen', () => {
         // must not count that as a failure either (same rule as
         // the natives above — the token memo used to count it).
         tokenBalances: {
-          'sol:epjfwdd5aufqssqem2qn1xzybapc8g4weggkzwytdt1v': {
+          'sol:EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v': {
             status: 'unavailable',
             reason: 'no-address',
           },

@@ -5,6 +5,7 @@ import type { HistoryState } from '../state/wallet-context';
 import { availableFor, chainConfig } from '../wallet/chains';
 import { isHistoryNotConnectedReason } from '../wallet/adapters/evm';
 import { isEvmChain } from '../engine/watch-only-families';
+import { watchIdentity } from '../wallet/identity';
 import type { ChainId } from '../engine/boundary';
 import type { DerivedAddress, WatchOnlyWallet } from '@bawa/contracts';
 import type { AdapterTx } from '../wallet/adapters/types';
@@ -110,7 +111,7 @@ export function buildActivityWallets(input: {
     if (!entry) continue;
     const value = entry.xpub.trim();
     if (value.length === 0) continue;
-    const key = value.toLowerCase();
+    const key = watchIdentity(value);
     const existing = seen.get(key);
     if (existing) {
       if (!existing.chains.includes(chain)) existing.chains.push(chain);

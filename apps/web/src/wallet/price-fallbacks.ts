@@ -134,6 +134,7 @@
 import { divideToString, parseDecimalString } from './decimal';
 import type { ChainId } from '../engine/boundary';
 import { isRecord, ownValue } from './guards';
+import { contractIdentity } from './identity';
 import {
   DEXSCREENER_BASE_URL,
   fetchJson,
@@ -1498,8 +1499,11 @@ export function parseGeckoTerminalResponse(
     ? ownValue(attributes, 'token_prices')
     : undefined;
   if (!isRecord(prices)) return { status: 'error', reason: 'provider' };
+  // Iteration 54: exact key first; the identity key only folds
+  // hex contracts, so a case-variant mint never prices this one.
   const raw =
-    ownValue(prices, contract.toLowerCase()) ?? ownValue(prices, contract);
+    ownValue(prices, contract) ??
+    ownValue(prices, contractIdentity(chain, contract));
   if (raw === undefined) return { status: 'unavailable', reason: 'missing' };
   const price = validUsdPrice(raw);
   if (price === null) return { status: 'unavailable', reason: 'invalid-price' };

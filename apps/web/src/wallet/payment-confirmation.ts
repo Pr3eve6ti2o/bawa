@@ -55,6 +55,7 @@ import { fetchJson } from './adapters/types';
 import { base64ToHex } from './adapters/ton';
 import { evmClientForChain, type EvmRpcClient } from './adapters/token-balances';
 import { isRecord } from './guards';
+import { hashIdentity } from './identity';
 import type { PaymentIncomingTx } from './payment-pages';
 
 /** Chains a policy verdict can be fetched for. */
@@ -765,12 +766,14 @@ export function assessPaymentTx(
   }
   // TON hashes arrive hex, 0x-prefixed or base64 (TonCenter form);
   // the observation always carries hex, so both sides normalise.
+  // Iteration 54: only hex-shaped hashes fold case; a base58
+  // signature (Solana, NEAR) is case-sensitive.
   const observationTxid =
     view.kind === 'ton'
       ? normalizeTonTxid(view.observation.txid)
-      : view.observation.txid.toLowerCase();
+      : hashIdentity(view.observation.txid);
   const txHash =
-    view.kind === 'ton' ? normalizeTonTxid(tx.hash) : tx.hash.toLowerCase();
+    view.kind === 'ton' ? normalizeTonTxid(tx.hash) : hashIdentity(tx.hash);
   if (
     observationTxid === null ||
     txHash === null ||

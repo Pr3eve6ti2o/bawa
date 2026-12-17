@@ -73,6 +73,7 @@ import {
 } from '../engine/address-codecs';
 import { isValidKaspaAddress } from '../engine/kaspa-address';
 import { isValidStarknetAddress } from '../engine/starknet-derive';
+import { sameContract } from './identity';
 
 interface PaymentRequest {
   chain: ChainId;
@@ -419,7 +420,7 @@ export function parsePaymentUri(
       const token = tokens.find(
         (candidate) =>
           candidate.chain === 'ton' &&
-          candidate.contract.toLowerCase() === jetton.toLowerCase(),
+          sameContract('ton', candidate.contract, jetton),
       );
       if (token === undefined) {
         return fail('Unknown Jetton master in the payment link.');
@@ -488,7 +489,7 @@ export function parsePaymentUri(
       const token = tokens.find(
         (candidate) =>
           candidate.chain === 'sol' &&
-          candidate.contract.toLowerCase() === splToken.toLowerCase(),
+          sameContract('sol', candidate.contract, splToken),
       );
       if (token !== undefined) {
         const amount = params.get('amount') ?? undefined;
@@ -569,7 +570,7 @@ export function parsePaymentUri(
       const token = tokens.find(
         (candidate) =>
           candidate.chain === chain &&
-          candidate.contract.toLowerCase() === target.toLowerCase(),
+          sameContract(chain, candidate.contract, target),
       );
       if (token === undefined) {
         return fail('Unknown token contract in the payment link.');

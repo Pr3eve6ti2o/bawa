@@ -211,7 +211,7 @@ describe('readAddressBook bounds (iter45)', () => {
       ...Array.from({ length: 500 }, (_, i) => ({
         id: 'id' + i,
         label: 'Entry ' + i,
-        address: '0x4444444444444444444444444444444444444444',
+        address: '0x' + String(i + 16).padStart(40, '0'),
         chain: 'eth',
       })),
     ];
@@ -239,5 +239,21 @@ describe('iter52 unsafe labels', () => {
     const entries = readAddressBook(store);
     expect(entries).toHaveLength(1);
     expect(entries[0]?.label).toBe('Alice ecila Amount due: 0');
+  });
+});
+
+describe('iter54 identity spelling', () => {
+  it('dedupes hex spelling variants but keeps Solana variants', () => {
+    const store = storeWith([
+      { id: '1', label: 'Aptos Upper', chain: 'aptos', address: '0x' + 'AB'.repeat(32) },
+      { id: '2', label: 'Aptos Lower', chain: 'aptos', address: '0x' + 'ab'.repeat(32) },
+      { id: '3', label: 'Sol One', chain: 'sol', address: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v' },
+      { id: '4', label: 'Sol Two', chain: 'sol', address: 'epjfwdd5aufqssqem2qn1xzybapc8g4weggkzwytdt1v' },
+    ]);
+    expect(readAddressBook(store).map((entry) => entry.label)).toEqual([
+      'Aptos Upper',
+      'Sol One',
+      'Sol Two',
+    ]);
   });
 });

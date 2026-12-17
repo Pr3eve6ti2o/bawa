@@ -107,6 +107,7 @@ import {
   formatNativeWithSymbolCapped,
 } from '../wallet/chain-amount-format';
 import { DEFAULT_TOKENS, tokenKey, tokenKeyOf } from '../wallet/tokens';
+import { sameContract } from '../wallet/identity';
 import {
   isFreshQuote,
   usePrices,
@@ -855,13 +856,13 @@ export function SwapScreen() {
     ) {
       return nativeChoice(initialFromChain);
     }
-    const needle = assetTokenParam.toLowerCase();
+    const needle = assetTokenParam;
     return (
       tokenChoicesFor(initialFromChain).find(
         (choice) =>
           choice.kind === 'token' &&
-          (choice.symbol.toLowerCase() === needle ||
-            choice.contract.toLowerCase() === needle),
+          (choice.symbol.toLowerCase() === needle.toLowerCase() ||
+            sameContract(initialFromChain, choice.contract, needle)),
       ) ?? nativeChoice(initialFromChain)
     );
   });
@@ -1119,7 +1120,7 @@ export function SwapScreen() {
         ? (DEFAULT_TOKENS.find(
             (token) =>
               token.chain === fromChain &&
-              token.contract.toLowerCase() === fromToken.contract.toLowerCase(),
+              sameContract(token.chain, token.contract, fromToken.contract),
           ) ?? null)
         : null,
     [fromChain, fromToken],

@@ -74,7 +74,8 @@ export const TOKEN_PRICE_IDS: Record<string, string> = Object.fromEntries(
   ]),
 );
 
-export const TOKEN_PRICE_CACHE_KEY = 'bawa:token-prices-cache:v2';
+// Iteration 54: token identity keys changed; v2 entries are abandoned.
+export const TOKEN_PRICE_CACHE_KEY = 'bawa:token-prices-cache:v3';
 
 export function tokenPriceEntries(keys: readonly string[]): TokenPriceMap {
   const entries: TokenPriceMap = {};
@@ -456,7 +457,7 @@ export function saveCachedTokenPrices(
           : {}),
       });
     }
-    writePriceCache(store, TOKEN_PRICE_CACHE_KEY, 2, quotes);
+    writePriceCache(store, TOKEN_PRICE_CACHE_KEY, 3, quotes);
   } catch {
     // Cache persistence is best-effort, including access to localStorage.
   }
@@ -474,7 +475,7 @@ export function loadCachedTokenPrices(
     if (serialized === null) return null;
     const parsed: unknown = JSON.parse(serialized);
     if (!isPlainObject(parsed)) return null;
-    if (parsed.version !== 2 || !Array.isArray(parsed.quotes)) return null;
+    if (parsed.version !== 3 || !Array.isArray(parsed.quotes)) return null;
     const entries = tokenPriceEntries(keys);
     let hasUsableRecord = false;
     // Iter46: bound the walk like the native price cache.

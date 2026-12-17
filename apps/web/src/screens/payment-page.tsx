@@ -37,6 +37,7 @@ import {
 } from '../wallet/prices';
 import { useTokenPrices } from '../wallet/token-prices';
 import { DEFAULT_TOKENS, shortContract, tokenKey, type TokenRecord } from '../wallet/tokens';
+import { sameContract } from '../wallet/identity';
 import {
   getPaymentHistory,
   getPaymentTokenHistory,
@@ -102,7 +103,8 @@ function tokenRecordFor(params: PaymentPageParams): TokenRecord | null {
   const known = DEFAULT_TOKENS.find(
     (token) =>
       token.chain === params.chain &&
-      token.contract.toLowerCase() === params.tokenContract?.toLowerCase(),
+      params.tokenContract !== undefined &&
+      sameContract(token.chain, token.contract, params.tokenContract),
   );
   if (known !== undefined) return known;
   return {

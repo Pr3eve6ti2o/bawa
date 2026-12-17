@@ -894,11 +894,11 @@ describe('asset list screen', () => {
         // too — a group with any member still loading renders
         // skeleton bars with no title text at all, so the name
         // assertion below needs a settled group.
-        'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': {
+        'trx:TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t': {
           status: 'zero',
           value: '0',
         },
-        'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': {
+        'ton:0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe': {
           status: 'zero',
           value: '0',
         },
@@ -1412,11 +1412,11 @@ describe('asset list screen', () => {
           status: 'available',
           value: '1000000',
         },
-        'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': {
+        'trx:TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t': {
           status: 'available',
           value: '2000000',
         },
-        'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': {
+        'ton:0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe': {
           status: 'available',
           value: '500000',
         },
