@@ -17,65 +17,16 @@
 // Iter56: the pending clear lives at module level, not in the
 // component — unmounting (navigating away, hiding the phrase) or a
 // value change used to cancel it, so the secret lingered exactly
-// when the user moved on, despite the "clears in 60 s" promise. A
-// newer copy through any CopyButton supersedes the pending clear.
+// when the user moved on, despite the "clears in 60 s" promise.
+// Iter77: the pending clear lives in copy-text.ts, the one copy
+// path, so a newer copy through any button — not only a
+// CopyButton — supersedes it instead of being wiped by it.
 import { useEffect, useRef, useState } from 'react';
 import { Button } from './button';
 import { copyTextToClipboard } from './copy-text';
 
 /** DA-124: how long a copied recovery phrase stays on the clipboard. */
 export const SEED_CLIPBOARD_CLEAR_MS = 60_000;
-
-// Iter56: one pending sensitive clear for the whole app. Every
-// copy bumps the generation; a pending clear from an older copy is
-// void once a newer copy happens.
-let sensitiveClearGeneration = 0;
-let sensitiveClearTimer: number | null = null;
-
-function cancelPendingSensitiveClear(): void {
-  sensitiveClearGeneration += 1;
-  if (sensitiveClearTimer !== null) {
-    window.clearTimeout(sensitiveClearTimer);
-    sensitiveClearTimer = null;
-  }
-}
-
-// DA-124: clear a sensitive copy from the clipboard. If the
-// clipboard still holds the copied value, wipe it. If the clipboard
-// now holds something else, leave it alone — the user has moved
-// on. Reading the clipboard needs the clipboard-read permission,
-// which a timer callback will usually not have; then the clear is
-// best-effort (a seed lingering is worse than clobbering a later
-// clipboard write). Nothing here throws.
-async function clearSensitiveClipboard(
-  valueToClear: string,
-  generation: number,
-): Promise<void> {
-  if (generation !== sensitiveClearGeneration) return;
-  try {
-    const read = navigator.clipboard.readText;
-    if (typeof read === 'function') {
-      try {
-        const current = await read.call(navigator.clipboard);
-        if (current !== valueToClear) return;
-      } catch {
-        // No read permission — fall through to the best-effort clear.
-      }
-    }
-    await navigator.clipboard.writeText('');
-  } catch {
-    // Clipboard unavailable or already cleared — nothing to do.
-  }
-}
-
-function scheduleSensitiveClear(valueToClear: string, clearAfterMs: number): void {
-  cancelPendingSensitiveClear();
-  const generation = sensitiveClearGeneration;
-  sensitiveClearTimer = window.setTimeout(() => {
-    sensitiveClearTimer = null;
-    void clearSensitiveClipboard(valueToClear, generation);
-  }, clearAfterMs);
-}
 
 export function CopyButton({
   value,
@@ -126,24 +77,20 @@ export function CopyButton({
     };
   }, [status]);
 
-  // Iter56: no unmount cleanup for the sensitive clear — it is
-  // module-level and must fire after this button unmounts.
+  // Iter56/77: no unmount cleanup for the sensitive clear — it
+  // is module-level in copy-text.ts and must fire after this
+  // button unmounts.
 
   async function copy() {
     // Iter70: shared helper with an execCommand fallback where
-    // the async clipboard rejects.
-    if (await copyTextToClipboard(value)) {
-      setStatus('copied');
-      if (sensitive) {
-        scheduleSensitiveClear(value, clearAfterMs);
-      } else {
-        // The clipboard now holds this value, not any earlier
-        // secret: the pending clear is superseded.
-        cancelPendingSensitiveClear();
-      }
-    } else {
-      setStatus('failed');
-    }
+    // the async clipboard rejects. Iter77: the helper owns the
+    // pending sensitive clear — a sensitive copy schedules it,
+    // any other copy supersedes the one that was pending.
+    const copied = await copyTextToClipboard(
+      value,
+      sensitive ? { sensitiveClearMs: clearAfterMs } : undefined,
+    );
+    setStatus(copied ? 'copied' : 'failed');
   }
 
   // DA-124: a sensitive copy says how long it lingers.

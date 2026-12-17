@@ -37,6 +37,7 @@ import { RecentActivity } from './recent-activity';
 import { TokensNftsSwitch, type AssetTab } from './tokens-nfts-switch';
 import { NftPanel } from './nft-grid';
 import { Card } from '../ui/components/card';
+import { copyTextToClipboard } from '../ui/components/copy-text';
 import { useLivePrices } from './use-live-prices';
 import { useLiveBalances } from './use-live-balances';
 import { useHideBalance } from './use-hide-balance';
@@ -1625,12 +1626,12 @@ export function DashboardScreen() {
   async function copyPrimaryAddress(): Promise<void> {
     if (heroAddress === undefined) return;
     window.clearTimeout(copyTimerRef.current);
-    try {
-      await navigator.clipboard.writeText(heroAddress);
-      setCopyLabel('copied');
-    } catch {
-      setCopyLabel('failed');
-    }
+    // Iter77: the shared copy path, with its fallback where the
+    // async clipboard is denied — the hero copy used to read
+    // "Couldn't copy" in exactly the state where Receive copy
+    // succeeded, and it did not supersede a pending sensitive
+    // clear, so that clear could wipe this address a minute on.
+    setCopyLabel((await copyTextToClipboard(heroAddress)) ? 'copied' : 'failed');
     copyTimerRef.current = window.setTimeout(() => setCopyLabel('copy'), 2000);
   }
 

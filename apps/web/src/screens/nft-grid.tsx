@@ -37,6 +37,7 @@
 // items only, never display items) is the history route.
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '../ui/components/button';
+import { copyTextToClipboard } from '../ui/components/copy-text';
 import { firstDisplayCharacters } from '../ui/components/display-text';
 import {
   Dialog,
@@ -345,10 +346,12 @@ function CopyableValue({
               : `Copy ${label}`
         }
         onClick={() => {
-          void navigator.clipboard
-            ?.writeText(value)
-            .then(() => setCopyState('copied'))
-            .catch(() => setCopyState('failed'));
+          // Iter77: shared copy path with fallback — where
+          // navigator.clipboard is absent (insecure context)
+          // this copy used to do nothing at all, silently.
+          void copyTextToClipboard(value).then((copied) =>
+            setCopyState(copied ? 'copied' : 'failed'),
+          );
         }}
         className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-flat-sm px-2 text-sm font-semibold text-link hover:bg-sun focus-visible:outline-2 focus-visible:outline-offset-2"
       >

@@ -23,6 +23,7 @@ import {
 import { useWakeLock } from './use-wake-lock';
 import { AddressIdenticon } from '../ui/components/address-identicon';
 import { Button } from '../ui/components/button';
+import { copyTextToClipboard } from '../ui/components/copy-text';
 import { ScanIcon } from '../ui/components/icons';
 import { Label } from '../ui/components/label';
 import { PageHeader } from '../ui/components/patterns';
@@ -2458,13 +2459,15 @@ export function SendScreen() {
 
   async function copyPayload(): Promise<void> {
     if (signState.status !== 'signed') return;
-    if (!navigator.clipboard) return;
-    try {
-      await navigator.clipboard.writeText(signState.payload);
+    // Iter77: shared copy path with fallback — where
+    // navigator.clipboard is absent this used to return
+    // silently, leaving the signed transaction uncopied with
+    // no sign why.
+    if (await copyTextToClipboard(signState.payload)) {
       setCopied(true);
       // Iter56: reset after 2 s, like every other copy button.
       window.setTimeout(() => setCopied(false), 2000);
-    } catch {
+    } else {
       setCopied(false);
     }
   }

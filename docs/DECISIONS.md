@@ -9345,3 +9345,73 @@ with no CORS header, Blockfrost and CardanoScan
 stay key-gated, AdaStat same-site, cexplorer
 disconnected, pool.pm HTML with no CORS.
 Balance-verified stays 94 of 95.
+
+## 228. The clipboard, afterwards (2026-12-18)
+
+Iteration 77 asked what happens after Copy is
+tapped: where clipboard permission is denied, what
+a later copy does to a pending secret clear, and
+whether the clear itself can run. Iteration 70
+built one copy helper with an execCommand
+fallback, and iteration 56 made the sensitive
+clear survive unmount, but the two were never
+joined up.
+
+- A pending sensitive clear could wipe a newer
+  copy. Copy the recovery phrase, then copy the
+  home hero address within the minute, and at
+  60 s the clipboard was written empty, erasing
+  the address. A non-sensitive CopyButton copy
+  superseded the pending clear, but the hero,
+  asset-detail, NFT-detail and extended-key
+  copies called navigator.clipboard directly, the
+  inline and Receive copies used the helper
+  without superseding, and selection-copy of a
+  shortened value wrote the clipboard without
+  superseding either. Clipboard read is usually
+  denied in the timer callback, so the
+  best-effort clear could not tell the clipboard
+  had moved on. The copy helper now owns the
+  pending clear: every successful copy through
+  it supersedes, a sensitive copy schedules its
+  own, and selection-copy supersedes too.
+- The direct copy sites also bypassed the
+  fallback. With async clipboard write denied,
+  the home hero copy read "Couldn't copy" while
+  Receive copy in the same state succeeded
+  through the fallback. Asset detail, NFT detail
+  and the extended public key failed the same
+  way; the NFT copy and Copy signed transaction
+  were silent where navigator.clipboard is
+  absent. All route through the helper now, with
+  the same feedback as before.
+- The sensitive clear itself bypassed the
+  fallback. A phrase copied through execCommand
+  where the async clipboard was denied was
+  promised to clear in 60 s, but the clear
+  called the async clipboard directly and the
+  secret lingered. An empty execCommand copy
+  reports success yet leaves the clipboard
+  untouched, so the fallback clear writes a
+  single space; the async path still writes
+  empty.
+- Receive Share downloaded a PNG where file
+  sharing is unsupported, even in browsers that
+  offer a share sheet for a link. Share now
+  falls back file, then link, then download,
+  then copy; cancelling a sheet still stops.
+
+Checked and already sound, not candidates: every
+input carries autocomplete, spellcheck,
+autocapitalise and autocorrect off; Send Paste
+names denied, empty and overlong clipboards;
+sensitive copies all say how long they linger;
+external links carry noopener or noreferrer;
+en-GB number and date formats are pinned
+deliberately.
+
+Cardano balance recheck unchanged: Koios answers
+with no CORS header, Blockfrost and CardanoScan
+stay key-gated, AdaStat same-site, cexplorer
+disconnected, pool.pm HTML with no CORS.
+Balance-verified stays 94 of 95.

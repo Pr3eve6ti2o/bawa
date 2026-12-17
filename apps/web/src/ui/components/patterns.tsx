@@ -4,6 +4,7 @@ import { cn } from "../lib/utils";
 import { Button } from "./button";
 import { Card } from "./card";
 import { CopyButton } from "./copy-button";
+import { supersedePendingSensitiveClear } from "./copy-text";
 import { Input } from "./input";
 import { Label } from "./label";
 import { capsLockState } from "./keyboard";
@@ -292,6 +293,10 @@ export function copyFullValue(value: string) {
   return (event: React.ClipboardEvent) => {
     event.preventDefault();
     event.clipboardData.setData("text/plain", value);
+    // Iter77: selection-copy replaces the clipboard just as a
+    // Copy button does, so it supersedes a pending sensitive
+    // clear instead of being wiped by it a minute later.
+    supersedePendingSensitiveClear();
   };
 }
 

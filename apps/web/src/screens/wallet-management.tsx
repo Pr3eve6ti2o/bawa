@@ -37,6 +37,7 @@ import { ChainLogo } from "./token-logo";
 import { Button } from "../ui/components/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/components/card";
 import { CopyButton } from "../ui/components/copy-button";
+import { copyTextToClipboard } from "../ui/components/copy-text";
 import { Input } from "../ui/components/input";
 import { Label } from "../ui/components/label";
 import { EmptyState, PageHeader, StatusChip } from "../ui/components/patterns";
@@ -330,15 +331,15 @@ export function WalletManagementScreen() {
   async function copyExtendedKey(chain: ChainId) {
     const key = shownKeys[chain];
     if (!key) return;
-    try {
-      await navigator.clipboard.writeText(key);
+    // Iter77: shared copy path with fallback (see dashboard).
+    if (await copyTextToClipboard(key)) {
       setCopiedChain(chain);
       // Iter56: the confirmation resets after 2 s, like every
       // other copy button — it used to read Copied for good.
       window.setTimeout(() => {
         setCopiedChain((current) => (current === chain ? null : current));
       }, 2000);
-    } catch {
+    } else {
       setExportError("Unable to copy. Please copy it manually.");
     }
   }

@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { copyTextToClipboard } from './copy-text';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  copyTextToClipboard,
+  supersedePendingSensitiveClear,
+} from './copy-text';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -49,6 +52,94 @@ describe('copyTextToClipboard (iter70)', () => {
     });
     document.execCommand = (() => false) as typeof document.execCommand;
     expect(await copyTextToClipboard('0xabc')).toBe(false);
+    expect(document.querySelector('textarea')).toBeNull();
+  });
+});
+
+describe('copyTextToClipboard sensitive clear (iter77)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('a later ordinary copy supersedes the pending clear', async () => {
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText,
+        // Clipboard read is denied in the timer callback, so
+        // the clear would be best-effort - and used to wipe
+        // the address copied after the phrase.
+        readText: async () => {
+          throw new Error('denied');
+        },
+      },
+      configurable: true,
+    });
+    expect(
+      await copyTextToClipboard('seed words here', {
+        sensitiveClearMs: 1000,
+      }),
+    ).toBe(true);
+    expect(await copyTextToClipboard('0xAddress')).toBe(true);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(writeText).toHaveBeenCalledTimes(2);
+    expect(writeText).not.toHaveBeenCalledWith('');
+  });
+
+  it('selection-copy supersedes the pending clear', async () => {
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText,
+        readText: async () => {
+          throw new Error('denied');
+        },
+      },
+      configurable: true,
+    });
+    expect(
+      await copyTextToClipboard('seed words here', {
+        sensitiveClearMs: 1000,
+      }),
+    ).toBe(true);
+    supersedePendingSensitiveClear();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(writeText).toHaveBeenCalledTimes(1);
+    expect(writeText).not.toHaveBeenCalledWith('');
+  });
+
+  it('clears through the fallback when the async clipboard is denied', async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: vi.fn(async () => {
+          throw new Error('denied');
+        }),
+        readText: async () => {
+          throw new Error('denied');
+        },
+      },
+      configurable: true,
+    });
+    const copied: string[] = [];
+    document.execCommand = (() => {
+      const area = document.querySelector('textarea');
+      copied.push(area?.value ?? '');
+      return true;
+    }) as typeof document.execCommand;
+    expect(
+      await copyTextToClipboard('seed words here', {
+        sensitiveClearMs: 1000,
+      }),
+    ).toBe(true);
+    await vi.advanceTimersByTimeAsync(1000);
+    // The secret went out by fallback and the clear followed
+    // the same path; an empty fallback copy is a no-op, so
+    // the clear writes a single space.
+    expect(copied).toEqual(['seed words here', ' ']);
     expect(document.querySelector('textarea')).toBeNull();
   });
 });

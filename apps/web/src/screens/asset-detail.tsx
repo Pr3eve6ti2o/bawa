@@ -53,6 +53,7 @@ import { isDoubleTap } from '../ui/components/double-tap';
 import { BawaIcon } from '../ui/components/icons';
 import { Card, CardContent } from '../ui/components/card';
 import { CopyButton } from '../ui/components/copy-button';
+import { copyTextToClipboard } from '../ui/components/copy-text';
 import { Skeleton } from '../ui/components/skeleton';
 import { usePriceFeedAutoRefresh } from './use-live-prices';
 import { useLiveBalances } from './use-live-balances';
@@ -952,12 +953,12 @@ export function AssetDetailScreen() {
 
   async function copyAddress(address: string) {
     setCopyStatus('');
-    try {
-      await navigator.clipboard.writeText(address);
-      setCopyStatus('Address copied.');
-    } catch {
-      setCopyStatus('Unable to copy the address. Please copy it manually.');
-    }
+    // Iter77: shared copy path with fallback (see dashboard).
+    setCopyStatus(
+      (await copyTextToClipboard(address))
+        ? 'Address copied.'
+        : 'Unable to copy the address. Please copy it manually.',
+    );
   }
 
   function refreshAll() {

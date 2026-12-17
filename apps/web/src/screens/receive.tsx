@@ -405,6 +405,23 @@ export function ReceiveScreen() {
         if ((error as Error | undefined)?.name === 'AbortError') return;
       }
     }
+    // Iter77: file sharing is unsupported in some browsers
+    // that still offer a share sheet for a link - tapping
+    // Share there used to download a PNG instead of opening
+    // the sheet. Try the link before the download.
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: `Receive ${assetSymbol}`,
+          text: mainQr,
+          url: shareLink,
+        });
+        setCopyStatus('Link shared.');
+        return;
+      } catch (error: unknown) {
+        if ((error as Error | undefined)?.name === 'AbortError') return;
+      }
+    }
     if (file !== null) {
       try {
         downloadBlob(file, file.name);
