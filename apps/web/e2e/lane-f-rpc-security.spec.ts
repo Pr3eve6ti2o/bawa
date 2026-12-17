@@ -105,7 +105,14 @@ test('E2E-14 switching Ethereum to its backup refreshes the balance from the bac
   // settled — the CDP run proves that ordering; here a boot-refresh
   // straggler may legitimately precede it, so the test asserts the
   // backup is asked at all, which only the switch can cause.)
-  expect(ethHostsAfter(requests, clickMs)).toContain(ETH_BACKUP_HOST);
+  // Iteration 54: poll, do not assert at once — under load the
+  // forced pass can settle on its first-pass race while the ETH
+  // fetch is still queued behind the limiter, and the request
+  // fires as the late result. The switch is proved when the
+  // backup host is actually asked.
+  await expect
+    .poll(() => ethHostsAfter(requests, clickMs), { timeout: 120_000 })
+    .toContain(ETH_BACKUP_HOST);
   // The badge follows the switch: eth.drpc.org is Primary now.
   await expect(ethRow).toContainText(ETH_BACKUP_HOST);
   const primary = ethRow.locator('span', { exact: true, hasText: 'Primary' });
@@ -173,7 +180,9 @@ test('E2E-14 a one-tap custom RPC takes effect live', async ({ page }) => {
   // The make-primary refresh asks the custom host: rpc.flashbots.net
   // is among the ETH requests issued after the click — only the
   // switch can cause a request there.
-  expect(ethHostsAfter(requests, clickMs)).toContain(FLASHBOTS_HOST);
+  await expect
+    .poll(() => ethHostsAfter(requests, clickMs), { timeout: 120_000 })
+    .toContain(FLASHBOTS_HOST);
   await expect(ethRow).toContainText(
     /Balance: (rpc\.flashbots\.net|ethereum-rpc\.publicnode\.com|eth\.drpc\.org)/,
     { timeout: 60_000 },

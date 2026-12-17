@@ -517,7 +517,11 @@ function RpcEndpointManager() {
     // refresh would claim "Refreshed" without ever asking
     // the new endpoint (Batch 8 E2E split found this in mocked
     // mode, where refreshes land inside the window).
-    await refreshBalances({ force: true });
+    // Iteration 54: the same claim must not be made while the
+    // rate-limit brake short-circuits every fetch — the brake was
+    // earned by the old provider, so an endpoint change bypasses
+    // it and actually asks the new host.
+    await refreshBalances({ force: true, bypassRateLimitBrake: true });
     setMessage(`${note} Refreshed.`);
   };
 

@@ -8487,3 +8487,16 @@ links, activity grouping and the hero-cache fingerprint key by
 shape-based watch identity instead of blanket lowercase; old
 lowercased Solana watch links fall back honestly. Amounts,
 signing and payment detection are unchanged.
+
+## 205. Endpoint change bypasses the rate-limit brake (2026-12-17)
+
+The balance rate-limit brake short-circuits every fetch for
+30 seconds after three rate-limited chain outcomes in a
+minute, including forced refreshes. That is right for an
+ordinary Refresh tap, but wrong after an endpoint change in
+Networks: the brake was earned by the old provider, and the
+switch claimed Refreshed without ever asking the new host
+(found by the lane-f E2E spec failing deterministically,
+including on the iteration start commit). An endpoint
+add, switch or removal now refreshes with an explicit brake
+bypass; every other forced refresh stays braked.

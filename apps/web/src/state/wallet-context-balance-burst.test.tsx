@@ -434,6 +434,12 @@ describe('balance burst — rate-limit brake', () => {
       expect(latest?.balances.eth.status).toBe('available');
       expect(latest?.balances.eth.stale).toBe(true);
       expect(latest?.balances.eth.reason).toBe(BALANCE_RATE_LIMITED_REASON);
+      // Iteration 54: an endpoint change bypasses the brake and
+      // actually asks the new host, even mid-brake.
+      await act(async () => {
+        await latest?.refreshBalances({ force: true, bypassRateLimitBrake: true });
+      });
+      expect(totalGetBalanceCalls()).toBeGreaterThan(0);
     } finally {
       behavior.mode = 'ok';
       await mounted.cleanup();

@@ -361,6 +361,13 @@ export type RefreshHistoryOptions = {
  */
 export type RefreshBalancesOptions = {
   force?: boolean;
+  // Iteration 54: an explicit endpoint change (Networks RPC
+  // switch/add/remove) must ask the new endpoint even while the
+  // rate-limit brake is active — the brake was earned by the old
+  // provider's 429s, and claiming "Refreshed" without asking the
+  // new host is the exact failure the forced refresh exists to
+  // prevent. Ordinary forced refreshes stay braked.
+  bypassRateLimitBrake?: boolean;
 };
 
 export interface WalletContextValue extends WalletState {
@@ -1977,7 +1984,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // A-F13: `force` bypasses the fresh-cache skip below (Refresh /
   // Retry buttons, a confirmed swap) — a forced pass re-fetches
   // every fetchable chain even when its cache row is minutes fresh.
-  const runRefreshBalances = useCallback(async (fingerprint: string, force = false) => {
+  const runRefreshBalances = useCallback(async (fingerprint: string, force = false, bypassRateLimitBrake = false) => {
     // Lane PERF: do not load the adapters chunk when no chain can fetch.
     // loadAdapters() pulls in the ~294 KB adapters chunk (viem + all
     // adapters); the old code called it before any per-chain check, so
@@ -2261,7 +2268,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       // a braked fetch resolves as 'rate-limited' (last-good goes
       // stale via storeResult) with no network call, so a provider
       // that is already 429ing is not re-fired by every queued chain.
-      if (balanceBrakeActive()) {
+      if (!bypassRateLimitBrake && balanceBrakeActive()) {
         storeResult(
           { status: 'error', reason: BALANCE_RATE_LIMITED_REASON },
           previous,
@@ -2392,7 +2399,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       // slots live inside it, per address, not around it.)
       // A-F13: the brake short-circuits before any limiter slot is
       // taken (same rule as fetchInto above).
-      if (balanceBrakeActive()) {
+      if (!bypassRateLimitBrake && balanceBrakeActive()) {
         if (request !== balanceRequests.current[chain]) return;
         storeAggregate({ status: 'error', reason: BALANCE_RATE_LIMITED_REASON });
         return;
@@ -2677,7 +2684,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         return;
       }
     }
-    const run = runRefreshBalances(fingerprint, force);
+    const run = runRefreshBalances(fingerprint, force, options?.bypassRateLimitBrake === true);
     balancePassInFlight.current = { promise: run, fingerprint };
     try {
       await run;
@@ -3080,7 +3087,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // native pass (see runRefreshBalances).
   // A-F13: `force` bypasses the fresh-cache skip below, like the
   // native pass (see runRefreshBalances).
-  const runRefreshTokenBalances = useCallback(async (fingerprint: string, force = false) => {
+  const runRefreshTokenBalances = useCallback(async (fingerprint: string, force = false, bypassRateLimitBrake = false) => {
     // TEMPORARY devnet mode (UI/UX fixes, item 2): token balances are
     // mainnet reads — ERC-20 eth_call / TRC-20 triggerconstant-contract
     // against mainnet RPCs and mainnet contracts. In devnet mode the
@@ -3344,7 +3351,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       // slots live inside it, per address, not around it.)
       // A-F13: the brake short-circuits before any limiter slot is
       // taken (same rule as the native fetchInto).
-      if (balanceBrakeActive()) {
+      if (!bypassRateLimitBrake && balanceBrakeActive()) {
         mergeResult({ status: 'error', reason: BALANCE_RATE_LIMITED_REASON });
         return;
       }
@@ -3528,7 +3535,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         // A-F13: the brake short-circuits before any limiter slot is
         // taken (same rule as fetchTokenInto above): every token in
         // the group resolves as 'rate-limited' with no network call.
-        if (balanceBrakeActive()) {
+        if (!bypassRateLimitBrake && balanceBrakeActive()) {
           group.forEach((entry) => {
             mergeOne(entry, { status: 'error', reason: BALANCE_RATE_LIMITED_REASON }, into, previousOf(entry));
           });
@@ -3828,7 +3835,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         return;
       }
     }
-    const run = runRefreshTokenBalances(fingerprint, force);
+    const run = runRefreshTokenBalances(fingerprint, force, options?.bypassRateLimitBrake === true);
     tokenPassInFlight.current = { promise: run, fingerprint };
     try {
       await run;

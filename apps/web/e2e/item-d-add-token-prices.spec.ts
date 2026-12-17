@@ -193,7 +193,8 @@ test('E2E-07 SPL unlisted DISC on Solana is thin-liquidity, so Unavailable', asy
   // $0.0002095 with $16,634.99 liquidity — below the app's W-09
   // floor DEX_MIN_LIQUIDITY_USD ($50,000) — so dexPairQualifies
   // gates it and the detail page honestly shows Unavailable.
-  await page.goto(`/assets/sol/${SOL_DISC.toLowerCase()}`);
+  // Iteration 54: Solana mints are case-exact; the slug keeps case.
+  await page.goto(`/assets/sol/${SOL_DISC}`);
   await expect(page.getByText('Unavailable', { exact: true }).first()).toBeVisible({
     timeout: 120_000,
   });
@@ -288,7 +289,7 @@ test('E2E-07 Jetton unlisted MY on TON gets a live TonAPI price', async ({
     coingeckoId: null,
   });
 
-  await page.goto(`/assets/ton/${TON_MY_MASTER.toLowerCase()}`);
+  await page.goto(`/assets/ton/${TON_MY_MASTER}`);
   await expect(page.getByText(/^TonAPI$/).first()).toBeVisible({
     timeout: 120_000,
   });
@@ -325,7 +326,7 @@ test('E2E-07 Jetton listed NOT on TON resolves its CoinGecko id', async ({
     decimals: 9,
   });
 
-  await page.goto(`/assets/ton/${TON_NOT_MASTER.toLowerCase()}`);
+  await page.goto(`/assets/ton/${TON_NOT_MASTER}`);
   await expect(
     page.getByText(/^(CoinGecko|TonAPI)$/).first(),
   ).toBeVisible({
