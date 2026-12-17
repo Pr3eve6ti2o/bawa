@@ -8875,7 +8875,7 @@ revealed API key now carry translate="no". The design
 is light-only, but nothing declared it, so a dark-OS
 browser rendered form controls, scrollbars and the
 canvas dark and could auto-dark invert the page;
-color-scheme light is declared in the document, the
+`color-scheme: light` is declared in the document, the
 stylesheet and the offline page. iOS linkified long
 digit strings as telephone numbers, so
 format-detection telephone=no is set, and an iOS
