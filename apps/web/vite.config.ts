@@ -230,7 +230,18 @@ export default defineConfig({
         // missing from dist/. offline.js is precached with the
         // offline page (1E-F29): the retry button's script must be
         // available while offline, or the button does nothing.
-        for (const extra of ['favicon.svg', 'index.html', 'offline.html', 'offline.js']) {
+        // Iter66: the manifest and PWA icons are precached too;
+        // an installed/offline launch could not fetch them.
+        for (const extra of [
+          'favicon.svg',
+          'index.html',
+          'offline.html',
+          'offline.js',
+          'manifest.webmanifest',
+          'icon-192.png',
+          'icon-512.png',
+          'icon-maskable-512.png',
+        ]) {
           manifest.push(`${resolvedBase}${extra}`)
         }
         const template = readFileSync(
@@ -253,10 +264,27 @@ export default defineConfig({
           .update(template)
           .digest('hex')
           .slice(0, 12)}`
+        // Iter66: the WASM cache name is a hash of the wasm
+        // bytes, so a shell-only deploy keeps the 10.36 MB
+        // runtime cache instead of deleting it on activate.
+        const wasmVersion = createHash('sha256')
+          .update(
+            readFileSync(
+              fileURLToPath(
+                new URL('./public/wallet-core.wasm', import.meta.url),
+              ),
+            ),
+          )
+          .digest('hex')
+          .slice(0, 12)
         const source = template
           .replace(
             "// __BAWA_SW_VERSION__: replaced at build time\nconst SW_VERSION = 'dev';",
             `const SW_VERSION = ${JSON.stringify(swVersion)};`,
+          )
+          .replace(
+            "// __BAWA_WASM_VERSION__: replaced at build time\nconst WASM_VERSION = 'dev';",
+            `const WASM_VERSION = ${JSON.stringify(wasmVersion)};`,
           )
           .replace(
             '// __BAWA_PRECACHE_URLS__: replaced at build time\nconst PRECACHE_URLS = [];',
@@ -264,6 +292,7 @@ export default defineConfig({
           )
         if (
           source.includes('__BAWA_SW_VERSION__') ||
+          source.includes('__BAWA_WASM_VERSION__') ||
           source.includes('__BAWA_PRECACHE_URLS__')
         ) {
           throw new Error(
@@ -280,6 +309,10 @@ export default defineConfig({
           'index.html',
           'offline.html',
           'offline.js',
+          'manifest.webmanifest',
+          'icon-192.png',
+          'icon-512.png',
+          'icon-maskable-512.png',
           'sw.js',
         ]) {
           if (!existsSync(join(resolvedOutDir, file))) {

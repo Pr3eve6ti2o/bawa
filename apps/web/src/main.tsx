@@ -43,4 +43,14 @@ registerServiceWorker({
   baseUrl: import.meta.env.BASE_URL,
   isProd: import.meta.env.PROD,
   onLoad: (fn) => window.addEventListener('load', fn),
+  // Iter66: a new worker took over this open page; the app shell
+  // offers a reload (UpdateBanner in app.tsx) instead of silently
+  // running the old bundle under the new worker.
+  onUpdateAvailable: () =>
+    window.dispatchEvent(new Event('bawa:update-available')),
+  onVisible: (fn) =>
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) fn();
+    }),
+  schedule: (fn, ms) => window.setInterval(fn, ms),
 })

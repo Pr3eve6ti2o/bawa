@@ -388,6 +388,43 @@ function OfflineBanner() {
   );
 }
 
+// Iter66: a new service worker took over this open page (a deploy
+// landed while the tab was open). The page still runs the old
+// bundle; say so and offer the reload instead of leaving the user
+// on old code with no notice. Dismissible — nothing is forced, and
+// the kept previous shell cache keeps lazy chunks loading.
+function UpdateBanner() {
+  const [available, setAvailable] = useState(false);
+  useEffect(() => {
+    const show = () => setAvailable(true);
+    window.addEventListener('bawa:update-available', show);
+    return () => window.removeEventListener('bawa:update-available', show);
+  }, []);
+  if (!available) return null;
+  return (
+    <div
+      role="status"
+      className="mb-4 flex flex-wrap items-center gap-3 rounded-flat-sm border border-ink bg-sun px-3 py-2 text-sm font-semibold text-ink"
+    >
+      <span>A new version of Bawa is ready.</span>
+      <button
+        type="button"
+        onClick={() => window.location.reload()}
+        className="inline-flex min-h-11 items-center rounded-flat-sm border border-ink bg-paper px-3 font-bold text-ink"
+      >
+        Reload
+      </button>
+      <button
+        type="button"
+        onClick={() => setAvailable(false)}
+        className="inline-flex min-h-11 items-center px-2 font-semibold text-ink underline underline-offset-4"
+      >
+        Later
+      </button>
+    </div>
+  );
+}
+
 function AppLayout() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -827,6 +864,7 @@ function AppLayout() {
             }`}
           >
             <OfflineBanner />
+            <UpdateBanner />
             {/* T1-15: the Suspense sits around the Outlet, not the
                 Routes — the shell (headers, sidebar, bottom nav) is
                 eager, so a cold deep link shows the header while the

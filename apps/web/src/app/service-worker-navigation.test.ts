@@ -12,16 +12,18 @@ import { describe, expect, it } from 'vitest';
 
 type FakeResponse = {
   ok: boolean;
+  status: number;
   body: string;
   clone: () => FakeResponse;
   text: () => Promise<string>;
 };
 
-function fakeResponse(body: string, ok = true): FakeResponse {
+function fakeResponse(body: string, ok = true, status = ok ? 200 : 404): FakeResponse {
   return {
     ok,
+    status,
     body,
-    clone: () => fakeResponse(body, ok),
+    clone: () => fakeResponse(body, ok, status),
     text: async () => body,
   };
 }
@@ -63,6 +65,11 @@ const NEW_SHELL = '<html>new shell after the security fix</html>';
 function loadWorker(fetchImpl: () => Promise<FakeResponse>): {
   dispatchNavigation: () => Promise<FakeResponse | null>;
   seed: (url: string, response: FakeResponse) => Promise<void>;
+  seedCache: (name: string, url: string, response: FakeResponse) => Promise<void>;
+  cacheNames: () => string[];
+  setPutFails: (value: boolean) => void;
+  dispatchActivate: () => Promise<void>;
+  dispatchAsset: (url: string) => Promise<FakeResponse | null>;
 } {
   const template = readFileSync(
     join(process.cwd(), 'scripts', 'sw-template.mjs'),
@@ -74,17 +81,23 @@ function loadWorker(fetchImpl: () => Promise<FakeResponse>): {
       `const SW_VERSION = 'bawa-sw-test';`,
     )
     .replace(
+      "// __BAWA_WASM_VERSION__: replaced at build time\nconst WASM_VERSION = 'dev';",
+      `const WASM_VERSION = 'wasmhash1';`,
+    )
+    .replace(
       '// __BAWA_PRECACHE_URLS__: replaced at build time\nconst PRECACHE_URLS = [];',
       `const PRECACHE_URLS = ${JSON.stringify([INDEX_URL, OFFLINE_URL, '/bawa/favicon.svg'])};`,
     );
   if (
     source.includes('__BAWA_SW_VERSION__') ||
+    source.includes('__BAWA_WASM_VERSION__') ||
     source.includes('__BAWA_PRECACHE_URLS__')
   ) {
     throw new Error('sw-template placeholders were not replaced');
   }
   const handlers: Record<string, (event: NavigationEvent) => void> = {};
   const stores = new Map<string, Map<string, FakeResponse>>();
+  let putFails = false;
   const keyOf = (key: CacheKey): string =>
     typeof key === 'string' ? key : key.url;
   const sandbox = {
@@ -102,6 +115,7 @@ function loadWorker(fetchImpl: () => Promise<FakeResponse>): {
         return {
           match: async (key: CacheKey) => store.get(keyOf(key)),
           put: async (key: CacheKey, response: FakeResponse) => {
+            if (putFails) throw new Error('quota');
             store.set(keyOf(key), response);
           },
         };
@@ -116,6 +130,21 @@ function loadWorker(fetchImpl: () => Promise<FakeResponse>): {
     clearTimeout,
     URL,
   };
+  Object.assign(sandbox.caches, {
+    keys: async () => [...stores.keys()],
+    delete: async (name: string) => stores.delete(name),
+    match: async (key: CacheKey) => {
+      for (const store of stores.values()) {
+        const hit = store.get(keyOf(key));
+        if (hit !== undefined) return hit;
+      }
+      return undefined;
+    },
+  });
+  Object.assign(sandbox, {
+    skipWaiting: async () => undefined,
+    clients: { claim: async () => undefined },
+  });
   runInNewContext(source, sandbox);
   const fetchHandler = handlers['fetch'];
   if (fetchHandler === undefined) {
@@ -132,6 +161,42 @@ function loadWorker(fetchImpl: () => Promise<FakeResponse>): {
     seed: async (url, response) => {
       const cache = await sandbox.caches.open(SHELL_CACHE);
       await cache.put(url, response);
+    },
+    seedCache: async (name: string, url: string, response: FakeResponse) => {
+      const cache = await sandbox.caches.open(name);
+      await cache.put(url, response);
+    },
+    cacheNames: () => [...stores.keys()],
+    setPutFails: (value: boolean) => {
+      putFails = value;
+    },
+    dispatchActivate: async () => {
+      let waited: Promise<unknown> | undefined;
+      const handler = handlers['activate'] as unknown as
+        | ((event: { waitUntil: (p: Promise<unknown>) => void }) => void)
+        | undefined;
+      handler?.({
+        waitUntil: (p) => {
+          waited = p;
+        },
+      });
+      await waited;
+    },
+    dispatchAsset: async (url: string) => {
+      const event = {
+        request: { method: 'GET', mode: 'cors', url },
+        responsePromise: null as Promise<FakeResponse> | null,
+        respondWith: (promise: Promise<FakeResponse>) => {
+          event.responsePromise = promise;
+        },
+      };
+      const handler = handlers['fetch'] as unknown as
+        | ((e: typeof event) => void)
+        | undefined;
+      handler?.(event);
+      return event.responsePromise === null
+        ? null
+        : await event.responsePromise;
     },
   };
 }
@@ -191,4 +256,62 @@ describe('service worker navigation (W-18: fresh shell wins when it changed)', (
     const served = await worker.dispatchNavigation();
     expect(served).toBe(cachedShell);
   }, 10_000);
+});
+
+describe('service worker update lifecycle (iter66)', () => {
+  it('activate keeps the previous shell and the wasm cache, deletes older', async () => {
+    const worker = loadWorker(async () => fakeResponse(OLD_SHELL));
+    await worker.seedCache('bawa-shell-oldest', INDEX_URL, fakeResponse('a'));
+    await worker.seedCache('bawa-shell-previous', INDEX_URL, fakeResponse('b'));
+    await worker.seedCache(SHELL_CACHE, INDEX_URL, fakeResponse('c'));
+    await worker.seedCache('bawa-wasm-wasmhash1', '/bawa/wallet-core.wasm', fakeResponse('w'));
+    await worker.seedCache('bawa-wasm-stale', '/bawa/wallet-core.wasm', fakeResponse('x'));
+    await worker.dispatchActivate();
+    expect(worker.cacheNames().sort()).toEqual(
+      [SHELL_CACHE, 'bawa-shell-previous', 'bawa-wasm-wasmhash1'].sort(),
+    );
+  });
+
+  it('a cache.put rejection does not fail a fetched asset', async () => {
+    const fresh = fakeResponse('chunk');
+    const worker = loadWorker(async () => fresh);
+    worker.setPutFails(true);
+    const served = await worker.dispatchAsset(
+      'https://example.com/bawa/assets/route-abc.js',
+    );
+    expect(served).toBe(fresh);
+  });
+
+  it('a 206 range response is served and not cached', async () => {
+    const partial = fakeResponse('part', true, 206);
+    const worker = loadWorker(async () => partial);
+    worker.setPutFails(true);
+    const served = await worker.dispatchAsset(
+      'https://example.com/bawa/assets/route-abc.js',
+    );
+    expect(served).toBe(partial);
+  });
+
+  it('an asset 404 falls back to the kept previous shell cache', async () => {
+    const kept = fakeResponse('old chunk');
+    const worker = loadWorker(async () => fakeResponse('gone', false));
+    await worker.seedCache(
+      'bawa-shell-previous',
+      'https://example.com/bawa/assets/route-old.js',
+      kept,
+    );
+    const served = await worker.dispatchAsset(
+      'https://example.com/bawa/assets/route-old.js',
+    );
+    expect(served).toBe(kept);
+  });
+
+  it('a navigation put rejection still serves the fresh shell', async () => {
+    const freshShell = fakeResponse(NEW_SHELL);
+    const worker = loadWorker(async () => freshShell);
+    await worker.seed(INDEX_URL, fakeResponse(OLD_SHELL));
+    worker.setPutFails(true);
+    const served = await worker.dispatchNavigation();
+    expect(served).toBe(freshShell);
+  });
 });

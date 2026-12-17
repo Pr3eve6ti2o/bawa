@@ -8833,3 +8833,30 @@ support contact link is worse than new-tab: an https
 support link replaces the payment page in the same tab
 and a mailto opens the email app; each says so.
 Amounts, signing and payment detection are unchanged.
+
+## 217. A deploy makes the user pay again (2026-12-17)
+
+Earlier iterations fixed shown state, labels, values,
+caps and new-tab links, but the service-worker update
+lifecycle still threw away work and could strand an
+open page. The WASM cache was keyed by the shell
+version, so every deploy deleted it on activate and
+the next derivation re-downloaded 10.36 MB of pinned,
+unchanged wallet-core wasm; it is now keyed by a
+build-injected hash of the wasm bytes. Activate also
+deleted the previous shell cache while the old page
+was still running, so a not-yet-fetched lazy chunk
+404ed on the replaced server tree; the most recent
+previous shell cache is kept and asset fetches fall
+back to it. A cache.put rejection (quota, or a 206
+range response) failed an already-successful asset
+fetch, and a put rejection in the navigation handler
+discarded a fresh shell; both puts are best-effort.
+Registration now bypasses the HTTP cache for the
+worker script, a long-lived tab checks for updates
+when visible again and hourly, and a new worker
+taking over an open page offers a reload banner
+instead of silently running old code. The manifest
+and PWA icons are precached, and the offline page
+retries by itself when the connection returns.
+Amounts, signing and payment detection are unchanged.

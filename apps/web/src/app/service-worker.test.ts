@@ -31,7 +31,9 @@ describe('registerServiceWorker', () => {
     const load = loadFns[0];
     if (load === undefined) throw new Error('load hook not registered');
     load();
-    expect(e.serviceWorker.register).toHaveBeenCalledWith('/bawa/sw.js');
+    expect(e.serviceWorker.register).toHaveBeenCalledWith('/bawa/sw.js', {
+      updateViaCache: 'none',
+    });
     expect(e.serviceWorker.register).toHaveBeenCalledTimes(1);
   });
 
@@ -45,6 +47,81 @@ describe('registerServiceWorker', () => {
     const { loadFns, env: e } = env({ serviceWorker: undefined });
     registerServiceWorker(e);
     expect(loadFns).toHaveLength(0);
+  });
+
+  it('checks for an update when visible again and hourly (iter66)', async () => {
+    const update = vi.fn(() => Promise.resolve(undefined));
+    const visibleFns: Array<() => void> = [];
+    const scheduled: Array<{ fn: () => void; ms: number }> = [];
+    const { loadFns, env: e } = env({
+      serviceWorker: {
+        register: vi.fn(() => Promise.resolve({ update })),
+      },
+      onVisible: (fn: () => void) => visibleFns.push(fn),
+      schedule: (fn: () => void, ms: number) => scheduled.push({ fn, ms }),
+    });
+    registerServiceWorker(e);
+    loadFns[0]?.();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(visibleFns).toHaveLength(1);
+    expect(scheduled).toHaveLength(1);
+    expect(scheduled[0]?.ms).toBe(60 * 60 * 1000);
+    visibleFns[0]?.();
+    scheduled[0]?.fn();
+    expect(update).toHaveBeenCalledTimes(2);
+  });
+
+  it('a failed update check is swallowed (iter66)', async () => {
+    const update = vi.fn(() => Promise.reject(new Error('offline')));
+    const visibleFns: Array<() => void> = [];
+    const { loadFns, env: e } = env({
+      serviceWorker: {
+        register: vi.fn(() => Promise.resolve({ update })),
+      },
+      onVisible: (fn: () => void) => visibleFns.push(fn),
+    });
+    registerServiceWorker(e);
+    loadFns[0]?.();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(() => visibleFns[0]?.()).not.toThrow();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+
+  it('announces a takeover only when a controller already existed (iter66)', () => {
+    const onUpdateAvailable = vi.fn();
+    const listeners: Record<string, () => void> = {};
+    const { env: e } = env({
+      serviceWorker: {
+        register: vi.fn(() => Promise.resolve(undefined)),
+        controller: {},
+        addEventListener: (type: string, fn: () => void) => {
+          listeners[type] = fn;
+        },
+      },
+      onUpdateAvailable,
+    });
+    registerServiceWorker(e);
+    listeners['controllerchange']?.();
+    expect(onUpdateAvailable).toHaveBeenCalledTimes(1);
+  });
+
+  it('first install announces nothing (iter66)', () => {
+    const onUpdateAvailable = vi.fn();
+    const listeners: Record<string, () => void> = {};
+    const { env: e } = env({
+      serviceWorker: {
+        register: vi.fn(() => Promise.resolve(undefined)),
+        controller: null,
+        addEventListener: (type: string, fn: () => void) => {
+          listeners[type] = fn;
+        },
+      },
+      onUpdateAvailable,
+    });
+    registerServiceWorker(e);
+    expect(listeners['controllerchange']).toBeUndefined();
+    expect(onUpdateAvailable).not.toHaveBeenCalled();
   });
 
   it('a failed registration never throws and reports once', async () => {

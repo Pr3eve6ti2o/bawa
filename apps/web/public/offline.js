@@ -9,3 +9,8 @@
 document.getElementById('retry-button')?.addEventListener('click', () => {
   window.location.reload();
 });
+// Iter66: retry by itself when the connection returns; the page
+// used to sit there until a manual tap.
+window.addEventListener('online', () => {
+  window.location.reload();
+});
