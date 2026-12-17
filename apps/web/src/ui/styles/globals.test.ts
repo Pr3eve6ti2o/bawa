@@ -29,15 +29,18 @@ describe('globals.css', () => {
     // (S4, UI/UX next-phase, 2026-12-02; decision in docs/DECISIONS.md,
     // S4 section): the primary hover fill, one step darker than coral
     // #FF6B4A — ink on it is 4.74:1, the darkest coral that still
-    // clears AA for ink text. No further literal may be added
-    // without a recorded decision in docs/DECISIONS.md.
+    // clears AA for ink text. Plus the four iter68
+    // prefers-contrast literals (#3F3D37 muted, #A32E16 link,
+    // #0F5A33 success, #8F1D12 error; DECISIONS section 219),
+    // used only inside that media query. No further literal may
+    // be added without a recorded decision in docs/DECISIONS.md.
     const hexLiterals = css.match(/#[0-9a-f]+\b/gi) ?? [];
     const palette = [...new Set(hexLiterals.map((hex) => hex.toUpperCase()))]
       .sort()
       .join(' ');
 
     expect(palette).toMatch(
-      /^#011F29 #023139 #111111 #177245 #2A4A52 #2B2B2B #5B5850 #6B7280 #9CA3AF #A7C4C1 #B42318 #C23A1D #E7F3EA #F76847 #FF6B4A #FFD93B #FFFDF7$/,
+      /^#011F29 #023139 #0F5A33 #111111 #177245 #2A4A52 #2B2B2B #3F3D37 #5B5850 #6B7280 #8F1D12 #9CA3AF #A32E16 #A7C4C1 #B42318 #C23A1D #E7F3EA #F76847 #FF6B4A #FFD93B #FFFDF7$/,
     );
   });
 
@@ -150,6 +153,35 @@ describe('globals.css', () => {
         /--color-coral-deep\s*:\s*var\(--bawa-coral-deep\)\s*[;}]/,
       ),
     );
+  });
+
+  it('answers the OS accessibility modes (iter68)', () => {
+  // Forced colours: pressed, selected, current and checked
+  // states keep a visible fill (Highlight) once the sun and
+  // green fills are stripped.
+  expect(css).toMatch(/@media \(forced-colors: active\)/);
+  expect(css).toMatch(/\[aria-pressed='true'\]/);
+  expect(css).toMatch(/\[aria-selected='true'\]/);
+  expect(css).toMatch(/\[aria-current='page'\]/);
+  expect(css).toMatch(
+    /\[data-slot='switch'\]\[data-state='checked'\] \[data-slot='switch-track'\]/,
+  );
+  expect(css).toMatch(/background-color: Highlight;/);
+  expect(css).toMatch(/color: HighlightText;/);
+  // QR plates stay dark-on-light under forced and inverted
+  // colours.
+  expect(css).toMatch(
+    /svg\[aria-label\^='QR code'\] \{[^}]*forced-color-adjust: none;/,
+  );
+  expect(css).toMatch(/@media \(inverted-colors: inverted\)/);
+  // More contrast darkens only the text tokens.
+  expect(css).toMatch(/@media \(prefers-contrast: more\)/);
+  expect(css).toMatch(/--bawa-muted: #3F3D37;/);
+  expect(css).toMatch(/--bawa-coral-deep: #A32E16;/);
+  // Reduced transparency makes the overlays solid and unblurred.
+  expect(css).toMatch(/@media \(prefers-reduced-transparency: reduce\)/);
+  expect(css).toMatch(/\[data-slot='dialog-overlay'\]/);
+  expect(css).toMatch(/backdrop-filter: none;/);
   });
 
   it('renders headings in Inter on the 12/14/16/20/24 scale (S4)', () => {

@@ -425,9 +425,21 @@ function UpdateBanner() {
   );
 }
 
+// Iter68: the browser's install prompt event (Chromium only; iOS
+// Safari never fires it, so no install button is ever offered
+// there). Captured so the More menu can offer Install while the
+// browser is willing, instead of leaving a first-time user to find
+// the browser menu item unaided.
+type BeforeInstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+};
+
 function AppLayout() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [installPrompt, setInstallPrompt] =
+    useState<BeforeInstallPromptEvent | null>(null);
   const moreButtonRef = useRef<HTMLButtonElement | null>(null);
   const moreSheetRef = useRef<HTMLDivElement | null>(null);
   const { vaultState, vaultAccount, vaultAccountNames, addresses } = useWallet();
@@ -454,6 +466,26 @@ function AppLayout() {
   );
   const navigate = useNavigate();
   const prevVaultState = useRef(vaultState);
+
+  // Iter68: hold the install prompt until the user asks for it in
+  // the More menu; clear it once the app is installed. The prompt
+  // is single-use, so it is also cleared when spent.
+  useEffect(() => {
+    const onBeforeInstallPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as BeforeInstallPromptEvent);
+    };
+    const onAppInstalled = () => setInstallPrompt(null);
+    window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt);
+    window.addEventListener('appinstalled', onAppInstalled);
+    return () => {
+      window.removeEventListener(
+        'beforeinstallprompt',
+        onBeforeInstallPrompt,
+      );
+      window.removeEventListener('appinstalled', onAppInstalled);
+    };
+  }, []);
   // Lock-with-return-to (Rabby `/unlock?from=`, MetaMask `state.from`).
   // The key is duplicated in lock.tsx; keep the two in sync.
   // Use sessionStorage, not localStorage, so the target dies with the tab.
@@ -1063,6 +1095,27 @@ function AppLayout() {
                         </NavLink>
                       </li>
                     ))}
+                    {installPrompt !== null && (
+                      <li>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const promptEvent = installPrompt;
+                            setInstallPrompt(null);
+                            setMoreOpen(false);
+                            void promptEvent.prompt().catch(() => undefined);
+                          }}
+                          className="flex min-h-11 w-full touch-manipulation items-center gap-3 rounded-flat-sm px-3 py-2.5 text-left text-base font-semibold text-ink hover:bg-sun/40 active:bg-sun"
+                        >
+                          <BawaIcon
+                            name="arrow-down-left"
+                            className="size-5 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span className="min-w-0">Install app</span>
+                        </button>
+                      </li>
+                    )}
                   </ul>
                 </div>
               </>

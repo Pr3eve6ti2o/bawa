@@ -558,6 +558,41 @@ describe.sequential('App', () => {
     });
   });
 
+  it('offers Install in the More sheet only while the browser offers a prompt (iter68)', async () => {
+  await withRenderedApp('/', async (div) => {
+    const more = [...div.querySelectorAll('button')].find(
+      (candidate) => candidate.textContent === 'More',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      more.click();
+    });
+    // No prompt captured yet: no install button.
+    expect(div.querySelector('#more-menu')?.textContent).not.toContain(
+        'Install app',
+    );
+    let promptCalls = 0;
+    const promptEvent = new Event('beforeinstallprompt');
+    Object.assign(promptEvent, {
+      prompt: async () => {
+        promptCalls += 1;
+      },
+      userChoice: Promise.resolve({ outcome: 'accepted' }),
+    });
+    await act(async () => {
+      window.dispatchEvent(promptEvent);
+    });
+    const install = [...div.querySelectorAll('button')].find(
+      (candidate) => candidate.textContent === 'Install app',
+    ) as HTMLButtonElement;
+    expect(install).not.toBeUndefined();
+    await act(async () => {
+      install.click();
+    });
+    expect(promptCalls).toBe(1);
+    expect(div.querySelector('#more-menu')).toBeNull();
+  });
+  });
+
   it('titles each route distinctly (Batch 10)', () => {
     expect(routeTitle('/')).toBe('Home — Bawa Web Wallet');
     expect(routeTitle('/security')).toBe('Security & backup — Bawa Web Wallet');

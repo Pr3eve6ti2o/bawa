@@ -555,6 +555,26 @@ export async function verifyReconstructedKey(
  * in the closure and are never written to storage. No derived key is ever
  * stored. A verbatim backup of the envelope is written at creation.
  */
+/**
+ * Iter68: ask the browser to keep this origin's storage.
+ * The vault envelope, settings, address book and caches live in
+ * localStorage and Cache Storage, which browsers may evict under
+ * storage pressure and which Safari clears for non-installed sites
+ * after about seven days without interaction. Persistent storage
+ * exempts the origin from that eviction. Fire-and-forget and never
+ * throwing: a refusal or a missing API must not fail wallet
+ * creation or import, and the request is made only when a vault is
+ * first stored, never on unlock, so it cannot prompt repeatedly.
+ */
+export function requestPersistentStorage(): void {
+  try {
+    void navigator.storage?.persist?.().catch(() => undefined);
+  } catch {
+    // No storage API (older browser, non-secure context): the vault
+    // still works, it is simply evictable like before.
+  }
+}
+
 export async function createVault(
   mnemonic: string,
   password: string,
@@ -586,6 +606,7 @@ export async function createVault(
   // Lane C, items 6/7/17: a fresh phrase starts with one account,
   // Account 1. Further accounts are recorded by the wallet context.
   writeVaultAccounts([0]);
+  requestPersistentStorage();
   setUnlockedKey(key);
   unlockedMnemonic = mnemonic;
   unlockedPassphrase = passphrase;
@@ -641,6 +662,7 @@ export async function replaceVault(
   setUnlockedKey(key);
   unlockedMnemonic = mnemonic;
   unlockedPassphrase = passphrase;
+  requestPersistentStorage();
   // Iter22: other tabs still hold the replaced wallet unlocked.
   broadcastVaultChangeToTabs();
 }

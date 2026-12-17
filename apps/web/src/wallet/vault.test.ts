@@ -141,6 +141,27 @@ describe('vault', () => {
     expect(withMnemonic((m) => m)).toBe(TEST_MNEMONIC);
   });
 
+  it('requests persistent storage on creation, and a refusal cannot fail it (iter68)', async () => {
+    let persistCalls = 0;
+    Object.defineProperty(window.navigator, 'storage', {
+      configurable: true,
+      value: {
+        persist: async () => {
+          persistCalls += 1;
+          throw new Error('refused');
+        },
+      },
+    });
+    try {
+      await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
+      expect(hasVault()).toBe(true);
+      expect(persistCalls).toBe(1);
+    } finally {
+      // @ts-expect-error removing the stub restores jsdom's shape
+      delete window.navigator.storage;
+    }
+  });
+
   it('keeps the session passphrase after creation', async () => {
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES, 'TREZOR');
     expect(getSessionPassphrase()).toBe('TREZOR');

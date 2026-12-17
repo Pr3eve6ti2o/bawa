@@ -8890,3 +8890,38 @@ number inputs changed value on mouse-wheel while
 focused, so scrolling could silently change the
 account about to be applied; they blur on wheel.
 Amounts, signing and payment detection are unchanged.
+
+## 219. The operating system decides how long Bawa lasts (2026-12-17)
+
+Earlier iterations fixed shown state, labels, values,
+caps, links, the service-worker lifecycle and browser
+rewriting, but Bawa never asked the operating system
+to keep its storage, never answered the operating
+system accessibility modes, and offered no install
+path of its own. The vault, settings, address book
+and caches live in local storage and Cache Storage,
+which browsers may evict under storage pressure and
+which Safari clears for non-installed sites after
+about seven days without interaction; persistent
+storage is now requested, fire-and-forget and never
+throwing, when a vault is first created or replaced
+by import, and never on unlock, so it cannot prompt
+repeatedly. Selected chips, the active navigation
+tile and the active chain-search option are a sun
+fill and a checked switch track is green, all of
+which forced-colours mode strips, so pressed,
+selected, current and checked states now take the
+system Highlight fill in that mode. A request for
+more contrast darkens only the text tokens (muted,
+link, success and error; the four darker literals
+are allowlisted for that media query alone), and a
+request for reduced transparency makes the dialog
+and More-sheet backdrops solid and unblurred. QR
+plates keep their own colours under forced colours
+and are re-inverted under inverted colours, so a
+code stays dark-on-light and scannable. The install
+prompt is captured and offered as Install app in the
+More menu only while the browser offers it, never
+where no prompt exists, and the manifest declares
+Receive, Send and Assets shortcuts. Amounts, signing
+and payment detection are unchanged.

@@ -46,6 +46,10 @@ export const allowed = new Set([
   '#177245', // Success green — success text, up-moves, confirmed
   '#B42318', // Error red — error text, down-moves, failed
   '#5B5850', // Secondary grey — muted / secondary text
+  '#3F3D37', // Iter68 prefers-contrast muted (DECISIONS section 219)
+  '#A32E16', // Iter68 prefers-contrast link
+  '#0F5A33', // Iter68 prefers-contrast success
+  '#8F1D12', // Iter68 prefers-contrast error
   '#E7F3EA', // Success surface tint — success badge / toast bg
   // QR-card template colours (QR-cards programme, Lane E,
   // 2026-11-25; design/DESIGN.md in bawa-qr-cards). The one

@@ -1267,3 +1267,72 @@
 .bawa-print-only {
   display: none;
 }
+
+/* Iter68: the operating system decides how Bawa's states look.
+   Selected chips, the active nav tile and the active chain-search
+   option are a sun fill and a checked switch track is green; in
+   forced-colours mode those backgrounds are stripped, so a sighted
+   user could not tell which chip, tab or option was selected.
+   Give every pressed, selected, current and checked state the
+   system Highlight fill instead. Assistive tech already had
+   aria-pressed, aria-selected, aria-current and aria-checked, and
+   the switch thumb position already survived. */
+@media (forced-colors: active) {
+  [aria-pressed='true'],
+  [aria-selected='true'],
+  [aria-current='page'],
+  [aria-current='step'],
+  [data-slot='switch'][data-state='checked'] [data-slot='switch-track'] {
+    background-color: Highlight;
+    color: HighlightText;
+  }
+
+  [data-slot='switch'][data-state='checked'] [data-slot='switch-thumb'] {
+    background-color: HighlightText;
+    border-color: HighlightText;
+  }
+}
+
+/* Iter68: a QR plate must stay dark-on-light. Under a forced-colours
+   theme the svg fills could be recoloured, and under inverted
+   colours (Smart Invert) the code renders light-on-dark, which many
+   scanners refuse. Keep the QR's own colours under forced colours
+   and re-invert it under inverted colours. Every QR svg carries an
+   aria-label beginning "QR code". */
+svg[aria-label^='QR code'] {
+  forced-color-adjust: none;
+}
+
+@media (inverted-colors: inverted) {
+  svg[aria-label^='QR code'] {
+    filter: invert(1);
+  }
+}
+
+/* Iter68: honour a request for more contrast. Only the text tokens
+   darken (muted 6.98:1 to 10.67:1, link 5.27:1 to 6.98:1, success
+   5.85:1 to 8.16:1, error 6.46:1 to 8.78:1, all on paper);
+   layout, brand fills and the selected sun fill are unchanged.
+   The four darker literals are recorded in DECISIONS section 219
+   and allowlisted in globals.test.ts and the palette audit. */
+@media (prefers-contrast: more) {
+  :root {
+    --bawa-muted: #3F3D37;
+    --bawa-coral-deep: #A32E16;
+    --bawa-success: #0F5A33;
+    --bawa-error: #8F1D12;
+  }
+}
+
+/* Iter68: honour a request for reduced transparency. The dialog
+   overlay is translucent ink with a backdrop blur and the More
+   sheet backdrop is translucent ink; in this mode both are solid
+   and unblurred. */
+@media (prefers-reduced-transparency: reduce) {
+  [data-slot='dialog-overlay'],
+  .bawa-backdrop-in {
+    background-color: var(--bawa-ink);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
